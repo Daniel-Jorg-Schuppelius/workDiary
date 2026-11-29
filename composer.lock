@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "5359845136d88bcad45b3c7c7c9b7b5c",
+    "content-hash": "11f8f1cb0738b3cd1e5f77d2f44bed47",
     "packages": [
         {
             "name": "aws/aws-crt-php",
@@ -1735,16 +1735,16 @@
         },
         {
             "name": "dschuppelius/php-common-toolkit",
-            "version": "v2.18.1",
+            "version": "v2.19.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/DSchuppelius/php-common-toolkit.git",
-                "reference": "8d099b65a825d78a8e83acec563b5d68e6aea946"
+                "reference": "940c131746df05e6a1610536297405687b14a675"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/DSchuppelius/php-common-toolkit/zipball/8d099b65a825d78a8e83acec563b5d68e6aea946",
-                "reference": "8d099b65a825d78a8e83acec563b5d68e6aea946",
+                "url": "https://api.github.com/repos/DSchuppelius/php-common-toolkit/zipball/940c131746df05e6a1610536297405687b14a675",
+                "reference": "940c131746df05e6a1610536297405687b14a675",
                 "shasum": ""
             },
             "require": {
@@ -1786,7 +1786,7 @@
                 "issues": "https://github.com/DSchuppelius/php-common-toolkit/issues",
                 "source": "https://github.com/DSchuppelius/php-common-toolkit"
             },
-            "time": "2026-11-22T10:24:44+00:00"
+            "time": "2026-11-29T19:15:41+00:00"
         },
         {
             "name": "dschuppelius/php-config-toolkit",

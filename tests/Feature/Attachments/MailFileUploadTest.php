@@ -53,8 +53,8 @@ final class MailFileUploadTest extends TestCase {
     /** M2: Portale, Auskunftsportal, Helpdesk-Portal und Kundeneingang nehmen keine Mails — und lesen nichts davon. */
     public function test_external_purposes_reject_mail_files_without_reading_them(): void {
         // Diese Mail scheitert an der Vorprüfung — kommt die Endungsmeldung, wurde nichts gelesen.
-        $costly = "From: a@example.org\r\nSubject: x\r\nContent-Type: multipart/mixed; boundary=\"\"\r\n\r\n--\r\n";
-        $this->assertSame(MailFileFailure::Malformed->message(), FileAttacher::rejection(UploadedFile::fake()->createWithContent('a.eml', $costly), UploadPurpose::Internal));
+        $costly = "From: a@example.org\r\nSubject: x\r\nContent-Type: multipart/mixed; boundary=\"z\"\r\n\r\n" . str_repeat("--z\r\n", 2_000);
+        $this->assertSame(MailFileFailure::TooComplex->message(), FileAttacher::rejection(UploadedFile::fake()->createWithContent('a.eml', $costly), UploadPurpose::Internal));
         $this->assertSame((string) __('Dateityp nicht erlaubt.'), FileAttacher::rejection(UploadedFile::fake()->createWithContent('a.eml', $costly)));
 
         $this->assertNotContains('eml', UploadPurpose::General->extensions());
@@ -92,7 +92,7 @@ final class MailFileUploadTest extends TestCase {
             . str_repeat("aaaaaaaaaa\r\n", 200_000) . "--b--\r\n";
         $to = 'To: ' . implode(', ', array_fill(0, 18_000, 'a@b.c'));
         $addresses = "From: a@example.org\r\nSubject: x\r\nContent-Type: multipart/mixed; boundary=\"b\"\r\n\r\n"
-            . str_repeat("--b\r\n{$to}\r\nContent-Type: text/plain\r\n\r\nText\r\n", 4) . "--b--\r\n";
+            . str_repeat("--b\r\n{$to}\r\nContent-Type: text/plain\r\n\r\nText\r\n", 10) . "--b--\r\n";
 
         foreach (['gefaltet.eml' => $folded, 'adressen.eml' => $addresses] as $name => $eml) {
             $started = microtime(true);

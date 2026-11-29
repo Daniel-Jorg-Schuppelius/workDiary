@@ -8,6 +8,17 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/)
 
 ## [Unreleased]
 
+### Geändert
+
+- Mail-Dateien (`MVP-1831`): `.eml`-Dateien liest jetzt der `EmlMessageParser`
+  des php-common-toolkit (2.19.0) statt `webklex/php-imap` mit eigener
+  Vormessung; `.eml` und `.msg` laufen damit über denselben Weg. Der Parser
+  arbeitet linear, deshalb entfallen die Grenze von 1 000 Adressen und die
+  Abweisung vieler Kopfzeilen vor großen Teilen; ein Verteiler mit mehreren
+  tausend Empfängern wird gelesen. Der Kopfbereich bleibt je Teil auf
+  128 KiB begrenzt (zusammen 1 MiB statt 256 KiB), eine Boundary darf bis
+  255 Zeichen haben. Das IMAP-Postfach nutzt `webklex/php-imap` weiter.
+
 ## [1.5.0] - 2026-11-29
 
 Phasen 180 bis 189 seit 1.4.0 (MVP-1700–1830).

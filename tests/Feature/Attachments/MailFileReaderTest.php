@@ -145,8 +145,8 @@ final class MailFileReaderTest extends TestCase {
     }
 
     /**
-     * webklex entfernt Kopfzeilen eines Teils Zeile für Zeile per substr():
-     * ein Teil ohne Leerzeile kostete bei 4 MB rund 100 s.
+     * Ein Teil ohne Leerzeile kostete mit webklex bei 4 MB rund 100 s; der
+     * Kopfbereich eines Teils ist begrenzt.
      */
     public function test_mime_part_without_header_end_is_rejected_quickly(): void {
         $eml = "From: a@example.org\r\nSubject: x\r\nContent-Type: multipart/mixed; boundary=\"b\"\r\n\r\n--b\r\nX: y\r\n"
@@ -163,8 +163,8 @@ final class MailFileReaderTest extends TestCase {
         $this->assertQuickFailure(MailFileFailure::TooComplex, $eml);
     }
 
-    /** H1b: Adresslisten zerlegt webklex quadratisch — Adressen über alle Teile begrenzt. */
-    public function test_address_headers_are_counted_across_parts(): void {
+    /** H1b: Adresslisten begrenzt der Kopfbereich (je Teil und zusammen); darunter liest der Parser linear. */
+    public function test_address_headers_are_limited_by_the_header_size(): void {
         $to = 'To: ' . implode(', ', array_fill(0, 18_000, 'a@b.c'));
         $parts = '';
         for ($i = 0; $i < 10; $i++) {
@@ -172,36 +172,48 @@ final class MailFileReaderTest extends TestCase {
         }
         $this->assertQuickFailure(MailFileFailure::TooComplex, "From: a@example.org\r\nSubject: x\r\nContent-Type: multipart/mixed; boundary=\"b\"\r\n\r\n{$parts}--b--\r\n");
 
-        // Unter der Größengrenze je Kopf, aber über der Adressgrenze.
-        $few = 'To: ' . implode(', ', array_fill(0, 1_200, 'a@b.c'));
-        $this->assertQuickFailure(MailFileFailure::TooComplex, "From: a@example.org\r\n{$few}\r\nSubject: x\r\n\r\nText\r\n");
+        // Unter der Größengrenze je Kopf: ein großer Verteiler wird gelesen.
+        $few = 'To: ' . implode(', ', array_fill(0, 5_000, 'a@b.c'));
+        $started = microtime(true);
+        $this->reader->precheck("From: a@example.org\r\n{$few}\r\nSubject: x\r\n\r\nText\r\n", MailFileFormat::Eml);
+        $this->assertCount(5_000, $this->reader->read("From: a@example.org\r\n{$few}\r\nSubject: x\r\n\r\nText\r\n", MailFileFormat::Eml)->to);
+        $this->assertLessThan(3.0, microtime(true) - $started);
 
         // Ein ganzer Verteiler mit 100 000 Empfängern im Kopf der Mail.
         $all = implode(', ', array_map(static fn (int $i): string => "u{$i}@example.org", range(1, 100_000)));
         $this->assertQuickFailure(MailFileFailure::TooComplex, "From: a@example.org\r\nTo: {$all}\r\nSubject: x\r\n\r\nText\r\n");
     }
 
-    /** H1c: viele Kopfzeilen vor einem großen Körper — webklex kopiert den Rest je Zeile. */
-    public function test_many_header_lines_before_a_big_body_are_rejected(): void {
+    /** H1c: viele Kopfzeilen vor einem großen Körper kosteten mit webklex eine Kopie je Zeile; jetzt linear. */
+    public function test_many_header_lines_before_a_big_body_are_read_quickly(): void {
         $headers = str_repeat("X-A: b\r\n", 998) . "Content-Type: application/octet-stream\r\nContent-Disposition: attachment; filename=\"a.bin\"\r\n";
         $body = str_repeat(str_repeat('a', 998) . "\r\n", 8 * 1024);
         $eml = "From: a@example.org\r\nSubject: x\r\nContent-Type: multipart/mixed; boundary=\"b\"\r\n\r\n--b\r\nContent-Type: text/plain\r\n\r\nhi\r\n--b\r\n"
             . $headers . "\r\n" . $body . "\r\n--b--\r\n";
 
-        $this->assertQuickFailure(MailFileFailure::TooComplex, $eml);
+        $started = microtime(true);
+        $this->reader->precheck($eml, MailFileFormat::Eml);
+        $mail = $this->reader->read($eml, MailFileFormat::Eml);
+        $this->assertLessThan(3.0, microtime(true) - $started);
+        $this->assertSame('hi', $mail->text);
+        $this->assertSame(['a.bin'], array_map(static fn ($part) => $part->name, $mail->attachments));
     }
 
-    /** M1: leere Boundary zerlegte einen Strich-Teppich in Millionen Teile. */
-    public function test_boundary_must_have_one_to_seventy_characters(): void {
+    /** M1: leere Boundary zerlegte einen Strich-Teppich in Millionen Teile; ohne Boundary ist der Körper Text. */
+    public function test_empty_boundary_and_boundary_carpets_are_not_split(): void {
         $started = microtime(true);
         $base = memory_get_usage();
         memory_reset_peak_usage();
         $flood = "From: a@example.org\r\nSubject: x\r\nContent-Type: multipart/mixed; boundary=\"\"\r\n\r\n" . str_repeat('-', 24 * 1024 * 1024);
-        $this->assertFailure(MailFileFailure::Malformed, fn () => $this->reader->read($flood, MailFileFormat::Eml));
+        $mail = $this->reader->read($flood, MailFileFormat::Eml);
         $this->assertLessThan(3.0, microtime(true) - $started);
-        $this->assertLessThan(80 * 1024 * 1024, memory_get_peak_usage() - $base, 'kein Zerlegen in Teile');
+        $this->assertLessThan(120 * 1024 * 1024, memory_get_peak_usage() - $base, 'kein Zerlegen in Teile');
+        $this->assertSame([], $mail->attachments);
+        $this->assertTrue($mail->textTruncated);
+        unset($mail, $flood);
 
-        $long = str_repeat('x', 71);
+        // Über 255 Zeichen ist eine Boundary keine mehr.
+        $long = str_repeat('x', 256);
         $this->assertFailure(MailFileFailure::Malformed, fn () => $this->reader->precheck("From: a@example.org\r\nContent-Type: multipart/mixed; boundary=\"{$long}\"\r\n\r\n--{$long}\r\n\r\nx\r\n--{$long}--\r\n", MailFileFormat::Eml));
 
         // Ein Teppich aus gültigen Grenzen: gezählt, nicht zerlegt.
