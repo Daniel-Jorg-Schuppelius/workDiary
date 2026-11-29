@@ -79,3 +79,13 @@ Die Karte **Meine Perioden** auf dem Dashboard und der Arbeitsvorrat
 Branchenprofile bringen **Leistungsvorlagen** mit (etwa Steuererklärungen und
 Jahresabschluss, Monatsbetreuung, Qualitätskontrolle, Beratungsbesuch). Beim
 Anlegen eines Kunden bietet der Dialog sie als Leistungsumfang an.
+
+Unter **Weitere Aktionen → Leistungsvorlagen** pflegen Sie die Vorlagen Ihrer
+Organisation selbst: anlegen, Bezeichnung (auch in den übrigen Sprachen),
+Periodenart, Pflicht oder Wahl und Reihenfolge ändern, abschalten oder
+löschen. Je Eintragsart und Produktgruppe gibt es eine Vorlage. Führen Kunden
+die Leistung schon im Leistungsumfang, stehen Eintragsart und Produktgruppe
+fest, und die Vorlage lässt sich nur abschalten: Sie wird dann beim Anlegen
+eines Kunden nicht mehr angeboten, die Leistung behält ihren Namen im Plan.
+Ein Branchenprofil ergänzt nur Leistungen ohne Vorlage; geänderte oder
+abgeschaltete Vorlagen überschreibt es nicht.

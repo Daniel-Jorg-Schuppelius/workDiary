@@ -94,6 +94,12 @@ return [
         'part_of' => 'Parte di un PDF cumulativo, pagine :from–:to.',
         'open_original' => 'Aprire l’originale',
     ],
+    'mail' => [
+        'cleared' => 'Testo, oggetto, nome del mittente e nomi degli allegati dell’e-mail sono stati cancellati il :date allo scadere del termine di conservazione.',
+    ],
+    'dismissed_files' => [
+        'retention' => 'Una voce decade da sola quando il file non è più arrivato da :count anno.|Una voce decade da sola quando il file non è più arrivato da :count anni.',
+    ],
     'girocode' => [
         'title' => 'GiroCode',
         'pending' => 'Il GiroCode viene letto in background.',

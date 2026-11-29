@@ -207,7 +207,9 @@ permanecen.
 WorkDiary recuerda un archivo eliminado de este modo: si el mismo archivo
 llega con un correo posterior, por ejemplo las condiciones generales, no
 vuelve a admitirse. En «Reglas» figuran los archivos eliminados con «Volver a
-permitir»; una subida manual también lo vuelve a permitir.
+permitir»; una subida manual también lo vuelve a permitir. La lista se pagina
+y se puede buscar por nombre de archivo; una entrada cuyo archivo no ha
+llegado durante dos años se elimina sola.
 
 **Adjuntar a factura:** adjunte un recordatorio de pago u otro escrito
 relativo a una factura a esa factura en el diálogo «Asignar» mediante la vía
@@ -220,7 +222,12 @@ indica remitente, asunto, hora de recepción, buzón y adjuntos del correo.
 
 El texto del correo se lee en la tarjeta «Original» mediante el conmutador
 «Correo»; para entradas anteriores, recárguelo en la tarjeta «Entrada» con
-«Recargar correo del buzón» mientras el buzón conserve el mensaje.
+«Recargar correo del buzón» mientras el buzón conserve el mensaje. Siete años
+después de la decisión sobre el documento, el sistema borra el texto del
+correo junto con el asunto, el nombre del remitente y los nombres de los
+adjuntos; el documento, la dirección del remitente, la hora de recepción y el
+buzón se conservan. Un texto borrado no se vuelve a cargar. El operador ajusta
+el plazo (`INVOICING_MAIL_TEXT_RETENTION_DAYS`, 0 = nunca).
 
 **Procesar en serie:** en las pestañas «Por asignar» y «Por revisar»,
 «Procesar en serie» abre la primera entrada. El encabezado muestra la

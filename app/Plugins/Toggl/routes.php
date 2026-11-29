@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Route;
  * {@see \App\Plugins\Toggl\TogglServiceProvider}. Admin-Berechtigung wird im
  * Controller geprüft.
  */
-Route::middleware(['web', 'auth'])->group(function (): void {
+Route::middleware(['web', 'auth', 'access.new'])->group(function (): void {
     Route::get('admin/toggl', [TogglController::class, 'index'])->name('admin.toggl.index');
     Route::post('admin/toggl/sync', [TogglController::class, 'sync'])->name('admin.toggl.sync');
     Route::post('admin/toggl/conflict/{item}/inspect', [TogglController::class, 'inspectConflict'])->name('admin.toggl.conflict.inspect');

@@ -38,7 +38,9 @@ como bloqueada y no entra en la remesa.
 **GiroCode y PDF agrupado:** Si el IBAN del GiroCode de una factura difiere de
 la factura o de los datos maestros del proveedor, la posición queda bloqueada
 hasta que alguien con permiso de autorización confirme la diferencia con
-**Confirmar IBAN**; la aprobación de una remesa lo vuelve a comprobar. Un PDF
+**Confirmar IBAN**; la aprobación de una remesa lo vuelve a comprobar. Si la
+diferencia surge después de componer la remesa, **Confirmar IBAN** aparece en
+la posición de la remesa; no hace falta quitar la posición. Un PDF
 agrupado cuyos límites de factura aún no se han decidido no se paga.
 
 **Tres pasos:** componer (borrador) → aprobar → exportar. La aprobación es un

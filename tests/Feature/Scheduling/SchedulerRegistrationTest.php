@@ -78,6 +78,8 @@ class SchedulerRegistrationTest extends TestCase {
         'reports:management-digest' => ['30 6 * * 1', true, true],
         // Neu mit MVP-1110: täglicher Hinweis auf zuzuordnende Rechnungseingänge.
         'incoming-invoices:digest' => ['20 8 * * *', true, true],
+        // Neu mit MVP-1835: Mailtexte nach Frist leeren, gemerkte Dateien ohne Treffer löschen.
+        'incoming-invoices:cleanup' => ['55 3 * * *', true, true],
         // Neu mit MVP-1111: Übergaben des Rechnungseingangs wiederholen.
         'incoming-invoices:transfer' => ['12 * * * *', true, true],
         'archive:run' => ['0 3 * * *', true, true],

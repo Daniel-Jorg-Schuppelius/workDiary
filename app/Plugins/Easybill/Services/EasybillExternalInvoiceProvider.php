@@ -12,14 +12,16 @@ declare(strict_types=1);
 
 namespace App\Plugins\Easybill\Services;
 
+use App\Enums\Billing\DocumentKind;
 use App\Enums\Finance\{ExternalInvoiceFormat, ExternalInvoiceStatus, ProviderSendState};
-use App\Models\Finance\{AccountingVoucher, BillingTransfer, ExternalInvoice};
+use App\Models\Finance\{BillingTransfer, ExternalInvoice};
 use App\Models\Integration\ExternalReference;
 use App\Plugins\Easybill\Api\EasybillClientFactory;
 use App\Plugins\Easybill\EasybillPlugin;
 use App\Services\Finance\Accounting\Vouchers\VoucherMirror;
 use App\Services\Finance\Contracts\ExternalInvoiceProvider;
 use App\Services\Finance\Dto\{ExternalInvoiceFile, ExternalInvoiceSnapshot};
+use App\Services\Finance\ExternalInvoices\MirroredInvoices;
 use Carbon\CarbonImmutable;
 use CommonToolkit\ValueObjects\Decimal;
 
@@ -95,27 +97,11 @@ final class EasybillExternalInvoiceProvider implements ExternalInvoiceProvider {
     }
 
     public function candidates(int $organizationId, int $customerId): array {
-        return array_values(AccountingVoucher::query()->withoutGlobalScopes()
-            ->where('organization_id', $organizationId)
-            ->where('plugin_id', EasybillPlugin::ID)
-            ->where('customer_id', $customerId)
-            ->where('document_kind', 'invoice')
-            ->whereNotIn('voucher_state', ['draft', 'cancelled'])
-            ->orderByDesc('voucher_date')
-            ->limit(50)
-            ->get(['external_id', 'voucher_number', 'voucher_date'])
-            ->map(static fn (AccountingVoucher $v): array => ['external_id' => (string) $v->external_id, 'number' => $v->voucher_number, 'date' => $v->voucher_date?->toDateString()])
-            ->all());
+        return MirroredInvoices::candidates($organizationId, EasybillPlugin::ID, $customerId, DocumentKind::Invoice);
     }
 
     public function mirroredCustomerId(int $organizationId, string $externalId): ?int {
-        $customerId = AccountingVoucher::query()->withoutGlobalScopes()
-            ->where('organization_id', $organizationId)
-            ->where('plugin_id', EasybillPlugin::ID)
-            ->where('external_id', $externalId)
-            ->value('customer_id');
-
-        return $customerId !== null ? (int) $customerId : null;
+        return MirroredInvoices::customerId($organizationId, EasybillPlugin::ID, $externalId);
     }
 
     /**

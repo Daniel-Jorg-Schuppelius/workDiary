@@ -12,7 +12,7 @@ use App\Plugins\Seafile\Http\Controllers\{SeafileBackupTargetController, Seafile
 use Illuminate\Support\Facades\Route;
 
 // Rechte prüft der Controller: Dokumenteingang je Organisation, Backupziel nur Plattform-Admin.
-Route::middleware(['web', 'auth'])->group(static function (): void {
+Route::middleware(['web', 'auth', 'access.new'])->group(static function (): void {
     Route::get('admin/cloud-intake/seafile/connect', [SeafileIntakeController::class, 'connectForm'])
         ->name('admin.cloud-intake.seafile.connect-form');
     Route::post('admin/cloud-intake/seafile/connect', [SeafileIntakeController::class, 'connect'])

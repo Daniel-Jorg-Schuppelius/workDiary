@@ -35,7 +35,8 @@ final class ServicePlanCatalog {
     public function __construct(private readonly ClassificationResolver $classifications) {}
 
     /**
-     * Vorlagen der Organisation in Anzeigereihenfolge.
+     * Vorlagen der Organisation in Anzeigereihenfolge, auch abgeschaltete:
+     * sie benennen ihre Leistung weiter.
      *
      * @return Collection<int, ServiceTemplate>
      */
@@ -90,6 +91,10 @@ final class ServicePlanCatalog {
     public function services(int $organizationId): array {
         $columns = [];
         foreach ($this->lookup($organizationId)['templates'] as $template) {
+            // Abgeschaltet: nur noch Name einer Leistung, die im Leistungsumfang steht.
+            if (! $template->is_active) {
+                continue;
+            }
             $columns[$template->serviceKey()->key()] = $this->column($organizationId, $template->serviceKey(), $template->period_kind);
         }
         $rows = CustomerService::query()->withoutGlobalScope(OrganizationScope::class)

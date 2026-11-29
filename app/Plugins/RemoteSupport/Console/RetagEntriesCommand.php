@@ -41,10 +41,7 @@ class RetagEntriesCommand extends Command {
             $skippedExported = 0;
 
             ExternalReference::query()
-                ->withoutGlobalScopes()
-                ->where('organization_id', $organization->id)
-                ->where('plugin_id', RemoteSupportPlugin::ID)
-                ->where('external_type', RemoteSessionImporter::EXT_TYPE_SESSION)
+                ->forPlugin($organization->id, RemoteSupportPlugin::ID, RemoteSessionImporter::EXT_TYPE_SESSION)
                 ->where('referenceable_type', (new TimeEntry)->getMorphClass())
                 ->chunkById(200, function ($references) use ($service, $organization, $dryRun, &$tagged, &$stripped, &$skippedExported): void {
                     foreach ($references as $reference) {

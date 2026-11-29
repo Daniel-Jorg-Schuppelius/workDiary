@@ -31,6 +31,14 @@ class SystemAccessControlTest extends TestCase {
             ->assertForbidden();
     }
 
+    /** secA-03: Plugin-Routen tragen `access.new` wie die Kernrouten. */
+    public function test_legacy_only_user_cannot_access_plugin_pages(): void {
+        $user = User::factory()->legacyOnly()->create();
+
+        $this->actingAs($user)->get(route('admin.asana.index'))->assertForbidden();
+        $this->actingAs($user)->getJson(route('admin.asana.index'))->assertForbidden();
+    }
+
     public function test_new_only_user_cannot_access_legacy_archive(): void {
         $user = User::factory()->user()->create([
             'legacy_user_id' => null,

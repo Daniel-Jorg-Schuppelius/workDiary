@@ -14,7 +14,7 @@ use App\Plugins\Gitea\Http\Controllers\GiteaAdminController;
 use Illuminate\Support\Facades\Route;
 
 // Admin-Recht prüft der Controller; Basis-URL und Token stehen in den Plugin-Einstellungen.
-Route::middleware(['web', 'auth', \App\Http\Middleware\EnforcePlanModules::class])
+Route::middleware(['web', 'auth', 'access.new', \App\Http\Middleware\EnforcePlanModules::class])
     ->prefix('admin/gitea')
     ->name('admin.gitea.')
     ->group(static function (): void {

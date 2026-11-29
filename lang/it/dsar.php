@@ -132,5 +132,6 @@ return [
     'export' => [
         'rows_truncated' => 'Mostrate :shown di :count righe nel PDF; il pacchetto JSON le contiene tutte.',
         'families_hint' => 'Panoramica per famiglia di dati con numero e periodo, seguita dalle singole righe; i contenuti di terzi (note di altre persone, dettagli delle modifiche) non sono inclusi.',
+        'incoming_mail_texts' => 'di cui con il testo dell’e-mail salvato',
     ],
 ];

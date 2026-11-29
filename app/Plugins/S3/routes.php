@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Route;
 
 // S3-kompatibles Backupziel (Feature 123, MVP-726); nur Plattform-Admin —
 // die Policy prüft das, die Route trägt nur den Anmeldezwang.
-Route::middleware(['web', 'auth'])->group(function (): void {
+Route::middleware(['web', 'auth', 'access.new'])->group(function (): void {
     Route::get('admin/backup-targets/s3/connect', [S3BackupTargetController::class, 'connectForm'])
         ->name('admin.backup-targets.s3.connect-form');
     Route::post('admin/backup-targets/s3/connect', [S3BackupTargetController::class, 'connect'])

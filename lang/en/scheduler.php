@@ -174,7 +174,7 @@ return [
         'platform' => ['usage_snapshot' => 'Record usage per tenant'],
         'contracts' => ['price_index_sync' => 'Sync consumer price index from the Bundesbank'],
         'customer_deadlines' => ['sync' => 'Generate and update customer deadlines from the rule sets'],
-        'invoicing' => ['recurring' => 'Generate recurring invoice drafts', 'base_rate_sync' => 'Sync base interest rate from the Bundesbank', 'online_payments_refresh' => 'Reconcile online payments with the payment provider', 'incoming_digest' => 'Notify about incoming invoices awaiting assignment', 'incoming_transfer' => 'Retry incoming invoice transfers'],
+        'invoicing' => ['recurring' => 'Generate recurring invoice drafts', 'base_rate_sync' => 'Sync base interest rate from the Bundesbank', 'online_payments_refresh' => 'Reconcile online payments with the payment provider', 'incoming_digest' => 'Notify about incoming invoices awaiting assignment', 'incoming_transfer' => 'Retry incoming invoice transfers', 'incoming_cleanup' => 'Incoming invoices: clear expired email texts, delete remembered files without hits'],
         'jtl' => ['sync' => 'JTL Wawi sync', 'pull-vouchers' => 'Fetch JTL Wawi invoices'],
         'resale' => [
             'propose' => 'Resale subscriptions: propose invoice links, confirm sure matches',

@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\Route;
  * App-Passwort) angebunden; kein Redirect-Flow, kein öffentlicher Webhook.
  * Autorisierung wird im jeweiligen Controller geprüft (Org- bzw. Plattform-Admin).
  */
-Route::middleware(['web', 'auth'])->group(function (): void {
+Route::middleware(['web', 'auth', 'access.new'])->group(function (): void {
     // Dokumenteingang (Organisation).
     Route::get('admin/cloud-intake/nextcloud/connect', [NextcloudIntakeController::class, 'connectForm'])
         ->name('admin.cloud-intake.nextcloud.connect-form');

@@ -14,7 +14,7 @@ use App\Plugins\Asana\Http\Controllers\AsanaAdminController;
 use Illuminate\Support\Facades\Route;
 
 // Admin-Recht prüft der Controller; der OAuth-Callback läuft in der Sitzung (state org- und nutzergebunden).
-Route::middleware(['web', 'auth', \App\Http\Middleware\EnforcePlanModules::class])
+Route::middleware(['web', 'auth', 'access.new', \App\Http\Middleware\EnforcePlanModules::class])
     ->prefix('admin/asana')
     ->name('admin.asana.')
     ->group(static function (): void {

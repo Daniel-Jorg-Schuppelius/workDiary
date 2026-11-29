@@ -37,6 +37,7 @@ class ServiceTemplateFactory extends Factory {
             'label' => 'Jahresleistung ' . fake()->unique()->numberBetween(1, 9999),
             'label_i18n' => null,
             'sort' => 0,
+            'is_active' => true,
         ];
     }
 }

@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\Route;
  * Admin-Browser (angemeldete Session) und verlangt zusätzlich die zuvor
  * begonnene Verbindungsabsicht (State-Token).
  */
-Route::middleware(['web', 'auth', \App\Http\Middleware\EnforcePlanModules::class])
+Route::middleware(['web', 'auth', 'access.new', \App\Http\Middleware\EnforcePlanModules::class])
     ->prefix('admin/orgamax')
     ->name('admin.orgamax.')
     ->group(function (): void {

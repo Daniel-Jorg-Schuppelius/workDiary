@@ -23967,6 +23967,7 @@ CREATE TABLE `service_templates` (
   `created_by` bigint(20) unsigned DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
+  `is_active` tinyint(1) NOT NULL DEFAULT 1,
   PRIMARY KEY (`id`),
   KEY `service_templates_entry_type_id_foreign` (`entry_type_id`),
   KEY `service_templates_created_by_foreign` (`created_by`),
@@ -29865,3 +29866,4 @@ INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1146,'2027_04_29_1
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1147,'2027_04_30_100000_create_incoming_dismissed_files_table',5);
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1148,'2027_05_01_100000_add_awaited_invoice_to_incoming_einvoices',6);
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1149,'2027_05_02_100000_add_mail_body_to_incoming_einvoices',7);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1150,'2027_05_03_110000_add_is_active_to_service_templates',8);

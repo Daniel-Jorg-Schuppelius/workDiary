@@ -264,6 +264,8 @@ abstract class MatchingTimeImportService {
         }
 
         $timeEntry->forceFill([
+            // Der saving-Hook setzt `date` nur, wenn leer: wandert der Eintrag auf einen anderen Tag, zieht es hier mit.
+            'date' => $this->organizationDay($organization, $entry->startedAt)->toDateString(),
             'started_at' => $entry->startedAt->utc(),
             'ended_at' => $entry->endedAt->utc(),
             'minutes' => $entry->minutes(),

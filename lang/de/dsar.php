@@ -132,5 +132,6 @@ return [
     'export' => [
         'rows_truncated' => 'Weitere Zeilen: :shown von :count im PDF, vollständig im JSON-Paket.',
         'families_hint' => 'Übersicht je Datenfamilie mit Anzahl und Zeitraum, darunter die Einzelzeilen; Inhalte Dritter (Notizen anderer Personen, Änderungsdetails) sind nicht enthalten.',
+        'incoming_mail_texts' => 'davon mit gespeichertem Text der E-Mail',
     ],
 ];

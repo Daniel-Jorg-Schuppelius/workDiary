@@ -228,17 +228,15 @@ class PaymentRunService {
         return $item->refresh();
     }
 
-    /** Freigabe als eigener Schritt — wer zusammenstellt, gibt nicht zwingend frei. */
-    public function release(PaymentRun $run, User $actor): PaymentRun {
-        if (! $run->isDraft()) {
-            throw new RuntimeException((string) __('sepa.error.not_draft'));
-        }
-        if ($run->items()->count() === 0) {
-            throw new RuntimeException((string) __('sepa.error.no_positions'));
-        }
-        // GiroCode (MVP-1663): der Code wird im Hintergrund gelesen und kann nach dem Zusammenstellen
-        // eine abweichende IBAN melden — dann gibt erst die bestätigte Abweichung den Lauf frei. Gleiches
-        // gilt für Einbehalt-Auszahlungen (N1) und eine nach dem Zusammenstellen geänderte Rechnungs-IBAN.
+    /**
+     * Positionen, deren Rechnung inzwischen zur Zahlung gesperrt ist. GiroCode (MVP-1663): der Code wird im
+     * Hintergrund gelesen und kann nach dem Zusammenstellen eine abweichende IBAN melden. Gleiches gilt für
+     * Einbehalt-Auszahlungen (N1) und eine nach dem Zusammenstellen geänderte Rechnungs-IBAN.
+     *
+     * @return array<int, array{invoice: IncomingEInvoice, hold: string}> Positions-ID → Rechnung und Sperrgrund (`sepa.blocked.*`)
+     */
+    public function holds(PaymentRun $run): array {
+        $holds = [];
         foreach ($run->items()->with(['incomingEInvoice', 'retention.incomingEInvoice'])->get() as $item) {
             $invoice = $item->incomingEInvoice ?? $item->retention?->incomingEInvoice;
             if ($invoice === null) {
@@ -247,12 +245,28 @@ class PaymentRunService {
             $supplier = $this->proposals->supplierFor($invoice);
             $hold = $this->proposals->paymentHold($invoice, $supplier)
                 ?? ($this->proposals->ibanDiffersFromMaster($invoice, $supplier) ? 'iban_differs' : null);
-            if ($hold === 'girocode_differs') {
-                throw new RuntimeException((string) __('sepa.error.girocode_unconfirmed', ['number' => $invoice->invoice_number ?? '—']));
-            }
             if ($hold !== null) {
-                throw new RuntimeException((string) __('sepa.error.position_held', ['number' => $invoice->invoice_number ?? '—', 'reason' => __('sepa.blocked.' . $hold)]));
+                $holds[(int) $item->id] = ['invoice' => $invoice, 'hold' => $hold];
             }
+        }
+
+        return $holds;
+    }
+
+    /** Freigabe als eigener Schritt — wer zusammenstellt, gibt nicht zwingend frei. */
+    public function release(PaymentRun $run, User $actor): PaymentRun {
+        if (! $run->isDraft()) {
+            throw new RuntimeException((string) __('sepa.error.not_draft'));
+        }
+        if ($run->items()->count() === 0) {
+            throw new RuntimeException((string) __('sepa.error.no_positions'));
+        }
+        $held = array_values($this->holds($run))[0] ?? null;
+        if ($held !== null) {
+            $number = $held['invoice']->invoice_number ?? '—';
+            throw new RuntimeException($held['hold'] === 'girocode_differs'
+                ? (string) __('sepa.error.girocode_unconfirmed', ['number' => $number])
+                : (string) __('sepa.error.position_held', ['number' => $number, 'reason' => __('sepa.blocked.' . $held['hold'])]));
         }
         // Dasselbe Vier-Augen-Setting wie der Buchungskern (Vollscan 2026-08-23,
         // E4): Geldausgang ist der sensiblere Pfad — wer zusammenstellt, gibt

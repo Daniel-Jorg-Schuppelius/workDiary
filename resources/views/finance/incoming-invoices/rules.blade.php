@@ -45,15 +45,17 @@
     @if ($dismissedFileTotal > 0)
         {{-- Als „keine Rechnung“ gelöschte Dateien (MVP-1808): dieselbe Datei nimmt das Rechnungspostfach nicht wieder auf. --}}
         <x-card :title="__('Gelöschte Dateien')" :subtitle="__('Von Hand als „keine Rechnung“ gelöscht. Dieselbe Datei wird aus dem Rechnungspostfach nicht wieder aufgenommen; ein Upload von Hand lässt sie wieder zu.')">
-            @if ($dismissedFileTotal > 200 || $dismissedFileSearch !== '')
+            @if ($dismissedFiles->hasPages() || $dismissedFileSearch !== '')
                 <form method="GET" action="{{ route('finance.incoming-invoices.rules') }}" class="mb-2 flex flex-wrap items-end gap-2">
                     <x-input-field name="file" :label="__('Dateiname enthält')" :value="$dismissedFileSearch" />
                     <x-button type="submit" size="sm" icon="search">{{ __('Suchen') }}</x-button>
                 </form>
-                <p class="mb-2 text-xs text-muted">{{ __('Die Liste zeigt höchstens 200 von :total Dateien; ältere finden Sie über den Dateinamen.', ['total' => $dismissedFileTotal]) }}</p>
+            @endif
+            @if ($dismissedFileYears !== null)
+                <p class="mb-2 text-xs text-muted">{{ trans_choice('incoming_pdf.dismissed_files.retention', $dismissedFileYears, ['count' => $dismissedFileYears]) }}</p>
             @endif
             <ul class="divide-y divide-base-200 text-sm">
-                @foreach ($dismissedFiles as $file)
+                @forelse ($dismissedFiles as $file)
                     <li class="flex flex-wrap items-center justify-between gap-2 py-1">
                         <span>
                             <strong>{{ $file->file_name ?? __('Ohne Namen') }}</strong>
@@ -63,8 +65,11 @@
                             <x-button type="submit" size="xs" icon="undo">{{ __('Wieder zulassen') }}</x-button>
                         </x-action-form>
                     </li>
-                @endforeach
+                @empty
+                    <li class="py-1 text-muted">{{ __('Keine Treffer.') }}</li>
+                @endforelse
             </ul>
+            <x-pagination :paginator="$dismissedFiles" :framed="false" />
         </x-card>
     @endif
     <x-table scroll="flex" :pinRows="true" :zebra="true">

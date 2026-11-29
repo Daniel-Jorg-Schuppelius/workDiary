@@ -279,6 +279,38 @@ class TimeImportLockedMonthTest extends TestCase {
         $this->assertCount(0, $this->cases(TogglPlugin::ID));
     }
 
+    public function test_known_entry_moved_to_another_day_takes_its_date_along(): void {
+        $entry = $this->linkedEntry('toggl:111', '2026-07-10');
+
+        $result = $this->ingest([$this->remote('toggl:111', '2026-07-14 09:00', '2026-07-14 10:00', 'Verschoben')]);
+
+        $this->assertSame(1, $result['updated']);
+        $this->assertSame('2026-07-14 09:00:00', $entry->fresh()->started_at?->format('Y-m-d H:i:s'));
+        $this->assertSame('2026-07-14', $entry->fresh()->date?->toDateString());
+    }
+
+    public function test_date_of_a_moved_entry_is_the_local_day_of_the_organization(): void {
+        $this->organization->forceFill(['timezone' => 'Europe/Berlin'])->save();
+        $entry = $this->linkedEntry('toggl:111', '2026-07-10');
+
+        // 22:30 UTC ist in Berlin (Sommerzeit) schon 00:30 des Folgetags.
+        $this->ingest([$this->remote('toggl:111', '2026-07-14 22:30', '2026-07-14 23:30')]);
+
+        $this->assertSame('2026-07-14 22:30:00', $entry->fresh()->started_at?->format('Y-m-d H:i:s'));
+        $this->assertSame('2026-07-15', $entry->fresh()->date?->toDateString());
+    }
+
+    public function test_known_entry_is_not_moved_out_of_a_locked_month(): void {
+        $entry = $this->linkedEntry('toggl:111', '2026-06-20');
+        $this->lockMonth(2026, 6);
+
+        $result = $this->ingest([$this->remote('toggl:111', '2026-07-10 09:00', '2026-07-10 10:00')]);
+
+        $this->assertSame(1, $result['conflicts']);
+        $this->assertSame('2026-06-20', $entry->fresh()->date?->toDateString());
+        $this->assertSame('2026-06-20 09:00:00', $entry->fresh()->started_at?->format('Y-m-d H:i:s'));
+    }
+
     public function test_entry_deleted_remotely_stays_in_a_locked_month_and_goes_once_it_is_reopened(): void {
         $gone = $this->linkedEntry('toggl:111', '2026-07-10');
         $this->linkedEntry('toggl:222', '2026-07-11');

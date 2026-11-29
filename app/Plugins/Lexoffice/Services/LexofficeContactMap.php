@@ -72,10 +72,8 @@ final class LexofficeContactMap {
         if ($customerIds === []) {
             return new self([]);
         }
-        $query = ExternalReference::query()->withoutGlobalScopes()
-            ->where('organization_id', $organizationId)
-            ->where('plugin_id', LexofficePlugin::ID)
-            ->where('external_type', LexofficePlugin::EXT_TYPE_CONTACT)
+        $query = ExternalReference::query()
+            ->forPlugin($organizationId, LexofficePlugin::ID, LexofficePlugin::EXT_TYPE_CONTACT)
             ->where('referenceable_type', (new Customer)->getMorphClass());
         if ($customerIds !== null) {
             $query->whereIn('referenceable_id', $customerIds);

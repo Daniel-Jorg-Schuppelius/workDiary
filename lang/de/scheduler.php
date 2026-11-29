@@ -174,7 +174,7 @@ return [
         'platform' => ['usage_snapshot' => 'Nutzungsstand je Mandant festhalten'],
         'contracts' => ['price_index_sync' => 'Verbraucherpreisindex von der Bundesbank abgleichen'],
         'customer_deadlines' => ['sync' => 'Kundenfristen aus den Regelsätzen erzeugen und aktualisieren'],
-        'invoicing' => ['recurring' => 'Wiederkehrende Rechnungsentwürfe erzeugen', 'base_rate_sync' => 'Basiszinssatz von der Bundesbank abgleichen', 'online_payments_refresh' => 'Online-Zahlungen mit dem Zahlungsanbieter abgleichen', 'incoming_digest' => 'Hinweis auf zuzuordnende Rechnungseingänge', 'incoming_transfer' => 'Übergaben des Rechnungseingangs wiederholen'],
+        'invoicing' => ['recurring' => 'Wiederkehrende Rechnungsentwürfe erzeugen', 'base_rate_sync' => 'Basiszinssatz von der Bundesbank abgleichen', 'online_payments_refresh' => 'Online-Zahlungen mit dem Zahlungsanbieter abgleichen', 'incoming_digest' => 'Hinweis auf zuzuordnende Rechnungseingänge', 'incoming_transfer' => 'Übergaben des Rechnungseingangs wiederholen', 'incoming_cleanup' => 'Rechnungseingang: abgelaufene Mailtexte leeren, gemerkte Dateien ohne Treffer löschen'],
         'jtl' => ['sync' => 'JTL-Wawi-Abgleich', 'pull-vouchers' => 'JTL-Wawi-Rechnungen abrufen'],
         'resale' => [
             'propose' => 'Reselling-Abos: Rechnungsbezüge vorschlagen, sichere Treffer bestätigen',

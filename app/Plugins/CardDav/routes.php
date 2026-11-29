@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\Route;
  * geprüft. Kein öffentlicher/unauthentifizierter Endpunkt — CardDAV ist rein
  * ausgehend (lesender Sync).
  */
-Route::middleware(['web', 'auth'])->group(function (): void {
+Route::middleware(['web', 'auth', 'access.new'])->group(function (): void {
     Route::get('admin/carddav', [CardDavAdminController::class, 'index'])->name('admin.carddav.index');
 
     Route::post('admin/carddav/connection', [CardDavAdminController::class, 'store'])->name('admin.carddav.connection.store');

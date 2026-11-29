@@ -23,7 +23,7 @@ Route::middleware(['api', 'throttle:webhook-ingest'])
     ->post('api/webhooks/calendly/{token}', CalendlyWebhookController::class)
     ->name('api.webhooks.calendly');
 
-Route::middleware(['web', 'auth'])->group(function (): void {
+Route::middleware(['web', 'auth', 'access.new'])->group(function (): void {
     Route::get('admin/calendly', [CalendlyAdminController::class, 'index'])->name('admin.calendly.index');
 
     // OAuth-Verbindung (eine je Organisation).

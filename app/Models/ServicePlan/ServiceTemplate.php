@@ -27,8 +27,10 @@ use Illuminate\Support\Carbon;
  * Leistungsvorlage einer Organisation (Feature 199, MVP-1674): Leistung
  * (Eintragsart + Produktgruppe), Periodenart, Vorgabe Pflicht oder Wahl und
  * Bezeichnung in fünf Sprachen. Kommt aus dem Branchenprofil (Schlüssel
- * `service_catalog`, ergänzt nur) und benennt die Spalten des Leistungsplans;
- * der Dialog „Kunde anlegen“ schlägt die Vorlagen als Leistungsumfang vor.
+ * `service_catalog`, ergänzt nur) oder aus der Pflegeseite der Organisation
+ * und benennt die Spalten des Leistungsplans; der Dialog „Kunde anlegen“
+ * schlägt die aktiven Vorlagen als Leistungsumfang vor. Eine abgeschaltete
+ * Vorlage benennt ihre Leistung weiter, wird aber nicht mehr angeboten.
  *
  * @property int $id
  * @property int $organization_id
@@ -39,6 +41,7 @@ use Illuminate\Support\Carbon;
  * @property string $label
  * @property array<string, string>|null $label_i18n
  * @property int $sort
+ * @property bool $is_active
  * @property int|null $created_by
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
@@ -60,6 +63,7 @@ class ServiceTemplate extends Model {
         'label',
         'label_i18n',
         'sort',
+        'is_active',
         'created_by',
     ];
 
@@ -69,6 +73,7 @@ class ServiceTemplate extends Model {
         'is_mandatory' => 'boolean',
         'label_i18n' => 'array',
         'sort' => 'integer',
+        'is_active' => 'boolean',
     ];
 
     /** @return BelongsTo<EntryType, $this> */

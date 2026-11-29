@@ -14,6 +14,6 @@ use App\Plugins\SevDesk\Http\Controllers\SevDeskVoucherPdfController;
 use Illuminate\Support\Facades\Route;
 
 // Original-PDF gespiegelter Belege (MVP-1499); Modul-Gate über das Finanzmodul (`finance.*`).
-Route::middleware(['web', 'auth', \App\Http\Middleware\EnforcePlanModules::class])
+Route::middleware(['web', 'auth', 'access.new', \App\Http\Middleware\EnforcePlanModules::class])
     ->get('finance/sevdesk/vouchers/{voucher}/pdf', SevDeskVoucherPdfController::class)
     ->name('finance.sevdesk.vouchers.pdf');

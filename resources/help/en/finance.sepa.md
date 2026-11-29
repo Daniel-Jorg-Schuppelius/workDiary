@@ -38,7 +38,9 @@ into the run.
 **GiroCode and combined PDF:** If the IBAN in an invoice’s GiroCode differs
 from the invoice or from the supplier master data, the position is blocked
 until someone with release permission confirms the difference via **Confirm
-IBAN**; releasing a run checks this again. A combined PDF whose invoice
+IBAN**; releasing a run checks this again. If the difference only arises
+after the run was compiled, **Confirm IBAN** is offered at the item of the
+run; the item need not be removed for that. A combined PDF whose invoice
 boundaries have not been decided yet is not paid.
 
 **Three steps:** compile (draft) → release → export. Releasing is a separate

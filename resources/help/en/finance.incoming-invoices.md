@@ -191,7 +191,8 @@ stay.
 WorkDiary remembers a file deleted this way: if the same file comes with a
 later email, for example the terms and conditions, it is not accepted again.
 “Rules” lists the deleted files with “Allow again”; a manual upload also
-allows the file again.
+allows the file again. The list is paged and can be searched by file name;
+an entry whose file has not arrived for two years is dropped automatically.
 
 **Attach to invoice:** attach a reminder or other letter concerning an invoice
 to that invoice in the “Assign” dialog via the path “Attach to invoice”; the
@@ -204,7 +205,11 @@ subject, time of receipt, mailbox and attachments of the email.
 
 You can read the text of the email in the “Original” card via the “Email”
 switch; for older documents, reload it in the “Receipt” card via “Reload email
-from mailbox” as long as the mailbox still has the message.
+from mailbox” as long as the mailbox still has the message. Seven years after the
+decision on the document, the system clears the email text together with
+subject, sender name and attachment names; the document itself and the sender
+address, time of receipt and mailbox remain. A cleared text is not reloaded.
+The operator sets the period (`INVOICING_MAIL_TEXT_RETENTION_DAYS`, 0 = never).
 
 **Work through:** in the “To assign” and “To review” tabs, “Work through”
 opens the first document. The header shows the position (“3 of 17”) and

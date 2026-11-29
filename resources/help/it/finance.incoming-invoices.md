@@ -205,7 +205,9 @@ legale restano.
 WorkDiary ricorda un file eliminato in questo modo: se lo stesso file
 accompagna un’e-mail successiva, ad esempio le condizioni generali, non viene
 più accettato. In «Regole» sono elencati i file eliminati con «Consenti di
-nuovo»; anche un caricamento manuale lo consente di nuovo.
+nuovo»; anche un caricamento manuale lo consente di nuovo. L’elenco è
+impaginato e si può cercare per nome del file; una voce il cui file non
+arriva più da due anni decade da sola.
 
 **Allega a fattura:** alleghi un sollecito o un’altra comunicazione relativa a
 una fattura a quella fattura nella finestra «Assegna», con il percorso «Allega
@@ -220,7 +222,11 @@ di ricezione, casella e allegati dell’e-mail.
 Il testo dell’e-mail si legge nella scheda «Originale» tramite il selettore
 «E-mail»; per i documenti meno recenti lo ricarichi nella scheda «Entrata» con
 «Ricarica e-mail dalla casella», finché la casella contiene ancora il
-messaggio.
+messaggio. Sette anni dopo la decisione sul documento il sistema cancella il
+testo dell’e-mail insieme a oggetto, nome del mittente e nomi degli allegati;
+il documento stesso, l’indirizzo del mittente, l’ora di ricezione e la casella
+restano. Un testo cancellato non viene ricaricato. Il gestore imposta il
+termine (`INVOICING_MAIL_TEXT_RETENTION_DAYS`, 0 = mai).
 
 **Elabora in sequenza:** nelle schede «Da assegnare» e «Da verificare»,
 «Elabora in sequenza» apre il primo documento. L’intestazione mostra la

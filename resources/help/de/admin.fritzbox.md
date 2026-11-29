@@ -123,7 +123,10 @@ Plugins „Bereit — Telefonbericht-Mail-Intake verbunden.“
   angelegt). Die Beschreibung nennt Richtung, Name und Nummer; abrechenbar ist
   der Eintrag laut Einstellung.
 - **Gesperrt:** Fällt der Anruf in einen abgeschlossenen Monat, legt WorkDiary
-  keinen Eintrag an. Bereits exportierte Zeiten werden nie verändert.
+  keinen Eintrag an. Kennt WorkDiary den Kunden, steht der Anruf als Konflikt
+  in der Integrations-Inbox; öffnen Sie den Monat wieder, bucht der nächste
+  Import ihn und schließt den Fall. Bereits exportierte Zeiten werden nie
+  verändert.
 - **Offen (Inbox):** Unbekannte Nummern und als geteilt markierte Nummern
   kommen in die **Zuordnungs-Inbox**.
 

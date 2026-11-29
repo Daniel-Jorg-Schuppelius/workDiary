@@ -19,6 +19,8 @@ return [
     'retention_area' => [
         'privacy_incidents' => 'Datenschutzvorfälle (abgeschlossen)',
         'incoming_invoices_rejected' => 'Abgelehnte Rechnungseingänge',
+        'incoming_invoice_mail_text' => 'Begleit-Mails entschiedener Rechnungseingänge',
+        'incoming_dismissed_files' => 'Gemerkte „keine Rechnung“-Dateien (ohne Treffer)',
         'audit_logs' => 'Audit-Protokoll',
         'exports' => 'Lohn-/Zeitexporte',
         'gobd_financial' => 'Steuerlich relevante Daten',

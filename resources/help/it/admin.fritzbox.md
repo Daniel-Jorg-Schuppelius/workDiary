@@ -125,7 +125,10 @@ report telefonico via e-mail collegata.»
   necessario). La descrizione riporta direzione, nome e numero; la
   fatturabilità segue l'impostazione.
 - **Bloccate:** se la chiamata cade in un mese chiuso, WorkDiary non crea alcuna
-  voce. I tempi già esportati non vengono mai modificati.
+  voce. Se WorkDiary conosce il cliente, la chiamata compare come conflitto
+  nell'inbox di integrazione; quando Lei riapre il mese, l'importazione
+  successiva la registra e chiude il caso. I tempi già esportati non vengono
+  mai modificati.
 - **Aperte (inbox):** i numeri sconosciuti e quelli contrassegnati come
   condivisi finiscono nell'**Inbox di riconciliazione**.
 

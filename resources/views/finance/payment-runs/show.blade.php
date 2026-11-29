@@ -95,6 +95,19 @@
                             <x-status-badge tone="success" outline>{{ __('sepa.discount_used', ['percent' => \CommonToolkit\Helper\Data\NumberHelper::toGermanFormat((float) $item->discount_percent, 2)]) }}</x-status-badge>
                         @endif
                         {{ $item->deduction_reason }}
+                        {{-- Sperre, die erst nach dem Zusammenstellen entstand: hier bestätigen statt Position entfernen und neu bilden. --}}
+                        @if ($held = $holds[$item->id] ?? null)
+                            <x-status-badge tone="error" outline>{{ __('sepa.blocked.' . $held['hold']) }}</x-status-badge>
+                            @if ($held['invoice']->document !== null)
+                                <a class="link text-xs" href="{{ route('finance.incoming-invoices.show', $held['invoice']->document) }}">{{ __('Beleg öffnen') }}</a>
+                            @endif
+                            @if ($canRelease && in_array($held['hold'], ['iban_differs', 'girocode_differs'], true))
+                                <x-action-form :action="route('finance.payment-runs.proposals.confirm-iban', ['invoice' => $held['invoice']])">
+                                    <input type="hidden" name="token" value="{{ $held['token'] }}">
+                                    <x-button type="submit" tone="ghost" size="xs">{{ __('sepa.action.confirm_iban') }}</x-button>
+                                </x-action-form>
+                            @endif
+                        @endif
                     </td>
                     <td class="text-right">
                         @if ($run->isDraft())

@@ -40,7 +40,9 @@ s’affiche comme bloquée et n’entre pas dans l’ordre.
 **GiroCode et PDF groupé :** Si l’IBAN du GiroCode d’une facture diffère de
 la facture ou des données de base du fournisseur, la position est bloquée
 jusqu’à ce qu’une personne habilitée à valider confirme l’écart via
-**Confirmer l’IBAN** ; la validation d’un ordre le vérifie à nouveau. Un PDF
+**Confirmer l’IBAN** ; la validation d’un ordre le vérifie à nouveau. Si
+l’écart n’apparaît qu’après la composition de l’ordre, **Confirmer l’IBAN**
+figure sur la position de l’ordre ; il n’est pas nécessaire de la retirer. Un PDF
 groupé dont les limites de facture ne sont pas encore décidées n’est pas payé.
 
 **Trois étapes :** composer (brouillon) → valider → exporter. La validation

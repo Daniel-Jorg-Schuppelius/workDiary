@@ -14,6 +14,6 @@ use App\Plugins\Easybill\Http\Controllers\EasybillVoucherPdfController;
 use Illuminate\Support\Facades\Route;
 
 // Original-PDF gespiegelter Belege (MVP-1499); Modul-Gate über das Finanzmodul (`finance.*`).
-Route::middleware(['web', 'auth', \App\Http\Middleware\EnforcePlanModules::class])
+Route::middleware(['web', 'auth', 'access.new', \App\Http\Middleware\EnforcePlanModules::class])
     ->get('finance/easybill/vouchers/{voucher}/pdf', EasybillVoucherPdfController::class)
     ->name('finance.easybill.vouchers.pdf');

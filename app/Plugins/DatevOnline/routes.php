@@ -12,7 +12,7 @@ use App\Plugins\DatevOnline\Http\Controllers\DatevOnlineAdminController;
 use Illuminate\Support\Facades\Route;
 
 /** Plugin-Routen DATEV-Online (MVP-122), geladen vom {@see \App\Plugins\DatevOnline\DatevOnlineServiceProvider}. */
-Route::middleware(['web', 'auth'])->prefix('admin/datev-online')->name('admin.datev-online.')->group(function (): void {
+Route::middleware(['web', 'auth', 'access.new'])->prefix('admin/datev-online')->name('admin.datev-online.')->group(function (): void {
     Route::get('/', [DatevOnlineAdminController::class, 'index'])->name('index');
     Route::post('oauth/start', [DatevOnlineAdminController::class, 'startOAuth'])->name('oauth.start');
     Route::get('oauth/callback', [DatevOnlineAdminController::class, 'oauthCallback'])->name('oauth.callback');

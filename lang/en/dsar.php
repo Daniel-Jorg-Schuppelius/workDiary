@@ -132,5 +132,6 @@ return [
     'export' => [
         'rows_truncated' => ':shown of :count rows shown in the PDF; the JSON package contains all of them.',
         'families_hint' => "Overview per data family with count and period, followed by the individual rows; third-party content (other people's notes, change details) is not included.",
+        'incoming_mail_texts' => 'of which with stored e-mail text',
     ],
 ];

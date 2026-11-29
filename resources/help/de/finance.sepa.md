@@ -39,8 +39,11 @@ gesperrt angezeigt und nicht in den Lauf genommen.
 **GiroCode und Sammel-PDF:** Weicht die IBAN im GiroCode einer Rechnung von
 der Rechnung oder vom Lieferantenstamm ab, ist die Position gesperrt, bis
 jemand mit Freigaberecht die Abweichung über **IBAN bestätigen** bestätigt;
-auch die Freigabe eines Laufs prüft das noch einmal. Eine Sammel-PDF, deren
-Rechnungsgrenzen noch nicht entschieden sind, wird nicht gezahlt.
+auch die Freigabe eines Laufs prüft das noch einmal. Entsteht die Abweichung
+erst, nachdem der Lauf zusammengestellt ist, steht **IBAN bestätigen** an der
+Position des Laufs; die Position muss dafür nicht entfernt werden. Eine
+Sammel-PDF, deren Rechnungsgrenzen noch nicht entschieden sind, wird nicht
+gezahlt.
 
 **Drei Schritte:** zusammenstellen (Entwurf) → freigeben → exportieren. Die
 Freigabe ist ein eigenes Recht: Wer den Lauf zusammenstellt, muss ihn nicht

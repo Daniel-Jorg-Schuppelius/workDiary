@@ -26,7 +26,7 @@ Route::middleware(['api', 'throttle:webhook-ingest'])
     ->post('api/webhooks/etsy/{token}', EtsyWebhookController::class)
     ->name('api.webhooks.etsy');
 
-Route::middleware(['web', 'auth', \App\Http\Middleware\EnforcePlanModules::class])
+Route::middleware(['web', 'auth', 'access.new', \App\Http\Middleware\EnforcePlanModules::class])
     ->prefix('admin/etsy')
     ->name('admin.etsy.')
     ->group(static function (): void {

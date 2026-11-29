@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\Route;
  * Controller geprüft. Unzugeordnetes wird in der universellen Zuordnungs-Inbox
  * (admin.integration.inbox) aufgelöst.
  */
-Route::middleware(['web', 'auth'])->group(function (): void {
+Route::middleware(['web', 'auth', 'access.new'])->group(function (): void {
     Route::get('admin/kimai', [KimaiController::class, 'index'])->name('admin.kimai.index');
     Route::post('admin/kimai/import-csv', [KimaiController::class, 'uploadCsv'])->name('admin.kimai.import-csv');
     Route::post('admin/kimai/import-api', [KimaiController::class, 'importApi'])->name('admin.kimai.import-api');

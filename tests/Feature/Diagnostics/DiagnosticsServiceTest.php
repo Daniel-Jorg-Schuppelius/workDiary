@@ -11,6 +11,7 @@
 namespace Tests\Feature\Diagnostics;
 
 use App\Models\Audit\AuditLog;
+use App\Models\Auth\OrganizationLoginPolicy;
 use App\Models\Platform\BackupHeartbeat;
 use App\Services\Diagnostics\{DiagnosticStatus, DiagnosticsService};
 use App\Support\MorphMap;
@@ -209,6 +210,23 @@ class DiagnosticsServiceTest extends TestCase {
         // Nicht-Produktion, Debug aus → keine kritischen/Warn-Härtungsbefunde.
         $this->assertNotSame(DiagnosticStatus::Critical, $section->status);
         $this->assertFalse($section->metrics['app_debug']);
+    }
+
+    /** nachSec-09: Netzregel plus TRUSTED_PROXIES=* — die Adresse käme aus X-Forwarded-For. */
+    public function test_security_section_warns_about_network_rule_behind_wildcard_proxy(): void {
+        config(['app.debug' => false, 'security.ip_ban.trusted_proxies' => '*']);
+        $service = app(DiagnosticsService::class);
+        $this->assertSame(0, $service->checkSecurity()->metrics['login_network_policies']);
+
+        (new OrganizationLoginPolicy)->forceFill(['organization_id' => $this->organization->id, 'networks' => ['198.51.100.0/24']])->save();
+        $section = $service->checkSecurity();
+        $this->assertSame(1, $section->metrics['login_network_policies']);
+        $this->assertTrue($section->metrics['trusted_proxies_wildcard']);
+        $this->assertNotSame(DiagnosticStatus::Ok, $section->status);
+        $this->assertStringContainsString('TRUSTED_PROXIES=*', implode("\n", $section->messages));
+
+        config(['security.ip_ban.trusted_proxies' => '203.0.113.7']);
+        $this->assertStringNotContainsString('TRUSTED_PROXIES=*', implode("\n", $service->checkSecurity()->messages));
     }
 
     public function test_backup_section_critical_when_no_heartbeat_and_no_audit(): void {

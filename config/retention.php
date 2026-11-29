@@ -228,6 +228,23 @@ return [
             'basis' => ['DE' => 'Keine Rechnung laut Entscheidung — keine Aufbewahrungspflicht; Art. 5 Abs. 1 lit. e DSGVO', 'AT' => 'Art. 5 DSGVO', 'CH' => 'DSG (Zweckbindung)'],
         ],
 
+        // Begleit-Mail eines entschiedenen Rechnungseingangs (Mailtext, Betreff, Absendername,
+        // Anhangsnamen): Tage ab der Entscheidung; Quelle invoicing.mail_text_retention_days
+        // (ENV INVOICING_MAIL_TEXT_RETENTION_DAYS, 0 = nie). Der Beleg bleibt Buchungsbeleg.
+        // Vollzug: der tägliche Lauf incoming-invoices:cleanup — keine Scan-Policy, kein
+        // Vorschlag je Beleg.
+        'incoming_invoice_mail_text' => [
+            'days_source' => 'invoicing.mail_text_retention_days',
+            'basis' => ['DE' => 'Art. 5 Abs. 1 lit. e DSGVO; GoBD Rz. 121 (E-Mail als Transportmittel); Vorgabe sieben Jahre, weil eine Begleit-Mail Handelsbrief sein kann (§ 257 HGB, § 147 AO: sechs Jahre ab Jahresende); Vollzug: incoming-invoices:cleanup', 'AT' => 'Art. 5 DSGVO (Speicherbegrenzung)', 'CH' => 'DSG (Zweckbindung)'],
+        ],
+
+        // Gemerkte „keine Rechnung“-Dateien (Dateiname, anlegende Person): ab dem letzten
+        // Treffer, ohne Treffer ab dem Anlegen. Vollzug: incoming-invoices:cleanup.
+        'incoming_dismissed_files' => [
+            'years' => ['DE' => 2, 'AT' => 2, 'CH' => 2],
+            'basis' => ['DE' => 'Art. 5 Abs. 1 lit. e DSGVO (Speicherbegrenzung); Vollzug: incoming-invoices:cleanup', 'AT' => 'Art. 5 DSGVO (Speicherbegrenzung)', 'CH' => 'DSG (Zweckbindung)'],
+        ],
+
         // Erledigte Vorschläge aus der Standortspur (Fahrten, Einträge): gleiche
         // Tagesfrist wie die Rohspur (location.retention_days), Vollzug als
         // bestätigter Vorschlag im Retention-Scan (Sicherheitsaudit 2026-10-21, li-6).

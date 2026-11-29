@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\Route;
  * OAuth-Callback läuft in der eingeloggten Sitzung (state ist org- UND
  * sitzungsgebunden). Kein öffentlicher Endpunkt — rein ausgehendes Publish.
  */
-Route::middleware(['web', 'auth'])->group(function (): void {
+Route::middleware(['web', 'auth', 'access.new'])->group(function (): void {
     Route::get('admin/google-calendar', [GoogleCalendarAdminController::class, 'index'])->name('admin.google-calendar.index');
 
     // OAuth-Verbindung: eine je Organisation.

@@ -132,5 +132,6 @@ return [
     'export' => [
         'rows_truncated' => 'Se muestran :shown de :count filas en el PDF; el paquete JSON las contiene todas.',
         'families_hint' => 'Resumen por familia de datos con número y periodo, seguido de las filas individuales; no se incluye contenido de terceros (notas de otras personas, detalles de cambios).',
+        'incoming_mail_texts' => 'de ellos con el texto del correo guardado',
     ],
 ];

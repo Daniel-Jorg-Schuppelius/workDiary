@@ -39,7 +39,9 @@ entra nella distinta.
 differisce dalla fattura o dall’anagrafica del fornitore, la posizione è
 bloccata finché una persona con permesso di autorizzazione non conferma la
 differenza con **Conferma IBAN**; l’approvazione di una distinta lo
-verifica di nuovo. Un PDF cumulativo i cui confini non sono ancora decisi non
+verifica di nuovo. Se la differenza nasce solo dopo la composizione della
+distinta, **Conferma IBAN** compare sulla posizione della distinta; non
+occorre rimuovere la posizione. Un PDF cumulativo i cui confini non sono ancora decisi non
 viene pagato.
 
 **Tre passaggi:** comporre (bozza) → approvare → esportare. L’approvazione è

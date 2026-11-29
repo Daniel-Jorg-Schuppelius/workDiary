@@ -115,7 +115,9 @@ bookings. When such a mailbox is connected, the plugin's health check reports
   The description states direction, name and number; whether the entry is
   billable follows the setting.
 - **Locked:** if the call falls into a closed month, WorkDiary does not create
-  an entry. Times that were already exported are never changed.
+  an entry. If WorkDiary knows the customer, the call appears as a conflict in
+  the integration inbox; once you reopen the month, the next import books it
+  and closes the case. Times that were already exported are never changed.
 - **Open (inbox):** unknown numbers and numbers marked as shared go to the
   **Mapping Inbox**.
 

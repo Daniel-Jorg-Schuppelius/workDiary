@@ -174,7 +174,7 @@ return [
         'platform' => ['usage_snapshot' => 'Registrare l’utilizzo per cliente'],
         'contracts' => ['price_index_sync' => 'Sincronizzare l’indice dei prezzi al consumo dalla Bundesbank'],
         'customer_deadlines' => ['sync' => 'Generare e aggiornare le scadenze dei clienti dai set di regole'],
-        'invoicing' => ['recurring' => 'Generare bozze di fatture ricorrenti', 'base_rate_sync' => 'Sincronizzare il tasso base dalla Bundesbank', 'online_payments_refresh' => 'Riconciliare i pagamenti online con il fornitore di pagamento', 'incoming_digest' => 'Segnalare le fatture ricevute da assegnare', 'incoming_transfer' => 'Ripetere i trasferimenti delle fatture ricevute'],
+        'invoicing' => ['recurring' => 'Generare bozze di fatture ricorrenti', 'base_rate_sync' => 'Sincronizzare il tasso base dalla Bundesbank', 'online_payments_refresh' => 'Riconciliare i pagamenti online con il fornitore di pagamento', 'incoming_digest' => 'Segnalare le fatture ricevute da assegnare', 'incoming_transfer' => 'Ripetere i trasferimenti delle fatture ricevute', 'incoming_cleanup' => 'Fatture in entrata: cancellare i testi e-mail scaduti, eliminare i file memorizzati senza riscontri'],
         'jtl' => ['sync' => 'Sincronizzazione JTL Wawi', 'pull-vouchers' => 'Recuperare fatture JTL Wawi'],
         'resale' => [
             'propose' => 'Abbonamenti in rivendita: proporre collegamenti fattura, confermare le corrispondenze sicure',

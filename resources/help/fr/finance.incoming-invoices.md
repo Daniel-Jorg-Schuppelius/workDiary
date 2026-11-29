@@ -212,7 +212,9 @@ sous conservation légale restent.
 WorkDiary mémorise un fichier supprimé ainsi : si le même fichier accompagne
 un e-mail ultérieur, par exemple les conditions générales, il n’est plus
 repris. « Règles » liste les fichiers supprimés avec « Autoriser de nouveau »
-; un import manuel l’autorise également de nouveau.
+; un import manuel l’autorise également de nouveau. La liste est paginée et
+se filtre par nom de fichier ; une entrée dont le fichier n’est plus arrivé
+depuis deux ans disparaît d’elle-même.
 
 **Joindre à une facture :** joignez une relance ou un autre courrier
 concernant une facture à cette facture dans la boîte de dialogue « Affecter »,
@@ -227,7 +229,11 @@ réception, la boîte et les pièces jointes de l’e-mail.
 Le texte de l’e-mail se lit dans la carte « Original » via le commutateur «
 E-mail » ; pour les entrées plus anciennes, rechargez-le dans la carte «
 Réception » via « Recharger l’e-mail depuis la boîte » tant que la boîte
-contient encore le message.
+contient encore le message. Sept ans après la décision sur la pièce, le système
+efface le texte de l’e-mail ainsi que l’objet, le nom de l’expéditeur et les
+noms des pièces jointes ; la pièce elle-même, l’adresse de l’expéditeur,
+l’heure de réception et la boîte restent. Un texte effacé n’est pas rechargé.
+L’exploitant règle le délai (`INVOICING_MAIL_TEXT_RETENTION_DAYS`, 0 = jamais).
 
 **Traiter à la suite :** dans les onglets « À attribuer » et « À vérifier »,
 « Traiter à la suite » ouvre la première entrée. L’en-tête indique la position

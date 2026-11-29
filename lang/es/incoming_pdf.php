@@ -94,6 +94,12 @@ return [
         'part_of' => 'Parte de un PDF agrupado, páginas :from–:to.',
         'open_original' => 'Abrir original',
     ],
+    'mail' => [
+        'cleared' => 'El texto, el asunto, el nombre del remitente y los nombres de los adjuntos del correo se borraron el :date al vencer el plazo de conservación.',
+    ],
+    'dismissed_files' => [
+        'retention' => 'Una entrada se elimina sola cuando el archivo no ha llegado durante :count año.|Una entrada se elimina sola cuando el archivo no ha llegado durante :count años.',
+    ],
     'girocode' => [
         'title' => 'GiroCode',
         'pending' => 'El GiroCode se está leyendo en segundo plano.',

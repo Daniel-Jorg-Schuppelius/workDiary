@@ -12,7 +12,7 @@ use App\Plugins\Vikunja\Http\Controllers\VikunjaAdminController;
 use Illuminate\Support\Facades\Route;
 
 // Admin-Recht prüft der Controller; Adresse und Zugang stehen in den Plugin-Einstellungen.
-Route::middleware(['web', 'auth', \App\Http\Middleware\EnforcePlanModules::class])
+Route::middleware(['web', 'auth', 'access.new', \App\Http\Middleware\EnforcePlanModules::class])
     ->prefix('admin/vikunja')
     ->name('admin.vikunja.')
     ->group(static function (): void {

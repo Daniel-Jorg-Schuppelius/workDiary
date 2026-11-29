@@ -94,6 +94,12 @@ return [
         'part_of' => 'Part of a combined PDF, pages :from–:to.',
         'open_original' => 'Open original',
     ],
+    'mail' => [
+        'cleared' => 'Text, subject, sender name and attachment names of the email were cleared on :date after the retention period.',
+    ],
+    'dismissed_files' => [
+        'retention' => 'An entry is dropped automatically once the file has not arrived for :count year.|An entry is dropped automatically once the file has not arrived for :count years.',
+    ],
     'girocode' => [
         'title' => 'GiroCode',
         'pending' => 'The GiroCode is being read in the background.',

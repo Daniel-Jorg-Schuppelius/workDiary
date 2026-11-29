@@ -333,6 +333,9 @@
                         @if ($incoming->source_reference && $incoming->sender_email)
                             <x-detail-grid.row :label="__('Message-ID')"><span class="break-all font-mono text-xs">{{ $incoming->source_reference }}</span></x-detail-grid.row>
                         @endif
+                        @if (\App\Services\Invoicing\Retention\IncomingInvoiceCleanup::mailTextCleared($incoming))
+                            <x-detail-grid.row :label="__('E-Mail')"><span class="text-xs text-muted">{{ __('incoming_pdf.mail.cleared', ['date' => \Illuminate\Support\Carbon::parse((string) $mail[\App\Services\Invoicing\Retention\IncomingInvoiceCleanup::CLEARED_KEY])->orgTz()->isoFormat('L')]) }}</span></x-detail-grid.row>
+                        @endif
                         {{-- Bestand ohne Mailtext (MVP-1813): aus dem Postfach nachladen. --}}
                         @if (\App\Services\Invoicing\Mail\IncomingMailOriginRefresher::applies($incoming) && (auth()->user()?->canManageBilling() ?? false))
                             <x-detail-grid.row :label="__('E-Mail')">

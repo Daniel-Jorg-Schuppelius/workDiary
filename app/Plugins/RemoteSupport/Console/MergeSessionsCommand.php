@@ -52,10 +52,7 @@ class MergeSessionsCommand extends Command {
             $since = CarbonImmutable::now()->subDays($days)->toDateString();
 
             $references = ExternalReference::query()
-                ->withoutGlobalScopes()
-                ->where('organization_id', $organization->id)
-                ->where('plugin_id', RemoteSupportPlugin::ID)
-                ->where('external_type', RemoteSessionImporter::EXT_TYPE_SESSION)
+                ->forPlugin($organization->id, RemoteSupportPlugin::ID, RemoteSessionImporter::EXT_TYPE_SESSION)
                 ->where('referenceable_type', (new TimeEntry)->getMorphClass())
                 ->get()
                 ->keyBy('referenceable_id');

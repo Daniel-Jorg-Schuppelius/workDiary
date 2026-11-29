@@ -48,6 +48,15 @@ class ContractObligation extends Model implements PeriodicOccurrence {
     use BelongsToOrganization;
     use HasSqid;
 
+    /**
+     * Notiz-Anfänge der Quellen, die Pflichten selbst führen. `resale:` gehört
+     * dem Reselling (`ResaleContractObligationSync::MARKER_PREFIX`); das Modell
+     * nennt ihn selbst, weil das Vertragsmodul das Reselling nicht kennt.
+     *
+     * @var list<string>
+     */
+    public const array SOURCE_MARKERS = ['resale:'];
+
     protected $fillable = [
         'organization_id', 'contract_id', 'kind', 'title', 'due_on',
         'warn_days_before', 'recurring', 'recurrence_months', 'status',
@@ -73,6 +82,15 @@ class ContractObligation extends Model implements PeriodicOccurrence {
     public function isDueForWarning(): bool {
         return $this->status === ContractObligationStatus::Open
             && $this->due_on->copy()->subDays($this->warn_days_before)->startOfDay()->isPast();
+    }
+
+    /**
+     * Von einer Quelle geführt (Abo-Termine des Resellings): Art, Titel und
+     * Fälligkeit zieht deren Abgleich nach, der Marker steht am Notiz-Anfang.
+     * Von Hand weder zu ändern noch zu löschen.
+     */
+    public function isSourceManaged(): bool {
+        return array_any(self::SOURCE_MARKERS, fn (string $marker): bool => str_starts_with((string) $this->note, $marker));
     }
 
     /** Reihe Vertrag × Pflichtart — nur wiederkehrende Pflichten (MVP-1646). */

@@ -18,6 +18,8 @@ return [
     'retention_area' => [
         'privacy_incidents' => 'Data breaches (closed)',
         'incoming_invoices_rejected' => 'Rejected incoming invoices',
+        'incoming_invoice_mail_text' => 'Cover emails of decided incoming invoices',
+        'incoming_dismissed_files' => 'Remembered “not an invoice” files (without hits)',
         'audit_logs' => 'Audit log',
         'exports' => 'Payroll and time exports',
         'gobd_financial' => 'Tax-relevant data',

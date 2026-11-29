@@ -29,6 +29,8 @@ El módulo gestiona contratos generales (alquiler, mantenimiento, software, cont
 
 **Completar o finalizar la serie:** «Completado» marca una obligación como cumplida; en una obligación periódica se crea de inmediato el siguiente vencimiento. Si una obligación periódica ya no debe aplicarse, elija **Finalizar la serie**: la obligación se cierra sin obligación posterior y deja de aparecer en el calendario.
 
+**Modificar o eliminar una obligación:** Con el lápiz de una obligación abierta puede cambiar el título, el vencimiento, el preaviso, la repetición, la persona responsable y la nota; el tipo se mantiene. En cuanto se ha enviado un recordatorio o el plazo ha vencido, el vencimiento y el preaviso quedan fijados. Solo puede eliminar una obligación abierta mientras nada dependa de ella: ningún recordatorio enviado, ninguna nota para el periodo siguiente y ninguna obligación anterior cumplida de la misma serie. En caso contrario, cierre la obligación sin cumplirla en el mismo diálogo. Las fechas de suscripción de la reventa las gestiona la suscripción y no se pueden modificar aquí.
+
 **Obligaciones antiguas «visita de asesoramiento cada tres meses»:** si la lista de trabajo señala obligaciones de este tipo procedentes de la plantilla anterior del contrato de cuidados, el aviso lleva a la lista de contratos filtrada. **Cerrar obligaciones antiguas** cierra allí todas las obligaciones afectadas de una vez y sin obligación posterior, también en contratos finalizados; desde entonces el plazo lo calcula el conjunto de reglas de cuidados a domicilio de los plazos de clientes.
 
 **Vínculos:** los contratos de leasing/financiación de la gestión de activos pueden asociarse a un contrato; los documentos se adjuntan al expediente.

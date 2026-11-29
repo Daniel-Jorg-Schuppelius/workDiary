@@ -30,6 +30,10 @@ return [
     // nach so vielen Tagen schlägt die Aufbewahrung die Vernichtung vor; 0 = nie.
     'rejected_retention_days' => (int) env('INVOICING_REJECTED_RETENTION_DAYS', 30),
 
+    // Text der Herkunfts-Mail am Rechnungseingang (Betreff, Absendername, Anhangsnamen, Mailtext):
+    // so viele Tage nach der Entscheidung über den Beleg leert ihn der tägliche Aufräumlauf; 0 = nie.
+    'mail_text_retention_days' => (int) env('INVOICING_MAIL_TEXT_RETENTION_DAYS', 2557),
+
     /** Standard VAT/tax rate applied to new invoices, e.g. "19.00". */
     'default_tax_rate' => (string) env('INVOICING_DEFAULT_TAX_RATE', '19.00'),
 

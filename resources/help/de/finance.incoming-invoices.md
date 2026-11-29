@@ -193,7 +193,9 @@ freigegebene, übergebene und per Legal Hold gehaltene bleiben stehen.
 Eine so gelöschte Datei merkt sich WorkDiary: Liegt dieselbe Datei einer
 späteren Mail bei, etwa die AGB, wird sie nicht wieder aufgenommen. Unter
 „Regeln“ stehen die gelöschten Dateien mit „Wieder zulassen“; ein Upload von
-Hand lässt die Datei ebenfalls wieder zu.
+Hand lässt die Datei ebenfalls wieder zu. Die Liste blättert und lässt sich
+nach dem Dateinamen durchsuchen; ein Eintrag, dessen Datei zwei Jahre lang
+nicht mehr eingegangen ist, entfällt von selbst.
 
 **An Rechnung anhängen:** Eine Mahnung oder ein anderes Schreiben zu einer
 Rechnung hängen Sie im Dialog „Zuordnen“ über den Weg „An Rechnung anhängen“
@@ -207,7 +209,11 @@ Absender, Betreff, Empfangszeit, Postfach und Anhänge der E-Mail.
 Den Text der E-Mail lesen Sie in der Karte „Original“ über den Umschalter
 „E-Mail“; für ältere Eingänge laden Sie ihn in der Karte „Eingang“ über
 „E-Mail aus dem Postfach nachladen“ nach, solange das Postfach die Nachricht
-noch hat.
+noch hat. Sieben Jahre nach der Entscheidung über den Beleg leert das System den
+Text der E-Mail samt Betreff, Absendername und Anhangsnamen; der Beleg selbst
+sowie Absenderadresse, Empfangszeit und Postfach bleiben. Ein geleerter Text
+wird nicht wieder nachgeladen. Die Frist stellt der Betreiber ein
+(`INVOICING_MAIL_TEXT_RETENTION_DAYS`, 0 = nie).
 
 **Durcharbeiten:** In den Reitern „Zuzuordnen“ und „Zu prüfen“ öffnet
 „Durcharbeiten“ den ersten Eingang. Der Kopf zeigt den Stand („3 von 17“) und

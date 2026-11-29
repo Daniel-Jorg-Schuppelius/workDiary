@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\Route;
  * der eingeloggten Sitzung (state ist org- UND sitzungsgebunden). Kein
  * öffentlicher Endpunkt — rein ausgehende Spiegelung.
  */
-Route::middleware(['web', 'auth'])->group(function (): void {
+Route::middleware(['web', 'auth', 'access.new'])->group(function (): void {
     Route::get('admin/sharepoint', [SharepointAdminController::class, 'index'])->name('admin.sharepoint.index');
 
     // OAuth-Verbindung: eine je Organisation.

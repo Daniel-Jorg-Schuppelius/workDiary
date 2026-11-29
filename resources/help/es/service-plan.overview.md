@@ -81,3 +81,13 @@ Los perfiles sectoriales aportan **plantillas de servicios** (p. ej.
 declaraciones y cierre anual, asistencia mensual, control de calidad, visita
 de asesoramiento). Al crear un cliente, el diálogo las ofrece como alcance de
 servicios.
+
+En **Más acciones → Plantillas de servicios** mantiene usted mismo las
+plantillas de su organización: crearlas, cambiar la denominación (también en
+los demás idiomas), el tipo de periodo, si es obligatorio u opcional y el
+orden, desactivarlas o eliminarlas. Hay una plantilla por tipo de entrada y
+grupo de productos. En cuanto algún cliente tiene el servicio en su alcance de
+servicios, el tipo de entrada y el grupo de productos quedan fijados y la
+plantilla solo se puede desactivar: deja de ofrecerse al crear un cliente y el
+servicio conserva su nombre en el plan. Un perfil sectorial solo añade
+servicios sin plantilla; no sobrescribe plantillas modificadas o desactivadas.

@@ -163,6 +163,10 @@
                                             <x-button type="submit" tone="plain" size="xs">{{ __('contract.obligation.end_series') }}</x-button>
                                         </x-action-form>
                                     @endif
+                                    @unless ($obligation->isSourceManaged())
+                                        <x-icon-btn icon="edit" tone="outline" size="xs" data-entry-modal-trigger
+                                                    :href="route('contracts.obligations.edit', $obligation)" :label="__('contract.obligation.edit')" />
+                                    @endunless
                                 </div>
                             @endcan
                         @endif

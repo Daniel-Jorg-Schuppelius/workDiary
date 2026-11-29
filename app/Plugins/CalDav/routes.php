@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Route;
  * Publish). Admin-Autorisierung wird im Controller geprüft. Kein öffentlicher/
  * unauthentifizierter Endpunkt — CalDAV ist rein ausgehend (Publish).
  */
-Route::middleware(['web', 'auth'])->group(function (): void {
+Route::middleware(['web', 'auth', 'access.new'])->group(function (): void {
     Route::get('admin/caldav', [CalDavAdminController::class, 'index'])->name('admin.caldav.index');
 
     Route::post('admin/caldav/connection', [CalDavAdminController::class, 'store'])->name('admin.caldav.connection.store');

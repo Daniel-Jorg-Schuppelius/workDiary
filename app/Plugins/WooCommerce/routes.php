@@ -12,7 +12,7 @@ use App\Plugins\WooCommerce\Http\Controllers\WooCommerceAdminController;
 use Illuminate\Support\Facades\Route;
 
 // Admin-Recht prüft der Controller; Shop-Adresse und Schlüssel stehen in den Plugin-Einstellungen.
-Route::middleware(['web', 'auth', \App\Http\Middleware\EnforcePlanModules::class])
+Route::middleware(['web', 'auth', 'access.new', \App\Http\Middleware\EnforcePlanModules::class])
     ->prefix('admin/woocommerce')
     ->name('admin.woocommerce.')
     ->group(static function (): void {

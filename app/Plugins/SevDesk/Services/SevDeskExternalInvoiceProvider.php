@@ -13,13 +13,14 @@ declare(strict_types=1);
 namespace App\Plugins\SevDesk\Services;
 
 use App\Enums\Finance\{ExternalInvoiceStatus, ProviderSendState};
-use App\Models\Finance\{AccountingVoucher, BillingTransfer, ExternalInvoice};
+use App\Models\Finance\{BillingTransfer, ExternalInvoice};
 use App\Models\Integration\ExternalReference;
 use App\Plugins\SevDesk\Api\SevDeskClientFactory;
 use App\Plugins\SevDesk\SevDeskPlugin;
 use App\Services\Finance\Accounting\Vouchers\VoucherMirror;
 use App\Services\Finance\Contracts\ExternalInvoiceProvider;
 use App\Services\Finance\Dto\{ExternalInvoiceFile, ExternalInvoiceSnapshot};
+use App\Services\Finance\ExternalInvoices\MirroredInvoices;
 use Carbon\CarbonImmutable;
 use CommonToolkit\ValueObjects\Decimal;
 
@@ -96,29 +97,11 @@ final class SevDeskExternalInvoiceProvider implements ExternalInvoiceProvider {
     }
 
     public function candidates(int $organizationId, int $customerId): array {
-        $prefix = SevDeskVoucherPullService::INVOICE_PREFIX;
-
-        return array_values(AccountingVoucher::query()->withoutGlobalScopes()
-            ->where('organization_id', $organizationId)
-            ->where('plugin_id', SevDeskPlugin::ID)
-            ->where('customer_id', $customerId)
-            ->whereLikeEscaped('external_id', $prefix, 'prefix')
-            ->whereNotIn('voucher_state', ['draft', 'cancelled'])
-            ->orderByDesc('voucher_date')
-            ->limit(50)
-            ->get(['external_id', 'voucher_number', 'voucher_date'])
-            ->map(static fn (AccountingVoucher $v): array => ['external_id' => substr((string) $v->external_id, strlen($prefix)), 'number' => $v->voucher_number, 'date' => $v->voucher_date?->toDateString()])
-            ->all());
+        return MirroredInvoices::candidates($organizationId, SevDeskPlugin::ID, $customerId, idPrefix: SevDeskVoucherPullService::INVOICE_PREFIX);
     }
 
     public function mirroredCustomerId(int $organizationId, string $externalId): ?int {
-        $customerId = AccountingVoucher::query()->withoutGlobalScopes()
-            ->where('organization_id', $organizationId)
-            ->where('plugin_id', SevDeskPlugin::ID)
-            ->where('external_id', SevDeskVoucherPullService::INVOICE_PREFIX . $externalId)
-            ->value('customer_id');
-
-        return $customerId !== null ? (int) $customerId : null;
+        return MirroredInvoices::customerId($organizationId, SevDeskPlugin::ID, SevDeskVoucherPullService::INVOICE_PREFIX . $externalId);
     }
 
     /**

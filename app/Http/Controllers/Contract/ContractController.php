@@ -294,6 +294,54 @@ class ContractController extends Controller {
         return back()->with('status', __('Obligation als erledigt markiert.'));
     }
 
+    public function editObligation(ContractObligation $obligation): View {
+        $contract = $obligation->contract()->firstOrFail();
+        Gate::authorize('update', $contract);
+        abort_if($obligation->status->isSettled() || $obligation->isSourceManaged(), 404);
+
+        return view('contracts._obligation_dialog', [
+            'contract' => $contract,
+            'obligation' => $obligation,
+            'usage' => $this->service->obligationUsage($obligation),
+            'scheduleLocked' => $this->service->obligationScheduleLocked($obligation),
+            'deletable' => $this->service->obligationDeletable($obligation),
+            'users' => User::inCurrentOrganization()->orderBy('name')->get(['id', 'name']),
+        ]);
+    }
+
+    /** Ändert nur gesendete Felder; die Art bleibt, sie trägt die Reihe der Merker. */
+    public function updateObligation(Request $request, ContractObligation $obligation): RedirectResponse {
+        Gate::authorize('update', $obligation->contract()->firstOrFail());
+
+        if ($request->has('responsible_user_id')) {
+            $request->merge(['responsible_user_id' => $request->filled('responsible_user_id') ? Sqid::decodeOrNumeric(User::class, $request->input('responsible_user_id')) : null]);
+        }
+        $data = $request->validate([
+            'title' => ['sometimes', 'required', 'string', 'max:255'],
+            'due_on' => ['sometimes', 'required', 'date'],
+            'warn_days_before' => ['sometimes', 'required', 'integer', 'min:0', 'max:3650'],
+            'recurring' => ['sometimes', 'boolean'],
+            'recurrence_months' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:120'],
+            'responsible_user_id' => ['sometimes', 'nullable', 'integer', new ExistsInCurrentOrganization('users')],
+            'note' => ['sometimes', 'nullable', 'string', 'max:2000'],
+        ]);
+        if ($request->has('recurring')) {
+            $data['recurring'] = $request->boolean('recurring');
+        }
+
+        $this->service->updateObligation($obligation, $data);
+
+        return back()->with('status', __('contract.obligation.updated'));
+    }
+
+    public function destroyObligation(ContractObligation $obligation): RedirectResponse {
+        Gate::authorize('update', $obligation->contract()->firstOrFail());
+
+        $this->service->deleteObligation($obligation);
+
+        return back()->with('status', __('contract.obligation.deleted'));
+    }
+
     /** Pflicht ohne Folgepflicht schließen — beendet eine wiederkehrende Serie. */
     public function closeObligation(Request $request, ContractObligation $obligation): RedirectResponse {
         Gate::authorize('update', $obligation->contract()->firstOrFail());

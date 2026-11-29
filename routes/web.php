@@ -1202,6 +1202,13 @@ Route::middleware('auth')->group(function () {
         Route::get('leistungsplan/kundenabgleich/vorlage.csv', [\App\Http\Controllers\ServicePlan\CustomerReconciliationController::class, 'template'])->name('service-plan.reconcile.template');
         Route::post('leistungsplan/kundenabgleich', [\App\Http\Controllers\ServicePlan\CustomerReconciliationController::class, 'preview'])->name('service-plan.reconcile.preview');
         Route::post('leistungsplan/kundenabgleich/uebernehmen', [\App\Http\Controllers\ServicePlan\CustomerReconciliationController::class, 'store'])->name('service-plan.reconcile.store');
+        // Leistungsvorlagen der Organisation pflegen (Feature 199).
+        Route::get('leistungsplan/vorlagen', [\App\Http\Controllers\ServicePlan\ServiceTemplateController::class, 'index'])->name('service-plan.templates.index');
+        Route::get('leistungsplan/vorlagen/neu', [\App\Http\Controllers\ServicePlan\ServiceTemplateController::class, 'create'])->name('service-plan.templates.create');
+        Route::post('leistungsplan/vorlagen', [\App\Http\Controllers\ServicePlan\ServiceTemplateController::class, 'store'])->name('service-plan.templates.store');
+        Route::get('leistungsplan/vorlagen/{serviceTemplate}/bearbeiten', [\App\Http\Controllers\ServicePlan\ServiceTemplateController::class, 'edit'])->name('service-plan.templates.edit');
+        Route::put('leistungsplan/vorlagen/{serviceTemplate}', [\App\Http\Controllers\ServicePlan\ServiceTemplateController::class, 'update'])->name('service-plan.templates.update');
+        Route::delete('leistungsplan/vorlagen/{serviceTemplate}', [\App\Http\Controllers\ServicePlan\ServiceTemplateController::class, 'destroy'])->name('service-plan.templates.destroy');
         Route::resource('diary', DiaryController::class)->parameters(['diary' => 'diary']);
         Route::post('diary/{diary}/archive', [DiaryController::class, 'archive'])->name('diary.archive');
         Route::post('diary/{diary}/restore', [DiaryController::class, 'restore'])->name('diary.restore');
@@ -2897,6 +2904,9 @@ Route::middleware('auth')->group(function () {
             Route::post('{contract}/obligationen', [\App\Http\Controllers\Contract\ContractController::class, 'storeObligation'])->name('obligations.store');
             Route::post('obligationen/{obligation}/erledigen', [\App\Http\Controllers\Contract\ContractController::class, 'completeObligation'])->name('obligations.complete');
             Route::post('obligationen/{obligation}/schliessen', [\App\Http\Controllers\Contract\ContractController::class, 'closeObligation'])->name('obligations.close');
+            Route::get('obligationen/{obligation}/bearbeiten', [\App\Http\Controllers\Contract\ContractController::class, 'editObligation'])->name('obligations.edit');
+            Route::put('obligationen/{obligation}', [\App\Http\Controllers\Contract\ContractController::class, 'updateObligation'])->name('obligations.update');
+            Route::delete('obligationen/{obligation}', [\App\Http\Controllers\Contract\ContractController::class, 'destroyObligation'])->name('obligations.destroy');
             Route::post('{contract}/leasing-verknuepfen', [\App\Http\Controllers\Contract\ContractController::class, 'linkAssetFinance'])->name('asset-finance.link');
 
             // Kundenvereinbarungen (Feature 157, MVP-822): Fassungen, Links,

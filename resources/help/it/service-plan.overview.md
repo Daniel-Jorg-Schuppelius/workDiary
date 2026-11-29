@@ -80,3 +80,13 @@ I profili di settore forniscono **modelli di servizi** (ad es. dichiarazioni e
 bilancio annuale, assistenza mensile, controllo qualità, visita di
 consulenza). Quando crea un cliente, la finestra li propone come ambito di
 servizi.
+
+In **Altre azioni → Modelli di servizi** gestisce direttamente i modelli della
+Sua organizzazione: crearli, modificare denominazione (anche nelle altre
+lingue), tipo di periodo, obbligatorio o facoltativo e ordine, disattivarli o
+eliminarli. Esiste un modello per tipo di voce e gruppo di prodotti. Non
+appena dei clienti hanno il servizio nell’ambito dei servizi, tipo di voce e
+gruppo di prodotti sono fissi e il modello può solo essere disattivato: non
+viene più proposto alla creazione di un cliente e il servizio mantiene il nome
+nel piano. Un profilo di settore aggiunge solo i servizi senza modello; non
+sovrascrive i modelli modificati o disattivati.

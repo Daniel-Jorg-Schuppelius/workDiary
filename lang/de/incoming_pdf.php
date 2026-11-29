@@ -94,6 +94,12 @@ return [
         'part_of' => 'Teil einer Sammel-PDF, Seiten :from–:to.',
         'open_original' => 'Original öffnen',
     ],
+    'mail' => [
+        'cleared' => 'Text, Betreff, Absendername und Anhangsnamen der E-Mail wurden nach Ablauf der Aufbewahrungsfrist am :date geleert.',
+    ],
+    'dismissed_files' => [
+        'retention' => 'Ein Eintrag entfällt von selbst, wenn die Datei :count Jahr lang nicht mehr eingegangen ist.|Ein Eintrag entfällt von selbst, wenn die Datei :count Jahre lang nicht mehr eingegangen ist.',
+    ],
     'girocode' => [
         'title' => 'GiroCode',
         'pending' => 'Der GiroCode wird im Hintergrund gelesen.',

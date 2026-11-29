@@ -222,6 +222,59 @@ class FritzboxImportTest extends TestCase {
         $this->assertSame(0, TimeEntry::query()->withoutGlobalScopes()->count());
     }
 
+    public function test_locked_month_reports_the_call_once_and_books_it_after_reopening(): void {
+        Customer::factory()->create([
+            'organization_id' => $this->organization->id,
+            'phone' => '02219567000',
+        ]);
+        $closure = MonthClosure::query()->create([
+            'organization_id' => $this->organization->id,
+            'user_id' => $this->owner->id,
+            'period_year' => 2026,
+            'period_month' => 7,
+            'status' => MonthClosureStatus::Locked,
+            'days_total' => 31,
+            'days_with_attendance' => 0,
+            'days_closed' => 0,
+        ]);
+        $call = $this->makeCall();
+        $key = FritzboxPlugin::ID . IntegrationInboxItem::DEDUPE_LOCKED_MONTH . $call->callKey();
+
+        $this->assertSame('locked', $this->service()->bookCall($this->organization, $this->config(), $call, $this->owner->id));
+
+        $case = IntegrationInboxItem::query()->where('dedupe_key', $key)->sole();
+        $this->assertSame(IntegrationInboxItem::CASE_CONFLICT, $case->case_type);
+        $this->assertSame(IntegrationInboxStatus::Open, $case->status);
+        $this->assertSame(IntegrationInboxItem::REASON_LOCKED_MONTH_CREATED, $case->remote_snapshot['reason'] ?? null);
+        $this->assertSame(10, $case->remote_snapshot['remote']['minutes'] ?? null);
+        $this->assertNull($case->group_key);
+        $this->assertTrue($this->service()->openInboxGroups($this->organization)->isEmpty());
+
+        // Zur Kenntnis genommen: derselbe Anruf öffnet den Fall nicht erneut.
+        $case->update(['status' => IntegrationInboxStatus::Dismissed]);
+        $this->assertSame('locked', $this->service()->bookCall($this->organization, $this->config(), $call, $this->owner->id));
+        $this->assertSame(IntegrationInboxStatus::Dismissed, IntegrationInboxItem::query()->where('dedupe_key', $key)->sole()->status);
+
+        $case->update(['status' => IntegrationInboxStatus::Open]);
+        $closure->update(['status' => MonthClosureStatus::Reopened]);
+        $this->assertSame('created', $this->service()->bookCall($this->organization, $this->config(), $call, $this->owner->id));
+
+        $entry = TimeEntry::query()->withoutGlobalScopes()->sole();
+        $case = IntegrationInboxItem::query()->where('dedupe_key', $key)->sole();
+        $this->assertSame(IntegrationInboxStatus::ResolvedCreated, $case->status);
+        $this->assertSame((int) $entry->id, (int) $case->resolved_to_id);
+    }
+
+    public function test_open_month_books_the_call_without_a_case(): void {
+        Customer::factory()->create([
+            'organization_id' => $this->organization->id,
+            'phone' => '02219567000',
+        ]);
+
+        $this->assertSame('created', $this->service()->bookCall($this->organization, $this->config(), $this->makeCall(), $this->owner->id));
+        $this->assertSame(0, IntegrationInboxItem::query()->where('case_type', IntegrationInboxItem::CASE_CONFLICT)->count());
+    }
+
     public function test_import_from_csv_end_to_end(): void {
         Customer::factory()->create([
             'organization_id' => $this->organization->id,

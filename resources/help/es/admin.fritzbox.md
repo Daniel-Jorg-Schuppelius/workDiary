@@ -123,7 +123,10 @@ del informe telefónico por correo conectada.»
   falta). La descripción indica dirección, nombre y número; si es facturable
   depende del ajuste.
 - **Bloqueadas:** si la llamada cae en un mes cerrado, WorkDiary no crea ningún
-  registro. Los tiempos ya exportados nunca se modifican.
+  registro. Si WorkDiary conoce al cliente, la llamada aparece como conflicto
+  en la bandeja de integración; cuando usted reabre el mes, la siguiente
+  importación la imputa y cierra el caso. Los tiempos ya exportados nunca se
+  modifican.
 - **Abiertas (bandeja):** los números desconocidos y los marcados como
   compartidos van a la **Bandeja de conciliación**.
 

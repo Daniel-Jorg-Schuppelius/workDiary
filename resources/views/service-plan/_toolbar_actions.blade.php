@@ -12,5 +12,6 @@
     <x-action-menu icon="more_horiz" tone="ghost" :label="__('service_plan.action.more')">
         <x-icon-btn icon="upload_file" tone="ghost" size="sm" :href="route('service-plan.import.create')" show-label>{{ __('service_plan.import.title') }}</x-icon-btn>
         <x-icon-btn icon="compare_arrows" tone="ghost" size="sm" :href="route('service-plan.reconcile.create')" show-label>{{ __('service_plan.reconcile.title') }}</x-icon-btn>
+        <x-icon-btn icon="playlist_add_check" tone="ghost" size="sm" :href="route('service-plan.templates.index')" show-label>{{ __('service_plan.templates.title') }}</x-icon-btn>
     </x-action-menu>
 @endif

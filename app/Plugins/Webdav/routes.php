@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Route;
  * manueller Voll-Spiegellauf). Admin-Autorisierung wird im Controller geprüft.
  * Rein ausgehend — kein öffentlicher/unauthentifizierter Endpunkt.
  */
-Route::middleware(['web', 'auth'])->group(function (): void {
+Route::middleware(['web', 'auth', 'access.new'])->group(function (): void {
     Route::get('admin/webdav', [WebdavAdminController::class, 'index'])->name('admin.webdav.index');
 
     Route::post('admin/webdav/connection', [WebdavAdminController::class, 'store'])->name('admin.webdav.connection.store');

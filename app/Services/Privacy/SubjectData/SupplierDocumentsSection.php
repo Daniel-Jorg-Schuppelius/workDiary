@@ -18,6 +18,8 @@ use Illuminate\Database\Eloquent\Model;
 
 /** Belegverknüpfungen des Lieferanten — Zähler + Zeitraum. */
 class SupplierDocumentsSection extends AbstractSubjectSection {
+    use ListsIncomingDocuments;
+
     public function key(): string {
         return 'documents';
     }
@@ -45,6 +47,7 @@ class SupplierDocumentsSection extends AbstractSubjectSection {
                 'created_at',
                 columns: ['ordered_at' => __('Bestellt am'), 'number' => __('Nummer'), 'status' => __('Status')],
             ),
+            $this->incomingDocumentsFamily((int) $s->organization_id, 'supplier_id', (int) $s->id),
         ]];
     }
 }

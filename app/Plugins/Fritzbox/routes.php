@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\Route;
  * im Controller geprüft. Unbekannte Nummern werden in der universellen
  * Zuordnungs-Inbox (admin.integration.inbox) aufgelöst.
  */
-Route::middleware(['web', 'auth'])->group(function (): void {
+Route::middleware(['web', 'auth', 'access.new'])->group(function (): void {
     Route::get('admin/fritzbox', [FritzboxController::class, 'index'])->name('admin.fritzbox.index');
     Route::post('admin/fritzbox/import-csv', [FritzboxController::class, 'uploadCsv'])->name('admin.fritzbox.import-csv');
     // Telefonstempeln (Feature 103, MVP-534): Rufnummer → Benutzer.

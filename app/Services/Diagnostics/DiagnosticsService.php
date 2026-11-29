@@ -12,6 +12,7 @@ namespace App\Services\Diagnostics;
 
 use App\Enums\Licensing\ModuleStatus;
 use App\Models\Audit\AuditLog;
+use App\Models\Auth\OrganizationLoginPolicy;
 use App\Models\Platform\{BackupHeartbeat, Organization};
 use App\Models\Time\AttendanceTerminal;
 use App\Services\Licensing\{LicenseService, LicenseStatus, ModuleStatusResolver};
@@ -724,6 +725,21 @@ class DiagnosticsService {
             $messages[] = sprintf('IP-Geodatenbank älter als %d Tage — Aktualisierung prüfen (security:geoip-update).', self::GEOIP_STALE_DAYS);
         }
 
+        // Netzregel der Anmelderichtlinie (Vollscan 2026-11-29, nachSec-09): sie hängt an
+        // Request::ip(). Mit TRUSTED_PROXIES=* gilt X-Forwarded-For von jedem Gegenüber —
+        // ist die App auch am Proxy vorbei erreichbar, wählt der Aufrufer seine Adresse.
+        $networkPolicies = OrganizationLoginPolicy::query()->withoutGlobalScopes()
+            ->whereNotNull('networks')->get(['id', 'networks'])
+            ->filter(static fn (OrganizationLoginPolicy $policy): bool => $policy->networkEntries() !== [])->count();
+        $proxyWildcard = trim((string) config('security.ip_ban.trusted_proxies', '')) === '*';
+        if ($networkPolicies > 0 && $proxyWildcard) {
+            $status = DiagnosticStatus::worst($status, DiagnosticStatus::Warn);
+            $messages[] = sprintf(
+                'TRUSTED_PROXIES=* bei %d Anmelderichtlinie(n) mit Netzregel — die Adresse stammt dann aus X-Forwarded-For; die App darf nur über den Proxy erreichbar sein, besser die Proxy-Adressen eintragen.',
+                $networkPolicies,
+            );
+        }
+
         return new DiagnosticSection(
             code: 'security',
             status: $status,
@@ -739,6 +755,8 @@ class DiagnosticsService {
                 'advisories_open' => $openAdvisories,
                 'advisories_high_or_critical' => $openHighAdvisories,
                 'geoip_built_at' => $geoBuiltAt?->toIso8601String(),
+                'login_network_policies' => $networkPolicies,
+                'trusted_proxies_wildcard' => $proxyWildcard,
             ],
             messages: $messages,
             checkedAt: CarbonImmutable::now(),

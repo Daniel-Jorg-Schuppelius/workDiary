@@ -24,7 +24,7 @@ Route::middleware(['api', 'throttle:todoist-webhook'])
     ->post('api/webhooks/todoist', TodoistWebhookController::class)
     ->name('api.webhooks.todoist');
 
-Route::middleware(['web', 'auth'])->group(function (): void {
+Route::middleware(['web', 'auth', 'access.new'])->group(function (): void {
     Route::get('admin/todoist', [TodoistAdminController::class, 'index'])->name('admin.todoist.index');
 
     // OAuth-Verbindung (MVP-111): eine je Organisation.

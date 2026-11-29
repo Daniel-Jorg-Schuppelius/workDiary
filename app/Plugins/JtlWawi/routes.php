@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\Route;
  * zusätzlich `inventory.configure`. Plan-Gating über `module.lager`
  * (config/plans.php: admin.jtl.*).
  */
-Route::middleware(['web', 'auth', \App\Http\Middleware\EnforcePlanModules::class])
+Route::middleware(['web', 'auth', 'access.new', \App\Http\Middleware\EnforcePlanModules::class])
     ->prefix('admin/jtl')
     ->name('admin.jtl.')
     ->group(function (): void {

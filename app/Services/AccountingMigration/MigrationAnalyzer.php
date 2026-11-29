@@ -65,10 +65,7 @@ class MigrationAnalyzer {
         $counters = ['read' => 0, 'matched' => 0, 'pending' => 0, 'conflict' => 0];
 
         $sourceRefs = ExternalReference::query()
-            ->withoutGlobalScopes()
-            ->where('organization_id', $run->organization_id)
-            ->where('plugin_id', $run->source_plugin)
-            ->where('external_type', $run->source()->externalTypeFor($area))
+            ->forPlugin($run->organization_id, $run->source_plugin, $run->source()->externalTypeFor($area))
             ->where('referenceable_type', $this->morphClassFor($area, $run->source()))
             ->get();
 
@@ -90,12 +87,8 @@ class MigrationAnalyzer {
             }
 
             $targetRef = ExternalReference::query()
-                ->withoutGlobalScopes()
-                ->where('organization_id', $run->organization_id)
-                ->where('plugin_id', $run->target_plugin)
-                ->where('external_type', $run->target()->externalTypeFor($area))
-                ->where('referenceable_type', $local->getMorphClass())
-                ->where('referenceable_id', $local->getKey())
+                ->forPlugin($run->organization_id, $run->target_plugin, $run->target()->externalTypeFor($area))
+                ->forReferenceable($local)
                 ->first();
 
             $status = $targetRef !== null

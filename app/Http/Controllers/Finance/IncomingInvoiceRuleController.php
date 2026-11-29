@@ -19,6 +19,8 @@ use App\Models\Automation\AutomationRule;
 use App\Models\Invoicing\{IncomingDismissedFile, InvoiceSenderRule};
 use App\Services\Invoicing\Automation\IncomingInvoiceReceivedTrigger;
 use App\Services\Invoicing\EInvoice\{IncomingInvoiceParties, IncomingInvoiceRules};
+use App\Services\Invoicing\Retention\IncomingInvoiceCleanup;
+use App\Services\Retention\RetentionRegistry;
 use App\Support\ErrorText;
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Validation\Rule;
@@ -34,9 +36,11 @@ use RuntimeException;
 class IncomingInvoiceRuleController extends Controller {
     use AuthorizesOrganizationManagement;
 
+    private const int DISMISSED_FILES_PER_PAGE = 25;
+
     public function __construct(private readonly IncomingInvoiceRules $rules, private readonly IncomingInvoiceParties $parties) {}
 
-    public function index(Request $request): View {
+    public function index(Request $request, RetentionRegistry $retention): View {
         $user = $this->authorizeBilling();
         $fileSearch = trim((string) $request->query('file', ''));
         $rules = $this->rules->rulesFor((int) $user->organization_id);
@@ -49,13 +53,14 @@ class IncomingInvoiceRuleController extends Controller {
             'canEditAutomations' => $user->isAdmin(),
             // Am Sammelkontakt geparkte Belege (MVP-1225).
             'parked' => $this->parties->parkedAtCollective((int) $user->organization_id),
-            // Als „keine Rechnung“ gelöschte Dateien (MVP-1808).
-            // Die letzten 200; ältere findet die Suche nach dem Dateinamen.
+            // Als „keine Rechnung“ gelöschte Dateien (MVP-1808); eigener Seitenparameter, die Regeltabelle blättert nicht.
             'dismissedFiles' => IncomingDismissedFile::query()->with('creator:id,name')
                 ->when($fileSearch !== '', static fn ($query) => $query->whereLikeEscaped('file_name', $fileSearch))
-                ->latest('id')->limit(200)->get(),
+                ->latest('id')->paginate(self::DISMISSED_FILES_PER_PAGE, ['*'], 'files_page')->withQueryString(),
             'dismissedFileSearch' => $fileSearch,
             'dismissedFileTotal' => IncomingDismissedFile::query()->count(),
+            // Frist, nach der ein Eintrag ohne Treffer von selbst entfällt.
+            'dismissedFileYears' => $user->organization !== null ? $retention->yearsFor($user->organization, IncomingInvoiceCleanup::AREA_DISMISSED_FILES) : null,
         ]);
     }
 

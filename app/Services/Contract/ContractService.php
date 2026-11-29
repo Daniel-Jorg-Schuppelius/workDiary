@@ -16,7 +16,9 @@ use App\Enums\Contract\{ContractObligationKind, ContractObligationStatus, Contra
 use App\Enums\Notification\NotificationEvent;
 use App\Enums\Numbering\NumberScope;
 use App\Models\AssetFinance\AssetFinanceContract;
+use App\Models\CarryForward\CarryForwardNote;
 use App\Models\Contract\{Contract, ContractObligation};
+use App\Models\Notification\NotificationDispatchLog;
 use App\Models\Platform\{Organization, User};
 use App\Services\Concerns\AssertsStatusTransition;
 use App\Services\Notification\NotificationDispatcher;
@@ -26,6 +28,7 @@ use App\Support\DocumentLocale;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Lebenszyklus des allgemeinen Vertrags (Welle D, CLM): Anlage mit
@@ -296,6 +299,123 @@ class ContractService implements ContractObligationSink {
 
             return $obligation;
         });
+    }
+
+    /**
+     * Offene oder versäumte Pflicht ändern; nur genannte Schlüssel (`title`,
+     * `due_on`, `warn_days_before`, `recurring`, `recurrence_months`,
+     * `responsible_user_id`, `note`). Fälligkeit und Vorwarnzeit stehen fest,
+     * sobald erinnert wurde oder die Frist versäumt ist: das Versandprotokoll
+     * merkt die Erinnerung je Pflicht, ein neuer Termin bliebe ohne Erinnerung.
+     *
+     * @param  array<string, mixed>  $changes
+     *
+     * @throws ValidationException
+     */
+    public function updateObligation(ContractObligation $obligation, array $changes): ContractObligation {
+        return DB::transaction(function () use ($obligation, $changes): ContractObligation {
+            $obligation->newQueryWithoutScopes()->whereKey($obligation->getKey())->lockForUpdate()->firstOrFail();
+            $obligation->refresh();
+            if ($obligation->status->isSettled()) {
+                throw ValidationException::withMessages(['status' => __('contract.obligation.error.settled')]);
+            }
+            if ($obligation->isSourceManaged()) {
+                throw ValidationException::withMessages(['status' => __('contract.obligation.error.source_managed')]);
+            }
+
+            $obligation->fill(array_intersect_key($changes, array_flip(['title', 'due_on', 'warn_days_before', 'recurring', 'recurrence_months', 'responsible_user_id', 'note'])));
+            if (! $obligation->recurring) {
+                $obligation->recurrence_months = null;
+            } elseif ((int) $obligation->recurrence_months <= 0) {
+                throw ValidationException::withMessages(['recurrence_months' => __('contract.obligation.error.recurrence_months_required')]);
+            }
+            // Ein nachträglich gesetzter Marker gäbe die Pflicht an den Abgleich der Quelle ab.
+            if ($obligation->isSourceManaged()) {
+                throw ValidationException::withMessages(['note' => __('contract.obligation.error.note_reserved')]);
+            }
+            if ($obligation->isDirty(['due_on', 'warn_days_before']) && $this->obligationScheduleLocked($obligation)) {
+                throw ValidationException::withMessages(['due_on' => __('contract.obligation.error.schedule_locked')]);
+            }
+            if (! $obligation->isDirty()) {
+                return $obligation;
+            }
+            $changed = array_keys($obligation->getDirty());
+            $obligation->save();
+            $obligation->contract?->audit('contract.obligationUpdated', ['obligation_id' => $obligation->id, 'fields' => $changed]);
+
+            return $obligation;
+        });
+    }
+
+    /**
+     * Pflicht löschen — nur offen, nicht von einer Quelle geführt und solange
+     * nichts an ihr hängt ({@see obligationUsage()}). Sonst bleibt „Erledigt“
+     * oder das Schließen ohne Folgepflicht.
+     *
+     * @throws ValidationException
+     */
+    public function deleteObligation(ContractObligation $obligation): void {
+        DB::transaction(function () use ($obligation): void {
+            $obligation->newQueryWithoutScopes()->whereKey($obligation->getKey())->lockForUpdate()->firstOrFail();
+            $obligation->refresh();
+            if (! $this->obligationDeletable($obligation)) {
+                throw ValidationException::withMessages(['status' => __('contract.obligation.error.in_use')]);
+            }
+            $contract = $obligation->contract;
+            $snapshot = ['obligation_id' => $obligation->id, 'kind' => $obligation->kind->value, 'title' => $obligation->title, 'due_on' => $obligation->due_on->toDateString()];
+            $obligation->delete();
+            $contract?->audit('contract.obligationDeleted', $snapshot);
+        });
+    }
+
+    public function obligationDeletable(ContractObligation $obligation): bool {
+        return $obligation->status === ContractObligationStatus::Open
+            && ! $obligation->isSourceManaged()
+            && array_sum($this->obligationUsage($obligation)) === 0;
+    }
+
+    /** Fälligkeit und Vorwarnzeit sind fest: versäumt oder schon erinnert. */
+    public function obligationScheduleLocked(ContractObligation $obligation): bool {
+        return $obligation->status !== ContractObligationStatus::Open || $this->obligationUsage($obligation)['reminders'] > 0;
+    }
+
+    /**
+     * Was an einer Pflicht hängt: versandte Erinnerungen und Eskalationen
+     * (Versandprotokoll), Merker für die nächste Periode, die hier hinterlegt
+     * oder abgehakt wurden, und erledigte Vorgänger derselben Reihe (Vertrag ×
+     * Pflichtart) — die Pflicht ist dann die Folgepflicht einer gelebten Serie.
+     *
+     * @return array{reminders: int, notes: int, predecessors: int}
+     */
+    public function obligationUsage(ContractObligation $obligation): array {
+        $morph = $obligation->getMorphClass();
+        $id = (int) $obligation->getKey();
+        $organizationId = (int) $obligation->organization_id;
+
+        return [
+            'reminders' => NotificationDispatchLog::query()->withoutGlobalScopes()
+                ->where('organization_id', $organizationId)
+                ->where('subject_type', $morph)
+                ->where('subject_id', $id)
+                ->count(),
+            'notes' => CarryForwardNote::query()->withoutGlobalScopes()
+                ->where('organization_id', $organizationId)
+                ->where(static fn ($q) => $q
+                    ->where(static fn ($origin) => $origin->where('origin_type', $morph)->where('origin_id', $id))
+                    ->orWhere(static fn ($resolved) => $resolved->where('resolved_occurrence_type', $morph)->where('resolved_occurrence_id', $id)))
+                ->count(),
+            'predecessors' => $obligation->recurring
+                ? ContractObligation::query()->withoutGlobalScopes()
+                    ->where('organization_id', $organizationId)
+                    ->where('contract_id', $obligation->contract_id)
+                    ->where('kind', $obligation->kind->value)
+                    ->where('recurring', true)
+                    ->where('status', ContractObligationStatus::Done->value)
+                    ->whereKeyNot($id)
+                    ->where('due_on', '<', $obligation->due_on->toDateString())
+                    ->count()
+                : 0,
+        ];
     }
 
     /**

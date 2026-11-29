@@ -15,6 +15,7 @@ namespace App\Services\Invoicing\Mail;
 use App\Models\Invoicing\IncomingEInvoice;
 use App\Models\Mail\EmailConnection;
 use App\Services\Invoicing\EInvoice\IncomingOrigin;
+use App\Services\Invoicing\Retention\IncomingInvoiceCleanup;
 use App\Services\Mail\MailboxGateway;
 use CommonToolkit\Helper\Data\StringHelper;
 use Throwable;
@@ -37,9 +38,10 @@ final class IncomingMailOriginRefresher {
 
     public function __construct(private readonly MailboxGateway $gateway) {}
 
-    /** Aus dem Postfach, mit Message-ID und noch ohne Mailtext. */
+    /** Aus dem Postfach, mit Message-ID und noch ohne Mailtext; ein nach Frist geleerter Text kommt nicht zurück. */
     public static function applies(IncomingEInvoice $incoming): bool {
         return $incoming->mail_body === null
+            && ! IncomingInvoiceCleanup::mailTextCleared($incoming)
             && StringHelper::trimToNull($incoming->source_reference) !== null
             && StringHelper::trimToNull($incoming->sender_email) !== null;
     }

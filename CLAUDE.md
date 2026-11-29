@@ -144,7 +144,8 @@ bleiben in `database/migrations`.
 In der Paketwurzel liegen nur `<Name>Plugin`, `<Name>ServiceProvider`, die
 Config-Klasse, `config.php` und `routes.php`; Dienste in `Services`,
 API-Clients (`*Client`, `*ClientFactory`) in `Api`, Exceptions in `Exceptions`
-(Gate `PluginPackageLayoutRuleTest`).
+(Gate `PluginPackageLayoutRuleTest`). Routengruppen mit `auth` tragen dahinter
+`access.new` wie die Kernrouten (Gate `PluginRouteNewSystemRuleTest`, MVP-1832).
 
 ## Modulgrenzen: Contracts, Events, Erweiterungspunkte (MVP-863)
 

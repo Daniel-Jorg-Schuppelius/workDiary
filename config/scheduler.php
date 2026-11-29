@@ -502,6 +502,15 @@ return [
             'criticality' => 'housekeeping',
             'expected_runtime_minutes' => 3,
         ],
+        // Rechnungseingang: Mailtexte entschiedener Belege nach Frist leeren, gemerkte
+        // „keine Rechnung“-Dateien ohne Treffer löschen (config/retention.php).
+        'invoicing.incoming_cleanup' => [
+            'command' => 'incoming-invoices:cleanup',
+            'cadence' => ['type' => 'dailyAt', 'time' => '03:55'],
+            'allowed' => ['dailyAt', 'weeklyOn'],
+            'criticality' => 'housekeeping',
+            'expected_runtime_minutes' => 3,
+        ],
         // Online-Zahlung (MVP-1067): verlorene Webhooks und Erstattungen nachziehen.
         'invoicing.online_payments_refresh' => [
             'command' => 'invoicing:online-payments-refresh',

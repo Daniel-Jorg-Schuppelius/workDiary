@@ -128,7 +128,9 @@ rapports téléphoniques par e-mail connectée. »
   besoin). La description indique le sens, le nom et le numéro ; le caractère
   facturable suit le paramètre.
 - **Verrouillés :** si l'appel tombe dans un mois clôturé, WorkDiary ne crée
-  aucune saisie. Les temps déjà exportés ne sont jamais modifiés.
+  aucune saisie. Si WorkDiary connaît le client, l'appel figure comme conflit
+  dans l'inbox d'intégration ; dès que vous rouvrez le mois, le prochain import
+  l'enregistre et clôt le cas. Les temps déjà exportés ne sont jamais modifiés.
 - **Ouverts (boîte) :** les numéros inconnus et ceux marqués comme partagés
   vont dans la **Boîte de rapprochement**.
 

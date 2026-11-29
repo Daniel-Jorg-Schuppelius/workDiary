@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Route;
  * Geladen vom {@see \App\Plugins\OpenProject\OpenProjectServiceProvider}.
  * Admin-Berechtigung wird im Controller geprüft.
  */
-Route::middleware(['web', 'auth'])->group(function (): void {
+Route::middleware(['web', 'auth', 'access.new'])->group(function (): void {
     Route::get('admin/openproject', [OpenProjectController::class, 'index'])->name('admin.openproject.index');
 
     // Struktur-Sync (Projekte + Work Packages) und Zeit-Import.

@@ -22,7 +22,7 @@ Route::middleware(['api', 'throttle:30,1'])
     ->post('api/webhooks/zammad/{connection}', ZammadWebhookController::class)
     ->name('api.webhooks.zammad');
 
-Route::middleware(['web', 'auth'])->group(function (): void {
+Route::middleware(['web', 'auth', 'access.new'])->group(function (): void {
     Route::get('admin/zammad', [ZammadAdminController::class, 'index'])->name('admin.zammad.index');
 
     // Anbindung je Organisation anlegen/aktualisieren (Basis-URL, Token, Queue-Map).

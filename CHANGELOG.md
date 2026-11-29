@@ -8,8 +8,48 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/)
 
 ## [Unreleased]
 
+### Hinzugefügt
+
+- Verträge (`MVP-1838`): Offene Vertragspflichten lassen sich über den Stift
+  ändern (Titel, Fälligkeit, Vorwarnzeit, Wiederholung, Verantwortliche,
+  Notiz). Eine irrtümlich angelegte Pflicht lässt sich löschen, solange noch
+  nicht erinnert wurde, kein Merker an ihr hängt und sie keine erledigte Serie
+  fortsetzt; sonst schließen Sie sie ohne Erledigung. Nach einer Erinnerung
+  oder versäumten Frist stehen Fälligkeit und Vorwarnzeit fest; Abo-Termine
+  aus dem Reselling führt weiter das Abo.
+- Leistungsplan (`MVP-1839`): Leistungsvorlagen lassen sich je Organisation
+  pflegen („Weitere Aktionen → Leistungsvorlagen“): anlegen, umbenennen,
+  Periodenart, Pflicht oder Wahl und Reihenfolge ändern, abschalten oder
+  löschen. Führen Kunden die Leistung schon, lässt sich die Vorlage nur
+  abschalten. Ein Branchenprofil ergänzt weiter nur Leistungen ohne Vorlage.
+- Zahlläufe (`MVP-1837`): Meldet ein GiroCode erst nach dem Zusammenstellen
+  eine abweichende IBAN oder ändert sich die Rechnungs-IBAN danach, zeigt der
+  Lauf die gesperrte Position mit Grund und Link zum Beleg; wer freigeben
+  darf, bestätigt die Abweichung dort.
+- Datenschutz-Auskunft (`MVP-1834`): Die Auskunft für Lieferanten und Kunden
+  führt die zugeordneten Belege des Rechnungseingangs auf (Eingang, Nummer,
+  Status, Betrag, Absenderadresse) und nennt, bei wie vielen der Text der
+  Begleit-Mail gespeichert ist. Der Mailtext selbst steht nicht darin.
+- Rechnungseingang (`MVP-1835`): Der Text der Begleit-Mail samt Betreff,
+  Absendername und Anhangsnamen wird sieben Jahre nach der Entscheidung über
+  den Beleg geleert; Beleg, Absenderadresse, Empfangszeit und Postfach
+  bleiben. Die Frist stellt der Betreiber ein
+  (`INVOICING_MAIL_TEXT_RETENTION_DAYS`, 0 = nie); ein geleerter Text wird
+  nicht nachgeladen.
+- Rechnungseingang (`MVP-1836`): Die Liste der als „keine Rechnung“
+  gemerkten Dateien blättert und zeigt alle Einträge statt der letzten 200.
+  Ein Eintrag, dessen Datei zwei Jahre nicht mehr eingegangen ist, entfällt.
+- FRITZ!Box (`MVP-1840`): Ein Anruf in einem freigegebenen Monat steht als
+  Fall im Integrations-Eingang statt nur als „gesperrt“ gezählt zu werden;
+  nach dem Wiederöffnen bucht der nächste Import ihn und schließt den Fall.
+- Diagnose (`MVP-1833`): Der Abschnitt Sicherheit warnt, wenn eine
+  Anmelderichtlinie eine Netzregel führt und `TRUSTED_PROXIES=*` gesetzt ist.
+
 ### Geändert
 
+- Externe Rechnungen (`MVP-1843`): easybill, sevDesk und orgaMAX lesen die
+  zuordenbaren Rechnungen über eine gemeinsame Stelle; weitere Abfragen von
+  Fremdreferenzen laufen über die Scopes von `ExternalReference`.
 - Mail-Dateien (`MVP-1831`): `.eml`-Dateien liest jetzt der `EmlMessageParser`
   des php-common-toolkit (2.19.0) statt `webklex/php-imap` mit eigener
   Vormessung; `.eml` und `.msg` laufen damit über denselben Weg. Der Parser
@@ -19,6 +59,27 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/)
   128 KiB begrenzt (zusammen 1 MiB statt 256 KiB), eine Boundary darf bis
   255 Zeichen haben. Das IMAP-Postfach nutzt `webklex/php-imap` weiter.
 
+### Sicherheit
+
+- Plugins (`MVP-1832`): Alle angemeldeten Plugin-Routen verlangen wie die
+  Kernrouten den Zugang zum neuen System. Ein Konto ohne diesen Zugang oder im
+  Legacy-Modus erreichte Plugin-Seiten bisher per Direkt-URL.
+- Externe Rechnungen (`MVP-1842`): Beim Zuordnen einer extern angelegten
+  Rechnung prüft workDiary auch für orgaMAX, ob sie dem Kunden der Übergabe
+  gehört; der Dialog bietet die gespiegelten orgaMAX-Rechnungen des Kunden an.
+
+### Behoben
+
+- Zeit-Importe (`MVP-1841`): Verschiebt jemand eine importierte Zeit in
+  Kimai, Clockify oder Toggl auf einen anderen Tag, wandert sie auch in
+  workDiary auf diesen Tag; bisher änderte sich nur die Uhrzeit.
+
+### Hinweise zum Update
+
+- Neuer täglicher Lauf `incoming-invoices:cleanup` (03:55). Wer Mailtexte
+  des Rechnungseingangs unbegrenzt behalten will, setzt vor dem Update
+  `INVOICING_MAIL_TEXT_RETENTION_DAYS=0`.
+- Migration `2027_05_03_110000` (Leistungsvorlagen: `is_active`).
 ## [1.5.0] - 2026-11-29
 
 Phasen 180 bis 189 seit 1.4.0 (MVP-1700–1830).

@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Route;
  * Plugin-eigene Route: Stammdaten-Anreicherung aus der Kundenakte. Plan-/Modul-
  * Gate wie in den Kern-Routen (customers.* ist einem Modul zugeordnet).
  */
-Route::middleware(['web', 'auth', \App\Http\Middleware\EnforcePlanModules::class])->group(function (): void {
+Route::middleware(['web', 'auth', 'access.new', \App\Http\Middleware\EnforcePlanModules::class])->group(function (): void {
     Route::post('customers/{customer}/phonedirectory/fill', [PhoneDirectoryController::class, 'fillCustomer'])
         ->name('customers.phonedirectory.fill');
 });

@@ -13,14 +13,18 @@ declare(strict_types=1);
 namespace App\Plugins\OrgaMax\Services;
 
 use APIToolkit\Entities\ID;
+use App\Enums\Billing\{DocumentDirection, DocumentKind};
 use App\Enums\Finance\{ExternalInvoiceFormat, ExternalInvoiceStatus, ProviderSendState};
-use App\Models\Finance\{BillingTransfer, ExternalInvoice};
+use App\Models\Customer\Customer;
+use App\Models\Finance\{AccountingVoucher, BillingTransfer, ExternalInvoice};
 use App\Models\Integration\ExternalReference;
 use App\Plugins\OrgaMax\Api\OrgaMaxClientFactory;
 use App\Plugins\OrgaMax\Models\OrgaMaxConnection;
 use App\Plugins\OrgaMax\OrgaMaxPlugin;
 use App\Services\Finance\Contracts\ExternalInvoiceProvider;
 use App\Services\Finance\Dto\{ExternalInvoiceFile, ExternalInvoiceSnapshot};
+use App\Services\Finance\ExternalInvoices\MirroredInvoices;
+use App\Support\MorphMap;
 use Carbon\CarbonImmutable;
 use CommonToolkit\ValueObjects\Decimal;
 use Orgamax\API\Client;
@@ -33,6 +37,11 @@ use RuntimeException;
  * `GET /invoice/document/{id}`; eine XML-Route gibt es nicht, ein Versandvermerk
  * fehlt. Die Rechnung entsteht aus dem übergebenen Auftrag
  * (Referenz `orgamax_converted_invoice`) oder wird direkt zugeordnet.
+ *
+ * Den Empfänger nennt nur die Liste (`GET /invoice`, `customerId`), der
+ * Einzelabruf führt bloß die Anschrift (`customerData`). Auswahl und
+ * Empfängerprüfung lesen deshalb den Belegspiegel, den der
+ * {@see OrgaMaxVoucherPullService} aus der Liste füllt.
  */
 final class OrgaMaxExternalInvoiceProvider implements ExternalInvoiceProvider {
     public function __construct(private readonly OrgaMaxClientFactory $clients) {}
@@ -111,11 +120,36 @@ final class OrgaMaxExternalInvoiceProvider implements ExternalInvoiceProvider {
     }
 
     public function candidates(int $organizationId, int $customerId): array {
-        return [];
+        return MirroredInvoices::candidates($organizationId, OrgaMaxPlugin::ID, $customerId, DocumentKind::Invoice);
     }
 
     public function mirroredCustomerId(int $organizationId, string $externalId): ?int {
-        return null; // kein Belegspiegel der Ausgangsrechnungen
+        $voucher = AccountingVoucher::query()->withoutGlobalScopes()
+            ->where('organization_id', $organizationId)
+            ->where('plugin_id', OrgaMaxPlugin::ID)
+            ->where('external_id', $externalId)
+            ->where('direction', DocumentDirection::Outgoing->value)
+            ->first(['customer_id', 'contact_external_id']);
+        if ($voucher === null) {
+            return null;
+        }
+        if ($voucher->customer_id !== null) {
+            return (int) $voucher->customer_id;
+        }
+
+        // Der Spiegel löst den Kunden beim Abruf auf; eine erst danach bestätigte Kontaktzuordnung zählt hier trotzdem.
+        $contactId = trim((string) $voucher->contact_external_id);
+        if ($contactId === '') {
+            return null;
+        }
+        $customerId = ExternalReference::query()
+            ->forPlugin($organizationId, OrgaMaxPlugin::ID)
+            ->whereIn('external_type', [ExternalReference::TYPE_CONTACT, 'customer'])
+            ->forExternalId($contactId)
+            ->where('referenceable_type', MorphMap::alias(Customer::class))
+            ->value('referenceable_id');
+
+        return $customerId !== null ? (int) $customerId : null;
     }
 
     private function connection(int $organizationId): ?OrgaMaxConnection {

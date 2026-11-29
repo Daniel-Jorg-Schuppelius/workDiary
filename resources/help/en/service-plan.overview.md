@@ -79,3 +79,13 @@ queue (“Overdue periods”) show what is open.
 Industry profiles bring **service templates** (e.g. tax returns and annual
 accounts, monthly support, quality control, counselling visit). When you
 create a customer, the dialog offers them as the scope of services.
+
+Under **More actions → Service templates** you maintain your organisation’s
+templates yourself: add them, change name (also in the other languages),
+period type, mandatory or optional and order, deactivate or delete them. There
+is one template per entry type and product group. Once customers have the
+service in their scope of services, entry type and product group are fixed and the
+template can only be deactivated: it is then no longer offered when a customer
+is created, and the service keeps its name in the plan. An industry profile
+only adds services without a template; it does not overwrite changed or
+deactivated templates.

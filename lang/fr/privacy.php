@@ -18,6 +18,8 @@ return [
     'retention_area' => [
         'privacy_incidents' => 'Violations de données (clôturées)',
         'incoming_invoices_rejected' => 'Factures entrantes refusées',
+        'incoming_invoice_mail_text' => 'E-mails d’accompagnement des factures entrantes décidées',
+        'incoming_dismissed_files' => 'Fichiers « pas une facture » mémorisés (sans occurrence)',
         'audit_logs' => 'Journal d’audit',
         'exports' => 'Exports de paie et de temps',
         'gobd_financial' => 'Données fiscalement pertinentes',

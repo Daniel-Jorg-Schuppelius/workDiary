@@ -219,7 +219,7 @@ class LexofficeContactSync implements OwnershipConflictReplay {
             // Phase-C-Schutz: Zwei verschiedene Remote-Kontakte können denselben
             // lokalen Datensatz matchen. Existiert bereits eine Contact-Ref mit
             // ANDERER external_id, würde ein zweiter Insert extref_unique verletzen.
-            if ($this->hasConflictingRef($match, $morphClass, $externalId)) {
+            if ($this->hasConflictingRef($match, $externalId)) {
                 $this->recordAmbiguous($organization, $morphClass, $externalId, $remote, $match);
                 $this->bump($kind, 'ambiguous');
 
@@ -351,11 +351,10 @@ class LexofficeContactSync implements OwnershipConflictReplay {
      * Prüft, ob der lokale Datensatz bereits eine Lexoffice-Contact-Ref mit
      * einer ABWEICHENDEN external_id besitzt (Mehrdeutigkeit).
      */
-    private function hasConflictingRef(Model $record, string $morphClass, string $externalId): bool {
+    private function hasConflictingRef(Model $record, string $externalId): bool {
         return ExternalReference::query()
             ->forPlugin((int) $record->getAttribute('organization_id'), LexofficePlugin::ID, LexofficePlugin::EXT_TYPE_CONTACT)
-            ->where('referenceable_type', $morphClass)
-            ->where('referenceable_id', $record->getKey())
+            ->forReferenceable($record)
             ->where('external_id', '!=', $externalId)
             ->exists();
     }

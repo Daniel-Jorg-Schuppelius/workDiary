@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Route;
  * + öffentlicher, signaturgeprüfter Webhook als reines Aufwecksignal
  * (Mandant serverseitig über gespeicherte Konto-IDs, WebhookTenantTest).
  */
-Route::middleware(['web', 'auth'])->group(function (): void {
+Route::middleware(['web', 'auth', 'access.new'])->group(function (): void {
     Route::post('admin/cloud-intake/dropbox/oauth/start', [DropboxIntakeController::class, 'startOAuth'])->name('admin.cloud-intake.dropbox.oauth.start');
     Route::get('admin/cloud-intake/dropbox/oauth/callback', [DropboxIntakeController::class, 'oauthCallback'])->name('admin.cloud-intake.dropbox.oauth.callback');
 });
@@ -28,7 +28,7 @@ Route::middleware(['api', 'throttle:webhook-ingest'])->group(function (): void {
 
 // ── Cloud-Backupziel (Feature 017 Phase 32, MVP-363) ────────────────────
 // Systemweiter OAuth-Flow (Plattform-Admin); eigene Schreib-Verbindung.
-Route::middleware(['web', 'auth'])->group(function (): void {
+Route::middleware(['web', 'auth', 'access.new'])->group(function (): void {
     Route::post('admin/backup-targets/dropbox/oauth/start', [\App\Plugins\Dropbox\Http\Controllers\DropboxBackupTargetController::class, 'startOAuth'])->name('admin.backup-targets.dropbox.oauth.start');
     Route::get('admin/backup-targets/dropbox/oauth/callback', [\App\Plugins\Dropbox\Http\Controllers\DropboxBackupTargetController::class, 'oauthCallback'])->name('admin.backup-targets.dropbox.oauth.callback');
 });

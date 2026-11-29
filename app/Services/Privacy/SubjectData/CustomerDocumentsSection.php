@@ -21,6 +21,8 @@ use Illuminate\Database\Eloquent\Model;
 
 /** Beleg- und Kontoverknüpfungen des Kunden — Zähler + Zeitraum je Familie. */
 class CustomerDocumentsSection extends AbstractSubjectSection {
+    use ListsIncomingDocuments;
+
     public function key(): string {
         return 'documents';
     }
@@ -80,6 +82,8 @@ class CustomerDocumentsSection extends AbstractSubjectSection {
                 'created_at',
                 columns: ['created_at' => __('Datum'), 'number' => __('Nummer'), 'subject' => __('customer_intake.field.subject'), 'status' => __('Status')],
             ),
+            // Eingangsbelege, die dem Kunden zugeordnet sind (Gutschriften, Belege mit dem Kunden als Gegenpartei).
+            $this->incomingDocumentsFamily($orgId, 'customer_id', (int) $c->id),
             $this->family(
                 'portal_users',
                 __('Portal-Konten'),

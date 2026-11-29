@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Route;
  * eingeloggten Sitzung + Watch-Channel-Endpunkt als reines Aufwecksignal
  * (Channel-ID+Token, WebhookTenantTest).
  */
-Route::middleware(['web', 'auth'])->group(function (): void {
+Route::middleware(['web', 'auth', 'access.new'])->group(function (): void {
     Route::post('admin/cloud-intake/google/oauth/start', [GoogleDriveIntakeController::class, 'startOAuth'])->name('admin.cloud-intake.google.oauth.start');
     Route::get('admin/cloud-intake/google/oauth/callback', [GoogleDriveIntakeController::class, 'oauthCallback'])->name('admin.cloud-intake.google.oauth.callback');
 });
@@ -28,7 +28,7 @@ Route::middleware(['api', 'throttle:webhook-ingest'])
 // ── Cloud-Backupziel (Feature 017 Phase 32, MVP-363) ────────────────────
 // Systemweiter OAuth-Flow (Plattform-Admin, Policy im Controller);
 // eigene Verbindung + Schreib-Scopes, getrennt vom Dokumenteingang.
-Route::middleware(['web', 'auth'])->group(function (): void {
+Route::middleware(['web', 'auth', 'access.new'])->group(function (): void {
     Route::post('admin/backup-targets/google/oauth/start', [\App\Plugins\GoogleDrive\Http\Controllers\GoogleDriveBackupTargetController::class, 'startOAuth'])->name('admin.backup-targets.google.oauth.start');
     Route::get('admin/backup-targets/google/oauth/callback', [\App\Plugins\GoogleDrive\Http\Controllers\GoogleDriveBackupTargetController::class, 'oauthCallback'])->name('admin.backup-targets.google.oauth.callback');
 });

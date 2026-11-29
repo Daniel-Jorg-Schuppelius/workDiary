@@ -12,7 +12,7 @@ use App\Plugins\FreeScout\Http\Controllers\FreeScoutAdminController;
 use Illuminate\Support\Facades\Route;
 
 // Admin-Recht prüft der Controller; Adresse und Zugang stehen in den Plugin-Einstellungen.
-Route::middleware(['web', 'auth', \App\Http\Middleware\EnforcePlanModules::class])
+Route::middleware(['web', 'auth', 'access.new', \App\Http\Middleware\EnforcePlanModules::class])
     ->prefix('admin/freescout')
     ->name('admin.freescout.')
     ->group(static function (): void {

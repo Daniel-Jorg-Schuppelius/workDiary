@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\Route;
 // S-55): dieselben Namenspräfixe (customers.*, invoices.*, assets.*) sind
 // in config/plans.php einem Modul zugeordnet — die Plugin-Routen liefen
 // bisher daran vorbei, ein gesperrtes Modul blieb über sie erreichbar.
-Route::middleware(['web', 'auth', \App\Http\Middleware\EnforcePlanModules::class])->group(function (): void {
+Route::middleware(['web', 'auth', 'access.new', \App\Http\Middleware\EnforcePlanModules::class])->group(function (): void {
     Route::post('assets/{asset}/remote-support/id', [RemoteSupportAssetController::class, 'saveId'])
         ->name('assets.remote-support.id');
     Route::delete('assets/{asset}/remote-support/{provider}', [RemoteSupportAssetController::class, 'forgetId'])

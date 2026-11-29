@@ -83,3 +83,14 @@ Les profils sectoriels apportent des **modèles de prestations** (p. ex.
 déclarations et bilan annuel, assistance mensuelle, contrôle qualité, visite
 de conseil). À la création d’un client, la boîte de dialogue les propose
 comme périmètre des prestations.
+
+Sous **Autres actions → Modèles de prestations**, vous gérez vous-même les
+modèles de votre organisation : les créer, modifier la désignation (aussi dans
+les autres langues), le type de période, le caractère obligatoire ou facultatif
+et l’ordre, les désactiver ou les supprimer. Il existe un modèle par type de
+saisie et groupe de produits. Dès que des clients ont la prestation dans leur
+périmètre de prestations, le type de saisie et le groupe de produits sont
+figés et le modèle ne peut qu’être désactivé : il n’est alors plus proposé à
+la création d’un client, et la prestation conserve son nom dans le plan. Un
+profil sectoriel n’ajoute que les prestations sans modèle ; il n’écrase pas
+les modèles modifiés ou désactivés.

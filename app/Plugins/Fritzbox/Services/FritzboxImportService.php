@@ -210,8 +210,7 @@ class FritzboxImportService {
         }
 
         $hasPrimary = ExternalReference::forPlugin($organization->id, $this->pluginId(), self::EXT_TYPE_STAMP)
-            ->where('referenceable_type', $attendance->getMorphClass())
-            ->where('referenceable_id', $attendance->getKey())
+            ->forReferenceable($attendance)
             ->exists();
         if ($hasPrimary) {
             // Zweiter Stempel derselben Anwesenheit (Gehen) → Alias-Zeile.
@@ -309,6 +308,21 @@ class FritzboxImportService {
         }
 
         [$status] = $this->bookForTarget($organization, $config, $call, $target, $userId);
+        if ($status === 'locked') {
+            // Fällt der Anruf aus der Anrufliste der Box, wäre er sonst spurlos weg.
+            $this->recordLockedMonthCase($organization, IntegrationInboxItem::REASON_LOCKED_MONTH_CREATED, self::EXT_TYPE_CALL, $call->callKey(), null, [
+                'started_at' => $call->startedAt->toIso8601String(),
+                'ended_at' => $call->endedAt->toIso8601String(),
+                'minutes' => $call->durationMinutes,
+                'description' => $this->callLabel([
+                    'direction' => $call->direction,
+                    'name' => $call->name,
+                    'e164' => $call->e164,
+                    'number_raw' => $call->numberRaw,
+                ]),
+                'customer' => $target->name,
+            ], $call->startedAt);
+        }
 
         return $status;
     }
@@ -661,6 +675,12 @@ class FritzboxImportService {
             // true = Anruf nur als Nachweis an vorhandene Zeit gekoppelt.
             'linked' => $linked,
         ]);
+        $this->closeLockedMonthCase(
+            $organization,
+            $call->callKey(),
+            $linked ? IntegrationInboxStatus::ResolvedLinked : IntegrationInboxStatus::ResolvedCreated,
+            $entry,
+        );
     }
 
     /**

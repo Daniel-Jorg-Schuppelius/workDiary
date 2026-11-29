@@ -94,6 +94,12 @@ return [
         'part_of' => 'Partie d’un PDF groupé, pages :from–:to.',
         'open_original' => 'Ouvrir l’original',
     ],
+    'mail' => [
+        'cleared' => 'Le texte, l’objet, le nom de l’expéditeur et les noms des pièces jointes de l’e-mail ont été effacés le :date à l’issue du délai de conservation.',
+    ],
+    'dismissed_files' => [
+        'retention' => 'Une entrée disparaît d’elle-même lorsque le fichier n’est plus arrivé depuis :count an.|Une entrée disparaît d’elle-même lorsque le fichier n’est plus arrivé depuis :count ans.',
+    ],
     'girocode' => [
         'title' => 'GiroCode',
         'pending' => 'Le GiroCode est lu en arrière-plan.',

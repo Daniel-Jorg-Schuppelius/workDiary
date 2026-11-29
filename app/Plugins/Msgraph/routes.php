@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\Route;
 // S-55): dieselben Namenspräfixe (customers.*, invoices.*, assets.*) sind
 // in config/plans.php einem Modul zugeordnet — die Plugin-Routen liefen
 // bisher daran vorbei, ein gesperrtes Modul blieb über sie erreichbar.
-Route::middleware(['web', 'auth', \App\Http\Middleware\EnforcePlanModules::class])->group(function (): void {
+Route::middleware(['web', 'auth', 'access.new', \App\Http\Middleware\EnforcePlanModules::class])->group(function (): void {
     Route::get('admin/msgraph', [MsgraphAdminController::class, 'index'])->name('admin.msgraph.index');
 
     // OAuth-Verbindung: eine je Organisation.
@@ -43,7 +43,7 @@ Route::middleware(['web', 'auth', \App\Http\Middleware\EnforcePlanModules::class
 // ── Kontakt-Push (Feature 102, Schnitt D) ───────────────────────────────
 // Fünfter Grant (Contacts.ReadWrite); Push-Button sitzt in der Kundenakte
 // (Slot 'customer-show.actions'), die Verbindung im Msgraph-Admin-Panel.
-Route::middleware(['web', 'auth', \App\Http\Middleware\EnforcePlanModules::class])->group(function (): void {
+Route::middleware(['web', 'auth', 'access.new', \App\Http\Middleware\EnforcePlanModules::class])->group(function (): void {
     Route::post('admin/msgraph/contacts/oauth/start', [\App\Plugins\Msgraph\Http\Controllers\MsgraphContactsController::class, 'startOAuth'])->name('admin.msgraph.contacts.oauth.start');
     Route::get('admin/msgraph/contacts/oauth/callback', [\App\Plugins\Msgraph\Http\Controllers\MsgraphContactsController::class, 'oauthCallback'])->name('admin.msgraph.contacts.oauth.callback');
     Route::post('admin/msgraph/contacts/disconnect', [\App\Plugins\Msgraph\Http\Controllers\MsgraphContactsController::class, 'disconnect'])->name('admin.msgraph.contacts.disconnect');
@@ -51,13 +51,13 @@ Route::middleware(['web', 'auth', \App\Http\Middleware\EnforcePlanModules::class
 });
 
 // ── Free/Busy im Termin-Dialog (Feature 102, C2) ────────────────────────
-Route::middleware(['web', 'auth', \App\Http\Middleware\EnforcePlanModules::class])
+Route::middleware(['web', 'auth', 'access.new', \App\Http\Middleware\EnforcePlanModules::class])
     ->get('msgraph/availability', \App\Plugins\Msgraph\Http\Controllers\MsgraphAvailabilityController::class)
     ->name('msgraph.availability');
 
 // ── To-Do-Sync (Feature 102, Schnitt E) ─────────────────────────────────
 // Sechster Grant (Tasks.ReadWrite); Listen-Zuordnungen im Msgraph-Admin-Panel.
-Route::middleware(['web', 'auth', \App\Http\Middleware\EnforcePlanModules::class])->group(function (): void {
+Route::middleware(['web', 'auth', 'access.new', \App\Http\Middleware\EnforcePlanModules::class])->group(function (): void {
     Route::post('admin/msgraph/tasks/oauth/start', [\App\Plugins\Msgraph\Http\Controllers\MsgraphTasksController::class, 'startOAuth'])->name('admin.msgraph.tasks.oauth.start');
     Route::get('admin/msgraph/tasks/oauth/callback', [\App\Plugins\Msgraph\Http\Controllers\MsgraphTasksController::class, 'oauthCallback'])->name('admin.msgraph.tasks.oauth.callback');
     Route::post('admin/msgraph/tasks/disconnect', [\App\Plugins\Msgraph\Http\Controllers\MsgraphTasksController::class, 'disconnect'])->name('admin.msgraph.tasks.disconnect');
@@ -68,7 +68,7 @@ Route::middleware(['web', 'auth', \App\Http\Middleware\EnforcePlanModules::class
 // ── OneNote-Übernahme (Feature 155, MVP-815) ────────────────────────────
 // Eigener, nur lesender Grant (Notes.Read); erst nach Einschalten in den
 // Plugin-Einstellungen verbindbar. Die Übernahme startet im Einstieg „Wissen“.
-Route::middleware(['web', 'auth', \App\Http\Middleware\EnforcePlanModules::class])->group(function (): void {
+Route::middleware(['web', 'auth', 'access.new', \App\Http\Middleware\EnforcePlanModules::class])->group(function (): void {
     Route::post('admin/msgraph/onenote/oauth/start', [\App\Plugins\Msgraph\Http\Controllers\MsgraphOneNoteController::class, 'startOAuth'])->name('admin.msgraph.onenote.oauth.start');
     Route::get('admin/msgraph/onenote/oauth/callback', [\App\Plugins\Msgraph\Http\Controllers\MsgraphOneNoteController::class, 'oauthCallback'])->name('admin.msgraph.onenote.oauth.callback');
     Route::post('admin/msgraph/onenote/disconnect', [\App\Plugins\Msgraph\Http\Controllers\MsgraphOneNoteController::class, 'disconnect'])->name('admin.msgraph.onenote.disconnect');
@@ -77,7 +77,7 @@ Route::middleware(['web', 'auth', \App\Http\Middleware\EnforcePlanModules::class
 // ── Graph-Mail-Versand (Feature 102) ────────────────────────────────────
 // Eigener Grant (Mail.Send), getrennt von Kalender/Intake/Backup; die
 // Verbindung wird im Msgraph-Admin-Panel verwaltet.
-Route::middleware(['web', 'auth', \App\Http\Middleware\EnforcePlanModules::class])->group(function (): void {
+Route::middleware(['web', 'auth', 'access.new', \App\Http\Middleware\EnforcePlanModules::class])->group(function (): void {
     Route::post('admin/msgraph/mail/oauth/start', [\App\Plugins\Msgraph\Http\Controllers\MsgraphMailController::class, 'startOAuth'])->name('admin.msgraph.mail.oauth.start');
     Route::get('admin/msgraph/mail/oauth/callback', [\App\Plugins\Msgraph\Http\Controllers\MsgraphMailController::class, 'oauthCallback'])->name('admin.msgraph.mail.oauth.callback');
     Route::post('admin/msgraph/mail/disconnect', [\App\Plugins\Msgraph\Http\Controllers\MsgraphMailController::class, 'disconnect'])->name('admin.msgraph.mail.disconnect');
@@ -89,7 +89,7 @@ Route::middleware(['web', 'auth', \App\Http\Middleware\EnforcePlanModules::class
 
 // ── Cloud-Dokumenteingang (Feature 080, MVP-354) ────────────────────────
 // Eigener LESENDER Intake-Flow, getrennt von der Kalender-Verbindung.
-Route::middleware(['web', 'auth', \App\Http\Middleware\EnforcePlanModules::class])->group(function (): void {
+Route::middleware(['web', 'auth', 'access.new', \App\Http\Middleware\EnforcePlanModules::class])->group(function (): void {
     Route::post('admin/cloud-intake/microsoft/oauth/start', [\App\Plugins\Msgraph\Http\Controllers\MsgraphIntakeController::class, 'startOAuth'])->name('admin.cloud-intake.microsoft.oauth.start');
     Route::get('admin/cloud-intake/microsoft/oauth/callback', [\App\Plugins\Msgraph\Http\Controllers\MsgraphIntakeController::class, 'oauthCallback'])->name('admin.cloud-intake.microsoft.oauth.callback');
 });
@@ -109,7 +109,7 @@ Route::middleware(['api', 'throttle:webhook-ingest'])
 // ── Cloud-Backupziel (Feature 017 Phase 32, MVP-363) ────────────────────
 // Systemweiter OAuth-Flow (Plattform-Admin, Policy im Controller);
 // eigene Verbindung + Schreib-Scopes, getrennt vom Dokumenteingang.
-Route::middleware(['web', 'auth', \App\Http\Middleware\EnforcePlanModules::class])->group(function (): void {
+Route::middleware(['web', 'auth', 'access.new', \App\Http\Middleware\EnforcePlanModules::class])->group(function (): void {
     Route::post('admin/backup-targets/microsoft/oauth/start', [\App\Plugins\Msgraph\Http\Controllers\MsgraphBackupTargetController::class, 'startOAuth'])->name('admin.backup-targets.microsoft.oauth.start');
     Route::get('admin/backup-targets/microsoft/oauth/callback', [\App\Plugins\Msgraph\Http\Controllers\MsgraphBackupTargetController::class, 'oauthCallback'])->name('admin.backup-targets.microsoft.oauth.callback');
 });
