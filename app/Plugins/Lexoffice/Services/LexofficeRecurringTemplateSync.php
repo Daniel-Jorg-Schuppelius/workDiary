@@ -160,7 +160,7 @@ final class LexofficeRecurringTemplateSync {
                 return;
             }
             $parsed = LexofficeInvoiceParser::parse($detail);
-            $articleIds = $this->articleIds($organization->id, array_column($parsed['lines'], 'external_article_id'));
+            $articleIds = LexofficeArticle::idsByExternalId($organization->id, array_column($parsed['lines'], 'external_article_id'));
             $existing = LexofficeRecurringTemplateLine::query()->withoutGlobalScopes()->where('template_id', $template->id)->get()->keyBy('position');
             $seen = [];
             foreach ($parsed['lines'] as $line) {
@@ -212,24 +212,6 @@ final class LexofficeRecurringTemplateSync {
         }
 
         return (int) $reference->referenceable_id;
-    }
-
-    /**
-     * @param  list<string>  $externalIds
-     * @return array<string, int>
-     */
-    private function articleIds(int $organizationId, array $externalIds): array {
-        $externalIds = array_values(array_unique(array_filter($externalIds, static fn(string $id): bool => $id !== '')));
-        if ($externalIds === []) {
-            return [];
-        }
-
-        return LexofficeArticle::query()->withoutGlobalScopes()
-            ->where('organization_id', $organizationId)
-            ->whereIn('external_id', $externalIds)
-            ->pluck('id', 'external_id')
-            ->map(static fn($id): int => (int) $id)
-            ->all();
     }
 
     /** @return array<string, mixed>|null */

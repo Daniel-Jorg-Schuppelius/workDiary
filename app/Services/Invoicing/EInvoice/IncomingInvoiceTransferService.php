@@ -112,7 +112,7 @@ class IncomingInvoiceTransferService {
                 ->whereNotExists(static fn ($done) => $done->selectRaw('1')->from('incoming_einvoice_transfers')
                     ->whereColumn('incoming_einvoice_transfers.incoming_einvoice_id', 'incoming_einvoices.id')
                     ->where('incoming_einvoice_transfers.target', $target->key())
-                    ->where(static fn ($final) => $final->whereIn('incoming_einvoice_transfers.status', [IncomingInvoiceTransferStatus::Transferred->value, IncomingInvoiceTransferStatus::Linked->value])
+                    ->where(static fn ($final) => $final->whereIn('incoming_einvoice_transfers.status', IncomingInvoiceTransferStatus::finalValues())
                         ->orWhere('incoming_einvoice_transfers.attempts', '>=', self::MAX_ATTEMPTS)))
                 ->orderBy('id')
                 ->chunkById(100, function ($incomings) use ($target, &$counts): void {

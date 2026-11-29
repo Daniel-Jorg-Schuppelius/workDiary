@@ -30,6 +30,10 @@ final class OverdueCustomerDeadlineWarningSource implements EarlyWarningSource {
         return 'customer_deadline_overdue';
     }
 
+    public function requiredAbility(): string {
+        return \App\Enums\User\Permission::CustomerDeadlineView->value;
+    }
+
     public function warnings(Organization $organization): array {
         $rows = CustomerDeadline::query()->withoutGlobalScope(OrganizationScope::class)
             ->where('organization_id', $organization->id)

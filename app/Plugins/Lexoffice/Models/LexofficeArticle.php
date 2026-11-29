@@ -76,4 +76,24 @@ class LexofficeArticle extends Model {
     public function scopeActive(Builder $query): Builder {
         return $query->whereNull('archived_at');
     }
+
+    /**
+     * Lokale IDs zu Lexoffice-Artikel-IDs einer Organisation (leere IDs zählen nicht).
+     *
+     * @param  list<string>  $externalIds
+     * @return array<string, int>
+     */
+    public static function idsByExternalId(int $organizationId, array $externalIds): array {
+        $externalIds = array_values(array_unique(array_filter($externalIds, static fn (string $id): bool => $id !== '')));
+        if ($externalIds === []) {
+            return [];
+        }
+
+        return self::query()->withoutGlobalScopes()
+            ->where('organization_id', $organizationId)
+            ->whereIn('external_id', $externalIds)
+            ->pluck('id', 'external_id')
+            ->map(static fn ($id): int => (int) $id)
+            ->all();
+    }
 }

@@ -73,6 +73,13 @@ unambiguous match or your manual decision. Unclear cases and
 conflicts remain as open inbox items until you resolve or discard
 them.
 
+**Time imports and approved months:** A time import does not write
+into an approved month. If the external system creates, changes or
+deletes a time entry there, the local state stays unchanged and the
+case appears as a conflict in the inbox. Once you reopen the month, the
+next sync adopts the external state and closes the case; otherwise
+acknowledge it with “Keep local”.
+
 **Outgoing changes – outbox:** Changes towards the external system
 run through an outbox with automatic retry. If a delivery fails it is
 attempted again; detected conflicts (e.g. when the external system

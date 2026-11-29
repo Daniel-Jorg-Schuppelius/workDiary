@@ -72,6 +72,15 @@ saisie et groupe de produits, obligatoire ou facultative, type de période,
 validité). Le jeu conseil fiscal y lit les déclarations annuelles et la paie ;
 le plan de prestations les affiche par période.
 
+Le crayon permet de modifier une prestation : groupe de produits, obligatoire
+ou facultative, type de période, validité et note – même après coup. Un champ
+« Valable jusqu’au » vide rouvre une prestation terminée. Le type de saisie ne
+peut être modifié que tant que rien ne dépend de la prestation. **Supprimer**
+est prévu pour les erreurs de saisie et n’est possible que si aucun ordre,
+aucune indication du plan de prestations et aucune échéance réglée ou traitée
+ne provient de la prestation ; sinon, **terminez** la prestation. Après chaque
+modification, workDiary recalcule les échéances ouvertes du client.
+
 ## Traiter les échéances
 
 Un clic sur une échéance l’ouvre avec son historique. Vous pouvez la marquer
@@ -79,7 +88,12 @@ Un clic sur une échéance l’ouvre avec son historique. Vous pouvez la marquer
 par anticipation** (le centre des impôts exige la déclaration plus tôt,
 § 149, al. 4 AO), la déclarer **sans objet** ou la **rouvrir**. Une commande
 terminée avec période fait d’elle-même l’échéance correspondante, par exemple
-une commande **visite de conseil** 2026-H1 la visite du premier semestre.
+une commande **visite de conseil** 2026-H1 la visite du premier semestre ou
+une commande **paie** de mars la déclaration de l’impôt sur les salaires et
+les échéances de cotisations de mars. Si le client déclare cet impôt par
+trimestre ou par an, aucune commande mensuelle ne fait cette échéance :
+marquez-la à la main ou passez par une commande **déclaration provisoire**
+avec le groupe de produits impôt sur les salaires pour le trimestre.
 
 ## Vue d’ensemble, rappels et remplacements
 

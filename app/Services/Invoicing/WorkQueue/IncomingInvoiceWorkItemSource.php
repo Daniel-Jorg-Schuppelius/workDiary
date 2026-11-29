@@ -30,6 +30,9 @@ use Illuminate\Support\Facades\Gate;
 final class IncomingInvoiceWorkItemSource implements WorkItemSource {
     private const string ROUTE = 'finance.incoming-invoices.index';
 
+    /** Wartet ein Beleg länger auf seine Rechnung, ist die Nummer vermutlich falsch oder die Rechnung kommt nicht. */
+    public const int WAITING_DAYS = 14;
+
     public function __construct(private readonly FeatureFlagResolver $features) {}
 
     public function key(): string {
@@ -52,11 +55,12 @@ final class IncomingInvoiceWorkItemSource implements WorkItemSource {
     }
 
     public function items(User $viewer, Organization $organization): iterable {
-        foreach (['assign', 'review', 'failed', 'duplicates'] as $tab) {
+        foreach (['assign', 'review', 'waiting', 'failed', 'duplicates'] as $tab) {
             $query = IncomingEInvoice::query()->visibleTo($viewer)->where('organization_id', $organization->id);
             match ($tab) {
                 'assign' => $query->awaitingAssignment(),
                 'review' => $query->awaitingReview(),
+                'waiting' => $query->awaitingInvoice()->where('updated_at', '<', now()->subDays(self::WAITING_DAYS)),
                 'failed' => $query->inTransfer([IncomingInvoiceTransferStatus::Failed]),
                 'duplicates' => $query->openDuplicates(),
             };

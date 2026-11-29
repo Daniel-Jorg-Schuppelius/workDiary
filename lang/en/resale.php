@@ -15,7 +15,6 @@ return [
     'title' => [
         'index' => 'Subscriptions & Licences',
         'menu' => 'Subscriptions & Licences',
-        'overview' => 'Overview',
         'subscriptions' => 'Subscriptions',
     ],
     'subtitle' => 'Resold subscriptions with holder, term, prices and billing periods',
@@ -448,7 +447,6 @@ return [
             'description' => 'Description',
             'net' => 'Net',
             'source' => 'Source',
-            'voucher' => 'Incoming voucher (mirror)',
             'share' => 'Provider share net',
             'month' => 'Service month',
         ],
@@ -520,7 +518,6 @@ return [
     ],
     'invoices' => [
         'preview' => 'View voucher image',
-        'open_lexoffice' => 'Open in Lexoffice',
         'other_lines' => ':count more line (not a licence)|:count more lines (not licences)',
         'title' => 'Invoices of the invoice recipient',
         'subtitle' => 'Voucher mirror of :customer from 90 days before the subscription start — licence lines with quick assignment',
@@ -699,7 +696,6 @@ return [
             'open_end' => 'open',
         ],
         'error' => [
-            'holder' => 'Please choose a holder.',
             'quantity' => 'Only :available licences in the period are neither transferred nor invoiced to the holder.',
             'same_holder' => 'The new holder is the holder of the contract — an assignment to itself only takes licences away from the contract.',
         ],
@@ -908,7 +904,6 @@ return [
     'auto_draft' => [
         'dialog_title' => 'Billing',
         'external_hint' => ':program issues the invoices; recurring invoices are created there as recurring templates, which the register checks. For subscriptions without a template the register can create one transfer per recipient to :program every month — with everything due within the lead time. You review, finalise and send there.',
-        'title' => 'Recurring invoicing (local invoicing)',
         'description' => 'Every day (scheduled task) an invoice draft is created for each invoice recipient with local invoicing from the due periods — the same draft as by click, with one line per subscription and period and proposed links. Recipients invoiced via Lexoffice/DATEV are left untouched. You finalise the drafts in the invoice list.',
         'enabled' => 'Recurring invoicing active',
         'lead_days' => 'Lead time (days)',
@@ -918,8 +913,6 @@ return [
         'domain_price_class' => 'Price class for directly invoiced domains',
         'domain_price_class_hint' => 'User class of the domain portal whose prices apply to domains you invoice yourself (known: :classes). Domains under a subuser take that subuser\'s class.',
         'save' => 'Save',
-        'state_on' => 'Recurring invoicing active — lead time :days days.',
-        'state_off' => 'Recurring invoicing off — drafts are created by click only.',
         'locked' => 'Recurring invoicing is already running for this organisation.',
         'flash' => [
             'external_enabled' => 'Recurring run active: on the first of each month transfers to :program are created for due periods (lead time :days days).',
@@ -1221,6 +1214,7 @@ return [
         ],
     ],
     'deviation' => [
+        'accepted' => 'Deviation justified: :reason',
         'reason_field' => 'Reason for the deviation',
         'reason_hint' => 'Only needed if the article or amount of the line does not match the subscription.',
         'accept' => 'Give reason',

@@ -105,7 +105,9 @@ class ImapMailboxGateway implements MailboxGateway {
 
     public function find(EmailConnection $connection, string $messageId): ?ParsedMessage {
         $bare = trim($messageId, "<> \t");
-        if ($bare === '') {
+        // Die ID stammt aus dem Kopf einer fremden Mail und geht in die IMAP-Suche:
+        // nur ein einzelnes Atom zulassen, sonst ließe sich die Suche umschreiben.
+        if ($bare === '' || strlen($bare) > 255 || preg_match('/[\s"\\\\(){}<>\x00-\x1f\x7f]/', $bare) === 1) {
             return null;
         }
         $client = $this->connect($connection);
@@ -120,7 +122,11 @@ class ImapMailboxGateway implements MailboxGateway {
                 // HEADER-Suche trifft die ID mit und ohne Klammern.
                 $message = $folder->query()->leaveUnread()->whereMessageId($bare)->limit(1)->get()->first();
                 if ($message instanceof Message) {
-                    return $this->parse($message);
+                    $parsed = $this->parse($message);
+                    // HEADER sucht nach Teilstrings: nur die Mail mit genau dieser ID gilt.
+                    if (strcasecmp(trim($parsed->messageId, "<> \t"), $bare) === 0) {
+                        return $parsed;
+                    }
                 }
             }
 

@@ -48,7 +48,7 @@ class NotificationDispatcher {
      *
      * @param  Model  $subject  fachliches Subjekt (OpenIssue, Document, …)
      * @param  User|null  $affected  betroffene Person (Empfänger bei notify_affected)
-     * @param  array{title: string, message?: string|null, url?: string|null, icon?: string|null, due_at?: \DateTimeInterface|string|null}  $payload
+     * @param  array{title: string, message?: string|null, url?: string|null, icon?: string|null, due_at?: \DateTimeInterface|string|null, required_ability?: string|null}  $payload
      * @param  string  $stage  initial|escalation|escalation2|escalation3 (Dedup-Stufe)
      * @param  bool  $dedup  true = pro (Org, Event, Subjekt, Stufe) nur einmal versenden (Scanner)
      * @return int Anzahl benachrichtigter Empfänger
@@ -64,7 +64,8 @@ class NotificationDispatcher {
         // Additiver Webhook-Hook (Feature 008): nur die initiale Stufe wird an
         // die aktiven, abonnierten Endpunkte der Org gefächert (Eskalationen
         // bleiben intern) — ohne Einfluss auf die Benachrichtigungslogik.
-        if ($stage === NotificationDispatchLog::STAGE_INITIAL) {
+        // Meldungen mit eigenem Leserecht bleiben bei den geprüften Empfängern: Webhook, Chat-Kanal und Kalender lesen alle mit.
+        if ($stage === NotificationDispatchLog::STAGE_INITIAL && ! is_string($payload['required_ability'] ?? null)) {
             $this->publishWebhook($event, $subject, $payload);
             $this->publishChatChannels($event, $subject, $payload);
             $this->publishCalendarChannel($event, $subject, $payload);
@@ -93,7 +94,7 @@ class NotificationDispatcher {
      * Stufe 1 = escalate_after_hours ab Erst-Benachrichtigung; Stufen 2/3
      * optional (MVP-331). Ohne Stufen-Konfiguration einstufig wie zuvor.
      *
-     * @param  array{title: string, message?: string|null, url?: string|null, icon?: string|null, due_at?: \DateTimeInterface|string|null}  $payload
+     * @param  array{title: string, message?: string|null, url?: string|null, icon?: string|null, due_at?: \DateTimeInterface|string|null, required_ability?: string|null}  $payload
      */
     public function escalateIfDue(NotificationEvent $event, Model $subject, array $payload): int {
         $organizationId = $this->organizationIdOf($subject, null);
@@ -148,7 +149,7 @@ class NotificationDispatcher {
             && ! $entry->created_at->gt(Carbon::now()->subHours($afterHours));
     }
 
-    /** @param  array{title: string, message?: string|null, url?: string|null, icon?: string|null}  $payload */
+    /** @param  array{title: string, message?: string|null, url?: string|null, icon?: string|null, required_ability?: string|null}  $payload */
     private function dispatch(
         NotificationEvent $event,
         Model $subject,
@@ -176,6 +177,13 @@ class NotificationDispatcher {
         $deputies = $stage === NotificationDispatchLog::STAGE_INITIAL
             ? $this->deputyRecipients($event, $rule, $organizationId, $affected, $recipients)
             : collect();
+
+        // Meldung aus einem Modul mit eigenem Leserecht (Frühwarnungen): nur an Träger dieses Rechts.
+        $ability = is_string($payload['required_ability'] ?? null) ? $payload['required_ability'] : null;
+        if ($ability !== null) {
+            $recipients = $this->holdersOf($organizationId, $recipients, $ability);
+            $deputies = $this->holdersOf($organizationId, $deputies, $ability);
+        }
 
         if ($recipients->isEmpty() && $deputies->isEmpty()) {
             return 0;
@@ -272,6 +280,30 @@ class NotificationDispatcher {
         }
 
         return $recipients->unique(fn(User $u): int => (int) $u->id)->values();
+    }
+
+    /**
+     * Empfänger, die das Recht im Team der Organisation tragen (Admins immer).
+     *
+     * @param  Collection<int, User>  $users
+     * @return Collection<int, User>
+     */
+    private function holdersOf(int $organizationId, Collection $users, string $ability): Collection {
+        /** @var PermissionRegistrar $registrar */
+        $registrar = app(PermissionRegistrar::class);
+        $previousTeamId = $registrar->getPermissionsTeamId();
+        $registrar->setPermissionsTeamId($organizationId);
+
+        try {
+            return $users->filter(static function (User $user) use ($ability): bool {
+                // Rollen im Team der Organisation neu laden, nicht aus einem anderen Kontext.
+                $user->unsetRelation('roles')->unsetRelation('permissions');
+
+                return $user->isAdmin() || $user->can($ability);
+            })->values();
+        } finally {
+            $registrar->setPermissionsTeamId($previousTeamId);
+        }
     }
 
     /**
@@ -562,7 +594,7 @@ class NotificationDispatcher {
      * stabile UID + ExternalReference (erneutes Feuern aktualisiert statt
      * dupliziert); ohne Kalender-Verbindung passiert still nichts.
      *
-     * @param  array{title: string, message?: string|null, url?: string|null, icon?: string|null, due_at?: \DateTimeInterface|string|null}  $payload
+     * @param  array{title: string, message?: string|null, url?: string|null, icon?: string|null, due_at?: \DateTimeInterface|string|null, required_ability?: string|null}  $payload
      */
     private function publishCalendarChannel(NotificationEvent $event, Model $subject, array $payload): void {
         try {

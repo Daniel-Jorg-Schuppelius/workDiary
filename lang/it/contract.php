@@ -30,6 +30,17 @@ return [
             'deleted' => 'Modello eliminato.',
         ],
     ],
+    'obligation' => [
+        'end_series' => 'Termina la serie',
+        'end_series_confirm' => 'Chiudere questo obbligo ricorrente? Non viene creato alcun obbligo successivo; la serie termina così.',
+        'closed' => 'Obbligo chiuso; non viene creato alcun obbligo successivo.',
+        'legacy_filter' => 'Con il vecchio obbligo «visita di consulenza ogni tre mesi»',
+        'legacy_hint' => 'Questi contratti riportano ancora il vecchio obbligo «visita di consulenza ogni tre mesi» del precedente modello di contratto (aperti: :count). La scadenza è ora calcolata dal set di regole assistenza domiciliare in base al grado di assistenza e all’assegno di cura; qui può chiudere i vecchi obblighi in una sola volta, senza obbligo successivo.',
+        'legacy_close' => 'Chiudi i vecchi obblighi',
+        'legacy_close_confirm' => 'Chiudere :count vecchi obblighi «visita di consulenza ogni tre mesi»? Non vengono creati obblighi successivi.',
+        'legacy_closed' => 'Vecchi obblighi chiusi: :count.',
+        'legacy_closed_skipped' => 'Vecchi obblighi chiusi: :count. Saltati per mancanza del diritto di modifica del contratto: :skipped.',
+    ],
     'cost_center' => [
         'title' => 'Valori dei contratti per centro di costo',
         'subtitle' => 'Contratti in corso (attivi o disdetti ma non ancora terminati); valori ricorrenti riportati ad anno e mese, valori una tantum a parte. Vista di pianificazione, nessuna registrazione.',

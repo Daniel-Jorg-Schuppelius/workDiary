@@ -89,6 +89,7 @@ return [
         'incoming_invoice' => [
             'assign' => 'Assign incoming invoices',
             'review' => 'Review incoming invoices',
+            'waiting' => 'Documents waiting for their invoice for more than 14 days',
             'failed' => 'Failed transfers',
             'duplicates' => 'Possible duplicate receipts',
         ],

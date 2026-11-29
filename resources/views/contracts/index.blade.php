@@ -13,6 +13,7 @@
 @include('partials.page-fill')
 
 @section('content')
+@php($legacyFilter = \App\Services\Contract\WorkQueue\CounsellingVisitObligationNoticeSource::LIST_FILTER)
 <x-index-page overflow="clip" :subtitle="__('Verträge beliebiger Art mit Laufzeit, Kündigungsfrist, Indexierung und Vertragskalender — mit nächstmöglichem Kündigungstermin.')">
     <x-slot:actions>
         @can('create', \App\Models\Contract\Contract::class)
@@ -35,6 +36,9 @@
             <option value="">{{ __('Alle') }}</option>
             <option value="open" @selected($show === 'open')>{{ __('Laufende Verträge') }}</option>
             <option value="ending_soon" @selected($show === 'ending_soon')>{{ __('Enden in ≤ 3 Monaten') }}</option>
+            @if ($legacyObligationCount > 0 || $show === $legacyFilter)
+                <option value="{{ $legacyFilter }}" @selected($show === $legacyFilter)>{{ __('contract.obligation.legacy_filter') }}</option>
+            @endif
         </select>
         <select name="status" class="select select-sm select-bordered w-44 shrink-0" aria-label="{{ __('Status') }}">
             <option value="">{{ __('Alle Status') }}</option>
@@ -50,6 +54,21 @@
         </select>
     </x-filter-bar>
 
+    {{-- Hinweis aus dem Arbeitsvorrat (Feature 197): Altpflichten gesammelt schließen. --}}
+    @if ($show === $legacyFilter)
+        <div role="status" class="alert alert-info flex-wrap text-sm" data-legacy-obligations>
+            <span class="flex-1">{{ __('contract.obligation.legacy_hint', ['count' => $legacyObligationCount]) }}</span>
+            @if ($legacyObligationCount > 0)
+                @can('create', \App\Models\Contract\Contract::class)
+                    <x-action-form :action="route('contracts.obligations.close-legacy')"
+                                   :confirm="__('contract.obligation.legacy_close_confirm', ['count' => $legacyObligationCount])"
+                                   :confirm-label="__('contract.obligation.legacy_close')" confirm-tone="warning">
+                        <x-icon-btn icon="event_busy" tone="primary" size="sm" type="submit" show-label>{{ __('contract.obligation.legacy_close') }}</x-icon-btn>
+                    </x-action-form>
+                @endcan
+            @endif
+        </div>
+    @endif
 
     <x-table scroll="flex">
         <x-slot:head>

@@ -14,6 +14,7 @@ namespace App\Services\Invoicing\Mail;
 
 use App\Models\Invoicing\IncomingEInvoice;
 use App\Models\Mail\EmailConnection;
+use App\Services\Invoicing\EInvoice\IncomingOrigin;
 use App\Services\Mail\MailboxGateway;
 use CommonToolkit\Helper\Data\StringHelper;
 use Throwable;
@@ -67,21 +68,15 @@ final class IncomingMailOriginRefresher {
             if ($message === null) {
                 continue;
             }
+            $origin = new IncomingOrigin($incoming->sender_email, $incoming->source_reference, $message->subject, [], $message->fromName, $message->receivedAt->toIso8601String(), (string) $connection->name, $message->body);
             $summary = (array) $incoming->summary;
-            $found = [
-                'mail_subject' => mb_substr(trim($message->subject), 0, 500),
-                'mail_from_name' => mb_substr(trim($message->fromName), 0, 191),
-                'mail_received_at' => $message->receivedAt->toIso8601String(),
-                'mail_mailbox' => mb_substr((string) $connection->name, 0, 191),
-            ];
-            foreach ($found as $key => $value) {
-                if ($value !== '' && StringHelper::trimToNull(is_string($summary[$key] ?? null) ? $summary[$key] : null) === null) {
+            foreach ($origin->summaryFields() as $key => $value) {
+                if (StringHelper::trimToNull(is_string($summary[$key] ?? null) ? $summary[$key] : null) === null) {
                     $summary[$key] = $value;
                 }
             }
             $incoming->forceFill([
-                // Nie die leere Zeichenkette: ein verschlüsseltes Feld liest sie nicht zurück.
-                'mail_body' => StringHelper::trimToNull(mb_substr($message->body, 0, 100000)),
+                'mail_body' => $origin->storedBody(),
                 'summary' => $summary,
             ])->save();
             $incoming->audit('incoming_einvoice.mail_origin_refreshed', ['mailbox' => $connection->name]);

@@ -220,6 +220,7 @@ final class StatusTransitionsTest extends TestCase {
             'Change' => ChangeStatus::class, 'Angebot' => QuoteStatus::class,
             'Charge' => StockLotStatus::class, 'Rundgang' => PatrolRunStatus::class,
             'Lernzeit-Freigabe' => LearningTimeApprovalStatus::class,
+            'Vertragstermin' => \App\Enums\Contract\ContractObligationStatus::class,
         ]);
     }
 

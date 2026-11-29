@@ -30,6 +30,17 @@ return [
             'deleted' => 'Modèle supprimé.',
         ],
     ],
+    'obligation' => [
+        'end_series' => 'Terminer la série',
+        'end_series_confirm' => 'Clôturer cette obligation récurrente ? Aucune obligation suivante n’est créée ; la série est ainsi terminée.',
+        'closed' => 'Obligation clôturée ; aucune obligation suivante n’est créée.',
+        'legacy_filter' => 'Avec l’ancienne obligation « visite de conseil tous les trois mois »',
+        'legacy_hint' => 'Ces contrats portent encore l’ancienne obligation « visite de conseil tous les trois mois » issue de l’ancien modèle de contrat (ouvertes : :count). L’échéance est désormais calculée par le jeu de règles soins à domicile à partir du degré de dépendance et de l’allocation de soins ; vous pouvez clôturer ici les anciennes obligations en une fois, sans obligation suivante.',
+        'legacy_close' => 'Clôturer les anciennes obligations',
+        'legacy_close_confirm' => 'Clôturer :count anciennes obligations « visite de conseil tous les trois mois » ? Aucune obligation suivante n’est créée.',
+        'legacy_closed' => 'Anciennes obligations clôturées : :count.',
+        'legacy_closed_skipped' => 'Anciennes obligations clôturées : :count. Ignorées faute de droit de modification du contrat : :skipped.',
+    ],
     'cost_center' => [
         'title' => 'Valeurs des contrats par centre de coûts',
         'subtitle' => 'Contrats en cours (actifs ou résiliés mais pas encore terminés) ; valeurs récurrentes ramenées à l’année et au mois, valeurs uniques à part. Vue prévisionnelle, sans écriture.',

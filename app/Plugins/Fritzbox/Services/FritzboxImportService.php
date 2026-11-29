@@ -22,9 +22,8 @@ use App\Models\Time\TimeEntry;
 use App\Plugins\Fritzbox\FritzboxPlugin;
 use App\Plugins\Fritzbox\Models\FritzboxDismissedCall;
 use App\Plugins\Fritzbox\Sources\{FritzboxCall, FritzboxCsvParser};
-use App\Plugins\Support\PersistsTimeImportInbox;
+use App\Plugins\Support\{GuardsLockedMonths, PersistsTimeImportInbox};
 use App\Services\Contacts\{ExternalPhoneContactDirectory, ExternalPhoneContactMatch, PhoneNumberMatcher};
-use App\Services\TimeApproval\MonthClosureService;
 use App\Support\Tz;
 use Carbon\CarbonImmutable;
 use CommonToolkit\Helper\Data\PhoneNumberHelper;
@@ -52,6 +51,7 @@ use Illuminate\Support\Collection;
  * weil der Fall selbst nach der Aufbewahrungsfrist aufgeräumt wird.
  */
 class FritzboxImportService {
+    use GuardsLockedMonths;
     use PersistsTimeImportInbox;
 
     public function __construct(private ?ExternalPhoneContactDirectory $contactDirectory = null) {}
@@ -330,8 +330,7 @@ class FritzboxImportService {
             return ['linked', $covering];
         }
 
-        $user = User::query()->withoutGlobalScopes()->where('organization_id', $organization->id)->find($userId);
-        if ($user instanceof User && app(MonthClosureService::class)->isPeriodLockedForUser($user, $this->localDay($organization, $call->startedAt))) {
+        if ($this->monthLocked($userId, $this->localDay($organization, $call->startedAt))) {
             return ['locked', null];
         }
 
@@ -615,14 +614,8 @@ class FritzboxImportService {
             return;
         }
 
-        $user = User::query()->withoutGlobalScopes()->find($entry->user_id);
-        if ($user instanceof User) {
-            $closure = app(MonthClosureService::class);
-            $lockedNew = $closure->isPeriodLockedForUser($user, $this->localDay($organization, $call->startedAt));
-            $lockedOld = $closure->isPeriodLockedForUser($user, $this->localDay($organization, CarbonImmutable::instance($entry->started_at)));
-            if ($lockedNew || $lockedOld) {
-                return;
-            }
+        if ($this->monthLocked((int) $entry->user_id, $this->localDay($organization, $call->startedAt), $this->entryDay($organization, $entry))) {
+            return;
         }
 
         $entry->started_at = \Illuminate\Support\Carbon::instance($call->startedAt);

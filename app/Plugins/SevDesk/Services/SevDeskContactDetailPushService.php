@@ -150,8 +150,7 @@ class SevDeskContactDetailPushService {
     private function referenceId(Customer|Supplier $party, string $externalType): ?string {
         $reference = ExternalReference::query()
             ->forPlugin($party->organization_id, SevDeskPlugin::ID, $externalType)
-            ->where('referenceable_type', $party->getMorphClass())
-            ->where('referenceable_id', $party->getKey())
+            ->forReferenceable($party)
             ->first();
 
         $id = $reference instanceof ExternalReference ? trim((string) $reference->external_id) : '';

@@ -21,6 +21,9 @@ use App\Services\Reporting\Dto\EarlyWarning;
 interface EarlyWarningSource {
     public function key(): string;
 
+    /** Leserecht des Moduls, ohne das ein Betrachter die Warnungen nicht sieht; null = das Berichtsrecht genügt. */
+    public function requiredAbility(): ?string;
+
     /** @return list<EarlyWarning> */
     public function warnings(Organization $organization): array;
 }

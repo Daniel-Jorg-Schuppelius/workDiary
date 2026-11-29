@@ -15,6 +15,7 @@ use App\Models\Finance\AccountingVoucher;
 use App\Models\Integration\ExternalReference;
 use App\Models\Platform\{Organization, User};
 use App\Models\Supplier\Supplier;
+use App\Plugins\Lexoffice\LexofficePlugin;
 use App\Plugins\SevDesk\Services\SevDeskVoucherPullService;
 use App\Plugins\SevDesk\SevDeskPlugin;
 use App\Services\Finance\Accounting\ContactPushService;
@@ -207,6 +208,26 @@ final class AccountingSymmetryTest extends TestCase {
             ->assertRedirect();
 
         $this->assertDatabaseHas('external_references', ['external_id' => '5150']);
+    }
+
+    public function test_http_push_refuses_a_plugin_that_is_switched_off_for_the_organization(): void {
+        // Registriert und mit Zugangsdaten, aber für die Organisation ausgeschaltet.
+        $this->pluginSecret(LexofficePlugin::ID, ['api_key' => 'test-token'])->forceFill(['enabled' => false])->save();
+        $customer = Customer::factory()->create(['organization_id' => $this->org->id, 'number' => 'K-0100', 'name' => 'Kunde AG']);
+        $supplier = Supplier::factory()->create(['organization_id' => $this->org->id, 'name' => 'Lieferant GmbH']);
+        $references = ExternalReference::query()->count();
+        $fake = FakePluginHttp::fake();
+
+        $this->actingAs($this->admin)
+            ->post(route('accounting.contacts.push', $customer), ['plugin' => LexofficePlugin::ID])
+            ->assertRedirect()->assertSessionHas('error', __('accounting.flash.no_plugin'));
+        $this->actingAs($this->admin)
+            ->post(route('accounting.suppliers.push', $supplier), ['plugin' => LexofficePlugin::ID])
+            ->assertRedirect()->assertSessionHas('error', __('accounting.flash.no_supplier_plugin'));
+
+        $fake->assertNothingSent();
+        $this->assertSame($references, ExternalReference::query()->count());
+        $this->assertSame(0, ExternalReference::query()->where('plugin_id', LexofficePlugin::ID)->count());
     }
 
     public function test_command_reports_the_authority_instead_of_pushing(): void {

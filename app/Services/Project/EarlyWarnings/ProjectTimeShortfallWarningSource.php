@@ -30,6 +30,10 @@ final class ProjectTimeShortfallWarningSource implements EarlyWarningSource {
         return 'project_target';
     }
 
+    public function requiredAbility(): string {
+        return \App\Enums\User\Permission::ProjectViewAny->value;
+    }
+
     public function warnings(Organization $organization): array {
         $today = CarbonImmutable::now(Tz::ofOrganization($organization))->startOfDay();
         $from = $today->subDays(self::DAYS - 1);

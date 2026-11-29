@@ -80,6 +80,8 @@ return [
         'not_open' => 'Seule une échéance ouverte peut être demandée par anticipation.',
         'later_version' => 'Une version à partir du :date existe déjà. Choisissez une date d’effet ultérieure.',
         'until_before_from' => 'La fin précède le début.',
+        'entry_type_locked' => 'Le type d’entrée ne peut plus être modifié : des ordres, des indications du plan de prestations ou des échéances traitées dépendent de cette prestation.',
+        'service_in_use' => 'La prestation ne peut pas être supprimée : des ordres, des indications du plan de prestations ou des échéances traitées en dépendent. Terminez plutôt la prestation.',
     ],
     'flash' => [
         'complete' => 'Échéance marquée comme faite.',
@@ -90,6 +92,8 @@ return [
         'profile_saved' => 'Caractéristiques « :rule_set » enregistrées ; les échéances ouvertes ont été recalculées.',
         'service_added' => 'Prestation ajoutée.',
         'service_ended' => 'Prestation terminée.',
+        'service_updated' => 'Prestation modifiée ; les échéances ouvertes ont été recalculées.',
+        'service_deleted' => 'Prestation supprimée ; les échéances ouvertes ont été recalculées.',
         'settings_saved' => 'Paramètres des échéances clients enregistrés.',
     ],
     'column' => [
@@ -214,6 +218,13 @@ return [
         'validity' => 'Validité',
         'valid_until' => 'Valable jusqu’au',
         'add' => 'Ajouter la prestation',
+        'edit' => 'Modifier',
+        'edit_title' => 'Modifier la prestation',
+        'entry_type_locked' => 'Verrouillé, car quelque chose dépend déjà de cette prestation.',
+        'reopen_hint' => 'Laisser « Valable jusqu’au » vide rouvre une prestation terminée.',
+        'in_use' => ':orders ordres, :annotations indications du plan de prestations et :deadlines échéances traitées dépendent de cette prestation. Elle peut donc seulement être modifiée ou terminée, pas supprimée.',
+        'delete' => 'Supprimer',
+        'delete_confirm' => 'Voulez-vous vraiment supprimer cette prestation ? Cette action est prévue pour les erreurs de saisie ; les échéances ouvertes et intactes issues de cette prestation disparaissent.',
     ],
     'cockpit' => [
         'all' => 'Toutes les échéances du client',
@@ -234,6 +245,14 @@ return [
     'care_notice' => [
         'title' => '{1} Clôturer une obligation contractuelle « visite de conseil tous les trois mois »|[2,*] Clôturer :count obligations contractuelles « visite de conseil tous les trois mois »',
         'detail' => 'Le jeu de règles soins à domicile calcule désormais l’échéance à partir du niveau de dépendance et de l’allocation (§ 37, al. 3 SGB XI).',
+    ],
+    'dsar' => [
+        'title' => 'Échéances client',
+        'column_topic' => 'Élément',
+        'column_value' => 'Contenu',
+        'profile_list' => 'Caractéristiques d’échéance à partir du :date',
+        'relationship_ended' => 'Fin de la relation d’affaires',
+        'note' => 'Note',
     ],
     'demo' => [
         'completed_note' => 'Transmis via le portail client (démo).',

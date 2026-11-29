@@ -70,7 +70,12 @@ final class LeadIntakeConversionCheck implements LeadConversionCheck {
 
     public function converted(Lead $lead, Customer $customer, bool $newCustomer, User $actor): array {
         $intake = $this->intakes->current($lead);
-        if ($intake === null || ! $intake->isAccepted()) {
+        if ($intake === null) {
+            return [];
+        }
+        // Ohne Entscheidungspflicht ist die Umwandlung selbst die Annahme; eine abgelehnte Akte bleibt abgelehnt.
+        $undecided = ! $intake->isAccepted();
+        if ($undecided && ($intake->decision !== null || $intake->stage === LeadIntakeStage::Rejected || $intake->requiresDecision())) {
             return [];
         }
         $organization = Organization::query()->findOrFail($lead->organization_id);
@@ -83,7 +88,7 @@ final class LeadIntakeConversionCheck implements LeadConversionCheck {
         array_push($notices, ...$this->transferDeadlineTraits($intake, $organization, $customer, $values, $lead, $actor));
 
         LeadIntake::query()->withoutGlobalScopes()->where('lead_id', $lead->id)->update(['customer_id' => $customer->id]);
-        if ($intake->stage === LeadIntakeStage::Setup) {
+        if ($intake->stage === LeadIntakeStage::Setup || ($undecided && $intake->stage->isOpen())) {
             $intake->forceFill(['stage' => LeadIntakeStage::Completed, 'customer_id' => $customer->id, 'completed_at' => Carbon::now(), 'updated_by' => $actor->id])->save();
             $intake->audit('lead_intake.completed', ['customer_id' => $customer->id, 'new_customer' => $newCustomer]);
         }

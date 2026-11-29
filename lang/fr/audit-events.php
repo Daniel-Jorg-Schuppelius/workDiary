@@ -435,6 +435,7 @@ return [
         'obligationClosed' => 'Obligation contractuelle clôturée (échéance d\'abonnement caduque)',
         'obligationCompleted' => 'Obligation contractuelle remplie',
         'obligationMissed' => 'Obligation contractuelle manquée',
+        'obligationSeriesEnded' => 'Obligation contractuelle clôturée (sans obligation suivante)',
         'review_item_added' => 'Point d\'examen du contrat ajouté',
         'review_item_resolved' => 'Point d\'examen du contrat résolu',
         'terminated' => 'Contrat résilié',

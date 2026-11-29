@@ -105,8 +105,13 @@ class OrderService {
      * Genehmigungs-Eingang der prüfenden Personen.
      */
     public function submitForReview(DiaryEntry $entry, User $actor, ?string $note = null): DiaryEntry {
-        return DB::transaction(function () use ($entry, $actor, $note): DiaryEntry {
-            $submitted = $this->transition($entry, $actor, 'submitReview', Status::InReview, [
+        return $this->openReview($entry, $actor, 'submitReview', $note);
+    }
+
+    /** Vorlage und erneute Vorlage unterscheiden sich nur im Übergang. */
+    private function openReview(DiaryEntry $entry, User $actor, string $action, ?string $note): DiaryEntry {
+        return DB::transaction(function () use ($entry, $actor, $action, $note): DiaryEntry {
+            $submitted = $this->transition($entry, $actor, $action, Status::InReview, [
                 'review_submitted_at' => CarbonImmutable::now(),
                 'review_submitter_user_id' => $actor->id,
             ], StringHelper::trimToNull($note));
@@ -168,15 +173,7 @@ class OrderService {
 
     /** Nach einer Rückfrage erneut vorlegen. */
     public function resubmitForReview(DiaryEntry $entry, User $actor, ?string $note = null): DiaryEntry {
-        return DB::transaction(function () use ($entry, $actor, $note): DiaryEntry {
-            $submitted = $this->transition($entry, $actor, 'resubmitReview', Status::InReview, [
-                'review_submitted_at' => CarbonImmutable::now(),
-                'review_submitter_user_id' => $actor->id,
-            ], StringHelper::trimToNull($note));
-            $this->reviewChain->open($submitted);
-
-            return $submitted;
-        });
+        return $this->openReview($entry, $actor, 'resubmitReview', $note);
     }
 
     /** Wo die Freigabe selbst der Abschluss ist: freigeben und abschließen in einem Schritt. */

@@ -73,6 +73,15 @@ y grupo de productos, obligatorio u opcional, tipo de período, vigencia). El
 conjunto de asesoría fiscal toma de ahí las declaraciones anuales y las
 nóminas; el plan de servicios los muestra por período.
 
+Con el lápiz se modifica un servicio: grupo de productos, obligatorio u
+opcional, tipo de período, vigencia y nota, también a posteriori. Un «Válido
+hasta» vacío vuelve a abrir un servicio finalizado. El tipo de entrada solo se
+puede cambiar mientras nada dependa del servicio. **Eliminar** está pensado
+para errores de escritura y solo es posible mientras ninguna orden, ningún
+dato del plan de servicios y ningún plazo cumplido o tramitado proceda del
+servicio; en otro caso, **finalice** el servicio. Tras cada cambio, workDiary
+recalcula los plazos abiertos del cliente.
+
 ## Trabajar con los plazos
 
 Un clic en un plazo lo abre con su historial. Puede marcarlo como
@@ -80,7 +89,12 @@ Un clic en un plazo lo abre con su historial. Puede marcarlo como
 **requerido por anticipado** (la oficina tributaria exige la declaración antes,
 § 149.4 AO), indicar que **no procede** o **reabrirlo**. Una orden completada
 con período cumple por sí sola el plazo correspondiente, por ejemplo una orden
-de **visita de asesoramiento** de 2026-H1 la visita del primer semestre.
+de **visita de asesoramiento** de 2026-H1 la visita del primer semestre o una
+orden de **nóminas** de marzo la declaración del impuesto sobre salarios y los
+plazos de cotización de marzo. Si el cliente declara ese impuesto por
+trimestre o por año, ninguna orden mensual cumple ese plazo: márquelo a mano o
+use una orden de **declaración anticipada** con el grupo de productos impuesto
+sobre salarios para el trimestre.
 
 ## Resumen, avisos y sustituciones
 

@@ -228,7 +228,7 @@
                             <x-icon-btn icon="edit_note" :href="route('finance.incoming-invoices.values.form', $incoming)" data-entry-modal-trigger :label="__('Werte erfassen')" />
                         @endif
                         <x-icon-btn icon="rule" :href="route('finance.incoming-invoices.assign.form', $incoming)" data-entry-modal-trigger :label="__('Zuordnen')" />
-                        @if (in_array($incoming->status, [\App\Enums\Invoicing\IncomingEInvoiceStatus::Received, \App\Enums\Invoicing\IncomingEInvoiceStatus::Question], true))
+                        @if ($incoming->status->isUndecided())
                             {{-- Eigenes Formular (form=): die Zeile liegt im Sammelformular, dessen Guard eine Auswahl verlangt. --}}
                             <x-icon-btn icon="delete" tone="error" type="submit" form="not-invoice-form" name="only" value="{{ $incoming->sqid }}"
                                         data-confirm-dialog data-confirm-message="{{ $notInvoiceConfirm }}"

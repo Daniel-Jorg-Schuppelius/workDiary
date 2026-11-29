@@ -18,6 +18,6 @@ use App\Scheduling\Contracts\JobGuard;
 /** Geplante Chat-Nachrichten (chat:send-scheduled): nur mit fälliger Nachricht. */
 final class ScheduledMessagesDue implements JobGuard {
     public function shouldRun(): bool {
-        return ScheduledMessage::query()->where('scheduled_at', '<=', now())->exists();
+        return ScheduledMessage::query()->due()->exists();
     }
 }

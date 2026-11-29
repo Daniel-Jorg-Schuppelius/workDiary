@@ -23,6 +23,9 @@ use Carbon\CarbonImmutable;
  * Übergabeziel „Datei“, liefert einen einstellbaren Stand und ein Original.
  */
 final class FakeExternalInvoiceProvider implements ExternalInvoiceProvider {
+    /** @var array<string, int> Fremd-ID → Kunde laut Belegspiegel */
+    public array $mirroredCustomers = [];
+
     public static string $status = 'open';
 
     public static ProviderSendState $sent = ProviderSendState::Unknown;
@@ -86,5 +89,9 @@ final class FakeExternalInvoiceProvider implements ExternalInvoiceProvider {
 
     public function candidates(int $organizationId, int $customerId): array {
         return [];
+    }
+
+    public function mirroredCustomerId(int $organizationId, string $externalId): ?int {
+        return $this->mirroredCustomers[$externalId] ?? null;
     }
 }

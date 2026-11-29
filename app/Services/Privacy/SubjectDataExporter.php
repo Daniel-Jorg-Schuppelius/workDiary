@@ -31,6 +31,7 @@ use App\Services\Privacy\SubjectData\{AppWishesSection,
     ClubRecordsSection,
     CommunicationNotesSection,
     ContactDetailsSection,
+    CustomerDeadlineSection,
     CustomerDocumentsSection,
     CustomerMasterDataSection,
     JobApplicationMasterDataSection,
@@ -99,6 +100,8 @@ class SubjectDataExporter {
                 new CustomerDocumentsSection,
                 // Aufnahmeakten über den Lead (Feature 200): Aufbewahrung und Rechtsgrundlage je Fassung.
                 new LeadIntakeSection,
+                // Fristmerkmale und Leistungsumfang (Feature 197).
+                new CustomerDeadlineSection,
             ],
             DataSubjectKind::Supplier => [
                 new SupplierMasterDataSection,

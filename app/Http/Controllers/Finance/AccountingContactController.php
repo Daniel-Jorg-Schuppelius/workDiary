@@ -43,7 +43,8 @@ class AccountingContactController extends Controller {
         if ($pluginId === '') {
             $pluginId = $this->firstSyncer();
         }
-        if ($pluginId === '') {
+        // Die ID kommt aus der Anfrage: nur ein für die Organisation eingeschaltetes Plugin.
+        if ($pluginId === '' || ! $this->isEnabled($pluginId)) {
             return back()->with('error', __('accounting.flash.no_plugin'));
         }
 
@@ -64,7 +65,7 @@ class AccountingContactController extends Controller {
         Gate::authorize('update', $supplier);
 
         $pluginId = trim((string) $request->input('plugin', '')) ?: $this->contacts->supplierSyncerId();
-        if ($pluginId === null) {
+        if ($pluginId === null || ! $this->isEnabled($pluginId)) {
             return back()->with('error', __('accounting.flash.no_supplier_plugin'));
         }
 
@@ -86,5 +87,9 @@ class AccountingContactController extends Controller {
         }
 
         return '';
+    }
+
+    private function isEnabled(string $pluginId): bool {
+        return $this->plugins->enabled()->contains(static fn (\App\Plugins\Contracts\Plugin $plugin): bool => $plugin->id() === $pluginId);
     }
 }

@@ -85,7 +85,7 @@ final class ReconcileBoard {
             $product = $result['product_by_subscription'][$subscription->id] ?? $subscription->productKey();
             foreach ($subscription->periods as $period) {
                 $periodsByProduct[$product][] = [$period, $subscription];
-                if (in_array($period->status, [PeriodStatus::Open, PeriodStatus::Partial], true)) {
+                if ($period->status->isDue()) {
                     $competitors[$product][] = $period;
                 }
             }

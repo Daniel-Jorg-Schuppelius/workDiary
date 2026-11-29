@@ -27,9 +27,12 @@ use App\Support\Query\DateRange;
  * und nie bei leerer Lieferung: eine API, die kurzzeitig nichts zurückgibt,
  * würde sonst den ganzen Zeitraum leerräumen. Nicht abgerechnete Zeiten werden
  * gelöscht, abgerechnete bleiben stehen und melden den Konflikt — ihre
- * Grundlage hängt an Belegen.
+ * Grundlage hängt an Belegen. Zeiten in einem freigegebenen Monat bleiben
+ * ebenfalls stehen, bis der Monat wieder offen ist.
  */
 trait ReconcilesRemoteDeletions {
+    use GuardsLockedMonths;
+
     /**
      * @param  list<string>  $seenKeys  Idempotenz-Schlüssel aller gelieferten Einträge
      * @param  string|null  $keyPrefix  Nur Schlüssel mit diesem Präfix stammen aus der gelesenen Quelle
@@ -76,6 +79,13 @@ trait ReconcilesRemoteDeletions {
                 continue;
             }
 
+            if ($this->monthLocked((int) $timeEntry->user_id, $this->entryDay($organization, $timeEntry))) {
+                $this->recordLockedMonthCase($organization, IntegrationInboxItem::REASON_LOCKED_MONTH_DELETED, $externalType, (string) $reference->external_id, $timeEntry, []);
+
+                continue;
+            }
+
+            $this->closeLockedMonthCase($organization, (string) $reference->external_id, IntegrationInboxStatus::ResolvedRemote, null);
             $timeEntry->delete();
             $reference->delete();
             $removed++;

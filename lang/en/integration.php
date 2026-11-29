@@ -236,6 +236,14 @@ return [
         'network' => ':provider is currently not reachable (network or timeout).',
         'error' => 'Check of :provider failed (:class).',
     ],
+    'time_import' => [
+        'locked_month' => [
+            'changed' => 'Time entry changed externally — month is approved, nothing adopted',
+            'created' => 'New time entry in the external system — month is approved, not created',
+            'deleted' => 'Time entry deleted externally — month is approved, unchanged locally',
+            'accept_refused' => 'The month of this time entry is approved — the external state cannot be adopted. Reopen the month and the next sync will adopt it, or acknowledge the case.',
+        ],
+    ],
     'task_import' => [
         'ownership_replay' => [
             'not_ready' => 'The connection is not ready — please check the connection first.',

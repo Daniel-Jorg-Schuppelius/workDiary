@@ -72,7 +72,13 @@ final class ExternalInvoiceService {
         if ($externalId === '' || $positionIds === []) {
             throw ValidationException::withMessages(['positions' => __('finance.external_invoice.error.nothing_to_link')]);
         }
-        $invoice = $this->sync($this->providerFor($transfer), (int) $transfer->organization_id, $externalId, (int) $transfer->customer_id, $actor);
+        $provider = $this->providerFor($transfer);
+        // Die Fremd-ID kommt hier aus der Eingabe: kennt der Belegspiegel einen anderen Empfänger, ist es nicht die Rechnung dieses Kunden.
+        $mirrored = $provider->mirroredCustomerId((int) $transfer->organization_id, $externalId);
+        if ($mirrored !== null && $mirrored !== (int) $transfer->customer_id) {
+            throw ValidationException::withMessages(['external_id' => __('finance.external_invoice.error.other_customer')]);
+        }
+        $invoice = $this->sync($provider, (int) $transfer->organization_id, $externalId, (int) $transfer->customer_id, $actor);
         $this->assign($invoice, $transfer, $positionIds, $actor);
 
         return $invoice->refresh();

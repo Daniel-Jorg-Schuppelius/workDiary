@@ -28,6 +28,10 @@ final class ClaimPatternWarningSource implements EarlyWarningSource {
         return 'claim-patterns';
     }
 
+    public function requiredAbility(): ?string {
+        return null;
+    }
+
     public function warnings(Organization $organization): array {
         [$threshold, $days] = $this->detector->settingsFor($organization);
         $now = CarbonImmutable::now();

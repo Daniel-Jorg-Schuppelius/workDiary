@@ -2293,7 +2293,7 @@ return [
     ],
     'contract' => [
         'contract_kind' => ['rent' => 'Contratto di locazione/affitto', 'maintenance' => 'Contratto di manutenzione', 'license' => 'Contratto di licenza/abbonamento', 'service' => 'Contratto di servizio', 'insurance' => 'Contratto assicurativo', 'supply' => 'Contratto di fornitura/acquisto', 'framework' => 'Contratto quadro', 'membership' => 'Iscrizione/quota', 'data_processing' => 'Contratto di nomina a responsabile (DPA)', 'non_disclosure' => 'Accordo di riservatezza (NDA)', 'rental_terms' => 'Condizioni di noleggio (noleggio attrezzature)', 'employment' => 'Contratto di lavoro', 'other' => 'Altro contratto'],
-        'contract_obligation_status' => ['open' => 'aperto', 'done' => 'completato', 'missed' => 'mancata'],
+        'contract_obligation_status' => ['open' => 'aperto', 'done' => 'completato', 'missed' => 'mancata', 'closed' => 'chiuso'],
         'contract_partner_type' => ['customer' => 'Cliente', 'supplier' => 'Fornitore', 'other' => 'Testo libero'],
         'contract_status' => ['draft' => 'Bozza', 'active' => 'Attivo', 'terminated' => 'Cessato', 'ended' => 'Terminato', 'cancelled' => 'Annullato'],
         'contract_term_kind' => ['fixed' => 'A tempo determinato', 'open_ended' => 'A tempo indeterminato'],

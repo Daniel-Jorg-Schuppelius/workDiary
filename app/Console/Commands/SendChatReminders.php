@@ -31,8 +31,7 @@ class SendChatReminders extends Command {
 
     public function handle(ChatNotificationService $chat): int {
         $due = Reminder::query()
-            ->whereNull('sent_at')
-            ->where('remind_at', '<=', now())
+            ->due()
             ->whereIn('channel_id', $this->whereModuleActive(Channel::query()->withoutGlobalScopes()->select('id')))
             ->with(['message.channel', 'user'])
             ->orderBy('remind_at')

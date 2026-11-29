@@ -91,6 +91,8 @@ final class AccountingRecurringPlanSource implements RecurringPlanSource {
         $lines = [];
         foreach ($voucher->lines as $line) {
             $currency = CurrencyCode::tryFrom((string) $line->currency) ?? CurrencyCode::Euro;
+            // 0,00 ist auch die Vorgabe der Puller für „kein Betrag geliefert“ — dann rechnet die Position selbst.
+            $totalNet = Money::of((string) ($line->total_net ?: '0'), $currency, 2);
             $lines[] = new PlanLine(
                 position: (int) $line->position,
                 articleKey: $line->article_ref,
@@ -102,6 +104,7 @@ final class AccountingRecurringPlanSource implements RecurringPlanSource {
                 unitName: $line->unit_name,
                 unitNet: Money::of((string) $line->unit_net, $currency, 4),
                 currency: $currency,
+                totalNet: $totalNet->isZero() ? null : $totalNet,
             );
         }
         $status = (string) ($plan['status'] ?? PlanTemplate::STATUS_PAUSED);

@@ -11,7 +11,8 @@
 namespace App\Models\Chat;
 
 use App\Models\Platform\User;
-use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\{Builder, Model};
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
@@ -48,5 +49,15 @@ class Reminder extends Model {
     /** @return BelongsTo<Channel, $this> */
     public function channel(): BelongsTo {
         return $this->belongsTo(Channel::class, 'channel_id');
+    }
+
+    /**
+     * Fällig und noch nicht versendet — Bedingung von Befehl und Scheduler-Wächter.
+     *
+     * @param  Builder<static>  $query
+     */
+    #[Scope]
+    protected function due(Builder $query, ?\DateTimeInterface $now = null): void {
+        $query->whereNull('sent_at')->where('remind_at', '<=', $now ?? now());
     }
 }

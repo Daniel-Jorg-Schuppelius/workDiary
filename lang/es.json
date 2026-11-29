@@ -1,4 +1,6 @@
 {
+    "Dateiname enthält": "El nombre del archivo contiene",
+    "Die Liste zeigt höchstens 200 von :total Dateien; ältere finden Sie über den Dateinamen.": "La lista muestra como máximo 200 de :total archivos; busque los más antiguos por su nombre.",
     " (A4 hoch)": " (A4 vertical)",
     "#": "#",
     "(+:n weitere)": "(+:n más)",
@@ -6514,6 +6516,8 @@
     "Ohne Verantwortlichen": "Sin responsable",
     "Ohne Vertragsversion gibt es nichts abzuschließen.": "Sin versión del contrato no hay nada que cerrar.",
     "Ohne Wareneingang gibt es keine Verwendungsentscheidung.": "Sin entrada de mercancías no hay decisión de uso.",
+    "Der Wareneingang dieser Rücksendung ist bereits erfasst.": "La entrada de mercancías de esta devolución ya está registrada.",
+    "Über diese Rücksendung ist bereits entschieden.": "Ya se ha decidido sobre esta devolución.",
     "Ohne Zuordnung": "Sin asignar",
     "Ohne Zuweisung": "Sin asignación",
     "Ohne aktive Bewertung kann nicht entschieden werden.": "Sin una evaluación activa no se puede decidir.",

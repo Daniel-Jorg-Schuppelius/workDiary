@@ -236,6 +236,14 @@ return [
         'network' => ':provider ist momentan nicht erreichbar (Netzwerk oder Zeitüberschreitung).',
         'error' => 'Prüfung von :provider fehlgeschlagen (:class).',
     ],
+    'time_import' => [
+        'locked_month' => [
+            'changed' => 'Zeiteintrag extern geändert — Monat ist freigegeben, nichts übernommen',
+            'created' => 'Neuer Zeiteintrag im Fremdsystem — Monat ist freigegeben, nicht angelegt',
+            'deleted' => 'Zeiteintrag extern gelöscht — Monat ist freigegeben, lokal unverändert',
+            'accept_refused' => 'Der Monat dieser Zeit ist freigegeben — der Fremdstand kann nicht übernommen werden. Öffnen Sie den Monat wieder, dann übernimmt der nächste Abgleich den Stand, oder nehmen Sie den Fall zur Kenntnis.',
+        ],
+    ],
     'task_import' => [
         'ownership_replay' => [
             'not_ready' => 'Die Verbindung ist nicht bereit — bitte erst die Anbindung prüfen.',

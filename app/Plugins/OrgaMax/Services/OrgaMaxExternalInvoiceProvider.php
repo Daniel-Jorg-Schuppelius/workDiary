@@ -51,10 +51,8 @@ final class OrgaMaxExternalInvoiceProvider implements ExternalInvoiceProvider {
 
     public function invoiceIdFor(BillingTransfer $transfer): ?string {
         $orderId = ExternalReference::query()
-            ->where('plugin_id', OrgaMaxPlugin::ID)
-            ->where('external_type', OrgaMaxTarget::EXT_TYPE_ORDER)
-            ->where('referenceable_type', $transfer->getMorphClass())
-            ->where('referenceable_id', $transfer->getKey())
+            ->forPlugin((int) $transfer->organization_id, OrgaMaxPlugin::ID, OrgaMaxTarget::EXT_TYPE_ORDER)
+            ->forReferenceable($transfer)
             ->latest('id')
             ->value('external_id');
         if ($orderId === null || $orderId === '') {
@@ -114,6 +112,10 @@ final class OrgaMaxExternalInvoiceProvider implements ExternalInvoiceProvider {
 
     public function candidates(int $organizationId, int $customerId): array {
         return [];
+    }
+
+    public function mirroredCustomerId(int $organizationId, string $externalId): ?int {
+        return null; // kein Belegspiegel der Ausgangsrechnungen
     }
 
     private function connection(int $organizationId): ?OrgaMaxConnection {

@@ -52,4 +52,10 @@ interface ExternalInvoiceProvider {
      * @return list<array{external_id: string, number: string|null, date: string|null}>
      */
     public function candidates(int $organizationId, int $customerId): array;
+
+    /**
+     * Kunde, dem der Belegspiegel die Rechnung zuordnet; null, wenn der Spiegel sie nicht kennt.
+     * Die Fremd-ID kommt bei der Zuordnung aus der Anfrage: gehört die Rechnung einem anderen Kunden, lehnt der Kern ab.
+     */
+    public function mirroredCustomerId(int $organizationId, string $externalId): ?int;
 }

@@ -11,7 +11,6 @@
 namespace App\Console\Commands\ServiceTicket;
 
 use App\Console\Concerns\IteratesModuleOrganizations;
-use App\Enums\ServiceTicket\ServiceTicketStatus;
 use App\Models\ServiceTicket\ServiceTicket;
 use App\Services\ServiceTicket\SlaViolationService;
 use Illuminate\Console\Command;
@@ -30,24 +29,7 @@ class SlaBreachScanCommand extends Command {
         $reactionBreached = 0;
         $resolutionBreached = 0;
 
-        $this->whereModuleActive(ServiceTicket::query())
-            ->whereNotIn('status', [
-                ServiceTicketStatus::Closed->value,
-                ServiceTicketStatus::Rejected->value,
-            ])
-            ->where(function ($q) use ($now): void {
-                $q->where(function ($q2) use ($now): void {
-                    $q2->whereNotNull('reaction_due_at')
-                        ->where('reaction_breached', false)
-                        ->where('reaction_due_at', '<', $now)
-                        ->whereNull('acknowledged_at');
-                })->orWhere(function ($q2) use ($now): void {
-                    $q2->whereNotNull('resolution_due_at')
-                        ->where('resolution_breached', false)
-                        ->where('resolution_due_at', '<', $now)
-                        ->whereNull('resolved_at');
-                });
-            })
+        $this->whereModuleActive(ServiceTicket::query()->slaBreachPending($now))
             ->chunkById(200, function (Collection $tickets) use ($now, $violations, &$reactionBreached, &$resolutionBreached): void {
                 /** @var Collection<int, ServiceTicket> $tickets */
                 foreach ($tickets as $ticket) {

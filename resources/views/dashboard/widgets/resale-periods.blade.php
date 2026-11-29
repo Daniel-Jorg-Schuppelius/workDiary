@@ -18,12 +18,12 @@
         <x-empty-state compact icon="check_circle" :title="__('resale.widget.all_clear')" :message="__('resale.widget.all_clear_hint')" />
     @else
         <div class="grid gap-3 sm:grid-cols-3">
-            <x-card as="a" padding="px-4 py-3" class="hover:bg-base-200" href="{{ route('finance.resale.periods.index') }}">
+            <x-card as="a" padding="px-4 py-3" class="hover:bg-base-200" href="{{ route('finance.resale.periods.index', ['status' => 'problems']) }}">
                 <p class="text-xs uppercase tracking-wider text-muted">{{ __('resale.widget.open') }}</p>
                 <p class="mt-1 font-['Space_Grotesk'] text-2xl font-bold tabular-nums {{ $open > 0 ? 'text-error' : '' }}">{{ $open }}</p>
                 <p class="text-xs text-muted">{{ $openAmount !== '' ? $openAmount : '—' }}</p>
             </x-card>
-            <x-card as="a" padding="px-4 py-3" class="hover:bg-base-200" href="{{ route('finance.resale.periods.index') }}">
+            <x-card as="a" padding="px-4 py-3" class="hover:bg-base-200" href="{{ route('finance.resale.periods.index', ['status' => 'proposed']) }}">
                 <p class="text-xs uppercase tracking-wider text-muted">{{ __('resale.widget.proposed') }}</p>
                 <p class="mt-1 font-['Space_Grotesk'] text-2xl font-bold tabular-nums {{ $proposed > 0 ? 'text-info' : '' }}">{{ $proposed }}</p>
                 <p class="text-xs text-muted">{{ __('resale.link.proposed_hint') }}</p>

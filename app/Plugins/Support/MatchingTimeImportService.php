@@ -35,7 +35,8 @@ use App\Support\{MorphMap, Tz};
  * Fachlich zweigeteilt (B13): Matching/Vorschläge in
  * {@see MatchesTimeImportTargets}, Inbox-Fälle/Gruppen-Buchung in
  * {@see BooksTimeImportInboxGroups}; hier verbleibt der Ingest-Kern
- * (Pipeline, Fremdstand-Abgleich, TimeEntry-Anlage).
+ * (Pipeline, Fremdstand-Abgleich, TimeEntry-Anlage). Die Monatssperre
+ * ({@see GuardsLockedMonths}) kommt über {@see ReconcilesRemoteDeletions}.
  */
 abstract class MatchingTimeImportService {
     use AttachesImportedTags;
@@ -183,7 +184,11 @@ abstract class MatchingTimeImportService {
                 continue;
             }
 
-            $this->createTimeEntry($organization, $project, $entry, $entryUserId ?? $userId, (bool) ($config['default_billable'] ?? true));
+            if ($this->createTimeEntry($organization, $project, $entry, $entryUserId ?? $userId, (bool) ($config['default_billable'] ?? true)) === null) {
+                $conflicts++;
+
+                continue;
+            }
             $created++;
         }
 
@@ -208,7 +213,8 @@ abstract class MatchingTimeImportService {
      *
      * Abgerechnete/exportierte Zeiten werden nicht mehr überschrieben — deren
      * Grundlage hängt an Belegen. Die Abweichung landet dann als Konflikt in der
-     * Inbox, wo jemand entscheiden kann.
+     * Inbox, wo jemand entscheiden kann. Dasselbe gilt für Zeiten in einem
+     * freigegebenen Monat (alter oder neuer Tag).
      *
      * @return 'unchanged'|'updated'|'conflict'
      */
@@ -243,6 +249,20 @@ abstract class MatchingTimeImportService {
             return 'conflict';
         }
 
+        if ($this->monthLocked((int) $timeEntry->user_id, $this->entryDay($organization, $timeEntry), $this->organizationDay($organization, $entry->startedAt))) {
+            $this->recordLockedMonthCase(
+                $organization,
+                IntegrationInboxItem::REASON_LOCKED_MONTH_CHANGED,
+                self::EXT_TYPE_ENTRY,
+                (string) $reference->external_id,
+                $timeEntry,
+                $this->remoteState($entry),
+                $entry->startedAt,
+            );
+
+            return 'conflict';
+        }
+
         $timeEntry->forceFill([
             'started_at' => $entry->startedAt->utc(),
             'ended_at' => $entry->endedAt->utc(),
@@ -258,8 +278,22 @@ abstract class MatchingTimeImportService {
         $reference->payload = array_merge((array) $reference->payload, ['fingerprint' => $current]);
         $reference->synced_at = now();
         $reference->save();
+        $this->closeLockedMonthCase($organization, (string) $reference->external_id, IntegrationInboxStatus::ResolvedRemote, $timeEntry);
 
         return 'updated';
+    }
+
+    /**
+     * @return array{started_at: string, ended_at: string, minutes: int, description: ?string, project: ?string}
+     */
+    private function remoteState(ImportedTimeEntry $entry): array {
+        return [
+            'started_at' => $entry->startedAt->toIso8601String(),
+            'ended_at' => $entry->endedAt->toIso8601String(),
+            'minutes' => $entry->minutes(),
+            'description' => $entry->description,
+            'project' => $entry->projectName,
+        ];
     }
 
     /**
@@ -310,7 +344,25 @@ abstract class MatchingTimeImportService {
         );
     }
 
-    protected function createTimeEntry(Organization $organization, Project $project, ImportedTimeEntry $entry, int $userId, bool $defaultBillable): TimeEntry {
+    /** Null, wenn der Tag für die Person in einem freigegebenen Monat liegt — dann steht ein Fall im Eingang. */
+    protected function createTimeEntry(Organization $organization, Project $project, ImportedTimeEntry $entry, int $userId, bool $defaultBillable): ?TimeEntry {
+        // Mitarbeiter-Zeile der Quelle gewinnt: E-Mail → Org-Benutzer,
+        // sonst der Standard-/Buchungs-Benutzer.
+        $ownerId = $this->resolveEntryUserId($organization, $entry->userEmail, $userId);
+        if ($this->monthLocked($ownerId, $this->organizationDay($organization, $entry->startedAt))) {
+            $this->recordLockedMonthCase(
+                $organization,
+                IntegrationInboxItem::REASON_LOCKED_MONTH_CREATED,
+                self::EXT_TYPE_ENTRY,
+                $entry->entryKey,
+                null,
+                $this->remoteState($entry),
+                $entry->startedAt,
+            );
+
+            return null;
+        }
+
         $description = trim(implode(' — ', array_filter([
             $entry->projectName,
             $entry->activity,
@@ -320,9 +372,7 @@ abstract class MatchingTimeImportService {
         $attributes = [
             'organization_id' => $organization->id,
             'project_id' => $project->id,
-            // Mitarbeiter-Zeile der Quelle gewinnt: E-Mail → Org-Benutzer,
-            // sonst der Standard-/Buchungs-Benutzer.
-            'user_id' => $this->resolveEntryUserId($organization, $entry->userEmail, $userId),
+            'user_id' => $ownerId,
             // Eloquent speichert die Wanduhr des Offsets (Kimai-API liefert Ortszeit): UTC erzwingen, Datum in Ortszeit.
             'date' => $entry->startedAt->setTimezone(Tz::ofOrganization($organization))->toDateString(),
             'started_at' => $entry->startedAt->utc(),
@@ -384,6 +434,7 @@ abstract class MatchingTimeImportService {
         // Offene Zuordnungsfälle dieses Eintrags schließen (z. B. Benutzer-Fall,
         // der durch eine inzwischen gepflegte Zuordnung buchbar wurde).
         $this->closePendingItems($organization, $entry->entryKey, $timeEntry);
+        $this->closeLockedMonthCase($organization, $entry->entryKey, IntegrationInboxStatus::ResolvedCreated, $timeEntry);
 
         return $timeEntry;
     }

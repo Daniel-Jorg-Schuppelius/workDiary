@@ -52,6 +52,15 @@ class SaveIcalSubscriptionRequest extends BaseFormRequest {
             'category_allowlist' => $categories !== [] ? $categories : null,
             'user_id' => $this->input('user_id') === '' ? null : $this->input('user_id'),
         ]);
+
+        // Interne Adressen gibt nur der Org-Admin frei; ohne ihn bleibt eine
+        // Freigabe nur an der unveränderten Adresse stehen.
+        if ($this->user()?->isAdmin() !== true) {
+            $stored = $this->route('icalSubscription');
+            $keeps = $stored instanceof IcalSubscription && $stored->allow_private_network
+                && $source === null && ($url === null || $url === $stored->url);
+            $this->merge(['allow_private_network' => $keeps]);
+        }
     }
 
     /** @return array<string, mixed> */

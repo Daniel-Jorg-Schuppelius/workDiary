@@ -17,7 +17,7 @@ use App\Models\Platform\{Organization, User};
 use App\Plugins\Nextcloud\Api\NextcloudIntakeClient;
 use App\Plugins\Nextcloud\NextcloudConfig;
 use App\Plugins\Support\PluginOrgContext;
-use App\Support\{Sqid, UrlSafety};
+use App\Support\Sqid;
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Support\Facades\{Auth, Gate};
 use Illuminate\View\View;
@@ -88,27 +88,11 @@ class NextcloudIntakeController extends Controller {
      * @return array{name: string, server_url: string, username: string, app_password: string}
      */
     private function validated(Request $request): array {
-        $allowPrivate = NextcloudConfig::allowPrivateTargets();
-
         /** @var array{name: string, server_url: string, username: string, app_password: string} $data */
-        $data = $request->validate([
-            'name' => ['required', 'string', 'max:190'],
-            'server_url' => ['required', 'string', 'max:512', function (string $attribute, mixed $value, callable $fail) use ($allowPrivate): void {
-                $url = trim((string) $value);
-                if (! str_starts_with(strtolower($url), 'https://')) {
-                    $fail((string) __('nextcloud::cloud_intake.nextcloud.validation.https_required'));
-
-                    return;
-                }
-                // Konfigurationszeit-Prüfung ohne DNS; die verbindliche SSRF-
-                // Prüfung erfolgt zur Laufzeit im Transport (DNS-Rebinding-sicher).
-                if (! $allowPrivate && ! UrlSafety::isAcceptableExternalHttpUrl($url)) {
-                    $fail((string) __('nextcloud::cloud_intake.nextcloud.validation.unsafe_url'));
-                }
-            }],
-            'username' => ['required', 'string', 'max:190'],
-            'app_password' => ['required', 'string', 'max:512'],
-        ]);
+        $data = $request->validate(NextcloudConfig::connectionRules(
+            (string) __('nextcloud::cloud_intake.nextcloud.validation.https_required'),
+            (string) __('nextcloud::cloud_intake.nextcloud.validation.unsafe_url'),
+        ));
 
         return $data;
     }

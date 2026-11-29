@@ -240,11 +240,13 @@ class ContractService implements ContractObligationSink {
      * Fälligkeit (due_on + recurrence_months) als neue offene Obligation.
      */
     public function completeObligation(ContractObligation $obligation, User $actor): ContractObligation {
-        if ($obligation->status === ContractObligationStatus::Done) {
-            return $obligation;
-        }
-
         return DB::transaction(function () use ($obligation, $actor): ContractObligation {
+            // Unter der Sperre neu lesen: ein zweiter Klick legte sonst eine zweite Folgepflicht an.
+            $obligation->newQueryWithoutScopes()->whereKey($obligation->getKey())->lockForUpdate()->firstOrFail();
+            $obligation->refresh();
+            if (! $obligation->status->canTransitionTo(ContractObligationStatus::Done)) {
+                return $obligation;
+            }
             $obligation->forceFill([
                 'status' => ContractObligationStatus::Done,
                 'done_at' => now(),
@@ -266,6 +268,31 @@ class ContractService implements ContractObligationSink {
             }
 
             $obligation->contract?->audit('contract.obligationCompleted', ['obligation_id' => $obligation->id]);
+
+            return $obligation;
+        });
+    }
+
+    /**
+     * Pflicht ohne Erfüllung schließen: keine Folgepflicht, eine
+     * wiederkehrende Serie endet damit. Schon geschlossen bleibt geschlossen.
+     *
+     * @throws \RuntimeException wenn die Pflicht erledigt ist
+     */
+    public function closeObligation(ContractObligation $obligation, User $actor): ContractObligation {
+        return DB::transaction(function () use ($obligation, $actor): ContractObligation {
+            $obligation->newQueryWithoutScopes()->whereKey($obligation->getKey())->lockForUpdate()->firstOrFail();
+            $obligation->refresh();
+            if ($obligation->status === ContractObligationStatus::Closed) {
+                return $obligation;
+            }
+            $this->assertStatusTransition($obligation->status, ContractObligationStatus::Closed);
+            $obligation->forceFill([
+                'status' => ContractObligationStatus::Closed,
+                'done_at' => now(),
+                'done_by' => $actor->id,
+            ])->save();
+            $obligation->contract?->audit('contract.obligationSeriesEnded', ['obligation_id' => $obligation->id, 'recurring' => (bool) $obligation->recurring]);
 
             return $obligation;
         });

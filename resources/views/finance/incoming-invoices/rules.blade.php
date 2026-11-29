@@ -42,9 +42,16 @@
             </ul>
         </x-card>
     @endif
-    @if ($dismissedFiles->isNotEmpty())
+    @if ($dismissedFileTotal > 0)
         {{-- Als „keine Rechnung“ gelöschte Dateien (MVP-1808): dieselbe Datei nimmt das Rechnungspostfach nicht wieder auf. --}}
         <x-card :title="__('Gelöschte Dateien')" :subtitle="__('Von Hand als „keine Rechnung“ gelöscht. Dieselbe Datei wird aus dem Rechnungspostfach nicht wieder aufgenommen; ein Upload von Hand lässt sie wieder zu.')">
+            @if ($dismissedFileTotal > 200 || $dismissedFileSearch !== '')
+                <form method="GET" action="{{ route('finance.incoming-invoices.rules') }}" class="mb-2 flex flex-wrap items-end gap-2">
+                    <x-input-field name="file" :label="__('Dateiname enthält')" :value="$dismissedFileSearch" />
+                    <x-button type="submit" size="sm" icon="search">{{ __('Suchen') }}</x-button>
+                </form>
+                <p class="mb-2 text-xs text-muted">{{ __('Die Liste zeigt höchstens 200 von :total Dateien; ältere finden Sie über den Dateinamen.', ['total' => $dismissedFileTotal]) }}</p>
+            @endif
             <ul class="divide-y divide-base-200 text-sm">
                 @foreach ($dismissedFiles as $file)
                     <li class="flex flex-wrap items-center justify-between gap-2 py-1">

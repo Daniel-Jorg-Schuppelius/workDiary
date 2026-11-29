@@ -14,11 +14,9 @@ namespace App\Dashboard\Widgets;
 
 use App\Dashboard\Widget;
 use App\Enums\Dashboard\WidgetGroup;
-use App\Enums\Reselling\PeriodStatus;
 use App\Enums\User\Permission;
 use App\Models\Platform\User;
-use App\Models\Reselling\{ResalePeriod, ResaleSubscription};
-use CommonToolkit\ValueObjects\Money;
+use App\Services\Reselling\Register\ResaleOverview;
 use Illuminate\Contracts\View\View;
 
 /** Reselling-Register (Feature 152, MVP-765): offene Abrechnungsperioden, unbestätigte Vorschläge, Abos ohne Halter. */
@@ -60,28 +58,14 @@ class ResalePeriodsWidget extends Widget {
     }
 
     public function render(User $user): View|string {
-        $today = ResalePeriod::today();
-        // Fälligkeit nur über die Scopes des Modells (Konsolidierung 2026-11-02, kon-02).
-        $due = ResalePeriod::query()->started($today);
-        $open = ResalePeriod::query()->due($today)->with('links')->get();
-
-        // Offener Betrag: Teilperioden nur anteilig (openAmount), je Währung summiert.
-        /** @var array<string, Money> $amounts */
-        $amounts = [];
-        foreach ($open as $period) {
-            $amount = $period->openAmount();
-            if ($amount === null) {
-                continue;
-            }
-            $code = $amount->getCurrency()->value;
-            $amounts[$code] = isset($amounts[$code]) ? $amounts[$code]->plus($amount) : $amount;
-        }
+        // Dieselben Zähler wie Überblick, Kennzahl und Arbeitsvorrat (Karenz, geplante Perioden, nur Vorschläge).
+        $summary = $user->organization !== null ? app(ResaleOverview::class)->build($user->organization)['summary'] : null;
 
         return view('dashboard.widgets.resale-periods', [
-            'open' => $open->count(),
-            'openAmount' => implode(' · ', array_map(static fn(Money $m): string => $m->withScale(2)->format(), array_values($amounts))),
-            'proposed' => (clone $due)->where('status', PeriodStatus::Billed->value)->whereNull('decided_at')->whereHas('links')->count(),
-            'unassigned' => ResaleSubscription::query()->awaitingHolder()->count(),
+            'open' => $summary['open'] ?? 0,
+            'openAmount' => $summary['open_amount'] ?? '',
+            'proposed' => $summary['proposed'] ?? 0,
+            'unassigned' => $summary['unassigned'] ?? 0,
             // Feature 185 (MVP-1412): Befunde Bestand ↔ Serienvorlagen — aus dem 60-s-Zähler (perfc-05), nicht je Dashboard neu gerechnet.
             'planIssues' => $user->organization !== null ? (int) array_sum(app(\App\Services\Reselling\Plan\PlanAudit::class)->countByKind($user->organization)) : 0,
         ]);

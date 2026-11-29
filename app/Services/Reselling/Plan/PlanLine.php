@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace App\Services\Reselling\Plan;
 
+use App\Services\Billing\DocumentTotalsCalculator;
 use App\Services\Reselling\Register\LicenseMonths;
 use CommonToolkit\Enums\CurrencyCode;
 use CommonToolkit\ValueObjects\Money;
@@ -34,7 +35,14 @@ final readonly class PlanLine {
         public ?string $unitName,
         public Money $unitNet,
         public CurrencyCode $currency,
+        /** Gespeicherter Positionsbetrag der Quelle; null, wenn sie keinen liefert. */
+        public ?Money $totalNet = null,
     ) {}
+
+    /** Positionsbetrag je Ausführung: der gespeicherte der Quelle, sonst Menge × Stückpreis über den Belegrechner. */
+    public function net(): Money {
+        return $this->totalNet ?? DocumentTotalsCalculator::lineNet($this->quantity, $this->unitNet, currency: $this->currency)->withScale(2);
+    }
 
     /** Anzeigename: Artikel, sonst Positionsname. */
     public function label(): string {

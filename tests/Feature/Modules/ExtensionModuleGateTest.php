@@ -123,6 +123,10 @@ class ExtensionModuleGateTest extends TestCase {
                 return 'claim-patterns';
             }
 
+            public function requiredAbility(): ?string {
+                return null;
+            }
+
             public function warnings(Organization $organization): array {
                 return [new EarlyWarning('claim-patterns', $this->subject, 'Muster', 'Detail', 'Empfehlung')];
             }

@@ -36,8 +36,9 @@ class IncomingInvoiceRuleController extends Controller {
 
     public function __construct(private readonly IncomingInvoiceRules $rules, private readonly IncomingInvoiceParties $parties) {}
 
-    public function index(): View {
+    public function index(Request $request): View {
         $user = $this->authorizeBilling();
+        $fileSearch = trim((string) $request->query('file', ''));
         $rules = $this->rules->rulesFor((int) $user->organization_id);
 
         return view('finance.incoming-invoices.rules', [
@@ -49,7 +50,12 @@ class IncomingInvoiceRuleController extends Controller {
             // Am Sammelkontakt geparkte Belege (MVP-1225).
             'parked' => $this->parties->parkedAtCollective((int) $user->organization_id),
             // Als „keine Rechnung“ gelöschte Dateien (MVP-1808).
-            'dismissedFiles' => IncomingDismissedFile::query()->with('creator:id,name')->latest('id')->limit(200)->get(),
+            // Die letzten 200; ältere findet die Suche nach dem Dateinamen.
+            'dismissedFiles' => IncomingDismissedFile::query()->with('creator:id,name')
+                ->when($fileSearch !== '', static fn ($query) => $query->whereLikeEscaped('file_name', $fileSearch))
+                ->latest('id')->limit(200)->get(),
+            'dismissedFileSearch' => $fileSearch,
+            'dismissedFileTotal' => IncomingDismissedFile::query()->count(),
         ]);
     }
 

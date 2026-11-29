@@ -30,4 +30,4 @@ record. Non condivida credenziali o dati personali non necessari;
 messaggi eliminati o modificati possono restare tracciabili in base a
 permessi e requisiti di audit.
 
-**Sondaggio con scadenza:** creando un sondaggio nella chat potete indicare facoltativamente quando termina la votazione. Dopo, il sondaggio non accetta più voti.
+**Sondaggio con scadenza:** creando un sondaggio nella chat può indicare facoltativamente quando termina la votazione. Dopo, il sondaggio non accetta più voti.

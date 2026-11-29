@@ -1,4 +1,6 @@
 {
+    "Dateiname enthält": "File name contains",
+    "Die Liste zeigt höchstens 200 von :total Dateien; ältere finden Sie über den Dateinamen.": "The list shows at most 200 of :total files; find older ones by file name.",
     " (A4 hoch)": " (A4 portrait)",
     "#": "#",
     "(+:n weitere)": "(+:n more)",
@@ -6514,6 +6516,8 @@
     "Ohne Verantwortlichen": "No responsible person",
     "Ohne Vertragsversion gibt es nichts abzuschließen.": "Without a contract version there is nothing to finalize.",
     "Ohne Wareneingang gibt es keine Verwendungsentscheidung.": "Without a goods receipt there is no usage decision.",
+    "Der Wareneingang dieser Rücksendung ist bereits erfasst.": "The goods receipt of this return has already been recorded.",
+    "Über diese Rücksendung ist bereits entschieden.": "This return has already been decided.",
     "Ohne Zuordnung": "Unassigned",
     "Ohne Zuweisung": "Without assignment",
     "Ohne aktive Bewertung kann nicht entschieden werden.": "Without an active assessment, no decision can be made.",

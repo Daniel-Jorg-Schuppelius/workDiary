@@ -10,7 +10,7 @@
 
 namespace App\Services\Reporting;
 
-use App\Models\Platform\Organization;
+use App\Models\Platform\{Organization, User};
 use App\Services\Licensing\ModuleExtensions;
 use App\Services\Reporting\Contracts\EarlyWarningSource;
 use App\Services\Reporting\Dto\EarlyWarning;
@@ -25,15 +25,23 @@ use Throwable;
 final class EarlyWarningService {
     public function __construct(private readonly ModuleExtensions $extensions) {}
 
-    /** @return list<EarlyWarning> */
-    public function collect(Organization $organization): array {
-        return OrganizationContext::run($organization, function () use ($organization): array {
+    /**
+     * Mit Betrachter nur die Quellen, deren Leserecht er trägt; ohne (Fristenscan) alle.
+     *
+     * @return list<EarlyWarning>
+     */
+    public function collect(Organization $organization, ?User $viewer = null): array {
+        return OrganizationContext::run($organization, function () use ($organization, $viewer): array {
             $all = [];
             foreach ($this->extensions->activeFor(EarlyWarningSource::class, $organization) as $class) {
                 try {
                     /** @var EarlyWarningSource $source */
                     $source = app($class);
-                    array_push($all, ...$source->warnings($organization));
+                    if ($viewer !== null && ! self::sees($viewer, $source->requiredAbility())) {
+                        continue;
+                    }
+                    $ability = $source->requiredAbility();
+                    array_push($all, ...array_map(static fn (EarlyWarning $w): EarlyWarning => $w->withAbility($ability), $source->warnings($organization)));
                 } catch (Throwable $e) {
                     Log::warning('early warning source failed', ['source' => $class, 'organization_id' => $organization->id, 'error' => $e->getMessage()]);
                 }
@@ -44,14 +52,47 @@ final class EarlyWarningService {
     }
 
     /**
-     * Für die Dashboard-Kachel: eine Stunde je Organisation zwischengespeichert.
+     * Für die Dashboard-Kachel: eine Stunde je Organisation zwischengespeichert, je Betrachter nach Leserecht gefiltert.
      *
      * @return list<array{kind: string, title: string, detail: string, recommendation: string, url: ?string, params: array<string, scalar>}>
      */
-    public function cached(Organization $organization): array {
-        return Cache::remember('early-warnings:' . $organization->id, 3600, fn (): array => array_map(
-            static fn (EarlyWarning $w): array => ['kind' => $w->kind, 'title' => $w->title, 'detail' => $w->detail, 'recommendation' => $w->recommendation, 'url' => $w->url, 'params' => $w->params],
-            $this->collect($organization),
-        ));
+    public function cached(Organization $organization, User $viewer): array {
+        $key = 'early-warnings:2:' . $organization->id;
+        $rows = Cache::get($key);
+        if (! is_array($rows)) {
+            $rows = OrganizationContext::run($organization, function () use ($organization): array {
+                $rows = [];
+                foreach ($this->extensions->activeFor(EarlyWarningSource::class, $organization) as $class) {
+                    try {
+                        /** @var EarlyWarningSource $source */
+                        $source = app($class);
+                        foreach ($source->warnings($organization) as $w) {
+                            $rows[] = ['ability' => $source->requiredAbility(), 'kind' => $w->kind, 'title' => $w->title, 'detail' => $w->detail, 'recommendation' => $w->recommendation, 'url' => $w->url, 'params' => $w->params];
+                        }
+                    } catch (Throwable $e) {
+                        Log::warning('early warning source failed', ['source' => $class, 'organization_id' => $organization->id, 'error' => $e->getMessage()]);
+                    }
+                }
+
+                return $rows;
+            });
+            Cache::put($key, $rows, 3600);
+        }
+
+        $visible = [];
+        foreach ($rows as $row) {
+            if (! is_array($row) || ! self::sees($viewer, is_string($row['ability'] ?? null) ? $row['ability'] : null)) {
+                continue;
+            }
+            unset($row['ability']);
+            $visible[] = $row;
+        }
+
+        /** @var list<array{kind: string, title: string, detail: string, recommendation: string, url: ?string, params: array<string, scalar>}> $visible */
+        return $visible;
+    }
+
+    private static function sees(User $viewer, ?string $ability): bool {
+        return $ability === null || $viewer->isAdmin() || $viewer->can($ability);
     }
 }

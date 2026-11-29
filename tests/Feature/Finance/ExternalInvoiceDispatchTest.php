@@ -206,6 +206,33 @@ final class ExternalInvoiceDispatchTest extends TestCase {
         $this->expectBlocked(fn () => $service->link($alien, 'ext-b', $alien->positions()->pluck('id')->all(), $this->accountant), 'finance.external_invoice.error.other_customer');
     }
 
+    public function test_linking_refuses_an_invoice_the_mirror_knows_for_another_customer(): void {
+        $foreign = Customer::factory()->create(['organization_id' => $this->organization->id]);
+        $provider = new FakeExternalInvoiceProvider;
+        $provider->mirroredCustomers = ['ext-fremd' => (int) $foreign->id, 'ext-eigen' => (int) $this->customer->id];
+        $this->app->instance(FakeExternalInvoiceProvider::class, $provider);
+        $service = app(ExternalInvoiceService::class);
+        [$first, $second] = $this->transfer->positions()->get()->all();
+
+        try {
+            $service->link($this->transfer, 'ext-fremd', [$first->id], $this->accountant);
+            $this->fail('Die Rechnung eines anderen Kunden darf sich nicht zuordnen lassen.');
+        } catch (ValidationException $e) {
+            $this->assertSame(['external_id' => [__('finance.external_invoice.error.other_customer')]], $e->errors());
+        }
+        $this->assertSame(0, ExternalInvoice::query()->count());
+        $this->assertCount(2, $service->freePositionIds($this->transfer));
+
+        // Derselbe Kunde im Spiegel und eine Rechnung, die der Spiegel nicht kennt: beides gelingt.
+        $own = $service->link($this->transfer, 'ext-eigen', [$first->id], $this->accountant);
+        $unknown = $service->link($this->transfer, 'ext-unbekannt', [$second->id], $this->accountant);
+
+        $this->assertSame((int) $this->customer->id, (int) $own->customer_id);
+        $this->assertSame([$first->id], $own->positionLinks()->pluck('billing_transfer_position_id')->all());
+        $this->assertSame([$second->id], $unknown->positionLinks()->pluck('billing_transfer_position_id')->all());
+        $this->assertSame(2, ExternalInvoice::query()->count());
+    }
+
     public function test_follow_up_delivery_carries_only_new_evidence(): void {
         $invoice = $this->sync();
         $this->send($invoice)->forceFill(['status' => DocumentDispatchStatus::Sent])->save();

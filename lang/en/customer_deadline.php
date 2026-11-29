@@ -80,6 +80,8 @@ return [
         'not_open' => 'Only an open deadline can be requested in advance.',
         'later_version' => 'A version from :date already exists. Choose a later effective date.',
         'until_before_from' => 'The end lies before the start.',
+        'entry_type_locked' => 'The entry type can no longer be changed: orders, service plan details or processed deadlines depend on this service.',
+        'service_in_use' => 'The service cannot be deleted: orders, service plan details or processed deadlines depend on it. End the service instead.',
     ],
     'flash' => [
         'complete' => 'Deadline marked as done.',
@@ -90,6 +92,8 @@ return [
         'profile_saved' => 'Deadline traits “:rule_set” saved; open deadlines have been recalculated.',
         'service_added' => 'Service added.',
         'service_ended' => 'Service ended.',
+        'service_updated' => 'Service changed; open deadlines have been recalculated.',
+        'service_deleted' => 'Service deleted; open deadlines have been recalculated.',
         'settings_saved' => 'Customer deadline settings saved.',
     ],
     'column' => [
@@ -214,6 +218,13 @@ return [
         'validity' => 'Validity',
         'valid_until' => 'Valid until',
         'add' => 'Add service',
+        'edit' => 'Edit',
+        'edit_title' => 'Edit service',
+        'entry_type_locked' => 'Locked because something already depends on this service.',
+        'reopen_hint' => 'Leaving “Valid until” empty reopens a service that has ended.',
+        'in_use' => ':orders orders, :annotations service plan details and :deadlines processed deadlines depend on this service. It can therefore only be changed or ended, not deleted.',
+        'delete' => 'Delete',
+        'delete_confirm' => 'Really delete this service? This is meant for typing errors; open, untouched deadlines from this service are removed.',
     ],
     'cockpit' => [
         'all' => 'All deadlines of the customer',
@@ -234,6 +245,14 @@ return [
     'care_notice' => [
         'title' => '{1} Close one contract obligation “counselling visit every three months”|[2,*] Close :count contract obligations “counselling visit every three months”',
         'detail' => 'The home care rule set now calculates the deadline from care grade and care allowance (§ 37(3) SGB XI).',
+    ],
+    'dsar' => [
+        'title' => 'Client deadlines',
+        'column_topic' => 'Item',
+        'column_value' => 'Content',
+        'profile_list' => 'Deadline traits from :date',
+        'relationship_ended' => 'End of business relationship',
+        'note' => 'Note',
     ],
     'demo' => [
         'completed_note' => 'Submitted via the customer portal (demo).',

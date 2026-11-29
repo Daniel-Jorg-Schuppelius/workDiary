@@ -339,14 +339,6 @@ class StockController extends Controller {
                 return redirect()->route('inventory.stock', ['warehouse' => $warehouse->sqid])
                     ->with('success', __('inventory.negative.requested'));
             }
-            \App\Models\Audit\AuditLog::query()->create([
-                'organization_id' => $variant->organization_id,
-                'user_id' => $actor,
-                'event' => 'inventory.negativeApproved',
-                'auditable_type' => MorphMap::stableKey(ArticleVariant::class),
-                'auditable_id' => $variant->id,
-                'changes' => ['warehouse_id' => $warehouse->id, 'qty' => $qty],
-            ]);
         }
 
         try {
@@ -365,6 +357,17 @@ class StockController extends Controller {
             };
         } catch (RuntimeException $e) {
             return back()->with('error', ErrorText::for($e));
+        }
+        // Erst nach der Buchung: eine gescheiterte Bewegung ist keine genutzte Freigabe.
+        if ($allowNegative) {
+            \App\Models\Audit\AuditLog::query()->create([
+                'organization_id' => $variant->organization_id,
+                'user_id' => $actor,
+                'event' => 'inventory.negativeApproved',
+                'auditable_type' => MorphMap::stableKey(ArticleVariant::class),
+                'auditable_id' => $variant->id,
+                'changes' => ['warehouse_id' => $warehouse->id, 'qty' => $qty],
+            ]);
         }
 
         return redirect()->route('inventory.stock', ['warehouse' => $warehouse->sqid])

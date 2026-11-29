@@ -12,24 +12,45 @@ declare(strict_types=1);
 
 namespace App\Enums\Contract;
 
-use App\Enums\Contracts\HasLabel;
+use App\Enums\Concerns\HasTransitions;
+use App\Enums\Contracts\HasStatusTransitions;
 
 /**
- * Stand eines Vertragstermins (Welle D, CLM). Ohne Übergangstabelle: der
- * Fristen-Scan markiert offene Termine als versäumt, erledigen lässt sich
- * ein Termin aus jedem Stand — geprüft wird nur, ob er schon erledigt ist.
+ * Stand eines Vertragstermins (Welle D, CLM). Der Fristen-Scan markiert
+ * offene Termine als versäumt; erledigen und schließen lässt sich ein Termin,
+ * solange er offen oder versäumt ist. „Geschlossen“ beendet eine Pflicht ohne
+ * Erfüllung — bei wiederkehrenden Pflichten endet damit die Serie, es
+ * entsteht keine Folgepflicht.
  */
-enum ContractObligationStatus: string implements HasLabel {
+enum ContractObligationStatus: string implements HasStatusTransitions {
+    use HasTransitions;
+
     case Open = 'open';
     case Done = 'done';
     case Missed = 'missed';
+    case Closed = 'closed';
 
     public function label(): string {
         return match ($this) {
             self::Open => (string) __('enums.contract.contract_obligation_status.open'),
             self::Done => (string) __('enums.contract.contract_obligation_status.done'),
             self::Missed => (string) __('enums.contract.contract_obligation_status.missed'),
+            self::Closed => (string) __('enums.contract.contract_obligation_status.closed'),
         };
+    }
+
+    /** @return list<self> */
+    public function allowedTransitions(): array {
+        return match ($this) {
+            self::Open => [self::Done, self::Missed, self::Closed],
+            self::Missed => [self::Done, self::Closed],
+            self::Done, self::Closed => [],
+        };
+    }
+
+    /** Erledigt oder geschlossen — nichts mehr zu tun. */
+    public function isSettled(): bool {
+        return $this === self::Done || $this === self::Closed;
     }
 
     public function tone(): string {
@@ -37,6 +58,7 @@ enum ContractObligationStatus: string implements HasLabel {
             self::Open => 'info',
             self::Done => 'success',
             self::Missed => 'error',
+            self::Closed => 'neutral',
         };
     }
 }

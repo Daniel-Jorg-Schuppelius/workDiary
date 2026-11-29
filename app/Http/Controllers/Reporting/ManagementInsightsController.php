@@ -43,7 +43,7 @@ class ManagementInsightsController extends Controller {
         return view('reports.management-insights', [
             'kpis' => $overview->build($user, $organization, $range['from'], $range['to']),
             'rangeLabel' => $range['label'],
-            'groups' => collect($warnings->collect($organization))->groupBy(fn (EarlyWarning $w): string => $w->kind)->sortKeys(),
+            'groups' => collect($warnings->collect($organization, $user))->groupBy(fn (EarlyWarning $w): string => $w->kind)->sortKeys(),
             'trainingNeeds' => $training->trainingNeeds($organization),
         ]);
     }

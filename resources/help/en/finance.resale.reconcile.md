@@ -70,6 +70,8 @@ reopened or waived individually.
 covers more license months than it has (overbooked), or its service period
 misses the billing period (misplaced). A misplaced link can be moved to the
 suggested period or removed, an overbooked one can only be removed.
+To remove several links at once, tick the rows and choose “Remove
+selected”.
 
 **Reorder product:** If the links of a product are mixed up, for example
 shifted by a year, the button in the product header removes all invoice links

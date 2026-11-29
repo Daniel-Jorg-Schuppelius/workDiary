@@ -64,10 +64,12 @@
                        :label="__('import.ical_subscription.field_categories')"
                        :hint="__('import.ical_subscription.field_categories_help')"
                        :value="old('category_allowlist', implode(', ', (array) ($subscription->category_allowlist ?? [])))" />
-        <x-checkbox-field name="allow_private_network" span="2" tone="warning"
-                          :label="__('import.ical_subscription.field_private')"
-                          :hint="__('import.ical_subscription.field_private_help')"
-                          :checked="(bool) old('allow_private_network', $subscription->allow_private_network)" />
+        @if (auth()->user()?->isAdmin())
+            <x-checkbox-field name="allow_private_network" span="2" tone="warning"
+                              :label="__('import.ical_subscription.field_private')"
+                              :hint="__('import.ical_subscription.field_private_help')"
+                              :checked="(bool) old('allow_private_network', $subscription->allow_private_network)" />
+        @endif
         <x-checkbox-field name="is_active" span="2"
                           :label="__('import.ical_subscription.field_active')"
                           :checked="(bool) old('is_active', $subscription->is_active ?? true)" />

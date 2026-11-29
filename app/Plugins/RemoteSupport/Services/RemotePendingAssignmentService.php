@@ -192,9 +192,15 @@ class RemotePendingAssignmentService {
 
             $config = RemoteSupportConfig::resolve($organization->id);
             [$entry, $wasLinked] = $this->importer->createTimeEntry($organization, $asset, $session, $userId, (bool) $config['default_billable'], mergeGapMinutes: RemoteSessionImporter::mergeGapMinutes($config));
+            if ($entry === null) {
+                // Monat freigegeben: die Sitzung bleibt offen und ist nach dem Öffnen erneut buchbar.
+                $skipped++;
+
+                continue;
+            }
             $row->update([
                 'status' => RemotePendingSessionStatus::Imported,
-                'time_entry_id' => $entry?->id,
+                'time_entry_id' => $entry->id,
                 'resolved_at' => now(),
             ]);
             $wasLinked ? $linked++ : $created++;
@@ -356,9 +362,12 @@ class RemotePendingAssignmentService {
 
         $config = RemoteSupportConfig::resolve($organization->id);
         [$entry] = $this->importer->createTimeEntry($organization, $asset, $session, $userId, (bool) $config['default_billable'], $project, RemoteSessionImporter::mergeGapMinutes($config));
+        if ($entry === null) {
+            return false; // Monat freigegeben — die Sitzung bleibt offen
+        }
         $row->update([
             'status' => RemotePendingSessionStatus::Imported,
-            'time_entry_id' => $entry?->id,
+            'time_entry_id' => $entry->id,
             'resolved_at' => now(),
         ]);
 

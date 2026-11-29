@@ -225,4 +225,75 @@ final class ClaimRmaStockTest extends TestCase {
         ])->assertSessionHas('status', __('claims.rma.flash.received_booked', ['state' => StockState::Quality->label()]));
         $this->assertSame('2.0000', app(InventoryLedger::class)->balance($this->variant, $this->warehouse, StockState::Quality));
     }
+
+    public function test_a_second_receipt_is_refused_and_changes_nothing(): void {
+        $rma = $this->receivedReturn();
+        $stale = ClaimRmaReturn::query()->findOrFail($rma->id);
+        $stale->forceFill(['status' => ClaimRmaStatus::Announced]); // zweiter Klick: im Speicher noch angekündigt
+        $movements = StockMovement::query()->count();
+        $this->assertGreaterThan(0, $movements);
+
+        foreach ([$rma, $stale] as $again) {
+            try {
+                app(ClaimRmaService::class)->receive($again, $this->admin, ['stock_state' => 'blocked', 'qty' => '5']);
+                $this->fail('Ein zweiter Wareneingang darf nicht gebucht werden.');
+            } catch (\RuntimeException $e) {
+                $this->assertSame(__('Der Wareneingang dieser Rücksendung ist bereits erfasst.'), $e->getMessage());
+            }
+        }
+
+        // Über die Oberfläche: Meldung statt Fehlerseite.
+        $this->actingAs($this->admin)->from(route('claims.show', $rma->claimCase))->post(route('claims.rma.receive', $rma), [
+            'stock_state' => 'blocked', 'warehouse_id' => $this->warehouse->sqid, 'qty' => '5',
+        ])->assertRedirect(route('claims.show', $rma->claimCase))
+            ->assertSessionHas('error', __('Der Wareneingang dieser Rücksendung ist bereits erfasst.'));
+
+        $this->assertSame($movements, StockMovement::query()->count());
+        $ledger = app(InventoryLedger::class);
+        $this->assertSame('2.0000', $ledger->balance($this->variant, $this->warehouse, StockState::Quality));
+        $this->assertSame('0.0000', $ledger->balance($this->variant, $this->warehouse, StockState::Blocked));
+        $this->assertSame('2.0000', $rma->fresh()->qty);
+        $this->assertSame(ClaimRmaStatus::Received, $rma->fresh()->status);
+    }
+
+    public function test_a_second_disposition_is_refused_and_books_nothing_again(): void {
+        $rma = $this->receivedReturn();
+        $stale = ClaimRmaReturn::query()->findOrFail($rma->id); // zweiter Klick: im Speicher noch eingegangen
+        $service = app(ClaimRmaService::class);
+
+        $service->decideDisposition($rma, $this->admin, ClaimRmaDisposition::Restock, 'ohne Befund');
+        $this->assertSame(ClaimRmaStatus::Completed, $rma->fresh()->status);
+        $movements = StockMovement::query()->count();
+
+        foreach ([$rma, $stale] as $again) {
+            try {
+                $service->decideDisposition($again, $this->admin, ClaimRmaDisposition::Scrap);
+                $this->fail('Eine zweite Verwendungsentscheidung darf nicht gebucht werden.');
+            } catch (\RuntimeException $e) {
+                $this->assertSame(__('Über diese Rücksendung ist bereits entschieden.'), $e->getMessage());
+            }
+        }
+
+        $this->actingAs($this->admin)->from(route('claims.show', $rma->claimCase))->post(route('claims.rma.disposition', $rma), [
+            'disposition' => ClaimRmaDisposition::Scrap->value,
+        ])->assertRedirect(route('claims.show', $rma->claimCase))
+            ->assertSessionHasErrors(['disposition' => __('Über diese Rücksendung ist bereits entschieden.')]);
+
+        $this->assertSame($movements, StockMovement::query()->count());
+        $ledger = app(InventoryLedger::class);
+        $this->assertSame('2.0000', $ledger->balance($this->variant, $this->warehouse, StockState::Physical));
+        $this->assertSame('0.0000', $ledger->balance($this->variant, $this->warehouse, StockState::Quality));
+        $this->assertSame('ohne Befund', $rma->fresh()->disposition_note);
+    }
+
+    /** Rücksendung mit Lagerbezug, Eingang in die Qualitätsprüfung gebucht. */
+    private function receivedReturn(): ClaimRmaReturn {
+        $case = $this->openCase(['article_id' => $this->article->id]);
+        $service = app(ClaimRmaService::class);
+        $rma = $service->announce($case, ['article_variant_id' => $this->variant->id, 'warehouse_id' => $this->warehouse->id, 'qty' => '2']);
+        $service->receive($rma, $this->admin, ['stock_state' => 'quality']);
+        $this->assertSame('2.0000', app(InventoryLedger::class)->balance($this->variant, $this->warehouse, StockState::Quality));
+
+        return $rma->refresh();
+    }
 }

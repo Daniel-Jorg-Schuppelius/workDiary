@@ -1636,6 +1636,9 @@ Route::middleware('auth')->group(function () {
         Route::get('customers/{customer}/leistungsumfang', [\App\Http\Controllers\Customer\CustomerServiceController::class, 'index'])->name('customers.services.index');
         Route::post('customers/{customer}/leistungsumfang', [\App\Http\Controllers\Customer\CustomerServiceController::class, 'store'])->name('customers.services.store');
         Route::post('customers/{customer}/leistungsumfang/{customerService}/beenden', [\App\Http\Controllers\Customer\CustomerServiceController::class, 'end'])->name('customers.services.end');
+        Route::get('customers/{customer}/leistungsumfang/{customerService}', [\App\Http\Controllers\Customer\CustomerServiceController::class, 'edit'])->name('customers.services.edit');
+        Route::put('customers/{customer}/leistungsumfang/{customerService}', [\App\Http\Controllers\Customer\CustomerServiceController::class, 'update'])->name('customers.services.update');
+        Route::delete('customers/{customer}/leistungsumfang/{customerService}', [\App\Http\Controllers\Customer\CustomerServiceController::class, 'destroy'])->name('customers.services.destroy');
         Route::get('kundenfristen', [\App\Http\Controllers\Customer\CustomerDeadlineController::class, 'index'])->name('customer-deadlines.index');
         Route::get('kundenfristen/einstellungen', [\App\Http\Controllers\Customer\CustomerDeadlineSettingsController::class, 'edit'])->name('customer-deadlines.settings.edit');
         Route::post('kundenfristen/einstellungen', [\App\Http\Controllers\Customer\CustomerDeadlineSettingsController::class, 'update'])->name('customer-deadlines.settings.update');
@@ -2882,6 +2885,8 @@ Route::middleware('auth')->group(function () {
             Route::get('{contract}/indexierung', [\App\Http\Controllers\Contract\ContractIndexationController::class, 'edit'])->name('indexation.edit');
             Route::put('{contract}/indexierung', [\App\Http\Controllers\Contract\ContractIndexationController::class, 'update'])->name('indexation.update');
             Route::post('{contract}/indexierung/pruefen', [\App\Http\Controllers\Contract\ContractIndexationController::class, 'propose'])->name('indexation.propose');
+            // Sammelaktion zum Hinweis im Arbeitsvorrat (Feature 197) — vor {contract}.
+            Route::post('altpflichten/beratungsbesuch/schliessen', [\App\Http\Controllers\Contract\ContractController::class, 'closeLegacyObligations'])->name('obligations.close-legacy');
             Route::post('/', [\App\Http\Controllers\Contract\ContractController::class, 'store'])->name('store');
             Route::get('{contract}/bearbeiten', [\App\Http\Controllers\Contract\ContractController::class, 'edit'])->name('edit');
             Route::get('{contract}', [\App\Http\Controllers\Contract\ContractController::class, 'show'])->name('show');
@@ -2891,6 +2896,7 @@ Route::middleware('auth')->group(function () {
             Route::post('{contract}/beenden', [\App\Http\Controllers\Contract\ContractController::class, 'end'])->name('end');
             Route::post('{contract}/obligationen', [\App\Http\Controllers\Contract\ContractController::class, 'storeObligation'])->name('obligations.store');
             Route::post('obligationen/{obligation}/erledigen', [\App\Http\Controllers\Contract\ContractController::class, 'completeObligation'])->name('obligations.complete');
+            Route::post('obligationen/{obligation}/schliessen', [\App\Http\Controllers\Contract\ContractController::class, 'closeObligation'])->name('obligations.close');
             Route::post('{contract}/leasing-verknuepfen', [\App\Http\Controllers\Contract\ContractController::class, 'linkAssetFinance'])->name('asset-finance.link');
 
             // Kundenvereinbarungen (Feature 157, MVP-822): Fassungen, Links,

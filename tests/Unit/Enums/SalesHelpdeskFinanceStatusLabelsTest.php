@@ -71,7 +71,7 @@ final class SalesHelpdeskFinanceStatusLabelsTest extends TestCase {
         $labels = static fn (string $class): array => array_map(static fn (HasLabel $case): string => $case->label(), $class::cases());
 
         $this->assertSame(['Entwurf', 'Wartet auf Freigabe', 'Genehmigt', 'In Umsetzung', 'Abgeschlossen', 'Abgebrochen'], $labels(ChangeStatus::class));
-        $this->assertSame(['offen', 'erledigt', 'versäumt'], $labels(ContractObligationStatus::class));
+        $this->assertSame(['offen', 'erledigt', 'versäumt', 'geschlossen'], $labels(ContractObligationStatus::class));
         $this->assertSame(['aktiv', 'abgeschlossen', 'abgebrochen'], $labels(IsmsAuditProgramStatus::class));
         $this->assertSame([__('onboarding.page.badge_open'), __('onboarding.page.badge_done'), __('onboarding.page.badge_skipped')], $labels(OnboardingStepState::class));
         foreach ([QuoteStatus::class, DocumentDispatchStatus::class, TaxRuleStatus::class] as $class) {
@@ -84,7 +84,7 @@ final class SalesHelpdeskFinanceStatusLabelsTest extends TestCase {
     public function test_tones_match_the_former_view_tables(): void {
         $tones = static fn (string $class): array => array_map(static fn (\BackedEnum $case): string => $case->tone(), $class::cases());
 
-        $this->assertSame(['info', 'success', 'error'], $tones(ContractObligationStatus::class));
+        $this->assertSame(['info', 'success', 'error', 'neutral'], $tones(ContractObligationStatus::class));
         $this->assertSame(['ghost', 'success', 'error'], $tones(DocumentDispatchStatus::class));
         $this->assertSame(['success', 'info', 'neutral'], $tones(IsmsAuditProgramStatus::class));
         $this->assertSame(['warning', 'success', 'ghost'], $tones(OnboardingStepState::class));
@@ -101,7 +101,7 @@ final class SalesHelpdeskFinanceStatusLabelsTest extends TestCase {
         $this->assertSame(['draft', 'sent', 'accepted', 'rejected', 'expired'], $values(QuoteStatus::importable()));
         $this->assertSame(['draft', 'pending_approval', 'approved', 'implementing', 'done', 'cancelled'], ChangeStatus::values());
         $this->assertSame(['active', 'superseded'], $values(ClaimAssessmentStatus::cases()));
-        $this->assertSame(['open', 'done', 'missed'], $values(ContractObligationStatus::cases()));
+        $this->assertSame(['open', 'done', 'missed', 'closed'], $values(ContractObligationStatus::cases()));
         $this->assertSame(['queued', 'sent', 'failed'], $values(DocumentDispatchStatus::cases()));
         $this->assertSame(['active', 'completed', 'cancelled'], IsmsAuditProgramStatus::values());
         $this->assertSame(['open', 'done', 'skipped'], $values(OnboardingStepState::cases()));

@@ -61,6 +61,12 @@ class ClaimRmaService {
         }
 
         return DB::transaction(function () use ($rma, $actor, $attributes, $state): ClaimRmaReturn {
+            // Der Eingang ist gebucht, sobald er einmal erfasst ist: ein zweiter würde Menge und Variante an der Buchung vorbei ändern.
+            $rma->newQueryWithoutScopes()->whereKey($rma->getKey())->lockForUpdate()->firstOrFail();
+            $rma->refresh();
+            if ($rma->status !== ClaimRmaStatus::Announced) {
+                throw new \RuntimeException((string) __('Der Wareneingang dieser Rücksendung ist bereits erfasst.'));
+            }
             $rma->fill([
                 'warehouse_id' => $attributes['warehouse_id'] ?? $rma->warehouse_id,
                 'article_id' => $attributes['article_id'] ?? $rma->article_id,
@@ -138,6 +144,12 @@ class ClaimRmaService {
         }
 
         return DB::transaction(function () use ($rma, $actor, $disposition, $note): ClaimRmaReturn {
+            // Jede Entscheidung bucht mit eigenem Schlüssel: eine zweite würde dieselbe Ware erneut bewegen.
+            $rma->newQueryWithoutScopes()->whereKey($rma->getKey())->lockForUpdate()->firstOrFail();
+            $rma->refresh();
+            if (! in_array($rma->status, [ClaimRmaStatus::Received, ClaimRmaStatus::Inspecting], true)) {
+                throw new \RuntimeException((string) __('Über diese Rücksendung ist bereits entschieden.'));
+            }
             $rma->stockBooked = $this->stock->applyDisposition($rma, $disposition, $actor);
 
             $rma->forceFill([

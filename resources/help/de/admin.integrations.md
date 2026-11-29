@@ -77,6 +77,13 @@ oder Ihrer manuellen Entscheidung übernommen. Unklare Fälle und
 Konflikte bleiben als offene Inbox-Einträge liegen, bis Sie sie
 auflösen oder verwerfen.
 
+**Zeit-Importe und freigegebene Monate:** Ein Zeit-Import schreibt
+nicht in einen freigegebenen Monat. Legt das Fremdsystem dort eine Zeit
+neu an, ändert oder löscht es eine, bleibt der lokale Stand unverändert
+und der Fall steht als Konflikt in der Inbox. Öffnen Sie den Monat
+wieder, übernimmt der nächste Abgleich den Fremdstand und schließt den
+Fall; andernfalls nehmen Sie ihn mit „Lokal behalten“ zur Kenntnis.
+
 **Ausgehende Änderungen – Outbox:** Änderungen Richtung Fremdsystem
 laufen über eine Outbox mit automatischer Wiederholung. Schlägt eine
 Übertragung fehl, wird sie erneut versucht; erkannte Konflikte (z. B.

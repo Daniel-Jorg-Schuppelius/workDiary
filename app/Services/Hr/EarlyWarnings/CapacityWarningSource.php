@@ -26,6 +26,10 @@ final class CapacityWarningSource implements EarlyWarningSource {
         return 'capacity';
     }
 
+    public function requiredAbility(): ?string {
+        return null;
+    }
+
     public function warnings(Organization $organization): array {
         $threshold = max(50, (int) Setting::get('hr.capacity.threshold', 100));
         $warnings = [];

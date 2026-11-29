@@ -11,7 +11,8 @@
 namespace App\Models\Chat;
 
 use App\Models\Platform\User;
-use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\{Builder, Model};
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
@@ -39,5 +40,15 @@ class ScheduledMessage extends Model {
     /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo {
         return $this->belongsTo(User::class, 'user_id');
+    }
+
+    /**
+     * Fällig — Bedingung von Befehl und Scheduler-Wächter (gesendete Nachrichten werden gelöscht).
+     *
+     * @param  Builder<static>  $query
+     */
+    #[Scope]
+    protected function due(Builder $query, ?\DateTimeInterface $now = null): void {
+        $query->where('scheduled_at', '<=', $now ?? now());
     }
 }

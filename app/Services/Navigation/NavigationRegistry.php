@@ -122,10 +122,8 @@ class NavigationRegistry {
      */
     public function menuCacheKey(User $user, bool $isLegacyMode, string $indexRoute, ?string $focusKey): string {
         // Die Rechteprüfung der Anfrage hat die Version schon gelesen.
-        $registrar = app(\Spatie\Permission\PermissionRegistrar::class);
-        $permissionVersion = $registrar instanceof \App\Support\Permissions\TeamScopedPermissionRegistrar
-            ? $registrar->version()
-            : (int) Cache::get(\App\Support\Permissions\TeamScopedPermissionRegistrar::versionKey(), 1);
+        // Gebunden in AppServiceProvider::boot(): das Singleton ist der Registrar je Team.
+        $permissionVersion = app(\Spatie\Permission\PermissionRegistrar::class)->version();
 
         return implode(':', [
             'nav-menu', 1, (int) $user->id, (int) (OrganizationContext::currentId() ?? 0), $isLegacyMode ? 'legacy' : 'new',
@@ -1803,18 +1801,18 @@ class NavigationRegistry {
         );
     }
 
-    /** Zähler „Zuzuordnen“ im Rechnungseingang (Feature 163, MVP-1110). */
+    /** Zähler „Zuzuordnen“ im Rechnungseingang (Feature 163, MVP-1110); je Nutzer, weil vertrauliche Eingänge nicht jeder sieht. */
     private function incomingToAssignCount(): int {
         $user = Auth::user();
         $organizationId = OrganizationContext::currentId() ?? $user?->organization_id;
-        if ($user === null || $organizationId === null || ! $user->canManageBilling()) {
+        if (! $user instanceof User || $organizationId === null || ! $user->canManageBilling()) {
             return 0;
         }
 
         return (int) Cache::remember(
-            'nav-badge:incoming-assign:' . (int) $organizationId,
+            'nav-badge:incoming-assign:' . (int) $organizationId . ':' . (int) $user->id,
             self::BADGE_TTL,
-            static fn (): int => \App\Models\Invoicing\IncomingEInvoice::query()->awaitingAssignment()->count(),
+            static fn (): int => \App\Models\Invoicing\IncomingEInvoice::query()->visibleTo($user)->awaitingAssignment()->count(),
         );
     }
 

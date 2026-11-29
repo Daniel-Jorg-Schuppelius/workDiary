@@ -30,6 +30,17 @@ return [
             'deleted' => 'Vorlage gelöscht.',
         ],
     ],
+    'obligation' => [
+        'end_series' => 'Serie beenden',
+        'end_series_confirm' => 'Diese wiederkehrende Pflicht schließen? Es entsteht keine Folgepflicht; die Serie ist damit beendet.',
+        'closed' => 'Pflicht geschlossen; es entsteht keine Folgepflicht.',
+        'legacy_filter' => 'Mit Altpflicht „Beratungsbesuch alle drei Monate“',
+        'legacy_hint' => 'Diese Verträge tragen noch die Altpflicht „Beratungsbesuch alle drei Monate“ aus der früheren Vertragsvorlage (offen: :count). Die Frist rechnet jetzt der Regelsatz ambulante Pflege aus Pflegegrad und Pflegegeld; die Altpflichten lassen sich hier gesammelt und ohne Folgepflicht schließen.',
+        'legacy_close' => 'Altpflichten schließen',
+        'legacy_close_confirm' => ':count Altpflichten „Beratungsbesuch alle drei Monate“ schließen? Es entstehen keine Folgepflichten.',
+        'legacy_closed' => 'Altpflichten geschlossen: :count.',
+        'legacy_closed_skipped' => 'Altpflichten geschlossen: :count. Ohne Bearbeitungsrecht am Vertrag übersprungen: :skipped.',
+    ],
     'cost_center' => [
         'title' => 'Vertragswerte je Kostenstelle',
         'subtitle' => 'Laufende Verträge (aktiv oder gekündigt, aber nicht beendet); wiederkehrende Werte auf Jahr und Monat gerechnet, Einmalwerte getrennt. Plan-Sicht, keine Buchung.',

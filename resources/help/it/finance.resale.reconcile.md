@@ -72,6 +72,8 @@ non possono essere corretti: una posizione copre più mesi di licenza di quanti
 ne ha (sovraprenotata), o il suo periodo di prestazione non coincide con il
 periodo (fuori posto). Un collegamento fuori posto può essere spostato sul
 periodo proposto o rimosso, uno sovraprenotato solo rimosso.
+Per rimuovere più collegamenti in una volta, selezioni le righe e scelga
+«Rimuovi selezionati».
 
 **Riordina prodotto:** Se i collegamenti di un prodotto sono in disordine, ad
 esempio spostati di un anno, il pulsante nell'intestazione del prodotto

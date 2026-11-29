@@ -173,7 +173,7 @@ class RedmineTimeImportService {
 
     /**
      * @param  array{id: string, spent_on: CarbonImmutable, minutes: int, user_id: string, user_name: string, issue_id: ?string, description: string}  $entry
-     * @return 'created'|'unresolved_users'
+     * @return 'created'|'unresolved_users'|'conflicts'
      */
     private function book(Organization $organization, RedmineConnection $connection, RedmineProjectLink $link, string $key, array $entry, bool $defaultBillable): string {
         $user = ExternalReference::query()
@@ -199,6 +199,18 @@ class RedmineTimeImportService {
             ]);
 
             return 'unresolved_users';
+        }
+
+        if ($this->monthLocked((int) $user->id, $entry['spent_on'])) {
+            $this->recordLockedMonthCase($organization, IntegrationInboxItem::REASON_LOCKED_MONTH_CREATED, self::EXT_TYPE_ENTRY, $key, null, [
+                'spent_on' => $entry['spent_on']->toDateString(),
+                'minutes' => $entry['minutes'],
+                'description' => $entry['description'],
+                'project' => $link->sourceLabel(),
+                'user' => $entry['user_name'],
+            ], $entry['spent_on']);
+
+            return 'conflicts';
         }
 
         $attributes = [
@@ -232,6 +244,7 @@ class RedmineTimeImportService {
             'synced_at' => now(),
         ]);
         $this->closePendingItems($organization, $key, $timeEntry);
+        $this->closeLockedMonthCase($organization, $key, IntegrationInboxStatus::ResolvedCreated, $timeEntry);
 
         return 'created';
     }
@@ -276,8 +289,18 @@ class RedmineTimeImportService {
             return 'conflicts';
         }
 
+        if ($this->monthLocked((int) $timeEntry->user_id, $this->entryDay($organization, $timeEntry), $entry['spent_on'])) {
+            $this->recordLockedMonthCase($organization, IntegrationInboxItem::REASON_LOCKED_MONTH_CHANGED, self::EXT_TYPE_ENTRY, $key, $timeEntry, [
+                'spent_on' => $entry['spent_on']->toDateString(),
+                'minutes' => $entry['minutes'],
+            ], $entry['spent_on']);
+
+            return 'conflicts';
+        }
+
         $timeEntry->forceFill(['date' => $entry['spent_on']->toDateString(), 'minutes' => $entry['minutes']])->save();
         $reference->forceFill(['payload' => ['fingerprint' => $current] + (array) $reference->payload, 'synced_at' => now()])->save();
+        $this->closeLockedMonthCase($organization, $key, IntegrationInboxStatus::ResolvedRemote, $timeEntry);
 
         return 'updated';
     }

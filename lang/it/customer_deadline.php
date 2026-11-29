@@ -80,6 +80,8 @@ return [
         'not_open' => 'Solo una scadenza aperta può essere richiesta in anticipo.',
         'later_version' => 'Esiste già una versione dal :date. Scegliete una data di decorrenza successiva.',
         'until_before_from' => 'La fine precede l’inizio.',
+        'entry_type_locked' => 'Il tipo di voce non può più essere modificato: da questo servizio dipendono ordini, indicazioni del piano dei servizi o scadenze elaborate.',
+        'service_in_use' => 'Il servizio non può essere eliminato: da esso dipendono ordini, indicazioni del piano dei servizi o scadenze elaborate. Termini invece il servizio.',
     ],
     'flash' => [
         'complete' => 'Scadenza segnata come completata.',
@@ -90,6 +92,8 @@ return [
         'profile_saved' => 'Caratteristiche «:rule_set» salvate; le scadenze aperte sono state ricalcolate.',
         'service_added' => 'Servizio aggiunto.',
         'service_ended' => 'Servizio terminato.',
+        'service_updated' => 'Servizio modificato; le scadenze aperte sono state ricalcolate.',
+        'service_deleted' => 'Servizio eliminato; le scadenze aperte sono state ricalcolate.',
         'settings_saved' => 'Impostazioni delle scadenze dei clienti salvate.',
     ],
     'column' => [
@@ -214,6 +218,13 @@ return [
         'validity' => 'Validità',
         'valid_until' => 'Valido fino al',
         'add' => 'Aggiungi servizio',
+        'edit' => 'Modifica',
+        'edit_title' => 'Modifica servizio',
+        'entry_type_locked' => 'Bloccato perché qualcosa dipende già da questo servizio.',
+        'reopen_hint' => 'Lasciando vuoto «Valido fino al» si riapre un servizio terminato.',
+        'in_use' => 'Da questo servizio dipendono :orders ordini, :annotations indicazioni del piano dei servizi e :deadlines scadenze elaborate. Può quindi essere solo modificato o terminato, non eliminato.',
+        'delete' => 'Elimina',
+        'delete_confirm' => 'Eliminare davvero questo servizio? È pensato per gli errori di battitura; le scadenze aperte e intatte derivanti da questo servizio vengono rimosse.',
     ],
     'cockpit' => [
         'all' => 'Tutte le scadenze del cliente',
@@ -234,6 +245,14 @@ return [
     'care_notice' => [
         'title' => '{1} Chiudere un obbligo contrattuale «visita di consulenza ogni tre mesi»|[2,*] Chiudere :count obblighi contrattuali «visita di consulenza ogni tre mesi»',
         'detail' => 'Il set di regole assistenza domiciliare calcola ora la scadenza in base al grado di assistenza e all’assegno di cura (§ 37 c. 3 SGB XI).',
+    ],
+    'dsar' => [
+        'title' => 'Scadenze del cliente',
+        'column_topic' => 'Dato',
+        'column_value' => 'Contenuto',
+        'profile_list' => 'Caratteristiche delle scadenze dal :date',
+        'relationship_ended' => 'Fine del rapporto d’affari',
+        'note' => 'Nota',
     ],
     'demo' => [
         'completed_note' => 'Inviato tramite il portale clienti (demo).',

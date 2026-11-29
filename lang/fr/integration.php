@@ -236,6 +236,14 @@ return [
         'network' => ':provider n’est pas joignable pour le moment (réseau ou délai dépassé).',
         'error' => 'La vérification de :provider a échoué (:class).',
     ],
+    'time_import' => [
+        'locked_month' => [
+            'changed' => 'Saisie de temps modifiée en externe — le mois est validé, rien n’a été repris',
+            'created' => 'Nouvelle saisie de temps dans le système externe — le mois est validé, non créée',
+            'deleted' => 'Saisie de temps supprimée en externe — le mois est validé, inchangée localement',
+            'accept_refused' => 'Le mois de cette saisie de temps est validé — l’état externe ne peut pas être repris. Rouvrez le mois, la prochaine synchronisation reprendra alors l’état, ou prenez acte du cas.',
+        ],
+    ],
     'task_import' => [
         'ownership_replay' => [
             'not_ready' => 'La connexion n’est pas prête — veuillez d’abord vérifier la connexion.',

@@ -36,6 +36,10 @@ final class CustomerReworkWarningSource implements EarlyWarningSource {
         return 'customer-rework';
     }
 
+    public function requiredAbility(): ?string {
+        return null;
+    }
+
     public function warnings(Organization $organization): array {
         $targets = $this->targets->load(ReportTargetMetric::ReworkShare);
         if ($targets->isEmpty()) {

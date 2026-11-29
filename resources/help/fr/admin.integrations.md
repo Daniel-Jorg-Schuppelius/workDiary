@@ -80,6 +80,13 @@ manuelle. Les cas ambigus et les conflits restent en attente comme
 entrées ouvertes de l'Inbox jusqu'à ce que vous les résolviez ou les
 rejetiez.
 
+**Imports de temps et mois validés :** Un import de temps n'écrit pas
+dans un mois validé. Si le système tiers y crée, modifie ou supprime
+une saisie de temps, l'état local reste inchangé et le cas apparaît
+comme conflit dans l'Inbox. Dès que vous rouvrez le mois, la prochaine
+synchronisation reprend l'état externe et clôt le cas ; sinon, prenez-en
+acte avec « Conserver le local ».
+
 **Modifications sortantes – Outbox :** Les modifications à destination du
 système tiers passent par une Outbox avec relance automatique. Si une
 transmission échoue, elle est retentée ; les conflits détectés (p. ex.

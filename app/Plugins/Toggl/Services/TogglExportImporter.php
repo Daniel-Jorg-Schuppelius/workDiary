@@ -10,16 +10,16 @@
 
 namespace App\Plugins\Toggl\Services;
 
-use App\Enums\Integration\DataDomain;
+use App\Enums\Integration\{DataDomain, IntegrationInboxStatus};
 use App\Enums\Project\ProjectStatus;
 use App\Enums\TimeEntry\TimeEntryKind;
 use App\Models\Customer\{Customer, ForeignCustomer};
-use App\Models\Integration\{ExternalReference, ExternalReferenceAlias};
+use App\Models\Integration\{ExternalReference, ExternalReferenceAlias, IntegrationInboxItem};
 use App\Models\Platform\{Organization, User};
 use App\Models\Project\Project;
 use App\Models\Time\TimeEntry;
 use App\Plugins\PluginManager;
-use App\Plugins\Support\AttachesImportedTags;
+use App\Plugins\Support\{AttachesImportedTags, GuardsLockedMonths};
 use App\Plugins\Toggl\Sources\{FolderWorkspaceSource, TogglEntry, TogglWorkspaceReader, WorkspaceSourceInterface};
 use App\Plugins\Toggl\{TogglConfig, TogglPlugin};
 use App\Services\Integration\Attributes\WritesDataDomain;
@@ -54,6 +54,7 @@ use Illuminate\Support\Str;
 #[WritesDataDomain(DataDomain::Customers)]
 class TogglExportImporter {
     use AttachesImportedTags;
+    use GuardsLockedMonths;
 
     public const string MODE_SKIP = 'skip';
 
@@ -89,6 +90,10 @@ class TogglExportImporter {
     private ?User $defaultUser = null;
 
     public function __construct(private readonly TogglWorkspaceReader $reader = new TogglWorkspaceReader) {}
+
+    protected function pluginId(): string {
+        return TogglPlugin::ID;
+    }
 
     /**
      * Import aus Workspace-Export-Ordnern auf der Platte.
@@ -582,6 +587,18 @@ class TogglExportImporter {
             return;
         }
 
+        if ($this->monthLocked((int) $user->id, $this->organizationDay($organization, $entry->startedAt))) {
+            $this->recordLockedMonthCase($organization, IntegrationInboxItem::REASON_LOCKED_MONTH_CREATED, TogglImportService::EXT_TYPE_ENTRY, $entry->entryKey, null, [
+                'started_at' => $entry->startedAt->toIso8601String(),
+                'ended_at' => $entry->endedAt->toIso8601String(),
+                'description' => $entry->description,
+                'project' => $entry->projectName,
+            ], $entry->startedAt);
+            $stats['entries_locked']++;
+
+            return;
+        }
+
         $description = trim(implode(' — ', array_filter([
             $entry->projectName,
             $entry->description,
@@ -623,6 +640,7 @@ class TogglExportImporter {
             ],
             'synced_at' => now(),
         ]);
+        $this->closeLockedMonthCase($organization, $entry->entryKey, IntegrationInboxStatus::ResolvedCreated, $timeEntry);
 
         $stats['entries_created']++;
     }
@@ -766,6 +784,7 @@ class TogglExportImporter {
             'entries_created' => 0,
             'entries_skipped' => 0,
             'entries_unresolved_user' => 0,
+            'entries_locked' => 0,
             // lower(E-Mail) → Anzahl nicht gebuchter Einträge ('' = ohne Signal).
             'unresolved_emails' => [],
         ];

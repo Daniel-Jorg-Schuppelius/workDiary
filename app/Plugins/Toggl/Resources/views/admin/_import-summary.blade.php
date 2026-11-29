@@ -34,6 +34,12 @@
     </div>
 @endif
 
+@if ((int) ($summary['totals']['entries_locked'] ?? 0) > 0)
+    <div role="alert" class="alert alert-warning mb-3 text-sm">
+        {{ __('toggl::integration.export_import.entries_locked', ['n' => (int) $summary['totals']['entries_locked']]) }}
+    </div>
+@endif
+
 <x-table bare>
     <x-slot:head>
         <tr>

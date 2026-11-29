@@ -14,14 +14,18 @@ namespace Tests\Feature\Reporting;
 
 use App\Dashboard\Widgets\EarlyWarningsWidget;
 use App\Enums\Reporting\{ReportTargetMetric, ReportTargetScope};
+use App\Enums\User\{Permission, UserRole};
 use App\Models\Asset\{Asset, AssetDefect};
 use App\Models\Classification\Classification;
 use App\Models\Customer\Customer;
-use App\Models\Platform\User;
+use App\Models\Platform\{Organization, User};
 use App\Models\Project\Project;
 use App\Models\Reporting\ReportTarget;
 use App\Models\Time\TimeEntry;
+use App\Services\Reporting\Contracts\EarlyWarningSource;
+use App\Services\Reporting\Dto\EarlyWarning;
 use App\Services\Reporting\EarlyWarningService;
+use App\Services\Reselling\EarlyWarnings\ResaleUnbilledWarningSource;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Spatie\Permission\PermissionRegistrar;
@@ -90,5 +94,107 @@ class EarlyWarningTest extends TestCase {
 
         $this->assertStringContainsString('Kompressor', $html);
         $this->assertStringContainsString(__('reporting.warning.asset_defects.recommendation'), $html);
+    }
+
+    public function test_the_reselling_source_demands_the_reselling_read_right(): void {
+        $this->assertSame(Permission::ResellingView->value, app(ResaleUnbilledWarningSource::class)->requiredAbility());
+    }
+
+    public function test_a_viewer_without_the_module_right_does_not_collect_its_warnings(): void {
+        $this->fakeResellingSource();
+        $without = $this->teamLead(reselling: false);
+        $with = $this->teamLead(reselling: true);
+        $service = app(EarlyWarningService::class);
+        $kinds = static fn (array $warnings): array => array_map(static fn (EarlyWarning $w): string => $w->kind, $warnings);
+
+        $this->assertTrue($without->can(Permission::ReportView->value));
+        $this->assertFalse($without->can(Permission::ResellingView->value));
+
+        $this->assertSame([], $kinds($service->collect($this->organization, $without)));
+        $this->assertSame(['resale_unbilled'], $kinds($service->collect($this->organization, $with)));
+        $this->assertSame(['resale_unbilled'], $kinds($service->collect($this->organization, $this->admin)));
+
+        // Ohne Betrachter (Fristenscan) alle, jede Warnung mit dem Recht ihrer Quelle.
+        $all = $service->collect($this->organization);
+        $this->assertSame(['resale_unbilled'], $kinds($all));
+        $this->assertSame(Permission::ResellingView->value, $all[0]->requiredAbility);
+    }
+
+    public function test_the_cache_is_shared_per_organization_but_filtered_per_viewer(): void {
+        $source = $this->fakeResellingSource();
+        $without = $this->teamLead(reselling: false);
+        $with = $this->teamLead(reselling: true);
+        $service = app(EarlyWarningService::class);
+
+        $seen = $service->cached($this->organization, $with);
+        $this->assertSame(['resale_unbilled'], array_column($seen, 'kind'));
+        $this->assertArrayNotHasKey('ability', $seen[0]);
+        $this->assertSame([], $service->cached($this->organization, $without));
+        $this->assertSame(['resale_unbilled'], array_column($service->cached($this->organization, $this->admin), 'kind'));
+        $this->assertSame(1, $source->calls);
+
+        $this->actingAs($without);
+        $this->assertStringNotContainsString('Abo Beispiel GmbH', (string) app(EarlyWarningsWidget::class)->render($without));
+        $this->actingAs($with);
+        $this->assertStringContainsString('Abo Beispiel GmbH', (string) app(EarlyWarningsWidget::class)->render($with));
+        $this->assertSame(1, $source->calls);
+    }
+
+    public function test_the_notification_reaches_only_holders_of_the_module_right(): void {
+        $this->fakeResellingSource();
+        $without = $this->teamLead(reselling: false);
+        $with = $this->teamLead(reselling: true);
+
+        $this->artisan('notifications:scan-deadlines')->assertExitCode(0);
+
+        $warned = static fn (User $user): int => $user->notifications()->get()
+            ->filter(static fn ($n): bool => ($n->data['event'] ?? null) === 'report.warning')->count();
+        $this->assertSame(0, $warned($without));
+        $this->assertSame(1, $warned($with));
+        $this->assertSame(1, $warned($this->admin));
+    }
+
+    private function teamLead(bool $reselling): User {
+        $user = $this->userWithRole(UserRole::Teamleitung->value);
+        if ($reselling) {
+            app(PermissionRegistrar::class)->setPermissionsTeamId($this->organization->id);
+            $user->givePermissionTo(Permission::ResellingView->value);
+        }
+
+        return $user;
+    }
+
+    /** Quelle mit dem Leserecht des Resellings, die genau eine Warnung liefert und ihre Aufrufe zählt. */
+    private function fakeResellingSource(): EarlyWarningSource {
+        $customer = Customer::factory()->create(['organization_id' => $this->organization->id, 'name' => 'Abo Beispiel GmbH']);
+        $source = new class($customer) implements EarlyWarningSource {
+            public int $calls = 0;
+
+            public function __construct(private readonly Customer $subject) {}
+
+            public function key(): string {
+                return 'resale_unbilled';
+            }
+
+            public function requiredAbility(): ?string {
+                return Permission::ResellingView->value;
+            }
+
+            public function warnings(Organization $organization): array {
+                $this->calls++;
+
+                return [new EarlyWarning(
+                    kind: 'resale_unbilled',
+                    subject: $this->subject,
+                    title: 'reporting.warning.resale_unbilled.title',
+                    detail: 'reporting.warning.resale_unbilled.detail',
+                    recommendation: 'reporting.warning.resale_unbilled.recommendation',
+                    params: ['name' => (string) $this->subject->name, 'count' => 2, 'days' => 120],
+                )];
+            }
+        };
+        $this->app->instance(ResaleUnbilledWarningSource::class, $source);
+
+        return $source;
     }
 }

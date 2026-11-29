@@ -632,6 +632,9 @@ class AppServiceProvider extends ServiceProvider {
             // entwertet der Stempel sofort, und die Zähler dürfen länger im Cache liegen (Phase 188).
             \App\Models\Reselling\ResaleArticleClassification::class, \App\Models\Reselling\ResaleImport::class, \App\Models\Reselling\ResaleProviderSupplier::class,
             \App\Models\Reselling\CompanyMapping::class, \App\Models\Reselling\ResaleLicenseBatch::class, \App\Models\Reselling\ResaleLicenseProduct::class,
+            // Belege aus dem allgemeinen Belegspiegel und lokale Rechnungen speisen Zähler und Abgleich wie der
+            // Lexoffice-Spiegel, der selbst stempelt (Vollscan 2026-11-29, nachGap-04).
+            \App\Models\Finance\AccountingVoucher::class, \App\Models\Invoicing\Invoice::class,
         ] as $resaleModel) {
             \App\Support\Database\DeferredObservers::observe($resaleModel, \App\Observers\ResaleCacheStampObserver::class);
         }

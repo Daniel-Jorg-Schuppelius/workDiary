@@ -80,7 +80,7 @@ final class HolderTakeover {
         $today = ResalePeriod::today();
 
         return array_values($subscription->periods()
-            ->whereIn('status', [PeriodStatus::Open->value, PeriodStatus::Partial->value])
+            ->whereIn('status', PeriodStatus::dueValues())
             ->where('starts_on', '<', $from->toDateString())
             ->where('starts_on', '<', DateRange::dayAfter($today))
             ->get()
@@ -93,7 +93,7 @@ final class HolderTakeover {
      */
     public static function defaultFrom(ResaleSubscription $subscription): CarbonImmutable {
         $today = ResalePeriod::today();
-        $open = $subscription->periods()->whereIn('status', [PeriodStatus::Open->value, PeriodStatus::Partial->value])
+        $open = $subscription->periods()->whereIn('status', PeriodStatus::dueValues())
             ->where('starts_on', '<', DateRange::dayAfter($today))->orderBy('starts_on')->first();
         if ($open !== null) {
             return $open->starts_on;

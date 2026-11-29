@@ -42,6 +42,7 @@ final class ReportWarningScan extends AbstractDeadlineScan {
                     'message_key' => $warning->recommendation,
                     'message_params' => [],
                     'url' => $warning->url,
+                    'required_ability' => $warning->requiredAbility,
                 ], 'warn:' . $warning->kind, dedup: true);
             }
         }

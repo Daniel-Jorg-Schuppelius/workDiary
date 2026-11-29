@@ -58,6 +58,16 @@ enum PeriodStatus: string implements HasStatusTransitions {
         return $this !== self::Open;
     }
 
+    /** Noch zu berechnen: offen oder teilweise gedeckt. */
+    public function isDue(): bool {
+        return $this === self::Open || $this === self::Partial;
+    }
+
+    /** @return list<string> Werte der fälligen Zustände für Abfragen */
+    public static function dueValues(): array {
+        return [self::Open->value, self::Partial->value];
+    }
+
     /**
      * @return list<self>
      */

@@ -12,7 +12,7 @@ declare(strict_types=1);
 
 namespace App\Services\Invoicing\Split;
 
-use App\Enums\Invoicing\{IncomingEInvoiceStatus, IncomingInvoiceRecognition, IncomingInvoiceTransferStatus};
+use App\Enums\Invoicing\{IncomingEInvoiceStatus, IncomingInvoiceRecognition};
 use App\Jobs\Invoicing\{AnalyzeIncomingInvoicePagesJob, SplitIncomingInvoiceJob, TransferIncomingInvoiceJob};
 use App\Models\Accounting\{AccountingOpenItem, FixedAsset};
 use App\Models\AssetFinance\AssetFinanceRateSchedule;
@@ -290,8 +290,8 @@ final class IncomingInvoiceSplitter {
             $state === self::SPLITTING => 'running',
             $state === self::TOO_LARGE => 'too_large',
             ! in_array($state, self::SPLITTABLE, true) => 'no_bundle',
-            ! in_array($incoming->status, [IncomingEInvoiceStatus::Received, IncomingEInvoiceStatus::Question], true) => 'status',
-            $incoming->transferred_at !== null || $incoming->transfers()->whereIn('status', [IncomingInvoiceTransferStatus::Transferred->value, IncomingInvoiceTransferStatus::Linked->value])->exists() => 'transferred',
+            ! $incoming->status->isUndecided() => 'status',
+            $incoming->isHandedOver() => 'transferred',
             $incoming->paid_in_run_id !== null => 'payment',
             $incoming->retentions()->exists() || $this->isLinked($incoming) => 'linked',
             app(LegalHoldService::class)->activeHoldFor($incoming) !== null => 'hold',

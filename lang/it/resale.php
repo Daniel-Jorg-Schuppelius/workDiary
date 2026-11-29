@@ -15,7 +15,6 @@ return [
     'title' => [
         'index' => 'Abbonamenti e licenze',
         'menu' => 'Abbonamenti e licenze',
-        'overview' => 'Panoramica',
         'subscriptions' => 'Abbonamenti',
     ],
     'subtitle' => 'Abbonamenti rivenduti con titolare, durata, prezzi e periodi di fatturazione',
@@ -448,7 +447,6 @@ return [
             'description' => 'Descrizione',
             'net' => 'Netto',
             'source' => 'Fonte',
-            'voucher' => 'Documento in entrata (specchio)',
             'share' => 'Quota fornitore netta',
             'month' => 'Mese di servizio',
         ],
@@ -520,7 +518,6 @@ return [
     ],
     'invoices' => [
         'preview' => 'Vedi documento',
-        'open_lexoffice' => 'Apri in Lexoffice',
         'other_lines' => ':count altra riga (non licenza)|:count altre righe (non licenze)',
         'title' => 'Fatture del destinatario',
         'subtitle' => 'Specchio documenti di :customer da 90 giorni prima dell’inizio — righe di licenza con assegnazione rapida',
@@ -699,7 +696,6 @@ return [
             'open_end' => 'aperto',
         ],
         'error' => [
-            'holder' => 'Scelga un titolare.',
             'quantity' => 'Solo :available licenze del periodo non sono né cedute né fatturate al titolare.',
             'same_holder' => 'Il nuovo titolare è il titolare del contratto: una cessione a sé stesso toglie soltanto licenze al contratto.',
         ],
@@ -908,7 +904,6 @@ return [
     'auto_draft' => [
         'dialog_title' => 'Fatturazione',
         'external_hint' => ':program emette le fatture; le fatture ricorrenti nascono lì come modelli ricorrenti, che il registro riconcilia. Per gli abbonamenti senza modello il registro può creare ogni mese un trasferimento per destinatario verso :program — con tutto ciò che scade entro l’anticipo. Verificate, finalizzate e inviate lì.',
-        'title' => 'Fatturazione ricorrente (fatturazione locale)',
         'description' => 'Ogni giorno (attività pianificata) viene creata una bozza di fattura per ogni destinatario con fatturazione locale dai periodi scaduti — la stessa bozza del clic, con una riga per abbonamento e periodo e collegamenti proposti. I destinatari fatturati tramite Lexoffice/DATEV non vengono toccati. Le bozze si finalizzano nell’elenco fatture.',
         'enabled' => 'Fatturazione ricorrente attiva',
         'lead_days' => 'Anticipo (giorni)',
@@ -918,8 +913,6 @@ return [
         'domain_price_class' => 'Classe di prezzo per i domini fatturati direttamente',
         'domain_price_class_hint' => 'Classe utente del portale domini i cui prezzi valgono per i domini che fattura lei stesso (note: :classes). I domini sotto un subuser prendono la sua classe.',
         'save' => 'Salva',
-        'state_on' => 'Fatturazione ricorrente attiva — anticipo :days giorni.',
-        'state_off' => 'Fatturazione ricorrente disattivata — le bozze nascono solo con un clic.',
         'locked' => 'La fatturazione ricorrente è già in corso per questa organizzazione.',
         'flash' => [
             'external_enabled' => 'Esecuzione ricorrente attiva: il primo di ogni mese nascono trasferimenti verso :program per i periodi scaduti (anticipo :days giorni).',
@@ -1221,6 +1214,7 @@ return [
         ],
     ],
     'deviation' => [
+        'accepted' => 'Scostamento motivato: :reason',
         'reason_field' => 'Motivazione dello scostamento',
         'reason_hint' => 'Necessaria solo se l’articolo o l’importo della riga non corrisponde all’abbonamento.',
         'accept' => 'Motivare',

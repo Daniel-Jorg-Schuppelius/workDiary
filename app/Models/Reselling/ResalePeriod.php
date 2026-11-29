@@ -238,7 +238,7 @@ class ResalePeriod extends Model {
             return false;
         }
 
-        return $this->decided_at === null || in_array($this->status, [PeriodStatus::Open, PeriodStatus::Partial], true);
+        return $this->decided_at === null || $this->status->isDue();
     }
 
     /**
@@ -358,7 +358,7 @@ class ResalePeriod extends Model {
 
     /** Steht in einem Rechnungsentwurf, der noch nicht als Rechnung zurückkam: nichts fehlt, es ist in Arbeit. */
     public function isInDraft(): bool {
-        return (string) $this->draft_reference !== '' && in_array($this->status, [PeriodStatus::Open, PeriodStatus::Partial], true);
+        return (string) $this->draft_reference !== '' && $this->status->isDue();
     }
 
     /**

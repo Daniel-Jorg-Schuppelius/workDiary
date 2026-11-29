@@ -89,6 +89,7 @@ return [
         'incoming_invoice' => [
             'assign' => 'Affecter les factures entrantes',
             'review' => 'Vérifier les factures entrantes',
+            'waiting' => 'Pièces en attente de leur facture depuis plus de 14 jours',
             'failed' => 'Transmissions échouées',
             'duplicates' => 'Doublons possibles',
         ],

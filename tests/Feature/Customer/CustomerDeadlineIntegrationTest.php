@@ -285,4 +285,23 @@ final class CustomerDeadlineIntegrationTest extends TestCase {
         $this->assertSame((int) $this->ben->id, (int) CustomerDeadlineProfile::query()->where('customer_id', $this->customer->id)->sole()->responsible_user_id);
         $this->assertSame((int) $this->anna->id, (int) $done->refresh()->responsible_user_id);
     }
+
+    /** Offene Fristen aus einer abgelaufenen Fassung bleiben nach dem nächsten Abgleich bei der Nachfolge (nachGap-02). */
+    public function test_the_handover_survives_the_next_sync_for_deadlines_of_an_expired_version(): void {
+        $ruleSet = app(CustomerDeadlineRuleSets::class)->get($this->organization, TaxAdvisoryDeadlineRuleSet::KEY);
+        $this->assertNotNull($ruleSet);
+        // Neue Fassung ab dem 01.04.: die bisherige endet am 31.03., die März-Frist (fällig im April) hängt an ihr.
+        app(CustomerDeadlineProfileService::class)->save($this->customer, $ruleSet, ['vat_interval' => 'monthly', 'wage_tax_interval' => 'monthly', 'tax_office_state' => 'Germany\\Berlin'], CarbonImmutable::parse('2026-04-01'), $this->anna, $this->admin);
+        Carbon::setTestNow('2026-04-02 09:00:00');
+        app(\App\Services\Customer\Deadlines\CustomerDeadlineGenerator::class)->syncCustomer($this->customer, $ruleSet);
+        $march = $this->deadline('vat_advance', '2026-03');
+        $this->assertTrue($march->status->isOpen());
+        $this->assertSame((int) $this->anna->id, (int) $march->responsible_user_id);
+
+        app(CustomerDeadlineOffboardingHandover::class)->handOver($this->anna, $this->ben, $this->admin);
+        app(\App\Services\Customer\Deadlines\CustomerDeadlineGenerator::class)->syncCustomer($this->customer, $ruleSet);
+
+        $this->assertSame((int) $this->ben->id, (int) $march->refresh()->responsible_user_id);
+        $this->assertSame(0, CustomerDeadlineProfile::query()->where('customer_id', $this->customer->id)->where('responsible_user_id', $this->anna->id)->count());
+    }
 }

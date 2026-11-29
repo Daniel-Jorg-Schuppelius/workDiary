@@ -57,7 +57,7 @@ class EarlyWarningsWidget extends Widget {
         $organization = Organization::query()->find($user->organization_id);
 
         return view('dashboard.widgets.early-warnings', [
-            'warnings' => $organization !== null ? app(EarlyWarningService::class)->cached($organization) : [],
+            'warnings' => $organization !== null ? app(EarlyWarningService::class)->cached($organization, $user) : [],
         ]);
     }
 }

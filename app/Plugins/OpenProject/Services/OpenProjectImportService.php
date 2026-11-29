@@ -147,7 +147,11 @@ class OpenProjectImportService {
             $task = $this->structure->resolveTask($organization, $entry->workPackageExternalId);
             $userId = $this->structure->resolveUserId($organization, $entry->userExternalId) ?? $fallbackUserId;
 
-            $this->createTimeEntry($organization, $project, $task, $entry, $userId, (bool) $config['default_billable']);
+            if ($this->createTimeEntry($organization, $project, $task, $entry, $userId, (bool) $config['default_billable']) === null) {
+                $conflicts++;
+
+                continue;
+            }
             $created++;
         }
 
@@ -196,6 +200,15 @@ class OpenProjectImportService {
             return 'conflict';
         }
 
+        if ($this->monthLocked((int) $timeEntry->user_id, $this->entryDay($organization, $timeEntry), $entry->spentOn)) {
+            $this->recordLockedMonthCase($organization, IntegrationInboxItem::REASON_LOCKED_MONTH_CHANGED, self::EXT_TYPE_ENTRY, (string) $reference->external_id, $timeEntry, [
+                'spent_on' => $entry->spentOn->toDateString(),
+                'minutes' => $entry->minutes,
+            ], $entry->spentOn);
+
+            return 'conflict';
+        }
+
         $timeEntry->forceFill([
             'date' => $entry->spentOn->toDateString(),
             'minutes' => $entry->minutes,
@@ -204,6 +217,7 @@ class OpenProjectImportService {
         $reference->payload = array_merge((array) $reference->payload, ['fingerprint' => $current]);
         $reference->synced_at = now();
         $reference->save();
+        $this->closeLockedMonthCase($organization, (string) $reference->external_id, IntegrationInboxStatus::ResolvedRemote, $timeEntry);
 
         return 'updated';
     }
@@ -238,7 +252,20 @@ class OpenProjectImportService {
         );
     }
 
-    private function createTimeEntry(Organization $organization, Project $project, ?Task $task, OpenProjectEntry $entry, int $userId, bool $defaultBillable): TimeEntry {
+    /** Null, wenn der Tag für die Person in einem freigegebenen Monat liegt — dann steht ein Fall im Eingang. */
+    private function createTimeEntry(Organization $organization, Project $project, ?Task $task, OpenProjectEntry $entry, int $userId, bool $defaultBillable): ?TimeEntry {
+        if ($this->monthLocked($userId, $entry->spentOn)) {
+            $this->recordLockedMonthCase($organization, IntegrationInboxItem::REASON_LOCKED_MONTH_CREATED, self::EXT_TYPE_ENTRY, $entry->entryKey, null, [
+                'spent_on' => $entry->spentOn->toDateString(),
+                'minutes' => $entry->minutes,
+                'description' => $entry->description,
+                'project' => $entry->projectName,
+                'user' => $entry->userName,
+            ], $entry->spentOn);
+
+            return null;
+        }
+
         $description = trim(implode(' — ', array_filter([
             $entry->workPackageSubject,
             $entry->description,
@@ -276,6 +303,7 @@ class OpenProjectImportService {
 
         // Wie MatchingTimeImportService: ein Fall, der nach gepflegter Zuordnung im Folgelauf gebucht wird, ist erledigt.
         $this->closePendingItems($organization, $entry->entryKey, $timeEntry);
+        $this->closeLockedMonthCase($organization, $entry->entryKey, IntegrationInboxStatus::ResolvedCreated, $timeEntry);
 
         return $timeEntry;
     }
@@ -383,6 +411,12 @@ class OpenProjectImportService {
             $userId = $this->structure->resolveUserId($organization, $snap['user_external_id'] ?? null) ?? $fallbackUserId;
 
             $timeEntry = $this->createTimeEntry($organization, $project, $task, $entry, $userId, (bool) $config['default_billable']);
+            if ($timeEntry === null) {
+                // Monat freigegeben: der Fall bleibt offen und ist nach dem Öffnen erneut buchbar.
+                $skipped++;
+
+                continue;
+            }
             $this->resolveItem($item, IntegrationInboxStatus::ResolvedCreated, $timeEntry);
             $created++;
         }

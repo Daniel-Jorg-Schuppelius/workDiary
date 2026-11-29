@@ -24,7 +24,7 @@ use App\Models\Supplier\Supplier;
 use App\Services\Stammdaten\CollectiveContacts;
 use App\Support\Crypto\BlindIndex;
 use App\Support\MorphMap;
-use CommonToolkit\Helper\Data\BankHelper;
+use CommonToolkit\Helper\Data\{BankHelper, StringHelper};
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Support\Facades\Cache;
 use InvalidArgumentException;
@@ -52,7 +52,7 @@ class IncomingInvoiceMatcher {
         $summary = (array) $incoming->summary;
 
         $vat = IncomingEInvoiceService::normalizedVat($isPurchase ? $incoming->seller_vat_id : $incoming->buyer_vat_id);
-        $taxNumber = $isPurchase ? IncomingEInvoiceService::digitsOf($summary['seller_tax_number'] ?? null) : '';
+        $taxNumber = $isPurchase ? StringHelper::extractDigits(is_string($summary['seller_tax_number'] ?? null) ? $summary['seller_tax_number'] : null) : '';
         $iban = $isPurchase ? BankHelper::normalizeIBAN($incoming->creditor_iban) : null;
 
         /** @var array<string, list<int>> $hits */
@@ -169,6 +169,8 @@ class IncomingInvoiceMatcher {
             'match_kind' => $kind,
             'matched_user_id' => $actor?->id,
             'matched_at' => now(),
+            // Von Hand zugeordnet heißt: der Beleg wartet nicht mehr auf eine Rechnung (MVP-1810).
+            ...($kind === IncomingInvoiceMatchKind::Manual ? ['awaited_invoice_number' => null, 'awaited_invoice_number_key' => null] : []),
         ])->save();
         $incoming->audit('incoming_einvoice.assigned', [
             'supplier_id' => $incoming->supplier_id,
@@ -207,7 +209,7 @@ class IncomingInvoiceMatcher {
         $previous = ['supplier_id' => $incoming->supplier_id, 'customer_id' => $incoming->customer_id, 'kind' => $incoming->match_kind?->value];
         $open = IncomingEInvoiceTransfer::query()->withoutGlobalScopes()
             ->where('incoming_einvoice_id', $incoming->id)
-            ->whereNotIn('status', [IncomingInvoiceTransferStatus::Transferred->value, IncomingInvoiceTransferStatus::Linked->value]);
+            ->whereNotIn('status', IncomingInvoiceTransferStatus::finalValues());
         $removed = $open->clone()->pluck('target')->all();
         $open->delete();
 
@@ -246,7 +248,7 @@ class IncomingInvoiceMatcher {
     /** @return list<int> */
     private function byTaxNumber(IncomingEInvoice $incoming, bool $isPurchase, string $taxNumber): array {
         return array_values($this->partyQuery($incoming, $isPurchase)->whereNotNull('tax_number')->pluck('tax_number', 'id')
-            ->filter(static fn (mixed $value): bool => IncomingEInvoiceService::digitsOf($value) === $taxNumber)
+            ->filter(static fn (mixed $value): bool => StringHelper::extractDigits(is_string($value) ? $value : null) === $taxNumber)
             ->keys()->map(intval(...))->all());
     }
 

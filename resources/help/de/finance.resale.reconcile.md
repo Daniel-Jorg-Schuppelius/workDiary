@@ -70,6 +70,8 @@ können: eine Position deckt mehr Lizenzmonate, als sie hat (überbucht), oder
 ihr Leistungszeitraum trifft die Periode nicht (zeitlich unpassend). Ein
 unpassender Bezug lässt sich auf die vorgeschlagene Periode verschieben oder
 lösen, ein überbuchter nur lösen.
+Mehrere Bezüge lösen Sie in einem Schritt: Zeilen ankreuzen und
+„Ausgewählte lösen“ wählen.
 
 **Produkt neu ordnen:** Sind die Bezüge eines Produkts durcheinander, etwa um
 ein Jahr verschoben, löst die Schaltfläche im Kopf des Produkts alle

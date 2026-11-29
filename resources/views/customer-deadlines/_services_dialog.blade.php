@@ -6,7 +6,7 @@
   License      : AGPL-3.0-or-later
   License Uri  : https://www.gnu.org/licenses/agpl-3.0.html
 --}}
-{{-- Leistungsumfang eines Kunden (Feature 197, MVP-1630). Variablen: $customer, $services, $entryTypes, $productGroups, $today. Beenden läuft über eigene Knöpfe (formaction) desselben Formulars. --}}
+{{-- Leistungsumfang eines Kunden (Feature 197, MVP-1630). Variablen: $customer, $services, $entryTypes, $productGroups, $today. Beenden läuft über eigene Knöpfe (formaction) desselben Formulars; Ändern und Löschen im Dialog der einzelnen Leistung (_service_dialog). --}}
 <x-modal
     :title="__('customer_deadline.service.title')"
     :eyebrow="$customer->name"
@@ -38,13 +38,17 @@
                                 <span class="tabular-nums">{{ $service->valid_from->fdate() }} – {{ $service->valid_until?->fdate() ?? __('customer_deadline.open_end') }}</span>
                             </div>
                         </div>
-                        @if ($service->valid_until === null)
-                            {{-- raw-markup-ok: Absenden mit formaction an „Beenden“ innerhalb des Dialogformulars; <x-button> führt kein formaction --}}
-                            <button type="submit" class="btn btn-ghost btn-xs" formnovalidate
-                                    formaction="{{ route('customers.services.end', [$customer, $service]) }}">
-                                <x-icon name="event_busy" /> {{ __('customer_deadline.service.end') }}
-                            </button>
-                        @endif
+                        <div class="ml-auto flex items-center justify-end gap-1">
+                            @if ($service->valid_until === null)
+                                {{-- raw-markup-ok: Absenden mit formaction an „Beenden“ innerhalb des Dialogformulars; <x-button> führt kein formaction --}}
+                                <button type="submit" class="btn btn-ghost btn-xs" formnovalidate
+                                        formaction="{{ route('customers.services.end', [$customer, $service]) }}">
+                                    <x-icon name="event_busy" /> {{ __('customer_deadline.service.end') }}
+                                </button>
+                            @endif
+                            <x-icon-btn icon="edit" :label="__('customer_deadline.service.edit')" data-entry-modal-trigger
+                                        :href="route('customers.services.edit', [$customer, $service]) . '?dialog=1'" />
+                        </div>
                     </li>
                 @endforeach
             </ul>

@@ -47,6 +47,15 @@ final class CustomerDeadlineOffboardingHandover implements OffboardingHandover {
             foreach ($this->profiles($member)->get() as $profile) {
                 $profile->update(['responsible_user_id' => $successor->id]);
             }
+            // Abgelaufene Fassungen, an denen noch offene Fristen hängen: der Jahreslauf gleicht die
+            // Zuständigkeit der Frist an ihre Fassung an und drehte die Übergabe sonst zurück.
+            $expired = CustomerDeadlineProfile::query()->withoutGlobalScope(OrganizationScope::class)
+                ->where('organization_id', $member->organization_id)
+                ->where('responsible_user_id', $member->id)
+                ->whereIn('id', $this->deadlines($member)->select('customer_deadline_profile_id'));
+            foreach ($expired->get() as $profile) {
+                $profile->update(['responsible_user_id' => $successor->id]);
+            }
             foreach ($this->deadlines($member)->get() as $deadline) {
                 $deadline->update(['responsible_user_id' => $successor->id]);
             }

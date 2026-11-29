@@ -321,7 +321,7 @@ class ResaleReportController extends Controller {
             ->where(static fn(Builder $w) => $w->whereNotNull('customer_id')->orWhereNotNull('foreign_customer_id'))
             ->when($linked !== [], static fn(Builder $q) => $q->whereNotIn('id', $linked))
             ->with(['customer:id,name,currency,billing_mode', 'foreignCustomer:id,name,customer_id', 'foreignCustomer.customer:id,name,currency,billing_mode'])
-            ->with(['periods' => static fn($p) => $p->whereIn('status', [PeriodStatus::Open->value, PeriodStatus::Partial->value])->orderBy('starts_on')])
+            ->with(['periods' => static fn($p) => $p->whereIn('status', PeriodStatus::dueValues())->orderBy('starts_on')])
             ->get();
         ResaleSubscription::withCatalogArticles($subscriptions);
         /** @var array<int, array{recipient: Customer, covered: bool, rows: list<array{subscription: ResaleSubscription, product: string, article: string|null, description: string, quantity: string, unit: string, unit_price: Money|null, interval: string, first: CarbonImmutable|null, overdue: bool}>}> $groups */

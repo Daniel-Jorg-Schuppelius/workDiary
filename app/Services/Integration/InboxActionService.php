@@ -72,6 +72,11 @@ class InboxActionService {
 
     /** Konflikt zugunsten der Remote-Werte lösen (abweichende Felder übernehmen). */
     public function acceptRemote(IntegrationInboxItem $item): void {
+        // Vor der Suche nach dem lokalen Datensatz: eine neue Fremdzeit im gesperrten Monat hat keinen.
+        if ($item->isLockedMonthCase()) {
+            throw new RuntimeException((string) __('integration.time_import.locked_month.accept_refused'));
+        }
+
         $model = $item->referenceable;
         if (! $model instanceof Model) {
             throw new RuntimeException('Konflikt-Eintrag ohne lokalen Datensatz.');

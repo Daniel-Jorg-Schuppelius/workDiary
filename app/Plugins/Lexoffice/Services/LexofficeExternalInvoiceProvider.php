@@ -51,10 +51,8 @@ final class LexofficeExternalInvoiceProvider implements ExternalInvoiceProvider 
         $reference = $transfer->externalReference;
         if ($reference === null || $reference->plugin_id !== LexofficePlugin::ID || $reference->external_type !== LexofficeTarget::EXT_TYPE_INVOICE) {
             $reference = ExternalReference::query()
-                ->where('plugin_id', LexofficePlugin::ID)
-                ->where('external_type', LexofficeTarget::EXT_TYPE_INVOICE)
-                ->where('referenceable_type', $transfer->getMorphClass())
-                ->where('referenceable_id', $transfer->getKey())
+                ->forPlugin((int) $transfer->organization_id, LexofficePlugin::ID, LexofficeTarget::EXT_TYPE_INVOICE)
+                ->forReferenceable($transfer)
                 ->latest('id')
                 ->first();
         }
@@ -111,6 +109,15 @@ final class LexofficeExternalInvoiceProvider implements ExternalInvoiceProvider 
                 'date' => $v->voucher_date?->toDateString(),
             ])
             ->all());
+    }
+
+    public function mirroredCustomerId(int $organizationId, string $externalId): ?int {
+        $customerId = LexofficeVoucher::query()->withoutGlobalScopes()
+            ->where('organization_id', $organizationId)
+            ->where('external_id', $externalId)
+            ->value('customer_id');
+
+        return $customerId !== null ? (int) $customerId : null;
     }
 
     private function status(string $status): ExternalInvoiceStatus {

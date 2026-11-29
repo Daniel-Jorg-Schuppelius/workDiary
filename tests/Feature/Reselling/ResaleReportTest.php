@@ -17,7 +17,7 @@ use App\Enums\Reselling\{LinkOrigin, PeriodStatus};
 use App\Models\Customer\Customer;
 use App\Models\Reselling\{ResalePeriodLink, ResaleSubscription};
 use App\Plugins\Lexoffice\Models\{LexofficeVoucher, LexofficeVoucherLine};
-use App\Services\Reselling\Register\PeriodPlanner;
+use App\Services\Reselling\Register\{PeriodPlanner, ResaleOverview};
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\WithOrganization;
 use Tests\TestCase;
@@ -85,5 +85,51 @@ class ResaleReportTest extends TestCase {
         $this->assertStringContainsString(__('resale.widget.open'), $html);
         $this->assertStringContainsString('494,40', $html, 'offener Betrag der 2026er-Periode');
         $this->actingAs($this->orgUser())->get(route('finance.resale.report.index'))->assertForbidden();
+    }
+
+    public function test_the_widget_does_not_count_a_period_within_the_grace_days_as_open(): void {
+        $admin = $this->orgAdmin();
+        $this->actingAs($admin);
+        // Beginn vor zehn Tagen: fällig, aber innerhalb der Karenz des Überblicks.
+        $this->plannedSubscription('Frisches Abo', '2026-08-25', 1, '100.00');
+
+        $summary = app(ResaleOverview::class)->build($this->organization)['summary'];
+        $this->assertSame(0, $summary['open']);
+        $this->assertSame(1, $summary['grace']);
+
+        $html = (new ResalePeriodsWidget)->render($admin)->render();
+        $this->assertStringContainsString(__('resale.widget.all_clear'), $html);
+        $this->assertStringNotContainsString('100,00', $html);
+    }
+
+    public function test_the_widget_counts_like_the_overview_and_links_to_the_filtered_period_list(): void {
+        $admin = $this->orgAdmin();
+        $this->actingAs($admin);
+        $this->plannedSubscription('Frisches Abo', '2026-08-25', 1, '100.00');
+        // Perioden 2025 und 2026 (Beginn 05.08.) liegen hinter der Karenz.
+        $this->plannedSubscription('Altes Abo', '2025-08-05', 2, '247.20');
+
+        $summary = app(ResaleOverview::class)->build($this->organization)['summary'];
+        $this->assertSame(2, $summary['open']);
+        $this->assertSame(1, $summary['grace']);
+
+        $html = (new ResalePeriodsWidget)->render($admin)->render();
+        $this->assertStringContainsString($summary['open_amount'], $html);
+        $this->assertStringContainsString('988,80', $html, 'nur die zwei Perioden hinter der Karenz: 2 × 2 × 247,20');
+        $this->assertStringNotContainsString('1.088,80', $html, 'die Periode in der Karenz zählt nicht mit');
+        $this->assertStringContainsString('href="' . route('finance.resale.periods.index', ['status' => 'problems']) . '"', $html);
+        $this->assertStringContainsString('href="' . route('finance.resale.periods.index', ['status' => 'proposed']) . '"', $html);
+    }
+
+    private function plannedSubscription(string $label, string $startsOn, int $quantity, string $salePrice): ResaleSubscription {
+        $customer = Customer::factory()->create(['organization_id' => $this->organization->id]);
+        $subscription = ResaleSubscription::query()->create([
+            'organization_id' => $this->organization->id, 'kind' => 'license', 'provider' => 'qualityhosting', 'label' => $label,
+            'customer_id' => $customer->id, 'quantity' => $quantity, 'starts_on' => $startsOn, 'term_months' => 12, 'interval' => 'yearly', 'renewal' => 'auto',
+            'purchase_unit_price' => '50.00', 'sale_unit_price' => $salePrice, 'currency' => 'EUR', 'status' => 'active',
+        ]);
+        (new PeriodPlanner)->sync($subscription);
+
+        return $subscription;
     }
 }

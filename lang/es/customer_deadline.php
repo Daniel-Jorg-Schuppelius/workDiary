@@ -80,6 +80,8 @@ return [
         'not_open' => 'Solo un plazo abierto puede requerirse por anticipado.',
         'later_version' => 'Ya existe una versión desde el :date. Elija una fecha de efecto posterior.',
         'until_before_from' => 'El final es anterior al inicio.',
+        'entry_type_locked' => 'El tipo de entrada ya no se puede cambiar: de este servicio dependen órdenes, datos del plan de servicios o plazos tramitados.',
+        'service_in_use' => 'El servicio no se puede eliminar: de él dependen órdenes, datos del plan de servicios o plazos tramitados. Finalice el servicio en su lugar.',
     ],
     'flash' => [
         'complete' => 'Plazo marcado como cumplido.',
@@ -90,6 +92,8 @@ return [
         'profile_saved' => 'Características «:rule_set» guardadas; los plazos abiertos se han recalculado.',
         'service_added' => 'Servicio añadido.',
         'service_ended' => 'Servicio finalizado.',
+        'service_updated' => 'Servicio modificado; los plazos abiertos se han recalculado.',
+        'service_deleted' => 'Servicio eliminado; los plazos abiertos se han recalculado.',
         'settings_saved' => 'Configuración de los plazos de clientes guardada.',
     ],
     'column' => [
@@ -214,6 +218,13 @@ return [
         'validity' => 'Vigencia',
         'valid_until' => 'Válido hasta',
         'add' => 'Añadir servicio',
+        'edit' => 'Modificar',
+        'edit_title' => 'Modificar servicio',
+        'entry_type_locked' => 'Bloqueado porque ya hay algo que depende de este servicio.',
+        'reopen_hint' => 'Dejar «Válido hasta» vacío vuelve a abrir un servicio finalizado.',
+        'in_use' => 'De este servicio dependen :orders órdenes, :annotations datos del plan de servicios y :deadlines plazos tramitados. Por eso solo se puede modificar o finalizar, no eliminar.',
+        'delete' => 'Eliminar',
+        'delete_confirm' => '¿Desea realmente eliminar este servicio? Está pensado para errores de escritura; los plazos abiertos e intactos de este servicio desaparecen.',
     ],
     'cockpit' => [
         'all' => 'Todos los plazos del cliente',
@@ -234,6 +245,14 @@ return [
     'care_notice' => [
         'title' => '{1} Cerrar una obligación contractual «visita de asesoramiento cada tres meses»|[2,*] Cerrar :count obligaciones contractuales «visita de asesoramiento cada tres meses»',
         'detail' => 'El conjunto de cuidados a domicilio calcula ahora el plazo a partir del grado y de la prestación económica (§ 37.3 SGB XI).',
+    ],
+    'dsar' => [
+        'title' => 'Plazos del cliente',
+        'column_topic' => 'Dato',
+        'column_value' => 'Contenido',
+        'profile_list' => 'Características de plazos desde :date',
+        'relationship_ended' => 'Fin de la relación comercial',
+        'note' => 'Nota',
     ],
     'demo' => [
         'completed_note' => 'Presentado a través del portal del cliente (demo).',

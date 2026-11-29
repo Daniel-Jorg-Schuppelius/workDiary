@@ -10,11 +10,12 @@
 
 namespace App\Plugins\RemoteSupport\Services;
 
+use App\Enums\Integration\IntegrationInboxStatus;
 use App\Enums\Project\ProjectStatus;
 use App\Enums\TimeEntry\TimeEntryKind;
 use App\Models\Asset\Asset;
 use App\Models\Classification\Tag;
-use App\Models\Integration\{ExternalReference, ExternalReferenceAlias};
+use App\Models\Integration\{ExternalReference, ExternalReferenceAlias, IntegrationInboxItem};
 use App\Models\Platform\Organization;
 use App\Models\Project\Project;
 use App\Models\Time\TimeEntry;
@@ -24,7 +25,7 @@ use App\Plugins\RemoteSupport\Exceptions\RemoteProviderException;
 use App\Plugins\RemoteSupport\Models\RemotePendingSession;
 use App\Plugins\RemoteSupport\Providers\{RemoteProvider, RemoteProviders, RemoteSession};
 use App\Plugins\RemoteSupport\{RemoteSupportConfig, RemoteSupportPlugin};
-use App\Plugins\Support\PersistsTimeImportInbox;
+use App\Plugins\Support\{GuardsLockedMonths, PersistsTimeImportInbox};
 use App\Services\Integration\ProjectKeywordMatcher;
 use App\Support\Tz;
 use Carbon\CarbonImmutable;
@@ -40,6 +41,7 @@ use Throwable;
  * ({@see RemotePendingAssignmentService}).
  */
 class RemoteSessionImporter {
+    use GuardsLockedMonths;
     use PersistsTimeImportInbox {
         resolveBookingUserId as public;
     }
@@ -213,7 +215,10 @@ class RemoteSessionImporter {
             return 'pending';
         }
 
-        [, $linked] = $this->createTimeEntry($organization, $asset, $session, $userId, (bool) $config['default_billable'], mergeGapMinutes: self::mergeGapMinutes($config));
+        [$entry, $linked] = $this->createTimeEntry($organization, $asset, $session, $userId, (bool) $config['default_billable'], mergeGapMinutes: self::mergeGapMinutes($config));
+        if ($entry === null) {
+            return 'skipped'; // Monat freigegeben — Fall im Eingang
+        }
 
         return $linked ? 'linked' : 'created';
     }
@@ -344,6 +349,7 @@ class RemoteSessionImporter {
 
         if ($covering !== null) {
             $this->absorbSession($organization, $covering, $session, $asset);
+            $this->closeLockedMonthCase($organization, $this->sessionKey($session), IntegrationInboxStatus::ResolvedLinked, $covering);
 
             return [$covering, true];
         }
@@ -363,6 +369,18 @@ class RemoteSessionImporter {
         // ziehen den Beginn weiter vor — die Notiz bleibt als Beleg in der
         // Beschreibung stehen.
         $startedAt = $this->applyNoteTimeShorthand($startedAt, $session, Tz::ofOrganization($organization));
+
+        // Freigegebener Monat: nichts anlegen, die Sitzung steht als Fall im Eingang und wird beim nächsten Lauf erneut geprüft.
+        if ($this->monthLocked($userId, $this->organizationDay($organization, $startedAt))) {
+            $this->recordLockedMonthCase($organization, IntegrationInboxItem::REASON_LOCKED_MONTH_CREATED, self::EXT_TYPE_SESSION, $this->sessionKey($session), null, [
+                'started_at' => $session->startedAt->toIso8601String(),
+                'ended_at' => $session->endedAt->toIso8601String(),
+                'description' => $description,
+                'project' => $project->name,
+            ], $session->startedAt);
+
+            return [null, false];
+        }
 
         $attributes = [
             'organization_id' => $organization->id,
@@ -396,6 +414,7 @@ class RemoteSessionImporter {
 
         $this->rememberSessionReference($organization, $session, $entry, $asset, linked: false);
         $this->applyRemoteTags($organization, $entry, $session->provider);
+        $this->closeLockedMonthCase($organization, $this->sessionKey($session), IntegrationInboxStatus::ResolvedCreated, $entry);
 
         return [$entry, false];
     }
@@ -778,17 +797,12 @@ class RemoteSessionImporter {
 
     /** Monatsabschluss-Guard für die Ende-Verlängerung (Eintrags- und Sitzungsende-Tag). */
     private function extensionLocked(Organization $organization, TimeEntry $entry, RemoteSession $session): bool {
-        $user = \App\Models\Platform\User::query()->withoutGlobalScopes()->find($entry->user_id);
-        if ($user === null) {
-            return false;
-        }
-
-        $tz = Tz::ofOrganization($organization);
-        $closure = app(\App\Services\TimeApproval\MonthClosureService::class);
-
-        return ($entry->started_at !== null && $closure->isPeriodLockedForUser($user, CarbonImmutable::instance($entry->started_at)->setTimezone($tz)))
-            || $closure->isPeriodLockedForUser($user, $session->startedAt->setTimezone($tz))
-            || $closure->isPeriodLockedForUser($user, $session->endedAt->setTimezone($tz));
+        return $this->monthLocked(
+            (int) $entry->user_id,
+            $entry->started_at !== null ? $this->organizationDay($organization, $entry->started_at) : null,
+            $this->organizationDay($organization, $session->startedAt),
+            $this->organizationDay($organization, $session->endedAt),
+        );
     }
 
     /** Idempotenz-Anker: verknüpft die anbieterseitige Session mit dem Eintrag. */

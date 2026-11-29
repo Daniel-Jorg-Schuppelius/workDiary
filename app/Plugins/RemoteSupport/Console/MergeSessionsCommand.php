@@ -23,6 +23,7 @@ use App\Plugins\RemoteSupport\Services\RemoteSessionImporter;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Command;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Nachlauf für den Bestand: verkettet Fernwartungs-Einträge nach derselben
@@ -226,27 +227,30 @@ class MergeSessionsCommand extends Command {
             note: $this->noteOf($entry, $asset),
         );
 
-        // Die Primärreferenz des Folgeeintrags wird zum Alias am Kopf
-        // (absorbSession legt ihn an, weil der Kopf seine Primärreferenz hat).
-        $reference->delete();
-        $importer->absorbSession($organization, $head, $session, $asset);
+        // Bricht es zwischen den Schritten ab, stünde der Folgeeintrag ohne Fremdreferenz da.
+        DB::transaction(function () use ($organization, $importer, $head, $entry, $reference, $asset, $session): void {
+            // Die Primärreferenz des Folgeeintrags wird zum Alias am Kopf
+            // (absorbSession legt ihn an, weil der Kopf seine Primärreferenz hat).
+            $reference->delete();
+            $importer->absorbSession($organization, $head, $session, $asset);
 
-        ExternalReferenceAlias::query()
-            ->withoutGlobalScopes()
-            ->where('organization_id', $organization->id)
-            ->where('plugin_id', RemoteSupportPlugin::ID)
-            ->where('referenceable_type', $entry->getMorphClass())
-            ->where('referenceable_id', $entry->getKey())
-            ->update(['referenceable_id' => $head->getKey()]);
+            ExternalReferenceAlias::query()
+                ->withoutGlobalScopes()
+                ->where('organization_id', $organization->id)
+                ->where('plugin_id', RemoteSupportPlugin::ID)
+                ->where('referenceable_type', $entry->getMorphClass())
+                ->where('referenceable_id', $entry->getKey())
+                ->update(['referenceable_id' => $head->getKey()]);
 
-        RemotePendingSession::query()
-            ->withoutGlobalScopes()
-            ->where('organization_id', $organization->id)
-            ->where('time_entry_id', $entry->id)
-            ->update(['time_entry_id' => $head->id]);
+            RemotePendingSession::query()
+                ->withoutGlobalScopes()
+                ->where('organization_id', $organization->id)
+                ->where('time_entry_id', $entry->id)
+                ->update(['time_entry_id' => $head->id]);
 
-        $entry->tags()->detach();
-        $entry->delete();
+            $entry->tags()->detach();
+            $entry->delete();
+        });
     }
 
     /** Notiz aus „Gerät (Notiz)“; der Platzhalter ohne Notiz ergibt null. */

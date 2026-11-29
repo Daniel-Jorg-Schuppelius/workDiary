@@ -73,6 +73,8 @@ pueden ser correctos: una posición cubre más meses de licencia de los que
 tiene (sobrerreservada), o su periodo de prestación no coincide con el periodo
 (mal ubicada). Un vínculo mal ubicado puede moverse al periodo propuesto o
 quitarse; uno sobrerreservado solo puede quitarse.
+Para quitar varios vínculos a la vez, marque las filas y elija «Quitar
+seleccionados».
 
 **Reordenar producto:** Si los vínculos de un producto están desordenados, por
 ejemplo desplazados un año, el botón en la cabecera del producto quita todos

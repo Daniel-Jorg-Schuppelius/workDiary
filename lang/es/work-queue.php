@@ -89,6 +89,7 @@ return [
         'incoming_invoice' => [
             'assign' => 'Asignar facturas recibidas',
             'review' => 'Revisar facturas recibidas',
+            'waiting' => 'Documentos que esperan su factura desde hace más de 14 días',
             'failed' => 'Transferencias fallidas',
             'duplicates' => 'Posibles entradas duplicadas',
         ],

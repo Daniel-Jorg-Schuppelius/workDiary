@@ -485,7 +485,7 @@ class ResalePeriodController extends Controller {
     }
 
     public function linkDestroy(ResalePeriodLink $link): RedirectResponse {
-        $this->removeLink($link);
+        DB::transaction(fn () => $this->removeLink($link));
 
         return back()->with('success', __('resale.link.flash.unlinked'));
     }

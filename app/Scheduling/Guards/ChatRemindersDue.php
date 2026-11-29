@@ -18,6 +18,6 @@ use App\Scheduling\Contracts\JobGuard;
 /** Chat-Erinnerungen (chat:send-reminders): nur mit fälliger, ungesendeter Erinnerung. */
 final class ChatRemindersDue implements JobGuard {
     public function shouldRun(): bool {
-        return Reminder::query()->whereNull('sent_at')->where('remind_at', '<=', now())->exists();
+        return Reminder::query()->due()->exists();
     }
 }

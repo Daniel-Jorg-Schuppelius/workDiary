@@ -32,11 +32,17 @@ use Illuminate\Support\Facades\Gate;
  * sind diese Pflichten doppelt und für die meisten Kunden falsch. Der Bestand
  * wird nie still geändert — der Arbeitsvorrat zeigt der Vertragsverwaltung
  * einen gebündelten Hinweis, sie zu schließen, solange offene Pflichten dieser
- * Art bestehen und der Regelsatz eingeschaltet ist.
+ * Art bestehen und der Regelsatz eingeschaltet ist. Der Hinweis führt auf die
+ * gefilterte Vertragsliste mit der Sammelaktion „Altpflichten schließen“;
+ * gezählt, gefiltert und geschlossen wird dieselbe Menge ({@see legacy()}),
+ * auch an beendeten Verträgen — deren Pflichten fasst sonst niemand mehr an.
  */
 final class CounsellingVisitObligationNoticeSource implements WorkItemSource {
     /** Titel der Pflicht aus der Vorlage bis Profilversion 7. */
     public const string LEGACY_TITLE = 'Beratungsbesuch nach § 37 Abs. 3 SGB XI';
+
+    /** Wert des Listenfilters `show` der Vertragsliste. */
+    public const string LIST_FILTER = 'counselling_visit_obligations';
 
     public function __construct(
         private readonly FeatureFlagResolver $features,
@@ -72,7 +78,7 @@ final class CounsellingVisitObligationNoticeSource implements WorkItemSource {
             source: $this->key(),
             key: $this->key() . ':' . $organization->id,
             title: trans_choice('customer_deadline.care_notice.title', $count, ['count' => $count]),
-            url: route('contracts.index'),
+            url: route('contracts.index', ['show' => self::LIST_FILTER]),
             detail: (string) __('customer_deadline.care_notice.detail'),
             count: $count,
         );

@@ -11,6 +11,7 @@
 namespace App\Plugins\Nextcloud;
 
 use App\Plugins\Support\PluginSettingsResolver;
+use App\Support\UrlSafety;
 
 /**
  * Aufgelöste Installations-Konfiguration des Nextcloud-Plugins (Muster
@@ -35,6 +36,33 @@ class NextcloudConfig {
 
     public static function allowPrivateTargets(): bool {
         return (bool) self::resolve()['allow_private_targets'];
+    }
+
+    /**
+     * Regeln für Name, Server-URL und App-Passwort einer Verbindung (Dokumenteingang, Backupziel).
+     * Konfigurationszeit-Prüfung ohne DNS; die verbindliche SSRF-Prüfung macht der Transport zur Laufzeit.
+     *
+     * @return array<string, list<mixed>>
+     */
+    public static function connectionRules(string $httpsRequired, string $unsafeUrl): array {
+        $allowPrivate = self::allowPrivateTargets();
+
+        return [
+            'name' => ['required', 'string', 'max:190'],
+            'server_url' => ['required', 'string', 'max:512', static function (string $attribute, mixed $value, callable $fail) use ($allowPrivate, $httpsRequired, $unsafeUrl): void {
+                $url = trim((string) $value);
+                if (! str_starts_with(strtolower($url), 'https://')) {
+                    $fail($httpsRequired);
+
+                    return;
+                }
+                if (! $allowPrivate && ! UrlSafety::isAcceptableExternalHttpUrl($url)) {
+                    $fail($unsafeUrl);
+                }
+            }],
+            'username' => ['required', 'string', 'max:190'],
+            'app_password' => ['required', 'string', 'max:512'],
+        ];
     }
 
     /**

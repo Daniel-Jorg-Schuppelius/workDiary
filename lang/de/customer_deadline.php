@@ -80,6 +80,8 @@ return [
         'not_open' => 'Nur eine offene Frist lässt sich vorab anfordern.',
         'later_version' => 'Es gibt schon eine Fassung ab :date. Wählen Sie einen späteren Stichtag.',
         'until_before_from' => 'Das Ende liegt vor dem Beginn.',
+        'entry_type_locked' => 'Die Eintragsart lässt sich nicht mehr ändern: an der Leistung hängen Aufträge, Angaben im Leistungsplan oder bearbeitete Fristen.',
+        'service_in_use' => 'Die Leistung lässt sich nicht löschen: an ihr hängen Aufträge, Angaben im Leistungsplan oder bearbeitete Fristen. Beenden Sie die Leistung stattdessen.',
     ],
     'flash' => [
         'complete' => 'Frist als erledigt vermerkt.',
@@ -90,6 +92,8 @@ return [
         'profile_saved' => 'Fristmerkmale „:rule_set“ gespeichert; offene Fristen sind neu gerechnet.',
         'service_added' => 'Leistung aufgenommen.',
         'service_ended' => 'Leistung beendet.',
+        'service_updated' => 'Leistung geändert; offene Fristen sind neu gerechnet.',
+        'service_deleted' => 'Leistung gelöscht; offene Fristen sind neu gerechnet.',
         'settings_saved' => 'Einstellungen der Kundenfristen gespeichert.',
     ],
     'column' => [
@@ -214,6 +218,13 @@ return [
         'validity' => 'Gültigkeit',
         'valid_until' => 'Gültig bis',
         'add' => 'Leistung aufnehmen',
+        'edit' => 'Ändern',
+        'edit_title' => 'Leistung ändern',
+        'entry_type_locked' => 'Gesperrt, weil an der Leistung schon etwas hängt.',
+        'reopen_hint' => '„Gültig bis“ leer lassen öffnet eine beendete Leistung wieder.',
+        'in_use' => 'An dieser Leistung hängen :orders Aufträge, :annotations Angaben im Leistungsplan und :deadlines bearbeitete Fristen. Sie lässt sich deshalb nur ändern oder beenden, nicht löschen.',
+        'delete' => 'Löschen',
+        'delete_confirm' => 'Leistung wirklich löschen? Das ist für Tippfehler gedacht; offene, unberührte Fristen aus dieser Leistung entfallen.',
     ],
     'cockpit' => [
         'all' => 'Alle Fristen des Kunden',
@@ -234,6 +245,14 @@ return [
     'care_notice' => [
         'title' => '{1} Eine Vertragspflicht „Beratungsbesuch alle drei Monate“ schließen|[2,*] :count Vertragspflichten „Beratungsbesuch alle drei Monate“ schließen',
         'detail' => 'Die Frist rechnet jetzt der Regelsatz ambulante Pflege aus Pflegegrad und Pflegegeld (§ 37 Abs. 3 SGB XI).',
+    ],
+    'dsar' => [
+        'title' => 'Kundenfristen',
+        'column_topic' => 'Angabe',
+        'column_value' => 'Inhalt',
+        'profile_list' => 'Fristmerkmale ab :date',
+        'relationship_ended' => 'Ende der Geschäftsbeziehung',
+        'note' => 'Notiz',
     ],
     'demo' => [
         'completed_note' => 'Über das Kundenportal eingereicht (Demo).',

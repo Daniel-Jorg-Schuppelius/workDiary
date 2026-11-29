@@ -305,43 +305,6 @@ final class MailFileReader {
     }
 
     /**
-     * HTML → Text über `StringHelper::htmlToText()` (wie der OneNote-Import),
-     * nachdem `<script|style|head|title|template>`-Blöcke linear entfernt sind.
-     */
-    public static function htmlToText(string $html): string {
-        $out = '';
-        $offset = 0;
-        $length = strlen($html);
-        /** @var array<string, int|false> $closers nächstes Ende je Element ab der letzten Suche */
-        $closers = [];
-        while ($offset < $length && preg_match('/<(script|style|head|title|template)\b/i', $html, $match, PREG_OFFSET_CAPTURE, $offset) === 1) {
-            $start = (int) $match[0][1];
-            $name = strtolower((string) $match[1][0]);
-            // Leerzeichen statt des Blocks: sonst setzten sich Reste wie „<sty“ + „le>“ zu neuen Öffnern zusammen.
-            $out .= substr($html, $offset, $start - $offset) . ' ';
-
-            $from = $start + strlen((string) $match[0][0]);
-            $closer = $closers[$name] ?? null;
-            if ($closer === null || ($closer !== false && $closer < $from)) {
-                // Einmal je Element suchen: ohne Gegenstück steht „false“ fest, und kein weiterer Öffner sucht erneut.
-                $closer = stripos($html, '</' . $name, $from);
-                $closers[$name] = $closer;
-            }
-            if ($closer === false) {
-                // Öffner ohne Gegenstück: nur den Öffner verwerfen.
-                $offset = $from;
-
-                continue;
-            }
-            $end = strpos($html, '>', $closer);
-            $offset = $end === false ? $length : $end + 1;
-        }
-        $out .= substr($html, $offset);
-
-        return StringHelper::htmlToText($out);
-    }
-
-    /**
      * @param  array{bytes: int, attachments: int, attachment_bytes: int, depth: int}  $limits
      */
     private function readEml(string $bytes, int $depth, array $limits): MailFileMessage {
@@ -651,7 +614,7 @@ final class MailFileReader {
     private static function bodyText(string $text, ?string $html): array {
         $fromHtml = false;
         if (trim($text) === '' && $html !== null && trim($html) !== '') {
-            $text = self::htmlToText($html);
+            $text = StringHelper::htmlToText($html);
             $fromHtml = true;
         }
         $text = mb_scrub(str_replace(["\r\n", "\r"], "\n", $text), 'UTF-8');

@@ -435,6 +435,7 @@ return [
         'obligationClosed' => 'Vertragspflicht geschlossen (Abo-Termin entfallen)',
         'obligationCompleted' => 'Vertragspflicht erfüllt',
         'obligationMissed' => 'Vertragspflicht versäumt',
+        'obligationSeriesEnded' => 'Vertragspflicht geschlossen (ohne Folgepflicht)',
         'review_item_added' => 'Vertragsprüfpunkt hinzugefügt',
         'review_item_resolved' => 'Vertragsprüfpunkt erledigt',
         'terminated' => 'Vertrag gekündigt',

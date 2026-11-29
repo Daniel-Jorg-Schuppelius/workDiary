@@ -92,7 +92,11 @@ class ClaimRmaController extends Controller {
             }
         }
 
-        $received = $this->service->receive($rma, $request->user() ?? abort(401), $data);
+        try {
+            $received = $this->service->receive($rma, $request->user() ?? abort(401), $data);
+        } catch (\RuntimeException $e) {
+            return back()->with('error', ErrorText::for($e));
+        }
 
         return back()->with('status', $received->stockBooked
             ? __('claims.rma.flash.received_booked', ['state' => StockState::from($data['stock_state'])->label()])

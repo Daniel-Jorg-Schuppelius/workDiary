@@ -39,6 +39,16 @@ enum IncomingEInvoiceStatus: string implements HasStatusTransitions {
         };
     }
 
+    /** Noch nicht entschieden: eingegangen oder mit Rückfrage. */
+    public function isUndecided(): bool {
+        return $this === self::Received || $this === self::Question;
+    }
+
+    /** @return list<string> Werte der unentschiedenen Stände für Abfragen */
+    public static function undecidedValues(): array {
+        return [self::Received->value, self::Question->value];
+    }
+
     /**
      * Eine Rückfrage lässt sich wiederholen; das prüft der Aufrufer selbst.
      *

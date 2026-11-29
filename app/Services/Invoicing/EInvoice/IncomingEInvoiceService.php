@@ -684,15 +684,8 @@ class IncomingEInvoiceService {
         ['summary' => $summary, 'classification' => $classification] = $this->enrich($actor->organization, $organizationId, $summary);
         // Herkunft für die Posteingangsregeln (MVP-1209): Dateiname, Betreff, Anhangsnamen.
         $summary['file_name'] = $originalName;
-        if ($origin?->subject !== null && trim($origin->subject) !== '') {
-            $summary['mail_subject'] = mb_substr(trim($origin->subject), 0, 500);
-        }
-        // Herkunfts-Mail zum Nachsehen (MVP-1811).
-        foreach (['mail_from_name' => $origin?->senderName, 'mail_received_at' => $origin?->receivedAt, 'mail_mailbox' => $origin?->mailbox] as $key => $value) {
-            if ($value !== null && trim($value) !== '') {
-                $summary[$key] = mb_substr(trim($value), 0, 191);
-            }
-        }
+        // Betreff für die Regeln, übrige Felder der Herkunfts-Mail zum Nachsehen (MVP-1811).
+        $summary = [...$summary, ...($origin?->summaryFields() ?? [])];
         if ($origin !== null && $origin->attachmentNames !== []) {
             $summary['mail_attachments'] = array_map(static fn (string $name): string => mb_substr($name, 0, 191), $origin->attachmentNames);
         }
@@ -737,8 +730,7 @@ class IncomingEInvoiceService {
             'source' => $source,
             'sender_email' => $origin?->senderEmail !== null ? mb_substr(mb_strtolower(trim($origin->senderEmail)), 0, 191) : null,
             'source_reference' => $origin?->reference !== null ? mb_substr($origin->reference, 0, 191) : null,
-            // Nie die leere Zeichenkette: ein verschlüsseltes Feld liest sie nicht zurück.
-            'mail_body' => StringHelper::trimToNull(mb_substr((string) $origin?->body, 0, 100000)),
+            'mail_body' => $origin?->storedBody(),
             'received_at' => $partOf['received_at'] ?? now(),
             'status' => \App\Enums\Invoicing\IncomingEInvoiceStatus::Received,
             'direction' => $classification['direction'],
@@ -913,7 +905,14 @@ class IncomingEInvoiceService {
         $reason = (string) __('An Rechnung :number angehängt.', ['number' => $target->invoice_number ?? '#' . $target->id]);
 
         \Illuminate\Support\Facades\DB::transaction(function () use ($source, $target, $actor, $original, $reason): void {
+            // Unter der Sperre neu prüfen: ein zweiter Klick wartet und findet den Beleg dann nicht mehr offen.
+            $source->newQueryWithoutScopes()->whereKey($source->getKey())->lockForUpdate()->firstOrFail();
+            $source->refresh();
+            $this->assertRemovable($source);
+
             $attacher = app(\App\Services\Attachments\FileAttacher::class);
+            // Erst speichern, dann verwerfen: scheitert das Speichern (Kontingent), liegt das Original noch auf der Platte.
+            $attacher->storeContent($target, $original['contents'], $original['name'], $original['mime'], $actor?->id);
             foreach ($source->attachments as $attachment) {
                 $attacher->copy($attachment, $target, $actor?->id);
             }
@@ -925,7 +924,6 @@ class IncomingEInvoiceService {
                 'file' => $original['name'],
             ]);
             $this->removeOpen($source, $actor, $reason);
-            $attacher->storeContent($target, $original['contents'], $original['name'], $original['mime'], $actor?->id);
         });
     }
 
@@ -960,10 +958,15 @@ class IncomingEInvoiceService {
             ->whereKeyNot($invoice->getKey())
             ->orderBy('id')->get();
         foreach ($waiting as $source) {
+            // Nummern wie 2026-0012 vergeben viele Lieferanten: nennt der wartende
+            // Beleg eine andere Partei, bleibt er in der Liste „wartet“.
+            if (self::namesOtherParty($source, $invoice)) {
+                continue;
+            }
             try {
                 $this->attachToInvoice($source, $invoice, null);
                 $attached++;
-            } catch (\RuntimeException $e) {
+            } catch (\RuntimeException|\Illuminate\Validation\ValidationException|\Illuminate\Database\Eloquent\ModelNotFoundException $e) {
                 \Illuminate\Support\Facades\Log::warning('Wartender Beleg nicht angehängt', ['incoming_id' => $source->id, 'invoice_id' => $invoice->id, 'error' => $e->getMessage()]);
             }
         }
@@ -971,12 +974,21 @@ class IncomingEInvoiceService {
         return $attached;
     }
 
+    /** Beide Belege nennen Lieferant, Kunde oder USt-IdNr. – und zwar verschiedene. */
+    private static function namesOtherParty(\App\Models\Invoicing\IncomingEInvoice $source, \App\Models\Invoicing\IncomingEInvoice $invoice): bool {
+        $vat = static fn (?string $value): string => mb_strtoupper(StringHelper::removeWhitespace((string) $value, true));
+        foreach ([[$source->supplier_id, $invoice->supplier_id], [$source->customer_id, $invoice->customer_id], [$vat($source->seller_vat_id), $vat($invoice->seller_vat_id)]] as [$a, $b]) {
+            if ($a !== null && $a !== '' && $b !== null && $b !== '' && $a !== $b) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /** Nur offene Eingänge ohne Übergabe lassen sich von Hand entfernen. */
     private function assertRemovable(\App\Models\Invoicing\IncomingEInvoice $incoming): void {
-        $open = [\App\Enums\Invoicing\IncomingEInvoiceStatus::Received, \App\Enums\Invoicing\IncomingEInvoiceStatus::Question];
-        $handedOver = [\App\Enums\Invoicing\IncomingInvoiceTransferStatus::Transferred->value, \App\Enums\Invoicing\IncomingInvoiceTransferStatus::Linked->value];
-        if ($incoming->transferred_at !== null || ! in_array($incoming->status, $open, true)
-            || $incoming->transfers()->whereIn('status', $handedOver)->exists()) {
+        if (! $incoming->status->isUndecided() || $incoming->isHandedOver()) {
             throw new \RuntimeException((string) __('Nur offene, nicht übergebene Eingänge lassen sich als „keine Rechnung“ löschen.'));
         }
     }
@@ -1144,6 +1156,10 @@ class IncomingEInvoiceService {
             'decided_at' => now(),
             'decision_note' => $note,
         ]);
+        // Eine Entscheidung beendet das Warten auf eine Rechnung; nur die Rückfrage lässt es stehen.
+        if ($target !== \App\Enums\Invoicing\IncomingEInvoiceStatus::Question && $incoming->awaited_invoice_number_key !== null) {
+            $incoming->forceFill(['awaited_invoice_number' => null, 'awaited_invoice_number_key' => null])->save();
+        }
         $incoming->audit('incoming_einvoice.decided', ['to' => $target->value]);
     }
 
@@ -1256,7 +1272,7 @@ class IncomingEInvoiceService {
     public function classify(?\App\Models\Platform\Organization $organization, array $summary): array {
         $own = $this->ownIdentity($organization);
         $sellerVat = self::normalizedVat($summary['seller_vat'] ?? null);
-        $sellerTax = self::digitsOf($summary['seller_tax_number'] ?? null);
+        $sellerTax = StringHelper::extractDigits(is_string($summary['seller_tax_number'] ?? null) ? $summary['seller_tax_number'] : null);
         $sellerIban = \CommonToolkit\Helper\Data\BankHelper::normalizeIBAN(is_string($summary['creditor_iban'] ?? null) ? $summary['creditor_iban'] : null);
 
         $isOwnSeller = ($sellerVat !== '' && $sellerVat === $own['vat'])
@@ -1320,7 +1336,7 @@ class IncomingEInvoiceService {
 
         return [
             'vat' => self::normalizedVat($seller['vat_id']),
-            'tax_number' => self::digitsOf($seller['tax_number']),
+            'tax_number' => StringHelper::extractDigits($seller['tax_number']),
             'ibans' => array_values(array_unique($ibans)),
             'emails' => $emails,
             'domains' => $domains,
@@ -1356,11 +1372,6 @@ class IncomingEInvoiceService {
     /** USt-IdNr. in Vergleichsform; leer, wenn keine angegeben ist. */
     public static function normalizedVat(mixed $value): string {
         return is_string($value) && trim($value) !== '' ? \CommonToolkit\Helper\Data\VatNumberHelper::normalize($value) : '';
-    }
-
-    /** Nur die Ziffern (Steuernummern werden unterschiedlich gegliedert). */
-    public static function digitsOf(mixed $value): string {
-        return is_string($value) ? (string) preg_replace('/\D+/', '', $value) : '';
     }
 
     /**

@@ -67,12 +67,9 @@ final class LexofficeRecurringPlanSource implements RecurringPlanSource {
     }
 
     public function coversRecipient(Organization $organization, Customer $recipient): bool {
-        return ExternalReference::query()->withoutGlobalScopes()
-            ->where('organization_id', $organization->id)
-            ->where('plugin_id', LexofficePlugin::ID)
-            ->where('external_type', LexofficePlugin::EXT_TYPE_CONTACT)
-            ->where('referenceable_type', $recipient->getMorphClass())
-            ->where('referenceable_id', $recipient->getKey())
+        return ExternalReference::query()
+            ->forPlugin($organization, LexofficePlugin::ID, LexofficePlugin::EXT_TYPE_CONTACT)
+            ->forReferenceable($recipient)
             ->exists();
     }
 
@@ -83,6 +80,8 @@ final class LexofficeRecurringPlanSource implements RecurringPlanSource {
             $articleKey = $line->lexoffice_article_id !== null ? ArticleCatalog::key(LexofficeArticleCatalogSource::PREFIX, (int) $line->lexoffice_article_id) : null;
             $articleName = $line->article?->name;
             $currency = CurrencyCode::tryFrom((string) $line->currency) ?? CurrencyCode::Euro;
+            // 0,00 ist auch die Vorgabe der Puller für „kein Betrag geliefert“ — dann rechnet die Position selbst.
+            $totalNet = Money::of((string) ($line->total_net ?: '0'), $currency, 2);
             $lines[] = new PlanLine(
                 position: (int) $line->position,
                 articleKey: $articleKey,
@@ -94,6 +93,7 @@ final class LexofficeRecurringPlanSource implements RecurringPlanSource {
                 unitName: $line->unit_name,
                 unitNet: Money::of((string) $line->unit_net, $currency, 4),
                 currency: $currency,
+                totalNet: $totalNet->isZero() ? null : $totalNet,
             );
         }
 

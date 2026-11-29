@@ -158,6 +158,7 @@ final class IntegrationManifest extends Manifest {
     public function contracts(): array {
         return [
             \App\Plugins\Support\Mirror\Contracts\DocumentVersionImporter::class => \App\Plugins\Support\Mirror\Contracts\NullDocumentVersionImporter::class,
+            \App\Plugins\Support\Contracts\MonthLockProbe::class => \App\Plugins\Support\Contracts\NullMonthLockProbe::class,
         ];
     }
 }

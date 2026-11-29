@@ -15,6 +15,7 @@
  * data-Attribute — das Portal hat kein JS-Übersetzungsbündel.
  */
 import { sameOriginPath } from "./lib/html.js";
+import { describeBytes } from "./lib/storage-estimate.js";
 
 /**
  * @param {string | undefined} template
@@ -34,14 +35,7 @@ function fill(template, replace) {
  * @returns {string}
  */
 function formatBytes(bytes) {
-    const units = ["B", "KB", "MB", "GB"];
-    let value = bytes;
-    let unit = 0;
-    while (value >= 1024 && unit < units.length - 1) {
-        value /= 1024;
-        unit++;
-    }
-    return (unit === 0 ? String(value) : value.toFixed(1)) + " " + units[unit];
+    return describeBytes(bytes, document.documentElement.lang || "de");
 }
 
 /**

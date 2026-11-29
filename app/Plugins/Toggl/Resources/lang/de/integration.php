@@ -9,6 +9,9 @@
  */
 
 return [
+    'export_import' => [
+        'entries_locked' => ':n Einträge liegen in einem freigegebenen Monat — nicht gebucht. Sie stehen im Integrations-Eingang; nach dem Öffnen des Monats übernimmt ein erneuter Import sie.',
+    ],
     'ownership' => [
         'migration_refused' => 'Kunden und Lieferanten führt :owner. Den Kunden „:name“ legt die Migration deshalb nicht an — legen Sie ihn dort an und gleichen Sie ab, oder ordnen Sie den Arbeitsbereich einem vorhandenen Kunden zu.',
     ],

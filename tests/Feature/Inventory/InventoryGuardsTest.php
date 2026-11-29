@@ -78,6 +78,20 @@ final class InventoryGuardsTest extends TestCase {
             'auditable_type' => MorphMap::stableKey(ArticleVariant::class),
             'auditable_id' => $this->variant->id,
         ]);
+        $this->assertSame(1, \App\Models\Audit\AuditLog::query()->where('event', 'inventory.negativeApproved')->count());
+    }
+
+    public function test_a_failed_negative_issue_leaves_no_approval_in_the_audit_trail(): void {
+        // Chargenpflichtig ohne Charge: die Entnahme scheitert in der Buchung, nach der Rechteprüfung.
+        $this->variant->article->forceFill(['batch_required' => true])->save();
+
+        $this->actingAs($this->teamlead)->from(route('inventory.stock'))
+            ->post(route('inventory.movements.store'), $this->movementPayload())
+            ->assertRedirect(route('inventory.stock'))
+            ->assertSessionHas('error');
+
+        $this->assertDatabaseMissing('stock_movements', ['article_variant_id' => $this->variant->id]);
+        $this->assertSame(0, \App\Models\Audit\AuditLog::query()->where('event', 'inventory.negativeApproved')->count());
     }
 
     public function test_negative_issue_waits_for_a_second_person_when_four_eyes_are_required(): void {

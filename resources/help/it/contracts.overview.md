@@ -27,6 +27,10 @@ Il modulo gestisce i contratti generali (affitto, manutenzione, software, contra
 
 **Obblighi:** gli obblighi ricorrenti (pagamenti, verifiche, comunicazioni) sono tracciati per contratto e compaiono nel calendario (menu «Calendario»), insieme a fine del contratto, rinnovo e verifica dell’indice.
 
+**Completare o terminare la serie:** «Completato» spunta un obbligo; per un obbligo ricorrente viene creata subito la scadenza successiva. Se un obbligo ricorrente non deve più valere, scelga **Termina la serie**: l’obbligo viene chiuso senza obbligo successivo e non compare più nel calendario.
+
+**Vecchi obblighi «visita di consulenza ogni tre mesi»:** se la lista di lavoro segnala obblighi di questo tipo provenienti dal precedente modello di contratto di assistenza, l’avviso porta all’elenco dei contratti filtrato. **Chiudi i vecchi obblighi** chiude lì tutti gli obblighi interessati in una sola volta e senza obbligo successivo, anche nei contratti terminati; da allora la scadenza è calcolata dal set di regole assistenza domiciliare delle scadenze dei clienti.
+
 **Collegamenti:** i contratti di leasing/finanziamento della gestione asset possono essere collegati a un contratto; i documenti si allegano al fascicolo.
 
-**Nota sull’obbligo:** per ogni obbligo contrattuale (scadenza, dovere) potete inserire una nota, ad esempio cosa fare o chi informare.
+**Nota sull’obbligo:** per ogni obbligo contrattuale (scadenza, dovere) può inserire una nota, ad esempio cosa fare o chi informare.

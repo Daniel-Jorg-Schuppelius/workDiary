@@ -78,6 +78,13 @@ acquisiti solo dopo una corrispondenza univoca o una decisione
 manuale. I casi dubbi e i conflitti restano come voci aperte nella
 Inbox finché non vengono risolti o scartati.
 
+**Importazioni di tempo e mesi approvati:** un'importazione di tempo
+non scrive in un mese approvato. Se il sistema esterno vi crea, modifica
+o elimina una registrazione di tempo, lo stato locale resta invariato e
+il caso compare come conflitto nella Inbox. Quando il mese viene
+riaperto, la sincronizzazione successiva acquisisce lo stato esterno e
+chiude il caso; altrimenti se ne prende atto con «Mantieni locale».
+
 **Modifiche in uscita – Outbox:** le modifiche dirette al sistema
 esterno passano attraverso una Outbox con ripetizione automatica. Se
 una trasmissione fallisce, viene ritentata; i conflitti rilevati (ad

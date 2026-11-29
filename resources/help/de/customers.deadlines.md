@@ -70,6 +70,15 @@ Produktgruppe, Pflicht oder Wahl, Periodenart, gültig ab/bis). Der Regelsatz
 Steuerberatung liest daraus die Jahreserklärungen und die Lohnleistung; der
 Leistungsplan zeigt sie je Periode.
 
+Mit dem Stift ändern Sie eine Leistung: Produktgruppe, Pflicht oder Wahl,
+Periodenart, Gültigkeit und Notiz – auch nachträglich. Ein leeres „Gültig bis“
+öffnet eine beendete Leistung wieder. Die Eintragsart lässt sich nur ändern,
+solange nichts an der Leistung hängt. **Löschen** ist für Tippfehler gedacht
+und nur möglich, solange kein Auftrag, keine Angabe im Leistungsplan
+(„entfällt“, „Unterlagen da am“) und keine erledigte oder bearbeitete Frist
+aus der Leistung stammt; eine gelebte Leistung **beenden** Sie stattdessen.
+Nach jeder Änderung rechnet workDiary die offenen Fristen des Kunden neu.
+
 ## Fristen bearbeiten
 
 Ein Klick auf eine Frist öffnet sie mit Verlauf. Sie lässt sich als
@@ -78,7 +87,10 @@ angefordert** kennzeichnen (das Finanzamt verlangt die Erklärung früher, § 14
 Abs. 4 AO), **entfallen** lassen oder **wieder öffnen**. Ein abgeschlossener
 Auftrag mit Periode erledigt die passende Frist von selbst – etwa ein Auftrag
 **Beratungsbesuch** 2026-H1 den Besuch des ersten Halbjahrs oder ein Auftrag
-**Lohn** März die Lohnsteuer-Anmeldung und die Beitragstermine März.
+**Lohn** März die Lohnsteuer-Anmeldung und die Beitragstermine März. Meldet
+der Kunde die Lohnsteuer vierteljährlich oder jährlich an, erledigt kein
+Monatsauftrag diese Frist: Erledigen Sie sie von Hand oder über einen Auftrag
+**Voranmeldung** mit der Produktgruppe Lohnsteuer für das Quartal.
 
 ## Übersicht, Erinnerung und Vertretung
 

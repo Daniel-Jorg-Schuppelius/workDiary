@@ -46,10 +46,8 @@ final class EasybillExternalInvoiceProvider implements ExternalInvoiceProvider {
 
     public function invoiceIdFor(BillingTransfer $transfer): ?string {
         return ExternalReference::query()
-            ->where('plugin_id', EasybillPlugin::ID)
-            ->where('external_type', EasybillTarget::EXT_TYPE_INVOICE)
-            ->where('referenceable_type', $transfer->getMorphClass())
-            ->where('referenceable_id', $transfer->getKey())
+            ->forPlugin((int) $transfer->organization_id, EasybillPlugin::ID, EasybillTarget::EXT_TYPE_INVOICE)
+            ->forReferenceable($transfer)
             ->latest('id')
             ->value('external_id');
     }
@@ -108,6 +106,16 @@ final class EasybillExternalInvoiceProvider implements ExternalInvoiceProvider {
             ->get(['external_id', 'voucher_number', 'voucher_date'])
             ->map(static fn (AccountingVoucher $v): array => ['external_id' => (string) $v->external_id, 'number' => $v->voucher_number, 'date' => $v->voucher_date?->toDateString()])
             ->all());
+    }
+
+    public function mirroredCustomerId(int $organizationId, string $externalId): ?int {
+        $customerId = AccountingVoucher::query()->withoutGlobalScopes()
+            ->where('organization_id', $organizationId)
+            ->where('plugin_id', EasybillPlugin::ID)
+            ->where('external_id', $externalId)
+            ->value('customer_id');
+
+        return $customerId !== null ? (int) $customerId : null;
     }
 
     /**

@@ -30,6 +30,17 @@ return [
             'deleted' => 'Plantilla eliminada.',
         ],
     ],
+    'obligation' => [
+        'end_series' => 'Finalizar la serie',
+        'end_series_confirm' => '¿Cerrar esta obligación periódica? No se crea ninguna obligación posterior; la serie queda finalizada.',
+        'closed' => 'Obligación cerrada; no se crea ninguna obligación posterior.',
+        'legacy_filter' => 'Con la obligación antigua «visita de asesoramiento cada tres meses»',
+        'legacy_hint' => 'Estos contratos aún llevan la obligación antigua «visita de asesoramiento cada tres meses» de la plantilla de contrato anterior (abiertas: :count). El plazo lo calcula ahora el conjunto de reglas de atención domiciliaria a partir del grado de dependencia y la prestación económica; aquí puede cerrar las obligaciones antiguas de una vez, sin obligación posterior.',
+        'legacy_close' => 'Cerrar obligaciones antiguas',
+        'legacy_close_confirm' => '¿Cerrar :count obligaciones antiguas «visita de asesoramiento cada tres meses»? No se crean obligaciones posteriores.',
+        'legacy_closed' => 'Obligaciones antiguas cerradas: :count.',
+        'legacy_closed_skipped' => 'Obligaciones antiguas cerradas: :count. Omitidas por falta de permiso para editar el contrato: :skipped.',
+    ],
     'cost_center' => [
         'title' => 'Valores de contratos por centro de coste',
         'subtitle' => 'Contratos en curso (activos o rescindidos pero aún no finalizados); valores recurrentes llevados a año y mes, valores únicos aparte. Vista de planificación, sin asiento.',

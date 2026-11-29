@@ -17,6 +17,7 @@ use App\Exceptions\MailFileUnreadableException;
 use App\Services\Attachments\FileAttacher;
 use App\Services\Attachments\Mail\Dto\MailFileMessage;
 use App\Services\Attachments\Mail\MailFileReader;
+use CommonToolkit\Helper\Data\StringHelper;
 use Tests\Support\MailFiles;
 use Tests\TestCase;
 
@@ -219,18 +220,18 @@ final class MailFileReaderTest extends TestCase {
         $this->assertQuickFailure(MailFileFailure::TooComplex, $eml);
     }
 
-    /** StringHelper::htmlToText lief bei <style> ohne Gegenstück quadratisch (1 MB: 80 s). */
+    /** StringHelper::htmlToText lief bei <style> ohne Gegenstück quadratisch (1 MB: 80 s); seit common-toolkit 2.18.1 linear. */
     public function test_html_to_text_is_linear_on_unclosed_blocks(): void {
         $started = microtime(true);
-        $text = MailFileReader::htmlToText(str_repeat('<style>x', 125_000) . '<p>Ende</p>');
+        $text = StringHelper::htmlToText(str_repeat('<style>x', 125_000) . '<p>Ende</p>');
 
         $this->assertLessThan(3.0, microtime(true) - $started);
         $this->assertStringContainsString('Ende', $text);
-        $this->assertSame('Hallo Welt', MailFileReader::htmlToText('<head><title>T</title></head><style>p{}</style><p>Hallo <b>Welt</b></p><script>x()</script>'));
+        $this->assertSame('Hallo Welt', StringHelper::htmlToText('<head><title>T</title></head><style>p{}</style><p>Hallo <b>Welt</b></p><script>x()</script>'));
 
         // Reste dürfen nach dem Entfernen keinen neuen Öffner bilden („<sty“ + „le>“).
         $started = microtime(true);
-        MailFileReader::htmlToText(str_repeat('<sty<script></script>le>x', 60_000));
+        StringHelper::htmlToText(str_repeat('<sty<script></script>le>x', 60_000));
         $this->assertLessThan(3.0, microtime(true) - $started);
     }
 

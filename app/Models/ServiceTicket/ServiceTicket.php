@@ -155,6 +155,26 @@ class ServiceTicket extends Model {
         $query->whereIn('status', array_map(static fn (ServiceTicketStatus $s): string => $s->value, ServiceTicketStatus::openCases()));
     }
 
+    /**
+     * Verstrichene, noch nicht vermerkte Reaktions- oder Lösungsfrist an einem
+     * nicht geschlossenen Ticket — Bedingung von SLA-Scan und Scheduler-Wächter.
+     *
+     * @param Builder<static> $query
+     */
+    #[Scope]
+    protected function slaBreachPending(Builder $query, \DateTimeInterface $now): void {
+        $query->whereNotIn('status', [ServiceTicketStatus::Closed->value, ServiceTicketStatus::Rejected->value])
+            ->where(static function (Builder $due) use ($now): void {
+                $due->where(static function (Builder $reaction) use ($now): void {
+                    $reaction->whereNotNull('reaction_due_at')->where('reaction_breached', false)
+                        ->where('reaction_due_at', '<', $now)->whereNull('acknowledged_at');
+                })->orWhere(static function (Builder $resolution) use ($now): void {
+                    $resolution->whereNotNull('resolution_due_at')->where('resolution_breached', false)
+                        ->where('resolution_due_at', '<', $now)->whereNull('resolved_at');
+                });
+            });
+    }
+
     public const string CONFIDENTIALITY_NORMAL = 'normal';
 
     public const string CONFIDENTIALITY_RESTRICTED = 'restricted';

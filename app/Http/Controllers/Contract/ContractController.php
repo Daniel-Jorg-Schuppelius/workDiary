@@ -15,6 +15,7 @@ namespace App\Http\Controllers\Contract;
 use App\Enums\Contract\{ContractKind, ContractObligationKind, ContractPartnerType, ContractStatus, ContractTermKind, IndexationMethod};
 use App\Enums\User\Permission;
 use App\Exceptions\DocumentTextUnavailableException;
+use App\Http\Controllers\Concerns\ResolvesCurrentOrganization;
 use App\Http\Controllers\Controller;
 use App\Models\AssetFinance\AssetFinanceContract;
 use App\Models\Contract\{Contract, ContractObligation, ContractTemplate};
@@ -25,8 +26,10 @@ use App\Models\Platform\User;
 use App\Models\Supplier\Supplier;
 use App\Rules\ExistsInCurrentOrganization;
 use App\Services\Contract\{ContractService, ContractTemplateService};
+use App\Services\Contract\WorkQueue\CounsellingVisitObligationNoticeSource;
 use App\Services\Document\{ContractTextAnalyzer, DocumentTextExtractor};
 use App\Services\Licensing\FeatureFlagResolver;
+use App\Services\WorkQueue\WorkQueue;
 use App\Support\{ErrorText, Sqid};
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\{RedirectResponse, Request};
@@ -39,16 +42,19 @@ use Illuminate\Validation\Rule;
  * kalender und additive Verknüpfung eines Leasing-/Finanzierungsvertrags.
  */
 class ContractController extends Controller {
+    use ResolvesCurrentOrganization;
+
     public function __construct(private readonly ContractService $service, private readonly FeatureFlagResolver $featureFlags) {}
 
-    public function index(Request $request): View {
+    public function index(Request $request, CounsellingVisitObligationNoticeSource $legacyNotice): View {
         Gate::authorize('viewAny', Contract::class);
+        $legacy = $legacyNotice->legacy($this->currentOrganizationId());
 
         $statusFilter = ContractStatus::tryFrom($request->string('status')->toString())?->value;
         $kindFilter = ContractKind::tryFrom($request->string('kind')->toString())?->value;
         // Kachelfilter (ux-pattern-katalog §4): laufend bzw. Ende in drei Monaten; die Kachelwerte bleiben stehen.
         $show = $request->string('show')->toString();
-        if (! in_array($show, ['open', 'ending_soon'], true)) {
+        if (! in_array($show, ['open', 'ending_soon', CounsellingVisitObligationNoticeSource::LIST_FILTER], true)) {
             $show = '';
         }
 
@@ -56,7 +62,9 @@ class ContractController extends Controller {
             ->with(['customer', 'supplier', 'responsible'])
             ->when($statusFilter !== null, fn ($q) => $q->where('status', $statusFilter))
             ->when($kindFilter !== null, fn ($q) => $q->where('kind', $kindFilter))
-            ->when($show !== '', fn ($q) => $q->open())
+            ->when(in_array($show, ['open', 'ending_soon'], true), fn ($q) => $q->open())
+            // Auch beendete Verträge: ihre Altpflichten bleiben sonst für immer offen.
+            ->when($show === CounsellingVisitObligationNoticeSource::LIST_FILTER, fn ($q) => $q->whereIn('id', (clone $legacy)->select('contract_id')))
             ->when($show === 'ending_soon', fn ($q) => $q->whereNotNull('ends_on')->where('ends_on', '<', \App\Support\Query\DateRange::dayAfter(now()->addMonths(3))))
             ->orderByDesc('id')
             ->paginate(25)
@@ -65,6 +73,7 @@ class ContractController extends Controller {
         return view('contracts.index', [
             'contracts' => $contracts,
             'show' => $show,
+            'legacyObligationCount' => (clone $legacy)->count(),
             'nextTermination' => collect($contracts->items())
                 ->mapWithKeys(fn (Contract $c): array => [
                     $c->id => $c->status->isOpen() ? $this->service->nextTerminationDate($c) : null,
@@ -283,6 +292,46 @@ class ContractController extends Controller {
         $this->service->completeObligation($obligation, $request->user() ?? abort(401));
 
         return back()->with('status', __('Obligation als erledigt markiert.'));
+    }
+
+    /** Pflicht ohne Folgepflicht schließen — beendet eine wiederkehrende Serie. */
+    public function closeObligation(Request $request, ContractObligation $obligation): RedirectResponse {
+        Gate::authorize('update', $obligation->contract()->firstOrFail());
+        $actor = $request->user() ?? abort(401);
+
+        return $this->transition(fn () => $this->service->closeObligation($obligation, $actor), __('contract.obligation.closed'));
+    }
+
+    /**
+     * Alle offenen Altpflichten „Beratungsbesuch alle drei Monate“ der
+     * Organisation schließen — dieselbe Menge, die der Hinweis im Arbeitsvorrat
+     * zählt. Verträge ohne Bearbeitungsrecht bleiben stehen und werden genannt.
+     */
+    public function closeLegacyObligations(Request $request, CounsellingVisitObligationNoticeSource $legacyNotice, WorkQueue $workQueue): RedirectResponse {
+        Gate::authorize('create', Contract::class);
+        $actor = $request->user() ?? abort(401);
+
+        [$closed, $skipped] = DB::transaction(function () use ($legacyNotice, $actor): array {
+            $closed = $skipped = 0;
+            foreach ($legacyNotice->legacy($this->currentOrganizationId())->with('contract')->orderBy('id')->get() as $obligation) {
+                if ($obligation->contract === null || Gate::forUser($actor)->denies('update', $obligation->contract)) {
+                    $skipped++;
+
+                    continue;
+                }
+                $this->service->closeObligation($obligation, $actor);
+                $closed++;
+            }
+
+            return [$closed, $skipped];
+        });
+        // Der Hinweis soll sofort verschwinden, nicht erst mit dem Ablauf des Vorrats-Caches.
+        $workQueue->forget($actor, $this->currentOrganization());
+
+        return redirect()->route('contracts.index', $skipped > 0 ? ['show' => CounsellingVisitObligationNoticeSource::LIST_FILTER] : [])
+            ->with('status', $skipped > 0
+                ? __('contract.obligation.legacy_closed_skipped', ['count' => $closed, 'skipped' => $skipped])
+                : __('contract.obligation.legacy_closed', ['count' => $closed]));
     }
 
     /** Additive Verknüpfung eines Leasing-/Finanzierungsvertrags (org-konsistent). */

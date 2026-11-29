@@ -127,6 +127,36 @@ class LegacySupportPortalTest extends TestCase {
         $this->assertNull(session(EnsureLegacySupportCustomer::SESSION_KEY));
     }
 
+    public function test_a_name_is_locked_after_many_failures_from_changing_addresses(): void {
+        // Je Adresse ein Versuch: weder die Grenze je Name und Adresse noch die der Route greift.
+        for ($attempt = 1; $attempt <= 20; $attempt++) {
+            $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.' . $attempt])->loginAs('beispiel', 'falsch')
+                ->assertSessionHasErrors(['username' => __('legacy_support.portal.login_failed')]);
+        }
+
+        $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.200'])->loginAs('beispiel', 'Kalt1')->assertSessionHasErrors('username');
+        $pattern = '/^' . str_replace('SEKUNDEN', '\d+', preg_quote((string) __('legacy_support.portal.throttled', ['seconds' => 'SEKUNDEN']), '/')) . '$/u';
+        $this->assertMatchesRegularExpression($pattern, (string) session('errors')->first('username'));
+        $this->assertNull(session(EnsureLegacySupportCustomer::SESSION_KEY));
+
+        // Ein anderer Name bleibt frei.
+        $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.201'])->loginAs('nord', 'nord1')->assertRedirect(route('legacy.portal.orders.index'));
+        $this->assertSame(11, session(EnsureLegacySupportCustomer::SESSION_KEY));
+    }
+
+    public function test_a_successful_login_clears_the_failures_of_the_name(): void {
+        for ($attempt = 1; $attempt <= 19; $attempt++) {
+            $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.' . $attempt])->loginAs('beispiel', 'falsch');
+        }
+        $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.200'])->loginAs('beispiel', 'Kalt1')->assertRedirect(route('legacy.portal.orders.index'));
+        $this->post(route('legacy.portal.logout'));
+
+        // Der Zähler beginnt neu: ein weiterer Fehlversuch sperrt den Namen nicht.
+        $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.201'])->loginAs('beispiel', 'falsch')
+            ->assertSessionHasErrors(['username' => __('legacy_support.portal.login_failed')]);
+        $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.202'])->loginAs('beispiel', 'Kalt1')->assertRedirect(route('legacy.portal.orders.index'));
+    }
+
     public function test_new_order_is_stored_for_the_session_customer_and_notifies_the_office(): void {
         DB::connection('legacy')->table('email')->insert(['id' => 1, 'email' => 'buero@example.test', 'schalt' => LegacySupportMailSetting::SWITCH_ON]);
         $this->loginAs('beispiel', 'Kalt1');

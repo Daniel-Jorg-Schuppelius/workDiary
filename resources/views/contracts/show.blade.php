@@ -138,7 +138,7 @@
                 </tr>
             </x-slot:head>
             @forelse ($contract->obligations as $obligation)
-                <tr @class(['opacity-60' => $obligation->status === \App\Enums\Contract\ContractObligationStatus::Done])>
+                <tr @class(['opacity-60' => $obligation->status->isSettled()])>
                     <td>{{ $obligation->kind->label() }}</td>
                     <td>{{ $obligation->title }} @if ($obligation->recurring) <x-status-badge>{{ __('wiederkehrend') }}</x-status-badge> @endif
                         @if ($obligation->note)<div class="text-xs text-muted">{{ $obligation->note }}</div>@endif
@@ -149,11 +149,21 @@
                         <x-status-badge :tone="$obligation->status->tone()" :outline="$obligation->status === \App\Enums\Contract\ContractObligationStatus::Open">{{ $obligation->status->label() }}</x-status-badge>
                     </td>
                     <td class="text-right">
-                        @if ($obligation->status !== \App\Enums\Contract\ContractObligationStatus::Done)
+                        @if (! $obligation->status->isSettled())
                             @can('update', $contract)
-                                <form method="POST" action="{{ route('contracts.obligations.complete', $obligation) }}">@csrf
-                                    <x-button type="submit" tone="plain" size="xs">{{ __('Erledigt') }}</x-button>
-                                </form>
+                                <div class="flex items-center justify-end gap-1">
+                                    <form method="POST" action="{{ route('contracts.obligations.complete', $obligation) }}">@csrf
+                                        <x-button type="submit" tone="plain" size="xs">{{ __('Erledigt') }}</x-button>
+                                    </form>
+                                    {{-- Erledigen legt bei wiederkehrenden Pflichten die Folgepflicht an; „Serie beenden“ schließt ohne sie. --}}
+                                    @if ($obligation->recurring)
+                                        <x-action-form :action="route('contracts.obligations.close', $obligation)"
+                                                       :confirm="__('contract.obligation.end_series_confirm')"
+                                                       :confirm-label="__('contract.obligation.end_series')" confirm-tone="warning">
+                                            <x-button type="submit" tone="plain" size="xs">{{ __('contract.obligation.end_series') }}</x-button>
+                                        </x-action-form>
+                                    @endif
+                                </div>
                             @endcan
                         @endif
                     </td>

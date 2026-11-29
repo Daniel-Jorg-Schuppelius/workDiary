@@ -13,6 +13,7 @@ namespace App\Services\TimeApproval;
 use App\Enums\TimeApproval\MonthClosureStatus;
 use App\Models\Platform\User;
 use App\Models\Time\{MonthClosure, MonthClosureEvent};
+use App\Plugins\Support\Contracts\MonthLockProbe;
 use App\Services\Concerns\ResolvesActorId;
 use App\Services\Flextime\FlexCalculator;
 use App\Services\TimeApproval\Concerns\GuardsApprovalWorkflow;
@@ -33,7 +34,7 @@ use Illuminate\Support\Facades\DB;
  * Fehler werden als {@see MonthClosureWorkflowException} mit reasonCode
  * geworfen, damit Controller fachlich sprechende Antworten erzeugen können.
  */
-class MonthClosureService {
+class MonthClosureService implements MonthLockProbe {
     use GuardsApprovalWorkflow, ResolvesActorId;
 
     public const int REASON_MIN_LENGTH = 20;

@@ -55,6 +55,11 @@ enum IncomingInvoiceTransferStatus: string implements HasLabel, HasStatusTransit
         return $this === self::Transferred || $this === self::Linked;
     }
 
+    /** @return list<string> Werte der endgültigen Stände für Abfragen */
+    public static function finalValues(): array {
+        return [self::Transferred->value, self::Linked->value];
+    }
+
     /** @return list<self> */
     public function allowedTransitions(): array {
         return match ($this) {

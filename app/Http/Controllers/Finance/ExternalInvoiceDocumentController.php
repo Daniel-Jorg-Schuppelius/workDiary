@@ -12,15 +12,15 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Finance;
 
+use App\Http\Controllers\Concerns\ManagesSupportingDocuments;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Invoicing\{StoreSupportingDocumentLinkRequest, StoreSupportingDocumentUploadRequest};
+use App\Models\Contracts\SupportingDocumentCarrier;
 use App\Models\Finance\ExternalInvoice;
 use App\Models\Invoicing\InvoiceSupportingDocument;
-use App\Services\Invoicing\EInvoice\SupportingDocumentService;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\{RedirectResponse, Request};
-use Illuminate\Support\Facades\{Gate, Storage};
-use Illuminate\Validation\Rule;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -28,90 +28,53 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  * wie an der lokalen Rechnung; eingefroren wird mit der ersten Versandfassung.
  */
 class ExternalInvoiceDocumentController extends Controller {
-    private const string ROUTES = 'finance.external-invoices.documents';
-
-    public function __construct(private readonly SupportingDocumentService $documents) {}
+    use ManagesSupportingDocuments;
 
     public function uploadForm(ExternalInvoice $externalInvoice): View {
-        Gate::authorize('update', $externalInvoice);
-
-        return $this->dialog($externalInvoice, 'upload');
+        return $this->documentDialog($externalInvoice, 'upload');
     }
 
     public function linkForm(ExternalInvoice $externalInvoice): View {
-        Gate::authorize('update', $externalInvoice);
-
-        return $this->dialog($externalInvoice, 'link');
+        return $this->documentDialog($externalInvoice, 'link');
     }
 
     public function upload(StoreSupportingDocumentUploadRequest $request, ExternalInvoice $externalInvoice): RedirectResponse {
-        Gate::authorize('update', $externalInvoice);
-        $file = $request->file('file');
-        abort_unless($file instanceof \Illuminate\Http\UploadedFile, 422);
-
-        $this->documents->addUpload($externalInvoice, $file, $request->validated('description'), $this->authUser());
-
-        return $this->back($externalInvoice, 'invoicing.supporting_documents.status.uploaded');
+        return $this->uploadDocument($request, $externalInvoice);
     }
 
     public function link(StoreSupportingDocumentLinkRequest $request, ExternalInvoice $externalInvoice): RedirectResponse {
-        Gate::authorize('update', $externalInvoice);
-
-        $this->documents->addLink($externalInvoice, (string) $request->validated('url'), $request->validated('description'), $this->authUser());
-
-        return $this->back($externalInvoice, 'invoicing.supporting_documents.status.linked');
+        return $this->linkDocument($request, $externalInvoice);
     }
 
     public function generate(ExternalInvoice $externalInvoice): RedirectResponse {
-        Gate::authorize('update', $externalInvoice);
-
-        $created = $this->documents->generateActivityReport($externalInvoice, $this->authUser());
-
-        return $this->back($externalInvoice, $created->isEmpty() ? 'invoicing.supporting_documents.status.generated_none' : 'invoicing.supporting_documents.status.generated');
+        return $this->generateDocuments($externalInvoice);
     }
 
     public function move(Request $request, ExternalInvoice $externalInvoice, InvoiceSupportingDocument $document): RedirectResponse {
-        Gate::authorize('update', $externalInvoice);
-        $this->assertBelongs($externalInvoice, $document);
-        $direction = $request->validate(['direction' => ['required', Rule::in(['up', 'down'])]])['direction'];
-
-        $this->documents->move($document, $direction === 'up' ? -1 : 1);
-
-        return $this->back($externalInvoice, 'invoicing.supporting_documents.status.moved');
+        return $this->moveDocument($request, $externalInvoice, $document);
     }
 
     public function destroy(ExternalInvoice $externalInvoice, InvoiceSupportingDocument $document): RedirectResponse {
-        Gate::authorize('update', $externalInvoice);
-        $this->assertBelongs($externalInvoice, $document);
-
-        $this->documents->remove($document);
-
-        return $this->back($externalInvoice, 'invoicing.supporting_documents.status.removed');
+        return $this->removeDocument($externalInvoice, $document);
     }
 
     public function download(ExternalInvoice $externalInvoice, InvoiceSupportingDocument $document): StreamedResponse {
-        Gate::authorize('view', $externalInvoice);
-        $this->assertBelongs($externalInvoice, $document);
-        $attachment = $document->attachment;
-        abort_if($attachment === null || ! Storage::disk($attachment->disk)->exists($attachment->path), 404);
-
-        return Storage::disk($attachment->disk)->download($attachment->path, (string) $document->filename, ['Content-Type' => (string) $document->mime]);
+        return $this->downloadDocument($externalInvoice, $document);
     }
 
-    private function dialog(ExternalInvoice $invoice, string $mode): View {
-        return view('invoices._supporting_document_dialog', [
-            'carrier' => $invoice,
-            'routePrefix' => self::ROUTES,
-            'eyebrow' => __('finance.external_invoice.eyebrow', ['number' => $invoice->displayNumber()]),
-            'mode' => $mode,
-        ]);
+    protected function documentRoutes(): string {
+        return 'finance.external-invoices.documents';
     }
 
-    private function assertBelongs(ExternalInvoice $invoice, InvoiceSupportingDocument $document): void {
-        abort_unless((int) $document->external_invoice_id === (int) $invoice->id, 404);
+    protected function documentEyebrow(SupportingDocumentCarrier&Model $carrier): string {
+        return __('finance.external_invoice.eyebrow', ['number' => $carrier instanceof ExternalInvoice ? $carrier->displayNumber() : '']);
     }
 
-    private function back(ExternalInvoice $invoice, string $message): RedirectResponse {
-        return redirect()->route('finance.external-invoices.show', $invoice)->with('status', __($message));
+    protected function ownsDocument(SupportingDocumentCarrier&Model $carrier, InvoiceSupportingDocument $document): bool {
+        return (int) $document->external_invoice_id === (int) $carrier->getKey();
+    }
+
+    protected function backToCarrier(SupportingDocumentCarrier&Model $carrier, string $message): RedirectResponse {
+        return redirect()->route('finance.external-invoices.show', $carrier)->with('status', __($message));
     }
 }

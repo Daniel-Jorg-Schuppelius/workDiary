@@ -30,6 +30,10 @@ final class RecurringTicketWarningSource implements EarlyWarningSource {
         return 'recurring-tickets';
     }
 
+    public function requiredAbility(): ?string {
+        return null;
+    }
+
     public function warnings(Organization $organization): array {
         $threshold = max(2, (int) Setting::get('reporting.recurring_tickets.threshold', 3));
         $days = max(7, (int) Setting::get('reporting.recurring_tickets.window_days', 90));

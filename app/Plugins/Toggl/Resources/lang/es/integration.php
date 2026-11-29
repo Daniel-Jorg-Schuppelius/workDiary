@@ -9,6 +9,9 @@
  */
 
 return [
+    'export_import' => [
+        'entries_locked' => ':n registros corresponden a un mes aprobado: no se han registrado. Figuran en la bandeja de entrada de integraciones; tras reabrir el mes, una nueva importación los adopta.',
+    ],
     'ownership' => [
         'migration_refused' => 'Los clientes y proveedores los gestiona :owner. Por ello, la migración no crea el cliente «:name»: créelo allí y sincronice, o asigne el espacio de trabajo a un cliente existente.',
     ],

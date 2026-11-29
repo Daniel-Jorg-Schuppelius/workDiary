@@ -13,7 +13,6 @@ declare(strict_types=1);
 namespace App\Services\Invoicing\GiroCode;
 
 use App\Enums\Billing\DocumentDirection;
-use App\Enums\Invoicing\IncomingEInvoiceStatus;
 use App\Models\Invoicing\IncomingEInvoice;
 use App\Services\Invoicing\Recognition\Contracts\QrCodeSource;
 use App\Services\Invoicing\Split\IncomingInvoiceSplitter;
@@ -106,7 +105,7 @@ final class GiroCodeReader {
                 && ($reading['conflicting'] ?? false) === false
                 && trim((string) $incoming->creditor_iban) === ''
                 && $incoming->direction !== DocumentDirection::Outgoing
-                && in_array($incoming->status, [IncomingEInvoiceStatus::Received, IncomingEInvoiceStatus::Question], true)
+                && $incoming->status->isUndecided()
                 && $incoming->transferred_at === null
                 && $incoming->paid_in_run_id === null;
             if ($applied) {

@@ -128,7 +128,7 @@ final class LineFit {
         $product = $subscription->productKey();
         $competitors = [];
         $subscriptions = ResaleSubscription::query()->forCustomer($billedTo)->where('is_own_holding', false)
-            ->with(['periods' => static fn ($q) => $q->whereIn('status', [PeriodStatus::Open->value, PeriodStatus::Partial->value])])
+            ->with(['periods' => static fn ($q) => $q->whereIn('status', PeriodStatus::dueValues())])
             ->get();
         foreach ($subscriptions as $candidate) {
             if ($candidate->productKey() !== $product) {

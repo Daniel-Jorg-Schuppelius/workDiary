@@ -435,6 +435,7 @@ return [
         'obligationClosed' => 'Obligación contractual cerrada (fecha de suscripción sin efecto)',
         'obligationCompleted' => 'Obligación contractual cumplida',
         'obligationMissed' => 'Obligación contractual incumplida',
+        'obligationSeriesEnded' => 'Obligación contractual cerrada (sin obligación posterior)',
         'review_item_added' => 'Punto de revisión del contrato añadido',
         'review_item_resolved' => 'Punto de revisión del contrato resuelto',
         'terminated' => 'Contrato rescindido',

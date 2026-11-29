@@ -28,5 +28,11 @@ final readonly class EarlyWarning {
         public ?string $url = null,
         public bool $notify = true,
         public array $params = [],
+        public ?string $requiredAbility = null,
     ) {}
+
+    /** Dieselbe Warnung mit dem Leserecht ihrer Quelle. */
+    public function withAbility(?string $ability): self {
+        return new self($this->kind, $this->subject, $this->title, $this->detail, $this->recommendation, $this->url, $this->notify, $this->params, $ability);
+    }
 }

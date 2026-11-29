@@ -73,6 +73,8 @@ pas être corrects : une ligne couvre plus de mois de licence qu'elle n'en
 contient (surréservée), ou sa période de prestation ne correspond pas à la
 période (mal placée). Un lien mal placé peut être déplacé vers la période
 proposée ou supprimé, un lien surréservé seulement supprimé.
+Pour supprimer plusieurs liens en une fois, cochez les lignes et choisissez «
+Supprimer la sélection ».
 
 **Réordonner le produit :** Si les liens d'un produit sont mélangés, par
 exemple décalés d'un an, le bouton dans l'en-tête du produit supprime tous les

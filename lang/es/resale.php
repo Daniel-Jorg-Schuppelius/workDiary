@@ -15,7 +15,6 @@ return [
     'title' => [
         'index' => 'Suscripciones y licencias',
         'menu' => 'Suscripciones y licencias',
-        'overview' => 'Resumen',
         'subscriptions' => 'Suscripciones',
     ],
     'subtitle' => 'Suscripciones revendidas con titular, plazo, precios y periodos de facturación',
@@ -448,7 +447,6 @@ return [
             'description' => 'Descripción',
             'net' => 'Neto',
             'source' => 'Origen',
-            'voucher' => 'Documento entrante (espejo)',
             'share' => 'Parte del proveedor neta',
             'month' => 'Mes de servicio',
         ],
@@ -520,7 +518,6 @@ return [
     ],
     'invoices' => [
         'preview' => 'Ver documento',
-        'open_lexoffice' => 'Abrir en Lexoffice',
         'other_lines' => ':count línea más (sin licencia)|:count líneas más (sin licencia)',
         'title' => 'Facturas del destinatario',
         'subtitle' => 'Espejo de documentos de :customer desde 90 días antes del inicio — líneas de licencia con asignación rápida',
@@ -699,7 +696,6 @@ return [
             'open_end' => 'abierto',
         ],
         'error' => [
-            'holder' => 'Elija un titular.',
             'quantity' => 'Solo :available licencias del periodo no están cedidas ni facturadas al titular.',
             'same_holder' => 'El nuevo titular es el titular del contrato: una cesión a sí mismo solo le quita licencias al contrato.',
         ],
@@ -908,7 +904,6 @@ return [
     'auto_draft' => [
         'dialog_title' => 'Facturación',
         'external_hint' => ':program emite las facturas; las facturas periódicas se crean allí como plantillas recurrentes, que el registro concilia. Para suscripciones sin plantilla, el registro puede crear cada mes un traspaso por destinatario a :program — con todo lo que vence dentro de la antelación. Usted revisa, consolida y envía allí.',
-        'title' => 'Facturación recurrente (facturación local)',
         'description' => 'Cada día (tarea programada) se crea un borrador de factura por cada destinatario con facturación local a partir de los periodos vencidos — el mismo borrador que con un clic, con una línea por suscripción y periodo y enlaces propuestos. Los destinatarios facturados vía Lexoffice/DATEV no se tocan. Los borradores se finalizan en la lista de facturas.',
         'enabled' => 'Facturación recurrente activa',
         'lead_days' => 'Antelación (días)',
@@ -918,8 +913,6 @@ return [
         'domain_price_class' => 'Clase de precios para dominios facturados directamente',
         'domain_price_class_hint' => 'Clase de usuario del portal de dominios cuyos precios se aplican a los dominios que factura usted mismo (conocidas: :classes). Los dominios de un subusuario toman la clase de este.',
         'save' => 'Guardar',
-        'state_on' => 'Facturación recurrente activa — antelación :days días.',
-        'state_off' => 'Facturación recurrente desactivada — los borradores solo se crean con un clic.',
         'locked' => 'La facturación recurrente ya se está ejecutando para esta organización.',
         'flash' => [
             'external_enabled' => 'Ejecución recurrente activa: el primer día de cada mes se crean traspasos a :program para los periodos vencidos (antelación :days días).',
@@ -1221,6 +1214,7 @@ return [
         ],
     ],
     'deviation' => [
+        'accepted' => 'Desviación justificada: :reason',
         'reason_field' => 'Justificación de la desviación',
         'reason_hint' => 'Solo es necesaria si el artículo o el importe de la línea no coincide con la suscripción.',
         'accept' => 'Justificar',

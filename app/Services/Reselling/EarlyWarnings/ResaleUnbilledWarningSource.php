@@ -35,6 +35,10 @@ final class ResaleUnbilledWarningSource implements EarlyWarningSource {
         return 'resale_unbilled';
     }
 
+    public function requiredAbility(): string {
+        return \App\Enums\User\Permission::ResellingView->value;
+    }
+
     public function warnings(Organization $organization): array {
         if (! $this->features->routeEnabled('finance.resale.index')) {
             return [];

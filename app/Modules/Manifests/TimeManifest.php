@@ -101,6 +101,13 @@ final class TimeManifest extends Manifest {
         ];
     }
 
+    /** @return array<class-string, class-string> */
+    public function bindings(): array {
+        return [
+            \App\Plugins\Support\Contracts\MonthLockProbe::class => \App\Services\TimeApproval\MonthClosureService::class,
+        ];
+    }
+
     /** @return array<class-string, list<class-string>> */
     public function extensions(): array {
         return [

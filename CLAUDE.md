@@ -170,7 +170,9 @@ Welle 4 leer; ein neuer Verstoß wird gelöst, nicht eingetragen.
   `MailIntakeAnnotator` (Klärfall-Markierung im Mail-Eingang, Feature 166),
   `OffboardingStep`, `OffboardingHandover` (Übergabe im Austritts-Dialog, etwa
   Ideenkarten), `NavigationCondition`, `PluginCapabilitySource`,
-  `MirrorPdfRenderer`, `RuleAction`, `RuleTrigger` (Automationsregeln), `EarlyWarningSource`,
+  `MirrorPdfRenderer`, `RuleAction`, `RuleTrigger` (Automationsregeln), `EarlyWarningSource`
+  (nennt in `requiredAbility()` das Leserecht seines Moduls; Sammler, Kachel und Benachrichtigung
+  filtern je Betrachter, MVP-1819),
   `PortalNoticeSource` (Hinweise im Kundenportal),
   `ApprovalInboxSubject` (Gegenstand im Genehmigungs-Eingang; entschieden wird auf dem
   Weg des Gegenstands, Zuständigkeit über `ApprovalResponsibility`, eigene Anträge
@@ -494,6 +496,18 @@ Integrations-Eingang angelegt („Einmalig übernehmen“ spielt den Schreibweg
 - Der Schlüssel des Konflikts ist stabil je Fremdobjekt und Vorgang:
   verworfen bleibt verworfen, ein übernommener Fall öffnet bei neuem Stand
   wieder.
+
+## Zeit-Importe: Monatssperre über einen Baustein (MVP-1817)
+
+Jeder Plugin-Weg, der `TimeEntry` anlegt, zeitlich ändert oder löscht, prüft
+vorher über `App\Plugins\Support\GuardsLockedMonths` (`monthLocked()`), ob
+der alte oder neue Tag für den Besitzer in einem freigegebenen Monat liegt.
+Dann schreibt er nichts und meldet den Fremdstand mit
+`recordLockedMonthCase()` als Fall im Integrations-Eingang (Schlüssel
+`<plugin>-locked-month:<Fremd-ID>`); gelingt die Übernahme später, schließt
+`closeLockedMonthCase()` ihn. Die Plattform fragt die Sperre nur über den
+Contract `App\Plugins\Support\Contracts\MonthLockProbe` — nie
+`MonthClosureService` direkt aus `app/Plugins/Support`.
 
 ## Aufgabenimporte: ein Baustein für Jira, Asana und Nachfolger (Phase 157)
 

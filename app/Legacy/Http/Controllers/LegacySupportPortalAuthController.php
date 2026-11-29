@@ -30,6 +30,9 @@ class LegacySupportPortalAuthController extends Controller {
 
     private const int MAX_LOGIN_ATTEMPTS = 5;
 
+    /** Fehlversuche je Anmeldename in 15 Minuten, gleich von welcher Adresse. */
+    private const int MAX_NAME_ATTEMPTS = 20;
+
     public function showLoginForm(Request $request): View|RedirectResponse {
         if ($request->session()->has(EnsureLegacySupportCustomer::SESSION_KEY)) {
             return redirect()->route('legacy.portal.orders.index');
@@ -42,9 +45,12 @@ class LegacySupportPortalAuthController extends Controller {
         $credentials = $request->validated();
         $throttleKey = 'legacy-support-portal:' . Str::lower((string) $credentials['username']) . '|' . $request->ip();
 
-        if (RateLimiter::tooManyAttempts($throttleKey, self::MAX_LOGIN_ATTEMPTS)) {
+        // Je Name ohne IP: bremst verteiltes Raten; die höhere Schwelle hält das gezielte Aussperren teuer.
+        $nameKey = 'legacy-support-portal-name:' . Str::lower((string) $credentials['username']);
+
+        if (RateLimiter::tooManyAttempts($throttleKey, self::MAX_LOGIN_ATTEMPTS) || RateLimiter::tooManyAttempts($nameKey, self::MAX_NAME_ATTEMPTS)) {
             return back()->withErrors([
-                'username' => __('legacy_support.portal.throttled', ['seconds' => RateLimiter::availableIn($throttleKey)]),
+                'username' => __('legacy_support.portal.throttled', ['seconds' => max(RateLimiter::availableIn($throttleKey), RateLimiter::availableIn($nameKey))]),
             ])->onlyInput('username');
         }
 
@@ -65,11 +71,13 @@ class LegacySupportPortalAuthController extends Controller {
 
         if (! $customer instanceof LegacySupportCustomer) {
             RateLimiter::hit($throttleKey, 60);
+            RateLimiter::hit($nameKey, 900);
 
             return back()->withErrors(['username' => __('legacy_support.portal.login_failed')])->onlyInput('username');
         }
 
         RateLimiter::clear($throttleKey);
+        RateLimiter::clear($nameKey);
         $request->session()->regenerate();
         $request->session()->put(EnsureLegacySupportCustomer::SESSION_KEY, (int) $customer->id);
         $request->session()->put(EnsureLegacySupportCustomer::SESSION_FINGERPRINT, EnsureLegacySupportCustomer::fingerprint($customer));

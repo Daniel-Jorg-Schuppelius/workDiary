@@ -30,6 +30,17 @@ return [
             'deleted' => 'Template deleted.',
         ],
     ],
+    'obligation' => [
+        'end_series' => 'End series',
+        'end_series_confirm' => 'Close this recurring obligation? No follow-up obligation is created; this ends the series.',
+        'closed' => 'Obligation closed; no follow-up obligation is created.',
+        'legacy_filter' => 'With legacy obligation “counselling visit every three months”',
+        'legacy_hint' => 'These contracts still carry the legacy obligation “counselling visit every three months” from the former contract template (open: :count). The home care rule set now calculates the deadline from care grade and care allowance; you can close the legacy obligations here in one step, without follow-up obligations.',
+        'legacy_close' => 'Close legacy obligations',
+        'legacy_close_confirm' => 'Close :count legacy obligations “counselling visit every three months”? No follow-up obligations are created.',
+        'legacy_closed' => 'Legacy obligations closed: :count.',
+        'legacy_closed_skipped' => 'Legacy obligations closed: :count. Skipped for lack of permission to edit the contract: :skipped.',
+    ],
     'cost_center' => [
         'title' => 'Contract values by cost centre',
         'subtitle' => 'Running contracts (active or terminated but not yet ended); recurring values converted to year and month, one-off values separate. Planning view, no posting.',

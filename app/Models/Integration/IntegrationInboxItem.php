@@ -76,6 +76,16 @@ class IntegrationInboxItem extends Model {
     /** Kalender-Abo: Termin in der Quelle entfernt, die gebuchte Zeit steht noch (MVP-1516). */
     public const string REASON_REMOTE_DELETED = 'remote_deleted';
 
+    /** Zeit-Import: Fremdstand trifft einen freigegebenen Monat und wird deshalb nicht übernommen. */
+    public const string REASON_LOCKED_MONTH_CHANGED = 'remote_changed_in_locked_month';
+
+    public const string REASON_LOCKED_MONTH_CREATED = 'remote_created_in_locked_month';
+
+    public const string REASON_LOCKED_MONTH_DELETED = 'remote_deleted_in_locked_month';
+
+    /** Teil des `dedupe_key` dieser Fälle, nach der Plugin-Id und vor der Fremd-ID. */
+    public const string DEDUPE_LOCKED_MONTH = '-locked-month:';
+
     /** Schlüssel im `remote_snapshot` eines Führerschaftskonflikts: Bereich, Führung, Art (MVP-1592). */
     public const string SNAPSHOT_OWNERSHIP = 'ownership';
 
@@ -140,6 +150,15 @@ class IntegrationInboxItem extends Model {
             && (($this->remote_snapshot ?? [])['reason'] ?? null) === self::REASON_REMOTE_DELETED;
     }
 
+    /** Fremdstand in einem freigegebenen Monat: lokal bleibt alles stehen, bis der Monat wieder offen ist. */
+    public function isLockedMonthCase(): bool {
+        return in_array(($this->remote_snapshot ?? [])['reason'] ?? null, [
+            self::REASON_LOCKED_MONTH_CHANGED,
+            self::REASON_LOCKED_MONTH_CREATED,
+            self::REASON_LOCKED_MONTH_DELETED,
+        ], true);
+    }
+
     /**
      * Führerschaftskonflikt (MVP-1592): nicht geschrieben, weil ein anderes
      * System den Bereich führt; „übernehmen“ schreibt einmal.
@@ -182,6 +201,9 @@ class IntegrationInboxItem extends Model {
             return match ($reason) {
                 'remote_changed_after_export' => (string) __('Zeiteintrag extern geändert (bereits abgerechnet)'),
                 'remote_deleted_after_export' => (string) __('Zeiteintrag extern gelöscht (bereits abgerechnet)'),
+                self::REASON_LOCKED_MONTH_CHANGED => (string) __('integration.time_import.locked_month.changed'),
+                self::REASON_LOCKED_MONTH_CREATED => (string) __('integration.time_import.locked_month.created'),
+                self::REASON_LOCKED_MONTH_DELETED => (string) __('integration.time_import.locked_month.deleted'),
                 self::REASON_PROJECT_UNMAPPED => (string) __('Projekt ohne Gegenstück in :plugin — Zeiten nicht übertragen', ['plugin' => $pluginName ?? ucfirst((string) $this->plugin_id)]),
                 self::REASON_SUPPORTING_DOCUMENTS => (string) __('invoicing.supporting_documents.inbox_title', ['plugin' => $pluginName ?? ucfirst((string) $this->plugin_id)]),
                 self::REASON_NUMBER_TAKEN => (string) __('numbering.conflict.title', [

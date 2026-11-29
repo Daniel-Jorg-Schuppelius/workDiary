@@ -2298,7 +2298,7 @@ return [
     ],
     'contract' => [
         'contract_kind' => ['rent' => 'Miet-/Pachtvertrag', 'maintenance' => 'Wartungsvertrag', 'license' => 'Lizenz-/Abovertrag', 'service' => 'Dienstleistungsvertrag', 'insurance' => 'Versicherungsvertrag', 'supply' => 'Liefer-/Bezugsvertrag', 'framework' => 'Rahmenvertrag', 'membership' => 'Mitgliedschaft/Beitrag', 'data_processing' => 'Auftragsverarbeitungsvertrag (AVV)', 'non_disclosure' => 'Verschwiegenheitsvereinbarung (NDA)', 'rental_terms' => 'Mietbedingungen (Geräteverleih)', 'employment' => 'Arbeitsvertrag', 'other' => 'Sonstiger Vertrag'],
-        'contract_obligation_status' => ['open' => 'offen', 'done' => 'erledigt', 'missed' => 'versäumt'],
+        'contract_obligation_status' => ['open' => 'offen', 'done' => 'erledigt', 'missed' => 'versäumt', 'closed' => 'geschlossen'],
         'contract_partner_type' => ['customer' => 'Kunde', 'supplier' => 'Lieferant', 'other' => 'Freitext'],
         'contract_status' => ['draft' => 'Entwurf', 'active' => 'Aktiv', 'terminated' => 'Gekündigt', 'ended' => 'Beendet', 'cancelled' => 'Storniert'],
         'contract_term_kind' => ['fixed' => 'Befristet', 'open_ended' => 'Unbefristet'],

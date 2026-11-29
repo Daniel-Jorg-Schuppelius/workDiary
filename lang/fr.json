@@ -1,4 +1,6 @@
 {
+    "Dateiname enthält": "Le nom du fichier contient",
+    "Die Liste zeigt höchstens 200 von :total Dateien; ältere finden Sie über den Dateinamen.": "La liste affiche au plus 200 fichiers sur :total ; retrouvez les plus anciens par leur nom.",
     " (A4 hoch)": " (A4 portrait)",
     "#": "#",
     "(+:n weitere)": "(+:n autres)",
@@ -6514,6 +6516,8 @@
     "Ohne Verantwortlichen": "Sans responsable",
     "Ohne Vertragsversion gibt es nichts abzuschließen.": "Sans version de contrat, il n'y a rien à conclure.",
     "Ohne Wareneingang gibt es keine Verwendungsentscheidung.": "Sans réception de marchandises, pas de décision d'utilisation.",
+    "Der Wareneingang dieser Rücksendung ist bereits erfasst.": "La réception de ce retour est déjà enregistrée.",
+    "Über diese Rücksendung ist bereits entschieden.": "Ce retour a déjà fait l'objet d'une décision.",
     "Ohne Zuordnung": "Sans affectation",
     "Ohne Zuweisung": "Sans affectation",
     "Ohne aktive Bewertung kann nicht entschieden werden.": "Sans évaluation active, aucune décision n'est possible.",

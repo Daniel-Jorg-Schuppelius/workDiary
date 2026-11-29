@@ -102,7 +102,7 @@ return [
         'not_draft' => 'La remesa ya no es un borrador.',
         'not_released' => 'La remesa no está aprobada.',
         'four_eyes' => 'Principio de los cuatro ojos: quien preparó la remesa no puede aprobarla por sí mismo.',
-        'girocode_unconfirmed' => 'La factura :number lleva un GiroCode con un IBAN distinto. La remesa solo se puede aprobar después de confirmar la diferencia en la propuesta de pago.',
+        'girocode_unconfirmed' => 'La factura :number lleva un GiroCode con un IBAN distinto. Quite la posición de la remesa, confirme la diferencia en la propuesta de pago e incluya la factura en una remesa nueva.',
         'position_held' => 'La factura :number está bloqueada para el pago (:reason). La remesa solo se puede aprobar después de aclararlo en la propuesta de pago.',
         'confirmation_stale' => 'La situación ha cambiado desde que se cargó la página — compruébela y confírmela de nuevo.',
         'exported_final' => 'Una remesa exportada ya no se anula.',

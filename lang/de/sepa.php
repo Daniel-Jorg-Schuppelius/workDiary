@@ -102,7 +102,7 @@ return [
         'not_draft' => 'Der Zahllauf ist kein Entwurf mehr.',
         'not_released' => 'Der Zahllauf ist nicht freigegeben.',
         'four_eyes' => 'Vier-Augen-Prinzip: Wer den Zahllauf zusammengestellt hat, gibt ihn nicht selbst frei.',
-        'girocode_unconfirmed' => 'Die Rechnung :number trägt einen GiroCode mit abweichender IBAN. Erst nach der Bestätigung im Zahlungsvorschlag lässt sich der Lauf freigeben.',
+        'girocode_unconfirmed' => 'Die Rechnung :number trägt einen GiroCode mit abweichender IBAN. Entfernen Sie die Position aus dem Lauf, bestätigen Sie die Abweichung im Zahlungsvorschlag und nehmen Sie die Rechnung in einen neuen Lauf.',
         'position_held' => 'Die Rechnung :number ist zur Zahlung gesperrt (:reason). Erst nach der Klärung im Zahlungsvorschlag lässt sich der Lauf freigeben.',
         'confirmation_stale' => 'Die Lage hat sich seit dem Laden der Seite geändert — bitte prüfen und erneut bestätigen.',
         'exported_final' => 'Ein exportierter Zahllauf wird nicht mehr storniert.',

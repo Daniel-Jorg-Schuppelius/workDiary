@@ -435,6 +435,7 @@ return [
         'obligationClosed' => 'Obbligo contrattuale chiuso (scadenza abbonamento decaduta)',
         'obligationCompleted' => 'Obbligo contrattuale adempiuto',
         'obligationMissed' => 'Obbligo contrattuale mancato',
+        'obligationSeriesEnded' => 'Obbligo contrattuale chiuso (senza obbligo successivo)',
         'review_item_added' => 'Punto di revisione del contratto aggiunto',
         'review_item_resolved' => 'Punto di revisione del contratto risolto',
         'terminated' => 'Contratto disdetto',

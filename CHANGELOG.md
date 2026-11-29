@@ -8,8 +8,49 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/)
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-11-29
+
+Phasen 180 bis 189 seit 1.4.0 (MVP-1700–1830).
+
+Phasen 180 bis 182 (MVP-1700–1740): Restpunkte und Kandidaten aus den Phasen
+178 bis 181, darunter Anschrift und Bankverbindung nur über den Writer.
+Phasen 183 bis 187 mit Nachträgen (MVP-1741–1784): Abos & Lizenzen —
+Vorlagenanker, Abrechnungsbeginn, Klärfälle in der Arbeitsmappe, Abo-Ketten
+von Hand, Rumpflaufzeiten, zu viel und abweichend berechnete Bezüge mit
+Begründungspflicht und Korrekturblatt, dazu der Rückpfeil zur Herkunftsseite
+und die Rückmeldung beim Absenden in der ganzen App. Phase 188
+(MVP-1785–1801): Geschwindigkeit von Reselling, Zeitwirtschaft und Grundgerüst.
+MVP-1802–1813: Domainpositionen, Gutschriften und der Rechnungseingang
+(Durcharbeiten, Mahnung anhängen, Warten auf die Rechnung, Herkunfts-Mail).
+Phase 189 (MVP-1814–1830, ohne 1821): Behebung des Vollscans vom 29.11.2026 —
+Monatssperre für alle Zeit-Importe, Leistungsumfang und Vertragspflichten
+pflegbar, Kundenfristen in der Auskunft nach Art. 15, Frühwarnungen je
+Leserecht, angehobene Abhängigkeiten.
+
+Berichte im Doku-Repository unter `chronik/umsetzungen/` und
+`chronik/audits/` (`vollscan-2026-11-29.md`,
+`vollscan-2026-11-29-behebung.md`).
+
 ### Hinzugefügt
 
+- Kundenfristen (`MVP-1828`): Eine Leistung im Leistungsumfang eines Kunden
+  lässt sich ändern (Produktgruppe, Pflicht oder Wahl, Periodenart,
+  Gültigkeit, Notiz; ein Ende wieder öffnen) und löschen, solange kein
+  Auftrag, keine Zellangabe und keine bearbeitete Frist an ihr hängt. Die
+  Eintragsart ist bei Nutzung gesperrt. Vorher war ein Tippfehler nicht
+  korrigierbar und wirkte in Leistungsplan und Fristen weiter.
+- Verträge (`MVP-1829`): Eine wiederkehrende Pflicht lässt sich mit „Serie
+  beenden“ schließen, ohne dass eine Folgepflicht entsteht (neuer Status
+  „geschlossen“). Der Arbeitsvorrat-Hinweis zu den alten Pflichten
+  „Beratungsbesuch alle drei Monate“ führt auf die gefilterte Vertragsliste
+  mit der Sammelaktion „Altpflichten schließen“.
+- Datenschutz-Auskunft (`MVP-1827`): Die Auskunft nach Art. 15 für Kunden
+  enthält den Abschnitt „Kundenfristen“ mit Fristmerkmalen je Fassung,
+  Leistungsumfang und Ende der Geschäftsbeziehung.
+- Rechnungseingang (`MVP-1815`): Belege, die länger als 14 Tage auf ihre
+  Rechnung warten, erscheinen im Arbeitsvorrat.
+- Abos & Lizenzen (`MVP-1825`): Die Begründung eines abweichenden Bezugs
+  steht in der Periodenzeile.
 - Rechnungseingang (`MVP-1813`): Für Eingänge von vor dieser Version lässt
   sich die Herkunfts-Mail aus dem Postfach nachladen — je Eingang über „E-Mail
   aus dem Postfach nachladen“ in der Karte „Eingang“, für den Bestand über
@@ -255,6 +296,19 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/)
 
 ### Geändert
 
+- Abos & Lizenzen (`MVP-1825`): Die Dashboard-Kachel zählt „offen“ und
+  „Vorschläge“ wie Überblick, Leitungskennzahl und Arbeitsvorrat (Karenz von
+  21 Tagen, geplante Perioden zählen nicht, nur vorgeschlagene Bezüge) und
+  verlinkt auf die passend gefilterte Periodenliste.
+- Rechnungseingang (`MVP-1826`): Der Zähler „Zuzuordnen“ im Menü zählt je
+  Person nur, was sie sehen darf — wie der Reiter dahinter.
+- Konsolidierung (`MVP-1826`): Nachweis-Controller, Original-PDF gespiegelter
+  Belege, Scheduler-Wächter, Zustände des Rechnungseingangs, Herkunfts-Mail
+  und fällige Reselling-Perioden nutzen je eine gemeinsame Stelle;
+  `PlanAudit` rechnet mit dem gespeicherten Positionsbetrag der Vorlage.
+  Sieben ungenutzte Texte der Gruppe `resale` entfallen.
+- Datei-Uploads (`MVP-1826`): Größenangaben folgen der Sprache der
+  Oberfläche („1,5 MB“).
 - Abos & Lizenzen (`MVP-1804`): Eine Gutschrift gleicht zu viel berechnete
   Positionen desselben Produkts beim selben Empfänger aus, die älteste zuerst.
   Die Positionen zeigen „durch Gutschrift ausgeglichen“ und zählen nicht mehr
@@ -361,8 +415,67 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/)
   Lebenszeichen `last_seen_at` eines Abos keine Audit-Zeile mehr; Änderungen
   an Halter, Preis oder Laufzeit bleiben protokolliert.
 
+### Sicherheit
+
+- Rechnungseingang (`MVP-1814`): „E-Mail aus dem Postfach nachladen“ setzte
+  die Message-ID der Herkunfts-Mail ungeprüft in die IMAP-Suche; eine
+  präparierte ID konnte nach beliebigen Kriterien in den Postfächern der
+  Organisation suchen. Die ID muss jetzt ein einzelnes Atom sein, und nur
+  die Mail mit genau dieser ID gilt als Treffer.
+- Zeit-Importe (`MVP-1817`): Kimai, Clockify, Toggl, Redmine, OpenProject
+  und die Fernwartung schrieben in freigegebene Monate. Sie schreiben dort
+  nichts mehr und melden den Fremdstand als Fall im Integrations-Eingang;
+  nach dem Wiederöffnen des Monats übernimmt der nächste Lauf ihn.
+- Frühwarnungen (`MVP-1819`): Warnungen aus Reselling, Kundenfristen und
+  Projekt-Sollzeiten sah jede Person mit Berichtsrecht. Leitungssicht,
+  Kachel, Leitungsbericht und Benachrichtigung zeigen sie nur noch Trägern
+  des Leserechts der Quelle; Webhook, Chat-Kanal und Kalender bekommen sie
+  nicht mehr.
+- Externe Rechnungen (`MVP-1820`): „Externe Rechnung zuordnen“ lehnt eine
+  Rechnung ab, die der Belegspiegel einem anderen Kunden zuordnet (Lexoffice,
+  sevDesk, easybill; orgaMAX hat keinen Spiegel der Ausgangsrechnungen).
+- Kalender-Abos (`MVP-1818`): „Kalender im eigenen Netz erlauben“ setzt nur
+  noch der Org-Admin.
+- Kleinere Härtungen (`MVP-1823`): Anmeldung am Legacy-Support-Portal
+  zusätzlich je Anmeldename begrenzt; Kontakt-Übertragung nur an
+  eingeschaltete Buchhaltungs-Plugins; „Bezug lösen“ in einer Transaktion;
+  die Audit-Zeile „Negativbestand freigegeben“ entsteht erst nach der
+  Buchung.
+- Abhängigkeiten (`MVP-1824`): `web-auth/webauthn-lib` 5.3.17 und
+  `symfony/http-kernel`, `mailer`, `routing`, `serializer` auf die Fassungen
+  ohne die gemeldeten Schwachstellen.
+
 ### Behoben
 
+- Rechnungseingang (`MVP-1815`): Ein wartender Beleg hängte sich an den
+  ersten Eingang mit gleicher Rechnungsnummer, auch von einem anderen
+  Lieferanten. Nennen beide Belege verschiedene Lieferanten, Kunden oder
+  USt-IdNrn., wartet er weiter. Das Warten endet jetzt auch bei
+  Sammelzuordnung und Entscheidung, nicht nur im Dialog „Zuordnen“.
+- Rechnungseingang (`MVP-1816`): „An Rechnung anhängen“ speichert erst die
+  Kopie und verwirft dann den Beleg; scheiterte das Speichern am
+  Speicherkontingent, war das Original gelöscht. Ein doppelt abgesendeter
+  Dialog hängt nicht mehr zweimal an.
+- Reklamationen (`MVP-1822`): Wareneingang und Verwendungsentscheidung einer
+  Rücksendung lassen sich nur einmal buchen; eine zweite Entscheidung bewegte
+  dieselbe Ware erneut.
+- Fernwartung (`MVP-1817`): `remote:merge-sessions` führt einen Folgeeintrag
+  in einer Transaktion zusammen.
+- Aufnahmeakte (`MVP-1828`): Trägt die Akte kein Paket mit
+  Entscheidungspflicht (B2B-Neukunde), übernimmt die Umwandlung des Leads
+  USt-IdNr., Zahlungsziel, Leistungen und Fristmerkmale auch ohne
+  ausdrückliche Annahme und schließt die Akte ab. Vorher wurde nichts
+  übernommen.
+- Kundenfristen (`MVP-1828`): Die endgültige Übergabe an eine Nachfolge gilt
+  auch für offene Fristen aus abgelaufenen Fassungen der Fristmerkmale; der
+  nächste Abgleich setzte sie auf die ausgeschiedene Person zurück.
+- Abos & Lizenzen (`MVP-1826`): Überblickszähler und Abgleich bemerken neue
+  Belege aus sevDesk, easybill, orgaMAX und lokale Rechnungen sofort, nicht
+  erst nach bis zu zehn Minuten.
+- Zahlläufe (`MVP-1830`): Die Meldung zu einer GiroCode-Abweichung bei der
+  Freigabe nennt den Weg (Position entfernen, im Vorschlag bestätigen, neuer
+  Lauf). Die Liste der als „keine Rechnung“ gemerkten Dateien lässt sich nach
+  dem Dateinamen durchsuchen.
 - Abos & Lizenzen (`MVP-1802`): Eine Stunden- oder Dienstleistungsposition, die
   eine Domain nur im Text nennt („Support … WordPress beispiel.de“), zählt
   nicht mehr als Domainrechnung. Sie erschien bisher mit den Monaten ihres

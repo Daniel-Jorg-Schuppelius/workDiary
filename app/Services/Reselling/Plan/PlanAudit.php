@@ -298,7 +298,7 @@ final class PlanAudit {
             'kind' => $kind, 'subscription' => $subscription, 'template' => $template, 'line' => $line, 'params' => $params,
             // Wann die Vorlage das nächste Mal berechnet und wie viel die Position dann kostet (MVP-1774).
             'due' => $template !== null && $template->isActive() ? $template->nextExecutionOn : null,
-            'amount' => $line !== null ? round($line->quantity * $line->unitNet->toFloat(), 2) : null,
+            'amount' => $line?->net()->toFloat(),
         ];
     }
 
@@ -402,7 +402,7 @@ final class PlanAudit {
         if ($licences <= 0.0) {
             return null;
         }
-        $perLicence = round($line->quantity * $line->unitNet->toFloat() / $licences, 2);
+        $perLicence = round($line->net()->toFloat() / $licences, 2);
 
         return LinkDeviation::amountDiffers($sale->toFloat(), $perLicence) ? [$perLicence, round($sale->toFloat(), 2)] : null;
     }

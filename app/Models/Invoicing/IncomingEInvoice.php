@@ -358,7 +358,7 @@ class IncomingEInvoice extends Model {
     public function scopeAwaitingReview(Builder $query): Builder {
         return $query->where(static fn ($party) => $party->whereNotNull('supplier_id')->orWhereNotNull('customer_id'))
             ->whereNull('awaited_invoice_number_key')
-            ->whereIn('status', [IncomingEInvoiceStatus::Received->value, IncomingEInvoiceStatus::Question->value]);
+            ->whereIn('status', IncomingEInvoiceStatus::undecidedValues());
     }
 
     /**
@@ -570,8 +570,27 @@ class IncomingEInvoice extends Model {
     public function scopeBooked(Builder $query): Builder {
         return $query->where(static fn (Builder $booked) => $booked
             ->whereIn('status', [IncomingEInvoiceStatus::Approved->value, IncomingEInvoiceStatus::PaymentReleased->value])
-            ->orWhereNotNull('transferred_at')
             ->orWhereNotNull('paid_in_run_id')
-            ->orWhereHas('transfers', static fn ($journal) => $journal->whereIn('status', [IncomingInvoiceTransferStatus::Transferred->value, IncomingInvoiceTransferStatus::Linked->value])));
+            ->orWhere(static function (Builder $handedOver): void {
+                /** @var Builder<self> $handedOver */
+                $handedOver->handedOver();
+            }));
+    }
+
+    /**
+     * An die Buchhaltung übergeben: Vermerk am Eingang oder endgültiger Journalstand.
+     *
+     * @param  Builder<self>  $query
+     * @return Builder<self>
+     */
+    public function scopeHandedOver(Builder $query): Builder {
+        return $query->where(static fn (Builder $done) => $done
+            ->whereNotNull('transferred_at')
+            ->orWhereHas('transfers', static fn ($journal) => $journal->whereIn('status', IncomingInvoiceTransferStatus::finalValues())));
+    }
+
+    /** Gegenstück zu {@see scopeHandedOver()} am geladenen Eingang. */
+    public function isHandedOver(): bool {
+        return $this->transferred_at !== null || $this->transfers()->whereIn('status', IncomingInvoiceTransferStatus::finalValues())->exists();
     }
 }

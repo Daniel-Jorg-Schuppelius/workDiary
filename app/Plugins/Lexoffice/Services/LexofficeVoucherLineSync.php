@@ -121,7 +121,7 @@ final class LexofficeVoucherLineSync {
         foreach ($parsed['issues'] as $issue) {
             Log::warning('LexofficeVoucherLineSync: ' . $issue, ['organization_id' => $voucher->organization_id, 'voucher_number' => $voucher->voucher_number]);
         }
-        $articleIds = $this->articleIds($voucher->organization_id, array_column($parsed['lines'], 'external_article_id'));
+        $articleIds = LexofficeArticle::idsByExternalId($voucher->organization_id, array_column($parsed['lines'], 'external_article_id'));
 
         $totalNet = $invoice['totalPrice']['totalNetAmount'] ?? null;
         $related = array_values(array_filter(array_map(
@@ -309,24 +309,6 @@ final class LexofficeVoucherLineSync {
             'position' => $line->position,
             'links' => $links,
         ]);
-    }
-
-    /**
-     * @param  list<string>  $externalIds
-     * @return array<string, int>
-     */
-    private function articleIds(int $organizationId, array $externalIds): array {
-        $externalIds = array_values(array_unique(array_filter($externalIds, static fn(string $id): bool => $id !== '')));
-        if ($externalIds === []) {
-            return [];
-        }
-
-        return LexofficeArticle::query()->withoutGlobalScopes()
-            ->where('organization_id', $organizationId)
-            ->whereIn('external_id', $externalIds)
-            ->pluck('id', 'external_id')
-            ->map(static fn($id): int => (int) $id)
-            ->all();
     }
 
     /**

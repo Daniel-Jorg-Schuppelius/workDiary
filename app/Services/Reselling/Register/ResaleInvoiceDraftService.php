@@ -313,7 +313,7 @@ final class ResaleInvoiceDraftService {
                 $date = $row->draft_created_at !== null ? (string) Tz::toLocal($row->draft_created_at)?->format('d.m.Y') : '';
                 throw new RuntimeException((string) __('resale.draft.already_drafted', ['reference' => (string) $row->draft_reference, 'date' => $date]));
             }
-            if (! in_array($row->status, [PeriodStatus::Open, PeriodStatus::Partial], true)) {
+            if (! $row->status->isDue()) {
                 throw new RuntimeException((string) __('resale.draft.error.changed'));
             }
         }

@@ -152,8 +152,12 @@ final class ClaimsLifecycleTest extends TestCase {
         $this->assertMatchesRegularExpression('/^RMA-\d{4}-\d{4}$/', $rma->rma_number);
 
         $rmaService->receive($rma, $this->admin, ['stock_state' => 'quality']);
-        // Doppelte Buchung wird über den Idempotenzschlüssel verhindert.
-        $rmaService->receive($rma->fresh(), $this->admin, ['stock_state' => 'quality']);
+        // Ein zweiter Wareneingang wird abgewiesen und bucht nichts (Vollscan 2026-11-29, nachSec-02).
+        try {
+            $rmaService->receive($rma->fresh(), $this->admin, ['stock_state' => 'quality']);
+            $this->fail('Zweiter Wareneingang wurde angenommen.');
+        } catch (\RuntimeException) {
+        }
 
         $ledger = app(InventoryLedger::class);
         $this->assertSame('1.0000', $ledger->balance($variant, $warehouse, StockState::Quality));

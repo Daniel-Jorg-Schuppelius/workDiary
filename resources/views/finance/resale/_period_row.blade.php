@@ -52,11 +52,14 @@
         @endif
         @php
             // Serienvorlage läuft noch für diese Periode (Phase 163, MVP-1431): kein Alarm, nur ein Hinweis.
-            $plannedOn = isset($plannedNext[$subscription->id]) && in_array($period->status, [\App\Enums\Reselling\PeriodStatus::Open, \App\Enums\Reselling\PeriodStatus::Partial], true)
+            $plannedOn = isset($plannedNext[$subscription->id]) && $period->status->isDue()
                 && \App\Services\Reselling\Register\ResaleOverview::isPlanned($period, $plannedNext[$subscription->id]) ? $plannedNext[$subscription->id] : null;
         @endphp
         @if ($plannedOn !== null)
             <x-status-badge size="xs" tone="info" outline class="ml-1" :label="__('resale.periods.planned', ['date' => $plannedOn->fdate()])" />
+        @endif
+        @if ($period->deviation_note !== null)
+            <span class="block whitespace-normal text-xs text-muted">{{ __('resale.deviation.accepted', ['reason' => $period->deviation_note]) }}</span>
         @endif
     </td>
     <td class="text-right tabular-nums">{{ $period->quantity }}</td>

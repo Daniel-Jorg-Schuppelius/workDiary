@@ -77,6 +77,14 @@ incorporan tras una coincidencia inequívoca o su decisión manual. Los
 casos dudosos y los conflictos permanecen como entradas abiertas en la
 bandeja hasta que usted los resuelva o los descarte.
 
+**Importaciones de tiempo y meses aprobados:** Una importación de
+tiempo no escribe en un mes aprobado. Si el sistema externo crea,
+modifica o elimina allí un registro de tiempo, el estado local no cambia
+y el caso aparece como conflicto en la bandeja de entrada. Cuando usted
+reabre el mes, la siguiente sincronización adopta el estado externo y
+cierra el caso; de lo contrario, dese por enterado con «Mantener
+local».
+
 **Cambios salientes — Outbox:** Los cambios hacia el sistema externo
 pasan por una bandeja de salida con reintento automático. Si una
 transmisión falla, se vuelve a intentar; los conflictos detectados

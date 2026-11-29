@@ -89,6 +89,7 @@ return [
         'incoming_invoice' => [
             'assign' => 'Eingangsrechnungen zuordnen',
             'review' => 'Eingangsrechnungen prüfen',
+            'waiting' => 'Belege warten seit über 14 Tagen auf ihre Rechnung',
             'failed' => 'Fehlgeschlagene Übergaben',
             'duplicates' => 'Mögliche Doppel-Eingänge',
         ],

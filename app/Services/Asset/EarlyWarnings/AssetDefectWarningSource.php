@@ -25,6 +25,10 @@ final class AssetDefectWarningSource implements EarlyWarningSource {
         return 'asset-defects';
     }
 
+    public function requiredAbility(): ?string {
+        return null;
+    }
+
     public function warnings(Organization $organization): array {
         $to = CarbonImmutable::now();
         $warnings = [];

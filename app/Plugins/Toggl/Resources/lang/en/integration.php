@@ -9,6 +9,9 @@
  */
 
 return [
+    'export_import' => [
+        'entries_locked' => ':n entries fall into an approved month — not booked. They are listed in the integration inbox; after the month is reopened, a repeated import adopts them.',
+    ],
     'ownership' => [
         'migration_refused' => 'Customers and suppliers are led by :owner. The migration therefore does not create the customer “:name” — create it there and synchronise, or assign the workspace to an existing customer.',
     ],

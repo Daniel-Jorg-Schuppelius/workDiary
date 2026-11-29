@@ -2293,7 +2293,7 @@ return [
     ],
     'contract' => [
         'contract_kind' => ['rent' => 'Rental/lease contract', 'maintenance' => 'Maintenance contract', 'license' => 'License/subscription contract', 'service' => 'Service contract', 'insurance' => 'Insurance contract', 'supply' => 'Supply/purchase contract', 'framework' => 'Framework contract', 'membership' => 'Membership/dues', 'data_processing' => 'Data processing agreement (DPA)', 'non_disclosure' => 'Non-disclosure agreement (NDA)', 'rental_terms' => 'Rental terms (equipment rental)', 'employment' => 'Employment contract', 'other' => 'Other contract'],
-        'contract_obligation_status' => ['open' => 'open', 'done' => 'done', 'missed' => 'missed'],
+        'contract_obligation_status' => ['open' => 'open', 'done' => 'done', 'missed' => 'missed', 'closed' => 'closed'],
         'contract_partner_type' => ['customer' => 'Customer', 'supplier' => 'Supplier', 'other' => 'Free text'],
         'contract_status' => ['draft' => 'Draft', 'active' => 'Active', 'terminated' => 'Terminated', 'ended' => 'Ended', 'cancelled' => 'Cancelled'],
         'contract_term_kind' => ['fixed' => 'Fixed-term', 'open_ended' => 'Open-ended'],

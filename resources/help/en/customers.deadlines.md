@@ -72,6 +72,15 @@ mandatory or optional, period type, valid from/until). The tax advisory rule
 set reads the annual returns and the payroll service from it; the service plan
 shows them per period.
 
+Use the pencil to change a service: product group, mandatory or optional,
+period type, validity and note – also afterwards. An empty “Valid until”
+reopens a service that has ended. The entry type can only be changed as long
+as nothing depends on the service. **Delete** is meant for typing errors and
+only possible while no order, no service plan detail (“not applicable”,
+“documents received on”) and no completed or processed deadline stems from
+the service; **end** a service that was actually provided instead. After every
+change workDiary recalculates the customer's open deadlines.
+
 ## Working on deadlines
 
 Clicking a deadline opens it with its history. You can mark it **done**,
@@ -80,7 +89,10 @@ tax office wants the return earlier, § 149(4) AO), **waive** it or **reopen**
 it. A completed order with a period completes the matching deadline by itself –
 for example a **counselling visit** order for 2026-H1 the visit of the first
 half-year, or a **payroll** order for March the wage tax return and the
-contribution dates of March.
+contribution dates of March. If
+the client files wage tax quarterly or annually, no monthly order completes
+that deadline: complete it by hand or with an **advance return** order with
+the product group wage tax for the quarter.
 
 ## Overview, reminders and deputies
 

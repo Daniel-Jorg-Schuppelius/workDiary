@@ -236,6 +236,14 @@ return [
         'network' => ':provider no es accesible en este momento (red o tiempo de espera agotado).',
         'error' => 'La comprobación de :provider ha fallado (:class).',
     ],
+    'time_import' => [
+        'locked_month' => [
+            'changed' => 'Registro de tiempo modificado externamente: el mes está aprobado, no se ha adoptado nada',
+            'created' => 'Nuevo registro de tiempo en el sistema externo: el mes está aprobado, no se ha creado',
+            'deleted' => 'Registro de tiempo eliminado externamente: el mes está aprobado, sin cambios locales',
+            'accept_refused' => 'El mes de este registro de tiempo está aprobado: el estado externo no se puede adoptar. Vuelva a abrir el mes y la próxima sincronización adoptará el estado, o dese por enterado del caso.',
+        ],
+    ],
     'task_import' => [
         'ownership_replay' => [
             'not_ready' => 'La conexión no está lista; compruebe primero la conexión.',

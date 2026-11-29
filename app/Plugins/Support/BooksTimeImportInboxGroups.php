@@ -313,6 +313,12 @@ trait BooksTimeImportInboxGroups {
             }
 
             $timeEntry = $this->createTimeEntry($organization, $itemProject, $entry, $entryUserId, (bool) ($config['default_billable'] ?? true));
+            if ($timeEntry === null) {
+                // Monat freigegeben: der Fall bleibt offen und ist nach dem Öffnen erneut buchbar.
+                $skipped++;
+
+                continue;
+            }
             $this->resolveItem($item, IntegrationInboxStatus::ResolvedCreated, $timeEntry);
             $created++;
         }

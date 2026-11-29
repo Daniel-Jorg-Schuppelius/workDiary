@@ -30,7 +30,9 @@ use Illuminate\Support\Carbon;
  * Eintragsart + Produktgruppe (leer = jede), Pflicht oder Wahl, mit Periodenart
  * und Gültigkeit. Gelesen von den Fristen-Regelsätzen (welche
  * Jahreserklärungen, ob Lohn) und vom Leistungsplan (Feature 199). Eine
- * beendete Leistung bekommt `valid_until`, sie wird nicht gelöscht.
+ * gelebte Leistung wird mit `valid_until` beendet; gelöscht wird nur ein
+ * Tippfehler, an dem noch nichts hängt
+ * ({@see \App\Services\Customer\Deadlines\CustomerServiceManager::usage()}).
  *
  * @property int $id
  * @property int $organization_id

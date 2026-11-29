@@ -10,13 +10,16 @@
 
 namespace Tests\Feature\Plugins;
 
+use App\Enums\Integration\IntegrationInboxStatus;
 use App\Enums\Project\ProjectStatus;
+use App\Enums\TimeApproval\MonthClosureStatus;
 use App\Models\Customer\{Customer, ForeignCustomer};
-use App\Models\Integration\{ExternalReference, ExternalReferenceAlias};
+use App\Models\Integration\{ExternalReference, ExternalReferenceAlias, IntegrationInboxItem};
 use App\Models\Platform\User;
 use App\Models\Project\Project;
-use App\Models\Time\TimeEntry;
+use App\Models\Time\{MonthClosure, TimeEntry};
 use App\Plugins\Toggl\Services\TogglExportImporter;
+use App\Plugins\Toggl\TogglPlugin;
 use App\Services\Stammdaten\{CustomerMergeService, ProjectMergeService};
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\WithOrganization;
@@ -170,6 +173,39 @@ class TogglExportImportTest extends TestCase {
         $this->assertSame(2, TimeEntry::query()->count());
         $this->assertSame(2, $second['totals']['entries_skipped']);
         $this->assertSame(0, $second['totals']['entries_created']);
+    }
+
+    /** Monatssperre: der Eintrag im freigegebenen Monat wird nicht gebucht und steht einmal im Integrations-Eingang. */
+    public function test_entry_in_a_locked_month_is_not_booked_and_reported_once(): void {
+        $owner = User::query()->findOrFail($this->organization->owner_id);
+        $closure = MonthClosure::query()->create([
+            'organization_id' => $this->organization->id,
+            'user_id' => $owner->id,
+            'period_year' => 2025,
+            'period_month' => 1,
+            'status' => MonthClosureStatus::Locked,
+            'days_total' => 31,
+            'days_with_attendance' => 0,
+            'days_closed' => 0,
+        ]);
+
+        $first = (new TogglExportImporter)->import($this->base, $this->organization, $this->modes(), TogglExportImporter::USER_SINGLE, dryRun: false);
+        (new TogglExportImporter)->import($this->base, $this->organization, $this->modes(), TogglExportImporter::USER_SINGLE, dryRun: false);
+
+        // OwnWs liegt im Januar 2025 (gesperrt), BigCorp im Februar.
+        $this->assertSame(1, $first['totals']['entries_locked']);
+        $this->assertSame(1, $first['totals']['entries_created']);
+        $this->assertSame(1, TimeEntry::query()->count());
+        $case = IntegrationInboxItem::query()->where('plugin_id', TogglPlugin::ID)->where('case_type', IntegrationInboxItem::CASE_CONFLICT)->sole();
+        $this->assertSame(IntegrationInboxItem::REASON_LOCKED_MONTH_CREATED, $case->remote_snapshot['reason'] ?? null);
+
+        $closure->update(['status' => MonthClosureStatus::Reopened]);
+        $third = (new TogglExportImporter)->import($this->base, $this->organization, $this->modes(), TogglExportImporter::USER_SINGLE, dryRun: false);
+
+        $this->assertSame(0, $third['totals']['entries_locked']);
+        $this->assertSame(1, $third['totals']['entries_created']);
+        $this->assertSame(2, TimeEntry::query()->count());
+        $this->assertSame(IntegrationInboxStatus::ResolvedCreated, $case->fresh()?->status);
     }
 
     public function test_reimport_after_project_merge_reuses_merge_target(): void {

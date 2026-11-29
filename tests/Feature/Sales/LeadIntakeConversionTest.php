@@ -77,7 +77,9 @@ final class LeadIntakeConversionTest extends TestCase {
         $this->assertFalse($intake->requiresDecision());
         $this->actingAs($this->admin)->post(route('leads.convert', $second))->assertSessionHasNoErrors()->assertSessionMissing('error');
         $this->assertSame(LeadStatus::Converted, $second->refresh()->status);
-        $this->assertSame(LeadIntakeStage::Inquiry, $intake->refresh()->stage);
+        // Ohne Entscheidungspflicht ist die Umwandlung die Annahme: die Akte ist damit abgeschlossen (nachGap-01).
+        $this->assertSame(LeadIntakeStage::Completed, $intake->refresh()->stage);
+        $this->assertSame($second->customer_id, $intake->customer_id);
     }
 
     /** Abnahme 1: mit aktivem GwG-Paket keine Umwandlung ohne Annahme. */
@@ -223,6 +225,25 @@ final class LeadIntakeConversionTest extends TestCase {
         $customer = app(LeadService::class)->convert($lead->refresh(), $this->admin);
         $this->assertSame('DE999999995', (string) $customer->refresh()->vat_id);
         $this->assertSame(21, $customer->payment_terms_days);
+    }
+
+    /** Ohne Entscheidungspflicht ist die Umwandlung die Annahme: die Akte wird übernommen und abgeschlossen (nachGap-01). */
+    public function test_an_intake_without_decision_duty_is_taken_over_on_conversion(): void {
+        app(IntakePackageInstallStep::class)->install($this->organization, [['code' => 'b2b_new_customer', 'enabled' => false]], $this->admin);
+        app(IntakePackages::class)->enable($this->organization, ['b2b_new_customer']);
+
+        $lead = $this->makeLead();
+        $intake = $this->openIntake($lead, $this->admin);
+        $this->assertFalse($intake->requiresDecision());
+        $this->fill($intake, ['request' => 'IT-Betreuung (Test)', 'b2b_new_customer__vat_id' => 'DE999999995', 'b2b_new_customer__payment_terms_days' => 21]);
+
+        $customer = app(LeadService::class)->convert($lead->refresh(), $this->admin);
+
+        $this->assertSame('DE999999995', (string) $customer->refresh()->vat_id);
+        $this->assertSame(21, $customer->payment_terms_days);
+        $intake->refresh();
+        $this->assertSame(LeadIntakeStage::Completed, $intake->stage);
+        $this->assertSame($customer->id, $intake->customer_id);
     }
 
     public function test_rejected_intake_blocks_the_conversion(): void {

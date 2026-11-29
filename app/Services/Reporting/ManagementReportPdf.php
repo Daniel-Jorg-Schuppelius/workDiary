@@ -39,7 +39,7 @@ final class ManagementReportPdf {
 
         return [
             'kpis' => $this->overview->build($viewer, $organization, $from, $to),
-            'warnings' => $seesWarnings ? $this->warnings->collect($organization) : [],
+            'warnings' => $seesWarnings ? $this->warnings->collect($organization, $viewer) : [],
             'from' => $from,
             'to' => $to,
             'organization' => $organization,

@@ -15,7 +15,6 @@ return [
     'title' => [
         'index' => 'Abos & Lizenzen',
         'menu' => 'Abos & Lizenzen',
-        'overview' => 'Überblick',
         'subscriptions' => 'Abos',
     ],
     'subtitle' => 'Weiterverkaufte Abos mit Halter, Laufzeit, Preisen und Abrechnungsperioden',
@@ -448,7 +447,6 @@ return [
             'description' => 'Beschreibung',
             'net' => 'Netto',
             'source' => 'Quelle',
-            'voucher' => 'Eingangsbeleg (Spiegel)',
             'share' => 'Anbieter-Anteil netto',
             'month' => 'Leistungsmonat',
         ],
@@ -520,7 +518,6 @@ return [
     ],
     'invoices' => [
         'preview' => 'Belegbild ansehen',
-        'open_lexoffice' => 'In Lexoffice öffnen',
         'other_lines' => ':count weitere Position (keine Lizenz)|:count weitere Positionen (keine Lizenz)',
         'title' => 'Rechnungen des Rechnungsempfängers',
         'subtitle' => 'Belegspiegel von :customer ab 90 Tage vor Abo-Beginn — Lizenzpositionen mit Schnellzuordnung',
@@ -699,7 +696,6 @@ return [
             'open_end' => 'offen',
         ],
         'error' => [
-            'holder' => 'Bitte einen Halter wählen.',
             'quantity' => 'Nur :available Lizenzen sind im Zeitraum weder abgetreten noch über Rechnungen an den Halter berechnet.',
             'same_holder' => 'Der neue Halter ist der Halter des Vertrags — eine Abtretung an sich selbst nimmt dem Vertrag nur Lizenzen weg.',
         ],
@@ -908,7 +904,6 @@ return [
     'auto_draft' => [
         'dialog_title' => 'Abrechnung',
         'external_hint' => ':program führt die Rechnungen; wiederkehrende Rechnungen entstehen dort als Serienvorlagen, die das Register abgleicht. Für Abos ohne Vorlage kann das Register monatlich je Empfänger eine Übergabe an :program anlegen — mit allem, was bis zum Vorlauf fällig wird. Sie prüfen, schreiben fest und versenden dort.',
-        'title' => 'Serienrechnung (lokale Rechnungshoheit)',
         'description' => 'Täglich im Zeitplan entsteht je Rechnungsempfänger mit lokaler Rechnungshoheit ein Rechnungsentwurf aus den fälligen Perioden — derselbe Entwurf wie per Klick, mit Positionen je Abo und Zeitraum und vorgeschlagenen Bezügen. Empfänger mit Lexoffice-/DATEV-Hoheit bleiben unberührt. Entwürfe schließen Sie in der Rechnungsliste ab.',
         'enabled' => 'Serienrechnung aktiv',
         'lead_days' => 'Vorlauf (Tage)',
@@ -918,8 +913,6 @@ return [
         'domain_price_class' => 'Preisstaffel für direkt berechnete Domains',
         'domain_price_class_hint' => 'Benutzerklasse des Domainportals, deren Preise für Domains gelten, die Sie selbst in Rechnung stellen (bekannt: :classes). Domains unter einem Subuser nehmen dessen Klasse.',
         'save' => 'Speichern',
-        'state_on' => 'Serienrechnung aktiv — Vorlauf :days Tage.',
-        'state_off' => 'Serienrechnung aus — Entwürfe entstehen nur per Klick.',
         'locked' => 'Die Serienrechnung läuft für diese Organisation bereits.',
         'flash' => [
             'external_enabled' => 'Serienlauf aktiv: am Monatsersten entstehen Übergaben an :program für fällige Perioden (Vorlauf :days Tage).',
@@ -1221,6 +1214,7 @@ return [
         ],
     ],
     'deviation' => [
+        'accepted' => 'Abweichung begründet: :reason',
         'reason_field' => 'Begründung bei Abweichung',
         'reason_hint' => 'Nur nötig, wenn Artikel oder Betrag der Position nicht zum Abo passen.',
         'accept' => 'Begründen',

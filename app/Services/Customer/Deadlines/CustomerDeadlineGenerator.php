@@ -88,15 +88,7 @@ final class CustomerDeadlineGenerator {
      */
     public function syncCustomer(Customer $customer, CustomerDeadlineRuleSet $ruleSet, ?array $years = null): array {
         $years ??= self::yearsAround(CarbonImmutable::today());
-        $versions = CustomerDeadlineProfile::query()->withoutGlobalScope(OrganizationScope::class)
-            ->where('organization_id', $customer->organization_id)
-            ->where('customer_id', $customer->id)
-            ->where('rule_set', $ruleSet->key())
-            ->orderBy('valid_from')
-            ->orderBy('id')
-            ->get();
-
-        $expected = $this->expected($customer, $ruleSet, $versions, $years);
+        $expected = $this->expected($customer, $ruleSet, $this->versions($customer, $ruleSet), $years);
 
         return DB::transaction(function () use ($customer, $ruleSet, $years, $expected): array {
             $result = ['created' => 0, 'updated' => 0, 'removed' => 0];
@@ -131,6 +123,28 @@ final class CustomerDeadlineGenerator {
 
             return $result;
         });
+    }
+
+    /**
+     * Schlüssel (`Fristart|Periode`) der Fristen, die der Regelsatz für die
+     * Jahre aus dem jetzigen Stand von Merkmalen und Leistungsumfang erwartet.
+     *
+     * @param  list<int>  $years
+     * @return list<string>
+     */
+    public function expectedKeys(Customer $customer, CustomerDeadlineRuleSet $ruleSet, array $years): array {
+        return array_keys($this->expected($customer, $ruleSet, $this->versions($customer, $ruleSet), $years));
+    }
+
+    /** @return Collection<int, CustomerDeadlineProfile> */
+    private function versions(Customer $customer, CustomerDeadlineRuleSet $ruleSet): Collection {
+        return CustomerDeadlineProfile::query()->withoutGlobalScope(OrganizationScope::class)
+            ->where('organization_id', $customer->organization_id)
+            ->where('customer_id', $customer->id)
+            ->where('rule_set', $ruleSet->key())
+            ->orderBy('valid_from')
+            ->orderBy('id')
+            ->get();
     }
 
     /**
@@ -238,7 +252,7 @@ final class CustomerDeadlineGenerator {
     }
 
     /** Vom Jahreslauf angelegt und nie angefasst — darf beim Wegfall verschwinden. */
-    private function isUntouched(CustomerDeadline $deadline): bool {
+    public function isUntouched(CustomerDeadline $deadline): bool {
         return $deadline->status === CustomerDeadlineStatus::Open
             && ! $deadline->is_due_fixed
             && $deadline->note === null

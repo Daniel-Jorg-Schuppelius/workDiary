@@ -31,7 +31,7 @@ class SendScheduledMessages extends Command {
 
     public function handle(ChatNotificationService $chat): int {
         $due = ScheduledMessage::query()
-            ->where('scheduled_at', '<=', now())
+            ->due()
             ->whereIn('channel_id', $this->whereModuleActive(Channel::query()->withoutGlobalScopes()->select('id')))
             ->orderBy('scheduled_at')
             ->limit(200)

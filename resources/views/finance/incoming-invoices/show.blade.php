@@ -62,7 +62,7 @@
                                     show-label>{{ __('Vorlage') }}</x-icon-btn>
                     @endif
                     {{-- Keine Rechnung (MVP-1805): ablehnen und verwerfen in einem Schritt. --}}
-                    @if (in_array($incoming->status, [\App\Enums\Invoicing\IncomingEInvoiceStatus::Received, \App\Enums\Invoicing\IncomingEInvoiceStatus::Question], true))
+                    @if ($incoming->status->isUndecided())
                         <x-action-form :action="route('finance.incoming-invoices.not-invoice')"
                                        :confirm="__('Als „keine Rechnung“ löschen? Beleg, Dokument und Dateien werden entfernt, eine Zuordnung wird aufgehoben; es bleibt der Audit-Eintrag.')"
                                        confirm-icon="delete" confirm-tone="error" :confirm-label="__('Keine Rechnung – löschen')">

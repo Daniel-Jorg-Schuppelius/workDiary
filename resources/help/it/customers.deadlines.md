@@ -71,14 +71,28 @@ gruppo di prodotti, obbligatorio o facoltativo, tipo di periodo, validità). Il
 set consulenza fiscale ne ricava le dichiarazioni annuali e le paghe; il piano
 dei servizi li mostra per periodo.
 
+Con la matita si modifica un servizio: gruppo di prodotti, obbligatorio o
+facoltativo, tipo di periodo, validità e nota, anche in seguito. Un campo
+«Valido fino al» vuoto riapre un servizio terminato. Il tipo di voce si può
+cambiare solo finché nulla dipende dal servizio. **Elimina** è pensato per gli
+errori di battitura ed è possibile solo finché nessun ordine, nessuna
+indicazione del piano dei servizi e nessuna scadenza evasa o elaborata deriva
+dal servizio; altrimenti **termini** il servizio. Dopo ogni modifica workDiary
+ricalcola le scadenze aperte del cliente.
+
 ## Lavorare sulle scadenze
 
-Un clic su una scadenza la apre con la cronologia. Potete segnarla come
+Un clic su una scadenza la apre con la cronologia. Può segnarla come
 **completata**, **prorogarla** (nuova data e motivo), indicarla come
 **richiesta in anticipo** (l’ufficio delle imposte vuole la dichiarazione
 prima, § 149 c. 4 AO), dichiararla **non dovuta** o **riaprirla**. Un ordine
 completato con periodo completa da sé la scadenza corrispondente, ad esempio un
-ordine **visita di consulenza** 2026-H1 la visita del primo semestre.
+ordine **visita di consulenza** 2026-H1 la visita del primo semestre o un
+ordine **paghe** di marzo la dichiarazione dell’imposta sui salari e le
+scadenze contributive di marzo. Se il cliente dichiara questa imposta per
+trimestre o per anno, nessun ordine mensile completa la scadenza: la segni a
+mano oppure usi un ordine **dichiarazione anticipata** con il gruppo di
+prodotti imposta sui salari per il trimestre.
 
 ## Panoramica, promemoria e sostituzioni
 

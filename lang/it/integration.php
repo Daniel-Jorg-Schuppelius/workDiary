@@ -236,6 +236,14 @@ return [
         'network' => ':provider non è raggiungibile al momento (rete o tempo scaduto).',
         'error' => 'La verifica di :provider non è riuscita (:class).',
     ],
+    'time_import' => [
+        'locked_month' => [
+            'changed' => 'Registrazione di tempo modificata esternamente — il mese è approvato, nulla è stato acquisito',
+            'created' => 'Nuova registrazione di tempo nel sistema esterno — il mese è approvato, non creata',
+            'deleted' => 'Registrazione di tempo eliminata esternamente — il mese è approvato, invariata in locale',
+            'accept_refused' => 'Il mese di questa registrazione di tempo è approvato — lo stato esterno non può essere acquisito. Riapra il mese e la prossima sincronizzazione acquisirà lo stato, oppure prenda atto del caso.',
+        ],
+    ],
     'task_import' => [
         'ownership_replay' => [
             'not_ready' => 'Il collegamento non è pronto: verifichi prima il collegamento.',

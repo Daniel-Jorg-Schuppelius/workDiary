@@ -246,4 +246,75 @@ class IcalSubscriptionSyncTest extends TestCase {
             ])
             ->assertSessionHasErrors(['url' => 'Die Adresse zeigt in ein internes Netz. Für einen eigenen Kalenderserver „Kalender im eigenen Netz erlauben“ aktivieren.']);
     }
+
+    public function test_only_the_org_admin_releases_an_address_in_the_private_network(): void {
+        $payload = [
+            'name' => 'Intern',
+            'import_entity' => ImportEntity::ProjectTimes->value,
+            'url' => 'http://10.0.0.5/kalender.ics',
+            'user_id' => $this->person->sqid,
+            'allow_private_network' => '1',
+            'is_active' => '1',
+        ];
+
+        $this->actingAs($this->importer())
+            ->post(route('admin.imports.ical-subscriptions.store'), $payload)
+            ->assertSessionHasErrors(['url' => __('import.ical_subscription.error.private')]);
+        $this->assertSame(0, IcalSubscription::query()->count());
+
+        $this->actingAs($this->orgAdmin())
+            ->post(route('admin.imports.ical-subscriptions.store'), $payload)
+            ->assertSessionHasNoErrors()
+            ->assertRedirect();
+        $subscription = IcalSubscription::query()->sole();
+        $this->assertSame('http://10.0.0.5/kalender.ics', $subscription->url);
+        $this->assertTrue((bool) $subscription->allow_private_network);
+    }
+
+    public function test_a_released_address_stays_released_while_a_non_admin_leaves_it_unchanged(): void {
+        $subscription = $this->subscription(['url' => 'http://10.0.0.5/kalender.ics', 'allow_private_network' => true]);
+        $payload = ['name' => 'Teamkalender neu', 'import_entity' => ImportEntity::ProjectTimes->value, 'user_id' => $this->person->sqid, 'is_active' => '1'];
+        $importer = $this->importer();
+
+        // Das Formular zeigt Nicht-Admins den Schalter nicht: er fehlt in der Anfrage.
+        foreach (['', 'http://10.0.0.5/kalender.ics'] as $url) {
+            $this->actingAs($importer)
+                ->put(route('admin.imports.ical-subscriptions.update', $subscription), ['url' => $url] + $payload)
+                ->assertSessionHasNoErrors();
+
+            $subscription->refresh();
+            $this->assertSame('http://10.0.0.5/kalender.ics', $subscription->url);
+            $this->assertTrue((bool) $subscription->allow_private_network);
+            $this->assertSame('Teamkalender neu', $subscription->name);
+        }
+    }
+
+    public function test_a_non_admin_changing_the_address_loses_the_release(): void {
+        $subscription = $this->subscription(['url' => 'http://10.0.0.5/kalender.ics', 'allow_private_network' => true]);
+        $payload = ['name' => 'Teamkalender', 'import_entity' => ImportEntity::ProjectTimes->value, 'user_id' => $this->person->sqid, 'allow_private_network' => '1', 'is_active' => '1'];
+        $importer = $this->importer();
+
+        $this->actingAs($importer)
+            ->put(route('admin.imports.ical-subscriptions.update', $subscription), ['url' => 'http://10.0.0.6/anderer.ics'] + $payload)
+            ->assertSessionHasErrors(['url' => __('import.ical_subscription.error.private')]);
+        $subscription->refresh();
+        $this->assertSame('http://10.0.0.5/kalender.ics', $subscription->url);
+        $this->assertTrue((bool) $subscription->allow_private_network);
+
+        $this->actingAs($importer)
+            ->put(route('admin.imports.ical-subscriptions.update', $subscription), ['url' => 'https://kalender.example.test/neu.ics'] + $payload)
+            ->assertSessionHasNoErrors();
+        $subscription->refresh();
+        $this->assertSame('https://kalender.example.test/neu.ics', $subscription->url);
+        $this->assertFalse((bool) $subscription->allow_private_network);
+    }
+
+    /** Darf Projektzeiten importieren, ist aber kein Org-Admin. */
+    private function importer(): User {
+        $user = $this->orgUser();
+        app(\Spatie\Permission\PermissionRegistrar::class)->setPermissionsTeamId($this->organization->id);
+        $user->givePermissionTo(ImportEntity::ProjectTimes->permission());
+
+        return $user;
+    }
 }

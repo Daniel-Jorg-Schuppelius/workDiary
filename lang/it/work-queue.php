@@ -89,6 +89,7 @@ return [
         'incoming_invoice' => [
             'assign' => 'Assegnare fatture in entrata',
             'review' => 'Verificare fatture in entrata',
+            'waiting' => 'Documenti in attesa della fattura da oltre 14 giorni',
             'failed' => 'Trasmissioni non riuscite',
             'duplicates' => 'Possibili doppi arrivi',
         ],

@@ -15,7 +15,6 @@ return [
     'title' => [
         'index' => 'Abonnements & licences',
         'menu' => 'Abonnements & licences',
-        'overview' => 'Vue d’ensemble',
         'subscriptions' => 'Abonnements',
     ],
     'subtitle' => 'Abonnements revendus avec titulaire, durée, prix et périodes de facturation',
@@ -448,7 +447,6 @@ return [
             'description' => 'Description',
             'net' => 'Net',
             'source' => 'Source',
-            'voucher' => 'Pièce entrante (miroir)',
             'share' => 'Part fournisseur nette',
             'month' => 'Mois de prestation',
         ],
@@ -520,7 +518,6 @@ return [
     ],
     'invoices' => [
         'preview' => 'Voir la pièce',
-        'open_lexoffice' => 'Ouvrir dans Lexoffice',
         'other_lines' => ':count autre ligne (hors licence)|:count autres lignes (hors licence)',
         'title' => 'Factures du destinataire',
         'subtitle' => 'Miroir des pièces de :customer depuis 90 jours avant le début — lignes de licence avec affectation rapide',
@@ -699,7 +696,6 @@ return [
             'open_end' => 'ouverte',
         ],
         'error' => [
-            'holder' => 'Veuillez choisir un détenteur.',
             'quantity' => 'Seules :available licences de la période ne sont ni cédées ni facturées au détenteur.',
             'same_holder' => 'Le nouveau détenteur est le détenteur du contrat — une cession à soi-même ne fait que retirer des licences au contrat.',
         ],
@@ -908,7 +904,6 @@ return [
     'auto_draft' => [
         'dialog_title' => 'Facturation',
         'external_hint' => ':program émet les factures ; les factures récurrentes y naissent comme modèles récurrents, que le registre rapproche. Pour les abonnements sans modèle, le registre peut créer chaque mois un transfert par destinataire vers :program — avec tout ce qui est dû dans le délai d’anticipation. Vous vérifiez, finalisez et envoyez là-bas.',
-        'title' => 'Facturation récurrente (facturation locale)',
         'description' => 'Chaque jour (tâche planifiée), un brouillon de facture est créé pour chaque destinataire à facturation locale à partir des périodes échues — le même brouillon que par clic, avec une ligne par abonnement et période et des liens proposés. Les destinataires facturés via Lexoffice/DATEV ne sont pas concernés. Vous finalisez les brouillons dans la liste des factures.',
         'enabled' => 'Facturation récurrente active',
         'lead_days' => 'Anticipation (jours)',
@@ -918,8 +913,6 @@ return [
         'domain_price_class' => 'Classe de prix pour les domaines facturés directement',
         'domain_price_class_hint' => 'Classe d\'utilisateur du portail de domaines dont les prix s\'appliquent aux domaines que vous facturez vous-même (connues : :classes). Les domaines d\'un sous-utilisateur prennent sa classe.',
         'save' => 'Enregistrer',
-        'state_on' => 'Facturation récurrente active — anticipation :days jours.',
-        'state_off' => 'Facturation récurrente désactivée — les brouillons ne sont créés que par clic.',
         'locked' => 'La facturation récurrente est déjà en cours pour cette organisation.',
         'flash' => [
             'external_enabled' => 'Exécution récurrente active : le premier de chaque mois, des transferts vers :program sont créés pour les périodes échues (anticipation :days jours).',
@@ -1221,6 +1214,7 @@ return [
         ],
     ],
     'deviation' => [
+        'accepted' => 'Écart justifié : :reason',
         'reason_field' => 'Justification de l’écart',
         'reason_hint' => 'Nécessaire uniquement si l’article ou le montant de la ligne ne correspond pas à l’abonnement.',
         'accept' => 'Justifier',
