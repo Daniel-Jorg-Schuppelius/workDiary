@@ -85,6 +85,9 @@ return [
             'too_large' => 'La fattura elettronica con documenti pesa :size; questo destinatario accetta al massimo :limit. Riduca o rimuova documenti.',
         ],
         'warning' => [
+            // K mit Lieferland im Inland oder außerhalb der EU (MVP-1853).
+            'intra_community_delivery_domestic' => 'Cessione intracomunitaria (categoria K): l\'indirizzo di consegna si trova nel paese dell\'organizzazione (:country). È esente ai sensi del § 6a UStG solo la cessione verso un altro Stato membro: verifichi l\'indirizzo di consegna e il caso fiscale, in caso di dubbio con il consulente fiscale.',
+            'intra_community_delivery_outside_eu' => 'Cessione intracomunitaria (categoria K): l\'indirizzo di consegna si trova fuori dall\'UE (:country). È esente ai sensi del § 6a UStG solo la cessione verso un altro Stato membro; verso un paese terzo sarebbe un\'esportazione. Verifichi l\'indirizzo di consegna e il caso fiscale, in caso di dubbio con il consulente fiscale.',
             'missing_seller_contact' => 'Contatto del venditore incompleto (nome, telefono, e-mail) — la XRechnung richiede dati di contatto completi (BR-DE-2).',
             'missing_bic' => 'Manca il BIC (consigliato per i bonifici SEPA).',
             'standard_zero_rate_draft' => 'La bozza è allo 0 %, ma il suo caso fiscale è imponibile (S): la EN 16931 richiede per S un’aliquota superiore allo 0 % (BR-S-05). L’emissione assegna alle posizioni senza categoria IVA propria l’aliquota del caso fiscale (:rate %) e si ferma una volta perché Lei controlli i totali.',
@@ -101,6 +104,12 @@ return [
 
     // Anteprima della fattura nel dialogo di creazione (MVP-462).
     'source_times' => 'Mostra :count registrazione di tempo di origine|Mostra :count registrazioni di tempo di origine',
+    // Erneute Pauschale für einen schon abgerechneten Auftrag (MVP-1850).
+    'flat_repeat' => [
+        'title' => 'Forfait per un ordine già fatturato',
+        'preview' => 'Per :count ordine viene generato di nuovo un forfait, benché tempi di questo ordine siano già stati fatturati (:orders). Se non deve essere addebitato un\'altra volta, escluda qui sotto i tempi dell\'ordine.|Per :count ordini viene generato di nuovo un forfait, benché tempi di questi ordini siano già stati fatturati (:orders). Se non deve essere addebitato un\'altra volta, escluda qui sotto i tempi degli ordini.',
+        'transfer' => 'Per :count ordine viene generato di nuovo un forfait, benché tempi di questo ordine siano già stati fatturati (:orders). Se non deve essere addebitato un\'altra volta, annulli il trasferimento e tolga i tempi (altro periodo o non fatturabile).|Per :count ordini viene generato di nuovo un forfait, benché tempi di questi ordini siano già stati fatturati (:orders). Se non deve essere addebitato un\'altra volta, annulli il trasferimento e tolga i tempi (altro periodo o non fatturabile).',
+    ],
     'preview' => [
         'heading' => 'Anteprima:',
         'empty' => 'Nessun tempo fatturabile o trasferta per i filtri selezionati.',

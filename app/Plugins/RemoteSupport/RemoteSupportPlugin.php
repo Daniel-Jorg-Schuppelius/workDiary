@@ -218,7 +218,7 @@ class RemoteSupportPlugin extends AbstractPlugin implements NavigationContributo
         ExternalReference::query()
             ->where('plugin_id', self::ID)
             ->where('external_type', 'session')
-            ->where('referenceable_type', (new TimeEntry)->getMorphClass())
+            ->forReferenceableType(TimeEntry::class)
             ->get(['referenceable_id', 'payload'])
             ->each(function (ExternalReference $ref) use (&$entryToAsset, $assetSet): void {
                 $assetId = (int) ($ref->payload['asset_id'] ?? 0);

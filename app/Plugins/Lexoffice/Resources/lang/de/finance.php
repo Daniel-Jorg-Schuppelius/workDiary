@@ -17,6 +17,11 @@ return [
         'time_voucher_mixed' => 'Die Zeiten ergeben mehrere Steuerfälle (:case); ein Beleg trägt nur einen. Bitte die Zeiten getrennt abrechnen, etwa über die Faktura-Übergabe je Steuerfall.',
         'time_voucher_currency' => 'Ein Lexoffice-Beleg führt Beträge nur in Euro, der Kunde rechnet in :currency ab. Bitte in workDiary abrechnen oder den Beleg in Lexoffice von Hand erfassen.',
     ],
+    'time_voucher' => [
+        'flat_repeat' => 'Der Beleg enthält für :count Auftrag erneut eine Pauschale, obwohl schon Zeiten dieses Auftrags abgerechnet waren (:orders). Bitte den Beleg in Lexoffice prüfen.|Der Beleg enthält für :count Aufträge erneut eine Pauschale, obwohl schon Zeiten dieser Aufträge abgerechnet waren (:orders). Bitte den Beleg in Lexoffice prüfen.',
+        'outcome_unclear' => 'Die Antwort von Lexoffice zum Zeitbeleg :number blieb aus. Bitte übertragen Sie in einigen Minuten erneut: Dann wird zuerst geprüft, ob Lexoffice den Beleg angelegt hat, und die Zeiten gehen nicht doppelt hinaus.',
+        'incomplete' => 'Der Zeitbeleg :number ist noch nicht abgeschlossen: Die Antwort von Lexoffice steht aus oder die Übernahme brach ab. Die nächste Übertragung schließt ihn zuerst ab.',
+    ],
     'error' => [
         'lexoffice_contact_missing' => 'Kein Lexoffice-Kontakt für den Kunden — bitte zuerst den Kontakt synchronisieren.',
         'lexoffice_delivery_no_customer' => 'Auslieferung ohne Kunde kann nicht als Lieferschein übergeben werden.',

@@ -17,6 +17,11 @@ return [
         'time_voucher_mixed' => 'Les temps donnent plusieurs cas fiscaux (:case) ; un justificatif n’en porte qu’un. Veuillez facturer les temps séparément, par exemple via la remise de facturation par cas fiscal.',
         'time_voucher_currency' => 'Un justificatif Lexoffice ne contient que des montants en euros, mais le client est facturé en :currency. Veuillez facturer dans workDiary ou saisir le justificatif manuellement dans Lexoffice.',
     ],
+    'time_voucher' => [
+        'flat_repeat' => 'Le justificatif contient de nouveau un forfait pour :count commande alors que des temps de cette commande avaient déjà été facturés (:orders). Veuillez vérifier le justificatif dans Lexoffice.|Le justificatif contient de nouveau un forfait pour :count commandes alors que des temps de ces commandes avaient déjà été facturés (:orders). Veuillez vérifier le justificatif dans Lexoffice.',
+        'outcome_unclear' => 'Lexoffice n\'a pas répondu pour le justificatif de temps :number. Veuillez relancer le transfert dans quelques minutes : il vérifie alors d\'abord si Lexoffice a créé le justificatif, et les temps ne sont pas envoyés deux fois.',
+        'incomplete' => 'Le justificatif de temps :number n\'est pas encore finalisé : la réponse de Lexoffice est en attente ou la reprise a été interrompue. Le prochain transfert le finalise en premier.',
+    ],
     'error' => [
         'lexoffice_contact_missing' => 'Aucun contact Lexoffice pour le client — veuillez d\'abord synchroniser le contact.',
         'lexoffice_delivery_no_customer' => 'Une livraison sans client ne peut pas être transmise comme bon de livraison.',

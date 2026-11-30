@@ -17,6 +17,11 @@ return [
         'time_voucher_mixed' => 'Los tiempos dan lugar a varios casos fiscales (:case); un comprobante solo admite uno. Facture los tiempos por separado, por ejemplo mediante la entrega de facturación por caso fiscal.',
         'time_voucher_currency' => 'Un comprobante de Lexoffice solo admite importes en euros, pero al cliente se le factura en :currency. Facture en workDiary o registre el comprobante manualmente en Lexoffice.',
     ],
+    'time_voucher' => [
+        'flat_repeat' => 'El comprobante contiene de nuevo una tarifa plana para :count pedido aunque ya se habían facturado tiempos de este pedido (:orders). Revise el comprobante en Lexoffice.|El comprobante contiene de nuevo una tarifa plana para :count pedidos aunque ya se habían facturado tiempos de estos pedidos (:orders). Revise el comprobante en Lexoffice.',
+        'outcome_unclear' => 'Lexoffice no respondió para el comprobante de tiempos :number. Vuelva a transferir en unos minutos: entonces se comprueba primero si Lexoffice creó el comprobante y los tiempos no se envían dos veces.',
+        'incomplete' => 'El comprobante de tiempos :number aún no está completado: la respuesta de Lexoffice está pendiente o la incorporación se interrumpió. La próxima transferencia lo completa primero.',
+    ],
     'error' => [
         'lexoffice_contact_missing' => 'No hay contacto de Lexoffice para el cliente — sincronice primero el contacto.',
         'lexoffice_delivery_no_customer' => 'Una entrega sin cliente no puede transferirse como albarán.',

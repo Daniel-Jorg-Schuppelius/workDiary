@@ -144,10 +144,21 @@ Se a un tipo di attività è associata una prestazione con l'unità «forfait» 
 «Pauschale» — ad esempio un articolo nella regola di fatturazione del progetto o
 come prestazione predefinita dell'organizzazione —, la fatturazione, il
 trasferimento e il giustificativo dei tempi Lexoffice fatturano **una riga con
-quantità 1 per ordine** al prezzo di tale prestazione, indipendentemente da quanti
-tempi sono stati registrati. I tempi senza ordine danno un forfait per progetto e
-tipo di attività. I tempi restano collegati alla riga come giustificativo e
-risultano fatturati. L'arrotondamento, i minuti di trasferta della condizione
+quantità 1 per ordine e fatturazione** al prezzo di tale prestazione,
+indipendentemente da quanti tempi sono stati registrati. I tempi senza ordine
+danno un forfait per progetto e tipo di attività. Se i tempi di un ordine sono
+registrati su ticket diversi, ogni ticket dà un proprio forfait. I tempi restano
+collegati alla riga come giustificativo e risultano fatturati.
+
+Il forfait vale per fatturazione: se a un ordine già fatturato si aggiungono in
+seguito altri tempi — registrazioni tardive o registrazioni escluse in una
+fatturazione —, la fatturazione successiva genera di nuovo un forfait a prezzo
+pieno. L'anteprima della fatturazione e il trasferimento lo segnalano e indicano
+gli ordini; il giustificativo dei tempi Lexoffice lo comunica dopo la creazione.
+Se il forfait non deve essere addebitato un'altra volta, escluda i tempi
+nell'anteprima o li imposti come non fatturabili.
+
+L'arrotondamento, i minuti di trasferta della condizione
 cliente e l'integrazione fino alle ore concordate non valgono per i forfait. Se la
 prestazione non ha un prezzo, il forfait compare con 0,00 nell'anteprima. Valgono
 come forfait «forfait», «forf.», «Pauschale» e «pauschal», oltre agli equivalenti

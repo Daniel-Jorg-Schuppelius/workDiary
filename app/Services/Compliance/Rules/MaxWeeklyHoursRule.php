@@ -44,6 +44,7 @@ final class MaxWeeklyHoursRule implements ComplianceRule {
             ->whereBetween('date', DateRange::days($weekStart, $weekEnd))
             ->when($shift->id, fn($q) => $q->where('id', '!=', $shift->id))
             ->with('shiftType')
+            ->orderBy('id')
             ->get();
 
         $hours = $this->durationHours($shift);

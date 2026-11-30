@@ -214,6 +214,9 @@ Text der E-Mail samt Betreff, Absendername und Anhangsnamen; der Beleg selbst
 sowie Absenderadresse, Empfangszeit und Postfach bleiben. Ein geleerter Text
 wird nicht wieder nachgeladen. Die Frist stellt der Betreiber ein
 (`INVOICING_MAIL_TEXT_RETENTION_DAYS`, 0 = nie).
+Im Änderungsprotokoll des Belegs stehen Betreff, Absendername und
+Anhangsnamen nicht; in älteren Protokollzeilen schwärzt sie derselbe Lauf
+und hält das im Schwärzungsnachweis fest.
 
 **Durcharbeiten:** In den Reitern „Zuzuordnen“ und „Zu prüfen“ öffnet
 „Durcharbeiten“ den ersten Eingang. Der Kopf zeigt den Stand („3 von 17“) und

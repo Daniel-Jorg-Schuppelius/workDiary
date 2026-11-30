@@ -85,6 +85,9 @@ return [
             'too_large' => 'The e-invoice with documents is :size; this recipient accepts at most :limit. Make the documents smaller or remove some.',
         ],
         'warning' => [
+            // K mit Lieferland im Inland oder außerhalb der EU (MVP-1853).
+            'intra_community_delivery_domestic' => 'Intra-Community supply (category K): the delivery address is in the organisation\'s own country (:country). Only a supply to another member state is exempt under § 6a UStG — please check the delivery address and the tax case, with your tax adviser if in doubt.',
+            'intra_community_delivery_outside_eu' => 'Intra-Community supply (category K): the delivery address is outside the EU (:country). Only a supply to another member state is exempt under § 6a UStG; to a third country it would be an export — please check the delivery address and the tax case, with your tax adviser if in doubt.',
             'missing_seller_contact' => 'Seller contact incomplete (name, phone, email) — XRechnung requires full contact details (BR-DE-2).',
             'missing_bic' => 'BIC is missing (recommended for SEPA credit transfers).',
             'standard_zero_rate_draft' => 'The draft is at 0 %, but its tax case is standard rated (S) — EN 16931 requires a VAT rate above 0 % for S (BR-S-05). Issuing gives the items without their own VAT category the rate of the tax case (:rate %) and stops once so that you can check the totals.',
@@ -101,6 +104,12 @@ return [
 
     // Invoice preview in the create dialog (MVP-462).
     'source_times' => 'Show :count source time entry|Show :count source time entries',
+    // Erneute Pauschale für einen schon abgerechneten Auftrag (MVP-1850).
+    'flat_repeat' => [
+        'title' => 'Flat rate for an order already billed',
+        'preview' => 'A flat rate arises again for :count order although times of this order have already been billed (:orders). If it should not be charged again, exclude the times of the order below.|A flat rate arises again for :count orders although times of these orders have already been billed (:orders). If it should not be charged again, exclude the times of the orders below.',
+        'transfer' => 'A flat rate arises again for :count order although times of this order have already been billed (:orders). If it should not be charged again, void the transfer and leave out the times (different period or not billable).|A flat rate arises again for :count orders although times of these orders have already been billed (:orders). If it should not be charged again, void the transfer and leave out the times (different period or not billable).',
+    ],
     'preview' => [
         'heading' => 'Preview:',
         'empty' => 'No billable times or travel charges match the selected filters.',

@@ -13,23 +13,28 @@ declare(strict_types=1);
 namespace Tests\Feature\Contract;
 
 use App\Enums\Contract\{ContractKind, ContractObligationKind, ContractObligationStatus, ContractStatus};
-use App\Enums\Notification\NotificationEvent;
+use App\Enums\Notification\{NotificationChannel, NotificationEvent};
 use App\Enums\User\UserRole;
 use App\Models\Contract\{Contract, ContractObligation};
-use App\Models\Notification\NotificationDispatchLog;
+use App\Models\Notification\{NotificationDispatchLog, NotificationRule};
 use App\Models\Platform\{Organization, User};
+use App\Notifications\GenericEventNotification;
 use App\Services\CarryForward\CarryForwardNotes;
+use App\Services\Contract\ContractService;
 use App\Services\Reselling\Register\ResaleContractObligationSync;
 use App\Support\MorphMap;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
 use Spatie\Permission\PermissionRegistrar;
 use Tests\Concerns\WithOrganization;
 use Tests\TestCase;
 
 /**
- * Vertragspflicht ändern und löschen: geändert werden die fachlichen Felder
- * einer offenen oder versäumten Pflicht; gelöscht wird nur, solange nichts an
- * ihr hängt (Erinnerung, Merker, erledigter Vorgänger). Erfundene Verträge.
+ * Vertragspflicht ändern, verschieben und löschen: geändert werden die
+ * fachlichen Felder einer offenen oder versäumten Pflicht; nach einer
+ * Erinnerung verschoben, wird für den neuen Termin wieder erinnert; gelöscht
+ * wird nur, solange nichts an ihr hängt (Erinnerung, Merker, erledigter
+ * Vorgänger). Erfundene Verträge.
  */
 final class ContractObligationMaintenanceTest extends TestCase {
     use RefreshDatabase;
@@ -78,6 +83,26 @@ final class ContractObligationMaintenanceTest extends TestCase {
             'stage' => NotificationDispatchLog::STAGE_INITIAL,
             'recipient_count' => 1,
         ]);
+    }
+
+    /** Regel ohne Rollen: nur die verantwortliche Person wird erinnert. */
+    private function remindResponsible(): void {
+        NotificationRule::factory()->forEvent(NotificationEvent::ContractDeadlineDue)->create([
+            'organization_id' => $this->organization->id,
+            'channels' => [NotificationChannel::InApp->value],
+            'notify_affected' => true,
+            'recipient_roles' => [],
+        ]);
+    }
+
+    /** @return list<string> */
+    private function stages(ContractObligation $obligation): array {
+        return NotificationDispatchLog::query()->withoutGlobalScopes()
+            ->where('subject_type', $obligation->getMorphClass())
+            ->where('subject_id', $obligation->id)
+            ->orderBy('id')
+            ->pluck('stage')
+            ->all();
     }
 
     public function test_the_source_marker_of_the_model_is_the_marker_of_the_reselling_sync(): void {
@@ -151,34 +176,128 @@ final class ContractObligationMaintenanceTest extends TestCase {
         $this->assertNull($obligation->recurrence_months);
     }
 
-    public function test_due_date_and_warning_period_are_fixed_once_reminded_or_missed(): void {
+    public function test_rescheduling_after_a_reminder_reminds_again_for_the_new_date(): void {
+        Notification::fake();
+        $this->remindResponsible();
         $contract = $this->contract('Wartungsvertrag Erinnert');
-        $reminded = $this->obligation($contract);
+        $obligation = $this->obligation($contract, ['due_on' => '2026-03-10', 'responsible_user_id' => $this->admin->id]);
+        $service = app(ContractService::class);
+
+        $service->scanObligations($this->organization);
+        $this->assertSame([NotificationDispatchLog::STAGE_INITIAL], $this->stages($obligation));
+        $this->actingAs($this->admin)->get(route('contracts.obligations.edit', $obligation))->assertOk()
+            ->assertSee(__('contract.obligation.reschedule_reminded'));
+
+        $this->actingAs($this->admin)->put(route('contracts.obligations.update', $obligation), ['due_on' => '2026-05-20'])
+            ->assertSessionHasNoErrors();
+        $obligation->refresh();
+        $this->assertSame('2026-05-20', $obligation->due_on->toDateString());
+        $this->assertSame(1, $obligation->reminder_round);
+        $this->assertSame(ContractObligationStatus::Open, $obligation->status);
+        $this->assertDatabaseHas('audit_logs', ['auditable_type' => MorphMap::stableKey(Contract::class), 'auditable_id' => $contract->id, 'event' => 'contract.obligationRescheduled']);
+        $this->actingAs($this->admin)->get(route('contracts.obligations.edit', $obligation))->assertOk()
+            ->assertDontSee(__('contract.obligation.reschedule_reminded'));
+
+        // Vor der neuen Vorwarnzeit bleibt es still; das Protokoll der ersten Erinnerung steht unverändert.
+        $service->scanObligations($this->organization);
+        $this->assertSame([NotificationDispatchLog::STAGE_INITIAL], $this->stages($obligation));
+
+        $this->travelTo('2026-05-04 09:00:00');
+        $service->scanObligations($this->organization);
+        $service->scanObligations($this->organization);
+        $this->assertSame([NotificationDispatchLog::STAGE_INITIAL, NotificationDispatchLog::STAGE_INITIAL . '#1'], $this->stages($obligation));
+        Notification::assertSentToTimes($this->admin, GenericEventNotification::class, 2);
+
+        // Die versandten Erinnerungen halten die Pflicht weiter fest.
+        $this->actingAs($this->admin)->delete(route('contracts.obligations.destroy', $obligation))->assertSessionHasErrors('status');
+    }
+
+    public function test_changing_the_warning_period_after_a_reminder_starts_a_new_round_too(): void {
+        $reminded = $this->obligation($this->contract('Wartungsvertrag Vorwarnzeit'));
         $this->remind($reminded);
 
-        $this->actingAs($this->admin)->get(route('contracts.obligations.edit', $reminded))->assertOk()
-            ->assertSee(__('contract.obligation.schedule_locked'));
-        $this->actingAs($this->admin)->put(route('contracts.obligations.update', $reminded), ['due_on' => '2026-08-01'])
-            ->assertSessionHasErrors('due_on');
-        $this->actingAs($this->admin)->put(route('contracts.obligations.update', $reminded), ['warn_days_before' => 7])
-            ->assertSessionHasErrors('due_on');
-        // Unveränderte Fälligkeit und übrige Felder gehen weiter durch.
-        $this->actingAs($this->admin)->put(route('contracts.obligations.update', $reminded), ['due_on' => '2026-06-30', 'title' => 'Nachweis nachreichen'])
+        $this->actingAs($this->admin)->put(route('contracts.obligations.update', $reminded), ['warn_days_before' => 7, 'title' => 'Nachweis nachreichen'])
             ->assertSessionHasNoErrors();
         $reminded->refresh();
-        $this->assertSame('2026-06-30', $reminded->due_on->toDateString());
-        $this->assertSame(21, $reminded->warn_days_before);
+        $this->assertSame(7, $reminded->warn_days_before);
         $this->assertSame('Nachweis nachreichen', $reminded->title);
+        $this->assertSame(1, $reminded->reminder_round);
 
-        $missed = $this->obligation($contract, ['due_on' => '2026-02-01', 'status' => ContractObligationStatus::Missed]);
-        $this->actingAs($this->admin)->put(route('contracts.obligations.update', $missed), ['due_on' => '2026-09-01'])
-            ->assertSessionHasErrors('due_on');
+        // Ein zweites Verschieben ohne neue Erinnerung braucht keine weitere Fassung.
+        $this->actingAs($this->admin)->put(route('contracts.obligations.update', $reminded), ['due_on' => '2026-08-01'])
+            ->assertSessionHasNoErrors();
+        $this->assertSame(1, $reminded->refresh()->reminder_round);
+        $this->assertSame(1, NotificationDispatchLog::query()->withoutGlobalScopes()->where('subject_id', $reminded->id)->count());
+    }
+
+    public function test_rescheduling_without_a_reminder_or_other_changes_keep_the_round(): void {
+        $contract = $this->contract('Wartungsvertrag Unberührt');
+        $fresh = $this->obligation($contract);
+        $this->actingAs($this->admin)->put(route('contracts.obligations.update', $fresh), ['due_on' => '2026-07-15'])
+            ->assertSessionHasNoErrors();
+        $this->assertSame(0, $fresh->refresh()->reminder_round);
+        $this->assertDatabaseHas('audit_logs', ['auditable_type' => MorphMap::stableKey(Contract::class), 'auditable_id' => $contract->id, 'event' => 'contract.obligationRescheduled']);
+
+        $other = $this->contract('Wartungsvertrag Nur Titel');
+        $reminded = $this->obligation($other);
+        $this->remind($reminded);
+        $this->actingAs($this->admin)->put(route('contracts.obligations.update', $reminded), ['due_on' => '2026-06-30', 'title' => 'Nur der Titel'])
+            ->assertSessionHasNoErrors();
+        $this->assertSame(0, $reminded->refresh()->reminder_round);
+        $this->assertDatabaseMissing('audit_logs', ['auditable_type' => MorphMap::stableKey(Contract::class), 'auditable_id' => $other->id, 'event' => 'contract.obligationRescheduled']);
+    }
+
+    public function test_a_missed_obligation_is_open_again_with_a_date_from_today(): void {
+        Notification::fake();
+        $this->remindResponsible();
+        $contract = $this->contract('Wartungsvertrag Nachfrist');
+        $missed = $this->obligation($contract, ['due_on' => '2026-02-01', 'status' => ContractObligationStatus::Missed, 'responsible_user_id' => $this->admin->id]);
+        $this->remind($missed);
+
+        $this->actingAs($this->admin)->get(route('contracts.obligations.edit', $missed))->assertOk()
+            ->assertSee(__('contract.obligation.reschedule_missed'));
+
+        // Eine Notiz allein oder ein weiterhin verstrichener Termin lassen die Pflicht versäumt.
         $this->actingAs($this->admin)->put(route('contracts.obligations.update', $missed), ['note' => 'Nachfrist mit der Verwaltung vereinbart.'])
+            ->assertSessionHasNoErrors();
+        $this->actingAs($this->admin)->put(route('contracts.obligations.update', $missed), ['due_on' => '2026-02-20'])
             ->assertSessionHasNoErrors();
         $missed->refresh();
         $this->assertSame(ContractObligationStatus::Missed, $missed->status);
-        $this->assertSame('2026-02-01', $missed->due_on->toDateString());
+        $this->assertSame('2026-02-20', $missed->due_on->toDateString());
         $this->assertSame('Nachfrist mit der Verwaltung vereinbart.', $missed->note);
+        $this->assertSame(1, $missed->reminder_round);
+
+        // Heute zählt noch: fällig bis zum Tagesende.
+        $this->actingAs($this->admin)->put(route('contracts.obligations.update', $missed), ['due_on' => '2026-03-02'])
+            ->assertSessionHasNoErrors();
+        $missed->refresh();
+        $this->assertSame(ContractObligationStatus::Open, $missed->status);
+        $this->assertSame(1, $missed->reminder_round);
+
+        app(ContractService::class)->scanObligations($this->organization);
+        $this->assertSame([NotificationDispatchLog::STAGE_INITIAL, NotificationDispatchLog::STAGE_INITIAL . '#1'], $this->stages($missed));
+        $this->assertSame(ContractObligationStatus::Open, $missed->refresh()->status);
+
+        // Verstreicht auch die Nachfrist, ist die Pflicht wieder versäumt.
+        $this->travelTo('2026-03-03 09:00:00');
+        app(ContractService::class)->scanObligations($this->organization);
+        $this->assertSame(ContractObligationStatus::Missed, $missed->refresh()->status);
+    }
+
+    public function test_dispatch_stages_carry_the_round_only_for_subjects_that_have_one(): void {
+        $contract = $this->contract('Wartungsvertrag Stufen');
+        $obligation = $this->obligation($contract);
+        $this->assertSame('initial', NotificationDispatchLog::stageFor($obligation, NotificationDispatchLog::STAGE_INITIAL));
+        $obligation->reminder_round = 3;
+        $this->assertSame('escalation#3', NotificationDispatchLog::stageFor($obligation, NotificationDispatchLog::STAGE_ESCALATION));
+        $this->assertSame('initial', NotificationDispatchLog::stageFor($contract, NotificationDispatchLog::STAGE_INITIAL));
+
+        $this->assertSame(0, NotificationDispatchLog::roundOf('initial'));
+        $this->assertSame(0, NotificationDispatchLog::roundOf(NotificationDispatchLog::smsStageFor(17)));
+        $this->assertSame(0, NotificationDispatchLog::roundOf('overdue:2026-08-10'));
+        $this->assertSame(3, NotificationDispatchLog::roundOf('escalation2#3'));
+        $this->assertSame(12, NotificationDispatchLog::roundOf(NotificationDispatchLog::smsStageFor(17, 'initial#12')));
     }
 
     public function test_settled_and_source_managed_obligations_cannot_be_changed(): void {

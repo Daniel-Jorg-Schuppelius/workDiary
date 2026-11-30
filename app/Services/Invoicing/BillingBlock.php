@@ -29,6 +29,7 @@ final class BillingBlock {
      * @param  int  $travelMinutes    pauschale Anfahrt der Kundenkondition (steckt bereits im Umsatz)
      * @param  ResolvedService|null  $flatService  Pauschal-Leistung des Blocks (MVP-1678): Menge 1 statt Stunden
      * @param  string|null  $orderTitle  Auftrag, dessen Zeiten eine Pauschale bündelt
+     * @param  int|null  $orderId  dessen ID; null bei Zeiten ohne Auftrag
      */
     public function __construct(
         public readonly ?Project $project,
@@ -46,6 +47,7 @@ final class BillingBlock {
         public readonly ?string $ticketNo = null,
         public readonly ?ResolvedService $flatService = null,
         public readonly ?string $orderTitle = null,
+        public readonly ?int $orderId = null,
     ) {}
 
     public function isFlatRate(): bool {

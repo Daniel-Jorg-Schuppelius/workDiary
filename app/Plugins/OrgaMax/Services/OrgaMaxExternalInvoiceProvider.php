@@ -15,7 +15,6 @@ namespace App\Plugins\OrgaMax\Services;
 use APIToolkit\Entities\ID;
 use App\Enums\Billing\{DocumentDirection, DocumentKind};
 use App\Enums\Finance\{ExternalInvoiceFormat, ExternalInvoiceStatus, ProviderSendState};
-use App\Models\Customer\Customer;
 use App\Models\Finance\{AccountingVoucher, BillingTransfer, ExternalInvoice};
 use App\Models\Integration\ExternalReference;
 use App\Plugins\OrgaMax\Api\OrgaMaxClientFactory;
@@ -24,7 +23,6 @@ use App\Plugins\OrgaMax\OrgaMaxPlugin;
 use App\Services\Finance\Contracts\ExternalInvoiceProvider;
 use App\Services\Finance\Dto\{ExternalInvoiceFile, ExternalInvoiceSnapshot};
 use App\Services\Finance\ExternalInvoices\MirroredInvoices;
-use App\Support\MorphMap;
 use Carbon\CarbonImmutable;
 use CommonToolkit\ValueObjects\Decimal;
 use Orgamax\API\Client;
@@ -44,6 +42,12 @@ use RuntimeException;
  * {@see OrgaMaxVoucherPullService} aus der Liste füllt.
  */
 final class OrgaMaxExternalInvoiceProvider implements ExternalInvoiceProvider {
+    /** Seiten der Liste „jüngste zuerst“, die die Empfängerprüfung höchstens liest. */
+    private const int RECENT_PAGES = 5;
+
+    /** Referenzarten, unter denen orgaMAX-Kunden verknüpft sind. */
+    private const array CONTACT_TYPES = [ExternalReference::TYPE_CONTACT, 'customer'];
+
     public function __construct(private readonly OrgaMaxClientFactory $clients) {}
 
     public function key(): string {
@@ -138,18 +142,48 @@ final class OrgaMaxExternalInvoiceProvider implements ExternalInvoiceProvider {
         }
 
         // Der Spiegel löst den Kunden beim Abruf auf; eine erst danach bestätigte Kontaktzuordnung zählt hier trotzdem.
-        $contactId = trim((string) $voucher->contact_external_id);
-        if ($contactId === '') {
-            return null;
-        }
-        $customerId = ExternalReference::query()
-            ->forPlugin($organizationId, OrgaMaxPlugin::ID)
-            ->whereIn('external_type', [ExternalReference::TYPE_CONTACT, 'customer'])
-            ->forExternalId($contactId)
-            ->where('referenceable_type', MorphMap::alias(Customer::class))
-            ->value('referenceable_id');
+        return MirroredInvoices::customerForContact($organizationId, OrgaMaxPlugin::ID, (string) $voucher->contact_external_id, self::CONTACT_TYPES);
+    }
 
-        return $customerId !== null ? (int) $customerId : null;
+    public function requiresKnownRecipient(): bool {
+        return true;
+    }
+
+    public function remoteCustomerId(int $organizationId, string $externalId): ?int {
+        $contactId = $this->listedCustomerId($organizationId, $externalId);
+
+        return $contactId === null ? null : MirroredInvoices::customerForContact($organizationId, OrgaMaxPlugin::ID, $contactId, self::CONTACT_TYPES);
+    }
+
+    /**
+     * `customerId` steht nur in der Liste: erst die Suche nach der Rechnungsnummer, dann die jüngsten Rechnungen.
+     * Der Abruf des Spiegels läuft in Etappen und nur mit freigegebener Faktura; eine frisch angelegte Rechnung
+     * fände er erst Runden später.
+     */
+    private function listedCustomerId(int $organizationId, string $externalId): ?string {
+        $invoices = new InvoicesEndpoint($this->client($organizationId));
+        $invoice = $invoices->get(new ID($externalId))
+            ?? throw new RuntimeException('orgaMAX invoice ' . $externalId . ' not found.');
+        $pageSize = max(1, (int) config('plugins.orgamax.page_size', 100));
+        $number = trim((string) $invoice->getNumber());
+
+        $pages = $number !== '' ? [['search' => $number, 'limit' => $pageSize]] : [];
+        for ($page = 0; $page < self::RECENT_PAGES; $page++) {
+            $pages[] = ['orderBy' => 'date', 'desc' => 'true', 'offset' => $page * $pageSize, 'limit' => $pageSize];
+        }
+        foreach ($pages as $query) {
+            $rows = $invoices->search($query)?->getValues() ?? [];
+            foreach ($rows as $row) {
+                if ((string) $row->getId() === $externalId) {
+                    return $row->getCustomerId() !== null ? (string) $row->getCustomerId() : null;
+                }
+            }
+            if (isset($query['offset']) && count($rows) < $pageSize) {
+                break;
+            }
+        }
+
+        return null;
     }
 
     private function connection(int $organizationId): ?OrgaMaxConnection {

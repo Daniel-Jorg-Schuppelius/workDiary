@@ -406,7 +406,7 @@ class MsgraphTodoSyncService extends AbstractTaskSyncService {
         $references = ExternalReference::query()
             ->forPlugin($link->organization_id, MsgraphPlugin::ID, MsgraphPlugin::EXT_TYPE_TODO_TASK)
             ->whereIn('referenceable_id', $tasks->modelKeys())
-            ->where('referenceable_type', (new Task())->getMorphClass())
+            ->forReferenceableType(Task::class)
             ->get()
             ->keyBy('referenceable_id');
 

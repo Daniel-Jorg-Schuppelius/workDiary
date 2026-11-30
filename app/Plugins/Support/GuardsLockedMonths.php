@@ -67,6 +67,11 @@ trait GuardsLockedMonths {
             return $this->organizationDay($organization, $entry->started_at);
         }
 
+        return $this->entryDate($entry);
+    }
+
+    /** Gebuchter Tag (`date`): im Altbestand kann er vom Tag des Beginns abweichen, der Monatsabschluss zählt nach ihm. */
+    protected function entryDate(TimeEntry $entry): ?CarbonImmutable {
         return $entry->date !== null ? CarbonImmutable::parse($entry->date->toDateString()) : null;
     }
 

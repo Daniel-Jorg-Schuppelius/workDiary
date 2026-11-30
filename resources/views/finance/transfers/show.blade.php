@@ -439,6 +439,14 @@
                 </div>
             </div>
         @endif
+        @if (($flatRepeatOrders ?? []) !== [])
+            <div class="alert alert-warning mt-3 text-sm" role="alert" data-flat-repeat-warning>
+                <div>
+                    <span class="font-semibold">{{ __('invoicing.flat_repeat.title') }}</span>
+                    <p class="mt-0.5">{{ trans_choice('invoicing.flat_repeat.transfer', count($flatRepeatOrders), ['count' => count($flatRepeatOrders), 'orders' => implode(', ', $flatRepeatOrders)]) }}</p>
+                </div>
+            </div>
+        @endif
         @if ($transfer->channel === \App\Enums\Finance\TransferChannel::Time)
             <p class="mt-2 text-xs text-muted">{{ __('finance.hint.positions_increment') }}</p>
         @endif

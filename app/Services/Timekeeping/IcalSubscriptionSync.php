@@ -330,7 +330,7 @@ class IcalSubscriptionSync {
 
         return ExternalReference::query()
             ->forPlugin($organization, ProjectTimeSpec::TIME_IMPORT_PLUGIN)
-            ->where('referenceable_type', (new $model)->getMorphClass())
+            ->forReferenceableType($model)
             ->forExternalId(ProjectTimeSpec::EXTERNAL_KEY_PREFIX . $uid)
             ->first();
     }

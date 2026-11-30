@@ -281,17 +281,18 @@ class ProcessCsvImportJob implements ShouldQueue {
                         break;
                     case ImportOutcome::Failed:
                         $failed++;
-                        if ($issue !== null) {
-                            ImportRunError::create([
-                                'import_run_id' => $run->id,
-                                'row_number' => $entry['row'],
-                                'field' => $issue->field,
-                                'code' => $issue->code,
-                                'message' => $issue->message,
-                                'row_data' => $entry['raw'],
-                            ]);
-                        }
                         break;
+                }
+                // Auch zu einer übernommenen Zeile kann ein Hinweis gehören (MVP-1855); er zählt nicht als Fehler.
+                if ($issue !== null) {
+                    ImportRunError::create([
+                        'import_run_id' => $run->id,
+                        'row_number' => $entry['row'],
+                        'field' => $issue->field,
+                        'code' => $issue->code,
+                        'message' => $issue->message,
+                        'row_data' => $entry['raw'],
+                    ]);
                 }
             }
             });

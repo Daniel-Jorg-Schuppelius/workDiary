@@ -512,6 +512,7 @@ return [
             'no_provider' => 'Questa destinazione di trasferimento non consente di recuperare fatture.',
             'not_configured' => ':program non è configurato in questa organizzazione.',
             'other_customer' => 'La fattura appartiene a un altro cliente.',
+            'recipient_unknown' => 'Non è stato possibile verificare il destinatario di questa fattura: :program non indica alcun contatto collegato qui a un cliente. Colleghi il contatto al cliente oppure avvii il recupero dei documenti e assegni di nuovo la fattura.',
             'fetch_failed' => ':program non ha restituito la fattura: :message',
             'transfer_not_transferred' => 'Solo i riepiloghi trasferiti possono essere assegnati a una fattura.',
             'foreign_position' => 'Una posizione scelta non appartiene a questo riepilogo.',

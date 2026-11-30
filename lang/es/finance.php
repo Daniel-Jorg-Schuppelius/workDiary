@@ -511,6 +511,7 @@ return [
             'no_provider' => 'Este destino de transferencia no permite obtener facturas.',
             'not_configured' => ':program no está configurado en esta organización.',
             'other_customer' => 'La factura pertenece a otro cliente.',
+            'recipient_unknown' => 'No se pudo comprobar el destinatario de esta factura: :program no indica ningún contacto vinculado aquí a un cliente. Vincule el contacto al cliente o inicie la recuperación de comprobantes y asigne la factura de nuevo.',
             'fetch_failed' => ':program no devolvió la factura: :message',
             'transfer_not_transferred' => 'Solo los justificantes transferidos pueden asignarse a una factura.',
             'foreign_position' => 'Una posición elegida no pertenece a este justificante.',

@@ -143,6 +143,10 @@ una factura propia.
    original y asigna las posiciones de la transferencia. Para facturas
    divididas, agrupadas o creadas directamente en el sistema de facturación,
    utilice **Asignar otra factura**.
+   WorkDiary comprueba que la factura pertenece al cliente de la
+   transferencia. En orgaMAX, sevDesk y easybill el contacto de la factura
+   debe estar vinculado al cliente; de lo contrario, WorkDiary rechaza la
+   asignación.
 3. Si las posiciones del proveedor difieren, confirme la diferencia en la
    página de la factura con un motivo. Sin confirmación, el envío queda
    bloqueado.

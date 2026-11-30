@@ -245,15 +245,15 @@ class LexofficeService {
     }
 
     /**
-     * Create a sales invoice voucher representing aggregated time for the
-     * given customer in [$from, $to], including the top-up to the project
-     * target (MVP-1733).
+     * Sales invoice voucher representing aggregated time for the given
+     * customer in [$from, $to], including the top-up to the project target
+     * (MVP-1733). Ohne Aufruf: Was hier scheitert, hat nichts gesendet.
      *
      * @param  Collection<int, TimeEntry>  $entries
      * @param  iterable<TargetTopUpLine>  $topUps
-     * @return array{external_id: string, payload: array<string, mixed>}
+     * @return array<string, mixed>
      */
-    public function createTimeVoucher(
+    public function timeVoucherPayload(
         Customer $customer,
         Collection $entries,
         CarbonImmutable $from,
@@ -264,18 +264,37 @@ class LexofficeService {
         iterable $topUps = [],
     ): array {
         $defaults = $this->defaults() + ['external_contact_id' => $externalContactId, 'voucher_number' => $voucherNumber];
-        $payload = $this->mapper->timeEntriesToVoucherPayload($customer, $entries, $from, $to, $defaults, $taxCase, $topUps);
 
-        $endpoint = new VouchersEndpoint($this->client());
-        $voucher = Voucher::fromJson(JsonHelper::encode($payload));
+        return $this->mapper->timeEntriesToVoucherPayload($customer, $entries, $from, $to, $defaults, $taxCase, $topUps);
+    }
 
-        $resource = $endpoint->create($voucher);
+    /**
+     * @param  array<string, mixed>  $payload  aus {@see timeVoucherPayload()}
+     * @return string Beleg-ID in Lexoffice
+     */
+    public function sendTimeVoucher(array $payload): string {
+        $resource = (new VouchersEndpoint($this->client()))->create(Voucher::fromJson(JsonHelper::encode($payload)));
         $id = $resource->getId()->toString();
         if ($id === '') {
             throw new RuntimeException('Lexoffice voucher create returned no id.');
         }
 
-        return ['external_id' => $id, 'payload' => $payload];
+        return $id;
+    }
+
+    /**
+     * Beleg-ID zu einer Belegnummer (`GET /vouchers?voucherNumber=`), null, wenn
+     * Lexoffice keinen Beleg mit genau dieser Nummer führt.
+     */
+    public function findVoucherIdByNumber(string $voucherNumber): ?string {
+        foreach ((new VouchersEndpoint($this->client()))->search(['voucherNumber' => $voucherNumber])->getValues() as $voucher) {
+            $row = $voucher->toArray();
+            if ((string) ($row['voucherNumber'] ?? '') === $voucherNumber && (string) ($row['id'] ?? '') !== '') {
+                return (string) $row['id'];
+            }
+        }
+
+        return null;
     }
 
     /**

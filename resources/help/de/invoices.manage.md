@@ -139,10 +139,21 @@ allen Rechnungsvorgängen unverändert.
 Ist einer Tätigkeitsart eine Leistung mit der Einheit „Pauschale“ zugeordnet —
 etwa ein Artikel in der Abrechnungsregel des Projekts oder als Standardleistung
 der Organisation —, rechnen Rechnungslauf, Übergabe und Lexoffice-Zeitbeleg
-**je Auftrag eine Position mit Menge 1** zum Preis dieser Leistung, gleich wie
-viele Zeiten gebucht sind. Zeiten ohne Auftrag ergeben je Projekt und
-Tätigkeitsart eine Pauschale. Die Zeiten hängen als Nachweis an der Position und
-gelten als abgerechnet. Taktung, Anfahrtsminuten der Kundenkondition und die
+**je Auftrag und Abrechnung eine Position mit Menge 1** zum Preis dieser
+Leistung, gleich wie viele Zeiten gebucht sind. Zeiten ohne Auftrag ergeben je
+Projekt und Tätigkeitsart eine Pauschale. Sind die Zeiten eines Auftrags auf
+verschiedene Tickets gebucht, entsteht je Ticket eine eigene Pauschale. Die
+Zeiten hängen als Nachweis an der Position und gelten als abgerechnet.
+
+Die Pauschale gilt je Abrechnung: Kommen zu einem schon abgerechneten Auftrag
+später weitere Zeiten hinzu — Nachzügler oder im Lauf ausgeschlossene Einträge —,
+entsteht beim nächsten Lauf erneut eine Pauschale zum vollen Preis. Die Vorschau
+des Rechnungslaufs und die Übergabe warnen davor und nennen die Aufträge; der
+Lexoffice-Zeitbeleg meldet es nach dem Anlegen. Soll die Pauschale nicht noch
+einmal berechnet werden, schließen Sie die Zeiten in der Vorschau aus oder
+stellen Sie sie auf nicht abrechenbar.
+
+Taktung, Anfahrtsminuten der Kundenkondition und die
 Auffüllung auf vereinbarte Stunden gelten nicht für Pauschalen. Fehlt der
 Leistung ein Preis, steht die Pauschale mit 0,00 € in der Vorschau. Als Pauschale
 zählen „Pauschale“, „pauschal“ und „pausch.“, ebenso die Gegenstücke der anderen

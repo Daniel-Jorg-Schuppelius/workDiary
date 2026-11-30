@@ -42,7 +42,7 @@ class RetagEntriesCommand extends Command {
 
             ExternalReference::query()
                 ->forPlugin($organization->id, RemoteSupportPlugin::ID, RemoteSessionImporter::EXT_TYPE_SESSION)
-                ->where('referenceable_type', (new TimeEntry)->getMorphClass())
+                ->forReferenceableType(TimeEntry::class)
                 ->chunkById(200, function ($references) use ($service, $organization, $dryRun, &$tagged, &$stripped, &$skippedExported): void {
                     foreach ($references as $reference) {
                         $entry = TimeEntry::query()->withoutGlobalScopes()->find($reference->referenceable_id);

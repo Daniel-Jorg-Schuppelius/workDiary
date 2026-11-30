@@ -136,6 +136,11 @@ return [
             'paidExceedsTotal' => 'Bezahlter Betrag (:paid) übersteigt den Rechnungsbetrag (:total).',
             'numberTaken' => 'Rechnungsnummer :number ist bereits vergeben.',
         ],
+        // Artikelnummern bei führender Warenwirtschaft (MVP-1855).
+        'article_numbers' => [
+            'create' => 'Artikel nicht angelegt: :program führt die Artikelnummern. Neue Artikel kommen mit dem Abgleich des Programms; danach findet der Import sie über Nummer oder GTIN.',
+            'kept' => 'Nicht übernommen (:columns): :program führt Artikelnummer und GTIN. Die übrigen Spalten der Zeile sind importiert.',
+        ],
         'document' => [
             'manifestMissing' => 'Die ZIP-Datei enthält keine manifest.csv.',
             'fileMissing' => 'Datei „:file" ist im ZIP nicht enthalten.',

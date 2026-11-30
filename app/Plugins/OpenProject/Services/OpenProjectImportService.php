@@ -19,7 +19,7 @@ use App\Models\Time\TimeEntry;
 use App\Plugins\OpenProject\Api\{OpenProjectApiClient, OpenProjectClientFactory};
 use App\Plugins\OpenProject\{OpenProjectConfig, OpenProjectPlugin};
 use App\Plugins\OpenProject\Sources\OpenProjectEntry;
-use App\Plugins\Support\{PersistsTimeImportInbox, ReconcilesRemoteDeletions, RemoteSyncWindow, RemoteTimeFingerprint, TimeWritebackObserver};
+use App\Plugins\Support\{AppliesRemoteDuration, PersistsTimeImportInbox, ReconcilesRemoteDeletions, RemoteSyncWindow, RemoteTimeFingerprint, TimeWritebackObserver};
 use App\Support\MorphMap;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
@@ -39,6 +39,7 @@ use Illuminate\Support\Collection;
  * Scheduler/Command bzw. die Admin-Aktion.
  */
 class OpenProjectImportService {
+    use AppliesRemoteDuration;
     use PersistsTimeImportInbox;
     use ReconcilesRemoteDeletions;
 
@@ -200,7 +201,7 @@ class OpenProjectImportService {
             return 'conflict';
         }
 
-        if ($this->monthLocked((int) $timeEntry->user_id, $this->entryDay($organization, $timeEntry), $entry->spentOn)) {
+        if ($this->monthLocked((int) $timeEntry->user_id, $this->entryDay($organization, $timeEntry), $this->entryDate($timeEntry), $entry->spentOn)) {
             $this->recordLockedMonthCase($organization, IntegrationInboxItem::REASON_LOCKED_MONTH_CHANGED, self::EXT_TYPE_ENTRY, (string) $reference->external_id, $timeEntry, [
                 'spent_on' => $entry->spentOn->toDateString(),
                 'minutes' => $entry->minutes,
@@ -209,10 +210,7 @@ class OpenProjectImportService {
             return 'conflict';
         }
 
-        $timeEntry->forceFill([
-            'date' => $entry->spentOn->toDateString(),
-            'minutes' => $entry->minutes,
-        ])->save();
+        $this->applyRemoteDuration($organization, $timeEntry, $entry->spentOn, $entry->minutes);
 
         $reference->payload = array_merge((array) $reference->payload, ['fingerprint' => $current]);
         $reference->synced_at = now();

@@ -37,6 +37,12 @@
                 </div>
             @endif
 
+            @if ($preview['warnings']['flat_repeats'] !== [])
+                <div class="rounded-box border border-warning/40 bg-warning/5 px-3 py-2 text-xs" data-flat-repeat-warning>
+                    {{ trans_choice('invoicing.flat_repeat.preview', count($preview['warnings']['flat_repeats']), ['count' => count($preview['warnings']['flat_repeats']), 'orders' => implode(', ', $preview['warnings']['flat_repeats'])]) }}
+                </div>
+            @endif
+
             @if ($preview['lines'] !== [])
                 <div class="overflow-x-auto">
                     <table class="table table-xs">

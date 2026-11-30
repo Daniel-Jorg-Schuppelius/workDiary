@@ -15,7 +15,8 @@ namespace App\Models\Contract;
 use App\Enums\Contract\{ContractObligationKind, ContractObligationStatus};
 use App\Enums\Period\PeriodKind;
 use App\Models\Concerns\{Auditable, BelongsToOrganization, HasSqid};
-use App\Models\Contracts\PeriodicOccurrence;
+use App\Models\Contracts\{HasDispatchRound, PeriodicOccurrence};
+use App\Models\Notification\NotificationDispatchLog;
 use App\Models\Platform\User;
 use App\Support\Period\PeriodKey;
 use Illuminate\Database\Eloquent\{Builder, Model};
@@ -42,8 +43,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property bool $recurring
  * @property int|null $recurrence_months
  * @property ContractObligationStatus $status
+ * @property int $reminder_round
  */
-class ContractObligation extends Model implements PeriodicOccurrence {
+class ContractObligation extends Model implements HasDispatchRound, PeriodicOccurrence {
     use Auditable;
     use BelongsToOrganization;
     use HasSqid;
@@ -70,6 +72,7 @@ class ContractObligation extends Model implements PeriodicOccurrence {
         'due_on' => 'date',
         'warn_days_before' => 'integer',
         'recurrence_months' => 'integer',
+        'reminder_round' => 'integer',
         'recurring' => 'boolean',
         'done_at' => 'datetime',
     ];
@@ -82,6 +85,37 @@ class ContractObligation extends Model implements PeriodicOccurrence {
     public function isDueForWarning(): bool {
         return $this->status === ContractObligationStatus::Open
             && $this->due_on->copy()->subDays($this->warn_days_before)->startOfDay()->isPast();
+    }
+
+    /** Terminfassung: wächst, wenn ein Termin nach einer Erinnerung verschoben wird. */
+    public function dispatchRound(): int {
+        return (int) $this->reminder_round;
+    }
+
+    /** Wurde für den jetzigen Termin schon erinnert oder eskaliert? */
+    public function remindedInCurrentRound(): bool {
+        $round = $this->dispatchRound();
+
+        return NotificationDispatchLog::query()->withoutGlobalScopes()
+            ->where('organization_id', (int) $this->organization_id)
+            ->where('subject_type', $this->getMorphClass())
+            ->where('subject_id', (int) $this->getKey())
+            ->pluck('stage')
+            ->contains(static fn (string $stage): bool => NotificationDispatchLog::roundOf($stage) === $round);
+    }
+
+    /**
+     * Neue Terminfassung beginnen, wenn für die laufende schon erinnert wurde:
+     * der Fristen-Scan erinnert dann für den neuen Termin wieder, das
+     * Versandprotokoll bleibt unberührt. Speichert nicht.
+     */
+    public function renewReminderRound(): bool {
+        if (! $this->remindedInCurrentRound()) {
+            return false;
+        }
+        $this->reminder_round = $this->dispatchRound() + 1;
+
+        return true;
     }
 
     /**

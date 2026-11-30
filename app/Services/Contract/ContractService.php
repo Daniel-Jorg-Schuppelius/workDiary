@@ -304,9 +304,10 @@ class ContractService implements ContractObligationSink {
     /**
      * Offene oder versäumte Pflicht ändern; nur genannte Schlüssel (`title`,
      * `due_on`, `warn_days_before`, `recurring`, `recurrence_months`,
-     * `responsible_user_id`, `note`). Fälligkeit und Vorwarnzeit stehen fest,
-     * sobald erinnert wurde oder die Frist versäumt ist: das Versandprotokoll
-     * merkt die Erinnerung je Pflicht, ein neuer Termin bliebe ohne Erinnerung.
+     * `responsible_user_id`, `note`). Ändern sich Fälligkeit oder Vorwarnzeit,
+     * nachdem erinnert wurde, beginnt eine neue Terminfassung: der Fristen-Scan
+     * erinnert für den neuen Termin wieder, das Versandprotokoll bleibt stehen.
+     * Eine versäumte Pflicht wird mit einem Termin ab heute wieder offen.
      *
      * @param  array<string, mixed>  $changes
      *
@@ -333,15 +334,33 @@ class ContractService implements ContractObligationSink {
             if ($obligation->isSourceManaged()) {
                 throw ValidationException::withMessages(['note' => __('contract.obligation.error.note_reserved')]);
             }
-            if ($obligation->isDirty(['due_on', 'warn_days_before']) && $this->obligationScheduleLocked($obligation)) {
-                throw ValidationException::withMessages(['due_on' => __('contract.obligation.error.schedule_locked')]);
-            }
             if (! $obligation->isDirty()) {
                 return $obligation;
             }
             $changed = array_keys($obligation->getDirty());
+            $rescheduled = null;
+            if ($obligation->isDirty(['due_on', 'warn_days_before'])) {
+                $rescheduled = [
+                    'obligation_id' => $obligation->id,
+                    'due_on_from' => $obligation->getOriginal('due_on')?->toDateString(),
+                    'due_on_to' => $obligation->due_on->toDateString(),
+                    'warn_days_from' => (int) $obligation->getOriginal('warn_days_before'),
+                    'warn_days_to' => (int) $obligation->warn_days_before,
+                    'reminded' => $obligation->renewReminderRound(),
+                    'reopened' => false,
+                ];
+                // Nachfrist: der Scan liest nur offene Pflichten, eine versäumte bliebe sonst ohne Erinnerung.
+                if ($obligation->status === ContractObligationStatus::Missed && ! $obligation->due_on->copy()->endOfDay()->isPast()) {
+                    $this->assertStatusTransition($obligation->status, ContractObligationStatus::Open);
+                    $obligation->status = ContractObligationStatus::Open;
+                    $rescheduled['reopened'] = true;
+                }
+            }
             $obligation->save();
             $obligation->contract?->audit('contract.obligationUpdated', ['obligation_id' => $obligation->id, 'fields' => $changed]);
+            if ($rescheduled !== null) {
+                $obligation->contract?->audit('contract.obligationRescheduled', $rescheduled);
+            }
 
             return $obligation;
         });
@@ -372,11 +391,6 @@ class ContractService implements ContractObligationSink {
         return $obligation->status === ContractObligationStatus::Open
             && ! $obligation->isSourceManaged()
             && array_sum($this->obligationUsage($obligation)) === 0;
-    }
-
-    /** Fälligkeit und Vorwarnzeit sind fest: versäumt oder schon erinnert. */
-    public function obligationScheduleLocked(ContractObligation $obligation): bool {
-        return $obligation->status !== ContractObligationStatus::Open || $this->obligationUsage($obligation)['reminders'] > 0;
     }
 
     /**

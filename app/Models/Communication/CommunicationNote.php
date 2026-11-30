@@ -205,7 +205,7 @@ class CommunicationNote extends Model {
         $referenced = ExternalReference::query()->withoutGlobalScopes()
             ->where('plugin_id', MailIntakeService::PLUGIN_ID)
             ->where('external_type', MailIntakeService::EXTERNAL_TYPE)
-            ->where('referenceable_type', (new self)->getMorphClass())
+            ->forReferenceableType(self::class)
             ->whereIn('referenceable_id', $ids)
             ->pluck('referenceable_id');
         $inquired = InvoiceInquiry::query()->withoutGlobalScopes()->whereIn('communication_note_id', $ids)->pluck('communication_note_id');

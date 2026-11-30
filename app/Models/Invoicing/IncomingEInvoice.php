@@ -90,10 +90,18 @@ use Illuminate\Support\Facades\Storage;
  * @property int|null $girocode_confirmed_by
  */
 class IncomingEInvoice extends Model {
-    use Auditable;
+    use Auditable {
+        getAuditAttributes as private auditableAttributes;
+    }
     use BelongsToOrganization;
     use HasAttachments;
     use HasSqid;
+
+    /**
+     * Angaben aus der Begleit-Mail in `summary` über den Herkunftsnachweis (Absenderadresse, Message-ID,
+     * Empfangszeit, Postfach) hinaus. Der Aufräumlauf leert sie nach Frist; im Audit-Protokoll stehen sie nie.
+     */
+    public const array MAIL_CONTENT_KEYS = ['mail_subject', 'mail_from_name', 'mail_attachments'];
 
     /** Eloquent würde zu incoming_e_invoices pluralisieren. */
     protected $table = 'incoming_einvoices';
@@ -179,6 +187,26 @@ class IncomingEInvoice extends Model {
                 $incoming->refreshDuplicate();
             }
         });
+    }
+
+    /**
+     * Das Protokoll überdauert die Frist, nach der Betreff, Absendername und Anhangsnamen der Begleit-Mail am
+     * Beleg geleert werden: sie gehen deshalb nicht hinein.
+     *
+     * @param  array<string, mixed>  $attributes
+     * @return array<string, mixed>
+     */
+    public function getAuditAttributes(array $attributes): array {
+        $audited = $this->auditableAttributes($attributes);
+        // Neuer Stand kommt als Rohwert (JSON-Text), der Vorher-Wert einer Änderung schon gecastet als Array.
+        $stored = $audited['summary'] ?? null;
+        $summary = is_string($stored) ? $this->fromJson($stored) : $stored;
+        if (is_array($summary) && array_intersect_key($summary, array_flip(self::MAIL_CONTENT_KEYS)) !== []) {
+            $summary = array_diff_key($summary, array_flip(self::MAIL_CONTENT_KEYS));
+            $audited['summary'] = is_string($stored) ? $this->asJson($summary) : $summary;
+        }
+
+        return $audited;
     }
 
     /** Belegart-Hinweis der Erkennung (MVP-1216): reminder, delivery_note, order_confirmation, quote, shipping_label. */

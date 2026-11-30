@@ -45,6 +45,26 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/)
 - Diagnose (`MVP-1833`): Der Abschnitt Sicherheit warnt, wenn eine
   Anmelderichtlinie eine Netzregel führt und `TRUSTED_PROXIES=*` gesetzt ist.
 
+- Verträge (`MVP-1847`): Fälligkeit und Vorwarnzeit einer Vertragspflicht
+  lassen sich auch ändern, nachdem schon erinnert wurde: workDiary erinnert für
+  den neuen Termin erneut, die bisherigen Erinnerungen bleiben im Nachweis und
+  das Verschieben steht im Verlauf des Vertrags. Eine versäumte Pflicht gilt
+  mit einer Fälligkeit ab heute wieder als offen. Verschiebt sich ein
+  Abo-Termin aus dem Reselling, wird ebenfalls neu erinnert.
+- Rechnungslauf (`MVP-1850`, `MVP-1851`): Rechnet ein Lauf für einen schon
+  abgerechneten Auftrag erneut eine Pauschale ab, etwa wegen nachgebuchter
+  Zeiten, warnen die Vorschau des Rechnungslaufs und die Faktura-Übergabe und
+  nennen die Aufträge; der Lexoffice-Zeitbeleg meldet es nach dem Anlegen. Die
+  Regel bleibt: je Auftrag und Abrechnung eine Pauschale, bei mehreren Tickets
+  eines Auftrags je Ticket. Die Hilfe sagt das jetzt so.
+- E-Rechnung (`MVP-1853`): Die Prüfung warnt, wenn eine innergemeinschaftliche
+  Lieferung an eine Lieferanschrift im eigenen Land oder außerhalb der EU
+  geht. Der Versand bleibt möglich.
+- Zeit-Importe (`MVP-1848`): Für früher verschobene Zeiten aus Kimai, Clockify
+  und Toggl gibt es den einmaligen Befehl
+  `integration:repair-imported-time-dates` (zuerst mit `--dry-run`): er setzt
+  das Datum auf den Tag des Beginns und lässt freigegebene Monate,
+  abgerechnete Zeiten und Stundenzettel unberührt.
 ### Geändert
 
 - Externe Rechnungen (`MVP-1843`): easybill, sevDesk und orgaMAX lesen die
@@ -59,6 +79,9 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/)
   128 KiB begrenzt (zusammen 1 MiB statt 256 KiB), eine Boundary darf bis
   255 Zeichen haben. Das IMAP-Postfach nutzt `webklex/php-imap` weiter.
 
+- Fremdreferenzen (`MVP-1849`): Abfragen auf Fremdreferenzen nennen den
+  Zieltyp über den Scope `forReferenceableType()` am Modell; der Befund
+  `kon-04` des Vollscans ist damit abgeschlossen.
 ### Sicherheit
 
 - Plugins (`MVP-1832`): Alle angemeldeten Plugin-Routen verlangen wie die
@@ -68,18 +91,65 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/)
   Rechnung prüft workDiary auch für orgaMAX, ob sie dem Kunden der Übergabe
   gehört; der Dialog bietet die gespiegelten orgaMAX-Rechnungen des Kunden an.
 
+- Externe Rechnungen (`MVP-1845`): Beim Zuordnen einer im Fakturaprogramm
+  angelegten Rechnung prüft workDiary den Empfänger auch dann, wenn der
+  Belegspiegel die Rechnung noch nicht kennt: Bei orgaMAX, sevDesk und
+  easybill fragt es das Programm selbst. Gehört die Rechnung einem anderen
+  Kunden oder ist ihr Kontakt mit keinem Kunden verknüpft, wird die Zuordnung
+  mit einem Hinweis abgelehnt. Wer bisher eine Rechnung zuordnete, deren
+  Kontakt nicht mit dem Kunden verknüpft war, muss ihn erst verknüpfen.
+- Rechnungseingang (`MVP-1846`): Betreff, Absendername und Anhangsnamen der
+  Begleit-Mail stehen nicht mehr im Änderungsprotokoll eines Eingangsbelegs.
+  Leert der Aufräumlauf sie nach der Frist am Beleg, schwärzt er sie auch in
+  den älteren Protokollzeilen; die Hash-Kette bleibt prüfbar, jede Schwärzung
+  steht im Schwärzungsnachweis.
 ### Behoben
 
 - Zeit-Importe (`MVP-1841`): Verschiebt jemand eine importierte Zeit in
   Kimai, Clockify oder Toggl auf einen anderen Tag, wandert sie auch in
   workDiary auf diesen Tag; bisher änderte sich nur die Uhrzeit.
 
+- Schichtplan (`MVP-1844`): Die Einzelprüfung einer Schicht übersah auf
+  SQLite Urlaub, der am Schichttag beginnt, und die Ruhezeitprüfung den
+  letzten Tag ihres Zeitraums; MariaDB war nicht betroffen. Die Regeln lesen
+  Nachbarschichten jetzt in fester Reihenfolge.
+- Rechnungen (`MVP-1852`): Wechselt ein Entwurf zwischen zwei Steuerfällen
+  ohne Umsatzsteuer (etwa § 13b im Inland und Reverse Charge in der EU oder
+  ein anderer Leistungsort), folgt der automatische Pflichthinweis dem neuen
+  Fall. Ein von Hand geschriebener Hinweis bleibt stehen.
+- E-Rechnung (`MVP-1854`): Wird die E-Rechnung zu einem älteren Beleg neu
+  erzeugt, steht dort keine Registernummer mehr, die erst nach dem Ausstellen
+  am Kunden gepflegt wurde.
+- Zeit-Importe (`MVP-1848`): Verschiebt jemand in Redmine oder OpenProject
+  eine importierte Zeit auf einen anderen Tag, ziehen auch hier nachgetragene
+  Uhrzeiten mit, und die Dauer aus dem Fremdsystem kommt an.
+- Artikelimport (`MVP-1855`): Führt eine Warenwirtschaft die Artikelnummern,
+  ändert der CSV-Import Nummer und GTIN nicht mehr und legt keine Artikel mit
+  eigener Nummer an. Er findet Artikel weiter über beide Angaben und übernimmt
+  die übrigen Spalten; jede betroffene Zeile steht mit Hinweis im Ergebnis.
+- Lexoffice-Zeitbeleg (`MVP-1856`): Für einen Kunden lassen sich mehrere
+  Zeitbelege nacheinander an Lexoffice übertragen. Bisher scheiterte der
+  zweite, nachdem Lexoffice ihn schon angelegt hatte, und die Zeiten galten
+  weiter als offen. Bricht eine Übertragung nach dem Senden ab oder bleibt die
+  Antwort aus, zeigt die Kundenakte den Beleg als nicht abgeschlossen; die
+  nächste Übertragung schließt ihn zuerst ab oder prüft in Lexoffice nach,
+  statt die Zeiten ein zweites Mal zu senden.
 ### Hinweise zum Update
 
 - Neuer täglicher Lauf `incoming-invoices:cleanup` (03:55). Wer Mailtexte
   des Rechnungseingangs unbegrenzt behalten will, setzt vor dem Update
   `INVOICING_MAIL_TEXT_RETENTION_DAYS=0`.
 - Migration `2027_05_03_110000` (Leistungsvorlagen: `is_active`).
+- Migration `2027_05_04_100000` (Vertragspflichten: `reminder_round`). Nach dem
+  Update einmal `integration:repair-imported-time-dates --dry-run` prüfen und
+  dann ohne Option laufen lassen.
+
+- Migrationen `2027_05_05_100000` und `2027_05_05_100100` (Lexoffice: eigener
+  Datensatz je Zeitbeleg, bestehende Belegreferenzen wandern dorthin). Wer
+  schon einmal einen zweiten Zeitbeleg für denselben Kunden übertragen hat,
+  prüft in Lexoffice auf Belege `ZE-<Kunde>-<Datum>-2` ohne Gegenstück in der
+  Kundenakte.
+
 ## [1.5.0] - 2026-11-29
 
 Phasen 180 bis 189 seit 1.4.0 (MVP-1700–1830).

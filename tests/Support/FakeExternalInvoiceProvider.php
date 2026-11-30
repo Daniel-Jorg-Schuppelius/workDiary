@@ -17,6 +17,7 @@ use App\Models\Finance\{BillingTransfer, ExternalInvoice};
 use App\Services\Finance\Contracts\ExternalInvoiceProvider;
 use App\Services\Finance\Dto\{ExternalInvoiceFile, ExternalInvoiceSnapshot};
 use Carbon\CarbonImmutable;
+use RuntimeException;
 
 /**
  * Fakturasystem für Tests des externen Wegs (Feature 196): steht hinter dem
@@ -25,6 +26,15 @@ use Carbon\CarbonImmutable;
 final class FakeExternalInvoiceProvider implements ExternalInvoiceProvider {
     /** @var array<string, int> Fremd-ID → Kunde laut Belegspiegel */
     public array $mirroredCustomers = [];
+
+    /** Wie ein Programm mit durchzählbaren Rechnungs-IDs: ohne geprüften Empfänger keine Zuordnung. */
+    public bool $requiresKnownRecipient = false;
+
+    /** @var array<string, int|null> Fremd-ID → Kunde laut Anbieter; fehlt die ID, schlägt der Abruf fehl */
+    public array $remoteCustomers = [];
+
+    /** @var list<string> Fremd-IDs, deren Empfänger beim Anbieter nachgelesen wurde */
+    public array $remoteLookups = [];
 
     public static string $status = 'open';
 
@@ -93,5 +103,18 @@ final class FakeExternalInvoiceProvider implements ExternalInvoiceProvider {
 
     public function mirroredCustomerId(int $organizationId, string $externalId): ?int {
         return $this->mirroredCustomers[$externalId] ?? null;
+    }
+
+    public function requiresKnownRecipient(): bool {
+        return $this->requiresKnownRecipient;
+    }
+
+    public function remoteCustomerId(int $organizationId, string $externalId): ?int {
+        $this->remoteLookups[] = $externalId;
+        if (! array_key_exists($externalId, $this->remoteCustomers)) {
+            throw new RuntimeException('Invoice ' . $externalId . ' not found.');
+        }
+
+        return $this->remoteCustomers[$externalId];
     }
 }

@@ -120,6 +120,15 @@ final class LexofficeExternalInvoiceProvider implements ExternalInvoiceProvider 
         return $customerId !== null ? (int) $customerId : null;
     }
 
+    /** Rechnungs-IDs sind UUIDs und nicht durchzählbar: eine dem Spiegel unbekannte Rechnung bleibt zuordenbar. */
+    public function requiresKnownRecipient(): bool {
+        return false;
+    }
+
+    public function remoteCustomerId(int $organizationId, string $externalId): ?int {
+        return null;
+    }
+
     private function status(string $status): ExternalInvoiceStatus {
         return match ($status) {
             'draft' => ExternalInvoiceStatus::Draft,

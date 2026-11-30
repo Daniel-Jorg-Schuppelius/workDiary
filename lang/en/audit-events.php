@@ -436,6 +436,7 @@ return [
         'obligationCompleted' => 'Contract obligation completed',
         'obligationDeleted' => 'Contract obligation deleted',
         'obligationMissed' => 'Contract obligation missed',
+        'obligationRescheduled' => 'Contract obligation rescheduled',
         'obligationSeriesEnded' => 'Contract obligation closed (no follow-up obligation)',
         'obligationUpdated' => 'Contract obligation changed',
         'review_item_added' => 'Contract review item added',

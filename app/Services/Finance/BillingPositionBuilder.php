@@ -22,7 +22,7 @@ use App\Models\Time\TimeEntry;
 use App\Modules\ModuleRegistry;
 use App\Services\Billing\DocumentTotalsCalculator;
 use App\Services\Finance\Contracts\TransferSource;
-use App\Services\Invoicing\{BillableTimeAggregator, BlockPrice, BlockPriceResolver, ServiceDefaultResolver, TargetTopUps, TextCorrectionService};
+use App\Services\Invoicing\{BillableTimeAggregator, BlockPrice, BlockPriceResolver, FlatRateRepeats, ServiceDefaultResolver, TargetTopUps, TextCorrectionService};
 use App\Support\MorphMap;
 use CommonToolkit\Helper\Data\StringHelper;
 use Illuminate\Support\Collection;
@@ -46,6 +46,7 @@ class BillingPositionBuilder {
         private readonly ServiceDefaultResolver $services,
         private readonly TextCorrectionService $corrections,
         private readonly TargetTopUps $topUps,
+        private readonly FlatRateRepeats $flatRepeats,
     ) {}
 
     /**
@@ -103,16 +104,34 @@ class BillingPositionBuilder {
         });
     }
 
-    /** @return Collection<int, BillingTransferPosition> */
-    private function buildTimePositions(BillingTransfer $transfer): Collection {
+    /**
+     * Aufträge der Übergabe, die schon abgerechnet sind und erneut eine
+     * Pauschale erhalten (MVP-1850) — als Warnung vor dem Übertragen.
+     *
+     * @return list<string>
+     */
+    public function repeatedFlatRateOrders(BillingTransfer $transfer): array {
+        if ($transfer->channel !== TransferChannel::Time) {
+            return [];
+        }
+
+        return $this->flatRepeats->orderTitles($this->aggregator->aggregate($this->timeEntriesOf($transfer), $transfer->organization));
+    }
+
+    /** @return \Illuminate\Database\Eloquent\Collection<int, TimeEntry> */
+    private function timeEntriesOf(BillingTransfer $transfer): \Illuminate\Database\Eloquent\Collection {
         $ids = $transfer->items->where('source_type', MorphMap::alias(TimeEntry::class))->pluck('source_id')->all();
 
-        /** @var \Illuminate\Database\Eloquent\Collection<int, TimeEntry> $entries */
-        $entries = TimeEntry::query()
+        return TimeEntry::query()
             ->whereIn('id', $ids)
             ->with(['user:id,name', 'project.parent', 'project.customer', 'project.foreignCustomer'])
             ->orderBy('date')
             ->get();
+    }
+
+    /** @return Collection<int, BillingTransferPosition> */
+    private function buildTimePositions(BillingTransfer $transfer): Collection {
+        $entries = $this->timeEntriesOf($transfer);
         $entriesById = $entries->keyBy('id');
 
         $positions = new Collection;

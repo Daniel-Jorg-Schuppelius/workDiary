@@ -598,6 +598,7 @@ return [
         'lexoffice_posting_categories' => \App\Plugins\Lexoffice\Models\LexofficePostingCategory::class,
         'lexoffice_recurring_template_lines' => \App\Plugins\Lexoffice\Models\LexofficeRecurringTemplateLine::class,
         'lexoffice_recurring_templates' => \App\Plugins\Lexoffice\Models\LexofficeRecurringTemplate::class,
+        'lexoffice_time_vouchers' => \App\Plugins\Lexoffice\Models\LexofficeTimeVoucher::class,
         'lexoffice_voucher_categories' => \App\Plugins\Lexoffice\Models\LexofficeVoucherCategory::class,
         'lexoffice_voucher_lines' => \App\Plugins\Lexoffice\Models\LexofficeVoucherLine::class,
         'lexoffice_vouchers' => \App\Plugins\Lexoffice\Models\LexofficeVoucher::class,

@@ -45,7 +45,7 @@ class ZammadTimeEntryObserver {
 
         $reference = ExternalReference::query()
             ->forPlugin($timeEntry->organization_id, ZammadPlugin::ID, ZammadPlugin::EXT_TYPE_TICKET)
-            ->where('referenceable_type', (new Task)->getMorphClass())
+            ->forReferenceableType(Task::class)
             ->where('referenceable_id', $timeEntry->task_id)
             ->first();
         if ($reference === null) {

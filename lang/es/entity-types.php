@@ -689,6 +689,7 @@ return [
     'ResaleAccountAllocation' => 'Reparto de cuenta de licencias',
     'LexofficeRecurringTemplate' => 'Plantilla periódica de Lexoffice',
     'LexofficeRecurringTemplateLine' => 'Posición de una plantilla periódica de Lexoffice',
+    'LexofficeTimeVoucher' => 'Comprobante de tiempos de Lexoffice',
     'ResalePlanLink' => 'Vínculo suscripción ↔ plantilla periódica',
     'ResaleArticleClassification' => 'Clasificación de suscripción de un artículo',
     'ResalePeriod' => 'Periodo de facturación de reventa',

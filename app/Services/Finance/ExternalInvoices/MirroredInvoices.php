@@ -14,7 +14,10 @@ namespace App\Services\Finance\ExternalInvoices;
 
 use App\Enums\Billing\DocumentKind;
 use App\Enums\Finance\AccountingVoucherState;
+use App\Models\Customer\Customer;
 use App\Models\Finance\AccountingVoucher;
+use App\Models\Integration\ExternalReference;
+use App\Support\MorphMap;
 
 /**
  * Leseseite des Belegspiegels `accounting_vouchers` für die direkte Zuordnung
@@ -66,5 +69,28 @@ final class MirroredInvoices {
             ->value('customer_id');
 
         return $customerId !== null ? (int) $customerId : null;
+    }
+
+    /**
+     * Kunde hinter einem Kontakt des Fremdsystems, nach der Regel des Spiegels
+     * ({@see \App\Services\Finance\Accounting\Vouchers\VoucherMirror}): für Rechnungen, die der Spiegel nicht
+     * oder ohne Kunden führt.
+     *
+     * @param  list<string>  $types  Referenzarten, unter denen das Programm Kunden verknüpft
+     */
+    public static function customerForContact(int $organizationId, string $pluginId, string $contactExternalId, array $types = [ExternalReference::TYPE_CONTACT]): ?int {
+        $contactExternalId = trim($contactExternalId);
+        if ($contactExternalId === '') {
+            return null;
+        }
+        $reference = ExternalReference::query()
+            ->forPlugin($organizationId, $pluginId)
+            ->whereIn('external_type', $types)
+            ->forExternalId($contactExternalId)
+            ->orderBy('id')
+            ->get(['id', 'referenceable_type', 'referenceable_id'])
+            ->first(static fn (ExternalReference $reference): bool => MorphMap::is($reference->referenceable_type, Customer::class));
+
+        return $reference !== null ? (int) $reference->referenceable_id : null;
     }
 }

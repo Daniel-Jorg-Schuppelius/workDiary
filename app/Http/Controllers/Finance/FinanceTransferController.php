@@ -221,6 +221,8 @@ class FinanceTransferController extends Controller {
                 'amount' => (float) $positions->sum(fn($p): float => $p->amountFloat()),
             ],
             'unpricedPositions' => $positions->filter(fn($p): bool => $p->isUnpriced())->count(),
+            // Erneute Pauschale für einen schon abgerechneten Auftrag (MVP-1850): gemeldet, nicht gesperrt.
+            'flatRepeatOrders' => $openForTransfer ? app(BillingPositionBuilder::class)->repeatedFlatRateOrders($transfer) : [],
             // Bearbeiten nur zwischen Bestätigen und Übertragen; Menge/Preis
             // zusätzlich nur mit finance.config (sie bestimmen den Betrag).
             'canEditPositions' => Gate::allows('confirm', $transfer)
@@ -261,6 +263,10 @@ class FinanceTransferController extends Controller {
         $unpriced = $transfer->positions()->where('unit_price', '<=', 0)->count();
         if ($unpriced > 0) {
             $warnings[] = (string) __('finance.position.unpriced_hint', ['count' => $unpriced]);
+        }
+        $flatRepeats = app(BillingPositionBuilder::class)->repeatedFlatRateOrders($transfer);
+        if ($flatRepeats !== []) {
+            $warnings[] = trans_choice('invoicing.flat_repeat.transfer', count($flatRepeats), ['count' => count($flatRepeats), 'orders' => implode(', ', $flatRepeats)]);
         }
         $taxBlocker = app(TransferTaxCases::class)->blocker($transfer->refresh(), self::adapterFor($transfer));
         if ($taxBlocker !== null) {

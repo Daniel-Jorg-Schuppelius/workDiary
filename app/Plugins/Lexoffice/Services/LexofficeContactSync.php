@@ -27,7 +27,6 @@ use App\Services\Integration\Contracts\OwnershipConflictReplay;
 use App\Services\Integration\DataOwnershipGuard;
 use App\Services\Integration\Dto\OwnershipClaim;
 use App\Services\Stammdaten\{ContactNumberAdopter, ContactPersons};
-use App\Support\MorphMap;
 use CommonToolkit\Helper\Data\PersonNameHelper;
 use CommonToolkit\ValueObjects\VatNumber;
 use Illuminate\Database\Eloquent\{Builder, Model};
@@ -166,7 +165,7 @@ class LexofficeContactSync implements OwnershipConflictReplay {
 
         $existingRef = ExternalReference::query()
             ->forPlugin($organization, LexofficePlugin::ID, LexofficePlugin::EXT_TYPE_CONTACT)
-            ->where('referenceable_type', $morphClass)
+            ->forReferenceableType($modelClass)
             ->forExternalId($externalId)
             ->first();
 
@@ -342,7 +341,7 @@ class LexofficeContactSync implements OwnershipConflictReplay {
 
         return ExternalReference::query()
             ->forPlugin($organization, LexofficePlugin::ID, LexofficePlugin::EXT_TYPE_CONTACT)
-            ->where('referenceable_type', MorphMap::alias($kind === 'vendor' ? Supplier::class : Customer::class))
+            ->forReferenceableType($kind === 'vendor' ? Supplier::class : Customer::class)
             ->forExternalId((string) $remote['id'])
             ->first()?->referenceable;
     }
@@ -697,7 +696,7 @@ class LexofficeContactSync implements OwnershipConflictReplay {
     private function touchSnapshot(Model $record, array $remote, string $externalId): void {
         ExternalReference::query()
             ->forPlugin((int) $record->getAttribute('organization_id'), LexofficePlugin::ID, LexofficePlugin::EXT_TYPE_CONTACT)
-            ->where('referenceable_type', $record->getMorphClass())
+            ->forReferenceableType($record::class)
             ->forExternalId($externalId)
             ->update([
                 'external_number' => $this->extractContactNumber($remote, $record instanceof Supplier ? 'vendor' : 'customer') ?: null,

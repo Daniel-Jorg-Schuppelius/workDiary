@@ -60,7 +60,8 @@ final class PartyDeletionGuard {
      * verlören still ihren Halter, der Lizenzverkauf bricht mit einem Datenbankfehler.
      */
     public const array HOLDING = [
-        'customers' => ['resale_subscriptions', 'resale_license_assignments', 'resale_account_allocations'],
+        // Zeitbelege im Buchhaltungsprogramm (MVP-1856): der Fremdschlüssel sperrt, der Beleg ist dort gebucht.
+        'customers' => ['resale_subscriptions', 'resale_license_assignments', 'resale_account_allocations', 'lexoffice_time_vouchers'],
         'foreign_customers' => ['resale_subscriptions', 'resale_license_assignments', 'resale_account_allocations'],
     ];
 

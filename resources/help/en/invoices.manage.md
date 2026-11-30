@@ -134,9 +134,19 @@ stock stays untouched by all invoice operations.
 If an activity type is linked to a service with the unit "flat" or "Pauschale" —
 for example an article in the project's billing rule or as the organisation's
 default service —, the invoice run, the transfer and the Lexoffice time voucher
-bill **one line with quantity 1 per order** at the price of that service, however
-many times were booked. Times without an order give one flat rate per project and
-activity type. The times stay attached to the line as proof and count as billed.
+bill **one line with quantity 1 per order and billing run** at the price of that
+service, however many times were booked. Times without an order give one flat
+rate per project and activity type. If the times of an order are booked on
+different tickets, each ticket gets its own flat rate. The times stay attached to
+the line as proof and count as billed.
+
+The flat rate applies per billing run: if further times are added to an order
+that has already been billed — late entries or entries excluded in a run —, the
+next run creates another flat rate at the full price. The preview of the invoice
+run and the transfer warn about this and name the orders; the Lexoffice time
+voucher reports it after creation. If the flat rate should not be charged again,
+exclude the times in the preview or set them to not billable.
+
 Rounding increments, travel minutes from the customer terms and the top-up to
 agreed hours do not apply to flat rates. If the service has no price, the flat
 rate shows 0.00 in the preview. "flat", "Pauschale" and "pauschal" count as a flat

@@ -233,6 +233,49 @@ final class ExternalInvoiceDispatchTest extends TestCase {
         $this->assertSame(2, ExternalInvoice::query()->count());
     }
 
+    public function test_countable_invoice_ids_are_only_linked_with_a_verified_recipient(): void {
+        $foreign = Customer::factory()->create(['organization_id' => $this->organization->id]);
+        $provider = new FakeExternalInvoiceProvider;
+        $provider->requiresKnownRecipient = true;
+        $provider->mirroredCustomers = ['ext-spiegel' => (int) $this->customer->id];
+        $provider->remoteCustomers = ['ext-fremd' => (int) $foreign->id, 'ext-ohne-kunde' => null, 'ext-eigen' => (int) $this->customer->id];
+        $this->app->instance(FakeExternalInvoiceProvider::class, $provider);
+        $service = app(ExternalInvoiceService::class);
+        [$first, $second] = $this->transfer->positions()->get()->all();
+
+        $refused = [
+            'ext-fremd' => __('finance.external_invoice.error.other_customer'),
+            'ext-ohne-kunde' => __('finance.external_invoice.error.recipient_unknown', ['program' => 'Testfaktura']),
+            'ext-gibt-es-nicht' => __('finance.external_invoice.error.fetch_failed', ['program' => 'Testfaktura', 'message' => 'Invoice ext-gibt-es-nicht not found.']),
+        ];
+        foreach ($refused as $externalId => $message) {
+            try {
+                $service->link($this->transfer, $externalId, [$first->id], $this->accountant);
+                $this->fail('Ohne geprüften Empfänger darf sich ' . $externalId . ' nicht zuordnen lassen.');
+            } catch (ValidationException $e) {
+                $this->assertSame(['external_id' => [$message]], $e->errors());
+            }
+        }
+        $this->assertSame(0, ExternalInvoice::query()->count());
+        $this->assertCount(2, $service->freePositionIds($this->transfer));
+        $this->assertSame(['ext-fremd', 'ext-ohne-kunde', 'ext-gibt-es-nicht'], $provider->remoteLookups);
+
+        // Der Anbieter nennt den Kunden der Übergabe: die Zuordnung gelingt, die zweite Position braucht keinen weiteren Abruf.
+        $own = $service->link($this->transfer, 'ext-eigen', [$first->id], $this->accountant);
+        $service->link($this->transfer, 'ext-eigen', [$second->id], $this->accountant);
+
+        $this->assertSame((int) $this->customer->id, (int) $own->customer_id);
+        $this->assertCount(2, $own->fresh()->positionLinks);
+        $this->assertSame(['ext-fremd', 'ext-ohne-kunde', 'ext-gibt-es-nicht', 'ext-eigen'], $provider->remoteLookups);
+
+        // Kennt der Belegspiegel den Empfänger, wird der Anbieter nicht gefragt.
+        $other = $this->transferWithTimes(1);
+        $service->link($other, 'ext-spiegel', $other->positions()->pluck('id')->all(), $this->accountant);
+
+        $this->assertCount(4, $provider->remoteLookups);
+        $this->assertSame(2, ExternalInvoice::query()->count());
+    }
+
     public function test_follow_up_delivery_carries_only_new_evidence(): void {
         $invoice = $this->sync();
         $this->send($invoice)->forceFill(['status' => DocumentDispatchStatus::Sent])->save();

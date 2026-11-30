@@ -119,6 +119,33 @@ final class XRechnungDeliveryAddressTest extends TestCase {
         $this->assertSame(['Linz', 'AT'], [$address?->getCity(), $address?->getCountryCode()]);
     }
 
+    /** MVP-1853: K mit Lieferland im Inland oder im Drittland ist eine Steuerfrage — Warnung, kein Fehler. */
+    public function test_preflight_warns_when_the_delivery_country_is_domestic_or_outside_the_eu(): void {
+        $generator = app(XRechnungGenerator::class);
+        $domesticWarning = (string) __('invoicing.einvoice.warning.intra_community_delivery_domestic', ['country' => 'DE']);
+        $thirdWarning = (string) __('invoicing.einvoice.warning.intra_community_delivery_outside_eu', ['country' => 'CH']);
+
+        $domestic = $this->customer();
+        $this->ship($domestic, ['street' => 'Lagerweg 9', 'zip' => '10115', 'city' => 'Berlin', 'country' => 'DE']);
+        $result = $generator->preflight($this->issued($domestic));
+        $this->assertContains($domesticWarning, $result['warnings']);
+        $this->assertSame([], $result['errors']);
+
+        $third = $this->customer();
+        $this->ship($third, ['street' => 'Lagerweg 9', 'zip' => '8001', 'city' => 'Zürich', 'country' => 'CH']);
+        $result = $generator->preflight($this->issued($third));
+        $this->assertContains($thirdWarning, $result['warnings']);
+        $this->assertSame([], $result['errors']);
+
+        // Gegenprobe: Lieferung in einen anderen Mitgliedstaat, mit und ohne eigene Lieferanschrift.
+        $other = $this->customer();
+        $this->ship($other, ['street' => 'Lagerweg 9', 'zip' => '4020', 'city' => 'Linz', 'country' => 'AT']);
+        foreach ([$this->issued($other), $this->issued($this->customer())] as $invoice) {
+            $warnings = implode(' ', $generator->preflight($invoice)['warnings']);
+            $this->assertStringNotContainsString('§ 6a', $warnings);
+        }
+    }
+
     public function test_delivery_address_is_frozen_and_corrections_take_it_from_the_original(): void {
         $customer = $this->customer();
         $this->ship($customer, ['street' => 'Lagerweg 9', 'zip' => '4020', 'city' => 'Linz', 'country' => 'AT']);

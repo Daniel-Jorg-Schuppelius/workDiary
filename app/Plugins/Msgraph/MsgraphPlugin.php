@@ -118,8 +118,7 @@ class MsgraphPlugin extends AbstractPlugin implements \App\Plugins\Contracts\Bac
             ->withoutGlobalScopes()
             ->where('plugin_id', self::ID)
             ->where('external_type', self::EXT_TYPE_CONTACT)
-            ->where('referenceable_type', $customer->getMorphClass())
-            ->where('referenceable_id', $customer->getKey())
+            ->forReferenceable($customer)
             ->first();
 
         try {

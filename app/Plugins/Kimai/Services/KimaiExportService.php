@@ -117,7 +117,7 @@ class KimaiExportService extends AbstractTimeEntryPushService {
     private function kimaiProjectIdByProjectId(Organization $organization): array {
         return ExternalReference::query()
             ->forPlugin($organization, KimaiPlugin::ID, KimaiImportService::EXT_TYPE_PROJECT_ID)
-            ->where('referenceable_type', (new Project)->getMorphClass())
+            ->forReferenceableType(Project::class)
             ->pluck('external_id', 'referenceable_id')
             ->mapWithKeys(fn ($externalId, $projectId): array => [(int) $projectId => (int) $externalId])
             ->all();

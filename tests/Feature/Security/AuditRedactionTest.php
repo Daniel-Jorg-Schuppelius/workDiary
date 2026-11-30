@@ -139,6 +139,46 @@ class AuditRedactionTest extends TestCase {
         $this->assertTrue(app(AuditChainVerifier::class)->verify('audit_redactions', AuditRedaction::class)['ok']);
     }
 
+    public function test_mehrere_datensaetze_gehen_in_einen_zug_und_json_schluessel_einzeln(): void {
+        [$first, $second] = Customer::factory()->count(2)->create(['organization_id' => $this->organization->id])->all();
+        $type = MorphMap::stableKey(Customer::class);
+        $iban = AuditLog::query()->create([
+            'organization_id' => $this->organization->id, 'user_id' => $this->actor->id, 'event' => 'updated',
+            'auditable_type' => $type, 'auditable_id' => $first->id,
+            'changes' => ['before' => ['bank_iban' => null], 'after' => ['bank_iban' => 'DE89370400440532013000']],
+        ]);
+        $json = AuditLog::query()->create([
+            'organization_id' => $this->organization->id, 'user_id' => $this->actor->id, 'event' => 'created',
+            'auditable_type' => $type, 'auditable_id' => $second->id,
+            'changes' => ['name' => 'Bleibt', 'settings' => json_encode(['note' => 'Streng geheim', 'keep' => 'bleibt'], JSON_THROW_ON_ERROR)],
+        ]);
+        Customer::factory()->create(['organization_id' => $this->organization->id]);
+        $service = app(AuditRedactionService::class);
+
+        $result = $service->redactMany('audit_logs', $first->getMorphClass(), [(int) $first->id, (int) $second->id], ['bank_iban', 'settings.note'], 'Fristablauf');
+
+        $this->assertSame(2, $result['rows']);
+        $this->assertSame(['audit_logs:' . $this->organization->id], $result['chains']);
+        $this->assertCount(2, $result['redactions']);
+        $this->assertStringNotContainsString('DE89370400440532013000', (string) DB::table('audit_logs')->where('id', $iban->id)->value('changes'));
+        $stored = json_decode((string) DB::table('audit_logs')->where('id', $json->id)->value('changes'), true);
+        $this->assertSame('Bleibt', $stored['name']);
+        $this->assertSame(['note' => AuditLog::REDACTED, 'keep' => 'bleibt'], json_decode((string) $stored['settings'], true));
+
+        // Ein Zug, eine Neuberechnung: beide Nachweise tragen denselben Kettenkopf davor und danach.
+        $redactions = AuditRedaction::query()->orderBy('id')->get();
+        $this->assertSame([(int) $first->id, (int) $second->id], $redactions->map(static fn (AuditRedaction $r): int => (int) $r->auditable_id)->all());
+        $this->assertSame([1, 1], $redactions->pluck('rows_affected')->all());
+        $this->assertCount(1, $redactions->pluck('head_before')->unique());
+        $this->assertCount(1, $redactions->pluck('head_after')->unique());
+        $this->assertNotSame($redactions[0]->head_before, $redactions[0]->head_after);
+        $this->assertTrue(app(AuditChainVerifier::class)->verify('audit_logs', AuditLog::class)['ok']);
+        $this->assertTrue(app(AuditChainVerifier::class)->verify('audit_redactions', AuditRedaction::class)['ok']);
+
+        $this->assertSame(0, $service->redactMany('audit_logs', $first->getMorphClass(), [(int) $first->id, (int) $second->id], ['bank_iban', 'settings.note'], 'Fristablauf')['rows']);
+        $this->assertSame(2, AuditRedaction::query()->count());
+    }
+
     public function test_schwaerzung_ohne_begruendung_wird_abgelehnt(): void {
         $this->artisan('audit:redact', [
             '--type' => 'customer',

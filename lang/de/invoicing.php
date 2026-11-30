@@ -85,6 +85,9 @@ return [
             'too_large' => 'Die E-Rechnung mit Unterlagen ist :size groß; dieser Empfänger nimmt höchstens :limit an. Unterlagen verkleinern oder entfernen.',
         ],
         'warning' => [
+            // K mit Lieferland im Inland oder außerhalb der EU (MVP-1853).
+            'intra_community_delivery_domestic' => 'Innergemeinschaftliche Lieferung (Kategorie K): Die Lieferanschrift liegt im Land der Organisation (:country). Steuerfrei nach § 6a UStG ist nur die Lieferung in einen anderen Mitgliedstaat — bitte Lieferanschrift und Steuerfall prüfen, im Zweifel mit der Steuerberatung.',
+            'intra_community_delivery_outside_eu' => 'Innergemeinschaftliche Lieferung (Kategorie K): Die Lieferanschrift liegt außerhalb der EU (:country). Steuerfrei nach § 6a UStG ist nur die Lieferung in einen anderen Mitgliedstaat; ins Drittland wäre es eine Ausfuhr — bitte Lieferanschrift und Steuerfall prüfen, im Zweifel mit der Steuerberatung.',
             'missing_seller_contact' => 'Verkäufer-Kontakt unvollständig (Name, Telefon, E-Mail) — die XRechnung verlangt vollständige Kontaktangaben (BR-DE-2).',
             'missing_bic' => 'BIC fehlt (für SEPA-Überweisung empfohlen).',
             'standard_zero_rate_draft' => 'Der Entwurf steht auf 0 %, sein Steuerfall ist steuerpflichtig (S) — EN 16931 verlangt bei S einen Steuersatz über 0 % (BR-S-05). Das Stellen gibt den Positionen ohne eigene Steuerkategorie den Satz des Steuerfalls (:rate %) und hält einmal zur Prüfung der Summen an.',
@@ -101,6 +104,12 @@ return [
 
     // Rechnungs-Vorschau im Erstell-Dialog (MVP-462).
     'source_times' => ':count Quell-Zeiteintrag anzeigen|:count Quell-Zeiteinträge anzeigen',
+    // Erneute Pauschale für einen schon abgerechneten Auftrag (MVP-1850).
+    'flat_repeat' => [
+        'title' => 'Pauschale für schon abgerechneten Auftrag',
+        'preview' => 'Für :count Auftrag entsteht erneut eine Pauschale, obwohl schon Zeiten dieses Auftrags abgerechnet sind (:orders). Soll sie nicht noch einmal berechnet werden, schließen Sie die Zeiten des Auftrags unten aus.|Für :count Aufträge entsteht erneut eine Pauschale, obwohl schon Zeiten dieser Aufträge abgerechnet sind (:orders). Soll sie nicht noch einmal berechnet werden, schließen Sie die Zeiten der Aufträge unten aus.',
+        'transfer' => 'Für :count Auftrag entsteht erneut eine Pauschale, obwohl schon Zeiten dieses Auftrags abgerechnet sind (:orders). Soll sie nicht noch einmal berechnet werden, verwerfen Sie die Übergabe und nehmen Sie die Zeiten aus (anderer Zeitraum oder nicht abrechenbar).|Für :count Aufträge entsteht erneut eine Pauschale, obwohl schon Zeiten dieser Aufträge abgerechnet sind (:orders). Soll sie nicht noch einmal berechnet werden, verwerfen Sie die Übergabe und nehmen Sie die Zeiten aus (anderer Zeitraum oder nicht abrechenbar).',
+    ],
     'preview' => [
         'heading' => 'Vorschau:',
         'empty' => 'Für die gewählten Filter gibt es keine abrechenbaren Zeiten oder Anfahrten.',

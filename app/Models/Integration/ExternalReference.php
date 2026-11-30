@@ -12,6 +12,7 @@ namespace App\Models\Integration;
 
 use App\Models\Concerns\{BelongsToOrganization, HasSqid};
 use App\Models\Platform\Organization;
+use App\Support\MorphMap;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\{Builder, Model};
 use Illuminate\Database\Eloquent\Factories\{Factory, HasFactory};
@@ -96,6 +97,22 @@ class ExternalReference extends Model {
     protected function forReferenceable(Builder $query, Model $model): void {
         $query->where('referenceable_type', $model->getMorphClass())
             ->where('referenceable_id', $model->getKey());
+    }
+
+    /**
+     * Nur der Typ, ohne Datensatz (Listen, Massenabfragen, fremde IDs). Nimmt
+     * Modellklassen und setzt deren Alias ein — an der Aufrufstelle steht kein
+     * Typwert und kein eigens erzeugtes Modell mehr.
+     *
+     * @param  Builder<static>  $query
+     * @param  class-string<Model>  ...$modelClasses
+     */
+    #[Scope]
+    protected function forReferenceableType(Builder $query, string ...$modelClasses): void {
+        $aliases = array_map(MorphMap::alias(...), array_values($modelClasses));
+        count($aliases) === 1
+            ? $query->where('referenceable_type', $aliases[0])
+            : $query->whereIn('referenceable_type', $aliases);
     }
 
     /**

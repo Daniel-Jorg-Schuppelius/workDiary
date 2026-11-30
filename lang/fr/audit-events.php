@@ -436,6 +436,7 @@ return [
         'obligationCompleted' => 'Obligation contractuelle remplie',
         'obligationDeleted' => 'Obligation contractuelle supprimée',
         'obligationMissed' => 'Obligation contractuelle manquée',
+        'obligationRescheduled' => 'Obligation contractuelle reportée',
         'obligationSeriesEnded' => 'Obligation contractuelle clôturée (sans obligation suivante)',
         'obligationUpdated' => 'Obligation contractuelle modifiée',
         'review_item_added' => 'Point d\'examen du contrat ajouté',

@@ -303,7 +303,7 @@ class ContractController extends Controller {
             'contract' => $contract,
             'obligation' => $obligation,
             'usage' => $this->service->obligationUsage($obligation),
-            'scheduleLocked' => $this->service->obligationScheduleLocked($obligation),
+            'reminded' => $obligation->remindedInCurrentRound(),
             'deletable' => $this->service->obligationDeletable($obligation),
             'users' => User::inCurrentOrganization()->orderBy('name')->get(['id', 'name']),
         ]);

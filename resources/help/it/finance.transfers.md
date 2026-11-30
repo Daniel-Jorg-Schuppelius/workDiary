@@ -146,6 +146,10 @@ propria.
    stato e originale e assegna le posizioni del trasferimento. Per fatture
    suddivise, raggruppate o create direttamente nel sistema di fatturazione,
    usi **Assegna un’altra fattura**.
+   WorkDiary verifica che la fattura appartenga al cliente del
+   trasferimento. Per orgaMAX, sevDesk ed easybill il contatto della fattura
+   deve essere collegato al cliente; altrimenti WorkDiary rifiuta
+   l’assegnazione.
 3. Se le posizioni presso il fornitore differiscono, confermi la differenza
    nella pagina della fattura con una motivazione. Senza conferma l’invio è
    bloccato.

@@ -512,6 +512,7 @@ return [
             'no_provider' => 'This transfer target does not support fetching invoices.',
             'not_configured' => ':program is not set up in this organisation.',
             'other_customer' => 'The invoice belongs to a different customer.',
+            'recipient_unknown' => 'The recipient of this invoice could not be verified: :program names no contact for it that is linked to a customer here. Link the contact to the customer or start the voucher retrieval, then assign the invoice again.',
             'fetch_failed' => ':program did not return the invoice: :message',
             'transfer_not_transferred' => 'Only transferred records can be assigned to an invoice.',
             'foreign_position' => 'A selected position does not belong to this record.',

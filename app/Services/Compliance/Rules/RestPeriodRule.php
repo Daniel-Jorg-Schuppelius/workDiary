@@ -15,6 +15,7 @@ namespace App\Services\Compliance\Rules;
 use App\Enums\Shift\ScheduledShiftStatus;
 use App\Models\Schedule\ScheduledShift;
 use App\Services\Compliance\{ComplianceRule, ComplianceViolation, ResolvesShiftTiming};
+use App\Support\Query\DateRange;
 use CommonToolkit\Helper\Data\NumberHelper;
 
 /** ArbZG §5: Mindestruhezeit (Standard 11h) zwischen zwei Schichten. */
@@ -36,12 +37,10 @@ final class RestPeriodRule implements ComplianceRule {
         $candidates = app(\App\Services\Compliance\ShiftCheckWindow::class)->shifts($shift, $start->copy()->subDays(2)->toDateString(), $end->copy()->addDays(2)->toDateString()) ?? ScheduledShift::query()
             ->where('user_id', $shift->user_id)
             ->where('status', '!=', ScheduledShiftStatus::Cancelled->value)
-            ->whereBetween('date', [
-                $start->copy()->subDays(2)->toDateString(),
-                $end->copy()->addDays(2)->toDateString(),
-            ])
+            ->whereBetween('date', DateRange::days($start->copy()->subDays(2), $end->copy()->addDays(2)))
             ->when($shift->id, fn($q) => $q->where('id', '!=', $shift->id))
             ->with('shiftType')
+            ->orderBy('id')
             ->get();
 
         $violations = [];

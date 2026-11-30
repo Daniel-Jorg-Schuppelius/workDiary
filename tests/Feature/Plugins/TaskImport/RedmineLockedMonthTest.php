@@ -23,6 +23,7 @@ use App\Plugins\Redmine\RedminePlugin;
 use App\Plugins\Redmine\Services\RedmineImportService;
 use App\Plugins\Support\OAuthConnectionStatus;
 use App\Plugins\Support\TaskSync\SelfHostedInstance;
+use App\Support\Tz;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -93,10 +94,10 @@ class RedmineLockedMonthTest extends TestCase {
      * @param  array<int, float>  $hoursById  Redmine-ID → Stunden
      * @return array{created: int, updated: int, skipped: int, unresolved_users: int, conflicts: int, removed: int, failed: int}
      */
-    private function importTimes(array $hoursById): array {
+    private function importTimes(array $hoursById, ?string $spentOn = null): array {
         $times = [];
         foreach ($hoursById as $id => $hours) {
-            $times[] = ['id' => $id, 'project' => ['id' => 7, 'name' => 'Kundenportal'], 'issue' => null, 'user' => ['id' => 3, 'name' => 'Erika Muster'], 'activity' => ['id' => 9, 'name' => 'Entwicklung'], 'hours' => $hours, 'comments' => 'Arbeit ' . $id, 'spent_on' => $this->today];
+            $times[] = ['id' => $id, 'project' => ['id' => 7, 'name' => 'Kundenportal'], 'issue' => null, 'user' => ['id' => 3, 'name' => 'Erika Muster'], 'activity' => ['id' => 9, 'name' => 'Entwicklung'], 'hours' => $hours, 'comments' => 'Arbeit ' . $id, 'spent_on' => $spentOn ?? $this->today];
         }
         FakePluginHttp::fake([
             self::BASE . '/issues.json*' => FakePluginHttp::response(['issues' => [], 'total_count' => 0, 'offset' => 0, 'limit' => 100]),
@@ -173,5 +174,36 @@ class RedmineLockedMonthTest extends TestCase {
         $this->assertSame(0, $result['conflicts']);
         $this->assertSame(75, (int) TimeEntry::query()->withoutGlobalScopes()->sole()->minutes);
         $this->assertCount(0, $this->cases());
+    }
+
+    public function test_entry_with_local_times_takes_them_along_to_the_new_day(): void {
+        $this->assertSame(1, $this->importTimes([5001 => 1.5])['created']);
+        $timezone = Tz::ofOrganization($this->organization);
+        $entry = TimeEntry::query()->withoutGlobalScopes()->sole();
+        // Uhrzeiten von Hand nachgetragen: Redmine kennt nur Tag und Dauer.
+        $start = CarbonImmutable::parse($this->today . ' 08:00:00', $timezone);
+        $entry->forceFill(['started_at' => $start->utc(), 'ended_at' => $start->addMinutes(90)->utc()])->save();
+        $yesterday = CarbonImmutable::parse($this->today)->subDay()->toDateString();
+
+        $result = $this->importTimes([5001 => 2.0], $yesterday);
+
+        $this->assertSame(1, $result['updated']);
+        $entry->refresh();
+        $this->assertSame($yesterday, $entry->date->toDateString());
+        $this->assertSame($yesterday . ' 08:00', $entry->started_at->copy()->setTimezone($timezone)->format('Y-m-d H:i'));
+        $this->assertSame($yesterday . ' 10:00', $entry->ended_at->copy()->setTimezone($timezone)->format('Y-m-d H:i'));
+        $this->assertSame(120, (int) $entry->minutes);
+    }
+
+    public function test_entry_without_times_only_moves_its_date(): void {
+        $this->assertSame(1, $this->importTimes([5001 => 1.5])['created']);
+        $yesterday = CarbonImmutable::parse($this->today)->subDay()->toDateString();
+
+        $this->assertSame(1, $this->importTimes([5001 => 1.5], $yesterday)['updated']);
+
+        $entry = TimeEntry::query()->withoutGlobalScopes()->sole();
+        $this->assertSame($yesterday, $entry->date->toDateString());
+        $this->assertNull($entry->started_at);
+        $this->assertSame(90, (int) $entry->minutes);
     }
 }

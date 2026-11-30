@@ -7723,6 +7723,7 @@ CREATE TABLE `contract_obligations` (
   `done_by` bigint(20) unsigned DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
+  `reminder_round` smallint(5) unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`),
   KEY `contract_obl_contract_fk` (`contract_id`),
   KEY `contract_obligations_responsible_user_id_foreign` (`responsible_user_id`),
@@ -16970,6 +16971,29 @@ CREATE TABLE `lexoffice_recurring_templates` (
   KEY `lex_rec_tpl_org_customer_idx` (`organization_id`,`customer_id`),
   CONSTRAINT `lexoffice_recurring_templates_customer_id_foreign` FOREIGN KEY (`customer_id`) REFERENCES `customers` (`id`) ON DELETE SET NULL,
   CONSTRAINT `lexoffice_recurring_templates_organization_id_foreign` FOREIGN KEY (`organization_id`) REFERENCES `organizations` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `lexoffice_time_vouchers`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `lexoffice_time_vouchers` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `organization_id` bigint(20) unsigned NOT NULL,
+  `customer_id` bigint(20) unsigned NOT NULL,
+  `voucher_number` varchar(64) DEFAULT NULL,
+  `service_starts_on` date DEFAULT NULL,
+  `service_ends_on` date DEFAULT NULL,
+  `external_id` varchar(64) DEFAULT NULL,
+  `time_entry_ids` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`time_entry_ids`)),
+  `shortfall_ids` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`shortfall_ids`)),
+  `completed_at` timestamp NULL DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `ltv_customer_fk` (`customer_id`),
+  KEY `ltv_org_customer_idx` (`organization_id`,`customer_id`),
+  CONSTRAINT `lexoffice_time_vouchers_organization_id_foreign` FOREIGN KEY (`organization_id`) REFERENCES `organizations` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `ltv_customer_fk` FOREIGN KEY (`customer_id`) REFERENCES `customers` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `lexoffice_voucher_categories`;
@@ -29867,3 +29891,6 @@ INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1147,'2027_04_30_1
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1148,'2027_05_01_100000_add_awaited_invoice_to_incoming_einvoices',6);
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1149,'2027_05_02_100000_add_mail_body_to_incoming_einvoices',7);
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1150,'2027_05_03_110000_add_is_active_to_service_templates',8);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1151,'2027_05_04_100000_add_reminder_round_to_contract_obligations',9);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1152,'2027_05_05_100000_create_lexoffice_time_vouchers_table',10);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1153,'2027_05_05_100100_move_lexoffice_time_voucher_references',10);

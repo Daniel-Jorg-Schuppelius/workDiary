@@ -79,7 +79,10 @@ class LexofficeCustomerController extends Controller {
                 return back()->with('info', __('Keine abrechenbaren, noch nicht übertragenen Zeiten im Zeitraum.'));
             }
 
-            return back()->with('success', __('Beleg in Lexoffice angelegt (ID :id).', ['id' => $result['external_id']]));
+            $response = back()->with('success', __('Beleg in Lexoffice angelegt (ID :id).', ['id' => $result['external_id']]));
+            $warnings = $result['warnings'] ?? [];
+
+            return $warnings !== [] ? $response->with('warning', implode(' ', $warnings)) : $response;
         } catch (Throwable $e) {
             Log::error('Lexoffice time export failed', ['customer' => $customer->id, 'message' => $e->getMessage()]);
 
@@ -107,7 +110,7 @@ class LexofficeCustomerController extends Controller {
         $alreadySyncedIds = ExternalReference::query()
             ->where('plugin_id', LexofficePlugin::ID)
             ->where('external_type', LexofficePlugin::EXT_TYPE_CONTACT)
-            ->where('referenceable_type', (new Customer)->getMorphClass())
+            ->forReferenceableType(Customer::class)
             ->pluck('referenceable_id')
             ->all();
 

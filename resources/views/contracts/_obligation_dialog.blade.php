@@ -6,9 +6,14 @@
   License      : AGPL-3.0-or-later
   License Uri  : https://www.gnu.org/licenses/agpl-3.0.html
 --}}
-{{-- Eine offene oder versäumte Vertragspflicht ändern oder löschen. Variablen: $contract, $obligation, $usage (reminders, notes, predecessors), $scheduleLocked, $deletable, $users. --}}
+{{-- Eine offene oder versäumte Vertragspflicht ändern oder löschen. Variablen: $contract, $obligation, $usage (reminders, notes, predecessors), $reminded (für den jetzigen Termin schon erinnert), $deletable, $users. --}}
 @php
     $selectedUser = old('responsible_user_id', $obligation->responsible?->sqid);
+    $rescheduleHint = match (true) {
+        $obligation->status === \App\Enums\Contract\ContractObligationStatus::Missed => __('contract.obligation.reschedule_missed'),
+        $reminded => __('contract.obligation.reschedule_reminded'),
+        default => null,
+    };
 @endphp
 
 <x-modal
@@ -23,11 +28,10 @@
 
     <x-form-group :legend="__('contract.obligation.edit_title')" icon="event_upcoming" tone="primary" cols="2">
         <x-input-field name="title" id="coe-title" :label="__('Titel')" :value="old('title', $obligation->title)" maxlength="255" required span="2" />
-        {{-- Gesperrt wird nicht gesendet: Fälligkeit und Vorwarnzeit bleiben, wie sie sind. --}}
         <x-input-field name="due_on" id="coe-due-on" type="date" :label="__('Fällig am')" :value="old('due_on', $obligation->due_on->format('Y-m-d'))"
-                       :required="! $scheduleLocked" :disabled="$scheduleLocked" :hint="$scheduleLocked ? __('contract.obligation.schedule_locked') : null" />
+                       required :hint="$rescheduleHint" />
         <x-input-field name="warn_days_before" id="coe-warn-days" type="number" min="0" max="3650" :label="__('Vorwarnung (Tage)')"
-                       :value="old('warn_days_before', $obligation->warn_days_before)" :required="! $scheduleLocked" :disabled="$scheduleLocked" />
+                       :value="old('warn_days_before', $obligation->warn_days_before)" required />
         <x-checkbox-field name="recurring" id="coe-recurring" :label="__('Wiederkehrend')" :checked="(bool) old('recurring', $obligation->recurring)" :hint="__('contract.obligation.recurring_hint')" />
         <x-input-field name="recurrence_months" id="coe-recurrence-months" type="number" min="1" max="120" :label="__('Wiederholung (Monate)')"
                        :value="old('recurrence_months', $obligation->recurrence_months)" />

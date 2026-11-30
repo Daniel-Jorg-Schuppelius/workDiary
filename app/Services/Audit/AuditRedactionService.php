@@ -47,16 +47,43 @@ use RuntimeException;
  * abweisen. Das ist die **einzige** Stelle, die daran vorbeischreiben darf.
  */
 class AuditRedactionService {
+    /** Zeilen je Abfrage beim Suchen, Schwärzen und Neurechnen. */
+    private const int CHUNK = 500;
+
     public function __construct(private readonly AuditChainVerifier $verifier) {}
 
     /**
-     * @param  list<string>  $fields  Zu schwärzende Feldnamen
+     * @param  list<string>  $fields  Zu schwärzende Feldnamen; `feld.schlüssel` schwärzt einen Schlüssel in einem JSON-Feld
      * @return array{rows: int, chains: list<string>, redactions: list<int>}
      */
     public function redact(
         string $chainTable,
         string $auditableType,
         int $auditableId,
+        array $fields,
+        string $reason,
+        ?string $requestReference = null,
+        ?User $actor = null,
+        bool $dryRun = false,
+    ): array {
+        return $this->redactMany($chainTable, $auditableType, [$auditableId], $fields, $reason, $requestReference, $actor, $dryRun);
+    }
+
+    /**
+     * Mehrere Datensätze einer Art in einem Zug (Aufräumläufe nach Fristablauf):
+     * je Kette werden die Werte ersetzt und die Kette **einmal** ab der frühesten
+     * geänderten Zeile neu gerechnet — nicht je Datensatz. Der Nachweis bleibt je
+     * Datensatz; alle Nachweise eines Zugs tragen denselben Kettenkopf davor und
+     * danach.
+     *
+     * @param  list<int>  $auditableIds
+     * @param  list<string>  $fields  Zu schwärzende Feldnamen; `feld.schlüssel` schwärzt einen Schlüssel in einem JSON-Feld
+     * @return array{rows: int, chains: list<string>, redactions: list<int>}
+     */
+    public function redactMany(
+        string $chainTable,
+        string $auditableType,
+        array $auditableIds,
         array $fields,
         string $reason,
         ?string $requestReference = null,
@@ -82,37 +109,26 @@ class AuditRedactionService {
         // alten oder aktuellen Klassennamen übergeben (MVP-860).
         $auditableType = MorphMap::stableKey(MorphMap::classFor($auditableType) ?? $auditableType);
 
-        $affected = DB::table($chainTable)
-            ->where('auditable_type', $auditableType)
-            ->where('auditable_id', $auditableId)
-            ->orderBy('id')
-            ->get();
-
-        if ($affected->isEmpty()) {
-            return ['rows' => 0, 'chains' => [], 'redactions' => []];
-        }
-
+        /** @var array<int, list<int>> $touched Organisation → betroffene Protokollzeilen */
         $touched = [];
-        foreach ($affected as $row) {
-            $changes = json_decode((string) $row->changes, true);
-            if (! is_array($changes)) {
-                continue;
+        foreach (array_chunk(array_values(array_unique(array_map(intval(...), $auditableIds))), self::CHUNK) as $subjectIds) {
+            $candidates = DB::table($chainTable)
+                ->where('auditable_type', $auditableType)
+                ->whereIn('auditable_id', $subjectIds)
+                ->orderBy('id')
+                ->get(['id', 'organization_id', 'changes']);
+            foreach ($candidates as $row) {
+                if ($this->redactedChanges($row->changes, $fields) !== null) {
+                    $touched[(int) $row->organization_id][] = (int) $row->id;
+                }
             }
-
-            $redacted = $this->redactPayload($changes, $fields);
-            if ($redacted === $changes) {
-                continue;
-            }
-
-            $touched[(int) $row->organization_id][] = [
-                'id' => (int) $row->id,
-                'changes' => $redacted,
-            ];
         }
 
         if ($touched === []) {
             return ['rows' => 0, 'chains' => [], 'redactions' => []];
         }
+        // Feste Reihenfolge der Kettenköpfe, damit sich zwei Läufe nicht über Kreuz sperren.
+        ksort($touched);
 
         if ($dryRun) {
             return [
@@ -126,45 +142,77 @@ class AuditRedactionService {
         $chainNames = [];
         $redactionIds = [];
 
-        DB::transaction(function () use ($chainTable, $modelClass, $touched, $fields, $reason, $requestReference, $actor, $auditableType, $auditableId, &$rows, &$chainNames, &$redactionIds): void {
-            foreach ($touched as $organizationId => $entries) {
+        DB::transaction(function () use ($chainTable, $modelClass, $touched, $fields, $reason, $requestReference, $actor, $auditableType, &$rows, &$chainNames, &$redactionIds): void {
+            foreach ($touched as $organizationId => $rowIds) {
                 $chainName = "{$chainTable}:{$organizationId}";
+
+                // Kopf zuerst sperren: wer gerade anhängt, wartet, statt an den alten Kopf zu ketten,
+                // den dieser Lauf gleich überschreibt.
+                $headBefore = DB::table('audit_chain_heads')->where('chain', $chainName)->lockForUpdate()->value('head_hash');
+
+                /** @var array<int, non-empty-list<int>> $perSubject Datensatz → geschwärzte Protokollzeilen */
+                $perSubject = [];
+                foreach (array_chunk($rowIds, self::CHUNK) as $ids) {
+                    foreach (DB::table($chainTable)->whereIn('id', $ids)->orderBy('id')->get(['id', 'auditable_id', 'changes']) as $row) {
+                        $redacted = $this->redactedChanges($row->changes, $fields);
+                        if ($redacted === null) {
+                            continue;
+                        }
+                        DB::table($chainTable)
+                            ->where('id', $row->id)
+                            ->update(['changes' => JsonHelper::encode($redacted, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)]);
+                        $perSubject[(int) $row->auditable_id][] = (int) $row->id;
+                        $rows++;
+                    }
+                }
+                if ($perSubject === []) {
+                    continue;
+                }
                 $chainNames[] = $chainName;
 
-                $headBefore = DB::table('audit_chain_heads')->where('chain', $chainName)->value('head_hash');
+                $headAfter = $this->rebuildChain($chainTable, $modelClass, $chainName, (int) $organizationId, min(array_merge(...array_values($perSubject))));
 
-                foreach ($entries as $entry) {
-                    DB::table($chainTable)
-                        ->where('id', $entry['id'])
-                        ->update(['changes' => JsonHelper::encode($entry['changes'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)]);
-                    $rows++;
+                ksort($perSubject);
+                foreach ($perSubject as $subjectId => $ids) {
+                    $redaction = new AuditRedaction([
+                        'organization_id' => $organizationId > 0 ? $organizationId : null,
+                        'chain' => $chainName,
+                        'auditable_type' => $auditableType,
+                        'auditable_id' => $subjectId,
+                        'fields' => $fields,
+                        'rows_affected' => count($ids),
+                        'first_audit_log_id' => min($ids),
+                        'last_audit_log_id' => max($ids),
+                        'reason' => $reason,
+                        'request_reference' => $requestReference,
+                        'performed_by' => $actor?->getKey(),
+                        'head_before' => $headBefore,
+                        'head_after' => $headAfter,
+                    ]);
+                    $redaction->save();
+
+                    $redactionIds[] = (int) $redaction->getKey();
                 }
-
-                $ids = array_column($entries, 'id');
-                $headAfter = $this->rebuildChain($chainTable, $modelClass, $chainName, (int) $organizationId, min($ids));
-
-                $redaction = new AuditRedaction([
-                    'organization_id' => $organizationId > 0 ? $organizationId : null,
-                    'chain' => $chainName,
-                    'auditable_type' => $auditableType,
-                    'auditable_id' => $auditableId,
-                    'fields' => $fields,
-                    'rows_affected' => count($entries),
-                    'first_audit_log_id' => min($ids),
-                    'last_audit_log_id' => max($ids),
-                    'reason' => $reason,
-                    'request_reference' => $requestReference,
-                    'performed_by' => $actor?->getKey(),
-                    'head_before' => $headBefore,
-                    'head_after' => $headAfter,
-                ]);
-                $redaction->save();
-
-                $redactionIds[] = (int) $redaction->getKey();
             }
         });
 
         return ['rows' => $rows, 'chains' => $chainNames, 'redactions' => $redactionIds];
+    }
+
+    /**
+     * Geschwärzte Fassung der Spalte `changes`; null, wenn sie keinen der Werte trägt.
+     *
+     * @param  list<string>  $fields
+     * @return array<string, mixed>|null
+     */
+    private function redactedChanges(mixed $stored, array $fields): ?array {
+        $changes = json_decode((string) $stored, true);
+        if (! is_array($changes)) {
+            return null;
+        }
+        $redacted = $this->redactPayload($changes, $fields);
+
+        return $redacted === $changes ? null : $redacted;
     }
 
     /**
@@ -198,9 +246,27 @@ class AuditRedactionService {
      */
     private function maskFields(array $values, array $fields): array {
         foreach ($fields as $field) {
-            if (array_key_exists($field, $values) && $values[$field] !== null) {
-                $values[$field] = AuditLog::REDACTED;
+            $parts = explode('.', $field, 2);
+            $column = $parts[0];
+            $key = $parts[1] ?? null;
+            if (! array_key_exists($column, $values) || $values[$column] === null) {
+                continue;
             }
+            if ($key === null) {
+                $values[$column] = AuditLog::REDACTED;
+
+                continue;
+            }
+
+            // Das Protokoll führt den Rohwert der Spalte: ein JSON-Feld steht als Text darin.
+            $inner = is_string($values[$column]) ? json_decode($values[$column], true) : $values[$column];
+            if (! is_array($inner) || ($inner[$key] ?? null) === null || $inner[$key] === AuditLog::REDACTED) {
+                continue;
+            }
+            $inner[$key] = AuditLog::REDACTED;
+            $values[$column] = is_string($values[$column])
+                ? JsonHelper::encode($inner, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)
+                : $inner;
         }
 
         return $values;
@@ -215,32 +281,35 @@ class AuditRedactionService {
      * @param  class-string<HashChainable>  $modelClass
      */
     private function rebuildChain(string $chainTable, string $modelClass, string $chainName, int $organizationId, int $fromId): ?string {
-        $query = DB::table($chainTable)->orderBy('id');
+        $query = DB::table($chainTable)->where('id', '>=', $fromId);
         $organizationId > 0
             ? $query->where('organization_id', $organizationId)
             : $query->whereNull('organization_id');
 
-        $rows = (clone $query)->where('id', '>=', $fromId)->get();
-        if ($rows->isEmpty()) {
-            throw new RuntimeException("Kette {$chainName}: keine Zeilen ab id={$fromId}.");
-        }
-
-        $prev = (string) $rows->first()->prev_hash !== ''
-            ? (string) $rows->first()->prev_hash
-            : null;
-
+        $prev = null;
         $head = null;
-        foreach ($rows as $row) {
-            $model = $modelClass::fromStorageRow((array) $row);
-            $hash = $modelClass::chainHash($prev, $model->hashPayload());
+        $started = false;
+        // In Stücken: eine lange Kette passt nicht am Stück in den Speicher.
+        $query->chunkById(self::CHUNK, function ($rows) use ($chainTable, $modelClass, &$prev, &$head, &$started): void {
+            foreach ($rows as $row) {
+                if (! $started) {
+                    $prev = (string) $row->prev_hash !== '' ? (string) $row->prev_hash : null;
+                    $started = true;
+                }
+                $model = $modelClass::fromStorageRow((array) $row);
+                $hash = $modelClass::chainHash($prev, $model->hashPayload());
 
-            DB::table($chainTable)->where('id', $row->id)->update([
-                'prev_hash' => $prev,
-                'hash' => $hash,
-            ]);
+                DB::table($chainTable)->where('id', $row->id)->update([
+                    'prev_hash' => $prev,
+                    'hash' => $hash,
+                ]);
 
-            $prev = $hash;
-            $head = $hash;
+                $prev = $hash;
+                $head = $hash;
+            }
+        });
+        if (! $started) {
+            throw new RuntimeException("Kette {$chainName}: keine Zeilen ab id={$fromId}.");
         }
 
         DB::table('audit_chain_heads')->where('chain', $chainName)->update(['head_hash' => $head]);

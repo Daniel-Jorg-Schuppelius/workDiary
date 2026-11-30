@@ -107,14 +107,12 @@ class DirectCsvImportService {
                     case ImportOutcome::Updated:
                         $updated++;
                         break;
-                    case ImportOutcome::Failed:
-                        if ($issue !== null) {
-                            $errors[] = sprintf('Zeile %d: %s', $lineNumber, $issue->message);
-                        }
-                        $skipped++;
-                        break;
                     default:
                         $skipped++;
+                }
+                // Fehler der Zeile oder Hinweis zu einer übernommenen Zeile (MVP-1855).
+                if ($issue !== null) {
+                    $errors[] = sprintf('Zeile %d: %s', $lineNumber, $issue->message);
                 }
             }
             });

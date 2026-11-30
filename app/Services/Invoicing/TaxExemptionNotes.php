@@ -89,12 +89,37 @@ final class TaxExemptionNotes {
                 ->all()];
         }
         if ($category === null || $category === 'E') {
-            foreach (\App\Support\Locales::codes() as $locale) {
-                $notes[] = (string) trans('Keine Umsatzsteuer gemäß § 19 UStG (Kleinunternehmerregelung).', [], $locale);
-            }
+            $notes = [...$notes, ...self::smallBusinessNotes()];
         }
 
         return array_values(array_unique(array_filter(array_map('trim', $notes), static fn (string $note): bool => $note !== '')));
+    }
+
+    /**
+     * Automatische Hinweise eines anderen Steuerfalls im Rechnungstext
+     * (MVP-1852). Der Hinweis des Falls selbst zählt nicht, auch nicht als Teil
+     * eines längeren Textes; der § 19-Hinweis ist in jeder Belegsprache
+     * derselbe Fall. Von Hand geschriebene Texte kennt die Liste nicht.
+     *
+     * @return list<string>
+     */
+    public function foreign(Organization $organization, string $notes, string $note): array {
+        $rest = $note !== '' ? str_replace($note, '', $notes) : $notes;
+        $smallBusiness = self::smallBusinessNotes();
+        $sameCase = in_array($note, $smallBusiness, true) ? $smallBusiness : [$note];
+
+        return array_values(array_filter(
+            $this->automatic($organization),
+            static fn (string $automatic): bool => ! in_array($automatic, $sameCase, true) && str_contains($rest, $automatic),
+        ));
+    }
+
+    /** @return list<string> */
+    private static function smallBusinessNotes(): array {
+        return array_map(
+            static fn (string $locale): string => trim((string) trans('Keine Umsatzsteuer gemäß § 19 UStG (Kleinunternehmerregelung).', [], $locale)),
+            \App\Support\Locales::codes(),
+        );
     }
 
     /** Vergleichsform: ohne Leerraum, Punkte und Groß-/Kleinschreibung („§3a“ = „§ 3a“). */

@@ -47,7 +47,7 @@ Con un **prefisso dei numeri di serie** l’articolo conta numeri di serie propr
 
 Le **unità** aggiuntive valgono per movimenti di magazzino, scansione, ordini e ricevimento merci: la quantità può essere inserita nell’unità, la registrazione avviene nell’unità base. La proprietà «scadenza obbligatoria» richiede lotto e data di scadenza al ricevimento merci.
 
-Se un gestionale di magazzino gestisce i numeri articolo (pagina «Numerazioni», numerazione «Articolo»), numero articolo e GTIN sono di sola lettura nella finestra; i nuovi articoli e varianti ricevono il numero con la sincronizzazione.
+Se un gestionale di magazzino gestisce i numeri articolo (pagina «Numerazioni», numerazione «Articolo»), numero articolo e GTIN sono di sola lettura nella finestra; i nuovi articoli e varianti ricevono il numero con la sincronizzazione. L’importazione CSV continua allora a cercare tramite numero articolo e GTIN, ma non li modifica e non crea articoli con un numero proprio; ogni riga interessata compare con una nota nel risultato dell’importazione.
 
 **Classe fiscale:** nel modulo articolo registrate la classe fiscale (ordinaria, ridotta, maggiorata). Viene salvata con l’articolo, ripresa nell’importazione e confrontata per duplicati e unioni; l’aliquota di un documento resta fissata sulla riga.
 

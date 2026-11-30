@@ -136,6 +136,11 @@ return [
             'paidExceedsTotal' => 'Paid amount (:paid) exceeds the invoice total (:total).',
             'numberTaken' => 'Invoice number :number is already in use.',
         ],
+        // Artikelnummern bei führender Warenwirtschaft (MVP-1855).
+        'article_numbers' => [
+            'create' => 'Article not created: :program manages the article numbers. New articles arrive with the program\'s sync; after that the import finds them by number or GTIN.',
+            'kept' => 'Not applied (:columns): :program manages article number and GTIN. The other columns of the row have been imported.',
+        ],
         'document' => [
             'manifestMissing' => 'The ZIP file does not contain a manifest.csv.',
             'fileMissing' => 'File ":file" is not part of the ZIP.',

@@ -260,7 +260,7 @@ abstract class TimeWritebackDispatcher implements IntegrationOutboxDispatcher {
 
         $query = ExternalReference::query()
             ->forPlugin($outbox->organization_id, $this->pluginId(), MatchingTimeImportService::EXT_TYPE_ENTRY)
-            ->where('referenceable_type', (new TimeEntry)->getMorphClass());
+            ->forReferenceableType(TimeEntry::class);
 
         if (isset($payload['time_entry_id'])) {
             return $query->where('referenceable_id', (int) $payload['time_entry_id'])->first();

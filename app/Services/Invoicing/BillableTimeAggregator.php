@@ -171,6 +171,7 @@ class BillableTimeAggregator {
             ticketNo: $first->serviceTicket?->ticket_no,
             flatService: $service,
             orderTitle: $title !== '' ? $title : null,
+            orderId: $first->diary_entry_id !== null ? (int) $first->diary_entry_id : null,
         );
     }
 

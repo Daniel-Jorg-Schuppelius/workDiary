@@ -104,6 +104,18 @@ final class SevDeskExternalInvoiceProvider implements ExternalInvoiceProvider {
         return MirroredInvoices::customerId($organizationId, SevDeskPlugin::ID, SevDeskVoucherPullService::INVOICE_PREFIX . $externalId);
     }
 
+    public function requiresKnownRecipient(): bool {
+        return true;
+    }
+
+    /** `GET /Invoice/{id}` nennt den Kontakt unter `contact.id`, wie die Liste des Spiegels. */
+    public function remoteCustomerId(int $organizationId, string $externalId): ?int {
+        $row = $this->clients->for($organizationId)->invoice($externalId);
+        $contactId = data_get($row, 'contact.id');
+
+        return MirroredInvoices::customerForContact($organizationId, SevDeskPlugin::ID, is_scalar($contactId) ? (string) $contactId : '');
+    }
+
     /**
      * @param  list<array<string, mixed>>  $positions
      * @return list<array{name: string, quantity: string, unit_price: string|null, net: string}>

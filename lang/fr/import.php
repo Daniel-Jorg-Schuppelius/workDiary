@@ -131,6 +131,11 @@ return [
             'paidExceedsTotal' => 'Le montant payé (:paid) dépasse le montant de la facture (:total).',
             'numberTaken' => 'Le numéro de facture :number est déjà utilisé.',
         ],
+        // Artikelnummern bei führender Warenwirtschaft (MVP-1855).
+        'article_numbers' => [
+            'create' => 'Article non créé : :program gère les numéros d\'article. Les nouveaux articles arrivent avec la synchronisation du programme ; l\'import les retrouve ensuite par numéro ou GTIN.',
+            'kept' => 'Non repris (:columns) : :program gère le numéro d\'article et le GTIN. Les autres colonnes de la ligne ont été importées.',
+        ],
         'document' => [
             'manifestMissing' => 'Le fichier ZIP ne contient pas de manifest.csv.',
             'fileMissing' => 'Le fichier « :file » ne figure pas dans le ZIP.',

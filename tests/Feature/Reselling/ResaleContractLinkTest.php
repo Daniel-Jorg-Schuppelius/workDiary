@@ -231,6 +231,30 @@ class ResaleContractLinkTest extends TestCase {
         $this->assertSame('2027-03-01', ContractObligation::query()->open()->firstOrFail()->due_on->toDateString());
     }
 
+    public function test_an_abo_date_that_moves_after_a_reminder_is_reminded_again(): void {
+        $contract = $this->contract();
+        $subscription = $this->subscription(['contract_id' => $contract->id, 'renewal' => 'cancel', 'ends_on' => '2026-12-31', 'status' => 'cancelled']);
+        $sync = app(ResaleContractObligationSync::class);
+        $sync->sync($this->organization);
+        $obligation = ContractObligation::query()->firstOrFail();
+        $this->assertSame(0, $obligation->reminder_round);
+
+        \App\Models\Notification\NotificationDispatchLog::query()->create([
+            'organization_id' => $this->organization->id,
+            'event' => \App\Enums\Notification\NotificationEvent::ContractDeadlineDue->value,
+            'subject_type' => $obligation->getMorphClass(),
+            'subject_id' => $obligation->id,
+            'stage' => \App\Models\Notification\NotificationDispatchLog::STAGE_INITIAL,
+            'recipient_count' => 1,
+        ]);
+
+        $subscription->forceFill(['ends_on' => '2027-01-31'])->save();
+        $this->assertSame(['created' => 0, 'updated' => 1, 'closed' => 0], $sync->sync($this->organization));
+        $obligation->refresh();
+        $this->assertSame('2027-01-01', $obligation->due_on->toDateString());
+        $this->assertSame(1, $obligation->reminder_round, 'neue Terminfassung: der Fristen-Scan erinnert für den neuen Termin');
+    }
+
     public function test_auto_renewal_gets_a_renewal_warning_and_ending_closes_it(): void {
         $contract = $this->contract(null, ['notice_period_days' => null]);
         $subscription = $this->subscription(['contract_id' => $contract->id]);

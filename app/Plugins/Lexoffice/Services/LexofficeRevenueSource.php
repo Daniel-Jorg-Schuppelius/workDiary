@@ -156,11 +156,8 @@ class LexofficeRevenueSource implements ExternalRevenueSource {
 
     public function fileForInvoice(Invoice $invoice): ?ExternalInvoiceFile {
         $externalId = ExternalReference::query()
-            ->where('organization_id', $invoice->organization_id)
-            ->where('plugin_id', LexofficePlugin::ID)
-            ->where('external_type', LexofficeInvoiceService::EXT_TYPE_INVOICE)
-            ->where('referenceable_type', $invoice->getMorphClass())
-            ->where('referenceable_id', $invoice->getKey())
+            ->forPlugin((int) $invoice->organization_id, LexofficePlugin::ID, LexofficeInvoiceService::EXT_TYPE_INVOICE)
+            ->forReferenceable($invoice)
             ->value('external_id');
         if ($externalId === null) {
             return null;

@@ -68,7 +68,7 @@ final class RecordOrigins {
         $labels = [];
         $references = ExternalReference::query()->withoutGlobalScopes()
             ->where('organization_id', $organizationId)
-            ->where('referenceable_type', (new $modelClass)->getMorphClass())
+            ->forReferenceableType($modelClass)
             ->whereIn('referenceable_id', $ids)
             ->orderBy('id')
             ->get(['referenceable_id', 'plugin_id']);

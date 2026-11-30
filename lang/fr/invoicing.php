@@ -85,6 +85,9 @@ return [
             'too_large' => 'La facture électronique avec pièces pèse :size ; ce destinataire accepte au plus :limit. Réduisez ou retirez des pièces.',
         ],
         'warning' => [
+            // K mit Lieferland im Inland oder außerhalb der EU (MVP-1853).
+            'intra_community_delivery_domestic' => 'Livraison intracommunautaire (catégorie K) : l\'adresse de livraison se trouve dans le pays de l\'organisation (:country). Seule la livraison vers un autre État membre est exonérée selon le § 6a UStG — veuillez vérifier l\'adresse de livraison et le cas fiscal, en cas de doute avec votre conseiller fiscal.',
+            'intra_community_delivery_outside_eu' => 'Livraison intracommunautaire (catégorie K) : l\'adresse de livraison se trouve hors de l\'UE (:country). Seule la livraison vers un autre État membre est exonérée selon le § 6a UStG ; vers un pays tiers, il s\'agirait d\'une exportation — veuillez vérifier l\'adresse de livraison et le cas fiscal, en cas de doute avec votre conseiller fiscal.',
             'missing_seller_contact' => 'Contact vendeur incomplet (nom, téléphone, e-mail) — la XRechnung exige des coordonnées complètes (BR-DE-2).',
             'missing_bic' => 'Le BIC manque (recommandé pour les virements SEPA).',
             'standard_zero_rate_draft' => 'Le brouillon est à 0 %, mais son cas fiscal est taxable (S) — la norme EN 16931 exige pour S un taux supérieur à 0 % (BR-S-05). L’émission attribue aux positions sans catégorie de TVA propre le taux du cas fiscal (:rate %) et s’arrête une fois pour que vous vérifiiez les totaux.',
@@ -101,6 +104,12 @@ return [
 
     // Aperçu de la facture dans le dialogue de création (MVP-462).
     'source_times' => 'Afficher :count saisie de temps source|Afficher :count saisies de temps sources',
+    // Erneute Pauschale für einen schon abgerechneten Auftrag (MVP-1850).
+    'flat_repeat' => [
+        'title' => 'Forfait pour une commande déjà facturée',
+        'preview' => 'Un forfait est de nouveau généré pour :count commande alors que des temps de cette commande ont déjà été facturés (:orders). S\'il ne doit pas être facturé une nouvelle fois, excluez ci-dessous les temps de cette commande.|Un forfait est de nouveau généré pour :count commandes alors que des temps de ces commandes ont déjà été facturés (:orders). S\'il ne doit pas être facturé une nouvelle fois, excluez ci-dessous les temps de ces commandes.',
+        'transfer' => 'Un forfait est de nouveau généré pour :count commande alors que des temps de cette commande ont déjà été facturés (:orders). S\'il ne doit pas être facturé une nouvelle fois, annulez le transfert et retirez les temps (autre période ou non facturable).|Un forfait est de nouveau généré pour :count commandes alors que des temps de ces commandes ont déjà été facturés (:orders). S\'il ne doit pas être facturé une nouvelle fois, annulez le transfert et retirez les temps (autre période ou non facturable).',
+    ],
     'preview' => [
         'heading' => 'Aperçu :',
         'empty' => 'Aucun temps facturable ni frais de déplacement pour les filtres sélectionnés.',

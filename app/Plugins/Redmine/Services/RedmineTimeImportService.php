@@ -21,7 +21,7 @@ use App\Models\Time\TimeEntry;
 use App\Plugins\Redmine\Api\{RedmineClient, RedmineClientFactory};
 use App\Plugins\Redmine\Models\{RedmineConnection, RedmineProjectLink};
 use App\Plugins\Redmine\{RedmineConfig, RedminePlugin};
-use App\Plugins\Support\{PersistsTimeImportInbox, ReconcilesRemoteDeletions, RemoteSyncWindow, RemoteTimeFingerprint, TimeWritebackObserver};
+use App\Plugins\Support\{AppliesRemoteDuration, PersistsTimeImportInbox, ReconcilesRemoteDeletions, RemoteSyncWindow, RemoteTimeFingerprint, TimeWritebackObserver};
 use App\Support\{MorphMap, Tz};
 use Carbon\CarbonImmutable;
 use CommonToolkit\Helper\Data\DateHelper;
@@ -38,6 +38,7 @@ use Illuminate\Support\Collection;
  * (abgerechnete Zeiten werden zum Konflikt).
  */
 class RedmineTimeImportService {
+    use AppliesRemoteDuration;
     use PersistsTimeImportInbox;
     use ReconcilesRemoteDeletions;
 
@@ -289,7 +290,7 @@ class RedmineTimeImportService {
             return 'conflicts';
         }
 
-        if ($this->monthLocked((int) $timeEntry->user_id, $this->entryDay($organization, $timeEntry), $entry['spent_on'])) {
+        if ($this->monthLocked((int) $timeEntry->user_id, $this->entryDay($organization, $timeEntry), $this->entryDate($timeEntry), $entry['spent_on'])) {
             $this->recordLockedMonthCase($organization, IntegrationInboxItem::REASON_LOCKED_MONTH_CHANGED, self::EXT_TYPE_ENTRY, $key, $timeEntry, [
                 'spent_on' => $entry['spent_on']->toDateString(),
                 'minutes' => $entry['minutes'],
@@ -298,7 +299,7 @@ class RedmineTimeImportService {
             return 'conflicts';
         }
 
-        $timeEntry->forceFill(['date' => $entry['spent_on']->toDateString(), 'minutes' => $entry['minutes']])->save();
+        $this->applyRemoteDuration($organization, $timeEntry, $entry['spent_on'], $entry['minutes']);
         $reference->forceFill(['payload' => ['fingerprint' => $current] + (array) $reference->payload, 'synced_at' => now()])->save();
         $this->closeLockedMonthCase($organization, $key, IntegrationInboxStatus::ResolvedRemote, $timeEntry);
 

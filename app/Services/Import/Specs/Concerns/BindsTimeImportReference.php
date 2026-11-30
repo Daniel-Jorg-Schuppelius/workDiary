@@ -58,7 +58,7 @@ trait BindsTimeImportReference {
     protected function findImported(Organization $organization, string $modelClass, string $externalType, string $key): ?Model {
         $ref = ExternalReference::query()
             ->forPlugin($organization, self::TIME_IMPORT_PLUGIN, $externalType)
-            ->where('referenceable_type', (new $modelClass)->getMorphClass())
+            ->forReferenceableType($modelClass)
             ->forExternalId($key)
             ->first();
 

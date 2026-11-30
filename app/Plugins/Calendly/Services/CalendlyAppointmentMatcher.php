@@ -90,7 +90,7 @@ class CalendlyAppointmentMatcher {
             $mapped = ExternalReference::query()
                 ->forPlugin($organization, CalendlyPlugin::ID, self::HOST_REFERENCE)
                 ->forExternalId(mb_strtolower($email))
-                ->where('referenceable_type', (new User)->getMorphClass())
+                ->forReferenceableType(User::class)
                 ->value('referenceable_id');
             if ($mapped !== null) {
                 return (int) $mapped;

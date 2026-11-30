@@ -32,9 +32,10 @@ class IncomingInvoicesCleanupCommand extends Command {
     public function handle(IncomingInvoiceCleanup $cleanup): int {
         $failures = $this->forEachOrganization(function (Organization $org) use ($cleanup): void {
             $mails = $cleanup->clearExpiredMailTexts($org);
+            $audited = $cleanup->redactClearedMailAudit($org);
             $files = $cleanup->deleteStaleDismissedFiles($org);
-            if ($mails > 0 || $files > 0) {
-                $this->line("Organisation #{$org->id}: {$mails} Mailtexte geleert, {$files} gemerkte Dateien gelöscht.");
+            if ($mails > 0 || $audited > 0 || $files > 0) {
+                $this->line("Organisation #{$org->id}: {$mails} Mailtexte geleert, Protokoll von {$audited} Belegen bereinigt, {$files} gemerkte Dateien gelöscht.");
             }
         });
 

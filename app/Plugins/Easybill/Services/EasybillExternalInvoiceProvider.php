@@ -104,6 +104,17 @@ final class EasybillExternalInvoiceProvider implements ExternalInvoiceProvider {
         return MirroredInvoices::customerId($organizationId, EasybillPlugin::ID, $externalId);
     }
 
+    public function requiresKnownRecipient(): bool {
+        return true;
+    }
+
+    /** `GET /documents/{id}` führt `customer_id` wie die Liste (Swagger `Document`). */
+    public function remoteCustomerId(int $organizationId, string $externalId): ?int {
+        $row = $this->clients->for($organizationId)->document($externalId);
+
+        return MirroredInvoices::customerForContact($organizationId, EasybillPlugin::ID, (string) ($row['customer_id'] ?? ''));
+    }
+
     /**
      * @param  array<int, mixed>  $items
      * @return list<array{name: string, quantity: string, unit_price: string|null, net: string}>

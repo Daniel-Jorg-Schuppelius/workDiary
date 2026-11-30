@@ -53,7 +53,7 @@ class MergeSessionsCommand extends Command {
 
             $references = ExternalReference::query()
                 ->forPlugin($organization->id, RemoteSupportPlugin::ID, RemoteSessionImporter::EXT_TYPE_SESSION)
-                ->where('referenceable_type', (new TimeEntry)->getMorphClass())
+                ->forReferenceableType(TimeEntry::class)
                 ->get()
                 ->keyBy('referenceable_id');
 

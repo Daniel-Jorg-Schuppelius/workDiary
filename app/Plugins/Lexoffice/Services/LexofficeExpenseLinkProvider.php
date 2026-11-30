@@ -19,7 +19,7 @@ use App\Plugins\Lexoffice\LexofficePlugin;
 use App\Plugins\Lexoffice\Models\LexofficeVoucher;
 use App\Services\Billing\Contracts\ExpenseLinkProvider;
 use App\Services\Billing\ExpenseVoucherRef;
-use App\Support\{MorphMap, Sqid};
+use App\Support\Sqid;
 use CommonToolkit\Helper\FileSystem\File;
 use Illuminate\Support\{Carbon, Collection};
 use Illuminate\Support\Facades\Storage;
@@ -101,8 +101,7 @@ class LexofficeExpenseLinkProvider implements ExpenseLinkProvider {
         return ExternalReference::query()
             ->where('plugin_id', LexofficePlugin::ID)
             ->where('external_type', LexofficePlugin::EXT_TYPE_VOUCHER)
-            ->where('referenceable_type', $expense->getMorphClass())
-            ->where('referenceable_id', $expense->getKey())
+            ->forReferenceable($expense)
             ->first();
     }
 
@@ -279,8 +278,7 @@ class LexofficeExpenseLinkProvider implements ExpenseLinkProvider {
         $reference = ExternalReference::query()
             ->where('plugin_id', LexofficePlugin::ID)
             ->where('external_type', LexofficePlugin::EXT_TYPE_COUNTER_VOUCHER)
-            ->where('referenceable_type', $expense->getMorphClass())
-            ->where('referenceable_id', $expense->getKey())
+            ->forReferenceable($expense)
             ->first();
 
         return $reference === null
@@ -339,10 +337,8 @@ class LexofficeExpenseLinkProvider implements ExpenseLinkProvider {
     private function linkedVoucherIds(int $organizationId, int $exceptExpenseId): array {
         /** @var list<string> $ids */
         $ids = ExternalReference::query()
-            ->where('organization_id', $organizationId)
-            ->where('plugin_id', LexofficePlugin::ID)
-            ->where('external_type', LexofficePlugin::EXT_TYPE_VOUCHER)
-            ->where('referenceable_type', MorphMap::alias(Expense::class))
+            ->forPlugin($organizationId, LexofficePlugin::ID, LexofficePlugin::EXT_TYPE_VOUCHER)
+            ->forReferenceableType(Expense::class)
             ->where('referenceable_id', '!=', $exceptExpenseId)
             ->pluck('external_id')
             ->all();

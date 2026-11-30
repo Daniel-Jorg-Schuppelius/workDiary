@@ -78,7 +78,7 @@ class TogglOutboxDispatcher extends TimeWritebackDispatcher implements MirrorsCr
         if ($timeEntry->project_id !== null) {
             $togglProjectId = ExternalReference::query()
                 ->forPlugin((int) $timeEntry->organization_id, TogglPlugin::ID, TogglConfig::resolve((int) $timeEntry->organization_id)['source']->projectIdType())
-                ->where('referenceable_type', (new Project)->getMorphClass())
+                ->forReferenceableType(Project::class)
                 ->where('referenceable_id', (int) $timeEntry->project_id)
                 ->value('external_id');
             if (is_numeric($togglProjectId)) {

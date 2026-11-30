@@ -37,16 +37,15 @@ class RefreshMailNoteTextsCommand extends Command {
 
     public function handle(MailNoteTextRefresher $refresher): int {
         $dryRun = (bool) $this->option('dry-run');
-        $alias = (new CommunicationNote)->getMorphClass();
 
         $query = CommunicationNote::query()->withoutGlobalScopes()
             ->where('type', CommunicationNoteType::Email->value)
             ->where('direction', CommunicationDirection::Inbound->value)
-            ->where(function ($q) use ($alias): void {
+            ->where(function ($q): void {
                 $q->whereIn('id', ExternalReference::query()->withoutGlobalScopes()
                     ->where('plugin_id', MailIntakeService::PLUGIN_ID)
                     ->where('external_type', MailIntakeService::EXTERNAL_TYPE)
-                    ->where('referenceable_type', $alias)
+                    ->forReferenceableType(CommunicationNote::class)
                     ->select('referenceable_id'))
                     ->orWhereIn('id', InvoiceInquiry::query()->withoutGlobalScopes()->whereNotNull('communication_note_id')->select('communication_note_id'));
             })

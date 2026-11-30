@@ -74,7 +74,7 @@ class TogglRepairEntryBillableCommand extends Command {
 
         ExternalReference::query()
             ->forPlugin($org->id, TogglPlugin::ID, MatchingTimeImportService::EXT_TYPE_ENTRY)
-            ->where('referenceable_type', (new TimeEntry)->getMorphClass())
+            ->forReferenceableType(TimeEntry::class)
             ->orderBy('id')
             ->chunkById(200, function ($refs) use ($org, $apply, &$fixed, &$skippedExported, &$skippedInvoiced, &$skippedSigned, &$skippedNotBillable): void {
                 // Console-Kontext: kein currentOrganization-Binding → Scope

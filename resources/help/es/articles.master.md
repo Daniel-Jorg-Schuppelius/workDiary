@@ -47,7 +47,7 @@ Con un **prefijo de números de serie**, el artículo cuenta sus propios número
 
 Las **unidades** adicionales se aplican en movimientos de almacén, escaneo, pedidos y recepción de mercancía: la cantidad puede registrarse en la unidad y se contabiliza en la unidad base. La propiedad «caducidad obligatoria» exige lote y fecha de consumo preferente en la recepción.
 
-Si un sistema de gestión de mercancías gestiona los números de artículo (página «Rangos de numeración», rango «Artículo»), el número de artículo y el GTIN son de solo lectura en el diálogo; los artículos y variantes nuevos reciben su número con la sincronización.
+Si un sistema de gestión de mercancías gestiona los números de artículo (página «Rangos de numeración», rango «Artículo»), el número de artículo y el GTIN son de solo lectura en el diálogo; los artículos y variantes nuevos reciben su número con la sincronización. La importación CSV sigue buscando entonces por número de artículo y GTIN, pero no los modifica ni crea artículos con número propio; cada fila afectada aparece con una nota en el resultado de la importación.
 
 **Clase fiscal:** en el formulario del artículo registra la clase fiscal (general, reducida, incrementada). Se guarda con el artículo, se toma en la importación y se compara en duplicados y fusiones; el tipo de un documento se sigue fijando en la línea.
 

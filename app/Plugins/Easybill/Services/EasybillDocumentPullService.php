@@ -25,7 +25,6 @@ use App\Services\Integration\Attributes\WritesDataDomain;
 use App\Services\Integration\Contracts\OwnershipConflictReplay;
 use App\Services\Integration\DataOwnershipGuard;
 use App\Services\Integration\Dto\OwnershipClaim;
-use App\Support\MorphMap;
 use CommonToolkit\Helper\Data\CryptoHelper;
 use Illuminate\Database\Eloquent\Model;
 
@@ -58,7 +57,7 @@ class EasybillDocumentPullService implements OwnershipConflictReplay {
         $references = ExternalReference::query()
             ->forPlugin($organizationId, EasybillPlugin::ID, EasybillTarget::EXT_TYPE_INVOICE)
             // Ausgestellte Rechnungen (MVP-1166) tragen ihre Nummer schon; abgeholt werden nur Übergaben.
-            ->where('referenceable_type', MorphMap::alias(BillingTransfer::class))
+            ->forReferenceableType(BillingTransfer::class)
             ->get()
             ->filter(fn(ExternalReference $ref): bool => empty(((array) $ref->payload)['document_pulled_at'] ?? null));
         if ($references->isEmpty()) {

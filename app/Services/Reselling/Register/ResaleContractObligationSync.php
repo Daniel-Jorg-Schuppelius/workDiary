@@ -114,6 +114,10 @@ final class ResaleContractObligationSync {
                 }
                 $obligation->fill(['kind' => $expected['kind'], 'due_on' => $expected['due_on']->toDateString(), 'title' => $expected['title']]);
                 if ($obligation->isDirty()) {
+                    // Schon erinnert: neue Terminfassung, damit der Fristen-Scan den neuen Termin wieder meldet.
+                    if ($obligation->isDirty('due_on')) {
+                        $obligation->renewReminderRound();
+                    }
                     $obligation->save();
                     $result['updated']++;
                 }

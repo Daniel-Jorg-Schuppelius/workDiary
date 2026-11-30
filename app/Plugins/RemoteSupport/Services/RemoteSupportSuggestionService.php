@@ -668,7 +668,7 @@ class RemoteSupportSuggestionService {
         $refs = ExternalReference::query()
             ->forPlugin($organization, RemoteSupportPlugin::ID)
             ->whereIn('external_type', array_values(RemoteDeviceRegistry::deviceTypes()))
-            ->where('referenceable_type', (new Asset)->getMorphClass())
+            ->forReferenceableType(Asset::class)
             ->pluck('referenceable_id');
 
         Asset::query()
@@ -728,7 +728,7 @@ class RemoteSupportSuggestionService {
 
         $taken = ExternalReference::query()
             ->forPlugin($organization, RemoteSupportPlugin::ID, $deviceType)
-            ->where('referenceable_type', (new Asset)->getMorphClass())
+            ->forReferenceableType(Asset::class)
             ->whereIn('referenceable_id', $assets->pluck('id')->all())
             ->pluck('referenceable_id')
             ->merge(

@@ -208,6 +208,9 @@ final class InvoiceIssueService {
      * bekam oder ins Drittland zog. Positionen ohne eigene Steuerkategorie
      * folgen dem Fall ({@see linesAgainstCase()}, MVP-1718) und werden
      * gespeichert.
+     * Bleiben Reverse Charge und 0 % gleich, kann trotzdem ein anderer Fall
+     * gelten (§ 13b im Inland statt EU, anderer Leistungsort): Dann folgt der
+     * unverändert stehende automatische Hinweis dem Fall (MVP-1852).
      * Setzt am Kopf nur die Felder; Summen rechnet und speichert der Aufrufer.
      * Gutschriften, Stornos und importierte Belege tragen den Fall ihres
      * Originals bzw. ihrer Datei.
@@ -232,7 +235,16 @@ final class InvoiceIssueService {
         $caseChanged = (bool) $invoice->is_reverse_charge !== $tax['reverse_charge'] || $rate->isZero() !== ($invoice->tax_rate?->isZero() ?? true);
         $lines = $this->linesAgainstCase($invoice, $tax['category'], $rate, $caseChanged);
         if (! $caseChanged) {
-            return $lines === [] ? TaxCaseAlignment::Unchanged : $this->alignLineRates($invoice, $lines, $rate);
+            // Zwei Fälle ohne Steuer mit gleichem Merkmal unterscheiden sich nur im Pflichthinweis (MVP-1852).
+            $note = trim((string) $tax['note']);
+            $foreignNote = ($tax['reverse_charge'] || $rate->isZero())
+                && app(TaxExemptionNotes::class)->foreign($organization, (string) $invoice->notes, $note) !== [];
+            if ($foreignNote) {
+                $this->alignTaxNote($invoice, $organization, $note, true);
+            }
+            $lineRates = $lines === [] ? TaxCaseAlignment::Unchanged : $this->alignLineRates($invoice, $lines, $rate);
+
+            return $foreignNote && $lineRates === TaxCaseAlignment::Unchanged ? TaxCaseAlignment::Aligned : $lineRates;
         }
         // Reverse Charge und 0 % tragen einen Pflichthinweis (§ 14a UStG, Steuerbefreiung, § 19); der Regelsatz keinen.
         $hadTaxNote = (bool) $invoice->is_reverse_charge || ($invoice->tax_rate?->isZero() ?? true);
@@ -300,11 +312,9 @@ final class InvoiceIssueService {
      */
     private function alignTaxNote(Invoice $invoice, Organization $organization, string $note, bool $hadTaxNote): TaxCaseAlignment {
         $notes = (string) $invoice->notes;
-        $stale = array_values(array_filter(
-            app(TaxExemptionNotes::class)->automatic($organization),
-            static fn (string $automatic): bool => $automatic !== $note && str_contains($notes, $automatic),
-        ));
-        $hasNote = $note !== '' && str_contains($notes, $note);
+        $stale = app(TaxExemptionNotes::class)->foreign($organization, $notes, $note);
+        // Steht der Hinweis nur als Teil eines fremden Textes da, fehlt er.
+        $hasNote = $note !== '' && str_contains(str_replace($stale, '', $notes), $note);
 
         if ($stale === []) {
             if ($hasNote) {

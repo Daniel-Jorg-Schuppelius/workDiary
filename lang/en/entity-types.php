@@ -689,6 +689,7 @@ return [
     'ResaleAccountAllocation' => 'License account allocation',
     'LexofficeRecurringTemplate' => 'Lexoffice recurring template',
     'LexofficeRecurringTemplateLine' => 'Line of a Lexoffice recurring template',
+    'LexofficeTimeVoucher' => 'Lexoffice time voucher',
     'ResalePlanLink' => 'Subscription ↔ recurring template link',
     'ResaleArticleClassification' => 'Article subscription classification',
     'ResalePeriod' => 'Resale billing period',

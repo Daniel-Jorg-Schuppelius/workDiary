@@ -436,6 +436,7 @@ return [
         'obligationCompleted' => 'Vertragspflicht erfüllt',
         'obligationDeleted' => 'Vertragspflicht gelöscht',
         'obligationMissed' => 'Vertragspflicht versäumt',
+        'obligationRescheduled' => 'Vertragspflicht verschoben',
         'obligationSeriesEnded' => 'Vertragspflicht geschlossen (ohne Folgepflicht)',
         'obligationUpdated' => 'Vertragspflicht geändert',
         'review_item_added' => 'Vertragsprüfpunkt hinzugefügt',

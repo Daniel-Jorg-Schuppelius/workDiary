@@ -263,7 +263,8 @@ class InvoiceGenerator {
      * Blockbildung wie {@see fromTimeEntries}, aber ohne Transaktion, Sperre
      * und Nummernvergabe — es wird nichts verbraucht. Liefert Blöcke samt
      * Einzel-Einträgen für die Ausschluss-Checkboxen sowie Warnsignale
-     * (Nachzügler via {@see LateTimeEntryDetector}).
+     * (Nachzügler via {@see LateTimeEntryDetector}, erneute Pauschalen via
+     * {@see FlatRateRepeats}).
      *
      * @param  array{from?: string|CarbonInterface|null, to?: string|CarbonInterface|null}  $range
      * @return array{
@@ -272,7 +273,7 @@ class InvoiceGenerator {
      *   travel: array{count: int, amount: float},
      *   target: array{count: int, minutes: int, amount: float},
      *   totals: array{count: int, minutes: int, amount: float},
-     *   warnings: array{late_count: int}
+     *   warnings: array{late_count: int, flat_repeats: list<string>}
      * }
      */
     public function previewTimeEntries(Customer $customer, ?Project $project, array $range = [], ?ForeignCustomer $foreignCustomer = null): array {
@@ -348,6 +349,8 @@ class InvoiceGenerator {
             ],
             'warnings' => [
                 'late_count' => app(LateTimeEntryDetector::class)->detect($entries->collect(), $customer, $project)->count(),
+                // Aufträge, die schon abgerechnet sind und erneut eine Pauschale erhalten (MVP-1850).
+                'flat_repeats' => app(FlatRateRepeats::class)->orderTitles($blocks),
             ],
         ];
     }

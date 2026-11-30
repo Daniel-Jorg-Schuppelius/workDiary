@@ -223,10 +223,9 @@ trait DedupsAndStages {
      * @param  class-string<Model>  $modelClass
      */
     private function resolveByExternalId(Organization $organization, string $externalId, string $modelClass, string $externalType): ?Model {
-        $morph = (new $modelClass)->getMorphClass();
         $ref = ExternalReference::query()
             ->forPlugin($organization, self::CSV_PLUGIN, $externalType)
-            ->where('referenceable_type', $morph)
+            ->forReferenceableType($modelClass)
             ->forExternalId($externalId)
             ->first();
 

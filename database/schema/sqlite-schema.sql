@@ -10779,6 +10779,7 @@ CREATE TABLE IF NOT EXISTS "contract_obligations"(
   "done_by" integer,
   "created_at" datetime,
   "updated_at" datetime,
+  "reminder_round" integer not null default '0',
   foreign key("organization_id") references "organizations"("id") on delete cascade,
   foreign key("contract_id") references "contracts"("id") on delete cascade,
   foreign key("responsible_user_id") references "users"("id") on delete set null,
@@ -26373,6 +26374,26 @@ CREATE INDEX "incoming_einvoices_org_awaited_idx" on "incoming_einvoices"(
   "organization_id",
   "awaited_invoice_number_key"
 );
+CREATE TABLE IF NOT EXISTS "lexoffice_time_vouchers"(
+  "id" integer primary key autoincrement not null,
+  "organization_id" integer not null,
+  "customer_id" integer not null,
+  "voucher_number" varchar,
+  "service_starts_on" date,
+  "service_ends_on" date,
+  "external_id" varchar,
+  "time_entry_ids" text,
+  "shortfall_ids" text,
+  "completed_at" datetime,
+  "created_at" datetime,
+  "updated_at" datetime,
+  foreign key("organization_id") references "organizations"("id") on delete cascade,
+  foreign key("customer_id") references "customers"("id") on delete restrict
+);
+CREATE INDEX "ltv_org_customer_idx" on "lexoffice_time_vouchers"(
+  "organization_id",
+  "customer_id"
+);
 
 INSERT INTO migrations VALUES(1,'0001_01_01_000000_create_users_table',1);
 INSERT INTO migrations VALUES(2,'0001_01_01_000001_create_cache_table',1);
@@ -27524,3 +27545,6 @@ INSERT INTO migrations VALUES(1147,'2027_04_30_100000_create_incoming_dismissed_
 INSERT INTO migrations VALUES(1148,'2027_05_01_100000_add_awaited_invoice_to_incoming_einvoices',6);
 INSERT INTO migrations VALUES(1149,'2027_05_02_100000_add_mail_body_to_incoming_einvoices',7);
 INSERT INTO migrations VALUES(1150,'2027_05_03_110000_add_is_active_to_service_templates',8);
+INSERT INTO migrations VALUES(1151,'2027_05_04_100000_add_reminder_round_to_contract_obligations',9);
+INSERT INTO migrations VALUES(1152,'2027_05_05_100000_create_lexoffice_time_vouchers_table',10);
+INSERT INTO migrations VALUES(1153,'2027_05_05_100100_move_lexoffice_time_voucher_references',10);

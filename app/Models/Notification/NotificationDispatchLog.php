@@ -12,6 +12,7 @@ namespace App\Models\Notification;
 
 use App\Enums\Notification\SmsDeliveryStatus;
 use App\Models\Concerns\BelongsToOrganization;
+use App\Models\Contracts\HasDispatchRound;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -65,6 +66,9 @@ class NotificationDispatchLog extends Model {
     /** Stufen-Präfix der SMS-Zeilen — je Empfänger genau eine je Alarm. */
     public const string STAGE_SMS_PREFIX = 'sms:';
 
+    /** Trennt die Terminfassung von der Stufe ({@see stageFor()}). */
+    public const string ROUND_SEPARATOR = '#';
+
     protected $table = 'notification_dispatch_log';
 
     protected $fillable = [
@@ -102,5 +106,22 @@ class NotificationDispatchLog extends Model {
      */
     public static function smsStageFor(int $userId, string $stage = self::STAGE_INITIAL): string {
         return self::STAGE_SMS_PREFIX . $stage . ':' . $userId;
+    }
+
+    /**
+     * Dedup-Stufe für ein Subjekt: trägt es Terminfassungen
+     * ({@see HasDispatchRound}), bekommt jede Fassung nach der ersten eigene
+     * Stufen (`initial#2`) — ein verschobener Termin wird wieder erinnert, die
+     * Zeilen der alten Fassung bleiben stehen.
+     */
+    public static function stageFor(Model $subject, string $stage): string {
+        $round = $subject instanceof HasDispatchRound ? $subject->dispatchRound() : 0;
+
+        return $round > 0 ? $stage . self::ROUND_SEPARATOR . $round : $stage;
+    }
+
+    /** Terminfassung, zu der eine Stufe gehört (auch SMS-Zeilen `sms:initial#2:<user>`). */
+    public static function roundOf(string $stage): int {
+        return preg_match('/' . self::ROUND_SEPARATOR . '(\d+)(?::|$)/', $stage, $match) === 1 ? (int) $match[1] : 0;
     }
 }

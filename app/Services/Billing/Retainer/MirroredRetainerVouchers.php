@@ -167,7 +167,7 @@ abstract class MirroredRetainerVouchers implements RetainerVoucherLinks {
 
         $refs = ExternalReference::query()
             ->forPlugin($organizationId, $this->pluginId(), self::EXT_TYPE)
-            ->where('referenceable_type', (new CustomerBillingStatement)->getMorphClass())
+            ->forReferenceableType(CustomerBillingStatement::class)
             ->whereIn('referenceable_id', $ids)
             ->get(['referenceable_id', 'external_id']);
         $vouchers = AccountingVoucher::query()->withoutGlobalScopes()
@@ -294,7 +294,7 @@ abstract class MirroredRetainerVouchers implements RetainerVoucherLinks {
     private function pushedInvoices(Organization $organization): array {
         $refs = ExternalReference::query()
             ->forPlugin($organization->id, $this->pluginId(), $this->invoiceExtType())
-            ->where('referenceable_type', (new Invoice)->getMorphClass())
+            ->forReferenceableType(Invoice::class)
             ->get(['external_id', 'referenceable_id']);
         if ($refs->isEmpty()) {
             return [];
@@ -321,7 +321,7 @@ abstract class MirroredRetainerVouchers implements RetainerVoucherLinks {
     private function linkedExternalIds(Organization $organization): array {
         return ExternalReference::query()
             ->forPlugin($organization, $this->pluginId(), self::EXT_TYPE)
-            ->where('referenceable_type', (new CustomerBillingStatement)->getMorphClass())
+            ->forReferenceableType(CustomerBillingStatement::class)
             ->pluck('external_id', 'referenceable_id')
             ->mapWithKeys(static fn ($externalId, $statementId): array => [(int) $statementId => (string) $externalId])
             ->all();

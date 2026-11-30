@@ -193,7 +193,7 @@ class LexofficeRetainerVouchers implements RetainerVoucherLinks {
 
         $refs = ExternalReference::query()
             ->forPlugin($organizationId, LexofficePlugin::ID, self::EXT_TYPE)
-            ->where('referenceable_type', (new CustomerBillingStatement)->getMorphClass())
+            ->forReferenceableType(CustomerBillingStatement::class)
             ->whereIn('referenceable_id', $ids)
             ->get(['referenceable_id', 'external_id']);
         $vouchers = LexofficeVoucher::query()
@@ -378,7 +378,7 @@ class LexofficeRetainerVouchers implements RetainerVoucherLinks {
     private function linkedExternalIds(Organization $organization): array {
         return ExternalReference::query()
             ->forPlugin($organization, LexofficePlugin::ID, self::EXT_TYPE)
-            ->where('referenceable_type', (new CustomerBillingStatement)->getMorphClass())
+            ->forReferenceableType(CustomerBillingStatement::class)
             ->pluck('external_id', 'referenceable_id')
             ->mapWithKeys(static fn ($externalId, $statementId): array => [(int) $statementId => (string) $externalId])
             ->all();
@@ -402,7 +402,7 @@ class LexofficeRetainerVouchers implements RetainerVoucherLinks {
     private function retainerInvoiceMap(Organization $organization): array {
         $refs = ExternalReference::query()
             ->forPlugin($organization->id, LexofficePlugin::ID, LexofficeInvoiceService::EXT_TYPE_INVOICE)
-            ->where('referenceable_type', (new Invoice)->getMorphClass())
+            ->forReferenceableType(Invoice::class)
             ->get(['external_id', 'referenceable_id']);
 
         if ($refs->isEmpty()) {

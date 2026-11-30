@@ -170,9 +170,18 @@ class XRechnungGenerator {
             // BR-IC-12: Lieferanschrift mit Lieferland — die eingefrorene Lieferanschrift, sonst die Kundenanschrift (MVP-1689);
             // XRechnung verlangt dort PLZ und Ort (BR-DE-10/11).
             $delivery = $this->deliveryAddress($buyer);
-            if ($this->deliveryCountry($delivery) === null
+            $deliveryCountry = $this->deliveryCountry($delivery);
+            if ($deliveryCountry === null
                 || ($profile->isXRechnung() && ($delivery['zip'] === '' || $delivery['city'] === ''))) {
                 $errors[] = (string) __('invoicing.einvoice.error.intra_community_delivery_address');
+            }
+            // § 6a UStG verlangt die Lieferung in einen anderen Mitgliedstaat (MVP-1853): eine Steuerfrage, deshalb Warnung.
+            if ($deliveryCountry !== null) {
+                if ($deliveryCountry->value === (strtoupper(trim($seller['country'])) ?: 'DE')) {
+                    $warnings[] = (string) __('invoicing.einvoice.warning.intra_community_delivery_domestic', ['country' => $deliveryCountry->value]);
+                } elseif (! in_array($deliveryCountry->value, array_map('strtoupper', (array) config('taxation.eu_countries', [])), true)) {
+                    $warnings[] = (string) __('invoicing.einvoice.warning.intra_community_delivery_outside_eu', ['country' => $deliveryCountry->value]);
+                }
             }
         }
         // BR-IC-02, BR-G-02: innergemeinschaftliche Lieferung und Ausfuhr nennen die USt-IdNr. des Verkäufers.
@@ -953,7 +962,7 @@ class XRechnungGenerator {
         }
 
         $references = \App\Models\Integration\ExternalReference::query()
-            ->where('referenceable_type', (new \App\Models\Project\Task)->getMorphClass())
+            ->forReferenceableType(\App\Models\Project\Task::class)
             ->whereIn('referenceable_id', array_values(array_unique($taskByItem)))
             ->orderBy('id')
             ->get()

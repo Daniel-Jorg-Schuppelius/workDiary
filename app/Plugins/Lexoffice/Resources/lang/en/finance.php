@@ -17,6 +17,11 @@ return [
         'time_voucher_mixed' => 'The times result in several tax cases (:case); a voucher carries only one. Please bill the times separately, for example via the invoicing handover per tax case.',
         'time_voucher_currency' => 'A Lexoffice voucher holds amounts in euros only, but the customer is billed in :currency. Please bill in workDiary or enter the voucher in Lexoffice manually.',
     ],
+    'time_voucher' => [
+        'flat_repeat' => 'The voucher contains a flat rate again for :count order although times of this order had already been billed (:orders). Please check the voucher in Lexoffice.|The voucher contains a flat rate again for :count orders although times of these orders had already been billed (:orders). Please check the voucher in Lexoffice.',
+        'outcome_unclear' => 'Lexoffice did not answer for time voucher :number. Please transfer again in a few minutes: the transfer then first checks whether Lexoffice created the voucher, and the times are not sent twice.',
+        'incomplete' => 'Time voucher :number is not completed yet: the answer from Lexoffice is pending or the takeover was interrupted. The next transfer completes it first.',
+    ],
     'error' => [
         'lexoffice_contact_missing' => 'No Lexoffice contact for the customer — please sync the contact first.',
         'lexoffice_delivery_no_customer' => 'A delivery without a customer cannot be handed over as a delivery note.',

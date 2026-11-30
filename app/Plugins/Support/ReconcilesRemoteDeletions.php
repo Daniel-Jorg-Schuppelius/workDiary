@@ -44,7 +44,7 @@ trait ReconcilesRemoteDeletions {
 
         $orphans = ExternalReference::query()
             ->forPlugin($organization, $this->pluginId(), $externalType)
-            ->where('referenceable_type', (new TimeEntry)->getMorphClass())
+            ->forReferenceableType(TimeEntry::class)
             ->whereNotIn('external_id', $seenKeys)
             // Was erst nach dem Abrufbeginn verknüpft wurde (Outbox-Anlage und
             // Stunden-Push in derselben Minute), hat dieser Lauf nie gelesen —

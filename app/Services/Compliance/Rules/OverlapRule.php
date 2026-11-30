@@ -38,6 +38,7 @@ final class OverlapRule implements ComplianceRule {
             ->whereBetween('date', DateRange::days($start->copy()->subDay(), $end->copy()->addDay()))
             ->when($shift->id, fn($q) => $q->where('id', '!=', $shift->id))
             ->with('shiftType')
+            ->orderBy('id')
             ->get();
 
         $violations = [];

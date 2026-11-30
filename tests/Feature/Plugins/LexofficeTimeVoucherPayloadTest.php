@@ -18,6 +18,7 @@ use App\Enums\Project\ProjectStatus;
 use App\Enums\TimeEntry\TimeEntryKind;
 use App\Exceptions\UnmappableTaxCaseException;
 use App\Models\Customer\Customer;
+use App\Models\Diary\DiaryEntry;
 use App\Models\Integration\ExternalReference;
 use App\Models\Platform\User;
 use App\Models\Project\Project;
@@ -129,6 +130,45 @@ final class LexofficeTimeVoucherPayloadTest extends TestCase {
         } finally {
             $fake->assertNothingSent();
         }
+    }
+
+    /** MVP-1850: Der Beleg hat keine Vorschau — eine erneute Pauschale für einen schon abgerechneten Auftrag meldet das Ergebnis. */
+    public function test_repeated_flat_rate_of_a_billed_order_is_reported_with_the_voucher(): void {
+        $customer = $this->customer(['country' => 'DE']);
+        $project = $this->project($customer);
+        $project->billingRules()->create([
+            'organization_id' => $this->organization->id,
+            'applies_to_kind' => null,
+            'item_type' => 'service',
+            'unit_name' => 'Pauschale',
+            'net_unit_price' => 250.0,
+        ]);
+        $order = DiaryEntry::factory()->create([
+            'organization_id' => $this->organization->id,
+            'user_id' => $this->accountant->id,
+            'project_id' => $project->id,
+            'customer_id' => $customer->id,
+            'title' => 'Wartung Kessel 2',
+        ]);
+        $this->entry($project, 60)->update(['diary_entry_id' => $order->id]);
+        FakePluginHttp::fake(['https://api.lexware.io/v1/vouchers*' => [
+            FakePluginHttp::response(['id' => 'voucher-1'], 201),
+            FakePluginHttp::response(['id' => 'voucher-2'], 201),
+        ]]);
+        $plugin = app(LexofficePlugin::class);
+        $from = CarbonImmutable::parse('2030-04-01');
+        $to = CarbonImmutable::parse('2030-04-30')->endOfDay();
+
+        $first = $plugin->exportCustomerTime($customer, $from, $to);
+        $this->entry($project, 30)->update(['diary_entry_id' => $order->id]);
+        $second = $plugin->exportCustomerTime($customer, $from, $to);
+
+        $this->assertSame([], $first['warnings'] ?? null);
+        $this->assertSame(
+            [trans_choice('lexoffice::finance.time_voucher.flat_repeat', 1, ['count' => 1, 'orders' => 'Wartung Kessel 2'])],
+            $second['warnings'] ?? null,
+        );
+        $this->assertSame(0, TimeEntry::query()->where('exported', false)->count());
     }
 
     /** @return array<string, mixed> */

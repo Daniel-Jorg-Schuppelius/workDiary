@@ -21,7 +21,6 @@ use App\Services\Billing\Dto\{ExternalInvoice, ExternalInvoiceFile, ExternalInvo
 use App\Services\Invoicing\EInvoice\XRechnungGenerator;
 use App\Services\Invoicing\InvoicePdfRenderer;
 use App\Services\Invoicing\OnlinePayment\InvoicePaymentLinkService;
-use App\Support\MorphMap;
 use ERechnungToolkit\Enums\ERechnungProfile;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -244,7 +243,7 @@ class InvoiceController extends Controller {
         return ExternalReference::query()
             ->withoutGlobalScopes()
             ->where('external_type', 'invoice')
-            ->where('referenceable_type', MorphMap::alias(Invoice::class))
+            ->forReferenceableType(Invoice::class)
             ->whereIn('referenceable_id', $invoices->map(static fn (Invoice $invoice): int => (int) $invoice->getKey())->all())
             ->get(['referenceable_id', 'plugin_id'])
             ->filter(static fn (ExternalReference $ref): bool => Route::has('invoices.' . $ref->plugin_id . '.pdf'))

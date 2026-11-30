@@ -60,7 +60,7 @@ class LexofficeInvoiceHandoverService {
                 ->select('referenceable_id')
                 ->where('plugin_id', LexofficePlugin::ID)
                 ->where('external_type', LexofficeInvoiceService::EXT_TYPE_INVOICE)
-                ->where('referenceable_type', (new Invoice)->getMorphClass()))
+                ->forReferenceableType(Invoice::class))
             ->whereHas('customer', function (Builder $q) use ($orgExternal): void {
                 if ($orgExternal) {
                     $q->where('billing_mode', BillingMode::Workdiary->value);

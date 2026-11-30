@@ -689,6 +689,7 @@ return [
     'ResaleAccountAllocation' => 'Lizenzkonto-Aufteilung',
     'LexofficeRecurringTemplate' => 'Lexoffice-Serienvorlage',
     'LexofficeRecurringTemplateLine' => 'Position einer Lexoffice-Serienvorlage',
+    'LexofficeTimeVoucher' => 'Lexoffice-Zeitbeleg',
     'ResalePlanLink' => 'Zuordnung Abo ↔ Serienvorlage',
     'ResaleArticleClassification' => 'Abo-Einstufung eines Artikels',
     'ResalePeriod' => 'Reselling-Abrechnungsperiode',

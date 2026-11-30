@@ -41,6 +41,7 @@ final class MaxDailyHoursRule implements ComplianceRule {
             ->whereDate('date', $dateStr)
             ->when($shift->id, fn($q) => $q->where('id', '!=', $shift->id))
             ->with('shiftType')
+            ->orderBy('id')
             ->get();
 
         $hours = $this->durationHours($shift);

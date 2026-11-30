@@ -19,7 +19,6 @@ use App\Models\Sales\{OrderConfirmation, Quote};
 use App\Plugins\Lexoffice\Api\LexofficeClientFactory;
 use App\Plugins\Lexoffice\Exceptions\LexofficeNotConfiguredException;
 use App\Plugins\Lexoffice\{LexofficeConfig, LexofficePlugin};
-use App\Support\MorphMap;
 use InvalidArgumentException;
 use Lexoffice\API\Client;
 use Lexoffice\API\Endpoints\Documents\{CreditNotesEndpoint, InvoicesEndpoint};
@@ -189,13 +188,13 @@ class LexofficeInvoiceService {
             ->latest('id')
             ->value('id');
         $candidates = array_filter([
-            [LexofficeOrderConfirmationService::EXT_TYPE_ORDER_CONFIRMATION, MorphMap::alias(OrderConfirmation::class), $confirmationId],
-            [LexofficeQuotationService::EXT_TYPE_QUOTATION, MorphMap::alias(Quote::class), $invoice->quote_id],
+            [LexofficeOrderConfirmationService::EXT_TYPE_ORDER_CONFIRMATION, OrderConfirmation::class, $confirmationId],
+            [LexofficeQuotationService::EXT_TYPE_QUOTATION, Quote::class, $invoice->quote_id],
         ], static fn (array $candidate): bool => $candidate[2] !== null);
-        foreach ($candidates as [$type, $alias, $id]) {
+        foreach ($candidates as [$type, $modelClass, $id]) {
             $externalId = ExternalReference::query()
                 ->forPlugin($invoice->organization_id, LexofficePlugin::ID, $type)
-                ->where('referenceable_type', $alias)
+                ->forReferenceableType($modelClass)
                 ->where('referenceable_id', $id)
                 ->whereNotNull('external_number')
                 ->value('external_id');
@@ -251,7 +250,7 @@ class LexofficeInvoiceService {
 
         $id = ExternalReference::query()
             ->forPlugin($invoice->organization_id, LexofficePlugin::ID, self::EXT_TYPE_INVOICE)
-            ->where('referenceable_type', $invoice->getMorphClass())
+            ->forReferenceableType(Invoice::class)
             ->where('referenceable_id', $invoice->parent_invoice_id)
             ->value('external_id');
 

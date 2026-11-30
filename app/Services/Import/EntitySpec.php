@@ -79,6 +79,8 @@ interface EntitySpec {
      * Bei {@see ImportOutcome::Failed} muss zusätzlich ein
      * {@see ValidationIssue} als zweiter Rückgabewert via Tuple geliefert
      * werden.
+     * Bei einem anderen Ergebnis ist er ein Hinweis zur übernommenen
+     * Zeile: Er steht im Protokoll des Laufs, zählt aber nicht als Fehler.
      *
      * @param  array<string, mixed>  $row
      * @return array{0: ImportOutcome, 1: ?ValidationIssue}

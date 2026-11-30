@@ -10,6 +10,7 @@
 
 namespace App\Plugins\Lexoffice;
 
+use APIToolkit\Exceptions\ApiException;
 use App\Enums\Invoicing\InvoiceStatus;
 use App\Enums\Numbering\NumberScope;
 use App\Enums\User\Permission;
@@ -20,27 +21,31 @@ use App\Models\Inventory\StockDelivery;
 use App\Models\Invoicing\Invoice;
 use App\Models\Manufacturing\ManufacturingOrder;
 use App\Models\Platform\{Organization, PluginSetting, User};
+use App\Models\Project\ProjectTimeShortfall;
 use App\Models\Supplier\Supplier;
 use App\Models\Time\TimeEntry;
 use App\Plugins\{AbstractPlugin, PluginHealth, PluginManager};
 use App\Plugins\Contracts\{ContactNumberIssuer, ContactSyncer, ContributesWhileInactive, NavigationContributor, Plugin, PluginCapability, SlotRenderer, TimeExporter};
 use App\Plugins\Lexoffice\Api\LexofficeClientFactory;
 use App\Plugins\Lexoffice\Enums\LexwareFeature;
-use App\Plugins\Lexoffice\Exceptions\LexofficeApiBusyException;
-use App\Plugins\Lexoffice\Models\LexofficePostingCategory;
+use App\Plugins\Lexoffice\Exceptions\{LexofficeApiBusyException, LexofficeNotConfiguredException};
+use App\Plugins\Lexoffice\Models\{LexofficePostingCategory, LexofficeTimeVoucher};
 use App\Plugins\Lexoffice\Services\{LexofficeIncomingInvoiceTarget, LexofficeService, LexofficeTaxConditions, LexofficeWebhookService};
 use App\Plugins\Lexoffice\Tariff\LexwareTariffService;
 use App\Plugins\Support\{ApiHealthProbe, PluginOrgContext};
+use App\Services\Invoicing\{BillableTimeAggregator, FlatRateRepeats, OutgoingTaxCaseResolver, PlaceOfSupplyResolver, TargetTopUps};
 use App\Services\Invoicing\Dto\{OutgoingTaxCase, TargetTopUpLine};
-use App\Services\Invoicing\{OutgoingTaxCaseResolver, PlaceOfSupplyResolver, TargetTopUps};
 use App\Services\Stammdaten\ContactNumberAdopter;
 use App\Support\Query\DateRange;
 use App\Support\Sqid;
-use Carbon\CarbonImmutable;
+use Carbon\{CarbonImmutable, CarbonInterface};
 use CommonToolkit\Enums\CurrencyCode;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
-use Illuminate\Support\Facades\{Cache, Log};
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\{Cache, DB, Log};
+use InvalidArgumentException;
+use RuntimeException;
 use Throwable;
 
 /**
@@ -67,6 +72,9 @@ class LexofficePlugin extends AbstractPlugin implements \App\Plugins\Contracts\S
 
     /** So lange weicht ein Lauf nach einer belegten API-Sperre aus, ohne je Kontakt erneut zu warten. */
     private const int API_BUSY_BACKOFF_SECONDS = 60;
+
+    /** So lange kann ein Zeitbeleg ohne Antwort drüben noch entstehen; vorher fragt kein Lauf nach ihm. */
+    private const int TIME_VOUCHER_OUTCOME_GRACE_SECONDS = 120;
 
     /** @var array<int, CarbonImmutable> Organisation → bis wann die API-Sperre als belegt gilt */
     private array $apiBusyUntil = [];
@@ -325,12 +333,16 @@ class LexofficePlugin extends AbstractPlugin implements \App\Plugins\Contracts\S
                     'contactRef' => $contactRef,
                     'categoryRef' => $categoryRef,
                     'categories' => $categories,
+                    // Zeitbelege hängen an ihrem Belegdatensatz (MVP-1856), der Kunde steht dort.
                     'voucherRefs' => ExternalReference::query()
                         ->forPlugin((int) $context->organization_id, self::ID, self::EXT_TYPE_VOUCHER)
-                        ->forReferenceable($context)
+                        ->forReferenceableType(LexofficeTimeVoucher::class)
+                        ->whereIn('referenceable_id', LexofficeTimeVoucher::query()->forCustomer($context)->select('id'))
                         ->orderByDesc('synced_at')
+                        ->orderByDesc('id')
                         ->limit(10)
                         ->get(),
+                    'openVouchers' => LexofficeTimeVoucher::query()->forCustomer($context)->whereNull('completed_at')->orderBy('id')->get(),
                 ])->render()
                 : view('lexoffice::suppliers._panel', ['supplier' => $context, 'contactRef' => $contactRef, 'categoryRef' => $categoryRef, 'categories' => $categories])->render();
         }
@@ -376,8 +388,12 @@ class LexofficePlugin extends AbstractPlugin implements \App\Plugins\Contracts\S
             ->block(LexofficeConfig::API_LOCK_WAIT_SHORT, fn (): array => $this->exportCustomerTimeLocked($customer, $from, $to));
     }
 
-    /** @return array{external_id: string, external_type: string, payload?: array<string, mixed>} */
+    /** @return array{external_id: string, external_type: string, payload?: array<string, mixed>, warnings?: list<string>} */
     private function exportCustomerTimeLocked(Customer $customer, CarbonImmutable $from, CarbonImmutable $to): array {
+        $service = new LexofficeService((int) $customer->organization_id);
+        // Zuerst der offene Beleg: Seine Zeiten gelten sonst als nicht übertragen und gingen erneut hinaus (MVP-1856).
+        $finished = $this->finishOpenTimeVouchers($customer, $service);
+
         $entries = TimeEntry::query()
             ->whereHas('project', fn($q) => $q->where('customer_id', $customer->id))
             ->whereBetween('date', DateRange::days($from, $to))
@@ -392,13 +408,15 @@ class LexofficePlugin extends AbstractPlugin implements \App\Plugins\Contracts\S
         $topUpLines = $topUps->lines($topUps->openQuery($customer, $period)->orderBy('date')->orderBy('user_id')->get(), $customer, $customer->organization);
 
         if ($entries->isEmpty() && $topUpLines->isEmpty()) {
-            return [
+            return $finished ?? [
                 'external_id' => '',
                 'external_type' => self::EXT_TYPE_VOUCHER,
                 'payload' => ['skipped' => true, 'reason' => 'no billable entries'],
             ];
         }
         $taxCase = $this->timeVoucherTaxCase($customer, $entries, $topUpLines, $to);
+        // Vor dem Verbrauch der Zeiten: Aufträge, die erneut eine Pauschale erhalten (MVP-1850).
+        $flatRepeats = app(FlatRateRepeats::class)->orderTitles(app(BillableTimeAggregator::class)->aggregate($entries, $customer->organization));
 
         $contactRef = ExternalReference::query()
             ->forPlugin($customer->organization_id, self::ID, self::EXT_TYPE_CONTACT)
@@ -408,44 +426,134 @@ class LexofficePlugin extends AbstractPlugin implements \App\Plugins\Contracts\S
         $contactExternalId = $contactRef !== null ? $contactRef->external_id : $this->pushContact($customer);
 
         // Lexware verlangt eine Belegnummer (MVP-1723): Kunde, Leistungsende und laufende Nummer der Zeitbelege des Kunden.
-        $previous = ExternalReference::query()
-            ->forPlugin($customer->organization_id, self::ID, self::EXT_TYPE_VOUCHER)
-            ->forReferenceable($customer)
-            ->count();
+        $previous = LexofficeTimeVoucher::query()->forCustomer($customer)->count();
         $voucherNumber = sprintf('ZE-%s-%s-%d', trim((string) $customer->number) !== '' ? trim((string) $customer->number) : $customer->sqid, $to->format('Ymd'), $previous + 1);
+        $payload = $service->timeVoucherPayload($customer, $entries, $from, $to, $contactExternalId, $taxCase, $voucherNumber, $topUpLines);
 
-        $result = (new LexofficeService((int) $customer->organization_id))->createTimeVoucher($customer, $entries, $from, $to, $contactExternalId, $taxCase, $voucherNumber, $topUpLines);
-
-        $voucherRef = ExternalReference::create([
+        // Vor dem Aufruf festgehalten (MVP-1856): Scheitert danach etwas, bleibt sichtbar, welche Zeiten unterwegs waren.
+        $voucher = LexofficeTimeVoucher::create([
             'organization_id' => $customer->organization_id,
-            'plugin_id' => self::ID,
-            'external_type' => self::EXT_TYPE_VOUCHER,
-            'referenceable_type' => $customer->getMorphClass(),
-            'referenceable_id' => $customer->getKey(),
-            'external_id' => $result['external_id'],
-            'payload' => $result['payload'],
-            'synced_at' => now(),
+            'customer_id' => $customer->getKey(),
+            'voucher_number' => $voucherNumber,
+            'service_starts_on' => $from->toDateString(),
+            'service_ends_on' => $to->toDateString(),
+            'time_entry_ids' => array_map(intval(...), $entries->modelKeys()),
+            'shortfall_ids' => $topUpLines->map(static fn (TargetTopUpLine $line): int => (int) $line->shortfall->id)->values()->all(),
         ]);
 
-        // Mark exported so the same entries are not transmitted twice.
-        TimeEntry::query()
-            ->whereIn('id', $entries->pluck('id'))
-            ->update(['exported' => true]);
+        try {
+            $externalId = $service->sendTimeVoucher($payload);
+        } catch (Throwable $e) {
+            if (self::timeVoucherNotCreated($e)) {
+                $voucher->delete();
 
-        $conflicts = $topUps->markBilledByVoucher($topUpLines, $voucherRef);
-        if ($conflicts !== []) {
-            // Der Beleg ist schon in Lexoffice: Die Auffüllung dort prüfen, sie ist anderweitig berechnet oder erledigt.
-            Log::warning('Lexoffice time voucher: top-up meanwhile billed or resolved elsewhere', ['external_reference_id' => $voucherRef->id, 'shortfall_ids' => $conflicts]);
+                throw $e;
+            }
+
+            throw new RuntimeException((string) __('lexoffice::finance.time_voucher.outcome_unclear', ['number' => $voucherNumber]), 0, $e);
         }
 
-        // Pauschal abgerechnete Projekte: Der Beleg schließt ihren Soll-Befund wie der Rechnungslauf (MVP-1716).
-        $topUps->settleFlatRateByVoucher($customer, $period, $entries, $voucherRef);
+        // Allein und zuerst: Mit der Beleg-ID schließt der nächste Lauf ab, ohne Lexoffice zu fragen.
+        $voucher->update(['external_id' => $externalId]);
+        $voucherRef = $this->completeTimeVoucher($customer, $voucher, $entries, $topUpLines, $period, $payload);
 
         return [
             'external_id' => $voucherRef->external_id,
             'external_type' => self::EXT_TYPE_VOUCHER,
-            'payload' => $result['payload'],
+            'payload' => $payload,
+            'warnings' => $flatRepeats === [] ? [] : [trans_choice('lexoffice::finance.time_voucher.flat_repeat', count($flatRepeats), ['count' => count($flatRepeats), 'orders' => implode(', ', $flatRepeats)])],
         ];
+    }
+
+    /**
+     * Offene Zeitbelege des Kunden abschließen (MVP-1856). Mit Beleg-ID fehlt
+     * nur die Übernahme; ohne sie entscheidet Lexoffice über die Belegnummer:
+     * gefunden wird übernommen, unbekannt verworfen — die Zeiten gehen dann
+     * mit dem nächsten Beleg.
+     *
+     * @return array{external_id: string, external_type: string, payload: array<string, mixed>}|null zuletzt abgeschlossener Beleg
+     */
+    private function finishOpenTimeVouchers(Customer $customer, LexofficeService $service): ?array {
+        $finished = null;
+        $open = LexofficeTimeVoucher::query()->forCustomer($customer)->whereNull('completed_at')->orderBy('id')->get();
+        foreach ($open as $voucher) {
+            if ($voucher->external_id === null) {
+                // Eine Anfrage ohne Antwort kann drüben noch laufen: erst nach der Frist nachsehen.
+                if ($voucher->created_at === null || $voucher->created_at->gt(now()->subSeconds(self::TIME_VOUCHER_OUTCOME_GRACE_SECONDS))) {
+                    throw new RuntimeException((string) __('lexoffice::finance.time_voucher.outcome_unclear', ['number' => $voucher->voucher_number]));
+                }
+                $externalId = $service->findVoucherIdByNumber((string) $voucher->voucher_number);
+                if ($externalId === null) {
+                    $voucher->delete();
+
+                    continue;
+                }
+                $voucher->update(['external_id' => $externalId]);
+            }
+
+            $entries = TimeEntry::query()->whereIn('id', $voucher->time_entry_ids ?? [])->with('project')->get();
+            $topUps = app(TargetTopUps::class);
+            $topUpLines = $topUps->lines(
+                ProjectTimeShortfall::query()->whereIn('id', $voucher->shortfall_ids ?? [])->orderBy('date')->orderBy('user_id')->get(),
+                $customer,
+                $customer->organization,
+            );
+            $payload = ['voucherNumber' => $voucher->voucher_number, 'resumed' => true];
+            $reference = $this->completeTimeVoucher($customer, $voucher, $entries, $topUpLines, ['from' => $voucher->service_starts_on, 'to' => $voucher->service_ends_on], $payload);
+            $finished = ['external_id' => $reference->external_id, 'external_type' => self::EXT_TYPE_VOUCHER, 'payload' => $payload];
+        }
+
+        return $finished;
+    }
+
+    /**
+     * Übernahme eines in Lexoffice angelegten Belegs in einem Zug: Referenz am
+     * Belegdatensatz, Zeiten als übertragen, Auffüllungen und Pauschal-Befunde.
+     * Bricht etwas ab, bleibt der Beleg offen und der nächste Lauf wiederholt alles.
+     *
+     * @param  EloquentCollection<int, TimeEntry>  $entries
+     * @param  Collection<int, TargetTopUpLine>  $topUpLines
+     * @param  array{from?: string|CarbonInterface|null, to?: string|CarbonInterface|null}  $period
+     * @param  array<string, mixed>  $payload
+     */
+    private function completeTimeVoucher(Customer $customer, LexofficeTimeVoucher $voucher, EloquentCollection $entries, Collection $topUpLines, array $period, array $payload): ExternalReference {
+        return DB::transaction(function () use ($customer, $voucher, $entries, $topUpLines, $period, $payload): ExternalReference {
+            $voucherRef = ExternalReference::create([
+                'organization_id' => $customer->organization_id,
+                'plugin_id' => self::ID,
+                'external_type' => self::EXT_TYPE_VOUCHER,
+                'referenceable_type' => $voucher->getMorphClass(),
+                'referenceable_id' => $voucher->getKey(),
+                'external_id' => $voucher->external_id,
+                'payload' => $payload,
+                'synced_at' => now(),
+            ]);
+
+            // Mark exported so the same entries are not transmitted twice.
+            TimeEntry::query()
+                ->whereIn('id', $entries->pluck('id'))
+                ->update(['exported' => true]);
+
+            $topUps = app(TargetTopUps::class);
+            $conflicts = $topUps->markBilledByVoucher($topUpLines, $voucherRef);
+            if ($conflicts !== []) {
+                // Der Beleg ist schon in Lexoffice: Die Auffüllung dort prüfen, sie ist anderweitig berechnet oder erledigt.
+                Log::warning('Lexoffice time voucher: top-up meanwhile billed or resolved elsewhere', ['external_reference_id' => $voucherRef->id, 'shortfall_ids' => $conflicts]);
+            }
+
+            // Pauschal abgerechnete Projekte: Der Beleg schließt ihren Soll-Befund wie der Rechnungslauf (MVP-1716).
+            $topUps->settleFlatRateByVoucher($customer, $period, $entries, $voucherRef);
+            $voucher->update(['completed_at' => now()]);
+
+            return $voucherRef;
+        });
+    }
+
+    /** Lexoffice hat den Beleg sicher nicht angelegt: nichts gesendet oder mit 4xx abgelehnt. */
+    private static function timeVoucherNotCreated(Throwable $e): bool {
+        return $e instanceof InvalidArgumentException
+            || $e instanceof LexofficeNotConfiguredException
+            || ($e instanceof ApiException && $e->getCode() >= 400 && $e->getCode() < 500 && $e->getCode() !== 408);
     }
 
     /**

@@ -141,6 +141,9 @@ mit Leistungsnachweisen ausstatten und zustellen, ohne eigene Rechnung.
    Original und ordnet die Positionen der Übergabe zu. Für geteilte,
    gebündelte oder direkt im Fakturasystem angelegte Rechnungen nutzen Sie
    **Weitere Rechnung zuordnen**.
+   WorkDiary prüft dabei, ob die Rechnung dem Kunden der Übergabe gehört.
+   Bei orgaMAX, sevDesk und easybill muss der Kontakt der Rechnung dafür
+   mit dem Kunden verknüpft sein; sonst lehnt WorkDiary die Zuordnung ab.
 3. Weichen die Positionen beim Anbieter ab, bestätigen Sie die Abweichung
    auf der Rechnungsseite mit einer Begründung. Ohne Bestätigung sperrt der
    Versand.

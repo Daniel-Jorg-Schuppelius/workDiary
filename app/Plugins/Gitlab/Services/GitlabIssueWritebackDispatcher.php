@@ -87,7 +87,7 @@ class GitlabIssueWritebackDispatcher extends AbstractGitIssueWritebackDispatcher
 
         $issue = ExternalReference::query()
             ->forPlugin($organizationId, GitlabPlugin::ID, GitlabPlugin::EXT_TYPE_ISSUE)
-            ->where('referenceable_type', (new Task)->getMorphClass())
+            ->forReferenceableType(Task::class)
             ->where('referenceable_id', $timeEntry->task_id)
             ->first();
         if ($issue === null) {

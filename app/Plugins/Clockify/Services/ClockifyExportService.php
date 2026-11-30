@@ -169,7 +169,7 @@ class ClockifyExportService extends AbstractTimeEntryPushService {
     private function clockifyProjectIdByProjectId(Organization $organization): array {
         $referenceByKey = ExternalReference::query()
             ->forPlugin($organization, ClockifyPlugin::ID, MatchingTimeImportService::EXT_TYPE_PROJECT)
-            ->where('referenceable_type', (new Project)->getMorphClass())
+            ->forReferenceableType(Project::class)
             ->pluck('referenceable_id', 'external_id')
             ->mapWithKeys(fn ($projectId, $key): array => [(string) $key => (int) $projectId])
             ->all();

@@ -210,6 +210,9 @@ decision on the document, the system clears the email text together with
 subject, sender name and attachment names; the document itself and the sender
 address, time of receipt and mailbox remain. A cleared text is not reloaded.
 The operator sets the period (`INVOICING_MAIL_TEXT_RETENTION_DAYS`, 0 = never).
+The audit log of the document does not contain subject, sender name and
+attachment names; in older log entries the same run redacts them and records
+this in the redaction record.
 
 **Work through:** in the “To assign” and “To review” tabs, “Work through”
 opens the first document. The header shows the position (“3 of 17”) and

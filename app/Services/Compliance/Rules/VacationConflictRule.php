@@ -16,6 +16,7 @@ use App\Enums\Vacation\VacationStatus;
 use App\Models\Absence\Vacation;
 use App\Models\Schedule\ScheduledShift;
 use App\Services\Compliance\{ComplianceRule, ComplianceViolation};
+use App\Support\Query\DateRange;
 
 /** Schicht fällt in genehmigten Urlaub des Mitarbeiters. */
 final class VacationConflictRule implements ComplianceRule {
@@ -31,8 +32,10 @@ final class VacationConflictRule implements ComplianceRule {
             $vacation = Vacation::query()
                 ->where('user_id', $shift->user_id)
                 ->whereIn('status', [VacationStatus::Approved, VacationStatus::Pending])
-                ->where('start_date', '<=', $dateStr)
+                // Halboffen: der date-Cast speichert „Y-m-d 00:00:00“, SQLite vergleicht Zeichenketten.
+                ->where('start_date', '<', DateRange::dayAfter($dateStr))
                 ->where('end_date', '>=', $dateStr)
+                ->orderBy('id')
                 ->first();
         }
 

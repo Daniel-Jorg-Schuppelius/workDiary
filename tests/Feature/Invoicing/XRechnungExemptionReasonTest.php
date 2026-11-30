@@ -89,6 +89,10 @@ final class XRechnungExemptionReasonTest extends TestCase {
         $customer = $this->customer('CH');
         $draft = app(InvoiceGenerator::class)->emptyDraft($customer);
         $draft->update(['category' => Invoice::CATEGORY_MATERIAL]);
+        // Wie beim Speichern im Formular: Der Entwurf kam als Leistung ins Drittland an, sein Hinweis folgt dem neuen Fall (MVP-1852).
+        app(InvoiceIssueService::class)->alignTaxCase($draft);
+        $draft->save();
+        $this->assertStringContainsString((string) config('taxation.notes.export_goods'), (string) $draft->refresh()->notes);
         $invoice = $this->issued($customer, [['Steuermodul S7', null, null]], $draft);
 
         $xml = app(XRechnungGenerator::class)->generate($invoice);

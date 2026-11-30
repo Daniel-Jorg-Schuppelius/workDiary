@@ -534,6 +534,7 @@ return [
             'no_provider' => 'Für dieses Übergabeziel gibt es keinen Abruf von Rechnungen.',
             'not_configured' => ':program ist in dieser Organisation nicht eingerichtet.',
             'other_customer' => 'Die Rechnung gehört zu einem anderen Kunden.',
+            'recipient_unknown' => 'Der Empfänger dieser Rechnung ließ sich nicht prüfen: :program nennt dafür keinen Kontakt, der hier mit einem Kunden verknüpft ist. Verknüpfen Sie den Kontakt mit dem Kunden oder starten Sie den Belegabruf und ordnen Sie die Rechnung danach erneut zu.',
             'fetch_failed' => ':program hat die Rechnung nicht geliefert: :message',
             'transfer_not_transferred' => 'Nur übergebene Nachweise lassen sich einer Rechnung zuordnen.',
             'foreign_position' => 'Eine gewählte Position gehört nicht zu diesem Nachweis.',

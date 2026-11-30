@@ -227,6 +227,9 @@ testo dell’e-mail insieme a oggetto, nome del mittente e nomi degli allegati;
 il documento stesso, l’indirizzo del mittente, l’ora di ricezione e la casella
 restano. Un testo cancellato non viene ricaricato. Il gestore imposta il
 termine (`INVOICING_MAIL_TEXT_RETENTION_DAYS`, 0 = mai).
+Il registro di audit del documento non contiene oggetto, nome del mittente e
+nomi degli allegati; nelle voci più vecchie la stessa procedura li oscura e
+lo annota nel registro degli oscuramenti.
 
 **Elabora in sequenza:** nelle schede «Da assegnare» e «Da verificare»,
 «Elabora in sequenza» apre il primo documento. L’intestazione mostra la

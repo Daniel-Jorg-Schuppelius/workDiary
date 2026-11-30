@@ -171,7 +171,7 @@ class TogglImportService extends MatchingTimeImportService {
 
         $references = ExternalReference::query()
             ->forPlugin($organization, TogglPlugin::ID, self::EXT_TYPE_ENTRY)
-            ->where('referenceable_type', (new TimeEntry)->getMorphClass())
+            ->forReferenceableType(TimeEntry::class)
             ->whereLikeEscaped('external_id', $foreignPrefix, 'prefix')
             ->whereIn('referenceable_id', TimeEntry::query()->withoutGlobalScopes()
                 ->where('organization_id', $organization->id)

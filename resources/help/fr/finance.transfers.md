@@ -147,6 +147,9 @@ facture propre.
    récupère le numéro, l’état et l’original et affecte les positions du
    transfert. Pour les factures scindées, regroupées ou créées directement
    dans le système de facturation, utilisez **Affecter une autre facture**.
+   WorkDiary vérifie que la facture appartient au client du transfert. Pour
+   orgaMAX, sevDesk et easybill, le contact de la facture doit être associé
+   au client ; sinon WorkDiary refuse l’affectation.
 3. Si les positions chez le prestataire diffèrent, confirmez l’écart sur la
    page de la facture avec un motif. Sans confirmation, l’envoi est bloqué.
 4. Créez ou téléversez des justificatifs dans la carte **Pièces

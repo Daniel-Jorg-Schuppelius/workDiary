@@ -58,4 +58,17 @@ interface ExternalInvoiceProvider {
      * Die Fremd-ID kommt bei der Zuordnung aus der Anfrage: gehört die Rechnung einem anderen Kunden, lehnt der Kern ab.
      */
     public function mirroredCustomerId(int $organizationId, string $externalId): ?int;
+
+    /**
+     * Ob eine Rechnung nur mit geprüftem Empfänger zugeordnet werden darf. Programme mit fortlaufenden, also
+     * durchzählbaren Rechnungs-IDs verlangen das: nennt der Belegspiegel keinen Kunden, fragt der Kern
+     * {@see remoteCustomerId()} und lehnt ohne Antwort ab.
+     */
+    public function requiresKnownRecipient(): bool;
+
+    /**
+     * Empfänger der Rechnung beim Anbieter nachlesen, ohne den Belegspiegel zu ändern; null, wenn sich die Rechnung
+     * dort keinem Kunden dieser Organisation zuordnen lässt. Wirft bei Netz- oder API-Fehlern.
+     */
+    public function remoteCustomerId(int $organizationId, string $externalId): ?int;
 }

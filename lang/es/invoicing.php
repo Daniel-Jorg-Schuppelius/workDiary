@@ -85,6 +85,9 @@ return [
             'too_large' => 'La factura electrónica con documentos ocupa :size; este destinatario acepta como máximo :limit. Reduzca o quite documentos.',
         ],
         'warning' => [
+            // K mit Lieferland im Inland oder außerhalb der EU (MVP-1853).
+            'intra_community_delivery_domestic' => 'Entrega intracomunitaria (categoría K): la dirección de entrega está en el país de la organización (:country). Solo la entrega a otro Estado miembro está exenta según el § 6a UStG; compruebe la dirección de entrega y el caso fiscal, en caso de duda con su asesoría fiscal.',
+            'intra_community_delivery_outside_eu' => 'Entrega intracomunitaria (categoría K): la dirección de entrega está fuera de la UE (:country). Solo la entrega a otro Estado miembro está exenta según el § 6a UStG; a un país tercero sería una exportación. Compruebe la dirección de entrega y el caso fiscal, en caso de duda con su asesoría fiscal.',
             'missing_seller_contact' => 'Contacto del vendedor incompleto (nombre, teléfono, correo) — la XRechnung exige datos de contacto completos (BR-DE-2).',
             'missing_bic' => 'Falta el BIC (recomendado para transferencias SEPA).',
             'standard_zero_rate_draft' => 'El borrador está al 0 %, pero su caso fiscal es sujeto (S); EN 16931 exige para S un tipo impositivo superior al 0 % (BR-S-05). La emisión asigna a las posiciones sin categoría de IVA propia el tipo del caso fiscal (:rate %) y se detiene una vez para que revise los totales.',
@@ -101,6 +104,12 @@ return [
 
     // Vista previa de la factura en el diálogo de creación (MVP-462).
     'source_times' => 'Mostrar :count registro de tiempo de origen|Mostrar :count registros de tiempo de origen',
+    // Erneute Pauschale für einen schon abgerechneten Auftrag (MVP-1850).
+    'flat_repeat' => [
+        'title' => 'Tarifa plana para un pedido ya facturado',
+        'preview' => 'Se genera de nuevo una tarifa plana para :count pedido aunque ya se han facturado tiempos de este pedido (:orders). Si no debe cobrarse otra vez, excluya abajo los tiempos del pedido.|Se genera de nuevo una tarifa plana para :count pedidos aunque ya se han facturado tiempos de estos pedidos (:orders). Si no debe cobrarse otra vez, excluya abajo los tiempos de los pedidos.',
+        'transfer' => 'Se genera de nuevo una tarifa plana para :count pedido aunque ya se han facturado tiempos de este pedido (:orders). Si no debe cobrarse otra vez, anule el traspaso y deje fuera los tiempos (otro período o no facturable).|Se genera de nuevo una tarifa plana para :count pedidos aunque ya se han facturado tiempos de estos pedidos (:orders). Si no debe cobrarse otra vez, anule el traspaso y deje fuera los tiempos (otro período o no facturable).',
+    ],
     'preview' => [
         'heading' => 'Vista previa:',
         'empty' => 'No hay tiempos facturables ni desplazamientos para los filtros seleccionados.',

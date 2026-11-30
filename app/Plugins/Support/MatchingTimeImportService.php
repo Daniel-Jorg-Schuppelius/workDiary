@@ -249,7 +249,7 @@ abstract class MatchingTimeImportService {
             return 'conflict';
         }
 
-        if ($this->monthLocked((int) $timeEntry->user_id, $this->entryDay($organization, $timeEntry), $this->organizationDay($organization, $entry->startedAt))) {
+        if ($this->monthLocked((int) $timeEntry->user_id, $this->entryDay($organization, $timeEntry), $this->entryDate($timeEntry), $this->organizationDay($organization, $entry->startedAt))) {
             $this->recordLockedMonthCase(
                 $organization,
                 IntegrationInboxItem::REASON_LOCKED_MONTH_CHANGED,

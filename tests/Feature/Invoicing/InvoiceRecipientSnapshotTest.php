@@ -177,6 +177,32 @@ final class InvoiceRecipientSnapshotTest extends TestCase {
         $this->assertSame('991-99999-78', $recipient['buyer_reference']);
     }
 
+    /** MVP-1854: Eine nach dem Ausstellen gepflegte Registerkennung gehört nicht in den Nachdruck (BT-47). */
+    public function test_older_snapshot_does_not_take_the_register_number_of_todays_customer(): void {
+        $customer = $this->customer('DE');
+        $invoice = $this->issue($this->draft($customer, [['Montage', null, null]]));
+        $snapshot = $invoice->party_snapshot;
+        unset($snapshot['buyer']['register_number']);
+        $invoice->forceFill(['party_snapshot' => $snapshot])->saveQuietly();
+
+        $customer->update(['register_number' => 'HRB 12345']);
+        $reloaded = Invoice::query()->findOrFail($invoice->id);
+
+        $this->assertSame('', $reloaded->recipient()['register_number']);
+        $this->assertStringNotContainsString('HRB 12345', app(XRechnungGenerator::class)->generate($reloaded));
+    }
+
+    /** Gegenprobe: Ein Snapshot mit Registerkennung behält sie, auch wenn der Kunde sie später ändert. */
+    public function test_frozen_register_number_stays(): void {
+        $customer = $this->customer('DE');
+        $customer->update(['register_number' => 'HRB 12345']);
+        $invoice = $this->issue($this->draft($customer->refresh(), [['Montage', null, null]]));
+
+        $customer->update(['register_number' => 'HRB 99999']);
+
+        $this->assertSame('HRB 12345', Invoice::query()->findOrFail($invoice->id)->recipient()['register_number']);
+    }
+
     /**
      * Stornorechnung und Gutschrift sind eigene Belege: Sie frieren ihren
      * Empfänger beim eigenen Ausstellen ein (§ 14 Abs. 4 Nr. 1 UStG: Anschrift bei

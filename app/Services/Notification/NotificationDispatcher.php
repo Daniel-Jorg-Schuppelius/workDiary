@@ -142,7 +142,7 @@ class NotificationDispatcher {
             ->where('event', $event->value)
             ->where('subject_type', $subject->getMorphClass())
             ->where('subject_id', $subject->getKey())
-            ->where('stage', $stage)
+            ->where('stage', NotificationDispatchLog::stageFor($subject, $stage))
             ->first();
 
         return $entry !== null && $entry->created_at !== null
@@ -342,6 +342,8 @@ class NotificationDispatcher {
      * genau ein Prozess gewinnt; alle weiteren (auch parallele) verlieren.
      */
     private function claimDispatch(int $organizationId, NotificationEvent $event, Model $subject, string $stage, int $recipientCount): bool {
+        // Verschiebbare Termine: je Terminfassung eigene Stufen, die alten Zeilen bleiben.
+        $stage = NotificationDispatchLog::stageFor($subject, $stage);
         $exists = NotificationDispatchLog::query()
             ->withoutGlobalScopes()
             ->where('organization_id', $organizationId)
@@ -402,7 +404,7 @@ class NotificationDispatcher {
         // die Plattform verlässt — alle Tore (kritisches Ereignis, Opt-in der
         // Person, Gateway, Budget) liegen im SmsChannelService.
         if ($rule->usesChannel(NotificationChannel::Sms) && ! $quiet
-            && app(SmsChannelService::class)->send($user, $event, $subject, $payload, $stage)) {
+            && app(SmsChannelService::class)->send($user, $event, $subject, $payload, NotificationDispatchLog::stageFor($subject, $stage))) {
             $delivered = true;
         }
 

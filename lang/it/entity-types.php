@@ -689,6 +689,7 @@ return [
     'ResaleAccountAllocation' => 'Ripartizione del conto licenze',
     'LexofficeRecurringTemplate' => 'Modello ricorrente Lexoffice',
     'LexofficeRecurringTemplateLine' => 'Riga di un modello ricorrente Lexoffice',
+    'LexofficeTimeVoucher' => 'Giustificativo dei tempi Lexoffice',
     'ResalePlanLink' => 'Collegamento abbonamento ↔ modello ricorrente',
     'ResaleArticleClassification' => 'Classificazione abbonamento di un articolo',
     'ResalePeriod' => 'Periodo di fatturazione (rivendita)',

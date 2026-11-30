@@ -395,6 +395,7 @@ return [
             'no_provider' => 'Cette cible de transfert ne permet pas de récupérer des factures.',
             'not_configured' => ':program n’est pas configuré dans cette organisation.',
             'other_customer' => 'La facture appartient à un autre client.',
+            'recipient_unknown' => 'Le destinataire de cette facture n’a pas pu être vérifié : :program n’indique aucun contact associé ici à un client. Associez le contact au client ou lancez la récupération des pièces, puis affectez de nouveau la facture.',
             'fetch_failed' => ':program n’a pas renvoyé la facture : :message',
             'transfer_not_transferred' => 'Seuls les justificatifs transférés peuvent être affectés à une facture.',
             'foreign_position' => 'Une position choisie n’appartient pas à ce justificatif.',

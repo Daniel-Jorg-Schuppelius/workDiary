@@ -234,6 +234,10 @@ efface le texte de l’e-mail ainsi que l’objet, le nom de l’expéditeur et 
 noms des pièces jointes ; la pièce elle-même, l’adresse de l’expéditeur,
 l’heure de réception et la boîte restent. Un texte effacé n’est pas rechargé.
 L’exploitant règle le délai (`INVOICING_MAIL_TEXT_RETENTION_DAYS`, 0 = jamais).
+Le journal d’audit de la pièce ne contient ni l’objet, ni le nom de
+l’expéditeur, ni les noms des pièces jointes ; dans les entrées plus
+anciennes, le même traitement les masque et le consigne dans le registre des
+masquages.
 
 **Traiter à la suite :** dans les onglets « À attribuer » et « À vérifier »,
 « Traiter à la suite » ouvre la première entrée. L’en-tête indique la position

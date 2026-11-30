@@ -110,6 +110,7 @@ final class IntegrationManifest extends Manifest {
             'lexoffice_posting_categories',
             'lexoffice_recurring_template_lines',
             'lexoffice_recurring_templates',
+            'lexoffice_time_vouchers',
             'lexoffice_voucher_categories',
             'lexoffice_voucher_lines',
             'lexoffice_vouchers',

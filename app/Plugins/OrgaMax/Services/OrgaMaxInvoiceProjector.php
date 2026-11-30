@@ -90,11 +90,9 @@ class OrgaMaxInvoiceProjector {
         }
 
         $reference = ExternalReference::query()
-            ->where('organization_id', $organizationId)
-            ->where('plugin_id', OrgaMaxPlugin::ID)
-            ->where('external_type', 'customer')
+            ->forPlugin($organizationId, OrgaMaxPlugin::ID, 'customer')
             ->where('external_id', $externalCustomerId)
-            ->where('referenceable_type', (new Customer)->getMorphClass())
+            ->forReferenceableType(Customer::class)
             ->first();
 
         return $reference?->referenceable_id;

@@ -15,13 +15,17 @@ namespace App\Services\Article\Import;
 use App\Enums\Article\{ArticleStatus, ArticleType};
 use App\Enums\Import\{ImportEntity, ImportErrorCode};
 use App\Enums\Invoicing\PlaceOfSupplyKind;
+use App\Models\Article\Article;
+use App\Models\Integration\ExternalReferenceAlias;
 use App\Models\Platform\Organization;
 use App\Services\Import\{ImportOutcome, InboxFirstSpec, ValidationIssue};
 use App\Services\Import\Specs\AbstractEntitySpec;
 use App\Services\Import\Specs\Concerns\DedupsAndStages;
 use App\Services\Integration\Profiles\ArticleMatchProfile;
+use App\Services\Numbering\NumberAuthority;
 use CommonToolkit\Enums\CurrencyCode;
 use CommonToolkit\Helper\Data\StringHelper;
+use Illuminate\Database\Eloquent\Model;
 use Throwable;
 
 /**
@@ -33,7 +37,15 @@ use Throwable;
  * gemeinsamen {@see EntityMatcher} (number/gtin), erzeugt also keine Dublette.
  */
 class ArticleSpec extends AbstractEntitySpec implements InboxFirstSpec {
-    use DedupsAndStages;
+    use DedupsAndStages {
+        applyMatch as private fillMatch;
+    }
+
+    /** Führt eine Warenwirtschaft die Artikelnummern (MVP-1855), bleiben Nummer und GTIN des Treffers stehen. */
+    private bool $numbersLocked = false;
+
+    /** @var list<string> Spalten der laufenden Zeile, deren abweichender Wert deshalb nicht übernommen wurde. */
+    private array $keptNumberFields = [];
 
     public function entity(): ImportEntity {
         return ImportEntity::Articles;
@@ -153,17 +165,89 @@ class ArticleSpec extends AbstractEntitySpec implements InboxFirstSpec {
      * @return array{0: ImportOutcome, 1: ?ValidationIssue}
      */
     private function run(array $row, Organization $organization, bool $inboxFirst): array {
+        $this->numbersLocked = false;
+        $this->keptNumberFields = [];
         try {
-            return $this->resolveImport(
-                $organization,
-                $this->payload($row, $organization),
-                app(ArticleMatchProfile::class),
-                $this->entity()->value,
-                $inboxFirst,
-            );
+            $payload = $this->payload($row, $organization);
+            $profile = app(ArticleMatchProfile::class);
+            $lockedBy = app(NumberAuthority::class)->articleNumbersLockedBy($organization);
+            if ($lockedBy !== null) {
+                // Neue Artikel bringt der Abgleich des Programms; eine frei gewählte Nummer legte eine Dublette daneben.
+                if ($this->carriesNumber($payload) && ! $this->knowsArticle($organization, $payload, $profile)) {
+                    return [ImportOutcome::Failed, new ValidationIssue(ImportErrorCode::Blocked, 'number', (string) __('import.error.article_numbers.create', ['program' => $lockedBy]))];
+                }
+                $this->numbersLocked = true;
+            }
+
+            $result = $this->resolveImport($organization, $payload, $profile, $this->entity()->value, $inboxFirst);
+            $kept = $this->keptNumberFields();
+            if ($kept === []) {
+                return $result;
+            }
+
+            return [$result[0], new ValidationIssue(ImportErrorCode::Blocked, $kept[0], (string) __('import.error.article_numbers.kept', [
+                'program' => $lockedBy,
+                'columns' => implode(', ', $kept),
+            ]))];
         } catch (Throwable $e) {
             return [ImportOutcome::Failed, new ValidationIssue(ImportErrorCode::Persist, null, $e->getMessage())];
+        } finally {
+            $this->numbersLocked = false;
         }
+    }
+
+    /**
+     * Über Nummer und GTIN wird weiter gesucht; geschrieben werden sie bei
+     * fremder Nummernhoheit nicht.
+     *
+     * @param  array<string, mixed>  $payload
+     */
+    protected function applyMatch(Model $model, array $payload, bool $matchedByNumber): void {
+        if ($this->numbersLocked) {
+            foreach (['number', 'gtin'] as $field) {
+                if (! array_key_exists($field, $payload)) {
+                    continue;
+                }
+                if ((string) $payload[$field] !== (string) $model->getAttribute($field)) {
+                    $this->keptNumberFields[] = $field;
+                }
+                unset($payload[$field]);
+            }
+        }
+        $this->fillMatch($model, $payload, $matchedByNumber);
+    }
+
+    /**
+     * Von {@see applyMatch()} während des Imports der Zeile gefüllt.
+     *
+     * @return list<string>
+     */
+    private function keptNumberFields(): array {
+        return $this->keptNumberFields;
+    }
+
+    /** @param  array<string, mixed>  $payload */
+    private function carriesNumber(array $payload): bool {
+        return trim((string) ($payload['number'] ?? '')) !== '' || trim((string) ($payload['gtin'] ?? '')) !== '';
+    }
+
+    /**
+     * Gibt es den Artikel der Zeile schon — über Fremd-ID, deren Alias, Nummer
+     * oder GTIN, wie {@see resolveImport()} ihn findet?
+     *
+     * @param  array<string, mixed>  $payload
+     */
+    private function knowsArticle(Organization $organization, array $payload, ArticleMatchProfile $profile): bool {
+        $externalId = $this->pullExternalId($payload);
+        if ($externalId !== null) {
+            $type = $this->entity()->value;
+            if ($this->resolveByExternalId($organization, $externalId, $profile->targetType(), $type) instanceof Model
+                || ExternalReferenceAlias::resolveModel($organization->id, self::CSV_PLUGIN, $type, $externalId) instanceof Article) {
+                return true;
+            }
+        }
+
+        return $this->dedupMatch($organization, $payload, $profile)[0] instanceof Model;
     }
 
     /**

@@ -49,6 +49,7 @@ class PluginOverviewCoverageRuleTest extends TestCase {
         'Lexoffice/LexofficeVoucherLine' => 'Belegpositionen; gesucht wird der Beleg',
         'Lexoffice/LexofficeRecurringTemplate' => 'Serienvorlagen-Spiegel als Plan-Quelle des Reselling-Registers; sichtbar am Lizenzkonto des Empfängers',
         'Lexoffice/LexofficeRecurringTemplateLine' => 'Positionen der Serienvorlage; sichtbar am Lizenzkonto',
+        'Lexoffice/LexofficeTimeVoucher' => 'Journal der aus Zeiten angelegten Belege; sichtbar im Lexoffice-Panel des Kunden, gesucht wird der Kunde',
         'OrgaMax/OrgaMaxInvoice' => 'Rechnungsspiegel für Wechsel, Belegverbund und PDF; im Belegfluss steht der Beleg aus dem allgemeinen Belegspiegel (MVP-1501)',
     ];
 

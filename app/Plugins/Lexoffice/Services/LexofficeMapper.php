@@ -20,7 +20,7 @@ use App\Services\Invoicing\Dto\{OutgoingTaxCase, TargetTopUpLine};
 use App\Services\Stammdaten\ContactPersons;
 use Carbon\CarbonImmutable;
 use CommonToolkit\Enums\CurrencyCode;
-use CommonToolkit\Helper\Data\{DateHelper, PersonNameHelper};
+use CommonToolkit\Helper\Data\PersonNameHelper;
 use CommonToolkit\ValueObjects\Money;
 use Illuminate\Support\Collection;
 
@@ -35,27 +35,8 @@ use Illuminate\Support\Collection;
  * is the conventional construction pattern in the Lexoffice SDK.
  */
 class LexofficeMapper {
-    /** Belegtext des Zeitbelegs mit dem Abrechnungszeitraum; nur er nennt den Beginn ({@see timeVoucherPeriod()}). */
+    /** Belegtext des Zeitbelegs mit dem Abrechnungszeitraum. */
     private const string TIME_VOUCHER_REMARK = 'Zeiterfassung %s – %s: %s';
-
-    private const string TIME_VOUCHER_PERIOD_PATTERN = '/^Zeiterfassung (\d{2}\.\d{2}\.\d{4}) – (\d{2}\.\d{2}\.\d{4})/u';
-
-    /**
-     * Abrechnungszeitraum eines gespeicherten Zeitbelegs aus seinem Belegtext
-     * (Nutzlast der Fremdreferenz); null, wenn der Text ihn nicht trägt.
-     *
-     * @param  array<string, mixed>  $payload
-     * @return array{from: CarbonImmutable, to: CarbonImmutable}|null
-     */
-    public static function timeVoucherPeriod(array $payload): ?array {
-        if (preg_match(self::TIME_VOUCHER_PERIOD_PATTERN, (string) ($payload['remark'] ?? ''), $match) !== 1) {
-            return null;
-        }
-        $from = DateHelper::normalizeToIso($match[1]);
-        $to = DateHelper::normalizeToIso($match[2]);
-
-        return $from !== null && $to !== null ? ['from' => CarbonImmutable::parse($from)->startOfDay(), 'to' => CarbonImmutable::parse($to)->endOfDay()] : null;
-    }
 
     /**
      * @param  array<string, mixed>  $defaults

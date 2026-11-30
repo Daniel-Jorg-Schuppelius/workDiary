@@ -137,6 +137,10 @@ finalised invoice and deliver it, without an invoice of its own.
    **Invoice at provider**. WorkDiary fetches number, status and the original
    and assigns the positions of the transfer. For split, bundled or invoices
    created directly in the invoicing system, use **Assign another invoice**.
+   WorkDiary checks that the invoice belongs to the customer of the
+   transfer. For orgaMAX, sevDesk and easybill the contact of the invoice
+   must be linked to the customer; otherwise WorkDiary refuses the
+   assignment.
 3. If the positions at the provider differ, confirm the difference on the
    invoice page with a reason. Without confirmation, delivery is blocked.
 4. Create or upload evidence in the card **Supporting documents** and click

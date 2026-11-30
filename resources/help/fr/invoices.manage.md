@@ -141,10 +141,22 @@ toutes les opérations de facturation.
 Si un type d'activité est associé à une prestation avec l'unité « forfait » ou
 « Pauschale » — par exemple un article dans la règle de facturation du projet ou
 comme prestation par défaut de l'organisation —, la facturation, le transfert et
-la pièce de temps Lexoffice facturent **une ligne de quantité 1 par commande** au
-prix de cette prestation, quel que soit le nombre de temps saisis. Les temps sans
-commande donnent un forfait par projet et type d'activité. Les temps restent
-rattachés à la ligne comme justificatif et comptent comme facturés. L'arrondi,
+la pièce de temps Lexoffice facturent **une ligne de quantité 1 par commande et
+par facturation** au prix de cette prestation, quel que soit le nombre de temps
+saisis. Les temps sans commande donnent un forfait par projet et type d'activité.
+Si les temps d'une commande sont saisis sur des tickets différents, chaque ticket
+donne son propre forfait. Les temps restent rattachés à la ligne comme
+justificatif et comptent comme facturés.
+
+Le forfait vaut par facturation : si d'autres temps s'ajoutent plus tard à une
+commande déjà facturée — saisies tardives ou saisies exclues lors d'une
+facturation —, la facturation suivante génère de nouveau un forfait au prix
+plein. L'aperçu de la facturation et le transfert en avertissent et nomment les
+commandes ; la pièce de temps Lexoffice le signale après sa création. Si le
+forfait ne doit pas être facturé une nouvelle fois, excluez les temps dans
+l'aperçu ou marquez-les comme non facturables.
+
+L'arrondi,
 les minutes de déplacement de la condition client et le complément jusqu'aux
 heures convenues ne s'appliquent pas aux forfaits. Si la prestation n'a pas de
 prix, le forfait apparaît à 0,00 dans l'aperçu. Comptent comme forfait

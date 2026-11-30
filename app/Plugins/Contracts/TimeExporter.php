@@ -22,7 +22,9 @@ interface TimeExporter {
     /**
      * Export all (matching) time entries of $customer in [$from, $to].
      *
-     * @return array{external_id: string, external_type: string, payload?: array<string, mixed>}
+     * `warnings` nennt, was der Nutzer am angelegten Beleg prüfen soll.
+     *
+     * @return array{external_id: string, external_type: string, payload?: array<string, mixed>, warnings?: list<string>}
      */
     public function exportCustomerTime(Customer $customer, CarbonImmutable $from, CarbonImmutable $to): array;
 }

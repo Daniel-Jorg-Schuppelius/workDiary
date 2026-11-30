@@ -18,9 +18,10 @@ use App\Enums\Contracts\HasStatusTransitions;
 /**
  * Stand eines Vertragstermins (Welle D, CLM). Der Fristen-Scan markiert
  * offene Termine als versäumt; erledigen und schließen lässt sich ein Termin,
- * solange er offen oder versäumt ist. „Geschlossen“ beendet eine Pflicht ohne
- * Erfüllung — bei wiederkehrenden Pflichten endet damit die Serie, es
- * entsteht keine Folgepflicht.
+ * solange er offen oder versäumt ist. Eine versäumte Pflicht wird wieder offen,
+ * wenn ihr Termin auf heute oder später verschoben wird (Nachfrist).
+ * „Geschlossen“ beendet eine Pflicht ohne Erfüllung — bei wiederkehrenden
+ * Pflichten endet damit die Serie, es entsteht keine Folgepflicht.
  */
 enum ContractObligationStatus: string implements HasStatusTransitions {
     use HasTransitions;
@@ -43,7 +44,8 @@ enum ContractObligationStatus: string implements HasStatusTransitions {
     public function allowedTransitions(): array {
         return match ($this) {
             self::Open => [self::Done, self::Missed, self::Closed],
-            self::Missed => [self::Done, self::Closed],
+            // Zurück auf offen nur über das Verschieben auf einen Termin, der noch nicht verstrichen ist.
+            self::Missed => [self::Done, self::Closed, self::Open],
             self::Done, self::Closed => [],
         };
     }

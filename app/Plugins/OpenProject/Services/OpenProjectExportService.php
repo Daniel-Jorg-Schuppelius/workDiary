@@ -64,7 +64,7 @@ class OpenProjectExportService extends AbstractTimeEntryPushService {
     protected function exportableProjectIds(Organization $organization): array {
         return array_values(ExternalReference::query()
             ->forPlugin($organization, OpenProjectPlugin::ID, OpenProjectStructureSync::EXT_TYPE_PROJECT)
-            ->where('referenceable_type', (new Project)->getMorphClass())
+            ->forReferenceableType(Project::class)
             ->pluck('referenceable_id')
             ->map(fn ($id): int => (int) $id)
             ->all());

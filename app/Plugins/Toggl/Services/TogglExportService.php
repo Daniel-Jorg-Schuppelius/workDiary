@@ -465,7 +465,7 @@ class TogglExportService extends AbstractTimeEntryPushService {
     private function togglProjectIdByProjectId(Organization $organization, TogglSource $source): array {
         return ExternalReference::query()
             ->forPlugin($organization, TogglPlugin::ID, $source->projectIdType())
-            ->where('referenceable_type', (new Project)->getMorphClass())
+            ->forReferenceableType(Project::class)
             ->pluck('external_id', 'referenceable_id')
             ->mapWithKeys(fn ($externalId, $projectId): array => [(int) $projectId => (int) $externalId])
             ->all();

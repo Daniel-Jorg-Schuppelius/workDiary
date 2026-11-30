@@ -57,11 +57,10 @@ class SyncVouchersJob implements ShouldBeUnique, ShouldQueue {
         }
 
         $customerMorph = (new Customer)->getMorphClass();
-        $supplierMorph = (new Supplier)->getMorphClass();
 
         ExternalReference::query()
             ->forPlugin($this->organizationId, LexofficePlugin::ID, LexofficePlugin::EXT_TYPE_CONTACT)
-            ->whereIn('referenceable_type', [$customerMorph, $supplierMorph])
+            ->forReferenceableType(Customer::class, Supplier::class)
             ->select('referenceable_type', 'referenceable_id')
             ->distinct()
             ->cursor()

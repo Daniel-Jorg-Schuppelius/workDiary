@@ -141,10 +141,21 @@ Si un tipo de actividad tiene asignado un servicio con la unidad «global» o
 «Pauschale» — por ejemplo un artículo en la regla de facturación del proyecto o
 como servicio estándar de la organización —, la facturación, el traspaso y el
 comprobante de tiempos de Lexoffice facturan **una línea con cantidad 1 por
-pedido** al precio de ese servicio, sin importar cuántos tiempos se registraron.
-Los tiempos sin pedido generan una tarifa plana por proyecto y tipo de actividad.
-Los tiempos quedan vinculados a la línea como justificante y cuentan como
-facturados. El redondeo, los minutos de desplazamiento de la condición del
+pedido y facturación** al precio de ese servicio, sin importar cuántos tiempos se
+registraron. Los tiempos sin pedido generan una tarifa plana por proyecto y tipo
+de actividad. Si los tiempos de un pedido están registrados en tickets distintos,
+cada ticket genera su propia tarifa plana. Los tiempos quedan vinculados a la
+línea como justificante y cuentan como facturados.
+
+La tarifa plana vale por facturación: si más tarde se añaden tiempos a un pedido
+ya facturado — registros tardíos o registros excluidos en una facturación —, la
+siguiente facturación genera de nuevo una tarifa plana al precio completo. La
+vista previa de la facturación y el traspaso lo advierten y nombran los pedidos;
+el comprobante de tiempos de Lexoffice lo indica después de crearlo. Si la tarifa
+plana no debe cobrarse otra vez, excluya los tiempos en la vista previa o
+márquelos como no facturables.
+
+El redondeo, los minutos de desplazamiento de la condición del
 cliente y el complemento hasta las horas acordadas no se aplican a las tarifas
 planas. Si el servicio no tiene precio, la tarifa plana aparece con 0,00 en la
 vista previa. Cuentan como tarifa plana «global», «Pauschale» y «pauschal», así

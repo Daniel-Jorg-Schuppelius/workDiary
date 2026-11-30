@@ -672,9 +672,10 @@ class Invoice extends Model implements HasDocumentLines, SupportingDocumentCarri
     /**
      * Empfänger, wie er auf dem Beleg steht (MVP-1624): ausgestellt der beim
      * Ausstellen eingefrorene Stand, als Entwurf der heutige Kunde. Felder, die
-     * ein älterer Snapshot noch nicht führt (etwa `company`), ergänzt der heutige
-     * Stand — nicht die Lieferanschrift (MVP-1689) und nicht das Merkmal
-     * Verbraucher (MVP-1688).
+     * ein älterer Snapshot noch nicht führt (`company`, `buyer_reference`), ergänzt
+     * der heutige Stand — nicht die Lieferanschrift (MVP-1689), das Merkmal
+     * Verbraucher (MVP-1688) und die Registerkennung (MVP-1686): Sie ändern
+     * Steuerfall oder Pflichtangaben des Belegs.
      *
      * @return Buyer
      */
@@ -698,6 +699,10 @@ class Invoice extends Model implements HasDocumentLines, SupportingDocumentCarri
         // Vor MVP-1688 ausgestellt: Jeder Kunde galt als Unternehmen.
         if (! array_key_exists('is_consumer', $frozen)) {
             $current['is_consumer'] = '0';
+        }
+        // Vor MVP-1686 ausgestellt: Der Beleg nannte keine Registerkennung; eine heute gepflegte änderte BT-47 im Nachdruck (MVP-1854).
+        if (! array_key_exists('register_number', $frozen)) {
+            $current['register_number'] = '';
         }
 
         return $current;

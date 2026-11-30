@@ -228,6 +228,9 @@ correo junto con el asunto, el nombre del remitente y los nombres de los
 adjuntos; el documento, la dirección del remitente, la hora de recepción y el
 buzón se conservan. Un texto borrado no se vuelve a cargar. El operador ajusta
 el plazo (`INVOICING_MAIL_TEXT_RETENTION_DAYS`, 0 = nunca).
+El registro de auditoría del documento no contiene el asunto, el nombre del
+remitente ni los nombres de los adjuntos; en las entradas más antiguas, el
+mismo proceso los oculta y lo deja anotado en el registro de ocultaciones.
 
 **Procesar en serie:** en las pestañas «Por asignar» y «Por revisar»,
 «Procesar en serie» abre la primera entrada. El encabezado muestra la

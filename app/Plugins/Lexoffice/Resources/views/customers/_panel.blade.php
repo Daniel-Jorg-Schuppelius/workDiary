@@ -8,7 +8,7 @@
 
   Lexoffice-Panel der Kundenakte (Slot `customer-show.panels`, MVP-1038).
   Erwartet: $customer, $contactRef (?ExternalReference), $voucherRefs,
-  $categoryRef (?ExternalReference), $categories.
+  $openVouchers (offene Zeitbelege, MVP-1856), $categoryRef (?ExternalReference), $categories.
 --}}
 @can('update', $customer)
 <x-card class="space-y-4">
@@ -63,6 +63,10 @@
             @include('lexoffice::_posting_category', ['action' => route('customers.lexoffice.posting-category', $customer)])
         @endif
     </div>
+
+    @foreach ($openVouchers as $openVoucher)
+        <div role="alert" class="alert alert-warning text-sm">{{ __('lexoffice::finance.time_voucher.incomplete', ['number' => $openVoucher->voucher_number]) }}</div>
+    @endforeach
 
     @if ($voucherRefs->isNotEmpty())
         <div class="border-t border-base-300 pt-3">

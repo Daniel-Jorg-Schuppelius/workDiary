@@ -73,12 +73,16 @@ final class ExternalInvoiceService {
             throw ValidationException::withMessages(['positions' => __('finance.external_invoice.error.nothing_to_link')]);
         }
         $provider = $this->providerFor($transfer);
+        $organizationId = (int) $transfer->organization_id;
         // Die Fremd-ID kommt hier aus der Eingabe: kennt der Belegspiegel einen anderen Empfänger, ist es nicht die Rechnung dieses Kunden.
-        $mirrored = $provider->mirroredCustomerId((int) $transfer->organization_id, $externalId);
-        if ($mirrored !== null && $mirrored !== (int) $transfer->customer_id) {
+        $recipient = $provider->mirroredCustomerId($organizationId, $externalId);
+        if ($recipient === null && $provider->requiresKnownRecipient() && ! $this->alreadyLinkedTo($provider, $organizationId, $externalId, (int) $transfer->customer_id)) {
+            $recipient = $this->remoteRecipient($provider, $organizationId, $externalId);
+        }
+        if ($recipient !== null && $recipient !== (int) $transfer->customer_id) {
             throw ValidationException::withMessages(['external_id' => __('finance.external_invoice.error.other_customer')]);
         }
-        $invoice = $this->sync($provider, (int) $transfer->organization_id, $externalId, (int) $transfer->customer_id, $actor);
+        $invoice = $this->sync($provider, $organizationId, $externalId, (int) $transfer->customer_id, $actor);
         $this->assign($invoice, $transfer, $positionIds, $actor);
 
         return $invoice->refresh();
@@ -222,6 +226,32 @@ final class ExternalInvoiceService {
 
     private function providerFor(BillingTransfer $transfer): ExternalInvoiceProvider {
         return $this->providers->forTransfer($transfer) ?? throw ValidationException::withMessages(['external_id' => __('finance.external_invoice.error.no_provider')]);
+    }
+
+    /** Eine Rechnung, die schon für diesen Kunden geführt wird, braucht keine zweite Prüfung (geteilte Übergaben). */
+    private function alreadyLinkedTo(ExternalInvoiceProvider $provider, int $organizationId, string $externalId, int $customerId): bool {
+        return ExternalInvoice::query()
+            ->where('organization_id', $organizationId)
+            ->where('plugin_id', $provider->key())
+            ->where('external_id', $externalId)
+            ->where('customer_id', $customerId)
+            ->exists();
+    }
+
+    /** Empfänger beim Anbieter nachlesen; ohne Antwort wird nicht zugeordnet. */
+    private function remoteRecipient(ExternalInvoiceProvider $provider, int $organizationId, string $externalId): int {
+        if (! $provider->isConfigured($organizationId)) {
+            throw ValidationException::withMessages(['external_id' => __('finance.external_invoice.error.not_configured', ['program' => $provider->label()])]);
+        }
+        try {
+            $recipient = $provider->remoteCustomerId($organizationId, $externalId);
+        } catch (ValidationException $e) {
+            throw $e;
+        } catch (Throwable $e) {
+            throw ValidationException::withMessages(['external_id' => __('finance.external_invoice.error.fetch_failed', ['program' => $provider->label(), 'message' => Str::limit($e->getMessage(), 200)])]);
+        }
+
+        return $recipient ?? throw ValidationException::withMessages(['external_id' => __('finance.external_invoice.error.recipient_unknown', ['program' => $provider->label()])]);
     }
 
     private function sync(ExternalInvoiceProvider $provider, int $organizationId, string $externalId, ?int $customerId, ?User $actor): ExternalInvoice {

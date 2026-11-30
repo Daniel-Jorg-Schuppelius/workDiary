@@ -17,6 +17,11 @@ return [
         'time_voucher_mixed' => 'I tempi danno luogo a più casi fiscali (:case); un giustificativo ne porta solo uno. Fatturi i tempi separatamente, ad esempio tramite la consegna fatturazione per caso fiscale.',
         'time_voucher_currency' => 'Un giustificativo Lexoffice contiene importi solo in euro, ma il cliente viene fatturato in :currency. Fatturi in workDiary o registri il giustificativo manualmente in Lexoffice.',
     ],
+    'time_voucher' => [
+        'flat_repeat' => 'Il giustificativo contiene di nuovo un forfait per :count ordine, benché tempi di questo ordine fossero già stati fatturati (:orders). Verifichi il giustificativo in Lexoffice.|Il giustificativo contiene di nuovo un forfait per :count ordini, benché tempi di questi ordini fossero già stati fatturati (:orders). Verifichi il giustificativo in Lexoffice.',
+        'outcome_unclear' => 'Lexoffice non ha risposto per il giustificativo dei tempi :number. Ripeta il trasferimento tra qualche minuto: verrà prima verificato se Lexoffice ha creato il giustificativo e i tempi non saranno inviati due volte.',
+        'incomplete' => 'Il giustificativo dei tempi :number non è ancora completato: la risposta di Lexoffice è in sospeso o l\'acquisizione si è interrotta. Il prossimo trasferimento lo completa per primo.',
+    ],
     'error' => [
         'lexoffice_contact_missing' => 'Nessun contatto Lexoffice per il cliente — sincronizzare prima il contatto.',
         'lexoffice_delivery_no_customer' => 'Una consegna senza cliente non può essere trasmessa come documento di trasporto.',

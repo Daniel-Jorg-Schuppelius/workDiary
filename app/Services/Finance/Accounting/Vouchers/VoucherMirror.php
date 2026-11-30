@@ -20,7 +20,6 @@ use App\Models\Finance\{AccountingVoucher, AccountingVoucherLine};
 use App\Models\Integration\ExternalReference;
 use App\Models\Supplier\Supplier;
 use App\Services\Finance\Accounting\Articles\ArticleMirror;
-use App\Support\MorphMap;
 use CommonToolkit\Helper\Data\NumberHelper;
 use Illuminate\Support\Carbon;
 
@@ -302,12 +301,11 @@ class VoucherMirror {
             $party = $voucher->contactParty;
             // Getrennte Nummernkreise: der Stammdatenimport verknüpft unter `customer` bzw. `supplier`.
             $types = $party === null ? [ExternalReference::TYPE_CONTACT] : [ExternalReference::TYPE_CONTACT, $party === Supplier::class ? 'supplier' : 'customer'];
-            $morph = $party !== null ? MorphMap::alias($party) : null;
             $reference = ExternalReference::query()
                 ->forPlugin($organizationId, $pluginId)
                 ->whereIn('external_type', $types)
                 ->where('external_id', $externalId)
-                ->when($morph !== null, static fn ($query) => $query->where('referenceable_type', $morph))
+                ->when($party, static fn ($query, string $class) => $query->forReferenceableType($class))
                 ->first();
             if ($reference instanceof ExternalReference) {
                 if ($reference->referenceable_type === (new Customer())->getMorphClass()) {

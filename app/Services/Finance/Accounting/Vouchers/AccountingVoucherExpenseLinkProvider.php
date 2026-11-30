@@ -18,8 +18,8 @@ use App\Models\Integration\ExternalReference;
 use App\Models\Travel\Expense;
 use App\Services\Billing\Contracts\ExpenseLinkProvider;
 use App\Services\Billing\ExpenseVoucherRef;
-use App\Support\{MorphMap, Sqid};
 use App\Support\Query\DateRange;
+use App\Support\Sqid;
 use CommonToolkit\Enums\CurrencyCode;
 use CommonToolkit\ValueObjects\Money;
 use Illuminate\Database\Eloquent\Builder;
@@ -173,7 +173,7 @@ final class AccountingVoucherExpenseLinkProvider implements ExpenseLinkProvider 
         /** @var list<string> $ids */
         $ids = ExternalReference::query()
             ->forPlugin((int) $expense->organization_id, $this->pluginId, AccountingVoucher::EXPENSE_LINK)
-            ->where('referenceable_type', MorphMap::alias(Expense::class))
+            ->forReferenceableType(Expense::class)
             ->where('referenceable_id', '!=', $expense->getKey())
             ->pluck('external_id')
             ->all();
