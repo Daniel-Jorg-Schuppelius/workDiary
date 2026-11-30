@@ -25,6 +25,7 @@
     "Optional, kommagetrennt. Nur Anrufe über diese eigenen Rufnummern werden importiert (z. B. Firmenleitung); leer = alle.": "Opcional, separado por comas. Solo se importan las llamadas a través de estos números propios (p. ej., la línea de empresa); vacío = todas.",
     "Rufnummer": "Número de teléfono",
     "Rufnummer konnte nicht normalisiert werden.": "No se pudo normalizar el número.",
+    "Für :name ist bereits die Stempel-Rufnummer :number hinterlegt. Bitte entfernen Sie sie zuerst.": "Ya hay un número de fichaje :number guardado para :name. Elimínelo primero.",
     "Stempel-Rufnummer :number für :name gespeichert.": "Número de fichaje :number guardado para :name.",
     "Stempel-Rufnummer entfernt.": "Número de fichaje eliminado.",
     "Stempel-Rufnummer: Gehen": "Número de fichaje: salida",

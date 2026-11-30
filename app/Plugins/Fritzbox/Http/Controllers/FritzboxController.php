@@ -96,6 +96,14 @@ class FritzboxController extends Controller {
             return back()->withErrors(['number' => __('Rufnummer konnte nicht normalisiert werden.')]);
         }
 
+        // Je Benutzer eine Stempel-Rufnummer (`extref_unique`): eine zweite scheiterte bisher am Index (MVP-1859).
+        $current = \App\Models\Integration\ExternalReference::forPlugin((int) $admin->organization_id, FritzboxPlugin::ID, FritzboxImportService::EXT_TYPE_STAMP_NUMBER)
+            ->forReferenceable($user)
+            ->value('external_id');
+        if ($current !== null && (string) $current !== $e164) {
+            return back()->withErrors(['number' => __('Für :name ist bereits die Stempel-Rufnummer :number hinterlegt. Bitte entfernen Sie sie zuerst.', ['name' => $user->name, 'number' => (string) $current])]);
+        }
+
         $this->service->rememberStampNumber($this->organization($admin), $e164, $user);
 
         return back()->with('status', __('Stempel-Rufnummer :number für :name gespeichert.', ['number' => $e164, 'name' => $user->name]));

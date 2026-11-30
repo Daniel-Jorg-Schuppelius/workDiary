@@ -147,6 +147,14 @@ API-Clients (`*Client`, `*ClientFactory`) in `Api`, Exceptions in `Exceptions`
 (Gate `PluginPackageLayoutRuleTest`). Routengruppen mit `auth` tragen dahinter
 `access.new` wie die Kernrouten (Gate `PluginRouteNewSystemRuleTest`, MVP-1832).
 
+**Fremdreferenzen: je Ziel und Art nur eine (MVP-1856–1859).** `extref_unique`
+(`plugin_id`, `external_type`, Ziel) lässt an einem Datensatz je Art genau eine
+`ExternalReference` zu. Mehrere Vorgänge je Kunde, Verbindung oder Beleg
+(Zeitbelege, umgewandelte Rechnungen, Zahlungen) brauchen ein eigenes Ziel je
+Vorgang (eigener Datensatz wie `LexofficeTimeVoucher`, Outbox-Eintrag) — nie
+`ExternalReference::create()` an der Partei oder Verbindung. Der Fehler zeigt
+sich erst beim zweiten Vorgang und dann nach dem Fremdaufruf: Tests legen zwei an.
+
 ## Modulgrenzen: Contracts, Events, Erweiterungspunkte (MVP-863)
 
 `App\Modules\BoundaryRules` (Matrix nach `ModuleKind`): Plattform → nur

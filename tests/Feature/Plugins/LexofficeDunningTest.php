@@ -49,7 +49,7 @@ final class LexofficeDunningTest extends TestCase {
         ]);
     }
 
-    private function fakeInvoiceAndDunning(): FakePluginHttp {
+    private function fakeInvoiceAndDunning(string $dunningId = 'dun-1'): FakePluginHttp {
         return FakePluginHttp::fake([
             // Antwort wie GET /invoices/{id} der API: Anschrift mit Land, Positionen mit Betrag und Rabatt.
             'https://api.lexware.io/v1/invoices/inv-1' => FakePluginHttp::response([
@@ -70,7 +70,7 @@ final class LexofficeDunningTest extends TestCase {
                 'taxConditions' => ['taxType' => 'net', 'taxTypeNote' => null],
                 'shippingConditions' => ['shippingDate' => '2026-05-01T00:00:00.000+02:00', 'shippingType' => 'service'],
             ], 200),
-            'https://api.lexware.io/v1/dunnings*' => FakePluginHttp::response(['id' => 'dun-1'], 201),
+            'https://api.lexware.io/v1/dunnings*' => FakePluginHttp::response(['id' => $dunningId], 201),
         ]);
     }
 
@@ -103,6 +103,22 @@ final class LexofficeDunningTest extends TestCase {
         $this->assertSame(__('Mahnung'), $body['title']);
         $this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}[+-]\d{2}:\d{2}$/', $body['voucherDate']);
         $this->assertSame(['lexoffice_id' => 'dun-1', 'preceding_invoice_id' => 'inv-1', 'id' => 'dun-1'], $reference->payload);
+    }
+
+    /** MVP-1858: Die zweite Mahnung zur selben Rechnung scheiterte am eindeutigen Index, nachdem Lexoffice sie angelegt hatte. */
+    public function test_second_dunning_of_an_invoice_replaces_the_reference_and_keeps_the_first_id(): void {
+        $voucher = $this->overdueInvoice();
+        $service = app(LexofficeDunningService::class);
+
+        $this->fakeInvoiceAndDunning();
+        $first = $service->push($voucher);
+        $this->fakeInvoiceAndDunning('dun-2');
+        $second = $service->push($voucher);
+
+        $this->assertSame($first->id, $second->id);
+        $this->assertSame('dun-2', $second->external_id);
+        $this->assertSame(['dun-1'], $second->payload['previous_ids'] ?? null);
+        $this->assertSame('dun-2', $service->reference($voucher)?->external_id);
     }
 
     public function test_push_reports_a_failed_dunning_with_status_and_body(): void {

@@ -82,6 +82,18 @@ class LexofficeDunningService {
             throw new RuntimeException('Lexoffice dunning returned no id.');
         }
 
+        $payload = ['lexoffice_id' => $externalId, 'preceding_invoice_id' => $precedingId] + $body;
+        // Je Rechnung eine Referenz (`extref_unique`): eine weitere Mahnstufe rückt nach, die früheren IDs bleiben
+        // in `previous_ids` — sonst scheiterte das Speichern, nachdem Lexoffice die Mahnung angelegt hat (MVP-1858).
+        $existing = $this->reference($voucher);
+        if ($existing instanceof ExternalReference) {
+            $previous = array_values(array_filter((array) ($existing->payload['previous_ids'] ?? []), is_string(...)));
+            $previous[] = (string) $existing->external_id;
+            $existing->forceFill(['external_id' => $externalId, 'payload' => $payload + ['previous_ids' => $previous], 'synced_at' => now()])->save();
+
+            return $existing;
+        }
+
         return ExternalReference::create([
             'organization_id' => $voucher->organization_id,
             'plugin_id' => LexofficePlugin::ID,
@@ -89,7 +101,7 @@ class LexofficeDunningService {
             'referenceable_type' => $voucher->getMorphClass(),
             'referenceable_id' => $voucher->getKey(),
             'external_id' => $externalId,
-            'payload' => ['lexoffice_id' => $externalId, 'preceding_invoice_id' => $precedingId] + $body,
+            'payload' => $payload,
             'synced_at' => now(),
         ]);
     }

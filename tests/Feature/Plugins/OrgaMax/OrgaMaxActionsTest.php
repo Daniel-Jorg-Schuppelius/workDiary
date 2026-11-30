@@ -92,6 +92,30 @@ class OrgaMaxActionsTest extends TestCase {
         $fake->assertSentCount(1);
     }
 
+    /** MVP-1857: Die Merker hingen an der einen Verbindung der Organisation — der zweite scheiterte am eindeutigen Index. */
+    public function test_second_conversion_and_second_payment_of_an_organization_are_recorded(): void {
+        $fake = FakePluginHttp::fake([
+            'https://api.orgamax.de/openapi/order/om-1/invoice*' => self::itemResponse(['invoice' => ['id' => 509, 'number' => 'RE-2026-009', 'state' => 'draft'], 'order' => ['id' => 77, 'number' => 'AB-2026-77', 'state' => 'accept']]),
+            'https://api.orgamax.de/openapi/order/om-2/invoice*' => self::itemResponse(['invoice' => ['id' => 510, 'number' => 'RE-2026-010', 'state' => 'draft'], 'order' => ['id' => 78, 'number' => 'AB-2026-78', 'state' => 'accept']]),
+            'https://api.orgamax.de/openapi/invoice/inv-1/payment*' => FakePluginHttp::response([['id' => 1, 'amount' => 119.0, 'type' => 'payment', 'date' => '2026-07-01']]),
+        ]);
+        $dispatcher = app(OrgaMaxOutboxDispatcher::class);
+
+        $this->assertTrue($dispatcher->dispatch($this->makeEntry('invoice.convert', ['order_id' => 'om-1'], 'orgamax:convert:1:om-1')));
+        $second = $this->makeEntry('invoice.convert', ['order_id' => 'om-2'], 'orgamax:convert:1:om-2');
+        $this->assertTrue($dispatcher->dispatch($second));
+        $this->assertSame(['509', '510'], ExternalReference::query()->where('external_type', 'orgamax_converted_invoice')->orderBy('id')->get()->map(fn (ExternalReference $r): string => (string) ($r->payload['invoice_id'] ?? ''))->all());
+
+        $this->assertTrue($dispatcher->dispatch($this->makeEntry('payment.push', ['invoice_id' => 'inv-1', 'amount' => '100.00', 'date' => '2026-07-01'], 'pay-1')));
+        $this->assertTrue($dispatcher->dispatch($this->makeEntry('payment.push', ['invoice_id' => 'inv-1', 'amount' => '19.00', 'date' => '2026-07-02'], 'pay-2')));
+        $this->assertSame(2, ExternalReference::query()->where('external_type', 'orgamax_payment')->count());
+        $fake->assertSentCount(4);
+
+        // Wiederholung der zweiten Umwandlung: der Merker steht, es geht nichts mehr hinaus.
+        $this->assertTrue($dispatcher->dispatch($second));
+        $fake->assertSentCount(4);
+    }
+
     public function test_lock_requires_permission_and_calls_api_directly(): void {
         $fake = FakePluginHttp::fake([
             'https://api.orgamax.de/openapi/invoice/inv-1/lock*' => self::itemResponse(['id' => 'inv-1', 'number' => 'RE-2026-001']),

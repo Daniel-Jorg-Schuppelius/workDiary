@@ -134,6 +134,17 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/)
   Antwort aus, zeigt die Kundenakte den Beleg als nicht abgeschlossen; die
   nächste Übertragung schließt ihn zuerst ab oder prüft in Lexoffice nach,
   statt die Zeiten ein zweites Mal zu senden.
+- orgaMAX (`MVP-1857`): Die zweite Umwandlung eines Auftrags in eine Rechnung
+  und die zweite gemeldete Zahlung einer Organisation scheiterten lokal,
+  nachdem orgaMAX sie schon ausgeführt hatte; eine Wiederholung hätte erneut
+  angelegt bzw. gemeldet. Der Merker hängt jetzt am Vorgang statt an der
+  Verbindung.
+- Lexoffice-Mahnung (`MVP-1858`): Eine weitere Mahnung zur selben Rechnung
+  wird übernommen; die Kennung der früheren bleibt an der Referenz. Bisher
+  legte Lexoffice sie an, und das Speichern scheiterte.
+- FRITZ!Box (`MVP-1859`): Eine zweite Stempel-Rufnummer für denselben Benutzer
+  wird mit einer Meldung abgewiesen statt mit einem Fehler; je Benutzer gilt
+  eine Nummer.
 ### Hinweise zum Update
 
 - Neuer täglicher Lauf `incoming-invoices:cleanup` (03:55). Wer Mailtexte
@@ -149,6 +160,10 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/)
   schon einmal einen zweiten Zeitbeleg für denselben Kunden übertragen hat,
   prüft in Lexoffice auf Belege `ZE-<Kunde>-<Datum>-2` ohne Gegenstück in der
   Kundenakte.
+
+- orgaMAX: Wer schon eine zweite Rechnung aus einem Auftrag erzeugt oder eine
+  zweite Zahlung gemeldet hat, prüft in orgaMAX auf doppelte Rechnungen und
+  Zahlungen und im Integrations-Ausgang auf fehlgeschlagene Vorgänge.
 
 ## [1.5.0] - 2026-11-29
 

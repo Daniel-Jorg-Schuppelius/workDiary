@@ -25,6 +25,7 @@
     "Optional, kommagetrennt. Nur Anrufe über diese eigenen Rufnummern werden importiert (z. B. Firmenleitung); leer = alle.": "Facultatif, séparé par des virgules. Seuls les appels via ces numéros propres sont importés (p. ex. la ligne professionnelle) ; vide = tous.",
     "Rufnummer": "Numéro de téléphone",
     "Rufnummer konnte nicht normalisiert werden.": "Le numéro n a pas pu être normalisé.",
+    "Für :name ist bereits die Stempel-Rufnummer :number hinterlegt. Bitte entfernen Sie sie zuerst.": "Le numéro de pointage :number est déjà enregistré pour :name. Veuillez d’abord le supprimer.",
     "Stempel-Rufnummer :number für :name gespeichert.": "Numéro de pointage :number enregistré pour :name.",
     "Stempel-Rufnummer entfernt.": "Numéro de pointage supprimé.",
     "Stempel-Rufnummer: Gehen": "Numéro de pointage : départ",

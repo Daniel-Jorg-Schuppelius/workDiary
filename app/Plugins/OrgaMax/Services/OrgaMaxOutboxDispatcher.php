@@ -61,7 +61,7 @@ class OrgaMaxOutboxDispatcher implements IntegrationOutboxDispatcher {
         $payload = (array) $entry->payload;
 
         return match ((string) $entry->operation) {
-            'invoice.convert' => $this->convert($connection, $client, $entry, $payload),
+            'invoice.convert' => $this->convert($client, $entry, $payload),
             'invoice.send' => $this->send($client, $payload),
             'payment.push' => $this->pushPayment($connection, $client, $entry, $payload),
             'expense.push' => throw new RuntimeException('Expense-Receipt-Vertrag unbestätigt — Übergabe blockiert (MVP-312).'),
@@ -70,7 +70,7 @@ class OrgaMaxOutboxDispatcher implements IntegrationOutboxDispatcher {
     }
 
     /** @param array<string, mixed> $payload */
-    private function convert(OrgaMaxConnection $connection, Client $client, IntegrationOutboxEntry $entry, array $payload): bool {
+    private function convert(Client $client, IntegrationOutboxEntry $entry, array $payload): bool {
         $orderId = (string) ($payload['order_id'] ?? '');
         if ($orderId === '') {
             throw new RuntimeException('invoice.convert ohne order_id.');
@@ -94,8 +94,10 @@ class OrgaMaxOutboxDispatcher implements IntegrationOutboxDispatcher {
             'organization_id' => $entry->organization_id,
             'plugin_id' => OrgaMaxPlugin::ID,
             'external_type' => 'orgamax_converted_invoice',
-            'referenceable_type' => $connection->getMorphClass(),
-            'referenceable_id' => $connection->getKey(),
+            // Am Outbox-Eintrag, nicht an der Verbindung: `extref_unique` lässt je Ziel und Art nur eine Referenz zu,
+            // an der einen Verbindung der Organisation scheiterte die zweite Umwandlung nach dem Aufruf (MVP-1857).
+            'referenceable_type' => $entry->getMorphClass(),
+            'referenceable_id' => $entry->getKey(),
             'external_id' => 'order:' . $orderId,
             'payload' => [
                 'source' => 'orgamax',
@@ -171,8 +173,8 @@ class OrgaMaxOutboxDispatcher implements IntegrationOutboxDispatcher {
             'organization_id' => $entry->organization_id,
             'plugin_id' => OrgaMaxPlugin::ID,
             'external_type' => 'orgamax_payment',
-            'referenceable_type' => $connection->getMorphClass(),
-            'referenceable_id' => $connection->getKey(),
+            'referenceable_type' => $entry->getMorphClass(),
+            'referenceable_id' => $entry->getKey(),
             'external_id' => $marker,
             'payload' => ['source' => 'workdiary'] + $payload,
             'synced_at' => now(),
