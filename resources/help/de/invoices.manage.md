@@ -148,8 +148,8 @@ Zeiten hängen als Nachweis an der Position und gelten als abgerechnet.
 Die Pauschale gilt je Abrechnung: Kommen zu einem schon abgerechneten Auftrag
 später weitere Zeiten hinzu — Nachzügler oder im Lauf ausgeschlossene Einträge —,
 entsteht beim nächsten Lauf erneut eine Pauschale zum vollen Preis. Die Vorschau
-des Rechnungslaufs und die Übergabe warnen davor und nennen die Aufträge; der
-Lexoffice-Zeitbeleg meldet es nach dem Anlegen. Soll die Pauschale nicht noch
+des Rechnungslaufs, die Übergabe und die Vorschau des Lexoffice-Zeitbelegs
+warnen davor und nennen die Aufträge. Soll die Pauschale nicht noch
 einmal berechnet werden, schließen Sie die Zeiten in der Vorschau aus oder
 stellen Sie sie auf nicht abrechenbar.
 

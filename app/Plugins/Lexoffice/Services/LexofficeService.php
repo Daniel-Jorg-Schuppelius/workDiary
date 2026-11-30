@@ -269,6 +269,17 @@ class LexofficeService {
     }
 
     /**
+     * Positionen, aus denen {@see timeVoucherPayload()} die Beträge je Steuersatz bildet — für die Vorschau.
+     *
+     * @param  Collection<int, TimeEntry>  $entries
+     * @param  iterable<TargetTopUpLine>  $topUps
+     * @return list<array{project_id: int|null, project: string|null, kind: string|null, order: string|null, top_up: string|null, flat: bool, quantity: float, minutes: int, unit_price: float, net: \CommonToolkit\ValueObjects\Money, vat_rate: float}>
+     */
+    public function timeVoucherLines(Customer $customer, Collection $entries, OutgoingTaxCase $taxCase, iterable $topUps = []): array {
+        return $this->mapper->timeVoucherLines($customer, $entries, $this->defaults(), $taxCase, $topUps);
+    }
+
+    /**
      * @param  array<string, mixed>  $payload  aus {@see timeVoucherPayload()}
      * @return string Beleg-ID in Lexoffice
      */

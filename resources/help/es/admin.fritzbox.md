@@ -168,6 +168,9 @@ Así fichan los empleados por teléfono:
    elija en **Empleado**, introduzca el **Número de teléfono** (por ejemplo
    +49 151 2345678) y haga clic en **Asignar**. Sin prefijo de país se aplica
    Alemania. La tabla muestra todas las asignaciones; **Eliminar** quita una.
+   Un empleado puede tener varios números, por ejemplo móvil y fijo: asigne
+   cada número por separado. Un número pertenece siempre a un solo empleado;
+   si lo asigna a otro, cambia de empleado.
 3. El empleado llama al número de fichaje. No hace falta atender la llamada: el
    número de quien llama sirve de identificación.
 4. En la siguiente importación de la lista de llamadas, la llamada se convierte

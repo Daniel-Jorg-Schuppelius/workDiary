@@ -53,7 +53,16 @@ class InboxActionService {
         }
 
         $organization = Organization::query()->findOrFail($item->organization_id);
-        $model = $profile->create($organization, $item->mapped_snapshot ?? []);
+        $mapped = $item->mapped_snapshot ?? [];
+        // Eine fremdgeführte Nummer wird nicht frei angelegt (MVP-1860): der Datensatz kommt mit dem Abgleich des Programms.
+        $led = $profile->ledFields($organization, (string) $item->plugin_id);
+        if ($led !== null) {
+            $carried = array_values(array_filter($led['fields'], static fn (string $field): bool => trim((string) ($mapped[$field] ?? '')) !== ''));
+            if ($carried !== []) {
+                throw new RuntimeException((string) __('integration.led_fields.create_refused', ['program' => $led['program'], 'fields' => implode(', ', $carried)]));
+            }
+        }
+        $model = $profile->create($organization, $mapped);
 
         $this->writeReference($item, $model);
         $this->handOver($item, $model);
@@ -70,8 +79,12 @@ class InboxActionService {
         }
     }
 
-    /** Konflikt zugunsten der Remote-Werte lösen (abweichende Felder übernehmen). */
-    public function acceptRemote(IntegrationInboxItem $item): void {
+    /**
+     * Konflikt zugunsten der Remote-Werte lösen (abweichende Felder übernehmen).
+     *
+     * @return string|null Hinweis, wenn fremdgeführte Felder stehen blieben
+     */
+    public function acceptRemote(IntegrationInboxItem $item): ?string {
         // Vor der Suche nach dem lokalen Datensatz: eine neue Fremdzeit im gesperrten Monat hat keinen.
         if ($item->isLockedMonthCase()) {
             throw new RuntimeException((string) __('integration.time_import.locked_month.accept_refused'));
@@ -104,13 +117,14 @@ class InboxActionService {
             }
             $this->close($item, IntegrationInboxStatus::ResolvedRemote, $model);
 
-            return;
+            return null;
         }
 
         $changes = array_intersect_key(
             $item->mapped_snapshot ?? [],
             array_flip($item->diff_fields ?? []),
         );
+        $hint = $this->dropLedFields($item, $changes);
         // Kontakt-Inline-Felder gehen über den Writer nach contact_* (F8/E6);
         // die Inline-Spalten füllt danach die Projektion.
         $contactFields = $model instanceof Customer || $model instanceof Supplier
@@ -127,6 +141,33 @@ class InboxActionService {
         }
 
         $this->close($item, IntegrationInboxStatus::ResolvedRemote, $model);
+
+        return $hint;
+    }
+
+    /**
+     * Nimmt Felder aus der Übernahme, die ein anderes Programm führt (MVP-1860).
+     * Bleibt nichts übrig, gibt es nichts zu übernehmen.
+     *
+     * @param  array<string, mixed>  $changes
+     */
+    private function dropLedFields(IntegrationInboxItem $item, array &$changes): ?string {
+        $organization = Organization::query()->find($item->organization_id);
+        $led = $organization instanceof Organization
+            ? $this->registry->for((string) $item->target_type)?->ledFields($organization, (string) $item->plugin_id)
+            : null;
+        $kept = $led === null ? [] : array_values(array_intersect($led['fields'], array_keys($changes)));
+        if ($led === null || $kept === []) {
+            return null;
+        }
+
+        $changes = array_diff_key($changes, array_flip($kept));
+        $replace = ['program' => $led['program'], 'fields' => implode(', ', $kept)];
+        if ($changes === []) {
+            throw new RuntimeException((string) __('integration.led_fields.accept_refused', $replace));
+        }
+
+        return (string) __('integration.led_fields.accept_kept', $replace);
     }
 
     /**

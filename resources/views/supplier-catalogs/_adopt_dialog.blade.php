@@ -6,7 +6,7 @@
   License      : AGPL-3.0-or-later
   License Uri  : https://www.gnu.org/licenses/agpl-3.0.html
 --}}
-{{-- Erwartet: $isDialog, $source, $counts{items, groups} --}}
+{{-- Erwartet: $isDialog, $source, $counts{items, groups}, $numbersLedBy (Programm, das die Artikelnummern führt, oder null) --}}
 @php
     $isDialog = $isDialog ?? false;
 @endphp
@@ -26,4 +26,7 @@
 
     <p class="text-sm">{{ __('procurement.catalog.adopt.summary', ['items' => $counts['items'], 'groups' => $counts['groups']]) }}</p>
     <p class="text-xs opacity-60">{{ __('procurement.catalog.adopt.hint') }}</p>
+    @if (! empty($numbersLedBy))
+        <p class="text-xs text-warning">{{ __('procurement.catalog.adopt.numbers_led', ['program' => $numbersLedBy]) }}</p>
+    @endif
 </x-modal>

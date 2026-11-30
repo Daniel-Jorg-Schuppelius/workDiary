@@ -46,6 +46,11 @@ most ONE orgaMAX order (source marker + reconciliation instead of blind
 retries). Converting to an invoice, irreversible locking, sending and
 recording payments are separate, individually permissioned and audited
 actions. Invoice number, status, payment and PDF visibly come from orgaMAX.
+If orgaMAX does not answer when converting or when recording a payment,
+WorkDiary does not blindly send again: the retry first asks — the order for
+its invoice, the payment via the outstanding amount of the invoice. If that
+cannot be decided, the operation stops and appears as a case in the
+integration inbox; please check it in orgaMAX then.
 
 Tax case: the orgaMAX API has no tax type, only the rate per position.
 Transfers and invoices are therefore only sent as taxable or as a small

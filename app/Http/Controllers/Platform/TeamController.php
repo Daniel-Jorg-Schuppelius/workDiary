@@ -16,6 +16,7 @@ use App\Http\Requests\Platform\SaveTeamRequest;
 use App\Models\Platform\{Team, User};
 use App\Models\Project\Task;
 use App\Services\UI\DateRangeContext;
+use App\Support\Query\DateRange;
 use App\Support\Sqid;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\{RedirectResponse, Request};
@@ -152,10 +153,10 @@ class TeamController extends Controller {
             ->whereHas('assignees', fn($q) => $q->whereIn('users.id', $memberIds))
             ->with(['project:id,name,slug,customer_id', 'assignees:id,name'])
             ->where(function ($q) use ($from, $to): void {
-                $q->whereBetween('due_date', [$from, $to])
-                    ->orWhereBetween('start_date', [$from, $to])
+                $q->whereBetween('due_date', DateRange::days($from, $to))
+                    ->orWhereBetween('start_date', DateRange::days($from, $to))
                     ->orWhere(function ($q2) use ($from): void {
-                        $q2->whereNotNull('start_date')->where('start_date', '<=', $from);
+                        $q2->whereNotNull('start_date')->where('start_date', '<', DateRange::dayAfter($from));
                     });
             })
             ->orderBy('due_date')

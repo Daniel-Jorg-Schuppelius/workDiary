@@ -516,6 +516,7 @@ return [
         'lines' => 'Posizioni',
     ],
     'error' => [
+        'book_currency' => 'Il registro di valutazione di questo magazzino è tenuto in :book — un’entrata in :currency non è possibile. Inserisca il prezzo di costo in :book.',
         'bin_foreign' => 'L’ubicazione non appartiene a questo magazzino.',
         'bin_with_customer' => 'La contabilizzazione dei costi materiali a un cliente è possibile solo senza ubicazione.',
         'bin_unusable' => 'L’ubicazione :code è bloccata o inattiva — registrazione non possibile.',

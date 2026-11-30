@@ -89,9 +89,9 @@ class TourActualsTest extends TestCase {
 
         $sync = app(SyncCommandService::class);
         $arrive = $sync->handle($driver, ['client_uuid' => 'a1b2c3d4-0000-4000-8000-000000000001', 'type' => 'tour.stop-arrive', 'payload' => ['stop' => $stop->sqid, 'at' => '2026-06-01T07:05:00Z']]);
-        $this->assertSame('applied', $arrive['status']);
+        $this->assertSame('applied', $arrive['status'] ?? null);
         $depart = $sync->handle($driver, ['client_uuid' => 'a1b2c3d4-0000-4000-8000-000000000002', 'type' => 'tour.stop-depart', 'payload' => ['stop' => $stop->sqid, 'outcome' => TourStop::OUTCOME_DONE, 'at' => '2026-06-01T07:40:00Z']]);
-        $this->assertSame('applied', $depart['status']);
+        $this->assertSame('applied', $depart['status'] ?? null);
 
         $stop->refresh();
         $this->assertSame('2026-06-01 07:05:00', $stop->arrived_at?->toDateTimeString());

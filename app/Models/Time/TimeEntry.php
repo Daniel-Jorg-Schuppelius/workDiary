@@ -21,6 +21,7 @@ use App\Models\Project\{Project, Task};
 use App\Models\Travel\TravelLog;
 use App\Services\Billing\RateCalculator;
 use App\Support\Formats;
+use App\Support\Query\DateRange;
 use CommonToolkit\Enums\CurrencyCode;
 use CommonToolkit\ValueObjects\Money;
 use Database\Factories\Time\TimeEntryFactory;
@@ -239,9 +240,7 @@ class TimeEntry extends Model {
             ->whereNull('timesheet_id')
             ->where('project_id', $timesheet->project_id)
             ->where('user_id', $timesheet->user_id)
-            // Carbon-Instanz statt 'Y-m-d'-String: der date-Cast persistiert
-            // 'Y-m-d 00:00:00', ein blanker Datums-String trifft auf SQLite nicht.
-            ->where('date', $timesheet->work_date)
+            ->whereBetween('date', DateRange::days($timesheet->work_date, $timesheet->work_date))
             ->orderBy('started_at')
             ->orderBy('id');
     }

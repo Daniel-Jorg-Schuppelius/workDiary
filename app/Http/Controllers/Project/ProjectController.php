@@ -19,6 +19,7 @@ use App\Models\Diary\DiaryEntry;
 use App\Models\Platform\{Team, User};
 use App\Models\Project\{Project, RecurrenceRule, Task};
 use App\Services\Reporting\EconomicsReportBuilder;
+use App\Support\Query\DateRange;
 use App\Support\SortableQuery;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\{JsonResponse, RedirectResponse, Request};
@@ -130,10 +131,6 @@ class ProjectController extends Controller {
         // withQueryString()-Sortier-/Paginierlinks frei von Range-Params bleiben.
         [$rangeFrom, $rangeTo] = $this->globalDateRangeBounds();
         $rangeLabel = $this->globalDateRange()['label'];
-        // time_entries.date wird per date-Cast als 'Y-m-d 00:00:00' gespeichert —
-        // die Obergrenze braucht den Zeitanteil, sonst fällt der letzte Tag des
-        // Zeitraums lexikografisch heraus (Randtag-Bug, s. Timesheet::scopeInRange).
-        $rangeDateBounds = [$rangeFrom->toDateString(), $rangeTo->toDateString() . ' 23:59:59'];
 
         // Aufträge (Tab 4): DiaryEntries mit dem Projekt als Initialprojekt ODER via TimeEntry
         // verknüpft; Header-Zeitraum mode-aware (Backlog/Recurring bleiben sichtbar);
@@ -186,7 +183,7 @@ class ProjectController extends Controller {
             ->visibleTo($viewer)
             // timesheet:status für die Sperr-Anzeige der Massen-Neuzuordnung (MVP-508).
             ->with(['user:id,name', 'task:id,title', 'tags:id,name,color', 'timesheet:id,status'])
-            ->whereBetween('date', $rangeDateBounds);
+            ->whereBetween('date', DateRange::days($rangeFrom, $rangeTo));
         match ($timeSort) {
             // Relations-Spalten über korrelierte Subqueries sortieren.
             'user' => $timeEntriesQuery->orderBy(
@@ -209,12 +206,12 @@ class ProjectController extends Controller {
         $totalMinutes = $project->timeEntries()->visibleTo($viewer)->sum('minutes');
         $rangeMinutes = $project->timeEntries()
             ->visibleTo($viewer)
-            ->whereBetween('date', $rangeDateBounds)
+            ->whereBetween('date', DateRange::days($rangeFrom, $rangeTo))
             ->sum('minutes');
         $myMinutes = $project->timeEntries()
             ->where('user_id', Auth::id())
             ->personTime()
-            ->whereBetween('date', $rangeDateBounds)
+            ->whereBetween('date', DateRange::days($rangeFrom, $rangeTo))
             ->sum('minutes');
         // Gerätelaufzeit (Feature 193) steckt in „Gesamt“, bekommt aber eine eigene Kachel.
         $machineMinutes = $project->timeEntries()->visibleTo($viewer)->machineTime()->sum('minutes');

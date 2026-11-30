@@ -229,7 +229,9 @@ restano. Un testo cancellato non viene ricaricato. Il gestore imposta il
 termine (`INVOICING_MAIL_TEXT_RETENTION_DAYS`, 0 = mai).
 Il registro di audit del documento non contiene oggetto, nome del mittente e
 nomi degli allegati; nelle voci più vecchie la stessa procedura li oscura e
-lo annota nel registro degli oscuramenti.
+lo annota nel registro degli oscuramenti. Vale anche per i documenti eliminati
+(«Non è una fattura», rifiuto con eliminazione): lì lo stesso termine decorre
+dall’ultima voce del registro, di norma l’eliminazione.
 
 **Elabora in sequenza:** nelle schede «Da assegnare» e «Da verificare»,
 «Elabora in sequenza» apre il primo documento. L’intestazione mostra la

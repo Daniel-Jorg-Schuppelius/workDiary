@@ -287,61 +287,18 @@ class LexofficeMapper {
         iterable $topUps = [],
     ): array {
         $categoryId = LexofficeTaxConditions::voucherCategory($taxCase);
-        $vatRate = (float) ($defaults['default_vat_rate'] ?? 19.0);
         // Lexware-Belege führen Euro; eine Fremdwährung sperrt der Aufrufer vorher.
         $currency = CurrencyCode::Euro;
-
-        // Taktung & Zusammenfassung anwenden: liefert Blöcke je (Projekt, kind).
-        if ($entries instanceof \Illuminate\Database\Eloquent\Collection) {
-            $entries->loadMissing(['project.parent', 'project.customer', 'project.foreignCustomer']);
-        }
-        $blocks = app(\App\Services\Invoicing\BillableTimeAggregator::class)->aggregate($entries, $customer->organization);
 
         /** @var array<string, Money> $netByRate */
         $netByRate = [];
         $projects = [];
-        $groups = $blocks
-            // Pauschalen bleiben je Auftrag eine eigene Position.
-            ->groupBy(fn(\App\Services\Invoicing\BillingBlock $b) => ($b->project->id ?? 0) . '|' . ($b->kind->value ?? '') . ($b->isFlatRate() ? '|flat|' . $b->primaryEntryId : ''));
-        foreach ($groups as $group) {
-            /** @var \App\Services\Invoicing\BillingBlock $first */
-            $first = $group->first();
-            $project = $first->project;
-            $hours = round((float) $group->sum(fn(\App\Services\Invoicing\BillingBlock $b) => $b->quantity()), 2);
-            $revenue = round((float) $group->sum(fn(\App\Services\Invoicing\BillingBlock $b) => $b->revenue), 2);
-            // Stundensatz aus der gearbeiteten Zeit (ohne Lücken), damit die
-            // Taktung über die aufgerundeten $hours den Betrag erhöht.
-            $workedHours = (float) $group->sum(fn(\App\Services\Invoicing\BillingBlock $b) => $b->workedMinutes) / 60.0;
-            $unitPrice = $workedHours > 0 ? round($revenue / $workedHours, 2) : 0.0;
-
-            // Standardleistung (MVP-486): Projekt-Regel → Org-Einstellung.
-            $service = app(\App\Services\Invoicing\ServiceDefaultResolver::class)
-                ->resolve($customer->organization, $project, $first->kind?->value);
-            // Ein an der Projektregel gepflegter Preis ist eine bewusste
-            // Festlegung und gewinnt; sonst zählt der aus den Zeiten
-            // errechnete Satz, und der Listenpreis der Leistung füllt nur
-            // die Lücke (sonst 0,00 €). Eine Pauschale kostet den Preis ihrer Leistung.
-            $servicePrice = $service !== null ? $service->netPrice : null;
-            $netAmount = match (true) {
-                $first->isFlatRate() => app(\App\Services\Invoicing\BlockPriceResolver::class)->resolve($first, null, $customer, $first->flatService)->rate,
-                $service?->priceIsExplicit === true && ($servicePrice ?? 0.0) > 0.0 => (float) $servicePrice,
-                default => $unitPrice > 0.0 ? $unitPrice : ($servicePrice ?? 0.0),
-            };
-            // Ohne Steuer (Drittland, § 13b, § 19 …) trägt die Position 0 %.
-            $rate = $taxCase->zeroRated() ? 0.0 : ($service !== null && $service->vatRate !== null ? $service->vatRate : $vatRate);
-            $key = DocumentTotalsCalculator::rateKey(DocumentTotalsCalculator::percent($rate));
-            $net = DocumentTotalsCalculator::lineNet($hours, $netAmount, currency: $currency)->withScale(2);
-            $netByRate[$key] = isset($netByRate[$key]) ? $netByRate[$key]->plus($net) : $net;
-            if ($project !== null) {
-                $projects[$project->id] = $project->name;
+        foreach ($this->timeVoucherLines($customer, $entries, $defaults, $taxCase, $topUps) as $line) {
+            $key = DocumentTotalsCalculator::rateKey(DocumentTotalsCalculator::percent($line['vat_rate']));
+            $netByRate[$key] = isset($netByRate[$key]) ? $netByRate[$key]->plus($line['net']) : $line['net'];
+            if ($line['project_id'] !== null) {
+                $projects[$line['project_id']] = $line['project'];
             }
-        }
-        foreach ($topUps as $topUp) {
-            $rate = $taxCase->zeroRated() ? 0.0 : ($topUp->service !== null && $topUp->service->vatRate !== null ? $topUp->service->vatRate : $vatRate);
-            $key = DocumentTotalsCalculator::rateKey(DocumentTotalsCalculator::percent($rate));
-            $net = DocumentTotalsCalculator::lineNet($topUp->hours, $topUp->price->rate, currency: $currency)->withScale(2);
-            $netByRate[$key] = isset($netByRate[$key]) ? $netByRate[$key]->plus($net) : $net;
-            $projects[$topUp->shortfall->project_id] = $topUp->shortfall->project->name;
         }
         ksort($netByRate);
 
@@ -378,6 +335,89 @@ class LexofficeMapper {
             'remark' => mb_substr(trim(sprintf(self::TIME_VOUCHER_REMARK, $from->format('d.m.Y'), $to->format('d.m.Y'), implode(', ', $projects)), ' :'), 0, 255),
             'voucherItems' => $items,
         ];
+    }
+
+    /**
+     * Die Positionen des Zeitbelegs, bevor sie je Steuersatz zusammenlaufen:
+     * je Projekt, Art und Pauschal-Auftrag eine, dazu die Auffüllungen. Die
+     * Vorschau zeigt sie (MVP-1864), die Nutzlast summiert sie — eine Rechnung
+     * für beides.
+     *
+     * @param  Collection<int, TimeEntry>  $entries
+     * @param  array<string, mixed>  $defaults
+     * @param  iterable<TargetTopUpLine>  $topUps
+     * @return list<array{project_id: int|null, project: string|null, kind: string|null, order: string|null, top_up: string|null, flat: bool, quantity: float, minutes: int, unit_price: float, net: Money, vat_rate: float}>
+     */
+    public function timeVoucherLines(Customer $customer, Collection $entries, array $defaults, OutgoingTaxCase $taxCase, iterable $topUps = []): array {
+        $vatRate = (float) ($defaults['default_vat_rate'] ?? 19.0);
+        $currency = CurrencyCode::Euro;
+
+        // Taktung & Zusammenfassung anwenden: liefert Blöcke je (Projekt, kind).
+        if ($entries instanceof \Illuminate\Database\Eloquent\Collection) {
+            $entries->loadMissing(['project.parent', 'project.customer', 'project.foreignCustomer']);
+        }
+        $blocks = app(\App\Services\Invoicing\BillableTimeAggregator::class)->aggregate($entries, $customer->organization);
+
+        $lines = [];
+        $groups = $blocks
+            // Pauschalen bleiben je Auftrag eine eigene Position.
+            ->groupBy(fn(\App\Services\Invoicing\BillingBlock $b) => ($b->project->id ?? 0) . '|' . ($b->kind->value ?? '') . ($b->isFlatRate() ? '|flat|' . $b->primaryEntryId : ''));
+        foreach ($groups as $group) {
+            /** @var \App\Services\Invoicing\BillingBlock $first */
+            $first = $group->first();
+            $project = $first->project;
+            $hours = round((float) $group->sum(fn(\App\Services\Invoicing\BillingBlock $b) => $b->quantity()), 2);
+            $revenue = round((float) $group->sum(fn(\App\Services\Invoicing\BillingBlock $b) => $b->revenue), 2);
+            // Stundensatz aus der gearbeiteten Zeit (ohne Lücken), damit die
+            // Taktung über die aufgerundeten $hours den Betrag erhöht.
+            $workedHours = (float) $group->sum(fn(\App\Services\Invoicing\BillingBlock $b) => $b->workedMinutes) / 60.0;
+            $unitPrice = $workedHours > 0 ? round($revenue / $workedHours, 2) : 0.0;
+
+            // Standardleistung (MVP-486): Projekt-Regel → Org-Einstellung.
+            $service = app(\App\Services\Invoicing\ServiceDefaultResolver::class)
+                ->resolve($customer->organization, $project, $first->kind?->value);
+            // Ein an der Projektregel gepflegter Preis ist eine bewusste
+            // Festlegung und gewinnt; sonst zählt der aus den Zeiten
+            // errechnete Satz, und der Listenpreis der Leistung füllt nur
+            // die Lücke (sonst 0,00 €). Eine Pauschale kostet den Preis ihrer Leistung.
+            $servicePrice = $service !== null ? $service->netPrice : null;
+            $netAmount = match (true) {
+                $first->isFlatRate() => app(\App\Services\Invoicing\BlockPriceResolver::class)->resolve($first, null, $customer, $first->flatService)->rate,
+                $service?->priceIsExplicit === true && ($servicePrice ?? 0.0) > 0.0 => (float) $servicePrice,
+                default => $unitPrice > 0.0 ? $unitPrice : ($servicePrice ?? 0.0),
+            };
+            $lines[] = [
+                'project_id' => $project?->id,
+                'project' => $project?->name,
+                'kind' => $first->kind?->label(),
+                'order' => $first->isFlatRate() ? $first->orderTitle : null,
+                'top_up' => null,
+                'flat' => $first->isFlatRate(),
+                'quantity' => $hours,
+                'minutes' => (int) $group->sum(fn(\App\Services\Invoicing\BillingBlock $b) => $b->billedMinutes),
+                'unit_price' => (float) $netAmount,
+                'net' => DocumentTotalsCalculator::lineNet($hours, $netAmount, currency: $currency)->withScale(2),
+                // Ohne Steuer (Drittland, § 13b, § 19 …) trägt die Position 0 %.
+                'vat_rate' => $taxCase->zeroRated() ? 0.0 : ($service !== null && $service->vatRate !== null ? $service->vatRate : $vatRate),
+            ];
+        }
+        foreach ($topUps as $topUp) {
+            $lines[] = [
+                'project_id' => (int) $topUp->shortfall->project_id,
+                'project' => $topUp->shortfall->project->name,
+                'kind' => null,
+                'order' => null,
+                'top_up' => $topUp->name . ' (' . $topUp->detail . ')',
+                'flat' => false,
+                'quantity' => $topUp->hours,
+                'minutes' => $topUp->minutes,
+                'unit_price' => (float) $topUp->price->rate,
+                'net' => DocumentTotalsCalculator::lineNet($topUp->hours, $topUp->price->rate, currency: $currency)->withScale(2),
+                'vat_rate' => $taxCase->zeroRated() ? 0.0 : ($topUp->service !== null && $topUp->service->vatRate !== null ? $topUp->service->vatRate : $vatRate),
+            ];
+        }
+
+        return $lines;
     }
 
     /**

@@ -14,6 +14,7 @@ use App\Enums\Sickness\SickLeaveKind;
 use App\Models\Concerns\{Auditable, BelongsToOrganization, HasAttachments, HasSqid};
 use App\Models\Platform\User;
 use App\Services\Calendar\HolidayService;
+use App\Support\Query\DateRange;
 use Carbon\{Carbon, CarbonInterface};
 use Database\Factories\Absence\SickLeaveFactory;
 use Illuminate\Database\Eloquent\{Builder, Collection, Model};
@@ -138,13 +139,13 @@ class SickLeave extends Model {
 
     /** @param Builder<SickLeave> $query */
     public function scopeOverlapping(Builder $query, CarbonInterface $start, CarbonInterface $end): void {
-        $query->where('start_date', '<=', $end)->where('end_date', '>=', $start);
+        $query->where('start_date', '<', DateRange::dayAfter($end))->where('end_date', '>=', $start);
     }
 
     /** @param Builder<SickLeave> $query */
     public function scopeActiveOn(Builder $query, CarbonInterface $date): void {
         $query->whereNull('cancelled_at')
-            ->where('start_date', '<=', $date)
+            ->where('start_date', '<', DateRange::dayAfter($date))
             ->where('end_date', '>=', $date);
     }
 

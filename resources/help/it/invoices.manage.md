@@ -153,8 +153,8 @@ collegati alla riga come giustificativo e risultano fatturati.
 Il forfait vale per fatturazione: se a un ordine già fatturato si aggiungono in
 seguito altri tempi — registrazioni tardive o registrazioni escluse in una
 fatturazione —, la fatturazione successiva genera di nuovo un forfait a prezzo
-pieno. L'anteprima della fatturazione e il trasferimento lo segnalano e indicano
-gli ordini; il giustificativo dei tempi Lexoffice lo comunica dopo la creazione.
+pieno. L'anteprima della fatturazione, il trasferimento e l'anteprima del
+giustificativo dei tempi Lexoffice lo segnalano e indicano gli ordini.
 Se il forfait non deve essere addebitato un'altra volta, escluda i tempi
 nell'anteprima o li imposti come non fatturabili.
 

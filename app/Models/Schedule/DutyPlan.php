@@ -13,6 +13,7 @@ namespace App\Models\Schedule;
 use App\Enums\Shift\{DutyPlanPeriodType, DutyPlanStatus};
 use App\Models\Concerns\{Auditable, BelongsToOrganization, HasSqid};
 use App\Models\Platform\User;
+use App\Support\Query\DateRange;
 use Carbon\Carbon;
 use Database\Factories\Schedule\DutyPlanFactory;
 use Illuminate\Database\Eloquent\{Builder, Model};
@@ -120,7 +121,7 @@ class DutyPlan extends Model {
      * @return Builder<DutyPlan>
      */
     public function scopeInPeriod(Builder $query, string $from, string $to): Builder {
-        return $query->where('from_date', '<=', $to)
+        return $query->where('from_date', '<', DateRange::dayAfter($to))
             ->where('to_date', '>=', $from);
     }
 }

@@ -21,6 +21,18 @@ return [
         'flat_repeat' => 'Il giustificativo contiene di nuovo un forfait per :count ordine, benché tempi di questo ordine fossero già stati fatturati (:orders). Verifichi il giustificativo in Lexoffice.|Il giustificativo contiene di nuovo un forfait per :count ordini, benché tempi di questi ordini fossero già stati fatturati (:orders). Verifichi il giustificativo in Lexoffice.',
         'outcome_unclear' => 'Lexoffice non ha risposto per il giustificativo dei tempi :number. Ripeta il trasferimento tra qualche minuto: verrà prima verificato se Lexoffice ha creato il giustificativo e i tempi non saranno inviati due volte.',
         'incomplete' => 'Il giustificativo dei tempi :number non è ancora completato: la risposta di Lexoffice è in sospeso o l\'acquisizione si è interrotta. Il prossimo trasferimento lo completa per primo.',
+        'preview' => [
+            'title' => 'Tempi come giustificativo a Lexoffice',
+            'period' => 'Periodo di prestazione :from – :to. L’anteprima non invia nulla; solo «Crea giustificativo» trasferisce a Lexoffice.',
+            'submit' => 'Crea giustificativo',
+            'submit_open' => 'Completa il giustificativo aperto',
+            'open_note' => 'I suoi tempi non compaiono in questa anteprima. Se Lexoffice non lo ha creato, partono con il prossimo giustificativo.',
+            'flat_repeat' => 'Viene addebitato di nuovo un forfait per :count ordine, benché tempi di questo ordine siano già stati fatturati (:orders). Se non deve essere addebitato un’altra volta, annulli ed escluda i tempi (altro periodo o non fatturabile).|Viene addebitato di nuovo un forfait per :count ordini, benché tempi di questi ordini siano già stati fatturati (:orders). Se non deve essere addebitato un’altra volta, annulli ed escluda i tempi (altro periodo o non fatturabile).',
+            'entry_count' => ':count registrazione di tempo|:count registrazioni di tempo',
+            'hint' => 'Lexoffice riceve un giustificativo contabile con gli importi per aliquota, non le singole posizioni.',
+            'column' => ['position' => 'Posizione', 'quantity' => 'Quantità', 'unit_price' => 'Prezzo unitario', 'vat' => 'IVA', 'net' => 'Netto'],
+            'total' => ['net' => 'Netto', 'tax' => 'IVA', 'gross' => 'Lordo'],
+        ],
     ],
     'error' => [
         'lexoffice_contact_missing' => 'Nessun contatto Lexoffice per il cliente — sincronizzare prima il contatto.',

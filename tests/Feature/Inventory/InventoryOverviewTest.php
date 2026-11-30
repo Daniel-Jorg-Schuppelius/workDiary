@@ -259,8 +259,8 @@ final class InventoryOverviewTest extends TestCase {
         app(\App\Services\Inventory\ValuationService::class)->receipt($average, $this->warehouse, '4', '10');
 
         $summaries = app(\App\Services\Inventory\InventoryValuationManager::class)->summariesForWarehouse($this->warehouse, $this->organization);
-        // 5 × 2,50 + 10 × 3,50 = 47,50 auf 15 Stück.
-        $this->assertSame(['avg' => '3.1666', 'value' => '47.5000'], $summaries[$fifo->id]);
+        // 5 × 2,50 + 10 × 3,50 = 47,50 auf 15 Stück = 3,16666… → kaufmännisch 3,1667 (MVP-1872).
+        $this->assertSame(['avg' => '3.1667', 'value' => '47.5000'], $summaries[$fifo->id]);
         $this->assertSame('40.0000', $summaries[$average->id]['value']);
 
         $this->actingAs($this->admin)

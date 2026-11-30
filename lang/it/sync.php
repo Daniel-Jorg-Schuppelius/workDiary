@@ -18,6 +18,7 @@ return [
         'stamp_overlaps' => 'Esiste già una timbratura per questo momento.',
         'forbidden' => 'Non ha l’autorizzazione per questa azione.',
         'module_inactive' => 'Quest’area non è abilitata per la Sua organizzazione.',
+        'failed' => 'Il comando non è stato applicato a causa di un errore del server. Lo registri di nuovo o contatti la Sua amministrazione.',
     ],
     // Konflikte statt Ablehnung: der Nutzer entscheidet (MVP-1593/1594).
     'conflict' => [

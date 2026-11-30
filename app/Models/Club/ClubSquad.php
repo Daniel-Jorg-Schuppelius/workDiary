@@ -54,7 +54,7 @@ class ClubSquad extends Model {
         $day = \App\Support\Query\DateRange::day($date);
 
         return $this->members()
-            ->where('valid_from', '<=', $day)
+            ->where('valid_from', '<', \App\Support\Query\DateRange::dayAfter($day))
             ->where(fn($query) => $query->whereNull('valid_to')->orWhere('valid_to', '>=', $day));
     }
 }

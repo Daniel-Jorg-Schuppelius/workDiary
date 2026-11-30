@@ -405,6 +405,21 @@ Neue Spalten folgen [datenbank-konventionen.md](../WorkDiary-Architecture/konven
 `2027_02_24_140000` (verboten: `created_by_user_id`, `updated_by_user_id`,
 `notes`, `active`, `valid_to`, `type`, loses `*_type`); der Bestand bleibt.
 
+## Datumsgrenzen in Abfragen nur über DateRange (MVP-1865)
+
+Der Cast `date` speichert `Y-m-d 00:00:00`, der Cast `date:Y-m-d` einen Text roh;
+SQLite (die CI) vergleicht Zeichenketten und schließt bei `<= 'Y-m-d'`, Gleichheit
+und der BETWEEN-Obergrenze den Grenztag aus. An DATE-Spalten laufen Obergrenze,
+Gleichheit und `whereBetween` deshalb über `App\Support\Query\DateRange`
+(`days($from, $to)`, `< dayAfter($to)`, Gleichheit als `days($tag, $tag)`), auch
+wenn die Grenze in einer Variablen liegt; Zeitstempel über
+`DateRange::whereTimestampBetween()`. Kein `whereDate()`. Gates
+`DateStringBoundRuleTest` (liest die DATE-Spalten aus dem Schema-Dump) und
+`WhereDateRuleTest`; mehrdeutige `*_at`-Namen, rohes SQL und Attributlisten
+(`updateOrCreate(['valid_from' => …])`) sieht das Gate nicht. Abfragen, Casts und
+Datumslogik zusätzlich auf SQLite prüfen:
+`bash scripts/run-tests.sh --configuration=phpunit.xml.dist <pfad>`.
+
 ## Listen-Sortierung über den Index-Parser (MVP-871)
 
 `sort`/`dir` liest ein Controller nur über `App\Support\SortableQuery::resolve()`

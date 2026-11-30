@@ -87,7 +87,10 @@ Drittländer», «Einnahmen als Kleinunternehmer»), con el número de comproban
 `ZE-<número de cliente>-<fin de la prestación>-<número correlativo>`. Para el
 § 13b nacional, las operaciones exentas según el § 4, varios casos fiscales o
 una moneda extranjera se bloquea con el motivo; esos tiempos van por la
-entrega de facturación.
+entrega de facturación. «Transferir tiempos» en el cliente abre primero una
+vista previa con posiciones, totales, advertencias (por ejemplo, ante una
+nueva tarifa plana) y comprobantes aún no completados; no se envía nada hasta
+«Crear comprobante».
 
 Espejo de comprobantes: la sincronización de comprobantes refleja los
 comprobantes de Lexoffice en WorkDiary. También se reflejan los

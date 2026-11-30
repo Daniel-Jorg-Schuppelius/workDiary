@@ -11,6 +11,7 @@
 namespace App\Console\Commands;
 
 use App\Models\Time\Timesheet;
+use App\Support\Query\DateRange;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
@@ -52,7 +53,7 @@ class TimesheetDuplicatesCommand extends Command {
                 ->withCount('entries')
                 ->where('project_id', $group->project_id)
                 ->where('user_id', $group->user_id)
-                ->where('work_date', $group->work_date)
+                ->whereBetween('work_date', DateRange::days($group->work_date, $group->work_date))
                 ->whereIn('status', ['draft', 'submitted'])
                 ->orderBy('id')
                 ->get();

@@ -17,10 +17,12 @@ use App\Enums\Inventory\{OwnershipType, StockMovementType, StockState, Valuation
 use App\Models\Article\ArticleVariant;
 use App\Models\Inventory\{StockLot, StockMovement, StockValuation, Warehouse, WarehouseBin};
 use App\Support\DecimalQty;
+use CommonToolkit\Enums\RoundingMode;
 use CommonToolkit\Helper\Data\NumberHelper;
 use CommonToolkit\ValueObjects\Money;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
+use RuntimeException;
 
 /**
  * Bestandsbewertung mit gleitendem Durchschnittspreis (Feature 048, MVP-070).
@@ -29,6 +31,13 @@ use Illuminate\Support\Facades\DB;
  * Durchschnitt wird je Variante/Lagerort fortgeschrieben; Abgänge werden zum
  * aktuellen Durchschnitt bewertet (der Durchschnitt bleibt dabei unverändert).
  * Spätere Preisänderungen verändern historische Bewegungen nicht.
+ *
+ * Negativbestand (MVP-1866): Ein Zugang gleicht zuerst die Unterdeckung aus, zum
+ * Stückwert des Zugangs; der Durchschnitt gilt nur für die verbleibende Menge
+ * und ist nie negativ. Die Differenz zum Wert der früheren Abgänge bleibt an
+ * deren Kostensnapshot und geht nicht in den Durchschnitt ein.
+ * Ein Buch mit Bestand behält seine Währung (MVP-1869). Beträge runden
+ * kaufmännisch auf vier Stellen (MVP-1872).
  */
 class ValuationService implements InventoryValuationStrategy {
     public const int SCALE = 4;
@@ -62,7 +71,7 @@ class ValuationService implements InventoryValuationStrategy {
         return DB::transaction(function () use ($variant, $warehouse, $qty, $unitCost, $currency, $actorUserId, $source, $entered, $bin, $type, $lot): StockMovement {
             // Bestand vor Buch wie bei der Entnahme (MVP-1738), sonst verklemmen sich Eingang und Abgang.
             $this->ledger->availableForUpdate($variant, $warehouse);
-            $addValue = bcmul($qty, $unitCost, self::SCALE);
+            $addValue = NumberHelper::multiplyPrecise($qty, $unitCost, self::SCALE, RoundingMode::HalfUp);
             $this->addToBook($variant, $warehouse, $qty, $addValue, $unitCost, $currency);
 
             return $this->ledger->post(new StockPosting(
@@ -108,10 +117,8 @@ class ValuationService implements InventoryValuationStrategy {
 
         return DB::transaction(function () use ($variant, $warehouse, $qty, $unitCost, $currency, $actorUserId, $source, $lot, $idempotencyKey): StockMovement {
             $this->ledger->availableForUpdate($variant, $warehouse);
-            $addValue = bcmul($qty, $unitCost, self::SCALE);
-            $this->addToBook($variant, $warehouse, $qty, $addValue, $unitCost, $currency);
-
-            return $this->lots->holdArrival($lot, fn (): StockMovement => $this->ledger->post(new StockPosting(
+            $addValue = NumberHelper::multiplyPrecise($qty, $unitCost, self::SCALE, RoundingMode::HalfUp);
+            $posting = new StockPosting(
                 $variant,
                 $warehouse,
                 StockState::Physical,
@@ -125,7 +132,15 @@ class ValuationService implements InventoryValuationStrategy {
                 costTotal: $addValue,
                 currency: $currency,
                 stockLotId: $lot?->id,
-            )));
+            );
+            // Ein schon gebuchter Schlüssel bewegt das Buch nicht ein zweites Mal (MVP-1871).
+            $earlier = $this->ledger->posted($posting);
+            if ($earlier instanceof StockMovement) {
+                return $earlier;
+            }
+            $this->addToBook($variant, $warehouse, $qty, $addValue, $unitCost, $currency);
+
+            return $this->lots->holdArrival($lot, fn (): StockMovement => $this->ledger->post($posting));
         });
     }
 
@@ -202,7 +217,7 @@ class ValuationService implements InventoryValuationStrategy {
             if (NumberHelper::isPositivePrecise($posting->signedQty, self::SCALE)) {
                 $unit = $unitCost?->withScale(self::SCALE)->getAmount() ?? '0';
                 $currency = $unitCost?->getCurrency()->value ?? ($this->averageCost($variant, $warehouse)?->getCurrency()->value ?? 'EUR');
-                $value = bcmul($qty, $unit, self::SCALE);
+                $value = NumberHelper::multiplyPrecise($qty, $unit, self::SCALE, RoundingMode::HalfUp);
                 $this->addToBook($variant, $warehouse, $qty, $value, $unit, $currency);
 
                 return $this->ledger->post($posting->withCost($unit, $value, $currency));
@@ -224,7 +239,7 @@ class ValuationService implements InventoryValuationStrategy {
             }
 
             $unit = $unitCost->withScale(self::SCALE)->getAmount();
-            $this->addToBook($variant, $warehouse, $missing, bcmul($missing, $unit, self::SCALE), $unit, $unitCost->getCurrency()->value);
+            $this->addToBook($variant, $warehouse, $missing, NumberHelper::multiplyPrecise($missing, $unit, self::SCALE, RoundingMode::HalfUp), $unit, $unitCost->getCurrency()->value);
 
             return $missing;
         });
@@ -249,7 +264,7 @@ class ValuationService implements InventoryValuationStrategy {
             $avg = $valuation->avg_cost?->getAmount() ?? '0';
             $out[(int) $valuation->article_variant_id] = [
                 'avg' => $avg,
-                'value' => bcmul($valuation->qty_on_hand, $avg, self::SCALE),
+                'value' => NumberHelper::multiplyPrecise($valuation->qty_on_hand, $avg, self::SCALE, RoundingMode::HalfUp),
             ];
         }
 
@@ -257,7 +272,8 @@ class ValuationService implements InventoryValuationStrategy {
     }
 
     /**
-     * Zugang ins Buch: neuer Durchschnitt = (Wert alt + Wert neu) / Menge; ohne Bestand der Stückwert.
+     * Zugang ins Buch: neuer Durchschnitt = (Wert alt + Wert neu) / Menge. Ohne Bestand oder auf Unterdeckung gilt der
+     * Stückwert des Zugangs — der Teil bis null gleicht die Unterdeckung aus, ein negativer Altwert rechnet nicht mit.
      *
      * @param numeric-string $qty
      * @param numeric-string $value
@@ -268,12 +284,19 @@ class ValuationService implements InventoryValuationStrategy {
         $oldQty = $valuation->exists ? $valuation->qty_on_hand : '0';
         $oldAvg = $valuation->exists ? ($valuation->avg_cost?->getAmount() ?? '0') : '0';
 
+        $bookCurrency = $valuation->exists ? $valuation->currency->value : null;
+        if ($bookCurrency !== null && $bookCurrency !== strtoupper($currency) && bccomp($oldQty, '0', self::SCALE) !== 0) {
+            throw new RuntimeException((string) __('inventory.error.book_currency', ['book' => $bookCurrency, 'currency' => strtoupper($currency)]));
+        }
+
         $newQty = bcadd($oldQty, $qty, self::SCALE);
-        $newValue = bcadd(bcmul($oldQty, $oldAvg, self::SCALE), $value, self::SCALE);
+        $avg = bccomp($oldQty, '0', self::SCALE) > 0
+            ? NumberHelper::dividePrecise(bcadd(NumberHelper::multiplyPrecise($oldQty, $oldAvg, self::SCALE, RoundingMode::HalfUp), $value, self::SCALE), $newQty, self::SCALE, RoundingMode::HalfUp)
+            : NumberHelper::roundPrecise($unitCost, self::SCALE);
 
         $valuation->fill([
             'organization_id' => $variant->organization_id,
-            'avg_cost' => NumberHelper::divideOrDefault($newValue, $newQty, self::SCALE, $unitCost),
+            'avg_cost' => NumberHelper::maxPrecise($avg, '0', self::SCALE),
             'qty_on_hand' => $newQty,
             'currency' => $currency,
         ])->save();
@@ -296,7 +319,7 @@ class ValuationService implements InventoryValuationStrategy {
             'currency' => $currency,
         ])->save();
 
-        return ['unit' => bcadd($avg, '0', self::SCALE), 'total' => bcmul($qty, $avg, self::SCALE), 'currency' => $currency];
+        return ['unit' => bcadd($avg, '0', self::SCALE), 'total' => NumberHelper::multiplyPrecise($qty, $avg, self::SCALE, RoundingMode::HalfUp), 'currency' => $currency];
     }
 
     private function valuationFor(ArticleVariant $variant, Warehouse $warehouse, bool $lock = false): StockValuation {

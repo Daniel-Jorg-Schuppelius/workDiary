@@ -447,7 +447,7 @@ class PlanIstReportBuilder {
         // toBase(): Global Scopes (Org) bleiben angewandt, Ergebnis sind
         // schlanke stdClass-Zeilen statt Models mit Magie-Attributen.
         $actuals = TimeEntry::query()
-            ->whereBetween('date', [$fromDate, $toDate])
+            ->whereBetween('date', DateRange::days($fromDate, $toDate))
             ->groupBy('project_id')
             ->selectRaw('project_id, COALESCE(SUM(minutes), 0) AS total_minutes, COALESCE(SUM(CASE WHEN billable = 1 THEN minutes ELSE 0 END), 0) AS billable_minutes')
             ->toBase()

@@ -172,7 +172,10 @@ Voici comment les employés pointent par téléphone :
    numéro : choisissez l'**Employé**, saisissez le **Numéro de téléphone** (par
    exemple +49 151 2345678) et cliquez sur **Affecter**. Sans indicatif de
    pays, l'Allemagne s'applique. Le tableau affiche toutes les affectations ;
-   **Supprimer** en retire une.
+   **Supprimer** en retire une. Un employé peut avoir plusieurs numéros, par
+   exemple mobile et fixe : affectez chaque numéro séparément. Un numéro
+   appartient toujours à un seul employé ; si vous l'affectez à un autre, il
+   change d'employé.
 3. L'employé appelle le numéro de pointage. Il n'est pas nécessaire de
    décrocher – le numéro de l'appelant sert de badge.
 4. Lors du prochain import de la liste d'appels, l'appel devient un pointage

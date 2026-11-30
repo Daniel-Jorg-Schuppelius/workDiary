@@ -13,7 +13,8 @@ namespace Tests\Feature\Customers;
 use App\Enums\Inventory\{StockMovementType, StockState};
 use App\Models\Article\{Article, ArticleVariant};
 use App\Models\Customer\Customer;
-use App\Models\Inventory\{StockMovement, Warehouse};
+use App\Models\Inventory\{StockMovement, StockValuation, Warehouse};
+use App\Models\Material\MaterialCostAllocation;
 use App\Models\Platform\User;
 use App\Services\Inventory\{CustomerStockAllocationService, InventoryLedger, LotService, LotStockReader, ValuationService};
 use App\Support\MorphMap;
@@ -240,5 +241,64 @@ class StockMaterialAllocationTest extends TestCase {
         $this->assertSame(10.0, $allocation->allocated_amount?->toFloat());
         $this->assertSame(MorphMap::alias(StockMovement::class), $allocation->source_type);
         $this->assertSame('8.0000', app(InventoryLedger::class)->available($this->variant, $this->warehouse));
+    }
+
+    /** @return array{0: string, 1: string|null, 2: string|null} Menge, Durchschnitt, Währung des Buchs */
+    private function book(): array {
+        $book = StockValuation::query()->where('article_variant_id', $this->variant->id)->where('warehouse_id', $this->warehouse->id)->sole();
+
+        return [bcadd((string) $book->qty_on_hand, '0', 4), $book->avg_cost?->getAmount(), $book->currency?->value];
+    }
+
+    /** MVP-1869: Die Kosten stehen in der Währung des Buchs; die Rückbuchung stellt das Buch nicht auf die Kundenwährung um. */
+    public function test_allocation_for_a_foreign_currency_customer_keeps_the_book_currency(): void {
+        $customer = Customer::factory()->create([
+            'organization_id' => $this->organization->id,
+            'created_by' => $this->admin->id,
+            'currency' => 'USD',
+        ]);
+        $service = app(CustomerStockAllocationService::class);
+
+        // 4 × 5,00 EUR aus dem Buch — vorher als „20,00 USD“ ausgewiesen.
+        $allocation = $service->issueForCustomer($customer, $this->variant, $this->warehouse, '4', actorUserId: $this->admin->id);
+        $this->assertSame(['20.00', 'EUR'], [$allocation->allocated_amount?->getAmount(), $allocation->currency->value]);
+        $this->assertSame(['6.0000', '5.0000', 'EUR'], $this->book());
+
+        $service->reverse($allocation);
+
+        // Vorher: Buch 10 @ 5,00 USD.
+        $this->assertSame(['10.0000', '5.0000', 'EUR'], $this->book());
+        $return = StockMovement::query()->where('movement_type', StockMovementType::Return->value)->sole();
+        $this->assertSame(['4.0000', '20.0000', 'EUR'], [(string) $return->qty_base, $return->cost_total?->getAmount(), $return->currency?->value]);
+    }
+
+    /** MVP-1871: Ein zweiter Löschaufruf derselben Zuordnung bucht nicht noch einmal ein. */
+    public function test_reversing_the_same_allocation_twice_returns_the_stock_once(): void {
+        $service = app(CustomerStockAllocationService::class);
+        $allocation = $service->issueForCustomer($this->customer, $this->variant, $this->warehouse, '3', actorUserId: $this->admin->id);
+        // Der zweite Aufruf hält dieselbe Zuordnung noch ungelöscht in der Hand.
+        $stale = MaterialCostAllocation::query()->findOrFail($allocation->id);
+
+        $service->reverse($allocation);
+        $service->reverse($stale);
+
+        $return = StockMovement::query()->where('movement_type', StockMovementType::Return->value)->sole();
+        $this->assertSame(CustomerStockAllocationService::RETURN_KEY_PREFIX . $allocation->id . ':' . $allocation->source_id, $return->idempotency_key);
+        $this->assertSame('10.0000', app(InventoryLedger::class)->available($this->variant, $this->warehouse));
+        $this->assertSame(['10.0000', '5.0000', 'EUR'], $this->book());
+        $this->assertSoftDeleted('material_cost_allocations', ['id' => $allocation->id]);
+    }
+
+    /** MVP-1871: Eine Rückbuchung mit schon gebuchtem Schlüssel bewegt auch das Durchschnittsbuch nicht erneut. */
+    public function test_a_repeated_return_key_moves_the_average_book_once(): void {
+        $valuation = app(ValuationService::class);
+        $valuation->issue($this->variant, $this->warehouse, '2');
+
+        $first = $valuation->returnToStock($this->variant, $this->warehouse, '2', '5', 'EUR', idempotencyKey: 'allocation-return:probe');
+        $second = $valuation->returnToStock($this->variant, $this->warehouse, '2', '5', 'EUR', idempotencyKey: 'allocation-return:probe');
+
+        $this->assertSame($first->id, $second->id);
+        $this->assertSame(['10.0000', '5.0000', 'EUR'], $this->book());
+        $this->assertSame('10.0000', app(InventoryLedger::class)->available($this->variant, $this->warehouse));
     }
 }

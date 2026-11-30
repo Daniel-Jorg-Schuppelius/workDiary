@@ -17,6 +17,7 @@ use App\Models\Compliance\ComplianceFinding;
 use App\Models\Platform\{Organization, User};
 use App\Models\Time\{Attendance, WorkSchedule};
 use App\Services\Compliance\AttendancePlausibilityScanService;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Tests\TestCase;
@@ -199,5 +200,34 @@ class AttendancePlausibilityScanTest extends TestCase {
         $this->scan();
 
         $this->assertSame(0, $this->findings(AttendancePlausibilityScanService::KIND_FRAME_TIME));
+    }
+
+    /** Anwesenheit und Urlaubsbeginn am letzten Tag des Prüfzeitraums zählen mit. */
+    public function test_last_day_of_the_range_is_scanned(): void {
+        $service = app(AttendancePlausibilityScanService::class);
+        $kinds = fn (string $to): array => array_map(
+            static fn ($finding): string => $finding->kind,
+            $service->findingsForRange($this->organization, CarbonImmutable::parse('2026-06-01'), CarbonImmutable::parse($to))[$this->user->id] ?? [],
+        );
+
+        // Samstag als Grenztag: Stempelung am freien Tag.
+        $this->attendance([
+            'date' => '2026-06-06',
+            'started_at' => '2026-06-06 08:00:00',
+            'ended_at' => '2026-06-06 12:00:00',
+        ]);
+        $this->assertContains(AttendancePlausibilityScanService::KIND_FREE_DAY_STAMP, $kinds('2026-06-06'));
+
+        // Urlaub beginnt am Grenztag (Freitag) und trifft die Stempelung dieses Tages.
+        Vacation::create([
+            'organization_id' => $this->organization->id,
+            'user_id' => $this->user->id,
+            'start_date' => '2026-06-05',
+            'end_date' => '2026-06-05',
+            'type' => \App\Enums\Vacation\VacationType::Vacation->value,
+            'status' => VacationStatus::Approved->value,
+        ]);
+        $this->attendance();
+        $this->assertContains(AttendancePlausibilityScanService::KIND_ABSENCE_STAMP, $kinds('2026-06-05'));
     }
 }

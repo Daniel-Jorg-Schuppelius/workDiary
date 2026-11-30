@@ -231,6 +231,9 @@ el plazo (`INVOICING_MAIL_TEXT_RETENTION_DAYS`, 0 = nunca).
 El registro de auditoría del documento no contiene el asunto, el nombre del
 remitente ni los nombres de los adjuntos; en las entradas más antiguas, el
 mismo proceso los oculta y lo deja anotado en el registro de ocultaciones.
+Esto vale también para las entradas eliminadas («No es una factura», rechazo
+con eliminación): allí el mismo plazo corre desde la última entrada del
+registro, por lo general la eliminación.
 
 **Procesar en serie:** en las pestañas «Por asignar» y «Por revisar»,
 «Procesar en serie» abre la primera entrada. El encabezado muestra la

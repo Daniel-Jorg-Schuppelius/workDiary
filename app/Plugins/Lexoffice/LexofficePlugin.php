@@ -394,18 +394,8 @@ class LexofficePlugin extends AbstractPlugin implements \App\Plugins\Contracts\S
         // Zuerst der offene Beleg: Seine Zeiten gelten sonst als nicht übertragen und gingen erneut hinaus (MVP-1856).
         $finished = $this->finishOpenTimeVouchers($customer, $service);
 
-        $entries = TimeEntry::query()
-            ->whereHas('project', fn($q) => $q->where('customer_id', $customer->id))
-            ->whereBetween('date', DateRange::days($from, $to))
-            ->where('billable', true)
-            ->where('exported', false)
-            ->with('project')
-            ->get();
-
-        // Auffüllung auf das Projekt-Soll wie Rechnungslauf und Übergabe (MVP-1733): dieselben Befunde, derselbe Preis.
-        $topUps = app(TargetTopUps::class);
         $period = ['from' => $from, 'to' => $to];
-        $topUpLines = $topUps->lines($topUps->openQuery($customer, $period)->orderBy('date')->orderBy('user_id')->get(), $customer, $customer->organization);
+        [$entries, $topUpLines] = $this->openTimeVoucherWork($customer, $from, $to);
 
         if ($entries->isEmpty() && $topUpLines->isEmpty()) {
             return $finished ?? [
@@ -463,6 +453,86 @@ class LexofficePlugin extends AbstractPlugin implements \App\Plugins\Contracts\S
             'payload' => $payload,
             'warnings' => $flatRepeats === [] ? [] : [trans_choice('lexoffice::finance.time_voucher.flat_repeat', count($flatRepeats), ['count' => count($flatRepeats), 'orders' => implode(', ', $flatRepeats)])],
         ];
+    }
+
+    /**
+     * Was der nächste Zeitbeleg des Zeitraums trüge: offene abrechenbare Zeiten und die Auffüllung auf das
+     * Projekt-Soll wie Rechnungslauf und Übergabe (MVP-1733) — dieselben Befunde, derselbe Preis.
+     *
+     * @param  list<int>  $exceptEntryIds  Zeiten eines noch offenen Belegs (nur Vorschau)
+     * @param  list<int>  $exceptShortfallIds
+     * @return array{0: EloquentCollection<int, TimeEntry>, 1: Collection<int, TargetTopUpLine>}
+     */
+    private function openTimeVoucherWork(Customer $customer, CarbonImmutable $from, CarbonImmutable $to, array $exceptEntryIds = [], array $exceptShortfallIds = []): array {
+        $entries = TimeEntry::query()
+            ->whereHas('project', fn($q) => $q->where('customer_id', $customer->id))
+            ->whereBetween('date', DateRange::days($from, $to))
+            ->where('billable', true)
+            ->where('exported', false)
+            ->when($exceptEntryIds !== [], fn($q) => $q->whereNotIn('id', $exceptEntryIds))
+            ->with('project')
+            ->get();
+
+        $topUps = app(TargetTopUps::class);
+        $shortfalls = $topUps->openQuery($customer, ['from' => $from, 'to' => $to])
+            ->when($exceptShortfallIds !== [], fn($q) => $q->whereNotIn('id', $exceptShortfallIds))
+            ->orderBy('date')->orderBy('user_id')->get();
+
+        return [$entries, $topUps->lines($shortfalls, $customer, $customer->organization)];
+    }
+
+    /**
+     * Vorschau des Zeitbelegs (MVP-1864): dieselbe Auswahl und dieselbe Rechnung wie {@see exportCustomerTime()},
+     * ohne Aufruf und ohne zu schreiben. Zeiten eines noch offenen Belegs stehen nicht darin — die Übertragung
+     * schließt ihn zuerst ab.
+     *
+     * @return array{
+     *   lines: list<array{project_id: int|null, project: string|null, kind: string|null, order: string|null, top_up: string|null, flat: bool, quantity: float, minutes: int, unit_price: float, net: \CommonToolkit\ValueObjects\Money, vat_rate: float}>,
+     *   totals: array{entries: int, minutes: int, net: float, tax: float, gross: float},
+     *   flat_repeats: list<string>,
+     *   blocked: string|null,
+     *   open: EloquentCollection<int, LexofficeTimeVoucher>
+     * }
+     */
+    public function previewCustomerTime(Customer $customer, CarbonImmutable $from, CarbonImmutable $to): array {
+        $open = LexofficeTimeVoucher::query()->forCustomer($customer)->whereNull('completed_at')->orderBy('id')->get();
+        [$entries, $topUpLines] = $this->openTimeVoucherWork(
+            $customer,
+            $from,
+            $to,
+            array_values(array_map(intval(...), $open->flatMap(static fn (LexofficeTimeVoucher $voucher): array => $voucher->time_entry_ids ?? [])->all())),
+            array_values(array_map(intval(...), $open->flatMap(static fn (LexofficeTimeVoucher $voucher): array => $voucher->shortfall_ids ?? [])->all())),
+        );
+        $preview = [
+            'lines' => [],
+            'totals' => ['entries' => $entries->count(), 'minutes' => 0, 'net' => 0.0, 'tax' => 0.0, 'gross' => 0.0],
+            'flat_repeats' => [],
+            'blocked' => null,
+            'open' => $open,
+        ];
+        if ($entries->isEmpty() && $topUpLines->isEmpty()) {
+            return $preview;
+        }
+
+        try {
+            $taxCase = $this->timeVoucherTaxCase($customer, $entries, $topUpLines, $to);
+        } catch (UnmappableTaxCaseException $e) {
+            return ['blocked' => $e->getMessage()] + $preview;
+        }
+        $service = new LexofficeService((int) $customer->organization_id);
+        // Die Summen kommen aus der Nutzlast selbst: Was hier steht, geht hinaus.
+        $payload = $service->timeVoucherPayload($customer, $entries, $from, $to, null, $taxCase, '', $topUpLines);
+        $preview['lines'] = $service->timeVoucherLines($customer, $entries, $taxCase, $topUpLines);
+        $preview['totals'] = [
+            'entries' => $entries->count(),
+            'minutes' => (int) array_sum(array_map(static fn (array $line): int => $line['flat'] ? 0 : $line['minutes'], $preview['lines'])),
+            'net' => round((float) $payload['totalGrossAmount'] - (float) $payload['totalTaxAmount'], 2),
+            'tax' => (float) $payload['totalTaxAmount'],
+            'gross' => (float) $payload['totalGrossAmount'],
+        ];
+        $preview['flat_repeats'] = app(FlatRateRepeats::class)->orderTitles(app(BillableTimeAggregator::class)->aggregate($entries, $customer->organization));
+
+        return $preview;
     }
 
     /**

@@ -45,6 +45,11 @@ crean como máximo UN pedido orgaMAX (marcador de origen + conciliación en
 lugar de reintentos ciegos). Convertir en factura, bloqueo irreversible,
 envío y registro de pagos son acciones separadas, con permisos propios y
 auditadas. Número, estado, pago y PDF provienen visiblemente de orgaMAX.
+Si orgaMAX no responde al convertir o al registrar un pago, WorkDiary no
+reenvía a ciegas: el reintento pregunta primero — al pedido por su factura,
+al pago mediante el importe pendiente de la factura. Si no se puede decidir,
+la operación se detiene y aparece como caso en la bandeja de integración;
+compruébela entonces en orgaMAX.
 
 Caso fiscal: la API de orgaMAX no gestiona un tipo de impuesto, solo el tipo
 por posición. Por eso los traspasos y las facturas solo se envían sujetos a

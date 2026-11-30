@@ -18,6 +18,7 @@ use App\Models\Applications\ApplicationOpportunity;
 use App\Models\Platform\User;
 use App\Services\Notification\DeadlineScans\{AbstractDeadlineScan, DeadlineScanOptions};
 use App\Services\Notification\NotificationDispatcher;
+use App\Support\Query\DateRange;
 use Closure;
 use Illuminate\Support\Carbon;
 
@@ -51,7 +52,7 @@ class TenderDeadlineScan extends AbstractDeadlineScan {
             'due' => [
                 'query' => fn () => $open()
                     ->whereNotNull('submission_deadline')
-                    ->whereBetween('submission_deadline', [$today, $horizon]),
+                    ->whereBetween('submission_deadline', DateRange::days($today, $horizon)),
                 'event' => NotificationEvent::TenderSubmissionDueSoon,
                 'payload' => fn (ApplicationOpportunity $tender): array => $this->tenderPayload(
                     $tender,
@@ -81,7 +82,7 @@ class TenderDeadlineScan extends AbstractDeadlineScan {
             'due' => [
                 'query' => fn () => $open()
                     ->whereNotNull('binding_until')
-                    ->whereBetween('binding_until', [$today, $horizon]),
+                    ->whereBetween('binding_until', DateRange::days($today, $horizon)),
                 'event' => NotificationEvent::TenderBindingExpiring,
                 'payload' => fn (ApplicationOpportunity $tender): array => $this->tenderPayload(
                     $tender,

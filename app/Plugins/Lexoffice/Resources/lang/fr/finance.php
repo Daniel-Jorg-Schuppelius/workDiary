@@ -21,6 +21,18 @@ return [
         'flat_repeat' => 'Le justificatif contient de nouveau un forfait pour :count commande alors que des temps de cette commande avaient déjà été facturés (:orders). Veuillez vérifier le justificatif dans Lexoffice.|Le justificatif contient de nouveau un forfait pour :count commandes alors que des temps de ces commandes avaient déjà été facturés (:orders). Veuillez vérifier le justificatif dans Lexoffice.',
         'outcome_unclear' => 'Lexoffice n\'a pas répondu pour le justificatif de temps :number. Veuillez relancer le transfert dans quelques minutes : il vérifie alors d\'abord si Lexoffice a créé le justificatif, et les temps ne sont pas envoyés deux fois.',
         'incomplete' => 'Le justificatif de temps :number n\'est pas encore finalisé : la réponse de Lexoffice est en attente ou la reprise a été interrompue. Le prochain transfert le finalise en premier.',
+        'preview' => [
+            'title' => 'Temps comme justificatif vers Lexoffice',
+            'period' => 'Période de prestation :from – :to. L’aperçu n’envoie rien ; seul « Créer le justificatif » transfère vers Lexoffice.',
+            'submit' => 'Créer le justificatif',
+            'submit_open' => 'Finaliser le justificatif ouvert',
+            'open_note' => 'Ses temps ne figurent pas dans cet aperçu. Si Lexoffice ne l’a pas créé, ils partent avec le prochain justificatif.',
+            'flat_repeat' => 'Un forfait est de nouveau facturé pour :count commande alors que des temps de cette commande ont déjà été facturés (:orders). S’il ne doit pas être facturé une nouvelle fois, annulez et retirez les temps (autre période ou non facturable).|Un forfait est de nouveau facturé pour :count commandes alors que des temps de ces commandes ont déjà été facturés (:orders). S’il ne doit pas être facturé une nouvelle fois, annulez et retirez les temps (autre période ou non facturable).',
+            'entry_count' => ':count saisie de temps|:count saisies de temps',
+            'hint' => 'Lexoffice reçoit un justificatif comptable avec les montants par taux de TVA, pas les positions individuelles.',
+            'column' => ['position' => 'Position', 'quantity' => 'Quantité', 'unit_price' => 'Prix unitaire', 'vat' => 'TVA', 'net' => 'Net'],
+            'total' => ['net' => 'Net', 'tax' => 'TVA', 'gross' => 'Brut'],
+        ],
     ],
     'error' => [
         'lexoffice_contact_missing' => 'Aucun contact Lexoffice pour le client — veuillez d\'abord synchroniser le contact.',

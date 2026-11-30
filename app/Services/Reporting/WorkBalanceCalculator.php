@@ -14,6 +14,7 @@ use App\Enums\Attendance\AttendanceStatus;
 use App\Models\Platform\User;
 use App\Models\Time\{Attendance, TimeEntry};
 use App\Services\Flextime\FlexCalculator;
+use App\Support\Query\DateRange;
 use Carbon\{CarbonImmutable, CarbonInterface};
 
 /**
@@ -123,14 +124,14 @@ class WorkBalanceCalculator {
 
         $attendancesByDay = Attendance::query()
             ->where('user_id', $user->id)
-            ->whereBetween('date', [$fromStr, $toStr])
+            ->whereBetween('date', DateRange::days($fromStr, $toStr))
             ->where('status', '!=', AttendanceStatus::Cancelled->value)
             ->get()
             ->groupBy(fn (Attendance $a): string => CarbonImmutable::parse($a->date)->toDateString());
 
         $entriesByDay = TimeEntry::query()
             ->where('user_id', $user->id)
-            ->whereBetween('date', [$fromStr, $toStr])
+            ->whereBetween('date', DateRange::days($fromStr, $toStr))
             ->with('activityCategory')
             ->get()
             ->groupBy(fn (TimeEntry $e): string => CarbonImmutable::parse($e->date)->toDateString());

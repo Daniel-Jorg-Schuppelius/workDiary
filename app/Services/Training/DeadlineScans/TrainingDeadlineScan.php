@@ -18,6 +18,7 @@ use App\Models\Training\{TrainingAssignment, TrainingCourse, TrainingRequirement
 use App\Services\Notification\DeadlineScans\{AbstractDeadlineScan, DeadlineScanOptions};
 use App\Services\Notification\NotificationDispatcher;
 use App\Services\Training\TrainingAssignmentService;
+use App\Support\Query\DateRange;
 use Illuminate\Support\Carbon;
 
 /**
@@ -54,7 +55,7 @@ class TrainingDeadlineScan extends AbstractDeadlineScan {
                 'query' => fn() => TrainingAssignment::query()->withoutGlobalScopes()
                     ->whereNotNull('due_at')
                     ->whereNotNull('notify_from')
-                    ->where('notify_from', '<=', $today)
+                    ->where('notify_from', '<', DateRange::dayAfter($today))
                     ->whereIn('training_course_id', TrainingCourse::query()->withoutGlobalScopes()
                         ->where('is_active', true)
                         ->select('id')),

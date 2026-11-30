@@ -182,7 +182,8 @@ final class MaterialUsageStockBooking implements MaterialStockBooking {
      */
     private function issue(MaterialUsage $usage, Organization $organization, ArticleVariant $variant, Warehouse $warehouse, string $delta, EnteredQuantity $entered, User $actor, bool $allowNegative, ?NegativeStockRequest $approved): bool {
         $negative = $approved !== null;
-        $available = $this->ledger->availableForUpdate($variant, $warehouse);
+        // Der Verbrauch geht aus Eigenbestand ab — Fremdbestand im Lager deckt ihn nicht (MVP-1868).
+        $available = $this->ledger->availableForUpdate($variant, $warehouse, ownership: OwnershipType::Own);
         if (! $negative && NumberHelper::comparePrecise($available, $delta, InventoryLedger::SCALE) < 0) {
             if (! $allowNegative) {
                 throw MaterialStockException::shortage((string) __('material.stock.insufficient', [
@@ -258,7 +259,10 @@ final class MaterialUsageStockBooking implements MaterialStockBooking {
 
     /**
      * Gebuchter Stand des Verbrauchs je Variante, Lager und Charge: Summe der
-     * physischen Bewegungen mit dem Verbrauch als Quelle (Abgang positiv).
+     * physischen Bewegungen mit dem Verbrauch als Quelle (Abgang positiv). Der
+     * Stückwert ist der noch gebuchte Wert je Stück — Abgangskosten abzüglich
+     * früherer Rückbuchungen (MVP-1870), sonst gäbe die Rückbuchung nach einer
+     * Mengenänderung mit Preiswechsel einen anderen Wert zurück als gebucht.
      *
      * @return list<array{variant: ArticleVariant, warehouse: Warehouse, lot: StockLot|null, qty: numeric-string, unit_cost: numeric-string, currency: string, last: int}>
      */
@@ -274,12 +278,14 @@ final class MaterialUsageStockBooking implements MaterialStockBooking {
         foreach ($movements as $movement) {
             $key = $movement->article_variant_id . ':' . $movement->warehouse_id . ':' . ($movement->stock_lot_id ?? 0);
             $qty = NumberHelper::normalizeDecimalString((string) $movement->qty_base);
-            $groups[$key] ??= ['movement' => $movement, 'qty' => '0', 'issued' => '0', 'cost' => '0', 'last' => 0];
+            $groups[$key] ??= ['movement' => $movement, 'qty' => '0', 'cost' => '0', 'last' => 0];
             $groups[$key]['qty'] = NumberHelper::subtractPrecise($groups[$key]['qty'], $qty, InventoryLedger::SCALE);
+            $cost = $movement->cost_total?->getAmount() ?? '0';
             if ($movement->movement_type === StockMovementType::Issue) {
-                $groups[$key]['issued'] = NumberHelper::subtractPrecise($groups[$key]['issued'], $qty, InventoryLedger::SCALE);
-                $groups[$key]['cost'] = NumberHelper::addPrecise($groups[$key]['cost'], $movement->cost_total?->getAmount() ?? '0', InventoryLedger::SCALE);
+                $groups[$key]['cost'] = NumberHelper::addPrecise($groups[$key]['cost'], $cost, InventoryLedger::SCALE);
                 $groups[$key]['last'] = (int) $movement->id;
+            } elseif ($movement->movement_type === StockMovementType::Return) {
+                $groups[$key]['cost'] = NumberHelper::subtractPrecise($groups[$key]['cost'], $cost, InventoryLedger::SCALE);
             }
         }
 
@@ -294,7 +300,9 @@ final class MaterialUsageStockBooking implements MaterialStockBooking {
                 'warehouse' => $movement->warehouse,
                 'lot' => $movement->lot,
                 'qty' => $group['qty'],
-                'unit_cost' => NumberHelper::divideOrDefault($group['cost'], $group['issued'], InventoryLedger::SCALE),
+                'unit_cost' => NumberHelper::isPositivePrecise($group['cost'], InventoryLedger::SCALE)
+                    ? NumberHelper::dividePrecise($group['cost'], $group['qty'], InventoryLedger::SCALE, RoundingMode::HalfUp)
+                    : '0',
                 'currency' => $movement->currency->value ?? 'EUR',
                 'last' => $group['last'],
             ];

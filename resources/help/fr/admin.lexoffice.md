@@ -88,7 +88,10 @@ als Kleinunternehmer »), avec le numéro de pièce
 `ZE-<numéro client>-<fin de prestation>-<numéro d'ordre>`. Pour le § 13b
 national, les opérations exonérées selon le § 4, plusieurs cas fiscaux ou
 une devise étrangère, il est bloqué avec le motif ; ces temps passent par la
-remise de facturation.
+remise de facturation. « Transférer les temps » sur le client ouvre d'abord
+un aperçu avec positions, totaux, avertissements (par exemple avant un
+nouveau forfait) et justificatifs non encore finalisés ; rien n'est envoyé
+avant « Créer le justificatif ».
 
 Miroir des pièces : la synchronisation des pièces reprend en miroir les
 pièces Lexoffice dans WorkDiary. Les pièces de contacts Lexoffice qui ne

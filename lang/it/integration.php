@@ -384,6 +384,11 @@ return [
             'truncated' => 'Vengono mostrate le prime :count attività.',
         ],
     ],
+    'led_fields' => [
+        'create_refused' => 'Non creato: :program gestisce questi dati (:fields). I nuovi record arrivano con la sincronizzazione del programma. Assegni la voce a un record esistente oppure la scarti.',
+        'accept_refused' => 'Non applicato: :program gestisce questi dati (:fields). Lo stato remoto non può essere applicato qui.',
+        'accept_kept' => 'Gli altri campi sono stati applicati. Non applicato (:fields): :program gestisce questi dati.',
+    ],
     'ownership' => [
         'not_a_conflict' => 'Il caso non è un conflitto di titolarità dei dati.',
         'led_notice' => 'I dati anagrafici di clienti e fornitori sono gestiti da :program. La prossima sincronizzazione sovrascrive le modifiche fatte qui: le modifiche durature vanno fatte lì.',

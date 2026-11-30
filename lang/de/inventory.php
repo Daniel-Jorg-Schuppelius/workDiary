@@ -516,6 +516,7 @@ return [
         'lines' => 'Positionen',
     ],
     'error' => [
+        'book_currency' => 'Das Bewertungsbuch dieses Lagers wird in :book geführt — ein Zugang in :currency ist nicht möglich. Bitte erfassen Sie den Einstandspreis in :book.',
         'bin_foreign' => 'Der Lagerplatz gehört nicht zu diesem Lagerort.',
         'bin_with_customer' => 'Materialkosten-Buchung auf einen Kunden ist nur ohne Lagerplatz möglich.',
         'bin_unusable' => 'Lagerplatz :code ist gesperrt oder inaktiv — keine Buchung möglich.',

@@ -246,4 +246,38 @@ class WorkBalanceReportTest extends TestCase {
         $response->assertOk();
         $this->assertSame((int) $this->user->id, (int) $response->viewData('user')->id);
     }
+
+    /** Der Monatsletzte zählt in der Monatsbilanz mit. */
+    public function test_month_includes_its_last_day(): void {
+        $this->travelTo(CarbonImmutable::parse('2026-06-10 12:00:00'));
+        $project = Project::create([
+            'organization_id' => $this->organization->id,
+            'name' => 'Test',
+            'status' => ProjectStatus::Active->value,
+            'billable' => true,
+        ]);
+        $last = CarbonImmutable::create(2026, 5, 29); // Freitag
+        foreach ([$last, CarbonImmutable::create(2026, 5, 31)] as $day) {
+            TimeEntry::factory()->create([
+                'user_id' => $this->user->id,
+                'project_id' => $project->id,
+                'date' => $day->toDateString(),
+                'minutes' => 240,
+            ]);
+        }
+        Attendance::factory()->create([
+            'user_id' => $this->user->id,
+            'date' => CarbonImmutable::create(2026, 5, 31),
+            'started_at' => CarbonImmutable::create(2026, 5, 31, 8),
+            'ended_at' => CarbonImmutable::create(2026, 5, 31, 12),
+        ]);
+
+        $period = app(WorkBalanceCalculator::class)->month($this->user, 2026, 5);
+
+        $this->assertSame(480, $period->trackedMinutes);
+        $lastDay = collect($period->days)->last();
+        $this->assertSame('2026-05-31', $lastDay->date);
+        $this->assertSame(240, $lastDay->trackedMinutes);
+        $this->assertGreaterThan(0, $lastDay->attendanceMinutes);
+    }
 }

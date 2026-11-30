@@ -17,6 +17,7 @@ use App\Models\Material\MaterialUsage;
 use App\Models\Project\Project;
 use App\Services\Reporting\ReportFilters;
 use App\Support\ChartBucket;
+use App\Support\Query\DateRange;
 use Carbon\CarbonImmutable;
 use CommonToolkit\Helper\Data\NumberHelper;
 use Illuminate\Database\Eloquent\Collection;
@@ -99,7 +100,7 @@ class MaterialReportController extends Controller {
         $q = MaterialUsage::query()
             ->with(['material:id,sku,name,unit', 'timesheet:id,work_date'])
             ->whereHas('timesheet', function ($w) use ($from, $to, $scope, $userId, $filters): void {
-                $w->whereBetween('work_date', [$from, $to]);
+                $w->whereBetween('work_date', DateRange::days($from, $to));
                 if ($scope === 'mine') {
                     $w->where('user_id', $userId);
                 }

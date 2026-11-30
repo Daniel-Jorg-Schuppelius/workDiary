@@ -19,6 +19,7 @@ use App\Plugins\Lexoffice\LexofficePlugin;
 use App\Plugins\PluginManager;
 use App\Support\ErrorText;
 use Carbon\CarbonImmutable;
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Support\Facades\{Auth, Gate, Log};
 use Throwable;
@@ -52,8 +53,32 @@ class LexofficeCustomerController extends Controller {
     }
 
     /**
+     * Vorschau des Zeitbelegs (MVP-1864): Positionen, Summen, Warnungen und offene Belege, bevor etwas
+     * an Lexoffice geht. Liest nur.
+     */
+    public function previewTime(Request $request, Customer $customer): View {
+        Gate::authorize('update', $customer);
+
+        $data = $request->validate([
+            'from' => ['required', 'date'],
+            'to' => ['required', 'date', 'after_or_equal:from'],
+        ]);
+        $plugin = $this->plugin() ?? abort(404);
+        $from = CarbonImmutable::parse($data['from'])->startOfDay();
+        $to = CarbonImmutable::parse($data['to'])->endOfDay();
+
+        return view('lexoffice::customers._time_export_dialog', [
+            'customer' => $customer,
+            'from' => $from,
+            'to' => $to,
+            'preview' => $plugin->previewCustomerTime($customer, $from, $to),
+        ]);
+    }
+
+    /**
      * Export the customer's billable, not-yet-exported time entries in the
-     * given date range as a Lexoffice voucher.
+     * given date range as a Lexoffice voucher. Ohne Bestätigung öffnet die
+     * Aktion die Vorschau; gesendet wird erst aus ihr (MVP-1864).
      */
     public function exportTime(Request $request, Customer $customer): RedirectResponse {
         Gate::authorize('update', $customer);
@@ -61,11 +86,19 @@ class LexofficeCustomerController extends Controller {
         $data = $request->validate([
             'from' => ['required', 'date'],
             'to' => ['required', 'date', 'after_or_equal:from'],
+            'confirmed' => ['nullable', 'boolean'],
         ]);
 
         $plugin = $this->plugin();
         if ($plugin === null) {
             return back()->with('error', __('Lexoffice ist nicht aktiviert.'));
+        }
+        if (! $request->boolean('confirmed')) {
+            return back()->with('open_dialog', route('customers.lexoffice.time-export.preview', [
+                'customer' => $customer,
+                'from' => CarbonImmutable::parse($data['from'])->toDateString(),
+                'to' => CarbonImmutable::parse($data['to'])->toDateString(),
+            ]));
         }
 
         try {

@@ -19,6 +19,7 @@ use App\Models\Platform\Organization;
 use App\Models\Supplier\{SupplierCatalogItem, SupplierCatalogSource};
 use App\Services\Article\{ArticleService, VariantResolver};
 use App\Services\Article\PriceSuggestionService;
+use App\Services\Numbering\NumberAuthority;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Throwable;
@@ -31,6 +32,10 @@ use Throwable;
  * SKU = externe Artikelnummer (Offer-Key). Varianten tragen eigene EK-/VK-
  * Preise und wirken über den SKU-Match der externen Syncs (VariantMatcher,
  * ExternalArticleMapping) als eigenständige Artikel.
+ *
+ * Führt eine Warenwirtschaft die Artikelnummern (MVP-1860), entstehen Artikel
+ * und Varianten ohne Nummer, SKU und GTIN; die Lieferantennummer bleibt an der
+ * Bezugsquelle.
  */
 class CatalogArticleAdopter {
     public function __construct(
@@ -186,6 +191,7 @@ class CatalogArticleAdopter {
             DB::transaction(function () use ($source, $items, $article, &$summary): void {
                 /** @var Organization $organization */
                 $organization = Organization::query()->findOrFail($source->organization_id);
+                $numbersLed = app(NumberAuthority::class)->articleNumbersLockedBy($organization) !== null;
                 $withAttrs = array_values(array_filter($items, fn (SupplierCatalogItem $i): bool => $this->variantAttributes($i) !== []));
                 $plainItems = array_values(array_filter($items, fn (SupplierCatalogItem $i): bool => $this->variantAttributes($i) === []));
 
@@ -202,7 +208,7 @@ class CatalogArticleAdopter {
                         'purchasable' => true,
                         'stockable' => false,
                         'currency' => $first->currency ?? \CommonToolkit\Enums\CurrencyCode::Euro,
-                        'gtin' => $plainSingle ? ($first->gtin ?: null) : null,
+                        'gtin' => $plainSingle && ! $numbersLed ? ($first->gtin ?: null) : null,
                         'default_purchase_price' => $plainSingle ? $first->purchase_price?->getAmount() : null,
                         'default_sale_price' => $plainSingle ? $this->salePrice($first) : null,
                         // MVP-565: DATANORM-Montagezeit (ARBA) in die Kalkulationsbasis.
@@ -237,7 +243,7 @@ class CatalogArticleAdopter {
 
                 $hasDefault = $article->variants()->where('is_default', true)->exists();
                 foreach ($withAttrs as $item) {
-                    $created = $this->adoptVariant($article, $definitions, $item, $hasDefault, $summary);
+                    $created = $this->adoptVariant($article, $definitions, $item, $hasDefault, $summary, $numbersLed);
                     $hasDefault = $hasDefault || $created;
                 }
             });
@@ -252,10 +258,10 @@ class CatalogArticleAdopter {
      * @param  array{articles: int, variants: int, linked: int, skipped: int, errors: list<string>}  $summary
      * @return bool ob eine neue Variante entstanden ist
      */
-    private function adoptVariant(Article $article, array $definitions, SupplierCatalogItem $item, bool $hasDefault, array &$summary): bool {
+    private function adoptVariant(Article $article, array $definitions, SupplierCatalogItem $item, bool $hasDefault, array &$summary, bool $numbersLed): bool {
         // Org-weite SKU-Kollision (article_variant_sku_unique): überspringen
         // statt Transaktionsabbruch — der Offer-Key gehört schon jemand anderem.
-        $skuTaken = ArticleVariant::query()
+        $skuTaken = ! $numbersLed && ArticleVariant::query()
             ->where('organization_id', $article->organization_id)
             ->where('sku', $item->external_no)
             ->where('article_id', '!=', $article->id)
@@ -289,7 +295,7 @@ class CatalogArticleAdopter {
             } else {
                 $summary['skipped']++;
                 $summary['errors'][] = (string) __('procurement.catalog.adopt.error.combination_exists', [
-                    'sku' => $item->external_no, 'existing' => (string) $existing->sku,
+                    'sku' => $item->external_no, 'existing' => (string) ($existing->sku ?: $existing->name),
                 ]);
             }
 
@@ -297,8 +303,8 @@ class CatalogArticleAdopter {
         }
 
         $variant = $this->variants->createVariant($article, $valueIds, [
-            'sku' => $item->external_no,
-            'gtin' => $item->gtin ?: null,
+            'sku' => $numbersLed ? null : $item->external_no,
+            'gtin' => $numbersLed ? null : ($item->gtin ?: null),
             'purchase_price' => $item->purchase_price?->getAmount(),
             'sale_price' => $this->salePrice($item),
             'currency' => ($item->currency ?? \CommonToolkit\Enums\CurrencyCode::Euro)->value,

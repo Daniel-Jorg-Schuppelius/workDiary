@@ -14,6 +14,7 @@ use App\Enums\Vacation\{VacationStatus, VacationType};
 use App\Models\Concerns\{Auditable, BelongsToOrganization, HasSqid};
 use App\Models\Platform\User;
 use App\Services\Calendar\HolidayService;
+use App\Support\Query\DateRange;
 use Carbon\{Carbon, CarbonInterface};
 use Illuminate\Database\Eloquent\{Builder, Model};
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -133,7 +134,7 @@ class Vacation extends Model {
      * @param  Builder<Vacation>  $query
      */
     public function scopeOverlapping(Builder $query, CarbonInterface $start, CarbonInterface $end): void {
-        $query->where('start_date', '<=', $end)->where('end_date', '>=', $start);
+        $query->where('start_date', '<', DateRange::dayAfter($end))->where('end_date', '>=', $start);
     }
 
     // ── Helpers ────────────────────────────────────────────────────────────

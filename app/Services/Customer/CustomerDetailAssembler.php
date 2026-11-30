@@ -96,7 +96,7 @@ class CustomerDetailAssembler {
         $localInvoices = Gate::forUser($user)->allows('viewAny', Invoice::class)
             ? Invoice::query()
             ->where('customer_id', $customer->getKey())
-            ->whereBetween('issued_on', [$rangeFrom, $rangeTo])
+            ->whereBetween('issued_on', DateRange::days($rangeFrom, $rangeTo))
             ->orderByDesc('issued_on')
             ->limit(500)
             ->get()

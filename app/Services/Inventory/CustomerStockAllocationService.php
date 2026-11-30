@@ -32,9 +32,14 @@ use Illuminate\Support\Facades\DB;
  * einer so entstandenen Zuordnung bucht jede Bewegung des Abgangs in ihre
  * Charge zurück (Gegenbuchung vom Typ Return zum Stückkostenwert des Abgangs:
  * ins Durchschnittsbuch bzw. als neue Schicht — das append-only Journal
- * bleibt intakt).
+ * bleibt intakt). Die Zuordnung führt die Kosten in der Währung des
+ * Bewertungsbuchs (MVP-1869); eine Umrechnung in die Kundenwährung ist Sache
+ * der Rechnung.
  */
 class CustomerStockAllocationService {
+    /** Schlüssel der Rückbuchung je Zuordnung und Abgangsbewegung: `allocation-return:<zuordnung>:<bewegung>`. */
+    public const string RETURN_KEY_PREFIX = 'allocation-return:';
+
     public function __construct(
         private readonly InventoryValuationManager $valuation,
         private readonly InventoryLedger $ledger,
@@ -60,7 +65,8 @@ class CustomerStockAllocationService {
         return DB::transaction(function () use ($customer, $variant, $warehouse, $qty, $projectId, $allocatedOn, $actorUserId, $lot, $requireLot, $entered): MaterialCostAllocation {
             $issue = $this->strategyFor($variant)->issue($variant, $warehouse, $qty, actorUserId: $actorUserId, lot: $lot, requireLot: $requireLot, entered: $entered);
             $movement = $issue->first();
-            $currency = $customer->currency->value;
+            // Der Betrag steht in der Währung des Buchs; das Kürzel des Kunden würde ihn nur umetikettieren.
+            $currency = self::movementCurrency($movement) ?? $customer->currency->value;
 
             return $customer->materialCostAllocations()->create([
                 'organization_id' => $customer->organization_id,
@@ -79,10 +85,17 @@ class CustomerStockAllocationService {
     /**
      * Bucht eine aus einer Lagerentnahme entstandene Zuordnung zurück (Zugang
      * derselben Menge zum ursprünglichen Stückkostenwert) und entfernt die
-     * Zuordnung. Zuordnungen ohne Lager-Quelle werden nur entfernt.
+     * Zuordnung. Zuordnungen ohne Lager-Quelle werden nur entfernt. Die
+     * Zuordnung wird gesperrt neu gelesen und jede Rückbuchung trägt einen
+     * Schlüssel: ein zweiter Löschaufruf bucht nichts mehr (MVP-1871).
      */
     public function reverse(MaterialCostAllocation $allocation): void {
         DB::transaction(function () use ($allocation): void {
+            $allocation = MaterialCostAllocation::query()->withoutGlobalScopes()->whereKey($allocation->getKey())->lockForUpdate()->first();
+            if (! $allocation instanceof MaterialCostAllocation || $allocation->trashed()) {
+                return;
+            }
+
             $source = $allocation->source;
             $movements = $source instanceof StockMovement ? $this->ledger->issueOf($source) : [];
             foreach ($movements as $movement) {
@@ -96,10 +109,12 @@ class CustomerStockAllocationService {
                     $warehouse,
                     DecimalQty::positive((string) $movement->qty_base),
                     $movement->cost_unit?->getAmount() ?? '0',
-                    $allocation->currency->value,
+                    // Währung des Abgangs, nicht der Zuordnung: die Rückbuchung darf das Buch nicht umstellen (MVP-1869).
+                    self::movementCurrency($movement) ?? $allocation->currency->value,
                     $allocation->created_by,
                     source: $movement,
                     lot: $movement->lot,
+                    idempotencyKey: self::RETURN_KEY_PREFIX . $allocation->getKey() . ':' . $movement->getKey(),
                 );
             }
 
@@ -127,5 +142,12 @@ class CustomerStockAllocationService {
         $qtyLabel = NumberHelper::trimTrailingZeros(NumberHelper::normalizeDecimalString($qty));
 
         return trim(sprintf('%s (%s %s)', $name !== '' ? $name : (string) __('customer-material.stock_item'), $qtyLabel, $unit));
+    }
+
+    /** Währung der Bewegung; Altbewegungen ohne Bewertung tragen keine (Spalte nullable). */
+    private static function movementCurrency(StockMovement $movement): ?string {
+        $raw = $movement->getRawOriginal('currency');
+
+        return is_string($raw) && $raw !== '' ? $raw : null;
     }
 }

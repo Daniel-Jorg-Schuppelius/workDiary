@@ -516,6 +516,7 @@ return [
         'lines' => 'Posiciones',
     ],
     'error' => [
+        'book_currency' => 'El libro de valoración de este almacén se lleva en :book — no es posible una entrada en :currency. Introduzca el precio de coste en :book.',
         'bin_foreign' => 'La ubicación no pertenece a este almacén.',
         'bin_with_customer' => 'La imputación de costes de material a un cliente solo es posible sin ubicación.',
         'bin_unusable' => 'La ubicación :code está bloqueada o inactiva — no es posible contabilizar.',

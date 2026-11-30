@@ -63,6 +63,10 @@ abstract class AbstractMatchProfile implements MatchProfile {
         throw new RuntimeException((string) __('Der Fremddatensatz enthält keinen Namen — Anlegen nicht möglich. Bitte einem bestehenden Datensatz zuordnen oder den Eintrag verwerfen.'));
     }
 
+    public function ledFields(Organization $organization, string $pluginId): ?array {
+        return null;
+    }
+
     public function extract(Model $model): array {
         $out = [];
         foreach ($this->matchFields() as $field) {

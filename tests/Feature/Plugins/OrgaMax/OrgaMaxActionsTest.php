@@ -109,11 +109,196 @@ class OrgaMaxActionsTest extends TestCase {
         $this->assertTrue($dispatcher->dispatch($this->makeEntry('payment.push', ['invoice_id' => 'inv-1', 'amount' => '100.00', 'date' => '2026-07-01'], 'pay-1')));
         $this->assertTrue($dispatcher->dispatch($this->makeEntry('payment.push', ['invoice_id' => 'inv-1', 'amount' => '19.00', 'date' => '2026-07-02'], 'pay-2')));
         $this->assertSame(2, ExternalReference::query()->where('external_type', 'orgamax_payment')->count());
-        $fake->assertSentCount(4);
+        // Je Zahlung liest der Dispatcher vorher den offenen Betrag (MVP-1862).
+        $fake->assertSentCount(6);
 
         // Wiederholung der zweiten Umwandlung: der Merker steht, es geht nichts mehr hinaus.
         $this->assertTrue($dispatcher->dispatch($second));
-        $fake->assertSentCount(4);
+        $fake->assertSentCount(6);
+    }
+
+    /** MVP-1862: Der Merker steht vor dem Aufruf; bleibt die Antwort aus, fragt die Wiederholung den Auftrag ab. */
+    public function test_conversion_without_answer_is_looked_up_instead_of_sent_again(): void {
+        Carbon::setTestNow('2026-07-01 10:00:00');
+        $fake = FakePluginHttp::fake([
+            'https://api.orgamax.de/openapi/order/77/invoice*' => FakePluginHttp::response(['message' => 'boom'], 500),
+            'https://api.orgamax.de/openapi/order*search=*' => self::listResponse([
+                ['id' => 76, 'number' => 'AB-2026-76', 'state' => 'accept'],
+                ['id' => 77, 'number' => 'AB-2026-77', 'state' => 'accept', 'invoiceId' => '509'],
+            ]),
+            'https://api.orgamax.de/openapi/order/77' => self::itemResponse(['id' => 77, 'number' => 'AB-2026-77', 'state' => 'accept']),
+        ]);
+        $dispatcher = app(OrgaMaxOutboxDispatcher::class);
+        $entry = $this->makeEntry('invoice.convert', ['order_id' => '77'], 'orgamax:convert:1:77');
+
+        $this->assertDispatchFails($dispatcher, $entry, 'unklar');
+        $marker = ExternalReference::query()->where('external_type', 'orgamax_converted_invoice')->sole();
+        $this->assertSame('sending', $marker->payload['state'] ?? null);
+        $this->assertSame('', $marker->payload['invoice_id'] ?? null);
+        $fake->assertSentCount(1);
+
+        // Innerhalb der Frist kann die Anfrage drüben noch laufen: weder senden noch nachfragen.
+        $this->assertDispatchFails($dispatcher, $entry, 'steht aus');
+        $fake->assertSentCount(1);
+
+        Carbon::setTestNow('2026-07-01 10:05:00');
+        $this->assertTrue($dispatcher->dispatch($entry));
+        $marker->refresh();
+        $this->assertSame('509', $marker->payload['invoice_id'] ?? null);
+        $this->assertArrayNotHasKey('state', $marker->payload);
+        $this->assertSame(1, $this->sentTo($fake, 'POST', '/order/77/invoice'));
+        Carbon::setTestNow();
+    }
+
+    /** MVP-1862: Nennt orgaMAX zum Auftrag keine Rechnung, geht die Umwandlung erneut hinaus. */
+    public function test_conversion_not_found_remotely_is_sent_again(): void {
+        Carbon::setTestNow('2026-07-01 10:00:00');
+        $fake = FakePluginHttp::fake([
+            'https://api.orgamax.de/openapi/order/77/invoice*' => [
+                FakePluginHttp::response(['message' => 'boom'], 502),
+                self::itemResponse(['invoice' => ['id' => 509, 'number' => 'RE-2026-009', 'state' => 'draft'], 'order' => ['id' => 77, 'number' => 'AB-2026-77', 'state' => 'accept']]),
+            ],
+            'https://api.orgamax.de/openapi/order*search=*' => self::listResponse([['id' => 77, 'number' => 'AB-2026-77', 'state' => 'accept']]),
+            'https://api.orgamax.de/openapi/order/77' => self::itemResponse(['id' => 77, 'number' => 'AB-2026-77', 'state' => 'accept']),
+        ]);
+        $dispatcher = app(OrgaMaxOutboxDispatcher::class);
+        $entry = $this->makeEntry('invoice.convert', ['order_id' => '77'], 'orgamax:convert:1:77');
+
+        $this->assertDispatchFails($dispatcher, $entry, 'unklar');
+        Carbon::setTestNow('2026-07-01 10:05:00');
+        $this->assertTrue($dispatcher->dispatch($entry));
+
+        $marker = ExternalReference::query()->where('external_type', 'orgamax_converted_invoice')->sole();
+        $this->assertSame('509', $marker->payload['invoice_id'] ?? null);
+        $this->assertSame('RE-2026-009', $marker->payload['invoice_number'] ?? null);
+        $this->assertSame(2, $this->sentTo($fake, 'POST', '/order/77/invoice'));
+        Carbon::setTestNow();
+    }
+
+    /** MVP-1862: Fehlt der Auftrag in der Liste, bleibt der Vorgang stehen — ohne zweite Umwandlung. */
+    public function test_conversion_stays_open_when_the_order_cannot_be_looked_up(): void {
+        Carbon::setTestNow('2026-07-01 10:00:00');
+        $fake = FakePluginHttp::fake([
+            'https://api.orgamax.de/openapi/order/77/invoice*' => FakePluginHttp::response(['message' => 'boom'], 500),
+            'https://api.orgamax.de/openapi/order*search=*' => self::listResponse([]),
+            'https://api.orgamax.de/openapi/order/77' => self::itemResponse(['id' => 77, 'number' => 'AB-2026-77', 'state' => 'accept']),
+        ]);
+        $dispatcher = app(OrgaMaxOutboxDispatcher::class);
+        $entry = $this->makeEntry('invoice.convert', ['order_id' => '77'], 'orgamax:convert:1:77');
+
+        $this->assertDispatchFails($dispatcher, $entry, 'unklar');
+        Carbon::setTestNow('2026-07-01 10:05:00');
+        $this->assertDispatchFails($dispatcher, $entry, 'nennt den Auftrag nicht');
+
+        $this->assertSame('sending', ExternalReference::query()->where('external_type', 'orgamax_converted_invoice')->sole()->payload['state'] ?? null);
+        $this->assertSame(1, $this->sentTo($fake, 'POST', '/order/77/invoice'));
+        Carbon::setTestNow();
+    }
+
+    /** MVP-1862: Eine klare Ablehnung hinterlässt keinen Merker; der nächste Versuch sendet wieder. */
+    public function test_rejected_conversion_leaves_no_marker(): void {
+        $fake = FakePluginHttp::fake([
+            'https://api.orgamax.de/openapi/order/77/invoice*' => [
+                FakePluginHttp::response(['message' => 'not found'], 404),
+                self::itemResponse(['invoice' => ['id' => 509, 'number' => 'RE-2026-009', 'state' => 'draft'], 'order' => ['id' => 77, 'number' => 'AB-2026-77', 'state' => 'accept']]),
+            ],
+        ]);
+        $dispatcher = app(OrgaMaxOutboxDispatcher::class);
+        $entry = $this->makeEntry('invoice.convert', ['order_id' => '77'], 'orgamax:convert:1:77');
+
+        try {
+            $dispatcher->dispatch($entry);
+            $this->fail('Die Ablehnung muss als Fehler ankommen.');
+        } catch (\APIToolkit\Exceptions\ApiException $e) {
+            $this->assertSame(404, $e->getCode());
+        }
+        $this->assertSame(0, ExternalReference::query()->where('external_type', 'orgamax_converted_invoice')->count());
+
+        $this->assertTrue($dispatcher->dispatch($entry));
+        $this->assertSame(2, $this->sentTo($fake, 'POST', '/order/77/invoice'));
+    }
+
+    /** MVP-1862: Zahlung ohne Antwort — der offene Betrag der Rechnung zeigt, ob sie gebucht ist. */
+    public function test_payment_without_answer_is_decided_by_the_outstanding_amount(): void {
+        Carbon::setTestNow('2026-07-01 10:00:00');
+        $outstanding = ['inv-1' => 119.0, 'inv-2' => 200.0, 'inv-3' => 300.0];
+        $fake = FakePluginHttp::fake([
+            'https://api.orgamax.de/openapi/invoice/inv-2/payment*' => [
+                FakePluginHttp::response(['message' => 'boom'], 500),
+                FakePluginHttp::response([['id' => 2, 'amount' => 50.0, 'type' => 'partial', 'date' => '2026-07-01']]),
+            ],
+            'https://api.orgamax.de/openapi/invoice/*/payment*' => FakePluginHttp::response(['message' => 'boom'], 500),
+            'https://api.orgamax.de/openapi/invoice/*' => function (RequestInterface $request) use (&$outstanding) {
+                $id = basename($request->getUri()->getPath());
+
+                return self::itemResponse(['id' => 1, 'number' => 'RE-' . $id, 'outstandingAmount' => $outstanding[$id]]);
+            },
+        ]);
+        $dispatcher = app(OrgaMaxOutboxDispatcher::class);
+        // Zwei Vorgänge je Art: `extref_unique` trägt je Outbox-Eintrag einen Merker.
+        $booked = $this->makeEntry('payment.push', ['invoice_id' => 'inv-1', 'amount' => '119.00', 'date' => '2026-07-01'], 'p-booked');
+        $lost = $this->makeEntry('payment.push', ['invoice_id' => 'inv-2', 'amount' => '50.00', 'date' => '2026-07-01', 'type' => 'partial'], 'p-lost');
+        $unclear = $this->makeEntry('payment.push', ['invoice_id' => 'inv-3', 'amount' => '100.00', 'date' => '2026-07-01', 'type' => 'partial'], 'p-unclear');
+
+        foreach ([$booked, $lost, $unclear] as $entry) {
+            $this->assertDispatchFails($dispatcher, $entry, 'unklar');
+        }
+        $markers = ExternalReference::query()->where('external_type', 'orgamax_payment')->orderBy('id')->get();
+        $this->assertSame(['119.00', '200.00', '300.00'], $markers->map(fn (ExternalReference $r): ?string => $r->payload['outstanding_before'] ?? null)->all());
+        $this->assertDispatchFails($dispatcher, $booked, 'steht aus');
+
+        Carbon::setTestNow('2026-07-01 10:05:00');
+        // inv-1: um den Betrag gesunken → gebucht, kein zweiter Aufruf.
+        $outstanding['inv-1'] = 0.0;
+        $this->assertTrue($dispatcher->dispatch($booked));
+        $this->assertSame(1, $this->sentTo($fake, 'POST', '/invoice/inv-1/payment'));
+        $this->assertArrayNotHasKey('state', $markers[0]->refresh()->payload);
+
+        // inv-2: unverändert → nicht gebucht, die Meldung geht erneut hinaus.
+        $this->assertTrue($dispatcher->dispatch($lost));
+        $this->assertSame(2, $this->sentTo($fake, 'POST', '/invoice/inv-2/payment'));
+        $this->assertArrayNotHasKey('state', $markers[1]->refresh()->payload);
+
+        // inv-3: anders verändert → bleibt stehen, nichts geht hinaus.
+        $outstanding['inv-3'] = 150.0;
+        $this->assertDispatchFails($dispatcher, $unclear, 'entscheidet es nicht');
+        $this->assertSame(1, $this->sentTo($fake, 'POST', '/invoice/inv-3/payment'));
+        $this->assertSame('sending', $markers[2]->refresh()->payload['state'] ?? null);
+        Carbon::setTestNow();
+    }
+
+    /** MVP-1862: Unklarer Ausgang endet als Fall im Integrations-Eingang; der Merker sperrt weiter. */
+    public function test_unclear_conversion_ends_as_inbox_case(): void {
+        $fake = FakePluginHttp::fake([
+            'https://api.orgamax.de/openapi/order/77/invoice*' => FakePluginHttp::response(['message' => 'boom'], 500),
+        ]);
+        $entry = $this->makeEntry('invoice.convert', ['order_id' => '77'], 'orgamax:convert:1:77');
+
+        // Ohne Queue-Wiederholung (sync) kompensiert der Job sofort.
+        \App\Jobs\Integration\IntegrationOutboxDeliveryJob::dispatchSync($entry->id);
+
+        $this->assertSame(\App\Enums\Integration\IntegrationOutboxStatus::CompensationRequired, $entry->refresh()->status);
+        $case = \App\Models\Integration\IntegrationInboxItem::query()->withoutGlobalScopes()
+            ->where('dedupe_key', \App\Models\Integration\IntegrationInboxItem::DEDUPE_OUTBOX_FAILED . 'orgamax:convert:1:77')->sole();
+        $this->assertStringContainsString('unklar', (string) $case->display_subtitle);
+        $this->assertSame('sending', ExternalReference::query()->where('external_type', 'orgamax_converted_invoice')->sole()->payload['state'] ?? null);
+        $fake->assertSentCount(1);
+    }
+
+    private function assertDispatchFails(OrgaMaxOutboxDispatcher $dispatcher, IntegrationOutboxEntry $entry, string $needle): void {
+        try {
+            $dispatcher->dispatch($entry);
+        } catch (RuntimeException $e) {
+            $this->assertStringContainsString($needle, $e->getMessage());
+
+            return;
+        }
+        $this->fail('Die Zustellung hätte scheitern müssen (' . $needle . ').');
+    }
+
+    private function sentTo(FakePluginHttp $fake, string $method, string $pathSuffix): int {
+        return count(array_filter($fake->recorded(), static fn (array $call): bool => $call['request']->getMethod() === $method
+            && str_ends_with(rtrim($call['request']->getUri()->getPath(), '/'), $pathSuffix)));
     }
 
     public function test_lock_requires_permission_and_calls_api_directly(): void {
@@ -208,7 +393,8 @@ class OrgaMaxActionsTest extends TestCase {
         // Dublette (gleicher Betrag + Datum): bestätigt ohne zweiten Call.
         $entry2 = $this->makeEntry('payment.push', ['invoice_id' => 'inv-1', 'amount' => '119.00', 'date' => '2026-07-01'], 'p2');
         $this->assertTrue($dispatcher->dispatch($entry2));
-        $fake->assertSentCount(1);
+        // Offener Betrag gelesen, Zahlung gemeldet.
+        $fake->assertSentCount(2);
 
         // orgaMAX-geführte Zahlungen: push unzulässig.
         $this->connection->forceFill([

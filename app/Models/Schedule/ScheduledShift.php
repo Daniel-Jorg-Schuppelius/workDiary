@@ -13,6 +13,7 @@ namespace App\Models\Schedule;
 use App\Enums\Shift\ScheduledShiftStatus;
 use App\Models\Concerns\{Auditable, BelongsToOrganization, HasSqid};
 use App\Models\Platform\User;
+use App\Support\Query\DateRange;
 use Carbon\Carbon;
 use Database\Factories\Schedule\ScheduledShiftFactory;
 use Illuminate\Database\Eloquent\{Builder, Model};
@@ -129,7 +130,7 @@ class ScheduledShift extends Model {
         $fromStr = $from instanceof \DateTimeInterface ? $from->format('Y-m-d') : $from;
         $toStr = $to instanceof \DateTimeInterface ? $to->format('Y-m-d') : $to;
 
-        return $query->whereBetween('date', [$fromStr, $toStr]);
+        return $query->whereBetween('date', DateRange::days($fromStr, $toStr));
     }
 
     /**

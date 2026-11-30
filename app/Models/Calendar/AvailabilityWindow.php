@@ -13,6 +13,7 @@ namespace App\Models\Calendar;
 use App\Enums\Shift\AvailabilityKind;
 use App\Models\Concerns\{Auditable, BelongsToOrganization, HasSqid};
 use App\Models\Platform\User;
+use App\Support\Query\DateRange;
 use Carbon\Carbon;
 use Database\Factories\Calendar\AvailabilityWindowFactory;
 use Illuminate\Database\Eloquent\{Builder, Model};
@@ -115,12 +116,12 @@ class AvailabilityWindow extends Model {
         $dateStr = $date->format('Y-m-d');
 
         return $query->where(function (Builder $q) use ($weekday, $dateStr): void {
-            $q->where('specific_date', $dateStr)
+            $q->whereBetween('specific_date', DateRange::days($dateStr, $dateStr))
                 ->orWhere(function (Builder $q2) use ($weekday, $dateStr): void {
                     $q2->whereNull('specific_date')
                         ->where('weekday', $weekday)
                         ->where(function (Builder $q3) use ($dateStr): void {
-                            $q3->whereNull('valid_from')->orWhere('valid_from', '<=', $dateStr);
+                            $q3->whereNull('valid_from')->orWhere('valid_from', '<', DateRange::dayAfter($dateStr));
                         })
                         ->where(function (Builder $q4) use ($dateStr): void {
                             $q4->whereNull('valid_until')->orWhere('valid_until', '>=', $dateStr);

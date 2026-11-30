@@ -90,9 +90,10 @@ class BackupProofService {
 
     /**
      * Markiert einen Backup-Nachweis als verifiziert. Bei `checksum` wird der
-     * übergebene Wert mit dem gespeicherten verglichen; Rückspieltest und
-     * Bestätigung durch die Leitung verlangen eine andere Person als die, die
-     * den Nachweis erfasst hat.
+     * übergebene Wert mit dem gespeicherten verglichen. Jede Bestätigung von
+     * Hand verlangt eine andere Person als die, die den Nachweis erfasst hat —
+     * auch der Prüfsummenvergleich: beide Werte tippt sonst dieselbe Person,
+     * ohne Datei rechnet der Server nichts nach.
      */
     public function verify(ProcedureBackupProof $proof, User $verifier, ?string $checksumProbe = null, ?string $note = null): ProcedureBackupProof {
         if ($proof->verify_method === ProcedureBackupVerifyMethod::Checksum) {
@@ -101,7 +102,8 @@ class BackupProofService {
             if ($expected === '' || $probe === null || ! hash_equals($expected, $probe)) {
                 throw ProcedureBackupValidationException::for(ProcedureBackupValidationException::REASON_CHECKSUM_MISMATCH);
             }
-        } elseif ($proof->registered_by_user_id !== null && (int) $proof->registered_by_user_id === (int) $verifier->id) {
+        }
+        if ($proof->registered_by_user_id !== null && (int) $proof->registered_by_user_id === (int) $verifier->id) {
             throw ProcedureBackupValidationException::for(ProcedureBackupValidationException::REASON_SELF_VERIFY);
         }
 

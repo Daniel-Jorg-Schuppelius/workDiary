@@ -16,6 +16,7 @@ use App\Models\Concerns\{Auditable, BelongsToOrganization, HasSqid, HasTags};
 use App\Models\Hr\Qualification;
 use App\Models\Platform\{Organization, User};
 use App\Models\Training\TrainingCourse;
+use App\Support\Query\DateRange;
 use Database\Factories\Learning\LearningCourseFactory;
 use Illuminate\Database\Eloquent\{Builder, Model};
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -293,7 +294,7 @@ class LearningCourse extends Model {
         $day = ($day ?? Carbon::now())->toDateString();
 
         return $query
-            ->where(fn (Builder $q) => $q->whereNull('available_from')->orWhere('available_from', '<=', $day))
+            ->where(fn (Builder $q) => $q->whereNull('available_from')->orWhere('available_from', '<', DateRange::dayAfter($day)))
             ->where(fn (Builder $q) => $q->whereNull('available_until')->orWhere('available_until', '>=', $day));
     }
 

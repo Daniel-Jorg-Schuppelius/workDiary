@@ -20,6 +20,7 @@ use App\Services\Gaeb\BoqCalculationDataService;
 use App\Services\Reporting\Contracts\ProjectEconomicsDimension;
 use App\Services\Reporting\EconomicsReportBuilder;
 use App\Support\MorphMap;
+use App\Support\Query\DateRange;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
@@ -151,7 +152,7 @@ final class BoqEconomicsDimension implements ProjectEconomicsDimension {
         /** @var Collection<int, TimeEntry> $entries */
         $entries = TimeEntry::query()
             ->where('project_id', $projectId)
-            ->whereBetween('date', [$fromDate, $toDate])
+            ->whereBetween('date', DateRange::days($fromDate, $toDate))
             ->get(['minutes', 'internal_rate', 'diary_entry_id']);
 
         foreach ($entries as $entry) {
@@ -169,7 +170,7 @@ final class BoqEconomicsDimension implements ProjectEconomicsDimension {
 
         $timesheetIds = Timesheet::query()
             ->where('project_id', $projectId)
-            ->whereBetween('work_date', [$fromDate, $toDate])
+            ->whereBetween('work_date', DateRange::days($fromDate, $toDate))
             ->pluck('id')
             ->all();
 

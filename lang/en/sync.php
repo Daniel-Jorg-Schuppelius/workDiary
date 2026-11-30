@@ -18,6 +18,7 @@ return [
         'stamp_overlaps' => 'There is already a clocking for this point in time.',
         'forbidden' => 'You are not allowed to perform this action.',
         'module_inactive' => 'This area is not enabled for your organisation.',
+        'failed' => 'The command could not be applied because of a server error. Please enter it again or contact your administrator.',
     ],
     // Konflikte statt Ablehnung: der Nutzer entscheidet (MVP-1593/1594).
     'conflict' => [

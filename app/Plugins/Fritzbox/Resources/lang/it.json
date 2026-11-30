@@ -25,7 +25,6 @@
     "Optional, kommagetrennt. Nur Anrufe über diese eigenen Rufnummern werden importiert (z. B. Firmenleitung); leer = alle.": "Facoltativo, separato da virgole. Vengono importate solo le chiamate tramite questi numeri propri (ad es. la linea aziendale); vuoto = tutte.",
     "Rufnummer": "Numero di telefono",
     "Rufnummer konnte nicht normalisiert werden.": "Impossibile normalizzare il numero.",
-    "Für :name ist bereits die Stempel-Rufnummer :number hinterlegt. Bitte entfernen Sie sie zuerst.": "Per :name è già registrato il numero di timbratura :number. Rimuoverlo prima.",
     "Stempel-Rufnummer :number für :name gespeichert.": "Numero di timbratura :number salvato per :name.",
     "Stempel-Rufnummer entfernt.": "Numero di timbratura rimosso.",
     "Stempel-Rufnummer: Gehen": "Numero timbratura: uscita",

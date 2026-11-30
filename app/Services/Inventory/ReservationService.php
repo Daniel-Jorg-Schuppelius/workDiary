@@ -54,7 +54,7 @@ class ReservationService {
     ): StockReservation {
         return DB::transaction(function () use ($variant, $warehouse, $qty, $ownership, $priority, $source, $createdBy, $bin): StockReservation {
             $qty = DecimalQty::positive($qty);
-            if (bccomp($this->availableAt($variant, $warehouse, $bin), $qty, self::SCALE) < 0) {
+            if (bccomp($this->availableAt($variant, $warehouse, $bin, $ownership), $qty, self::SCALE) < 0) {
                 throw new RuntimeException('Reservierung übersteigt die verfügbare Menge.');
             }
 
@@ -78,7 +78,7 @@ class ReservationService {
         ?WarehouseBin $bin = null,
     ): ?StockReservation {
         return DB::transaction(function () use ($variant, $warehouse, $qty, $ownership, $priority, $source, $createdBy, $bin): ?StockReservation {
-            $available = $this->availableAt($variant, $warehouse, $bin);
+            $available = $this->availableAt($variant, $warehouse, $bin, $ownership);
             $want = DecimalQty::positive($qty);
             $take = bccomp($available, $want, self::SCALE) < 0 ? $available : $want;
 
@@ -202,14 +202,14 @@ class ReservationService {
     }
 
     /**
-     * Verfügbarkeit am Lagerort bzw. — mit Platz (MVP-706) — nur auf diesem Platz.
+     * Verfügbarkeit am Lagerort bzw. — mit Platz (MVP-706) — nur auf diesem Platz, je Eigentumsart (MVP-1868).
      *
      * @return numeric-string
      */
-    private function availableAt(ArticleVariant $variant, Warehouse $warehouse, ?WarehouseBin $bin): string {
+    private function availableAt(ArticleVariant $variant, Warehouse $warehouse, ?WarehouseBin $bin, OwnershipType $ownership): string {
         return $bin === null
-            ? $this->ledger->available($variant, $warehouse)
-            : $this->ledger->availableInBin($variant, $warehouse, $bin);
+            ? $this->ledger->available($variant, $warehouse, $ownership)
+            : $this->ledger->availableInBin($variant, $warehouse, $bin, $ownership);
     }
 
     private function commit(ArticleVariant $variant, Warehouse $warehouse, string $qty, OwnershipType $ownership, int $priority, ?Model $source, ?int $createdBy, ?WarehouseBin $bin = null): StockReservation {

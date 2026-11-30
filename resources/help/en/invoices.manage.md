@@ -143,8 +143,8 @@ the line as proof and count as billed.
 The flat rate applies per billing run: if further times are added to an order
 that has already been billed — late entries or entries excluded in a run —, the
 next run creates another flat rate at the full price. The preview of the invoice
-run and the transfer warn about this and name the orders; the Lexoffice time
-voucher reports it after creation. If the flat rate should not be charged again,
+run, the transfer and the preview of the Lexoffice time voucher warn about
+this and name the orders. If the flat rate should not be charged again,
 exclude the times in the preview or set them to not billable.
 
 Rounding increments, travel minutes from the customer terms and the top-up to

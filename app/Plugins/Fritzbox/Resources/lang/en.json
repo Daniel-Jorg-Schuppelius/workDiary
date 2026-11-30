@@ -25,7 +25,6 @@
     "Optional, kommagetrennt. Nur Anrufe über diese eigenen Rufnummern werden importiert (z. B. Firmenleitung); leer = alle.": "Optional, comma-separated. Only calls via these own numbers are imported (e.g. the business line); empty = all.",
     "Rufnummer": "Phone number",
     "Rufnummer konnte nicht normalisiert werden.": "Phone number could not be normalized.",
-    "Für :name ist bereits die Stempel-Rufnummer :number hinterlegt. Bitte entfernen Sie sie zuerst.": "The stamp number :number is already stored for :name. Please remove it first.",
     "Stempel-Rufnummer :number für :name gespeichert.": "Stamp number :number saved for :name.",
     "Stempel-Rufnummer entfernt.": "Stamp number removed.",
     "Stempel-Rufnummer: Gehen": "Stamp number: clock out",

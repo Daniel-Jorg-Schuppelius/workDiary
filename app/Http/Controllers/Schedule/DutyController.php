@@ -22,6 +22,7 @@ use App\Models\Platform\User;
 use App\Services\Absence\VacationBalanceService;
 use App\Services\Calendar\HolidayService;
 use App\Services\UI\DateRangeContext;
+use App\Support\Query\DateRange;
 use App\Support\{SortableQuery, Sqid};
 use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Http\{RedirectResponse, Request};
@@ -212,7 +213,7 @@ class DutyController extends Controller {
             $vacationQuery->where('status', $request->vstatus);
         }
         $vacationQuery->where('end_date', '>=', $rangeFrom);
-        $vacationQuery->where('start_date', '<=', $rangeTo);
+        $vacationQuery->where('start_date', '<', DateRange::dayAfter($rangeTo));
 
         return $vacationQuery;
     }
@@ -257,7 +258,7 @@ class DutyController extends Controller {
             }
         }
         $q->where('end_date', '>=', $rangeFrom);
-        $q->where('start_date', '<=', $rangeTo);
+        $q->where('start_date', '<', DateRange::dayAfter($rangeTo));
 
         return $q;
     }
@@ -347,7 +348,7 @@ class DutyController extends Controller {
         return [
             'total' => (clone $query)->count(),
             'active' => (clone $query)->whereNull('cancelled_at')
-                ->where('start_date', '<=', $today)
+                ->where('start_date', '<', DateRange::dayAfter($today))
                 ->where('end_date', '>=', $today)
                 ->count(),
             'cancelled' => (clone $query)->whereNotNull('cancelled_at')->count(),

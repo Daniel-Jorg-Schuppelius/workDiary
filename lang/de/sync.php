@@ -23,6 +23,7 @@ return [
         'stamp_overlaps' => 'Für diesen Zeitpunkt gibt es bereits eine Stempelung.',
         'forbidden' => 'Keine Berechtigung für diese Aktion.',
         'module_inactive' => 'Dieser Bereich ist für Ihre Organisation nicht freigeschaltet.',
+        'failed' => 'Der Befehl konnte wegen eines Serverfehlers nicht übernommen werden. Bitte erfassen Sie ihn erneut oder wenden Sie sich an Ihre Administration.',
     ],
     // Konflikte statt Ablehnung: der Nutzer entscheidet (MVP-1593/1594).
     'conflict' => [

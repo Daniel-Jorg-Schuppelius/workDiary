@@ -384,6 +384,11 @@ return [
             'truncated' => 'Es werden die ersten :count Aufgaben gezeigt.',
         ],
     ],
+    'led_fields' => [
+        'create_refused' => 'Nicht angelegt: :program führt diese Angaben (:fields). Neue Datensätze kommen mit dem Abgleich des Programms. Ordnen Sie den Eintrag einem bestehenden Datensatz zu oder verwerfen Sie ihn.',
+        'accept_refused' => 'Nicht übernommen: :program führt diese Angaben (:fields). Der Fremdstand lässt sich hier nicht übernehmen.',
+        'accept_kept' => 'Die übrigen Felder sind übernommen. Nicht übernommen (:fields): :program führt diese Angaben.',
+    ],
     'ownership' => [
         'not_a_conflict' => 'Der Fall ist kein Führerschaftskonflikt.',
         'led_notice' => 'Die Stammdaten von Kunden und Lieferanten führt :program. Änderungen hier überschreibt der nächste Abgleich — dauerhaft ändern Sie sie dort.',

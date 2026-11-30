@@ -307,4 +307,19 @@ class TimeAccountFrameworkTest extends TestCase {
         $this->assertSame('0:00 h', TimeAccountUnit::Minutes->format(-0.4));
         $this->assertSame('2:05 h', TimeAccountUnit::Minutes->format(125.0));
     }
+
+    /** Der letzte Tag des Buchungszeitraums gehört dazu (Lohnart und Anwesenheit). */
+    public function test_last_day_of_the_range_is_posted(): void {
+        $this->travelTo(Carbon::parse('2026-07-05 12:00:00'));
+        $account = $this->account();
+        $account->rules()->create(['source_type' => TimeAccountSource::WageType->value, 'match_value' => 'surcharge.night*', 'factor' => 1]);
+        $this->nightResult('2026-06-30', 90);
+
+        $stats = $this->runPosting();
+
+        $this->assertSame(1, $stats['posted']);
+        $entry = TimeAccountEntry::query()->firstOrFail();
+        $this->assertSame('90.00', (string) $entry->quantity);
+        $this->assertSame('2026-06-30', $entry->booking_date->toDateString());
+    }
 }

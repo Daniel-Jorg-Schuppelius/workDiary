@@ -18,6 +18,7 @@ use App\Models\Sales\Quote;
 use App\Services\Billing\Contracts\DocumentChainSource;
 use App\Services\Billing\Dto\DocumentChainItem;
 use App\Support\CarbonFmt;
+use App\Support\Query\DateRange;
 use Illuminate\Database\Eloquent\Builder;
 
 /** Belegkette (MVP-1057): versandte Angebote mit fälliger Wiedervorlage oder abgelaufener Bindefrist. */
@@ -67,7 +68,7 @@ final class QuotesToFollowUp implements DocumentChainSource {
             ->where('organization_id', $organization->id)
             ->whereIn('status', QuoteStatus::pending())
             ->where(fn ($q) => $q
-                ->where(fn ($f) => $f->whereNotNull('follow_up_at')->whereNull('followed_up_at')->where('follow_up_at', '<=', $today))
+                ->where(fn ($f) => $f->whereNotNull('follow_up_at')->whereNull('followed_up_at')->where('follow_up_at', '<', DateRange::dayAfter($today)))
                 ->orWhere(fn ($e) => $e->whereNotNull('valid_until')->where('valid_until', '<', $today)));
     }
 }

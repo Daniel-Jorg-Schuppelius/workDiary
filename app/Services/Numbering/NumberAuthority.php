@@ -117,9 +117,17 @@ class NumberAuthority {
      * Abgleich des Programms schreibt sie. Null = workDiary führt.
      */
     public function articleNumbersLockedBy(Organization|int|null $organization): ?string {
+        return $this->articleNumbersLockedFor($organization, null);
+    }
+
+    /**
+     * Wie {@see articleNumbersLockedBy()} für einen Schreibweg mit Herkunft
+     * (MVP-1860): das führende Programm selbst schreibt seine Nummern weiter.
+     */
+    public function articleNumbersLockedFor(Organization|int|null $organization, ?string $pluginId): ?string {
         $source = $this->sourceFor($organization, NumberScope::Article);
 
-        return $source === self::SOURCE_LOCAL ? null : $this->sourceLabel($source);
+        return $source === self::SOURCE_LOCAL || $source === $pluginId ? null : $this->sourceLabel($source);
     }
 
     /** Anzeigename der vergebenden Stelle (Programmname oder workDiary). */

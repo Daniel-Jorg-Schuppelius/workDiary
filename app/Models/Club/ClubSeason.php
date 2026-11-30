@@ -49,6 +49,6 @@ class ClubSeason extends Model {
     public function scopeContaining(Builder $query, CarbonInterface $date): Builder {
         $day = \App\Support\Query\DateRange::day($date);
 
-        return $query->where('starts_on', '<=', $day)->where('ends_on', '>=', $day);
+        return $query->where('starts_on', '<', \App\Support\Query\DateRange::dayAfter($day))->where('ends_on', '>=', $day);
     }
 }

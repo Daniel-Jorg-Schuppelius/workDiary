@@ -86,10 +86,7 @@ class ExpenseController extends Controller {
                 ->sum('amount_gross'),
             'current_month' => (float) Expense::query()
                 ->where('user_id', Auth::id())
-                ->whereBetween('date', [
-                    CarbonImmutable::today()->startOfMonth()->toDateString(),
-                    CarbonImmutable::today()->endOfMonth()->toDateString(),
-                ])
+                ->whereBetween('date', DateRange::days(CarbonImmutable::today()->startOfMonth(), CarbonImmutable::today()->endOfMonth()))
                 ->sum('amount_gross'),
         ];
 

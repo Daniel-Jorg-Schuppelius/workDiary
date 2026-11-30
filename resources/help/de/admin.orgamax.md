@@ -48,7 +48,12 @@ erzeugen höchstens EINEN orgaMAX-Auftrag (Quellmarker + Reconciliation
 statt blinder Wiederholung). Umwandeln in eine Rechnung, irreversibles
 Sperren, Versand und Zahlung melden sind getrennte, eigens berechtigte und
 auditierte Aktionen. Rechnungsnummer, Status, Zahlung und PDF stammen
-sichtbar aus orgaMAX.
+sichtbar aus orgaMAX. Bleibt beim Umwandeln oder beim Melden einer Zahlung die
+Antwort von orgaMAX aus, sendet WorkDiary nicht blind erneut: Die Wiederholung
+fragt zuerst nach — beim Auftrag nach seiner Rechnung, bei der Zahlung über den
+offenen Betrag der Rechnung. Lässt sich das nicht entscheiden, bleibt der
+Vorgang stehen und erscheint als Fall im Integrations-Eingang; prüfen Sie ihn
+dann in orgaMAX.
 
 Steuerfall: Die orgaMAX-API führt keine Steuerart, nur den Satz je Position.
 Übergaben und Rechnungen gehen deshalb nur steuerpflichtig oder als

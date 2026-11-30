@@ -20,7 +20,9 @@ use Illuminate\Console\Command;
 /**
  * Rechnungseingang: leert den Text der Herkunfts-Mail entschiedener Belege nach
  * der Frist und löscht gemerkte „keine Rechnung“-Dateien, die seit der Frist
- * niemand mehr geschickt hat. Die Belege selbst bleiben.
+ * niemand mehr geschickt hat. Die Belege selbst bleiben. Betreff, Absendername
+ * und Anhangsnamen verschwinden nach derselben Frist aus dem Audit-Protokoll —
+ * auch bei gelöschten Eingängen, dort ab der letzten Protokollzeile.
  */
 class IncomingInvoicesCleanupCommand extends Command {
     use IteratesOrganizations;

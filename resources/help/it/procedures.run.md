@@ -57,8 +57,8 @@ backup**.
    dimensione minima ed età massima vengono controllate al salvataggio.
 2. Con il metodo **Confronto checksum** Lei indica la checksum attesa. Per
    un file caricato il sistema ricalcola la checksum e conferma da sé la
-   prova; con l'archiviazione esterna la persona che verifica inserisce la
-   checksum ricalcolata.
+   prova; con l'archiviazione esterna una **seconda persona** inserisce la
+   checksum ricalcolata, non la persona che ha registrato la prova.
 3. **Test di ripristino** e **Conferma della direzione** vengono
    confermati da una **seconda persona** con il permesso «Verifica un
    record di backup» tramite **Conferma prova**, non dalla persona che ha

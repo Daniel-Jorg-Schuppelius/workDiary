@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace App\Services\Manufacturing;
 
 use App\Models\Manufacturing\{ManufacturingOrder, WorkCenter};
+use App\Support\Query\DateRange;
 use Illuminate\Support\Carbon;
 
 /**
@@ -73,7 +74,7 @@ class CapacityService {
 
         $orders = ManufacturingOrder::query()
             ->where('work_center_id', $workCenter->id)
-            ->whereBetween('planned_start', [$start, $end])
+            ->whereBetween('planned_start', DateRange::days($start, $end))
             ->get();
 
         $planned = 0;

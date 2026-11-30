@@ -350,7 +350,7 @@ class EconomicsReportBuilder {
         $material = [];
         if ($projectIds !== []) {
             $entries = TimeEntry::query()
-                ->whereBetween('date', [$from, $to])
+                ->whereBetween('date', DateRange::days($from, $to))
                 ->whereIn('project_id', $projectIds)
                 ->get(['project_id', 'minutes', 'billable', 'rate', 'internal_rate', 'rework_reason_classification_id', 'goodwill_reason_classification_id']);
             foreach ($entries as $entry) {
@@ -359,7 +359,7 @@ class EconomicsReportBuilder {
 
             // Material hängt am Stundenzettel, der Projektbezug läuft über ihn.
             $timesheets = Timesheet::query()
-                ->whereBetween('work_date', [$from, $to])
+                ->whereBetween('work_date', DateRange::days($from, $to))
                 ->whereIn('project_id', $projectIds)
                 ->pluck('project_id', 'id');
             if ($timesheets->isNotEmpty()) {
@@ -381,7 +381,7 @@ class EconomicsReportBuilder {
 
         $expense = [];
         $rows = Expense::query()
-            ->whereBetween('date', [$from, $to])
+            ->whereBetween('date', DateRange::days($from, $to))
             ->whereIn('status', self::settledExpenseStatuses())
             ->groupBy('project_id', 'customer_id', 'billable')
             ->toBase()
@@ -392,7 +392,7 @@ class EconomicsReportBuilder {
 
         $travel = [];
         $rows = TravelLog::query()
-            ->whereBetween('date', [$from, $to])
+            ->whereBetween('date', DateRange::days($from, $to))
             ->where('reimbursable', true)
             ->groupBy('project_id', 'customer_id')
             ->toBase()
@@ -504,7 +504,7 @@ class EconomicsReportBuilder {
         ?array $projectIds = null
     ): array {
         $base = Expense::query()
-            ->whereBetween('date', [$from, $to])
+            ->whereBetween('date', DateRange::days($from, $to))
             ->whereIn('status', self::settledExpenseStatuses());
 
         if ($projectId !== null) {

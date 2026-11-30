@@ -21,6 +21,18 @@ return [
         'flat_repeat' => 'Der Beleg enthält für :count Auftrag erneut eine Pauschale, obwohl schon Zeiten dieses Auftrags abgerechnet waren (:orders). Bitte den Beleg in Lexoffice prüfen.|Der Beleg enthält für :count Aufträge erneut eine Pauschale, obwohl schon Zeiten dieser Aufträge abgerechnet waren (:orders). Bitte den Beleg in Lexoffice prüfen.',
         'outcome_unclear' => 'Die Antwort von Lexoffice zum Zeitbeleg :number blieb aus. Bitte übertragen Sie in einigen Minuten erneut: Dann wird zuerst geprüft, ob Lexoffice den Beleg angelegt hat, und die Zeiten gehen nicht doppelt hinaus.',
         'incomplete' => 'Der Zeitbeleg :number ist noch nicht abgeschlossen: Die Antwort von Lexoffice steht aus oder die Übernahme brach ab. Die nächste Übertragung schließt ihn zuerst ab.',
+        'preview' => [
+            'title' => 'Zeiten als Beleg an Lexoffice',
+            'period' => 'Leistungszeitraum :from – :to. Die Vorschau sendet nichts; erst „Beleg anlegen“ überträgt an Lexoffice.',
+            'submit' => 'Beleg anlegen',
+            'submit_open' => 'Offenen Beleg abschließen',
+            'open_note' => 'Seine Zeiten stehen nicht in dieser Vorschau. Hat Lexoffice ihn nicht angelegt, gehen sie mit dem nächsten Beleg hinaus.',
+            'flat_repeat' => 'Für :count Auftrag entsteht erneut eine Pauschale, obwohl schon Zeiten dieses Auftrags abgerechnet sind (:orders). Soll sie nicht noch einmal berechnet werden, brechen Sie ab und nehmen Sie die Zeiten aus (anderer Zeitraum oder nicht abrechenbar).|Für :count Aufträge entsteht erneut eine Pauschale, obwohl schon Zeiten dieser Aufträge abgerechnet sind (:orders). Soll sie nicht noch einmal berechnet werden, brechen Sie ab und nehmen Sie die Zeiten aus (anderer Zeitraum oder nicht abrechenbar).',
+            'entry_count' => ':count Zeiteintrag|:count Zeiteinträge',
+            'hint' => 'Lexoffice erhält einen Buchhaltungsbeleg mit den Beträgen je Steuersatz, nicht die einzelnen Positionen.',
+            'column' => ['position' => 'Position', 'quantity' => 'Menge', 'unit_price' => 'Einzelpreis', 'vat' => 'USt', 'net' => 'Netto'],
+            'total' => ['net' => 'Netto', 'tax' => 'Umsatzsteuer', 'gross' => 'Brutto'],
+        ],
     ],
     'error' => [
         'lexoffice_contact_missing' => 'Kein Lexoffice-Kontakt für den Kunden — bitte zuerst den Kontakt synchronisieren.',

@@ -38,12 +38,16 @@ class SyncCommandController extends Controller {
 
         $results = [];
         foreach ($data['commands'] as $command) {
-            $results[] = $service->handle($user, [
+            $result = $service->handle($user, [
                 'client_uuid' => $command['client_uuid'],
                 'type' => $command['type'],
                 'payload' => $command['payload'] ?? [],
                 'captured_at' => $command['captured_at'] ?? null,
             ]);
+            // Ohne Antwort bleibt der Befehl in der Outbox des Geräts und kommt mit dem nächsten Senden wieder.
+            if ($result !== null) {
+                $results[] = $result;
+            }
         }
 
         return response()->json(['results' => $results]);

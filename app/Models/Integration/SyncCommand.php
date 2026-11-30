@@ -32,6 +32,7 @@ use Illuminate\Support\Carbon;
  * @property SyncCommandStatus $result_status
  * @property string|null $result_ref
  * @property array<string, mixed>|null $result_errors
+ * @property array{server: array<string, mixed>, current_version: string}|null $result_conflict
  * @property Carbon|null $captured_at
  * @property SyncConflictResolution|null $resolution
  * @property Carbon|null $resolved_at
@@ -49,6 +50,7 @@ class SyncCommand extends Model {
         'result_status',
         'result_ref',
         'result_errors',
+        'result_conflict',
         'captured_at',
         'resolution',
         'resolved_at',
@@ -60,6 +62,7 @@ class SyncCommand extends Model {
         'payload' => 'array',
         'result_status' => SyncCommandStatus::class,
         'result_errors' => 'array',
+        'result_conflict' => 'array',
         'captured_at' => 'datetime',
         'resolution' => SyncConflictResolution::class,
         'resolved_at' => 'datetime',

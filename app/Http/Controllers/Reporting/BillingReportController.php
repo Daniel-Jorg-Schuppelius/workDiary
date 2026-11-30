@@ -352,9 +352,10 @@ class BillingReportController extends Controller {
         $invoices = $this->applyInvoiceFilters(
             Invoice::query()
                 ->where(function ($w) use ($from, $to): void {
-                    $w->whereBetween('issued_on', [$from, $to])
+                    $w->whereBetween('issued_on', DateRange::days($from, $to))
                         ->orWhere(function ($w2) use ($from, $to): void {
-                            $w2->whereNull('issued_on')->whereBetween('created_at', [$from, $to]);
+                            // Zeitstempel halboffen: gegen den Tagestext fiele der letzte Tag des Zeitraums heraus (MVP-1865).
+                            DateRange::whereTimestampBetween($w2->whereNull('issued_on'), 'created_at', $from, $to);
                         });
                 }),
             $filters,
@@ -488,7 +489,7 @@ class BillingReportController extends Controller {
         /** @var Collection<int, Invoice> $invoices */
         $invoices = $this->applyInvoiceFilters(
             Invoice::query()
-                ->whereBetween('issued_on', [$from, $to])
+                ->whereBetween('issued_on', DateRange::days($from, $to))
                 ->whereIn('status', Invoice::ISSUED_STATUSES)
                 ->whereNotIn('type', Invoice::NON_REVENUE_TYPES),
             $filters,
@@ -556,7 +557,7 @@ class BillingReportController extends Controller {
         $entries = $filters->applyToTimeEntryQuery(
             TimeEntry::query()
                 ->where('billable', true)
-                ->whereBetween('date', [$from, $to])
+                ->whereBetween('date', DateRange::days($from, $to))
                 ->where('exported', false)
         )->get(['minutes', 'rate']);
 

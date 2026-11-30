@@ -19,6 +19,7 @@ use App\Plugins\Lexoffice\LexofficePlugin;
 use App\Plugins\Lexoffice\Models\LexofficeVoucher;
 use App\Services\Billing\Contracts\ExpenseLinkProvider;
 use App\Services\Billing\ExpenseVoucherRef;
+use App\Support\Query\DateRange;
 use App\Support\Sqid;
 use CommonToolkit\Helper\FileSystem\File;
 use Illuminate\Support\{Carbon, Collection};
@@ -134,7 +135,7 @@ class LexofficeExpenseLinkProvider implements ExpenseLinkProvider {
             ->where('organization_id', $expense->organization_id)
             ->whereIn('voucher_type', VoucherTypes::EXPENSES)
             ->whereNotIn('voucher_status', VoucherTypes::IGNORED_STATUSES)
-            ->whereBetween('voucher_date', [$from, $to])
+            ->whereBetween('voucher_date', DateRange::days($from, $to))
             ->whereBetween('total_amount', [$gross - $tolerance, $gross + $tolerance])
             ->whereNotIn('external_id', $this->linkedVoucherIds((int) $expense->organization_id, (int) $expense->getKey()))
             ->get();

@@ -244,6 +244,84 @@ final class IncomingInvoiceCleanupTest extends TestCase {
         $this->assertTrue(app(AuditChainVerifier::class)->verify('audit_logs', AuditLog::class)['ok']);
     }
 
+    /** MVP-1863: Ohne Beleg gibt es keinen Merker — die Frist läuft ab der letzten Protokollzeile. */
+    public function test_deleted_documents_lose_the_mail_details_in_the_audit_trail_after_the_same_period(): void {
+        $this->travelTo(now()->subDays(500));
+        $gone = $this->incoming([]);
+        $alsoGone = $this->incoming([]);
+        $late = $this->incoming([]);
+        $kept = $this->incoming([]);
+        $goneCreated = $this->legacyAuditRow($gone, 'created');
+        $alsoGoneUpdated = $this->legacyAuditRow($alsoGone, 'updated');
+        $lateCreated = $this->legacyAuditRow($late, 'created');
+        $keptCreated = $this->legacyAuditRow($kept, 'created');
+
+        $this->travelTo(now()->addDays(100));
+        $goneDeleted = $this->legacyAuditRow($gone, 'deleted');
+        $gone->delete();
+        $alsoGone->delete();
+        $this->travelBack();
+
+        $this->travelTo(now()->subDays(10));
+        $late->delete();
+        $this->travelBack();
+        $verifier = app(AuditChainVerifier::class);
+        $this->assertTrue($verifier->verify('audit_logs', AuditLog::class)['ok']);
+
+        $this->artisan('incoming-invoices:cleanup')->assertSuccessful();
+
+        foreach ([$goneCreated, $goneDeleted, $alsoGoneUpdated] as $log) {
+            $stored = $this->storedChanges($log);
+            foreach (['Ihre Rechnung', 'Alter Betreff', 'Erika Beispiel', 'rechnung.pdf'] as $needle) {
+                $this->assertStringNotContainsString($needle, $stored, $log->event);
+            }
+            $this->assertStringContainsString('Rechnungen', $stored, 'Der Herkunftsnachweis bleibt.');
+        }
+        $this->assertStringContainsString('Ihre Rechnung', $this->storedChanges($lateCreated), 'Gelöscht vor zehn Tagen: die Frist läuft noch.');
+        $this->assertStringContainsString('Ihre Rechnung', $this->storedChanges($keptCreated), 'Ein offener Beleg behält sein Protokoll.');
+
+        $this->assertTrue($verifier->verify('audit_logs', AuditLog::class)['ok'], 'Kette nach der Bereinigung nicht mehr prüfbar.');
+        $this->assertTrue($verifier->verify('audit_redactions', AuditRedaction::class)['ok']);
+        $redactions = AuditRedaction::query()->orderBy('auditable_id')->get();
+        $this->assertSame([(int) $gone->id, (int) $alsoGone->id], $redactions->map(fn (AuditRedaction $r): int => (int) $r->auditable_id)->all());
+        $this->assertSame([2, 1], $redactions->map(fn (AuditRedaction $r): int => (int) $r->rows_affected)->all());
+        $this->assertSame([IncomingInvoiceCleanup::AUDIT_REASON], $redactions->pluck('reason')->unique()->values()->all());
+        $this->assertCount(1, $redactions->pluck('head_after')->unique(), 'Beide Eingänge in einem Zug: die Kette wird einmal neu gerechnet.');
+
+        // Der Nachweis in audit_redactions erledigt den Eingang: der nächste Lauf fasst die Kette nicht an.
+        $head = DB::table('audit_chain_heads')->where('chain', 'audit_logs:' . $this->organization->id)->value('head_hash');
+        $this->assertSame(0, app(IncomingInvoiceCleanup::class)->redactClearedMailAudit($this->organization));
+        $this->assertSame(2, AuditRedaction::query()->count());
+        $this->assertSame($head, DB::table('audit_chain_heads')->where('chain', 'audit_logs:' . $this->organization->id)->value('head_hash'));
+    }
+
+    /** MVP-1863: Der Kunde eines gelöschten Eingangs steht nur noch im Protokoll — sein Legal Hold hält es fest. */
+    public function test_a_deleted_document_keeps_its_audit_trail_under_legal_hold_or_without_a_period(): void {
+        $customer = Customer::factory()->create(['organization_id' => $this->organization->id]);
+        $this->travelTo(now()->subDays(500));
+        $held = $this->incoming(['customer_id' => $customer->id]);
+        $row = $this->legacyAuditRow($held, 'created');
+        $this->travelTo(now()->addDays(100));
+        $held->delete();
+        $this->travelBack();
+        $hold = app(LegalHoldService::class)->place($customer, 'Rechtsstreit', 'AZ 1/26', $this->admin);
+        $cleanup = app(IncomingInvoiceCleanup::class);
+
+        $this->assertSame(0, $cleanup->redactClearedMailAudit($this->organization));
+        $this->assertStringContainsString('Ihre Rechnung', $this->storedChanges($row));
+
+        app(LegalHoldService::class)->release($hold, 'Verfahren beendet', $this->admin);
+        config()->set('invoicing.mail_text_retention_days', 0);
+        $this->assertSame(0, $cleanup->redactClearedMailAudit($this->organization), 'Ohne Frist bleibt das Protokoll gelöschter Eingänge.');
+        $this->assertSame(0, AuditRedaction::query()->count());
+
+        config()->set('invoicing.mail_text_retention_days', 365);
+        $this->assertSame(1, $cleanup->redactClearedMailAudit($this->organization));
+        $this->assertStringNotContainsString('Ihre Rechnung', $this->storedChanges($row));
+        $this->assertSame((int) $held->id, (int) AuditRedaction::query()->sole()->auditable_id);
+        $this->assertTrue(app(AuditChainVerifier::class)->verify('audit_logs', AuditLog::class)['ok']);
+    }
+
     public function test_the_list_of_remembered_files_pages_and_searches(): void {
         // Neueste zuerst (nach ID): die älteste Datei steht auf der zweiten Seite.
         $this->dismissed('agb-shop.pdf', now()->subDays(60));

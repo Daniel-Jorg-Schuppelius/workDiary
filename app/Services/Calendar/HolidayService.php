@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace App\Services\Calendar;
 
 use App\Models\Platform\Holiday as CustomHoliday;
+use App\Support\Query\DateRange;
 use App\Support\Setting;
 use Carbon\{CarbonImmutable, CarbonInterface};
 use Illuminate\Support\Facades\Schema;
@@ -93,7 +94,7 @@ class HolidayService {
                 $custom = CustomHoliday::query()
                     ->where(function ($q) use ($year) {
                         $q->where('is_recurring', false)
-                            ->whereBetween('date', ["{$year}-01-01", "{$year}-12-31"]);
+                            ->whereBetween('date', DateRange::days("{$year}-01-01", "{$year}-12-31"));
                     })
                     ->orWhere('is_recurring', true)
                     ->get(['date', 'name', 'is_recurring']);

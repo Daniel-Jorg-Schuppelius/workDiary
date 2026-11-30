@@ -86,6 +86,9 @@ Drittländer”, “Einnahmen als Kleinunternehmer”), with the voucher number
 `ZE-<customer number>-<end of service>-<sequence>`. For domestic § 13b,
 tax-exempt sales under § 4, several tax cases or a foreign currency it is
 blocked with the reason; such times go through the invoicing handover.
+“Transfer times” on the customer first opens a preview with items, totals,
+warnings (for example about a repeated flat rate) and vouchers not yet
+completed; nothing is sent until “Create voucher”.
 
 Voucher mirror: the voucher sync mirrors the Lexoffice vouchers into
 WorkDiary. Vouchers of Lexoffice contacts that are not yet linked to a

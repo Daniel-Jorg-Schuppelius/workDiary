@@ -12,12 +12,12 @@ namespace App\Models\Time;
 
 use App\Enums\Timesheet\{TimesheetKind, TimesheetStatus};
 use App\Models\Attachments\Attachment;
-use App\Models\Classification\Tag;
 use App\Models\Concerns\{Auditable, BelongsToOrganization, HasAttachments, HasSqid};
 use App\Models\Concerns\HasAccessToken;
 use App\Models\Material\MaterialUsage;
 use App\Models\Platform\User;
 use App\Models\Project\Project;
+use App\Support\Query\DateRange;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\{Builder, Model};
 use Illuminate\Database\Eloquent\Factories\{Factory, HasFactory};
@@ -149,11 +149,7 @@ class Timesheet extends Model {
      * @return Builder<Timesheet>
      */
     public function scopeInRange(Builder $q, CarbonInterface $from, CarbonInterface $to): Builder {
-        // Der date-Cast speichert 'Y-m-d 00:00:00' — eine reine Datums-Obergrenze
-        // würde den LETZTEN Tag des Zeitraums lexikografisch ausschließen
-        // ('… 00:00:00' > 'Y-m-d'). Untergrenze bewusst ohne Zeitanteil, damit
-        // auch nackte 'Y-m-d'-Altwerte am ersten Tag matchen.
-        return $q->whereBetween('work_date', [$from->toDateString(), $to->toDateString() . ' 23:59:59']);
+        return $q->whereBetween('work_date', DateRange::days($from, $to));
     }
 
     /**

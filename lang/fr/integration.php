@@ -384,6 +384,11 @@ return [
             'truncated' => 'Les :count premières tâches sont affichées.',
         ],
     ],
+    'led_fields' => [
+        'create_refused' => 'Non créé : :program gère ces données (:fields). Les nouveaux enregistrements arrivent avec la synchronisation du programme. Affectez l’entrée à un enregistrement existant ou rejetez-la.',
+        'accept_refused' => 'Non repris : :program gère ces données (:fields). L’état distant ne peut pas être repris ici.',
+        'accept_kept' => 'Les autres champs ont été repris. Non repris (:fields) : :program gère ces données.',
+    ],
     'ownership' => [
         'not_a_conflict' => 'Ce cas n’est pas un conflit de souveraineté des données.',
         'led_notice' => 'Les données de base des clients et fournisseurs sont gérées par :program. La prochaine synchronisation écrase les modifications faites ici — effectuez les modifications durables là-bas.',

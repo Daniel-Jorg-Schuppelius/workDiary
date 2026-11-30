@@ -155,7 +155,10 @@ This is how employees clock in and out by phone:
 2. In the **Phone stamping** section, assign each employee their phone number:
    select the **Employee**, enter the **Phone number** (for example +49 151
    2345678) and click **Assign**. Without a country code, Germany applies. The
-   table shows all assignments; **Remove** deletes one.
+   table shows all assignments; **Remove** deletes one. An employee can have
+   several phone numbers, for example mobile and landline: assign each number
+   separately. A phone number always belongs to exactly one employee; if you
+   assign it to someone else, it moves.
 3. The employee calls the stamp number. The call does not have to be answered –
    the caller's number serves as the ID.
 4. With the next import of the call list, the call becomes a clock-in or

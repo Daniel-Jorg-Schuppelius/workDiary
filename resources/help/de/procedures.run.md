@@ -61,8 +61,9 @@ Ein Schritt vom Typ „Backup-Nachweis“ zeigt die Karte **Backup-Nachweis**.
    System beim Speichern.
 2. Beim Prüfweg **Checksum-Vergleich** geben Sie die erwartete Prüfsumme
    an. Zu einer hochgeladenen Datei rechnet das System die Prüfsumme nach
-   und bestätigt den Nachweis selbst; bei externer Ablage trägt die prüfende
-   Person die nachgerechnete Prüfsumme ein.
+   und bestätigt den Nachweis selbst; bei externer Ablage trägt eine
+   **zweite Person** die nachgerechnete Prüfsumme ein – nicht die Person,
+   die erfasst hat.
 3. **Restore-Test** und **Bestätigung Geschäftsleitung** bestätigt eine
    **zweite Person** mit dem Recht „Backup-Nachweis verifizieren“ über
    **Nachweis bestätigen** – nicht die Person, die erfasst hat.

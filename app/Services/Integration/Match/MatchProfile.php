@@ -69,4 +69,12 @@ interface MatchProfile {
      * @param  array<string, mixed>  $mapped
      */
     public function create(Organization $organization, array $mapped): Model;
+
+    /**
+     * Felder, die ein anderes Programm führt: die Quelle `$pluginId` sucht
+     * über sie, schreibt sie aber nicht und legt keinen Datensatz mit ihnen an.
+     *
+     * @return array{program: string, fields: list<string>}|null  null = nichts gesperrt
+     */
+    public function ledFields(Organization $organization, string $pluginId): ?array;
 }

@@ -25,6 +25,7 @@ use App\Modules\ModuleRegistry;
 use App\Services\Reporting\Contracts\ProjectEconomicsDimension;
 use App\Services\Reporting\{EconomicsReportBuilder, ReportFilters, ReportTargetEvaluator};
 use App\Support\{CarbonFmt, Sqid};
+use App\Support\Query\DateRange;
 use CommonToolkit\Helper\Data\NumberHelper;
 use Illuminate\Http\{Request, Response};
 use Illuminate\Support\Facades\Auth;
@@ -462,7 +463,7 @@ class EconomicsReportController extends Controller {
         $column = $kind === 'rework' ? 'rework_reason_classification_id' : 'goodwill_reason_classification_id';
         $entries = TimeEntry::query()
             ->where('project_id', $project->id)
-            ->whereBetween('date', [$from, $to])
+            ->whereBetween('date', DateRange::days($from, $to))
             ->whereNotNull($column)
             ->with(['user:id,name', $kind === 'rework' ? 'reworkReason:id,label' : 'goodwillReason:id,label'])
             ->orderBy('date')
@@ -484,7 +485,7 @@ class EconomicsReportController extends Controller {
     private function timeDrilldown(Project $project, string $from, string $to): array {
         $base = TimeEntry::query()
             ->where('project_id', $project->id)
-            ->whereBetween('date', [$from, $to]);
+            ->whereBetween('date', DateRange::days($from, $to));
 
         return [
             'totalMinutes' => (int) $base->clone()->sum('minutes'),
@@ -506,7 +507,7 @@ class EconomicsReportController extends Controller {
     private function materialDrilldown(Project $project, string $from, string $to): array {
         $timesheetIds = Timesheet::query()
             ->where('project_id', $project->id)
-            ->whereBetween('work_date', [$from, $to])
+            ->whereBetween('work_date', DateRange::days($from, $to))
             ->pluck('id')
             ->all();
 
@@ -532,7 +533,7 @@ class EconomicsReportController extends Controller {
     private function travelDrilldown(Project $project, string $from, string $to): array {
         $base = \App\Models\Travel\TravelLog::query()
             ->where('project_id', $project->id)
-            ->whereBetween('date', [$from, $to])
+            ->whereBetween('date', DateRange::days($from, $to))
             ->where('reimbursable', true);
 
         return [
@@ -559,7 +560,7 @@ class EconomicsReportController extends Controller {
 
         $base = Expense::query()
             ->where('project_id', $project->id)
-            ->whereBetween('date', [$from, $to])
+            ->whereBetween('date', DateRange::days($from, $to))
             ->whereIn('status', $settled);
 
         return [

@@ -17,6 +17,7 @@ use App\Models\Customer\Customer;
 use App\Models\Project\Project;
 use App\Models\Time\TimeEntry;
 use App\Services\Reporting\ReportFilters;
+use App\Support\Query\DateRange;
 use App\Support\{Sqid, XlsxExport};
 use CommonToolkit\Helper\Data\NumberHelper;
 use Illuminate\Http\{Request, Response};
@@ -109,7 +110,7 @@ class CustomerProjectReportController extends Controller {
      */
     private function aggregateByProject(string $from, string $to, string $scope, int $userId, ReportFilters $filters, ?int $foreignCustomerId = null): array {
         $query = TimeEntry::query()
-            ->whereBetween('date', [$from, $to])
+            ->whereBetween('date', DateRange::days($from, $to))
             ->select('project_id', 'minutes', 'rate', 'user_id');
         if ($scope === 'mine') {
             $query->where('user_id', $userId);

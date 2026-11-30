@@ -65,6 +65,14 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/)
   `integration:repair-imported-time-dates` (zuerst mit `--dry-run`): er setzt
   das Datum auf den Tag des Beginns und lässt freigegebene Monate,
   abgerechnete Zeiten und Stundenzettel unberührt.
+- Lexoffice-Zeitbeleg (`MVP-1864`): „Zeiten übertragen“ am Kunden sendet nicht
+  mehr sofort. Eine Vorschau zeigt Positionen, Summen, Warnungen (etwa vor
+  einer erneuten Pauschale für einen schon abgerechneten Auftrag) und noch
+  nicht abgeschlossene Belege; erst „Beleg anlegen“ überträgt.
+- FRITZ!Box (`MVP-1861`): Einem Mitarbeitenden lassen sich mehrere
+  Stempel-Rufnummern zuordnen, etwa Mobiltelefon und Festnetz; jede stempelt
+  und lässt sich einzeln entfernen. Eine Rufnummer gehört weiter genau einem
+  Mitarbeitenden.
 ### Geändert
 
 - Externe Rechnungen (`MVP-1843`): easybill, sevDesk und orgaMAX lesen die
@@ -145,6 +153,54 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/)
 - FRITZ!Box (`MVP-1859`): Eine zweite Stempel-Rufnummer für denselben Benutzer
   wird mit einer Meldung abgewiesen statt mit einem Fehler; je Benutzer gilt
   eine Nummer.
+- Artikelnummern (`MVP-1860`): Führt eine Warenwirtschaft die Artikelnummern,
+  schreiben auch die Zuordnungs-Inbox, der Abgleich anderer Programme und die
+  Katalogübernahme keine Artikelnummer, SKU oder GTIN mehr. Einträge mit
+  Nummer lassen sich zuordnen, aber nicht neu anlegen; die Seite nennt das
+  führende Programm. Das führende Programm selbst arbeitet wie bisher.
+- orgaMAX (`MVP-1862`): Bleibt beim Umwandeln eines Auftrags oder beim Melden
+  einer Zahlung die Antwort aus, sendet workDiary nicht mehr blind erneut. Die
+  Wiederholung fragt zuerst nach (Rechnung des Auftrags, offener Betrag der
+  Rechnung); lässt sich das nicht entscheiden, bleibt der Vorgang stehen und
+  erscheint als Fall im Integrations-Eingang.
+- Rechnungseingang (`MVP-1863`): Auch bei gelöschten Eingängen („Keine
+  Rechnung“, Ablehnen mit Löschung) verschwinden Betreff, Absendername und
+  Anhangsnamen nach derselben Frist aus dem Änderungsprotokoll.
+- Zahlläufe: Sperrgrund, Beleg-Link und „IBAN bestätigen“ an der Position
+  stehen mit Abstand nebeneinander, die Bestätigung ist als Knopf erkennbar.
+- Lagerbewertung (`MVP-1866`, `MVP-1867`): Nach einer Entnahme in den
+  Negativbestand zeigte das Lager einen überhöhten oder negativen Stückwert
+  (Durchschnitt) bzw. dauerhaft Bestandswert für Ware, die es nicht gab
+  (FIFO/FEFO). Der nächste Wareneingang gleicht jetzt zuerst die Unterdeckung
+  aus; bewertet wird nur, was im Lager bleibt, zum Einstandspreis dieses
+  Eingangs.
+- Lager (`MVP-1868`): Entnahme, Materialverbrauch und Reservierung prüfen den
+  Bestand der Eigentumsart, die sie buchen. Lag Kundenware im selben Lager,
+  ließ sich bisher mehr Eigenbestand entnehmen, als da war.
+- Lager (`MVP-1869`): Materialkosten aus dem Lager stehen bei einem Kunden mit
+  anderer Währung in der Währung des Lagers statt als unumgerechneter Betrag
+  unter dem Kürzel des Kunden; das Löschen stellt das Bewertungsbuch nicht
+  mehr um. Ein Zugang in fremder Währung wird abgewiesen, solange Bestand im
+  Buch steht. Bestellungen ohne Währungsangabe nehmen die Standardwährung der
+  Organisation.
+- Materialverbrauch (`MVP-1870`, `MVP-1871`): Die Rückbuchung gibt genau den
+  noch gebuchten Wert ans Lager zurück, auch nach mehrfach geänderter Menge
+  bei bewegtem Einstandspreis; ein Doppelklick auf „Löschen“ einer
+  Materialentnahme bucht nicht mehr zweimal zurück.
+- Lagerbewertung (`MVP-1872`): Stückwerte werden kaufmännisch gerundet statt
+  abgeschnitten.
+- Offline (`MVP-1873`): Ging nach dem Senden offline erfasster Daten die
+  Antwort verloren und hatte der Server einen Eintrag abgelehnt oder als
+  Konflikt vermerkt, verschwand er am Gerät ohne Hinweis. Beim erneuten Senden
+  kommt jetzt dieselbe Ablehnung bzw. derselbe Konflikt zurück. Ein
+  kurzzeitiger Serverengpass führt nicht mehr zu einer endgültigen Ablehnung.
+- Berichte (`MVP-1865`): Die Statusübersicht des Abrechnungsberichts zählt
+  Entwürfe ohne Ausstellungsdatum auch dann, wenn sie am letzten Tag des
+  Zeitraums angelegt wurden. Auf SQLite zählen Berichte, Zeitkonto-Buchung,
+  Arbeitszeitbilanz, Plausibilitätsprüfung, Dienst- und Teamplanung jetzt auch
+  den letzten Tag des Zeitraums (MariaDB war nicht betroffen).
+- Backup-Nachweis: Bei externer Ablage verlangt die Bestätigung von Hand
+  immer eine zweite Person, auch nach bestandenem Prüfsummenvergleich.
 ### Hinweise zum Update
 
 - Neuer täglicher Lauf `incoming-invoices:cleanup` (03:55). Wer Mailtexte
@@ -164,6 +220,15 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/)
 - orgaMAX: Wer schon eine zweite Rechnung aus einem Auftrag erzeugt oder eine
   zweite Zahlung gemeldet hat, prüft in orgaMAX auf doppelte Rechnungen und
   Zahlungen und im Integrations-Ausgang auf fehlgeschlagene Vorgänge.
+
+- Migration `2027_05_06_120000` (Offline-Sync: `sync_commands.result_conflict`).
+- Lager: Vor dem Update prüfen, ob Bewertungsbücher mit Bestand eine andere
+  Währung tragen als die Standardwährung der Organisation; Zugänge in
+  abweichender Währung werden sonst abgewiesen. Bestellungen in Fremdwährung
+  lassen sich nicht einbuchen, solange Bestand in anderer Währung im Buch
+  steht.
+- Lexoffice: „Zeiten übertragen“ sendet erst nach der Bestätigung in der
+  Vorschau.
 
 ## [1.5.0] - 2026-11-29
 

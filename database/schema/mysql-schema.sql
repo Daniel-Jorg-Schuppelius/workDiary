@@ -25999,6 +25999,7 @@ CREATE TABLE `sync_commands` (
   `captured_at` timestamp NULL DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
+  `result_conflict` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`result_conflict`)),
   PRIMARY KEY (`id`),
   UNIQUE KEY `sync_cmd_user_uuid_uq` (`user_id`,`client_uuid`),
   KEY `sync_cmd_org_created_idx` (`organization_id`,`created_at`),
@@ -29894,3 +29895,4 @@ INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1150,'2027_05_03_1
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1151,'2027_05_04_100000_add_reminder_round_to_contract_obligations',9);
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1152,'2027_05_05_100000_create_lexoffice_time_vouchers_table',10);
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1153,'2027_05_05_100100_move_lexoffice_time_voucher_references',10);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1154,'2027_05_06_120000_add_result_conflict_to_sync_commands',11);

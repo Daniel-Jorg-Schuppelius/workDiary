@@ -151,8 +151,8 @@ justificatif et comptent comme facturés.
 Le forfait vaut par facturation : si d'autres temps s'ajoutent plus tard à une
 commande déjà facturée — saisies tardives ou saisies exclues lors d'une
 facturation —, la facturation suivante génère de nouveau un forfait au prix
-plein. L'aperçu de la facturation et le transfert en avertissent et nomment les
-commandes ; la pièce de temps Lexoffice le signale après sa création. Si le
+plein. L'aperçu de la facturation, le transfert et l'aperçu de la pièce de
+temps Lexoffice en avertissent et nomment les commandes. Si le
 forfait ne doit pas être facturé une nouvelle fois, excluez les temps dans
 l'aperçu ou marquez-les comme non facturables.
 

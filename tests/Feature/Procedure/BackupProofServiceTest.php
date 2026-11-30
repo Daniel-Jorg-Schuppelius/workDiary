@@ -144,7 +144,16 @@ class BackupProofServiceTest extends TestCase {
             $this->assertSame(ProcedureBackupValidationException::REASON_CHECKSUM_MISMATCH, $e->reason);
         }
 
-        $ok = $this->backups->verify($proof->fresh(), $user, str_repeat('b', 64));
+        // Ohne Datei rechnet der Server nichts nach: die passende Prüfsumme der erfassenden Person genügt nicht.
+        try {
+            $this->backups->verify($proof->fresh(), $user, str_repeat('b', 64));
+            $this->fail('Expected self verify');
+        } catch (ProcedureBackupValidationException $e) {
+            $this->assertSame(ProcedureBackupValidationException::REASON_SELF_VERIFY, $e->reason);
+        }
+        $this->assertFalse((bool) $proof->fresh()?->verified);
+
+        $ok = $this->backups->verify($proof->fresh(), $this->colleague($org), str_repeat('b', 64));
         $this->assertTrue($ok->verified);
     }
 

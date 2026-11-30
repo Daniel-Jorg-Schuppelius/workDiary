@@ -148,4 +148,24 @@ final class ManualIssueValuationTest extends TestCase {
         $this->assertSame('4.5000', $issue->costTotal());
         $this->assertSame('1.0000', $this->remainingLayers());
     }
+
+    /** MVP-1868: Kundenware im selben Lager deckt keine Entnahme aus Eigenbestand. */
+    public function test_foreign_stock_does_not_cover_an_issue_from_own_stock(): void {
+        $ledger = app(InventoryLedger::class);
+        app(ValuationService::class)->receipt($this->variant, $this->warehouse, '2', '3.00');
+        $ledger->receipt($this->variant, $this->warehouse, '10', OwnershipType::Customer);
+        $this->assertSame('12.0000', $ledger->available($this->variant, $this->warehouse));
+
+        // Verfügbar über alles 12, im Eigenbestand 2: ohne „Negativen Bestand zulassen“ keine Entnahme von 5.
+        $this->issue(['qty' => '5'])->assertSessionHas('error');
+
+        $this->assertSame('2.0000', $ledger->available($this->variant, $this->warehouse, OwnershipType::Own));
+        $book = StockValuation::query()->where('article_variant_id', $this->variant->id)->sole();
+        $this->assertSame(['2.0000', '3.0000'], [bcadd((string) $book->qty_on_hand, '0', 4), $book->avg_cost?->getAmount()]);
+        $this->assertSame(0, StockMovement::query()->where('article_variant_id', $this->variant->id)->where('movement_type', 'issue')->count());
+
+        // Gegenprobe: was der Eigenbestand deckt, geht ab; die Kundenware bleibt unberührt.
+        $this->issue(['qty' => '2'])->assertSessionHas('success', __('inventory.flash.movement_posted'));
+        $this->assertSame(['0.0000', '10.0000'], [$ledger->available($this->variant, $this->warehouse, OwnershipType::Own), $ledger->available($this->variant, $this->warehouse, OwnershipType::Customer)]);
+    }
 }

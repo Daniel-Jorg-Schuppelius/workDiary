@@ -20,6 +20,7 @@ use App\Models\Knowledge\KnowledgeArticle;
 use App\Models\Platform\{BackupHeartbeat, FeatureUsageCounter, Organization, PluginError, SystemSetting, User};
 use App\Models\Protocol\Protocol;
 use App\Settings\SettingsRegistry;
+use App\Support\Query\DateRange;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\{Auth, DB};
@@ -138,7 +139,7 @@ class OperationsMetricsService {
             $updated = DB::table('feature_usage_counters')
                 ->where('organization_id', $organizationId)
                 ->where('feature', $feature)
-                ->where('period_date', $today)
+                ->whereBetween('period_date', DateRange::days($today, $today))
                 ->increment('count');
 
             if ($updated === 0) {
@@ -157,7 +158,7 @@ class OperationsMetricsService {
                     DB::table('feature_usage_counters')
                         ->where('organization_id', $organizationId)
                         ->where('feature', $feature)
-                        ->where('period_date', $today)
+                        ->whereBetween('period_date', DateRange::days($today, $today))
                         ->increment('count');
                 }
             }

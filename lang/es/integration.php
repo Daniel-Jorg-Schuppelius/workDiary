@@ -384,6 +384,11 @@ return [
             'truncated' => 'Se muestran las primeras :count tareas.',
         ],
     ],
+    'led_fields' => [
+        'create_refused' => 'No creado: :program gestiona estos datos (:fields). Los registros nuevos llegan con la sincronización del programa. Asigne la entrada a un registro existente o descártela.',
+        'accept_refused' => 'No aplicado: :program gestiona estos datos (:fields). El estado remoto no puede aplicarse aquí.',
+        'accept_kept' => 'Los demás campos se han aplicado. No aplicado (:fields): :program gestiona estos datos.',
+    ],
     'ownership' => [
         'not_a_conflict' => 'El caso no es un conflicto de soberanía de datos.',
         'led_notice' => 'Los datos maestros de clientes y proveedores los gestiona :program. La próxima sincronización sobrescribe los cambios hechos aquí; realice los cambios permanentes allí.',

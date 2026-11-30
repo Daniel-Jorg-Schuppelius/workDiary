@@ -12,6 +12,7 @@ namespace App\Models\Concerns;
 
 use App\Models\Time\{FlexEligibility, WorkSchedule};
 use App\Services\Sickness\ContinuedPaymentService;
+use App\Support\Query\DateRange;
 use App\Support\Sickness\ContinuedPaymentStatus;
 use Carbon\CarbonInterface;
 
@@ -27,7 +28,7 @@ trait InteractsWithWorkSchedule {
 
         return WorkSchedule::query()
             ->where('user_id', $this->id)
-            ->where('valid_from', '<=', $on)
+            ->where('valid_from', '<', DateRange::dayAfter($on))
             ->where(function ($q) use ($on) {
                 $q->whereNull('valid_to')->orWhere('valid_to', '>=', $on);
             })
@@ -47,7 +48,7 @@ trait InteractsWithWorkSchedule {
 
         return FlexEligibility::query()
             ->where('user_id', $this->id)
-            ->where('valid_from', '<=', $on)
+            ->where('valid_from', '<', DateRange::dayAfter($on))
             ->where(function ($q) use ($on): void {
                 $q->whereNull('valid_to')->orWhere('valid_to', '>=', $on);
             })

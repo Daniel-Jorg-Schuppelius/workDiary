@@ -56,8 +56,9 @@ Un paso del tipo «Registro de copia de seguridad» muestra la tarjeta
    mínimo y la antigüedad máxima se comprueban al guardar.
 2. Con el método **Comparación de suma de verificación** usted indica la
    suma esperada. Para un archivo subido, el sistema recalcula la suma y
-   confirma la prueba por sí mismo; con almacenamiento externo, la persona
-   que verifica introduce la suma recalculada.
+   confirma la prueba por sí mismo; con almacenamiento externo, una
+   **segunda persona** introduce la suma recalculada, no la persona que
+   registró la prueba.
 3. **Prueba de restauración** y **Confirmación de la dirección** las
    confirma una **segunda persona** con el permiso «Verificar un registro
    de copia de seguridad» mediante **Confirmar prueba**, no la persona que

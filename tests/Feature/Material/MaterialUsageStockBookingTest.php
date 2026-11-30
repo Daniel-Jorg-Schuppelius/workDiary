@@ -12,13 +12,13 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Material;
 
-use App\Enums\Inventory\{NegativeStockRequestStatus, StockMovementType};
+use App\Enums\Inventory\{NegativeStockRequestStatus, OwnershipType, StockMovementType};
 use App\Enums\Material\MaterialStockStatus;
 use App\Enums\Project\ProjectStatus;
 use App\Enums\User\Permission as P;
 use App\Models\Approval\Approval;
 use App\Models\Article\{Article, ArticleUnit, ArticleVariant};
-use App\Models\Inventory\{InventoryOutboxEntry, NegativeStockRequest, StockMovement, StockValuationLayer, Warehouse};
+use App\Models\Inventory\{InventoryOutboxEntry, NegativeStockRequest, StockMovement, StockValuation, StockValuationLayer, Warehouse};
 use App\Models\Material\{Material, MaterialUsage};
 use App\Models\Platform\User;
 use App\Models\Project\Project;
@@ -376,5 +376,46 @@ final class MaterialUsageStockBookingTest extends TestCase {
             ->assertJsonPath('results.0.conflict.server.field', 'quantity');
         $this->assertSame(1, MaterialUsage::query()->count(), 'Der Konflikt legt keine Zeile an.');
         $this->assertSame('7.0000', $this->available());
+    }
+
+    /** MVP-1870: Die Rückbuchung gibt den noch gebuchten Wert zurück, nicht den Mittelwert aller früheren Abgänge. */
+    public function test_return_after_a_price_change_gives_back_the_value_still_booked(): void {
+        // 10 @ 2,00 = 20,00 gehen ab, das Buch ist leer.
+        $this->store(['quantity' => '10'])->assertSessionHasNoErrors();
+        $usage = MaterialUsage::query()->sole();
+        $route = route('projects.timesheets.materials.update', [$this->project, $this->timesheet, $usage]);
+        // Auf 2 gesenkt: 8 @ 2,00 = 16,00 zurück. Dann hebt ein Eingang 8 @ 4,00 den Durchschnitt auf (16 + 32) / 16 = 3,00.
+        $this->actingAs($this->user)->put($route, $this->line(['quantity' => '2']))->assertSessionHasNoErrors();
+        app(ValuationService::class)->receipt($this->variant, $this->warehouse, '8', '4.00');
+        // Wieder auf 10: 8 @ 3,00 = 24,00 gehen ab.
+        $this->actingAs($this->user)->put($route, $this->line(['quantity' => '10']))->assertSessionHasNoErrors();
+        $this->assertSame(
+            [['issue', '20.0000'], ['return', '16.0000'], ['issue', '24.0000']],
+            $this->movementsOf($usage)->map(fn (StockMovement $m): array => [$m->movement_type->value, $m->cost_total?->getAmount()])->all(),
+        );
+
+        $this->actingAs($this->user)->delete(route('projects.timesheets.materials.destroy', [$this->project, $this->timesheet, $usage]))->assertSessionHasNoErrors();
+
+        // Noch gebucht: 20 − 16 + 24 = 28,00 auf 10 Stück → 2,80; der alte Mittelwert (44 / 18 = 2,4444) gäbe nur 24,44 zurück.
+        $return = StockMovement::query()->where('article_variant_id', $this->variant->id)->where('movement_type', StockMovementType::Return->value)->orderByDesc('id')->firstOrFail();
+        $this->assertSame(['10.0000', '2.8000', '28.0000'], [(string) $return->qty_base, $return->cost_unit?->getAmount(), $return->cost_total?->getAmount()]);
+        // Buch: 8 @ 3,00 + 28,00 = 52,00 auf 18 Stück → 2,8889 (kaufmännisch gerundet).
+        $book = StockValuation::query()->where('article_variant_id', $this->variant->id)->sole();
+        $this->assertSame(['18.0000', '2.8889'], [bcadd((string) $book->qty_on_hand, '0', 4), $book->avg_cost?->getAmount()]);
+    }
+
+    /** MVP-1868: Kundenware im selben Lager deckt keinen Verbrauch aus Eigenbestand. */
+    public function test_foreign_stock_does_not_cover_a_usage_from_own_stock(): void {
+        app(InventoryLedger::class)->receipt($this->variant, $this->warehouse, '10', OwnershipType::Customer);
+        $this->assertSame('20.0000', $this->available());
+
+        $this->store(['quantity' => '12'])->assertSessionHasErrors('quantity');
+        $this->assertSame(0, MaterialUsage::query()->count());
+        $this->assertSame('10.0000', app(InventoryLedger::class)->balance($this->variant, $this->warehouse, \App\Enums\Inventory\StockState::Physical, OwnershipType::Own));
+
+        // Gegenprobe: was der Eigenbestand deckt, geht weiter ab.
+        $this->store(['quantity' => '10'])->assertSessionHasNoErrors();
+        $this->assertSame('0.0000', app(InventoryLedger::class)->balance($this->variant, $this->warehouse, \App\Enums\Inventory\StockState::Physical, OwnershipType::Own));
+        $this->assertSame('10.0000', app(InventoryLedger::class)->balance($this->variant, $this->warehouse, \App\Enums\Inventory\StockState::Physical, OwnershipType::Customer));
     }
 }

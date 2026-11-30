@@ -150,8 +150,8 @@ línea como justificante y cuentan como facturados.
 La tarifa plana vale por facturación: si más tarde se añaden tiempos a un pedido
 ya facturado — registros tardíos o registros excluidos en una facturación —, la
 siguiente facturación genera de nuevo una tarifa plana al precio completo. La
-vista previa de la facturación y el traspaso lo advierten y nombran los pedidos;
-el comprobante de tiempos de Lexoffice lo indica después de crearlo. Si la tarifa
+vista previa de la facturación, el traspaso y la vista previa del comprobante
+de tiempos de Lexoffice lo advierten y nombran los pedidos. Si la tarifa
 plana no debe cobrarse otra vez, excluya los tiempos en la vista previa o
 márquelos como no facturables.
 

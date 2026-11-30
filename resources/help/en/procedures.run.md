@@ -59,8 +59,9 @@ A step of type “Backup record” shows the **Backup proof** card.
    saving.
 2. With the method **Checksum comparison** you enter the expected
    checksum. For an uploaded file the system recalculates the checksum and
-   confirms the proof itself; with external storage the verifying person
-   enters the recalculated checksum.
+   confirms the proof itself; with external storage a **second person**
+   enters the recalculated checksum – not the person who recorded the
+   proof.
 3. **Restore test** and **Management confirmation** are confirmed by a
    **second person** with the permission “Verify backup record” via
    **Confirm proof** – not by the person who recorded it.

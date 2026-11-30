@@ -169,7 +169,10 @@ Ecco come i dipendenti timbrano per telefono:
    numero: scelga il **Dipendente**, inserisca il **Numero di telefono** (ad
    esempio +49 151 2345678) e clicchi su **Assegna**. Senza prefisso
    internazionale vale la Germania. La tabella mostra tutte le assegnazioni;
-   **Rimuovi** ne elimina una.
+   **Rimuovi** ne elimina una. Un dipendente può avere più numeri, ad esempio
+   cellulare e fisso: assegni ogni numero separatamente. Un numero appartiene
+   sempre a un solo dipendente; se lo assegna a un altro, passa a
+   quest'ultimo.
 3. Il dipendente chiama il numero di timbratura. Non è necessario rispondere:
    il numero di chi chiama funge da badge.
 4. Alla successiva importazione dell'elenco chiamate, la chiamata diventa una

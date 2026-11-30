@@ -47,7 +47,12 @@ orgaMAX) creano al massimo UN ordine orgaMAX (marcatore origine +
 riconciliazione invece di ripetizioni cieche). Conversione in fattura,
 blocco irreversibile, invio e registrazione pagamenti sono azioni separate,
 con permessi propri e auditate. Numero, stato, pagamento e PDF provengono
-visibilmente da orgaMAX.
+visibilmente da orgaMAX. Se orgaMAX non risponde durante la conversione o la
+registrazione di un pagamento, WorkDiary non reinvia alla cieca: la
+ripetizione chiede prima — all'ordine la sua fattura, al pagamento tramite
+l'importo residuo della fattura. Se non si può decidere, l'operazione si
+ferma e compare come caso nella inbox di integrazione; la verifichi allora in
+orgaMAX.
 
 Caso fiscale: l'API di orgaMAX non gestisce un tipo d'imposta, solo l'aliquota
 per posizione. Consegne e fatture partono quindi solo come imponibili o come

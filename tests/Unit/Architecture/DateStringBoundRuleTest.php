@@ -29,6 +29,20 @@ use Tests\Unit\Architecture\Concerns\ScansSourceTree;
  * `->where($spalte, '<', DateRange::dayAfter($to))`; Tagesgleichheit als
  * `DateRange::days($tag, $tag)`. Untergrenzen (`>=` mit `Y-m-d`) sind auf
  * beiden Engines korrekt und bleiben erlaubt.
+ *
+ * Zwei Prüfungen: {@see test_no_date_string_upper_bounds()} erkennt den Text
+ * direkt im Aufruf, {@see test_date_column_bounds_use_date_range()} den Text
+ * in einer Variablen (MVP-1865: `$to = …->toDateString()` weiter oben). Den
+ * Typ einer Variablen liest ein Textscan nicht; deshalb verlangt die zweite
+ * Prüfung an DATE-Spalten für `<=`, `>`, Gleichheit und BETWEEN immer
+ * `DateRange::…`, außer die Grenze ist im Aufruf selbst als Carbon erkennbar
+ * (`now()`, `Carbon::…`, `->startOfDay()`, `->endOfDay()` ohne Formatierung).
+ *
+ * Erkennungsgrenze: DATE-Spalten sind die Namen, die im Schema-Dump DATE und
+ * nirgends DATETIME/TIMESTAMP/VARCHAR sind, dazu Namen auf `date`/`_date`/`_on`
+ * und {@see self::MIXED_DATE_COLUMNS}. Nicht gesehen werden mehrdeutige
+ * `*_at`-Namen (`due_at`, `expires_at`, `checked_at`), Spaltennamen in
+ * Variablen, rohes SQL und Attributlisten (`updateOrCreate(['date' => …])`).
  */
 class DateStringBoundRuleTest extends TestCase {
     use ScansSourceTree;
@@ -43,6 +57,28 @@ class DateStringBoundRuleTest extends TestCase {
         // laufen gegen die Legacy-Verbindung und nie gegen SQLite.
         'app/Legacy/' => 'Altsystem-Modul: wird abgelöst, nicht umgestellt.',
     ];
+
+    /**
+     * Dateien, in denen ein Name aus {@see self::MIXED_DATE_COLUMNS} eine
+     * DATETIME-Spalte meint: Pfad → Begründung.
+     *
+     * @var array<string, string>
+     */
+    private const array DATETIME_ALLOW_LIST = [
+        'app/Models/Time/PresenceStatus.php' => 'presence_statuses.valid_until ist DATETIME (Status mit Uhrzeit).',
+        'app/Services/Attendance/PresenceStatusService.php' => 'presence_statuses.valid_until ist DATETIME (Status mit Uhrzeit).',
+    ];
+
+    /**
+     * Namen, die in einer Tabelle DATE und in einer anderen DATETIME sind und
+     * trotzdem geprüft werden, weil die DATE-Nutzung überwiegt.
+     *
+     * @var list<string>
+     */
+    private const array MIXED_DATE_COLUMNS = ['valid_until', 'scheduled_for', 'submission_deadline'];
+
+    /** Grenze, die im Aufruf selbst als Carbon-Wert bzw. Zeitstempel erkennbar ist. */
+    private const string CARBON_BOUND = '/\\bnow\\(|\\btoday\\(|\\bCarbon(?:Immutable)?::|->startOfDay\\(\\)|->endOfDay\\(\\)|->toDateTimeString\\(\\)/';
 
     /**
      * Verbotene Muster (je Zeile, Kommentare entfernt). `whereDate`-Zeilen
@@ -66,16 +102,7 @@ class DateStringBoundRuleTest extends TestCase {
                 continue;
             }
 
-            // Zeilenerhaltend von Kommentaren befreien — stripComments() würde
-            // Blockkommentare samt Umbrüchen entfernen und die Zeilennummern
-            // der Meldungen verschieben.
-            $source = (string) preg_replace_callback(
-                '~/\*.*?\*/~s',
-                static fn (array $m): string => str_repeat("\n", substr_count($m[0], "\n")),
-                (string) file_get_contents($file),
-            );
-            $source = (string) preg_replace('~^\s*(//|#(?!\[)).*$~m', '', $source);
-            foreach (explode("\n", $source) as $index => $line) {
+            foreach (explode("\n", $this->sourceKeepingLines($file)) as $index => $line) {
                 if (stripos($line, 'whereDate') !== false) {
                     continue;
                 }
@@ -96,5 +123,179 @@ class DateStringBoundRuleTest extends TestCase {
             . "  obere Grenze   → ->where(\$spalte, '<', DateRange::dayAfter(\$to))\n"
             . "  Tagesgleichheit→ ->whereBetween(\$spalte, DateRange::days(\$tag, \$tag))\n\n"
             . implode("\n", $violations));
+    }
+
+    public function test_date_column_bounds_use_date_range(): void {
+        $columns = $this->dateColumns();
+        $violations = [];
+
+        foreach ($this->phpFiles('app') as $file) {
+            $relative = $this->relativePath($file);
+            if ($this->isAllowListed($relative, self::ALLOW_LIST) || $this->isAllowListed($relative, self::DATETIME_ALLOW_LIST)) {
+                continue;
+            }
+
+            $source = $this->sourceKeepingLines($file);
+            if (preg_match_all('/(?:->|::)(?:or)?[wW]here(Not)?(Between)?\s*\(/', $source, $calls, PREG_OFFSET_CAPTURE | PREG_SET_ORDER) === 0) {
+                continue;
+            }
+            foreach ($calls as $call) {
+                $arguments = $this->callArguments($source, $call[0][1] + strlen($call[0][0]));
+                if (count($arguments) < 2 || ! $this->isDateColumn($arguments[0], $columns)) {
+                    continue;
+                }
+                $label = $this->unsafeBound($arguments, ($call[2][0] ?? '') !== '');
+                if ($label !== null) {
+                    $violations[] = sprintf('%s:%d — %s an %s', $relative, $this->lineOf($source, $call[0][1]), $label, $arguments[0]);
+                }
+            }
+        }
+
+        sort($violations);
+
+        $this->assertSame([], $violations, "Grenze an einer DATE-Spalte ohne DateRange gefunden.\n"
+            . "Ein Y-m-d-Text in einer Variablen schließt auf SQLite (CI) den Grenztag aus;\n"
+            . "der Scan sieht den Typ der Variablen nicht. Stattdessen:\n"
+            . "  Bereich        → ->whereBetween(\$spalte, DateRange::days(\$from, \$to))\n"
+            . "  bis einschl.   → ->where(\$spalte, '<', DateRange::dayAfter(\$to))\n"
+            . "  nach dem Tag   → ->where(\$spalte, '>=', DateRange::dayAfter(\$tag))\n"
+            . "  Tagesgleichheit→ ->whereBetween(\$spalte, DateRange::days(\$tag, \$tag))\n"
+            . "DATETIME-Spalte mit einem Namen aus MIXED_DATE_COLUMNS → DATETIME_ALLOW_LIST mit Grund.\n\n"
+            . implode("\n", $violations));
+    }
+
+    /**
+     * @param  list<string>  $arguments
+     */
+    private function unsafeBound(array $arguments, bool $between): ?string {
+        if ($between) {
+            $range = $arguments[1];
+            if (str_contains($range, 'DateRange::')) {
+                return null;
+            }
+            $bounds = str_starts_with($range, '[') ? $this->callArguments($range, 1, ']') : [];
+
+            return count($bounds) === 2 && $this->isSafeBound($bounds[1]) ? null : 'BETWEEN ohne DateRange::days()';
+        }
+
+        if (count($arguments) === 2) {
+            // Closure, Unterabfrage oder Operator ohne Wert sind kein Tagesvergleich.
+            return preg_match('/^(?:static\s+)?(?:fn|function)\b/', $arguments[1]) === 1 || $this->isSafeBound($arguments[1])
+                ? null
+                : 'Gleichheit ohne DateRange::days()';
+        }
+
+        if (preg_match('/^[\'"](<=|>|=|!=|<>)[\'"]$/', $arguments[1], $operator) !== 1) {
+            return null;
+        }
+
+        return $this->isSafeBound($arguments[2]) ? null : sprintf("'%s' ohne DateRange", $operator[1]);
+    }
+
+    private function isSafeBound(string $bound): bool {
+        if (str_contains($bound, 'DateRange::') || strtolower($bound) === 'null') {
+            return true;
+        }
+
+        return preg_match('/->toDateString\(|->format\(/', $bound) !== 1 && preg_match(self::CARBON_BOUND, $bound) === 1;
+    }
+
+    /**
+     * Argumente eines Aufrufs ab der öffnenden Klammer, auf oberster Ebene
+     * getrennt; Zeichenketten und Verschachtelung bleiben ganz.
+     *
+     * @return list<string>
+     */
+    private function callArguments(string $source, int $offset, string $close = ')'): array {
+        $arguments = [];
+        $current = '';
+        $depth = 0;
+        $length = strlen($source);
+
+        for ($i = $offset; $i < $length; $i++) {
+            $char = $source[$i];
+            if ($char === "'" || $char === '"') {
+                $end = $i + 1;
+                while ($end < $length && $source[$end] !== $char) {
+                    $end += $source[$end] === '\\' ? 2 : 1;
+                }
+                $current .= substr($source, $i, $end - $i + 1);
+                $i = $end;
+
+                continue;
+            }
+            if ($depth === 0 && $char === $close) {
+                break;
+            }
+            if ($depth === 0 && $char === ',') {
+                $arguments[] = trim($current);
+                $current = '';
+
+                continue;
+            }
+            $depth += match ($char) {
+                '(', '[', '{' => 1,
+                ')', ']', '}' => -1,
+                default => 0,
+            };
+            $current .= $char;
+        }
+        if (trim($current) !== '') {
+            $arguments[] = trim($current);
+        }
+
+        return $arguments;
+    }
+
+    /**
+     * Namen aus dem Schema-Dump: `date` = geprüfte DATE-Spalten, `other` = Namen,
+     * die der Dump nur mit anderem Typ kennt (der Suffix-Rückfall gilt dann nicht).
+     *
+     * @return array{date: array<string, true>, other: array<string, true>}
+     */
+    private function dateColumns(): array {
+        $date = [];
+        $other = [];
+        foreach ($this->schemaTables() as $table) {
+            foreach ($table['columns'] as $name => $definition) {
+                if (preg_match('/^date\b/i', $definition) === 1) {
+                    $date[$name] = true;
+                } else {
+                    $other[$name] = true;
+                }
+            }
+        }
+
+        return [
+            'date' => array_diff_key($date, $other) + array_fill_keys(self::MIXED_DATE_COLUMNS, true),
+            'other' => array_diff_key($other, $date),
+        ];
+    }
+
+    /**
+     * @param  array{date: array<string, true>, other: array<string, true>}  $columns
+     */
+    private function isDateColumn(string $argument, array $columns): bool {
+        if (preg_match('/^[\'"](?:\w+\.)?(\w+)[\'"]$/', $argument, $match) !== 1) {
+            return false;
+        }
+        $name = $match[1];
+
+        return isset($columns['date'][$name])
+            || (! isset($columns['other'][$name]) && preg_match('/(?:^|_)date$|_on$/', $name) === 1);
+    }
+
+    /**
+     * Quelltext ohne Kommentare, Zeilen bleiben — stripComments() entfernt
+     * Blockkommentare samt Umbrüchen und verschöbe die Zeilennummern.
+     */
+    private function sourceKeepingLines(string $file): string {
+        $source = (string) preg_replace_callback(
+            '~/\*.*?\*/~s',
+            static fn (array $m): string => str_repeat("\n", substr_count($m[0], "\n")),
+            (string) file_get_contents($file),
+        );
+
+        return (string) preg_replace('~^\s*(//|#(?!\[)).*$~m', '', $source);
     }
 }

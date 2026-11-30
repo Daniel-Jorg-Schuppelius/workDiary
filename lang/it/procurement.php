@@ -425,6 +425,7 @@ return [
             'flash' => [
                 'adopted' => 'Ripresa: :articles articoli, :variants varianti, :linked collegati, :skipped saltati.',
             ],
+            'numbers_led' => ':program gestisce i numeri articolo: articoli e varianti vengono creati senza numero, SKU e GTIN. Il numero del fornitore resta sulla fonte di approvvigionamento.',
             'error' => [
                 'sku_conflict' => 'Lo SKU ":sku" esiste già su un altro articolo.',
                 'combination_exists' => 'La combinazione di opzioni di ":sku" esiste già come variante ":existing".',

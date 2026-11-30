@@ -29,6 +29,8 @@ Route::middleware(['web', 'auth', 'access.new', \App\Http\Middleware\EnforcePlan
         ->name('customers.lexoffice.push-all');
     Route::post('customers/{customer}/lexoffice/contact', [LexofficeCustomerController::class, 'pushContact'])
         ->name('customers.lexoffice.contact');
+    Route::get('customers/{customer}/lexoffice/time-export/preview', [LexofficeCustomerController::class, 'previewTime'])
+        ->name('customers.lexoffice.time-export.preview');
     Route::post('customers/{customer}/lexoffice/time-export', [LexofficeCustomerController::class, 'exportTime'])
         ->name('customers.lexoffice.time-export');
     Route::post('customers/{customer}/lexoffice/sync-vouchers', [LexofficeVoucherController::class, 'syncCustomer'])

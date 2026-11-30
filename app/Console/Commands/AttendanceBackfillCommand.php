@@ -12,6 +12,7 @@ namespace App\Console\Commands;
 
 use App\Enums\Attendance\{AttendanceSource, AttendanceStatus};
 use App\Models\Time\{Attendance, TimeEntry};
+use App\Support\Query\DateRange;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
@@ -50,7 +51,7 @@ class AttendanceBackfillCommand extends Command {
         foreach ($rows as $row) {
             $existing = Attendance::query()
                 ->where('user_id', $row->user_id)
-                ->where('date', $row->date)
+                ->whereBetween('date', DateRange::days($row->date, $row->date))
                 ->first();
 
             if ($existing) {
@@ -83,7 +84,7 @@ class AttendanceBackfillCommand extends Command {
 
                 $linked += TimeEntry::query()
                     ->where('user_id', $row->user_id)
-                    ->where('date', $row->date)
+                    ->whereBetween('date', DateRange::days($row->date, $row->date))
                     ->whereNull('attendance_id')
                     ->update(['attendance_id' => $attendance->id]);
 

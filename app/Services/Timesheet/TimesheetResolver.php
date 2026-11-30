@@ -14,6 +14,7 @@ use App\Enums\Timesheet\TimesheetStatus;
 use App\Models\Platform\User;
 use App\Models\Project\Project;
 use App\Models\Time\Timesheet;
+use App\Support\Query\DateRange;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
@@ -47,10 +48,7 @@ class TimesheetResolver {
                 ->unsigned()
                 ->where('project_id', $project->id)
                 ->where('user_id', $userId)
-                // Carbon-Instanz statt Datums-String: der date-Cast persistiert
-                // 'Y-m-d 00:00:00' — ein blanker 'Y-m-d'-String trifft auf
-                // SQLite nicht (auf MySQL schon), der Fund wäre treiberabhängig.
-                ->where('work_date', $day)
+                ->whereBetween('work_date', DateRange::days($day, $day))
                 ->orderBy('id')
                 ->first();
 

@@ -22,6 +22,7 @@ use App\Models\Procurement\{PurchaseOrder, PurchaseOrderLine};
 use App\Models\Supplier\Supplier;
 use App\Services\Procurement\SupplierScorecardService;
 use App\Settings\SettingScope;
+use App\Support\Query\DateRange;
 use App\Support\Setting;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -237,7 +238,7 @@ class SupplierScorecardController extends Controller {
                 PurchaseOrderStatus::Received->value,
             ])
             ->whereNotNull('expected_at')
-            ->whereBetween('expected_at', [$from, $to])
+            ->whereBetween('expected_at', DateRange::days($from, $to))
             ->orderByDesc('expected_at')
             ->paginate(self::DRILL_PER_PAGE);
 

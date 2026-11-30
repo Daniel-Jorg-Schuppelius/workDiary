@@ -16,9 +16,10 @@ use App\Models\Article\{Article, ArticleSupply, ArticleVariant};
 use App\Models\Inventory\Warehouse;
 use App\Models\Procurement\ProcurementRequest;
 use App\Models\Supplier\Supplier;
-use App\Services\Inventory\{InventoryLedger, StockLevelService};
+use App\Services\Inventory\{InventoryLedger, StockLevelService, ValuationService};
 use App\Services\Procurement\{GoodsReceiptService, ProcurementSuggestionService, PurchaseOrderService};
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use RuntimeException;
 use Tests\Concerns\WithOrganization;
 use Tests\TestCase;
 
@@ -194,5 +195,30 @@ final class PurchaseOrderTest extends TestCase {
         $this->assertSame($this->supplier->id, $orders[0]->supplier_id);
         $this->assertSame('7.0000', $orders[0]->lines()->firstOrFail()->ordered_qty?->getNumericValue());
         $this->assertSame(ProcurementStatus::Ordered, $request->fresh()->status);
+    }
+
+    /** MVP-1869: Ohne Angabe trägt die Bestellung die Währung der Organisation; ein Eingang in fremder Währung stellt ein Buch mit Bestand nicht um. */
+    public function test_order_currency_follows_the_organization_and_a_foreign_receipt_keeps_the_book(): void {
+        $orders = app(PurchaseOrderService::class);
+        $this->assertSame('EUR', $orders->createDraft($this->organization, $this->supplier, $this->warehouse)->currency->value);
+
+        app(ValuationService::class)->receipt($this->variant, $this->warehouse, '10', '2.00', 'EUR');
+        $po = $orders->createDraft($this->organization, $this->supplier, $this->warehouse, ['currency' => 'USD']);
+        $line = $orders->addLine($po, $this->article, '5', ['variant' => $this->variant, 'unit_price' => '3']);
+        $orders->submit($po);
+
+        try {
+            app(GoodsReceiptService::class)->receive($line, '5');
+            $this->fail('Der Eingang in USD hat das EUR-Buch umgestellt.');
+        } catch (RuntimeException $e) {
+            $this->assertSame(__('inventory.error.book_currency', ['book' => 'EUR', 'currency' => 'USD']), $e->getMessage());
+        }
+        $book = \App\Models\Inventory\StockValuation::query()->where('article_variant_id', $this->variant->id)->sole();
+        $this->assertSame(['10.0000', '2.0000', 'EUR'], [bcadd((string) $book->qty_on_hand, '0', 4), $book->avg_cost?->getAmount(), $book->currency?->value]);
+        $this->assertSame('0.0000', $line->fresh()->received_qty?->getNumericValue());
+
+        // Vorher stand hier fest „EUR“, auch wenn die Organisation in einer anderen Währung rechnet.
+        config()->set('invoicing.default_currency', 'CHF');
+        $this->assertSame('CHF', $orders->createDraft($this->organization, $this->supplier, $this->warehouse)->currency->value);
     }
 }

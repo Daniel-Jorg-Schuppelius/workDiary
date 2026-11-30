@@ -14,6 +14,7 @@ use App\Enums\Attendance\{AttendanceSource, AttendanceStatus};
 use App\Models\Concerns\{Auditable, BelongsToOrganization, HasSqid};
 use App\Models\Platform\User;
 use App\Models\Travel\TravelLog;
+use App\Support\Query\DateRange;
 use CommonToolkit\Helper\Data\CryptoHelper;
 use Database\Factories\Time\AttendanceFactory;
 use Illuminate\Database\Eloquent\{Builder, Model};
@@ -232,6 +233,6 @@ class Attendance extends Model {
     public function scopeOnDate(Builder $q, string|Carbon $date): Builder {
         $d = $date instanceof Carbon ? $date->toDateString() : $date;
 
-        return $q->where('date', $d);
+        return $q->whereBetween('date', DateRange::days($d, $d));
     }
 }

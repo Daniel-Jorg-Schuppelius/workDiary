@@ -167,7 +167,10 @@ So stempeln Mitarbeitende per Anruf:
 2. Ordnen Sie im Abschnitt **Telefonstempeln** jedem Mitarbeitenden seine
    Rufnummer zu: **Mitarbeiter** wählen, **Rufnummer** eintragen (zum Beispiel
    +49 151 2345678), **Zuordnen**. Ohne Ländervorwahl gilt Deutschland. Die
-   Tabelle zeigt alle Zuordnungen; **Entfernen** löst eine.
+   Tabelle zeigt alle Zuordnungen; **Entfernen** löst eine. Ein
+   Mitarbeitender kann mehrere Rufnummern haben, etwa Mobiltelefon und
+   Festnetz: Ordnen Sie jede Nummer einzeln zu. Eine Rufnummer gehört immer
+   genau einem Mitarbeitenden; ordnen Sie sie einem anderen zu, wechselt sie.
 3. Der Mitarbeitende ruft die Stempel-Rufnummer an. Der Anruf muss nicht
    angenommen werden – die Nummer des Anrufers dient als Ausweis.
 4. Beim nächsten Import der Anrufliste wird aus dem Anruf ein Kommen- oder

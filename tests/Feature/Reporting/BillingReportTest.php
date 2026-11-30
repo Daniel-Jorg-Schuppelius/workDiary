@@ -301,4 +301,71 @@ class BillingReportTest extends TestCase {
         $this->assertStringContainsString('#report:billing', $content);
         $this->assertStringContainsString('Bereich;Schlüssel;Anzahl', $content);
     }
+
+    /** Der letzte Tag des Zeitraums zählt mit: offene Zeit und Rechnung vom 30.06. */
+    public function test_last_day_of_the_range_counts(): void {
+        $this->travelTo(\Illuminate\Support\Carbon::parse('2026-07-15 10:00:00'));
+        $customer = Customer::factory()->create(['organization_id' => $this->organization->id, 'name' => 'Grenztag GmbH']);
+        $project = Project::factory()->create([
+            'organization_id' => $this->organization->id,
+            'customer_id' => $customer->id,
+        ]);
+        TimeEntry::factory()->create([
+            'organization_id' => $this->organization->id,
+            'project_id' => $project->id,
+            'user_id' => $this->admin->id,
+            'billable' => true,
+            'exported' => false,
+            'minutes' => 60,
+            'date' => '2026-06-30',
+        ]);
+        Invoice::create([
+            'organization_id' => $this->organization->id,
+            'customer_id' => $customer->id,
+            'number' => 'RE-3001',
+            'status' => InvoiceStatus::Issued,
+            'type' => Invoice::TYPE_INVOICE,
+            'currency' => 'EUR',
+            'tax_rate' => '19.00',
+            'issued_on' => '2026-06-30',
+            'due_on' => '2026-07-14',
+            'total' => 119,
+            'created_by' => $this->admin->id,
+        ]);
+
+        $response = $this->actingAs($this->admin)
+            ->withSession($this->dateRangeSession('2026-06-01', '2026-06-30'))
+            ->get(route('reports.billing'))
+            ->assertOk();
+
+        $this->assertSame(1, $response->viewData('unbilled')['count']);
+        $perCustomer = collect($response->viewData('perCustomer'))->keyBy(fn (array $r): string => (string) $r['customer']->name);
+        $this->assertSame(1, $perCustomer['Grenztag GmbH']['count']);
+        $this->assertSame(1, $response->viewData('status')[InvoiceStatus::Issued->value]['count']);
+    }
+
+    /** MVP-1865: Entwürfe ohne Ausstellungsdatum zählen nach dem Anlagetag — auch am letzten Tag des Zeitraums. */
+    public function test_draft_created_on_the_last_day_of_the_range_counts(): void {
+        $this->travelTo(\Illuminate\Support\Carbon::parse('2026-06-30 15:30:00'));
+        $customer = Customer::factory()->create(['organization_id' => $this->organization->id]);
+        Invoice::create([
+            'organization_id' => $this->organization->id,
+            'customer_id' => $customer->id,
+            'number' => null,
+            'status' => InvoiceStatus::Draft,
+            'type' => Invoice::TYPE_INVOICE,
+            'currency' => 'EUR',
+            'tax_rate' => '19.00',
+            'total' => 59.5,
+            'created_by' => $this->admin->id,
+        ]);
+        $this->travelTo(\Illuminate\Support\Carbon::parse('2026-07-15 10:00:00'));
+
+        $response = $this->actingAs($this->admin)
+            ->withSession($this->dateRangeSession('2026-06-01', '2026-06-30'))
+            ->get(route('reports.billing'))
+            ->assertOk();
+
+        $this->assertSame(1, $response->viewData('status')[InvoiceStatus::Draft->value]['count']);
+    }
 }

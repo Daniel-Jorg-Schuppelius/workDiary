@@ -14,6 +14,7 @@ namespace App\Models\Passenger;
 
 use App\Enums\Passenger\RideOperationMode;
 use App\Models\Concerns\{Auditable, BelongsToOrganization, HasSqid};
+use App\Support\Query\DateRange;
 use CommonToolkit\Enums\CurrencyCode;
 use CommonToolkit\Helper\Data\NumberHelper;
 use Illuminate\Database\Eloquent\{Builder, Model};
@@ -93,7 +94,7 @@ class PassengerFareTariff extends Model {
 
         $query->where('active', true)
             ->where('operation_mode', $mode->value)
-            ->where('valid_from', '<=', $day)
+            ->where('valid_from', '<', DateRange::dayAfter($day))
             ->where(fn(Builder $q) => $q->whereNull('valid_until')->orWhere('valid_until', '>=', $day));
     }
 

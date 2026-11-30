@@ -16,6 +16,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Controllers\Reporting\Concerns\{RendersReportPdf, WritesReportCsv};
 use App\Models\Time\TimeAllocation;
 use App\Support\MorphMap;
+use App\Support\Query\DateRange;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
@@ -77,7 +78,7 @@ class AllocationReportController extends Controller {
     private function aggregate(string $from, string $to): array {
         $rows = TimeAllocation::query()
             ->join('time_entries', 'time_entries.id', '=', 'time_allocations.time_entry_id')
-            ->whereBetween('time_entries.date', [$from, $to])
+            ->whereBetween('time_entries.date', DateRange::days($from, $to))
             ->groupBy('time_allocations.allocatable_type', 'time_allocations.allocatable_id')
             ->selectRaw('time_allocations.allocatable_type, time_allocations.allocatable_id, SUM(time_allocations.duration_minutes) as minutes, COUNT(DISTINCT time_allocations.time_entry_id) as entries')
             ->get();

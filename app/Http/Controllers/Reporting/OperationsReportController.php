@@ -127,7 +127,7 @@ class OperationsReportController extends Controller {
     private function aggregateOrders(CarbonImmutable $from, CarbonImmutable $to, string $scope, int $userId, ReportFilters $filters): array {
         $q = DiaryEntry::query()
             ->whereHas('entryType', fn($t) => $t->where('slug', EntryType::SLUG_SERVICE))
-            ->whereBetween('scheduled_for', [$from, $to]);
+            ->whereBetween('scheduled_for', DateRange::days($from, $to));
         if ($scope === 'mine') {
             $q->where('assigned_user_id', $userId);
         }
@@ -410,7 +410,7 @@ class OperationsReportController extends Controller {
 
         $q = DiaryEntry::query()
             ->whereHas('entryType', fn($t) => $t->where('slug', EntryType::SLUG_SERVICE))
-            ->whereBetween('scheduled_for', [$from, $to])
+            ->whereBetween('scheduled_for', DateRange::days($from, $to))
             ->whereIn('status', $openStatuses);
         if ($scope === 'mine') {
             $q->where('assigned_user_id', $userId);

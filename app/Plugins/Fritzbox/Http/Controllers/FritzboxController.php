@@ -45,10 +45,7 @@ class FritzboxController extends Controller {
         $config = FritzboxConfig::resolve($admin->organization_id);
 
         // MVP-534: Stempel-Rufnummern (Rufnummer → Benutzer) + aktive MSNs.
-        $stampNumbers = \App\Models\Integration\ExternalReference::forPlugin((int) $admin->organization_id, FritzboxPlugin::ID, FritzboxImportService::EXT_TYPE_STAMP_NUMBER)
-            ->with('referenceable')
-            ->orderBy('external_id')
-            ->get();
+        $stampNumbers = $organization instanceof Organization ? $this->service->stampNumbers($organization) : collect();
 
         return view('fritzbox::admin.import', [
             'inboxOpenCount' => $inboxOpenCount,
@@ -96,14 +93,6 @@ class FritzboxController extends Controller {
             return back()->withErrors(['number' => __('Rufnummer konnte nicht normalisiert werden.')]);
         }
 
-        // Je Benutzer eine Stempel-Rufnummer (`extref_unique`): eine zweite scheiterte bisher am Index (MVP-1859).
-        $current = \App\Models\Integration\ExternalReference::forPlugin((int) $admin->organization_id, FritzboxPlugin::ID, FritzboxImportService::EXT_TYPE_STAMP_NUMBER)
-            ->forReferenceable($user)
-            ->value('external_id');
-        if ($current !== null && (string) $current !== $e164) {
-            return back()->withErrors(['number' => __('Für :name ist bereits die Stempel-Rufnummer :number hinterlegt. Bitte entfernen Sie sie zuerst.', ['name' => $user->name, 'number' => (string) $current])]);
-        }
-
         $this->service->rememberStampNumber($this->organization($admin), $e164, $user);
 
         return back()->with('status', __('Stempel-Rufnummer :number für :name gespeichert.', ['number' => $e164, 'name' => $user->name]));
@@ -115,9 +104,7 @@ class FritzboxController extends Controller {
 
         $data = $request->validate(['number' => ['required', 'string', 'max:40']]);
 
-        \App\Models\Integration\ExternalReference::forPlugin((int) $admin->organization_id, FritzboxPlugin::ID, FritzboxImportService::EXT_TYPE_STAMP_NUMBER)
-            ->forExternalId((string) $data['number'])
-            ->get()->each->delete();
+        $this->service->forgetStampNumber($this->organization($admin), (string) $data['number']);
 
         return back()->with('status', __('Stempel-Rufnummer entfernt.'));
     }

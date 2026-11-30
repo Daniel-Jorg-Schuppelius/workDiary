@@ -176,11 +176,8 @@ class FritzboxImportService {
             return 'skipped';
         }
 
-        $reference = ExternalReference::forPlugin($organization->id, $this->pluginId(), self::EXT_TYPE_STAMP_NUMBER)
-            ->forExternalId($e164)
-            ->first();
-        $user = $reference?->referenceable;
-        if (! $user instanceof User || (int) $user->organization_id !== (int) $organization->id) {
+        $user = $this->stampNumberUser($organization, $e164);
+        if (! $user instanceof User) {
             return 'ignored';
         }
 
@@ -240,22 +237,55 @@ class FritzboxImportService {
 
     /**
      * MVP-534: Stempel-Rufnummer einem Benutzer zuordnen (ersetzt eine
-     * bestehende Zuordnung derselben Nummer).
+     * bestehende Zuordnung derselben Nummer). Weitere Nummern desselben
+     * Benutzers laufen als Alias (MVP-1861).
      */
     public function rememberStampNumber(Organization $organization, string $e164, User $user): void {
+        $this->forgetStampNumber($organization, $e164);
+        $this->rememberReference($organization, self::EXT_TYPE_STAMP_NUMBER, $e164, $user);
+    }
+
+    /** Löst die Zuordnung einer Stempel-Rufnummer, ob Primärreferenz oder Alias. */
+    public function forgetStampNumber(Organization $organization, string $e164): void {
         ExternalReference::forPlugin($organization->id, $this->pluginId(), self::EXT_TYPE_STAMP_NUMBER)
             ->forExternalId($e164)
             ->get()->each->delete();
+        $this->stampNumberAliases($organization)->where('external_id', $e164)->delete();
+    }
 
-        ExternalReference::query()->withoutGlobalScopes()->create([
-            'organization_id' => $organization->id,
-            'plugin_id' => $this->pluginId(),
-            'external_type' => self::EXT_TYPE_STAMP_NUMBER,
-            'referenceable_type' => $user->getMorphClass(),
-            'referenceable_id' => $user->getKey(),
-            'external_id' => $e164,
-            'synced_at' => CarbonImmutable::now(),
+    /** Benutzer, den die Rufnummer ausweist (Primärreferenz vor Alias), nur aus der eigenen Organisation. */
+    public function stampNumberUser(Organization $organization, string $e164): ?User {
+        $reference = ExternalReference::forPlugin($organization->id, $this->pluginId(), self::EXT_TYPE_STAMP_NUMBER)
+            ->forExternalId($e164)
+            ->first();
+        $user = $reference instanceof ExternalReference
+            ? $reference->referenceable
+            : ExternalReferenceAlias::resolveModel((int) $organization->id, $this->pluginId(), self::EXT_TYPE_STAMP_NUMBER, $e164);
+
+        return $user instanceof User && (int) $user->organization_id === (int) $organization->id ? $user : null;
+    }
+
+    /**
+     * Alle Stempel-Rufnummern der Organisation nach Rufnummer, je mit Benutzer.
+     *
+     * @return Collection<int, ExternalReference|ExternalReferenceAlias>
+     */
+    public function stampNumbers(Organization $organization): Collection {
+        /** @var Collection<int, ExternalReference|ExternalReferenceAlias> $numbers */
+        $numbers = new Collection([
+            ...ExternalReference::forPlugin($organization->id, $this->pluginId(), self::EXT_TYPE_STAMP_NUMBER)->with('referenceable')->get()->all(),
+            ...$this->stampNumberAliases($organization)->with('referenceable')->get()->all(),
         ]);
+
+        return $numbers->sortBy('external_id')->values();
+    }
+
+    /** @return \Illuminate\Database\Eloquent\Builder<ExternalReferenceAlias> */
+    private function stampNumberAliases(Organization $organization): \Illuminate\Database\Eloquent\Builder {
+        return ExternalReferenceAlias::query()->withoutGlobalScopes()
+            ->where('organization_id', $organization->id)
+            ->where('plugin_id', $this->pluginId())
+            ->where('external_type', self::EXT_TYPE_STAMP_NUMBER);
     }
 
     /**

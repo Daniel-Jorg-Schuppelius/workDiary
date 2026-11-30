@@ -294,10 +294,10 @@ class InventoryLedger {
      *
      * @return numeric-string
      */
-    public function availableInBin(ArticleVariant $variant, Warehouse $warehouse, WarehouseBin $bin): string {
-        $result = $this->balance($variant, $warehouse, StockState::Physical, bin: $bin);
+    public function availableInBin(ArticleVariant $variant, Warehouse $warehouse, WarehouseBin $bin, ?OwnershipType $ownership = null): string {
+        $result = $this->balance($variant, $warehouse, StockState::Physical, $ownership, $bin);
         foreach ([StockState::Reserved, StockState::Blocked, StockState::Quality] as $state) {
-            $result = bcsub($result, $this->balance($variant, $warehouse, $state, bin: $bin), self::SCALE);
+            $result = bcsub($result, $this->balance($variant, $warehouse, $state, $ownership, $bin), self::SCALE);
         }
 
         return $result;
@@ -319,15 +319,15 @@ class InventoryLedger {
     }
 
     /**
-     * Verfügbar = physisch − reserviert − gesperrt − QS (über alle Eigentumsarten).
+     * Verfügbar = physisch − reserviert − gesperrt − QS; ohne Eigentumsart über alle.
      *
      * @return numeric-string
      */
-    public function available(ArticleVariant $variant, Warehouse $warehouse): string {
-        $physical = $this->balance($variant, $warehouse, StockState::Physical);
+    public function available(ArticleVariant $variant, Warehouse $warehouse, ?OwnershipType $ownership = null): string {
+        $physical = $this->balance($variant, $warehouse, StockState::Physical, $ownership);
         $result = $physical;
         foreach ([StockState::Reserved, StockState::Blocked, StockState::Quality] as $state) {
-            $result = bcsub($result, $this->balance($variant, $warehouse, $state), self::SCALE);
+            $result = bcsub($result, $this->balance($variant, $warehouse, $state, $ownership), self::SCALE);
         }
 
         return $result;
@@ -357,10 +357,12 @@ class InventoryLedger {
      * des Buckets (`SELECT … FOR UPDATE`). Nur innerhalb einer Transaktion sinnvoll:
      * konkurrierende Abgänge/Reservierungen serialisieren so über denselben Bestand
      * und können nicht beide gegen denselben Saldo buchen (kein Überverkauf).
+     * Mit Eigentumsart zählt nur deren Bestand (MVP-1868); gesperrt wird immer der ganze Bucket, damit die Sperrfolge
+     * für alle Abgänge dieselbe bleibt.
      *
      * @return numeric-string
      */
-    public function availableForUpdate(ArticleVariant $variant, Warehouse $warehouse, ?WarehouseBin $bin = null): string {
+    public function availableForUpdate(ArticleVariant $variant, Warehouse $warehouse, ?WarehouseBin $bin = null, ?OwnershipType $ownership = null): string {
         $rows = StockMovement::query()
             ->where('article_variant_id', $variant->id)
             ->where('warehouse_id', $warehouse->id)
@@ -372,10 +374,13 @@ class InventoryLedger {
                 StockState::Quality->value,
             ])
             ->lockForUpdate()
-            ->get(['stock_state', 'qty_base']);
+            ->get(['stock_state', 'ownership_type', 'qty_base']);
 
         $result = '0';
         foreach ($rows as $row) {
+            if ($ownership !== null && $row->ownership_type !== $ownership) {
+                continue;
+            }
             $qty = NumberHelper::normalizeDecimalString((string) $row->qty_base);
             $result = $row->stock_state === StockState::Physical
                 ? bcadd($result, $qty, self::SCALE)
@@ -420,7 +425,7 @@ class InventoryLedger {
                 }
             }
 
-            $this->guardSufficient($variant, $warehouse, $qty, $allowNegative, $bin);
+            $this->guardSufficient($variant, $warehouse, $qty, $allowNegative, $bin, $ownership);
             $parts = $this->lotStock->allocate($variant, $warehouse, $qty, $bin, $lot, $allowNegative, $ownership)->parts;
             if ($requireLot && in_array(null, array_column($parts, 'lot'), true)) {
                 throw new RuntimeException((string) __('inventory.error.lot_required'));
@@ -483,7 +488,7 @@ class InventoryLedger {
 
     public function reserve(ArticleVariant $variant, Warehouse $warehouse, string $qty, OwnershipType $ownership = OwnershipType::Own, ?string $idempotencyKey = null, ?int $actorUserId = null, ?WarehouseBin $bin = null, ?EnteredQuantity $entered = null): StockMovement {
         return DB::transaction(function () use ($variant, $warehouse, $qty, $ownership, $idempotencyKey, $actorUserId, $bin, $entered): StockMovement {
-            $this->guardSufficient($variant, $warehouse, $qty, false, $bin);
+            $this->guardSufficient($variant, $warehouse, $qty, false, $bin, $ownership);
 
             return $this->post(new StockPosting($variant, $warehouse, StockState::Reserved, DecimalQty::positive($qty), StockMovementType::Reserve, $ownership, idempotencyKey: $idempotencyKey, originalQty: $entered?->originalQty, originalUnit: $entered?->originalUnit, actorUserId: $actorUserId, bin: $bin));
         });
@@ -526,12 +531,13 @@ class InventoryLedger {
         return $this->post(new StockPosting($variant, $warehouse, $state, NumberHelper::normalizeDecimalString($signedQty), StockMovementType::Correction, $ownership, idempotencyKey: $idempotencyKey, actorUserId: $actorUserId, bin: $bin));
     }
 
-    private function guardSufficient(ArticleVariant $variant, Warehouse $warehouse, string $qty, bool $allowNegative, ?WarehouseBin $bin = null): void {
+    private function guardSufficient(ArticleVariant $variant, Warehouse $warehouse, string $qty, bool $allowNegative, ?WarehouseBin $bin, OwnershipType $ownership): void {
         if ($allowNegative) {
             return;
         }
-        // Mit Platz zählt nur der Bestand dieses Platzes (kein Abgang „aus dem Nachbarregal").
-        if (bccomp($this->availableForUpdate($variant, $warehouse, $bin), DecimalQty::positive($qty), self::SCALE) < 0) {
+        // Mit Platz zählt nur der Bestand dieses Platzes (kein Abgang „aus dem Nachbarregal"), und nur der der
+        // gebuchten Eigentumsart: Kundenware deckt keinen Abgang aus Eigenbestand (MVP-1868).
+        if (bccomp($this->availableForUpdate($variant, $warehouse, $bin, $ownership), DecimalQty::positive($qty), self::SCALE) < 0) {
             throw new RuntimeException('Nicht genügend verfügbarer Bestand (negativer Bestand nicht freigegeben).');
         }
     }

@@ -16,6 +16,7 @@ use App\Enums\Attendance\AttendanceSource;
 use App\Models\Integration\ExternalReference;
 use App\Models\Platform\{User, UserBadge};
 use App\Models\Time\AttendanceTerminal;
+use App\Support\Query\DateRange;
 use Illuminate\Support\Carbon;
 use Throwable;
 
@@ -217,7 +218,7 @@ class TerminalStampService {
             ->where('badge_hash', UserBadge::hashBadge($badgeUid))
             ->whereNull('revoked_at')
             // MVP-516: Gültigkeitszeitraum — außerhalb gilt der Badge als unbekannt.
-            ->where(fn ($q) => $q->whereNull('valid_from')->orWhere('valid_from', '<=', $today))
+            ->where(fn ($q) => $q->whereNull('valid_from')->orWhere('valid_from', '<', DateRange::dayAfter($today)))
             ->where(fn ($q) => $q->whereNull('valid_until')->orWhere('valid_until', '>=', $today))
             ->first();
         if (! $badge instanceof UserBadge) {

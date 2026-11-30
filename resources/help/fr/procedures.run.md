@@ -59,7 +59,8 @@ sauvegarde**.
 2. Avec le mode **Comparaison de somme de contrôle**, vous indiquez la
    somme de contrôle attendue. Pour un fichier téléversé, le système
    recalcule la somme et confirme lui-même la preuve ; en stockage externe,
-   la personne qui vérifie saisit la somme recalculée.
+   une **seconde personne** saisit la somme recalculée – pas la personne
+   qui a enregistré la preuve.
 3. **Test de restauration** et **Confirmation de la direction** sont
    confirmés par une **seconde personne** disposant du droit « Vérifier un
    enregistrement de sauvegarde » via **Confirmer la preuve** – pas par la

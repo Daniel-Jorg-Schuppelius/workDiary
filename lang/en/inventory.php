@@ -516,6 +516,7 @@ return [
         'lines' => 'Positions',
     ],
     'error' => [
+        'book_currency' => 'The valuation book of this warehouse is kept in :book — a receipt in :currency is not possible. Please enter the cost price in :book.',
         'bin_foreign' => 'The bin does not belong to this warehouse.',
         'bin_with_customer' => 'Posting material costs to a customer is only possible without a bin.',
         'bin_unusable' => 'Bin :code is blocked or inactive — posting not possible.',

@@ -329,14 +329,16 @@ class IntegrationInboxController extends Controller {
         $this->guard($item);
 
         try {
-            $service->acceptRemote($item);
+            $hint = $service->acceptRemote($item);
         } catch (\RuntimeException $e) {
             // Fachliche Sperre (z. B. bereits abgerechnet) — als Meldung zeigen,
             // nicht als Fehlerseite.
             return back()->with('error', ErrorText::for($e));
         }
 
-        return back()->with('success', __('Konflikt zugunsten der Remote-Werte gelöst.'));
+        return $hint === null
+            ? back()->with('success', __('Konflikt zugunsten der Remote-Werte gelöst.'))
+            : back()->with('warning', $hint);
     }
 
     public function keepLocal(IntegrationInboxItem $item, InboxActionService $service): RedirectResponse {

@@ -67,13 +67,14 @@ class IntegrationResolver {
         $modelClass = $profile->targetType();
         $morph = (new $modelClass)->getMorphClass();
         $externalId = ($externalId === '' ? null : $externalId);
+        $ledFields = $profile->ledFields($organization, $pluginId)['fields'] ?? [];
 
         // 1. Bereits über ExternalReference verknüpft?
         if ($externalId !== null) {
             $linked = $this->findLinked($organization, $pluginId, $externalType, $morph, $externalId);
             if ($linked instanceof Model) {
                 return $this->handleLinked($organization, $profile, $linked, $attributes, $rawRemote,
-                    $pluginId, $externalType, $externalId, $morph, $onConflict, $source);
+                    $pluginId, $externalType, $externalId, $morph, $onConflict, $source, $ledFields);
             }
         }
 
@@ -96,8 +97,8 @@ class IntegrationResolver {
             ));
         }
 
-        // 4. Anlegen nur als bewusstes Opt-in
-        if ($policy === ImportMatchPolicy::AutoLinkAndCreate) {
+        // 4. Anlegen nur als bewusstes Opt-in; ein Satz mit fremdgeführten Feldern (Artikelnummer, MVP-1860) geht in die Inbox.
+        if ($policy === ImportMatchPolicy::AutoLinkAndCreate && ! $this->carriesAny($attributes, $ledFields)) {
             $created = $profile->create($organization, $attributes);
             $this->writeReference($organization, $pluginId, $externalType, $morph, $externalId, $created, $rawRemote);
 
@@ -131,13 +132,15 @@ class IntegrationResolver {
     /**
      * @param  array<string, mixed>  $attributes
      * @param  array<string, mixed>  $rawRemote
+     * @param  list<string>  $ledFields
      */
     private function handleLinked(
         Organization $org, MatchProfile $profile, Model $model, array $attributes, array $rawRemote,
         string $pluginId, string $externalType, string $externalId, string $morph,
-        ConflictFieldPolicy $onConflict, ?string $source,
+        ConflictFieldPolicy $onConflict, ?string $source, array $ledFields = [],
     ): ResolveOutcome {
-        $diff = $this->diffFields($model, $attributes);
+        // Fremdgeführte Felder zählen nicht als Konflikt: übernehmen ließe er sich nie.
+        $diff = array_values(array_diff($this->diffFields($model, $attributes), $ledFields));
 
         if ($diff === []) {
             $this->writeReference($org, $pluginId, $externalType, $morph, $externalId, $model, $rawRemote);
@@ -237,6 +240,20 @@ class IntegrationResolver {
         }
 
         return $diff;
+    }
+
+    /**
+     * @param  array<string, mixed>  $attributes
+     * @param  list<string>  $fields
+     */
+    private function carriesAny(array $attributes, array $fields): bool {
+        foreach ($fields as $field) {
+            if (trim((string) ($attributes[$field] ?? '')) !== '') {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /** @return array<string, ?string> Lieferanschrift unter den Eingabenamen, leer ohne Satelliten. */

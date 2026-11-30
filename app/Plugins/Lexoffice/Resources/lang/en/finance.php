@@ -21,6 +21,18 @@ return [
         'flat_repeat' => 'The voucher contains a flat rate again for :count order although times of this order had already been billed (:orders). Please check the voucher in Lexoffice.|The voucher contains a flat rate again for :count orders although times of these orders had already been billed (:orders). Please check the voucher in Lexoffice.',
         'outcome_unclear' => 'Lexoffice did not answer for time voucher :number. Please transfer again in a few minutes: the transfer then first checks whether Lexoffice created the voucher, and the times are not sent twice.',
         'incomplete' => 'Time voucher :number is not completed yet: the answer from Lexoffice is pending or the takeover was interrupted. The next transfer completes it first.',
+        'preview' => [
+            'title' => 'Times as a voucher to Lexoffice',
+            'period' => 'Service period :from – :to. The preview sends nothing; only “Create voucher” transfers to Lexoffice.',
+            'submit' => 'Create voucher',
+            'submit_open' => 'Complete open voucher',
+            'open_note' => 'Its times are not part of this preview. If Lexoffice did not create it, they go out with the next voucher.',
+            'flat_repeat' => 'A flat rate is charged again for :count order although times of this order have already been billed (:orders). If it should not be charged again, cancel and take the times out (different period or not billable).|A flat rate is charged again for :count orders although times of these orders have already been billed (:orders). If it should not be charged again, cancel and take the times out (different period or not billable).',
+            'entry_count' => ':count time entry|:count time entries',
+            'hint' => 'Lexoffice receives a bookkeeping voucher with the amounts per tax rate, not the individual items.',
+            'column' => ['position' => 'Item', 'quantity' => 'Quantity', 'unit_price' => 'Unit price', 'vat' => 'VAT', 'net' => 'Net'],
+            'total' => ['net' => 'Net', 'tax' => 'VAT', 'gross' => 'Gross'],
+        ],
     ],
     'error' => [
         'lexoffice_contact_missing' => 'No Lexoffice contact for the customer — please sync the contact first.',

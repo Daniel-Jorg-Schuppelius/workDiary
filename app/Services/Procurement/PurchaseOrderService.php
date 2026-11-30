@@ -21,7 +21,9 @@ use App\Models\Procurement\{PurchaseOrder, PurchaseOrderLine};
 use App\Models\Supplier\Supplier;
 use App\Services\Integration\LifecycleWebhookPublisher;
 use App\Services\Numbering\NumberSequenceService;
+use App\Settings\SettingsRegistry;
 use App\Support\DecimalQty;
+use CommonToolkit\Enums\CurrencyCode;
 use Illuminate\Support\Carbon;
 use RuntimeException;
 
@@ -36,6 +38,7 @@ class PurchaseOrderService {
     public function __construct(
         private readonly NumberSequenceService $numbers,
         private readonly LifecycleWebhookPublisher $lifecycleWebhooks,
+        private readonly SettingsRegistry $settings,
     ) {}
 
     /** @param array<string, mixed> $options */
@@ -46,7 +49,9 @@ class PurchaseOrderService {
             'supplier_id' => $supplier->id,
             'warehouse_id' => $warehouse->id,
             'status' => PurchaseOrderStatus::Draft->value,
-            'currency' => $options['currency'] ?? 'EUR',
+            // Ohne Angabe die Währung der Organisation: in ihr führt das Lager sein Bewertungsbuch (MVP-1869).
+            'currency' => $options['currency']
+                ?? (CurrencyCode::tryFrom(strtoupper((string) $this->settings->effective('invoicing.default_currency', $organization)->value)) ?? CurrencyCode::Euro)->value,
             'expected_at' => $options['expected_at'] ?? null,
             'note' => $options['note'] ?? null,
             'created_by' => $options['created_by'] ?? null,

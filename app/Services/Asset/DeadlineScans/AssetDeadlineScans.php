@@ -18,6 +18,7 @@ use App\Models\Platform\User;
 use App\Services\Asset\AssetHealthService;
 use App\Services\Notification\DeadlineScans\{AbstractDeadlineScan, DeadlineScanOptions};
 use App\Services\Notification\NotificationDispatcher;
+use App\Support\Query\DateRange;
 use Illuminate\Support\Carbon;
 
 /**
@@ -77,7 +78,7 @@ class AssetDeadlineScans extends AbstractDeadlineScan {
                 'query' => fn() => MaintenancePlan::query()
                     ->where('is_active', true)
                     ->whereNotNull('next_due_on')
-                    ->whereBetween('next_due_on', [$today, $soon])
+                    ->whereBetween('next_due_on', DateRange::days($today, $soon))
                     ->with('asset.currentAssignment.assignedToUser'),
                 'event' => NotificationEvent::MaintenanceDueSoon,
                 'payload' => fn(MaintenancePlan $plan): array => $this->maintenancePayload($plan, 'maintenance_due_soon'),

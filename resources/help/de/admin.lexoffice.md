@@ -86,6 +86,9 @@ an Drittländer“, „Einnahmen als Kleinunternehmer“), mit Belegnummer
 `ZE-<Kundennummer>-<Leistungsende>-<laufende Nummer>`. Für § 13b im Inland,
 steuerfreie Umsätze nach § 4, mehrere Steuerfälle oder eine Fremdwährung
 sperrt er mit Grund; diese Zeiten gehen über die Faktura-Übergabe.
+„Zeiten übertragen“ am Kunden öffnet zuerst eine Vorschau mit Positionen,
+Summen, Warnungen (etwa vor einer erneuten Pauschale) und noch nicht
+abgeschlossenen Belegen; gesendet wird erst mit „Beleg anlegen“.
 
 Belegspiegel: Der Beleg-Sync spiegelt die Lexoffice-Belege nach WorkDiary.
 Auch Belege von Lexoffice-Kontakten, die noch keinem Kunden oder Lieferanten

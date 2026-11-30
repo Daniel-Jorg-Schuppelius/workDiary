@@ -206,7 +206,7 @@ final class TimeAccountPostingService {
                 TimeRuleResult::query()
                     ->withoutGlobalScopes()
                     ->where('organization_id', $orgId)
-                    ->whereBetween('date', [$fromStr, $toStr])
+                    ->whereBetween('date', DateRange::days($fromStr, $toStr))
                     ->get(['id', 'user_id', 'date', 'minutes', 'wage_type_code'])
                     ->each(function (TimeRuleResult $r) use (&$out, $rule): void {
                         if ($rule->match_value !== null && ! Str::is($rule->match_value, $r->wage_type_code)) {
@@ -225,7 +225,7 @@ final class TimeAccountPostingService {
                 Attendance::query()
                     ->withoutGlobalScopes()
                     ->where('organization_id', $orgId)
-                    ->whereBetween('date', [$fromStr, $toStr])
+                    ->whereBetween('date', DateRange::days($fromStr, $toStr))
                     ->whereNotIn('status', [AttendanceStatus::Cancelled->value, AttendanceStatus::Open->value])
                     ->where('duration_minutes', '>', 0)
                     ->get(['id', 'user_id', 'date', 'duration_minutes'])
@@ -277,7 +277,7 @@ final class TimeAccountPostingService {
                 ScheduledShift::query()
                     ->withoutGlobalScopes()
                     ->where('organization_id', $orgId)
-                    ->whereBetween('date', [$fromStr, $countTo])
+                    ->whereBetween('date', DateRange::days($fromStr, $countTo))
                     ->where('status', '!=', ScheduledShiftStatus::Cancelled->value)
                     ->when($rule->match_value !== null, fn ($q) => $q->where('shift_type_id', (int) $rule->match_value))
                     ->get(['id', 'user_id', 'date'])
@@ -295,7 +295,7 @@ final class TimeAccountPostingService {
                 ExternalWageItem::query()
                     ->withoutGlobalScopes()
                     ->where('organization_id', $orgId)
-                    ->whereBetween('item_date', [$fromStr, $toStr])
+                    ->whereBetween('item_date', DateRange::days($fromStr, $toStr))
                     ->get(['id', 'user_id', 'item_date', 'wage_type_code', 'quantity'])
                     ->each(function (ExternalWageItem $i) use (&$out, $rule): void {
                         if ($rule->match_value !== null && ! Str::is($rule->match_value, $i->wage_type_code)) {

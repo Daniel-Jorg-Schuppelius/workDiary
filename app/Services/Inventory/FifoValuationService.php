@@ -18,11 +18,13 @@ use App\Models\Article\ArticleVariant;
 use App\Models\Inventory\{StockLot, StockMovement, StockValuationLayer, Warehouse, WarehouseBin};
 use App\Support\DecimalQty;
 use Carbon\CarbonInterface;
+use CommonToolkit\Enums\RoundingMode;
 use CommonToolkit\Helper\Data\NumberHelper;
 use CommonToolkit\ValueObjects\{Decimal, Money};
 use Illuminate\Database\Eloquent\{Builder, Model};
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use RuntimeException;
 
 /**
  * FIFO-Bestandsbewertung über Zugangsschichten (Feature 048, E3). Jeder
@@ -32,6 +34,12 @@ use Illuminate\Support\Facades\DB;
  * eine, {@see InventoryLedger::issue()}). Historie
  * bleibt unverändert; Verfahren je Organisation wählbar
  * ({@see \App\Services\Inventory\InventoryValuationManager}).
+ *
+ * Negativbestand (MVP-1867): Ein Abgang ohne deckende Schicht hinterlässt eine
+ * Unterdeckung im Eigenbestand; der nächste Zugang gleicht sie zuerst aus und
+ * legt nur den Rest als Schicht an — das Buch steht nie über dem Bestand.
+ * Offene Schichten führen eine Währung (MVP-1869), Beträge runden kaufmännisch
+ * (MVP-1872).
  */
 class FifoValuationService implements InventoryValuationStrategy {
     public const int SCALE = 4;
@@ -48,11 +56,15 @@ class FifoValuationService implements InventoryValuationStrategy {
         $unitCost = DecimalQty::positive($unitCost);
 
         return DB::transaction(function () use ($variant, $warehouse, $qty, $unitCost, $currency, $actorUserId, $lot, $source, $entered, $bin, $type): StockMovement {
+            // Bestand vor Schichten wie bei der Entnahme (MVP-1738).
+            $this->ledger->availableForUpdate($variant, $warehouse);
+            $this->assertBookCurrency($variant, $warehouse, $currency);
+            $layerQty = $this->afterShortfall($variant, $warehouse, $qty);
             $movement = $this->ledger->post(new StockPosting(
                 $variant, $warehouse, StockState::Physical, $qty, $type,
                 OwnershipType::Own, originalQty: $entered?->originalQty, originalUnit: $entered?->originalUnit,
                 actorUserId: $actorUserId, source: $source,
-                costUnit: $unitCost, costTotal: bcmul($qty, $unitCost, self::SCALE), currency: $currency,
+                costUnit: $unitCost, costTotal: NumberHelper::multiplyPrecise($qty, $unitCost, self::SCALE, RoundingMode::HalfUp), currency: $currency,
                 stockLotId: $lot?->id, bin: $bin,
             ));
 
@@ -61,7 +73,7 @@ class FifoValuationService implements InventoryValuationStrategy {
                 'article_variant_id' => $variant->id,
                 'warehouse_id' => $warehouse->id,
                 'stock_lot_id' => $lot?->id,
-                'qty_remaining' => $qty,
+                'qty_remaining' => $layerQty,
                 'unit_cost' => $unitCost,
                 'currency' => $currency,
                 'source_movement_id' => $movement->id,
@@ -104,11 +116,14 @@ class FifoValuationService implements InventoryValuationStrategy {
         $unitCost = DecimalQty::positive($unitCost);
 
         return DB::transaction(function () use ($variant, $warehouse, $qty, $unitCost, $currency, $actorUserId, $source, $lot, $idempotencyKey): StockMovement {
+            $this->ledger->availableForUpdate($variant, $warehouse);
+            $this->assertBookCurrency($variant, $warehouse, $currency);
+            $layerQty = $this->afterShortfall($variant, $warehouse, $qty);
             // LotService hängt selbst an FEFO — erst hier auflösen, sonst kreist der Container.
             $movement = app(LotService::class)->holdArrival($lot, fn (): StockMovement => $this->ledger->post(new StockPosting(
                 $variant, $warehouse, StockState::Physical, $qty, StockMovementType::Return, OwnershipType::Own,
                 idempotencyKey: $idempotencyKey, actorUserId: $actorUserId, source: $source,
-                costUnit: $unitCost, costTotal: bcmul($qty, $unitCost, self::SCALE), currency: $currency,
+                costUnit: $unitCost, costTotal: NumberHelper::multiplyPrecise($qty, $unitCost, self::SCALE, RoundingMode::HalfUp), currency: $currency,
                 stockLotId: $lot?->id,
             )));
 
@@ -118,7 +133,7 @@ class FifoValuationService implements InventoryValuationStrategy {
                     'article_variant_id' => $variant->id,
                     'warehouse_id' => $warehouse->id,
                     'stock_lot_id' => $lot?->id,
-                    'qty_remaining' => $qty,
+                    'qty_remaining' => $layerQty,
                     'unit_cost' => $unitCost,
                     'currency' => $currency,
                     'source_movement_id' => $movement->id,
@@ -159,18 +174,23 @@ class FifoValuationService implements InventoryValuationStrategy {
             );
 
             foreach ($leaving->movements as $index => $out) {
+                $shortfall = $this->shortfall($variant, $to);
                 $arrival = $this->ledger->transferIn($variant, $out, $to, $entered);
                 if (! $arrival->wasRecentlyCreated) {
                     continue;
                 }
                 $partLot = $out->lot;
                 foreach ($slices[$index] ?? [] as $slice) {
+                    $this->assertBookCurrency($variant, $to, $slice['currency']);
+                    // Die Unterdeckung des Ziellagers zehrt die ältesten Scheiben zuerst auf.
+                    $settled = NumberHelper::minPrecise($slice['qty'], $shortfall, self::SCALE);
+                    $shortfall = bcsub($shortfall, $settled, self::SCALE);
                     StockValuationLayer::query()->create([
                         'organization_id' => $variant->organization_id,
                         'article_variant_id' => $variant->id,
                         'warehouse_id' => $to->id,
                         'stock_lot_id' => $partLot?->id,
-                        'qty_remaining' => $slice['qty'],
+                        'qty_remaining' => bcsub($slice['qty'], $settled, self::SCALE),
                         'unit_cost' => $slice['unit_cost'],
                         'currency' => $slice['currency'],
                         'source_movement_id' => $arrival->id,
@@ -211,13 +231,15 @@ class FifoValuationService implements InventoryValuationStrategy {
 
             $unit = $unitCost?->withScale(self::SCALE)->getAmount() ?? '0';
             $currency = $unitCost?->getCurrency()->value ?? ($this->averageCost($variant, $warehouse)?->getCurrency()->value ?? 'EUR');
-            $movement = $this->ledger->post($posting->withCost($unit, bcmul($qty, $unit, self::SCALE), $currency));
+            $this->assertBookCurrency($variant, $warehouse, $currency);
+            $layerQty = $this->afterShortfall($variant, $warehouse, $qty);
+            $movement = $this->ledger->post($posting->withCost($unit, NumberHelper::multiplyPrecise($qty, $unit, self::SCALE, RoundingMode::HalfUp), $currency));
             StockValuationLayer::query()->create([
                 'organization_id' => $variant->organization_id,
                 'article_variant_id' => $variant->id,
                 'warehouse_id' => $warehouse->id,
                 'stock_lot_id' => $lot?->id,
-                'qty_remaining' => $qty,
+                'qty_remaining' => $layerQty,
                 'unit_cost' => $unit,
                 'currency' => $currency,
                 'source_movement_id' => $movement->id,
@@ -253,6 +275,46 @@ class FifoValuationService implements InventoryValuationStrategy {
 
             return $missing->getValue();
         });
+    }
+
+    /**
+     * Unterdeckung des Eigenbestands (Abgänge ohne deckende Schicht); der Bestand muss gesperrt sein.
+     *
+     * @return numeric-string
+     */
+    private function shortfall(ArticleVariant $variant, Warehouse $warehouse): string {
+        $own = $this->ledger->balance($variant, $warehouse, StockState::Physical, OwnershipType::Own);
+
+        return bccomp($own, '0', self::SCALE) < 0 ? DecimalQty::positive($own) : '0.0000';
+    }
+
+    /**
+     * Menge eines Zugangs, die nach Ausgleich der Unterdeckung als Schicht bleibt — vor der Zugangsbewegung zu lesen.
+     *
+     * @param  numeric-string  $qty
+     * @return numeric-string
+     */
+    private function afterShortfall(ArticleVariant $variant, Warehouse $warehouse, string $qty): string {
+        return NumberHelper::maxPrecise(bcsub($qty, $this->shortfall($variant, $warehouse), self::SCALE), '0.0000', self::SCALE);
+    }
+
+    /** Offene Schichten führen eine Währung; ein Zugang in anderer Währung mischte das Buch (MVP-1869). */
+    private function assertBookCurrency(ArticleVariant $variant, Warehouse $warehouse, string $currency): void {
+        $open = $this->layerQuery($variant, $warehouse)->where('currency', '!=', strtoupper($currency))->first();
+        if ($open instanceof StockValuationLayer) {
+            throw new RuntimeException((string) __('inventory.error.book_currency', ['book' => $open->currency->value, 'currency' => strtoupper($currency)]));
+        }
+    }
+
+    /**
+     * Wert durch Menge, kaufmännisch gerundet; ohne positive Menge 0.
+     *
+     * @param  numeric-string  $value
+     * @param  numeric-string  $qty
+     * @return numeric-string
+     */
+    private static function quotient(string $value, string $qty): string {
+        return bccomp($qty, '0', self::SCALE) > 0 ? NumberHelper::dividePrecise($value, $qty, self::SCALE, RoundingMode::HalfUp) : '0';
     }
 
     /**
@@ -337,10 +399,10 @@ class FifoValuationService implements InventoryValuationStrategy {
     private static function costOf(array $slices, string $qty): array {
         $total = '0';
         foreach ($slices as $slice) {
-            $total = bcadd($total, bcmul($slice['qty'], $slice['unit_cost'], self::SCALE), self::SCALE);
+            $total = bcadd($total, NumberHelper::multiplyPrecise($slice['qty'], $slice['unit_cost'], self::SCALE, RoundingMode::HalfUp), self::SCALE);
         }
 
-        return ['unit' => NumberHelper::divideOrDefault($total, $qty, self::SCALE), 'total' => $total, 'currency' => $slices[0]['currency'] ?? 'EUR'];
+        return ['unit' => self::quotient($total, $qty), 'total' => $total, 'currency' => $slices[0]['currency'] ?? 'EUR'];
     }
 
     /** Wert der Restschichten durch ihre Menge, ohne Rest die jüngste Schicht; nur Schichten in der Währung der jüngsten. */
@@ -397,11 +459,11 @@ class FifoValuationService implements InventoryValuationStrategy {
             $variantId = (int) $layer->article_variant_id;
             $sums[$variantId] ??= ['qty' => '0', 'value' => '0'];
             $sums[$variantId]['qty'] = bcadd($sums[$variantId]['qty'], $layer->qty_remaining, self::SCALE);
-            $sums[$variantId]['value'] = bcadd($sums[$variantId]['value'], bcmul($layer->qty_remaining, $layer->unit_cost?->getAmount() ?? '0', self::SCALE), self::SCALE);
+            $sums[$variantId]['value'] = bcadd($sums[$variantId]['value'], NumberHelper::multiplyPrecise($layer->qty_remaining, $layer->unit_cost?->getAmount() ?? '0', self::SCALE, RoundingMode::HalfUp), self::SCALE);
         }
 
         return array_map(static fn (array $sum): array => [
-            'avg' => NumberHelper::divideOrDefault($sum['value'], $sum['qty'], self::SCALE),
+            'avg' => self::quotient($sum['value'], $sum['qty']),
             'value' => $sum['value'],
         ], $sums);
     }

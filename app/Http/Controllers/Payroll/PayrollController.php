@@ -16,6 +16,7 @@ use App\Models\Platform\{Organization, User};
 use App\Models\Time\{MinimumWage, MinimumWageReference};
 use App\Services\Payroll\{EurostatMinimumWageImporter, MinimumWageService};
 use App\Support\{ErrorText, Sqid};
+use Carbon\CarbonImmutable;
 use CommonToolkit\Enums\CountryCode;
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Support\Facades\Auth;
@@ -67,7 +68,7 @@ class PayrollController extends Controller {
         ]);
 
         MinimumWage::updateOrCreate(
-            ['organization_id' => $organization->id, 'valid_from' => $data['valid_from']],
+            ['organization_id' => $organization->id, 'valid_from' => CarbonImmutable::parse($data['valid_from'])->startOfDay()],
             [
                 'hourly_amount' => $data['hourly_amount'],
                 'note' => trim((string) ($data['note'] ?? '')) ?: null,

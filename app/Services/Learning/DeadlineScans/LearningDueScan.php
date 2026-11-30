@@ -49,7 +49,7 @@ class LearningDueScan extends AbstractDeadlineScan {
             'due' => [
                 'query' => fn (): Builder => $this->openWithDueDate()
                     ->where('due_at', '>=', $today->toDateString())
-                    ->where('due_at', '<=', $horizon),
+                    ->where('due_at', '<', DateRange::dayAfter($horizon)),
                 'event' => NotificationEvent::LearningDueSoon,
                 'payload' => fn (LearningEnrollment $enrollment): array => $this->payload($enrollment, 'learning_due_soon'),
             ],
@@ -79,7 +79,7 @@ class LearningDueScan extends AbstractDeadlineScan {
                 $sent++;
             }
         }
-        foreach ($external()->whereNull('reminded_at')->where('due_at', '>=', $today->toDateString())->where('due_at', '<=', $horizon)->lazyById(200) as $enrollment) {
+        foreach ($external()->whereNull('reminded_at')->where('due_at', '>=', $today->toDateString())->where('due_at', '<', DateRange::dayAfter($horizon))->lazyById(200) as $enrollment) {
             if ($this->moduleActiveFor($enrollment->organization_id) && $access->deliver($enrollment, null, null, null, $enrollment->due_at)) {
                 $enrollment->forceFill(['reminded_at' => Carbon::now()])->save();
                 $sent++;

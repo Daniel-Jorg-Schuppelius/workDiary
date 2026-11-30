@@ -15,6 +15,7 @@ use App\Http\Controllers\Concerns\ResolvesGlobalDateRange;
 use App\Http\Controllers\Controller;
 use App\Models\Platform\Holiday;
 use App\Services\Calendar\HolidayService;
+use App\Support\Query\DateRange;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\{RedirectResponse, Request};
@@ -152,7 +153,7 @@ class HolidayController extends Controller {
                 ->when($holiday?->id, fn($q, int $id) => $q->whereKeyNot($id))
                 ->where('recurrence_type', 'fixed')
                 ->where('is_recurring', $isRecurring)
-                ->where('date', $result['date'])
+                ->whereBetween('date', DateRange::days($result['date'], $result['date']))
                 ->exists();
 
             if ($duplicate) {

@@ -14,6 +14,7 @@ namespace App\Models\Passenger;
 
 use App\Enums\Passenger\RideOperationMode;
 use App\Models\Concerns\{Auditable, BelongsToOrganization, HasSqid};
+use App\Support\Query\DateRange;
 use Illuminate\Database\Eloquent\{Builder, Model};
 use Illuminate\Database\Eloquent\Factories\{Factory, HasFactory};
 use Illuminate\Support\Carbon;
@@ -87,7 +88,7 @@ class PassengerConcession extends Model {
 
         $query->where('active', true)
             ->where('operation_mode', $mode->value)
-            ->where(fn(Builder $q) => $q->whereNull('valid_from')->orWhere('valid_from', '<=', $day))
+            ->where(fn(Builder $q) => $q->whereNull('valid_from')->orWhere('valid_from', '<', DateRange::dayAfter($day)))
             ->where(fn(Builder $q) => $q->whereNull('valid_until')->orWhere('valid_until', '>=', $day));
     }
 }

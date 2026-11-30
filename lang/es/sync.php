@@ -18,6 +18,7 @@ return [
         'stamp_overlaps' => 'Ya existe un fichaje para ese momento.',
         'forbidden' => 'No tiene permiso para realizar esta acción.',
         'module_inactive' => 'Esta área no está habilitada para su organización.',
+        'failed' => 'El comando no se pudo aplicar debido a un error del servidor. Vuelva a registrarlo o póngase en contacto con su administración.',
     ],
     // Konflikte statt Ablehnung: der Nutzer entscheidet (MVP-1593/1594).
     'conflict' => [

@@ -516,6 +516,7 @@ return [
         'lines' => 'Positions',
     ],
     'error' => [
+        'book_currency' => 'Le livre de valorisation de cet entrepôt est tenu en :book — une entrée en :currency est impossible. Veuillez saisir le prix de revient en :book.',
         'bin_foreign' => 'L’emplacement n’appartient pas à cet entrepôt.',
         'bin_with_customer' => 'L’imputation des coûts matériels à un client n’est possible que sans emplacement.',
         'bin_unusable' => 'L’emplacement :code est bloqué ou inactif — enregistrement impossible.',

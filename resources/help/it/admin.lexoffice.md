@@ -86,7 +86,10 @@ Drittländer», «Einnahmen als Kleinunternehmer»), con il numero di documento
 `ZE-<numero cliente>-<fine prestazione>-<numero progressivo>`. Per il § 13b
 nazionale, le operazioni esenti ai sensi del § 4, più casi fiscali o una
 valuta estera viene bloccato con il motivo; questi tempi passano per la
-consegna fatturazione.
+consegna fatturazione. «Trasferisci tempi» sul cliente apre prima
+un'anteprima con posizioni, totali, avvisi (ad esempio prima di un nuovo
+forfait) e giustificativi non ancora completati; nulla viene inviato prima di
+«Crea giustificativo».
 
 Specchio documenti: il sync dei documenti rispecchia i documenti di
 Lexoffice in WorkDiary. Vengono rispecchiati anche i documenti di contatti

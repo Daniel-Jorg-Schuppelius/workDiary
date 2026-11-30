@@ -20,6 +20,7 @@ use App\Models\Article\{Article, ArticleVariant, PricingChangeAlert};
 use App\Models\Inventory\Warehouse;
 use App\Models\Supplier\{Supplier, SupplierCatalogImport, SupplierCatalogItem, SupplierCatalogSource};
 use App\Services\Article\PriceSuggestionService;
+use App\Services\Numbering\NumberAuthority;
 use App\Services\Procurement\{CatalogArticleAdopter, CatalogFetchService, CatalogImportDispatcher, CatalogLinkService, PunchoutHandoff, ShopinfoParser};
 use App\Services\Procurement\OpenMasterdata\Exceptions\OpenMasterdataException;
 use App\Services\Procurement\OpenMasterdata\{OpenMasterdataConfig, OpenMasterdataService};
@@ -401,6 +402,7 @@ class SupplierCatalogController extends Controller {
             'isDialog' => true,
             'source' => $supplierCatalog,
             'counts' => $adopter->countAdoptable($supplierCatalog),
+            'numbersLedBy' => app(NumberAuthority::class)->articleNumbersLockedBy($supplierCatalog->organization_id),
         ]);
     }
 
@@ -409,7 +411,7 @@ class SupplierCatalogController extends Controller {
         $this->canManage();
         $this->assertSameOrganization($supplierCatalog);
 
-        return $this->adoptResponse($adopter->adoptSource($supplierCatalog));
+        return $this->adoptResponse($adopter->adoptSource($supplierCatalog), (int) $supplierCatalog->organization_id);
     }
 
     /** Einzel-Übernahme: die komplette Tarif-Gruppe des Items (MVP-541). */
@@ -420,13 +422,13 @@ class SupplierCatalogController extends Controller {
         /** @var SupplierCatalogSource $source */
         $source = $catalogItem->source()->firstOrFail();
 
-        return $this->adoptResponse($adopter->adoptGroup($source, $catalogItem));
+        return $this->adoptResponse($adopter->adoptGroup($source, $catalogItem), (int) $source->organization_id);
     }
 
     /**
      * @param  array{articles: int, variants: int, linked: int, skipped: int, errors: list<string>}  $summary
      */
-    private function adoptResponse(array $summary): RedirectResponse {
+    private function adoptResponse(array $summary, int $organizationId): RedirectResponse {
         if ($summary['linked'] === 0 && $summary['skipped'] === 0) {
             return back()->with('error', __('procurement.catalog.adopt.error.nothing'));
         }
@@ -437,6 +439,10 @@ class SupplierCatalogController extends Controller {
             'linked' => $summary['linked'],
             'skipped' => $summary['skipped'],
         ]);
+        $numbersLedBy = app(NumberAuthority::class)->articleNumbersLockedBy($organizationId);
+        if ($numbersLedBy !== null && $summary['articles'] + $summary['variants'] > 0) {
+            $message .= ' ' . __('procurement.catalog.adopt.numbers_led', ['program' => $numbersLedBy]);
+        }
         if ($summary['errors'] !== []) {
             $message .= ' ' . implode(' ', array_slice($summary['errors'], 0, 3));
         }

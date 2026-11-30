@@ -64,6 +64,7 @@ class LexofficeTimeExportTenantTest extends TestCase {
             ->post(route('customers.lexoffice.time-export', $this->customerB), [
                 'from' => now()->subMonth()->toDateString(),
                 'to' => now()->toDateString(),
+                'confirmed' => 1,
             ])
             ->assertNotFound();
 
@@ -80,7 +81,25 @@ class LexofficeTimeExportTenantTest extends TestCase {
             ->post(route('customers.lexoffice.time-export', $this->customerB), [
                 'from' => now()->subMonth()->toDateString(),
                 'to' => now()->toDateString(),
+                'confirmed' => 1,
             ])
+            ->assertNotFound();
+
+        Http::assertNothingSent();
+    }
+
+    /** MVP-1864: Auch die Vorschau löst den fremden Kunden nicht auf. */
+    public function test_time_export_preview_for_cross_org_customer_is_not_found(): void {
+        $this->enablePluginFor($this->orgA);
+        $this->enablePluginFor($this->orgB);
+        Http::fake();
+
+        $this->actingAs($this->adminA)
+            ->get(route('customers.lexoffice.time-export.preview', [
+                'customer' => $this->customerB,
+                'from' => now()->subMonth()->toDateString(),
+                'to' => now()->toDateString(),
+            ]))
             ->assertNotFound();
 
         Http::assertNothingSent();

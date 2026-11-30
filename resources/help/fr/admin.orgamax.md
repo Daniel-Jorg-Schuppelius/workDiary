@@ -45,7 +45,12 @@ créent au plus UNE commande orgaMAX (marqueur source + rapprochement au lieu
 de répétitions aveugles). Conversion en facture, verrouillage irréversible,
 envoi et enregistrement des paiements sont des actions séparées, avec
 permissions propres et auditées. Numéro, statut, paiement et PDF proviennent
-visiblement d'orgaMAX.
+visiblement d'orgaMAX. Si orgaMAX ne répond pas lors de la conversion ou de
+l'enregistrement d'un paiement, WorkDiary ne renvoie pas à l'aveugle : la
+répétition interroge d'abord — la commande sur sa facture, le paiement via le
+montant restant dû de la facture. Si cela ne permet pas de trancher,
+l'opération s'arrête et apparaît comme cas dans la boîte d'intégration ;
+vérifiez-la alors dans orgaMAX.
 
 Cas fiscal : l'API orgaMAX ne gère pas de type de taxe, seulement le taux par
 position. Les transferts et factures ne partent donc qu'en imposable ou en

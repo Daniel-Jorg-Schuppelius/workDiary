@@ -216,7 +216,9 @@ wird nicht wieder nachgeladen. Die Frist stellt der Betreiber ein
 (`INVOICING_MAIL_TEXT_RETENTION_DAYS`, 0 = nie).
 Im Änderungsprotokoll des Belegs stehen Betreff, Absendername und
 Anhangsnamen nicht; in älteren Protokollzeilen schwärzt sie derselbe Lauf
-und hält das im Schwärzungsnachweis fest.
+und hält das im Schwärzungsnachweis fest. Das gilt auch für gelöschte
+Eingänge („Keine Rechnung“, Ablehnen mit Löschung): Dort läuft dieselbe Frist
+ab der letzten Protokollzeile, in der Regel der Löschung.
 
 **Durcharbeiten:** In den Reitern „Zuzuordnen“ und „Zu prüfen“ öffnet
 „Durcharbeiten“ den ersten Eingang. Der Kopf zeigt den Stand („3 von 17“) und

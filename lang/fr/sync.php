@@ -18,6 +18,7 @@ return [
         'stamp_overlaps' => 'Un pointage existe déjà pour ce moment.',
         'forbidden' => 'Vous n’êtes pas autorisé à effectuer cette action.',
         'module_inactive' => 'Ce domaine n’est pas activé pour votre organisation.',
+        'failed' => 'La commande n’a pas pu être appliquée en raison d’une erreur du serveur. Veuillez la saisir à nouveau ou contacter votre administration.',
     ],
     // Konflikte statt Ablehnung: der Nutzer entscheidet (MVP-1593/1594).
     'conflict' => [

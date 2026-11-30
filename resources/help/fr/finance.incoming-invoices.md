@@ -237,7 +237,9 @@ L’exploitant règle le délai (`INVOICING_MAIL_TEXT_RETENTION_DAYS`, 0 = jamai
 Le journal d’audit de la pièce ne contient ni l’objet, ni le nom de
 l’expéditeur, ni les noms des pièces jointes ; dans les entrées plus
 anciennes, le même traitement les masque et le consigne dans le registre des
-masquages.
+masquages. Cela vaut aussi pour les entrées supprimées (« Pas une facture »,
+refus avec suppression) : le même délai y court à partir de la dernière entrée
+du journal, en général la suppression.
 
 **Traiter à la suite :** dans les onglets « À attribuer » et « À vérifier »,
 « Traiter à la suite » ouvre la première entrée. L’en-tête indique la position

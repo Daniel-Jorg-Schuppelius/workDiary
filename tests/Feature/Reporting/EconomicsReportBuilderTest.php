@@ -219,4 +219,52 @@ class EconomicsReportBuilderTest extends TestCase {
         $this->assertEqualsWithDelta(60.0, $row['actualCost'], 0.01);
         $this->assertEqualsWithDelta(-140.0, $row['planBudgetDelta'], 0.01);
     }
+
+    /** Der Grenztag gehört zum Zeitraum: Zeit, Material und Spesen vom 30.06. zählen mit. */
+    public function test_last_day_of_the_range_counts(): void {
+        TimeEntry::create([
+            'organization_id' => $this->organization->id,
+            'project_id' => $this->project->id,
+            'user_id' => $this->user->id,
+            'date' => '2026-06-30',
+            'kind' => TimeEntryKind::Work->value,
+            'minutes' => 60,
+            'billable' => true,
+        ]);
+        $timesheet = Timesheet::create([
+            'organization_id' => $this->organization->id,
+            'project_id' => $this->project->id,
+            'user_id' => $this->user->id,
+            'work_date' => '2026-06-30',
+            'status' => TimesheetStatus::Draft->value,
+        ]);
+        MaterialUsage::create([
+            'organization_id' => $this->organization->id,
+            'timesheet_id' => $timesheet->id,
+            'description' => 'Ersatzteil',
+            'quantity' => 2,
+            'unit' => 'Stk',
+            'unit_price' => 25,
+            'billed' => true,
+        ]);
+        Expense::create([
+            'organization_id' => $this->organization->id,
+            'user_id' => $this->user->id,
+            'project_id' => $this->project->id,
+            'date' => '2026-06-30',
+            'description' => 'Parkgebühr',
+            'amount_net' => 30,
+            'tax_rate' => 0,
+            'billable' => true,
+            'status' => ExpenseStatus::Approved->value,
+        ]);
+
+        $row = collect($this->builder->byProject($this->from, $this->to))->firstWhere('projectId', $this->project->id);
+
+        $this->assertNotNull($row);
+        $this->assertSame(60, $row['totalMinutes']);
+        // 100 € Zeit + 50 € Material + 30 € Spesen.
+        $this->assertEqualsWithDelta(180.0, $row['revenue'], 0.01);
+        $this->assertEqualsWithDelta(30.0, $this->builder->expenseAggregate('2026-06-01', '2026-06-30', $this->project->id)['revenue'], 0.01);
+    }
 }

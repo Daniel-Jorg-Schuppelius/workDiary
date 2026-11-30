@@ -15,6 +15,7 @@ namespace App\Services\Schedule;
 use App\Enums\Shift\AvailabilityKind;
 use App\Models\Calendar\AvailabilityWindow;
 use App\Models\Schedule\{DesiredShift, ScheduledShift};
+use App\Support\Query\DateRange;
 use Illuminate\Support\Collection;
 
 /**
@@ -38,12 +39,17 @@ class WishMatcher {
         /** @var list<int> $userIds */
         $userIds = $shifts->pluck('user_id')->unique()->values()->all();
         $dates = $shifts->map(fn (ScheduledShift $s): string => $s->date->toDateString());
+        $firstDay = $dates->min();
+        $lastDay = $dates->max();
+        if ($firstDay === null || $lastDay === null) {
+            return [];
+        }
 
         /** @var array<string, list<DesiredShift>> $wishesByUserDate */
         $wishesByUserDate = [];
         $wishRows = DesiredShift::query()
             ->whereIn('user_id', $userIds)
-            ->whereBetween('date', [$dates->min(), $dates->max()])
+            ->whereBetween('date', DateRange::days($firstDay, $lastDay))
             ->get();
         foreach ($wishRows as $wish) {
             $wishesByUserDate[$wish->user_id . '|' . $wish->date->toDateString()][] = $wish;

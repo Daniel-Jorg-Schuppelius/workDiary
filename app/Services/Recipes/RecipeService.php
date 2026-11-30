@@ -17,6 +17,7 @@ use App\Models\Article\{Article, ArticleUnit};
 use App\Models\Procedure\{ProcedureTemplate, ProcedureTemplateVersion};
 use App\Models\Recipes\{RecipeMenu, RecipeProfile};
 use App\Services\Procedure\Bom\{BomResolver, MaterialDemandCalculator};
+use App\Support\Query\DateRange;
 use CommonToolkit\ValueObjects\Money;
 use Illuminate\Validation\ValidationException;
 
@@ -48,7 +49,7 @@ class RecipeService {
         return $template->versions()
             ->whereNotNull('published_at')
             ->where(function ($q) use ($today): void {
-                $q->whereNull('valid_from')->orWhere('valid_from', '<=', $today);
+                $q->whereNull('valid_from')->orWhere('valid_from', '<', DateRange::dayAfter($today));
             })
             ->where(function ($q) use ($today): void {
                 $q->whereNull('valid_to')->orWhere('valid_to', '>=', $today);

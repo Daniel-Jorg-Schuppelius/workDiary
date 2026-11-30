@@ -10861,6 +10861,7 @@ CREATE TABLE IF NOT EXISTS "sync_commands"(
   "resolution" varchar,
   "resolved_at" datetime,
   "resent_client_uuid" varchar,
+  "result_conflict" text,
   foreign key("organization_id") references "organizations"("id") on delete cascade,
   foreign key("user_id") references "users"("id") on delete cascade
 );
@@ -27548,3 +27549,4 @@ INSERT INTO migrations VALUES(1150,'2027_05_03_110000_add_is_active_to_service_t
 INSERT INTO migrations VALUES(1151,'2027_05_04_100000_add_reminder_round_to_contract_obligations',9);
 INSERT INTO migrations VALUES(1152,'2027_05_05_100000_create_lexoffice_time_vouchers_table',10);
 INSERT INTO migrations VALUES(1153,'2027_05_05_100100_move_lexoffice_time_voucher_references',10);
+INSERT INTO migrations VALUES(1154,'2027_05_06_120000_add_result_conflict_to_sync_commands',11);

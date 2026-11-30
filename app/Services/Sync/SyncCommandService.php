@@ -20,9 +20,10 @@ use App\Services\Sync\Contracts\SyncCommandHandler;
 use App\Support\MorphMap;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
-use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Database\{DetectsConcurrencyErrors, DetectsLostConnections, UniqueConstraintViolationException};
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use PDOException;
 use RuntimeException;
 
 /**
@@ -39,9 +40,17 @@ use RuntimeException;
  *  - Fachliche Ablehnungen (Validierung, Gate, bereits offener Stempel)
  *    werden als `rejected` registriert — der Client räumt die Outbox und
  *    zeigt die Meldung; ein blindes Endlos-Retry ist damit ausgeschlossen.
+ *  - Eine Wiederholung bekommt die gespeicherte Antwort (MVP-1873): nur ein
+ *    angewendeter Befehl ist `duplicate`, Ablehnung und Konflikt kommen mit
+ *    ihren Angaben zurück — sonst räumte das Gerät sie ohne Meldung.
+ *  - Ein vorübergehender Datenbankfehler (Deadlock, Sperrzeit, Verbindung)
+ *    wird nicht gespeichert und nicht beantwortet: der Befehl bleibt in der
+ *    Outbox und kommt mit dem nächsten Senden wieder.
  */
 class SyncCommandService {
-    /** Unterstützte Befehlstypen (MVP-Scope: append-artige Daten, §3.1). */
+    use DetectsConcurrencyErrors;
+    use DetectsLostConnections;
+
     /** @var array<string, SyncCommandHandler>|null Befehlstyp → Handler, lazy aus den Manifesten */
     private ?array $handlers = null;
 
@@ -57,18 +66,14 @@ class SyncCommandService {
 
     /**
      * @param  array{client_uuid: string, type: string, payload?: array<string, mixed>, captured_at?: string|null}  $command
-     * @return array{client_uuid: string, status: string, ref: string|null, errors: array<string, mixed>|null}
+     * @return array{client_uuid: string, status: string, ref: string|null, errors: array<string, mixed>|null, conflict?: array<string, mixed>}|null null: vorübergehender Fehler, das Gerät sendet erneut
      */
-    public function handle(User $user, array $command): array {
+    public function handle(User $user, array $command): ?array {
         $clientUuid = $command['client_uuid'];
 
-        $existing = SyncCommand::query()
-            ->where('user_id', $user->id)
-            ->where('client_uuid', $clientUuid)
-            ->first();
-
+        $existing = $this->recorded($user, $clientUuid);
         if ($existing !== null) {
-            return $this->response($clientUuid, SyncCommandStatus::Duplicate, $existing->result_ref, null);
+            return $this->replay($existing);
         }
 
         try {
@@ -93,14 +98,25 @@ class SyncCommandService {
 
                 return $this->response($clientUuid, SyncCommandStatus::Applied, $ref, null);
             });
-        } catch (UniqueConstraintViolationException) {
-            // Unique (user_id, client_uuid) — paralleler Doppel-Submit.
-            $row = SyncCommand::query()
-                ->where('user_id', $user->id)
-                ->where('client_uuid', $clientUuid)
-                ->first();
+        } catch (UniqueConstraintViolationException $e) {
+            // Unique (user_id, client_uuid) — paralleler Doppel-Submit: die Antwort des ersten gilt.
+            $row = $this->recorded($user, $clientUuid);
+            if ($row !== null) {
+                return $this->replay($row);
+            }
+            // Eindeutigkeitsverletzung im Fachteil: nichts wurde angewendet, also keine stille Erfolgsmeldung.
+            report($e);
 
-            return $this->response($clientUuid, SyncCommandStatus::Duplicate, $row?->result_ref, null);
+            return $this->reject($user, $command, ['command' => [(string) __('sync.error.failed')]]);
+        } catch (PDOException $e) {
+            // Auch die DeadlockException einer inneren Transaktion; beide sind RuntimeExceptions und fielen sonst in die Ablehnung.
+            report($e);
+            if ($this->causedByConcurrencyError($e) || $this->causedByLostConnection($e)) {
+                return null;
+            }
+
+            // Der Fehlertext der Datenbank bleibt im Protokoll.
+            return $this->reject($user, $command, ['command' => [(string) __('sync.error.failed')]]);
         } catch (ValidationException $e) {
             return $this->reject($user, $command, $e->errors());
         } catch (AuthorizationException) {
@@ -131,6 +147,31 @@ class SyncCommandService {
         }
 
         return $handler->handle($user, $type, $payload);
+    }
+
+    private function recorded(User $user, string $clientUuid): ?SyncCommand {
+        return SyncCommand::query()
+            ->where('user_id', $user->id)
+            ->where('client_uuid', $clientUuid)
+            ->first();
+    }
+
+    /**
+     * Antwort auf einen schon verarbeiteten Befehl aus dem Register.
+     *
+     * @return array{client_uuid: string, status: string, ref: string|null, errors: array<string, mixed>|null, conflict?: array<string, mixed>}
+     */
+    private function replay(SyncCommand $row): array {
+        return match ($row->result_status) {
+            SyncCommandStatus::Rejected => $this->response($row->client_uuid, SyncCommandStatus::Rejected, null, $row->result_errors),
+            SyncCommandStatus::Conflict => $this->response($row->client_uuid, SyncCommandStatus::Conflict, null, $row->result_errors) + [
+                'conflict' => [
+                    'server' => $row->result_conflict['server'] ?? null,
+                    'current_version' => $row->result_conflict['current_version'] ?? null,
+                ],
+            ],
+            default => $this->response($row->client_uuid, SyncCommandStatus::Duplicate, $row->result_ref, null),
+        };
     }
 
     /** Handler eines Befehlstyps — der Anhangsweg sucht darüber sein Ziel (MVP-1059). */
@@ -229,28 +270,25 @@ class SyncCommandService {
      */
     private function conflict(User $user, array $command, SyncConflictException $e): array {
         $errors = ['command' => [$e->getMessage()]];
+        $state = ['server' => $e->serverState, 'current_version' => $e->currentVersion];
 
         try {
-            DB::transaction(function () use ($user, $command, $errors): void {
-                $this->record($user, $command, SyncCommandStatus::Conflict, null, $errors);
+            DB::transaction(function () use ($user, $command, $errors, $state): void {
+                $this->record($user, $command, SyncCommandStatus::Conflict, null, $errors, $state);
             });
         } catch (UniqueConstraintViolationException) {
             // Paralleler Doppel-Submit desselben Konflikts — Ergebnis identisch.
         }
 
-        return $this->response($command['client_uuid'], SyncCommandStatus::Conflict, null, $errors) + [
-            'conflict' => [
-                'server' => $e->serverState,
-                'current_version' => $e->currentVersion,
-            ],
-        ];
+        return $this->response($command['client_uuid'], SyncCommandStatus::Conflict, null, $errors) + ['conflict' => $state];
     }
 
     /**
      * @param  array{client_uuid: string, type: string, payload?: array<string, mixed>, captured_at?: string|null}  $command
      * @param  array<string, mixed>|null  $errors
+     * @param  array{server: array<string, mixed>, current_version: string}|null  $conflict
      */
-    private function record(User $user, array $command, SyncCommandStatus $status, ?string $ref, ?array $errors): void {
+    private function record(User $user, array $command, SyncCommandStatus $status, ?string $ref, ?array $errors, ?array $conflict = null): void {
         SyncCommand::query()->create([
             'organization_id' => $user->organization_id,
             'user_id' => $user->id,
@@ -260,6 +298,7 @@ class SyncCommandService {
             'result_status' => $status,
             'result_ref' => $ref,
             'result_errors' => $errors,
+            'result_conflict' => $conflict,
             'captured_at' => $command['captured_at'] ?? null,
         ]);
     }

@@ -24,6 +24,7 @@ use App\Models\Supplier\Supplier;
 use App\Services\Investments\Contracts\AssetCapitalizer;
 use App\Services\Investments\InvestmentService;
 use App\Support\{ErrorText, SortableQuery, Sqid};
+use App\Support\Query\DateRange;
 use CommonToolkit\Helper\Data\DateHelper;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\{RedirectResponse, Request};
@@ -63,7 +64,7 @@ class InvestmentController extends Controller {
             ->when($categoryFilter !== '', fn($q) => $q->where('category', $categoryFilter))
             // Überschneidung mit dem geplanten Zeitraum; Akten ohne Zeitraum fallen bei gesetztem Filter heraus.
             ->when($from !== null, fn($q) => $q->where(fn($w) => $w->where('ends_on', '>=', $from)->orWhere(fn($o) => $o->whereNull('ends_on')->where('starts_on', '>=', $from))))
-            ->when($to !== null, fn($q) => $q->where('starts_on', '<=', $to))
+            ->when($to, fn($q, string $until) => $q->where('starts_on', '<', DateRange::dayAfter($until)))
             ->when($responsibleId !== null, fn($q) => $q->where('responsible_user_id', $responsibleId))
             ->when($costCenterId !== null, fn($q) => $q->where('cost_center_id', $costCenterId))
             ->when($budgetFilter === 'none', fn($q) => $q->whereDoesntHave('budgetRequests'))

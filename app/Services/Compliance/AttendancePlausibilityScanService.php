@@ -19,6 +19,7 @@ use App\Models\Absence\{SickLeave, Vacation};
 use App\Models\Platform\{Organization, User};
 use App\Models\Schedule\ScheduledShift;
 use App\Models\Time\{Attendance, WorkSchedule};
+use App\Support\Query\DateRange;
 use App\Support\Tz;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
@@ -79,7 +80,7 @@ final class AttendancePlausibilityScanService {
         /** @var Collection<int, Attendance> $attendances */
         $attendances = Attendance::query()
             ->whereIn('user_id', $userIds)
-            ->whereBetween('date', [$fromStr, $toStr])
+            ->whereBetween('date', DateRange::days($fromStr, $toStr))
             ->where('status', '!=', AttendanceStatus::Cancelled->value)
             ->whereNotNull('started_at')
             ->orderBy('started_at')
@@ -90,7 +91,7 @@ final class AttendancePlausibilityScanService {
 
         $schedulesByUser = WorkSchedule::query()
             ->whereIn('user_id', $userIds)
-            ->where('valid_from', '<=', $toStr)
+            ->where('valid_from', '<', DateRange::dayAfter($toStr))
             ->where(fn ($q) => $q->whereNull('valid_to')->orWhere('valid_to', '>=', $fromStr))
             ->orderBy('valid_from')
             ->get()
@@ -100,7 +101,7 @@ final class AttendancePlausibilityScanService {
         $shiftSet = [];
         ScheduledShift::query()
             ->whereIn('user_id', $userIds)
-            ->whereBetween('date', [$fromStr, $toStr])
+            ->whereBetween('date', DateRange::days($fromStr, $toStr))
             ->where('status', '!=', ScheduledShiftStatus::Cancelled->value)
             ->get(['user_id', 'date'])
             ->each(function (ScheduledShift $s) use (&$shiftSet): void {
@@ -120,13 +121,13 @@ final class AttendancePlausibilityScanService {
         Vacation::query()
             ->whereIn('user_id', $userIds)
             ->where('status', VacationStatus::Approved->value)
-            ->where('start_date', '<=', $toStr)
+            ->where('start_date', '<', DateRange::dayAfter($toStr))
             ->where('end_date', '>=', $fromStr)
             ->get(['user_id', 'start_date', 'end_date'])
             ->each(fn (Vacation $v) => $expand((int) $v->user_id, CarbonImmutable::parse($v->start_date->toDateString()), CarbonImmutable::parse($v->end_date->toDateString())));
         SickLeave::query()
             ->whereIn('user_id', $userIds)
-            ->where('start_date', '<=', $toStr)
+            ->where('start_date', '<', DateRange::dayAfter($toStr))
             ->where('end_date', '>=', $fromStr)
             ->get(['user_id', 'start_date', 'end_date'])
             ->each(fn (SickLeave $s) => $expand((int) $s->user_id, CarbonImmutable::parse($s->start_date->toDateString()), CarbonImmutable::parse($s->end_date->toDateString())));

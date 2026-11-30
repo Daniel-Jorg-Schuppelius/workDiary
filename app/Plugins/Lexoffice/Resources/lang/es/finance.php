@@ -21,6 +21,18 @@ return [
         'flat_repeat' => 'El comprobante contiene de nuevo una tarifa plana para :count pedido aunque ya se habían facturado tiempos de este pedido (:orders). Revise el comprobante en Lexoffice.|El comprobante contiene de nuevo una tarifa plana para :count pedidos aunque ya se habían facturado tiempos de estos pedidos (:orders). Revise el comprobante en Lexoffice.',
         'outcome_unclear' => 'Lexoffice no respondió para el comprobante de tiempos :number. Vuelva a transferir en unos minutos: entonces se comprueba primero si Lexoffice creó el comprobante y los tiempos no se envían dos veces.',
         'incomplete' => 'El comprobante de tiempos :number aún no está completado: la respuesta de Lexoffice está pendiente o la incorporación se interrumpió. La próxima transferencia lo completa primero.',
+        'preview' => [
+            'title' => 'Tiempos como comprobante a Lexoffice',
+            'period' => 'Periodo de prestación :from – :to. La vista previa no envía nada; solo «Crear comprobante» transfiere a Lexoffice.',
+            'submit' => 'Crear comprobante',
+            'submit_open' => 'Completar el comprobante abierto',
+            'open_note' => 'Sus tiempos no figuran en esta vista previa. Si Lexoffice no lo creó, salen con el próximo comprobante.',
+            'flat_repeat' => 'Se vuelve a cobrar una tarifa plana para :count pedido aunque ya se han facturado tiempos de este pedido (:orders). Si no debe cobrarse otra vez, cancele y excluya los tiempos (otro periodo o no facturable).|Se vuelve a cobrar una tarifa plana para :count pedidos aunque ya se han facturado tiempos de estos pedidos (:orders). Si no debe cobrarse otra vez, cancele y excluya los tiempos (otro periodo o no facturable).',
+            'entry_count' => ':count registro de tiempo|:count registros de tiempo',
+            'hint' => 'Lexoffice recibe un comprobante contable con los importes por tipo impositivo, no las posiciones individuales.',
+            'column' => ['position' => 'Posición', 'quantity' => 'Cantidad', 'unit_price' => 'Precio unitario', 'vat' => 'IVA', 'net' => 'Neto'],
+            'total' => ['net' => 'Neto', 'tax' => 'IVA', 'gross' => 'Bruto'],
+        ],
     ],
     'error' => [
         'lexoffice_contact_missing' => 'No hay contacto de Lexoffice para el cliente — sincronice primero el contacto.',

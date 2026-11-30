@@ -212,7 +212,9 @@ address, time of receipt and mailbox remain. A cleared text is not reloaded.
 The operator sets the period (`INVOICING_MAIL_TEXT_RETENTION_DAYS`, 0 = never).
 The audit log of the document does not contain subject, sender name and
 attachment names; in older log entries the same run redacts them and records
-this in the redaction record.
+this in the redaction record. This also applies to deleted documents (“Not an
+invoice”, rejecting with deletion): there the same period runs from the last
+log entry, usually the deletion.
 
 **Work through:** in the “To assign” and “To review” tabs, “Work through”
 opens the first document. The header shows the position (“3 of 17”) and
