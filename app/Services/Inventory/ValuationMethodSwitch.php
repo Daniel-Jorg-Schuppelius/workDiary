@@ -12,13 +12,15 @@ declare(strict_types=1);
 
 namespace App\Services\Inventory;
 
-use App\Enums\Inventory\ValuationMethod;
+use App\Enums\Inventory\{OwnershipType, StockState, ValuationMethod};
 use App\Models\Article\{Article, ArticleVariant};
-use App\Models\Inventory\{StockValuation, StockValuationLayer};
+use App\Models\Inventory\{StockMovement, StockValuation, StockValuationLayer, Warehouse};
 use App\Models\Platform\Organization;
 use App\Services\Article\Contracts\ArticleValuation;
 use App\Settings\SettingsRegistry;
 use Closure;
+use CommonToolkit\Enums\CurrencyCode;
+use CommonToolkit\Helper\Data\NumberHelper;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -29,7 +31,8 @@ use Illuminate\Validation\ValidationException;
  * (`stock_valuations` gegen `stock_valuation_layers`): der Wechsel zu FIFO/FEFO
  * legt für vorhandenen Bestand Anfangsschichten an; der Wechsel zurück zum
  * Durchschnitt ist gesperrt, solange Schichten Bestand tragen, weil der
- * Durchschnitt währenddessen nicht fortgeschrieben wurde.
+ * Durchschnitt währenddessen nicht fortgeschrieben wurde. Eine Unterdeckung
+ * (negativer Eigenbestand) geht dabei mit ins Durchschnittsbuch.
  */
 class ValuationMethodSwitch implements ArticleValuation {
     public const string SETTING = 'inventory.valuation_method';
@@ -37,6 +40,7 @@ class ValuationMethodSwitch implements ArticleValuation {
     public function __construct(
         private readonly ValuationMethodResolver $resolver,
         private readonly ValuationBackfillService $backfill,
+        private readonly InventoryLedger $ledger,
     ) {}
 
     /**
@@ -105,9 +109,63 @@ class ValuationMethodSwitch implements ArticleValuation {
                 ->where('organization_id', $organization->id)
                 ->whereIn('article_variant_id', $variantIds)
                 ->update(['qty_on_hand' => 0]);
+            $this->carryShortfall($organization, $variantIds);
         }
 
         return 0;
+    }
+
+    /**
+     * Negativer Eigenbestand ist unter FIFO/FEFO die Unterdeckung des Lagerbuchs; der Durchschnitt führt sie im Buch
+     * (MVP-1866). Das Buch übernimmt sie mit dem letzten bekannten Einstand, sonst gliche der nächste Zugang sie
+     * nicht aus (MVP-1886).
+     *
+     * @param list<int> $variantIds
+     */
+    private function carryShortfall(Organization $organization, array $variantIds): void {
+        foreach (array_chunk($variantIds, 500) as $chunk) {
+            // Die Summe grenzt nur ein (SQLite rechnet sie als Float); die Menge selbst liest das Lagerbuch exakt.
+            $short = StockMovement::query()->withoutGlobalScopes()
+                ->where('organization_id', $organization->id)
+                ->whereIn('article_variant_id', $chunk)
+                ->where('stock_state', StockState::Physical->value)
+                ->where('ownership_type', OwnershipType::Own->value)
+                ->groupBy('article_variant_id', 'warehouse_id')
+                ->havingRaw('SUM(qty_base) < 0')
+                ->orderBy('article_variant_id')
+                ->orderBy('warehouse_id')
+                ->toBase()
+                ->get(['article_variant_id', 'warehouse_id']);
+            foreach ($short as $row) {
+                $variant = ArticleVariant::query()->withoutGlobalScopes()->find($row->article_variant_id);
+                $warehouse = Warehouse::query()->withoutGlobalScopes()->find($row->warehouse_id);
+                if (! $variant instanceof ArticleVariant || ! $warehouse instanceof Warehouse) {
+                    continue;
+                }
+                $own = $this->ledger->balance($variant, $warehouse, StockState::Physical, OwnershipType::Own, forUpdate: true);
+                if (NumberHelper::comparePrecise($own, '0', InventoryLedger::SCALE) >= 0) {
+                    continue;
+                }
+
+                $last = StockValuationLayer::query()->withoutGlobalScopes()
+                    ->where('article_variant_id', $variant->id)
+                    ->where('warehouse_id', $warehouse->id)
+                    ->orderByDesc('acquired_at')
+                    ->orderByDesc('id')
+                    ->first();
+                $valuation = StockValuation::query()->withoutGlobalScopes()->lockForUpdate()->firstOrNew([
+                    'article_variant_id' => $variant->id,
+                    'warehouse_id' => $warehouse->id,
+                ]);
+                $currency = $last->currency ?? ($valuation->exists ? $valuation->currency : CurrencyCode::Euro);
+                $valuation->fill([
+                    'organization_id' => $organization->id,
+                    'qty_on_hand' => $own,
+                    'currency' => $currency->value,
+                    'avg_cost' => $last?->unit_cost?->getAmount() ?? ($valuation->exists ? $valuation->avg_cost?->getAmount() : null) ?? '0',
+                ])->save();
+            }
+        }
     }
 
     /** @param list<int> $variantIds */

@@ -21,7 +21,7 @@ use App\Services\Sync\Contracts\SyncCommandHandler;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\{Carbon, Str};
-use Illuminate\Support\Facades\Exceptions;
+use Illuminate\Support\Facades\{Exceptions, Log};
 use Illuminate\Testing\TestResponse;
 use PDOException;
 use Tests\Concerns\WithOrganization;
@@ -131,6 +131,58 @@ final class SyncReplayTest extends TestCase {
         // Beim nächsten Senden läuft der Befehl durch — vorher stand er als endgültige Ablehnung im Register.
         $this->send($command)->assertOk()->assertJsonPath('results.0.status', 'applied')->assertJsonPath('results.0.ref', 'probe:' . $this->user->id);
         $this->assertSame(2, $handler->calls);
+    }
+
+    /** MVP-1879: Scheitert derselbe Befehl immer wieder „vorübergehend“, wird er nach fünf Versuchen abgelehnt. */
+    public function test_a_command_that_keeps_deadlocking_is_rejected_after_five_attempts(): void {
+        Exceptions::fake();
+        Log::spy();
+        $handler = new SyncReplayScriptedHandler(array_fill(0, 6, self::deadlock()));
+        $this->app->instance(AttendanceSyncHandler::class, $handler);
+        $command = ['client_uuid' => (string) Str::uuid(), 'type' => 'attendance.clock-in', 'payload' => []];
+
+        foreach (range(1, 4) as $attempt) {
+            $this->assertSame([], $this->send($command)->assertOk()->json('results'), 'Versuch ' . $attempt);
+        }
+        $this->assertSame(0, SyncCommand::query()->where('client_uuid', $command['client_uuid'])->count());
+
+        $fifth = $this->send($command)->assertOk()->assertJsonPath('results.0.status', 'rejected');
+
+        $this->assertSame(['command' => [__('sync.error.failed')]], $fifth->json('results.0.errors'));
+        $this->assertStringNotContainsString('geheime_tabelle', (string) $fifth->getContent());
+        $row = SyncCommand::query()->where('client_uuid', $command['client_uuid'])->sole();
+        $this->assertSame(SyncCommandStatus::Rejected, $row->result_status);
+        Log::shouldHaveReceived('error')->once()->withArgs(fn (string $message, array $context): bool => $context['client_uuid'] === $command['client_uuid']
+            && $context['user_id'] === $this->user->id
+            && $context['type'] === 'attendance.clock-in'
+            && $context['attempts'] === 5);
+
+        // Die Ablehnung steht im Register: eine weitere Wiederholung führt nichts mehr aus.
+        $this->send($command)->assertOk()->assertJsonPath('results.0.status', 'rejected');
+        $this->assertSame(5, $handler->calls);
+    }
+
+    /** MVP-1879: Unterhalb der Grenze bleibt alles wie bisher, und der Zähler gilt je Befehl. */
+    public function test_attempts_are_counted_per_command_and_a_late_success_applies(): void {
+        Exceptions::fake();
+        $handler = new SyncReplayScriptedHandler(array_fill(0, 4, self::deadlock()));
+        $this->app->instance(AttendanceSyncHandler::class, $handler);
+        $stuck = ['client_uuid' => (string) Str::uuid(), 'type' => 'attendance.clock-in', 'payload' => []];
+        $other = ['client_uuid' => (string) Str::uuid(), 'type' => 'attendance.clock-in', 'payload' => []];
+
+        foreach (range(1, 3) as $attempt) {
+            $this->assertSame([], $this->send($stuck)->json('results'));
+        }
+        // Vierter Deadlock trifft einen anderen Befehl: sein Zähler beginnt bei eins.
+        $this->assertSame([], $this->send($other)->json('results'));
+
+        $this->send($stuck)->assertJsonPath('results.0.status', 'applied');
+        $this->send($other)->assertJsonPath('results.0.status', 'applied');
+        $this->assertSame(0, SyncCommand::query()->where('result_status', SyncCommandStatus::Rejected->value)->count());
+    }
+
+    private static function deadlock(): QueryException {
+        return new QueryException('mysql', 'insert into `geheime_tabelle` (`a`) values (?)', [1], new PDOException('SQLSTATE[40001]: Serialization failure: 1213 Deadlock found when trying to get lock; try restarting transaction'));
     }
 
     public function test_a_permanent_database_error_is_rejected_without_the_database_text(): void {

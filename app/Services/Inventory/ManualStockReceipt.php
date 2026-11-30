@@ -17,15 +17,18 @@ use App\Enums\Inventory\OwnershipType;
 use App\Models\Article\ArticleVariant;
 use App\Models\Inventory\{StockMovement, Warehouse, WarehouseBin};
 use App\Models\Platform\Organization;
-use App\Settings\SettingsRegistry;
 use CommonToolkit\Enums\CurrencyCode;
 use CommonToolkit\ValueObjects\Money;
+use Illuminate\Support\Carbon;
 
 /**
  * Manueller Eingang im Lager und per Scan (Feature 048, MVP-1709): Eigenbestand
  * wird über die Bewertungsstrategie der Variante gebucht wie der Wareneingang
  * der Bestellung (FIFO/FEFO legt eine Schicht an, der Durchschnitt rechnet
  * neu). Fremdbestand bleibt unbewertet wie bei der Entnahme (MVP-1692).
+ * Der Einstand geht in der Währung des Buchs ein ({@see ReceiptCosting}); ein
+ * Einkaufspreis in anderer Währung wird zum Kurs des Buchungstags umgerechnet
+ * (MVP-1874).
  */
 final class ManualStockReceipt {
     private const int SCALE = 4;
@@ -33,64 +36,53 @@ final class ManualStockReceipt {
     public function __construct(
         private readonly InventoryLedger $ledger,
         private readonly InventoryValuationManager $valuation,
-        private readonly SettingsRegistry $settings,
+        private readonly ReceiptCosting $costing,
     ) {}
 
     /**
-     * @param string|null $unitCost Einstandspreis je erfasster Einheit in deutscher oder englischer Schreibweise; leer = Einkaufspreis, sonst Durchschnitt
+     * @param string|null $unitCost Einstandspreis je erfasster Einheit in der Währung des Buchs, deutsche oder englische Schreibweise; leer = Einkaufspreis, sonst Durchschnitt
+     * @param string|null $ownerRef Eigentümer von Fremdbestand ({@see StockOwner}); Eigenbestand hat keinen
      */
-    public function book(ArticleVariant $variant, Warehouse $warehouse, EnteredQuantity $entered, OwnershipType $ownership = OwnershipType::Own, ?string $unitCost = null, ?WarehouseBin $bin = null, ?int $actorUserId = null): StockMovement {
+    public function book(ArticleVariant $variant, Warehouse $warehouse, EnteredQuantity $entered, OwnershipType $ownership = OwnershipType::Own, ?string $unitCost = null, ?WarehouseBin $bin = null, ?int $actorUserId = null, ?string $ownerRef = null): StockMovement {
         $organization = $warehouse->organization;
         if ($ownership !== OwnershipType::Own || ! $organization instanceof Organization) {
-            return $this->ledger->receipt($variant, $warehouse, $entered->base, $ownership, actorUserId: $actorUserId, bin: $bin, entered: $entered);
+            return $this->ledger->receipt($variant, $warehouse, $entered->base, $ownership, actorUserId: $actorUserId, bin: $bin, entered: $entered, ownerRef: $ownerRef);
         }
 
         $strategy = $this->valuation->forVariant($variant, $organization);
-        $cost = $this->unitCostInBase($strategy, $variant, $warehouse, $organization, $entered, $unitCost);
-
-        return $strategy->receipt($variant, $warehouse, $entered->base, $cost->getAmount(), $cost->getCurrency()->value, $actorUserId, entered: $entered, bin: $bin);
-    }
-
-    /**
-     * Einstandspreis ohne erfassten Preis, je Basiseinheit (MVP-1727): Einkaufspreis der Variante (sonst des Artikels),
-     * sonst Durchschnitt des Lagers, ohne jeden Bewertungsstand 0. Auch der Mehrbestand einer Inventur geht so ein.
-     */
-    public function defaultUnitCost(InventoryValuationStrategy $strategy, ArticleVariant $variant, Warehouse $warehouse, Organization $organization): Money {
-        $average = $strategy->averageCost($variant, $warehouse);
-
-        return $this->fallbackCost($variant, $average, $this->bookCurrency($average, $organization));
-    }
-
-    /**
-     * Einstandspreis je Basiseinheit in der Währung, in der die Bewertung die
-     * Variante im Lager führt — ohne Bewertungsstand in der der Organisation;
-     * so mischt kein Eingang zwei Währungen in einem Buch.
-     */
-    private function unitCostInBase(InventoryValuationStrategy $strategy, ArticleVariant $variant, Warehouse $warehouse, Organization $organization, EnteredQuantity $entered, ?string $unitCost): Money {
-        $average = $strategy->averageCost($variant, $warehouse);
-        $currency = $this->bookCurrency($average, $organization);
-
+        $currency = $this->costing->bookCurrency($strategy, $variant, $warehouse, $organization);
+        $conversion = null;
         $entry = Money::ofNullable($unitCost, $currency, self::SCALE);
         if ($entry !== null) {
-            return Money::of($entered->unitCostInBase($entry->getAmount()), $currency, self::SCALE);
+            $cost = Money::of($entered->unitCostInBase($entry->getAmount()), $currency, self::SCALE);
+        } else {
+            $purchase = $variant->effectivePurchasePrice();
+            // Ein Einkaufspreis in fremder Währung braucht den Kurs — sonst ginge er still als Durchschnitt oder 1:1 ein.
+            [$cost, $conversion] = $purchase instanceof Money
+                ? $this->costing->inBookCurrency($strategy, $variant, $warehouse, $organization, $purchase)
+                : [$this->averageIn($strategy, $variant, $warehouse, $currency) ?? Money::zero($currency, self::SCALE), null];
         }
 
-        return $this->fallbackCost($variant, $average, $currency);
+        return $strategy->receipt($variant, $warehouse, $entered->base, $cost->getAmount(), $cost->getCurrency()->value, $actorUserId, entered: $entered, bin: $bin, conversion: $conversion);
     }
 
-    private function bookCurrency(?Money $average, Organization $organization): CurrencyCode {
-        return $average?->getCurrency()
-            ?? CurrencyCode::tryFrom(strtoupper((string) $this->settings->effective('invoicing.default_currency', $organization)->value))
-            ?? CurrencyCode::Euro;
-    }
-
-    private function fallbackCost(ArticleVariant $variant, ?Money $average, CurrencyCode $currency): Money {
-        // Einkaufspreise gelten je Basiseinheit; einer in anderer Währung passt nicht ins Buch.
+    /**
+     * Geschätzter Einstandspreis je Basiseinheit (MVP-1727), in der Währung des Buchs: Einkaufspreis der Variante
+     * (sonst des Artikels; in fremder Währung nur mit Kurs), sonst Durchschnitt des Lagers, ohne jeden Bewertungsstand
+     * 0. So gehen der Mehrbestand einer Inventur und der Nachtrag ins Buch ein — sie scheitern nicht am Kurs.
+     */
+    public function defaultUnitCost(InventoryValuationStrategy $strategy, ArticleVariant $variant, Warehouse $warehouse, Organization $organization): Money {
+        $currency = $this->costing->bookCurrency($strategy, $variant, $warehouse, $organization);
         $purchase = $variant->effectivePurchasePrice();
-        if ($purchase instanceof Money && $purchase->getCurrency() === $currency) {
-            return $purchase->withScale(self::SCALE);
-        }
+        $converted = $purchase instanceof Money ? $this->costing->convert($organization, $purchase, $currency, Carbon::now()) : null;
 
-        return $average ?? Money::zero($currency, self::SCALE);
+        return $converted[0] ?? $this->averageIn($strategy, $variant, $warehouse, $currency) ?? Money::zero($currency, self::SCALE);
+    }
+
+    /** Durchschnitt des Lagers, wenn er in der Währung des Buchs steht. */
+    private function averageIn(InventoryValuationStrategy $strategy, ArticleVariant $variant, Warehouse $warehouse, CurrencyCode $currency): ?Money {
+        $average = $strategy->averageCost($variant, $warehouse);
+
+        return $average instanceof Money && $average->getCurrency() === $currency ? $average : null;
     }
 }

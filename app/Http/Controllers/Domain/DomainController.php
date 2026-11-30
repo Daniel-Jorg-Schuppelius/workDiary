@@ -15,6 +15,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Customer\{Customer, ForeignCustomer};
 use App\Models\Domain\{DomainProjection, DomainProviderConnection};
 use App\Services\Domain\{DomainActionException, DomainCustomerMappingService, DomainInvoiceService, DomainSyncService};
+use App\Support\Query\DateRange;
 use App\Support\Sqid;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\{RedirectResponse, Request};
@@ -204,7 +205,7 @@ class DomainController extends Controller {
         $base = fn() => DomainProjection::query();
 
         return [
-            'expiring_90' => $base()->whereNotNull('expiration_at')->whereBetween('expiration_at', [Carbon::now(), Carbon::now()->addDays(90)])->count(),
+            'expiring_90' => $base()->whereNotNull('expiration_at')->whereBetween('expiration_at', DateRange::days(Carbon::now(), Carbon::now()->addDays(90)))->count(),
             'risky' => $base()->whereIn('renewal_mode', [DomainRenewalMode::Autoexpire->value, DomainRenewalMode::Autodelete->value])->count(),
             // Wie DomainReportService::unmapped(): Eigenbestand und Domains,
             // deren Reseller-Account bereits einem Kunden zugeordnet ist,

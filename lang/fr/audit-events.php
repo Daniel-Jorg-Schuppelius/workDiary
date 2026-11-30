@@ -681,6 +681,8 @@ return [
         'countApproved' => 'Écarts d’inventaire validés',
         'countStatusChanged' => 'Inventaire : statut modifié',
         'valuationAligned' => 'Registre de valorisation aligné sur le stock (estimé)',
+        'valuationRepaired' => 'Livre de valorisation réparé',
+        'valuationLayersReset' => 'Couches résiduelles mises à zéro lors du changement de méthode',
     ],
     'stock_lot' => [
         'blocked' => 'Lot bloqué',
@@ -915,6 +917,10 @@ return [
     'orgamax_invoice_locked' => 'Facture orgaMAX verrouillée',
     'orgamax_invoice_pdf_fetched' => 'PDF de facture orgaMAX récupéré',
     'orgamax_invoice_send_requested' => 'Envoi de facture orgaMAX demandé',
+    'orgamax_outbox_marked_executed' => 'orgaMAX : opération marquée comme exécutée',
+    'orgamax_outbox_marked_not_executed' => 'orgaMAX : opération marquée comme non exécutée et renvoyée',
+    'orgamax_outbox_rechecked' => 'orgaMAX : opération vérifiée à nouveau',
+    'orgamax_outbox_resent' => 'orgaMAX : opération refusée renvoyée',
     'orgamax_payment_requested' => 'Paiement orgaMAX demandé',
     'orgamax_scopes_missing' => 'Autorisations orgaMAX manquantes',
     'organization' => [

@@ -63,15 +63,7 @@ class OrgaMaxOutboxDispatcher implements IntegrationOutboxDispatcher {
     }
 
     public function dispatch(IntegrationOutboxEntry $entry): bool {
-        $connection = OrgaMaxConnection::query()
-            ->withoutGlobalScopes()
-            ->where('organization_id', $entry->organization_id)
-            ->first();
-        if (! $connection instanceof OrgaMaxConnection || ! $connection->isActive()) {
-            throw new RuntimeException('orgaMAX-Verbindung nicht aktiv.');
-        }
-
-        $client = $this->clients->for($connection);
+        [$connection, $client] = $this->connect($entry);
         $payload = (array) $entry->payload;
 
         return match ((string) $entry->operation) {
@@ -81,6 +73,100 @@ class OrgaMaxOutboxDispatcher implements IntegrationOutboxDispatcher {
             'expense.push' => throw new RuntimeException('Expense-Receipt-Vertrag unbestätigt — Übergabe blockiert (MVP-312).'),
             default => throw new RuntimeException('Unbekannte orgaMAX-Operation: ' . (string) $entry->operation),
         };
+    }
+
+    /** Merker einer Umwandlung oder Zahlung, deren Antwort aussteht (MVP-1878). */
+    public function standingMarker(IntegrationOutboxEntry $entry): ?ExternalReference {
+        $key = self::markerKey($entry);
+        $marker = $key === null ? null : ExternalReference::query()
+            ->forPlugin($entry->organization_id, OrgaMaxPlugin::ID, $key[0])
+            ->forExternalId($key[1])
+            ->first();
+
+        return $marker instanceof ExternalReference && self::isSending($marker) ? $marker : null;
+    }
+
+    /**
+     * Fragt für einen stehenden Vorgang erneut bei orgaMAX nach, ohne zu senden (MVP-1878).
+     *
+     * @return bool|null true: ausgeführt, Merker bestätigt; false: nicht ausgeführt; null: nichts steht
+     *
+     * @throws RuntimeException solange orgaMAX es nicht entscheidet
+     * @throws ApiException wenn orgaMAX nicht antwortet
+     */
+    public function recheck(IntegrationOutboxEntry $entry): ?bool {
+        $marker = $this->standingMarker($entry);
+        if ($marker === null) {
+            return null;
+        }
+        [, $client] = $this->connect($entry);
+        $payload = (array) $entry->payload;
+
+        if ((string) $entry->operation === 'invoice.convert') {
+            $invoiceId = $this->convertedInvoiceId(new OrdersEndpoint($client), $marker, (string) ($payload['order_id'] ?? ''));
+            if ($invoiceId === null) {
+                return false;
+            }
+            $this->confirm($marker, ['invoice_id' => $invoiceId]);
+
+            return true;
+        }
+
+        $arrived = $this->paymentArrived(new InvoicesEndpoint($client), $marker, (string) ($payload['invoice_id'] ?? ''), Decimal::ofFloat((float) ($payload['amount'] ?? 0), 2));
+        if ($arrived) {
+            $this->confirm($marker, []);
+        }
+
+        return $arrived;
+    }
+
+    /**
+     * Entscheidung von Hand für einen Vorgang, den orgaMAX nicht beantwortet:
+     * ausgeführt (Merker bestätigt, mit Angaben) oder nicht (Merker fällt, die Sendung ist wieder frei).
+     *
+     * @param array<string, mixed>|null $result null: nicht ausgeführt
+     */
+    public function settle(IntegrationOutboxEntry $entry, ?array $result): bool {
+        $marker = $this->standingMarker($entry);
+        if ($marker === null) {
+            return false;
+        }
+        if ($result === null) {
+            $marker->delete();
+        } else {
+            $this->confirm($marker, $result);
+        }
+
+        return true;
+    }
+
+    /** @return array{0: OrgaMaxConnection, 1: Client} */
+    private function connect(IntegrationOutboxEntry $entry): array {
+        $connection = OrgaMaxConnection::query()
+            ->withoutGlobalScopes()
+            ->where('organization_id', $entry->organization_id)
+            ->first();
+        if (! $connection instanceof OrgaMaxConnection || ! $connection->isActive()) {
+            throw new RuntimeException('orgaMAX-Verbindung nicht aktiv.');
+        }
+
+        return [$connection, $this->clients->for($connection)];
+    }
+
+    /** @return array{0: string, 1: string}|null Art und Fremd-ID des Merkers */
+    private static function markerKey(IntegrationOutboxEntry $entry): ?array {
+        $payload = (array) $entry->payload;
+
+        return match ((string) $entry->operation) {
+            'invoice.convert' => [self::EXT_TYPE_CONVERTED, 'order:' . (string) ($payload['order_id'] ?? '')],
+            'payment.push' => [self::EXT_TYPE_PAYMENT, self::paymentKey($payload)],
+            default => null,
+        };
+    }
+
+    /** @param array<string, mixed> $payload */
+    private static function paymentKey(array $payload): string {
+        return 'payment:' . (string) ($payload['invoice_id'] ?? '') . ':' . (string) ($payload['amount'] ?? '') . ':' . (string) ($payload['date'] ?? '');
     }
 
     /** @param array<string, mixed> $payload */
@@ -211,7 +297,7 @@ class OrgaMaxOutboxDispatcher implements IntegrationOutboxDispatcher {
         }
 
         // Dublettenprüfung: gleicher Betrag + Datum bereits gemeldet?
-        $key = 'payment:' . $invoiceId . ':' . (string) ($payload['amount'] ?? '') . ':' . (string) ($payload['date'] ?? '');
+        $key = self::paymentKey($payload);
         $amount = Decimal::ofFloat((float) ($payload['amount'] ?? 0), 2);
         $invoices = new InvoicesEndpoint($client);
         $marker = ExternalReference::query()

@@ -65,6 +65,8 @@ Se l’articolo ha altre unità, Lei sceglie l’**unità d’ordine** quando ag
 
 Gli articoli con la proprietà «scadenza obbligatoria» richiedono lotto e data di scadenza al ricevimento merci; un lotto già noto porta con sé la propria data.
 
+**Ordine in valuta estera:** il ricevimento merci di un ordine in una valuta diversa da quella del registro di valutazione viene convertito al cambio mensile del giorno di registrazione; il prezzo nella valuta dell’ordine e il cambio restano al movimento di magazzino (giornale di magazzino). Se manca il cambio del mese, il ricevimento viene rifiutato finché non è inserito nella contabilità in «Regole di registrazione» → «Tassi di cambio» — non viene mai registrato 1:1.
+
 ## Tipi di attestazione e proposta d’ordine
 
 In **Attestazioni obbligatorie → Tipi di attestazione** Lei gestisce i tipi propri dell’organizzazione: denominazione, validità standard, preavviso, comportamento se manca l’attestazione e obbligatorietà. Con i tag l’obbligo vale solo per i fornitori che ne portano uno (mestiere, tipo di prestazione). I tipi del catalogo sono modelli e possono essere adottati come tipo proprio; i tipi propri vengono disattivati invece che eliminati.

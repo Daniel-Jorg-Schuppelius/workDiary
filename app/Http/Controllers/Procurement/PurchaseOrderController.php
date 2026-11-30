@@ -21,6 +21,7 @@ use App\Models\Procurement\{PurchaseOrder, PurchaseOrderAdvice, PurchaseOrderLin
 use App\Models\Supplier\Supplier;
 use App\Services\Procurement\{AdviceService, DespatchAdviceImportService, GoodsReceiptService, ProcurementSuggestionService, PurchaseOrderExportService, PurchaseOrderPdfRenderer, PurchaseOrderService, UglInvoiceReconciler};
 use App\Support\{ErrorText, Sqid, SqidEncoder};
+use App\Support\Query\DateRange;
 use CommonToolkit\Helper\FileSystem\File;
 use ERechnungToolkit\Parsers\UglInvoiceParser;
 use Illuminate\Http\{RedirectResponse, Request};
@@ -84,7 +85,7 @@ class PurchaseOrderController extends Controller {
                 ])
                 // Erwartete Wareneingänge nach Liefertermin im Header-Zeitraum; ohne Termin bleiben sie sichtbar.
                 ->where(fn ($w) => $w
-                    ->whereBetween('expected_at', [$range['from']->startOfDay(), $range['to']->endOfDay()])
+                    ->whereBetween('expected_at', DateRange::days($range['from'], $range['to']))
                     ->orWhereNull('expected_at')))
             ->with(['purchaseOrder.supplier', 'article'])
             ->get()

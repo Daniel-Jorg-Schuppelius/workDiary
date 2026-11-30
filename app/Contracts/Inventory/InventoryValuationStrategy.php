@@ -15,7 +15,8 @@ namespace App\Contracts\Inventory;
 use App\Enums\Inventory\{StockMovementType, ValuationMethod};
 use App\Models\Article\ArticleVariant;
 use App\Models\Inventory\{StockLot, StockMovement, Warehouse, WarehouseBin};
-use App\Services\Inventory\{EnteredQuantity, StockIssue, StockPosting};
+use App\Services\Inventory\{EnteredQuantity, ReceiptConversion, StockIssue, StockPosting};
+use CommonToolkit\Enums\CurrencyCode;
 use CommonToolkit\ValueObjects\Money;
 use Illuminate\Database\Eloquent\Model;
 
@@ -31,9 +32,14 @@ interface InventoryValuationStrategy {
      * Wareneingang mit Einzelkosten je Basiseinheit; optional mit Herkunftsbeleg (z. B. Bestellzeile), Eingabe in
      * Artikeleinheit und Lagerplatz. `$type` trennt den Fertigerzeugnis-Eingang (MVP-1719) vom Wareneingang. Mit
      * `$lot` geht der Eingang in die Charge (MVP-1735): die Bewegung trägt sie, FIFO/FEFO legen die Schicht mit Charge
-     * und MHD an, der Durchschnitt bucht ins Durchschnittsbuch. Prüfungen der Charge macht der Aufrufer.
+     * und MHD an, der Durchschnitt bucht ins Durchschnittsbuch. Prüfungen der Charge macht der Aufrufer. Einstand und
+     * Währung sind die des Buchs; `$conversion` hält den Einstand in Belegwährung und den Kurs an der Bewegung fest
+     * (MVP-1874, {@see \App\Services\Inventory\ReceiptCosting}).
      */
-    public function receipt(ArticleVariant $variant, Warehouse $warehouse, string $qty, string $unitCost, string $currency = 'EUR', ?int $actorUserId = null, ?Model $source = null, ?EnteredQuantity $entered = null, ?WarehouseBin $bin = null, StockMovementType $type = StockMovementType::Receipt, ?StockLot $lot = null): StockMovement;
+    public function receipt(ArticleVariant $variant, Warehouse $warehouse, string $qty, string $unitCost, string $currency = 'EUR', ?int $actorUserId = null, ?Model $source = null, ?EnteredQuantity $entered = null, ?WarehouseBin $bin = null, StockMovementType $type = StockMovementType::Receipt, ?StockLot $lot = null, ?ReceiptConversion $conversion = null): StockMovement;
+
+    /** Währung, die das Buch bindet, solange Bestand darin steht (MVP-1869); null bei leerem Buch. */
+    public function bookCurrency(ArticleVariant $variant, Warehouse $warehouse): ?CurrencyCode;
 
     /**
      * Aktueller Durchschnitt je Basiseinheit des Bewertungsstands im Lager, in dessen Währung; null ohne
@@ -82,6 +88,17 @@ interface InventoryValuationStrategy {
      * @return numeric-string nachgetragene Menge, "0.0000" ohne Lücke
      */
     public function raiseBook(ArticleVariant $variant, Warehouse $warehouse, string $physicalQty, Money $unitCost): string;
+
+    /**
+     * Senkt das Bewertungsbuch des Lagers auf den physischen Eigenbestand (MVP-1876), ohne Lagerbewegung — Gegenstück
+     * zu {@see raiseBook()}: die Menge ist schon abgegangen, nur das Buch blieb stehen. Der Durchschnitt bleibt und folgt
+     * dem Bestand auch ins Minus; FIFO/FEFO verbrauchen die überzähligen Schichtreste in Verfahrensfolge, bei
+     * Negativbestand alle. Ein Buch auf oder unter dem Bestand bleibt unverändert. Den Bestand sperrt der Aufrufer vorher.
+     *
+     * @param numeric-string $physicalQty
+     * @return array{qty: numeric-string, value: numeric-string} entfernte Menge und ihr Buchwert, beides "0.0000" ohne Überhang
+     */
+    public function lowerBook(ArticleVariant $variant, Warehouse $warehouse, string $physicalQty): array;
 
     /**
      * Aktueller Ist-Stückkostenwert für die nächste Entnahme (gleitender

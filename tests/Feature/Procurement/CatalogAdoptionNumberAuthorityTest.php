@@ -19,7 +19,7 @@ use App\Models\Numbering\NumberFormat;
 use App\Models\Platform\{PluginSetting, User};
 use App\Models\Supplier\{Supplier, SupplierCatalogItem, SupplierCatalogSource};
 use App\Services\Numbering\NumberAuthority;
-use App\Services\Procurement\CatalogArticleAdopter;
+use App\Services\Procurement\{CatalogArticleAdopter, CatalogLinkService};
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Spatie\Permission\PermissionRegistrar;
 use Tests\Concerns\WithOrganization;
@@ -115,6 +115,78 @@ final class CatalogAdoptionNumberAuthorityTest extends TestCase {
         $this->assertNotSame('', (string) $single->number);
         $this->assertSame(self::GTIN, (string) $single->gtin);
         $this->assertSame(1, ArticleVariant::query()->where('sku', 'WV-BASIS-12M')->count());
+    }
+
+    /** MVP-1881: Ohne SKU wurde die gelöste Position mit „Kombination existiert bereits“ übersprungen. */
+    public function test_a_released_position_is_linked_to_its_variant_again_when_a_merchandise_system_leads(): void {
+        $this->leadByMerchandiseSystem();
+        $this->seedItems();
+        $adopter = app(CatalogArticleAdopter::class);
+        $adopter->adoptSource($this->source);
+        $item = SupplierCatalogItem::query()->where('external_no', 'WV-BASIS-1M')->sole();
+        $variantId = (int) $item->article_variant_id;
+        // Die Warenwirtschaft hat der Variante inzwischen ihre eigene Nummer gegeben.
+        ArticleVariant::query()->whereKey($variantId)->update(['sku' => 'JTL-4711']);
+
+        app(CatalogLinkService::class)->unlink($item);
+        $summary = $adopter->adoptSource($this->source);
+
+        $this->assertSame(['articles' => 0, 'variants' => 0, 'linked' => 1, 'skipped' => 0, 'errors' => []], $summary);
+        $item->refresh();
+        $this->assertSame(CatalogItemStatus::Linked, $item->status);
+        $this->assertSame($variantId, (int) $item->article_variant_id);
+        $this->assertSame('JTL-4711', ArticleVariant::query()->findOrFail($variantId)->sku);
+    }
+
+    /** MVP-1881: Sind alle Positionen gelöst, findet die Lieferantennummer der Bezugsquelle den Artikel wieder. */
+    public function test_releasing_every_position_creates_no_second_article_when_a_merchandise_system_leads(): void {
+        $this->leadByMerchandiseSystem();
+        $this->seedItems();
+        $adopter = app(CatalogArticleAdopter::class);
+        $adopter->adoptSource($this->source);
+        $before = SupplierCatalogItem::query()->orderBy('id')->get()->map(fn (SupplierCatalogItem $i): array => [(int) $i->article_id, $i->article_variant_id])->all();
+
+        SupplierCatalogItem::query()->get()->each(fn (SupplierCatalogItem $i) => app(CatalogLinkService::class)->unlink($i));
+        $summary = $adopter->adoptSource($this->source);
+
+        $this->assertSame(['articles' => 0, 'variants' => 0, 'linked' => 3, 'skipped' => 0, 'errors' => []], $summary);
+        $this->assertSame(2, Article::query()->where('organization_id', $this->organization->id)->count());
+        $this->assertSame(2, ArticleVariant::query()->count());
+        $this->assertSame($before, SupplierCatalogItem::query()->orderBy('id')->get()->map(fn (SupplierCatalogItem $i): array => [(int) $i->article_id, $i->article_variant_id])->all());
+    }
+
+    /** MVP-1881: Hängt schon eine andere Position der Quelle an der Variante, bleibt es beim Hinweis. */
+    public function test_a_second_position_with_the_same_combination_is_still_skipped(): void {
+        $this->leadByMerchandiseSystem();
+        $this->seedItems();
+        $adopter = app(CatalogArticleAdopter::class);
+        $adopter->adoptSource($this->source);
+        $this->item([
+            'external_no' => 'WV-BASIS-12M-B', 'name' => 'Wartungsvertrag Basis',
+            'manufacturer_no' => 'WV-BASIS', 'purchase_price' => '5.10',
+            'extra_attributes' => ['vertragslaufzeit' => '12'],
+        ]);
+
+        $summary = $adopter->adoptSource($this->source);
+
+        $this->assertSame([0, 0, 1], [$summary['variants'], $summary['linked'], $summary['skipped']]);
+        $this->assertCount(1, $summary['errors']);
+        $this->assertSame(CatalogItemStatus::New, SupplierCatalogItem::query()->where('external_no', 'WV-BASIS-12M-B')->sole()->status);
+    }
+
+    /** Gegenprobe: Ohne führendes Programm entscheidet weiter die SKU als Offer-Key. */
+    public function test_without_a_leading_system_a_foreign_sku_on_the_combination_is_still_a_conflict(): void {
+        $this->seedItems();
+        $adopter = app(CatalogArticleAdopter::class);
+        $adopter->adoptSource($this->source);
+        $item = SupplierCatalogItem::query()->where('external_no', 'WV-BASIS-1M')->sole();
+        ArticleVariant::query()->whereKey($item->article_variant_id)->update(['sku' => 'EIGENE-1']);
+
+        app(CatalogLinkService::class)->unlink($item);
+        $summary = $adopter->adoptSource($this->source);
+
+        $this->assertSame([0, 1], [$summary['linked'], $summary['skipped']]);
+        $this->assertSame(CatalogItemStatus::New, $item->refresh()->status);
     }
 
     private function seedItems(): void {

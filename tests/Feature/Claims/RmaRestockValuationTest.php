@@ -31,11 +31,13 @@ use Tests\Concerns\WithOrganization;
 use Tests\TestCase;
 
 /**
- * MVP-1728: Die Wiedereinlagerung eines Rückläufers in den freien Bestand ist
- * bewertet — zum Stückwert des ursprünglichen Abgangs, wenn die Rücksendung
- * ihn über ihre Auslieferung (Portal, MVP-1737) oder die ihrer Seriennummer
- * kennt, sonst zum Durchschnitt des Lagers. Quarantäne-Eingang und Umbuchung aus der Quarantäne bleiben
- * wertneutral, eine Wiederholung bewertet nicht erneut.
+ * MVP-1728: Der zurückgenommene Rückläufer ist bewertet — zum Stückwert des
+ * ursprünglichen Abgangs, wenn die Rücksendung ihn über ihre Auslieferung
+ * (Portal, MVP-1737) oder die ihrer Seriennummer kennt, sonst zum Durchschnitt
+ * des Lagers. Seit MVP-1882 trägt den Wert der physische Zugang beim
+ * Wareneingang (Schlüssel `receive-stock`), nicht mehr die Umbuchung bei der
+ * Wiedereinlagerung; die Quarantäne-Buchungen bleiben wertneutral, eine
+ * Wiederholung bewertet nicht erneut.
  */
 final class RmaRestockValuationTest extends TestCase {
     use RefreshDatabase;
@@ -100,7 +102,7 @@ final class RmaRestockValuationTest extends TestCase {
     }
 
     private function restockIn(ClaimRmaReturn $rma): StockMovement {
-        return StockMovement::query()->where('idempotency_key', 'claim-rma:' . $rma->id . ':restock-in')->sole();
+        return StockMovement::query()->where('idempotency_key', 'claim-rma:' . $rma->id . ':' . InventoryRmaStockHandler::RECEIVE_STOCK)->sole();
     }
 
     private function book(): StockValuation {
@@ -193,7 +195,8 @@ final class RmaRestockValuationTest extends TestCase {
         $handler->applyDisposition($rma->fresh() ?? $rma, ClaimRmaDisposition::Restock, $this->admin);
         $handler->applyDisposition($rma->fresh() ?? $rma, ClaimRmaDisposition::Restock, $this->admin);
 
-        $this->assertSame(1, StockMovement::query()->where('idempotency_key', 'claim-rma:' . $rma->id . ':restock-in')->count());
+        $this->assertSame(1, StockMovement::query()->where('idempotency_key', 'claim-rma:' . $rma->id . ':' . InventoryRmaStockHandler::RECEIVE_STOCK)->count());
+        $this->assertSame(0, StockMovement::query()->where('idempotency_key', 'claim-rma:' . $rma->id . ':restock-in')->count());
         $this->assertSame('5.0000', bcadd((string) $this->book()->qty_on_hand, '0', 4));
         $this->assertSame('5.0000', app(InventoryLedger::class)->balance($this->variant, $this->warehouse, StockState::Physical));
     }

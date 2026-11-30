@@ -10,7 +10,7 @@
 
 namespace App\Models\Inventory;
 
-use App\Casts\{MoneyCast, QuantityCast};
+use App\Casts\{DecimalCast, MoneyCast, QuantityCast};
 use App\Enums\Inventory\{OwnershipType, StockMovementType, StockState};
 use App\Models\Article\ArticleVariant;
 use App\Models\Concerns\{AppendOnly, BelongsToOrganization};
@@ -31,11 +31,16 @@ use Illuminate\Database\Eloquent\Relations\{BelongsTo, MorphTo};
  * @property int|null $bin_id
  * @property StockState $stock_state
  * @property OwnershipType $ownership_type
+ * @property string|null $owner_ref Eigentümer von Fremdbestand ({@see \App\Services\Inventory\StockOwner})
  * @property StockMovementType $movement_type
  * @property string $qty_base
  * @property \CommonToolkit\ValueObjects\Money|null $cost_unit
  * @property \CommonToolkit\ValueObjects\Money|null $cost_total
  * @property \CommonToolkit\ValueObjects\Quantity|null $original_qty
+ * @property \CommonToolkit\ValueObjects\Money|null $foreign_unit_amount Einstand je Basiseinheit in Belegwährung (Zugang in Fremdwährung)
+ * @property \CommonToolkit\Enums\CurrencyCode|null $foreign_currency
+ * @property \CommonToolkit\ValueObjects\Decimal|null $exchange_rate Einheiten der Belegwährung je Einheit der Buchwährung
+ * @property \CommonToolkit\ValueObjects\Money|null $valuation_difference_amount Ausgeglichene Unterdeckung × (Stückwert des Zugangs − Stückwert der früheren Abgänge)
  */
 class StockMovement extends Model {
     // Korrekturen nur über referenzierte Gegenbuchung (StockMovementType::Correction).
@@ -67,6 +72,10 @@ class StockMovement extends Model {
         'cost_unit',
         'cost_total',
         'currency',
+        'foreign_unit_amount',
+        'foreign_currency',
+        'exchange_rate',
+        'valuation_difference_amount',
     ];
 
     /** @var array<string, string> */
@@ -79,6 +88,10 @@ class StockMovement extends Model {
         'original_qty' => QuantityCast::class . ':original_unit,4',
         'cost_unit' => MoneyCast::class . ':currency,4',
         'cost_total' => MoneyCast::class . ':currency,4',
+        'foreign_currency' => \CommonToolkit\Enums\CurrencyCode::class,
+        'foreign_unit_amount' => MoneyCast::class . ':foreign_currency,4',
+        'exchange_rate' => DecimalCast::class . ':6',
+        'valuation_difference_amount' => MoneyCast::class . ':currency,4',
         'occurred_at' => 'datetime',
     ];
 

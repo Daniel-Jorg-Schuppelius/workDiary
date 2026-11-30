@@ -66,6 +66,8 @@ Hat der Artikel weitere Einheiten, wählen Sie beim Hinzufügen der Position die
 
 Artikel mit der Eigenschaft „Mindesthaltbarkeit erforderlich“ verlangen beim Wareneingang Charge und Mindesthaltbarkeitsdatum; eine schon bekannte Charge bringt ihr Datum mit.
 
+**Bestellung in Fremdwährung:** Der Wareneingang einer Bestellung in anderer Währung als der des Bewertungsbuchs wird zum Monatskurs des Buchungstags umgerechnet; Preis in Bestellwährung und Kurs stehen an der Lagerbewegung (Lagerjournal). Fehlt der Kurs des Monats, wird der Wareneingang abgewiesen, bis er in der Buchhaltung unter „Buchungsregeln“ → „Umrechnungskurse“ gepflegt ist — 1:1 wird nie gebucht.
+
 ## Nachweisarten und Bestellvorschlag
 
 Unter **Pflichtnachweise → Nachweisarten** pflegen Sie eigene Nachweisarten der Organisation: Bezeichnung, Regel-Gültigkeit, Vorwarnung, Verhalten bei fehlendem Nachweis und ob die Art Pflicht ist. Mit Tags gilt die Pflicht nur für Lieferanten, die eines davon tragen (Gewerk, Leistungsart). Die Arten des Katalogs sind Vorlage und lassen sich als eigene Art übernehmen; eigene Arten werden deaktiviert statt gelöscht.

@@ -14,8 +14,9 @@ use App\Enums\Inventory\StockCountStatus;
 use App\Enums\User\Permission as P;
 use App\Http\Controllers\Concerns\ResolvesGlobalDateRange;
 use App\Http\Controllers\Controller;
-use App\Models\Inventory\{StockCount, Warehouse};
-use App\Services\Inventory\{CycleCountPlanner, StocktakeService};
+use App\Models\Customer\Customer;
+use App\Models\Inventory\{StockCount, StockCountLine, Warehouse};
+use App\Services\Inventory\{CycleCountPlanner, StockOwner, StocktakeService};
 use App\Support\{ErrorText, Sqid};
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Support\Facades\{Auth, Gate};
@@ -77,7 +78,7 @@ class StocktakeController extends Controller {
     public function mobile(StockCount $count): View {
         Gate::authorize(P::InventoryCount->value);
 
-        $count->load(['warehouse', 'lines.variant.article.units' => fn ($q) => $q->where('active', true)->orderBy('code')]);
+        $count->load(['warehouse', 'lines.lot', 'lines.bin', 'lines.variant.article.units' => fn ($q) => $q->where('active', true)->orderBy('code')]);
         $lastId = session('inventory.count.last_line');
 
         return view('inventory.counts.mobile', [
@@ -140,10 +141,13 @@ class StocktakeController extends Controller {
     public function show(StockCount $count): View {
         Gate::authorize('viewAny', Warehouse::class);
 
-        $count->load(['warehouse', 'lines.variant.article.units' => fn ($q) => $q->where('active', true)->orderBy('code')]);
+        $count->load(['warehouse', 'lines.lot', 'lines.bin', 'lines.variant.article.units' => fn ($q) => $q->where('active', true)->orderBy('code')]);
+        $ownerIds = $count->lines->map(fn (StockCountLine $line): ?int => StockOwner::customerId($line->owner_ref))->filter()->unique()->values()->all();
 
         return view('inventory.counts.show', [
             'count' => $count,
+            // Eigentümer von Kundenware je Zeile (MVP-1884): Kunden-ID → Name.
+            'owners' => $ownerIds !== [] ? Customer::query()->whereIn('id', $ownerIds)->pluck('name', 'id')->all() : [],
             'canCount' => Auth::user()?->can(P::InventoryCount->value) ?? false,
             'canApply' => Auth::user()?->can(P::InventoryCountApprove->value) ?? false,
         ]);

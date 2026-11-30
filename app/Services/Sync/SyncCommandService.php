@@ -21,10 +21,11 @@ use App\Support\MorphMap;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\{DetectsConcurrencyErrors, DetectsLostConnections, UniqueConstraintViolationException};
-use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\{Cache, DB, Log};
 use Illuminate\Validation\ValidationException;
 use PDOException;
 use RuntimeException;
+use Throwable;
 
 /**
  * Führt Offline-Sync-Befehle der Client-Outbox idempotent aus (Feature 035,
@@ -45,11 +46,18 @@ use RuntimeException;
  *    ihren Angaben zurück — sonst räumte das Gerät sie ohne Meldung.
  *  - Ein vorübergehender Datenbankfehler (Deadlock, Sperrzeit, Verbindung)
  *    wird nicht gespeichert und nicht beantwortet: der Befehl bleibt in der
- *    Outbox und kommt mit dem nächsten Senden wieder.
+ *    Outbox und kommt mit dem nächsten Senden wieder. Die Versuche werden je
+ *    Befehl gezählt (MVP-1879); nach {@see self::TRANSIENT_ATTEMPT_LIMIT}
+ *    wird er abgelehnt, sonst bliebe er endlos und unsichtbar in der Outbox.
  */
 class SyncCommandService {
     use DetectsConcurrencyErrors;
     use DetectsLostConnections;
+
+    private const int TRANSIENT_ATTEMPT_LIMIT = 5;
+
+    /** Das Gerät sendet bei jedem Öffnen und jeder Rückkehr ins Netz; ältere Zähler gehören zu einem anderen Vorfall. */
+    private const int TRANSIENT_ATTEMPT_DAYS = 7;
 
     /** @var array<string, SyncCommandHandler>|null Befehlstyp → Handler, lazy aus den Manifesten */
     private ?array $handlers = null;
@@ -112,7 +120,7 @@ class SyncCommandService {
             // Auch die DeadlockException einer inneren Transaktion; beide sind RuntimeExceptions und fielen sonst in die Ablehnung.
             report($e);
             if ($this->causedByConcurrencyError($e) || $this->causedByLostConnection($e)) {
-                return null;
+                return $this->afterTransientFailure($user, $command, $e);
             }
 
             // Der Fehlertext der Datenbank bleibt im Protokoll.
@@ -129,6 +137,44 @@ class SyncCommandService {
         } catch (RuntimeException $e) {
             return $this->reject($user, $command, ['command' => [$e->getMessage()]]);
         }
+    }
+
+    /**
+     * Zählt den vorübergehend gescheiterten Versuch. Der Zähler liegt im Cache:
+     * eine Zeile im Register wäre eine Antwort, die es nicht gibt.
+     *
+     * @param  array{client_uuid: string, type: string, payload?: array<string, mixed>, captured_at?: string|null}  $command
+     * @return array{client_uuid: string, status: string, ref: string|null, errors: array<string, mixed>|null}|null null: weiter unbeantwortet
+     */
+    private function afterTransientFailure(User $user, array $command, PDOException $e): ?array {
+        $key = 'sync-transient:1:' . $user->id . ':' . $command['client_uuid'];
+
+        try {
+            Cache::add($key, 0, CarbonImmutable::now()->addDays(self::TRANSIENT_ATTEMPT_DAYS));
+            $attempts = (int) Cache::increment($key);
+            if ($attempts < self::TRANSIENT_ATTEMPT_LIMIT) {
+                return null;
+            }
+
+            $result = $this->reject($user, $command, ['command' => [(string) __('sync.error.failed')]]);
+            Cache::forget($key);
+        } catch (Throwable) {
+            // Zähler oder Register nicht erreichbar (Datenbank-Cache ohne Verbindung): ohne Registerzeile keine Ablehnung.
+            return null;
+        }
+
+        Log::error('Offline-Befehl nach wiederholtem vorübergehendem Datenbankfehler abgelehnt', [
+            'organization_id' => $user->organization_id,
+            'user_id' => $user->id,
+            'client_uuid' => $command['client_uuid'],
+            'type' => $command['type'],
+            'captured_at' => $command['captured_at'] ?? null,
+            'attempts' => $attempts,
+            'exception' => $e::class,
+            'sqlstate' => (string) $e->getCode(),
+        ]);
+
+        return $result;
     }
 
     /**

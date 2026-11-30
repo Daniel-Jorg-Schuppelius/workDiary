@@ -133,3 +133,5 @@ collegamento.
 ## Consegna senza cliente e annullamento
 
 Una consegna senza cliente non richiede fatturazione; il suo stato di fatturazione mostra **Non richiesto**. Un ordine annullato chiude i fabbisogni di materiale mancante aperti, che non confluiscono più nelle proposte d'ordine.
+
+**Prenotare di nuovo e consumare di più:** «Prenota materiale» crea un’ulteriore prenotazione per una quantità teorica ancora aperta non appena c’è giacenza. Il consumo di una riga di materiale attinge a tutte le prenotazioni aperte dell’ordine, la più vecchia per prima. Se consuma più di quanto prenotato, il resto esce dalla giacenza libera; se non basta, non viene registrato nulla. Chiusura e annullamento liberano tutte le prenotazioni aperte dell’ordine. Le prenotazioni lasciate da chiusure o annullamenti precedenti vengono liberate dal Suo amministratore con il comando `manufacturing:reservations:release-stale` (prima con `--dry-run`).

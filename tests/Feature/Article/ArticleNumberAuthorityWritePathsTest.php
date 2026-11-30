@@ -246,6 +246,31 @@ final class ArticleNumberAuthorityWritePathsTest extends TestCase {
         $this->assertSame(1, Article::query()->where('organization_id', $this->organization->id)->where('number', 'OM-7')->count());
     }
 
+    // ── Massenauflösung ──────────────────────────────────────────────────────
+
+    /** MVP-1881: Der Probelauf zählte abgelehnte Einträge als „angelegt“. */
+    public function test_dry_run_of_the_bulk_resolver_gives_the_same_verdict_as_the_real_run(): void {
+        $this->leadByMerchandiseSystem();
+        $refused = $this->inboxItem(self::FOREIGN, 'om-1', ['name' => 'Neuer Artikel', 'number' => 'OM-7']);
+        $accepted = $this->inboxItem(self::FOREIGN, 'om-2', ['name' => 'Montagepauschale']);
+        $options = ['--organization' => (string) $this->organization->id, '--plugin' => self::FOREIGN, '--create' => true];
+        $reason = (string) __('integration.led_fields.create_refused', ['program' => $this->program, 'fields' => 'number']);
+
+        $this->artisan('integration:resolve-inbox', $options + ['--dry-run' => true])
+            ->expectsOutputToContain($reason)
+            ->expectsOutputToContain('angelegt: 1, offen: 0, übersprungen: 0, Fehler: 1')
+            ->assertExitCode(0);
+        $this->assertSame(0, $this->articleCount());
+        $this->assertSame([IntegrationInboxStatus::Open, IntegrationInboxStatus::Open], [$refused->refresh()->status, $accepted->refresh()->status]);
+
+        $this->artisan('integration:resolve-inbox', $options)
+            ->expectsOutputToContain($reason)
+            ->expectsOutputToContain('angelegt: 1, offen: 0, übersprungen: 0, Fehler: 1')
+            ->assertExitCode(0);
+        $this->assertSame(1, $this->articleCount());
+        $this->assertSame([IntegrationInboxStatus::Open, IntegrationInboxStatus::ResolvedCreated], [$refused->refresh()->status, $accepted->refresh()->status]);
+    }
+
     // ── Helfer ───────────────────────────────────────────────────────────────
 
     /** @param  array<string, mixed>  $attributes */

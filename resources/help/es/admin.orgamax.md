@@ -1,7 +1,7 @@
 ---
 title: "orgaMAX contabilidad"
 topic: admin.orgamax
-version: 3
+version: 4
 keywords:
     - API de orgaMAX
     - integración contable
@@ -50,6 +50,16 @@ reenvía a ciegas: el reintento pregunta primero — al pedido por su factura,
 al pago mediante el importe pendiente de la factura. Si no se puede decidir,
 la operación se detiene y aparece como caso en la bandeja de integración;
 compruébela entonces en orgaMAX.
+
+Una operación pendiente se decide en su caso de la bandeja de integración:
+«Comprobar de nuevo» vuelve a preguntar a orgaMAX y cierra el caso si la
+operación se ejecutó allí; no se envía nada. Si orgaMAX nunca responde con
+claridad, compruébelo usted mismo en orgaMAX y elija «Marcar como ejecutada»
+(con el número de factura en una conversión, con confirmación expresa en un
+pago) o «No ejecutada – enviar de nuevo». Una operación rechazada por orgaMAX
+se vuelve a enviar allí con «Enviar de nuevo». Cada decisión exige el permiso
+de la acción de facturación correspondiente y queda en el registro de
+auditoría.
 
 Caso fiscal: la API de orgaMAX no gestiona un tipo de impuesto, solo el tipo
 por posición. Por eso los traspasos y las facturas solo se envían sujetos a

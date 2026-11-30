@@ -24779,8 +24779,11 @@ CREATE TABLE `stock_count_lines` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
   `stock_count_id` bigint(20) unsigned NOT NULL,
   `article_variant_id` bigint(20) unsigned NOT NULL,
+  `stock_lot_id` bigint(20) unsigned DEFAULT NULL,
+  `bin_id` bigint(20) unsigned DEFAULT NULL,
   `stock_state` varchar(12) NOT NULL DEFAULT 'physical',
   `ownership_type` varchar(12) NOT NULL DEFAULT 'own',
+  `owner_ref` varchar(64) DEFAULT NULL,
   `book_qty` decimal(18,4) NOT NULL DEFAULT 0.0000,
   `counted_qty` decimal(18,4) DEFAULT NULL,
   `applied` tinyint(1) NOT NULL DEFAULT 0,
@@ -24791,8 +24794,12 @@ CREATE TABLE `stock_count_lines` (
   KEY `stock_count_lines_article_variant_id_foreign` (`article_variant_id`),
   KEY `stock_count_lines_counted_by_foreign` (`counted_by`),
   KEY `stock_count_lines_stock_count_id_index` (`stock_count_id`),
+  KEY `stock_count_lines_lot_fk` (`stock_lot_id`),
+  KEY `stock_count_lines_bin_fk` (`bin_id`),
   CONSTRAINT `stock_count_lines_article_variant_id_foreign` FOREIGN KEY (`article_variant_id`) REFERENCES `article_variants` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `stock_count_lines_bin_fk` FOREIGN KEY (`bin_id`) REFERENCES `warehouse_bins` (`id`),
   CONSTRAINT `stock_count_lines_counted_by_foreign` FOREIGN KEY (`counted_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `stock_count_lines_lot_fk` FOREIGN KEY (`stock_lot_id`) REFERENCES `stock_lots` (`id`) ON DELETE SET NULL,
   CONSTRAINT `stock_count_lines_stock_count_id_foreign` FOREIGN KEY (`stock_count_id`) REFERENCES `stock_counts` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
@@ -24945,6 +24952,10 @@ CREATE TABLE `stock_movements` (
   `currency` varchar(3) DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
+  `foreign_unit_amount` decimal(18,4) DEFAULT NULL,
+  `foreign_currency` varchar(3) DEFAULT NULL,
+  `exchange_rate` decimal(18,6) DEFAULT NULL,
+  `valuation_difference_amount` decimal(18,4) DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `stock_mov_idem_unique` (`organization_id`,`idempotency_key`),
   KEY `stock_movements_actor_user_id_foreign` (`actor_user_id`),
@@ -29896,3 +29907,5 @@ INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1151,'2027_05_04_1
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1152,'2027_05_05_100000_create_lexoffice_time_vouchers_table',10);
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1153,'2027_05_05_100100_move_lexoffice_time_voucher_references',10);
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1154,'2027_05_06_120000_add_result_conflict_to_sync_commands',11);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1155,'2027_05_07_100000_add_conversion_and_difference_to_stock_movements',12);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1156,'2027_05_08_100000_add_lot_bin_owner_to_stock_count_lines',13);

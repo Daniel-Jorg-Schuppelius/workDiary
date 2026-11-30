@@ -105,6 +105,9 @@ return [
         'unit' => 'Unidad',
         'unit_cost' => 'Coste de entrada por unidad',
         'unit_cost_hint' => 'Solo para entradas en stock propio, en la moneda de la valoración. Vacío: precio de compra de la variante; sin él, la media actual.',
+        'owner_customer' => 'Propietario (material del cliente)',
+        'owner_none' => 'sin propietario',
+        'owner_customer_hint' => 'Propietario solo para material del cliente: con propietario, la salida y la reserva comprueban el stock de ese cliente. Sin propietario, el material de clientes del almacén cuenta en conjunto.',
     ],
     'empty' => [
         'warehouses' => 'Aún no se han creado almacenes.',
@@ -171,6 +174,8 @@ return [
         'not_found' => 'Inventario no encontrado.',
         'forbidden' => 'Sin permiso para recuentos de inventario.',
         'nothing_counted' => 'Aún no se ha registrado ninguna cantidad contada; la revisión necesita al menos una.',
+        'scan_ambiguous' => 'Esta variante figura en el inventario en varios lotes o ubicaciones. Escanee el código del lote o introduzca la cantidad en la línea correspondiente de la lista de recuento.',
+        'no_lot' => 'sin lote',
         'submit_review' => 'Terminar el recuento',
         'submit_review_confirm' => '¿Terminar el recuento? Las cantidades quedan bloqueadas hasta la aprobación o la reapertura.',
         'reopen' => 'Reabrir el recuento',
@@ -374,7 +379,10 @@ return [
             'entered' => 'Registrado como',
             'lot' => 'Lote',
             'actor' => 'Registrado por',
+            'value' => 'Valor',
         ],
+        'converted' => 'de :amount por unidad, tipo de cambio :rate',
+        'valuation_difference' => 'Diferencia de valoración :amount',
     ],
     'reservation' => [
         'edit' => 'Modificar reserva',
@@ -531,6 +539,11 @@ return [
         'unit_quantity_too_small' => 'La cantidad equivale a cero en la unidad base. Compruebe la cantidad y la unidad «:unit».',
         'shelf_life_required' => 'Artículo con caducidad: indique el lote y la fecha de consumo preferente.',
         'shelf_life_manual_receipt' => 'Artículo con caducidad: registre la entrada mediante la recepción de mercancía (pedido) con lote y fecha de consumo preferente.',
+        'exchange_rate_missing' => 'No hay ningún tipo de cambio registrado para :currency en :month (libro de valoración en :book). Mantenga el tipo mensual en la contabilidad, en «Reglas contables» → «Tipos de cambio», y registre de nuevo la entrada.',
+        'insufficient_owner' => 'De la mercancía de este cliente solo hay :available disponibles. La mercancía de otros clientes no cubre el registro.',
+        'owner_needs_customer_stock' => 'Solo se puede indicar un propietario para material del cliente.',
+        'owner_unknown' => 'No se ha encontrado el propietario seleccionado.',
+        'owner_no_negative' => 'La mercancía de un cliente no se puede registrar en stock negativo. Registre sin propietario o sin la autorización de stock negativo.',
     ],
     // Vier-Augen-Freigabe Negativbestand (MVP-1626)
     'negative' => [

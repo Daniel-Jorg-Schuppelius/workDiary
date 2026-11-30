@@ -18,7 +18,7 @@ use App\Models\Customer\Customer;
 use App\Models\Inventory\{StockLevelSetting, StockLot, StockMovement, StockReservation, Warehouse, WarehouseBin};
 use App\Models\Platform\Organization;
 use App\Rules\NonNegativeDecimal;
-use App\Services\Inventory\{CustomerStockAllocationService, EnteredQuantity, InventoryLedger, InventoryValuationManager, LotStockReader, ManualStockReceipt, NegativeStockApproval, ReservationService, StockLevelService};
+use App\Services\Inventory\{CustomerStockAllocationService, EnteredQuantity, InventoryLedger, InventoryValuationManager, LotStockReader, ManualStockReceipt, NegativeStockApproval, ReservationService, StockLevelService, StockOwner};
 use App\Support\{ErrorText, Sqid};
 use App\Support\MorphMap;
 use CommonToolkit\Helper\Data\StringHelper;
@@ -153,21 +153,25 @@ class StockController extends Controller {
         $selected = $selectedId !== null ? $warehouses->firstWhere('id', $selectedId) : null;
         $search = $request->string('q')->toString();
         $range = $this->globalDateRange();
+        $movements = StockMovement::query()
+            ->with(['variant.article', 'warehouse', 'bin', 'lot', 'actor'])
+            ->when($selected instanceof Warehouse, fn ($q) => $q->where('warehouse_id', $selected?->id))
+            ->when($search !== '', fn ($q) => $q->whereHas('variant', fn ($v) => $v
+                ->whereLikeEscaped('sku', $search)
+                ->orWhereHas('article', fn ($a) => $a->whereLikeEscaped('name', $search))))
+            ->whereBetween('occurred_at', [$range['from']->startOfDay(), $range['to']->endOfDay()])
+            ->orderByDesc('occurred_at')->orderByDesc('id')
+            ->paginate(50)
+            ->withQueryString();
+        $ownerIds = collect($movements->items())->map(fn (StockMovement $movement): ?int => StockOwner::customerId($movement->owner_ref))->filter()->unique()->values()->all();
 
         return view('inventory.journal', [
             'warehouses' => $warehouses,
             'selected' => $selected,
             'search' => $search,
-            'movements' => StockMovement::query()
-                ->with(['variant.article', 'warehouse', 'bin', 'lot', 'actor'])
-                ->when($selected instanceof Warehouse, fn ($q) => $q->where('warehouse_id', $selected?->id))
-                ->when($search !== '', fn ($q) => $q->whereHas('variant', fn ($v) => $v
-                    ->whereLikeEscaped('sku', $search)
-                    ->orWhereHas('article', fn ($a) => $a->whereLikeEscaped('name', $search))))
-                ->whereBetween('occurred_at', [$range['from']->startOfDay(), $range['to']->endOfDay()])
-                ->orderByDesc('occurred_at')->orderByDesc('id')
-                ->paginate(50)
-                ->withQueryString(),
+            'movements' => $movements,
+            // Eigentümer von Kundenware (MVP-1877): Kunden-ID → Name.
+            'owners' => $ownerIds !== [] ? Customer::query()->whereIn('id', $ownerIds)->pluck('name', 'id')->all() : [],
         ]);
     }
 
@@ -255,6 +259,8 @@ class StockController extends Controller {
             'ownership' => ['required', \Illuminate\Validation\Rule::enum(OwnershipType::class)],
             'allow_negative' => ['sometimes', 'boolean'],
             'cost_customer' => ['nullable', 'string'],
+            // Eigentümer von Kundenware (MVP-1877): Abgang und Reservierung prüfen dann dessen Ware.
+            'owner_customer' => ['nullable', 'string'],
             'bin' => ['nullable', 'string'],
             'lot' => ['nullable', 'string'],
             // Einstandspreis je erfasster Einheit (MVP-1709), nur für den Eingang in Eigenbestand.
@@ -305,6 +311,23 @@ class StockController extends Controller {
             return back()->with('error', __('inventory.error.bin_with_customer'));
         }
 
+        $ownerRef = null;
+        if (! empty($data['owner_customer'])) {
+            if ($ownership !== OwnershipType::Customer) {
+                return back()->withInput()->with('error', __('inventory.error.owner_needs_customer_stock'));
+            }
+            $ownerId = Sqid::decodeOrNumeric(Customer::class, (string) $data['owner_customer']);
+            $owner = $ownerId !== null ? Customer::query()->find($ownerId) : null;
+            if (! $owner instanceof Customer) {
+                return back()->withInput()->with('error', __('inventory.error.owner_unknown'));
+            }
+            // Ware eines Kunden, die nicht da ist, lässt sich nicht entnehmen — auch nicht mit Freigabe.
+            if ((bool) ($data['allow_negative'] ?? false)) {
+                return back()->withInput()->with('error', __('inventory.error.owner_no_negative'));
+            }
+            $ownerRef = StockOwner::ref($owner);
+        }
+
         // Vollaudit 2026-07 (M19, E2): chargen-/serienpflichtige Artikel nicht still als anonymer Bestand buchen.
         // Zugang nur über den Wareneingang, Serien gar nicht; die Entnahme chargenpflichtiger Artikel muss ganz
         // aus Chargen kommen (gewählt oder FEFO). Reservierung/Freigabe bleibt zulässig.
@@ -343,16 +366,16 @@ class StockController extends Controller {
 
         try {
             match ((string) $data['movement']) {
-                'receipt' => $this->receipts->book($variant, $warehouse, $entered, $ownership, StringHelper::trimToNull($data['unit_cost'] ?? null), $bin, $actor),
+                'receipt' => $this->receipts->book($variant, $warehouse, $entered, $ownership, StringHelper::trimToNull($data['unit_cost'] ?? null), $bin, $actor, $ownerRef),
                 // Eigenbestand bewertet nach dem Verfahren der Variante wie Auslieferung und Verbrauch (MVP-1692);
                 // Fremdbestand (Kunde, Kommission, Lieferant, Projekt) hat keinen eigenen Bewertungsstand.
                 'issue' => match (true) {
                     $costCustomer instanceof Customer && $ownership === OwnershipType::Own => app(CustomerStockAllocationService::class)->issueForCustomer($costCustomer, $variant, $warehouse, $qty, actorUserId: $actor, lot: $lot, requireLot: $lotTracked, entered: $entered),
                     $organization instanceof Organization && $ownership === OwnershipType::Own => $this->valuation->forVariant($variant, $organization)->issue($variant, $warehouse, $qty, allowNegative: $allowNegative, actorUserId: $actor, lot: $lot, requireLot: $lotTracked, entered: $entered, bin: $bin),
-                    default => $this->ledger->issue($variant, $warehouse, $qty, $ownership, allowNegative: $allowNegative, actorUserId: $actor, bin: $bin, lot: $lot, requireLot: $lotTracked, entered: $entered),
+                    default => $this->ledger->issue($variant, $warehouse, $qty, $ownership, allowNegative: $allowNegative, actorUserId: $actor, bin: $bin, lot: $lot, requireLot: $lotTracked, entered: $entered, ownerRef: $ownerRef),
                 },
-                'reserve' => $this->ledger->reserve($variant, $warehouse, $qty, $ownership, actorUserId: $actor, bin: $bin, entered: $entered),
-                'release' => $this->ledger->releaseReservation($variant, $warehouse, $qty, $ownership, actorUserId: $actor, bin: $bin, entered: $entered),
+                'reserve' => $this->ledger->reserve($variant, $warehouse, $qty, $ownership, actorUserId: $actor, bin: $bin, entered: $entered, ownerRef: $ownerRef),
+                'release' => $this->ledger->releaseReservation($variant, $warehouse, $qty, $ownership, actorUserId: $actor, bin: $bin, entered: $entered, ownerRef: $ownerRef),
                 default => throw new RuntimeException('Unbekannte Bewegungsart.'),
             };
         } catch (RuntimeException $e) {

@@ -14,7 +14,7 @@ namespace App\Services\Procurement;
 
 use App\Enums\Article\{ArticleStatus, ArticleType};
 use App\Enums\Procurement\CatalogItemStatus;
-use App\Models\Article\{Article, ArticleOptionDefinition, ArticleOptionValue, ArticleVariant};
+use App\Models\Article\{Article, ArticleOptionDefinition, ArticleOptionValue, ArticleSupply, ArticleVariant};
 use App\Models\Platform\Organization;
 use App\Models\Supplier\{SupplierCatalogItem, SupplierCatalogSource};
 use App\Services\Article\{ArticleService, VariantResolver};
@@ -195,6 +195,10 @@ class CatalogArticleAdopter {
                 $withAttrs = array_values(array_filter($items, fn (SupplierCatalogItem $i): bool => $this->variantAttributes($i) !== []));
                 $plainItems = array_values(array_filter($items, fn (SupplierCatalogItem $i): bool => $this->variantAttributes($i) === []));
 
+                if ($article === null && $numbersLed) {
+                    $article = $this->articleBySupplierNumber($source, $items);
+                }
+
                 if ($article === null) {
                     $first = $items[0];
                     $plainSingle = $withAttrs === [] && count($plainItems) === 1;
@@ -289,7 +293,7 @@ class CatalogArticleAdopter {
         $signature = $this->variants->signature($values);
         $existing = $article->variants()->where('option_signature', $signature)->first();
         if ($existing instanceof ArticleVariant) {
-            if (trim((string) $existing->sku) === trim((string) $item->external_no)) {
+            if ($this->isSameOffer($existing, $item, $numbersLed)) {
                 $this->links->link($item, $article, $existing);
                 $summary['linked']++;
             } else {
@@ -316,6 +320,48 @@ class CatalogArticleAdopter {
         $summary['linked']++;
 
         return true;
+    }
+
+    /**
+     * Gehört die vorhandene Variante gleicher Optionskombination zu dieser
+     * Position? Die SKU entscheidet nur, wenn die Übernahme sie selbst als
+     * Offer-Key schreibt. Führt eine Warenwirtschaft die Nummern (MVP-1881),
+     * ist sie leer oder deren Nummer: dann weist die Kombination die Variante
+     * aus, solange keine andere Position der Quelle an ihr hängt.
+     */
+    private function isSameOffer(ArticleVariant $existing, SupplierCatalogItem $item, bool $numbersLed): bool {
+        $sku = trim((string) $existing->sku);
+        if ($sku === trim((string) $item->external_no)) {
+            return true;
+        }
+        if (! $numbersLed && $sku !== '') {
+            return false;
+        }
+
+        return ! SupplierCatalogItem::query()
+            ->where('supplier_catalog_source_id', $item->supplier_catalog_source_id)
+            ->where('article_variant_id', $existing->id)
+            ->whereKeyNot($item->getKey())
+            ->exists();
+    }
+
+    /**
+     * Ohne SKU an der Variante weist nur die Lieferantennummer der Bezugsquelle
+     * den schon übernommenen Artikel aus (MVP-1881): sind alle Positionen der
+     * Gruppe gelöst, entstünde sonst ein zweiter Artikel.
+     *
+     * @param  list<SupplierCatalogItem>  $items
+     */
+    private function articleBySupplierNumber(SupplierCatalogSource $source, array $items): ?Article {
+        $supply = ArticleSupply::query()
+            ->where('organization_id', $source->organization_id)
+            ->where('supplier_id', $source->supplier_id)
+            ->whereIn('supplier_sku', array_map(static fn (SupplierCatalogItem $i): string => (string) $i->external_no, $items))
+            ->with('article')
+            ->orderBy('id')
+            ->first();
+
+        return $supply?->article;
     }
 
     /**

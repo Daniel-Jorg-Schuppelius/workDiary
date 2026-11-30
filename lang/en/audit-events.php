@@ -681,6 +681,8 @@ return [
         'countApproved' => 'Stock count differences approved',
         'countStatusChanged' => 'Stocktake: status changed',
         'valuationAligned' => 'Valuation book aligned with stock (estimated)',
+        'valuationRepaired' => 'Valuation book repaired',
+        'valuationLayersReset' => 'Residual layers set to zero on change of valuation method',
     ],
     'stock_lot' => [
         'blocked' => 'Lot blocked',
@@ -915,6 +917,10 @@ return [
     'orgamax_invoice_locked' => 'orgaMAX invoice locked',
     'orgamax_invoice_pdf_fetched' => 'orgaMAX invoice PDF fetched',
     'orgamax_invoice_send_requested' => 'orgaMAX invoice dispatch requested',
+    'orgamax_outbox_marked_executed' => 'orgaMAX: operation marked as carried out',
+    'orgamax_outbox_marked_not_executed' => 'orgaMAX: operation marked as not carried out and sent again',
+    'orgamax_outbox_rechecked' => 'orgaMAX: operation checked again',
+    'orgamax_outbox_resent' => 'orgaMAX: rejected operation sent again',
     'orgamax_payment_requested' => 'orgaMAX payment requested',
     'orgamax_scopes_missing' => 'orgaMAX scopes missing',
     'organization' => [

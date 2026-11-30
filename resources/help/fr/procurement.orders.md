@@ -67,6 +67,8 @@ Si l’article possède d’autres unités, vous choisissez l’**unité de comm
 
 Les articles portant la propriété « durée de conservation requise » exigent un lot et une date limite de consommation à la réception ; un lot déjà connu apporte sa date.
 
+**Commande en devise étrangère :** la réception d’une commande dans une autre devise que celle du livre de valorisation est convertie au taux mensuel du jour de l’écriture ; le prix dans la devise de la commande et le taux figurent au mouvement de stock (journal de stock). Si le taux du mois manque, la réception est refusée jusqu’à sa saisie dans la comptabilité sous « Règles comptables » → « Taux de change » — elle n’est jamais enregistrée à 1:1.
+
 ## Types de justificatifs et proposition de commande
 
 Sous **Justificatifs obligatoires → Types de justificatifs**, vous gérez les types propres à l’organisation : désignation, validité standard, préavis, comportement en cas de justificatif manquant et caractère obligatoire. Avec des étiquettes, l’obligation ne vaut que pour les fournisseurs qui en portent une (corps de métier, type de prestation). Les types du catalogue servent de modèle et peuvent être repris comme type propre ; les types propres sont désactivés au lieu d’être supprimés.

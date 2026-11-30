@@ -15,6 +15,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Platform\User;
 use App\Models\Schedule\{ScheduledShift, ShiftType};
 use App\Support\{ErrorText, Setting};
+use App\Support\Query\DateRange;
 use Carbon\Carbon;
 use CommonToolkit\Entities\XLSX\Cell;
 use CommonToolkit\Parsers\{CSVDocumentParser, XLSXDocumentParser};
@@ -148,18 +149,21 @@ class ScheduleImportController extends Controller {
                     $shiftTypeId = $shiftTypes[$mapped['shift_type']] ?? null;
                 }
 
-                ScheduledShift::updateOrCreate(
-                    ['user_id' => $userId, 'date' => $date],
-                    [
-                        'shift_type_id' => $shiftTypeId,
-                        'start_time' => $this->normalizeTime($mapped['start_time'] ?? null),
-                        'end_time' => $this->normalizeTime($mapped['end_time'] ?? null),
-                        'note' => $mapped['note'] ?? null,
-                        'status' => ScheduledShiftStatus::Draft,
-                        'created_by' => $auth->id,
-                        'updated_by' => $auth->id,
-                    ]
-                );
+                // Über die Tagesgrenzen suchen: `date:Y-m-d` speichert Text roh und Zeitobjekte mit Uhrzeit, Gleichheit träfe nur eine Form.
+                $shift = ScheduledShift::query()
+                    ->where('user_id', $userId)
+                    ->whereBetween('date', DateRange::days($date, $date))
+                    ->orderBy('id')
+                    ->first() ?? new ScheduledShift(['user_id' => $userId, 'date' => $date]);
+                $shift->fill([
+                    'shift_type_id' => $shiftTypeId,
+                    'start_time' => $this->normalizeTime($mapped['start_time'] ?? null),
+                    'end_time' => $this->normalizeTime($mapped['end_time'] ?? null),
+                    'note' => $mapped['note'] ?? null,
+                    'status' => ScheduledShiftStatus::Draft,
+                    'created_by' => $auth->id,
+                    'updated_by' => $auth->id,
+                ])->save();
 
                 $imported++;
             } catch (\Throwable $e) {

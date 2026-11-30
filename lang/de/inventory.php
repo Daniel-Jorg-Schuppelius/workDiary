@@ -105,6 +105,9 @@ return [
         'unit' => 'Einheit',
         'unit_cost' => 'Einstandspreis je Einheit',
         'unit_cost_hint' => 'Nur beim Eingang in Eigenbestand, in der Währung der Bewertung. Leer: Einkaufspreis der Variante, ohne ihn der aktuelle Durchschnitt.',
+        'owner_customer' => 'Eigentümer (Kundenmaterial)',
+        'owner_none' => 'ohne Eigentümer',
+        'owner_customer_hint' => 'Eigentümer nur bei Kundenmaterial: Mit Eigentümer prüfen Entnahme und Reservierung den Bestand dieses Kunden. Ohne Eigentümer zählt das Kundenmaterial im Lager insgesamt.',
     ],
     'empty' => [
         'warehouses' => 'Noch keine Lagerorte angelegt.',
@@ -171,6 +174,8 @@ return [
         'not_found' => 'Inventur nicht gefunden.',
         'forbidden' => 'Keine Berechtigung für Inventurzählungen.',
         'nothing_counted' => 'Noch keine Zählmenge erfasst — die Prüfung braucht mindestens eine.',
+        'scan_ambiguous' => 'Diese Variante liegt in der Inventur in mehreren Chargen oder auf mehreren Lagerplätzen. Bitte scannen Sie den Chargencode oder tragen Sie die Menge in der Zählliste in die passende Zeile ein.',
+        'no_lot' => 'ohne Charge',
         'submit_review' => 'Zählung abschließen',
         'submit_review_confirm' => 'Zählung abschließen? Die Mengen sind danach bis zur Freigabe oder Wiederöffnung gesperrt.',
         'reopen' => 'Zählung wieder öffnen',
@@ -374,7 +379,10 @@ return [
             'entered' => 'Erfasst als',
             'lot' => 'Charge',
             'actor' => 'Gebucht von',
+            'value' => 'Wert',
         ],
+        'converted' => 'aus :amount je Einheit, Kurs :rate',
+        'valuation_difference' => 'Bewertungsdifferenz :amount',
     ],
     'reservation' => [
         'edit' => 'Reservierung ändern',
@@ -531,6 +539,11 @@ return [
         'unit_quantity_too_small' => 'Die Menge ergibt in der Basiseinheit null. Bitte prüfen Sie Menge und Einheit „:unit“.',
         'shelf_life_required' => 'Artikel mit Mindesthaltbarkeit: Bitte Charge und Mindesthaltbarkeitsdatum angeben.',
         'shelf_life_manual_receipt' => 'Artikel mit Mindesthaltbarkeit: Zugang bitte über den Wareneingang (Bestellung) mit Charge und Mindesthaltbarkeitsdatum buchen.',
+        'exchange_rate_missing' => 'Für :currency ist kein Umrechnungskurs für :month hinterlegt (Bewertungsbuch in :book). Bitte pflegen Sie den Monatskurs in der Buchhaltung unter „Buchungsregeln“ → „Umrechnungskurse“ und buchen Sie den Eingang erneut.',
+        'insufficient_owner' => 'Von der Ware dieses Kunden sind nur :available verfügbar. Ware anderer Kunden deckt die Buchung nicht.',
+        'owner_needs_customer_stock' => 'Ein Eigentümer lässt sich nur für Kundenmaterial angeben.',
+        'owner_unknown' => 'Der gewählte Eigentümer wurde nicht gefunden.',
+        'owner_no_negative' => 'Ware eines Kunden lässt sich nicht in den Negativbestand buchen. Bitte buchen Sie ohne Eigentümer oder ohne Freigabe für Negativbestand.',
     ],
     // Vier-Augen-Freigabe Negativbestand (MVP-1626)
     'negative' => [

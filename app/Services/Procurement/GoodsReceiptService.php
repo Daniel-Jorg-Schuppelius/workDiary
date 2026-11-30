@@ -17,8 +17,9 @@ use App\Models\Article\ArticleVariant;
 use App\Models\Inventory\{StockMovement, Warehouse};
 use App\Models\Platform\Organization;
 use App\Models\Procurement\{PurchaseOrder, PurchaseOrderLine};
-use App\Services\Inventory\{EnteredQuantity, InventoryLedger, InventoryValuationManager};
+use App\Services\Inventory\{EnteredQuantity, InventoryLedger, InventoryValuationManager, ReceiptCosting};
 use App\Support\DecimalQty;
+use CommonToolkit\ValueObjects\Money;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
@@ -26,7 +27,8 @@ use RuntimeException;
  * Wareneingang gegen eine Bestellung (Feature 048, E4). Bucht die gelieferte
  * Menge bewertet in das Bestell-Lager und schreibt `received_qty` der Bestellzeile
  * fort — in der Einheit der Zeile, das Lager führt die Basiseinheit (MVP-1584). Teil- und Überlieferung sind zulässig; der Bestellstatus wird daraus neu
- * abgeleitet (teilweise/vollständig geliefert).
+ * abgeleitet (teilweise/vollständig geliefert). Eine Bestellung in Fremdwährung geht zum Kurs des Buchungstags in
+ * der Währung des Bewertungsbuchs ein; Einstand in Bestellwährung und Kurs stehen an der Bewegung (MVP-1874).
  */
 class GoodsReceiptService {
     public const int SCALE = 4;
@@ -36,6 +38,7 @@ class GoodsReceiptService {
         private readonly InventoryLedger $ledger,
         private readonly \App\Services\Inventory\LotService $lots,
         private readonly \App\Services\Inventory\SerialService $serials,
+        private readonly ReceiptCosting $costing,
     ) {}
 
     public function receive(PurchaseOrderLine $line, string $qty, ?string $unitCost = null, ?int $actorUserId = null, ?string $lotNo = null, ?string $bestBefore = null, ?string $serialNo = null): StockMovement {
@@ -92,6 +95,17 @@ class GoodsReceiptService {
             // Zeile darf das read-modify-write von received_qty nicht überschreiben.
             $line = PurchaseOrderLine::query()->lockForUpdate()->find($line->id) ?? $line;
 
+            // Fremdwährung zum Kurs des Buchungstags in die Währung des Buchs (MVP-1874); ohne Kurs scheitert der Eingang hier.
+            $strategy = $organization instanceof Organization ? $this->valuation->forVariant($variant, $organization) : null;
+            $conversion = null;
+            $currency = $line->currency;
+            if ($strategy !== null) {
+                [$bookCost, $conversion] = $this->costing->inBookCurrency($strategy, $variant, $warehouse, $organization, Money::of($cost, $currency, self::SCALE));
+                // Ohne Währungswechsel bleibt der Einstand in voller Auflösung der Einheitenumrechnung.
+                $cost = $bookCost->getCurrency() === $currency ? $cost : $bookCost->getAmount();
+                $currency = $bookCost->getCurrency();
+            }
+
             if (trim((string) $lotNo) !== '') {
                 // Chargen-Eingang (M19) nach dem Verfahren der Variante (MVP-1735): Lot anlegen/finden und bewertet in die
                 // Charge buchen — statt anonymem Bestand; die Bestellzeile ist der Beleg wie beim Eingang ohne Charge.
@@ -100,10 +114,10 @@ class GoodsReceiptService {
                 if (($variant->article->shelf_life_required ?? false) && $lot->best_before === null) {
                     throw new RuntimeException((string) __('inventory.error.shelf_life_required'));
                 }
-                $movement = $this->lots->receiveIntoLot($variant, $warehouse, $baseQty, $cost, $lot, $line->currency->value, $actorUserId, $entered, $line);
+                $movement = $this->lots->receiveIntoLot($variant, $warehouse, $baseQty, $cost, $lot, $currency->value, $actorUserId, $entered, $line, $conversion);
             } else {
-                $movement = $organization instanceof Organization
-                    ? $this->valuation->forVariant($variant, $organization)->receipt($variant, $warehouse, $baseQty, $cost, $line->currency->value, $actorUserId, $line, $entered)
+                $movement = $strategy !== null
+                    ? $strategy->receipt($variant, $warehouse, $baseQty, $cost, $currency->value, $actorUserId, $line, $entered, conversion: $conversion)
                     : $this->ledger->receipt($variant, $warehouse, $baseQty, actorUserId: $actorUserId, entered: $entered, source: $line);
             }
 

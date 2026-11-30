@@ -73,6 +73,27 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/)
   Stempel-Rufnummern zuordnen, etwa Mobiltelefon und Festnetz; jede stempelt
   und lässt sich einzeln entfernen. Eine Rufnummer gehört weiter genau einem
   Mitarbeitenden.
+- Lager (`MVP-1874`): Eine Bestellung in Fremdwährung lässt sich einbuchen.
+  Der Einstand geht zum Monatskurs des Buchungstags in der Währung des
+  Bewertungsbuchs ein; Preis in Bestellwährung und Kurs stehen an der Bewegung
+  und im Lagerjournal. Fehlt der Kurs, wird nichts gebucht, und die Meldung
+  nennt, wo er zu pflegen ist. Der manuelle Eingang folgt derselben Regel.
+- Lager (`MVP-1875`): Gleicht ein Zugang eine Unterdeckung aus, steht die
+  Bewertungsdifferenz an seiner Bewegung und im Lagerjournal (neue Spalte
+  „Wert“). Gebucht wird sie nicht.
+- Lager (`MVP-1876`): `inventory:valuation-check` meldet zusätzlich einen
+  Durchschnitt von null oder darunter bei positivem Bestand und Bücher in
+  fremder Währung. Mit `--repair` (zuerst `--dry-run`) senkt der Befehl ein
+  Buch über dem Bestand und leitet einen verfälschten Durchschnitt aus dem
+  Journal her; jede Reparatur steht im Audit, gelöscht wird nichts.
+- Lager (`MVP-1877`): Bei Kundenmaterial lässt sich im Buchungsformular der
+  Kunde als Eigentümer wählen. Entnahme und Reservierung mit Eigentümer prüfen
+  nur dessen Ware; das Lagerjournal nennt den Eigentümer.
+- orgaMAX (`MVP-1878`): Ein Vorgang mit unklarem Ausgang bietet im
+  Integrations-Eingang „Erneut prüfen“, „Als ausgeführt markieren“ (mit
+  Rechnungsnummer bzw. Bestätigung) und „Nicht ausgeführt – erneut senden“.
+  Jede Entscheidung braucht das Recht der auslösenden Aktion und steht im
+  Audit.
 ### Geändert
 
 - Externe Rechnungen (`MVP-1843`): easybill, sevDesk und orgaMAX lesen die
@@ -201,6 +222,35 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/)
   den letzten Tag des Zeitraums (MariaDB war nicht betroffen).
 - Backup-Nachweis: Bei externer Ablage verlangt die Bestätigung von Hand
   immer eine zweite Person, auch nach bestandenem Prüfsummenvergleich.
+- Offline (`MVP-1879`): Scheitert derselbe offline erfasste Eintrag fünfmal
+  an einem vorübergehenden Serverfehler, wird er abgelehnt und erscheint am
+  Gerät unter „Offline-Änderungen“, statt endlos in der Warteschlange zu
+  bleiben.
+- Leitungssicht und Domains (`MVP-1880`): Die Lead-Kennzahl zählt den letzten
+  Tag des Zeitraums mit. Domains, die heute ablaufen, stehen in Kachel,
+  Korridoren, Kostenprognose und Fristen-Scan; bisher fielen sie heraus.
+- Artikelnummern (`MVP-1881`): Der Probelauf von
+  `integration:resolve-inbox --create` fällt dasselbe Urteil wie der echte
+  Lauf. Führt eine Warenwirtschaft die Nummern, wird eine gelöste
+  Katalogposition wieder mit ihrer Variante verknüpft.
+- Reklamation (`MVP-1882`): Ein Rückläufer in Qualitätsprüfung oder Sperre
+  nimmt dem übrigen Bestand nichts mehr weg: Liegen 10 Stück frei im Regal,
+  bleiben 10 verfügbar. Der physische Bestand zeigt die zurückgekommene Ware
+  sofort mit; die Wiedereinlagerung gibt sie frei, Verschrottung und
+  Rücksendung an den Lieferanten buchen sie bewertet aus.
+- Fertigung (`MVP-1883`): Nach einer Nachreservierung lässt sich das Material
+  wieder vollständig verbrauchen; Mehrverbrauch geht aus freiem Bestand ab.
+  Abschluss und Storno geben alles frei, was der Auftrag noch reserviert
+  hält. Bisher blieb die erste Reservierung dauerhaft stehen.
+- Inventur (`MVP-1884`): Die Zählliste führt je Charge, Lagerplatz und
+  Eigentümer eine eigene Zeile, und die Differenz wird genau dort gebucht;
+  dasselbe gilt für die Gegenbuchung eines Spiegelkonflikts. Bisher stimmten
+  Chargenliste und Platzbestand nach einer Inventurdifferenz nicht mehr mit
+  der Zählung überein.
+- Lagerbewertung (`MVP-1885`, `MVP-1886`): Beim Wechsel des
+  Bewertungsverfahrens gilt das Buch des bisherigen Verfahrens: Alte
+  Schichtreste verfälschen den Wert nach dem Wechsel zu FIFO/FEFO nicht mehr,
+  und ein negativer Bestand geht beim Wechsel zum Durchschnitt mit ins Buch.
 ### Hinweise zum Update
 
 - Neuer täglicher Lauf `incoming-invoices:cleanup` (03:55). Wer Mailtexte
@@ -229,6 +279,24 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/)
   steht.
 - Lexoffice: „Zeiten übertragen“ sendet erst nach der Bestätigung in der
   Vorschau.
+
+- Migration `2027_05_07_100000` (Lagerbewegungen: Einstand in Belegwährung,
+  Kurs, Bewertungsdifferenz). Für Bestellungen in Fremdwährung die Monatskurse
+  pflegen; ohne Kurs wird der Wareneingang abgewiesen. Ein leeres
+  Bewertungsbuch führt die Standardwährung der Organisation. Nach dem Update
+  `inventory:valuation-check --repair --dry-run` ansehen.
+
+- Migration `2027_05_08_100000` (Inventur: Charge, Lagerplatz und Eigentümer
+  an den Zählzeilen). Einmalig nach dem Update, jeweils zuerst mit
+  `--dry-run`: `inventory:returns:align-quarantine` (Rückläufer alten Musters
+  physisch nachbuchen) und `manufacturing:reservations:release-stale`
+  (Reservierungen abgeschlossener oder stornierter Fertigungsaufträge
+  freigeben).
+- Inventur: Steht eine Variante in mehreren Chargen oder Lagerplätzen in der
+  Zählung, nimmt die Erfassung einen Scan ohne Chargencode nicht mehr an.
+- Bestandsspiegel: Ein Rückläufer wird einer angeschlossenen Warenwirtschaft
+  jetzt beim Wareneingang als physischer Zugang gemeldet, nicht erst bei der
+  Wiedereinlagerung.
 
 ## [1.5.0] - 2026-11-29
 

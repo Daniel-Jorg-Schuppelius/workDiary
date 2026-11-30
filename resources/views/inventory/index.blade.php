@@ -135,6 +135,16 @@
                                 @endforeach
                             </select>
                         </div>
+                        {{-- Eigentümer von Kundenware (MVP-1877): Abgang und Reservierung prüfen dann nur dessen Ware. --}}
+                        <div class="fieldset">
+                            <label for="owner_customer" class="fieldset-label">{{ __('inventory.field.owner_customer') }}</label>
+                            <select id="owner_customer" name="owner_customer" class="select select-sm select-bordered" aria-describedby="movement-owner-hint">
+                                <option value="">{{ __('inventory.field.owner_none') }}</option>
+                                @foreach ($costCustomers as $c)
+                                    <option value="{{ $c->sqid }}" @selected(old('owner_customer') === $c->sqid)>{{ $c->name }}</option>
+                                @endforeach
+                            </select>
+                        </div>
                         <div class="fieldset">
                             <label for="cost_customer" class="fieldset-label">{{ __('customer-material.book_to_customer') }}</label>
                             <select id="cost_customer" name="cost_customer" class="select select-sm select-bordered">
@@ -153,6 +163,7 @@
                         @if ($canPost)
                             <p id="movement-unit-cost-hint" class="basis-full text-xs text-muted">{{ __('inventory.field.unit_cost_hint') }}</p>
                         @endif
+                        <p id="movement-owner-hint" class="basis-full text-xs text-muted">{{ __('inventory.field.owner_customer_hint') }}</p>
                     </form>
                 </x-card>
             @endif

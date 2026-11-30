@@ -17,7 +17,7 @@ use App\Contracts\PluginDispatcher;
 use App\Enums\Integration\IntegrationInboxStatus;
 use App\Jobs\AbstractOutboxDeliveryJob;
 use App\Models\Integration\{IntegrationInboxItem, IntegrationOutboxEntry};
-use App\Services\Integration\{IntegrationOutboxDispatcherResolver, IntegrationOutboxService};
+use App\Services\Integration\{InboxActionService, IntegrationOutboxDispatcherResolver, IntegrationOutboxService};
 use Illuminate\Database\Eloquent\{Builder, Model};
 
 /**
@@ -45,7 +45,25 @@ class IntegrationOutboxDeliveryJob extends AbstractOutboxDeliveryJob {
      * @param IntegrationOutboxEntry $entry
      */
     protected function dispatchEntry(PluginDispatcher $dispatcher, Model $entry): bool {
-        return $dispatcher->dispatch($entry);
+        $confirmed = $dispatcher->dispatch($entry);
+        if ($confirmed) {
+            $this->closeFailureCase($entry);
+        }
+
+        return $confirmed;
+    }
+
+    /** Ein erneut gesendeter Eintrag hat noch seinen offenen Fall (MVP-1878): mit der Bestätigung ist er erledigt. */
+    private function closeFailureCase(IntegrationOutboxEntry $entry): void {
+        $case = IntegrationInboxItem::query()->withoutGlobalScopes()
+            ->where('organization_id', $entry->organization_id)
+            ->where('plugin_id', $entry->plugin_id)
+            ->where('dedupe_key', IntegrationInboxItem::DEDUPE_OUTBOX_FAILED . $entry->idempotency_key)
+            ->where('status', IntegrationInboxStatus::Open)
+            ->first();
+        if ($case instanceof IntegrationInboxItem) {
+            app(InboxActionService::class)->markResolved($case, IntegrationInboxStatus::ResolvedLocal);
+        }
     }
 
     /** @param IntegrationOutboxEntry $entry */

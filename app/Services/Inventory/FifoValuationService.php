@@ -18,7 +18,7 @@ use App\Models\Article\ArticleVariant;
 use App\Models\Inventory\{StockLot, StockMovement, StockValuationLayer, Warehouse, WarehouseBin};
 use App\Support\DecimalQty;
 use Carbon\CarbonInterface;
-use CommonToolkit\Enums\RoundingMode;
+use CommonToolkit\Enums\{CurrencyCode, RoundingMode};
 use CommonToolkit\Helper\Data\NumberHelper;
 use CommonToolkit\ValueObjects\{Decimal, Money};
 use Illuminate\Database\Eloquent\{Builder, Model};
@@ -44,18 +44,21 @@ use RuntimeException;
 class FifoValuationService implements InventoryValuationStrategy {
     public const int SCALE = 4;
 
-    public function __construct(private readonly InventoryLedger $ledger) {}
+    public function __construct(
+        private readonly InventoryLedger $ledger,
+        private readonly ShortfallSettlement $settlement,
+    ) {}
 
     public function method(): ValuationMethod {
         return ValuationMethod::Fifo;
     }
 
     /** Wareneingang als neue Schicht; mit Charge trägt die Schicht Charge und Verfallsdatum (FEFO, E2). */
-    public function receipt(ArticleVariant $variant, Warehouse $warehouse, string $qty, string $unitCost, string $currency = 'EUR', ?int $actorUserId = null, ?Model $source = null, ?EnteredQuantity $entered = null, ?WarehouseBin $bin = null, StockMovementType $type = StockMovementType::Receipt, ?StockLot $lot = null): StockMovement {
+    public function receipt(ArticleVariant $variant, Warehouse $warehouse, string $qty, string $unitCost, string $currency = 'EUR', ?int $actorUserId = null, ?Model $source = null, ?EnteredQuantity $entered = null, ?WarehouseBin $bin = null, StockMovementType $type = StockMovementType::Receipt, ?StockLot $lot = null, ?ReceiptConversion $conversion = null): StockMovement {
         $qty = DecimalQty::positive($qty);
         $unitCost = DecimalQty::positive($unitCost);
 
-        return DB::transaction(function () use ($variant, $warehouse, $qty, $unitCost, $currency, $actorUserId, $lot, $source, $entered, $bin, $type): StockMovement {
+        return DB::transaction(function () use ($variant, $warehouse, $qty, $unitCost, $currency, $actorUserId, $lot, $source, $entered, $bin, $type, $conversion): StockMovement {
             // Bestand vor Schichten wie bei der Entnahme (MVP-1738).
             $this->ledger->availableForUpdate($variant, $warehouse);
             $this->assertBookCurrency($variant, $warehouse, $currency);
@@ -65,7 +68,8 @@ class FifoValuationService implements InventoryValuationStrategy {
                 OwnershipType::Own, originalQty: $entered?->originalQty, originalUnit: $entered?->originalUnit,
                 actorUserId: $actorUserId, source: $source,
                 costUnit: $unitCost, costTotal: NumberHelper::multiplyPrecise($qty, $unitCost, self::SCALE, RoundingMode::HalfUp), currency: $currency,
-                stockLotId: $lot?->id, bin: $bin,
+                stockLotId: $lot?->id, bin: $bin, conversion: $conversion,
+                valuationDifference: $this->settledDifference($variant, $warehouse, [['qty' => $qty, 'unit_cost' => $unitCost]]),
             ));
 
             StockValuationLayer::query()->create([
@@ -125,6 +129,7 @@ class FifoValuationService implements InventoryValuationStrategy {
                 idempotencyKey: $idempotencyKey, actorUserId: $actorUserId, source: $source,
                 costUnit: $unitCost, costTotal: NumberHelper::multiplyPrecise($qty, $unitCost, self::SCALE, RoundingMode::HalfUp), currency: $currency,
                 stockLotId: $lot?->id,
+                valuationDifference: $this->settledDifference($variant, $warehouse, [['qty' => $qty, 'unit_cost' => $unitCost]]),
             )));
 
             if ($movement->wasRecentlyCreated) {
@@ -175,7 +180,10 @@ class FifoValuationService implements InventoryValuationStrategy {
 
             foreach ($leaving->movements as $index => $out) {
                 $shortfall = $this->shortfall($variant, $to);
-                $arrival = $this->ledger->transferIn($variant, $out, $to, $entered);
+                $arrival = $this->ledger->transferIn($variant, $out, $to, $entered, $this->settledDifference($variant, $to, array_map(
+                    static fn (array $slice): array => ['qty' => $slice['qty'], 'unit_cost' => bcadd($slice['unit_cost'], '0', self::SCALE)],
+                    $slices[$index] ?? [],
+                )));
                 if (! $arrival->wasRecentlyCreated) {
                     continue;
                 }
@@ -233,7 +241,9 @@ class FifoValuationService implements InventoryValuationStrategy {
             $currency = $unitCost?->getCurrency()->value ?? ($this->averageCost($variant, $warehouse)?->getCurrency()->value ?? 'EUR');
             $this->assertBookCurrency($variant, $warehouse, $currency);
             $layerQty = $this->afterShortfall($variant, $warehouse, $qty);
-            $movement = $this->ledger->post($posting->withCost($unit, NumberHelper::multiplyPrecise($qty, $unit, self::SCALE, RoundingMode::HalfUp), $currency));
+            $movement = $this->ledger->post($posting
+                ->withCost($unit, NumberHelper::multiplyPrecise($qty, $unit, self::SCALE, RoundingMode::HalfUp), $currency)
+                ->withValuationDifference($this->settledDifference($variant, $warehouse, [['qty' => $qty, 'unit_cost' => bcadd($unit, '0', self::SCALE)]])));
             StockValuationLayer::query()->create([
                 'organization_id' => $variant->organization_id,
                 'article_variant_id' => $variant->id,
@@ -277,6 +287,34 @@ class FifoValuationService implements InventoryValuationStrategy {
         });
     }
 
+    /** Überzählige Schichtreste gehen in Verfahrensfolge ab, als hätte der fehlende Abgang sie verbraucht (MVP-1876). */
+    public function lowerBook(ArticleVariant $variant, Warehouse $warehouse, string $physicalQty): array {
+        return DB::transaction(function () use ($variant, $warehouse, $physicalQty): array {
+            $layers = $this->layerQuery($variant, $warehouse)->lockForUpdate()->get();
+            $booked = Decimal::sum($layers->map(static fn (StockValuationLayer $layer): Decimal => Decimal::of((string) $layer->qty_remaining, self::SCALE))->all(), self::SCALE)->getValue();
+            // Im Negativbestand steht das Buch auf null, nicht darunter (MVP-1867).
+            $excess = bcsub($booked, NumberHelper::maxPrecise(bcadd($physicalQty, '0', self::SCALE), '0.0000', self::SCALE), self::SCALE);
+            if (! NumberHelper::isPositivePrecise($excess, self::SCALE)) {
+                return ['qty' => '0.0000', 'value' => '0.0000'];
+            }
+
+            $remaining = $excess;
+            $value = '0.0000';
+            foreach ($layers as $layer) {
+                if (bccomp($remaining, '0', self::SCALE) <= 0) {
+                    break;
+                }
+                $take = NumberHelper::minPrecise(bcadd((string) $layer->qty_remaining, '0', self::SCALE), $remaining, self::SCALE);
+                $value = bcadd($value, NumberHelper::multiplyPrecise($take, $layer->unit_cost?->getAmount() ?? '0', self::SCALE, RoundingMode::HalfUp), self::SCALE);
+                $layer->qty_remaining = bcsub((string) $layer->qty_remaining, $take, self::SCALE);
+                $layer->save();
+                $remaining = bcsub($remaining, $take, self::SCALE);
+            }
+
+            return ['qty' => $excess, 'value' => $value];
+        });
+    }
+
     /**
      * Unterdeckung des Eigenbestands (Abgänge ohne deckende Schicht); der Bestand muss gesperrt sein.
      *
@@ -296,6 +334,22 @@ class FifoValuationService implements InventoryValuationStrategy {
      */
     private function afterShortfall(ArticleVariant $variant, Warehouse $warehouse, string $qty): string {
         return NumberHelper::maxPrecise(bcsub($qty, $this->shortfall($variant, $warehouse), self::SCALE), '0.0000', self::SCALE);
+    }
+
+    /**
+     * Bewertungsdifferenz eines Zugangs auf die Unterdeckung (MVP-1875) — vor der Zugangsbewegung zu lesen.
+     *
+     * @param  list<array{qty: numeric-string, unit_cost: numeric-string}>  $arrivals
+     * @return numeric-string|null
+     */
+    private function settledDifference(ArticleVariant $variant, Warehouse $warehouse, array $arrivals): ?string {
+        return $this->settlement->difference($variant, $warehouse, $this->shortfall($variant, $warehouse), $arrivals);
+    }
+
+    public function bookCurrency(ArticleVariant $variant, Warehouse $warehouse): ?CurrencyCode {
+        $open = $this->layerQuery($variant, $warehouse)->first();
+
+        return $open instanceof StockValuationLayer ? $open->currency : null;
     }
 
     /** Offene Schichten führen eine Währung; ein Zugang in anderer Währung mischte das Buch (MVP-1869). */

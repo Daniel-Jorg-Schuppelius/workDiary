@@ -59,6 +59,8 @@
                 <x-slot:head>
                     <tr>
                         <th>{{ __('inventory.field.variant') }}</th>
+                        <th>{{ __('inventory.field.lot') }}</th>
+                        <th>{{ __('inventory.field.bin') }}</th>
                         <th>{{ __('inventory.field.ownership') }}</th>
                         <th class="text-right">{{ __('inventory.count_ui.book') }}</th>
                         <th class="text-right">{{ __('inventory.count_ui.counted') }}</th>
@@ -68,7 +70,10 @@
                 @forelse ($count->lines as $line)
                     <tr>
                         <td>{{ $line->variant?->article?->name }} — {{ $line->variant?->name ?? $line->variant?->option_signature }}</td>
-                        <td>{{ $line->ownership_type->label() }}</td>
+                        {{-- Charge, Platz und Eigentümer der Zeile (MVP-1884): die Korrektur bucht mit denselben Merkmalen. --}}
+                        <td>@if ($line->lot !== null)<span class="font-mono">{{ $line->lot->lot_no }}</span>@else<span class="text-muted">{{ __('inventory.count_ui.no_lot') }}</span>@endif</td>
+                        <td>@if ($line->bin !== null){{ $line->bin->displayLabel() }}@else<span class="text-muted">{{ __('inventory.field.no_bin') }}</span>@endif</td>
+                        <td>{{ $line->ownership_type->label() }}@if ($line->owner_ref !== null) · {{ $owners[\App\Services\Inventory\StockOwner::customerId($line->owner_ref)] ?? $line->owner_ref }}@endif</td>
                         <td class="text-right tabular-nums">{{ $line->book_qty }}</td>
                         <td class="text-right">
                             @if ($canCount && $count->status->isCounting())
@@ -91,7 +96,7 @@
                         </td>
                     </tr>
                 @empty
-                    <x-table.empty :colspan="5"
+                    <x-table.empty :colspan="7"
                                    icon="inventory_2"
                                    :title="__('inventory.count_ui.no_counts')" compact />
                 @endforelse

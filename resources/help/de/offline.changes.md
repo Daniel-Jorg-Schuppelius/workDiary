@@ -1,7 +1,7 @@
 ---
 title: "Offline-Änderungen"
 topic: offline.changes
-version: 3
+version: 4
 keywords:
     - offline arbeiten
     - ohne Internet
@@ -24,7 +24,7 @@ Ohne Netzverbindung erfasste Aktionen (Stempel, Auftrags-Kommentare, Formulare) 
 
 **Ausstehend:** Noch nicht übertragene Einträge. Sie werden beim nächsten Online-Kontakt gesendet; über „Verwerfen" lassen sie sich vorher entfernen.
 
-**Abgelehnt:** Vom Server nicht übernommene Einträge (z. B. Pflichtfeld fehlt oder bereits eingestempelt) — mit Begründung. „Erneut anwenden" stellt den Eintrag mit aktuellem Stand neu in die Warteschlange.
+**Abgelehnt:** Vom Server nicht übernommene Einträge (z. B. Pflichtfeld fehlt oder bereits eingestempelt) — mit Begründung. „Erneut anwenden" stellt den Eintrag mit aktuellem Stand neu in die Warteschlange. Scheitert die Übernahme mehrfach an einem Serverfehler, erscheint der Eintrag nach fünf Versuchen ebenfalls hier, statt unbemerkt ausstehend zu bleiben.
 
 **Wichtig:** Die Liste liegt nur auf diesem Gerät; beim Abmelden wird sie geleert. Dateien und Unterschriften können nicht offline erfasst werden.
 

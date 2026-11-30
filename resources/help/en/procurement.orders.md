@@ -66,6 +66,8 @@ If the article has further units, you choose the **order unit** when adding the 
 
 Articles with the property “shelf life required” demand a lot and a best-before date at goods receipt; a lot that is already known brings its date with it.
 
+**Order in a foreign currency:** The goods receipt of an order in a currency other than that of the valuation book is converted at the monthly rate of the posting day; the price in order currency and the rate are kept at the stock movement (stock journal). If the rate of the month is missing, the goods receipt is refused until it is maintained in accounting under “Posting rules” → “Exchange rates” — it is never posted 1:1.
+
 ## Credential types and purchase suggestion
 
 Under **Mandatory credentials → Credential types** you maintain the organisation’s own credential types: name, standard validity, advance warning, behaviour if the credential is missing and whether the type is mandatory. With tags, the obligation applies only to suppliers carrying one of them (trade, type of service). The catalogue types are templates and can be adopted as your own type; own types are deactivated instead of deleted.

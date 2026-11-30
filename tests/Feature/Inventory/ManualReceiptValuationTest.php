@@ -113,6 +113,7 @@ final class ManualReceiptValuationTest extends TestCase {
     }
 
     public function test_without_purchase_price_the_current_average_values_the_receipt(): void {
+        $this->travelTo('2027-03-15 10:00:00');
         app(ValuationService::class)->receipt($this->variant, $this->warehouse, '4', '1.75');
 
         $this->receive(['qty' => '6'])->assertSessionHasNoErrors();
@@ -121,9 +122,12 @@ final class ManualReceiptValuationTest extends TestCase {
         $this->assertSame(['1.7500', '10.5000'], [$movement->cost_unit?->getAmount(), $movement->cost_total?->getAmount()]);
         $this->assertSame(['10.0000', '1.7500'], [bcadd((string) $this->book()->qty_on_hand, '0', 4), $this->book()->avg_cost?->getAmount()]);
 
-        // Gegenprobe: ein Einkaufspreis in fremder Währung passt nicht ins Buch und bleibt außen vor.
+        // Gegenprobe (MVP-1874): ein Einkaufspreis in fremder Währung geht nie 1:1 und nicht mehr still als
+        // Durchschnitt ein — ohne Kurs wird der Eingang abgewiesen, mit erfasstem Preis gebucht.
         $this->variant->forceFill(['currency' => 'USD', 'purchase_price' => '9.99'])->save();
-        $this->receive(['qty' => '1'])->assertSessionHasNoErrors();
+        $this->receive(['qty' => '1'])->assertSessionHas('error', __('inventory.error.exchange_rate_missing', ['currency' => 'USD', 'book' => 'EUR', 'month' => '03/2027']));
+        $this->assertSame($movement->id, $this->lastReceipt()->id);
+        $this->receive(['qty' => '1', 'unit_cost' => '1,75'])->assertSessionHasNoErrors();
         $movement = $this->lastReceipt();
         $this->assertSame(['1.7500', 'EUR'], [$movement->cost_unit?->getAmount(), $movement->currency?->value]);
     }

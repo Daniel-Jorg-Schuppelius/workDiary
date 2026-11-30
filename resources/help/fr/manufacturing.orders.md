@@ -134,3 +134,5 @@ celui-ci ; « via … » nomme le document par lequel le lien existe.
 ## Livraison sans client et annulation
 
 Une livraison sans client ne nécessite pas de facturation ; son statut de facturation affiche **Non requis**. Un ordre annulé clôture ses besoins de matériel manquant ouverts – ils n'alimentent plus les propositions de commande.
+
+**Réserver de nouveau et consommer davantage :** « Réserver le matériel » crée une réservation supplémentaire pour une quantité théorique encore ouverte dès que du stock est présent. La consommation d’une ligne de matériel puise dans toutes les réservations ouvertes de l’ordre, la plus ancienne d’abord. Si vous consommez plus que la quantité réservée, le reste sort du stock libre ; s’il ne suffit pas, rien n’est enregistré. La clôture et l’annulation libèrent toutes les réservations ouvertes de l’ordre. Les réservations laissées par des clôtures ou annulations antérieures sont libérées par votre administrateur avec la commande `manufacturing:reservations:release-stale` (consultez d’abord `--dry-run`).

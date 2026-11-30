@@ -16,6 +16,7 @@ use App\Enums\User\Permission as P;
 use App\Http\Controllers\Concerns\ResolvesCurrentOrganization;
 use App\Http\Controllers\Controller;
 use App\Models\Article\MetalQuotation;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Support\Facades\{Auth, Gate};
 use Illuminate\View\View;
@@ -52,7 +53,8 @@ class MetalQuotationController extends Controller {
             [
                 'organization_id' => $this->currentOrganization()->id,
                 'metal' => strtoupper($data['metal']),
-                'quoted_at' => $data['quoted_at'],
+                // Zeitobjekt statt Tagestext: der `date`-Cast speichert `Y-m-d 00:00:00`, ein Text fände die Zeile auf SQLite nicht wieder.
+                'quoted_at' => CarbonImmutable::parse((string) $data['quoted_at'])->startOfDay(),
             ],
             ['price_per_kg' => $data['price_per_kg'], 'currency' => 'EUR']
         );

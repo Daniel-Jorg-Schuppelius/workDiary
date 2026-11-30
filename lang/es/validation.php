@@ -408,6 +408,7 @@ return [
         'detect' => 'Detectar ancla',
         'exclude_action' => 'Futuros documentos de la contraparte',
         'invoice_number' => 'Número de factura',
+        'owner_customer' => 'Propietario',
         'issue_date' => 'Fecha de factura',
         'amount_tax' => 'Impuesto',
         'party_name' => 'Nombre de la parte',

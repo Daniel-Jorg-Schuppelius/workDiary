@@ -1,7 +1,7 @@
 ---
 title: "orgaMAX contabilità"
 topic: admin.orgamax
-version: 3
+version: 4
 keywords:
     - API orgaMAX
     - integrazione contabile
@@ -53,6 +53,16 @@ ripetizione chiede prima — all'ordine la sua fattura, al pagamento tramite
 l'importo residuo della fattura. Se non si può decidere, l'operazione si
 ferma e compare come caso nella inbox di integrazione; la verifichi allora in
 orgaMAX.
+
+Un'operazione in sospeso si decide dal suo caso nella inbox di integrazione:
+«Verifica di nuovo» interroga ancora orgaMAX e chiude il caso se l'operazione
+vi è stata eseguita — non viene inviato nulla. Se orgaMAX non risponde mai in
+modo chiaro, verifichi personalmente in orgaMAX e scelga «Segna come eseguita»
+(con il numero di fattura per una conversione, con conferma esplicita per un
+pagamento) oppure «Non eseguita – invia di nuovo». Un'operazione rifiutata da
+orgaMAX si invia nuovamente dallo stesso punto con «Invia di nuovo». Ogni
+decisione richiede il permesso della relativa azione di fatturazione ed è
+registrata nell'audit.
 
 Caso fiscale: l'API di orgaMAX non gestisce un tipo d'imposta, solo l'aliquota
 per posizione. Consegne e fatture partono quindi solo come imponibili o come

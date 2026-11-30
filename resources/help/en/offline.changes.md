@@ -1,7 +1,7 @@
 ---
 title: "Offline changes"
 topic: offline.changes
-version: 3
+version: 4
 keywords:
     - work offline
     - no internet
@@ -23,7 +23,7 @@ Actions captured without a network connection (clockings, order comments, forms)
 
 **Pending:** Entries not yet transferred. They are sent on the next online contact; "Discard" removes them beforehand.
 
-**Rejected:** Entries the server did not accept (e.g. missing required field or already clocked in) — with a reason. "Apply again" re-queues the entry.
+**Rejected:** Entries the server did not accept (e.g. missing required field or already clocked in) — with a reason. "Apply again" re-queues the entry. If the transfer fails repeatedly because of a server error, the entry also appears here after five attempts instead of staying pending unnoticed.
 
 **Important:** The list is stored on this device only and is cleared on logout. Files and signatures cannot be captured offline.
 

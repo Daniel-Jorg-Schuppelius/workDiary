@@ -12,10 +12,10 @@ declare(strict_types=1);
 
 namespace App\Services\Inventory;
 
-use App\Enums\Inventory\{StockCountStatus, StockCountType, StockMovementType};
+use App\Enums\Inventory\{StockCountStatus, StockCountType, StockLotStatus, StockMovementType, StockState};
 use App\Models\Article\ArticleVariant;
 use App\Models\Audit\AuditLog;
-use App\Models\Inventory\{StockCount, StockCountLine, StockMovement, Warehouse};
+use App\Models\Inventory\{StockCount, StockCountLine, StockLot, StockMovement, Warehouse};
 use App\Models\Platform\Organization;
 use App\Services\Concerns\AssertsStatusTransition;
 use App\Settings\SettingsRegistry;
@@ -28,9 +28,10 @@ use RuntimeException;
 
 /**
  * Stichtagsbezogene Inventur (Feature 048, MVP-069): friert den Sollbestand je
- * Bucket (Variante, Bestandszustand, Eigentumsart) zum Zählzeitpunkt ein,
- * nimmt Zählmengen auf und bucht freigegebene Differenzen als eigene,
- * auditierte Korrekturbuchungen (Gegenbuchung) über den {@see InventoryLedger}.
+ * Bucket (Variante, Bestandszustand, Eigentumsart und Eigentümer, Charge,
+ * Lagerplatz — MVP-1884) zum Zählzeitpunkt ein, nimmt Zählmengen auf und bucht
+ * freigegebene Differenzen mit denselben Merkmalen als eigene, auditierte
+ * Korrekturbuchungen (Gegenbuchung) über den {@see InventoryLedger}.
  * Bewegungen nach dem Zählzeitpunkt laufen separat weiter. Neben der
  * Vollzählung ({@see open()}) gibt es die zyklische Zählung einer Teilmenge
  * ({@see openCycle()}, E6) und die Scan-gestützte Erfassung ({@see recordByScan()}).
@@ -44,9 +45,9 @@ class StocktakeService {
     public const string LINE_KEY_PREFIX = 'stock-count-line:';
 
     public function __construct(
-        private readonly InventoryLedger $ledger,
         private readonly BarcodeResolver $resolver,
         private readonly StockCorrection $corrections,
+        private readonly LotStockReader $lotStock,
     ) {}
 
     /** Eröffnet eine Vollinventur und friert den Sollbestand aller belegten Buckets ein. */
@@ -119,21 +120,35 @@ class StocktakeService {
         return EnteredQuantity::of($variant, $qty, $unit)->base;
     }
 
+    /**
+     * Zählzeile zu einem Scan: ein Chargencode trifft die Zeile seiner Charge, sonst die physische Zeile der
+     * Variante. Liegt die Variante in mehreren Chargen oder auf mehreren Plätzen, ist der Scan nicht eindeutig —
+     * dann wird nicht geraten, in welche Zeile die Menge gehört.
+     */
     private function lineForCode(StockCount $count, string $code): StockCountLine {
-        $variant = $this->resolver->resolve($code)->variant;
+        $match = $this->resolver->resolve($code);
+        $variant = $match->variant;
         if (! $variant instanceof ArticleVariant) {
             throw new RuntimeException('Unbekannter oder nicht bestandsführender Code: ' . trim($code));
         }
 
-        $line = $count->lines()
-            ->where('article_variant_id', $variant->id)
-            ->orderByRaw("stock_state = 'physical' desc")
-            ->first();
-        if (! $line instanceof StockCountLine) {
+        $lines = $count->lines()->where('article_variant_id', $variant->id)->orderBy('id')->get();
+        if ($lines->isEmpty()) {
             throw new RuntimeException('Variante ist nicht Teil dieser Inventur.');
         }
+        $candidates = $lines->where('stock_state', StockState::Physical);
+        if ($candidates->isEmpty()) {
+            return $lines->firstOrFail();
+        }
+        $lot = $match->lot instanceof StockLot ? $this->lotStock->currentOf($match->lot) : null;
+        if ($lot instanceof StockLot && $candidates->contains('stock_lot_id', $lot->id)) {
+            $candidates = $candidates->where('stock_lot_id', $lot->id);
+        }
+        if ($candidates->count() > 1) {
+            throw new RuntimeException((string) __('inventory.count_ui.scan_ambiguous'));
+        }
 
-        return $line;
+        return $candidates->firstOrFail();
     }
 
     private function createCount(Warehouse $warehouse, StockCountType $type, ?int $createdBy): StockCount {
@@ -152,39 +167,83 @@ class StocktakeService {
 
     /**
      * Friert die Soll-Buckets eines Lagers ein – optional auf eine Variantenmenge
-     * beschränkt (zyklische Inventur).
+     * beschränkt (zyklische Inventur). Je Variante, Zustand und Eigentumsart eine
+     * Zeile je Charge, Lagerplatz und Eigentümer mit Bestand; ohne Bestand bleibt
+     * die eine Zeile „ohne Charge/ohne Platz“, damit sich Funde zählen lassen.
+     * Eine Abfrage, bc-Summe in PHP (SQLite rechnete SUM() als Float).
      *
      * @param list<int>|null $variantIds
      */
     private function freezeBuckets(StockCount $count, Warehouse $warehouse, ?array $variantIds): void {
-        $query = StockMovement::query()
+        $rows = StockMovement::query()
             ->where('warehouse_id', $warehouse->id)
-            ->select('article_variant_id', 'stock_state', 'ownership_type')
-            ->distinct();
-        if ($variantIds !== null) {
-            $query->whereIn('article_variant_id', $variantIds);
+            ->when($variantIds !== null, fn ($q) => $q->whereIn('article_variant_id', $variantIds ?? []))
+            ->orderBy('id')
+            ->toBase()
+            ->get(['article_variant_id', 'stock_state', 'ownership_type', 'owner_ref', 'stock_lot_id', 'bin_id', 'qty_base']);
+
+        $currentLot = $this->currentLots(array_values($rows->pluck('stock_lot_id')->filter()->unique()->map(static fn ($id): int => (int) $id)->all()));
+        $buckets = [];
+        foreach ($rows as $row) {
+            $group = [(int) $row->article_variant_id, (string) $row->stock_state, (string) $row->ownership_type];
+            // Bestand einer zusammengeführten Charge zählt bei ihrer Zielcharge; ohne bekannte Zielcharge ohne Charge.
+            $detail = [$row->stock_lot_id !== null ? ($currentLot[(int) $row->stock_lot_id] ?? 0) : 0, (int) ($row->bin_id ?? 0), (string) ($row->owner_ref ?? '')];
+            $groupKey = implode("\0", $group);
+            $detailKey = implode("\0", $detail);
+            $buckets[$groupKey] ??= ['group' => $group, 'details' => []];
+            $buckets[$groupKey]['details'][$detailKey] ??= ['detail' => $detail, 'qty' => '0'];
+            $buckets[$groupKey]['details'][$detailKey]['qty'] = bcadd($buckets[$groupKey]['details'][$detailKey]['qty'], NumberHelper::normalizeDecimalString((string) $row->qty_base), self::SCALE);
         }
-        $buckets = $query->get();
 
         $variants = ArticleVariant::query()
-            ->whereIn('id', $buckets->pluck('article_variant_id')->unique()->all())
-            ->get()
-            ->keyBy('id');
+            ->whereIn('id', array_unique(array_map(static fn (array $bucket): int => $bucket['group'][0], $buckets)))
+            ->pluck('id')
+            ->flip();
+        $states = array_flip(array_map(static fn (StockState $state): string => $state->value, StockState::cases()));
+        usort($buckets, static fn (array $a, array $b): int => [$a['group'][0], $states[$a['group'][1]] ?? 99, $a['group'][2]] <=> [$b['group'][0], $states[$b['group'][1]] ?? 99, $b['group'][2]]);
 
         foreach ($buckets as $bucket) {
-            /** @var ArticleVariant|null $variant */
-            $variant = $variants->get($bucket->article_variant_id);
-            if ($variant === null) {
+            [$variantId, $state, $ownership] = $bucket['group'];
+            if (! $variants->has($variantId)) {
                 continue;
             }
-
-            $count->lines()->create([
-                'article_variant_id' => $variant->id,
-                'stock_state' => $bucket->stock_state->value,
-                'ownership_type' => $bucket->ownership_type->value,
-                'book_qty' => $this->ledger->balance($variant, $warehouse, $bucket->stock_state, $bucket->ownership_type),
-            ]);
+            $details = array_values(array_filter($bucket['details'], static fn (array $entry): bool => bccomp($entry['qty'], '0', self::SCALE) !== 0));
+            if ($details === []) {
+                $details = [['detail' => [0, 0, ''], 'qty' => '0']];
+            }
+            usort($details, static fn (array $a, array $b): int => $a['detail'] <=> $b['detail']);
+            foreach ($details as ['detail' => [$lotId, $binId, $ownerRef], 'qty' => $qty]) {
+                $count->lines()->create([
+                    'article_variant_id' => $variantId,
+                    'stock_lot_id' => $lotId > 0 ? $lotId : null,
+                    'bin_id' => $binId > 0 ? $binId : null,
+                    'stock_state' => $state,
+                    'ownership_type' => $ownership,
+                    'owner_ref' => $ownerRef !== '' ? $ownerRef : null,
+                    'book_qty' => bcadd($qty, '0', self::SCALE),
+                ]);
+            }
         }
+    }
+
+    /**
+     * Charge → Charge, bei der ihr Bestand heute zählt (zusammengeführte folgen ihrer Zielcharge).
+     *
+     * @param list<int> $lotIds
+     * @return array<int, int>
+     */
+    private function currentLots(array $lotIds): array {
+        $current = [];
+        foreach (array_chunk($lotIds, 500) as $chunk) {
+            foreach (StockLot::query()->whereIn('id', $chunk)->get() as $lot) {
+                $target = $lot->status === StockLotStatus::Merged ? $this->lotStock->currentOf($lot) : $lot;
+                if ($target instanceof StockLot) {
+                    $current[(int) $lot->id] = (int) $target->id;
+                }
+            }
+        }
+
+        return $current;
     }
 
     /**
@@ -227,7 +286,8 @@ class StocktakeService {
     /**
      * Gibt die geprüften Differenzen frei und bucht sie als Korrekturen. Jede
      * Differenz (counted − book) wird gegen den eingefrorenen Sollbestand als
-     * eigene Korrekturbuchung gebucht — physischer Eigenbestand bewertet
+     * eigene Korrekturbuchung gebucht, mit Charge, Lagerplatz und Eigentümer
+     * der Zeile (MVP-1884) — physischer Eigenbestand bewertet
      * (MVP-1727): Mehrbestand wie ein manueller Eingang, Minderbestand nach
      * Verfahren. Die Vier-Augen-Prüfung misst den gebuchten Wert; greift sie,
      * rollt die Freigabe samt Buchungen zurück.
@@ -244,7 +304,7 @@ class StocktakeService {
             $this->assertStatusTransition($locked->status, StockCountStatus::Completed);
 
             $booked = [];
-            foreach ($locked->lines()->with('variant')->get() as $line) {
+            foreach ($locked->lines()->with(['variant', 'bin'])->orderBy('id')->get() as $line) {
                 if ($line->counted_qty === null || $line->applied) {
                     continue;
                 }
@@ -253,9 +313,12 @@ class StocktakeService {
                 if ($variant !== null && $difference !== null && bccomp($difference, '0', self::SCALE) !== 0) {
                     $booked[] = [$line, $this->corrections->book(new StockPosting(
                         $variant, $warehouse, $line->stock_state, $difference, StockMovementType::Correction, $line->ownership_type,
+                        ownerRef: $line->owner_ref,
                         idempotencyKey: self::LINE_KEY_PREFIX . $line->id,
                         actorUserId: $reviewedBy,
                         source: $locked,
+                        stockLotId: $line->stock_lot_id,
+                        bin: $line->bin,
                     ))];
                 }
                 $line->applied = true;

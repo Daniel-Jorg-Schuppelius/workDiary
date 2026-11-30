@@ -408,6 +408,7 @@ return [
         'detect' => 'Détecter l’ancre',
         'exclude_action' => 'Futurs documents de la contrepartie',
         'invoice_number' => 'Numéro de facture',
+        'owner_customer' => 'Propriétaire',
         'issue_date' => 'Date de facture',
         'amount_tax' => 'Taxe',
         'party_name' => 'Nom de la partie',

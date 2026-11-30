@@ -17,8 +17,9 @@ use App\Enums\Inventory\StockMovementType;
 use App\Models\Article\ArticleVariant;
 use App\Models\Audit\AuditLog;
 use App\Models\Integration\PendingExternalConflict;
-use App\Models\Inventory\{StockMovement, Warehouse};
+use App\Models\Inventory\{StockLot, StockMovement, Warehouse, WarehouseBin};
 use App\Support\MorphMap;
+use CommonToolkit\Helper\Data\NumberHelper;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\{DB, Request};
 use RuntimeException;
@@ -33,7 +34,10 @@ use RuntimeException;
 class InventoryConflictResolver {
     public const int SCALE = 4;
 
-    public function __construct(private readonly StockCorrection $corrections) {}
+    public function __construct(
+        private readonly StockCorrection $corrections,
+        private readonly LotService $lots,
+    ) {}
 
     /** Behält den lokalen Stand ohne Gegenbuchung bei (externe Differenz akzeptiert) und schließt den Konflikt. */
     public function keepLocal(PendingExternalConflict $conflict, ?int $userId = null): void {
@@ -70,18 +74,28 @@ class InventoryConflictResolver {
             // Gegenbuchung: negierter Delta-Wert im selben Zustand hebt die ursprüngliche Wirkung auf, Idempotenz über
             // einen abgeleiteten Key. Bewertet (MVP-1727): ein zurückgenommener Abgang geht zu seinem Stückwert wieder
             // ein — so steht der Bestandswert wie vorher —, ohne Kostenwert wie ein manueller Eingang; ein
-            // zurückgenommener Zugang geht nach Verfahren ab.
-            $reversal = $this->corrections->book(new StockPosting(
+            // zurückgenommener Zugang geht nach Verfahren ab. Charge, Lagerplatz und Eigentümer kommen von der
+            // Ursprungsbewegung (MVP-1884) — sonst stünde die Gegenbuchung bei „ohne Charge/ohne Platz“.
+            $reversed = bcmul($qtyBase, '-1', self::SCALE);
+            $posting = new StockPosting(
                 $variant,
                 $warehouse,
                 $movement->stock_state,
-                bcmul($qtyBase, '-1', self::SCALE),
+                $reversed,
                 StockMovementType::Correction,
                 $movement->ownership_type,
+                ownerRef: $movement->owner_ref,
                 idempotencyKey: 'compensate:' . $movement->id,
                 actorUserId: $userId,
                 source: $movement,
-            ), $movement->cost_unit);
+                stockLotId: $movement->stock_lot_id,
+                bin: $movement->bin_id !== null ? WarehouseBin::query()->withoutGlobalScopes()->find($movement->bin_id) : null,
+            );
+            $lot = $movement->stock_lot_id !== null ? StockLot::query()->withoutGlobalScopes()->find($movement->stock_lot_id) : null;
+            // Ein zurückgenommener Abgang kommt in seine Charge zurück; ist sie inzwischen gesperrt, bleibt er mitgesperrt.
+            $reversal = $posting->isValuedStock() && $lot instanceof StockLot && NumberHelper::isPositivePrecise($reversed, self::SCALE)
+                ? $this->lots->holdArrival($lot, fn (): StockMovement => $this->corrections->book($posting, $movement->cost_unit))
+                : $this->corrections->book($posting, $movement->cost_unit);
 
             $this->close($conflict, ExternalConflictStatus::Compensated, $userId);
 

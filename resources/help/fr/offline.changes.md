@@ -1,7 +1,7 @@
 ---
 title: "Modifications hors ligne"
 topic: offline.changes
-version: 3
+version: 4
 keywords:
     - travailler hors ligne
     - sans connexion
@@ -22,7 +22,7 @@ Les actions saisies sans connexion (pointages, commentaires de commande, formula
 
 **En attente :** entrées pas encore transférées. Elles partent au prochain contact en ligne ; « Supprimer » les retire avant l'envoi.
 
-**Rejetées :** entrées refusées par le serveur (champ obligatoire manquant, pointage déjà ouvert…) — avec motif. « Réappliquer » remet l'entrée en file.
+**Rejetées :** entrées refusées par le serveur (champ obligatoire manquant, pointage déjà ouvert…) — avec motif. « Réappliquer » remet l'entrée en file. Si le transfert échoue à plusieurs reprises à cause d'une erreur du serveur, l'entrée apparaît aussi ici après cinq tentatives au lieu de rester en attente sans que vous le remarquiez.
 
 **Important :** la liste n'existe que sur cet appareil et est vidée à la déconnexion. Fichiers et signatures ne peuvent pas être saisis hors ligne.
 

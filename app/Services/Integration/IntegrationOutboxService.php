@@ -53,6 +53,20 @@ class IntegrationOutboxService implements OutboxTransitionService {
         );
     }
 
+    /**
+     * Stellt einen endgültig gescheiterten Eintrag erneut zu (MVP-1878): nur als
+     * bewusste Entscheidung am Fall, `enqueue()` gibt ihn sonst unverändert zurück.
+     */
+    public function requeue(IntegrationOutboxEntry $entry): void {
+        $entry->forceFill([
+            'status' => IntegrationOutboxStatus::Pending,
+            'attempts' => 0,
+            'last_error' => null,
+        ])->save();
+
+        IntegrationOutboxDeliveryJob::dispatch($entry->id)->afterCommit();
+    }
+
     protected function outboxStatusEnum(): string {
         return IntegrationOutboxStatus::class;
     }

@@ -1,7 +1,7 @@
 ---
 title: "orgaMAX Buchhaltung"
 topic: admin.orgamax
-version: 3
+version: 4
 keywords:
     - orgaMAX Schnittstelle
     - orgaMAX API
@@ -54,6 +54,16 @@ fragt zuerst nach — beim Auftrag nach seiner Rechnung, bei der Zahlung über d
 offenen Betrag der Rechnung. Lässt sich das nicht entscheiden, bleibt der
 Vorgang stehen und erscheint als Fall im Integrations-Eingang; prüfen Sie ihn
 dann in orgaMAX.
+
+Am Fall im Integrations-Eingang entscheiden Sie einen stehenden Vorgang:
+„Erneut prüfen“ fragt orgaMAX noch einmal und schließt den Fall, wenn der
+Vorgang dort ausgeführt ist — gesendet wird dabei nichts. Antwortet orgaMAX
+nie eindeutig, prüfen Sie in orgaMAX selbst und wählen „Als ausgeführt
+markieren“ (bei der Umwandlung mit der Rechnungsnummer, bei der Zahlung mit
+ausdrücklicher Bestätigung) oder „Nicht ausgeführt – erneut senden“. Einen von
+orgaMAX abgelehnten Vorgang senden Sie dort mit „Erneut senden“ noch einmal.
+Jede Entscheidung verlangt das Recht der jeweiligen Faktura-Aktion und steht
+im Audit.
 
 Steuerfall: Die orgaMAX-API führt keine Steuerart, nur den Satz je Position.
 Übergaben und Rechnungen gehen deshalb nur steuerpflichtig oder als

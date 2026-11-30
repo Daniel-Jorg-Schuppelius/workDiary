@@ -90,6 +90,10 @@ class InventoryLedger {
                     'cost_unit' => $posting->costUnit,
                     'cost_total' => $posting->costTotal,
                     'currency' => $posting->currency,
+                    'foreign_unit_amount' => $posting->conversion?->unitCost->getAmount(),
+                    'foreign_currency' => $posting->conversion?->unitCost->getCurrency()->value,
+                    'exchange_rate' => $posting->conversion?->rate,
+                    'valuation_difference_amount' => $posting->valuationDifference,
                 ]);
 
                 // Zentraler Spiegel (Feature 078): jedes physische Delta wandert bei externer
@@ -357,12 +361,12 @@ class InventoryLedger {
      * des Buckets (`SELECT … FOR UPDATE`). Nur innerhalb einer Transaktion sinnvoll:
      * konkurrierende Abgänge/Reservierungen serialisieren so über denselben Bestand
      * und können nicht beide gegen denselben Saldo buchen (kein Überverkauf).
-     * Mit Eigentumsart zählt nur deren Bestand (MVP-1868); gesperrt wird immer der ganze Bucket, damit die Sperrfolge
-     * für alle Abgänge dieselbe bleibt.
+     * Mit Eigentumsart zählt nur deren Bestand (MVP-1868), mit Eigentümer nur dessen Ware (MVP-1877); gesperrt wird
+     * immer der ganze Bucket, damit die Sperrfolge für alle Abgänge dieselbe bleibt.
      *
      * @return numeric-string
      */
-    public function availableForUpdate(ArticleVariant $variant, Warehouse $warehouse, ?WarehouseBin $bin = null, ?OwnershipType $ownership = null): string {
+    public function availableForUpdate(ArticleVariant $variant, Warehouse $warehouse, ?WarehouseBin $bin = null, ?OwnershipType $ownership = null, ?string $ownerRef = null): string {
         $rows = StockMovement::query()
             ->where('article_variant_id', $variant->id)
             ->where('warehouse_id', $warehouse->id)
@@ -374,11 +378,11 @@ class InventoryLedger {
                 StockState::Quality->value,
             ])
             ->lockForUpdate()
-            ->get(['stock_state', 'ownership_type', 'qty_base']);
+            ->get(['stock_state', 'ownership_type', 'owner_ref', 'qty_base']);
 
         $result = '0';
         foreach ($rows as $row) {
-            if ($ownership !== null && $row->ownership_type !== $ownership) {
+            if (($ownership !== null && $row->ownership_type !== $ownership) || ($ownerRef !== null && $row->owner_ref !== $ownerRef)) {
                 continue;
             }
             $qty = NumberHelper::normalizeDecimalString((string) $row->qty_base);
@@ -392,10 +396,11 @@ class InventoryLedger {
 
     // ── Semantische Buchungen ───────────────────────────────────────────
     // `$bin` (MVP-706) und `$entered` (MVP-1584, Eingabe in Artikeleinheit) sind optionale letzte Argumente;
-    // `$qty` ist immer die Menge in Basiseinheit.
+    // `$qty` ist immer die Menge in Basiseinheit. `$ownerRef` nennt den Eigentümer von Fremdbestand
+    // ({@see StockOwner}, MVP-1877): Abgang und Reservierung prüfen dann dessen Ware, ohne ihn die Eigentumsart.
 
-    public function receipt(ArticleVariant $variant, Warehouse $warehouse, string $qty, OwnershipType $ownership = OwnershipType::Own, ?string $idempotencyKey = null, ?int $actorUserId = null, ?WarehouseBin $bin = null, ?EnteredQuantity $entered = null, ?Model $source = null): StockMovement {
-        return $this->post(new StockPosting($variant, $warehouse, StockState::Physical, DecimalQty::positive($qty), StockMovementType::Receipt, $ownership, idempotencyKey: $idempotencyKey, originalQty: $entered?->originalQty, originalUnit: $entered?->originalUnit, actorUserId: $actorUserId, source: $source, bin: $bin));
+    public function receipt(ArticleVariant $variant, Warehouse $warehouse, string $qty, OwnershipType $ownership = OwnershipType::Own, ?string $idempotencyKey = null, ?int $actorUserId = null, ?WarehouseBin $bin = null, ?EnteredQuantity $entered = null, ?Model $source = null, ?string $ownerRef = null): StockMovement {
+        return $this->post(new StockPosting($variant, $warehouse, StockState::Physical, DecimalQty::positive($qty), StockMovementType::Receipt, $ownership, ownerRef: $ownerRef, idempotencyKey: $idempotencyKey, originalQty: $entered?->originalQty, originalUnit: $entered?->originalUnit, actorUserId: $actorUserId, source: $source, bin: $bin));
     }
 
     /**
@@ -411,11 +416,11 @@ class InventoryLedger {
      *
      * @param  (Closure(StockLot|null, numeric-string): array{unit: numeric-string, total: numeric-string, currency?: string})|null  $costing
      */
-    public function issue(ArticleVariant $variant, Warehouse $warehouse, string $qty, OwnershipType $ownership = OwnershipType::Own, bool $allowNegative = false, ?string $idempotencyKey = null, ?int $actorUserId = null, ?WarehouseBin $bin = null, ?StockLot $lot = null, ?Closure $costing = null, bool $requireLot = false, ?EnteredQuantity $entered = null, ?Model $source = null, StockMovementType $type = StockMovementType::Issue): StockIssue {
+    public function issue(ArticleVariant $variant, Warehouse $warehouse, string $qty, OwnershipType $ownership = OwnershipType::Own, bool $allowNegative = false, ?string $idempotencyKey = null, ?int $actorUserId = null, ?WarehouseBin $bin = null, ?StockLot $lot = null, ?Closure $costing = null, bool $requireLot = false, ?EnteredQuantity $entered = null, ?Model $source = null, StockMovementType $type = StockMovementType::Issue, ?string $ownerRef = null): StockIssue {
         $qty = DecimalQty::positive($qty);
 
         // Prüfung, Zuteilung und Buchung in einer Transaktion: availableForUpdate() und die Zuteilung sperren den Bestand gegen parallele Abgänge.
-        return DB::transaction(function () use ($variant, $warehouse, $qty, $ownership, $allowNegative, $idempotencyKey, $actorUserId, $bin, $lot, $costing, $requireLot, $entered, $source, $type): StockIssue {
+        return DB::transaction(function () use ($variant, $warehouse, $qty, $ownership, $allowNegative, $idempotencyKey, $actorUserId, $bin, $lot, $costing, $requireLot, $entered, $source, $type, $ownerRef): StockIssue {
             $orgId = $variant->organization_id;
             if ($idempotencyKey !== null && $orgId !== null) {
                 $earlier = $this->findByIdempotencyKey($orgId, $idempotencyKey, lock: true);
@@ -425,8 +430,8 @@ class InventoryLedger {
                 }
             }
 
-            $this->guardSufficient($variant, $warehouse, $qty, $allowNegative, $bin, $ownership);
-            $parts = $this->lotStock->allocate($variant, $warehouse, $qty, $bin, $lot, $allowNegative, $ownership)->parts;
+            $this->guardSufficient($variant, $warehouse, $qty, $allowNegative, $bin, $ownership, $ownerRef);
+            $parts = $this->lotStock->allocate($variant, $warehouse, $qty, $bin, $lot, $allowNegative, $ownership, $ownerRef)->parts;
             if ($requireLot && in_array(null, array_column($parts, 'lot'), true)) {
                 throw new RuntimeException((string) __('inventory.error.lot_required'));
             }
@@ -439,6 +444,7 @@ class InventoryLedger {
                 $cost = $costing !== null ? $costing($partLot, $partQty) : null;
                 $movement = $this->post(new StockPosting(
                     $variant, $warehouse, StockState::Physical, DecimalQty::negative($partQty), $type, $ownership,
+                    ownerRef: $ownerRef,
                     idempotencyKey: $idempotencyKey !== null && count($parts) > 1 ? $idempotencyKey . '#' . ($index + 1) : $idempotencyKey,
                     originalQty: $entered?->originalFor($partQty),
                     originalUnit: $entered?->originalUnit,
@@ -486,23 +492,26 @@ class InventoryLedger {
         return $parts;
     }
 
-    public function reserve(ArticleVariant $variant, Warehouse $warehouse, string $qty, OwnershipType $ownership = OwnershipType::Own, ?string $idempotencyKey = null, ?int $actorUserId = null, ?WarehouseBin $bin = null, ?EnteredQuantity $entered = null): StockMovement {
-        return DB::transaction(function () use ($variant, $warehouse, $qty, $ownership, $idempotencyKey, $actorUserId, $bin, $entered): StockMovement {
-            $this->guardSufficient($variant, $warehouse, $qty, false, $bin, $ownership);
+    public function reserve(ArticleVariant $variant, Warehouse $warehouse, string $qty, OwnershipType $ownership = OwnershipType::Own, ?string $idempotencyKey = null, ?int $actorUserId = null, ?WarehouseBin $bin = null, ?EnteredQuantity $entered = null, ?string $ownerRef = null): StockMovement {
+        return DB::transaction(function () use ($variant, $warehouse, $qty, $ownership, $idempotencyKey, $actorUserId, $bin, $entered, $ownerRef): StockMovement {
+            $this->guardSufficient($variant, $warehouse, $qty, false, $bin, $ownership, $ownerRef);
 
-            return $this->post(new StockPosting($variant, $warehouse, StockState::Reserved, DecimalQty::positive($qty), StockMovementType::Reserve, $ownership, idempotencyKey: $idempotencyKey, originalQty: $entered?->originalQty, originalUnit: $entered?->originalUnit, actorUserId: $actorUserId, bin: $bin));
+            return $this->post(new StockPosting($variant, $warehouse, StockState::Reserved, DecimalQty::positive($qty), StockMovementType::Reserve, $ownership, ownerRef: $ownerRef, idempotencyKey: $idempotencyKey, originalQty: $entered?->originalQty, originalUnit: $entered?->originalUnit, actorUserId: $actorUserId, bin: $bin));
         });
     }
 
-    public function releaseReservation(ArticleVariant $variant, Warehouse $warehouse, string $qty, OwnershipType $ownership = OwnershipType::Own, ?string $idempotencyKey = null, ?int $actorUserId = null, ?WarehouseBin $bin = null, ?EnteredQuantity $entered = null): StockMovement {
-        return $this->post(new StockPosting($variant, $warehouse, StockState::Reserved, DecimalQty::negative($qty), StockMovementType::ReleaseReservation, $ownership, idempotencyKey: $idempotencyKey, originalQty: $entered?->originalQty, originalUnit: $entered?->originalUnit, actorUserId: $actorUserId, bin: $bin));
+    public function releaseReservation(ArticleVariant $variant, Warehouse $warehouse, string $qty, OwnershipType $ownership = OwnershipType::Own, ?string $idempotencyKey = null, ?int $actorUserId = null, ?WarehouseBin $bin = null, ?EnteredQuantity $entered = null, ?string $ownerRef = null): StockMovement {
+        return $this->post(new StockPosting($variant, $warehouse, StockState::Reserved, DecimalQty::negative($qty), StockMovementType::ReleaseReservation, $ownership, ownerRef: $ownerRef, idempotencyKey: $idempotencyKey, originalQty: $entered?->originalQty, originalUnit: $entered?->originalUnit, actorUserId: $actorUserId, bin: $bin));
     }
 
     /**
      * Zugang einer Umlagerung (MVP-1726) zu einer TransferOut-Bewegung: gleiche Charge, Menge und Kosten im Ziellager.
-     * Der Schlüssel hängt am Abgang — eine Wiederholung liefert den früheren Zugang.
+     * Der Schlüssel hängt am Abgang — eine Wiederholung liefert den früheren Zugang. `$valuationDifference` ist die
+     * Bewertungsdifferenz, wenn der Zugang im Ziellager eine Unterdeckung ausgleicht (MVP-1875).
+     *
+     * @param  numeric-string|null  $valuationDifference
      */
-    public function transferIn(ArticleVariant $variant, StockMovement $out, Warehouse $to, ?EnteredQuantity $entered = null): StockMovement {
+    public function transferIn(ArticleVariant $variant, StockMovement $out, Warehouse $to, ?EnteredQuantity $entered = null, ?string $valuationDifference = null): StockMovement {
         $qty = DecimalQty::positive((string) $out->qty_base);
 
         return $this->post(new StockPosting(
@@ -516,6 +525,7 @@ class InventoryLedger {
             costTotal: $out->cost_total?->getAmount(),
             currency: $out->cost_total?->getCurrency()->value,
             stockLotId: $out->stock_lot_id,
+            valuationDifference: $valuationDifference,
         ));
     }
 
@@ -531,7 +541,7 @@ class InventoryLedger {
         return $this->post(new StockPosting($variant, $warehouse, $state, NumberHelper::normalizeDecimalString($signedQty), StockMovementType::Correction, $ownership, idempotencyKey: $idempotencyKey, actorUserId: $actorUserId, bin: $bin));
     }
 
-    private function guardSufficient(ArticleVariant $variant, Warehouse $warehouse, string $qty, bool $allowNegative, ?WarehouseBin $bin, OwnershipType $ownership): void {
+    private function guardSufficient(ArticleVariant $variant, Warehouse $warehouse, string $qty, bool $allowNegative, ?WarehouseBin $bin, OwnershipType $ownership, ?string $ownerRef = null): void {
         if ($allowNegative) {
             return;
         }
@@ -539,6 +549,15 @@ class InventoryLedger {
         // gebuchten Eigentumsart: Kundenware deckt keinen Abgang aus Eigenbestand (MVP-1868).
         if (bccomp($this->availableForUpdate($variant, $warehouse, $bin, $ownership), DecimalQty::positive($qty), self::SCALE) < 0) {
             throw new RuntimeException('Nicht genügend verfügbarer Bestand (negativer Bestand nicht freigegeben).');
+        }
+        if ($ownerRef === null) {
+            return;
+        }
+        // Ware eines anderen Eigentümers deckt den Abgang nicht (MVP-1877); die Prüfung der Eigentumsart davor hält
+        // auch Abgänge ohne Eigentümer im Bestand.
+        $owned = $this->availableForUpdate($variant, $warehouse, $bin, $ownership, $ownerRef);
+        if (bccomp($owned, DecimalQty::positive($qty), self::SCALE) < 0) {
+            throw new RuntimeException((string) __('inventory.error.insufficient_owner', ['available' => NumberHelper::toGermanFormat($owned, self::SCALE, trimTrailingZeros: true)]));
         }
     }
 

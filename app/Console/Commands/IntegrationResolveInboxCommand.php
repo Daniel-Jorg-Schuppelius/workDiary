@@ -163,9 +163,8 @@ class IntegrationResolveInboxCommand extends Command {
         }
 
         if ($create) {
-            if (! $dry) {
-                $actions->createFromItem($item);
-            }
+            // Der Probelauf wirft dieselbe Ablehnung wie der echte Lauf und zählt sie als Fehler (MVP-1881).
+            $dry ? $actions->assertCreatable($item) : $actions->createFromItem($item);
             $counters['created']++;
 
             return;

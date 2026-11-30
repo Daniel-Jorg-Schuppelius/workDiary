@@ -18,11 +18,11 @@ use App\Enums\Stammdaten\ContactSalutation;
 use App\Enums\User\Permission;
 use App\Exceptions\ContactNumberTakenException;
 use App\Models\Customer\Customer;
-use App\Models\Integration\ExternalReference;
+use App\Models\Integration\{ExternalReference, IntegrationInboxItem};
 use App\Models\Platform\User;
 use App\Models\Supplier\Supplier;
 use App\Plugins\{AbstractPlugin, PluginHealth};
-use App\Plugins\Contracts\{ContactNumberIssuer, ContactSyncer, NavigationContributor, Plugin, PluginCapability, SupplierContactSyncer};
+use App\Plugins\Contracts\{ContactNumberIssuer, ContactSyncer, InboxConflictActions, NavigationContributor, Plugin, PluginCapability, SupplierContactSyncer};
 use App\Plugins\OrgaMax\Api\OrgaMaxClientFactory;
 use App\Plugins\OrgaMax\Enums\OrgaMaxConnectionStatus;
 use App\Plugins\OrgaMax\Models\OrgaMaxConnection;
@@ -31,6 +31,7 @@ use App\Services\Finance\Accounting\ContactPushService;
 use App\Services\Numbering\NumberSequenceService;
 use App\Services\Stammdaten\{ContactIdentity, ContactNumberAdopter, ContactPersons};
 use CommonToolkit\Helper\Data\PersonNameHelper;
+use Illuminate\Support\Facades\Auth;
 use Orgamax\API\Endpoints\{CustomersEndpoint, SuppliersEndpoint};
 use Orgamax\API\Endpoints\Settings\AccountSettingEndpoint;
 use Orgamax\Entities\Customers\{ContactPerson as OrgaMaxContactPerson, ContactPersons as OrgaMaxContactPersons, Customer as OrgaMaxCustomer, CustomerDefaultAddress};
@@ -50,7 +51,7 @@ use RuntimeException;
  * eigene {@see \App\Plugins\Contracts\PluginCapability} — die Fähigkeiten
  * hängen an FacturationTarget-/Outbox-Verträgen.
  */
-class OrgaMaxPlugin extends AbstractPlugin implements ContactNumberIssuer, ContactSyncer, NavigationContributor, SupplierContactSyncer {
+class OrgaMaxPlugin extends AbstractPlugin implements ContactNumberIssuer, ContactSyncer, InboxConflictActions, NavigationContributor, SupplierContactSyncer {
     public const string ID = 'orgamax';
 
     public const string SERVICE_PROVIDER = OrgaMaxServiceProvider::class;
@@ -104,6 +105,18 @@ class OrgaMaxPlugin extends AbstractPlugin implements ContactNumberIssuer, Conta
 
     public function navigationMatches(): array {
         return [];
+    }
+
+    /** Gescheiterte Schreibbefehle: neu prüfen, von Hand entscheiden, erneut senden (MVP-1878). */
+    public function inboxConflictActions(IntegrationInboxItem $item): array {
+        $user = Auth::user();
+
+        return app(Services\OrgaMaxOutboxCases::class)->actions($item, $user instanceof User ? $user : null);
+    }
+
+    /** „Remote übernehmen / Lokal behalten“ hat an einem Schreibbefehl keinen Sinn: es gibt keinen Feldstand. */
+    public function replacesDefaultConflictActions(IntegrationInboxItem $item): bool {
+        return Services\OrgaMaxOutboxCases::isOutboxCase($item);
     }
 
     /** @return array<int, array<string, mixed>> Eigenes Admin-Panel statt Auto-Form. */

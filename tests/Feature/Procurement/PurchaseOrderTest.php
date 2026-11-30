@@ -197,8 +197,13 @@ final class PurchaseOrderTest extends TestCase {
         $this->assertSame(ProcurementStatus::Ordered, $request->fresh()->status);
     }
 
-    /** MVP-1869: Ohne Angabe trägt die Bestellung die Währung der Organisation; ein Eingang in fremder Währung stellt ein Buch mit Bestand nicht um. */
+    /**
+     * MVP-1869: Ohne Angabe trägt die Bestellung die Währung der Organisation; ein Eingang in fremder Währung stellt
+     * ein Buch mit Bestand nicht um. Seit MVP-1874 wird er umgerechnet — ohne Kurs bleibt er abgewiesen
+     * (Umrechnung: {@see \Tests\Feature\Inventory\ForeignCurrencyReceiptTest}).
+     */
     public function test_order_currency_follows_the_organization_and_a_foreign_receipt_keeps_the_book(): void {
+        $this->travelTo('2027-03-15 10:00:00');
         $orders = app(PurchaseOrderService::class);
         $this->assertSame('EUR', $orders->createDraft($this->organization, $this->supplier, $this->warehouse)->currency->value);
 
@@ -211,7 +216,7 @@ final class PurchaseOrderTest extends TestCase {
             app(GoodsReceiptService::class)->receive($line, '5');
             $this->fail('Der Eingang in USD hat das EUR-Buch umgestellt.');
         } catch (RuntimeException $e) {
-            $this->assertSame(__('inventory.error.book_currency', ['book' => 'EUR', 'currency' => 'USD']), $e->getMessage());
+            $this->assertSame(__('inventory.error.exchange_rate_missing', ['currency' => 'USD', 'book' => 'EUR', 'month' => '03/2027']), $e->getMessage());
         }
         $book = \App\Models\Inventory\StockValuation::query()->where('article_variant_id', $this->variant->id)->sole();
         $this->assertSame(['10.0000', '2.0000', 'EUR'], [bcadd((string) $book->qty_on_hand, '0', 4), $book->avg_cost?->getAmount(), $book->currency?->value]);

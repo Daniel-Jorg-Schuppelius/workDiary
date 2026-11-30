@@ -35,7 +35,7 @@ final class StockCorrectionRuleTest extends TestCase {
     private const array ALLOWED = [
         'app/Services/Inventory/InventoryLedger.php' => [1, 'Definition des unbewerteten Grundbausteins correction() — die App ruft ihn nicht auf.'],
         'app/Services/Inventory/LotService.php' => [1, 'detach(): Paar −mit Charge/+ohne Charge im selben Topf; Menge und Wert des Lagers bleiben (Reparaturbefehl).'],
-        'app/Services/Inventory/Claims/InventoryRmaStockHandler.php' => [1, 'restock-out: Abgang aus dem Quarantäne-Zustand, der nicht im Bewertungsbuch steht; der Zugang restock-in läuft über StockCorrection.'],
+        'app/Services/Inventory/Claims/InventoryRmaStockHandler.php' => [1, 'restock-out: Abgang aus dem Quarantäne-Zustand, der nicht im Bewertungsbuch steht; die physischen Buchungen des Rückläufers (receive-stock, restock-in, scrap-stock, rts-stock) laufen über StockCorrection.'],
     ];
 
     public function test_corrections_of_physical_own_stock_go_through_stock_correction(): void {

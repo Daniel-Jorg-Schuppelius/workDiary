@@ -48,9 +48,9 @@ class DomainExpiryScanTest extends TestCase {
     public function test_future_failure_date_is_the_normal_lifecycle_and_not_a_failed_renewal(): void {
         $admin = $this->orgAdmin();
         $connection = DomainProviderConnection::factory()->create(['organization_id' => $this->organization->id]);
-        $healthy = $this->projection($connection, 'l0ves.de', ['expiration_at' => '2027-02-05', 'failure_at' => '2027-03-07', 'finalization_at' => '2027-03-21']);
+        $healthy = $this->projection($connection, 'gesund-beispiel.de', ['expiration_at' => '2027-02-05', 'failure_at' => '2027-03-07', 'finalization_at' => '2027-03-21']);
         $failed = $this->projection($connection, 'reisewelt-beispiel.de', ['expiration_at' => '2026-09-01', 'failure_at' => '2026-10-26', 'finalization_at' => '2026-11-10']);
-        $expiring = $this->projection($connection, 'e-cld.de', ['expiration_at' => '2026-11-05', 'failure_at' => '2026-12-20']);
+        $expiring = $this->projection($connection, 'ablauf-beispiel.de', ['expiration_at' => '2026-11-05', 'failure_at' => '2026-12-20']);
 
         $sent = app(DomainExpiryScan::class)->run(app(NotificationDispatcher::class), new DeadlineScanOptions(7, 30));
 
@@ -61,7 +61,7 @@ class DomainExpiryScanTest extends TestCase {
 
         $titles = $admin->notifications()->get()->map(static fn($n): string => (string) ($n->data['title'] ?? ''))->all();
         $this->assertContains(__('notification.message.domain_renewal_failed_title', ['domain' => 'reisewelt-beispiel.de']), $titles);
-        $this->assertContains(__('notification.message.domain_expiring_title', ['domain' => 'e-cld.de']), $titles);
-        $this->assertNotContains(__('notification.message.domain_expiring_title', ['domain' => 'l0ves.de']), $titles);
+        $this->assertContains(__('notification.message.domain_expiring_title', ['domain' => 'ablauf-beispiel.de']), $titles);
+        $this->assertNotContains(__('notification.message.domain_expiring_title', ['domain' => 'gesund-beispiel.de']), $titles);
     }
 }

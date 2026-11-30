@@ -12,10 +12,10 @@ declare(strict_types=1);
 
 namespace App\Services\Manufacturing;
 
-use App\Enums\Inventory\{StockMovementType, StockState};
+use App\Enums\Inventory\{ReservationStatus, StockMovementType, StockState};
 use App\Enums\Manufacturing\ProcurementStatus;
 use App\Models\Article\ArticleVariant;
-use App\Models\Inventory\{StockMovement, Warehouse};
+use App\Models\Inventory\{StockMovement, StockReservation, Warehouse};
 use App\Models\Manufacturing\{ManufacturingOrder, ManufacturingOrderMaterial};
 use App\Models\Platform\Organization;
 use App\Models\Procurement\ProcurementRequest;
@@ -24,6 +24,7 @@ use App\Support\DecimalQty;
 use CommonToolkit\Enums\{CurrencyCode, RoundingMode};
 use CommonToolkit\Helper\Data\NumberHelper;
 use CommonToolkit\ValueObjects\Money;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
@@ -34,6 +35,9 @@ use RuntimeException;
  * getrennte Vorgänge; eine fehlende Deckung führt zu einer Teilreservierung
  * (Fehlmaterialprozess umgesetzt im {@see ShortageService}). Beim Verbrauch
  * werden zudem die Ist-Materialkosten aus dem Bewertungsverfahren erfasst.
+ * Reservierungen führt der Auftrag als Quelle (MVP-1883): eine Nachreservierung
+ * legt eine weitere an, Verbrauch und Freigabe sehen alle offenen;
+ * `stock_reservation_id` am Material nennt nur die jüngste.
  */
 class ManufacturingInventoryService {
     public const int SCALE = 4;
@@ -123,9 +127,9 @@ class ManufacturingInventoryService {
     }
 
     /**
-     * Bucht den tatsächlichen Verbrauch einer Materialposition (über die
-     * Reservierung). Ohne Reservierung ist die Negativ-Entnahme seit Vollaudit
-     * 2026-07 (M20) NICHT mehr still — sie erfordert die explizite Freigabe.
+     * Bucht den tatsächlichen Verbrauch einer Materialposition: erst über die offenen Reservierungen des Auftrags
+     * für Variante und Lager, älteste zuerst (MVP-1883); was darüber liegt, geht als Entnahme mit Bestandsprüfung.
+     * Die Negativ-Entnahme ist seit Vollaudit 2026-07 (M20) NICHT mehr still — sie erfordert die explizite Freigabe.
      */
     public function consume(ManufacturingOrderMaterial $material, string $qty, bool $allowNegative = false): ManufacturingOrderMaterial {
         $qty = DecimalQty::positive($qty);
@@ -140,23 +144,33 @@ class ManufacturingInventoryService {
             $organization = Organization::query()->find($order?->organization_id);
 
             // Eigenbestand geht bewertet nach dem Verfahren der Variante ab (MVP-1710), mit dem Auftrag als Beleg.
-            $issue = null;
-            $reservation = $material->reservation;
-            if ($reservation !== null) {
-                $issue = $this->reservations->fulfill($reservation, $qty, $order);
-            } elseif ($variant instanceof ArticleVariant && $warehouse instanceof Warehouse) {
+            $cost = null;
+            $remaining = $qty;
+            foreach ($this->materialReservations($material, $variant, $warehouse) as $reservation) {
+                if (bccomp($remaining, '0', self::SCALE) <= 0) {
+                    break;
+                }
+                $take = NumberHelper::minPrecise($reservation->openQuantity(), $remaining, self::SCALE);
+                if (bccomp($take, '0', self::SCALE) <= 0) {
+                    continue;
+                }
+                $cost = NumberHelper::addPrecise($cost ?? '0', $this->reservations->fulfill($reservation, $take, $order)->costTotal(), self::SCALE);
+                $remaining = bcsub($remaining, $take, self::SCALE);
+            }
+            if (bccomp($remaining, '0', self::SCALE) > 0 && $variant instanceof ArticleVariant && $warehouse instanceof Warehouse) {
                 // Vollaudit 2026-07 (M20): keine stille Negativ-Entnahme mehr —
                 // allowNegative kommt jetzt als explizite Freigabe vom Aufrufer.
                 $issue = $organization instanceof Organization
-                    ? $this->valuation->forVariant($variant, $organization)->issue($variant, $warehouse, $qty, allowNegative: $allowNegative, source: $order)
-                    : $this->ledger->issue($variant, $warehouse, $qty, allowNegative: $allowNegative, source: $order);
+                    ? $this->valuation->forVariant($variant, $organization)->issue($variant, $warehouse, $remaining, allowNegative: $allowNegative, source: $order)
+                    : $this->ledger->issue($variant, $warehouse, $remaining, allowNegative: $allowNegative, source: $order);
+                $cost = NumberHelper::addPrecise($cost ?? '0', $issue->costTotal(), self::SCALE);
             }
 
             // Ist-Kosten aus dem Kostensnapshot des Abgangs (Grundlage der Nachkalkulation): bei FIFO/FEFO
             // die Kosten der verbrauchten Schichten, nicht nur die der nächsten.
-            if ($issue !== null && $organization instanceof Organization) {
+            if ($cost !== null && $organization instanceof Organization) {
                 $previous = $material->actual_cost ?? Money::zero(CurrencyCode::Euro, self::SCALE);
-                $material->actual_cost = $previous->plus(Money::of($issue->costTotal(), $previous->getCurrency(), self::SCALE));
+                $material->actual_cost = $previous->plus(Money::of($cost, $previous->getCurrency(), self::SCALE));
             }
 
             $material->consumed_qty = bcadd($material->consumed_qty, $qty, self::SCALE);
@@ -169,21 +183,25 @@ class ManufacturingInventoryService {
     /**
      * Gibt nach Abschluss/Stornierung verbliebene (nicht verbrauchte)
      * Materialreservierungen wieder frei, sodass der gesperrte Bestand zurück in
-     * die Verfügbarkeit fällt (MVP-071, „Restreservierung frei").
+     * die Verfügbarkeit fällt (MVP-071, „Restreservierung frei") — alle offenen
+     * des Auftrags, nicht nur die zuletzt am Material verknüpfte (MVP-1883).
      *
      * @return numeric-string  die insgesamt freigegebene Menge
      */
     public function releaseRemainingReservations(ManufacturingOrder $order): string {
         return DB::transaction(function () use ($order): string {
-            $released = '0';
-            foreach ($order->materials()->whereNotNull('stock_reservation_id')->get() as $material) {
-                $reservation = $material->reservation;
-                if ($reservation === null) {
-                    continue;
+            $reservations = $this->orderReservations($order)->keyBy('id');
+            foreach ($order->materials()->whereNotNull('stock_reservation_id')->with('reservation')->get() as $material) {
+                $linked = $material->reservation;
+                if ($linked instanceof StockReservation && ! $reservations->has($linked->id)) {
+                    $reservations->put($linked->id, $linked);
                 }
+            }
 
+            $released = '0';
+            foreach ($reservations->sortKeys() as $reservation) {
                 $open = $reservation->openQuantity();
-                if (bccomp($open, '0', self::SCALE) <= 0) {
+                if (! $reservation->status->isOpen() || bccomp($open, '0', self::SCALE) <= 0) {
                     continue;
                 }
 
@@ -191,8 +209,46 @@ class ManufacturingInventoryService {
                 $released = bcadd($released, $open, self::SCALE);
             }
 
-            return $released;
+            return bcadd($released, '0', self::SCALE);
         });
+    }
+
+    /**
+     * Offene Reservierungen des Auftrags, älteste zuerst, gesperrt gelesen — mit Variante und Lager nur deren.
+     *
+     * @return Collection<int, StockReservation>
+     */
+    public function orderReservations(ManufacturingOrder $order, ?ArticleVariant $variant = null, ?Warehouse $warehouse = null): Collection {
+        return StockReservation::query()
+            ->where('organization_id', $order->organization_id)
+            ->where('source_type', $order->getMorphClass())
+            ->where('source_id', $order->getKey())
+            ->where('status', ReservationStatus::Active->value)
+            ->when($variant !== null, fn ($q) => $q->where('article_variant_id', $variant?->id))
+            ->when($warehouse !== null, fn ($q) => $q->where('warehouse_id', $warehouse?->id))
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->get();
+    }
+
+    /**
+     * Reservierungen, aus denen der Verbrauch einer Materialposition bedient wird: die des Auftrags für Variante
+     * und Lager, dazu die am Material verknüpfte, falls sie ohne Quelle angelegt wurde.
+     *
+     * @return list<StockReservation>
+     */
+    private function materialReservations(ManufacturingOrderMaterial $material, ?ArticleVariant $variant, ?Warehouse $warehouse): array {
+        $order = $material->order;
+        $reservations = $order instanceof ManufacturingOrder && $variant instanceof ArticleVariant && $warehouse instanceof Warehouse
+            ? $this->orderReservations($order, $variant, $warehouse)->keyBy('id')->all()
+            : [];
+        $linked = $material->reservation;
+        if ($linked instanceof StockReservation && $linked->status->isOpen() && ! isset($reservations[$linked->id])) {
+            $reservations[$linked->id] = $linked;
+        }
+        ksort($reservations);
+
+        return array_values($reservations);
     }
 
     /**

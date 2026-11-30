@@ -105,6 +105,9 @@ return [
         'unit' => 'Unità',
         'unit_cost' => 'Costo di carico per unità',
         'unit_cost_hint' => 'Solo per i carichi in stock proprio, nella valuta della valorizzazione. Vuoto: prezzo d\'acquisto della variante, in mancanza la media attuale.',
+        'owner_customer' => 'Proprietario (materiale del cliente)',
+        'owner_none' => 'senza proprietario',
+        'owner_customer_hint' => 'Proprietario solo per il materiale del cliente: con un proprietario, prelievo e prenotazione verificano la giacenza di questo cliente. Senza proprietario, il materiale dei clienti in magazzino conta nel suo insieme.',
     ],
     'empty' => [
         'warehouses' => 'Nessun magazzino creato finora.',
@@ -171,6 +174,8 @@ return [
         'not_found' => 'Inventario non trovato.',
         'forbidden' => 'Nessuna autorizzazione per i conteggi di inventario.',
         'nothing_counted' => 'Nessuna quantità contata registrata: la verifica ne richiede almeno una.',
+        'scan_ambiguous' => 'Questa variante è presente nell’inventario in più lotti o ubicazioni. Scansioni il codice del lotto oppure inserisca la quantità nella riga corrispondente dell’elenco di conteggio.',
+        'no_lot' => 'senza lotto',
         'submit_review' => 'Concludere il conteggio',
         'submit_review_confirm' => 'Concludere il conteggio? Le quantità restano bloccate fino all\'approvazione o alla riapertura.',
         'reopen' => 'Riaprire il conteggio',
@@ -374,7 +379,10 @@ return [
             'entered' => 'Registrato come',
             'lot' => 'Lotto',
             'actor' => 'Registrato da',
+            'value' => 'Valore',
         ],
+        'converted' => 'da :amount per unità, cambio :rate',
+        'valuation_difference' => 'Differenza di valutazione :amount',
     ],
     'reservation' => [
         'edit' => 'Modificare la prenotazione',
@@ -531,6 +539,11 @@ return [
         'unit_quantity_too_small' => 'La quantità equivale a zero nell’unità base. Verifichi la quantità e l’unità «:unit».',
         'shelf_life_required' => 'Articolo con scadenza: indichi il lotto e la data di scadenza.',
         'shelf_life_manual_receipt' => 'Articolo con scadenza: registri l’entrata tramite il ricevimento merci (ordine) con lotto e data di scadenza.',
+        'exchange_rate_missing' => 'Per :currency non è registrato alcun tasso di cambio per :month (registro di valutazione in :book). Inserisca il tasso mensile nella contabilità in «Regole di registrazione» → «Tassi di cambio» e registri di nuovo l’entrata.',
+        'insufficient_owner' => 'Della merce di questo cliente sono disponibili solo :available. La merce di altri clienti non copre la registrazione.',
+        'owner_needs_customer_stock' => 'Un proprietario può essere indicato solo per il materiale del cliente.',
+        'owner_unknown' => 'Il proprietario selezionato non è stato trovato.',
+        'owner_no_negative' => 'La merce di un cliente non può essere registrata in giacenza negativa. Registri senza proprietario o senza l’autorizzazione alla giacenza negativa.',
     ],
     // Vier-Augen-Freigabe Negativbestand (MVP-1626)
     'negative' => [

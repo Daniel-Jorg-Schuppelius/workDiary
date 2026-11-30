@@ -47,6 +47,28 @@ class InboxActionService {
 
     /** Legt einen neuen lokalen Datensatz aus dem gemappten Wertesatz an. */
     public function createFromItem(IntegrationInboxItem $item): Model {
+        [$profile, $organization] = $this->creatable($item);
+        $model = $profile->create($organization, $item->mapped_snapshot ?? []);
+
+        $this->writeReference($item, $model);
+        $this->handOver($item, $model);
+        $this->close($item, IntegrationInboxStatus::ResolvedCreated, $model);
+
+        return $model;
+    }
+
+    /**
+     * Prüft ohne zu schreiben, ob „Neu anlegen“ den Eintrag annähme — der
+     * Probelauf des Resolvers fällt damit dasselbe Urteil wie der echte Lauf (MVP-1881).
+     *
+     * @throws RuntimeException mit dem Grund der Ablehnung
+     */
+    public function assertCreatable(IntegrationInboxItem $item): void {
+        $this->creatable($item);
+    }
+
+    /** @return array{0: Match\MatchProfile, 1: Organization} */
+    private function creatable(IntegrationInboxItem $item): array {
         $profile = $this->registry->for($item->target_type);
         if ($profile === null) {
             throw new RuntimeException("Kein MatchProfile für {$item->target_type} registriert.");
@@ -62,13 +84,8 @@ class InboxActionService {
                 throw new RuntimeException((string) __('integration.led_fields.create_refused', ['program' => $led['program'], 'fields' => implode(', ', $carried)]));
             }
         }
-        $model = $profile->create($organization, $mapped);
 
-        $this->writeReference($item, $model);
-        $this->handOver($item, $model);
-        $this->close($item, IntegrationInboxStatus::ResolvedCreated, $model);
-
-        return $model;
+        return [$profile, $organization];
     }
 
     /** Der Bezugsdatensatz des Falls (etwa eine Terminanfrage) übernimmt die Zuordnung selbst. */

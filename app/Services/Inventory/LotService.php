@@ -65,10 +65,11 @@ class LotService {
     /**
      * Wareneingang in eine Charge, bewertet nach dem Verfahren der Variante (MVP-1735): der Durchschnitt bucht ins
      * Durchschnittsbuch, FIFO/FEFO legen eine Schicht mit Charge und MHD an. `$source` ist der Beleg (z. B. die
-     * Bestellzeile). Ohne Organisation gibt es kein Bewertungsbuch — dann nur die Menge.
+     * Bestellzeile). Ohne Organisation gibt es kein Bewertungsbuch — dann nur die Menge. Einstand und Währung sind
+     * die des Buchs, `$conversion` die Herkunft eines umgerechneten Einstands (MVP-1874).
      */
-    public function receiveIntoLot(ArticleVariant $variant, Warehouse $warehouse, string $qty, string $unitCost, StockLot $lot, string $currency = 'EUR', ?int $actorUserId = null, ?EnteredQuantity $entered = null, ?Model $source = null): StockMovement {
-        return DB::transaction(function () use ($variant, $warehouse, $qty, $unitCost, $lot, $currency, $actorUserId, $entered, $source): StockMovement {
+    public function receiveIntoLot(ArticleVariant $variant, Warehouse $warehouse, string $qty, string $unitCost, StockLot $lot, string $currency = 'EUR', ?int $actorUserId = null, ?EnteredQuantity $entered = null, ?Model $source = null, ?ReceiptConversion $conversion = null): StockMovement {
+        return DB::transaction(function () use ($variant, $warehouse, $qty, $unitCost, $lot, $currency, $actorUserId, $entered, $source, $conversion): StockMovement {
             $this->lockAndRefresh($lot);
             // Ein Zugang an eine zusammengeführte Charge läge an einer Charge, die kein Pickzettel mehr vorschlägt.
             if ($lot->status === StockLotStatus::Merged) {
@@ -90,7 +91,7 @@ class LotService {
 
             // Der Manager hängt über den Durchschnitt an diesem Dienst — erst hier auflösen, sonst kreist der Container.
             return app(InventoryValuationManager::class)->forVariant($variant, $organization)
-                ->receipt($variant, $warehouse, $qty, $unitCost, $currency, $actorUserId, $source, $entered, lot: $lot);
+                ->receipt($variant, $warehouse, $qty, $unitCost, $currency, $actorUserId, $source, $entered, lot: $lot, conversion: $conversion);
         });
     }
 
@@ -111,7 +112,7 @@ class LotService {
                 'blocked_at' => Carbon::now(),
                 'blocked_by_user_id' => $actor->id,
             ])->save();
-            $this->postHolds($lot, $this->lotStock->pots($lot, forUpdate: true), StockMovementType::LotBlock, $actor->id);
+            $this->postHolds($lot, $this->withoutHeldReturns($this->lotStock->pots($lot, forUpdate: true), $this->lotStock->heldReturns($lot, forUpdate: true)), StockMovementType::LotBlock, $actor->id);
             $lot->audit('stock_lot.blocked', ['lot_no' => $lot->lot_no, 'reason' => $reason, 'actor_user_id' => $actor->id]);
         });
 
@@ -276,6 +277,29 @@ class LotService {
                 bin: $pot['bin'],
             ));
         }
+    }
+
+    /**
+     * Töpfe ohne die Menge, die als Rückläufer schon in Quarantäne zurückgehalten ist (MVP-1882).
+     *
+     * @param  list<array{warehouse: Warehouse, bin: \App\Models\Inventory\WarehouseBin|null, ownership: \App\Enums\Inventory\OwnershipType, ownerRef: string|null, qty: Decimal}>  $pots
+     * @param  list<array{warehouse: Warehouse, bin: \App\Models\Inventory\WarehouseBin|null, ownership: \App\Enums\Inventory\OwnershipType, ownerRef: string|null, qty: Decimal}>  $held
+     * @return list<array{warehouse: Warehouse, bin: \App\Models\Inventory\WarehouseBin|null, ownership: \App\Enums\Inventory\OwnershipType, ownerRef: string|null, qty: Decimal}>
+     */
+    private function withoutHeldReturns(array $pots, array $held): array {
+        $key = static fn (array $pot): string => implode("\0", [$pot['warehouse']->id, $pot['bin']->id ?? 0, $pot['ownership']->value, $pot['ownerRef'] ?? '']);
+        $byPot = [];
+        foreach ($held as $pot) {
+            $byPot[$key($pot)] = $pot['qty'];
+        }
+        foreach ($pots as $index => $pot) {
+            $quarantined = $byPot[$key($pot)] ?? null;
+            if ($quarantined instanceof Decimal && $quarantined->isPositive()) {
+                $pots[$index]['qty'] = $pot['qty']->minus(Decimal::min($pot['qty'], $quarantined));
+            }
+        }
+
+        return $pots;
     }
 
     private function requireReason(string $reason): string {

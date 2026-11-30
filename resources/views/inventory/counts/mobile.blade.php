@@ -58,7 +58,7 @@
     @if ($last !== null)
         <x-card :title="__('inventory.count_ui.mobile_last')">
             <div class="flex items-baseline justify-between gap-2">
-                <span class="font-medium">{{ $last->variant?->article?->name }} — {{ $last->variant?->name ?? $last->variant?->option_signature }}</span>
+                <span class="font-medium">{{ $last->variant?->article?->name }} — {{ $last->variant?->name ?? $last->variant?->option_signature }}@if ($last->lot !== null) · <span class="font-mono">{{ $last->lot->lot_no }}</span>@endif @if ($last->bin !== null) · {{ $last->bin->code }}@endif</span>
                 <span class="text-2xl font-semibold tabular-nums">{{ \CommonToolkit\Helper\Data\NumberHelper::toGermanFormat((string) $last->counted_qty, 4, trimTrailingZeros: true) }}</span>
             </div>
         </x-card>

@@ -17,7 +17,7 @@ use App\Enums\Inventory\{OwnershipType, StockMovementType, StockState, Valuation
 use App\Models\Article\ArticleVariant;
 use App\Models\Inventory\{StockLot, StockMovement, StockValuation, Warehouse, WarehouseBin};
 use App\Support\DecimalQty;
-use CommonToolkit\Enums\RoundingMode;
+use CommonToolkit\Enums\{CurrencyCode, RoundingMode};
 use CommonToolkit\Helper\Data\NumberHelper;
 use CommonToolkit\ValueObjects\Money;
 use Illuminate\Database\Eloquent\Model;
@@ -45,6 +45,7 @@ class ValuationService implements InventoryValuationStrategy {
     public function __construct(
         private readonly InventoryLedger $ledger,
         private readonly LotService $lots,
+        private readonly ShortfallSettlement $settlement,
     ) {}
 
     public function method(): ValuationMethod {
@@ -64,15 +65,15 @@ class ValuationService implements InventoryValuationStrategy {
     }
 
     /** Wareneingang mit Einzelkosten: aktualisiert den gleitenden Durchschnitt; die Charge steht nur an der Bewegung. */
-    public function receipt(ArticleVariant $variant, Warehouse $warehouse, string $qty, string $unitCost, string $currency = 'EUR', ?int $actorUserId = null, ?Model $source = null, ?EnteredQuantity $entered = null, ?WarehouseBin $bin = null, StockMovementType $type = StockMovementType::Receipt, ?StockLot $lot = null): StockMovement {
+    public function receipt(ArticleVariant $variant, Warehouse $warehouse, string $qty, string $unitCost, string $currency = 'EUR', ?int $actorUserId = null, ?Model $source = null, ?EnteredQuantity $entered = null, ?WarehouseBin $bin = null, StockMovementType $type = StockMovementType::Receipt, ?StockLot $lot = null, ?ReceiptConversion $conversion = null): StockMovement {
         $qty = DecimalQty::positive($qty);
         $unitCost = DecimalQty::positive($unitCost);
 
-        return DB::transaction(function () use ($variant, $warehouse, $qty, $unitCost, $currency, $actorUserId, $source, $entered, $bin, $type, $lot): StockMovement {
+        return DB::transaction(function () use ($variant, $warehouse, $qty, $unitCost, $currency, $actorUserId, $source, $entered, $bin, $type, $lot, $conversion): StockMovement {
             // Bestand vor Buch wie bei der Entnahme (MVP-1738), sonst verklemmen sich Eingang und Abgang.
             $this->ledger->availableForUpdate($variant, $warehouse);
             $addValue = NumberHelper::multiplyPrecise($qty, $unitCost, self::SCALE, RoundingMode::HalfUp);
-            $this->addToBook($variant, $warehouse, $qty, $addValue, $unitCost, $currency);
+            $difference = $this->addToBook($variant, $warehouse, $qty, $addValue, $unitCost, $currency);
 
             return $this->ledger->post(new StockPosting(
                 $variant,
@@ -90,8 +91,16 @@ class ValuationService implements InventoryValuationStrategy {
                 currency: $currency,
                 stockLotId: $lot?->id,
                 bin: $bin,
+                conversion: $conversion,
+                valuationDifference: $difference,
             ));
         });
+    }
+
+    public function bookCurrency(ArticleVariant $variant, Warehouse $warehouse): ?CurrencyCode {
+        $valuation = $this->valuationFor($variant, $warehouse);
+
+        return $valuation->exists && bccomp($valuation->qty_on_hand, '0', self::SCALE) !== 0 ? $valuation->currency : null;
     }
 
     /** Aktueller gleitender Durchschnitt des Lagers; auch bei leerem Bestand der zuletzt fortgeschriebene. */
@@ -138,9 +147,9 @@ class ValuationService implements InventoryValuationStrategy {
             if ($earlier instanceof StockMovement) {
                 return $earlier;
             }
-            $this->addToBook($variant, $warehouse, $qty, $addValue, $unitCost, $currency);
+            $difference = $this->addToBook($variant, $warehouse, $qty, $addValue, $unitCost, $currency);
 
-            return $this->lots->holdArrival($lot, fn (): StockMovement => $this->ledger->post($posting));
+            return $this->lots->holdArrival($lot, fn (): StockMovement => $this->ledger->post($posting->withValuationDifference($difference)));
         });
     }
 
@@ -187,7 +196,9 @@ class ValuationService implements InventoryValuationStrategy {
             );
 
             foreach ($leaving as $out) {
-                $arrival = $this->ledger->transferIn($variant, $out, $to, $entered);
+                // Vor dem Zugang gelesen: die Bewegung ist unveränderlich und trägt die Differenz ab der Buchung.
+                $difference = $this->settledDifference($variant, $to, DecimalQty::positive((string) $out->qty_base), $out->cost_unit?->getAmount() ?? '0');
+                $arrival = $this->ledger->transferIn($variant, $out, $to, $entered, $difference);
                 if ($arrival->wasRecentlyCreated) {
                     $this->addToBook($variant, $to, DecimalQty::positive((string) $arrival->qty_base), $arrival->cost_total?->getAmount() ?? '0', $arrival->cost_unit?->getAmount() ?? '0', $arrival->cost_total?->getCurrency()->value ?? 'EUR');
                 }
@@ -218,9 +229,9 @@ class ValuationService implements InventoryValuationStrategy {
                 $unit = $unitCost?->withScale(self::SCALE)->getAmount() ?? '0';
                 $currency = $unitCost?->getCurrency()->value ?? ($this->averageCost($variant, $warehouse)?->getCurrency()->value ?? 'EUR');
                 $value = NumberHelper::multiplyPrecise($qty, $unit, self::SCALE, RoundingMode::HalfUp);
-                $this->addToBook($variant, $warehouse, $qty, $value, $unit, $currency);
+                $difference = $this->addToBook($variant, $warehouse, $qty, $value, $unit, $currency);
 
-                return $this->ledger->post($posting->withCost($unit, $value, $currency));
+                return $this->ledger->post($posting->withCost($unit, $value, $currency)->withValuationDifference($difference));
             }
 
             $cost = $this->takeFromBook($variant, $warehouse, $qty);
@@ -243,6 +254,83 @@ class ValuationService implements InventoryValuationStrategy {
 
             return $missing;
         });
+    }
+
+    public function lowerBook(ArticleVariant $variant, Warehouse $warehouse, string $physicalQty): array {
+        return DB::transaction(function () use ($variant, $warehouse, $physicalQty): array {
+            $valuation = $this->valuationFor($variant, $warehouse, lock: true);
+            $excess = bcsub($valuation->exists ? $valuation->qty_on_hand : '0', $physicalQty, self::SCALE);
+            if (! $valuation->exists || ! NumberHelper::isPositivePrecise($excess, self::SCALE)) {
+                return ['qty' => '0.0000', 'value' => '0.0000'];
+            }
+
+            $valuation->fill(['qty_on_hand' => bcadd($physicalQty, '0', self::SCALE)])->save();
+
+            return ['qty' => $excess, 'value' => NumberHelper::multiplyPrecise($excess, $valuation->avg_cost?->getAmount() ?? '0', self::SCALE, RoundingMode::HalfUp)];
+        });
+    }
+
+    /**
+     * Durchschnitt null oder negativ bei positivem Buchbestand (Altfolge der Rechnung vor MVP-1866): der Durchschnitt,
+     * den das Journal nach heutiger Regel ergibt. Eindeutig nur, wenn das Journal dieselbe Menge ergibt wie das Buch
+     * und ein positiver Wert herauskommt — sonst `to` null. Null, wenn das Buch nicht betroffen ist. Mit `$apply`
+     * wird der Wert gesperrt geschrieben.
+     *
+     * @return array{from: numeric-string, to: numeric-string|null}|null
+     */
+    public function repairAverage(ArticleVariant $variant, Warehouse $warehouse, bool $apply): ?array {
+        return DB::transaction(function () use ($variant, $warehouse, $apply): ?array {
+            if ($apply) {
+                $this->ledger->availableForUpdate($variant, $warehouse);
+            }
+            $valuation = $this->valuationFor($variant, $warehouse, lock: $apply);
+            $from = $valuation->exists ? bcadd($valuation->avg_cost?->getAmount() ?? '0', '0', self::SCALE) : '0.0000';
+            if (! $valuation->exists || bccomp($valuation->qty_on_hand, '0', self::SCALE) <= 0 || bccomp($from, '0', self::SCALE) > 0) {
+                return null;
+            }
+
+            [$qty, $average] = $this->replayedBook($variant, $warehouse);
+            if (bccomp($qty, $valuation->qty_on_hand, self::SCALE) !== 0 || bccomp($average, '0', self::SCALE) <= 0) {
+                return ['from' => $from, 'to' => null];
+            }
+            if ($apply) {
+                $valuation->fill(['avg_cost' => $average])->save();
+            }
+
+            return ['from' => $from, 'to' => $average];
+        });
+    }
+
+    /**
+     * Menge und Durchschnitt, die die bewerteten Bewegungen des Eigenbestands nach der Regel von {@see addToBook()}
+     * ergeben; Bewegungen ohne Kostenstand (Chargenumbuchung, Altbestand) bleiben außen vor.
+     *
+     * @return array{0: numeric-string, 1: numeric-string}
+     */
+    private function replayedBook(ArticleVariant $variant, Warehouse $warehouse): array {
+        $qty = '0.0000';
+        $average = '0.0000';
+        $movements = StockMovement::query()
+            ->where('article_variant_id', $variant->id)
+            ->where('warehouse_id', $warehouse->id)
+            ->where('stock_state', StockState::Physical->value)
+            ->where('ownership_type', OwnershipType::Own->value)
+            ->whereNotNull('cost_unit')
+            ->toBase()
+            ->select(['id', 'qty_base', 'cost_unit'])
+            ->lazyById(1000);
+        foreach ($movements as $movement) {
+            $moved = NumberHelper::normalizeDecimalString((string) $movement->qty_base);
+            if (bccomp($moved, '0', self::SCALE) > 0) {
+                $unit = NumberHelper::normalizeDecimalString((string) $movement->cost_unit);
+                $average = bccomp($qty, '0', self::SCALE) > 0
+                    ? NumberHelper::dividePrecise(bcadd(NumberHelper::multiplyPrecise($qty, $average, self::SCALE, RoundingMode::HalfUp), NumberHelper::multiplyPrecise($moved, $unit, self::SCALE, RoundingMode::HalfUp), self::SCALE), bcadd($qty, $moved, self::SCALE), self::SCALE, RoundingMode::HalfUp)
+                    : NumberHelper::roundPrecise($unit, self::SCALE);
+            }
+            $qty = bcadd($qty, $moved, self::SCALE);
+        }
+
+        return [$qty, $average];
     }
 
     /** @return numeric-string */
@@ -278,8 +366,9 @@ class ValuationService implements InventoryValuationStrategy {
      * @param numeric-string $qty
      * @param numeric-string $value
      * @param numeric-string $unitCost
+     * @return numeric-string|null Bewertungsdifferenz des Ausgleichs (MVP-1875), null ohne Unterdeckung
      */
-    private function addToBook(ArticleVariant $variant, Warehouse $warehouse, string $qty, string $value, string $unitCost, string $currency): void {
+    private function addToBook(ArticleVariant $variant, Warehouse $warehouse, string $qty, string $value, string $unitCost, string $currency): ?string {
         $valuation = $this->valuationFor($variant, $warehouse, lock: true);
         $oldQty = $valuation->exists ? $valuation->qty_on_hand : '0';
         $oldAvg = $valuation->exists ? ($valuation->avg_cost?->getAmount() ?? '0') : '0';
@@ -288,6 +377,7 @@ class ValuationService implements InventoryValuationStrategy {
         if ($bookCurrency !== null && $bookCurrency !== strtoupper($currency) && bccomp($oldQty, '0', self::SCALE) !== 0) {
             throw new RuntimeException((string) __('inventory.error.book_currency', ['book' => $bookCurrency, 'currency' => strtoupper($currency)]));
         }
+        $difference = $this->settledDifference($variant, $warehouse, $qty, $unitCost);
 
         $newQty = bcadd($oldQty, $qty, self::SCALE);
         $avg = bccomp($oldQty, '0', self::SCALE) > 0
@@ -300,6 +390,24 @@ class ValuationService implements InventoryValuationStrategy {
             'qty_on_hand' => $newQty,
             'currency' => $currency,
         ])->save();
+
+        return $difference;
+    }
+
+    /**
+     * Bewertungsdifferenz, die ein Zugang auf dem Buch auslöste; Bestand und Buch müssen gesperrt sein.
+     *
+     * @param numeric-string $qty
+     * @param numeric-string $unitCost
+     * @return numeric-string|null
+     */
+    private function settledDifference(ArticleVariant $variant, Warehouse $warehouse, string $qty, string $unitCost): ?string {
+        $valuation = $this->valuationFor($variant, $warehouse, lock: true);
+        $booked = $valuation->exists ? $valuation->qty_on_hand : '0';
+
+        return bccomp($booked, '0', self::SCALE) < 0
+            ? $this->settlement->difference($variant, $warehouse, DecimalQty::positive($booked), [['qty' => $qty, 'unit_cost' => bcadd($unitCost, '0', self::SCALE)]])
+            : null;
     }
 
     /**

@@ -116,7 +116,7 @@ class LicenseAccountAllocationTest extends TestCase {
         foreach (range('A', 'G') as $letter) {
             $this->contract('ent-' . $letter, 1, '2026-01-01', ['label' => 'Produkt ' . $letter, 'article_ref' => 'art:' . $letter]);
         }
-        foreach (['rad-um-die-welt.de', 'wolkenhub.com', 'e-cld.net'] as $i => $domain) {
+        foreach (['radreise-beispiel.de', 'wolke-beispiel.com', 'ablauf-beispiel.net'] as $i => $domain) {
             $this->contract('dom-' . $i, 1, '2026-01-01', [
                 'kind' => SubscriptionKind::Domain->value, 'provider' => SubscriptionProvider::DomainReselling->value, 'provider_account' => 'holder:own',
                 'label' => $domain, 'customer_id' => null, 'is_own_holding' => true, 'company_name' => null,
@@ -130,7 +130,7 @@ class LicenseAccountAllocationTest extends TestCase {
         $page->assertDontSee('Produkt F')->assertDontSee('Produkt G')
             ->assertSee(__('resale.account.products_more', ['count' => 2]))
             ->assertSee('3 ×')->assertSee(trans_choice('resale.account.products_domains', 3))
-            ->assertDontSee('rad-um-die-welt.de')->assertDontSee('wolkenhub.com');
+            ->assertDontSee('radreise-beispiel.de')->assertDontSee('wolke-beispiel.com');
     }
 
     public function test_allocation_respects_manual_assignments_and_other_holders(): void {

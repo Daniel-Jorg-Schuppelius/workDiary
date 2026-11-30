@@ -681,6 +681,8 @@ return [
         'countApproved' => 'Inventurdifferenzen freigegeben',
         'countStatusChanged' => 'Inventur: Status geändert',
         'valuationAligned' => 'Bewertungsbuch an den Bestand angeglichen (geschätzt)',
+        'valuationRepaired' => 'Bewertungsbuch repariert',
+        'valuationLayersReset' => 'Restschichten beim Verfahrenswechsel auf null gesetzt',
     ],
     'stock_lot' => [
         'blocked' => 'Charge gesperrt',
@@ -915,6 +917,10 @@ return [
     'orgamax_invoice_locked' => 'orgaMAX-Rechnung festgeschrieben',
     'orgamax_invoice_pdf_fetched' => 'orgaMAX-Rechnungs-PDF abgerufen',
     'orgamax_invoice_send_requested' => 'orgaMAX-Rechnungsversand angefordert',
+    'orgamax_outbox_marked_executed' => 'orgaMAX: Vorgang als ausgeführt markiert',
+    'orgamax_outbox_marked_not_executed' => 'orgaMAX: Vorgang als nicht ausgeführt markiert und erneut gesendet',
+    'orgamax_outbox_rechecked' => 'orgaMAX: Vorgang erneut geprüft',
+    'orgamax_outbox_resent' => 'orgaMAX: abgelehnter Vorgang erneut gesendet',
     'orgamax_payment_requested' => 'orgaMAX-Zahlung angefordert',
     'orgamax_scopes_missing' => 'orgaMAX-Berechtigungen fehlen',
     'organization' => [

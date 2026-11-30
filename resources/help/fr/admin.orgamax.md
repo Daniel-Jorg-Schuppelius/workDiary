@@ -1,7 +1,7 @@
 ---
 title: "orgaMAX comptabilité"
 topic: admin.orgamax
-version: 3
+version: 4
 keywords:
     - API orgaMAX
     - intégration comptable
@@ -51,6 +51,16 @@ répétition interroge d'abord — la commande sur sa facture, le paiement via l
 montant restant dû de la facture. Si cela ne permet pas de trancher,
 l'opération s'arrête et apparaît comme cas dans la boîte d'intégration ;
 vérifiez-la alors dans orgaMAX.
+
+Vous tranchez une opération en attente depuis son cas dans la boîte
+d'intégration : « Vérifier à nouveau » interroge orgaMAX une nouvelle fois et
+clôt le cas si l'opération y a été exécutée — rien n'est envoyé. Si orgaMAX ne
+répond jamais clairement, vérifiez vous-même dans orgaMAX et choisissez
+« Marquer comme exécutée » (avec le numéro de facture pour une conversion, avec
+une confirmation explicite pour un paiement) ou « Non exécutée – renvoyer ».
+Une opération refusée par orgaMAX se renvoie au même endroit avec « Renvoyer ».
+Chaque décision exige le droit de l'action de facturation concernée et figure
+dans le journal d'audit.
 
 Cas fiscal : l'API orgaMAX ne gère pas de type de taxe, seulement le taux par
 position. Les transferts et factures ne partent donc qu'en imposable ou en

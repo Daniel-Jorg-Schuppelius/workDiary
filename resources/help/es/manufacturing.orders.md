@@ -129,3 +129,5 @@ Lexoffice. La columna **Relación** indica qué es el documento respecto a este;
 ## Entrega sin cliente y cancelación
 
 Una entrega sin cliente no requiere facturación; su estado de facturación muestra **No requerido**. Una orden cancelada cierra sus necesidades de material faltante abiertas: ya no pasan a las propuestas de pedido.
+
+**Reservar de nuevo y consumir de más:** «Reservar material» crea otra reserva para una cantidad teórica aún abierta en cuanto hay existencias. El consumo de una línea de material se sirve de todas las reservas abiertas de la orden, la más antigua primero. Si consume más de lo reservado, el resto sale de las existencias libres; si no alcanza, no se registra nada. El cierre y la anulación liberan todas las reservas abiertas de la orden. Las reservas que dejaron cierres o anulaciones anteriores las libera su administrador con el comando `manufacturing:reservations:release-stale` (consulte antes `--dry-run`).

@@ -123,6 +123,13 @@ final class InventoryManifest extends Manifest {
     }
 
     /** @return array<class-string, class-string> */
+    public function contracts(): array {
+        return [
+            \App\Services\Inventory\Contracts\ExchangeRateSource::class => \App\Services\Inventory\Contracts\NullExchangeRateSource::class,
+        ];
+    }
+
+    /** @return array<class-string, class-string> */
     public function bindings(): array {
         return [
             \App\Services\Claims\Contracts\RmaStockHandler::class => \App\Services\Inventory\Claims\InventoryRmaStockHandler::class,

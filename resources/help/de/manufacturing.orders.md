@@ -138,3 +138,5 @@ Beleg, über den der Zusammenhang besteht.
 ## Auslieferung ohne Kunde und Storno
 
 Eine Auslieferung ohne Kunden braucht keine Berechnung; ihr Fakturastatus steht auf **Nicht erforderlich**. Ein stornierter Auftrag schließt seine offenen Fehlmaterial-Bedarfe – sie laufen nicht mehr in die Bestellvorschläge.
+
+**Nachreservieren und Mehrverbrauch:** „Material reservieren“ legt für eine noch offene Sollmenge eine weitere Reservierung an, sobald Bestand da ist. Der Verbrauch einer Materialposition bedient sich aus allen offenen Reservierungen des Auftrags, die älteste zuerst. Verbrauchen Sie mehr als reserviert, geht der Rest als Entnahme aus dem freien Bestand ab; reicht er nicht, wird nichts gebucht. Abschluss und Storno geben alle offenen Reservierungen des Auftrags frei. Reservierungen, die frühere Abschlüsse oder Stornos stehen ließen, gibt Ihr Administrator mit dem Befehl `manufacturing:reservations:release-stale` frei (zuerst mit `--dry-run` ansehen).

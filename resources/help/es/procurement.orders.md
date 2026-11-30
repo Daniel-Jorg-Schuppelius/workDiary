@@ -66,6 +66,8 @@ Si el artículo tiene otras unidades, usted elige la **unidad de pedido** al añ
 
 Los artículos con la propiedad «caducidad obligatoria» exigen lote y fecha de consumo preferente en la recepción; un lote ya conocido aporta su fecha.
 
+**Pedido en moneda extranjera:** la recepción de un pedido en una moneda distinta de la del libro de valoración se convierte al tipo mensual del día del registro; el precio en la moneda del pedido y el tipo quedan en el movimiento de almacén (diario de almacén). Si falta el tipo del mes, la recepción se rechaza hasta que se mantenga en la contabilidad, en «Reglas contables» → «Tipos de cambio»; nunca se registra 1:1.
+
 ## Tipos de acreditación y propuesta de pedido
 
 En **Acreditaciones obligatorias → Tipos de acreditación** usted gestiona los tipos propios de la organización: denominación, validez habitual, preaviso, comportamiento si falta la acreditación y si el tipo es obligatorio. Con etiquetas, la obligación solo se aplica a los proveedores que tengan una de ellas (oficio, tipo de servicio). Los tipos del catálogo son plantilla y pueden adoptarse como tipo propio; los tipos propios se desactivan en lugar de eliminarse.

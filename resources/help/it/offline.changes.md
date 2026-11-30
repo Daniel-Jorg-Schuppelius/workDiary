@@ -1,7 +1,7 @@
 ---
 title: "Modifiche offline"
 topic: offline.changes
-version: 3
+version: 4
 keywords:
     - lavorare offline
     - senza connessione
@@ -22,7 +22,7 @@ Le azioni registrate senza connessione (timbrature, commenti alle commesse, modu
 
 **In attesa:** voci non ancora trasferite. Vengono inviate al prossimo contatto online; «Elimina» le rimuove prima dell'invio.
 
-**Rifiutate:** voci non accettate dal server (campo obbligatorio mancante, timbratura già aperta…) — con motivazione. «Riapplica» rimette la voce in coda.
+**Rifiutate:** voci non accettate dal server (campo obbligatorio mancante, timbratura già aperta…) — con motivazione. «Riapplica» rimette la voce in coda. Se il trasferimento fallisce più volte per un errore del server, la voce compare anche qui dopo cinque tentativi invece di restare in attesa senza che se ne accorga.
 
 **Importante:** l'elenco esiste solo su questo dispositivo e viene svuotato al logout. File e firme non possono essere registrati offline.
 

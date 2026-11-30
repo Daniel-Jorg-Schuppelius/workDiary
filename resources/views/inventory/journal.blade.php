@@ -46,6 +46,7 @@
                 <th>{{ __('inventory.journal.col.state') }}</th>
                 <th class="text-right">{{ __('inventory.journal.col.qty_base') }}</th>
                 <th class="text-right">{{ __('inventory.journal.col.entered') }}</th>
+                <th class="text-right">{{ __('inventory.journal.col.value') }}</th>
                 <th>{{ __('inventory.journal.col.lot') }}</th>
                 <th>{{ __('inventory.journal.col.actor') }}</th>
             </tr>
@@ -59,7 +60,13 @@
                 </td>
                 <td>{{ $movement->warehouse?->name }}@if ($movement->bin) · {{ $movement->bin->code }}@endif</td>
                 <td><x-status-badge>{{ $movement->movement_type->label() }}</x-status-badge></td>
-                <td>{{ $movement->stock_state->label() }}</td>
+                <td>
+                    {{ $movement->stock_state->label() }}
+                    {{-- Fremdbestand mit Eigentümer (MVP-1877). --}}
+                    @if ($movement->ownership_type !== \App\Enums\Inventory\OwnershipType::Own)
+                        <div class="text-xs text-muted">{{ $movement->ownership_type->label() }}@if ($movement->owner_ref !== null) · {{ $owners[\App\Services\Inventory\StockOwner::customerId($movement->owner_ref)] ?? $movement->owner_ref }}@endif</div>
+                    @endif
+                </td>
                 <td class="text-right tabular-nums whitespace-nowrap">{{ $qty($movement->qty_base) }} {{ $movement->variant?->article?->base_unit }}</td>
                 <td class="text-right tabular-nums whitespace-nowrap">
                     @if ($movement->original_qty !== null && $movement->original_unit !== null)
@@ -68,11 +75,28 @@
                         <span class="text-muted">—</span>
                     @endif
                 </td>
+                {{-- Kostenstand der Bewegung, Einstand in Belegwährung mit Kurs (MVP-1874), Bewertungsdifferenz (MVP-1875). --}}
+                <td class="text-right tabular-nums whitespace-nowrap">
+                    @if ($movement->cost_total !== null)
+                        {{ $movement->cost_total->format() }}
+                        @if ($movement->foreign_unit_amount !== null && $movement->exchange_rate !== null)
+                            <div class="text-xs text-muted">{{ __('inventory.journal.converted', [
+                                'amount' => $movement->foreign_unit_amount->format(),
+                                'rate' => \CommonToolkit\Helper\Data\NumberHelper::toGermanFormat($movement->exchange_rate->getValue(), 6, trimTrailingZeros: true),
+                            ]) }}</div>
+                        @endif
+                        @if ($movement->valuation_difference_amount !== null)
+                            <div class="text-xs text-muted">{{ __('inventory.journal.valuation_difference', ['amount' => $movement->valuation_difference_amount->format()]) }}</div>
+                        @endif
+                    @else
+                        <span class="text-muted">—</span>
+                    @endif
+                </td>
                 <td class="font-mono text-sm">{{ $movement->lot?->lot_no ?? '—' }}</td>
                 <td>{{ $movement->actor?->name ?? '—' }}</td>
             </tr>
         @empty
-            <x-table.empty :colspan="9" icon="receipt_long" :title="__('inventory.journal.empty')" />
+            <x-table.empty :colspan="10" icon="receipt_long" :title="__('inventory.journal.empty')" />
         @endforelse
     </x-table>
     <x-pagination :paginator="$movements" standing />

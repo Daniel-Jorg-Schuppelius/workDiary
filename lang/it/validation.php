@@ -408,6 +408,7 @@ return [
         'detect' => 'Rileva ancora',
         'exclude_action' => 'Futuri documenti della controparte',
         'invoice_number' => 'Numero di fattura',
+        'owner_customer' => 'Proprietario',
         'issue_date' => 'Data della fattura',
         'amount_tax' => 'Imposta',
         'party_name' => 'Nome della parte',

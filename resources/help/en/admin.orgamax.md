@@ -1,7 +1,7 @@
 ---
 title: "orgaMAX accounting"
 topic: admin.orgamax
-version: 3
+version: 4
 keywords:
     - orgaMAX API
     - accounting integration
@@ -51,6 +51,15 @@ WorkDiary does not blindly send again: the retry first asks — the order for
 its invoice, the payment via the outstanding amount of the invoice. If that
 cannot be decided, the operation stops and appears as a case in the
 integration inbox; please check it in orgaMAX then.
+
+You settle a pending operation at its case in the integration inbox: “Check
+again” asks orgaMAX once more and closes the case if the operation was carried
+out there — nothing is sent. If orgaMAX never gives a clear answer, check in
+orgaMAX yourself and choose “Mark as carried out” (with the invoice number for
+a conversion, with explicit confirmation for a payment) or “Not carried out –
+send again”. An operation rejected by orgaMAX can be sent once more there with
+“Send again”. Each decision requires the permission of the respective invoicing
+action and is recorded in the audit log.
 
 Tax case: the orgaMAX API has no tax type, only the rate per position.
 Transfers and invoices are therefore only sent as taxable or as a small

@@ -105,6 +105,9 @@ return [
         'unit' => 'Unit',
         'unit_cost' => 'Unit cost',
         'unit_cost_hint' => 'Only for receipts into own stock, in the valuation currency. Empty: the variant\'s purchase price, without one the current average.',
+        'owner_customer' => 'Owner (customer material)',
+        'owner_none' => 'no owner',
+        'owner_customer_hint' => 'Owner only for customer material: with an owner, issue and reservation check this customer’s stock. Without an owner, the customer material in the warehouse counts as a whole.',
     ],
     'empty' => [
         'warehouses' => 'No warehouses created yet.',
@@ -171,6 +174,8 @@ return [
         'not_found' => 'Stocktake not found.',
         'forbidden' => 'No permission for stocktake counts.',
         'nothing_counted' => 'No counted quantity recorded yet — the review needs at least one.',
+        'scan_ambiguous' => 'This variant is part of the count in several lots or bins. Please scan the lot code or enter the quantity in the matching line of the count list.',
+        'no_lot' => 'no lot',
         'submit_review' => 'Finish counting',
         'submit_review_confirm' => 'Finish counting? Quantities are then locked until approval or reopening.',
         'reopen' => 'Reopen counting',
@@ -374,7 +379,10 @@ return [
             'entered' => 'Entered as',
             'lot' => 'Lot',
             'actor' => 'Posted by',
+            'value' => 'Value',
         ],
+        'converted' => 'from :amount per unit, rate :rate',
+        'valuation_difference' => 'Valuation difference :amount',
     ],
     'reservation' => [
         'edit' => 'Change reservation',
@@ -531,6 +539,11 @@ return [
         'unit_quantity_too_small' => 'The quantity amounts to zero in the base unit. Please check the quantity and the unit “:unit”.',
         'shelf_life_required' => 'Article with shelf life: please enter the lot and the best-before date.',
         'shelf_life_manual_receipt' => 'Article with shelf life: please post the receipt via goods receipt (purchase order) with lot and best-before date.',
+        'exchange_rate_missing' => 'No exchange rate for :currency is stored for :month (valuation book in :book). Please maintain the monthly rate in accounting under “Posting rules” → “Exchange rates” and post the receipt again.',
+        'insufficient_owner' => 'Only :available of this customer’s goods are available. Goods of other customers do not cover the posting.',
+        'owner_needs_customer_stock' => 'An owner can only be given for customer material.',
+        'owner_unknown' => 'The selected owner was not found.',
+        'owner_no_negative' => 'A customer’s goods cannot be posted into negative stock. Please post without an owner or without the negative stock approval.',
     ],
     // Vier-Augen-Freigabe Negativbestand (MVP-1626)
     'negative' => [

@@ -14,7 +14,9 @@ namespace App\Services\Inventory;
 
 use App\Enums\Inventory\{OwnershipType, StockLotStatus, StockMovementType, StockState};
 use App\Models\Article\ArticleVariant;
+use App\Models\Claims\ClaimRmaReturn;
 use App\Models\Inventory\{StockLot, StockMovement, Warehouse, WarehouseBin};
+use App\Support\MorphMap;
 use CommonToolkit\ValueObjects\Decimal;
 use Illuminate\Database\Eloquent\{Builder, Collection};
 use RuntimeException;
@@ -34,14 +36,15 @@ final class LotStockReader {
      *
      * @return array<int, array<int, array{0: StockLot, 1: Decimal}>> bin_id|0 → Charge → [Charge, Saldo]
      */
-    public function balances(ArticleVariant $variant, Warehouse $warehouse, ?WarehouseBin $bin = null, bool $forUpdate = false, ?OwnershipType $ownership = null): array {
+    public function balances(ArticleVariant $variant, Warehouse $warehouse, ?WarehouseBin $bin = null, bool $forUpdate = false, ?OwnershipType $ownership = null, ?string $ownerRef = null): array {
         $query = StockMovement::query()
             ->where('article_variant_id', $variant->id)
             ->where('warehouse_id', $warehouse->id)
             ->where('stock_state', StockState::Physical->value)
             ->whereNotNull('stock_lot_id')
             ->when($bin !== null, fn ($q) => $q->where('bin_id', $bin?->id))
-            ->when($ownership !== null, fn ($q) => $q->where('ownership_type', $ownership?->value));
+            ->when($ownership !== null, fn ($q) => $q->where('ownership_type', $ownership?->value))
+            ->when($ownerRef !== null, fn ($q) => $q->where('owner_ref', $ownerRef));
         if ($forUpdate) {
             $query->lockForUpdate();
         }
@@ -140,6 +143,36 @@ final class LotStockReader {
     }
 
     /**
+     * Menge der Charge, die als Rückläufer in Quarantäne liegt, je Topf (MVP-1882): ihr Quarantäne-Zustand hält sie
+     * schon zurück, eine Chargensperre darf sie nicht ein zweites Mal abziehen. Nur Rückläufer, die auch physisch
+     * gebucht sind — der physische Zugang (Art „Rückgabe“) trägt die Rücksendung als Beleg.
+     *
+     * @return list<array{warehouse: Warehouse, bin: WarehouseBin|null, ownership: OwnershipType, ownerRef: string|null, qty: Decimal}>
+     */
+    public function heldReturns(StockLot $lot, bool $forUpdate = false): array {
+        $lotIds = array_keys($this->withMergedSources([(int) $lot->id]));
+        $type = MorphMap::alias(ClaimRmaReturn::class);
+        $returnIds = StockMovement::query()
+            ->whereIn('stock_lot_id', $lotIds)
+            ->where('stock_state', StockState::Physical->value)
+            ->where('movement_type', StockMovementType::Return->value)
+            ->where('source_type', $type)
+            ->pluck('source_id')->unique()->all();
+        if ($returnIds === []) {
+            return [];
+        }
+
+        return $this->sumPots(
+            StockMovement::query()
+                ->whereIn('stock_lot_id', $lotIds)
+                ->where('source_type', $type)
+                ->whereIn('source_id', $returnIds)
+                ->whereIn('stock_state', [StockState::Quality->value, StockState::Blocked->value]),
+            $forUpdate,
+        );
+    }
+
+    /**
      * Aktive Chargen mit positivem Saldo in einem Lager, je Variante in
      * FEFO-Folge — Auswahl der manuellen Entnahme.
      *
@@ -209,13 +242,14 @@ final class LotStockReader {
      * Menge; sonst FEFO über die entnehmbaren Chargen wie auf dem Pickzettel,
      * der Rest ohne Charge. Ohne Platz zählt der Chargenbestand des ganzen
      * Lagers, denn auch die Bestandsprüfung des Abgangs gilt dann dem Lager.
+     * Mit Eigentümer zählen nur dessen Chargenbestände (MVP-1877).
      * Liest gesperrt: nur innerhalb der Abgangs-Transaktion aufrufen.
      *
      * @param  numeric-string  $qty  Abgangsmenge in Basiseinheit
      */
-    public function allocate(ArticleVariant $variant, Warehouse $warehouse, string $qty, ?WarehouseBin $bin = null, ?StockLot $explicit = null, bool $allowNegative = false, OwnershipType $ownership = OwnershipType::Own): LotAllocation {
+    public function allocate(ArticleVariant $variant, Warehouse $warehouse, string $qty, ?WarehouseBin $bin = null, ?StockLot $explicit = null, bool $allowNegative = false, OwnershipType $ownership = OwnershipType::Own, ?string $ownerRef = null): LotAllocation {
         $wanted = Decimal::of($qty, InventoryLedger::SCALE);
-        $balances = $this->balances($variant, $warehouse, $bin, forUpdate: true, ownership: $ownership);
+        $balances = $this->balances($variant, $warehouse, $bin, forUpdate: true, ownership: $ownership, ownerRef: $ownerRef);
         $binKey = (int) ($bin->id ?? 0);
         if ($bin === null) {
             $balances = [0 => $this->acrossPlaces($balances)];

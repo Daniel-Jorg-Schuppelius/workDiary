@@ -420,6 +420,27 @@ wenn die Grenze in einer Variablen liegt; Zeitstempel über
 Datumslogik zusätzlich auf SQLite prüfen:
 `bash scripts/run-tests.sh --configuration=phpunit.xml.dist <pfad>`.
 
+## Lager: Bewertung, Quarantäne, Merkmale (Phasen 192/193)
+
+- **Unterdeckung zuerst:** Ein Zugang auf negativen Buchbestand gleicht erst die
+  Unterdeckung aus (Durchschnitt nie negativ; FIFO/FEFO: nur der Rest wird
+  Schicht). Die Bewertungsdifferenz steht an der Zugangsbewegung.
+- **Buchwährung:** Ein Buch mit Bestand behält seine Währung, ein leeres führt
+  die Standardwährung der Organisation. Einstände in anderer Währung gehen über
+  `App\Services\Inventory\ReceiptCosting` (Monatskurs, Contract
+  `ExchangeRateSource`); ohne Kurs wird abgewiesen, nie 1:1 gebucht.
+- **Quarantäne ist eine Überlagerung:** Wer in „Qualitätsprüfung“ oder „Gesperrt“
+  bucht, bucht dieselbe Menge physisch oder bucht vorhandenen Bestand um; die
+  Auflösung nimmt beides zurück. Verfügbar = physisch − reserviert − gesperrt − QS.
+- **Verfügbarkeit** je Eigentumsart, mit genanntem Eigentümer (`owner_ref`,
+  `StockOwner`) zusätzlich je Eigentümer; gesperrt wird der ganze Bestand.
+- **Korrekturen tragen die Merkmale:** Inventur, Kompensation und Rückbuchung
+  buchen mit Charge, Lagerplatz und Eigentümer der Ursprungsbewegung bzw. der
+  Zählzeile. Reservierungen der Fertigung liest man über die Quelle (Auftrag,
+  Variante, Lager), nie über `stock_reservation_id` am Material.
+- Rechnen mit `NumberHelper::multiplyPrecise()/dividePrecise()` bzw. `Decimal`,
+  kaufmännisch gerundet; kein `bc*` (Gate `ToolkitFirstRuleTest`).
+
 ## Listen-Sortierung über den Index-Parser (MVP-871)
 
 `sort`/`dir` liest ein Controller nur über `App\Support\SortableQuery::resolve()`

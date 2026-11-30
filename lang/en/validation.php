@@ -442,6 +442,7 @@ return [
         'detect' => 'Detect anchor',
         'exclude_action' => 'Future documents from the counterparty',
         'invoice_number' => 'Invoice number',
+        'owner_customer' => 'Owner',
         'issue_date' => 'Invoice date',
         'amount_tax' => 'Tax',
         'party_name' => 'Party name',

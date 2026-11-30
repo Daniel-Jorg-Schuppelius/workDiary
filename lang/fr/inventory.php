@@ -105,6 +105,9 @@ return [
         'unit' => 'Unité',
         'unit_cost' => 'Coût d\'entrée par unité',
         'unit_cost_hint' => 'Uniquement pour une entrée en stock propre, dans la devise de la valorisation. Vide : prix d\'achat de la variante, à défaut la moyenne actuelle.',
+        'owner_customer' => 'Propriétaire (matériel client)',
+        'owner_none' => 'sans propriétaire',
+        'owner_customer_hint' => 'Propriétaire uniquement pour le matériel client : avec un propriétaire, la sortie et la réservation vérifient le stock de ce client. Sans propriétaire, le matériel client de l’entrepôt compte dans son ensemble.',
     ],
     'empty' => [
         'warehouses' => 'Aucun entrepôt créé pour le moment.',
@@ -171,6 +174,8 @@ return [
         'not_found' => 'Inventaire introuvable.',
         'forbidden' => 'Aucune autorisation pour les comptages d\'inventaire.',
         'nothing_counted' => 'Aucune quantité comptée saisie — la vérification en exige au moins une.',
+        'scan_ambiguous' => 'Cette variante figure dans l’inventaire dans plusieurs lots ou emplacements. Veuillez scanner le code du lot ou saisir la quantité dans la ligne correspondante de la liste de comptage.',
+        'no_lot' => 'sans lot',
         'submit_review' => 'Terminer le comptage',
         'submit_review_confirm' => 'Terminer le comptage ? Les quantités sont ensuite verrouillées jusqu\'à la validation ou la réouverture.',
         'reopen' => 'Rouvrir le comptage',
@@ -374,7 +379,10 @@ return [
             'entered' => 'Saisi comme',
             'lot' => 'Lot',
             'actor' => 'Enregistré par',
+            'value' => 'Valeur',
         ],
+        'converted' => 'à partir de :amount par unité, cours :rate',
+        'valuation_difference' => 'Écart de valorisation :amount',
     ],
     'reservation' => [
         'edit' => 'Modifier la réservation',
@@ -531,6 +539,11 @@ return [
         'unit_quantity_too_small' => 'La quantité vaut zéro dans l’unité de base. Veuillez vérifier la quantité et l’unité « :unit ».',
         'shelf_life_required' => 'Article avec durée de conservation : veuillez indiquer le lot et la date limite de consommation.',
         'shelf_life_manual_receipt' => 'Article avec durée de conservation : veuillez enregistrer l’entrée via la réception de marchandises (commande) avec lot et date limite de consommation.',
+        'exchange_rate_missing' => 'Aucun cours de change n’est enregistré pour :currency pour :month (livre de valorisation en :book). Veuillez saisir le cours mensuel dans la comptabilité sous « Règles comptables » → « Taux de change », puis enregistrer de nouveau l’entrée.',
+        'insufficient_owner' => 'Seuls :available de la marchandise de ce client sont disponibles. La marchandise d’autres clients ne couvre pas l’écriture.',
+        'owner_needs_customer_stock' => 'Un propriétaire ne peut être indiqué que pour le matériel client.',
+        'owner_unknown' => 'Le propriétaire sélectionné est introuvable.',
+        'owner_no_negative' => 'La marchandise d’un client ne peut pas être enregistrée en stock négatif. Veuillez enregistrer sans propriétaire ou sans autorisation de stock négatif.',
     ],
     // Vier-Augen-Freigabe Negativbestand (MVP-1626)
     'negative' => [

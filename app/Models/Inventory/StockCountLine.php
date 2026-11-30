@@ -18,12 +18,17 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * Zählzeile einer Inventur (Feature 048, MVP-069). Mandantengrenze transitiv
- * über {@see StockCount}.
+ * über {@see StockCount}. Eine Zeile je Variante, Zustand, Eigentum, Charge und
+ * Lagerplatz (MVP-1884); Zeilen ohne Charge und Platz sind der Bestand „ohne
+ * Charge/ohne Platz“ — so auch alle Zeilen älterer Zählungen.
  *
  * @property int $id
  * @property int $stock_count_id
  * @property StockState $stock_state
  * @property OwnershipType $ownership_type
+ * @property string|null $owner_ref
+ * @property int|null $stock_lot_id
+ * @property int|null $bin_id
  * @property numeric-string $book_qty
  * @property numeric-string|null $counted_qty
  * @property bool $applied
@@ -36,8 +41,11 @@ class StockCountLine extends Model {
     protected $fillable = [
         'stock_count_id',
         'article_variant_id',
+        'stock_lot_id',
+        'bin_id',
         'stock_state',
         'ownership_type',
+        'owner_ref',
         'book_qty',
         'counted_qty',
         'applied',
@@ -74,5 +82,15 @@ class StockCountLine extends Model {
     /** @return BelongsTo<ArticleVariant, $this> */
     public function variant(): BelongsTo {
         return $this->belongsTo(ArticleVariant::class, 'article_variant_id');
+    }
+
+    /** @return BelongsTo<StockLot, $this> */
+    public function lot(): BelongsTo {
+        return $this->belongsTo(StockLot::class, 'stock_lot_id');
+    }
+
+    /** @return BelongsTo<WarehouseBin, $this> */
+    public function bin(): BelongsTo {
+        return $this->belongsTo(WarehouseBin::class, 'bin_id');
     }
 }

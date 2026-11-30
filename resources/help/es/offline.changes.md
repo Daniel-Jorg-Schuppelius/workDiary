@@ -1,7 +1,7 @@
 ---
 title: "Cambios sin conexión"
 topic: offline.changes
-version: 3
+version: 4
 keywords:
     - trabajar sin conexión
     - sin internet
@@ -22,7 +22,7 @@ Las acciones registradas sin conexión (fichajes, comentarios de órdenes, formu
 
 **Pendientes:** entradas aún no transferidas. Se envían en el próximo contacto en línea; «Descartar» las elimina antes.
 
-**Rechazadas:** entradas no aceptadas por el servidor (falta un campo obligatorio, fichaje ya abierto…) — con motivo. «Aplicar de nuevo» vuelve a encolar la entrada.
+**Rechazadas:** entradas no aceptadas por el servidor (falta un campo obligatorio, fichaje ya abierto…) — con motivo. «Aplicar de nuevo» vuelve a encolar la entrada. Si la transferencia falla varias veces por un error del servidor, la entrada también aparece aquí tras cinco intentos en lugar de quedar pendiente sin que se note.
 
 **Importante:** la lista solo existe en este dispositivo y se vacía al cerrar sesión. Archivos y firmas no pueden registrarse sin conexión.
 

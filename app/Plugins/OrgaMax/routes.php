@@ -10,7 +10,7 @@
 
 declare(strict_types=1);
 
-use App\Plugins\OrgaMax\Http\Controllers\OrgaMaxAdminController;
+use App\Plugins\OrgaMax\Http\Controllers\{OrgaMaxAdminController, OrgaMaxOutboxCaseController};
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -38,6 +38,11 @@ Route::middleware(['web', 'auth', 'access.new', \App\Http\Middleware\EnforcePlan
         Route::post('invoices/{externalId}/send', [OrgaMaxAdminController::class, 'sendInvoice'])->name('invoices.send');
         Route::post('invoices/{externalId}/payment', [OrgaMaxAdminController::class, 'recordPayment'])->name('invoices.payment');
         Route::get('invoices/{externalId}/pdf', [OrgaMaxAdminController::class, 'invoicePdf'])->name('invoices.pdf');
+        // Entscheidungen an gescheiterten Schreibbefehlen im Integrations-Eingang (MVP-1878).
+        Route::post('outbox-cases/{item}/recheck', [OrgaMaxOutboxCaseController::class, 'recheck'])->name('outbox-cases.recheck');
+        Route::post('outbox-cases/{item}/resend', [OrgaMaxOutboxCaseController::class, 'resend'])->name('outbox-cases.resend');
+        Route::get('outbox-cases/{item}/executed', [OrgaMaxOutboxCaseController::class, 'executedForm'])->name('outbox-cases.executed');
+        Route::post('outbox-cases/{item}/executed', [OrgaMaxOutboxCaseController::class, 'markExecuted'])->name('outbox-cases.executed.store');
         // Einstieg aus der vereinheitlichten Belegliste (MVP-670): dort ist
         // nur der lokale Spiegel-Datensatz bekannt, nicht die orgaMAX-ID.
         Route::get('invoices/mirror/{invoice}/pdf', [OrgaMaxAdminController::class, 'mirrorPdf'])->name('invoices.mirror-pdf');

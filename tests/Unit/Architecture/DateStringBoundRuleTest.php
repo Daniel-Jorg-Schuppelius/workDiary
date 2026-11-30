@@ -38,11 +38,25 @@ use Tests\Unit\Architecture\Concerns\ScansSourceTree;
  * `DateRange::…`, außer die Grenze ist im Aufruf selbst als Carbon erkennbar
  * (`now()`, `Carbon::…`, `->startOfDay()`, `->endOfDay()` ohne Formatierung).
  *
+ * Uhrzeit an der Tagesgrenze (MVP-1880): `>=`, `<` und die BETWEEN-Untergrenze
+ * gegen ein bloßes `now()` verlieren an einer DATE-Spalte den heutigen Tag auf
+ * beiden Datenbanken (`gültig bis heute` ist ab 00:00:01 abgelaufen, `läuft in
+ * 30 Tagen ab` zählt den heutigen Ablauf nicht). Dieselbe Regel gilt für
+ * Suchschlüssel in Attributlisten ({@see test_date_lookups_in_attribute_lists_carry_no_time()}):
+ * `firstOrCreate(['date' => now()])` findet auf MariaDB nie eine Zeile.
+ *
  * Erkennungsgrenze: DATE-Spalten sind die Namen, die im Schema-Dump DATE und
- * nirgends DATETIME/TIMESTAMP/VARCHAR sind, dazu Namen auf `date`/`_date`/`_on`
- * und {@see self::MIXED_DATE_COLUMNS}. Nicht gesehen werden mehrdeutige
- * `*_at`-Namen (`due_at`, `expires_at`, `checked_at`), Spaltennamen in
- * Variablen, rohes SQL und Attributlisten (`updateOrCreate(['date' => …])`).
+ * nirgends DATETIME/TIMESTAMP/VARCHAR sind (darunter `expected_at`,
+ * `expiration_at`, `follow_up_at`), dazu Namen auf `date`/`_date`/`_on` und
+ * {@see self::MIXED_DATE_COLUMNS}. Nicht gesehen werden Namen, die je Tabelle
+ * DATE oder Zeitstempel sind (`due_at`, `expires_at`, `checked_at`,
+ * `applied_at`, `fulfilled_at`, `left_at`): der Scan kennt die Tabelle einer
+ * Abfrage nicht, und die Zeitstempel-Nutzung überwiegt. Ebenso wenig
+ * Spaltennamen in Variablen und rohes SQL. In Attributlisten bleibt ein
+ * Tagestext ungeprüft: zum Cast `date` gehört ein Zeitobjekt auf Tagesanfang,
+ * zum Cast `date:Y-m-d` mit roh gespeichertem Text der Text — welcher Cast
+ * gilt, liest der Scan nicht. Wer beide Formen treffen muss, sucht mit
+ * `whereBetween($spalte, DateRange::days($tag, $tag))`.
  */
 class DateStringBoundRuleTest extends TestCase {
     use ScansSourceTree;
@@ -76,6 +90,17 @@ class DateStringBoundRuleTest extends TestCase {
      * @var list<string>
      */
     private const array MIXED_DATE_COLUMNS = ['valid_until', 'scheduled_for', 'submission_deadline'];
+
+    /** Bloßes „jetzt“ ohne weitere Rechnung: als Tagesgrenze trägt es die Uhrzeit des Aufrufs. */
+    private const string BARE_NOW = '/^(?:now\\(\\)|\\\\?(?:Illuminate\\\\Support\\\\|Carbon\\\\)?Carbon(?:Immutable)?::now\\(\\))$/';
+
+    /** „Jetzt“ irgendwo im Ausdruck, ohne dass er auf einen Tag gebracht wird. */
+    private const string TIMED_NOW = '/\\bnow\\(/';
+
+    private const string DAY_ALIGNED = '/startOf|endOf|today\\(|->toDateString\\(|->format\\(|DateRange::/';
+
+    /** Aufrufe, deren erstes Argument als Suchschlüssel in ein `WHERE spalte = wert` geht. */
+    private const string ATTRIBUTE_LOOKUP = '/(?:->|::)(?:firstOrCreate|updateOrCreate|firstOrNew|createOrFirst|updateOrInsert|firstWhere|(?:or)?[wW]here)\\s*\\(\\s*\\[/';
 
     /** Grenze, die im Aufruf selbst als Carbon-Wert bzw. Zeitstempel erkennbar ist. */
     private const string CARBON_BOUND = '/\\bnow\\(|\\btoday\\(|\\bCarbon(?:Immutable)?::|->startOfDay\\(\\)|->endOfDay\\(\\)|->toDateTimeString\\(\\)/';
@@ -164,6 +189,42 @@ class DateStringBoundRuleTest extends TestCase {
             . implode("\n", $violations));
     }
 
+    public function test_date_lookups_in_attribute_lists_carry_no_time(): void {
+        $columns = $this->dateColumns();
+        $violations = [];
+
+        foreach ($this->phpFiles('app') as $file) {
+            $relative = $this->relativePath($file);
+            if ($this->isAllowListed($relative, self::ALLOW_LIST) || $this->isAllowListed($relative, self::DATETIME_ALLOW_LIST)) {
+                continue;
+            }
+
+            $source = $this->sourceKeepingLines($file);
+            if (preg_match_all(self::ATTRIBUTE_LOOKUP, $source, $calls, PREG_OFFSET_CAPTURE) === 0) {
+                continue;
+            }
+            foreach ($calls[0] as [$match, $offset]) {
+                foreach ($this->callArguments($source, $offset + strlen($match), ']') as $pair) {
+                    if (preg_match('/^([\'"](?:\w+\.)?\w+[\'"])\s*=>\s*(.+)$/s', $pair, $parts) !== 1 || ! $this->isDateColumn($parts[1], $columns)) {
+                        continue;
+                    }
+                    if (preg_match(self::TIMED_NOW, $parts[2]) === 1 && preg_match(self::DAY_ALIGNED, $parts[2]) !== 1) {
+                        $violations[] = sprintf('%s:%d — Suchschlüssel %s mit Uhrzeit', $relative, $this->lineOf($source, $offset), $parts[1]);
+                    }
+                }
+            }
+        }
+
+        sort($violations);
+
+        $this->assertSame([], $violations, "Suchschlüssel an einer DATE-Spalte mit Uhrzeit gefunden.\n"
+            . "`WHERE datum = 'Y-m-d 10:23:45'` trifft auf MariaDB nie: die Zeile wird jedes Mal neu angelegt.\n"
+            . "Stattdessen den Tag übergeben: now()->startOfDay() bzw. CarbonImmutable::today();\n"
+            . "muss die Suche roh gespeicherten Text und Zeitobjekte treffen:\n"
+            . "  ->whereBetween(\$spalte, DateRange::days(\$tag, \$tag))->first()\n\n"
+            . implode("\n", $violations));
+    }
+
     /**
      * @param  list<string>  $arguments
      */
@@ -174,6 +235,9 @@ class DateStringBoundRuleTest extends TestCase {
                 return null;
             }
             $bounds = str_starts_with($range, '[') ? $this->callArguments($range, 1, ']') : [];
+            if (count($bounds) === 2 && preg_match(self::BARE_NOW, $bounds[0]) === 1) {
+                return 'BETWEEN ab now(): der heutige Tag fällt heraus, DateRange::days() nehmen';
+            }
 
             return count($bounds) === 2 && $this->isSafeBound($bounds[1]) ? null : 'BETWEEN ohne DateRange::days()';
         }
@@ -183,6 +247,13 @@ class DateStringBoundRuleTest extends TestCase {
             return preg_match('/^(?:static\s+)?(?:fn|function)\b/', $arguments[1]) === 1 || $this->isSafeBound($arguments[1])
                 ? null
                 : 'Gleichheit ohne DateRange::days()';
+        }
+
+        // Untergrenze bzw. „vor heute“ gegen die Uhrzeit des Aufrufs: der heutige Tag kippt auf die falsche Seite.
+        if (preg_match('/^[\'"](>=|<)[\'"]$/', $arguments[1], $operator) === 1) {
+            return preg_match(self::BARE_NOW, $arguments[2]) === 1
+                ? sprintf("'%s' gegen now(): Tagesgrenze mit Uhrzeit, DateRange::day()/dayAfter() nehmen", $operator[1])
+                : null;
         }
 
         if (preg_match('/^[\'"](<=|>|=|!=|<>)[\'"]$/', $arguments[1], $operator) !== 1) {

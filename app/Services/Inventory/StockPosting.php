@@ -49,6 +49,10 @@ final class StockPosting {
         public readonly ?int $stockSerialId = null,
         /** Optionaler Lagerplatz (MVP-706); muss zum Lagerort gehören. */
         public readonly ?WarehouseBin $bin = null,
+        /** Einstand in Belegwährung mit Kurs, wenn der Zugang umgerechnet wurde (MVP-1874). */
+        public readonly ?ReceiptConversion $conversion = null,
+        /** @var numeric-string|null Bewertungsdifferenz eines Zugangs, der eine Unterdeckung ausgleicht (MVP-1875) */
+        public readonly ?string $valuationDifference = null,
     ) {}
 
     /** Physischer Eigenbestand — nur er steht im Bewertungsbuch; andere Zustände und Fremdbestand bleiben wertneutral. */
@@ -74,6 +78,22 @@ final class StockPosting {
             ownerRef: $this->ownerRef, idempotencyKey: $this->idempotencyKey, originalQty: $this->originalQty, originalUnit: $this->originalUnit,
             actorUserId: $this->actorUserId, source: $this->source, costUnit: $costUnit, costTotal: $costTotal, currency: $currency,
             stockLotId: $this->stockLotId, stockSerialId: $this->stockSerialId, bin: $this->bin,
+            conversion: $this->conversion, valuationDifference: $this->valuationDifference,
+        );
+    }
+
+    /**
+     * Dieselbe Buchung mit der Bewertungsdifferenz ihres Unterdeckungsausgleichs.
+     *
+     * @param numeric-string|null $difference
+     */
+    public function withValuationDifference(?string $difference): self {
+        return new self(
+            $this->variant, $this->warehouse, $this->state, $this->signedQty, $this->type, $this->ownership,
+            ownerRef: $this->ownerRef, idempotencyKey: $this->idempotencyKey, originalQty: $this->originalQty, originalUnit: $this->originalUnit,
+            actorUserId: $this->actorUserId, source: $this->source, costUnit: $this->costUnit, costTotal: $this->costTotal, currency: $this->currency,
+            stockLotId: $this->stockLotId, stockSerialId: $this->stockSerialId, bin: $this->bin,
+            conversion: $this->conversion, valuationDifference: $difference,
         );
     }
 }

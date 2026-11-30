@@ -12,6 +12,7 @@ namespace App\Services\Domain;
 
 use App\Enums\Domain\{DomainRenewalMode, DomainSyncStatus};
 use App\Models\Domain\{DomainAccountingEntry, DomainExternalInvoice, DomainProjection, DomainProviderConnection};
+use App\Support\Query\DateRange;
 use CommonToolkit\Enums\CurrencyCode;
 use Illuminate\Support\{Carbon, Collection};
 
@@ -33,7 +34,7 @@ class DomainReportService {
             $out[$days] = DomainProjection::query()
                 ->where('organization_id', $organizationId)
                 ->whereNotNull('expiration_at')
-                ->whereBetween('expiration_at', [Carbon::now(), Carbon::now()->addDays($days)])
+                ->whereBetween('expiration_at', DateRange::days(Carbon::now(), Carbon::now()->addDays($days)))
                 ->count();
         }
 
@@ -62,7 +63,7 @@ class DomainReportService {
             ->where('organization_id', $organizationId)
             ->whereNotNull('renewal_price')
             ->whereNotNull('expiration_at')
-            ->whereBetween('expiration_at', [Carbon::now(), Carbon::now()->addDays($days)])
+            ->whereBetween('expiration_at', DateRange::days(Carbon::now(), Carbon::now()->addDays($days)))
             ->get();
 
         $forecast = [];

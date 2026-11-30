@@ -3687,25 +3687,6 @@ CREATE INDEX "stock_counts_wh_status_idx" on "stock_counts"(
   "warehouse_id",
   "status"
 );
-CREATE TABLE IF NOT EXISTS "stock_count_lines"(
-  "id" integer primary key autoincrement not null,
-  "stock_count_id" integer not null,
-  "article_variant_id" integer not null,
-  "stock_state" varchar not null default 'physical',
-  "ownership_type" varchar not null default 'own',
-  "book_qty" numeric not null default '0',
-  "counted_qty" numeric,
-  "applied" tinyint(1) not null default '0',
-  "counted_by" integer,
-  "created_at" datetime,
-  "updated_at" datetime,
-  foreign key("stock_count_id") references "stock_counts"("id") on delete cascade,
-  foreign key("article_variant_id") references "article_variants"("id") on delete cascade,
-  foreign key("counted_by") references "users"("id") on delete set null
-);
-CREATE INDEX "stock_count_lines_stock_count_id_index" on "stock_count_lines"(
-  "stock_count_id"
-);
 CREATE TABLE IF NOT EXISTS "stock_valuations"(
   "id" integer primary key autoincrement not null,
   "organization_id" integer,
@@ -15170,6 +15151,10 @@ CREATE TABLE IF NOT EXISTS "stock_movements"(
   "stock_lot_id" integer,
   "stock_serial_id" integer,
   "bin_id" integer,
+  "foreign_unit_amount" numeric,
+  "foreign_currency" varchar,
+  "exchange_rate" numeric,
+  "valuation_difference_amount" numeric,
   foreign key("stock_serial_id") references "stock_serials"("id") on delete set null on update no action,
   foreign key("stock_lot_id") references "stock_lots"("id") on delete set null on update no action,
   foreign key("organization_id") references "organizations"("id") on delete set null on update no action,
@@ -26395,6 +26380,30 @@ CREATE INDEX "ltv_org_customer_idx" on "lexoffice_time_vouchers"(
   "organization_id",
   "customer_id"
 );
+CREATE TABLE IF NOT EXISTS "stock_count_lines"(
+  "id" integer primary key autoincrement not null,
+  "stock_count_id" integer not null,
+  "article_variant_id" integer not null,
+  "stock_state" varchar not null default('physical'),
+  "ownership_type" varchar not null default('own'),
+  "book_qty" numeric not null default('0'),
+  "counted_qty" numeric,
+  "applied" tinyint(1) not null default('0'),
+  "counted_by" integer,
+  "created_at" datetime,
+  "updated_at" datetime,
+  "stock_lot_id" integer,
+  "bin_id" integer,
+  "owner_ref" varchar,
+  foreign key("counted_by") references "users"("id") on delete set null on update no action,
+  foreign key("article_variant_id") references "article_variants"("id") on delete cascade on update no action,
+  foreign key("stock_count_id") references "stock_counts"("id") on delete cascade on update no action,
+  foreign key("stock_lot_id") references "stock_lots"("id") on delete set null,
+  foreign key("bin_id") references "warehouse_bins"("id") on delete restrict
+);
+CREATE INDEX "stock_count_lines_stock_count_id_index" on "stock_count_lines"(
+  "stock_count_id"
+);
 
 INSERT INTO migrations VALUES(1,'0001_01_01_000000_create_users_table',1);
 INSERT INTO migrations VALUES(2,'0001_01_01_000001_create_cache_table',1);
@@ -27550,3 +27559,5 @@ INSERT INTO migrations VALUES(1151,'2027_05_04_100000_add_reminder_round_to_cont
 INSERT INTO migrations VALUES(1152,'2027_05_05_100000_create_lexoffice_time_vouchers_table',10);
 INSERT INTO migrations VALUES(1153,'2027_05_05_100100_move_lexoffice_time_voucher_references',10);
 INSERT INTO migrations VALUES(1154,'2027_05_06_120000_add_result_conflict_to_sync_commands',11);
+INSERT INTO migrations VALUES(1155,'2027_05_07_100000_add_conversion_and_difference_to_stock_movements',12);
+INSERT INTO migrations VALUES(1156,'2027_05_08_100000_add_lot_bin_owner_to_stock_count_lines',13);

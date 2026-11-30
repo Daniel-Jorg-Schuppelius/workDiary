@@ -135,3 +135,5 @@ names the document through which the connection exists.
 ## Delivery without a customer and cancellation
 
 A delivery without a customer needs no invoicing; its invoicing status shows **Not required**. A cancelled order closes its open material shortages – they no longer feed into purchase proposals.
+
+**Reserving again and consuming more:** “Reserve material” creates a further reservation for a target quantity still open as soon as stock is there. Consumption of a material line draws on all open reservations of the order, oldest first. If you consume more than is reserved, the remainder is issued from free stock; if that is not enough, nothing is posted. Completion and cancellation release all open reservations of the order. Reservations left behind by earlier completions or cancellations are released by your administrator with the command `manufacturing:reservations:release-stale` (look at `--dry-run` first).
