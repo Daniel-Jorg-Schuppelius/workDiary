@@ -24,7 +24,7 @@
                         {{ $obligation->contract?->title ?? $obligation->contract?->number ?? '—' }}
                         <span class="text-muted">· {{ $obligation->title }}</span>
                     </span>
-                    <x-status-badge size="xs" :tone="$obligation->due_on?->isPast() ? 'error' : 'ghost'">{{ $obligation->due_on?->fdate() }}</x-status-badge>
+                    <x-status-badge size="xs" :tone="\App\Support\Tz::isDayOver($obligation->due_on) ? 'error' : 'ghost'">{{ $obligation->due_on?->fdate() }}</x-status-badge>
                 </li>
             @endforeach
         </ul>

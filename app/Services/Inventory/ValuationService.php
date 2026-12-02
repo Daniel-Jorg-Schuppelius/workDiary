@@ -256,17 +256,20 @@ class ValuationService implements InventoryValuationStrategy {
         });
     }
 
-    public function lowerBook(ArticleVariant $variant, Warehouse $warehouse, string $physicalQty): array {
-        return DB::transaction(function () use ($variant, $warehouse, $physicalQty): array {
-            $valuation = $this->valuationFor($variant, $warehouse, lock: true);
+    public function lowerBook(ArticleVariant $variant, Warehouse $warehouse, string $physicalQty, bool $apply = true): array {
+        return DB::transaction(function () use ($variant, $warehouse, $physicalQty, $apply): array {
+            $valuation = $this->valuationFor($variant, $warehouse, lock: $apply);
             $excess = bcsub($valuation->exists ? $valuation->qty_on_hand : '0', $physicalQty, self::SCALE);
             if (! $valuation->exists || ! NumberHelper::isPositivePrecise($excess, self::SCALE)) {
-                return ['qty' => '0.0000', 'value' => '0.0000'];
+                return ['qty' => '0.0000', 'value' => '0.0000', 'lots' => null];
             }
 
-            $valuation->fill(['qty_on_hand' => bcadd($physicalQty, '0', self::SCALE)])->save();
+            if ($apply) {
+                $valuation->fill(['qty_on_hand' => bcadd($physicalQty, '0', self::SCALE)])->save();
+            }
 
-            return ['qty' => $excess, 'value' => NumberHelper::multiplyPrecise($excess, $valuation->avg_cost?->getAmount() ?? '0', self::SCALE, RoundingMode::HalfUp)];
+            // Der Durchschnitt führt keine Chargen.
+            return ['qty' => $excess, 'value' => NumberHelper::multiplyPrecise($excess, $valuation->avg_cost?->getAmount() ?? '0', self::SCALE, RoundingMode::HalfUp), 'lots' => null];
         });
     }
 
@@ -342,9 +345,9 @@ class ValuationService implements InventoryValuationStrategy {
 
     /**
      * Bewertungen aller Varianten eines Lagers in einer Query (Vollscan
-     * 2026-08-23, A4) — Rückgabe variant_id → [avg, value].
+     * 2026-08-23, A4) — Rückgabe variant_id → [avg, value, currency].
      *
-     * @return array<int, array{avg: numeric-string, value: numeric-string}>
+     * @return array<int, array{avg: numeric-string, value: numeric-string, currency: CurrencyCode}>
      */
     public function summariesForWarehouse(Warehouse $warehouse): array {
         $out = [];
@@ -353,6 +356,7 @@ class ValuationService implements InventoryValuationStrategy {
             $out[(int) $valuation->article_variant_id] = [
                 'avg' => $avg,
                 'value' => NumberHelper::multiplyPrecise($valuation->qty_on_hand, $avg, self::SCALE, RoundingMode::HalfUp),
+                'currency' => $valuation->currency,
             ];
         }
 

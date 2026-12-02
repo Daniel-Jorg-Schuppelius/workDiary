@@ -46,3 +46,8 @@ droit d'attribution, vous choisissez le responsable dès la création.
 **Détails :** la fenêtre **Détails** montre l'historique, les commentaires et
 les pièces jointes. Un point clos n'accepte plus de pièces jointes et n'en cède
 plus. Vous filtrez la liste par statut, gravité et responsable.
+
+**Qui voit quoi :** sans le droit de voir tous les points ouverts, la liste, les
+compteurs et les filtres ne montrent que les points que vous avez créés ou qui
+vous sont attribués. Sur les commandes auxquelles vous participez, vous voyez
+tous les points.

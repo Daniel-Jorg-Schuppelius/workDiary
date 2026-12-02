@@ -18,6 +18,7 @@ use App\Plugins\OrgaMax\OrgaMaxPlugin;
 use App\Plugins\OrgaMax\Services\OrgaMaxOutboxDispatcher;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use InvalidArgumentException;
 use Psr\Http\Message\RequestInterface;
 use RuntimeException;
 use Tests\Concerns\WithOrganization;
@@ -401,7 +402,7 @@ class OrgaMaxActionsTest extends TestCase {
             'capabilities' => ['payments' => ['enabled' => true, 'leader' => 'orgamax']],
         ])->save();
         $entry3 = $this->makeEntry('payment.push', ['invoice_id' => 'inv-1', 'amount' => '5.00', 'date' => '2026-07-02'], 'p3');
-        $this->expectException(RuntimeException::class);
+        $this->expectException(InvalidArgumentException::class);
         $dispatcher->dispatch($entry3);
     }
 
@@ -409,7 +410,7 @@ class OrgaMaxActionsTest extends TestCase {
         FakePluginHttp::fake([]);
         $entry = $this->makeEntry('expense.push', ['expense_id' => 5], 'e1');
 
-        $this->expectException(RuntimeException::class);
+        $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessageMatches('/blockiert|MVP-312/');
         app(OrgaMaxOutboxDispatcher::class)->dispatch($entry);
     }

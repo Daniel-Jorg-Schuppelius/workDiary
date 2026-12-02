@@ -46,7 +46,8 @@ protocol carries no customer signature, the dialog asks for the name.
 **Invoiced:** When you issue an invoice that bills times of a signed-off order, or
 hand these times over to your accounting program, the order switches to "Invoiced"
 by itself and names the document. If the document is cancelled, the order is
-"Signed off" again. Manual entry remains possible.
+"Signed off" again. If the document already exists before sign-off, the sign-off
+switches the order straight to "Invoiced". Manual entry remains possible.
 
 **Material:** A material invoice or the handover of material likewise marks the
 order as invoiced if the material is on a timesheet with times of this order.

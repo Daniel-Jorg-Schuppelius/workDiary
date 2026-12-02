@@ -15,7 +15,7 @@ namespace App\Services\Billing\Feed\Sources;
 use App\Enums\Billing\{DeliveryNoteStatus, DocumentDirection, DocumentKind, DocumentOrigin};
 use App\Services\Billing\DocumentFeedFilters;
 use App\Services\Billing\Feed\{DocumentFeedSource, FeedProjection};
-use App\Support\Query\DateRange;
+use App\Support\Query\{DateParts, DateRange};
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
@@ -34,7 +34,7 @@ class DeliveryNoteSource implements DocumentFeedSource {
             DeliveryNoteStatus::Draft->value => 'draft',
             DeliveryNoteStatus::Cancelled->value => 'cancelled',
         ], 'open');
-        $date = 'COALESCE(delivery_notes.delivered_on, DATE(delivery_notes.created_at))';
+        $date = 'COALESCE(delivery_notes.delivered_on, ' . DateParts::localDay('delivery_notes.created_at', $f->from, $f->to) . ')';
 
         return DB::table('delivery_notes')
             ->selectRaw(FeedProjection::columns([

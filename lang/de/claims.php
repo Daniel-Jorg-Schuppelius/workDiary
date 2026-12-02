@@ -40,16 +40,19 @@ return [
         'no_stock_module' => 'Das Lager-Modul ist nicht aktiv. Der Rückläufer wird ohne Bestandsbuchung erfasst.',
         'disposition_books' => 'Die Entscheidung bucht den Bestand aus der Quarantäne um oder aus.',
         'disposition_documents' => 'Dieser Rückläufer hat keinen Lagerbezug. Die Entscheidung wird ohne Bestandsbuchung erfasst.',
+        'disposition_repair' => '„Reparatur“ lässt die Ware in Quarantäne. Danach entscheiden Sie, ob sie ins Lager, zum Kunden, zum Lieferanten oder in die Verschrottung geht.',
         'flash' => [
             'received_booked' => 'Wareneingang in die Quarantäne (:state) gebucht.',
             'received_unbooked' => 'Wareneingang ohne Bestandsbuchung erfasst (kein Lagerartikel oder Lager-Modul nicht aktiv).',
             'disposition_booked' => 'Verwendungsentscheidung gebucht.',
             'disposition_unbooked' => 'Verwendungsentscheidung ohne Bestandsbuchung erfasst.',
+            'in_repair' => 'Rücksendung ist in Reparatur. Die Ware bleibt in Quarantäne, bis Sie die nächste Entscheidung treffen.',
         ],
         'error' => [
             'serial_variant' => 'Die Seriennummer gehört zu einer anderen Artikelvariante.',
             'serial_qty' => 'Ein Rückläufer mit Seriennummer hat die Menge 1.',
             'lot_variant' => 'Die Charge gehört zu einer anderen Artikelvariante.',
+            'already_in_repair' => 'Diese Rücksendung ist schon in Reparatur. Entscheiden Sie, was danach mit der Ware geschieht.',
         ],
     ],
     // Bezugsobjekte, Einstieg, Finanzfolge und Regress der Akte (MVP-1577).

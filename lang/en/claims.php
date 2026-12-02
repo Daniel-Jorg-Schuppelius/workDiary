@@ -40,16 +40,19 @@ return [
         'no_stock_module' => 'The inventory module is not active. The return is recorded without a stock posting.',
         'disposition_books' => 'The decision transfers the stock out of quarantine or writes it off.',
         'disposition_documents' => 'This return has no stock reference. The decision is recorded without a stock posting.',
+        'disposition_repair' => '“Repair” leaves the goods in quarantine. Afterwards you decide whether they go to stock, to the customer, to the supplier or to scrap.',
         'flash' => [
             'received_booked' => 'Goods receipt posted into quarantine (:state).',
             'received_unbooked' => 'Goods receipt recorded without a stock posting (no stock item or inventory module not active).',
             'disposition_booked' => 'Disposition posted.',
             'disposition_unbooked' => 'Disposition recorded without a stock posting.',
+            'in_repair' => 'The return is in repair. The goods stay in quarantine until you make the next decision.',
         ],
         'error' => [
             'serial_variant' => 'The serial number belongs to a different item variant.',
             'serial_qty' => 'A return with a serial number has quantity 1.',
             'lot_variant' => 'The lot belongs to a different item variant.',
+            'already_in_repair' => 'This return is already in repair. Please decide what happens to the goods afterwards.',
         ],
     ],
     // Bezugsobjekte, Einstieg, Finanzfolge und Regress der Akte (MVP-1577).

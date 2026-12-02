@@ -19,6 +19,7 @@ use App\Models\Integration\{ExternalReference, IntegrationOutboxEntry};
 use App\Plugins\OrgaMax\Api\OrgaMaxClientFactory;
 use App\Plugins\OrgaMax\Models\OrgaMaxConnection;
 use App\Plugins\OrgaMax\OrgaMaxPlugin;
+use App\Services\Integration\OutboxFailureCases;
 use CommonToolkit\ValueObjects\Decimal;
 use InvalidArgumentException;
 use Orgamax\API\Client;
@@ -70,8 +71,8 @@ class OrgaMaxOutboxDispatcher implements IntegrationOutboxDispatcher {
             'invoice.convert' => $this->convert($client, $entry, $payload),
             'invoice.send' => $this->send($client, $payload),
             'payment.push' => $this->pushPayment($connection, $client, $entry, $payload),
-            'expense.push' => throw new RuntimeException('Expense-Receipt-Vertrag unbestätigt — Übergabe blockiert (MVP-312).'),
-            default => throw new RuntimeException('Unbekannte orgaMAX-Operation: ' . (string) $entry->operation),
+            'expense.push' => throw new InvalidArgumentException('Expense-Receipt-Vertrag unbestätigt — Übergabe blockiert (MVP-312).'),
+            default => throw new InvalidArgumentException('Unbekannte orgaMAX-Operation: ' . (string) $entry->operation),
         };
     }
 
@@ -91,6 +92,7 @@ class OrgaMaxOutboxDispatcher implements IntegrationOutboxDispatcher {
      *
      * @return bool|null true: ausgeführt, Merker bestätigt; false: nicht ausgeführt; null: nichts steht
      *
+     * @throws InvalidArgumentException ohne aktive Verbindung
      * @throws RuntimeException solange orgaMAX es nicht entscheidet
      * @throws ApiException wenn orgaMAX nicht antwortet
      */
@@ -147,7 +149,7 @@ class OrgaMaxOutboxDispatcher implements IntegrationOutboxDispatcher {
             ->where('organization_id', $entry->organization_id)
             ->first();
         if (! $connection instanceof OrgaMaxConnection || ! $connection->isActive()) {
-            throw new RuntimeException('orgaMAX-Verbindung nicht aktiv.');
+            throw new InvalidArgumentException('orgaMAX-Verbindung nicht aktiv.');
         }
 
         return [$connection, $this->clients->for($connection)];
@@ -173,7 +175,7 @@ class OrgaMaxOutboxDispatcher implements IntegrationOutboxDispatcher {
     private function convert(Client $client, IntegrationOutboxEntry $entry, array $payload): bool {
         $orderId = (string) ($payload['order_id'] ?? '');
         if ($orderId === '') {
-            throw new RuntimeException('invoice.convert ohne order_id.');
+            throw new InvalidArgumentException('invoice.convert ohne order_id.');
         }
 
         $orders = new OrdersEndpoint($client);
@@ -204,7 +206,7 @@ class OrgaMaxOutboxDispatcher implements IntegrationOutboxDispatcher {
         try {
             $invoice = $orders->createInvoice(new ID($orderId))->getData()?->getInvoice();
         } catch (Throwable $e) {
-            if (self::notExecuted($e)) {
+            if (OutboxFailureCases::notExecuted($e)) {
                 $marker->delete();
 
                 throw $e;
@@ -259,7 +261,7 @@ class OrgaMaxOutboxDispatcher implements IntegrationOutboxDispatcher {
     private function send(Client $client, array $payload): bool {
         $invoiceId = (string) ($payload['invoice_id'] ?? '');
         if ($invoiceId === '') {
-            throw new RuntimeException('invoice.send ohne invoice_id.');
+            throw new InvalidArgumentException('invoice.send ohne invoice_id.');
         }
 
         $message = (array) ($payload['message'] ?? []);
@@ -268,7 +270,7 @@ class OrgaMaxOutboxDispatcher implements IntegrationOutboxDispatcher {
             (array) ($message['recipients'] ?? $message['recipient'] ?? []),
         ), fn(string $recipient) => $recipient !== ''));
         if ($recipients === []) {
-            throw new RuntimeException('invoice.send ohne Empfänger.');
+            throw new InvalidArgumentException('invoice.send ohne Empfänger.');
         }
 
         try {
@@ -289,11 +291,11 @@ class OrgaMaxOutboxDispatcher implements IntegrationOutboxDispatcher {
     /** @param array<string, mixed> $payload */
     private function pushPayment(OrgaMaxConnection $connection, Client $client, IntegrationOutboxEntry $entry, array $payload): bool {
         if ($connection->capabilityLeader('payments') !== 'workdiary') {
-            throw new RuntimeException('Zahlungen führt orgaMAX — payment.push ist nur bei WorkDiary-geführtem Zahlungseingang zulässig.');
+            throw new InvalidArgumentException('Zahlungen führt orgaMAX — payment.push ist nur bei WorkDiary-geführtem Zahlungseingang zulässig.');
         }
         $invoiceId = (string) ($payload['invoice_id'] ?? '');
         if ($invoiceId === '') {
-            throw new RuntimeException('payment.push ohne invoice_id.');
+            throw new InvalidArgumentException('payment.push ohne invoice_id.');
         }
 
         // Dublettenprüfung: gleicher Betrag + Datum bereits gemeldet?
@@ -329,7 +331,7 @@ class OrgaMaxOutboxDispatcher implements IntegrationOutboxDispatcher {
                 'date' => (string) ($payload['date'] ?? ''),
             ]));
         } catch (Throwable $e) {
-            if (self::notExecuted($e)) {
+            if (OutboxFailureCases::notExecuted($e)) {
                 $marker->delete();
 
                 throw $e;
@@ -414,11 +416,5 @@ class OrgaMaxOutboxDispatcher implements IntegrationOutboxDispatcher {
         if ($marker->synced_at === null || $marker->synced_at->gt(now()->subSeconds(self::OUTCOME_GRACE_SECONDS))) {
             throw new RuntimeException($subject . ': Antwort von orgaMAX steht aus, Nachfrage folgt mit der Wiederholung.');
         }
-    }
-
-    /** orgaMAX hat den Aufruf sicher nicht ausgeführt: nichts gesendet oder mit 4xx abgelehnt. */
-    private static function notExecuted(Throwable $e): bool {
-        return $e instanceof InvalidArgumentException
-            || ($e instanceof ApiException && $e->getCode() >= 400 && $e->getCode() < 500 && $e->getCode() !== 408);
     }
 }

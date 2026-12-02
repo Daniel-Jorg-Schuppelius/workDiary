@@ -67,7 +67,9 @@ Si l’article possède d’autres unités, vous choisissez l’**unité de comm
 
 Les articles portant la propriété « durée de conservation requise » exigent un lot et une date limite de consommation à la réception ; un lot déjà connu apporte sa date.
 
-**Commande en devise étrangère :** la réception d’une commande dans une autre devise que celle du livre de valorisation est convertie au taux mensuel du jour de l’écriture ; le prix dans la devise de la commande et le taux figurent au mouvement de stock (journal de stock). Si le taux du mois manque, la réception est refusée jusqu’à sa saisie dans la comptabilité sous « Règles comptables » → « Taux de change » — elle n’est jamais enregistrée à 1:1.
+**Enregistrer et annuler un avis de livraison :** la réception d’un avis de livraison ne s’enregistre qu’une seule fois. Un avis enregistré ne peut plus être annulé, car sa réception figure dans le stock ; vous corrigez une erreur par une écriture inverse dans le stock. Seul un avis ouvert peut être annulé.
+
+**Commande en devise étrangère :** la réception d’une commande dans une autre devise que celle du livre de valorisation est convertie au taux mensuel du jour de l’écriture ; le prix dans la devise de la commande et le taux figurent au mouvement de stock (journal de stock). Si le taux du mois manque, la réception est refusée jusqu’à sa saisie dans la comptabilité sous « Règles comptables » → « Taux de change » — elle n’est jamais enregistrée à 1:1. Vous pouvez aussi indiquer le cours directement à la réception : pour une ligne en devise étrangère, le champ **Cours** y figure (unités de la devise de la commande pour 1 unité de la devise du livre), prérempli avec le cours mensuel s’il est enregistré. Le cours indiqué prime sur le cours mensuel – vous pouvez ainsi enregistrer la réception même sans module financier. Le même champ figure à la réception depuis un avis de livraison, une fois par paire de devises ; le cours y vaut pour toutes les lignes de cette paire.
 
 ## Types de justificatifs et proposition de commande
 

@@ -22,4 +22,9 @@ return [
         'resubmit_hint' => 'En enregistrant, vous soumettez de nouveau la demande.',
         'not_decidable' => 'La demande est en correction auprès de la personne qui l’a faite et ne peut être décidée qu’après une nouvelle soumission.',
     ],
+    // Zweistufige Genehmigung: nach der ersten Freigabe gesperrt (MVP-1916).
+    'partially_approved' => [
+        'label' => 'Première approbation donnée',
+        'hint' => 'La demande ne peut plus être modifiée. Pour une autre période, annulez-la et déposez une nouvelle demande.',
+    ],
 ];

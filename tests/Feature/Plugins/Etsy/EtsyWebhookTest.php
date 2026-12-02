@@ -148,6 +148,17 @@ final class EtsyWebhookTest extends TestCase {
         Queue::assertPushed(EtsyWebhookIngestJob::class, fn(EtsyWebhookIngestJob $job): bool => $job->organizationId === $this->organization->id && $job->receiptId === 900);
     }
 
+    /** MVP-1910: Abgeschaltet heißt, dass auch ein gültiger Anstoß von außen nichts auslöst. */
+    public function test_switched_off_plugin_ignores_a_valid_delivery(): void {
+        Queue::fake();
+        PluginSetting::query()->updateOrCreate(['organization_id' => $this->organization->id, 'plugin_id' => EtsyPlugin::ID], ['enabled' => false]);
+
+        $this->postWebhook($this->payload())->assertOk()->assertJson(['status' => 'ignored']);
+
+        $this->assertSame(0, EtsyWebhookDelivery::query()->count());
+        Queue::assertNothingPushed();
+    }
+
     public function test_duplicate_body_is_idempotent(): void {
         Queue::fake();
         $timestamp = now()->getTimestamp();

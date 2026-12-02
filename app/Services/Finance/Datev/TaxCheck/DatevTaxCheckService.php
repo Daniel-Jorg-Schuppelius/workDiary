@@ -25,7 +25,7 @@ use App\Services\Finance\Datev\DatevBookingConfig;
 use App\Services\Finance\DatevBookingService;
 use App\Support\MorphMap;
 use App\Support\Query\DateRange;
-use Carbon\CarbonImmutable;
+use Carbon\{CarbonImmutable, CarbonInterface};
 use CommonToolkit\Helper\Data\NumberHelper;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
@@ -162,7 +162,7 @@ class DatevTaxCheckService {
                     }
                 }
 
-                $automatic = $account->defaultTaxCode;
+                $automatic = $this->ledgerExport->automaticCode($entry, $line);
                 if ($automatic instanceof AccountingTaxCode && NumberHelper::comparePrecise((string) $automatic->rate, (string) $code->rate, 2) !== 0) {
                     $findings[] = new DatevTaxCheckFinding(
                         key: 'ledger:' . DatevTaxCheckKind::RateMismatch->value . ':line:' . $line->id,
@@ -218,7 +218,7 @@ class DatevTaxCheckService {
         foreach ($this->bookings->buildBookingRows(collect(array_values($models)), $config) as $row) {
             $rebuilt[$this->rowKey($row['source_type'], $row['source_id'], NumberHelper::toUSFormat($row['amount'], 2), $row['revenue_account'])] = $row;
         }
-        $automatic = $this->automaticRates($organization, $config);
+        $automatic = $this->automaticRates($organization, $config, $batch->period_to);
         $local = $this->localAccounts($organization);
 
         $findings = [];
@@ -487,16 +487,17 @@ class DatevTaxCheckService {
     /**
      * Automatikkonten mit ihrem Satz: aus dem lokalen Kontenplan (MVP-1622),
      * ohne lokalen Kontenplan aus der Vorlage des eingestellten Kontenrahmens.
+     * Maßgeblich ist die Fassung am Ende des Stapelzeitraums.
      *
      * @return array<string, numeric-string> DATEV-Konto → Satz
      */
-    private function automaticRates(Organization $organization, DatevBookingConfig $config): array {
+    private function automaticRates(Organization $organization, DatevBookingConfig $config, CarbonInterface $on): array {
         $rates = [];
         $accounts = AccountingAccount::query()->where('organization_id', $organization->id)->with('defaultTaxCode')->get();
         if ($accounts->isNotEmpty()) {
             foreach ($accounts as $account) {
                 if ($account->defaultTaxCode instanceof AccountingTaxCode) {
-                    $rates[$this->datevNumber($account)] = NumberHelper::normalizeDecimalString((string) $account->defaultTaxCode->rate);
+                    $rates[$this->datevNumber($account)] = NumberHelper::normalizeDecimalString((string) ($account->defaultTaxCode->versionOn($on) ?? $account->defaultTaxCode)->rate);
                 }
             }
 

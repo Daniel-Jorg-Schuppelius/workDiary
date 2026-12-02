@@ -139,6 +139,15 @@ return [
     'preamble' => [
         'title' => 'Preliminary notes',
     ],
+    'catalog_edition' => [
+        'title' => 'Assign edition',
+        'hint' => 'The catalogue “:catalog” does not state the edition of the standard. Choose the edition the numbers refer to. The numbers themselves stay unchanged.',
+        'field' => 'Edition of the standard',
+        'submit' => 'Assign',
+        'assigned' => 'Edition assigned: :edition.',
+        'required' => 'Please choose an edition.',
+        'not_assignable' => 'No edition can be assigned to this catalogue.',
+    ],
     'preflight' => [
         'catalog_without_edition' => 'Cost group catalogue “:catalog” does not state the edition of the standard. The cost groups were imported; please assign the edition to the catalogue before evaluating.',
         'version_unknown' => 'GAEB version could not be detected.',

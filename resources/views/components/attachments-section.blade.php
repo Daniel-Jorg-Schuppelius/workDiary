@@ -21,6 +21,13 @@
     Weitere Attribute (z. B. `id` als Sprungziel) gehen an die Karte.
 --}}
 
+@php
+    // Die Löschregel fragt je Anhang den Träger: gebündelt laden statt je Zeile.
+    if ($attachments instanceof \Illuminate\Database\Eloquent\Collection) {
+        $attachments->loadMissing('attachable');
+    }
+@endphp
+
 <x-card :title="__('Anhänge')" icon="attach_file" :count="$attachments->count()"
         :data-attachment-drop-zone="$canUpload && $uploadType && $uploadId ? 'true' : null" {{ $attributes }}>
     @if ($attachments->isEmpty())
@@ -49,7 +56,7 @@
                     @if ($att->mailFormat() !== null)
                         <x-icon-btn icon="mail" :href="route('attachments.mail.show', $att)" :label="__('mail_file.section.view')" />
                     @endif
-                    @if ($canDelete && Gate::allows('delete', $att) && ! ($att->meta_type !== null && $att->attachable instanceof \App\Models\Contracts\GuardsAttachments && $att->attachable->attachmentsLocked($att)))
+                    @if ($canDelete && Gate::allows('delete', $att))
                         <x-action-form :action="route('attachments.destroy', $att)" method="DELETE"
                                        :confirm="__('Anhang löschen?')" confirm-icon="delete"
                                        confirm-tone="error" :confirm-label="__('Löschen')">

@@ -269,7 +269,7 @@ Pflicht und steht danach unter dem Status. Die Prüfpflicht läuft weiter.
 **Versäumte Termine:** Ist der geplante Tag eines offenen Termins – ohne
 geplantes Datum die Fälligkeit – ohne Prüfung verstrichen, setzt der
 nächtliche Fristenlauf ihn auf **Versäumt**. Die Prüfung erfassen Sie dann
-über einen neuen Termin.
+über einen neuen Termin oder vergeben sie über einen Prüfauftrag.
 
 **Roh-Messwerte:** Im Prüfdialog nimmt der Abschnitt **Roh-Messwerte** bis zu
 vier freie Messpunkte mit Wert und Einheit auf, ohne Grenzwertprüfung. Die
@@ -281,4 +281,4 @@ und Prüfpflichten pflegen**.
 
 ## Prüfauftrag und Terminstand
 
-Nehmen Sie das Angebot eines Prüfdienstleisters an, stehen die Termine des Auftrags auf **In Durchführung**. Ein stornierter Auftrag gibt angekündigte und laufende Termine wieder frei; sie stehen dann auf **Geplant**.
+Nehmen Sie das Angebot eines Prüfdienstleisters an, stehen die Termine des Auftrags auf **In Durchführung**, und der vereinbarte Tag gilt als geplanter Tag. Ein stornierter Auftrag gibt angekündigte, laufende und versäumte Termine wieder frei; sie stehen dann auf **Geplant**.

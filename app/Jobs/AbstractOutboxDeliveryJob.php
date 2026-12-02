@@ -103,14 +103,14 @@ abstract class AbstractOutboxDeliveryJob implements ShouldQueue {
 
         $dispatcher = $resolver->for($entry->plugin_id);
         if ($dispatcher === null) {
-            // Kein Plugin registriert → kann nicht zugestellt werden. Nicht
-            // endlos wiederholen; die Zustellung erfolgt mit dem Plugin.
-            $outbox->markFailed($entry, 'kein Dispatcher für Plugin: ' . ($entry->plugin_id ?? '—'));
+            $this->undeliverable($entry, $outbox, 'kein Dispatcher für Plugin: ' . ($entry->plugin_id ?? '—'));
 
             return;
         }
 
-        $outbox->markProcessing($entry);
+        if (! $outbox->markProcessing($entry)) {
+            return;
+        }
 
         try {
             if ($this->dispatchEntry($dispatcher, $entry)) {
@@ -131,6 +131,16 @@ abstract class AbstractOutboxDeliveryJob implements ShouldQueue {
 
             $this->compensate($entry, $outbox, $e->getMessage());
         }
+    }
+
+    /**
+     * Kein Plugin registriert: nicht endlos wiederholen, die Zustellung erfolgt mit dem Plugin.
+     *
+     * @param TEntry $entry
+     * @param OutboxTransitionService<TEntry> $outbox
+     */
+    protected function undeliverable(Model $entry, OutboxTransitionService $outbox, string $reason): void {
+        $outbox->markFailed($entry, $reason);
     }
 
     /** Sicherheitsnetz der Queue nach Aufbrauchen aller Versuche. */

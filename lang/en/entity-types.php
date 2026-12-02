@@ -559,7 +559,7 @@ return [
     'SoftwareInstallation' => 'Software installation',
     'SsoConnection' => 'SSO connection',
     'StockCount' => 'Stock count',
-    'StockDelivery' => 'Goods receipt',
+    'StockDelivery' => 'Delivery',
     'StockLot' => 'Lot',
     'StockReservation' => 'Stock reservation',
     'StockSerial' => 'Serial number',

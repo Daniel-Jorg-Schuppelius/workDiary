@@ -66,7 +66,9 @@ Si el artículo tiene otras unidades, usted elige la **unidad de pedido** al añ
 
 Los artículos con la propiedad «caducidad obligatoria» exigen lote y fecha de consumo preferente en la recepción; un lote ya conocido aporta su fecha.
 
-**Pedido en moneda extranjera:** la recepción de un pedido en una moneda distinta de la del libro de valoración se convierte al tipo mensual del día del registro; el precio en la moneda del pedido y el tipo quedan en el movimiento de almacén (diario de almacén). Si falta el tipo del mes, la recepción se rechaza hasta que se mantenga en la contabilidad, en «Reglas contables» → «Tipos de cambio»; nunca se registra 1:1.
+**Registrar y anular un aviso de entrega:** la entrada de mercancía de un aviso de entrega se registra una sola vez. Un aviso registrado ya no se puede anular porque su entrada figura en las existencias; un error se corrige con un asiento contrario en el almacén. Solo se puede anular un aviso abierto.
+
+**Pedido en moneda extranjera:** la recepción de un pedido en una moneda distinta de la del libro de valoración se convierte al tipo mensual del día del registro; el precio en la moneda del pedido y el tipo quedan en el movimiento de almacén (diario de almacén). Si falta el tipo del mes, la recepción se rechaza hasta que se mantenga en la contabilidad, en «Reglas contables» → «Tipos de cambio»; nunca se registra 1:1. También puede indicar el tipo directamente en la recepción: en una línea en moneda extranjera aparece allí el campo **Tipo de cambio** (unidades de la moneda del pedido por 1 unidad de la moneda del libro), rellenado con el tipo mensual si hay uno registrado. El tipo indicado prevalece sobre el tipo mensual; así puede registrar la recepción incluso sin el módulo financiero. El mismo campo aparece en la recepción desde un aviso de entrega, una vez por par de monedas; el tipo vale allí para todas las líneas de ese par.
 
 ## Tipos de acreditación y propuesta de pedido
 

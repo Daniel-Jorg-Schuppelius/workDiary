@@ -409,6 +409,8 @@ return [
         'exclude_action' => 'Futurs documents de la contrepartie',
         'invoice_number' => 'Numéro de facture',
         'owner_customer' => 'Propriétaire',
+        'exchange_rate' => 'Cours',
+        'exchange_rate.*' => 'Cours',
         'issue_date' => 'Date de facture',
         'amount_tax' => 'Taxe',
         'party_name' => 'Nom de la partie',

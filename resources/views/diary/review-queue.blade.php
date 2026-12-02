@@ -44,7 +44,7 @@
                         {{ $entry->reviewSubmitter?->name ?? '—' }}
                         <div class="text-xs text-muted tabular-nums">{{ $entry->review_submitted_at?->fdatetime() ?? '—' }}</div>
                     </td>
-                    <td class="whitespace-nowrap text-sm tabular-nums {{ $entry->due_date?->isPast() ? 'text-error font-semibold' : '' }}">{{ $entry->due_date?->fdate() ?? '—' }}</td>
+                    <td class="whitespace-nowrap text-sm tabular-nums {{ \App\Support\Tz::isDayOver($entry->due_date) ? 'text-error font-semibold' : '' }}">{{ $entry->due_date?->fdate() ?? '—' }}</td>
                     <td class="text-right">
                         @can('approveReview', $entry)
                             <form method="POST" action="{{ route('diary.lifecycle', [$entry, 'action' => 'approveReview']) }}" class="inline">

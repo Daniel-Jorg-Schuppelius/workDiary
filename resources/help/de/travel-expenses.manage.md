@@ -70,6 +70,24 @@ Tagesende festgeschrieben. Fahrten erfassen kann jede angemeldete Person,
 sofern Ihre Organisation das Modul nutzt; eine Fahrt gehört immer der Person,
 die sie erfasst hat.
 
+## Belegpflicht
+
+Verlangt die Kategorie einen Beleg, lässt sich die Auslage erst mit Beleg
+einreichen. Danach gilt:
+
+- **Beleg austauschen:** Solange die Auslage eingereicht ist, bleibt immer
+  mindestens ein Beleg daran. Laden Sie zuerst den neuen hoch und löschen Sie
+  dann den alten.
+- **Kategorie wechseln:** Zu einer Kategorie mit Belegpflicht wechseln Sie nach
+  dem Einreichen erst, wenn der Beleg hochgeladen ist.
+- **Genehmigen:** Die Genehmigung prüft den Beleg noch einmal. Fehlt er, reicht
+  ihn die Person nach, oder die Auslage wird abgelehnt.
+- **Nach der Genehmigung** lässt sich kein Beleg mehr löschen, auch nicht von
+  Administratoren.
+
+Im Entwurf und nach einer Ablehnung bleiben Belege löschbar.
+Verpflegungspauschalen brauchen keinen Beleg.
+
 ## Auslage einem Buchhaltungsbeleg zuordnen
 
 Steht dieselbe Ausgabe schon als Eingangsbeleg in der Buchhaltung, ordnen Sie

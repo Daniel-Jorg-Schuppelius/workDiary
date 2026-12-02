@@ -105,7 +105,8 @@ ticket né il progetto né il cliente hanno un proprio contratto.
 ticket di una coda, i cambi di stato e le risposte al cliente sono bloccati
 in WorkDiary e il ticket mostra un avviso. Assegnazione, note interne, tempi
 e fatturazione restano possibili. Quando Lei ripristina la destinazione dei
-ticket dell’integrazione, WorkDiary gestisce di nuovo la coda.
+ticket dell’integrazione o disattiva l’integrazione, WorkDiary gestisce di
+nuovo la coda.
 
 **Riservatezza:** un ticket riservato è visibile solo all’incaricato, agli
 osservatori, al team della coda e agli amministratori. Lei imposta il livello

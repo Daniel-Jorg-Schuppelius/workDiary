@@ -111,6 +111,17 @@ class DomainCommandReconcileTest extends TestCase {
         $this->assertSame($customer->id, DomainProjection::query()->where('external_domain', 'beispiel-shop.de')->sole()->customer_id);
     }
 
+    public function test_unreadable_commands_do_not_use_up_the_batch(): void {
+        foreach (range(1, 51) as $ignored) {
+            $this->command('TransferDomain', ['domain' => 'beispiel-shop.de', 'action' => 'REQUEST']);
+        }
+        $younger = $this->command('AddDomain', ['domain' => 'beispiel-shop.de', 'renewalmode' => 'AUTORENEW']);
+        FakeDomainResellingTransport::fake(['StatusDomain' => "code=545\ndescription=Object not found\nEOF\n"]);
+
+        $this->assertSame(1, $this->reconcile());
+        $this->assertSame(DomainProviderCommandStatus::Failed, $younger->fresh()?->status);
+    }
+
     public function test_incomplete_answers_and_unreadable_commands_stay_unclear(): void {
         $renew = $this->command('SetDomainRenewalMode', ['domain' => 'beispiel-shop.de', 'renewalmode' => 'AUTORENEW']);
         $transfer = $this->command('TransferDomain', ['domain' => 'beispiel-shop.de', 'action' => 'REQUEST', 'auth' => '[redacted]']);

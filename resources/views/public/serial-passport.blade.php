@@ -19,9 +19,13 @@
     </x-card>
 
     @if ($searched)
-        @if ($serial === null)
+        @if ($matches === [])
             <div role="alert" class="alert alert-error">{{ __('inventory.serial.verify.not_found') }}</div>
         @else
+            @if (count($matches) > 1)
+                <div role="status" class="alert alert-warning">{{ __('inventory.serial.verify.ambiguous') }}</div>
+            @endif
+            @foreach ($matches as ['serial' => $serial, 'parcel' => $parcel, 'parcelCount' => $parcelCount])
             <x-card class="flex flex-col gap-2">
                 <div class="flex items-center gap-2">
                     <span class="font-mono">{{ $serial->serial_no }}</span>
@@ -36,6 +40,7 @@
                     @endif
                 </x-detail-grid>
             </x-card>
+            @endforeach
         @endif
     @endif
 </x-public-page>

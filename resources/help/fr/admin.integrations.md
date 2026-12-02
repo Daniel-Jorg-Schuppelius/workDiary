@@ -94,6 +94,23 @@ lorsque le système tiers a été modifié entre-temps) retournent dans
 l'Inbox pour clarification. Ainsi, aucune modification n'est perdue et
 rien n'est écrit en double.
 
+Si une transmission échoue encore après les relances, elle apparaît comme
+cas dans l'Inbox. « Renvoyer » la relance à cet endroit ; le cas se clôt
+dès que le système tiers confirme. S'il n'est pas certain que l'opération
+soit arrivée (envoyée, sans réponse), WorkDiary exige d'abord une
+confirmation explicite : vérifiez d'abord dans le système tiers, sinon
+l'opération y existera en double. Les connexions disposant de leur propre
+vérification sur le cas, comme orgaMAX, conservent leurs actions.
+
+Un cas de transfert échoué ne propose ni la reprise de l’état distant ni le
+maintien de l’état local : il ne connaît aucun état distant. Restent le
+renvoi, le rejet et les actions propres à l’intégration.
+
+Si la tâche de livraison est perdue, par exemple lors d’un plantage,
+WorkDiary signale aussi le transfert comme cas après 24 heures. Il n’est
+alors plus envoyé de lui-même. Si la file d’attente est seulement en retard
+parce que le serveur était arrêté, WorkDiary attend et livre plus tard.
+
 **Recommandation :** Après la mise en place d'une nouvelle connexion,
 vérifiez le contrôle de santé, observez l'Inbox pendant quelques jours
 pour repérer des conflits inattendus, et ne mettez en place des

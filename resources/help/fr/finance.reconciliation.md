@@ -84,7 +84,11 @@ frais comme remboursée.
   est contrôlé par rapport au solde de clôture ; les écarts sont signalés
   par un avertissement.
 - **Devise étrangère :** les opérations dans une autre devise sont
-  uniquement détectées et marquées pour une clarification manuelle.
+  uniquement détectées et marquées pour une clarification manuelle. La
+  comptabilisation directe sur un compte général ou d'attente et les
+  propositions d'imputation ne les acceptent pas, car le montant figurerait tel
+  quel dans la devise comptable. Saisissez le montant converti à la main et
+  écartez l'opération avec **Mettre de côté**.
 
 ## Protection des données
 

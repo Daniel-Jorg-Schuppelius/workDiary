@@ -28,6 +28,6 @@
             <input type="checkbox" name="is_active" value="1" class="checkbox checkbox-sm" @checked(old('is_active', $definition?->is_active ?? true))>
             <span class="text-sm">{{ __('fields.custom.active') }}</span>
         </label>
-        <x-field-schema-editor prefix="fields" :items="$items" :types="$types" listable />
+        <x-field-schema-editor prefix="fields" :items="$items" :types="$types" listable keyed />
     </x-form-group>
 </x-modal>

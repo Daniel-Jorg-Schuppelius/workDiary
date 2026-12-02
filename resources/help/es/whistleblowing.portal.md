@@ -36,7 +36,7 @@ un slug aleatorio no deducible del nombre de la organización; con
 ya distribuidos quedan inválidos de inmediato — comunique el nuevo
 enlace activamente.
 
-**Idiomas**: el **idioma predeterminado** determina en qué idioma aparece el portal. En **Otros idiomas** elige a qué idiomas puede cambiar la persona informante; sin selección no hay cambio de idioma.
+**Idiomas**: el **idioma predeterminado** determina en qué idioma aparece el portal. En **Otros idiomas** elige a qué idiomas puede cambiar la persona informante; sin selección no hay cambio de idioma. El idioma elegido rige también en el buzón protegido.
 
 **Canales externos de denuncia**: el portal indica siempre que, además del canal interno, están disponibles los canales externos de las autoridades. Introduzca los organismos competentes para su organización con denominación y dirección web; aparecen como lista en el portal.
 

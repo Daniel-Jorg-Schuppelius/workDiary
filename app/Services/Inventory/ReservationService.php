@@ -12,12 +12,14 @@ declare(strict_types=1);
 
 namespace App\Services\Inventory;
 
-use App\Enums\Inventory\{OwnershipType, ReservationStatus};
+use App\Enums\Inventory\{OwnershipType, ReservationStatus, StockState};
 use App\Events\Inventory\StockReservationQuantityChanged;
 use App\Models\Article\ArticleVariant;
-use App\Models\Inventory\{StockReservation, Warehouse, WarehouseBin};
+use App\Models\Inventory\{StockMovement, StockReservation, Warehouse, WarehouseBin};
 use App\Models\Platform\Organization;
 use App\Support\DecimalQty;
+use CommonToolkit\Helper\Data\NumberHelper;
+use CommonToolkit\ValueObjects\Decimal;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -97,11 +99,12 @@ class ReservationService {
      */
     public function fulfill(StockReservation $reservation, string $qty, ?Model $source = null): StockIssue {
         $qty = DecimalQty::positive($qty);
-        if (bccomp($qty, $reservation->openQuantity(), self::SCALE) > 0) {
-            throw new RuntimeException('Erfüllung übersteigt die offene reservierte Menge.');
-        }
 
         return DB::transaction(function () use ($reservation, $qty, $source): StockIssue {
+            $this->lock($reservation);
+            if (bccomp($qty, $reservation->openQuantity(), self::SCALE) > 0) {
+                throw new RuntimeException('Erfüllung übersteigt die offene reservierte Menge.');
+            }
             [$variant, $warehouse] = $this->endpoints($reservation);
             $bin = $reservation->bin;
             $ownership = $reservation->ownership_type;
@@ -125,7 +128,8 @@ class ReservationService {
     /** Gibt offene reservierte Menge (oder einen Teil) wieder frei. */
     public function release(StockReservation $reservation, ?string $qty = null): StockReservation {
         return DB::transaction(function () use ($reservation, $qty): StockReservation {
-            $open = $reservation->openQuantity();
+            $this->lock($reservation);
+            $open = $reservation->status->isOpen() ? $reservation->openQuantity() : '0';
             $amount = $qty === null ? $open : DecimalQty::positive($qty);
             if (bccomp($amount, $open, self::SCALE) > 0) {
                 $amount = $open;
@@ -140,6 +144,57 @@ class ReservationService {
             $this->reduce($reservation, $amount);
 
             return $reservation;
+        });
+    }
+
+    /**
+     * Freigabe ohne Reservierungsdatensatz (manuelle Bewegung, MVP-1893): höchstens der reservierte Saldo des Topfs
+     * (Variante, Lager, Platz, Eigentum, Eigentümer) abzüglich der Menge, die offene Reservierungen dort halten —
+     * deren Menge gibt nur {@see release()} frei.
+     */
+    public function releaseUnassigned(ArticleVariant $variant, Warehouse $warehouse, string $qty, OwnershipType $ownership = OwnershipType::Own, ?int $actorUserId = null, ?WarehouseBin $bin = null, ?EnteredQuantity $entered = null, ?string $ownerRef = null): StockMovement {
+        return DB::transaction(function () use ($variant, $warehouse, $qty, $ownership, $actorUserId, $bin, $entered, $ownerRef): StockMovement {
+            $qty = DecimalQty::positive($qty);
+            // Sperrfolge Reservierung → Bestand.
+            $held = Decimal::zero(self::SCALE);
+            $reservations = StockReservation::query()->withoutGlobalScopes()
+                ->where('organization_id', $variant->organization_id)
+                ->where('article_variant_id', $variant->id)
+                ->where('warehouse_id', $warehouse->id)
+                ->where('ownership_type', $ownership->value)
+                ->where('bin_id', $bin?->id)
+                ->where('owner_ref', $ownerRef)
+                ->where('status', ReservationStatus::Active->value)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
+            foreach ($reservations as $reservation) {
+                $held = $held->plus(Decimal::of($reservation->openQuantity(), self::SCALE));
+            }
+            $this->ledger->availableForUpdate($variant, $warehouse);
+            $reserved = Decimal::zero(self::SCALE);
+            $movements = StockMovement::query()->withoutGlobalScopes()
+                ->where('organization_id', $variant->organization_id)
+                ->where('article_variant_id', $variant->id)
+                ->where('warehouse_id', $warehouse->id)
+                ->where('ownership_type', $ownership->value)
+                ->where('bin_id', $bin?->id)
+                ->where('owner_ref', $ownerRef)
+                ->where('stock_state', StockState::Reserved->value)
+                ->lockForUpdate()
+                ->pluck('qty_base');
+            foreach ($movements as $value) {
+                $reserved = $reserved->plus(Decimal::of(NumberHelper::normalizeDecimalString((string) $value), self::SCALE));
+            }
+
+            $free = $reserved->minus($held);
+            if ($free->minus(Decimal::of($qty, self::SCALE))->isNegative()) {
+                throw new RuntimeException((string) __('inventory.error.release_exceeds_reserved', [
+                    'available' => NumberHelper::toGermanFormat(($free->isNegative() ? Decimal::zero(self::SCALE) : $free)->getValue(), self::SCALE, trimTrailingZeros: true),
+                ]));
+            }
+
+            return $this->ledger->releaseReservation($variant, $warehouse, $qty, $ownership, actorUserId: $actorUserId, bin: $bin, entered: $entered, ownerRef: $ownerRef);
         });
     }
 
@@ -187,6 +242,12 @@ class ReservationService {
 
             return $target;
         });
+    }
+
+    /** Sperrt die Reservierung und liest sie neu: zwei Aufrufe mit demselben geladenen Stand rechneten sonst beide mit der alten Menge. */
+    private function lock(StockReservation $reservation): void {
+        $locked = $reservation->newQueryWithoutScopes()->whereKey($reservation->getKey())->lockForUpdate()->firstOrFail();
+        $reservation->setRawAttributes($locked->getAttributes(), true);
     }
 
     /** @param numeric-string $amount */

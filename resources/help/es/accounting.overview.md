@@ -128,8 +128,10 @@ organización lleva o ha llevado la contabilidad local.
   partir de una nueva fecha de efecto: la versión anterior termina el día
   anterior, los asientos existentes no cambian, y las reglas de
   contabilización y los valores por defecto de las cuentas siguen a la nueva
-  versión. **Desactivar** retira un código de la selección; los asientos
-  existentes lo conservan.
+  versión. La bandeja contable registra cada documento con la versión válida en su
+  fecha. **Desactivar** retira un código de la selección y la bandeja deja de
+  usarlo: si una regla apunta a él, el documento queda pendiente con una
+  indicación. Los asientos existentes lo conservan.
   Los asientos de la bandeja contable llevan el código y el importe del
   impuesto en la línea de ingreso o de gasto. Para las ventas sin impuesto, la
   bandeja elige el código según la categoría fiscal del justificante: entrega

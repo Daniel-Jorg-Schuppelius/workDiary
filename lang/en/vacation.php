@@ -22,4 +22,9 @@ return [
         'resubmit_hint' => 'Saving submits the request again.',
         'not_decidable' => 'The request is with the applicant for correction and can only be decided after it has been submitted again.',
     ],
+    // Zweistufige Genehmigung: nach der ersten Freigabe gesperrt (MVP-1916).
+    'partially_approved' => [
+        'label' => 'First approval given',
+        'hint' => 'The request can no longer be changed. For a different period, cancel it and submit a new request.',
+    ],
 ];

@@ -32,4 +32,7 @@ interface RmaStockHandler {
 
     /** Bestandswirkung der Verwendungsentscheidung als idempotente Ledger-Buchungen. */
     public function applyDisposition(ClaimRmaReturn $rma, ClaimRmaDisposition $disposition, User $actor): bool;
+
+    /** Liegt die Ware des Rückläufers noch im Quarantäne-Zustand (nichts gebucht, was sie freigibt oder ausbucht)? */
+    public function heldInQuarantine(ClaimRmaReturn $rma): bool;
 }

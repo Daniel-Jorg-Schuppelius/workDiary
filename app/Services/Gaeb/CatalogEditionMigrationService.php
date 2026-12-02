@@ -14,6 +14,7 @@ namespace App\Services\Gaeb;
 
 use App\Models\Catalog\{CatalogCodeMapping, CatalogEntry, CatalogRegistry};
 use App\Models\Gaeb\{BillOfQuantity, BoqCatalog, BoqCatalogAssignment};
+use RuntimeException;
 
 /**
  * Ausgabenwechsel eines Kostengruppenkatalogs (Feature 109, MVP-641).
@@ -77,6 +78,17 @@ final class CatalogEditionMigrationService {
         }
 
         return ['rows' => $rows, 'mapped' => $mapped, 'unmapped' => $unmapped];
+    }
+
+    /**
+     * Erste Zuordnung: der Katalog der Datei nennt keine Ausgabe, jemand legt
+     * sie fest. Die Nummern bleiben unverändert — sie waren immer so gemeint.
+     */
+    public function assignFirst(BoqCatalog $catalog, CatalogRegistry $to): void {
+        if (! $catalog->lacksEdition() || $to->gaeb_type === null) {
+            throw new RuntimeException((string) __('gaeb.catalog_edition.not_assignable'));
+        }
+        $catalog->update(['type' => $to->gaeb_type]);
     }
 
     /**

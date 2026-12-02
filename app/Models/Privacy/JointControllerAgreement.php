@@ -14,6 +14,7 @@ namespace App\Models\Privacy;
 
 use App\Enums\Privacy\AgreementStatus;
 use App\Models\Concerns\{Auditable, BelongsToOrganization, HasSqid};
+use App\Support\Tz;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\{BelongsTo, BelongsToMany};
 
@@ -74,6 +75,6 @@ class JointControllerAgreement extends Model {
     public function isReviewOverdue(): bool {
         $due = $this->getAttribute('review_due_at');
 
-        return $due !== null && $due->isPast();
+        return Tz::isDayOver($due);
     }
 }

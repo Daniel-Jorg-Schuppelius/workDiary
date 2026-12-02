@@ -185,7 +185,9 @@ together. Selecting a single person is only available in the named dossier
 teams; a person is deployed at a site if they clocked in or out at one of the
 site's checkpoints within the period or hold an access medium for the site. People who were employed at
 the start of the period and have since left appear in the dossier marked
-"left on …" — what counts is the status on the reference date. With a stated
+"left on …" — what counts is the status on the reference date. The entry and
+exit dates decide; without an exit date, the day the account was locked.
+Customers' portal accounts are not part of the dossier. With a stated
 reason the dossier is also available as a **ZIP**: the dossier as PDF and
 JSON, every certificate as its own PDF file and an index file (CSV) that maps
 every line to its file. With more than 300 certificates, narrow the

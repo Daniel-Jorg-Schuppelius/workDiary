@@ -12,6 +12,8 @@ return [
     'error' => [
         'self_approval' => 'Non è possibile approvare la propria nota spese.',
         'receipt_required' => 'La categoria «:category» richiede una ricevuta. La nota spese è salvata ma non inviata: carichi la ricevuta e poi la invii.',
+        'receipt_required_change' => 'La categoria «:category» richiede una ricevuta. La modifica non è stata salvata: carichi prima la ricevuta e poi cambi la categoria.',
+        'receipt_required_approve' => 'La categoria «:category» richiede una ricevuta, ma la nota spese non ne ha. Faccia aggiungere la ricevuta oppure rifiuti la nota spese.',
         'invalid_transition' => 'L’azione :action non è possibile nello stato :status.',
     ],
     'receipt' => [
@@ -33,6 +35,7 @@ return [
         'title' => 'File del giustificativo',
         'hint' => 'Alleghi la ricevuta alla nota spese — senza di essa non è verificabile né trasferibile alla contabilità.',
         'required_hint' => 'Questa categoria richiede una ricevuta. Può salvare in qualsiasi momento; la nota spese può essere inviata solo con una ricevuta allegata (azione «File del giustificativo» nell\'elenco).',
+        'replace_hint' => 'Per sostituire la ricevuta, carichi prima quella nuova e poi elimini la vecchia. Dopo l’approvazione non è più possibile eliminare ricevute.',
         'required_present' => 'Questa categoria richiede una ricevuta: è allegata.',
     ],
     'title' => [

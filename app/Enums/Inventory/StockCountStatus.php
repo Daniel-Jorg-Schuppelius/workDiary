@@ -37,6 +37,11 @@ enum StockCountStatus: string implements HasLabel, HasStatusTransitions {
         return $this === self::Counting || $this === self::Review;
     }
 
+    /** @return list<string> Werte der Zustände, in denen eine Zählung noch buchen kann */
+    public static function openValues(): array {
+        return array_values(array_map(static fn (self $status): string => $status->value, array_filter(self::cases(), static fn (self $status): bool => $status->isOpen())));
+    }
+
     /** Zählmengen sind nur während der Zählung erfassbar. */
     public function isCounting(): bool {
         return $this === self::Counting;

@@ -19,10 +19,14 @@ use App\Models\Article\Article;
 use App\Models\Inventory\Warehouse;
 use App\Models\Procurement\{PurchaseOrder, PurchaseOrderAdvice, PurchaseOrderLine};
 use App\Models\Supplier\Supplier;
+use App\Rules\PositiveDecimal;
+use App\Services\Inventory\ReceiptCosting;
 use App\Services\Procurement\{AdviceService, DespatchAdviceImportService, GoodsReceiptService, ProcurementSuggestionService, PurchaseOrderExportService, PurchaseOrderPdfRenderer, PurchaseOrderService, UglInvoiceReconciler};
 use App\Support\{ErrorText, Sqid, SqidEncoder};
 use App\Support\Query\DateRange;
+use CommonToolkit\Helper\Data\StringHelper;
 use CommonToolkit\Helper\FileSystem\File;
+use CommonToolkit\ValueObjects\Decimal;
 use ERechnungToolkit\Parsers\UglInvoiceParser;
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Support\Facades\{Auth, Gate};
@@ -128,12 +132,18 @@ class PurchaseOrderController extends Controller {
     public function show(PurchaseOrder $purchaseOrder): View {
         $this->canView();
         $purchaseOrder->load(['supplier', 'warehouse', 'lines.article', 'advices.lines.line']);
+        // Auch eine vollständig gelieferte Bestellung kann noch ein offenes Avis haben (Überlieferung).
+        $openAdvices = $purchaseOrder->advices->filter(fn (PurchaseOrderAdvice $advice): bool => $advice->status->isOpen());
+        $conversions = $purchaseOrder->status->isTerminal() && $openAdvices->isEmpty() ? [] : $this->receipts->conversions($purchaseOrder);
 
         return view('purchase-orders.show', [
             'order' => $purchaseOrder,
             'articles' => Article::query()->where('purchasable', true)->orderBy('name')->limit(500)
                 ->with(['units' => fn ($q) => $q->where('active', true)->orderBy('code')])->get(),
             'canManage' => Auth::user()?->can(P::InventoryPost->value) ?? false,
+            // Kursfeld je Zeile in Fremdwährung (MVP-1887): Buchwährung und vorbelegter Monatskurs.
+            'conversions' => $conversions,
+            'adviceRates' => $openAdvices->mapWithKeys(fn (PurchaseOrderAdvice $advice): array => [(int) $advice->id => app(AdviceService::class)->rateFields($advice, $conversions)])->all(),
             'canImportAdvice' => app(DespatchAdviceImportService::class)->available(),
             // Nachweis-Ampel des Lieferanten (MVP-1283); ohne geforderte Nachweise keine Ampel.
             'credentialStatus' => $this->credentialStatus($purchaseOrder),
@@ -321,10 +331,21 @@ class PurchaseOrderController extends Controller {
     }
 
     /** Bucht den Wareneingang aus einem Lieferavis. */
-    public function receiveAdvice(PurchaseOrderAdvice $advice): RedirectResponse {
+    public function receiveAdvice(Request $request, PurchaseOrderAdvice $advice): RedirectResponse {
         $this->canManage();
+
+        // Kurs je Währungspaar (MVP-1908), nur bei Bestellwährung ungleich Buchwährung; leer = Monatskurs.
+        $data = $request->validate([
+            'exchange_rate' => ['nullable', 'array'],
+            'exchange_rate.*' => ['nullable', 'string', 'max:20', new PositiveDecimal(ReceiptCosting::RATE_SCALE)],
+        ], [], ['exchange_rate.*' => (string) __('inventory.field.exchange_rate')]);
+        $rates = array_map(
+            static fn (?string $rate): ?Decimal => Decimal::ofNullable(StringHelper::trimToNull($rate), ReceiptCosting::RATE_SCALE),
+            (array) ($data['exchange_rate'] ?? []),
+        );
+
         try {
-            app(AdviceService::class)->receive($advice, Auth::id() !== null ? (int) Auth::id() : null);
+            app(AdviceService::class)->receive($advice, Auth::id() !== null ? (int) Auth::id() : null, $rates);
         } catch (RuntimeException $e) {
             return back()->with('error', ErrorText::for($e));
         }
@@ -334,7 +355,11 @@ class PurchaseOrderController extends Controller {
 
     public function cancelAdvice(PurchaseOrderAdvice $advice): RedirectResponse {
         $this->canManage();
-        app(AdviceService::class)->cancel($advice);
+        try {
+            app(AdviceService::class)->cancel($advice);
+        } catch (RuntimeException $e) {
+            return back()->with('error', ErrorText::for($e));
+        }
 
         return back()->with('success', __('procurement.advice.flash.cancelled'));
     }
@@ -417,6 +442,8 @@ class PurchaseOrderController extends Controller {
             'lot_no' => ['nullable', 'string', 'max:120'],
             'best_before' => ['nullable', 'date'],
             'serial_no' => ['nullable', 'string', 'max:120'],
+            // Kurs am Eingang (MVP-1887), nur bei Bestellwährung ungleich Buchwährung; leer = Monatskurs.
+            'exchange_rate' => ['nullable', 'string', 'max:20', new PositiveDecimal(ReceiptCosting::RATE_SCALE)],
         ]);
 
         $lineId = app(SqidEncoder::class)->decode(PurchaseOrderLine::class, (string) $data['line']);
@@ -435,6 +462,7 @@ class PurchaseOrderController extends Controller {
                 lotNo: $data['lot_no'] ?? null,
                 bestBefore: $data['best_before'] ?? null,
                 serialNo: $data['serial_no'] ?? null,
+                rate: Decimal::ofNullable(StringHelper::trimToNull($data['exchange_rate'] ?? null), ReceiptCosting::RATE_SCALE),
             );
         } catch (RuntimeException $e) {
             return back()->with('error', ErrorText::for($e));

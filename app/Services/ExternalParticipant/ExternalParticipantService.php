@@ -13,6 +13,7 @@ namespace App\Services\ExternalParticipant;
 use App\Enums\ExternalParticipant\{ExternalAbility, ExternalParty};
 use App\Models\Communication\{Comment, ExternalParticipant, ExternalParticipantEvent};
 use App\Models\Platform\User;
+use App\Services\Attachments\FileAttacher;
 use CommonToolkit\Helper\Data\CryptoHelper;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\UploadedFile;
@@ -150,6 +151,8 @@ class ExternalParticipantService {
      * Subject als Attachment ohne user_id (extern) abgelegt.
      *
      * @return array{ok: bool, error?: string}
+     *
+     * @throws \Illuminate\Validation\ValidationException Speicherkontingent der Organisation
      */
     public function addUpload(ExternalParticipant $participant, Model $subject, UploadedFile $file): array {
         if (! method_exists($subject, 'attachments')) {
@@ -165,6 +168,8 @@ class ExternalParticipantService {
         if (! in_array($serverMime, self::UPLOAD_MIMES, true)) {
             return ['ok' => false, 'error' => 'type'];
         }
+
+        FileAttacher::ensureQuota((int) $file->getSize(), 'file', (int) $participant->organization_id);
 
         $folder = 'attachments/external/' . Carbon::now()->format('Y/m');
         $filename = Str::uuid()->toString() . '.' . $ext;

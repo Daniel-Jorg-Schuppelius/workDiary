@@ -21,6 +21,7 @@
     };
 @endphp
 
-<span @class(['tooltip' => $blockers !== []]) @if ($blockers !== []) data-tip="{{ implode(' · ', $blockers) }}" @endif>
-    <span class="badge badge-sm {{ $classes }}">{{ __('accounting.inbox.state.' . $state) }}</span>
-</span>
+<span class="badge badge-sm {{ $classes }}">{{ __('accounting.inbox.state.' . $state) }}</span>
+@if ($blockers !== [])
+    <span class="block basis-full whitespace-normal text-xs text-error">{{ implode(' · ', $blockers) }}</span>
+@endif

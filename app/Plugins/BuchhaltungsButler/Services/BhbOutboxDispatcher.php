@@ -19,7 +19,7 @@ use App\Plugins\BuchhaltungsButler\Api\BhbClientFactory;
 use App\Plugins\BuchhaltungsButler\{BhbConfig, BuchhaltungsButlerPlugin};
 use App\Services\Invoicing\InvoicePdfRenderer;
 use CommonToolkit\Helper\Data\CryptoHelper;
-use RuntimeException;
+use InvalidArgumentException;
 
 /**
  * Beleg-Push nach BuchhaltungsButler (MVP-432): überträgt eine ausgestellte
@@ -44,7 +44,7 @@ class BhbOutboxDispatcher implements IntegrationOutboxDispatcher {
     public function dispatch(IntegrationOutboxEntry $entry): bool {
         return match ($entry->operation) {
             self::OP_RECEIPT_PUSH => $this->pushReceipt($entry),
-            default => throw new RuntimeException('Unbekannte BuchhaltungsButler-Outbox-Operation: ' . $entry->operation),
+            default => throw new InvalidArgumentException('Unbekannte BuchhaltungsButler-Outbox-Operation: ' . $entry->operation),
         };
     }
 
@@ -70,12 +70,17 @@ class BhbOutboxDispatcher implements IntegrationOutboxDispatcher {
             return true; // Push (mehr) nicht konfiguriert → No-Op
         }
 
+        $clients = app(BhbClientFactory::class);
+        if (! $clients->isConfigured((int) $entry->organization_id)) {
+            throw new InvalidArgumentException((string) __('BuchhaltungsButler ist für diese Organisation nicht konfiguriert (API-Client/-Secret/-Key fehlen).'));
+        }
+
         $invoice->loadMissing(['items', 'customer']);
         $pdf = app(InvoicePdfRenderer::class)->output($invoice);
         $number = trim((string) $invoice->number);
         $filename = 'rechnung-' . ($number !== '' ? $number : (string) $invoice->getKey()) . '.pdf';
 
-        $body = app(BhbClientFactory::class)
+        $body = $clients
             ->for((int) $entry->organization_id)
             ->uploadReceipt($pdf, $filename, array_filter([
                 'number' => $number !== '' ? $number : null,

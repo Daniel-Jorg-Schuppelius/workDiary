@@ -127,8 +127,11 @@ Organisation die lokale Buchhaltung führt oder geführt hat.
   Kennziffern jederzeit. Satz, Richtung und Steuerkonto eines Kennzeichens,
   mit dem schon gebucht wurde, ändern sich nur zu einem neuen Stichtag: Die
   bisherige Fassung endet am Vortag, Altbuchungen bleiben unverändert,
-  Buchungsregeln und Konten-Vorgaben folgen der neuen Fassung. **Stilllegen**
-  nimmt ein Kennzeichen aus der Auswahl; bestehende Buchungen behalten es.
+  Buchungsregeln und Konten-Vorgaben folgen der neuen Fassung. Die
+  Buchungs-Inbox bucht jeden Beleg mit der Fassung, die an seinem Belegtag gilt.
+  **Stilllegen** nimmt ein Kennzeichen aus der Auswahl, und die Inbox bucht nicht
+  mehr damit: Zeigt eine Regel darauf, bleibt der Beleg mit Hinweis liegen.
+  Bestehende Buchungen behalten es.
   Buchungen aus der Buchungs-Inbox tragen Kennzeichen und Steuerbetrag an der
   Erlös- bzw. Aufwandszeile. Für Umsätze ohne Steuer wählt die Inbox das
   Kennzeichen über die Steuerkategorie des Belegs: innergemeinschaftliche

@@ -57,6 +57,11 @@ class ExpenseService {
             // Statuswechsel bleibt eigenen Service-Methoden vorbehalten.
             unset($attributes['status']);
             $expense->fill($attributes);
+            // Eingereicht geprüft wird die Auslage mit ihrer Kategorie: Ein Wechsel auf eine belegpflichtige braucht den Beleg.
+            if ($expense->status === ExpenseStatus::Pending && $expense->isDirty('expense_category_id')) {
+                $expense->unsetRelation('category');
+                $this->assertReceiptPresent($expense, 'expenses.error.receipt_required_change');
+            }
             $expense->save();
 
             return $expense->refresh();
@@ -74,7 +79,7 @@ class ExpenseService {
      */
     public function submitForApproval(Expense $expense): Expense {
         if ($expense->status === ExpenseStatus::Draft || $expense->status === ExpenseStatus::Rejected) {
-            $this->assertReceiptPresent($expense);
+            $this->assertReceiptPresent($expense, 'expenses.error.receipt_required');
         }
 
         $wasSubmitted = false;
@@ -128,6 +133,7 @@ class ExpenseService {
     public function approve(Expense $expense, User $approver): Expense {
         $this->assertNotOwnExpense($expense, $approver);
         $this->assertValidatedTransition($expense->status, ExpenseStatus::Approved, 'expenses.error.invalid_transition', ['action' => 'approve', 'status' => $expense->status->value]);
+        $this->assertReceiptPresent($expense, 'expenses.error.receipt_required_approve');
 
         $expense = DB::transaction(function () use ($expense, $approver): Expense {
             $expense->status = ExpenseStatus::Approved;
@@ -222,15 +228,14 @@ class ExpenseService {
         return $attributes;
     }
 
-    /** Belegpflicht der Kategorie: der Entwurf bleibt speicherbar, nur das Einreichen braucht den Beleg. */
-    private function assertReceiptPresent(Expense $expense): void {
-        $category = $expense->category()->first();
-        if (! $category instanceof ExpenseCategory || ! $category->requires_receipt || $expense->attachments()->exists()) {
+    /** Belegpflicht der Kategorie: der Entwurf bleibt speicherbar; Einreichen, Kategoriewechsel danach und Genehmigen brauchen den Beleg. */
+    private function assertReceiptPresent(Expense $expense, string $messageKey): void {
+        if ($expense->attachments()->exists() || ! $expense->requiresReceipt()) {
             return;
         }
 
         throw ValidationException::withMessages([
-            'receipt' => (string) __('expenses.error.receipt_required', ['category' => $category->label]),
+            'receipt' => (string) __($messageKey, ['category' => (string) $expense->category?->label]),
         ]);
     }
 

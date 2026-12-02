@@ -92,6 +92,23 @@ transmisión falla, se vuelve a intentar; los conflictos detectados
 entrada para su aclaración. Así no se pierde ningún cambio y nada se
 escribe dos veces.
 
+Si una transmisión sigue fallando tras los reintentos, aparece como caso
+en la bandeja de entrada. Con «Enviar de nuevo» la vuelve a lanzar allí;
+el caso se cierra en cuanto el sistema externo confirma. Si no está claro
+si la operación llegó (enviada, sin respuesta), WorkDiary exige antes una
+confirmación expresa: compruebe primero en el sistema externo; de lo
+contrario, la operación quedará duplicada. Las conexiones con
+comprobación propia en el caso, como orgaMAX, conservan sus acciones.
+
+Un caso de transferencia fallida no ofrece ni aceptar el estado remoto ni
+mantener el local: no conoce ningún estado remoto. Quedan el reenvío, el
+descarte y las acciones propias de la integración.
+
+Si se pierde la tarea de entrega, por ejemplo por un fallo, WorkDiary
+también notifica la transferencia como caso al cabo de 24 horas. A partir
+de entonces ya no se envía por sí sola. Si la cola solo va con retraso
+porque el servidor estaba apagado, WorkDiary espera y entrega más tarde.
+
 **Recomendación:** Tras configurar una nueva conexión, compruebe el
 healthcheck, observe durante unos días la bandeja de entrada en busca de
 conflictos inesperados y solo entonces configure procesos automatizados

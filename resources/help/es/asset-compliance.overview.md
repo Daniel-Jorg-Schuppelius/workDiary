@@ -263,7 +263,7 @@ vigente.
 **Citas incumplidas:** si el día planificado de una cita abierta —o el
 vencimiento, si no hay día planificado— ha pasado sin inspección, el proceso
 nocturno de plazos la pasa a **Incumplido**. La inspección se registra
-entonces mediante una nueva cita.
+entonces mediante una nueva cita o se encarga con una orden de inspección.
 
 **Mediciones brutas:** en el cuadro de diálogo de inspección, la sección
 **Mediciones brutas** admite hasta cuatro puntos de medición libres con valor
@@ -276,4 +276,4 @@ obligaciones de inspección**.
 
 ## Orden de inspección y estado de las citas
 
-Cuando acepta la oferta de un proveedor de inspecciones, las citas de la orden muestran **En curso**. Una orden cancelada vuelve a liberar las citas anunciadas y en curso; entonces muestran **Planificado**.
+Cuando acepta la oferta de un proveedor de inspecciones, las citas de la orden muestran **En curso** y el día acordado pasa a ser el día planificado. Una orden cancelada vuelve a liberar las citas anunciadas, en curso e incumplidas; entonces muestran **Planificado**.

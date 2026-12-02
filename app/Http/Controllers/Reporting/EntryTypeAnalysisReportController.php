@@ -13,10 +13,10 @@ namespace App\Http\Controllers\Reporting;
 use App\Enums\Diary\Status as DiaryStatus;
 use App\Http\Controllers\Concerns\{ResolvesCurrentOrganization, ResolvesGlobalDateRange};
 use App\Http\Controllers\Controller;
-use App\Http\Controllers\Reporting\Concerns\{RendersReportPdf, ResolvesStandardReportFilters, WritesReportCsv};
+use App\Http\Controllers\Reporting\Concerns\{RendersReportPdf, ResolvesEntryTypeReport, WritesReportCsv};
 use App\Models\Classification\EntryType;
 use App\Models\Customer\Customer;
-use App\Models\Platform\User;
+use App\Models\Project\Project;
 use App\Services\Reporting\{EntryTypeAnalysisReportBuilder, EntryTypeLeadTimeBuilder, ReportFilters};
 use App\Support\{CarbonFmt, Sqid};
 use CommonToolkit\Helper\Data\NumberHelper;
@@ -28,8 +28,8 @@ class EntryTypeAnalysisReportController extends Controller {
     use Concerns\RequiresTeamReportAccess;
     use RendersReportPdf;
     use ResolvesCurrentOrganization;
+    use ResolvesEntryTypeReport;
     use ResolvesGlobalDateRange;
-    use ResolvesStandardReportFilters;
     use WritesReportCsv;
 
     public function __construct(
@@ -43,28 +43,11 @@ class EntryTypeAnalysisReportController extends Controller {
         [$from, $to] = $this->resolveRange($request);
         $label = CarbonFmt::fdate($from) . ' – ' . CarbonFmt::fdate($to);
 
-        $statusValues = array_map(static fn(DiaryStatus $status): string => (string) $status->value, DiaryStatus::cases());
-        $filterFields = ['customer', 'project', 'user', 'status', 'include_excluded'];
-        $filters = $this->standardFilters($request, $filterFields, $from, $to, $statusValues);
-        // Legacy-Parameter (customer_id/user_id — alte Bookmarks) ins
-        // Standard-Set übernehmen, damit Partial, Links und Audit denselben
-        // Stand sehen. entry_type_id bleibt bewusst eigener Drilldown-Param —
-        // der Report gliedert nach Typ, entry_type gehört nicht ins Set.
-        $customerId = $filters->customerId ?? Sqid::decodeOrNumeric(Customer::class, $request->query('customer_id'));
-        $userId = $filters->userId ?? Sqid::decodeOrNumeric(User::class, $request->query('user_id'));
-        if ($customerId !== $filters->customerId || $userId !== $filters->userId) {
-            $filters = new ReportFilters(
-                from: $from,
-                to: $to,
-                customerId: $customerId,
-                projectId: $filters->projectId,
-                userId: $userId,
-                status: $filters->status,
-                excludedCustomerIds: $filters->excludedCustomerIds,
-                includeExcludedCustomers: $filters->includeExcludedCustomers,
-            );
-        }
+        $filters = $this->entryTypeFilters($request, $from, $to);
+        $customerId = $filters->customerId;
+        $userId = $filters->userId;
 
+        // entry_type_id bleibt bewusst eigener Drilldown-Param — der Report gliedert nach Typ, entry_type gehört nicht ins Set.
         $entryTypeFilter = Sqid::decodeOrNumeric(EntryType::class, $request->query('entry_type_id'));
         $statusFilter = $filters->status !== null ? (int) $filters->status : null;
 
@@ -97,7 +80,10 @@ class EntryTypeAnalysisReportController extends Controller {
             'entryTypeFilter' => $entryTypeFilter,
             'statusFilter' => $statusFilter,
             'standardFilters' => $filters,
-            'filterFields' => $filterFields,
+            'filterFields' => self::ENTRY_TYPE_FILTER_FIELDS,
+            // Zahl und Detailseite tragen dieselben Filter (MVP-1922).
+            'drilldownParams' => fn (int $entryTypeId): array => $this->entryTypeDrilldownParams($entryTypeId, $filters),
+            'orderListUrl' => fn (int $entryTypeId): string => $this->entryTypeDrilldownUrl($entryTypeId, $filters),
             'planVsIstSeries' => $this->planVsIstSeries($rows, $filters),
             'overrunSeries' => $this->overrunSeries($rows, $filters),
             // Durchlaufzeit je Auftragstyp (MVP-1670): im Zeitraum abgeschlossene Aufträge, nachrechenbar zur Leitungssicht.
@@ -146,12 +132,13 @@ class EntryTypeAnalysisReportController extends Controller {
             ->all());
     }
 
-    /** Auftragslisten-Drilldown eines Typs mit geerbtem Filterkontext. */
+    /** Auftragsbuch des Typs mit den Filtern, die es kennt; es zählt nach Ausführungszeitraum, die Analyse nach Anlage. */
     private function entryTypeDrilldownUrl(int $entryTypeId, ReportFilters $filters): string {
         return route('diary.index', array_filter([
             'from' => $filters->from->toDateString(),
             'to' => $filters->to->toDateString(),
             'customer' => Sqid::encode(Customer::class, $filters->customerId),
+            'project' => Sqid::encode(Project::class, $filters->projectId),
             'entry_type' => $entryTypeId > 0 ? Sqid::encode(EntryType::class, $entryTypeId) : null,
             'status' => $filters->status,
         ]));

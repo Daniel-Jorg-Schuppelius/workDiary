@@ -430,6 +430,14 @@ return [
             'allowed' => ['hourly', 'everyThirtyMinutes', 'dailyAt'],
             'criticality' => 'core',
         ],
+        // Outbox-Einträge, deren Zustelljob verloren ging, als Fall melden (MVP-1907).
+        'integration.stalled_outbox' => [
+            'command' => 'integration:report-stalled-outbox',
+            'cadence' => ['type' => 'dailyAt', 'time' => '07:20'],
+            'allowed' => ['hourly', 'dailyAt'],
+            'criticality' => 'integration',
+            'expected_runtime_minutes' => 2,
+        ],
         'integration.purge_inbox' => [
             'command' => 'integration:purge-inbox',
             'cadence' => ['type' => 'dailyAt', 'time' => '04:00'],

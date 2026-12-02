@@ -1826,11 +1826,13 @@ Route::middleware('auth')->group(function () {
         Route::post('manufacturing-orders/{order}/start', [\App\Http\Controllers\Manufacturing\ManufacturingOrderController::class, 'start'])->name('manufacturing-orders.start');
         Route::post('manufacturing-orders/{order}/reserve', [\App\Http\Controllers\Manufacturing\ManufacturingOrderController::class, 'reserve'])->name('manufacturing-orders.reserve');
         Route::post('manufacturing-orders/{order}/report', [\App\Http\Controllers\Manufacturing\ManufacturingOrderController::class, 'report'])->name('manufacturing-orders.report');
+        Route::get('manufacturing-orders/{order}/materials/{material}/consume', [\App\Http\Controllers\Manufacturing\ManufacturingOrderController::class, 'consumeForm'])->name('manufacturing-orders.materials.consume.form'); // MVP-1904 Seriennummern
         Route::post('manufacturing-orders/{order}/materials/{material}/consume', [\App\Http\Controllers\Manufacturing\ManufacturingOrderController::class, 'consumeMaterial'])->name('manufacturing-orders.materials.consume'); // MVP-065 Ist-Verbrauch
         // Vollaudit 2026-07 (M20): Fehlmaterial-/Ersatzmaterialprozess (MVP-068).
         Route::post('manufacturing-orders/{order}/substitutes', [\App\Http\Controllers\Manufacturing\ManufacturingOrderController::class, 'requestSubstitute'])->name('manufacturing-orders.substitutes.request');
         Route::post('manufacturing-orders/{order}/substitutes/{substitute}/decide', [\App\Http\Controllers\Manufacturing\ManufacturingOrderController::class, 'decideSubstitute'])->name('manufacturing-orders.substitutes.decide');
         Route::get('manufacturing-orders/{order}/record.pdf', [\App\Http\Controllers\Manufacturing\ManufacturingOrderController::class, 'recordPdf'])->name('manufacturing-orders.record.pdf'); // MVP-065 Fertigungsnachweis
+        Route::get('manufacturing-orders/{order}/deliver', [\App\Http\Controllers\Manufacturing\ManufacturingOrderController::class, 'deliverForm'])->name('manufacturing-orders.deliver.form'); // MVP-1901 Seriennummern
         Route::post('manufacturing-orders/{order}/deliver', [\App\Http\Controllers\Manufacturing\ManufacturingOrderController::class, 'deliver'])->name('manufacturing-orders.deliver');
         Route::get('manufacturing-orders/{order}/deliveries/{delivery}/delivery-note.pdf', [\App\Http\Controllers\Billing\DeliveryNoteController::class, 'stockDeliveryPdf'])->name('manufacturing-orders.deliveries.pdf'); // MVP-074, seit MVP-1163 Weiterleitung auf den Beleg
         // Zollpapiere (MVP-1007): Versandgrund im Dialog, PDF im neuen Tab.
@@ -1873,6 +1875,8 @@ Route::middleware('auth')->group(function () {
         Route::post('serials/geraete-pass/token', [\App\Http\Controllers\Inventory\SerialPassportSettingsController::class, 'rotate'])->name('serials.passport.rotate');
         Route::delete('serials/geraete-pass/token', [\App\Http\Controllers\Inventory\SerialPassportSettingsController::class, 'revoke'])->name('serials.passport.revoke');
         Route::patch('serials/geraete-pass', [\App\Http\Controllers\Inventory\SerialPassportSettingsController::class, 'toggle'])->name('serials.passport.toggle');
+        Route::get('serials/nacherfassen', [\App\Http\Controllers\Inventory\SerialController::class, 'captureForm'])->name('serials.capture.form'); // MVP-1901
+        Route::post('serials/nacherfassen', [\App\Http\Controllers\Inventory\SerialController::class, 'capture'])->name('serials.capture');
         Route::get('serials/{serial}', [\App\Http\Controllers\Inventory\SerialController::class, 'show'])->name('serials.show');
         Route::post('serials/{serial}/block', [\App\Http\Controllers\Inventory\SerialController::class, 'block'])->name('serials.block');
         Route::post('serials/{serial}/unblock', [\App\Http\Controllers\Inventory\SerialController::class, 'unblock'])->name('serials.unblock');
@@ -6010,6 +6014,8 @@ Route::middleware('auth')->group(function () {
         Route::post('admin/integration/inbox/{item}/delete-record', [\App\Http\Controllers\Admin\IntegrationInboxController::class, 'deleteRemovedRecord'])->name('admin.integration.inbox.delete-record');
         Route::post('admin/integration/inbox/{item}/dismiss', [\App\Http\Controllers\Admin\IntegrationInboxController::class, 'dismiss'])->name('admin.integration.inbox.dismiss');
         Route::post('admin/integration/inbox/{item}/accept-ownership', [\App\Http\Controllers\Admin\IntegrationInboxController::class, 'acceptOwnership'])->name('admin.integration.inbox.accept-ownership');
+        Route::get('admin/integration/inbox/{item}/resend-outbox', [\App\Http\Controllers\Admin\IntegrationInboxController::class, 'resendOutboxForm'])->name('admin.integration.inbox.resend-outbox.confirm');
+        Route::post('admin/integration/inbox/{item}/resend-outbox', [\App\Http\Controllers\Admin\IntegrationInboxController::class, 'resendOutbox'])->name('admin.integration.inbox.resend-outbox');
         Route::get('admin/integration/mappings', [\App\Http\Controllers\Admin\IntegrationMappingController::class, 'index'])->name('admin.integration.mappings.index');
         Route::delete('admin/integration/mappings/{reference}', [\App\Http\Controllers\Admin\IntegrationMappingController::class, 'destroy'])->name('admin.integration.mappings.destroy');
 

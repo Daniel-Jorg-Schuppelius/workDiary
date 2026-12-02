@@ -36,6 +36,9 @@
                                upload-type="expense"
                                :upload-id="$expense->sqid"
                                :can-upload="$canUpload" />
+        @if ($canUpload && $expense->status === \App\Enums\Expense\ExpenseStatus::Pending && $expense->requiresReceipt())
+            <p class="mt-2 text-xs text-muted">{{ __('expenses.receipt.replace_hint') }}</p>
+        @endif
     </div>
 
     {{-- MVP-551: Zuordnung zum Buchhaltungsbeleg. Solange sie fehlt, zählt die

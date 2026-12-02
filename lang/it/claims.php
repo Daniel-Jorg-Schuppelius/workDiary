@@ -40,16 +40,19 @@ return [
         'no_stock_module' => 'Il modulo magazzino non è attivo. Il reso viene registrato senza movimento di giacenza.',
         'disposition_books' => 'La decisione trasferisce la giacenza fuori dalla quarantena o la scarica.',
         'disposition_documents' => 'Questo reso non ha un riferimento di magazzino. La decisione viene registrata senza movimento di giacenza.',
+        'disposition_repair' => '«Riparazione» lascia la merce in quarantena. Dopo decide se va in magazzino, al cliente, al fornitore o alla rottamazione.',
         'flash' => [
             'received_booked' => 'Entrata merci registrata in quarantena (:state).',
             'received_unbooked' => 'Entrata merci registrata senza movimento di giacenza (nessun articolo di magazzino o modulo magazzino non attivo).',
             'disposition_booked' => 'Decisione di destinazione registrata.',
             'disposition_unbooked' => 'Decisione di destinazione registrata senza movimento di giacenza.',
+            'in_repair' => 'Il reso è in riparazione. La merce resta in quarantena fino alla prossima decisione.',
         ],
         'error' => [
             'serial_variant' => 'Il numero di serie appartiene a un’altra variante di articolo.',
             'serial_qty' => 'Un reso con numero di serie ha quantità 1.',
             'lot_variant' => 'Il lotto appartiene a un’altra variante di articolo.',
+            'already_in_repair' => 'Questo reso è già in riparazione. Decida che cosa succede dopo alla merce.',
         ],
     ],
     // Bezugsobjekte, Einstieg, Finanzfolge und Regress der Akte (MVP-1577).

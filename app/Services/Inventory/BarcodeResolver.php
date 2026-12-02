@@ -30,7 +30,12 @@ class BarcodeResolver {
             return new BarcodeMatch(BarcodeMatchType::Unknown);
         }
 
-        $serial = StockSerial::query()->where('serial_no', $code)->first();
+        // Eindeutig ist eine Seriennummer nur je Artikel: bei mehreren Treffern wird nicht geraten.
+        $serials = StockSerial::query()->where('serial_no', $code)->orderBy('id')->limit(2)->get();
+        if ($serials->count() > 1) {
+            return new BarcodeMatch(BarcodeMatchType::Ambiguous);
+        }
+        $serial = $serials->first();
         if ($serial instanceof StockSerial) {
             $variant = $serial->variant;
 

@@ -66,7 +66,9 @@ If the article has further units, you choose the **order unit** when adding the 
 
 Articles with the property “shelf life required” demand a lot and a best-before date at goods receipt; a lot that is already known brings its date with it.
 
-**Order in a foreign currency:** The goods receipt of an order in a currency other than that of the valuation book is converted at the monthly rate of the posting day; the price in order currency and the rate are kept at the stock movement (stock journal). If the rate of the month is missing, the goods receipt is refused until it is maintained in accounting under “Posting rules” → “Exchange rates” — it is never posted 1:1.
+**Booking and cancelling a shipping notice:** The goods receipt of a shipping notice can be booked exactly once. A booked notice can no longer be cancelled because its goods receipt is in stock; you correct an error with a counter-posting in the warehouse. Only an open notice can be cancelled.
+
+**Order in a foreign currency:** The goods receipt of an order in a currency other than that of the valuation book is converted at the monthly rate of the posting day; the price in order currency and the rate are kept at the stock movement (stock journal). If the rate of the month is missing, the goods receipt is refused until it is maintained in accounting under “Posting rules” → “Exchange rates” — it is never posted 1:1. You can also enter the rate directly at the goods receipt: for a line in a foreign currency the **Rate** field appears there (units of the order currency per 1 unit of the book currency), prefilled with the monthly rate if one is maintained. The rate you enter takes precedence over the monthly rate – this way you can post the goods receipt even without the finance module. The same field appears at the goods receipt from a delivery advice, once per currency pair; the rate applies there to all lines of that pair.
 
 ## Credential types and purchase suggestion
 

@@ -127,15 +127,20 @@ class MatchingService {
                 continue;
             }
 
+            $foreignCurrency = $agreement->currency !== $transaction->currency;
+            if ($foreignCurrency) {
+                $reasons[] = 'foreign_currency';
+            }
+
             $latest = $agreement->statements()->orderByDesc('year')->orderByDesc('month')->first();
 
             $results[] = [
                 'target' => $agreement,
                 'kind' => AllocationKind::Payment,
-                'score' => $score,
+                'score' => $foreignCurrency ? min($score, self::SCORE_REFERENCE) : $score,
                 'reasons' => array_values(array_unique($reasons)),
                 'open_amount' => $latest?->balance?->toFloat() ?? 0.0,
-                'foreign_currency' => false,
+                'foreign_currency' => $foreignCurrency,
             ];
         }
 
@@ -176,13 +181,17 @@ class MatchingService {
             if ($score <= 0) {
                 continue;
             }
+            $foreignCurrency = $claim->currency !== $transaction->currency;
+            if ($foreignCurrency) {
+                $reasons[] = 'foreign_currency';
+            }
             $results[] = [
                 'target' => $claim,
-                'kind' => $this->kindForInvoice($amount, $open),
-                'score' => $score,
+                'kind' => $this->kindForInvoice($amount, $open, $foreignCurrency),
+                'score' => $foreignCurrency ? min($score, self::SCORE_REFERENCE) : $score,
                 'reasons' => array_values(array_unique($reasons)),
                 'open_amount' => round($open, 2),
-                'foreign_currency' => false,
+                'foreign_currency' => $foreignCurrency,
             ];
         }
 

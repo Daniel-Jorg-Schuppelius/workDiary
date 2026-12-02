@@ -28,10 +28,14 @@ use RuntimeException;
 /**
  * Einstand eines Zugangs in der Währung des Bewertungsbuchs (MVP-1874). Ein Buch mit Bestand behält seine Währung,
  * ein leeres führt die Standardwährung der Organisation; ein Einstand in anderer Währung wird zum Kurs des
- * Buchungstags umgerechnet. Ohne Kurs wird der Zugang abgewiesen — nie 1:1 gebucht.
+ * Buchungstags umgerechnet. Ein am Beleg genannter Kurs gilt vor dem Monatskurs der Quelle (MVP-1887). Ohne Kurs
+ * wird der Zugang abgewiesen — nie 1:1 gebucht.
  */
 final class ReceiptCosting {
     private const int SCALE = 4;
+
+    /** Stellen der Spalte `stock_movements.exchange_rate`. */
+    public const int RATE_SCALE = 6;
 
     public function __construct(
         private readonly ExchangeRateSource $rates,
@@ -46,12 +50,13 @@ final class ReceiptCosting {
 
     /**
      * @param  Money  $unitCost  Einstand je Basiseinheit in der Währung des Belegs
+     * @param  Decimal|null  $rate  am Beleg genannter Kurs: Einheiten der Belegwährung je Einheit der Buchwährung
      * @return array{0: Money, 1: ReceiptConversion|null} Einstand in Buchwährung und, wenn umgerechnet, seine Herkunft
      */
-    public function inBookCurrency(InventoryValuationStrategy $strategy, ArticleVariant $variant, Warehouse $warehouse, Organization $organization, Money $unitCost, ?CarbonInterface $on = null): array {
+    public function inBookCurrency(InventoryValuationStrategy $strategy, ArticleVariant $variant, Warehouse $warehouse, Organization $organization, Money $unitCost, ?CarbonInterface $on = null, ?Decimal $rate = null): array {
         $book = $this->bookCurrency($strategy, $variant, $warehouse, $organization);
         $on ??= Carbon::now();
-        $converted = $this->convert($organization, $unitCost, $book, $on);
+        $converted = $this->convert($organization, $unitCost, $book, $on, $rate);
         if ($converted === null) {
             throw new RuntimeException((string) __('inventory.error.exchange_rate_missing', [
                 'currency' => $unitCost->getCurrency()->value,
@@ -69,7 +74,7 @@ final class ReceiptCosting {
      *
      * @return array{0: Money, 1: ReceiptConversion|null}|null
      */
-    public function convert(Organization $organization, Money $unitCost, CurrencyCode $book, CarbonInterface $on): ?array {
+    public function convert(Organization $organization, Money $unitCost, CurrencyCode $book, CarbonInterface $on, ?Decimal $rate = null): ?array {
         $unitCost = $unitCost->withScale(self::SCALE);
         if ($unitCost->getCurrency() === $book) {
             return [$unitCost, null];
@@ -79,7 +84,11 @@ final class ReceiptCosting {
             return [Money::zero($book, self::SCALE), null];
         }
 
-        $rate = $this->rates->rate($organization, $unitCost->getCurrency(), $book, $on);
+        // Ein Belegkurs, der auf sechs Stellen zu null wird, ist keiner.
+        $rate = $rate?->withScale(self::RATE_SCALE);
+        if (! $rate instanceof Decimal || ! $rate->isPositive()) {
+            $rate = $this->rates->rate($organization, $unitCost->getCurrency(), $book, $on);
+        }
         if (! $rate instanceof Decimal || ! $rate->isPositive()) {
             return null;
         }

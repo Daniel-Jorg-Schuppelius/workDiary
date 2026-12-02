@@ -92,6 +92,23 @@ es. quando il sistema esterno è stato modificato nel frattempo)
 tornano nella Inbox per il chiarimento. Così nessuna modifica va persa
 e nulla viene scritto due volte.
 
+Se una trasmissione non riesce nemmeno dopo le ripetizioni, compare come
+caso nella Inbox. Con «Invia di nuovo» la si riavvia da lì; il caso si
+chiude non appena il sistema esterno conferma. Se non è chiaro se
+l'operazione sia arrivata (inviata, nessuna risposta), WorkDiary richiede
+prima una conferma esplicita: verificare prima nel sistema esterno,
+altrimenti l'operazione risulterà doppia. I collegamenti con una verifica
+propria sul caso, come orgaMAX, mantengono le proprie azioni.
+
+Un caso di trasferimento fallito non offre né l’accettazione dello stato
+remoto né il mantenimento di quello locale: non conosce alcuno stato remoto.
+Restano il nuovo invio, lo scarto e le azioni proprie dell’integrazione.
+
+Se il processo di consegna va perso, ad esempio per un arresto anomalo,
+WorkDiary segnala anche il trasferimento come caso dopo 24 ore. Da quel
+momento non viene più inviato da solo. Se la coda è solo in ritardo perché
+il server era spento, WorkDiary attende e consegna più tardi.
+
 **Raccomandazione:** dopo la configurazione di un nuovo collegamento,
 verificare l'healthcheck, osservare per alcuni giorni la Inbox alla
 ricerca di conflitti inattesi e solo allora impostare processi

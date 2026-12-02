@@ -88,15 +88,21 @@ final class IntegrationOutboxTest extends TestCase {
         $this->assertNotNull($entry->confirmed_at);
     }
 
-    public function test_missing_dispatcher_marks_failed_without_retry(): void {
+    /** Ohne Dispatcher blieb der Eintrag unsichtbar auf „fehlgeschlagen“ liegen: jetzt steht er als Fall im Eingang. */
+    public function test_missing_dispatcher_becomes_a_case_without_retry(): void {
         Queue::fake();
         $entry = $this->outbox->enqueue($this->organization->id, 'unbekannt', 'demo.op', [], 'op:x');
 
         (new IntegrationOutboxDeliveryJob($entry->id))->handle($this->outbox, app(IntegrationOutboxDispatcherResolver::class));
 
         $entry->refresh();
-        $this->assertSame(IntegrationOutboxStatus::Failed, $entry->status);
+        $this->assertSame(IntegrationOutboxStatus::CompensationRequired, $entry->status);
+        $this->assertSame(0, $entry->attempts);
         $this->assertStringContainsString('kein Dispatcher', (string) $entry->last_error);
+
+        $case = IntegrationInboxItem::withoutGlobalScopes()->where('dedupe_key', 'outbox-failed:op:x')->sole();
+        $this->assertTrue($case->isOpen());
+        $this->assertFalse($case->outboxOutcomeUnclear());
     }
 
     public function test_temporary_failure_rethrows_for_queue_retry(): void {

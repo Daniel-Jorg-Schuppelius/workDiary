@@ -16,7 +16,7 @@ use App\Plugins\Support\Contracts\ManagedPluginConnection;
 use Closure;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\{Artisan, DB};
 
 /**
  * Wiederkehrende Aktionen der Plugin-Admin-Controller (Vollscan 2026-10-21):
@@ -52,14 +52,20 @@ trait ManagesPluginConnection {
      * erneutes Verbinden erhalten.
      *
      * @param  class-string<Model&ManagedPluginConnection>  $connectionClass
+     * @param  (Closure(int): void)|null  $released  gibt frei, was die Verbindung der Organisation belegt hat
      */
-    private function deactivateConnection(string $connectionClass, string $auditEvent, string $doneKey): RedirectResponse {
+    private function deactivateConnection(string $connectionClass, string $auditEvent, string $doneKey, ?Closure $released = null): RedirectResponse {
         $admin = $this->admin();
         $organization = $this->organization($admin);
 
         $connection = $connectionClass::query()->where('organization_id', $organization->id)->first();
         if ($connection !== null) {
-            $connection->forceFill(['active' => false])->save();
+            DB::transaction(static function () use ($connection, $organization, $released): void {
+                $connection->forceFill(['active' => false])->save();
+                if ($released !== null) {
+                    $released((int) $organization->id);
+                }
+            });
             $connection->audit($auditEvent, ['by_user_id' => (int) $admin->id]);
         }
 

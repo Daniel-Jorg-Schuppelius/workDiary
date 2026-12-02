@@ -139,6 +139,15 @@ return [
     'preamble' => [
         'title' => 'Premesse',
     ],
+    'catalog_edition' => [
+        'title' => 'Assegnare l’edizione',
+        'hint' => 'Il catalogo «:catalog» non indica l’edizione della norma. Scelga a quale edizione si riferiscono i numeri. I numeri restano invariati.',
+        'field' => 'Edizione della norma',
+        'submit' => 'Assegnare',
+        'assigned' => 'Edizione assegnata: :edition.',
+        'required' => 'Scelga un’edizione.',
+        'not_assignable' => 'A questo catalogo non si può assegnare alcuna edizione.',
+    ],
     'preflight' => [
         'catalog_without_edition' => 'Il catalogo dei gruppi di costo «:catalog» non indica l’edizione della norma. I gruppi di costo sono stati acquisiti; assegni l’edizione al catalogo prima di valutare.',
         'version_unknown' => 'Impossibile rilevare la versione GAEB.',

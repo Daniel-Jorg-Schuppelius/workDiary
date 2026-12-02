@@ -18,6 +18,7 @@ use App\Models\Finance\BillingTransfer;
 use App\Models\Invoicing\{Invoice, InvoiceItem};
 use App\Models\Material\MaterialUsage;
 use App\Models\Time\TimeEntry;
+use App\Services\Diary\OrderInvoicing;
 use App\Support\MorphMap;
 use Illuminate\Support\Facades\DB;
 
@@ -27,8 +28,7 @@ trait BilledOrderSources {
     private function sourcesOf(InvoiceIssued|InvoiceCancelled|BillingTransferCompleted|BillingTransferCancelled $event): ?array {
         if ($event instanceof InvoiceIssued || $event instanceof InvoiceCancelled) {
             $invoice = Invoice::query()->where('organization_id', $event->organizationId)->find($event->invoiceId);
-            // Storno- und Gutschriftbelege tragen die Zeiten des Originals mit, rechnen aber nichts ab.
-            if ($invoice === null || $invoice->isCreditNote() || $invoice->type === Invoice::TYPE_CANCELLATION || $invoice->isProforma()) {
+            if ($invoice === null || in_array($invoice->type, OrderInvoicing::NON_BILLING_TYPES, true)) {
                 return null;
             }
             $itemIds = InvoiceItem::query()->where('invoice_id', $invoice->id)->pluck('id');
@@ -47,10 +47,9 @@ trait BilledOrderSources {
         if ($transfer === null) {
             return null;
         }
-        $number = (string) ($transfer->externalReference->external_number ?? '');
 
         return [
-            'reference' => $number !== '' ? $number : (string) __('diary.lifecycle.invoiced.transfer_reference', ['id' => $transfer->id]),
+            'reference' => OrderInvoicing::transferReference($transfer),
             'time_entry_ids' => array_values(array_map('intval', $transfer->items()->where('source_type', MorphMap::alias(TimeEntry::class))->pluck('source_id')->all())),
             'material_usage_ids' => array_values(array_map('intval', $transfer->items()->where('source_type', MorphMap::alias(MaterialUsage::class))->pluck('source_id')->all())),
             'origin' => ['billing_transfer_id' => (int) $transfer->id],

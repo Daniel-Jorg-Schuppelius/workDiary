@@ -72,7 +72,10 @@ import alone changes no document** – only **confirmation** sets
 - **Balance chain:** Opening balance + sum of transactions is checked against
   the closing balance; mismatches are flagged.
 - **Foreign currency:** Transactions in a differing currency are only detected
-  and flagged for manual review.
+  and flagged for manual review. Posting directly to a ledger account or a
+  clearing account and the posting suggestions do not accept them, because the
+  amount would otherwise appear one to one in the accounting currency. Post the
+  converted amount manually and set the transaction aside with **Set aside**.
 
 ## Data protection
 

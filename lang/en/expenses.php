@@ -12,6 +12,8 @@ return [
     'error' => [
         'self_approval' => 'You cannot approve your own expense.',
         'receipt_required' => 'The category ":category" requires a receipt. The expense is saved but not submitted — upload the receipt and then submit it.',
+        'receipt_required_change' => 'The category ":category" requires a receipt. The change was not saved — upload the receipt first, then switch the category.',
+        'receipt_required_approve' => 'The category ":category" requires a receipt, but the expense has none. Have the receipt added or reject the expense.',
         'invalid_transition' => 'The action :action is not possible in status :status.',
     ],
     'receipt' => [
@@ -33,6 +35,7 @@ return [
         'title' => 'Receipt file',
         'hint' => 'Attach the receipt to the expense — without it the expense can neither be verified on its own nor handed to accounting later.',
         'required_hint' => 'This category requires a receipt. You can save at any time; the expense can only be submitted once a receipt is attached ("Receipt file" action in the list).',
+        'replace_hint' => 'To replace the receipt, upload the new one first, then delete the old one. After approval no receipt can be deleted.',
         'required_present' => 'This category requires a receipt — it is attached.',
     ],
     'title' => [

@@ -89,6 +89,7 @@ class CashEntryAdapter extends AbstractPostingAdapter {
                 $isIncome ? $amount : '0.00',
                 $isIncome ? '0.00' : $amount,
                 (string) $source->purpose,
+                taxCode: $this->taxCodeOn($cashRule, $bookedOn, $blockers),
             );
             if ($line instanceof PostingProposalLine) {
                 $lines[] = $line;
@@ -109,6 +110,7 @@ class CashEntryAdapter extends AbstractPostingAdapter {
                 $isIncome ? '0.00' : $amount,
                 $isIncome ? $amount : '0.00',
                 (string) $source->purpose,
+                taxCode: $this->taxCodeOn($counterRule, $bookedOn, $blockers),
             );
             if ($line instanceof PostingProposalLine) {
                 $lines[] = $line;

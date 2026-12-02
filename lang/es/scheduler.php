@@ -166,7 +166,7 @@ return [
         'etsy' => ['sync' => 'Sincronización Etsy'],
         'google-calendar' => ['publish' => 'Conciliación de publicación del calendario de Google', 'import' => 'Reimportación de Google Calendar'],
         'google-drive' => ['subscriptions' => 'Renovar los canales push de Google Drive'],
-        'integration' => ['purge_inbox' => 'Depurar la bandeja de integraciones'],
+        'integration' => ['purge_inbox' => 'Depurar la bandeja de integraciones', 'stalled_outbox' => 'Notificar transferencias bloqueadas'],
         'finance' => ['open_times_digest' => 'Resumen de tiempos abiertos para contabilidad', 'ebics_statements' => 'Recuperar extractos diarios por EBICS'],
         'reports' => ['management_digest' => 'Enviar el informe de dirección por correo electrónico'],
         'inventory' => ['cycle_counts' => 'Iniciar inventario cíclico', 'expiring_lots' => 'Vigilancia de caducidad (lotes por vencer)'],

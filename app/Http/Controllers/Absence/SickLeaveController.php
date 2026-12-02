@@ -17,6 +17,7 @@ use App\Http\Requests\Absence\SaveSickLeaveRequest;
 use App\Models\Absence\SickLeave;
 use App\Models\Attachments\Attachment;
 use App\Models\Platform\User;
+use App\Services\Attachments\FileAttacher;
 use App\Support\LookupCache;
 use CommonToolkit\Helper\FileSystem\File;
 use Illuminate\Database\Eloquent\Collection;
@@ -53,6 +54,7 @@ class SickLeaveController extends Controller {
         Gate::authorize('create', SickLeave::class);
 
         $data = $request->validated();
+        $this->ensureUploadFits($request);
         $kasseNotified = (bool) ($data['kasse_notified'] ?? false);
         unset($data['kasse_notified'], $data['au_file']);
 
@@ -99,6 +101,7 @@ class SickLeaveController extends Controller {
         Gate::authorize('update', $sickLeave);
 
         $data = $request->validated();
+        $this->ensureUploadFits($request);
         $kasseNotified = (bool) ($data['kasse_notified'] ?? false);
         unset($data['kasse_notified'], $data['au_file']);
 
@@ -187,6 +190,14 @@ class SickLeaveController extends Controller {
     }
 
     // ── Helpers ─────────────────────────────────────────────────────────────
+
+    /** Speicherkontingent vor dem Speichern: sonst stünde die Krankmeldung ohne ihre Bescheinigung da. */
+    private function ensureUploadFits(SaveSickLeaveRequest $request): void {
+        $file = $request->file('au_file');
+        if ($file instanceof UploadedFile) {
+            FileAttacher::ensureQuota((int) $file->getSize(), 'au_file');
+        }
+    }
 
     private function handleUpload(SaveSickLeaveRequest $request, SickLeave $sickLeave): void {
         $file = $request->file('au_file');

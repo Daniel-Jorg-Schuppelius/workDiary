@@ -16,6 +16,7 @@ use App\Enums\Inventory\BarcodeMatchType;
 use App\Models\Article\{Article, ArticleVariant};
 use App\Models\Asset\Asset;
 use App\Models\Inventory\{StockLot, StockSerial};
+use RuntimeException;
 
 /**
  * Ergebnis einer Barcode-Auflösung (Feature 048, E5). Trägt die Trefferart und
@@ -33,6 +34,18 @@ final class BarcodeMatch {
     ) {}
 
     public function found(): bool {
-        return $this->type !== BarcodeMatchType::Unknown;
+        return ! in_array($this->type, [BarcodeMatchType::Unknown, BarcodeMatchType::Ambiguous], true);
+    }
+
+    /** Die bestandsführende Variante für eine Buchung; ein mehrdeutiger oder unbekannter Code wird abgewiesen. */
+    public function bookableVariant(string $code): ArticleVariant {
+        if ($this->type === BarcodeMatchType::Ambiguous) {
+            throw new RuntimeException((string) __('inventory.scan.ambiguous_serial', ['code' => trim($code)]));
+        }
+        if (! $this->variant instanceof ArticleVariant) {
+            throw new RuntimeException('Unbekannter oder nicht bestandsführender Code: ' . trim($code));
+        }
+
+        return $this->variant;
     }
 }

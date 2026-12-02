@@ -290,7 +290,11 @@ class ExpenseController extends Controller {
     public function update(SaveExpenseRequest $request, Expense $expense): RedirectResponse {
         Gate::authorize('update', $expense);
 
-        $this->service->update($expense, $request->validated());
+        try {
+            $this->service->update($expense, $request->validated());
+        } catch (ValidationException $e) {
+            return $this->receiptMissing($expense, $e);
+        }
 
         if ($request->boolean('submit_after_save') && $expense->fresh()?->status === ExpenseStatus::Draft) {
             try {
@@ -329,7 +333,7 @@ class ExpenseController extends Controller {
             ->with('success', __('Spese zur Genehmigung eingereicht.'));
     }
 
-    /** Einreichen ohne Pflichtbeleg: der Entwurf bleibt, der Belegdialog öffnet sich zum Hochladen. */
+    /** Pflichtbeleg fehlt (Einreichen, Kategoriewechsel): der Belegdialog öffnet sich zum Hochladen. */
     private function receiptMissing(Expense $expense, ValidationException $e): RedirectResponse {
         return redirect()->toList('expenses.index')
             ->with('warning', (string) collect($e->errors())->flatten()->first())

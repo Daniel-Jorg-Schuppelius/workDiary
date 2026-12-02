@@ -12,12 +12,10 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware\Whistleblowing;
 
+use App\Http\Middleware\Whistleblowing\Concerns\AppliesPortalLocale;
 use App\Models\Whistleblowing\Portal;
-use App\Support\Locales;
 use Closure;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\App;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -27,6 +25,8 @@ use Symfony\Component\HttpFoundation\Response;
  * tenant-scoped Modelle korrekt arbeiten – ganz ohne Auth-Kontext.
  */
 class ResolvePortal {
+    use AppliesPortalLocale;
+
     public function handle(Request $request, Closure $next): Response {
         $slug = (string) $request->route('portal');
 
@@ -54,23 +54,10 @@ class ResolvePortal {
         }
 
         $request->attributes->set('wb_portal', $portal);
-        $this->applyLocale($request, $portal);
+        // Auswahl der meldenden Person (nur aus den erlaubten Sprachen), sonst die Standardsprache des Portals.
+        $offered = $portal->offeredLocales();
+        $this->applyLocale($request, $offered, $offered[0]);
 
         return $next($request);
-    }
-
-    /** Sprache des Portals: Auswahl der meldenden Person (nur aus den erlaubten), sonst die Standardsprache. */
-    private function applyLocale(Request $request, Portal $portal): void {
-        $offered = $portal->offeredLocales();
-        $wanted = $request->query('lang');
-        if (is_string($wanted) && in_array($wanted, $offered, true) && $request->hasSession()) {
-            $request->session()->put('wb_locale', $wanted);
-        }
-
-        $chosen = $request->hasSession() ? $request->session()->get('wb_locale') : null;
-        $locale = is_string($chosen) && in_array($chosen, $offered, true) ? $chosen : $offered[0];
-
-        App::setLocale($locale);
-        Carbon::setLocale(Locales::carbon($locale));
     }
 }

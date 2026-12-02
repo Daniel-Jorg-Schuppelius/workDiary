@@ -260,7 +260,8 @@ et figure ensuite sous le statut. L'obligation de contrôle continue.
 **Rendez-vous manqués :** si le jour planifié d'un rendez-vous ouvert – ou
 l'échéance en l'absence de jour planifié – est passé sans contrôle, le
 traitement nocturne des échéances le fait passer à **Manqué**. Vous
-enregistrez alors le contrôle au moyen d'un nouveau rendez-vous.
+enregistrez alors le contrôle au moyen d'un nouveau rendez-vous ou le confiez
+à un prestataire par un ordre de contrôle.
 
 **Mesures brutes :** dans la boîte de dialogue de contrôle, la section
 **Mesures brutes** accueille jusqu'à quatre points de mesure libres avec
@@ -273,4 +274,4 @@ et obligations de contrôle**.
 
 ## Ordre de contrôle et état des rendez-vous
 
-Lorsque vous acceptez l'offre d'un prestataire de contrôle, les rendez-vous de l'ordre affichent **En cours**. Un ordre annulé libère à nouveau les rendez-vous annoncés et en cours ; ils affichent alors **Planifié**.
+Lorsque vous acceptez l'offre d'un prestataire de contrôle, les rendez-vous de l'ordre affichent **En cours** et le jour convenu devient le jour planifié. Un ordre annulé libère à nouveau les rendez-vous annoncés, en cours et manqués ; ils affichent alors **Planifié**.

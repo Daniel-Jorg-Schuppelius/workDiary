@@ -48,8 +48,9 @@ Protokoll keine Kundenunterschrift, fragt der Dialog nach dem Namen.
 **Berechnet:** Stellen Sie eine Rechnung aus, die Zeiten eines abgenommenen
 Auftrags abrechnet, oder übergeben Sie diese Zeiten an Ihr Buchhaltungsprogramm,
 wechselt der Auftrag von selbst auf „Berechnet“ und nennt den Beleg. Wird der
-Beleg storniert, steht der Auftrag wieder auf „Abgenommen“. Die Eingabe von Hand
-bleibt möglich.
+Beleg storniert, steht der Auftrag wieder auf „Abgenommen“. Gibt es den Beleg
+schon vor der Abnahme, stellt die Abnahme den Auftrag gleich auf „Berechnet“. Die
+Eingabe von Hand bleibt möglich.
 
 **Material:** Ebenso berechnet eine Materialrechnung oder die Übergabe von
 Material den Auftrag, wenn das Material auf einem Stundenzettel mit Zeiten dieses

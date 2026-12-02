@@ -86,7 +86,7 @@ class ExpenseAdapter extends AbstractPostingAdapter {
         $taxed = NumberHelper::isPositivePrecise($tax);
         $rate = $source->tax_rate !== null ? NumberHelper::roundPrecise((string) $source->tax_rate->getNumericValue(), 2) : null;
         $taxRule = $taxed ? $this->rule($organization, PostingAccountRole::TaxInput, $rate !== null ? ['tax_rate' => $rate] : [], $date) : null;
-        $taxCode = $taxRule?->taxCode;
+        $taxCode = $this->taxCodeOn($taxRule, $date, $blockers);
         $taxAccount = $taxRule?->account;
         if ($taxed && $rate !== null && $taxCode instanceof AccountingTaxCode && ! $this->fitsRate($taxCode, $rate)) {
             $taxCode = AccountingTaxCode::query()
@@ -110,10 +110,10 @@ class ExpenseAdapter extends AbstractPostingAdapter {
             $blockers[] = $this->missingRuleBlocker(PostingAccountRole::Expense, $context);
         } else {
             // Kennzeichen und Vorsteuer stehen an der Aufwandszeile, die Steuerzeile trägt keines; das Kennzeichen der Regel nur, wenn es zum Satz passt.
-            $ruleCode = $expenseRule->taxCode;
+            $ruleCode = $this->taxCodeOn($expenseRule, $date, $blockers);
             $lineCode = $ruleCode instanceof AccountingTaxCode && ($rate === null || $this->fitsRate($ruleCode, $rate)) ? $ruleCode->id : $taxCode?->id;
             $line = $this->line(PostingAccountRole::Expense, $expenseRule, $net, '0.00', (string) $source->description)
-                ?->withTax($taxed ? $lineCode : $expenseRule->accounting_tax_code_id, $taxed && $taxAccount instanceof AccountingAccount ? $tax : null);
+                ?->withTax($taxed ? $lineCode : $ruleCode?->id, $taxed && $taxAccount instanceof AccountingAccount ? $tax : null);
             if ($line instanceof PostingProposalLine) {
                 $lines[] = $line;
                 $ruleVersions[] = $expenseRule->versionTag();
@@ -141,6 +141,7 @@ class ExpenseAdapter extends AbstractPostingAdapter {
                 (string) $source->description,
                 MorphMap::alias(User::class),
                 $source->user_id,
+                taxCode: $this->taxCodeOn($payable, $date, $blockers),
             );
             if ($line instanceof PostingProposalLine) {
                 $lines[] = $line;

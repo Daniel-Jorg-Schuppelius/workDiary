@@ -1283,6 +1283,11 @@ document.addEventListener("click", (event) => {
                 `[data-entry-refresh="${CSS.escape(region.dataset.entryRefresh || "")}"]`,
             );
             if (!fresh) return;
+            // Gesetzte Haken überleben das Auffrischen; was es nicht mehr gibt, fällt weg.
+            /** @type {NodeListOf<HTMLInputElement>} */ (region.querySelectorAll("input[type=checkbox]:checked")).forEach((box) => {
+                const kept = /** @type {HTMLInputElement|null} */ (fresh.querySelector(`input[type=checkbox][name="${CSS.escape(box.name)}"][value="${CSS.escape(box.value)}"]`));
+                if (kept) kept.checked = true;
+            });
             region.replaceWith(fresh);
             initDynamicFields(fresh);
         });

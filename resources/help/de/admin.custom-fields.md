@@ -36,7 +36,10 @@ Hinweise:
 
 - **Deaktivieren statt löschen**: Sind bereits Werte erfasst, schalten Sie
   die Feldliste ab — die gespeicherten Werte bleiben erhalten und können
-  später wieder eingeblendet werden.
+  später wieder eingeblendet werden. Das gilt auch, wenn der Datensatz
+  in der Zwischenzeit gespeichert wird.
+- **Ein einzelnes Feld entfernen**: Sein Wert entfällt, sobald der jeweilige
+  Datensatz das nächste Mal gespeichert wird.
 - **Schlüssel entstehen aus der Bezeichnung** und bleiben stabil, auch wenn
   Sie die Bezeichnung später ändern.
 - **Branchenprofile** bringen passende Felder mit; eigene Felder werden

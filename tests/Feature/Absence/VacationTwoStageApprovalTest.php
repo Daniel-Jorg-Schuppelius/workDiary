@@ -118,4 +118,39 @@ class VacationTwoStageApprovalTest extends TestCase {
             ->assertRedirect();
         $this->assertSame(VacationStatus::Approved, $vacation->fresh()->status);
     }
+
+    /** MVP-1916: Die erste Freigabe gilt genau dem geprüften Zeitraum — danach ändert ihn niemand mehr, auch kein Admin. */
+    public function test_a_request_cannot_be_changed_or_deleted_after_the_first_approval(): void {
+        $this->travelTo('2026-09-03 10:00:00');
+        $this->enableTwoStage();
+        $this->employee->givePermissionTo(\App\Enums\User\Permission::VacationRequest->value);
+        $vacation = $this->pendingVacation();
+        $change = ['start_date' => '2026-09-07', 'end_date' => '2026-09-25', 'type' => VacationType::Vacation->value];
+
+        // Vor der ersten Freigabe bleibt der Antrag änderbar.
+        $this->actingAs($this->employee)->put(route('vacations.update', $vacation), ['end_date' => '2026-09-09'] + $change)->assertSessionHas('success');
+        $this->assertSame('2026-09-09', $vacation->refresh()->end_date->toDateString());
+
+        $this->actingAs($this->adminOne)->patch(route('vacations.approve', $vacation))->assertSessionHas('success');
+        $vacation->refresh();
+
+        foreach ([$this->employee, $this->adminTwo] as $actor) {
+            $this->actingAs($actor)->get(route('vacations.edit', $vacation))->assertForbidden();
+            $this->actingAs($actor)->put(route('vacations.update', $vacation), $change)->assertForbidden();
+        }
+        $this->actingAs($this->employee)->delete(route('vacations.destroy', $vacation))->assertForbidden();
+        $this->assertSame('2026-09-09', $vacation->refresh()->end_date->toDateString());
+        $this->actingAs($this->employee)->get(route('duties.index', ['tab' => 'urlaub']))->assertOk()
+            ->assertSee((string) __('vacation.partially_approved.hint'))
+            ->assertDontSee(route('vacations.edit', $vacation));
+
+        // Weiter geht es mit Stornieren und einem neuen Antrag.
+        $this->actingAs($this->employee)->patch(route('vacations.cancel', $vacation))->assertSessionHas('success');
+        $this->assertSame(VacationStatus::Cancelled, $vacation->refresh()->status);
+        $this->actingAs($this->employee)->post(route('vacations.store'), $change)->assertSessionHas('success');
+        $this->assertSame(
+            ['2026-09-25', null],
+            [($new = Vacation::query()->where('status', VacationStatus::Pending->value)->sole())->end_date->toDateString(), $new->first_approved_by],
+        );
+    }
 }

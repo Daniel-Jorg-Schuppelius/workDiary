@@ -112,8 +112,7 @@ class RentalAvailabilityService {
         // Prüfstatus: prüfpflichtige Leihobjekte mit überfälliger Prüfung
         // dürfen nicht still verliehen werden (MVP-259, Feature 075 folgt).
         if ($profile->requires_inspection
-            && $asset->next_inspection_on !== null
-            && $asset->next_inspection_on->isPast()) {
+            && Tz::isDayOver($asset->next_inspection_on, $asset->organization)) {
             throw new AssetNotUsableException((string) __(':asset hat eine überfällige Prüfung und kann nicht verliehen werden.', ['asset' => $asset->name]));
         }
 

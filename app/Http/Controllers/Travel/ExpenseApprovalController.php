@@ -18,6 +18,7 @@ use App\Services\Expense\ExpenseService;
 use App\Support\SortableQuery;
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Support\Facades\{Auth, Gate};
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class ExpenseApprovalController extends Controller {
@@ -149,6 +150,7 @@ class ExpenseApprovalController extends Controller {
         $approver = Auth::user();
         $approved = 0;
         $skipped = 0;
+        $reasons = [];
 
         /** @var \Illuminate\Database\Eloquent\Collection<int, Expense> $expenses */
         $expenses = Expense::query()
@@ -162,8 +164,14 @@ class ExpenseApprovalController extends Controller {
                 $skipped++;
                 continue;
             }
-            $this->service->approve($expense, $approver);
-            $approved++;
+            try {
+                $this->service->approve($expense, $approver);
+                $approved++;
+            } catch (ValidationException $e) {
+                // Eigene Auslage oder fehlender Pflichtbeleg: Der Rest wird trotzdem genehmigt.
+                $skipped++;
+                array_push($reasons, ...collect($e->errors())->flatten()->map(strval(...))->all());
+            }
         }
 
         $msg = __(':n Spesen genehmigt.', ['n' => $approved]);
@@ -171,7 +179,9 @@ class ExpenseApprovalController extends Controller {
             $msg .= ' ' . __(':n übersprungen (Status oder Berechtigung).', ['n' => $skipped]);
         }
 
-        return redirect()->toList('expense-approvals.inbox')->with('success', $msg);
+        $redirect = redirect()->toList('expense-approvals.inbox')->with('success', $msg);
+
+        return $reasons === [] ? $redirect : $redirect->with('warning', implode(' ', array_unique($reasons)));
     }
 
     /**

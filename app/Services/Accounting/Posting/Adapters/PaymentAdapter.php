@@ -123,13 +123,6 @@ class PaymentAdapter extends AbstractPostingAdapter {
             // Erstattung an Mitarbeitende ist Haben — der Rückläufer dreht beides.
             $moneyOnDebit = $targetIsReceivable !== $isRefund;
 
-            $moneyLine = $this->line(
-                $moneyRole,
-                $moneyRule,
-                $moneyOnDebit ? $absolute : '0.00',
-                $moneyOnDebit ? '0.00' : $absolute,
-                $purpose,
-            );
             $counterLine = $this->line(
                 $counterRole,
                 $counterRule,
@@ -138,6 +131,7 @@ class PaymentAdapter extends AbstractPostingAdapter {
                 $purpose,
                 MorphMap::alias($target instanceof Invoice ? \App\Models\Customer\Customer::class : \App\Models\Platform\User::class),
                 $target instanceof Invoice ? $target->customer_id : ($target instanceof Expense ? $target->user_id : null),
+                taxCode: $this->taxCodeOn($counterRule, $bookedOn, $blockers),
             );
 
             // Skonto mindert auch die Umsatzsteuer (§ 17 UStG) — dieselbe Teilung wie beim Ausgleich von Hand.
@@ -145,7 +139,17 @@ class PaymentAdapter extends AbstractPostingAdapter {
                 ? $this->discountLines($organization, $target, $absolute, $moneyRule, $bookedOn, $purpose)
                 : [];
 
-            foreach ([...($discountLines !== [] ? $discountLines : [$moneyLine]), $counterLine] as $line) {
+            // Die Skontozeilen tragen das Kennzeichen der Rechnung; das der Regel zählt nur ohne sie.
+            $moneyLines = $discountLines !== [] ? $discountLines : [$this->line(
+                $moneyRole,
+                $moneyRule,
+                $moneyOnDebit ? $absolute : '0.00',
+                $moneyOnDebit ? '0.00' : $absolute,
+                $purpose,
+                taxCode: $this->taxCodeOn($moneyRule, $bookedOn, $blockers),
+            )];
+
+            foreach ([...$moneyLines, $counterLine] as $line) {
                 if ($line instanceof PostingProposalLine) {
                     $lines[] = $line;
                 }

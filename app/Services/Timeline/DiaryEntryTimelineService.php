@@ -114,7 +114,7 @@ class DiaryEntryTimelineService {
             'attachment' => fn(): array => $this->attachmentItems($entry, $cap),
             'protocol' => fn(): array => $this->protocolItems($entry, $cap),
             'material' => fn(): array => $this->materialItems($entry, $cap),
-            'openIssue' => fn(): array => $this->openIssueItems($entry, $cap),
+            'openIssue' => fn(): array => $this->openIssueItems($entry, $viewer, $cap),
             'communication' => fn(): array => $this->communicationItems($entry, $viewer, $cap),
             'document' => fn(): array => $this->documentItems($entry, $viewer, $cap),
             'procedure' => fn(): array => $this->procedureItems($entry, $cap),
@@ -680,11 +680,11 @@ class DiaryEntryTimelineService {
     }
 
     /** @return list<TimelineItem> */
-    private function openIssueItems(DiaryEntry $entry, int $cap): array {
+    private function openIssueItems(DiaryEntry $entry, User $viewer, int $cap): array {
         $items = [];
         $events = OpenIssueEvent::query()
-            ->whereHas('openIssue', function ($q) use ($entry): void {
-                $q->where('subject_type', $entry->getMorphClass())->where('subject_id', $entry->getKey());
+            ->whereHas('openIssue', function ($q) use ($entry, $viewer): void {
+                $q->where('subject_type', $entry->getMorphClass())->where('subject_id', $entry->getKey())->visibleTo($viewer);
             })
             ->with(['actor:id,name', 'openIssue:id,title,visibility'])
             ->latest('created_at')

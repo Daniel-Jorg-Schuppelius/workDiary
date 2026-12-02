@@ -229,11 +229,14 @@ class OrderService {
 
         $signer = self::customerSignerName($protocol) ?? StringHelper::trimToNull($signerName);
 
-        return $this->transition($entry, $actor, 'handover', Status::AcceptedFinal, [
+        $accepted = $this->transition($entry, $actor, 'handover', Status::AcceptedFinal, [
             'accepted_final_at' => $protocol->signed_at ?? CarbonImmutable::now(),
             'accepted_final_by' => $signer !== null ? mb_substr($signer, 0, 120) : null,
             'protocol_id' => $protocol->id,
         ], payload: array_filter(['protocol_id' => $protocol->id, 'signer' => $signer]));
+
+        // Ein Beleg vor der Abnahme fand keinen abgenommenen Auftrag vor; die Abnahme selbst hält das nie auf.
+        return rescue(fn (): DiaryEntry => app(OrderInvoicing::class)->markAcceptedIfBilled($accepted), $accepted);
     }
 
     /** Name unter der jüngsten Kundenunterschrift des Protokolls. */

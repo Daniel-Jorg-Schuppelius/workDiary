@@ -59,8 +59,8 @@ class SupplierAssessmentController extends Controller {
 
         match ($filters['sort']) {
             'review' => $query->orderByRaw('next_review_on is null')->orderBy('next_review_on'),
-            'risk' => $query->orderByRaw("FIELD(risk_rating, 'critical','high','medium','low')")->orderByDesc('assessment_no'),
-            default => $query->orderByRaw("FIELD(criticality, 'critical','high','medium','low')")->orderByDesc('assessment_no'),
+            'risk' => $query->orderByRaw('case risk_rating when ? then 0 when ? then 1 when ? then 2 when ? then 3 else 4 end', ['critical', 'high', 'medium', 'low'])->orderByDesc('assessment_no'),
+            default => $query->orderByRaw('case criticality when ? then 0 when ? then 1 when ? then 2 when ? then 3 else 4 end', ['critical', 'high', 'medium', 'low'])->orderByDesc('assessment_no'),
         };
 
         $hasActiveFilters = $filters['status'] !== 'all'

@@ -177,6 +177,7 @@ return [
             'facturation_status' => 'Stato fatturazione',
             'consumed' => 'Consumato',
             'actual_cost' => 'Costi effettivi',
+            'installed_serials' => 'Montati: :serials',
         ],
         'flash' => [
             'created' => 'Ordine creato.',
@@ -194,6 +195,7 @@ return [
             'resumed' => 'Ordine di nuovo in lavorazione.',
             'deliver_needs_variant_warehouse' => 'La consegna richiede una variante e un magazzino.',
             'consumed' => 'Consumo registrato.',
+            'consumed_without_serials' => 'Consumo registrato, ma sono stati indicati solo :chosen numeri di serie su :qty. Gli altri numeri restano «In magazzino».',
             'consume_not_allowed' => 'Il consumo è possibile solo per ordini rilasciati o in lavorazione.',
         ],
         'error' => [

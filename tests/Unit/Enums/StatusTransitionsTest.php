@@ -17,11 +17,12 @@ use App\Enums\Ai\AiTextSuggestionStatus;
 use App\Enums\Applications\{ApplicationContractNegotiationStatus, ApplicationOpportunityStatus, EmployeeDraftStatus, JobPostingStatus};
 use App\Enums\Asset\{AssetStatus, DefectStatus, MaintenanceWindowStatus};
 use App\Enums\Calendar\AppointmentRequestStatus;
+use App\Enums\Claims\ClaimRmaStatus;
 use App\Enums\Contracts\HasStatusTransitions;
 use App\Enums\Crisis\{CrisisCaseStatus, CrisisCommunicationStatus};
 use App\Enums\Gaeb\BoqItemStatus;
 use App\Enums\Integration\IntegrationInboxStatus;
-use App\Enums\Inventory\StockLotStatus;
+use App\Enums\Inventory\{SerialStatus, StockLotStatus};
 use App\Enums\Investments\{InvestmentBudgetRequestStatus, InvestmentDeviationStatus};
 use App\Enums\Invoicing\IncomingEInvoiceStatus;
 use App\Enums\Learning\LearningTimeApprovalStatus;
@@ -181,6 +182,21 @@ final class StatusTransitionsTest extends TestCase {
             'Angebot: angenommen → abgelehnt' => [QuoteStatus::Accepted, QuoteStatus::Rejected, false],
             'Angebot: abgelehnt → angenommen' => [QuoteStatus::Rejected, QuoteStatus::Accepted, false],
             'Angebot: abgelaufen → versandt' => [QuoteStatus::Expired, QuoteStatus::Sent, false],
+            'Seriennummer: auf Lager → ausgeliefert' => [SerialStatus::InStock, SerialStatus::Shipped, true],
+            'Seriennummer: auf Lager → verbaut' => [SerialStatus::InStock, SerialStatus::Installed, true],
+            'Seriennummer: zurückgenommen → beim Lieferanten' => [SerialStatus::Returned, SerialStatus::AtSupplier, true],
+            'Seriennummer: zurückgenommen → ausgeliefert (zurück an den Kunden)' => [SerialStatus::Returned, SerialStatus::Shipped, true],
+            'Seriennummer: beim Lieferanten → auf Lager (Wareneingang)' => [SerialStatus::AtSupplier, SerialStatus::InStock, true],
+            'Seriennummer: gesperrt → ausgeliefert (Entsperren stellt den Status davor her)' => [SerialStatus::Blocked, SerialStatus::Shipped, true],
+            'Seriennummer: ausgeliefert → erzeugt (nur hinter einer Sperre)' => [SerialStatus::Shipped, SerialStatus::Created, false],
+            'Seriennummer: beim Lieferanten → verbaut' => [SerialStatus::AtSupplier, SerialStatus::Installed, false],
+            'Seriennummer: verbaut → ausgeliefert' => [SerialStatus::Installed, SerialStatus::Shipped, false],
+            'Seriennummer: verschrottet → auf Lager (nur die Gegenbuchung nimmt zurück)' => [SerialStatus::Scrapped, SerialStatus::InStock, false],
+            'Rücksendung: eingegangen → in Reparatur' => [ClaimRmaStatus::Received, ClaimRmaStatus::InRepair, true],
+            'Rücksendung: in Reparatur → abgeschlossen' => [ClaimRmaStatus::InRepair, ClaimRmaStatus::Completed, true],
+            'Rücksendung: in Reparatur → in Prüfung' => [ClaimRmaStatus::InRepair, ClaimRmaStatus::Inspecting, false],
+            'Rücksendung: angekündigt → abgeschlossen' => [ClaimRmaStatus::Announced, ClaimRmaStatus::Completed, false],
+            'Rücksendung: abgeschlossen → in Reparatur (Altbestand)' => [ClaimRmaStatus::Completed, ClaimRmaStatus::InRepair, true],
             'Charge: aktiv → gesperrt' => [StockLotStatus::Active, StockLotStatus::Blocked, true],
             'Charge: gesperrt → aktiv (Freigabe)' => [StockLotStatus::Blocked, StockLotStatus::Active, true],
             'Charge: aktiv → zusammengeführt' => [StockLotStatus::Active, StockLotStatus::Merged, true],
@@ -219,6 +235,7 @@ final class StatusTransitionsTest extends TestCase {
             'ESG-Bewertung' => SustainabilityAssessmentStatus::class,
             'Change' => ChangeStatus::class, 'Angebot' => QuoteStatus::class,
             'Charge' => StockLotStatus::class, 'Rundgang' => PatrolRunStatus::class,
+            'Seriennummer' => SerialStatus::class, 'Rücksendung' => ClaimRmaStatus::class,
             'Lernzeit-Freigabe' => LearningTimeApprovalStatus::class,
             'Vertragstermin' => \App\Enums\Contract\ContractObligationStatus::class,
         ]);

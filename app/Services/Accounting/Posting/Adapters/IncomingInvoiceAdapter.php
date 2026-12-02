@@ -123,7 +123,7 @@ class IncomingInvoiceAdapter extends AbstractPostingAdapter {
         if ($payable === null) {
             $blockers[] = $this->missingRuleBlocker(PostingAccountRole::Payable);
         } else {
-            $line = $this->line(PostingAccountRole::Payable, $payable, '0.00', $gross, $number);
+            $line = $this->line(PostingAccountRole::Payable, $payable, '0.00', $gross, $number, taxCode: $this->taxCodeOn($payable, $issuedOn, $blockers));
             if ($line instanceof PostingProposalLine) {
                 $lines[] = $line;
                 $ruleVersions[] = $payable->versionTag();
@@ -204,7 +204,7 @@ class IncomingInvoiceAdapter extends AbstractPostingAdapter {
 
         if ($taxed) {
             $taxRule = $this->rule($organization, PostingAccountRole::TaxInput, $group['rate'] !== null ? ['tax_rate' => $group['rate']] : [], $on);
-            $code = $taxRule?->taxCode;
+            $code = $this->taxCodeOn($taxRule, $on, $blockers);
             $taxAccount = $taxRule?->account;
             if ($group['rate'] !== null && ! $this->fitsRate($code, TaxCodeDirection::Input, $group['rate'])) {
                 $code = $this->codeFor($organization, TaxCodeDirection::Input, $group['rate'], $on);
@@ -224,7 +224,7 @@ class IncomingInvoiceAdapter extends AbstractPostingAdapter {
         }
 
         // Ein Kennzeichen an der Aufwandsregel gilt, solange es zum Satz passt.
-        $ruleCode = $expense->taxCode;
+        $ruleCode = $this->taxCodeOn($expense, $on, $blockers);
         $lineCode = $ruleCode instanceof AccountingTaxCode && ! $ruleCode->isSelfAssessed()
             && ($group['rate'] === null || $this->fitsRate($ruleCode, $ruleCode->direction, $group['rate']))
             ? $ruleCode->id

@@ -104,8 +104,8 @@ activo del ticket, ni el proyecto ni el cliente tienen un contrato propio.
 los tickets de una cola, los cambios de estado y las respuestas al cliente
 quedan bloqueados en WorkDiary y el ticket muestra un aviso. La asignación,
 las notas internas, los tiempos y la facturación siguen siendo posibles.
-Cuando usted restablece el destino de tickets de la integración, WorkDiary
-vuelve a llevar la cola.
+Cuando usted restablece el destino de tickets de la integración o desactiva la
+integración, WorkDiary vuelve a llevar la cola.
 
 **Confidencialidad:** un ticket confidencial solo lo ven el responsable, los
 observadores, el equipo de la cola y los administradores. Usted fija el nivel

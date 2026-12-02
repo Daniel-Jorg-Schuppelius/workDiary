@@ -16,7 +16,7 @@ use App\Contracts\Integration\IntegrationOutboxDispatcher;
 use App\Models\Integration\IntegrationOutboxEntry;
 use App\Models\Project\Task;
 use App\Plugins\Msgraph\Models\{MsgraphTaskConnection, MsgraphTaskListLink};
-use RuntimeException;
+use InvalidArgumentException;
 
 /**
  * Überträgt WorkDiary-geführte Aufgabenänderungen live nach Microsoft To Do
@@ -38,7 +38,7 @@ class MsgraphOutboxDispatcher implements IntegrationOutboxDispatcher {
     public function dispatch(IntegrationOutboxEntry $entry): bool {
         return match ($entry->operation) {
             self::OP_TODO_TASK_CREATE, self::OP_TODO_TASK_UPDATE => $this->dispatchTodoExport($entry),
-            default => throw new RuntimeException('Unbekannte Msgraph-Outbox-Operation: ' . $entry->operation),
+            default => throw new InvalidArgumentException('Unbekannte Msgraph-Outbox-Operation: ' . $entry->operation),
         };
     }
 
@@ -70,7 +70,7 @@ class MsgraphOutboxDispatcher implements IntegrationOutboxDispatcher {
             ->where('organization_id', $entry->organization_id)
             ->first();
         if (! $connection instanceof MsgraphTaskConnection || ! $connection->isActive()) {
-            throw new RuntimeException('Microsoft-To-Do-Verbindung inaktiv.'); // Queue wiederholt
+            throw new InvalidArgumentException('Microsoft-To-Do-Verbindung inaktiv.'); // Queue wiederholt
         }
 
         app(MsgraphTodoSyncService::class)->exportTask($link, $connection, $task);

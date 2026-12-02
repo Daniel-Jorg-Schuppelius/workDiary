@@ -239,7 +239,7 @@
                 <div class="flex flex-wrap items-center gap-2">
                     <span class="font-mono font-medium">{{ $rma->rma_number }}</span>
                     <x-status-badge size="md" outline>{{ $rma->status->label() }}</x-status-badge>
-                    @if ($rma->stock_state !== null)
+                    @if ($rma->stock_state !== null && $rma->status !== \App\Enums\Claims\ClaimRmaStatus::Completed)
                         <x-status-badge tone="warning" size="md" outline>{{ __('Quarantäne: :state', ['state' => $rma->stock_state->label()]) }}</x-status-badge>
                     @endif
                     @if ($rma->disposition !== null)
@@ -304,7 +304,7 @@
                         @if ($rma->status === \App\Enums\Claims\ClaimRmaStatus::Announced)
                             <x-button type="button" size="xs" data-open-dialog="claim-rma-receive-{{ $rma->id }}">{{ __('Wareneingang buchen') }}</x-button>
                         @endif
-                        @if (in_array($rma->status, [\App\Enums\Claims\ClaimRmaStatus::Received, \App\Enums\Claims\ClaimRmaStatus::Inspecting], true))
+                        @if ($rma->status->isHeld())
                             <form method="POST" action="{{ route('claims.rma.inspect', $rma) }}" class="flex flex-wrap items-center gap-1">
                                 @csrf
                                 <select name="result" class="select select-xs select-bordered" aria-label="{{ __('Prüfergebnis') }}">
@@ -520,7 +520,7 @@
     @foreach ($claim->rmaReturns as $rma)
         @if ($rma->status === \App\Enums\Claims\ClaimRmaStatus::Announced)
             @include('claims._rma_receive_dialog', ['claim' => $claim, 'rma' => $rma, 'stock' => $stock])
-        @elseif (in_array($rma->status, [\App\Enums\Claims\ClaimRmaStatus::Received, \App\Enums\Claims\ClaimRmaStatus::Inspecting], true))
+        @elseif ($rma->status->isHeld())
             @include('claims._rma_disposition_dialog', ['rma' => $rma, 'stock' => $stock])
         @endif
     @endforeach

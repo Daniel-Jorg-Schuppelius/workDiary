@@ -18,8 +18,8 @@ use App\Models\Platform\User;
 /**
  * Träger, der über seine Anhänge mitentscheidet (MVP-1573): Er sperrt Upload
  * und Löschen, sobald er ein Nachweis ist, und führt beides in seinem Journal.
- * Der Anhangs-Controller fragt ihn, weil der Admin-Durchgriff der Policy die
- * Sperre sonst überginge.
+ * Das Hochladen fragt der Anhangs-Controller, das Löschen die AttachmentPolicy —
+ * beide vor dem Admin-Durchgriff, der die Sperre sonst überginge.
  */
 interface GuardsAttachments {
     /** Ohne Anhang: Darf einer hinzukommen? Mit Anhang: Darf dieser entfallen? */

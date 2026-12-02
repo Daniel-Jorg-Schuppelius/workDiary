@@ -22,7 +22,7 @@ use App\Models\Contract\{Contract, ContractSigningRevision};
 use App\Models\Notification\NotificationDispatchLog;
 use App\Models\Platform\{Organization, User};
 use App\Models\Rental\{RentalCase, RentalCaseAsset, RentalHandoverReport, RentalProfile, RentalRateCard, RentalReservation, RentalReturnReport};
-use App\Services\Asset\AssetBlockService;
+use App\Services\Asset\{AssetBlockService, AssetUsageGuard};
 use App\Services\Notification\NotificationDispatcher;
 use App\Services\Numbering\NumberSequenceService;
 use App\Support\Setting;
@@ -113,6 +113,13 @@ class RentalCaseService {
     public function reserve(RentalCase $case, User $actor): RentalCase {
         $this->assertStatusTransition($case->status, RentalCaseStatus::Reserved);
 
+        // Audit-Spur der Ablehnung vor der Transaktion; unter der Sperre prüft assertAvailable() erneut.
+        foreach ($case->caseAssets()->with('asset')->get() as $caseAsset) {
+            if ($caseAsset->asset instanceof Asset) {
+                app(AssetUsageGuard::class)->ensureUsable($caseAsset->asset, RentalAvailabilityService::USAGE_CONTEXT);
+            }
+        }
+
         return DB::transaction(function () use ($case, $actor): RentalCase {
             foreach ($case->caseAssets()->with('asset.rentalProfile')->get() as $caseAsset) {
                 $asset = $caseAsset->asset;
@@ -182,10 +189,12 @@ class RentalCaseService {
             throw new \RuntimeException((string) __('rental.terms.required'));
         }
 
+        // Kein stilles Übergeben gesperrter Geräte — auch wenn die Sperre erst nach der
+        // Reservierung entstanden ist. Vor der Transaktion: sonst verschwände die
+        // Audit-Spur der Ablehnung mit dem Rollback.
+        app(AssetUsageGuard::class)->ensureUsable($asset, RentalAvailabilityService::USAGE_CONTEXT);
+
         return DB::transaction(function () use ($case, $asset, $actor, $data): RentalHandoverReport {
-            // Kein stilles Übergeben gesperrter Geräte — auch wenn die
-            // Sperre erst nach der Reservierung entstanden ist.
-            app(\App\Services\Asset\AssetUsageGuard::class)->ensureUsable($asset, RentalAvailabilityService::USAGE_CONTEXT);
             // Der Mindestzustand gilt auch bei der Übergabe: der Zustand kann seit der Reservierung gesunken sein (MVP-1628).
             $profile = RentalProfile::query()->where('asset_id', $asset->id)->first();
             if ($profile?->isBelowMinCondition() === true) {
@@ -313,6 +322,8 @@ class RentalCaseService {
         if (! in_array($case->status, [RentalCaseStatus::Reserved, RentalCaseStatus::HandedOver, RentalCaseStatus::Overdue], true)) {
             throw new \RuntimeException((string) __('Tauschgeräte sind nur in laufenden Akten möglich.'));
         }
+
+        app(AssetUsageGuard::class)->ensureUsable($replacement, RentalAvailabilityService::USAGE_CONTEXT);
 
         return DB::transaction(function () use ($case, $current, $replacement, $actor, $note): RentalCaseAsset {
             $from = now();

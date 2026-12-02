@@ -153,11 +153,12 @@ class GaebImportService {
                 // Reimport ohne Ausführungsbezug: alte Struktur ersetzen.
                 $boq->items()->delete();
                 $boq->sections()->delete();
+                $knownTypes = $boq->catalogs()->pluck('type', 'catalog_key')->all();
                 $boq->catalogs()->delete();
                 $boq->catalogAssignments()->delete();
             }
 
-            $this->persistCatalogs($boq, $organizationId, $parsed);
+            $this->persistCatalogs($boq, $organizationId, $parsed, $knownTypes ?? []);
             $this->persistCostTypes($boq, $organizationId, $parsed);
             $this->persistChangeOrders($boq, $organizationId, $parsed);
 
@@ -244,13 +245,21 @@ class GaebImportService {
         }
     }
 
-    private function persistCatalogs(BillOfQuantity $boq, int $organizationId, GaebBoq $parsed): void {
+    /** @param  array<string, string|null>  $knownTypes  Katalogtypen vor dem Reimport */
+    private function persistCatalogs(BillOfQuantity $boq, int $organizationId, GaebBoq $parsed, array $knownTypes): void {
         foreach ($parsed->getCatalogs() as $catalog) {
+            $type = $catalog->getType();
+            $known = $knownTypes[$catalog->getId()] ?? null;
+            // Nennt die Datei wieder keine Ausgabe, gilt die von Hand zugeordnete weiter.
+            if (str_starts_with((string) $type, 'cost group') && ! BoqCatalog::typeStatesEdition($type)
+                && str_starts_with((string) $known, 'cost group') && BoqCatalog::typeStatesEdition($known)) {
+                $type = $known;
+            }
             BoqCatalog::query()->updateOrCreate(
                 ['bill_of_quantity_id' => $boq->id, 'catalog_key' => $catalog->getId()],
                 [
                     'organization_id' => $organizationId,
-                    'type' => $catalog->getType(),
+                    'type' => $type,
                     'name' => $catalog->getName(),
                     'assign_type' => $catalog->getAssignType(),
                 ]

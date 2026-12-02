@@ -402,6 +402,22 @@ class DiaryEntry extends Model implements CustomFieldSubject, PeriodicOccurrence
         }
     }
 
+    /**
+     * Aufträge, an denen die Person beteiligt ist: eigene, zugewiesene (auch in
+     * Vertretung) und die als benannter Prüfer — wie `DiaryEntryPolicy::view`
+     * ohne `diary.viewAny`.
+     *
+     * @param Builder<DiaryEntry> $query
+     */
+    public function scopeWithParticipant(Builder $query, User $user): void {
+        $assignees = app(\App\Services\Delegation\ActsForResolver::class)->assigneeIds($user);
+        $query->where(static function (Builder $own) use ($user, $assignees): void {
+            $own->where($own->getModel()->qualifyColumn('user_id'), $user->id)
+                ->orWhereIn($own->getModel()->qualifyColumn('assigned_user_id'), $assignees)
+                ->orWhere($own->getModel()->qualifyColumn('reviewer_user_id'), $user->id);
+        });
+    }
+
     /** @param Builder<DiaryEntry> $query */
     public function scopeNotArchived(Builder $query): void {
         $query->where('is_archived', false);

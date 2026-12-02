@@ -14,6 +14,7 @@ use App\Http\Controllers\Attachments\AttachmentController as WebAttachmentContro
 use App\Http\Controllers\Controller;
 use App\Http\Resources\AttachmentResource;
 use App\Models\Attachments\Attachment;
+use App\Models\Contracts\GuardsAttachments;
 use App\Models\Travel\Expense;
 use App\Services\Attachments\FileAttacher;
 use Illuminate\Http\{JsonResponse, Request};
@@ -118,8 +119,13 @@ class AttachmentController extends Controller {
     )]
     public function destroy(Attachment $attachment): JsonResponse {
         Gate::authorize('delete', $attachment);
+
+        $parent = $attachment->attachable;
         Storage::disk($attachment->disk)->delete($attachment->path);
         $attachment->delete();
+        if ($parent instanceof GuardsAttachments) {
+            $parent->attachmentRemoved($attachment, $this->authUser());
+        }
 
         return response()->json(['status' => 'deleted']);
     }

@@ -177,6 +177,7 @@ return [
             'facturation_status' => 'Statut de facturation',
             'consumed' => 'Consommé',
             'actual_cost' => 'Coûts réels',
+            'installed_serials' => 'Montés : :serials',
         ],
         'flash' => [
             'created' => 'Ordre créé.',
@@ -194,6 +195,7 @@ return [
             'resumed' => 'Ordre de nouveau en cours.',
             'deliver_needs_variant_warehouse' => 'La livraison nécessite une variante et un entrepôt.',
             'consumed' => 'Consommation enregistrée.',
+            'consumed_without_serials' => 'Consommation enregistrée, mais seulement :chosen numéros de série sur :qty indiqués. Les autres numéros restent « En stock ».',
             'consume_not_allowed' => 'La consommation n\'est possible que pour les ordres libérés ou en cours.',
         ],
         'error' => [

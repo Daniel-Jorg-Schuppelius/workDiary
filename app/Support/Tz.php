@@ -85,6 +85,20 @@ final class Tz {
     }
 
     /**
+     * Liegt der Tag eines reinen Datums (Cast `date`) schon zurück? Am Tag selbst
+     * noch nicht — `isPast()` auf einem Datum ohne Uhrzeit gilt ab Mitternacht als
+     * vergangen. Heute ist der Ortstag der Organisation, sonst der aktiven Zeitzone.
+     */
+    public static function isDayOver(?CarbonInterface $date, ?Organization $organization = null): bool {
+        if ($date === null) {
+            return false;
+        }
+        $today = $organization !== null ? CarbonImmutable::now(self::ofOrganization($organization)) : self::now();
+
+        return $date->toDateString() < $today->toDateString();
+    }
+
+    /**
      * Tagesbeginn von $dt (oder jetzt) in der aktiven Anzeige-Zeitzone.
      */
     public static function startOfDay(?CarbonInterface $dt = null): CarbonImmutable {

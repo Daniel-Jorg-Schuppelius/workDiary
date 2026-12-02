@@ -122,7 +122,10 @@ organization keeps, or has kept, local accounting.
   already been used in postings only change from a new effective date: the
   previous version ends the day before, existing postings stay unchanged,
   posting rules and account defaults follow the new version. **Retire**
-  removes a code from selection; existing postings keep it.
+  removes a code from selection, and the posting inbox no longer uses it: if a
+  rule points to it, the document stays in the inbox with a note. Existing
+  postings keep it. The inbox posts every document with the version valid on its
+  document date.
   Postings from the posting inbox carry tax code and tax amount on the revenue
   or expense line. For sales without tax the inbox picks the code by the tax
   category of the document: intra-community supply (field 41), service with

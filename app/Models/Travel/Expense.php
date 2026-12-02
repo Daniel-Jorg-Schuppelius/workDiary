@@ -12,7 +12,9 @@ namespace App\Models\Travel;
 
 use App\Casts\{MoneyCast, PercentageCast};
 use App\Enums\Expense\{ExpenseStatus, PaymentMethod};
+use App\Models\Attachments\Attachment;
 use App\Models\Concerns\{Auditable, BelongsToOrganization, HasAttachments, HasSqid};
+use App\Models\Contracts\GuardsAttachments;
 use App\Models\Customer\Customer;
 use App\Models\Invoicing\InvoiceItem;
 use App\Models\Platform\User;
@@ -58,7 +60,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-class Expense extends Model {
+class Expense extends Model implements GuardsAttachments {
     use Auditable;
 
     use BelongsToOrganization;
@@ -166,6 +168,41 @@ class Expense extends Model {
     public function category(): BelongsTo {
         return $this->belongsTo(ExpenseCategory::class, 'expense_category_id');
     }
+
+    /** @return \Illuminate\Database\Eloquent\Relations\HasOne<PerDiemTrip, $this> Reise, deren Pauschale diese Auslage ist */
+    public function perDiemTrip(): \Illuminate\Database\Eloquent\Relations\HasOne {
+        return $this->hasOne(PerDiemTrip::class);
+    }
+
+    /** Belegpflicht der Kategorie; zu einer Verpflegungspauschale gibt es keinen Beleg. */
+    public function requiresReceipt(): bool {
+        return $this->category?->requires_receipt === true && ! $this->perDiemTrip()->exists();
+    }
+
+    // ── GuardsAttachments ─────────────────────────────────────────────
+
+    /**
+     * Hochladen bleibt offen (ein Beleg trifft oft später ein). Löschen: eingereicht
+     * nicht den letzten Pflichtbeleg, ab der Genehmigung keinen mehr.
+     */
+    public function attachmentsLocked(?Attachment $attachment = null): bool {
+        if ($attachment === null) {
+            return false;
+        }
+
+        return match ($this->status) {
+            ExpenseStatus::Draft, ExpenseStatus::Rejected => false,
+            ExpenseStatus::Pending => $this->attachments()->count() <= 1 && $this->requiresReceipt(),
+            // Entschieden storniert: Die Auslage war schon genehmigt und bleibt Nachweis.
+            ExpenseStatus::Cancelled => $this->decided_at !== null,
+            ExpenseStatus::Approved, ExpenseStatus::Reimbursed, ExpenseStatus::Invoiced => true,
+        };
+    }
+
+    /** Kein eigenes Journal: Anlegen und Löschen stehen im Audit des Anhangs. */
+    public function attachmentAdded(Attachment $attachment, ?User $actor): void {}
+
+    public function attachmentRemoved(Attachment $attachment, ?User $actor): void {}
 
     /** @return BelongsTo<Project, $this> */
     public function project(): BelongsTo {

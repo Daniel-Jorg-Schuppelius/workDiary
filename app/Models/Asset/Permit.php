@@ -14,6 +14,7 @@ use App\Enums\Permit\PermitStatus;
 use App\Models\Attachments\Attachment;
 use App\Models\Calendar\Event;
 use App\Models\Concerns\{Auditable, BelongsToOrganization, HasAttachments, HasSqid, Searchable};
+use App\Support\Tz;
 use Database\Factories\Asset\PermitFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -84,9 +85,8 @@ class Permit extends Model {
 
     /** Liegt das Ablaufdatum in der Vergangenheit? */
     public function isOverdue(): bool {
-        return $this->valid_until !== null
-            && $this->status !== PermitStatus::Granted
-            && $this->valid_until->isPast();
+        return $this->status !== PermitStatus::Granted
+            && Tz::isDayOver($this->valid_until);
     }
 
     public function evidence(): ?Attachment {

@@ -65,6 +65,23 @@ la fine della giornata. Chiunque abbia effettuato l'accesso può registrare
 viaggi, se la Sua organizzazione usa il modulo; un viaggio appartiene sempre
 alla persona che lo ha registrato.
 
+## Ricevuta obbligatoria
+
+Se la categoria richiede una ricevuta, la spesa può essere inviata solo con
+questa. Dopo l'invio:
+
+- **Sostituire una ricevuta:** finché la spesa è inviata, resta sempre almeno una
+  ricevuta allegata. Carichi prima la nuova e poi elimini la vecchia.
+- **Cambiare categoria:** dopo l'invio si passa a una categoria con ricevuta
+  obbligatoria solo quando la ricevuta è stata caricata.
+- **Approvare:** l'approvazione controlla di nuovo la ricevuta. Se manca, la
+  persona la aggiunge oppure la spesa viene rifiutata.
+- **Dopo l'approvazione** non è più possibile eliminare ricevute, nemmeno per gli
+  amministratori.
+
+In una bozza e dopo un rifiuto le ricevute restano eliminabili. Le indennità di
+vitto non richiedono ricevuta.
+
 ## Collegare una spesa a un documento contabile
 
 Se la stessa spesa è già registrata in contabilità come documento in entrata,

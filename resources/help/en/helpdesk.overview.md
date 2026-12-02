@@ -98,7 +98,8 @@ has a contract of its own.
 tickets of a queue, status changes and replies to the customer are locked in
 WorkDiary and the ticket shows a notice. Assignment, internal notes, times
 and billing remain possible. Once you switch the ticket target of the
-integration back, WorkDiary leads the queue again.
+integration back or switch the integration off, WorkDiary leads the queue
+again.
 
 **Confidentiality:** A confidential ticket is visible only to the assignee,
 watchers, the queue's team and administrators. You set the level when

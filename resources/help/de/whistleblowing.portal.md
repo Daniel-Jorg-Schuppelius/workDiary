@@ -51,7 +51,7 @@ Risiko: Nach dem Rotieren sind **bereits verteilte Links sofort
 ungültig**. Verwenden Sie das nur, wenn ein Link nicht mehr genutzt werden
 soll, und kommunizieren Sie den neuen Link anschließend aktiv.
 
-**Sprachen**: Die **Standardsprache** bestimmt, in welcher Sprache das Portal erscheint. Unter **Weitere Sprachen** wählen Sie, auf welche Sprachen die meldende Person umschalten kann; ohne Auswahl gibt es keine Umschaltung.
+**Sprachen**: Die **Standardsprache** bestimmt, in welcher Sprache das Portal erscheint. Unter **Weitere Sprachen** wählen Sie, auf welche Sprachen die meldende Person umschalten kann; ohne Auswahl gibt es keine Umschaltung. Die gewählte Sprache gilt auch im geschützten Postfach.
 
 **Externe Meldewege**: Das Portal weist immer darauf hin, dass neben der internen Meldestelle externe Meldestellen der Behörden offenstehen. Tragen Sie die für Ihre Organisation zuständigen Stellen mit Bezeichnung und Internetadresse ein; sie erscheinen als Liste im Portal.
 

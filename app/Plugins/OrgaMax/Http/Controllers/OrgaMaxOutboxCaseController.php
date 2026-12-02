@@ -22,6 +22,7 @@ use App\Plugins\OrgaMax\Services\OrgaMaxOutboxCases;
 use App\Support\ErrorText;
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\View\View;
+use InvalidArgumentException;
 use RuntimeException;
 
 /**
@@ -37,7 +38,7 @@ class OrgaMaxOutboxCaseController extends Controller {
 
         try {
             $outcome = $this->cases->recheck($item, $entry);
-        } catch (RuntimeException|ApiException $e) {
+        } catch (InvalidArgumentException|RuntimeException|ApiException $e) {
             $connection->audit('orgamax_outbox_rechecked', self::context($entry) + ['outcome' => 'unclear']);
 
             return back()->with('error', __('orgamax::orgamax.outbox_case.recheck_unclear', ['reason' => ErrorText::for($e)]));

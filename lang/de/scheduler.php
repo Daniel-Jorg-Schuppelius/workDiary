@@ -166,7 +166,7 @@ return [
         'etsy' => ['sync' => 'Etsy-Abgleich'],
         'google-calendar' => ['publish' => 'Google-Kalender-Publish-Abgleich', 'import' => 'Google-Kalender-Rückimport'],
         'google-drive' => ['subscriptions' => 'Google-Drive-Push-Kanäle erneuern'],
-        'integration' => ['purge_inbox' => 'Integrations-Inbox bereinigen'],
+        'integration' => ['purge_inbox' => 'Integrations-Inbox bereinigen', 'stalled_outbox' => 'Hängende Übertragungen melden'],
         'finance' => ['open_times_digest' => 'Offene-Zeiten-Digest an die Buchhaltung', 'ebics_statements' => 'Tagesauszüge per EBICS abrufen'],
         'reports' => ['management_digest' => 'Leitungsbericht per E-Mail versenden'],
         'inventory' => ['cycle_counts' => 'Zyklische Inventur anstoßen', 'expiring_lots' => 'MHD-Überwachung (ablaufende Chargen)'],

@@ -15,6 +15,7 @@
     $status = $order->status->value;
     $isOpen = ! $order->status->isTerminal();
     $canConsume = $canManage && in_array($status, ['released', 'in_progress'], true);
+    $qty = static fn ($value): string => \CommonToolkit\Helper\Data\NumberHelper::toGermanFormat((string) ($value ?? '0'), 4, withThousandsSeparator: true, trimTrailingZeros: true);
 @endphp
 
 @section('content')
@@ -82,8 +83,8 @@
         <div class="flex flex-wrap items-start justify-between gap-4">
             <div>
                 <div class="font-mono text-sm opacity-70">{{ $order->number ?? '—' }}</div>
-                <div class="text-sm opacity-70 mt-1">{{ __('manufacturing.order.field.target_qty') }}: <strong>{{ $order->target_qty?->getNumericValue() }} {{ $order->unit }}</strong>
-                    · {{ __('manufacturing.order.field.good') }}: <strong>{{ $order->goodTotal() }}</strong></div>
+                <div class="text-sm opacity-70 mt-1">{{ __('manufacturing.order.field.target_qty') }}: <strong>{{ $qty($order->target_qty?->getNumericValue()) }} {{ $order->unit }}</strong>
+                    · {{ __('manufacturing.order.field.good') }}: <strong>{{ $qty($order->goodTotal()) }}</strong></div>
             </div>
             <x-status-badge tone="plain">{{ $order->status->label() }}</x-status-badge>
         </div>
@@ -107,21 +108,27 @@
             </x-slot:head>
             @forelse ($order->materials as $material)
                 <tr>
-                    <td>{{ $material->name_snapshot }}</td>
-                    <td class="text-right tabular-nums">{{ $material->target_qty }} {{ $material->unit_snapshot }}</td>
-                    <td class="text-right tabular-nums">{{ $material->reserved_qty }}</td>
-                    <td class="text-right tabular-nums">{{ $material->consumed_qty }}</td>
+                    <td>{{ $material->name_snapshot }}
+                        @if ($installedSerials->has($material->article_id))
+                            <div class="text-xs text-muted">{{ __('manufacturing.order.field.installed_serials', ['serials' => $installedSerials->get($material->article_id)->pluck('serial_no')->implode(', ')]) }}</div>
+                        @endif
+                    </td>
+                    <td class="text-right tabular-nums">{{ $qty($material->target_qty) }} {{ $material->unit_snapshot }}</td>
+                    <td class="text-right tabular-nums">{{ $qty($material->reserved_qty) }}</td>
+                    <td class="text-right tabular-nums">{{ $qty($material->consumed_qty) }}</td>
                     <td class="text-right tabular-nums">{{ \CommonToolkit\Helper\Data\NumberHelper::toGermanFormat(($material->actual_cost?->toFloat() ?? 0.0), 2, withThousandsSeparator: true) }}</td>
                     @if ($canConsume)
                         <td class="text-right">
-                            @unless ($material->is_tool)
+                            @if (! $material->is_tool && $material->article?->serial_required)
+                                <x-button :href="route('manufacturing-orders.materials.consume.form', [$order, $material])" tone="plain" size="xs" data-entry-modal-trigger>{{ __('manufacturing.order.action.consume') }}</x-button>
+                            @elseif (! $material->is_tool)
                                 <form method="POST" action="{{ route('manufacturing-orders.materials.consume', [$order, $material]) }}" class="inline-flex items-center justify-end gap-1">
                                     @csrf
                                     <input name="quantity" type="number" step="0.0001" min="0.0001" required
                                            class="input input-xs input-bordered w-20" aria-label="{{ __('manufacturing.order.field.quantity') }}">
                                     <x-button type="submit" tone="plain" size="xs">{{ __('manufacturing.order.action.consume') }}</x-button>
                                 </form>
-                            @endunless
+                            @endif
                         </td>
                     @endif
                 </tr>
@@ -242,12 +249,7 @@
             </x-card>
             <x-card>
                 <h2 class="font-semibold mb-3">{{ __('manufacturing.order.action.deliver') }}</h2>
-                <form method="POST" action="{{ route('manufacturing-orders.deliver', $order) }}" class="flex flex-wrap items-end gap-2">
-                    @csrf
-                    <div class="fieldset"><label for="quantity-2" class="fieldset-label">{{ __('manufacturing.order.field.quantity') }}</label>
-                        <input id="quantity-2" name="quantity" type="number" step="0.0001" min="0.0001" class="input input-sm input-bordered w-28"></div>
-                    <x-button type="submit" tone="plain">{{ __('manufacturing.order.action.deliver') }}</x-button>
-                </form>
+                <x-button :href="route('manufacturing-orders.deliver.form', $order)" tone="plain" data-entry-modal-trigger>{{ __('manufacturing.order.action.deliver') }}</x-button>
             </x-card>
         </div>
     @endif
@@ -268,10 +270,10 @@
                 </x-slot:head>
                 @foreach ($order->reports as $report)
                     <tr>
-                        <td class="tabular-nums">{{ $report->produced_qty }}</td>
-                        <td class="tabular-nums">{{ $report->good_qty }}</td>
-                        <td class="tabular-nums">{{ $report->scrap_qty }}</td>
-                        <td class="tabular-nums">{{ $report->rework_qty }}</td>
+                        <td class="tabular-nums">{{ $qty($report->produced_qty) }}</td>
+                        <td class="tabular-nums">{{ $qty($report->good_qty) }}</td>
+                        <td class="tabular-nums">{{ $qty($report->scrap_qty) }}</td>
+                        <td class="tabular-nums">{{ $qty($report->rework_qty) }}</td>
                         <td>{{ $report->reported_at?->fdatetime() }}</td>
                     </tr>
                 @endforeach
@@ -302,7 +304,7 @@
                 @foreach ($order->deliveries as $delivery)
                     <tr>
                         <td>{{ $delivery->name_snapshot }}</td>
-                        <td class="text-right tabular-nums">{{ $delivery->quantity?->getNumericValue() }} {{ $delivery->unit }}</td>
+                        <td class="text-right tabular-nums">{{ $qty($delivery->quantity?->getNumericValue()) }} {{ $delivery->unit }}</td>
                         <td><x-status-badge tone="plain">{{ $delivery->facturation_status->label() }}</x-status-badge>
                             {{-- Feature 160 (MVP-858): lokale Abrechnung — aktive Reservierung oder Historie mit Belegnummer. --}}
                             @foreach ($delivery->invoiceItems->sortByDesc('id')->take(2) as $billedItem)
@@ -315,7 +317,7 @@
                             @endforeach
                         </td>
                         <td class="text-right">
-                            <div class="flex items-center justify-end gap-2">
+                            <div class="flex flex-wrap items-center justify-end gap-2">
                                 {{-- Lieferschein als Beleg (MVP-1163); Versand per E-Mail (Feature 128, MVP-692). --}}
                                 @php($deliveryNote = $delivery->deliveryNoteItem?->deliveryNote)
                                 @if ($deliveryNote !== null)

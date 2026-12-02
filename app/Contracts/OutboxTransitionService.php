@@ -22,8 +22,12 @@ use Illuminate\Database\Eloquent\Model;
  * @template TEntry of Model
  */
 interface OutboxTransitionService {
-    /** @param TEntry $entry */
-    public function markProcessing(Model $entry): void;
+    /**
+     * Nimmt den Eintrag zur Zustellung; false, wenn er inzwischen endgültig entschieden ist — dann wird nicht gesendet.
+     *
+     * @param TEntry $entry
+     */
+    public function markProcessing(Model $entry): bool;
 
     /** @param TEntry $entry */
     public function markConfirmed(Model $entry): void;

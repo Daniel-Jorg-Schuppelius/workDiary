@@ -599,6 +599,10 @@ return [
             'received' => 'Entrada registrada desde el aviso.',
             'cancelled' => 'Aviso de entrega cancelado.',
         ],
+        'error' => [
+            'not_open' => 'El aviso de entrega ya no está abierto: su entrada de mercancía ya está registrada o está anulado.',
+            'received_no_cancel' => 'La entrada de mercancía de este aviso de entrega ya está registrada. Un aviso registrado no se puede anular.',
+        ],
     ],
     // Pflichtnachweise Subunternehmer (Feature 117, MVP-606).
     'credential_types' => [

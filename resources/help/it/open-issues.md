@@ -46,3 +46,7 @@ assegnazione sceglie il responsabile già alla creazione.
 **Dettagli:** la finestra **Dettagli** mostra cronologia, commenti e allegati.
 Un punto chiuso non accetta né cede più allegati. L'elenco si filtra per stato,
 gravità e responsabile.
+
+**Chi vede cosa:** senza il diritto di vedere tutti i punti aperti, l’elenco, i
+contatori e i filtri mostrano solo i punti creati da Lei o a Lei assegnati.
+Negli ordini a cui partecipa vede tutti i punti.

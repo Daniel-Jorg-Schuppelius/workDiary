@@ -10,9 +10,11 @@
 
 namespace Tests\Feature\Plugins\Zammad;
 
+use App\Models\Platform\PluginSetting;
 use App\Models\Project\Task;
 use App\Plugins\Zammad\Contracts\{ZammadGateway, ZammadGatewayFactory};
 use App\Plugins\Zammad\Models\ZammadConnection;
+use App\Plugins\Zammad\ZammadPlugin;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
 use Tests\Concerns\WithOrganization;
@@ -79,6 +81,19 @@ final class ZammadWebhookTest extends TestCase {
             'HTTP_X-Hub-Signature' => $signature ?? '',
             'CONTENT_TYPE' => 'application/json',
         ], $body);
+    }
+
+    /** MVP-1910: Abgeschaltet heißt, dass auch ein gültiger Anstoß von außen nichts auslöst. */
+    public function test_switched_off_plugin_ignores_a_valid_delivery(): void {
+        $connection = $this->connection();
+        PluginSetting::query()->create(['organization_id' => $this->organization->id, 'plugin_id' => ZammadPlugin::ID, 'enabled' => false, 'settings' => []]);
+        $body = (string) json_encode(['ticket' => ['id' => 1]]);
+
+        $this->sendWebhook((int) $connection->id, $body, 'sha1=' . hash_hmac('sha1', $body, self::SECRET))
+            ->assertOk()
+            ->assertJson(['status' => 'ignored']);
+
+        $this->assertSame(0, Task::query()->count());
     }
 
     public function test_valid_signature_triggers_import(): void {

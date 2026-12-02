@@ -24,7 +24,7 @@ use App\Models\Time\TimeEntry;
 use App\Services\Stammdaten\{ContactDetailsWriter, ContactNumberAdopter};
 use App\Support\MorphMap;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\{Auth, DB, Gate, Request};
+use Illuminate\Support\Facades\{Auth, DB, Gate, Lang, Request};
 use RuntimeException;
 
 /**
@@ -81,7 +81,7 @@ class InboxActionService {
         if ($led !== null) {
             $carried = array_values(array_filter($led['fields'], static fn (string $field): bool => trim((string) ($mapped[$field] ?? '')) !== ''));
             if ($carried !== []) {
-                throw new RuntimeException((string) __('integration.led_fields.create_refused', ['program' => $led['program'], 'fields' => implode(', ', $carried)]));
+                throw new RuntimeException((string) __('integration.led_fields.create_refused', ['program' => $led['program'], 'fields' => $this->ledFieldNames($carried)]));
             }
         }
 
@@ -102,6 +102,8 @@ class InboxActionService {
      * @return string|null Hinweis, wenn fremdgeführte Felder stehen blieben
      */
     public function acceptRemote(IntegrationInboxItem $item): ?string {
+        $this->assertHasRemoteState($item);
+
         // Vor der Suche nach dem lokalen Datensatz: eine neue Fremdzeit im gesperrten Monat hat keinen.
         if ($item->isLockedMonthCase()) {
             throw new RuntimeException((string) __('integration.time_import.locked_month.accept_refused'));
@@ -179,7 +181,7 @@ class InboxActionService {
         }
 
         $changes = array_diff_key($changes, array_flip($kept));
-        $replace = ['program' => $led['program'], 'fields' => implode(', ', $kept)];
+        $replace = ['program' => $led['program'], 'fields' => $this->ledFieldNames($kept)];
         if ($changes === []) {
             throw new RuntimeException((string) __('integration.led_fields.accept_refused', $replace));
         }
@@ -212,6 +214,7 @@ class InboxActionService {
 
     /** Konflikt zugunsten der lokalen Werte schließen — und lokal auch extern durchsetzen. */
     public function keepLocal(IntegrationInboxItem $item): void {
+        $this->assertHasRemoteState($item);
         $this->close($item, IntegrationInboxStatus::ResolvedLocal, $item->referenceable);
 
         // „Lokal behalten" heißt: der lokale Stand soll auch extern gelten — sonst meldet der nächste Abgleich
@@ -246,6 +249,16 @@ class InboxActionService {
      */
     public function markResolved(IntegrationInboxItem $item, IntegrationInboxStatus $status, ?Model $resolvedTo = null): void {
         $this->close($item, $status, $resolvedTo);
+    }
+
+    /**
+     * Eine gescheiterte Übertragung trägt keinen Fremdstand: „Remote übernehmen“ änderte nichts, „Lokal behalten“
+     * reihte eine Operation ein, die ihr Dispatcher ablehnt oder ohne Wirkung bestätigt (MVP-1907).
+     */
+    private function assertHasRemoteState(IntegrationInboxItem $item): void {
+        if ($item->isOutboxFailure()) {
+            throw new RuntimeException((string) __('integration.outbox.no_remote_state'));
+        }
     }
 
     private static function billedMessage(): string {
@@ -301,5 +314,14 @@ class InboxActionService {
             'ip' => Request::ip(),
             'user_agent' => substr((string) Request::userAgent(), 0, 255),
         ]);
+    }
+
+    /** @param list<string> $fields */
+    private function ledFieldNames(array $fields): string {
+        return implode(', ', array_map(static function (string $field): string {
+            $key = 'integration.led_fields.field.' . $field;
+
+            return Lang::has($key) ? (string) __($key) : $field;
+        }, $fields));
     }
 }

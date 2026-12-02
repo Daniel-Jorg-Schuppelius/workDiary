@@ -20,14 +20,20 @@
         <header class="wb-header">
             <h1>{{ ($portal ?? null)?->organization?->name ?? __('Meldestelle') }}</h1>
             <p class="wb-sub">{{ __('Vertraulicher Meldekanal') }}</p>
-            @php $wbLocales = ($portal ?? null)?->offeredLocales() ?? []; @endphp
+            @php
+                $wbLocales = request()->attributes->get('wb_locales', []);
+                // Portalseiten verweisen auf das Meldeformular (die Quittung erscheint nur einmal), sonst auf dieselbe Seite.
+                $wbLocaleUrl = fn (string $code): string => ($portal ?? null) !== null
+                    ? route('whistleblowing.portal', ['portal' => $portal->public_slug, 'lang' => $code])
+                    : url()->current() . '?lang=' . $code;
+            @endphp
             @if (count($wbLocales) > 1)
                 <nav class="wb-sub" aria-label="{{ __('Sprache') }}">
                     @foreach ($wbLocales as $code)
                         @if ($code === app()->getLocale())
                             <strong lang="{{ $code }}">{{ \App\Support\Locales::native($code) }}</strong>
                         @else
-                            <a href="{{ route('whistleblowing.portal', ['portal' => $portal->public_slug, 'lang' => $code]) }}" lang="{{ $code }}" hreflang="{{ $code }}">{{ \App\Support\Locales::native($code) }}</a>
+                            <a href="{{ $wbLocaleUrl($code) }}" lang="{{ $code }}" hreflang="{{ $code }}">{{ \App\Support\Locales::native($code) }}</a>
                         @endif
                         @if (! $loop->last) · @endif
                     @endforeach

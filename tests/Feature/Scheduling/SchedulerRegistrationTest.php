@@ -92,6 +92,8 @@ class SchedulerRegistrationTest extends TestCase {
         'location:purge-points' => ['45 3 * * *', true, true],
         'location:close-stale-visits' => ['17 * * * *', true, true], // MVP-1186
         'integration:purge-inbox' => ['0 4 * * *', true, true],
+        // MVP-1907: Outbox-Einträge mit verlorenem Zustelljob.
+        'integration:report-stalled-outbox' => ['20 7 * * *', true, true],
         'chat:send-reminders' => ['* * * * *', false, true],
         'chat:send-scheduled' => ['* * * * *', false, true],
         // Feature 149 (MVP-749): liegengebliebene Lernsitzungen beenden —

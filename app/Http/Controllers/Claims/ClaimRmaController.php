@@ -12,7 +12,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Claims;
 
-use App\Enums\Claims\ClaimRmaDisposition;
+use App\Enums\Claims\{ClaimRmaDisposition, ClaimRmaStatus};
 use App\Enums\Inventory\StockState;
 use App\Http\Controllers\Controller;
 use App\Models\Article\ArticleVariant;
@@ -130,7 +130,11 @@ class ClaimRmaController extends Controller {
             return back()->withErrors(['disposition' => ErrorText::for($e)]);
         }
 
-        return back()->with('status', $decided->stockBooked ? __('claims.rma.flash.disposition_booked') : __('claims.rma.flash.disposition_unbooked'));
+        return back()->with('status', match (true) {
+            $decided->status === ClaimRmaStatus::InRepair => __('claims.rma.flash.in_repair'),
+            $decided->stockBooked => __('claims.rma.flash.disposition_booked'),
+            default => __('claims.rma.flash.disposition_unbooked'),
+        });
     }
 
     /** @param array<string, class-string<\Illuminate\Database\Eloquent\Model>> $extra */

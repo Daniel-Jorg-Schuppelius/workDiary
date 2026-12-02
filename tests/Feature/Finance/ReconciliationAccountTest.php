@@ -153,4 +153,16 @@ class ReconciliationAccountTest extends TestCase {
             'amount' => 550.00,
         ]], $this->user);
     }
+
+    /** MVP-1912: Auch der Vorschlag auf ein Kundenkonto nennt die Fremdwährung — vorher galten 550 USD als glatter Treffer auf 550 EUR. */
+    public function test_matching_marks_a_foreign_currency_account_suggestion(): void {
+        $tx = $this->makeTransaction();
+        $tx->forceFill(['currency' => 'USD', 'counterparty_name' => 'Mustermann Haushalt'])->save();
+
+        $suggestions = app(MatchingService::class)->suggestFor($tx->refresh());
+
+        $this->assertTrue($suggestions[0]['target']->is($this->agreement));
+        $this->assertTrue($suggestions[0]['foreign_currency']);
+        $this->assertContains('foreign_currency', $suggestions[0]['reasons']);
+    }
 }

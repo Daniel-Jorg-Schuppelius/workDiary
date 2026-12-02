@@ -25,7 +25,7 @@ related:
 ---
 
 Serial numbers track individual devices across their entire life
-cycle. Each serial number is unique organization-wide (duplicate
+cycle. Each serial number is unique per article (duplicate
 guard) and moves through the states created, in stock, reserved,
 shipped, returned, blocked or scrapped. It is linked to article,
 variant, warehouse and – on delivery – the customer supplied and the
@@ -43,3 +43,9 @@ recall) and can be lifted again. Scrapping is a terminal status and
 irreversible. Viewing and verifying are possible with the inventory
 read permission; blocking, unblocking and scrapping require the
 inventory posting permission.
+
+A serial number is unique per article; the same number can exist for two articles. Verification and the public device passport then show every match with its article. The scan view and the stocktake scan do not post such a number and ask for the code of the article or the variant. If an article assigns serial numbers by its own scheme, the counter skips a number that has already been entered by hand.
+
+**Status:** Besides the states named above there are “At supplier” (after the return to the supplier) and “Installed” (as a part in a manufacturing order). Unblocking restores the status the serial number had before the block – a shipped device stays shipped. Once a return to stock is posted, the number is free and no longer linked to the former customer. If a reversal takes back a stock movement, the number follows. Scrapping in this administration changes only the status, not the stock level.
+
+**Record serial numbers:** If goods are in the warehouse without a number, or their number is still recorded in another warehouse, enter it with “Record serial numbers” – one number per line, with variant and warehouse. This does not change the stock level. You can record at most as many numbers as there are units of this variant in the warehouse. A part that was removed again, or a unit that comes back from the supplier, returns to the warehouse in the same way. When you transfer stock by scan, a single scanned serial number moves along by itself.

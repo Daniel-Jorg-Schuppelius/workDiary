@@ -41,6 +41,13 @@
     </p>
     <p class="text-xs text-muted">{{ __('accounting.bank_direct.hint') }}</p>
 
+    @if ($blocker !== null)
+        <div class="alert alert-error text-sm" role="alert">
+            <x-icon name="block" />
+            <span>{{ $blocker }}</span>
+        </div>
+    @endif
+
     @if ($suggestion !== null)
         {{-- Vorschlag aus den eigenen früheren Buchungen, nie aus einer KI (Feature 025). --}}
         <div class="alert {{ $usable && ! $suggestion->deviates ? 'bg-info/10 border-info/30' : 'alert-warning' }} text-sm" role="note">

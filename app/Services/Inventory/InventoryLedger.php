@@ -244,6 +244,35 @@ class InventoryLedger {
     }
 
     /**
+     * Fremdbestand ALLER Varianten eines Lagers je Eigentumsart und Eigentümer (Bestandsübersicht, MVP-1888);
+     * Bewegungen ohne Eigentümer bilden je Eigentumsart einen eigenen Topf.
+     *
+     * @return array<int, array<string, array{ownership: OwnershipType, owner_ref: string|null, balances: array<string, numeric-string>}>> variant_id → Topf
+     */
+    public function foreignBalancesByVariant(Warehouse $warehouse): array {
+        $pots = [];
+        $rows = StockMovement::query()
+            ->where('warehouse_id', $warehouse->id)
+            ->where('ownership_type', '!=', OwnershipType::Own->value)
+            ->toBase()
+            ->get(['article_variant_id', 'ownership_type', 'owner_ref', 'stock_state', 'qty_base']);
+        foreach ($rows as $row) {
+            $variantId = (int) $row->article_variant_id;
+            $ownerRef = $row->owner_ref !== null ? (string) $row->owner_ref : null;
+            $key = $row->ownership_type . '|' . ($ownerRef ?? '');
+            $pots[$variantId][$key] ??= ['ownership' => OwnershipType::from((string) $row->ownership_type), 'owner_ref' => $ownerRef, 'balances' => []];
+            $state = (string) $row->stock_state;
+            $pots[$variantId][$key]['balances'][$state] = bcadd(
+                $pots[$variantId][$key]['balances'][$state] ?? '0',
+                NumberHelper::normalizeDecimalString((string) $row->qty_base),
+                self::SCALE,
+            );
+        }
+
+        return $pots;
+    }
+
+    /**
      * Saldo je Lagerplatz (MVP-706) für einen Bestandszustand; Schlüssel 0 =
      * Bewegungen ohne Platz. Eine Query, bc-Summe in PHP (wie balancesByVariant).
      *

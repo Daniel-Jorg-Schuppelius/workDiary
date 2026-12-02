@@ -309,12 +309,7 @@ class ManualEntryLines {
         }
 
         // Eine Folgefassung desselben Kennzeichens gilt ab ihrem Stichtag — gebucht wird mit der Fassung des Buchungstags.
-        $valid = AccountingTaxCode::query()
-            ->where('organization_id', $organization->id)
-            ->where('code', $code->code)
-            ->validOn($bookedOn)
-            ->orderByDesc('valid_from')
-            ->first();
+        $valid = $code->versionOn($bookedOn);
         if (! $valid instanceof AccountingTaxCode) {
             throw $this->rowError($index, 'accounting.entry_form.error.tax_code_not_valid', [
                 'code' => $code->code,

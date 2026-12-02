@@ -14,15 +14,15 @@
 @section('content')
 <x-page-shell>
     <x-slot:toolbar>
-        <x-page-toolbar :back="route('reports.entry-types', array_filter(['customer_id' => \App\Support\Sqid::encode(\App\Models\Customer\Customer::class, $customerId), 'user_id' => \App\Support\Sqid::encode(\App\Models\Platform\User::class, $userId), 'entry_type_id' => \App\Support\Sqid::encode(\App\Models\Classification\EntryType::class, $entryTypeId), 'status' => $statusFilter]))" :back-label="__('Zur Auftragstypanalyse')">
+        <x-page-toolbar :back="$backUrl" :back-label="__('Zur Auftragstypanalyse')">
             <x-slot:subtitle>
-                {{ __('Auftragstyp') }}: {{ $entryType?->label ?? ('#' . $entryTypeId) }} · {{ $label }}
+                {{ __('Auftragstyp') }}: {{ $entryTypeLabel }} · {{ $label }}
                 @if ($escalatedOnly)
                     · {{ __('Nur eskaliert') }}
                 @endif
             </x-slot:subtitle>
             <x-slot:actions>
-                @include('reports.drilldown._export_actions', ['route' => 'reports.entry-types.drilldown.open-issues', 'params' => ['entry_type_id' => \App\Support\Sqid::encode(\App\Models\Classification\EntryType::class, $entryTypeId), 'customer_id' => \App\Support\Sqid::encode(\App\Models\Customer\Customer::class, $customerId), 'user_id' => \App\Support\Sqid::encode(\App\Models\Platform\User::class, $userId), 'status' => $statusFilter, 'escalated' => $escalatedOnly ? 1 : null]])
+                @include('reports.drilldown._export_actions', ['route' => 'reports.entry-types.drilldown.open-issues', 'params' => $drilldownParams + ['escalated' => $escalatedOnly ? 1 : null]])
             </x-slot:actions>
         </x-page-toolbar>
     </x-slot:toolbar>

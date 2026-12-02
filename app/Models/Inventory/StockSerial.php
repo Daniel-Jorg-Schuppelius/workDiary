@@ -29,10 +29,12 @@ use Illuminate\Database\Eloquent\Relations\{BelongsTo, BelongsToMany};
  * @property int $article_variant_id
  * @property string $serial_no
  * @property SerialStatus $status
+ * @property SerialStatus|null $blocked_from_status Status vor der Sperre
  * @property SerialSource $source
  * @property int|null $warehouse_id
  * @property int|null $customer_id
- * @property int|null $manufacturing_order_id
+ * @property int|null $manufacturing_order_id Auftrag, der das Stück gefertigt hat
+ * @property int|null $installed_manufacturing_order_id Auftrag, in dem das Stück verbaut ist
  * @property int|null $stock_delivery_id
  * @property string|null $blocked_reason
  */
@@ -43,16 +45,20 @@ class StockSerial extends Model {
     use HasFactory;
     use HasSqid;
 
+    public const int SERIAL_NO_LENGTH = 80;
+
     protected $fillable = [
         'organization_id',
         'article_id',
         'article_variant_id',
         'serial_no',
         'status',
+        'blocked_from_status',
         'source',
         'warehouse_id',
         'customer_id',
         'manufacturing_order_id',
+        'installed_manufacturing_order_id',
         'stock_delivery_id',
         'blocked_reason',
         'note',
@@ -62,6 +68,7 @@ class StockSerial extends Model {
 
     protected $casts = [
         'status' => SerialStatus::class,
+        'blocked_from_status' => SerialStatus::class,
         'source' => SerialSource::class,
         'shipped_at' => 'datetime',
     ];
@@ -89,6 +96,11 @@ class StockSerial extends Model {
     /** @return BelongsTo<ManufacturingOrder, $this> */
     public function manufacturingOrder(): BelongsTo {
         return $this->belongsTo(ManufacturingOrder::class);
+    }
+
+    /** @return BelongsTo<ManufacturingOrder, $this> */
+    public function installedIn(): BelongsTo {
+        return $this->belongsTo(ManufacturingOrder::class, 'installed_manufacturing_order_id');
     }
 
     /** @return BelongsTo<StockDelivery, $this> */

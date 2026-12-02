@@ -92,7 +92,7 @@
                         <span class="text-muted">—</span>
                     @endif
                 </td>
-                <td class="font-mono text-sm">{{ $movement->lot?->lot_no ?? '—' }}</td>
+                <td class="font-mono text-sm whitespace-nowrap">{{ $movement->lot?->lot_no ?? '—' }}</td>
                 <td>{{ $movement->actor?->name ?? '—' }}</td>
             </tr>
         @empty

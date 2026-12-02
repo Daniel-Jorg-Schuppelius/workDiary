@@ -287,7 +287,19 @@ class AccountingDiscountTaxTest extends TestCase {
             ['1776', '0.38', '0.00', null],
             ['1400', '0.00', '2.38', null],
         ], array_map(static fn ($line): array => [$line->account->number, $line->debit, $line->credit, $line->taxAmount], $proposal->lines));
-        $this->assertSame(AccountingTaxCode::query()->where('code', 'USt19')->sole()->id, $proposal->lines[0]->taxCodeId);
+        $code = AccountingTaxCode::query()->where('code', 'USt19')->sole();
+        $this->assertSame($code->id, $proposal->lines[0]->taxCodeId);
+
+        // MVP-1913: Der Skonto berichtigt die alte Buchung und braucht ihr Kennzeichen auch, wenn es inzwischen stillgelegt ist.
+        \App\Models\Accounting\AccountingPostingRule::query()
+            ->where('organization_id', $this->org->id)
+            ->where('source_kind', PostingSourceKind::Payment->value)
+            ->where('role', \App\Enums\Finance\PostingAccountRole::Discount->value)
+            ->update(['accounting_tax_code_id' => $code->id]);
+        app(\App\Services\Accounting\TaxCodeService::class)->deactivate($code);
+        $retired = app(PostingSourceRegistry::class)->for(PostingSourceKind::Payment)->proposalFor($this->org, $allocation);
+        $this->assertSame([], $retired->blockers);
+        $this->assertSame($code->id, $retired->lines[0]->taxCodeId);
     }
 
     /** Bestand: Posten in alter Form (Kennzeichen an der Steuerzeile) und ein Skonto ohne Berichtigung. */

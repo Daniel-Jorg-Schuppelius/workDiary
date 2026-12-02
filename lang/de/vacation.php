@@ -22,4 +22,9 @@ return [
         'resubmit_hint' => 'Mit dem Speichern reichen Sie den Antrag neu ein.',
         'not_decidable' => 'Der Antrag liegt zur Korrektur bei der antragstellenden Person und kann erst nach der neuen Einreichung entschieden werden.',
     ],
+    // Zweistufige Genehmigung: nach der ersten Freigabe gesperrt (MVP-1916).
+    'partially_approved' => [
+        'label' => 'Erste Freigabe erteilt',
+        'hint' => 'Der Antrag lässt sich nicht mehr ändern. Für einen anderen Zeitraum stornieren Sie ihn und stellen einen neuen Antrag.',
+    ],
 ];

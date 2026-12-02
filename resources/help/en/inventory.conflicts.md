@@ -57,3 +57,7 @@ external stock differ — affecting availability, purchase proposals and
 valuation.
 
 **Valuation of the compensation:** The counter-posting in free own stock is valued. A compensated issue comes back in at its unit cost, so the stock value is as before; without a cost value the purchase price applies, otherwise the average. A compensated receipt goes out by the valuation method. Counter-postings in other states and in third-party stock carry no value.
+
+**Serial number in the compensation:** If the movement carries a serial number, the counter-posting carries it too. If the item has been received again since an issue that is being reversed, the counter-posting is refused – otherwise the serial number would be in stock twice. In that case keep the local state or correct the stock manually.
+
+**Serial numbers:** If a serial number belongs to the movement, its status follows the reversal: a scrapped or returned unit is “In stock” again afterwards. If the reversal takes back a whole delivery, this applies to all its numbers; for a part of a delivery they stay “Shipped”, because it is unknown which unit came back.

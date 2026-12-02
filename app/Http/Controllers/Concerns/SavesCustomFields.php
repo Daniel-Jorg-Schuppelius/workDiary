@@ -23,13 +23,14 @@ use Illuminate\Http\Request;
 trait SavesCustomFields {
     /**
      * @param  class-string<\Illuminate\Database\Eloquent\Model>  $subjectClass
-     * @return array<string, mixed>
+     * @return array<string, mixed>|null null = nichts gesendet oder Liste abgeschaltet, die Werte bleiben stehen
      */
-    protected function validatedCustomFields(Request $request, string $subjectClass): array {
+    protected function validatedCustomFields(Request $request, string $subjectClass): ?array {
         $organizationId = (int) ($request->user()?->getAttribute('organization_id') ?? 0);
         $schema = app(CustomFieldService::class)->schemaFor($subjectClass, $organizationId);
-        if ($schema->isEmpty()) {
-            return [];
+        // Beim Anlegen gelten Pflichtfelder auch ohne gesendeten Abschnitt.
+        if ($schema->isEmpty() || (! $request->has('custom') && ! $request->isMethod('POST'))) {
+            return null;
         }
         $validated = $request->validate(app(CustomFieldService::class)->rules($schema), [], $schema->attributeNames('custom'));
 

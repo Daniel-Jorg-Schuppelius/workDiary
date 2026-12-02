@@ -44,7 +44,7 @@ class InspectionOrderController extends Controller {
         return view('asset-compliance.orders._form_dialog', [
             'suppliers' => Supplier::query()->orderBy('name')->get(['id', 'name', 'email']),
             'schedules' => AssetInspectionSchedule::query()
-                ->whereIn('status', [AssetInspectionScheduleStatus::Planned->value, AssetInspectionScheduleStatus::Announced->value])
+                ->whereIn('status', AssetInspectionScheduleStatus::orderableValues())
                 ->with('asset:id,name,asset_no')
                 ->orderBy('due_on')
                 ->limit(200)

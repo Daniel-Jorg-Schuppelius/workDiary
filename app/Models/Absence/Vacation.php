@@ -139,6 +139,11 @@ class Vacation extends Model {
 
     // ── Helpers ────────────────────────────────────────────────────────────
 
+    /** Erste von zwei Freigaben liegt vor: Die Stufe ist unveränderlich und gilt genau diesem Antrag. */
+    public function isPartiallyApproved(): bool {
+        return $this->status === VacationStatus::Pending && $this->first_approved_by !== null;
+    }
+
     /** Anzahl Werktage (Mo–Fr, ohne Feiertage). */
     public function workingDays(HolidayService $holidayService): int {
         return $holidayService->workingDaysBetween($this->start_date, $this->end_date);

@@ -14,6 +14,7 @@ namespace App\Models\Supplier;
 
 use App\Models\Concerns\{Auditable, BelongsToOrganization, HasAttachments, HasSqid};
 use App\Models\Platform\User;
+use App\Support\Tz;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
@@ -69,6 +70,6 @@ class SupplierCredential extends Model {
 
     /** Unbefristete Nachweise laufen nie ab. */
     public function isExpired(): bool {
-        return $this->valid_until !== null && $this->valid_until->isPast();
+        return Tz::isDayOver($this->valid_until);
     }
 }

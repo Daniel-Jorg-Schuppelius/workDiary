@@ -91,6 +91,23 @@ wenn das Fremdsystem zwischenzeitlich geändert wurde) wandern zur
 Klärung zurück in die Inbox. So geht keine Änderung verloren und
 nichts wird doppelt geschrieben.
 
+Bleibt eine Übertragung auch nach den Wiederholungen ohne Erfolg, steht
+sie als Fall in der Inbox. Mit „Erneut senden“ stoßen Sie sie dort neu an;
+der Fall schließt sich, sobald das Fremdsystem bestätigt. Ist offen, ob
+der Vorgang drüben angekommen ist (gesendet, keine Antwort), verlangt
+WorkDiary vorher eine ausdrückliche Bestätigung: Prüfen Sie zuerst im
+Fremdsystem, sonst entsteht der Vorgang dort doppelt. Anbindungen mit
+eigener Prüfung am Fall, etwa orgaMAX, behalten ihre Aktionen.
+
+Am Fall einer gescheiterten Übertragung gibt es kein „Remote übernehmen“
+und kein „Lokal behalten“: Der Fall kennt keinen Fremdstand. Es bleiben
+„Erneut senden“, „Verwerfen“ und die eigenen Aktionen der Anbindung.
+
+Geht der Auftrag zur Zustellung verloren, etwa bei einem Absturz, meldet
+WorkDiary die Übertragung nach 24 Stunden ebenfalls als Fall. Von selbst
+wird sie dann nicht mehr gesendet. Steht nur die Warteschlange zurück, weil
+der Server aus war, wartet WorkDiary und stellt später zu.
+
 **Empfehlung:** Prüfen Sie nach dem Einrichten einer neuen Anbindung den
 Healthcheck, beobachten Sie einige Tage die Inbox auf unerwartete
 Konflikte und richten Sie erst dann automatisierte Abläufe darauf ein.

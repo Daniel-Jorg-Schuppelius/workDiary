@@ -67,6 +67,24 @@ figé après la fin de la journée. Toute personne connectée peut saisir des
 trajets si votre organisation utilise le module ; un trajet appartient toujours
 à la personne qui l'a saisi.
 
+## Justificatif obligatoire
+
+Si la catégorie exige un justificatif, le frais ne peut être soumis qu'avec
+celui-ci. Ensuite :
+
+- **Remplacer un justificatif :** tant que le frais est soumis, au moins un
+  justificatif y reste joint. Téléversez d'abord le nouveau, puis supprimez
+  l'ancien.
+- **Changer de catégorie :** après la soumission, vous ne passez à une catégorie
+  avec justificatif obligatoire qu'une fois celui-ci téléversé.
+- **Approuver :** l'approbation vérifie à nouveau le justificatif. S'il manque,
+  la personne l'ajoute ou le frais est refusé.
+- **Après l'approbation**, aucun justificatif ne peut plus être supprimé, même
+  par les administrateurs.
+
+Dans un brouillon et après un refus, les justificatifs restent supprimables. Les
+forfaits repas n'ont pas besoin de justificatif.
+
 ## Associer un frais à une pièce comptable
 
 Si la même dépense figure déjà comme pièce entrante en comptabilité, associez

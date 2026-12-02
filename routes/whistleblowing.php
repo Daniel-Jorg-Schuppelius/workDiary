@@ -11,7 +11,7 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\Whistleblowing\{PublicPortalController, PublicReportController, ReporterMailboxController};
-use App\Http\Middleware\Whistleblowing\{EnsureMailboxSession, ResolvePortal};
+use App\Http\Middleware\Whistleblowing\{ApplyChosenLocale, EnsureMailboxSession, ResolvePortal};
 use Illuminate\Support\Facades\Route;
 
 /**
@@ -22,7 +22,7 @@ use Illuminate\Support\Facades\Route;
 // Neutrale Landingpage ohne Slug: erklaert das Portal generisch und verlinkt
 // das Postfach – gibt bewusst keine Organisation oder Portal-Existenz preis.
 Route::get('melden', [PublicPortalController::class, 'landing'])
-    ->middleware('throttle:wb-view')
+    ->middleware(['throttle:wb-view', ApplyChosenLocale::class])
     ->name('whistleblowing.landing');
 
 // Anonymes Postfach (Phase 4). Login NUR per Geheimnis, Cookie-Sitzung (kein
@@ -30,6 +30,7 @@ Route::get('melden', [PublicPortalController::class, 'landing'])
 // Portal-Slug interpretiert wird.
 Route::prefix('melden/postfach')
     ->name('whistleblowing.mailbox.')
+    ->middleware(ApplyChosenLocale::class)
     ->group(function (): void {
         Route::get('/', [ReporterMailboxController::class, 'login'])
             ->middleware('throttle:wb-view')->name('login');

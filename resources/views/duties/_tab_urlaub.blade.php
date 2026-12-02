@@ -52,6 +52,11 @@
                     </td>
                     <td>
                         <x-status-badge size="sm" :tone="$v->statusTone()">{{ $v->statusLabel() }}</x-status-badge>
+                        @if ($v->isPartiallyApproved())
+                            <span class="tooltip tooltip-right" data-tip="{{ __('vacation.partially_approved.hint') }}">
+                                <x-status-badge size="sm" tone="info">{{ __('vacation.partially_approved.label') }}</x-status-badge>
+                            </span>
+                        @endif
                         @if ($v->reject_reason)
                             <span class="tooltip tooltip-right" data-tip="{{ $v->reject_reason }}">
                                 <x-icon name="info" class="text-error" />

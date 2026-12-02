@@ -23,6 +23,7 @@ use App\Models\Platform\User;
 use App\Models\Project\Project;
 use App\Models\Protocol\Protocol;
 use App\Models\Supplier\Supplier;
+use App\Support\Tz;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
@@ -135,6 +136,6 @@ class WarrantyPeriod extends Model {
     }
 
     public function isRunning(): bool {
-        return $this->status === WarrantyStatus::Open && ! $this->ends_on->isPast();
+        return $this->status === WarrantyStatus::Open && ! Tz::isDayOver($this->ends_on);
     }
 }

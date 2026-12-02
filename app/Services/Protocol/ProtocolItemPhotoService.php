@@ -14,6 +14,7 @@ use App\Enums\Protocol\{ProtocolEventType, ProtocolItemPhotoPhase};
 use App\Models\Attachments\Attachment;
 use App\Models\Platform\User;
 use App\Models\Protocol\{Protocol, ProtocolItem, ProtocolItemPhoto};
+use App\Services\Attachments\FileAttacher;
 use App\Support\MorphMap;
 use CommonToolkit\Helper\Data\NumberHelper;
 use CommonToolkit\Helper\FileSystem\File as ToolkitFile;
@@ -69,6 +70,8 @@ class ProtocolItemPhotoService {
         if ($file->getSize() > self::MAX_BYTES) {
             throw new InvalidArgumentException(sprintf('Foto ueberschreitet Maximalgroesse von %d Bytes.', self::MAX_BYTES));
         }
+
+        FileAttacher::ensureQuota((int) $file->getSize(), 'photo', (int) $this->protocolFor($item)->organization_id);
 
         $disk = (string) ($options['disk'] ?? 'local');
         $folder = 'protocol-photos/' . now()->format('Y/m');

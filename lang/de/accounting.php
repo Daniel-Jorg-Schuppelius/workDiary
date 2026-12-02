@@ -323,6 +323,7 @@ return [
         ],
         'blocker' => [
             'missing_rule' => 'Keine Buchungsregel für :role:criteria.',
+            'tax_code_not_valid' => 'Das Steuerkennzeichen :code der Buchungsregel „:role“ gilt am :date nicht oder ist stillgelegt — in der Buchungsregel ein gültiges Kennzeichen wählen oder im Kontenplan eines anlegen.',
             'handed_over' => 'Der Beleg ist bereits in einem exportierten Buchungsstapel enthalten.',
             'no_tax_breakdown' => 'Der Beleg hat keine Steueraufschlüsselung.',
             'no_amount' => 'Der Beleg hat keinen Betrag.',
@@ -330,6 +331,7 @@ return [
             'sovereignty' => 'Für diesen Zeitraum führt die Organisation kein lokales Hauptbuch.',
             'changed_since_posting' => 'Die Quelle hat sich nach dem Buchen geändert (z. B. Erstattung) — Buchungssatz stornieren und neu buchen.',
             'foreign_currency' => 'Der Vorgang lautet auf :currency, die Buchhaltung führt :base — Zahlungen, Kasse und Anlagen in Fremdwährung bucht sie nicht.',
+            'bank_foreign_currency' => 'Der Umsatz lautet auf :currency, die Buchhaltung führt :base. Er lässt sich hier nicht buchen: Buchen Sie den umgerechneten Betrag von Hand und legen Sie den Umsatz im Zahlungsabgleich beiseite.',
             'unsupported_target' => 'Für dieses Zahlungsziel gibt es noch keinen Buchungsweg.',
             'prepayment_exceeds_invoice' => 'Die angerechnete Vorauszahlung übersteigt die Rechnung — den Überschuss zuerst erstatten.',
             'cancelled_invoice_unposted' => 'Zuerst die stornierte Rechnung :number buchen — der Stornobeleg gleicht ihren offenen Posten aus.',

@@ -170,7 +170,7 @@ final class WarehouseBinTest extends TestCase {
         // Bestandsübersicht zeigt die Platzspalte mit Saldo je Platz.
         $this->actingAs($this->admin)
             ->get(route('inventory.stock', ['warehouse' => $this->warehouse->sqid]))
-            ->assertOk()->assertSee('A: 7.0000');
+            ->assertOk()->assertSee('A: 7');
 
         // Platz eines anderen Lagers → Fehler, keine Buchung.
         $other = Warehouse::factory()->create(['organization_id' => $this->organization->id]);

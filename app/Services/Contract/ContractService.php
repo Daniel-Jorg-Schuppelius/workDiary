@@ -24,7 +24,7 @@ use App\Services\Concerns\AssertsStatusTransition;
 use App\Services\Notification\NotificationDispatcher;
 use App\Services\Numbering\NumberSequenceService;
 use App\Services\Reselling\Contracts\ContractObligationSink;
-use App\Support\DocumentLocale;
+use App\Support\{DocumentLocale, Tz};
 use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -202,7 +202,7 @@ class ContractService implements ContractObligationSink {
      */
     public function generateNoticeObligation(Contract $contract): ?ContractObligation {
         $deadline = $this->noticeDeadline($contract);
-        if ((int) ($contract->notice_period_days ?? 0) <= 0 || $deadline->isPast()) {
+        if ((int) ($contract->notice_period_days ?? 0) <= 0 || Tz::isDayOver($deadline)) {
             return null;
         }
 

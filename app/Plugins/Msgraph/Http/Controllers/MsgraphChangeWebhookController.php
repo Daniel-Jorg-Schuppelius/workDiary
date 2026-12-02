@@ -71,6 +71,7 @@ class MsgraphChangeWebhookController extends Controller {
         if ($calendar instanceof MsgraphConnection) {
             if (WebhookSignature::tokenValid((string) ($calendar->webhook_secret ?? ''), $clientState)
                 && ! \App\Plugins\Support\PluginTenantGate::blocks((int) $calendar->organization_id)
+                && ! \App\Plugins\Support\PluginTenantGate::switchedOff(\App\Plugins\Msgraph\MsgraphPlugin::ID, (int) $calendar->organization_id)
                 && Cache::add('msgraph:wake:calendar:' . $calendar->id, true, self::DEBOUNCE_SECONDS)) {
                 MsgraphCalendarWakeJob::dispatch((int) $calendar->organization_id);
             }
@@ -85,6 +86,7 @@ class MsgraphChangeWebhookController extends Controller {
         if ($link instanceof MsgraphTaskListLink) {
             if (WebhookSignature::tokenValid((string) ($link->webhook_secret ?? ''), $clientState)
                 && ! \App\Plugins\Support\PluginTenantGate::blocks((int) $link->organization_id)
+                && ! \App\Plugins\Support\PluginTenantGate::switchedOff(\App\Plugins\Msgraph\MsgraphPlugin::ID, (int) $link->organization_id)
                 && Cache::add('msgraph:wake:todo:' . $link->id, true, self::DEBOUNCE_SECONDS)) {
                 MsgraphTodoWakeJob::dispatch((int) $link->organization_id, (int) $link->id);
             }

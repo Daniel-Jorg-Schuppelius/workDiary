@@ -139,6 +139,15 @@ return [
     'preamble' => [
         'title' => 'Observaciones preliminares',
     ],
+    'catalog_edition' => [
+        'title' => 'Asignar edición',
+        'hint' => 'El catálogo «:catalog» no indica la edición de la norma. Elija a qué edición se refieren los números. Los números no cambian.',
+        'field' => 'Edición de la norma',
+        'submit' => 'Asignar',
+        'assigned' => 'Edición asignada: :edition.',
+        'required' => 'Elija una edición.',
+        'not_assignable' => 'A este catálogo no se le puede asignar ninguna edición.',
+    ],
     'preflight' => [
         'catalog_without_edition' => 'El catálogo de grupos de costes «:catalog» no indica la edición de la norma. Los grupos de costes se han importado; asigne la edición al catálogo antes de evaluar.',
         'version_unknown' => 'No se pudo detectar la versión GAEB.',

@@ -27,13 +27,8 @@
 @section('pdf-table')
     @include('reports.pdf.charts._chart')
     @php
-        $shortType = function (?string $fqcn): string {
-            if ($fqcn === null || $fqcn === '') return '—';
-            $parts = explode('\\', $fqcn);
-            $short = end($parts) ?: $fqcn;
-            $key = 'entity-types.' . $short;
-            return \Illuminate\Support\Facades\Lang::has($key) ? (string) __($key) : $short;
-        };
+        /** Auch Aliase neuerer Modelle (MorphMap), nicht nur Klassennamen. */
+        $shortType = static fn (?string $type): string => \App\Support\EntityType::label($type) ?: '—';
         /** Übersetzte Audit-Event-Bezeichnungen (mit Fallback auf den Roh-Key). */
         $eventLabel = function (string $event): string {
             $key = 'audit-events.' . $event;

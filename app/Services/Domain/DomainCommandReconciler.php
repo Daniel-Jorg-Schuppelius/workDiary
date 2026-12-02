@@ -46,21 +46,27 @@ class DomainCommandReconciler {
     ) {}
 
     public function reconcileOpen(DomainProviderConnection $connection, ?DomainProviderAdapter $adapter = null): int {
+        // Nicht abgleichbare Befehle bleiben „unklar“: sie zählen nicht aufs Kontingent, sonst sperren sie Jüngere aus.
         $commands = DomainProviderCommand::query()
             ->withoutGlobalScopes()
             ->where('connection_id', $connection->id)
             ->where('status', DomainProviderCommandStatus::Unknown->value)
-            ->orderBy('id')
-            ->limit(self::BATCH)
-            ->get();
-        if ($commands->isEmpty()) {
-            return 0;
-        }
+            ->lazyById(self::BATCH);
 
-        $adapter ??= $this->resolver->for($connection);
         $settled = 0;
+        $asked = 0;
         foreach ($commands as $command) {
             $command->setRelation('connection', $connection);
+            if (! $this->readable($command)) {
+                $this->note($command, ['code' => 'manual_check']);
+
+                continue;
+            }
+            if ($asked >= self::BATCH) {
+                break;
+            }
+            $asked++;
+            $adapter ??= $this->resolver->for($connection);
             if ($this->reconcile($command, $adapter)->status !== DomainProviderCommandStatus::Unknown) {
                 $settled++;
             }

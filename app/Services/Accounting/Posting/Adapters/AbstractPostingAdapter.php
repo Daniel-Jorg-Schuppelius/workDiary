@@ -13,12 +13,13 @@ declare(strict_types=1);
 namespace App\Services\Accounting\Posting\Adapters;
 
 use App\Enums\Finance\PostingAccountRole;
-use App\Models\Accounting\{AccountingAccount, AccountingPostingRule, AccountingProfile, FixedAsset};
+use App\Models\Accounting\{AccountingAccount, AccountingPostingRule, AccountingProfile, AccountingTaxCode, FixedAsset};
 use App\Models\Accounting\AccountingEntry;
 use App\Models\Finance\DatevBookingSource;
 use App\Models\Platform\Organization;
 use App\Services\Accounting\ExchangeRateService;
 use App\Services\Accounting\Posting\{PostingInboxWindow, PostingProposalLine, PostingRuleResolver, PostingSourceAdapter};
+use App\Support\CarbonFmt;
 use Carbon\CarbonImmutable;
 use CommonToolkit\Enums\CurrencyCode;
 use CommonToolkit\Helper\Data\NumberHelper;
@@ -73,6 +74,34 @@ abstract class AbstractPostingAdapter implements PostingSourceAdapter {
     }
 
     /**
+     * Steuerkennzeichen der Regel in der Fassung des Belegtags — wie bei der
+     * Handbuchung. Ohne gültige Fassung (Stichtag, stillgelegt) ein Blocker.
+     *
+     * @param  list<string>  $blockers
+     */
+    protected function taxCodeOn(?AccountingPostingRule $rule, CarbonImmutable $on, array &$blockers): ?AccountingTaxCode {
+        $code = $rule?->taxCode;
+        if (! $code instanceof AccountingTaxCode) {
+            return null;
+        }
+        $valid = app(PostingInboxWindow::class)->remember(
+            implode('|', ['taxcode', $code->id, $on->toDateString()]),
+            static fn (): ?AccountingTaxCode => $code->versionOn($on),
+        );
+        if (! $valid instanceof AccountingTaxCode) {
+            $blockers[] = (string) __('accounting.inbox.blocker.tax_code_not_valid', [
+                'code' => $code->code,
+                'role' => $rule->role->label(),
+                'date' => CarbonFmt::fdate($on),
+            ]);
+        }
+
+        return $valid;
+    }
+
+    /**
+     * Das Kennzeichen der Regel trägt die Zeile nur über {@see taxCodeOn()}.
+     *
      * @param  numeric-string  $debit
      * @param  numeric-string  $credit
      * @param  string|null  $counterpartyType  Morph-Alias der Gegenpartei (`MorphMap::alias()`), nie der Klassenname
@@ -87,6 +116,7 @@ abstract class AbstractPostingAdapter implements PostingSourceAdapter {
         ?string $counterpartyType = null,
         ?int $counterpartyId = null,
         ?string $taxAmount = null,
+        ?AccountingTaxCode $taxCode = null,
     ): ?PostingProposalLine {
         $account = $rule->account;
         if ($account === null) {
@@ -99,7 +129,7 @@ abstract class AbstractPostingAdapter implements PostingSourceAdapter {
             account: $account,
             debit: $debit,
             credit: $credit,
-            taxCodeId: $rule->accounting_tax_code_id,
+            taxCodeId: $taxCode?->id,
             taxAmount: $taxAmount,
             memo: $memo,
             counterpartyType: $counterpartyType,
@@ -276,7 +306,7 @@ abstract class AbstractPostingAdapter implements PostingSourceAdapter {
             return null;
         }
 
-        $line = $this->line($role, $rule, $debit, $credit, $asset->displayNo() . ' ' . $asset->name);
+        $line = $this->line($role, $rule, $debit, $credit, $asset->displayNo() . ' ' . $asset->name, taxCode: $this->taxCodeOn($rule, $on, $blockers));
         if ($line instanceof PostingProposalLine) {
             $ruleVersions[] = $rule->versionTag();
         }

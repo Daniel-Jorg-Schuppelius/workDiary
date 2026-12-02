@@ -661,6 +661,7 @@ return [
         'conflict_resolved' => 'External system conflict resolved',
         'data_ownership_changed' => 'Data ownership changed',
         'inbox_resolved' => 'Inbox item resolved',
+        'outbox_resent' => 'Failed transfer sent again',
         'ownership_blocked' => 'Write attempt held back by data ownership',
         'ownership_overridden' => 'Data ownership conflict taken over',
         'settings_changed' => 'Integration settings changed',

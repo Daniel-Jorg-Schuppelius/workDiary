@@ -29,8 +29,8 @@ interface CustomFieldSubject {
 
     public function customValues(): FieldValues;
 
-    /** @param  array<string, mixed>  $input */
-    public function syncCustomFields(array $input): void;
+    /** @param  array<string, mixed>|null  $input  null = nichts gesendet, die Werte bleiben stehen */
+    public function syncCustomFields(?array $input): void;
 
     /** @return list<string> */
     public function customFieldTexts(): array;

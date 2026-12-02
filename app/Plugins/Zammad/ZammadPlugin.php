@@ -15,6 +15,7 @@ use App\Plugins\Contracts\{Plugin, PluginCapability};
 use App\Plugins\Support\ApiHealthProbe;
 use App\Plugins\Zammad\Contracts\ZammadGatewayFactory;
 use App\Plugins\Zammad\Models\ZammadConnection;
+use App\Plugins\Zammad\Services\ZammadQueueOwnership;
 
 /**
  * Helpdesk-/Ticketsystem-Anbindung Zammad (Feature 060, MVP-129).
@@ -96,6 +97,15 @@ class ZammadPlugin extends AbstractPlugin implements \App\Plugins\Contracts\Writ
 
             return (string) __('Verbunden mit :url.', ['url' => $connection->base_url]);
         });
+    }
+
+    public function onActivate(int $organizationId): void {
+        app(ZammadQueueOwnership::class)->syncOrganization($organizationId);
+    }
+
+    /** Ohne Import führt Zammad die Ziel-Queue nicht mehr; ihre Tickets blieben sonst gesperrt. */
+    public function onDeactivate(int $organizationId): void {
+        app(ZammadQueueOwnership::class)->syncOrganization($organizationId);
     }
 
     /** Bereiche der Datenführerschaft, in die das Plugin schreibt (MVP-1592). */

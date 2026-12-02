@@ -9,7 +9,10 @@
 {{-- Offene-Punkte-Panel. Erwartet: $subject (Model), $subjectKind ('diary'|'project'|'customer'|'asset') --}}
 @php
     // Filter (MVP-1597): Status, Schwere, zuständige Person — serverseitig über die Seitenadresse.
-    $issueTotal = $subject->openIssues()->count();
+    // Ohne openIssue.viewAny nur, was die Person sehen darf — Liste, Zahlen und Filter.
+    $issueViewer = auth()->user();
+    $visibleIssues = fn () => $subject->openIssues()->visibleTo($issueViewer);
+    $issueTotal = $visibleIssues()->count();
     $issueStatus = \App\Enums\OpenIssue\OpenIssueStatus::tryFrom((string) request('issue_status'));
     $issueSeverity = \App\Enums\OpenIssue\OpenIssueSeverity::tryFrom((string) request('issue_severity'));
     $issueAssigneeRaw = (string) request('issue_assignee');
@@ -18,11 +21,11 @@
         : null;
     $issueFiltered = $issueStatus !== null || $issueSeverity !== null || $issueAssigneeRaw !== '';
     $issueAssignees = \App\Models\Platform\User::query()
-        ->whereIn('id', $subject->openIssues()->reorder()->whereNotNull('assignee_user_id')->select('assignee_user_id'))
+        ->whereIn('id', $visibleIssues()->reorder()->whereNotNull('assignee_user_id')->select('assignee_user_id'))
         ->orderBy('name')
         ->get(['id', 'name']);
     /** @var \Illuminate\Database\Eloquent\Collection<int, \App\Models\Diary\OpenIssue> $issues */
-    $issues = $subject->openIssues()
+    $issues = $visibleIssues()
         ->when($issueStatus !== null, fn ($q) => $q->where('status', $issueStatus->value))
         ->when($issueSeverity !== null, fn ($q) => $q->where('severity', $issueSeverity->value))
         ->when($issueAssigneeRaw === 'none', fn ($q) => $q->whereNull('assignee_user_id'))
@@ -105,7 +108,7 @@
                 @endphp
                 <li id="open-issue-{{ $issue->id }}" class="rounded-box border border-base-300 bg-base-200 p-4">
                     <div class="flex flex-wrap items-start justify-between gap-3">
-                        <div class="min-w-0 flex-1">
+                        <div class="min-w-0 grow basis-full xl:basis-96">
                             <div class="mb-1 flex flex-wrap items-center gap-2">
                                 <x-status-badge :tone="$statusTone">{{ $status->label() }}</x-status-badge>
                                 <x-status-badge :tone="$sevTone">{{ $sev->label() }}</x-status-badge>
@@ -159,7 +162,7 @@
                             @endforeach
                         </div>
 
-                        <div class="flex flex-wrap gap-1">
+                        <div class="flex max-w-full flex-wrap gap-1 xl:max-w-sm xl:justify-end">
                             @can('view', $issue)
                                 <x-icon-btn icon="visibility" size="xs" tone="outline" data-entry-modal-trigger
                                             :href="route('open-issues.show', $issue)" show-label>{{ __('open-issue.action.details') }}</x-icon-btn>

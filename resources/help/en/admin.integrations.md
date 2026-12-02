@@ -86,6 +86,23 @@ attempted again; detected conflicts (e.g. when the external system
 changed in the meantime) are routed back to the inbox for
 clarification. Nothing gets lost and nothing is written twice.
 
+If a delivery still fails after the retries, it appears as a case in the
+inbox. Use “Send again” there to trigger it anew; the case closes as soon
+as the external system confirms. If it is unclear whether the operation
+arrived (sent, no response), WorkDiary first asks for an explicit
+confirmation: check in the external system first, otherwise the
+operation will exist there twice. Connectors with their own check on the
+case, such as orgaMAX, keep their actions.
+
+A case of a failed transfer offers neither “Accept remote” nor “Keep
+local”: it has no remote state. What remains is “Send again”, “Dismiss”
+and the integration’s own actions.
+
+If the delivery job is lost, for example in a crash, WorkDiary also reports
+the transfer as a case after 24 hours. It is then no longer sent on its
+own. If the queue is only lagging because the server was off, WorkDiary
+waits and delivers later.
+
 **Recommendation:** After setting up a new connector, check its
 health status, watch the inbox for unexpected conflicts for a few
 days, and only then build automated workflows on top of it.

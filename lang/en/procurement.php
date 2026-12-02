@@ -599,6 +599,10 @@ return [
             'received' => 'Goods receipt booked from notice.',
             'cancelled' => 'Shipping notice cancelled.',
         ],
+        'error' => [
+            'not_open' => 'The advice is no longer open: its goods receipt has already been posted or it has been cancelled.',
+            'received_no_cancel' => 'The goods receipt of this advice has already been posted. A posted advice cannot be cancelled.',
+        ],
     ],
     // Pflichtnachweise Subunternehmer (Feature 117, MVP-606).
     'credential_types' => [

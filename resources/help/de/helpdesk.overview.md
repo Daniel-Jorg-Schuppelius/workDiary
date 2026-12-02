@@ -101,7 +101,8 @@ haben.
 Tickets einer Queue, sind Statuswechsel und Antworten an den Kunden in
 WorkDiary gesperrt; das Ticket trägt einen Hinweis. Zuweisung, interne
 Notizen, Zeiten und Abrechnung bleiben möglich. Stellen Sie das Ticketziel
-der Anbindung zurück, führt WorkDiary die Queue wieder selbst.
+der Anbindung zurück oder schalten Sie die Anbindung ab, führt WorkDiary die
+Queue wieder selbst.
 
 **Vertraulichkeit:** Ein vertrauliches Ticket sehen nur Bearbeiter,
 Beobachter, das Team der Queue und Administratoren. Sie setzen die Stufe bei

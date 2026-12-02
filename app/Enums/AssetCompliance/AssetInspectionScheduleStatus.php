@@ -47,8 +47,8 @@ enum AssetInspectionScheduleStatus: string implements HasLabel, HasStatusTransit
             // Ein stornierter Prüfauftrag gibt seine Termine wieder frei.
             self::Announced => [self::Planned, self::InProgress, self::Done, self::Missed, self::Cancelled],
             self::InProgress => [self::Planned, self::Done, self::Missed, self::Cancelled],
-            // Eine versäumte Prüfung lässt sich nachholen oder absagen.
-            self::Missed => [self::Done, self::Cancelled],
+            // Eine versäumte Prüfung lässt sich nachholen, neu vergeben (Prüfauftrag) oder absagen.
+            self::Missed => [self::Planned, self::Announced, self::InProgress, self::Done, self::Cancelled],
             self::Done, self::Cancelled => [],
         };
     }
@@ -60,6 +60,16 @@ enum AssetInspectionScheduleStatus: string implements HasLabel, HasStatusTransit
             self::Cancelled => 'ghost',
             default => 'info',
         };
+    }
+
+    /**
+     * Für einen Prüfauftrag wählbar — auch versäumte Termine, sonst ließe sich
+     * eine überfällige Prüfung nicht vergeben.
+     *
+     * @return list<string>
+     */
+    public static function orderableValues(): array {
+        return [self::Planned->value, self::Announced->value, self::Missed->value];
     }
 
     public function isOpen(): bool {

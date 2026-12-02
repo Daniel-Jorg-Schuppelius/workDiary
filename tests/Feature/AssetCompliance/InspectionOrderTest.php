@@ -146,6 +146,90 @@ final class InspectionOrderTest extends TestCase {
         $this->assertSame(AssetInspectionScheduleStatus::Planned, $this->schedule->fresh()?->status);
     }
 
+    /** Auftrag mit Angebot für einen Tag; `$accept` nimmt es an. */
+    private function offeredOrder(string $plannedOn, bool $accept = true): AssetInspectionOrder {
+        $order = app(InspectionOrderService::class)->create($this->organization, $this->provider, 'x', 'labor@kalib.test', [$this->schedule->id], $this->admin);
+        app(InspectionOrderService::class)->offer($order, ['offer_amount' => '100', 'offer_planned_on' => $plannedOn]);
+
+        return $accept ? app(InspectionOrderService::class)->decide($order, true, $this->admin) : $order;
+    }
+
+    /** MVP-1923: Der vereinbarte Tag steht am Prüftermin und schützt vor „Versäumt“. */
+    public function test_accepted_date_reaches_the_schedule_and_keeps_it_open(): void {
+        $this->travelTo('2027-03-01 09:00:00');
+        $this->schedule->update(['due_on' => '2027-03-10']);
+        $this->offeredOrder('2027-03-20');
+        $this->assertSame('2027-03-20', $this->schedule->fresh()?->planned_on?->toDateString());
+
+        $this->travelTo('2027-03-11 02:00:00');
+        $this->assertSame(0, app(AssetComplianceService::class)->markMissedSchedules($this->organization));
+        $this->travelTo('2027-03-20 02:00:00');
+        $this->assertSame(0, app(AssetComplianceService::class)->markMissedSchedules($this->organization), 'Am vereinbarten Tag noch nicht versäumt.');
+        $this->assertSame(AssetInspectionScheduleStatus::InProgress, $this->schedule->fresh()?->status);
+
+        $this->travelTo('2027-03-21 02:00:00');
+        $this->assertSame(1, app(AssetComplianceService::class)->markMissedSchedules($this->organization));
+        $this->assertSame(AssetInspectionScheduleStatus::Missed, $this->schedule->fresh()?->status);
+    }
+
+    /** Altbestand: angenommen, bevor der Tag am Termin ankam. */
+    public function test_deadline_run_respects_orders_accepted_before_the_fix(): void {
+        $this->travelTo('2027-03-01 09:00:00');
+        $this->schedule->update(['due_on' => '2027-03-10']);
+        $this->offeredOrder('2027-03-20');
+        $this->schedule->refresh()->update(['planned_on' => null]);
+
+        $this->travelTo('2027-03-15 02:00:00');
+        $this->assertSame(0, app(AssetComplianceService::class)->markMissedSchedules($this->organization));
+        $this->travelTo('2027-03-21 02:00:00');
+        $this->assertSame(1, app(AssetComplianceService::class)->markMissedSchedules($this->organization));
+    }
+
+    public function test_accepting_revives_a_schedule_that_was_missed_meanwhile(): void {
+        $this->travelTo('2027-03-01 09:00:00');
+        $this->schedule->update(['due_on' => '2027-03-10']);
+        $order = $this->offeredOrder('2027-03-20', accept: false);
+        $this->travelTo('2027-03-12 02:00:00');
+        app(AssetComplianceService::class)->markMissedSchedules($this->organization);
+        $this->assertSame(AssetInspectionScheduleStatus::Missed, $this->schedule->fresh()?->status);
+
+        app(InspectionOrderService::class)->decide($order, true, $this->admin);
+
+        $this->assertSame(AssetInspectionScheduleStatus::InProgress, $this->schedule->fresh()?->status);
+        $this->assertSame('2027-03-20', $this->schedule->fresh()?->planned_on?->toDateString());
+    }
+
+    public function test_cancel_frees_a_missed_schedule_for_a_new_order(): void {
+        $this->travelTo('2027-03-01 09:00:00');
+        $this->schedule->update(['due_on' => '2027-03-10']);
+        $order = $this->offeredOrder('2027-03-20');
+        $this->travelTo('2027-03-25 02:00:00');
+        app(AssetComplianceService::class)->markMissedSchedules($this->organization);
+        $this->assertSame(AssetInspectionScheduleStatus::Missed, $this->schedule->fresh()?->status);
+
+        $this->actingAs($this->admin)->post(route('asset-compliance.orders.cancel', $order))->assertSessionHas('success');
+        $this->assertSame(AssetInspectionScheduleStatus::Planned, $this->schedule->fresh()?->status);
+        $this->assertNull($this->schedule->fresh()?->planned_on, 'Der vereinbarte Tag gilt nicht mehr.');
+
+        // Auch nach dem nächsten Fristenlauf lässt sich der Termin neu vergeben.
+        app(AssetComplianceService::class)->markMissedSchedules($this->organization);
+        $this->assertSame(AssetInspectionScheduleStatus::Missed, $this->schedule->fresh()?->status);
+        $this->get(route('asset-compliance.orders.create'))->assertOk()->assertSee('Messschieber');
+        app(InspectionOrderService::class)->create($this->organization, $this->provider, 'y', 'labor@kalib.test', [$this->schedule->id], $this->admin);
+        $this->assertSame(AssetInspectionScheduleStatus::Announced, $this->schedule->fresh()?->status);
+    }
+
+    /** Ein von Hand geplanter Tag bleibt beim Storno eines nicht angenommenen Auftrags stehen. */
+    public function test_cancel_before_acceptance_keeps_the_planned_day(): void {
+        $this->travelTo('2027-03-01 09:00:00');
+        $this->schedule->update(['planned_on' => '2027-03-20', 'due_on' => '2027-03-25']);
+        $order = $this->offeredOrder('2027-03-20', accept: false);
+
+        app(InspectionOrderService::class)->cancel($order, $this->admin);
+
+        $this->assertSame('2027-03-20', $this->schedule->fresh()?->planned_on?->toDateString());
+    }
+
     /** Sicherheitsaudit 2026-10-04, pub-3: der Link endet mit der Mandantensperre. */
     public function test_order_link_is_locked_for_a_suspended_tenant(): void {
         $this->actingAs($this->admin)->post(route('asset-compliance.orders.store'), [

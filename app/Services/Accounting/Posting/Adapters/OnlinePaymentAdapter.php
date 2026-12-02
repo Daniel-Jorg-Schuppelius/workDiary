@@ -14,7 +14,7 @@ namespace App\Services\Accounting\Posting\Adapters;
 
 use App\Enums\Finance\{PostingAccountRole, PostingSourceKind, SettlementKind};
 use App\Enums\Invoicing\OnlinePaymentStatus;
-use App\Models\Accounting\{AccountingEntry, AccountingPostingRule};
+use App\Models\Accounting\{AccountingEntry, AccountingPostingRule, AccountingTaxCode};
 use App\Models\Customer\Customer;
 use App\Models\Invoicing\{Invoice, OnlinePayment};
 use App\Models\Platform\Organization;
@@ -150,11 +150,9 @@ class OnlinePaymentAdapter extends AbstractPostingAdapter {
 
         foreach ($pairs as $pair) {
             [$role, $rule, $debit, $credit, $customerId, $taxAmount] = $pair;
-            $line = $this->line($role, $rule, $debit, $credit, $memo, $customerId !== null ? MorphMap::alias(Customer::class) : null, $customerId, $taxAmount);
             // Anzahlung: Kennzeichen und Steuer stehen an der Nettozeile, die Steuerzeile trägt keines.
-            if (array_key_exists(6, $pair)) {
-                $line = $line?->withTax($pair[6], $taxAmount);
-            }
+            $taxCode = array_key_exists(6, $pair) ? $pair[6] : $this->taxCodeOn($rule, $bookedOn, $blockers);
+            $line = $this->line($role, $rule, $debit, $credit, $memo, $customerId !== null ? MorphMap::alias(Customer::class) : null, $customerId, $taxAmount, $taxCode);
             if ($line instanceof PostingProposalLine) {
                 $lines[] = $line;
                 $ruleVersions[] = $rule->versionTag();
@@ -193,7 +191,7 @@ class OnlinePaymentAdapter extends AbstractPostingAdapter {
      *
      * @param  numeric-string  $rate
      * @param  list<string>  $blockers
-     * @return list<array{0: PostingAccountRole, 1: AccountingPostingRule, 2: numeric-string, 3: numeric-string, 4: int|null, 5: numeric-string|null, 6?: int|null}>
+     * @return list<array{0: PostingAccountRole, 1: AccountingPostingRule, 2: numeric-string, 3: numeric-string, 4: int|null, 5: numeric-string|null, 6?: AccountingTaxCode|null}>
      */
     private function advancePairs(Organization $organization, OnlinePayment $payment, string $rate, ?int $customerId, ?AccountingPostingRule $transit, CarbonImmutable $on, array &$blockers): array {
         $context = ['tax_rate' => $rate];
@@ -212,8 +210,8 @@ class OnlinePaymentAdapter extends AbstractPostingAdapter {
         [$net, $taxAmount] = $this->advances->split($payment->gross_amount, $rate);
         $pairs = [[PostingAccountRole::PaymentTransit, $transit, $payment->gross_amount->getAmount(), '0.00', null, null]];
         $hasTax = $taxed && ! NumberHelper::isZeroPrecise($taxAmount);
-        $taxCodeId = $advance->accounting_tax_code_id ?? ($hasTax ? $tax->accounting_tax_code_id : null);
-        $pairs[] = [PostingAccountRole::AdvanceReceived, $advance, '0.00', $net, $customerId, $hasTax ? $taxAmount : null, $taxCodeId];
+        $taxCode = $this->taxCodeOn($advance->taxCode !== null || ! $hasTax ? $advance : $tax, $on, $blockers);
+        $pairs[] = [PostingAccountRole::AdvanceReceived, $advance, '0.00', $net, $customerId, $hasTax ? $taxAmount : null, $taxCode];
         if ($hasTax) {
             $pairs[] = [PostingAccountRole::TaxOutput, $tax, '0.00', $taxAmount, null, null, null];
         }
@@ -222,7 +220,7 @@ class OnlinePaymentAdapter extends AbstractPostingAdapter {
             [$refundNet, $refundTax] = $this->advances->split($payment->refunded_amount, $rate);
             $refundHasTax = $taxed && ! NumberHelper::isZeroPrecise($refundTax);
             // Der Steuerbetrag trägt das Vorzeichen der Wirkung — die Erstattung mindert die Umsatzsteuer.
-            $pairs[] = [PostingAccountRole::AdvanceReceived, $advance, $refundNet, '0.00', $customerId, $refundHasTax ? NumberHelper::negatePrecise($refundTax) : null, $taxCodeId];
+            $pairs[] = [PostingAccountRole::AdvanceReceived, $advance, $refundNet, '0.00', $customerId, $refundHasTax ? NumberHelper::negatePrecise($refundTax) : null, $taxCode];
             if ($refundHasTax) {
                 $pairs[] = [PostingAccountRole::TaxOutput, $tax, $refundTax, '0.00', null, null, null];
             }

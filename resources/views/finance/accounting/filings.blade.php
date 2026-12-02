@@ -81,7 +81,7 @@
                 <tr class="hover">
                     <td><x-status-badge :tone="$obligation->kind->tone()">{{ $obligation->kind->label() }}</x-status-badge></td>
                     <td class="font-mono text-sm">{{ $obligation->period_key }}</td>
-                    <td @class(['whitespace-nowrap', 'text-error font-medium' => ! $obligation->status->isDone() && $obligation->due_on->isPast()])>
+                    <td @class(['whitespace-nowrap', 'text-error font-medium' => ! $obligation->status->isDone() && \App\Support\Tz::isDayOver($obligation->due_on)])>
                         {{ $obligation->due_on->fdate() }}
                     </td>
                     <td><x-status-badge :tone="$obligation->status->tone()">{{ $obligation->status->label() }}</x-status-badge></td>

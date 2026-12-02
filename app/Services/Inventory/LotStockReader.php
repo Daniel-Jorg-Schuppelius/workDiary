@@ -48,22 +48,37 @@ final class LotStockReader {
         if ($forUpdate) {
             $query->lockForUpdate();
         }
-        $rows = $query->toBase()->get(['bin_id', 'stock_lot_id', 'qty_base']);
-        if ($rows->isEmpty()) {
+
+        return $this->sumByPlaceAndLot($query->toBase()->get(['bin_id', 'stock_lot_id', 'qty_base']));
+    }
+
+    /**
+     * Entnehmbare Chargensalden für Pickzettel und Zuteilung (MVP-1889): {@see balances()} ohne die Menge, die als
+     * Rückläufer in Quarantäne liegt. Sie steht physisch im Bestand (MVP-1882), ist aber bis zur Entscheidung
+     * zurückgehalten — Inventur, Chargenliste und Sperre zählen weiter den physischen Saldo.
+     *
+     * @return array<int, array<int, array{0: StockLot, 1: Decimal}>> bin_id|0 → Charge → [Charge, Saldo]
+     */
+    public function issuableBalances(ArticleVariant $variant, Warehouse $warehouse, ?WarehouseBin $bin = null, bool $forUpdate = false, ?OwnershipType $ownership = null, ?string $ownerRef = null): array {
+        $stock = $this->balances($variant, $warehouse, $bin, $forUpdate, $ownership, $ownerRef);
+        if ($stock === []) {
             return [];
         }
-
-        $lots = StockLot::query()->whereIn('id', $rows->pluck('stock_lot_id')->unique()->all())->get()->keyBy('id');
-        $stock = [];
-        foreach ($rows as $row) {
-            $lot = $this->currentLot($lots, (int) $row->stock_lot_id);
-            if ($lot === null) {
-                continue;
+        $held = $this->heldReturnRows(
+            static fn (Builder $query): Builder => $query
+                ->where('article_variant_id', $variant->id)
+                ->where('warehouse_id', $warehouse->id)
+                ->when($bin !== null, fn ($q) => $q->where('bin_id', $bin?->id))
+                ->when($ownership !== null, fn ($q) => $q->where('ownership_type', $ownership?->value))
+                ->when($ownerRef !== null, fn ($q) => $q->where('owner_ref', $ownerRef)),
+            $forUpdate,
+        );
+        foreach ($this->sumByPlaceAndLot($held) as $binKey => $lots) {
+            foreach ($lots as $lotId => [, $qty]) {
+                if (isset($stock[$binKey][$lotId])) {
+                    $stock[$binKey][$lotId][1] = $stock[$binKey][$lotId][1]->minus($qty);
+                }
             }
-            $binKey = (int) ($row->bin_id ?? 0);
-            $qty = Decimal::of((string) $row->qty_base, InventoryLedger::SCALE);
-            $entry = $stock[$binKey][(int) $lot->id] ?? null;
-            $stock[$binKey][(int) $lot->id] = [$lot, $entry !== null ? $entry[1]->plus($qty) : $qty];
         }
 
         return $stock;
@@ -173,8 +188,23 @@ final class LotStockReader {
     }
 
     /**
-     * Aktive Chargen mit positivem Saldo in einem Lager, je Variante in
-     * FEFO-Folge — Auswahl der manuellen Entnahme.
+     * Als Rückläufer in Quarantäne zurückgehaltene Chargenmenge der Variante je Platz (0 = ohne Platz) — der
+     * Pickzettel zieht sie vom physischen Platzbestand ab (MVP-1889).
+     *
+     * @return array<int, Decimal>
+     */
+    public function heldReturnsByPlace(ArticleVariant $variant, Warehouse $warehouse): array {
+        $held = $this->heldReturnRows(static fn (Builder $query): Builder => $query->where('article_variant_id', $variant->id)->where('warehouse_id', $warehouse->id), false);
+
+        return array_filter(
+            array_map(static fn (array $lots): Decimal => Decimal::sum(array_column($lots, 1), InventoryLedger::SCALE), $this->sumByPlaceAndLot($held)),
+            static fn (Decimal $qty): bool => ! $qty->isZero(),
+        );
+    }
+
+    /**
+     * Aktive Chargen mit positivem entnehmbarem Saldo in einem Lager, je Variante in
+     * FEFO-Folge — Auswahl der manuellen Entnahme. Rückläufer in Quarantäne zählen nicht (MVP-1889).
      *
      * @return list<array{0: StockLot, 1: Decimal}>
      */
@@ -199,6 +229,12 @@ final class LotStockReader {
             $qty = Decimal::of((string) $row->qty_base, InventoryLedger::SCALE);
             $sums[(int) $lot->id] = [$lot, isset($sums[(int) $lot->id]) ? $sums[(int) $lot->id][1]->plus($qty) : $qty];
         }
+        $held = $this->heldReturnRows(static fn (Builder $query): Builder => $query->where('warehouse_id', $warehouse->id), false);
+        foreach ($this->acrossPlaces($this->sumByPlaceAndLot($held)) as $lotId => [, $qty]) {
+            if (isset($sums[$lotId])) {
+                $sums[$lotId][1] = $sums[$lotId][1]->minus($qty);
+            }
+        }
 
         $issuable = array_values(array_filter($sums, static fn (array $entry): bool => $entry[0]->status === StockLotStatus::Active && $entry[1]->isPositive()));
         usort($issuable, static fn (array $a, array $b): int => [(int) $a[0]->article_variant_id, self::fefoKey($a[0])] <=> [(int) $b[0]->article_variant_id, self::fefoKey($b[0])]);
@@ -216,7 +252,7 @@ final class LotStockReader {
      * MHD zuletzt, dann Chargennummer — und die Summe gesperrter Chargen.
      * Chargen ohne positiven Saldo fehlen.
      *
-     * @param  array<int, array<int, array{0: StockLot, 1: Decimal}>>  $balances  aus {@see balances()}
+     * @param  array<int, array<int, array{0: StockLot, 1: Decimal}>>  $balances  aus {@see issuableBalances()}
      * @return array{0: list<array{0: StockLot, 1: Decimal}>, 1: Decimal}
      */
     public function pickable(array $balances, int $binKey): array {
@@ -249,7 +285,7 @@ final class LotStockReader {
      */
     public function allocate(ArticleVariant $variant, Warehouse $warehouse, string $qty, ?WarehouseBin $bin = null, ?StockLot $explicit = null, bool $allowNegative = false, OwnershipType $ownership = OwnershipType::Own, ?string $ownerRef = null): LotAllocation {
         $wanted = Decimal::of($qty, InventoryLedger::SCALE);
-        $balances = $this->balances($variant, $warehouse, $bin, forUpdate: true, ownership: $ownership, ownerRef: $ownerRef);
+        $balances = $this->issuableBalances($variant, $warehouse, $bin, forUpdate: true, ownership: $ownership, ownerRef: $ownerRef);
         $binKey = (int) ($bin->id ?? 0);
         if ($bin === null) {
             $balances = [0 => $this->acrossPlaces($balances)];
@@ -325,6 +361,58 @@ final class LotStockReader {
         }
 
         return $owner;
+    }
+
+    /**
+     * Bewegungen je Platz (0 = ohne Platz) und heutiger Charge summiert.
+     *
+     * @param  \Illuminate\Support\Collection<int, \stdClass>  $rows  mit `bin_id`, `stock_lot_id`, `qty_base`
+     * @return array<int, array<int, array{0: StockLot, 1: Decimal}>>
+     */
+    private function sumByPlaceAndLot(\Illuminate\Support\Collection $rows): array {
+        if ($rows->isEmpty()) {
+            return [];
+        }
+
+        $lots = StockLot::query()->whereIn('id', $rows->pluck('stock_lot_id')->unique()->all())->get()->keyBy('id');
+        $stock = [];
+        foreach ($rows as $row) {
+            $lot = $this->currentLot($lots, (int) $row->stock_lot_id);
+            if ($lot === null) {
+                continue;
+            }
+            $binKey = (int) ($row->bin_id ?? 0);
+            $qty = Decimal::of((string) $row->qty_base, InventoryLedger::SCALE);
+            $entry = $stock[$binKey][(int) $lot->id] ?? null;
+            $stock[$binKey][(int) $lot->id] = [$lot, $entry !== null ? $entry[1]->plus($qty) : $qty];
+        }
+
+        return $stock;
+    }
+
+    /**
+     * Quarantäne-Bewegungen von Rückläufern mit Charge, die auch physisch gebucht sind (wie {@see heldReturns()}):
+     * ihr Saldo ist die zurückgehaltene Menge.
+     *
+     * @param  \Closure(Builder<StockMovement>): Builder<StockMovement>  $scope  Eingrenzung auf Variante, Lager, Topf
+     * @return \Illuminate\Support\Collection<int, \stdClass>
+     */
+    private function heldReturnRows(\Closure $scope, bool $forUpdate): \Illuminate\Support\Collection {
+        $type = MorphMap::alias(ClaimRmaReturn::class);
+        $returns = static fn (): Builder => $scope(StockMovement::query())->whereNotNull('stock_lot_id')->where('source_type', $type);
+        $returnIds = $returns()
+            ->where('stock_state', StockState::Physical->value)
+            ->where('movement_type', StockMovementType::Return->value)
+            ->pluck('source_id')->unique()->all();
+        if ($returnIds === []) {
+            return new \Illuminate\Support\Collection();
+        }
+        $query = $returns()->whereIn('source_id', $returnIds)->whereIn('stock_state', [StockState::Quality->value, StockState::Blocked->value]);
+        if ($forUpdate) {
+            $query->lockForUpdate();
+        }
+
+        return $query->toBase()->get(['bin_id', 'stock_lot_id', 'qty_base']);
     }
 
     /**

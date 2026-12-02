@@ -33,7 +33,9 @@ Remarques :
 
 - **Désactiver plutôt que supprimer** : dès que des valeurs existent,
   désactivez la liste — les valeurs enregistrées sont conservées et peuvent
-  être réaffichées.
+  être réaffichées, même si la fiche est enregistrée entre-temps.
+- **Supprimer un seul champ** : sa valeur disparaît au prochain enregistrement
+  de la fiche concernée.
 - **Les clés dérivent du libellé** et restent stables même si vous renommez
   le libellé.
 - **Les profils métier** apportent des champs adaptés ; vos propres champs

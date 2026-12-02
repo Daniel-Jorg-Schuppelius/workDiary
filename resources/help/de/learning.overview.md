@@ -192,7 +192,9 @@ Projekt gehören seine Einzelmitglieder und die Mitglieder seiner Teams; am
 Standort eingesetzt ist, wer im Zeitraum an einem Kontrollpunkt des Standorts
 gestempelt hat oder ein Zutrittsmedium für den Standort hält. Personen, die zu Beginn des Zeitraums
 beschäftigt waren und inzwischen ausgeschieden sind, stehen mit dem Vermerk
-„ausgeschieden am …“ in der Mappe — gefragt ist der Stand am Stichtag. Mit
+„ausgeschieden am …“ in der Mappe — gefragt ist der Stand am Stichtag. Es
+zählen Eintritts- und Austrittstag; ohne Austrittstag der Tag, an dem das Konto
+gesperrt wurde. Portalzugänge von Kunden stehen nicht in der Mappe. Mit
 Anlass gibt es die Mappe zusätzlich als **ZIP**: die Mappe als PDF und JSON,
 jedes Zertifikat als eigene PDF-Datei und eine Index-Datei (CSV), die jede
 Zeile ihrer Datei zuordnet. Bei mehr als 300 Zertifikaten grenzen Sie die

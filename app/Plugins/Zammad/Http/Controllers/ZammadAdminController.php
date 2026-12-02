@@ -16,12 +16,13 @@ use App\Models\Project\Project;
 use App\Models\ServiceTicket\ServiceQueue;
 use App\Plugins\Support\Concerns\{ManagesPluginConnection, ResolvesPluginOrgContext};
 use App\Plugins\Zammad\Models\ZammadConnection;
-use App\Plugins\Zammad\Services\ZammadTicketImporter;
+use App\Plugins\Zammad\Services\{ZammadQueueOwnership, ZammadTicketImporter};
 use App\Plugins\Zammad\ZammadPlugin;
 use App\Services\Licensing\FeatureFlagResolver;
 use App\Support\{ErrorText, SqidEncoder, UrlSafety};
 use CommonToolkit\Helper\Data\WebLinkHelper;
 use Illuminate\Http\{RedirectResponse, Request};
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 use InvalidArgumentException;
 use RuntimeException;
@@ -142,7 +143,10 @@ class ZammadAdminController extends Controller {
             $attributes['webhook_secret'] = $secret;
         }
 
-        $connection->forceFill($attributes)->save();
+        DB::transaction(static function () use ($connection, $attributes): void {
+            $connection->forceFill($attributes)->save();
+            app(ZammadQueueOwnership::class)->syncOrganization((int) $connection->organization_id);
+        });
         $connection->audit('zammad.connection_saved', [
             'by_user_id' => (int) $admin->id,
             'active' => $connection->active,
@@ -201,9 +205,16 @@ class ZammadAdminController extends Controller {
         return $this->queueConnectionRun(ZammadConnection::class, 'zammad:sync', [], 'zammad.sync_manual', 'zammad::zammad.flash.sync_done', 'zammad::zammad.flash.no_connection');
     }
 
-    /** Deaktiviert die Anbindung; Aufgaben und Referenzen bleiben erhalten (DoD). */
+    /** Deaktiviert die Anbindung; Aufgaben und Referenzen bleiben erhalten (DoD), die Ziel-Queue führt WorkDiary wieder selbst. */
     public function disconnect(): RedirectResponse {
-        return $this->deactivateConnection(ZammadConnection::class, 'zammad.disconnected', 'zammad::zammad.flash.disconnected');
+        return $this->deactivateConnection(
+            ZammadConnection::class,
+            'zammad.disconnected',
+            'zammad::zammad.flash.disconnected',
+            static function (int $organizationId): void {
+                app(ZammadQueueOwnership::class)->syncOrganization($organizationId);
+            },
+        );
     }
 
     /**

@@ -94,11 +94,13 @@ interface InventoryValuationStrategy {
      * zu {@see raiseBook()}: die Menge ist schon abgegangen, nur das Buch blieb stehen. Der Durchschnitt bleibt und folgt
      * dem Bestand auch ins Minus; FIFO/FEFO verbrauchen die überzähligen Schichtreste in Verfahrensfolge, bei
      * Negativbestand alle. Ein Buch auf oder unter dem Bestand bleibt unverändert. Den Bestand sperrt der Aufrufer vorher.
+     * FIFO/FEFO leiten die Charge der fehlenden Menge her, wo Schichtrest und Chargensaldo sie eindeutig nennen
+     * (MVP-1891). Ohne `$apply` wird nur gerechnet — dasselbe Urteil für den Probelauf.
      *
      * @param numeric-string $physicalQty
-     * @return array{qty: numeric-string, value: numeric-string} entfernte Menge und ihr Buchwert, beides "0.0000" ohne Überhang
+     * @return array{qty: numeric-string, value: numeric-string, lots: array<string, numeric-string>|null} entfernte Menge und ihr Buchwert, beides "0.0000" ohne Überhang; `lots`: gesenkte Menge je Chargennummer ('' = ohne Charge), leer wenn die Charge nicht eindeutig war (Verfahrensfolge), null ohne Chargenbezug
      */
-    public function lowerBook(ArticleVariant $variant, Warehouse $warehouse, string $physicalQty): array;
+    public function lowerBook(ArticleVariant $variant, Warehouse $warehouse, string $physicalQty, bool $apply = true): array;
 
     /**
      * Aktueller Ist-Stückkostenwert für die nächste Entnahme (gleitender
@@ -111,7 +113,7 @@ interface InventoryValuationStrategy {
     /**
      * Bewertung aller Varianten eines Lagers nach diesem Verfahren (Durchschnitt und Wert in einer Query).
      *
-     * @return array<int, array{avg: numeric-string, value: numeric-string}> Variante → Bewertung
+     * @return array<int, array{avg: numeric-string, value: numeric-string, currency: CurrencyCode}> Variante → Bewertung
      */
     public function summariesForWarehouse(Warehouse $warehouse): array;
 }

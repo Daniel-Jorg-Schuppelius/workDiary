@@ -277,6 +277,58 @@ final class CatalogRuleTest extends TestCase {
         $this->assertSame(1, $response->viewData('preview')['mapped']);
     }
 
+    /** MVP-1918: Nennt die Datei keine Ausgabe, lässt sie sich auf der Seite einmal zuordnen. */
+    public function test_catalog_without_edition_gets_one_on_the_edition_page(): void {
+        $this->catalog->update(['type' => 'cost group DIN 276', 'name' => 'DIN 276']);
+        $item = $this->item('01.0100', 'Baugrube');
+        BoqCatalogAssignment::query()->create([
+            'organization_id' => $this->organization->id,
+            'bill_of_quantity_id' => $this->bill->id,
+            'assignable_type' => $item->getMorphClass(),
+            'assignable_id' => $item->id,
+            'catalog_key' => $this->catalog->catalog_key,
+            'code' => '310',
+            'source' => 'import',
+        ]);
+        $url = route('bill-of-quantities.catalog-edition', $this->bill);
+
+        $this->actingAs($this->admin)->get($url)->assertOk()
+            ->assertSee(__('gaeb.catalog_edition.title'))
+            ->assertSee('name="edition"', false);
+        $this->post($url, ['edition' => ''])->assertSessionHasErrors('edition');
+        $this->assertSame('cost group DIN 276', $this->catalog->refresh()->type);
+
+        $this->post($url, ['edition' => $this->registry->sqid])
+            ->assertRedirect(route('bill-of-quantities.catalog-assignment', $this->bill))
+            ->assertSessionHasNoErrors();
+        $this->assertSame($this->registry->gaeb_type, $this->catalog->refresh()->type);
+        $this->assertSame('310', $item->catalogAssignments()->first()?->code);
+
+        // Danach ist die Ausgabe bekannt: normaler Wechsel, keine zweite erste Zuordnung.
+        $this->get($url)->assertOk()->assertDontSee(__('gaeb.catalog_edition.title'))->assertSee(__('Zielausgabe wählen'));
+        $this->expectException(\RuntimeException::class);
+        app(\App\Services\Gaeb\CatalogEditionMigrationService::class)->assignFirst($this->catalog, $this->registry);
+    }
+
+    public function test_first_assignment_needs_the_right_to_change_the_project(): void {
+        $this->catalog->update(['type' => 'cost group DIN 276']);
+        $reader = User::factory()->buchhaltung()->create(['organization_id' => $this->organization->id]);
+
+        $this->actingAs($reader)->post(route('bill-of-quantities.catalog-edition', $this->bill), ['edition' => $this->registry->sqid])->assertForbidden();
+
+        $this->assertSame('cost group DIN 276', $this->catalog->refresh()->type);
+    }
+
+    /** Eine andere, unbekannte Ausgabe wird nicht umgedeutet. */
+    public function test_unknown_edition_is_not_offered_for_a_first_assignment(): void {
+        $this->catalog->update(['type' => 'cost group DIN 276 1993-06']);
+
+        $this->actingAs($this->admin)->get(route('bill-of-quantities.catalog-edition', $this->bill))
+            ->assertOk()->assertDontSee('name="edition"', false);
+        $this->post(route('bill-of-quantities.catalog-edition', $this->bill), ['edition' => $this->registry->sqid])->assertOk();
+        $this->assertSame('cost group DIN 276 1993-06', $this->catalog->refresh()->type);
+    }
+
     public function test_rule_list_renders(): void {
         $this->rule();
 

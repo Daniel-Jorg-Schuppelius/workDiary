@@ -177,7 +177,7 @@
                             <a class="link" href="{{ route('dataprotection.attachment.download', $attachment) }}">{{ $attachment->filename }}</a>
                             <span class="inline-flex items-center gap-2">
                                 @if ($attachment->valid_until)
-                                    @if ($attachment->valid_until->isPast())
+                                    @if (\App\Support\Tz::isDayOver($attachment->valid_until))
                                         <x-status-badge tone="error" size="xs">{{ __('abgelaufen am :date', ['date' => $attachment->valid_until->fdate()]) }}</x-status-badge>
                                     @else
                                         <x-status-badge tone="info" size="xs">{{ __('gültig bis :date', ['date' => $attachment->valid_until->fdate()]) }}</x-status-badge>

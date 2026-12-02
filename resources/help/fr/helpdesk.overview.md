@@ -106,8 +106,8 @@ propre contrat.
 tickets d’une file, les changements de statut et les réponses au client sont
 verrouillés dans WorkDiary et le ticket affiche un avis. L’attribution, les
 notes internes, les temps et la facturation restent possibles. Dès que vous
-rétablissez la cible des tickets de l’intégration, WorkDiary gère de nouveau
-la file.
+rétablissez la cible des tickets de l’intégration ou désactivez l’intégration,
+WorkDiary gère de nouveau la file.
 
 **Confidentialité :** un ticket confidentiel n’est visible que par le
 responsable, les observateurs, l’équipe de la file et les administrateurs.

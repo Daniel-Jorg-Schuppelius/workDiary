@@ -40,8 +40,7 @@ class OrgaMaxOutboxCases {
     ) {}
 
     public static function isOutboxCase(IntegrationInboxItem $item): bool {
-        return $item->plugin_id === OrgaMaxPlugin::ID
-            && str_starts_with((string) $item->dedupe_key, IntegrationInboxItem::DEDUPE_OUTBOX_FAILED);
+        return $item->plugin_id === OrgaMaxPlugin::ID && $item->isOutboxFailure();
     }
 
     /** Outbox-Eintrag des Falls, sofern seine Operation eine Entscheidung zulässt. */
@@ -98,7 +97,7 @@ class OrgaMaxOutboxCases {
      *
      * @return bool|null true: ausgeführt, Fall geschlossen; false: laut orgaMAX nicht ausgeführt; null: nichts steht mehr
      *
-     * @throws \RuntimeException|\APIToolkit\Exceptions\ApiException solange orgaMAX es nicht entscheidet
+     * @throws \InvalidArgumentException|\RuntimeException|\APIToolkit\Exceptions\ApiException solange orgaMAX es nicht entscheidet
      */
     public function recheck(IntegrationInboxItem $item, IntegrationOutboxEntry $entry): ?bool {
         if ($entry->status === IntegrationOutboxStatus::Confirmed) {
@@ -142,8 +141,7 @@ class OrgaMaxOutboxCases {
             return false;
         }
         $this->dispatcher->settle($entry, null);
-        $this->outbox->requeue($entry);
 
-        return true;
+        return $this->outbox->requeue($entry);
     }
 }

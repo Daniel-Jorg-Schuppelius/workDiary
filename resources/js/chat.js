@@ -747,6 +747,15 @@ function initChat(root) {
             renderFilePreview();
             clearReply();
             autoGrow();
+        } else if (r.status === 422) {
+            // Abgelehnt (z. B. Speicherkontingent): Eingabe bleibt stehen, der Grund wird genannt.
+            const problem = await r.json().catch(() => null);
+            if (problem?.message) {
+                window.notifyAction?.({
+                    message: problem.message,
+                    tone: "error",
+                });
+            }
         }
     });
 

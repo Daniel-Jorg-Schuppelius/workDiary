@@ -323,6 +323,7 @@ return [
         ],
         'blocker' => [
             'missing_rule' => 'Aucune règle comptable pour :role:criteria.',
+            'tax_code_not_valid' => 'Le code de taxe :code de la règle d’écriture « :role » n’est pas valable au :date ou est désactivé — choisissez un code valable dans la règle d’écriture ou créez-en un dans le plan comptable.',
             'handed_over' => 'La pièce fait déjà partie d\'un lot exporté.',
             'no_tax_breakdown' => 'La pièce ne comporte pas de ventilation de TVA.',
             'no_amount' => 'La pièce ne comporte aucun montant.',
@@ -330,6 +331,7 @@ return [
             'sovereignty' => 'Sur cette période, l\'organisation ne tient pas de grand livre local.',
             'changed_since_posting' => 'La source a changé après la comptabilisation (p. ex. un remboursement) — annulez l’écriture et comptabilisez-la à nouveau.',
             'foreign_currency' => 'L’opération est en :currency, la comptabilité en :base — les paiements, la caisse et les immobilisations en devise ne sont pas comptabilisés.',
+            'bank_foreign_currency' => 'Le mouvement est en :currency, la comptabilité en :base. Il ne peut pas être comptabilisé ici : saisissez le montant converti à la main et mettez le mouvement de côté dans le rapprochement des paiements.',
             'unsupported_target' => 'Aucun chemin comptable n\'existe encore pour cette cible de paiement.',
             'prepayment_exceeds_invoice' => 'L\'acompte imputé dépasse la facture — remboursez d\'abord l\'excédent.',
             'cancelled_invoice_unposted' => 'Comptabilisez d\'abord la facture annulée :number — le document d\'annulation solde son poste ouvert.',

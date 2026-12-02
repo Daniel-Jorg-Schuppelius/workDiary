@@ -66,6 +66,13 @@ class ImageMetaUploader {
             ]);
         }
 
+        // Ein Bildtausch zählt nur mit dem Mehrbedarf und vor dem Löschen des alten Bilds.
+        $additional = (int) $file->getSize() - (int) $parent->attachments()->where('meta_type', $meta)->sum('size');
+        if ($additional > 0) {
+            $organizationId = $parent instanceof Organization ? $parent->id : $parent->organization_id;
+            FileAttacher::ensureQuota($additional, $fieldName, $organizationId === null ? null : (int) $organizationId);
+        }
+
         $this->delete($parent, $meta);
 
         $folder = 'attachments/' . now()->format('Y/m');

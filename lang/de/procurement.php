@@ -599,6 +599,10 @@ return [
             'received' => 'Wareneingang aus Avis gebucht.',
             'cancelled' => 'Lieferavis storniert.',
         ],
+        'error' => [
+            'not_open' => 'Das Lieferavis ist nicht mehr offen: Sein Wareneingang ist bereits gebucht oder es ist storniert.',
+            'received_no_cancel' => 'Der Wareneingang dieses Lieferavis ist bereits gebucht. Ein gebuchtes Avis lässt sich nicht stornieren.',
+        ],
     ],
     // Pflichtnachweise Subunternehmer (Feature 117, MVP-606).
     'credential_types' => [

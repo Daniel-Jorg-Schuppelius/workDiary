@@ -22,4 +22,9 @@ return [
         'resubmit_hint' => 'Al guardar, presenta de nuevo la solicitud.',
         'not_decidable' => 'La solicitud está en corrección en manos de la persona solicitante y solo puede decidirse tras presentarla de nuevo.',
     ],
+    // Zweistufige Genehmigung: nach der ersten Freigabe gesperrt (MVP-1916).
+    'partially_approved' => [
+        'label' => 'Primera aprobación concedida',
+        'hint' => 'La solicitud ya no se puede modificar. Para otro período, cancélela y presente una nueva solicitud.',
+    ],
 ];

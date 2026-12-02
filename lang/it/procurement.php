@@ -599,6 +599,10 @@ return [
             'received' => 'Entrata merci registrata dall’avviso.',
             'cancelled' => 'Avviso di spedizione annullato.',
         ],
+        'error' => [
+            'not_open' => 'L’avviso di consegna non è più aperto: la sua entrata merci è già registrata oppure è annullato.',
+            'received_no_cancel' => 'L’entrata merci di questo avviso di consegna è già registrata. Un avviso registrato non può essere annullato.',
+        ],
     ],
     // Pflichtnachweise Subunternehmer (Feature 117, MVP-606).
     'credential_types' => [

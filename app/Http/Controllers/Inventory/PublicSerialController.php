@@ -38,18 +38,24 @@ class PublicSerialController extends Controller {
         abort_unless($org instanceof Organization, 404);
 
         $serialNo = $request->string('serial')->toString();
-        $serial = $serialNo !== '' ? $this->serials->lookup($org->id, $serialNo) : null;
-        $parcel = $serial?->parcels()->first();
+        // Eine Nummer kann es bei mehreren Artikeln geben (MVP-1898): dann zeigt der Pass jeden Treffer mit seinem Artikel.
+        $matches = [];
+        foreach ($serialNo !== '' ? $this->serials->matches($org->id, $serialNo) : [] as $serial) {
+            $parcel = $serial->parcels()->first();
+            $matches[] = [
+                'serial' => $serial,
+                // Packstück „x von n“ (MVP-900) — ohne Sendungsnummer, die verriete den Empfangsort.
+                'parcel' => $parcel,
+                'parcelCount' => $parcel !== null ? ShipmentParcel::query()->where('stock_delivery_id', $parcel->stock_delivery_id)->count() : null,
+            ];
+        }
 
         return view('public.serial-passport', [
             'token' => $token,
             'query' => $serialNo,
-            'serial' => $serial,
+            'matches' => $matches,
             'searched' => $serialNo !== '',
             'orgName' => $org->name,
-            // Packstück „x von n“ (MVP-900) — ohne Sendungsnummer, die verriete den Empfangsort.
-            'parcel' => $parcel,
-            'parcelCount' => $parcel !== null ? ShipmentParcel::query()->where('stock_delivery_id', $parcel->stock_delivery_id)->count() : null,
         ]);
     }
 }

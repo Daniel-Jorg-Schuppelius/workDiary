@@ -10,6 +10,8 @@
 
 namespace Tests\Feature\Plugins\Calendly;
 
+use App\Models\Platform\PluginSetting;
+use App\Plugins\Calendly\CalendlyPlugin;
 use App\Plugins\Calendly\Enums\{CalendlyConnectionStatus, CalendlyWebhookSubscriptionStatus};
 use App\Plugins\Calendly\Jobs\CalendlyIngestJob;
 use App\Plugins\Calendly\Models\{CalendlyConnection, CalendlyWebhookDelivery, CalendlyWebhookSubscription};
@@ -122,6 +124,17 @@ final class CalendlyWebhookTest extends TestCase {
         $this->assertSame($this->organization->id, (int) $delivery->organization_id);
         $this->assertSame('invitee.created', $delivery->event_name);
         Queue::assertPushed(CalendlyIngestJob::class, fn (CalendlyIngestJob $job): bool => $job->organizationId === $this->organization->id);
+    }
+
+    /** MVP-1910: Abgeschaltet heißt, dass auch ein gültiger Anstoß von außen nichts auslöst. */
+    public function test_switched_off_plugin_ignores_a_valid_delivery(): void {
+        Queue::fake();
+        PluginSetting::query()->updateOrCreate(['organization_id' => $this->organization->id, 'plugin_id' => CalendlyPlugin::ID], ['enabled' => false]);
+
+        $this->postWebhook($this->payload())->assertOk()->assertJson(['status' => 'ignored']);
+
+        $this->assertSame(0, CalendlyWebhookDelivery::query()->count());
+        Queue::assertNothingPushed();
     }
 
     public function test_duplicate_body_is_idempotent(): void {

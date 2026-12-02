@@ -19,7 +19,7 @@ use App\Plugins\Etsy\EtsyPlugin;
 use App\Plugins\Etsy\Exceptions\EtsyApiException;
 use App\Plugins\Etsy\Models\{EtsyConnection, EtsyReceipt};
 use Carbon\CarbonImmutable;
-use RuntimeException;
+use InvalidArgumentException;
 
 /**
  * Versand-Rückkanal über die Integrations-Outbox (Feature 101, MVP-497):
@@ -40,12 +40,13 @@ class EtsyShipmentDispatcher implements IntegrationOutboxDispatcher {
 
     public function dispatch(IntegrationOutboxEntry $entry): bool {
         if ((string) $entry->operation !== 'receipt_shipped') {
-            throw new RuntimeException('Unbekannte Etsy-Operation: ' . (string) $entry->operation);
+            throw new InvalidArgumentException('Unbekannte Etsy-Operation: ' . (string) $entry->operation);
         }
 
-        $receipt = $entry->subject()->withoutGlobalScopes()->first();
+        // Ohne Bezug hätte die Beziehung keine Tabelle: MariaDB bräche die Abfrage ab.
+        $receipt = $entry->subject_type !== null ? $entry->subject()->withoutGlobalScopes()->first() : null;
         if (! $receipt instanceof EtsyReceipt || (int) $receipt->organization_id !== (int) $entry->organization_id) {
-            throw new RuntimeException('receipt_shipped ohne (org-eigene) Spiegelzeile.');
+            throw new InvalidArgumentException('receipt_shipped ohne (org-eigene) Spiegelzeile.');
         }
 
         // Duplikatschutz: bereits gemeldet/versendet → bestätigter No-op.
@@ -58,7 +59,7 @@ class EtsyShipmentDispatcher implements IntegrationOutboxDispatcher {
             ->where('organization_id', $entry->organization_id)
             ->first();
         if (! $connection instanceof EtsyConnection || ! $connection->isActive()) {
-            throw new RuntimeException('Etsy-Verbindung nicht aktiv.');
+            throw new InvalidArgumentException('Etsy-Verbindung nicht aktiv.');
         }
 
         $payload = (array) $entry->payload;

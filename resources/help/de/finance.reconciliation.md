@@ -76,7 +76,10 @@ Spese als erstattet.
 - **Saldenkette:** Eröffnungssaldo + Summe der Umsätze wird gegen den
   Schlusssaldo geprüft; Differenzen werden als Warnung ausgewiesen.
 - **Fremdwährung:** Umsätze in abweichender Währung werden nur erkannt und zur
-  manuellen Klärung markiert.
+  manuellen Klärung markiert. **Auf Sachkonto buchen**, **Auf Klärungskonto
+  buchen** und die Kontierungsvorschläge nehmen sie nicht an, weil der Betrag
+  sonst 1:1 in der Buchwährung stünde. Buchen Sie den umgerechneten Betrag von
+  Hand und legen Sie den Umsatz mit **Beiseitelegen** beiseite.
 
 ## Datenschutz
 

@@ -115,7 +115,7 @@ class DiaryCaseFileController extends Controller {
             ->orderByDesc('occurred_at')
             ->get();
 
-        $openIssues = $diary->openIssues()->with(['assignee:id,name', 'creator:id,name'])->get();
+        $openIssues = $diary->openIssues()->visibleTo($viewer)->with(['assignee:id,name', 'creator:id,name'])->get();
 
         // Dienstmittel/Assets (Feature 009 Akzeptanz 1; Vollaudit 2026-07, M5):
         // Gegenstand des Auftrags (diary.asset_id) + beim Checkout auf den

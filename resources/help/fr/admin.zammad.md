@@ -178,6 +178,15 @@ d’abord confirmation.
 - **Déconnecter** ne fait que désactiver la connexion. Les tâches et les liens
   sont conservés, et rien ne change dans Zammad. Pour la réactiver, cochez
   **Actif** et enregistrez.
+- Tant que la connexion est désactivée (**Déconnecter**, enregistrement sans
+  **Actif** ou plugin désactivé), WorkDiary gère de nouveau lui-même la file
+  de la cible des tickets : statut et réponses sont déverrouillés. Après la
+  réactivation, Zammad gère de nouveau la file. WorkDiary ne transmet pas à
+  Zammad ce que vous avez modifié entre-temps ; si Zammad ferme un ticket, le
+  prochain import ferme aussi le ticket de service encore ouvert. Les tickets
+  que vous avez créés vous-même dans la file entre-temps sont alors
+  verrouillés : déplacez-les vers une autre file depuis le
+  **Tableau des files**.
 - Les tâches ne sont jamais supprimées, même si le ticket disparaît dans
   Zammad.
 

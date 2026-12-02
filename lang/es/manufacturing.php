@@ -177,6 +177,7 @@ return [
             'facturation_status' => 'Estado de facturación',
             'consumed' => 'Consumido',
             'actual_cost' => 'Costes reales',
+            'installed_serials' => 'Montados: :serials',
         ],
         'flash' => [
             'created' => 'Orden creada.',
@@ -194,6 +195,7 @@ return [
             'resumed' => 'Orden de nuevo en curso.',
             'deliver_needs_variant_warehouse' => 'La entrega requiere una variante y un almacén.',
             'consumed' => 'Consumo registrado.',
+            'consumed_without_serials' => 'Consumo registrado, pero solo se indicaron :chosen de :qty números de serie. Los demás números siguen «En stock».',
             'consume_not_allowed' => 'El consumo solo es posible para órdenes liberadas o en curso.',
         ],
         'error' => [

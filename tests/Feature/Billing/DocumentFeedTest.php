@@ -107,6 +107,23 @@ final class DocumentFeedTest extends TestCase {
         );
     }
 
+    /** MVP-1925: Ohne Belegdatum zählt der Ortstag der Anlage, im Sommer wie im Winter. */
+    public function test_documents_created_after_midnight_belong_to_the_local_day(): void {
+        $dates = [];
+        foreach (['2026-07-01 22:30:00' => '2026-07-02', '2026-01-14 23:30:00' => '2026-01-15', '2026-07-01 21:30:00' => '2026-07-01'] as $utc => $local) {
+            $this->travelTo(CarbonImmutable::parse($utc, 'UTC'));
+            $quote = \App\Models\Sales\Quote::factory()->create(['organization_id' => $this->organization->id, 'customer_id' => $this->customer->id]);
+            $dates[(string) $quote->number] = $local;
+        }
+        $this->travelBack();
+
+        $rows = (new DocumentFeedQuery($this->filters()))->paginate(50, 'date', 'desc')->getCollection();
+        foreach ($dates as $number => $local) {
+            $row = $rows->firstWhere('number', $number);
+            $this->assertSame($local, substr((string) $row?->doc_date, 0, 10), $number);
+        }
+    }
+
     public function test_classification_maps_direction_and_sign(): void {
         $sales = VoucherTypes::classify('salesinvoice');
         $this->assertSame(DocumentDirection::Outgoing, $sales->direction);

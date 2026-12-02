@@ -599,6 +599,10 @@ return [
             'received' => 'Réception enregistrée depuis l’avis.',
             'cancelled' => 'Avis de livraison annulé.',
         ],
+        'error' => [
+            'not_open' => 'L’avis de livraison n’est plus ouvert : sa réception est déjà enregistrée ou il est annulé.',
+            'received_no_cancel' => 'La réception de cet avis de livraison est déjà enregistrée. Un avis enregistré ne peut pas être annulé.',
+        ],
     ],
     // Pflichtnachweise Subunternehmer (Feature 117, MVP-606).
     'credential_types' => [

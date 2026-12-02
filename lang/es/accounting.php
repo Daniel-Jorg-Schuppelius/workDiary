@@ -323,6 +323,7 @@ return [
         ],
         'blocker' => [
             'missing_rule' => 'No hay regla contable para :role:criteria.',
+            'tax_code_not_valid' => 'El código de impuesto :code de la regla de contabilización «:role» no es válido el :date o está desactivado; elija un código válido en la regla o cree uno en el plan contable.',
             'handed_over' => 'El documento ya forma parte de un lote exportado.',
             'no_tax_breakdown' => 'El documento no tiene desglose de impuestos.',
             'no_amount' => 'El documento no tiene importe.',
@@ -330,6 +331,7 @@ return [
             'sovereignty' => 'En este periodo la organización no lleva un libro mayor local.',
             'changed_since_posting' => 'El origen cambió después de la contabilización (p. ej., un reembolso): anule el asiento y contabilícelo de nuevo.',
             'foreign_currency' => 'La operación está en :currency, la contabilidad en :base — los pagos, la caja y los activos en moneda extranjera no se contabilizan.',
+            'bank_foreign_currency' => 'El movimiento está en :currency, la contabilidad en :base. No se puede contabilizar aquí: registre a mano el importe convertido y aparte el movimiento en la conciliación de pagos.',
             'unsupported_target' => 'Todavía no hay vía contable para este destino de pago.',
             'prepayment_exceeds_invoice' => 'El pago anticipado imputado supera la factura: reembolse primero el excedente.',
             'cancelled_invoice_unposted' => 'Contabilice primero la factura anulada :number: el documento de anulación compensa su partida abierta.',

@@ -14,8 +14,9 @@ namespace App\Services\Inventory;
 
 use App\Enums\Inventory\{OwnershipType, ScanAction, StockMovementType};
 use App\Models\Article\ArticleVariant;
-use App\Models\Inventory\{StockLot, StockMovement, Warehouse};
+use App\Models\Inventory\{StockLot, StockMovement, StockSerial, Warehouse};
 use App\Models\Platform\Organization;
+use CommonToolkit\Helper\Data\NumberHelper;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
@@ -31,6 +32,7 @@ class ScanActionService {
         private readonly InventoryLedger $ledger,
         private readonly InventoryValuationManager $valuation,
         private readonly ManualStockReceipt $receipts,
+        private readonly SerialService $serials,
     ) {}
 
     /**
@@ -42,10 +44,7 @@ class ScanActionService {
      */
     public function book(string $code, ScanAction $action, Warehouse $warehouse, string $qty, array $options = []): StockMovement|StockIssue {
         $match = $this->resolver->resolve($code);
-        $variant = $match->variant;
-        if (! $variant instanceof ArticleVariant) {
-            throw new RuntimeException('Unbekannter oder nicht bestandsführender Code: ' . trim($code));
-        }
+        $variant = $match->bookableVariant($code);
 
         // MVP-1584: Eingabe in einer Einheit des Artikels, gebucht wird in Basiseinheit.
         $entered = EnteredQuantity::of($variant, $qty, $options['unit'] ?? null);
@@ -76,7 +75,7 @@ class ScanActionService {
             ScanAction::Issue => $organization instanceof Organization
                 ? $this->valuation->forVariant($variant, $organization)->issue($variant, $warehouse, $qty, actorUserId: $actor, lot: $match->lot, entered: $entered)
                 : $this->ledger->issue($variant, $warehouse, $qty, actorUserId: $actor, lot: $match->lot, entered: $entered),
-            ScanAction::Transfer => $this->transfer($variant, $warehouse, $options['target'] ?? null, $entered, $actor, $match->lot),
+            ScanAction::Transfer => $this->transfer($variant, $warehouse, $options['target'] ?? null, $entered, $actor, $match->lot, $match->serial),
         };
     }
 
@@ -85,21 +84,30 @@ class ScanActionService {
      * Charge, sonst FEFO, Rest ohne Charge) und je Teil mit derselben Charge
      * im Ziel-Lager zugebucht — dort bleibt sie pickbar. Das Bewertungsbuch
      * wandert zum selben Wert mit (MVP-1726); ohne Organisation gibt es keins.
+     * Eine gescannte Seriennummer zieht mit um (MVP-1901), sonst fehlte sie am
+     * Zielort in der Auslieferung.
      */
-    private function transfer(ArticleVariant $variant, Warehouse $from, ?Warehouse $to, EnteredQuantity $entered, ?int $actor, ?StockLot $scanned): StockIssue {
+    private function transfer(ArticleVariant $variant, Warehouse $from, ?Warehouse $to, EnteredQuantity $entered, ?int $actor, ?StockLot $scanned, ?StockSerial $serial): StockIssue {
         if (! $to instanceof Warehouse) {
             throw new RuntimeException('Umlagerung ohne Ziel-Lager.');
         }
 
         $organization = $from->organization;
-        if ($organization instanceof Organization) {
-            return $this->valuation->forVariant($variant, $organization)->transfer($variant, $from, $to, $entered->base, $actor, $scanned, $entered);
-        }
 
-        return DB::transaction(function () use ($variant, $from, $to, $entered, $actor, $scanned): StockIssue {
-            $leaving = $this->ledger->issue($variant, $from, $entered->base, actorUserId: $actor, lot: $scanned, entered: $entered, type: StockMovementType::TransferOut);
-            foreach ($leaving as $out) {
-                $this->ledger->transferIn($variant, $out, $to, $entered);
+        return DB::transaction(function () use ($variant, $from, $to, $entered, $actor, $scanned, $serial, $organization): StockIssue {
+            // Die Nummer vor dem Bestand sperren; sie steht für genau ein Stück.
+            $moves = $serial instanceof StockSerial && NumberHelper::comparePrecise($entered->base, '1', InventoryLedger::SCALE) === 0
+                && (int) $this->serials->lockAndRefresh($serial)->warehouse_id === (int) $from->id;
+            if ($organization instanceof Organization) {
+                $leaving = $this->valuation->forVariant($variant, $organization)->transfer($variant, $from, $to, $entered->base, $actor, $scanned, $entered);
+            } else {
+                $leaving = $this->ledger->issue($variant, $from, $entered->base, actorUserId: $actor, lot: $scanned, entered: $entered, type: StockMovementType::TransferOut);
+                foreach ($leaving as $out) {
+                    $this->ledger->transferIn($variant, $out, $to, $entered);
+                }
+            }
+            if ($moves) {
+                $this->serials->relocate($serial, $to);
             }
 
             return $leaving;

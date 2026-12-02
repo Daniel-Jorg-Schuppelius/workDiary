@@ -86,3 +86,8 @@ Benachrichtigung und einen Eintrag im Arbeitsvorrat, sieht den Hinweis im
 Dialog **Urlaubsantrag bearbeiten**, ändert den Antrag und reicht ihn mit
 **Speichern** neu ein. Bis dahin lässt er sich weder genehmigen noch
 ablehnen; zurückziehen kann die Person ihn mit **Stornieren**.
+
+**Nach der ersten Freigabe:** Bei zweistufiger Genehmigung zeigt der Antrag
+nach der ersten Freigabe **Erste Freigabe erteilt**. Ab dann lässt er sich
+nicht mehr ändern oder löschen, denn die Freigabe gilt genau diesem Zeitraum.
+Für einen anderen Zeitraum stornieren Sie den Antrag und stellen einen neuen.

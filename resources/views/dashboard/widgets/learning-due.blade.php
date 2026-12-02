@@ -21,7 +21,7 @@
             @foreach ($enrollments as $enrollment)
                 <li class="flex flex-wrap items-center justify-between gap-2 rounded-box border border-base-300 bg-base-200 px-3 py-2">
                     <a href="{{ route('learning.my.show', $enrollment) }}" class="link link-primary min-w-0 truncate">{{ $enrollment->course?->title ?? '—' }}</a>
-                    <x-status-badge size="xs" :tone="$enrollment->due_at?->isPast() ? 'error' : 'ghost'">{{ $enrollment->due_at?->fdate() ?? $enrollment->status->label() }}</x-status-badge>
+                    <x-status-badge size="xs" :tone="\App\Support\Tz::isDayOver($enrollment->due_at) ? 'error' : 'ghost'">{{ $enrollment->due_at?->fdate() ?? $enrollment->status->label() }}</x-status-badge>
                 </li>
             @endforeach
         </ul>

@@ -14,6 +14,7 @@ namespace Tests\Feature\Diary;
 
 use App\Enums\Diary\Status;
 use App\Enums\Finance\TransferStatus;
+use App\Enums\Invoicing\InvoiceStatus;
 use App\Enums\Procedure\ProcedureRunStatus;
 use App\Enums\Protocol\{ProtocolSignatureMethod, ProtocolSignatureRole, ProtocolStatus};
 use App\Events\Invoicing\{InvoiceCancelled, InvoiceIssued};
@@ -283,6 +284,78 @@ class OrderLifecycleCompletionTest extends TestCase {
         $service->cancel($transfer, 'Beleg verworfen', $this->user);
 
         $this->assertSame(Status::AcceptedFinal, $order->refresh()->status);
+    }
+
+    private function signedProtocol(DiaryEntry $order): Protocol {
+        return Protocol::factory()->create([
+            'organization_id' => $order->organization_id,
+            'subject_type' => MorphMap::alias(DiaryEntry::class),
+            'subject_id' => $order->id,
+            'status' => ProtocolStatus::Signed,
+            'signed_at' => CarbonImmutable::now(),
+            'created_by_user_id' => $this->user->id,
+        ]);
+    }
+
+    /** MVP-1921: Erst berechnet, dann abgenommen — die Abnahme stellt den Auftrag gleich auf „Berechnet“. */
+    public function test_handover_marks_an_already_billed_order_invoiced(): void {
+        $order = $this->order(Status::Completed);
+        $time = TimeEntry::factory()->create([
+            'organization_id' => $order->organization_id,
+            'project_id' => $this->project->id,
+            'diary_entry_id' => $order->id,
+            'user_id' => $this->user->id,
+            'exported' => true,
+        ]);
+        $order->forceFill(['status' => Status::Completed->value])->saveQuietly();
+        $invoice = Invoice::factory()->create(['organization_id' => $order->organization_id, 'customer_id' => $this->customer()->id, 'number' => 'R-VORAB-1', 'status' => InvoiceStatus::Issued]);
+        InvoiceItem::factory()->create(['organization_id' => $order->organization_id, 'invoice_id' => $invoice->id, 'time_entry_id' => $time->id]);
+        InvoiceIssued::dispatch((int) $invoice->organization_id, (int) $invoice->id);
+        $this->assertSame(Status::Completed, $order->refresh()->status);
+
+        $this->actingAs($this->user)
+            ->post(route('diary.lifecycle', ['diary' => $order, 'action' => 'handover']), ['protocol_id' => $this->signedProtocol($order)->sqid, 'accepted_by' => 'Robin Probe'])
+            ->assertSessionHas('success');
+
+        $order->refresh();
+        $this->assertSame([Status::Invoiced, 'R-VORAB-1', 'Robin Probe'], [$order->status, $order->invoice_reference, $order->accepted_final_by]);
+        $this->assertSame(['order.handover', 'order.markInvoiced'], $order->journal()->where('event', '!=', 'order.created')->orderBy('id')->pluck('event')->all());
+        $this->assertSame($invoice->id, $order->journal()->where('event', 'order.markInvoiced')->firstOrFail()->payload['invoice_id']);
+
+        // Der Storno nimmt es wie gewohnt zurück.
+        $time->forceFill(['exported' => false])->saveQuietly();
+        InvoiceCancelled::dispatch((int) $invoice->organization_id, (int) $invoice->id);
+        $this->assertSame(Status::AcceptedFinal, $order->refresh()->status);
+    }
+
+    public function test_handover_follows_a_completed_transfer_and_ignores_invalid_documents(): void {
+        $documents = function (DiaryEntry $order, InvoiceStatus $status, string $type): void {
+            $time = TimeEntry::factory()->create(['organization_id' => $order->organization_id, 'project_id' => $this->project->id, 'diary_entry_id' => $order->id, 'user_id' => $this->user->id]);
+            $order->forceFill(['status' => Status::Completed->value])->saveQuietly();
+            $invoice = Invoice::factory()->create(['organization_id' => $order->organization_id, 'customer_id' => $this->customer()->id, 'number' => 'R-X-' . $order->id, 'status' => $status, 'type' => $type]);
+            InvoiceItem::factory()->create(['organization_id' => $order->organization_id, 'invoice_id' => $invoice->id, 'time_entry_id' => $time->id]);
+        };
+        foreach ([[InvoiceStatus::Draft, Invoice::TYPE_INVOICE], [InvoiceStatus::Cancelled, Invoice::TYPE_INVOICE], [InvoiceStatus::Issued, Invoice::TYPE_PROFORMA], [InvoiceStatus::Issued, Invoice::TYPE_CREDIT_NOTE]] as [$status, $type]) {
+            $order = $this->order(Status::Completed);
+            $documents($order, $status, $type);
+            $this->assertSame(Status::AcceptedFinal, app(OrderService::class)->handover($order, $this->user, $this->signedProtocol($order))->status, $status->value . ' ' . $type);
+        }
+
+        $order = $this->order(Status::Completed);
+        $time = TimeEntry::factory()->create(['organization_id' => $order->organization_id, 'project_id' => $this->project->id, 'diary_entry_id' => $order->id, 'user_id' => $this->user->id]);
+        $order->forceFill(['status' => Status::Completed->value])->saveQuietly();
+        $transfer = BillingTransfer::factory()->create([
+            'organization_id' => $order->organization_id,
+            'customer_id' => $this->customer()->id,
+            'status' => TransferStatus::Confirmed,
+            'created_by_user_id' => $this->user->id,
+        ]);
+        BillingTransferItem::factory()->create(['billing_transfer_id' => $transfer->id, 'source_type' => MorphMap::alias(TimeEntry::class), 'source_id' => $time->id]);
+        app(BillingTransferService::class)->markTransferred($transfer, null, 'exports/test.csv', $this->user);
+
+        $accepted = app(OrderService::class)->handover($order->refresh(), $this->user, $this->signedProtocol($order));
+        $this->assertSame(Status::Invoiced, $accepted->status);
+        $this->assertSame((string) __('diary.lifecycle.invoiced.transfer_reference', ['id' => $transfer->id]), $accepted->invoice_reference);
     }
 
     /** MVP-1624: Eine Materialrechnung berechnet den Auftrag, dessen Zeiten auf dem Stundenzettel des Materials stehen; ihr Storno nimmt es zurück. */

@@ -14,6 +14,7 @@ namespace App\Services\Expense;
 
 use App\Models\Platform\{Organization, User};
 use App\Models\Travel\Expense;
+use App\Services\Attachments\FileAttacher;
 use App\Services\Invoicing\InvoicePdfImportService;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Str;
@@ -40,8 +41,12 @@ class ExpenseScanService {
 
     /**
      * @return array{expense: Expense, extracted: array<string, mixed>}
+     *
+     * @throws \Illuminate\Validation\ValidationException Speicherkontingent der Organisation
      */
     public function createDraftFromScan(UploadedFile $file, User $actor, Organization $organization): array {
+        FileAttacher::ensureQuota((int) $file->getSize(), 'receipt', (int) $organization->id);
+
         $extracted = $this->importService->extract(
             (string) $file->getRealPath(),
             strtolower($file->getClientOriginalExtension() ?: 'pdf'),

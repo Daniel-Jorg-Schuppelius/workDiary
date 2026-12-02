@@ -126,8 +126,10 @@ organizzazione tiene o ha tenuto la contabilità locale.
   già usato in registrazioni cambiano solo da una nuova data di decorrenza: la
   versione precedente termina il giorno prima, le registrazioni esistenti
   restano invariate, le regole di registrazione e i valori predefiniti dei
-  conti seguono la nuova versione. **Disattiva** toglie un codice dalla
-  selezione; le registrazioni esistenti lo mantengono.
+  conti seguono la nuova versione. La posta contabile registra ogni documento con
+  la versione valida alla sua data. **Disattiva** toglie un codice dalla selezione
+  e la posta non lo usa più: se una regola lo indica, il documento resta in attesa
+  con un'indicazione. Le registrazioni esistenti lo mantengono.
   Le registrazioni dalla posta contabile riportano codice e importo d'imposta
   sulla riga di ricavo o di costo. Per le vendite senza imposta la posta
   sceglie il codice in base alla categoria fiscale del documento: cessione

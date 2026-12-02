@@ -161,7 +161,7 @@ final class ArticleNumberAuthorityWritePathsTest extends TestCase {
 
         $this->actingAs($this->admin)->post(route('admin.integration.inbox.create', $item))
             ->assertRedirect()
-            ->assertSessionHas('error', (string) __('integration.led_fields.create_refused', ['program' => $this->program, 'fields' => 'number, gtin']));
+            ->assertSessionHas('error', (string) __('integration.led_fields.create_refused', ['program' => $this->program, 'fields' => 'Nummer, GTIN']));
 
         $this->assertSame(0, $this->articleCount());
         $this->assertSame(IntegrationInboxStatus::Open, $item->refresh()->status);
@@ -199,7 +199,7 @@ final class ArticleNumberAuthorityWritePathsTest extends TestCase {
 
         $this->actingAs($this->admin)->post(route('admin.integration.inbox.accept-remote', $item))
             ->assertRedirect()
-            ->assertSessionHas('warning', (string) __('integration.led_fields.accept_kept', ['program' => $this->program, 'fields' => 'number, gtin']));
+            ->assertSessionHas('warning', (string) __('integration.led_fields.accept_kept', ['program' => $this->program, 'fields' => 'Nummer, GTIN']));
 
         $article->refresh();
         $this->assertSame('Bohrer 5 mm HSS', $article->name);
@@ -215,7 +215,7 @@ final class ArticleNumberAuthorityWritePathsTest extends TestCase {
 
         $this->actingAs($this->admin)->post(route('admin.integration.inbox.accept-remote', $item))
             ->assertRedirect()
-            ->assertSessionHas('error', (string) __('integration.led_fields.accept_refused', ['program' => $this->program, 'fields' => 'gtin']));
+            ->assertSessionHas('error', (string) __('integration.led_fields.accept_refused', ['program' => $this->program, 'fields' => 'GTIN']));
 
         $this->assertSame(self::GTIN, $article->refresh()->gtin);
         $this->assertSame(IntegrationInboxStatus::Open, $item->refresh()->status);
@@ -254,7 +254,7 @@ final class ArticleNumberAuthorityWritePathsTest extends TestCase {
         $refused = $this->inboxItem(self::FOREIGN, 'om-1', ['name' => 'Neuer Artikel', 'number' => 'OM-7']);
         $accepted = $this->inboxItem(self::FOREIGN, 'om-2', ['name' => 'Montagepauschale']);
         $options = ['--organization' => (string) $this->organization->id, '--plugin' => self::FOREIGN, '--create' => true];
-        $reason = (string) __('integration.led_fields.create_refused', ['program' => $this->program, 'fields' => 'number']);
+        $reason = (string) __('integration.led_fields.create_refused', ['program' => $this->program, 'fields' => 'Nummer']);
 
         $this->artisan('integration:resolve-inbox', $options + ['--dry-run' => true])
             ->expectsOutputToContain($reason)

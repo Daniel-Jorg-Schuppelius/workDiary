@@ -323,6 +323,7 @@ return [
         ],
         'blocker' => [
             'missing_rule' => 'Nessuna regola contabile per :role:criteria.',
+            'tax_code_not_valid' => 'Il codice imposta :code della regola di registrazione «:role» non è valido al :date o è disattivato — scelga un codice valido nella regola o ne crei uno nel piano dei conti.',
             'handed_over' => 'Il documento fa già parte di un lotto esportato.',
             'no_tax_breakdown' => 'Il documento non ha la ripartizione dell\'IVA.',
             'no_amount' => 'Il documento non ha importo.',
@@ -330,6 +331,7 @@ return [
             'sovereignty' => 'In questo periodo l\'organizzazione non tiene un libro mastro locale.',
             'changed_since_posting' => 'L’origine è cambiata dopo la registrazione (ad es. un rimborso): stornare la registrazione e registrarla di nuovo.',
             'foreign_currency' => 'L’operazione è in :currency, la contabilità in :base — pagamenti, cassa e cespiti in valuta estera non vengono registrati.',
+            'bank_foreign_currency' => 'Il movimento è in :currency, la contabilità in :base. Non può essere registrato qui: registri a mano l’importo convertito e accantoni il movimento nella riconciliazione dei pagamenti.',
             'unsupported_target' => 'Per questa destinazione di pagamento non esiste ancora un percorso contabile.',
             'prepayment_exceeds_invoice' => 'Il pagamento anticipato imputato supera la fattura: rimborsi prima l\'eccedenza.',
             'cancelled_invoice_unposted' => 'Registri prima la fattura stornata :number: il documento di storno pareggia la sua partita aperta.',

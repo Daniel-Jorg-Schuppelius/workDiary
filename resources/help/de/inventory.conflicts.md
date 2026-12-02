@@ -59,3 +59,7 @@ weichen lokaler und externer Bestand voneinander ab — mit Folgen für
 Verfügbarkeiten, Bestellvorschläge und Bewertung.
 
 **Bewertung der Kompensation:** Die Gegenbuchung im freien Eigenbestand ist bewertet. Eine kompensierte Entnahme geht zu ihrem Stückwert wieder ein, sodass der Bestandswert wie vorher steht; ohne Kostenwert gilt der Einkaufspreis, sonst der Durchschnitt. Ein kompensierter Zugang geht nach dem Bewertungsverfahren ab. Gegenbuchungen in anderen Zuständen und in Fremdbestand bleiben ohne Wert.
+
+**Seriennummer in der Kompensation:** Trägt die Bewegung eine Seriennummer, trägt sie auch die Gegenbuchung. Ist das Stück seit einem zurückgenommenen Abgang wieder eingegangen, wird die Gegenbuchung abgewiesen – die Seriennummer stünde sonst doppelt im Bestand. Behalten Sie in diesem Fall den lokalen Stand bei oder korrigieren Sie den Bestand von Hand.
+
+**Seriennummern:** Gehört zur Bewegung eine Seriennummer, folgt ihr Status der Gegenbuchung: Ein verschrottetes oder zurückgesandtes Stück steht danach wieder „Auf Lager“. Nimmt die Gegenbuchung eine ganze Auslieferung zurück, gilt das für alle ihre Nummern; bei einem Teil der Auslieferung bleiben sie „Ausgeliefert“, weil offen ist, welches Stück zurückkam.

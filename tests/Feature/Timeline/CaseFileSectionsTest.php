@@ -354,6 +354,8 @@ class CaseFileSectionsTest extends TestCase {
             'subject_type' => $order->getMorphClass(),
             'subject_id' => $order->id,
             'created_by_user_id' => $this->owner->id,
+            // Die Vergleichsperson sieht ohne openIssue.viewAny nur zugewiesene Punkte (MVP-1915).
+            'assignee_user_id' => $this->reader->id,
             'title' => 'Dichtung nachbessern',
         ]);
         AssetAssignment::factory()->create([

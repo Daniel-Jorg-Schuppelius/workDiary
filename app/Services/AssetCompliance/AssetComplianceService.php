@@ -13,10 +13,10 @@ declare(strict_types=1);
 namespace App\Services\AssetCompliance;
 
 use App\Enums\Asset\AssetBlockReason;
-use App\Enums\AssetCompliance\{AssetComplianceStatus, AssetInspectionResult, AssetInspectionScheduleStatus};
+use App\Enums\AssetCompliance\{AssetComplianceStatus, AssetInspectionOrderStatus, AssetInspectionResult, AssetInspectionScheduleStatus};
 use App\Enums\Notification\NotificationEvent;
 use App\Models\Asset\{Asset, AssetBlock};
-use App\Models\AssetCompliance\{AssetCalibrationCertificate, AssetComplianceAssignment, AssetComplianceProfile, AssetInspectionEvent, AssetInspectionSchedule};
+use App\Models\AssetCompliance\{AssetCalibrationCertificate, AssetComplianceAssignment, AssetComplianceProfile, AssetInspectionEvent, AssetInspectionOrderItem, AssetInspectionSchedule};
 use App\Models\Platform\{Organization, User};
 use App\Services\Asset\AssetBlockService;
 use App\Services\Asset\Contracts\AssetComplianceStatusProvider;
@@ -170,7 +170,9 @@ class AssetComplianceService implements AssetComplianceStatusProvider {
 
     /**
      * Offene Prüftermine, deren Tag ohne Prüfung verstrichen ist, gelten als
-     * versäumt (MVP-1575). Maßgeblich ist der geplante Tag, sonst die Fälligkeit.
+     * versäumt (MVP-1575). Maßgeblich ist der geplante Tag, sonst die Fälligkeit;
+     * bei einem beauftragten Dienstleister der mit ihm vereinbarte Tag — früher
+     * angenommene Aufträge haben ihn nicht am Termin stehen (MVP-1923).
      */
     public function markMissedSchedules(Organization $organization): int {
         $today = now()->toDateString();
@@ -181,6 +183,15 @@ class AssetComplianceService implements AssetComplianceStatusProvider {
             ->where('organization_id', $organization->id)
             ->open()
             ->whereRaw('coalesce(planned_on, due_on) < ?', [$today])
+            ->whereNotIn('id', AssetInspectionOrderItem::query()
+                ->withoutGlobalScopes()
+                ->whereNotNull('asset_inspection_schedule_id')
+                ->whereHas('order', static fn ($order) => $order
+                    ->withoutGlobalScopes()
+                    ->whereIn('status', [AssetInspectionOrderStatus::Accepted->value, AssetInspectionOrderStatus::Reported->value])
+                    ->where('offer_planned_on', '>=', $today))
+                ->select('asset_inspection_schedule_id'))
+            ->orderBy('id')
             ->get();
 
         foreach ($schedules as $schedule) {

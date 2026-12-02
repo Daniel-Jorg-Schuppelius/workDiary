@@ -14,6 +14,7 @@ use App\Enums\Learning\{LearningEnrollmentSource, LearningEnrollmentStatus};
 use App\Models\Communication\ExternalParticipant;
 use App\Models\Concerns\{Auditable, BelongsToOrganization, HasCommunicationNotes, HasJournal, HasSqid};
 use App\Models\Platform\User;
+use App\Support\Tz;
 use Illuminate\Database\Eloquent\{Builder, Model};
 use Illuminate\Database\Eloquent\Factories\{Factory, HasFactory};
 use Illuminate\Database\Eloquent\Relations\{BelongsTo, HasMany};
@@ -135,7 +136,7 @@ class LearningEnrollment extends Model {
 
     /** Zugang abgelaufen? Danach bleibt nur die Nachweis-Ansicht. */
     public function isAccessExpired(): bool {
-        return $this->access_until !== null && $this->access_until->isPast();
+        return Tz::isDayOver($this->access_until);
     }
 
     /**

@@ -29,4 +29,8 @@ final class NullRmaStockHandler implements RmaStockHandler {
     public function applyDisposition(ClaimRmaReturn $rma, ClaimRmaDisposition $disposition, User $actor): bool {
         return false;
     }
+
+    public function heldInQuarantine(ClaimRmaReturn $rma): bool {
+        return false;
+    }
 }

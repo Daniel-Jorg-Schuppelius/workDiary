@@ -18,6 +18,7 @@ use App\Models\Platform\Organization;
 use App\Modules\Attributes\BelongsToModule;
 use App\Services\Inventory\{CycleCountPlanner, StocktakeService};
 use Illuminate\Console\Command;
+use RuntimeException;
 
 /**
  * Terminierte zyklische Inventur (Feature 048, E6). Eröffnet je Lager eine
@@ -39,11 +40,21 @@ class CycleCountsCommand extends Command {
         foreach ($this->organizationsToProcess('org') as $organization) {
             $this->withOrganizationContext($organization, function (Organization $organization) use ($planner, $stocktake, $class, &$opened): void {
                 foreach (Warehouse::query()->where('organization_id', $organization->id)->get() as $warehouse) {
-                    $variantIds = $planner->dueVariants($warehouse, [$class]);
+                    $due = $planner->dueVariants($warehouse, [$class]);
+                    // Was eine offene Zählung schon umfasst, wartet bis zum nächsten Lauf.
+                    $variantIds = $due === [] ? [] : $stocktake->withoutOpenCounts($warehouse, $due);
                     if ($variantIds === []) {
+                        if ($due !== []) {
+                            $this->line(sprintf('Org #%d / %s: Zyklus %s übersprungen – offene Zählung.', $organization->id, $warehouse->name, $class));
+                        }
                         continue;
                     }
-                    $stocktake->openCycle($warehouse, $variantIds);
+                    try {
+                        $stocktake->openCycle($warehouse, $variantIds);
+                    } catch (RuntimeException $e) {
+                        $this->warn(sprintf('Org #%d / %s: %s', $organization->id, $warehouse->name, $e->getMessage()));
+                        continue;
+                    }
                     $opened++;
                     $this->line(sprintf('Org #%d / %s: Zyklus %s (%d Varianten).', $organization->id, $warehouse->name, $class, count($variantIds)));
                 }

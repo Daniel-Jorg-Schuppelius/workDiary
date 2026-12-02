@@ -21,8 +21,9 @@ use App\Settings\SettingsRegistry;
 use Closure;
 use CommonToolkit\Enums\CurrencyCode;
 use CommonToolkit\Helper\Data\NumberHelper;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\{Cache, DB};
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -49,13 +50,21 @@ class ValuationMethodSwitch implements ArticleValuation {
      * @return int angelegte Anfangsschichten
      */
     public function switchOrganization(Organization $organization, ?ValuationMethod $to): int {
+        return $this->serialized($organization, fn (): int => $this->applyToOrganization($organization, $to));
+    }
+
+    private function applyToOrganization(Organization $organization, ?ValuationMethod $to): int {
+        // Das geladene Modell kann ein Wechsel von eben überholt haben: ein zweiter legte die Anfangsschichten neu an.
+        $organization->refresh();
         $from = $this->resolver->methodFor($organization);
         $target = $to ?? ValuationMethod::MovingAverage;
         // Artikel mit eigenem Verfahren folgen der Organisation nicht.
         $variants = $this->variantIds($organization, fn (Builder $q) => $q->whereNull('valuation_method'));
-        $this->assertSwitchable($from, $target, $variants, 'valuation_method');
+        $pots = $from === $target ? [] : $this->pots($organization, $variants);
 
-        return DB::transaction(function () use ($organization, $to, $from, $target, $variants): int {
+        return DB::transaction(function () use ($organization, $to, $from, $target, $variants, $pots): int {
+            $this->lockBooks($variants, $pots);
+            $this->assertSwitchable($from, $target, $variants, 'valuation_method');
             app(SettingsRegistry::class)->setServiceManaged(self::SETTING, $to?->value, $organization);
             // Altformat ohne Gruppe (vor MVP-1579 nur von Hand gesetzt) mit abräumen.
             $settings = (array) ($organization->settings ?? []);
@@ -74,16 +83,115 @@ class ValuationMethodSwitch implements ArticleValuation {
     }
 
     public function saveArticle(Article $article, array $attributes, Organization $organization, Closure $save): void {
-        $before = $this->effective($article->valuation_method, $organization);
-        $variants = $this->variantIds($organization, fn (Builder $q) => $q->whereKey($article->id));
-        if (array_key_exists('valuation_method', $attributes)) {
-            $this->assertSwitchable($before, $this->effective($attributes['valuation_method'], $organization), $variants, 'valuation_method');
+        if (! array_key_exists('valuation_method', $attributes)
+            || $this->effective($this->storedMethod($article), $organization) === $this->effective($attributes['valuation_method'], $organization)) {
+            DB::transaction(static function () use ($save): void {
+                $save();
+            });
+
+            return;
         }
 
-        DB::transaction(function () use ($article, $organization, $save, $before, $variants): void {
-            $save();
-            $this->carryOver($before, $this->effective($article->valuation_method, $organization), $organization, $variants);
+        $this->serialized($organization, function () use ($article, $attributes, $organization, $save): void {
+            $organization->refresh();
+            $before = $this->effective($this->storedMethod($article), $organization);
+            $target = $this->effective($attributes['valuation_method'], $organization);
+            $variants = $this->variantIds($organization, fn (Builder $q) => $q->whereKey($article->id));
+            $pots = $before === $target ? [] : $this->pots($organization, $variants);
+
+            DB::transaction(function () use ($organization, $save, $before, $target, $variants, $pots): void {
+                $this->lockBooks($variants, $pots);
+                $this->assertSwitchable($before, $target, $variants, 'valuation_method');
+                $save();
+                $this->carryOver($before, $target, $organization, $variants);
+            });
         });
+    }
+
+    /**
+     * Ein Wechsel je Organisation zur Zeit (MVP-1909). Keine Sperre der Organisationszeile: jede Buchung nimmt sie über
+     * ihren Fremdschlüssel mit und hielte dabei schon den Bestand, auf den der Wechsel wartet.
+     *
+     * @template TResult
+     *
+     * @param Closure(): TResult $switch
+     * @return TResult
+     */
+    private function serialized(Organization $organization, Closure $switch): mixed {
+        try {
+            return Cache::lock('valuation-method-switch:' . $organization->id, 300)->block(5, $switch);
+        } catch (LockTimeoutException) {
+            throw ValidationException::withMessages(['valuation_method' => __('inventory.valuation.switch.busy')]);
+        }
+    }
+
+    /**
+     * Töpfe (Variante, Lager) mit Bewegung, Buch oder Schicht — vor der Transaktion gelesen, damit ihr erster
+     * Lesestand erst nach den Sperren entsteht.
+     *
+     * @param list<int> $variantIds
+     * @return list<array{0: ArticleVariant, 1: Warehouse}>
+     */
+    private function pots(Organization $organization, array $variantIds): array {
+        $keys = [];
+        $variants = [];
+        foreach (array_chunk($variantIds, 500) as $chunk) {
+            foreach ([StockMovement::class, StockValuation::class, StockValuationLayer::class] as $model) {
+                $rows = $model::query()->withoutGlobalScopes()
+                    ->where('organization_id', $organization->id)
+                    ->whereIn('article_variant_id', $chunk)
+                    ->distinct()
+                    ->toBase()
+                    ->get(['article_variant_id', 'warehouse_id']);
+                foreach ($rows as $row) {
+                    $keys[(int) $row->article_variant_id][(int) $row->warehouse_id] = true;
+                }
+            }
+            $variants += ArticleVariant::query()->withoutGlobalScopes()->whereIn('id', $chunk)->get()->keyBy('id')->all();
+        }
+        $warehouses = Warehouse::query()->withoutGlobalScopes()->where('organization_id', $organization->id)->get()->keyBy('id');
+
+        ksort($keys);
+        $pots = [];
+        foreach ($keys as $variantId => $warehouseIds) {
+            ksort($warehouseIds);
+            foreach (array_keys($warehouseIds) as $warehouseId) {
+                $variant = $variants[$variantId] ?? null;
+                $warehouse = $warehouses->get($warehouseId);
+                if ($variant instanceof ArticleVariant && $warehouse instanceof Warehouse) {
+                    $pots[] = [$variant, $warehouse];
+                }
+            }
+        }
+
+        return $pots;
+    }
+
+    /**
+     * Bestand vor Buch, je Variante und Lager in ID-Folge (MVP-1909): eine laufende Buchung nach altem Verfahren ist
+     * danach fertig oder wartet, und der Übertrag liest ihren Stand.
+     *
+     * @param list<int> $variantIds
+     * @param list<array{0: ArticleVariant, 1: Warehouse}> $pots
+     */
+    private function lockBooks(array $variantIds, array $pots): void {
+        if ($pots === []) {
+            return;
+        }
+        foreach ($pots as [$variant, $warehouse]) {
+            $this->ledger->availableForUpdate($variant, $warehouse);
+        }
+        foreach (array_chunk($variantIds, 500) as $chunk) {
+            StockValuation::query()->withoutGlobalScopes()->whereIn('article_variant_id', $chunk)->orderBy('id')->lockForUpdate()->pluck('id');
+            StockValuationLayer::query()->withoutGlobalScopes()->whereIn('article_variant_id', $chunk)->where('qty_remaining', '>', 0)->orderBy('id')->lockForUpdate()->pluck('id');
+        }
+    }
+
+    /** Gespeichertes Verfahren: das geladene Modell kann ein Wechsel von eben überholt haben. */
+    private function storedMethod(Article $article): ?string {
+        $method = Article::query()->withoutGlobalScopes()->whereKey($article->getKey())->value('valuation_method');
+
+        return is_string($method) ? $method : null;
     }
 
     /** Wirksames Verfahren eines Artikels (eigenes Verfahren vor der Organisation). */
@@ -177,8 +285,9 @@ class ValuationMethodSwitch implements ArticleValuation {
         $layered = StockValuationLayer::query()
             ->whereIn('article_variant_id', $variantIds)
             ->where('qty_remaining', '>', 0)
-            ->exists();
-        if ($layered) {
+            ->lockForUpdate()
+            ->value('id');
+        if ($layered !== null) {
             throw ValidationException::withMessages([$field => __('inventory.valuation.switch.blocked_layers')]);
         }
     }

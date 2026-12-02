@@ -53,7 +53,7 @@
                             </tr>
                         </x-slot:head>
                         @foreach ($tasks as $task)
-                            @php($overdue = $task->due_date && $task->due_date->isPast() && $task->status?->value !== 'done')
+                            @php($overdue = \App\Support\Tz::isDayOver($task->due_date) && $task->status?->value !== 'done')
                             <tr>
                                 <td class="text-sm">{{ $task->project?->name ?? '—' }}</td>
                                 <td class="text-sm">{{ $task->title }}</td>

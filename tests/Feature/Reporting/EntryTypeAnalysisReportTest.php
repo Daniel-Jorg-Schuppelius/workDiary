@@ -155,6 +155,9 @@ class EntryTypeAnalysisReportTest extends TestCase {
         ]), false);
         $response->assertSee(route('reports.entry-types.drilldown.open-issues', [
             'entry_type_id' => Sqid::encode(EntryType::class, $this->entryType->id),
+            // Die Detailseite bekommt den Zeitraum der Analyse mit (MVP-1922).
+            'from' => now()->subDays(30)->toDateString(),
+            'to' => now()->toDateString(),
             'escalated' => 1,
         ]));
     }
@@ -484,6 +487,71 @@ class EntryTypeAnalysisReportTest extends TestCase {
         $this->getWithDateRange('reports.entry-types.drilldown.causes', ['entry_type_id' => $this->entryType->sqid, 'cause' => $wrongPart->sqid])
             ->assertOk()
             ->assertViewHas('timeEntries', fn ($entries): bool => $entries->count() === 3);
+    }
+
+    /**
+     * MVP-1922: Zahl und Link zeigen dieselbe Menge — mit Projektfilter, ausgeblendeten
+     * Kunden und in der Zeile „Ohne Auftragstyp“, für alle drei Detailseiten.
+     */
+    public function test_drilldown_links_show_the_same_orders_as_the_number(): void {
+        $cause = \App\Models\Classification\Classification::factory()->forOrganization($this->organization->id)
+            ->domain(\App\Enums\Classification\ClassificationDomain::ReworkReason)->create(['label' => 'Falsches Teil']);
+        $hidden = \App\Models\Customer\Customer::factory()->create(['organization_id' => $this->organization->id, 'exclude_from_reports' => true]);
+        $otherProject = Project::create(['organization_id' => $this->organization->id, 'name' => 'Anderes Projekt', 'status' => ProjectStatus::Active->value, 'created_by' => $this->user->id]);
+        $orders = [
+            'mine' => $this->createEntryTypeDiaryEntry(),
+            'other project' => tap($this->createEntryTypeDiaryEntry(), fn (DiaryEntry $e) => $e->forceFill(['project_id' => $otherProject->id])->saveQuietly()),
+            'hidden customer' => tap($this->createEntryTypeDiaryEntry(), fn (DiaryEntry $e) => $e->forceFill(['project_id' => null, 'customer_id' => $hidden->id])->saveQuietly()),
+            'untyped' => tap($this->createEntryTypeDiaryEntry(), fn (DiaryEntry $e) => $e->forceFill(['entry_type_id' => null])->saveQuietly()),
+        ];
+        foreach ($orders as $label => $order) {
+            $this->createEntryTypeWorkTimeEntry($order);
+            TimeEntry::query()->where('diary_entry_id', $order->id)->update(['rework_reason_classification_id' => $cause->id]);
+            $this->createEntryTypeProtocol($order, 'Protokoll ' . $label);
+            $this->createEntryTypeOpenIssue($order, 'Punkt ' . $label);
+        }
+
+        // Was die Links der Zeile zeigen, gegen das, was die Zeile zählt.
+        $assertRow = function (array $query, int $typeId, array $expected) use ($orders, $cause): void {
+            $page = $this->getWithDateRange('reports.entry-types', $query)->assertOk();
+            $row = collect($page->viewData('rows'))->firstWhere('entryTypeId', $typeId);
+            $count = count($expected);
+            $this->assertSame([$count, $count, $count, [$count]], [$row['entryCount'], $row['reworkCount'], $row['escalationCount'], array_column($row['topCauses'], 'count')]);
+
+            $params = ($page->viewData('drilldownParams'))($typeId);
+            $page->assertSee(route('reports.entry-types.drilldown.protocols', $params));
+            $titles = static fn (string $prefix): array => array_map(static fn (string $label): string => $prefix . $label, $expected);
+
+            $protocols = $this->getWithDateRange('reports.entry-types.drilldown.protocols', $params)->assertOk()->viewData('protocols');
+            $this->assertEqualsCanonicalizing($titles('Protokoll '), $protocols->pluck('title')->all());
+            $issues = $this->getWithDateRange('reports.entry-types.drilldown.open-issues', $params + ['escalated' => 1])->assertOk()->viewData('issues');
+            $this->assertEqualsCanonicalizing($titles('Punkt '), $issues->pluck('title')->all());
+            $times = $this->getWithDateRange('reports.entry-types.drilldown.causes', $params + ['cause' => $cause->sqid])->assertOk()->viewData('timeEntries');
+            $this->assertEqualsCanonicalizing(array_map(static fn (string $label): int => $orders[$label]->id, $expected), $times->pluck('diary_entry_id')->all());
+        };
+
+        $assertRow([], $this->entryType->id, ['mine', 'other project']);
+        $assertRow(['include_excluded' => 1], $this->entryType->id, ['mine', 'other project', 'hidden customer']);
+        $assertRow(['project' => $this->project->sqid], $this->entryType->id, ['mine']);
+        $assertRow([], 0, ['untyped']);
+
+        // Das Auftragsbuch behält den Projektfilter.
+        $url = $this->getWithDateRange('reports.entry-types', ['project' => $this->project->sqid])->viewData('orderListUrl');
+        $this->assertStringContainsString('project=' . $this->project->sqid, $url($this->entryType->id));
+    }
+
+    /** Öffnet jemand die Analyse mit eigenem Zeitraum, gilt er auch auf der Detailseite. */
+    public function test_drilldown_keeps_the_period_of_the_report(): void {
+        $old = $this->createEntryTypeDiaryEntry();
+        $old->forceFill(['created_at' => now()->subDays(60)])->saveQuietly();
+        $this->createEntryTypeOpenIssue($old, 'Punkt von früher');
+        $this->createEntryTypeOpenIssue($this->createEntryTypeDiaryEntry(), 'Punkt von jetzt');
+
+        $page = $this->getWithDateRange('reports.entry-types', ['from' => now()->subDays(70)->toDateString(), 'to' => now()->subDays(50)->toDateString()]);
+        $params = ($page->viewData('drilldownParams'))($this->entryType->id);
+
+        $this->getWithDateRange('reports.entry-types.drilldown.open-issues', $params)
+            ->assertOk()->assertSeeText('Punkt von früher')->assertDontSeeText('Punkt von jetzt');
     }
 
     private function getWithDateRange(string $routeName, array $parameters = []): TestResponse {

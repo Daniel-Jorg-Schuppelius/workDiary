@@ -17,9 +17,10 @@ use App\Enums\Inventory\StockMovementType;
 use App\Models\Article\ArticleVariant;
 use App\Models\Audit\AuditLog;
 use App\Models\Integration\PendingExternalConflict;
-use App\Models\Inventory\{StockLot, StockMovement, Warehouse, WarehouseBin};
+use App\Models\Inventory\{StockLot, StockMovement, StockSerial, Warehouse, WarehouseBin};
 use App\Support\MorphMap;
 use CommonToolkit\Helper\Data\NumberHelper;
+use CommonToolkit\ValueObjects\Decimal;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\{DB, Request};
 use RuntimeException;
@@ -34,9 +35,13 @@ use RuntimeException;
 class InventoryConflictResolver {
     public const int SCALE = 4;
 
+    /** Schlüssel der Gegenbuchung: `compensate:<id der Ursprungsbewegung>`. */
+    public const string REVERSAL_KEY_PREFIX = 'compensate:';
+
     public function __construct(
         private readonly StockCorrection $corrections,
         private readonly LotService $lots,
+        private readonly SerialReversal $serials,
     ) {}
 
     /** Behält den lokalen Stand ohne Gegenbuchung bei (externe Differenz akzeptiert) und schließt den Konflikt. */
@@ -75,8 +80,12 @@ class InventoryConflictResolver {
             // einen abgeleiteten Key. Bewertet (MVP-1727): ein zurückgenommener Abgang geht zu seinem Stückwert wieder
             // ein — so steht der Bestandswert wie vorher —, ohne Kostenwert wie ein manueller Eingang; ein
             // zurückgenommener Zugang geht nach Verfahren ab. Charge, Lagerplatz und Eigentümer kommen von der
-            // Ursprungsbewegung (MVP-1884) — sonst stünde die Gegenbuchung bei „ohne Charge/ohne Platz“.
+            // Ursprungsbewegung (MVP-1884) — sonst stünde die Gegenbuchung bei „ohne Charge/ohne Platz“. Die
+            // Seriennummer ebenso (MVP-1890): das Stück, das ging, kommt zurück, nicht ein namenloses.
             $reversed = bcmul($qtyBase, '-1', self::SCALE);
+            // Seriennummern vor dem Bestand sperren; ihr Status folgt der Gegenbuchung (MVP-1903).
+            $serials = $this->serials->lockFor($movement);
+            $this->assertSerialNotDoubled($movement, $reversed);
             $posting = new StockPosting(
                 $variant,
                 $warehouse,
@@ -85,10 +94,11 @@ class InventoryConflictResolver {
                 StockMovementType::Correction,
                 $movement->ownership_type,
                 ownerRef: $movement->owner_ref,
-                idempotencyKey: 'compensate:' . $movement->id,
+                idempotencyKey: self::REVERSAL_KEY_PREFIX . $movement->id,
                 actorUserId: $userId,
                 source: $movement,
                 stockLotId: $movement->stock_lot_id,
+                stockSerialId: $movement->stock_serial_id,
                 bin: $movement->bin_id !== null ? WarehouseBin::query()->withoutGlobalScopes()->find($movement->bin_id) : null,
             );
             $lot = $movement->stock_lot_id !== null ? StockLot::query()->withoutGlobalScopes()->find($movement->stock_lot_id) : null;
@@ -96,11 +106,42 @@ class InventoryConflictResolver {
             $reversal = $posting->isValuedStock() && $lot instanceof StockLot && NumberHelper::isPositivePrecise($reversed, self::SCALE)
                 ? $this->lots->holdArrival($lot, fn (): StockMovement => $this->corrections->book($posting, $movement->cost_unit))
                 : $this->corrections->book($posting, $movement->cost_unit);
+            $this->serials->apply($movement, $serials);
 
             $this->close($conflict, ExternalConflictStatus::Compensated, $userId);
 
             return $reversal;
         });
+    }
+
+    /**
+     * Eine Seriennummer gibt es einmal (MVP-1890). Nimmt die Gegenbuchung einen Abgang zurück, darf das Stück seither
+     * nicht auf anderem Weg wieder eingegangen sein — sonst stünde es doppelt im Bestand. Gemessen an den Bewegungen
+     * der Seriennummer im selben Zustand ab der Ursprungsbewegung: frühere Bewegungen tragen die Seriennummer nicht
+     * durchgängig (Wareneingang, Auslieferung), ihr Gesamtsaldo wäre kein Maß.
+     *
+     * @param numeric-string $reversed
+     */
+    private function assertSerialNotDoubled(StockMovement $movement, string $reversed): void {
+        if ($movement->stock_serial_id === null || ! NumberHelper::isPositivePrecise($reversed, self::SCALE)) {
+            return;
+        }
+        $since = Decimal::sum(
+            StockMovement::query()->withoutGlobalScopes()
+                ->where('organization_id', $movement->organization_id)
+                ->where('stock_serial_id', $movement->stock_serial_id)
+                ->where('stock_state', $movement->stock_state->value)
+                ->where('id', '>=', $movement->id)
+                ->lockForUpdate()
+                ->pluck('qty_base')
+                ->map(static fn ($qty): Decimal => Decimal::of((string) $qty, self::SCALE))
+                ->all(),
+            self::SCALE,
+        );
+        if ($since->plus(Decimal::of($reversed, self::SCALE))->isPositive()) {
+            $serial = StockSerial::query()->withoutGlobalScopes()->find($movement->stock_serial_id);
+            throw new RuntimeException((string) __('inventory.conflict.error.serial_in_stock', ['serial' => $serial->serial_no ?? '#' . $movement->stock_serial_id]));
+        }
     }
 
     /** @param list<string> $types Konfliktarten, für die es diesen Weg gibt. */

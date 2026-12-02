@@ -17,9 +17,12 @@ use App\Models\Article\ArticleVariant;
 use App\Models\Inventory\{StockMovement, Warehouse};
 use App\Models\Platform\Organization;
 use App\Models\Procurement\{PurchaseOrder, PurchaseOrderLine};
+use App\Services\Inventory\Contracts\ExchangeRateSource;
 use App\Services\Inventory\{EnteredQuantity, InventoryLedger, InventoryValuationManager, ReceiptCosting};
 use App\Support\DecimalQty;
-use CommonToolkit\ValueObjects\Money;
+use CommonToolkit\Enums\CurrencyCode;
+use CommonToolkit\ValueObjects\{Decimal, Money};
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
@@ -28,7 +31,8 @@ use RuntimeException;
  * Menge bewertet in das Bestell-Lager und schreibt `received_qty` der Bestellzeile
  * fort — in der Einheit der Zeile, das Lager führt die Basiseinheit (MVP-1584). Teil- und Überlieferung sind zulässig; der Bestellstatus wird daraus neu
  * abgeleitet (teilweise/vollständig geliefert). Eine Bestellung in Fremdwährung geht zum Kurs des Buchungstags in
- * der Währung des Bewertungsbuchs ein; Einstand in Bestellwährung und Kurs stehen an der Bewegung (MVP-1874).
+ * der Währung des Bewertungsbuchs ein; Einstand in Bestellwährung und Kurs stehen an der Bewegung (MVP-1874). Ein am
+ * Eingang genannter Kurs gilt vor dem Monatskurs (MVP-1887).
  */
 class GoodsReceiptService {
     public const int SCALE = 4;
@@ -39,9 +43,39 @@ class GoodsReceiptService {
         private readonly \App\Services\Inventory\LotService $lots,
         private readonly \App\Services\Inventory\SerialService $serials,
         private readonly ReceiptCosting $costing,
+        private readonly ExchangeRateSource $rates,
     ) {}
 
-    public function receive(PurchaseOrderLine $line, string $qty, ?string $unitCost = null, ?int $actorUserId = null, ?string $lotNo = null, ?string $bestBefore = null, ?string $serialNo = null): StockMovement {
+    /**
+     * Kursfeld am Wareneingang (MVP-1887): Buchwährung und Monatskurs des heutigen Buchungstags je Zeile, deren
+     * Währung von der des Bewertungsbuchs abweicht. Zeilen ohne Umrechnung fehlen.
+     *
+     * @return array<int, array{book: CurrencyCode, rate: Decimal|null}> Zeilen-ID → Buchwährung und Vorgabe (null ohne gepflegten Kurs)
+     */
+    public function conversions(PurchaseOrder $order): array {
+        $organization = Organization::query()->find($order->organization_id);
+        $warehouse = $order->warehouse;
+        if (! $organization instanceof Organization || ! $warehouse instanceof Warehouse) {
+            return [];
+        }
+
+        $result = [];
+        foreach ($order->lines as $line) {
+            $variant = $this->resolveVariant($line);
+            if (! $variant instanceof ArticleVariant) {
+                continue;
+            }
+            $book = $this->costing->bookCurrency($this->valuation->forVariant($variant, $organization), $variant, $warehouse, $organization);
+            if ($book !== $line->currency) {
+                $result[(int) $line->id] = ['book' => $book, 'rate' => $this->rates->rate($organization, $line->currency, $book, Carbon::now())];
+            }
+        }
+
+        return $result;
+    }
+
+    /** @param Decimal|null $rate am Eingang genannter Kurs: Einheiten der Bestellwährung je Einheit der Buchwährung */
+    public function receive(PurchaseOrderLine $line, string $qty, ?string $unitCost = null, ?int $actorUserId = null, ?string $lotNo = null, ?string $bestBefore = null, ?string $serialNo = null, ?Decimal $rate = null): StockMovement {
         $qty = DecimalQty::positive($qty);
         if (bccomp($qty, '0', self::SCALE) <= 0) {
             throw new RuntimeException('Wareneingangsmenge muss positiv sein.');
@@ -90,17 +124,21 @@ class GoodsReceiptService {
         $cost = $entered->unitCostInBase($unitCost ?? $line->unit_price?->getAmount() ?? '0');
         $organization = Organization::query()->find($order->organization_id);
 
-        return DB::transaction(function () use ($line, $order, $variant, $warehouse, $qty, $baseQty, $entered, $cost, $organization, $actorUserId, $lotNo, $bestBefore, $serialNo): StockMovement {
+        return DB::transaction(function () use ($line, $order, $variant, $warehouse, $qty, $baseQty, $entered, $cost, $organization, $actorUserId, $lotNo, $bestBefore, $serialNo, $rate): StockMovement {
             // Bestellzeile gesperrt neu laden: paralleler Wareneingang gegen dieselbe
             // Zeile darf das read-modify-write von received_qty nicht überschreiben.
             $line = PurchaseOrderLine::query()->lockForUpdate()->find($line->id) ?? $line;
+            if (trim((string) $serialNo) !== '') {
+                // Kommt ein Stück vom Lieferanten zurück, gibt es seine Nummer schon (MVP-1903): vor dem Bestand sperren.
+                $this->serials->lockKnown($variant, (string) $serialNo);
+            }
 
             // Fremdwährung zum Kurs des Buchungstags in die Währung des Buchs (MVP-1874); ohne Kurs scheitert der Eingang hier.
             $strategy = $organization instanceof Organization ? $this->valuation->forVariant($variant, $organization) : null;
             $conversion = null;
             $currency = $line->currency;
             if ($strategy !== null) {
-                [$bookCost, $conversion] = $this->costing->inBookCurrency($strategy, $variant, $warehouse, $organization, Money::of($cost, $currency, self::SCALE));
+                [$bookCost, $conversion] = $this->costing->inBookCurrency($strategy, $variant, $warehouse, $organization, Money::of($cost, $currency, self::SCALE), rate: $rate);
                 // Ohne Währungswechsel bleibt der Einstand in voller Auflösung der Einheitenumrechnung.
                 $cost = $bookCost->getCurrency() === $currency ? $cost : $bookCost->getAmount();
                 $currency = $bookCost->getCurrency();

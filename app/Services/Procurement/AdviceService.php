@@ -15,6 +15,8 @@ namespace App\Services\Procurement;
 use App\Enums\Procurement\AdviceStatus;
 use App\Models\Procurement\{PurchaseOrder, PurchaseOrderAdvice, PurchaseOrderLine};
 use App\Support\DecimalQty;
+use CommonToolkit\Enums\CurrencyCode;
+use CommonToolkit\ValueObjects\Decimal;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
@@ -66,17 +68,52 @@ class AdviceService {
         });
     }
 
-    /** Bucht den Wareneingang aus einem Avis gegen die Bestellzeilen. */
-    public function receive(PurchaseOrderAdvice $advice, ?int $actorUserId = null): PurchaseOrderAdvice {
-        if (! $advice->status->isOpen()) {
-            throw new RuntimeException('Lieferavis ist nicht offen.');
+    /** Schlüssel eines Belegkurses: Währung der Bestellzeile und des Bewertungsbuchs. */
+    public static function ratePair(CurrencyCode $line, CurrencyCode $book): string {
+        return $line->value . '-' . $book->value;
+    }
+
+    /**
+     * Kursfelder eines Avis (MVP-1908): eines je Währungspaar, denn eine Sendung wird zu einem Kurs gebucht.
+     *
+     * @param  array<int, array{book: CurrencyCode, rate: Decimal|null}>  $conversions  {@see GoodsReceiptService::conversions()}
+     * @return array<string, array{from: CurrencyCode, to: CurrencyCode, rate: Decimal|null}>
+     */
+    public function rateFields(PurchaseOrderAdvice $advice, array $conversions): array {
+        $fields = [];
+        foreach ($advice->lines as $adviceLine) {
+            $line = $adviceLine->line;
+            $conversion = $line instanceof PurchaseOrderLine ? ($conversions[(int) $line->id] ?? null) : null;
+            if ($line instanceof PurchaseOrderLine && $conversion !== null) {
+                $fields[self::ratePair($line->currency, $conversion['book'])] = ['from' => $line->currency, 'to' => $conversion['book'], 'rate' => $conversion['rate']];
+            }
         }
 
-        return DB::transaction(function () use ($advice, $actorUserId): PurchaseOrderAdvice {
-            foreach ($advice->lines()->with('line')->get() as $adviceLine) {
+        return $fields;
+    }
+
+    /**
+     * Bucht den Wareneingang aus einem Avis gegen die Bestellzeilen.
+     *
+     * @param  array<string, Decimal|null>  $rates  Belegkurse je {@see ratePair()}; ohne Kurs gilt der Monatskurs
+     */
+    public function receive(PurchaseOrderAdvice $advice, ?int $actorUserId = null, array $rates = []): PurchaseOrderAdvice {
+        return DB::transaction(function () use ($advice, $actorUserId, $rates): PurchaseOrderAdvice {
+            // Überlieferung ist zulässig: ein zweiter Lauf buchte sonst alle Zeilen noch einmal.
+            $this->lock($advice);
+            if (! $advice->status->isOpen()) {
+                throw new RuntimeException((string) __('procurement.advice.error.not_open'));
+            }
+
+            // Der Kurs gilt nur für das Paar, für das er genannt ist: führt das Buch inzwischen eine andere Währung, greift er nicht.
+            $order = $advice->purchaseOrder;
+            $conversions = $rates !== [] && $order instanceof PurchaseOrder ? $this->receipts->conversions($order) : [];
+            foreach ($advice->lines()->with('line')->orderBy('id')->get() as $adviceLine) {
                 $line = $adviceLine->line;
                 if ($line instanceof PurchaseOrderLine) {
-                    $this->receipts->receive($line, (string) $adviceLine->qty, actorUserId: $actorUserId);
+                    $conversion = $conversions[(int) $line->id] ?? null;
+                    $rate = $conversion !== null ? ($rates[self::ratePair($line->currency, $conversion['book'])] ?? null) : null;
+                    $this->receipts->receive($line, (string) $adviceLine->qty, actorUserId: $actorUserId, rate: $rate);
                 }
             }
 
@@ -86,9 +123,23 @@ class AdviceService {
         });
     }
 
+    /** Storniert ein offenes Avis; ein gebuchtes bleibt gebucht — sein Wareneingang steht im Bestand. */
     public function cancel(PurchaseOrderAdvice $advice): PurchaseOrderAdvice {
-        $advice->forceFill(['status' => AdviceStatus::Cancelled])->save();
+        return DB::transaction(function () use ($advice): PurchaseOrderAdvice {
+            $this->lock($advice);
+            if ($advice->status === AdviceStatus::Received) {
+                throw new RuntimeException((string) __('procurement.advice.error.received_no_cancel'));
+            }
+            if ($advice->status->isOpen()) {
+                $advice->forceFill(['status' => AdviceStatus::Cancelled])->save();
+            }
 
-        return $advice;
+            return $advice;
+        });
+    }
+
+    private function lock(PurchaseOrderAdvice $advice): void {
+        $locked = $advice->newQueryWithoutScopes()->whereKey($advice->getKey())->lockForUpdate()->firstOrFail();
+        $advice->setRawAttributes($locked->getAttributes(), true);
     }
 }

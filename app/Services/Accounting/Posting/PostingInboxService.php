@@ -21,6 +21,7 @@ use App\Services\Finance\ReconciliationService;
 use App\Services\TimeExport\CostCenterResolver;
 use App\Support\Setting;
 use Carbon\CarbonImmutable;
+use CommonToolkit\Enums\CurrencyCode;
 use CommonToolkit\Helper\Data\NumberHelper;
 use CommonToolkit\ValueObjects\Money;
 use Illuminate\Database\Eloquent\Model;
@@ -180,6 +181,11 @@ class PostingInboxService {
             return $existing;
         }
 
+        $foreign = $this->foreignCurrencyBlocker($organization, $transaction);
+        if ($foreign !== null) {
+            throw ValidationException::withMessages(['clearing_account' => [$foreign]]);
+        }
+
         $bookedOn = CarbonImmutable::parse($transaction->booking_date)->startOfDay();
         $this->sovereignty->assertLocalPostingAllowed($organization, $bookedOn);
 
@@ -275,6 +281,11 @@ class PostingInboxService {
             }
         }
 
+        $foreign = $this->foreignCurrencyBlocker($organization, $transaction);
+        if ($foreign !== null) {
+            throw ValidationException::withMessages(['account' => [$foreign]]);
+        }
+
         $bookedOn = CarbonImmutable::parse($transaction->booking_date)->startOfDay();
         $this->sovereignty->assertLocalPostingAllowed($organization, $bookedOn);
 
@@ -348,6 +359,21 @@ class PostingInboxService {
         return $entry;
     }
 
+    /**
+     * Ohne belegte Umrechnung (§ 16 Abs. 6 UStG) stünde der Fremdbetrag 1:1 in der
+     * Buchwährung im Journal — dieselbe Sperre wie bei der Zahlung mit Beleg.
+     *
+     * @param  CurrencyCode|null  $base  Buchwährung, wenn der Aufrufer sie für eine Liste schon kennt
+     */
+    public function foreignCurrencyBlocker(Organization $organization, BankTransaction $transaction, ?CurrencyCode $base = null): ?string {
+        $base ??= $this->journal->baseCurrency($organization);
+
+        return $transaction->currency === $base ? null : (string) __('accounting.inbox.blocker.bank_foreign_currency', [
+            'currency' => $transaction->currency->value,
+            'base' => $base->value,
+        ]);
+    }
+
     /** Idempotenzschlüssel der Direktbuchung eines Bankumsatzes aufs Sachkonto. */
     public function directKey(BankTransaction $transaction): string {
         return 'bankdirect:bank:' . $transaction->getKey();
@@ -388,6 +414,7 @@ class PostingInboxService {
     public function bankTransactionStates(Organization $organization, iterable $transactions): array {
         $adapter = $this->registry->for(PostingSourceKind::Payment);
         $coupled = $this->transfers->coupledSources($organization);
+        $base = $this->journal->baseCurrency($organization);
 
         $rows = [];
         $keys = [];
@@ -420,6 +447,15 @@ class PostingInboxService {
             }
 
             if ($transaction->allocations->isEmpty()) {
+                $foreign = $this->foreignCurrencyBlocker($organization, $transaction, $base);
+                if ($foreign !== null) {
+                    // Beiseitegelegt heißt: von Hand gebucht oder bewusst nicht — dann gibt es hier nichts mehr zu melden.
+                    if ($transaction->match_status->isOpen()) {
+                        $result[$id] = ['state' => 'blocked', 'entry' => null, 'blockers' => [$foreign]];
+                    }
+
+                    continue;
+                }
                 $result[$id] = ['state' => 'open', 'entry' => null, 'blockers' => [(string) __('accounting.clearing.blocker.unassigned')]];
 
                 continue;

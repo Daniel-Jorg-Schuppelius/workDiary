@@ -559,7 +559,7 @@ return [
     'SoftwareInstallation' => 'Software-Installation',
     'SsoConnection' => 'SSO-Verbindung',
     'StockCount' => 'Inventurzählung',
-    'StockDelivery' => 'Wareneingang',
+    'StockDelivery' => 'Auslieferung',
     'StockLot' => 'Charge',
     'StockReservation' => 'Bestandsreservierung',
     'StockSerial' => 'Seriennummer',

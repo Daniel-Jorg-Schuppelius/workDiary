@@ -19,6 +19,8 @@
         'reserve' => ($canReserve ?? false) ? __('inventory.movement.reserve') : null,
         'release' => ($canReserve ?? false) ? __('inventory.movement.release_reservation') : null,
     ]);
+    // Anzeige wie im Lagerjournal; Eingabefelder bleiben maschinenlesbar.
+    $qty = static fn ($value): string => \CommonToolkit\Helper\Data\NumberHelper::toGermanFormat((string) $value, 4, withThousandsSeparator: true, trimTrailingZeros: true);
 @endphp
 
 @section('content')
@@ -126,6 +128,19 @@
                                 <input id="movement-unit-cost" name="unit_cost" type="text" inputmode="decimal" autocomplete="off" maxlength="30"
                                        value="{{ old('unit_cost') }}" aria-describedby="movement-unit-cost-hint" class="input input-sm input-bordered w-32">
                             </div>
+                            {{-- Währung und Kurs des Einstandspreises (MVP-1887): leer = Buchwährung bzw. Monatskurs. --}}
+                            <div class="fieldset">
+                                <label for="movement-cost-currency" class="fieldset-label">{{ __('inventory.field.cost_currency') }}</label>
+                                <select id="movement-cost-currency" name="cost_currency" class="select select-sm select-bordered" aria-describedby="movement-unit-cost-hint">
+                                    <x-currency-options :selected="old('cost_currency')" nullable :null-label="__('inventory.field.cost_currency_book')" />
+                                </select>
+                            </div>
+                            <div class="fieldset">
+                                <label for="movement-exchange-rate" class="fieldset-label">{{ __('inventory.field.exchange_rate') }}</label>
+                                <input id="movement-exchange-rate" name="exchange_rate" type="text" inputmode="decimal" autocomplete="off" maxlength="20"
+                                       value="{{ old('exchange_rate') }}" placeholder="{{ __('inventory.field.exchange_rate_placeholder') }}"
+                                       aria-describedby="movement-exchange-rate-hint" class="input input-sm input-bordered w-28">
+                            </div>
                         @endif
                         <div class="fieldset">
                             <label for="ownership" class="fieldset-label">{{ __('inventory.field.ownership') }}</label>
@@ -162,6 +177,7 @@
                         <x-button type="submit" tone="primary" size="sm">{{ __('inventory.action.book') }}</x-button>
                         @if ($canPost)
                             <p id="movement-unit-cost-hint" class="basis-full text-xs text-muted">{{ __('inventory.field.unit_cost_hint') }}</p>
+                            <p id="movement-exchange-rate-hint" class="basis-full text-xs text-muted">{{ __('inventory.field.exchange_rate_hint') }}</p>
                         @endif
                         <p id="movement-owner-hint" class="basis-full text-xs text-muted">{{ __('inventory.field.owner_customer_hint') }}</p>
                     </form>
@@ -169,7 +185,8 @@
             @endif
 
             {{-- Bestandstabelle --}}
-            <x-table :zebra="true" :pinRows="true">
+            {{-- shrink-0: in der Flex-Spalte der Seite schrumpft die Tabelle sonst vor dem Scrollen auf null. --}}
+            <x-table :zebra="true" :pinRows="true" class="shrink-0">
                 <x-slot:head>
                     <tr>
                         <th>{{ __('inventory.field.variant') }}</th>
@@ -188,24 +205,46 @@
                     <tr>
                         <td>{{ $row['variant']->article?->name }} — {{ $row['variant']->name ?? $row['variant']->option_signature }}</td>
                         <td class="font-mono text-sm">{{ $row['variant']->sku ?? '—' }}</td>
-                        <td class="text-right tabular-nums font-medium {{ $short ? 'text-warning' : '' }}">{{ $row['available'] }}</td>
-                        <td class="text-right tabular-nums">{{ $row['physical'] }}</td>
+                        <td class="text-right tabular-nums font-medium {{ $short ? 'text-warning' : '' }}">{{ $qty($row['available']) }}</td>
+                        <td class="text-right tabular-nums">{{ $qty($row['physical']) }}</td>
                         @if ($bins->isNotEmpty())
                             <td class="font-mono text-xs">
                                 @forelse ($row['bins'] as $code => $sum)
-                                    <x-status-badge class="mr-1">{{ $code }}: {{ $sum }}</x-status-badge>
+                                    <x-status-badge class="mr-1">{{ $code }}: {{ $qty($sum) }}</x-status-badge>
                                 @empty
                                     —
                                 @endforelse
                             </td>
                         @endif
-                        <td class="text-right tabular-nums">{{ $row['reserved'] }}</td>
+                        <td class="text-right tabular-nums">{{ $qty($row['reserved']) }}</td>
                         @if ($showBlocked)
-                            <td class="text-right tabular-nums">{{ $row['blocked'] ?? '—' }}</td>
+                            <td class="text-right tabular-nums">{{ $row['blocked'] !== null ? $qty($row['blocked']) : '—' }}</td>
                         @endif
-                        <td class="text-right tabular-nums">{{ $row['avg'] }}</td>
-                        <td class="text-right tabular-nums">{{ $row['value'] }}</td>
+                        <td class="text-right tabular-nums whitespace-nowrap">{{ $row['avg']?->format() ?? '—' }}</td>
+                        <td class="text-right tabular-nums whitespace-nowrap">{{ $row['value']?->format() ?? '—' }}</td>
                     </tr>
+                    {{-- Fremdbestand je Eigentumsart und Eigentümer (MVP-1888): in den Zahlen der Variante enthalten, unbewertet. --}}
+                    @foreach ($row['foreign'] as $pot)
+                        <tr class="text-sm text-muted" data-foreign-stock>
+                            <td colspan="2" class="pl-8">
+                                {{ __('inventory.overview.thereof') }} {{ $pot['ownership']->label() }} ·
+                                @if ($pot['owner_ref'] === null)
+                                    {{ __('inventory.field.owner_none') }}
+                                @else
+                                    {{ $ownerNames[\App\Services\Inventory\StockOwner::customerId($pot['owner_ref']) ?? 0] ?? __('inventory.overview.owner_unresolved') }}
+                                @endif
+                            </td>
+                            <td class="text-right tabular-nums">{{ $qty($pot['available']) }}</td>
+                            <td class="text-right tabular-nums">{{ $qty($pot['physical']) }}</td>
+                            @if ($bins->isNotEmpty())<td></td>@endif
+                            <td class="text-right tabular-nums">{{ $qty($pot['reserved']) }}</td>
+                            @if ($showBlocked)
+                                <td class="text-right tabular-nums">{{ bccomp($pot['blocked'], '0', 4) !== 0 ? $qty($pot['blocked']) : '—' }}</td>
+                            @endif
+                            <td class="text-right">—</td>
+                            <td class="text-right">—</td>
+                        </tr>
+                    @endforeach
                 @empty
                     <x-table.empty :colspan="7 + ($bins->isNotEmpty() ? 1 : 0) + ($showBlocked ? 1 : 0)" :title="__('inventory.empty.stock')" />
                 @endforelse
@@ -227,7 +266,7 @@
                     @forelse ($reservations as $reservation)
                         <tr>
                             <td>{{ $reservation->variant?->article?->name }} — {{ $reservation->variant?->name ?? $reservation->variant?->option_signature }}</td>
-                            <td class="text-right tabular-nums">{{ $reservation->openQuantity() }}</td>
+                            <td class="text-right tabular-nums">{{ $qty($reservation->openQuantity()) }}</td>
                             <td class="text-right tabular-nums">{{ $reservation->priority }}</td>
                             <td class="text-right">
                                 @if ($canReserve)
@@ -257,9 +296,9 @@
                         @foreach ($belowReorder as $entry)
                             <tr>
                                 <td>{{ $entry['setting']->variant?->article?->name }} — {{ $entry['setting']->variant?->name ?? $entry['setting']->variant?->option_signature }}</td>
-                                <td class="text-right tabular-nums">{{ $entry['available'] }}</td>
-                                <td class="text-right tabular-nums">{{ $entry['setting']->reorder_point }}</td>
-                                <td class="text-right tabular-nums text-warning font-medium">{{ $entry['shortfall'] }}</td>
+                                <td class="text-right tabular-nums">{{ $qty($entry['available']) }}</td>
+                                <td class="text-right tabular-nums">{{ $qty($entry['setting']->reorder_point) }}</td>
+                                <td class="text-right tabular-nums text-warning font-medium">{{ $qty($entry['shortfall']) }}</td>
                             </tr>
                         @endforeach
                     </x-table>

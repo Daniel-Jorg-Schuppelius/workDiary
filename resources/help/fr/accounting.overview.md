@@ -130,8 +130,10 @@ organisation tient ou a tenu la comptabilité locale.
   des écritures ne changent qu'à une nouvelle date d'effet : la version
   précédente prend fin la veille, les écritures existantes restent inchangées,
   les règles d'écriture et les valeurs par défaut des comptes suivent la
-  nouvelle version. **Désactiver** retire un code de la sélection ; les
-  écritures existantes le conservent.
+  nouvelle version. La boîte de saisie comptabilise chaque pièce avec la version
+  valable à sa date. **Désactiver** retire un code de la sélection et la boîte de
+  saisie ne l'utilise plus : si une règle y renvoie, la pièce reste en attente
+  avec une indication. Les écritures existantes le conservent.
   Les écritures issues de la boîte de saisie portent le code et le montant de
   taxe sur la ligne de produit ou de charge. Pour les ventes sans taxe, la
   boîte choisit le code d'après la catégorie de taxe de la pièce : livraison

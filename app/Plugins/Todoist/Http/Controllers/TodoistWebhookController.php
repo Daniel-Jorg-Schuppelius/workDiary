@@ -84,7 +84,8 @@ class TodoistWebhookController extends Controller {
                 ->where('status', TodoistConnectionStatus::Active)
                 ->get()
                 // Gesperrte Mandanten nehmen nichts an (Entscheidung 2026-10-05).
-                ->reject(static fn (TodoistConnection $connection): bool => \App\Plugins\Support\PluginTenantGate::blocks((int) $connection->organization_id))
+                ->reject(static fn (TodoistConnection $connection): bool => \App\Plugins\Support\PluginTenantGate::blocks((int) $connection->organization_id)
+                    || \App\Plugins\Support\PluginTenantGate::switchedOff(\App\Plugins\Todoist\TodoistPlugin::ID, (int) $connection->organization_id))
                 ->values();
 
         if ($connections->isEmpty()) {

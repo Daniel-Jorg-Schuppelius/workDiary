@@ -31,7 +31,10 @@ fields", on the detail page and in exports; text values feed the search.
 Notes:
 
 - **Deactivate instead of delete**: once values exist, switch the field list
-  off — stored values are kept and can be shown again later.
+  off — stored values are kept and can be shown again later, even if the
+  record is saved in the meantime.
+- **Removing a single field**: its value is dropped the next time the record
+  in question is saved.
 - **Keys derive from the label** and stay stable even if you rename the
   label later.
 - **Industry profiles** ship suitable fields; your own fields are never

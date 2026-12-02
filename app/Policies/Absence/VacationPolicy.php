@@ -20,8 +20,12 @@ use App\Services\Approval\SelfApproval;
 class VacationPolicy {
     use ChecksOwnership;
 
-    /** Admin-Durchgriff — außer bei der Entscheidung, dort gilt die Selbstfreigabe-Regel auch für Admins. */
-    public function before(User $user, string $ability): ?bool {
+    /** Admin-Durchgriff — außer bei der Entscheidung (Selbstfreigabe-Regel) und beim Ändern eines Antrags mit erster Freigabe. */
+    public function before(User $user, string $ability, mixed $vacation = null): ?bool {
+        if ($ability === 'update' && $vacation instanceof Vacation && $vacation->isPartiallyApproved()) {
+            return false;
+        }
+
         return ! in_array($ability, ['decide', 'requestRevision'], true) && $user->isAdmin() ? true : null;
     }
 
@@ -38,14 +42,15 @@ class VacationPolicy {
     }
 
     public function update(User $user, Vacation $vacation): bool {
-        // Nur Antragssteller darf ändern: solange ausstehend oder zur Korrektur zurückgegeben.
+        // Nur Antragssteller darf ändern: solange ausstehend (ohne erste Freigabe) oder zur Korrektur zurückgegeben.
         return $this->owns($user, $vacation)
             && in_array($vacation->status, [VacationStatus::Pending, VacationStatus::Revision], true)
             && $user->can(Permission::VacationRequest->value);
     }
 
+    /** Wie Ändern; nach der ersten Freigabe bleibt der Antragstellerin das Stornieren, damit die Freigabe nachvollziehbar bleibt. */
     public function delete(User $user, Vacation $vacation): bool {
-        return $this->update($user, $vacation);
+        return ! $vacation->isPartiallyApproved() && $this->update($user, $vacation);
     }
 
     /** Genehmigen / Ablehnen: vacation.approve oder die Stellvertretung eines abwesenden Admins (MVP-523). */

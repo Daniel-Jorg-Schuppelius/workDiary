@@ -83,3 +83,9 @@ recibe una notificación y una entrada en la cola de trabajo, ve la
 indicación en el diálogo de edición, modifica la solicitud y la presenta de
 nuevo al guardar. Hasta entonces no se puede aprobar ni rechazar; la persona
 puede retirarla cancelándola.
+
+**Tras la primera aprobación:** con aprobación en dos etapas, la solicitud
+muestra **Primera aprobación concedida** después de la primera. A partir de
+entonces ya no se puede modificar ni borrar, porque la aprobación vale
+exactamente para ese período. Para otro período, cancele la solicitud y
+presente una nueva.

@@ -58,6 +58,12 @@
             <x-detail-grid.row :label="__('inventory.serial.field.warehouse')">{{ $serial->warehouse?->name ?? '—' }}</x-detail-grid.row>
             <x-detail-grid.row :label="__('inventory.serial.field.customer')">{{ $serial->customer?->name ?? '—' }}</x-detail-grid.row>
             <x-detail-grid.row :label="__('inventory.serial.field.order')" class="font-mono">{{ $serial->manufacturingOrder?->number ?? '—' }}</x-detail-grid.row>
+            @if ($serial->installedIn !== null)
+                <x-detail-grid.row :label="__('inventory.serial.field.installed_in')" class="font-mono">{{ $serial->installedIn->number ?? '—' }}</x-detail-grid.row>
+            @endif
+            @if ($serial->blocked_from_status !== null)
+                <x-detail-grid.row :label="__('inventory.serial.field.blocked_from')">{{ $serial->blocked_from_status->label() }}</x-detail-grid.row>
+            @endif
             <x-detail-grid.row :label="__('inventory.serial.field.shipped_at')">{{ $serial->shipped_at?->fdatetime() ?? '—' }}</x-detail-grid.row>
         </x-detail-grid>
     </x-card>

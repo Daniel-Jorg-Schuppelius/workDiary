@@ -41,9 +41,10 @@ class SerialNumberGenerator {
 
     /**
      * Erzeugt eine Seriennummer für eine Variante: artikelbezogenes Schema, falls
-     * hinterlegt, sonst der Org-Nummernkreis. Der Zähler des Artikelschemas ergibt
-     * sich aus den bereits vergebenen Nummern (nie recycelt); die Dublettensperre
-     * fängt seltene Kollisionen ab.
+     * hinterlegt, sonst der Org-Nummernkreis. Der Zähler des Artikelschemas beginnt
+     * hinter der Anzahl der vergebenen Nummern und läuft bis zur nächsten freien
+     * weiter: eine von Hand erfasste Nummer im selben Schema blockierte sonst jede
+     * Fertigmeldung (MVP-1898). Gleichzeitige Läufe reiht {@see SerialService::generate()}.
      */
     public function generateFor(ArticleVariant $variant): string {
         $article = $variant->article;
@@ -55,17 +56,26 @@ class SerialNumberGenerator {
 
         $prefix = (string) $scheme['prefix'];
         $padding = isset($scheme['padding']) ? (int) $scheme['padding'] : 5;
+        $checkDigit = (bool) ($scheme['check_digit'] ?? config('numbering.defaults.serial.check_digit', false));
         $seq = StockSerial::query()
             ->where('organization_id', $variant->organization_id)
             ->where('article_id', $variant->article_id)
-            ->count() + 1;
+            ->count();
 
-        $number = $prefix . '-' . str_pad((string) $seq, max(1, $padding), '0', STR_PAD_LEFT);
-
-        $checkDigit = $scheme['check_digit'] ?? config('numbering.defaults.serial.check_digit', false);
-        if ((bool) $checkDigit) {
-            $number .= '-' . $this->luhnCheckDigit($number);
-        }
+        do {
+            $seq++;
+            $number = $prefix . '-' . str_pad((string) $seq, max(1, $padding), '0', STR_PAD_LEFT);
+            if ($checkDigit) {
+                $number .= '-' . $this->luhnCheckDigit($number);
+            }
+            // Sperrend gelesen, damit auch eine eben von anderer Seite vergebene Nummer zählt.
+            $taken = StockSerial::query()->withoutGlobalScopes()
+                ->where('organization_id', $variant->organization_id)
+                ->where('article_id', $variant->article_id)
+                ->where('serial_no', $number)
+                ->lockForUpdate()
+                ->value('id') !== null;
+        } while ($taken);
 
         return $number;
     }

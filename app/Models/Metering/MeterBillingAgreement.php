@@ -18,6 +18,7 @@ use App\Models\Concerns\{Auditable, BelongsToOrganization, HasSqid};
 use App\Models\Customer\Customer;
 use App\Models\Platform\User;
 use App\Models\Project\Project;
+use App\Support\Tz;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\{BelongsTo, HasMany};
 use Illuminate\Support\Carbon;
@@ -106,7 +107,7 @@ class MeterBillingAgreement extends Model {
 
     public function isRunnable(): bool {
         return $this->status === MeterBillingAgreementStatus::Active
-            && ($this->end_on === null || ! $this->end_on->isPast());
+            && ! Tz::isDayOver($this->end_on);
     }
 
     /** Periodenlänge in Monaten. */

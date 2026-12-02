@@ -18,6 +18,7 @@ use App\Enums\Numbering\NumberScope;
 use App\Models\Claims\{ClaimCase, ClaimInspection, ClaimRmaReturn};
 use App\Models\Platform\User;
 use App\Services\Claims\Contracts\RmaStockHandler;
+use App\Services\Concerns\AssertsStatusTransition;
 use App\Services\Numbering\NumberSequenceService;
 use Illuminate\Support\Facades\DB;
 
@@ -29,6 +30,8 @@ use Illuminate\Support\Facades\DB;
  * dieser Service bucht nur nachvollziehbare Bewegungen.
  */
 class ClaimRmaService {
+    use AssertsStatusTransition;
+
     public function __construct(
         private readonly NumberSequenceService $numbers,
         private readonly RmaStockHandler $stock,
@@ -135,8 +138,9 @@ class ClaimRmaService {
 
     /**
      * Verwendungsentscheidung (MVP-250): Wiedereinlagerung, Reparatur,
-     * Rücksendung an den Lieferanten, Verschrottung oder Entsorgung —
-     * jede bestandswirksame Folge als idempotente Ledger-Buchung.
+     * Rückgabe an Lieferant oder Kunde, Verschrottung oder Entsorgung —
+     * jede bestandswirksame Folge als idempotente Ledger-Buchung. Nach der
+     * Reparatur (MVP-1902) folgt genau eine weitere Entscheidung.
      */
     public function decideDisposition(ClaimRmaReturn $rma, User $actor, ClaimRmaDisposition $disposition, ?string $note = null): ClaimRmaReturn {
         if ($rma->status === ClaimRmaStatus::Announced) {
@@ -147,13 +151,19 @@ class ClaimRmaService {
             // Jede Entscheidung bucht mit eigenem Schlüssel: eine zweite würde dieselbe Ware erneut bewegen.
             $rma->newQueryWithoutScopes()->whereKey($rma->getKey())->lockForUpdate()->firstOrFail();
             $rma->refresh();
-            if (! in_array($rma->status, [ClaimRmaStatus::Received, ClaimRmaStatus::Inspecting], true)) {
+            $allowed = $rma->status->allowedDispositions();
+            if ($allowed === []) {
                 throw new \RuntimeException((string) __('Über diese Rücksendung ist bereits entschieden.'));
             }
+            if (! in_array($disposition, $allowed, true)) {
+                throw new \RuntimeException((string) __('claims.rma.error.already_in_repair'));
+            }
+            $target = $disposition === ClaimRmaDisposition::Repair ? ClaimRmaStatus::InRepair : ClaimRmaStatus::Completed;
+            $this->assertStatusTransition($rma->status, $target);
             $rma->stockBooked = $this->stock->applyDisposition($rma, $disposition, $actor);
 
             $rma->forceFill([
-                'status' => ClaimRmaStatus::Completed->value,
+                'status' => $target->value,
                 'disposition' => $disposition->value,
                 'disposition_note' => $note,
                 'disposed_at' => now(),
@@ -161,6 +171,26 @@ class ClaimRmaService {
             ])->save();
 
             return $rma;
+        });
+    }
+
+    /**
+     * „Reparatur“ schloss die Rücksendung vor MVP-1902 ab, obwohl ihre Ware in Quarantäne blieb. Öffnet sie für die
+     * Folgeentscheidung; ohne Ware in Quarantäne bleibt sie abgeschlossen. Mit `$apply` false nur die Auskunft.
+     */
+    public function reopenRepair(ClaimRmaReturn $rma, bool $apply): bool {
+        return DB::transaction(function () use ($rma, $apply): bool {
+            $rma->newQueryWithoutScopes()->whereKey($rma->getKey())->lockForUpdate()->firstOrFail();
+            $rma->refresh();
+            if ($rma->status !== ClaimRmaStatus::Completed || $rma->disposition !== ClaimRmaDisposition::Repair || ! $this->stock->heldInQuarantine($rma)) {
+                return false;
+            }
+            if ($apply) {
+                $this->assertStatusTransition($rma->status, ClaimRmaStatus::InRepair);
+                $rma->forceFill(['status' => ClaimRmaStatus::InRepair->value])->save();
+            }
+
+            return true;
         });
     }
 }

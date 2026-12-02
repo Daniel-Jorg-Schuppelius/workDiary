@@ -155,6 +155,10 @@ Vorgang (eigener Datensatz wie `LexofficeTimeVoucher`, Outbox-Eintrag) — nie
 `ExternalReference::create()` an der Partei oder Verbindung. Der Fehler zeigt
 sich erst beim zweiten Vorgang und dann nach dem Fremdaufruf: Tests legen zwei an.
 
+**Webhooks (MVP-1910):** nach der Signaturprüfung die Mandantensperre
+(`PluginTenantGate::blocks()`) und den Plugin-Schalter
+(`PluginTenantGate::switchedOff()`) prüfen — abgeschaltet heißt auch von außen.
+
 ## Modulgrenzen: Contracts, Events, Erweiterungspunkte (MVP-863)
 
 `App\Modules\BoundaryRules` (Matrix nach `ModuleKind`): Plattform → nur
@@ -420,7 +424,12 @@ wenn die Grenze in einer Variablen liegt; Zeitstempel über
 Datumslogik zusätzlich auf SQLite prüfen:
 `bash scripts/run-tests.sh --configuration=phpunit.xml.dist <pfad>`.
 
-## Lager: Bewertung, Quarantäne, Merkmale (Phasen 192/193)
+Überfällig an reinen Datumsspalten prüft `Tz::isDayOver()`, nie `isPast()` (gilt
+schon ab Mitternacht des Fälligkeitstags). Ortstag eines Zeitstempels in SQL über
+`DateParts::localDay()`, Grenzen über `Tz::parse('Y-m-d')` — ohne `startOfDay()`
+dahinter, das fiele auf den Vortag (MVP-1924/1925).
+
+## Lager: Bewertung, Quarantäne, Merkmale (Phasen 192–195)
 
 - **Unterdeckung zuerst:** Ein Zugang auf negativen Buchbestand gleicht erst die
   Unterdeckung aus (Durchschnitt nie negativ; FIFO/FEFO: nur der Rest wird
@@ -440,6 +449,13 @@ Datumslogik zusätzlich auf SQLite prüfen:
   Variante, Lager), nie über `stock_reservation_id` am Material.
 - Rechnen mit `NumberHelper::multiplyPrecise()/dividePrecise()` bzw. `Decimal`,
   kaufmännisch gerundet; kein `bc*` (Gate `ToolkitFirstRuleTest`).
+- **Sperrfolge:** Träger (Beleg, Reservierung, Avis, Material, Auftrag,
+  Seriennummer) → Bestand → Buch; der Träger wird in der Transaktion gesperrt
+  neu gelesen, Prüfungen folgen danach. Zuteilen und Picken lesen
+  `LotStockReader::issuableBalances()`, Inventur und Anzeige `balances()`.
+- **Serienstatus** nur über `SerialService` (Übergänge in
+  `SerialStatus::allowedTransitions()`); Auslieferung serienpflichtiger Ware
+  nennt die Nummern.
 
 ## Listen-Sortierung über den Index-Parser (MVP-871)
 

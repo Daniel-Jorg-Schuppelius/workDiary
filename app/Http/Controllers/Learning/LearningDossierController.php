@@ -70,7 +70,7 @@ class LearningDossierController extends Controller {
             'teams' => Team::query()->orderBy('name')->get(),
             'teamSqid' => $selection['team']?->sqid,
             // Auswahl nach Person, Projekt, Standort (MVP-1600).
-            'people' => $named ? $this->activeOn($from)->get(['id', 'name', 'deactivated_at']) : collect(),
+            'people' => $named ? $this->employedOn($from, $to)->get(['id', 'name', 'deactivated_at', 'left_at']) : collect(),
             'personSqid' => $selection['user']?->sqid,
             'projects' => $this->visibleProjects()->orderBy('name')->get(['id', 'name', 'number']),
             'projectSqid' => $selection['project']?->sqid,
@@ -206,16 +206,26 @@ class LearningDossierController extends Controller {
     }
 
     /**
-     * Personen der eigenen Organisation, die zu Beginn des Zeitraums beschäftigt
-     * waren. Wer danach ausgeschieden ist, gehört in die Mappe: gefragt ist der
-     * Unterweisungsstand am Stichtag, nicht der heutige Personalstand.
+     * Personal der eigenen Organisation (ohne Portalkonten), das zu Beginn des
+     * Zeitraums noch nicht ausgeschieden und bis zu seinem Ende eingetreten war.
+     * Wer danach ausgeschieden ist, gehört in die Mappe: gefragt ist der
+     * Unterweisungsstand am Stichtag, nicht der heutige Personalstand. Maßgeblich
+     * ist der Austrittstag; der Sperrtag des Kontos nur, wenn keiner erfasst ist.
      *
      * @return \Illuminate\Database\Eloquent\Builder<User>
      */
-    private function activeOn(Carbon $from): \Illuminate\Database\Eloquent\Builder {
+    private function employedOn(Carbon $from, Carbon $to): \Illuminate\Database\Eloquent\Builder {
         return User::query()
             ->inCurrentOrganization()
-            ->where(fn ($query) => $query->whereNull('deactivated_at')->orWhere('deactivated_at', '>', $from))
+            ->whereNull('customer_id')
+            ->where(fn ($entry) => $entry
+                ->whereNull('employment_start_date')
+                ->orWhere('employment_start_date', '<', DateRange::dayAfter($to)))
+            ->where(fn ($exit) => $exit
+                ->where('left_at', '>=', $from->toDateString())
+                ->orWhere(fn ($locked) => $locked
+                    ->whereNull('left_at')
+                    ->where(fn ($query) => $query->whereNull('deactivated_at')->orWhere('deactivated_at', '>', $from))))
             ->orderBy('name');
     }
 
@@ -224,7 +234,7 @@ class LearningDossierController extends Controller {
      * @return EloquentCollection<int, User>
      */
     private function users(array $selection, Carbon $from, Carbon $to): EloquentCollection {
-        $query = $this->activeOn($from);
+        $query = $this->employedOn($from, $to);
 
         if ($selection['team'] !== null) {
             $teamId = $selection['team']->id;

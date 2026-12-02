@@ -22,7 +22,27 @@
         </x-page-toolbar>
     </x-slot:toolbar>
 
-    @if ($catalog === null || $from === null)
+    @if ($catalog?->lacksEdition() && $canManage && $targets->isNotEmpty())
+        <x-card :title="__('gaeb.catalog_edition.title')">
+            <p class="mb-3 text-sm text-base-content/70">{{ __('gaeb.catalog_edition.hint', ['catalog' => $catalog->name ?? $catalog->catalog_key]) }}</p>
+            <form method="POST" action="{{ route('bill-of-quantities.catalog-edition', $bill) }}" class="flex flex-wrap items-end gap-2">
+                @csrf
+                <label class="fieldset">
+                    <span class="label-text text-xs">{{ __('gaeb.catalog_edition.field') }}</span>
+                    <select name="edition" required class="select select-sm select-bordered w-72">
+                        <option value="">{{ __('— bitte wählen —') }}</option>
+                        @foreach ($targets as $target)
+                            <option value="{{ $target->sqid }}">{{ $target->name }} {{ $target->edition }}</option>
+                        @endforeach
+                    </select>
+                </label>
+                <x-icon-btn icon="check" size="sm" tone="primary" type="submit" show-label>{{ __('gaeb.catalog_edition.submit') }}</x-icon-btn>
+            </form>
+            @error('edition')
+                <p class="mt-2 text-sm text-error">{{ $message }}</p>
+            @enderror
+        </x-card>
+    @elseif ($catalog === null || $from === null)
         <x-empty-state framed icon="swap_horiz"
                        :title="__('Kein Kostengruppenkatalog mit hinterlegtem Stamm.')"
                        :message="__('Ein Ausgabenwechsel setzt voraus, dass die Ausgangsausgabe bekannt ist — sonst wäre unklar, was „310“ heute bedeutet.')" />

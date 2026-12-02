@@ -47,6 +47,17 @@ final class IndexSortingTest extends TestCase {
             ->assertOk()->assertViewHas($viewKey, fn (array $filters): bool => $filters['sort'] === $default);
     }
 
+    /** Die Rangfolge läuft erst mit einer Zeile durch die Datenbank; `FIELD()` kennt SQLite nicht. */
+    public function test_isms_rank_sorting_runs_with_rows(): void {
+        $admin = User::factory()->admin()->create();
+        \App\Models\Isms\IsmsVulnerability::factory()->count(2)->create(['organization_id' => $admin->organization_id]);
+        \App\Models\Isms\IsmsSupplierAssessment::factory()->count(2)->create(['organization_id' => $admin->organization_id]);
+
+        $this->actingAs($admin)->get(route('isms.vulnerabilities.index'))->assertOk();
+        $this->actingAs($admin)->get(route('isms.suppliers.index'))->assertOk();
+        $this->actingAs($admin)->get(route('isms.suppliers.index', ['sort' => 'risk']))->assertOk();
+    }
+
     public function test_document_feed_sort_and_direction(): void {
         $admin = User::factory()->admin()->create();
 

@@ -36,7 +36,7 @@ dal nome dell'organizzazione; con **Ruota link** ne genera uno nuovo.
 Attenzione: dopo la rotazione i link già distribuiti diventano subito non
 validi — comunichi attivamente il nuovo link.
 
-**Lingue**: la **lingua predefinita** determina in quale lingua appare il portale. In **Altre lingue** sceglie le lingue a cui la persona segnalante può passare; senza selezione non è previsto il cambio di lingua.
+**Lingue**: la **lingua predefinita** determina in quale lingua appare il portale. In **Altre lingue** sceglie le lingue a cui la persona segnalante può passare; senza selezione non è previsto il cambio di lingua. La lingua scelta vale anche nella casella protetta.
 
 **Canali di segnalazione esterni**: il portale ricorda sempre che, oltre all'ufficio interno, sono disponibili gli uffici di segnalazione esterni delle autorità. Inserisca quelli competenti per la Sua organizzazione con denominazione e indirizzo web; appaiono come elenco nel portale.
 

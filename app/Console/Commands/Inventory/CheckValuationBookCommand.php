@@ -41,7 +41,10 @@ use Illuminate\Support\Facades\DB;
  * positivem Bestand und eine Buchwährung neben der Standardwährung der
  * Organisation. `--repair` behebt, was sich herleiten lässt — das Buch sinkt
  * auf den Bestand, der Durchschnitt kommt aus dem Journal —, auditiert am
- * Lager; alles andere wird nur genannt. Gelöscht wird nichts.
+ * Lager; alles andere wird nur genannt. Gelöscht wird nichts. FIFO/FEFO senken
+ * die Schichten der Charge, der die Menge fehlt, wenn Chargensaldo und
+ * Schichtrest sie eindeutig nennen; sonst in Verfahrensfolge, und das Ergebnis
+ * sagt es (MVP-1891).
  */
 final class CheckValuationBookCommand extends Command {
     use IteratesModuleOrganizations;
@@ -74,11 +77,9 @@ final class CheckValuationBookCommand extends Command {
                         default => $this->align($organization, $variant, $warehouse, $ledger, $valuation, $receipts),
                     };
                 } else {
-                    $result = match (true) {
-                        ! $repair => 'Buch über Bestand — mit --repair senken',
-                        $dryRun => 'würde gesenkt: ' . $difference->abs()->getValue(),
-                        default => $this->lower($organization, $variant, $warehouse, $ledger, $valuation),
-                    };
+                    $result = $repair
+                        ? $this->lower($organization, $variant, $warehouse, $ledger, $valuation, ! $dryRun)
+                        : 'Buch über Bestand — mit --repair senken';
                 }
                 $rows[] = $this->row($variant, $warehouse, $method->value, $physical->getValue(), $booked->getValue(), $difference->getValue(), $result);
             }
@@ -146,13 +147,16 @@ final class CheckValuationBookCommand extends Command {
         return NumberHelper::isPositivePrecise($added, self::SCALE) ? "nachgetragen: {$added} (geschätzt)" : 'inzwischen ausgeglichen';
     }
 
-    /** Bestand vor Buch gesperrt neu lesen, dann das Buch auf den Bestand senken; eine Wiederholung findet keinen Überhang mehr. */
-    private function lower(Organization $organization, ArticleVariant $variant, Warehouse $warehouse, InventoryLedger $ledger, InventoryValuationManager $valuation): string {
-        $removed = DB::transaction(function () use ($organization, $variant, $warehouse, $ledger, $valuation): array {
-            $physical = $ledger->balance($variant, $warehouse, StockState::Physical, OwnershipType::Own, forUpdate: true);
+    /**
+     * Bestand vor Buch gesperrt neu lesen, dann das Buch auf den Bestand senken; eine Wiederholung findet keinen Überhang
+     * mehr. Ohne `$apply` dasselbe Urteil ohne Schreiben (MVP-1891).
+     */
+    private function lower(Organization $organization, ArticleVariant $variant, Warehouse $warehouse, InventoryLedger $ledger, InventoryValuationManager $valuation, bool $apply): string {
+        $removed = DB::transaction(function () use ($organization, $variant, $warehouse, $ledger, $valuation, $apply): array {
+            $physical = $ledger->balance($variant, $warehouse, StockState::Physical, OwnershipType::Own, forUpdate: $apply);
             $strategy = $valuation->forVariant($variant, $organization);
-            $removed = $strategy->lowerBook($variant, $warehouse, $physical);
-            if (NumberHelper::isPositivePrecise($removed['qty'], self::SCALE)) {
+            $removed = $strategy->lowerBook($variant, $warehouse, $physical, $apply);
+            if ($apply && NumberHelper::isPositivePrecise($removed['qty'], self::SCALE)) {
                 $warehouse->audit('inventory.valuationRepaired', [
                     'article_variant_id' => $variant->id,
                     'method' => $strategy->method()->value,
@@ -160,13 +164,27 @@ final class CheckValuationBookCommand extends Command {
                     'qty' => $removed['qty'],
                     'value' => $removed['value'],
                     'stock' => $physical,
+                    // Nur bei Chargenbezug: gesenkte Menge je Charge, leer = Verfahrensfolge.
+                    ...($removed['lots'] !== null ? ['lots' => $removed['lots']] : []),
                 ]);
             }
 
             return $removed;
         });
+        if (! NumberHelper::isPositivePrecise($removed['qty'], self::SCALE)) {
+            return 'inzwischen ausgeglichen';
+        }
+        $lots = match (true) {
+            $removed['lots'] === null => '',
+            $removed['lots'] === [] => ' — Charge der fehlenden Menge nicht eindeutig, Schichten in Verfahrensfolge',
+            default => ' — Charge hergeleitet: ' . implode(', ', array_map(
+                static fn (string $lotNo, string $qty): string => ($lotNo !== '' ? $lotNo : 'ohne Charge') . ' ' . $qty,
+                array_keys($removed['lots']),
+                array_values($removed['lots']),
+            )),
+        };
 
-        return NumberHelper::isPositivePrecise($removed['qty'], self::SCALE) ? "gesenkt: {$removed['qty']}" : 'inzwischen ausgeglichen';
+        return ($apply ? 'gesenkt: ' : 'würde gesenkt: ') . $removed['qty'] . $lots;
     }
 
     private function repairAverage(ArticleVariant $variant, Warehouse $warehouse, ValuationService $average, bool $apply, bool $repair): string {

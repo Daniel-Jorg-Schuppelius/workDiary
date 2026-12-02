@@ -49,7 +49,7 @@ Risk: After rotating, **already distributed links become invalid
 immediately**. Only use this when a link should no longer be usable,
 and actively communicate the new link afterwards.
 
-**Languages**: The **default language** determines the language in which the portal appears. Under **Additional languages** you choose the languages the reporting person can switch to; without a selection there is no language switch.
+**Languages**: The **default language** determines the language in which the portal appears. Under **Additional languages** you choose the languages the reporting person can switch to; without a selection there is no language switch. The chosen language also applies in the protected mailbox.
 
 **External reporting channels**: The portal always points out that external reporting offices of the authorities are available alongside the internal office. Enter the offices responsible for your organisation with name and web address; they appear as a list in the portal.
 

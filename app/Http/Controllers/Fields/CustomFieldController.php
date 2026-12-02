@@ -69,6 +69,7 @@ class CustomFieldController extends Controller {
             'is_active' => ['nullable', 'boolean'],
             'fields' => ['required', 'array'],
             'fields.*' => ['array'],
+            'fields.*.key' => ['nullable', 'string', 'max:60'],
             'fields.*.label' => ['nullable', 'string', 'max:160'],
             'fields.*.type' => ['nullable', 'string', 'max:32'],
             'fields.*.required' => ['nullable'],

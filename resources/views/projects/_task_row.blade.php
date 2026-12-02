@@ -42,7 +42,7 @@
                 <span>{{ $task->assignees->pluck('name')->join(', ') }}</span>
             @endif
             @if ($task->due_date)
-                <span class="{{ $task->due_date->isPast() && $task->status !== \App\Enums\Task\TaskStatus::Done ? 'text-error' : '' }}">
+                <span class="{{ \App\Support\Tz::isDayOver($task->due_date) && $task->status !== \App\Enums\Task\TaskStatus::Done ? 'text-error' : '' }}">
                     {{ $task->due_date->fdate() }}
                 </span>
             @endif

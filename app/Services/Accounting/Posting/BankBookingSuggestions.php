@@ -16,6 +16,7 @@ use App\Enums\Finance\{AccountingEntryStatus, BookingSuggestionBasis, DirectBook
 use App\Models\Accounting\{AccountingEntry, AccountingEntryLine, AccountingTaxCode};
 use App\Models\Finance\BankTransaction;
 use App\Models\Platform\{Organization, User};
+use App\Services\Accounting\JournalService;
 use App\Support\Crypto\{BlindIndex, PurposeKeywordIndex};
 use App\Support\MorphMap;
 use Carbon\CarbonImmutable;
@@ -54,6 +55,7 @@ class BankBookingSuggestions {
 
     public function __construct(
         private readonly PostingInboxService $inbox,
+        private readonly JournalService $journal,
     ) {}
 
     /**
@@ -68,9 +70,14 @@ class BankBookingSuggestions {
             return [];
         }
         $index = $this->index($learned);
+        $base = $this->journal->baseCurrency($organization);
 
         $result = [];
         foreach ($transactions as $transaction) {
+            // Fremdwährung bucht hier niemand: kein Vorschlag, der Abgleich nennt den Grund.
+            if ($this->inbox->foreignCurrencyBlocker($organization, $transaction, $base) !== null) {
+                continue;
+            }
             $suggestion = $this->suggest($transaction, $index);
             if ($suggestion instanceof BankBookingSuggestion) {
                 $result[(int) $transaction->id] = $suggestion;
@@ -87,7 +94,8 @@ class BankBookingSuggestions {
 
     /**
      * Offene Umsätze ohne Beleg: verbindlicher Auszug, keine Zuordnung, keine
-     * Klärungs- oder Direktbuchung, keine interne Umbuchung.
+     * Klärungs- oder Direktbuchung, keine interne Umbuchung. Gesperrte (Fremdwährung)
+     * zählen mit: Sie bleiben ohne Vorschlag und sind im Abgleich zu klären.
      *
      * @return Collection<int, BankTransaction>
      */
@@ -106,7 +114,7 @@ class BankBookingSuggestions {
         $states = $this->inbox->bankTransactionStates($organization, $transactions);
 
         return $transactions
-            ->filter(fn (BankTransaction $transaction): bool => ($states[$transaction->id]['state'] ?? null) === 'open')
+            ->filter(fn (BankTransaction $transaction): bool => in_array($states[$transaction->id]['state'] ?? null, ['open', 'blocked'], true))
             ->values();
     }
 
@@ -169,9 +177,16 @@ class BankBookingSuggestions {
         $states = $this->inbox->bankTransactionStates($organization, $transactions);
         // Vorschläge vor der ersten Buchung bilden: Jede Buchung verschiebt den Lernstand.
         $suggestions = $this->for($organization, $transactions);
+        $base = $this->journal->baseCurrency($organization);
 
         $result = ['posted' => 0, 'submitted' => 0, 'skipped' => count($transactionIds) - $transactions->count(), 'failed' => []];
         foreach ($transactions as $transaction) {
+            $foreign = $this->inbox->foreignCurrencyBlocker($organization, $transaction, $base);
+            if ($foreign !== null) {
+                $result['failed'][] = $foreign;
+
+                continue;
+            }
             $suggestion = $suggestions[(int) $transaction->id] ?? null;
             if (($states[$transaction->id]['state'] ?? null) !== 'open'
                 || $transaction->isProvisional()
@@ -371,7 +386,7 @@ class BankBookingSuggestions {
         $taxCode = $line->taxCode;
         $warning = match (true) {
             ! $account->is_active => BankBookingSuggestion::WARNING_ACCOUNT_INACTIVE,
-            $taxCode instanceof AccountingTaxCode && ! $this->validOn($taxCode, $bookingDate) => BankBookingSuggestion::WARNING_TAX_CODE_INVALID,
+            $taxCode instanceof AccountingTaxCode && ! $taxCode->isValidOn($bookingDate) => BankBookingSuggestion::WARNING_TAX_CODE_INVALID,
             default => null,
         };
 
@@ -439,11 +454,5 @@ class BankBookingSuggestions {
         $allowed = NumberHelper::percentOfPrecise($last, self::DEVIATION_PERCENT, 2);
 
         return NumberHelper::comparePrecise($difference, $allowed, 2) > 0;
-    }
-
-    private function validOn(AccountingTaxCode $code, CarbonImmutable $date): bool {
-        return $code->is_active
-            && $code->valid_from->toDateString() <= $date->toDateString()
-            && ($code->valid_to === null || $code->valid_to->toDateString() >= $date->toDateString());
     }
 }

@@ -54,7 +54,7 @@ class GithubIssueWritebackDispatcher extends AbstractGitIssueWritebackDispatcher
     private function parse(string $externalId): array {
         // `owner/repo#number` — Bestandsformat des Importers (nie ändern).
         if (! preg_match('/^([^\/]+)\/([^#]+)#(\d+)$/', $externalId, $m)) {
-            throw new \RuntimeException('GitHub-Referenz nicht auflösbar: ' . $externalId);
+            throw new \InvalidArgumentException('GitHub-Referenz nicht auflösbar: ' . $externalId);
         }
 
         return [$m[1], $m[2], (int) $m[3]];

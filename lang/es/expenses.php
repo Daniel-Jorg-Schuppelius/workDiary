@@ -12,6 +12,8 @@ return [
     'error' => [
         'self_approval' => 'No puede aprobar su propio gasto.',
         'receipt_required' => 'La categoría «:category» exige un recibo. El gasto está guardado, pero no enviado: suba el recibo y envíelo después.',
+        'receipt_required_change' => 'La categoría «:category» exige un recibo. El cambio no se ha guardado: suba primero el recibo y cambie después la categoría.',
+        'receipt_required_approve' => 'La categoría «:category» exige un recibo, pero el gasto no tiene ninguno. Pida que se añada el recibo o rechace el gasto.',
         'invalid_transition' => 'La acción :action no es posible en el estado :status.',
     ],
     'receipt' => [
@@ -33,6 +35,7 @@ return [
         'title' => 'Archivo del recibo',
         'hint' => 'Adjunte el recibo al gasto — sin él no se puede verificar ni trasladar después a contabilidad.',
         'required_hint' => 'Esta categoría exige un recibo. Puede guardar en cualquier momento; el gasto solo se puede enviar con un recibo adjunto (acción «Archivo del recibo» en la lista).',
+        'replace_hint' => 'Para sustituir el recibo, suba primero el nuevo y borre después el antiguo. Tras la aprobación ya no se puede borrar ningún recibo.',
         'required_present' => 'Esta categoría exige un recibo: ya está adjunto.',
     ],
     'title' => [

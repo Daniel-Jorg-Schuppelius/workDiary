@@ -18,7 +18,7 @@ use App\Models\Article\ArticleVariant;
 use App\Models\Inventory\{StockMovement, Warehouse, WarehouseBin};
 use App\Models\Platform\Organization;
 use CommonToolkit\Enums\CurrencyCode;
-use CommonToolkit\ValueObjects\Money;
+use CommonToolkit\ValueObjects\{Decimal, Money};
 use Illuminate\Support\Carbon;
 
 /**
@@ -28,7 +28,8 @@ use Illuminate\Support\Carbon;
  * neu). Fremdbestand bleibt unbewertet wie bei der Entnahme (MVP-1692).
  * Der Einstand geht in der Währung des Buchs ein ({@see ReceiptCosting}); ein
  * Einkaufspreis in anderer Währung wird zum Kurs des Buchungstags umgerechnet
- * (MVP-1874).
+ * (MVP-1874); ein erfasster Preis darf seine Währung und seinen Kurs nennen
+ * (MVP-1887).
  */
 final class ManualStockReceipt {
     private const int SCALE = 4;
@@ -40,10 +41,12 @@ final class ManualStockReceipt {
     ) {}
 
     /**
-     * @param string|null $unitCost Einstandspreis je erfasster Einheit in der Währung des Buchs, deutsche oder englische Schreibweise; leer = Einkaufspreis, sonst Durchschnitt
+     * @param string|null $unitCost Einstandspreis je erfasster Einheit, deutsche oder englische Schreibweise; leer = Einkaufspreis, sonst Durchschnitt
      * @param string|null $ownerRef Eigentümer von Fremdbestand ({@see StockOwner}); Eigenbestand hat keinen
+     * @param CurrencyCode|null $costCurrency Währung des erfassten Preises (MVP-1887); ohne Angabe die des Buchs
+     * @param Decimal|null $rate am Beleg genannter Kurs, Einheiten der Belegwährung je Einheit der Buchwährung; gilt vor dem Monatskurs
      */
-    public function book(ArticleVariant $variant, Warehouse $warehouse, EnteredQuantity $entered, OwnershipType $ownership = OwnershipType::Own, ?string $unitCost = null, ?WarehouseBin $bin = null, ?int $actorUserId = null, ?string $ownerRef = null): StockMovement {
+    public function book(ArticleVariant $variant, Warehouse $warehouse, EnteredQuantity $entered, OwnershipType $ownership = OwnershipType::Own, ?string $unitCost = null, ?WarehouseBin $bin = null, ?int $actorUserId = null, ?string $ownerRef = null, ?CurrencyCode $costCurrency = null, ?Decimal $rate = null): StockMovement {
         $organization = $warehouse->organization;
         if ($ownership !== OwnershipType::Own || ! $organization instanceof Organization) {
             return $this->ledger->receipt($variant, $warehouse, $entered->base, $ownership, actorUserId: $actorUserId, bin: $bin, entered: $entered, ownerRef: $ownerRef);
@@ -52,14 +55,19 @@ final class ManualStockReceipt {
         $strategy = $this->valuation->forVariant($variant, $organization);
         $currency = $this->costing->bookCurrency($strategy, $variant, $warehouse, $organization);
         $conversion = null;
-        $entry = Money::ofNullable($unitCost, $currency, self::SCALE);
+        $costCurrency ??= $currency;
+        $entry = Money::ofNullable($unitCost, $costCurrency, self::SCALE);
         if ($entry !== null) {
-            $cost = Money::of($entered->unitCostInBase($entry->getAmount()), $currency, self::SCALE);
+            $cost = Money::of($entered->unitCostInBase($entry->getAmount()), $costCurrency, self::SCALE);
+            if ($costCurrency !== $currency) {
+                [$cost, $conversion] = $this->costing->inBookCurrency($strategy, $variant, $warehouse, $organization, $cost, rate: $rate);
+            }
         } else {
             $purchase = $variant->effectivePurchasePrice();
             // Ein Einkaufspreis in fremder Währung braucht den Kurs — sonst ginge er still als Durchschnitt oder 1:1 ein.
+            // Der Belegkurs gilt nur für die Währung, für die er genannt wurde.
             [$cost, $conversion] = $purchase instanceof Money
-                ? $this->costing->inBookCurrency($strategy, $variant, $warehouse, $organization, $purchase)
+                ? $this->costing->inBookCurrency($strategy, $variant, $warehouse, $organization, $purchase, rate: $purchase->getCurrency() === $costCurrency ? $rate : null)
                 : [$this->averageIn($strategy, $variant, $warehouse, $currency) ?? Money::zero($currency, self::SCALE), null];
         }
 

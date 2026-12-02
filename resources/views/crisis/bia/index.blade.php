@@ -66,7 +66,7 @@
                 <td class="text-right tabular-nums">{{ $process->rpo_hours ?? '—' }}</td>
                 <td class="text-right tabular-nums">{{ $process->mtpd_hours ?? '—' }}</td>
                 <td>{{ $process->owner?->name ?? '—' }}</td>
-                <td class="{{ $process->review_due_on?->isPast() ? 'text-error' : '' }}">{{ $process->review_due_on?->fdate() ?? '—' }}</td>
+                <td class="{{ \App\Support\Tz::isDayOver($process->review_due_on) ? 'text-error' : '' }}">{{ $process->review_due_on?->fdate() ?? '—' }}</td>
                 <td><div class="flex justify-end">@if ($canManage)<x-icon-btn icon="edit" size="xs" data-entry-modal-trigger :href="route('crisis.bia.edit', $process)" :label="__('crisis.bia.edit')" />@endif</div></td>
             </tr>
         @empty

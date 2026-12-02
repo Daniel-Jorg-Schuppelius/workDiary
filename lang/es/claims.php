@@ -40,16 +40,19 @@ return [
         'no_stock_module' => 'El módulo de almacén no está activo. La devolución se registra sin asiento de existencias.',
         'disposition_books' => 'La decisión traspasa las existencias fuera de la cuarentena o las da de baja.',
         'disposition_documents' => 'Esta devolución no tiene referencia de almacén. La decisión se registra sin asiento de existencias.',
+        'disposition_repair' => '«Reparación» deja la mercancía en cuarentena. Después decide si va al almacén, al cliente, al proveedor o al desguace.',
         'flash' => [
             'received_booked' => 'Entrada de mercancía contabilizada en cuarentena (:state).',
             'received_unbooked' => 'Entrada de mercancía registrada sin asiento de existencias (sin artículo de almacén o módulo de almacén inactivo).',
             'disposition_booked' => 'Decisión de uso contabilizada.',
             'disposition_unbooked' => 'Decisión de uso registrada sin asiento de existencias.',
+            'in_repair' => 'La devolución está en reparación. La mercancía sigue en cuarentena hasta su próxima decisión.',
         ],
         'error' => [
             'serial_variant' => 'El número de serie pertenece a otra variante de artículo.',
             'serial_qty' => 'Una devolución con número de serie tiene la cantidad 1.',
             'lot_variant' => 'El lote pertenece a otra variante de artículo.',
+            'already_in_repair' => 'Esta devolución ya está en reparación. Decida qué ocurre después con la mercancía.',
         ],
     ],
     // Bezugsobjekte, Einstieg, Finanzfolge und Regress der Akte (MVP-1577).

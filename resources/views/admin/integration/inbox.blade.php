@@ -702,14 +702,21 @@
                                 @foreach ($conflictActions?->inboxConflictActions($item) ?? [] as $action)
                                     <x-ui-action :action="$action" size="sm" show-label />
                                 @endforeach
-                                <form method="POST" action="{{ route('admin.integration.inbox.accept-remote', $item) }}">
-                                    @csrf
-                                    <x-button type="submit">{{ __('Remote übernehmen') }}</x-button>
-                                </form>
-                                <form method="POST" action="{{ route('admin.integration.inbox.keep-local', $item) }}">
-                                    @csrf
-                                    <x-button type="submit" tone="outline">{{ __('Lokal behalten') }}</x-button>
-                                </form>
+                                {{-- Endgültig gescheiterte Übertragung: am Fall erneut senden (MVP-1892). --}}
+                                @isset($outboxResendable[$item->id])
+                                    <x-ui-action :action="$outboxCases->action($item)" size="sm" show-label />
+                                @endisset
+                                {{-- Ohne Fremdstand gibt es nichts zu übernehmen oder durchzusetzen (MVP-1907). --}}
+                                @if (! $item->isOutboxFailure())
+                                    <form method="POST" action="{{ route('admin.integration.inbox.accept-remote', $item) }}">
+                                        @csrf
+                                        <x-button type="submit">{{ __('Remote übernehmen') }}</x-button>
+                                    </form>
+                                    <form method="POST" action="{{ route('admin.integration.inbox.keep-local', $item) }}">
+                                        @csrf
+                                        <x-button type="submit" tone="outline">{{ __('Lokal behalten') }}</x-button>
+                                    </form>
+                                @endif
                             @else
                                 @foreach ($candidates as $cand)
                                     <form method="POST" action="{{ route('admin.integration.inbox.assign', $item) }}">

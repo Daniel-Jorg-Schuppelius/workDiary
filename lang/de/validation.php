@@ -409,6 +409,8 @@ return [
         'exclude_action' => 'Künftige Eingänge der Gegenpartei',
         'invoice_number' => 'Rechnungsnummer',
         'owner_customer' => 'Eigentümer',
+        'exchange_rate' => 'Kurs',
+        'exchange_rate.*' => 'Kurs',
         'issue_date' => 'Rechnungsdatum',
         'amount_tax' => 'Steuer',
         'party_name' => 'Name der Partei',

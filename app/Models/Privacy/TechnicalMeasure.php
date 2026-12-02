@@ -15,6 +15,7 @@ namespace App\Models\Privacy;
 use App\Enums\Privacy\{ImplementationStatus, MeasureCategory, ProtectionLevel};
 use App\Models\Concerns\{Auditable, BelongsToOrganization, HasSqid};
 use App\Models\Platform\User;
+use App\Support\Tz;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\{BelongsTo, HasMany};
 
@@ -85,7 +86,7 @@ class TechnicalMeasure extends Model {
     public function isReviewOverdue(): bool {
         $due = $this->getAttribute('next_review_at');
 
-        return $due !== null && $due->isPast();
+        return Tz::isDayOver($due);
     }
 
     /**

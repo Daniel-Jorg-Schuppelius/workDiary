@@ -294,7 +294,7 @@ class EtsyReceiptImportTest extends TestCase {
 
         $fake = FakePluginHttp::fake([]);
 
-        $this->expectException(\RuntimeException::class);
+        $this->expectException(\InvalidArgumentException::class);
         try {
             app(EtsyReceiptImportService::class)->import($this->organization);
         } finally {

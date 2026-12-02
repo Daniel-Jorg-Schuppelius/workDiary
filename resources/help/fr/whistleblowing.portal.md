@@ -37,7 +37,7 @@ slug. Attention : après rotation, les liens déjà diffusés deviennent
 immédiatement invalides — communiquez ensuite activement le nouveau
 lien.
 
-**Langues** : la **langue par défaut** détermine la langue d'affichage du portail. Sous **Autres langues**, vous choisissez les langues vers lesquelles l'auteur du signalement peut basculer ; sans sélection, il n'y a pas de changement de langue.
+**Langues** : la **langue par défaut** détermine la langue d'affichage du portail. Sous **Autres langues**, vous choisissez les langues vers lesquelles l'auteur du signalement peut basculer ; sans sélection, il n'y a pas de changement de langue. La langue choisie vaut aussi dans la boîte de réception protégée.
 
 **Canaux de signalement externes** : le portail rappelle toujours que des autorités de signalement externes sont accessibles en plus du service interne. Indiquez celles compétentes pour votre organisation avec leur désignation et leur adresse Internet ; elles apparaissent sous forme de liste dans le portail.
 

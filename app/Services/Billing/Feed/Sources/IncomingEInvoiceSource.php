@@ -16,6 +16,7 @@ use App\Enums\Billing\{DocumentDirection, DocumentKind, DocumentOrigin};
 use App\Enums\Invoicing\{IncomingEInvoiceStatus, IncomingInvoiceRecognition};
 use App\Services\Billing\DocumentFeedFilters;
 use App\Services\Billing\Feed\{DocumentFeedSource, FeedProjection};
+use App\Support\Query\{DateParts, DateRange};
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
@@ -55,7 +56,7 @@ class IncomingEInvoiceSource implements DocumentFeedSource {
                 'incoming_einvoices.kind AS kind',
                 "$sign AS sign",
                 "COALESCE(incoming_einvoices.invoice_number, '') AS number",
-                'COALESCE(incoming_einvoices.issue_date, DATE(incoming_einvoices.received_at)) AS doc_date',
+                'COALESCE(incoming_einvoices.issue_date, ' . DateParts::localDay('incoming_einvoices.received_at', $f->from, $f->to) . ') AS doc_date',
                 'incoming_einvoices.due_date AS due_on',
                 "$state AS state",
                 '0 AS is_archived',
@@ -82,8 +83,8 @@ class IncomingEInvoiceSource implements DocumentFeedSource {
                 ->whereColumn('invoices.number', 'incoming_einvoices.invoice_number')
                 ->where('incoming_einvoices.direction', DocumentDirection::Outgoing->value))
             ->whereBetween(
-                DB::raw('COALESCE(incoming_einvoices.issue_date, DATE(incoming_einvoices.received_at))'),
-                [$f->from->toDateString(), $f->to->toDateString()]
+                DB::raw('COALESCE(incoming_einvoices.issue_date, ' . DateParts::localDay('incoming_einvoices.received_at', $f->from, $f->to) . ')'),
+                DateRange::days($f->from, $f->to)
             );
     }
 }

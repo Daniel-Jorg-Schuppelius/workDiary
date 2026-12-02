@@ -12,18 +12,19 @@ declare(strict_types=1);
 
 namespace App\Services\Inventory;
 
-use App\Enums\Inventory\{StockCountStatus, StockCountType, StockLotStatus, StockMovementType, StockState};
+use App\Enums\Inventory\{OwnershipType, StockCountStatus, StockCountType, StockLotStatus, StockMovementType, StockState};
 use App\Models\Article\ArticleVariant;
 use App\Models\Audit\AuditLog;
 use App\Models\Inventory\{StockCount, StockCountLine, StockLot, StockMovement, Warehouse};
 use App\Models\Platform\Organization;
 use App\Services\Concerns\AssertsStatusTransition;
 use App\Settings\SettingsRegistry;
-use App\Support\{DecimalQty, MorphMap};
+use App\Support\{CarbonFmt, DecimalQty, MorphMap};
 use CommonToolkit\Helper\Data\NumberHelper;
 use CommonToolkit\ValueObjects\Decimal;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\{Cache, DB};
 use RuntimeException;
 
 /**
@@ -52,12 +53,7 @@ class StocktakeService {
 
     /** Eröffnet eine Vollinventur und friert den Sollbestand aller belegten Buckets ein. */
     public function open(Warehouse $warehouse, ?int $createdBy = null): StockCount {
-        return DB::transaction(function () use ($warehouse, $createdBy): StockCount {
-            $count = $this->createCount($warehouse, StockCountType::Full, $createdBy);
-            $this->freezeBuckets($count, $warehouse, null);
-
-            return $count->load('lines');
-        });
+        return $this->openExclusively($warehouse, StockCountType::Full, null, $createdBy);
     }
 
     /**
@@ -67,12 +63,63 @@ class StocktakeService {
      * @param list<int> $variantIds
      */
     public function openCycle(Warehouse $warehouse, array $variantIds, ?int $createdBy = null): StockCount {
-        return DB::transaction(function () use ($warehouse, $variantIds, $createdBy): StockCount {
-            $count = $this->createCount($warehouse, StockCountType::Cycle, $createdBy);
-            $this->freezeBuckets($count, $warehouse, array_map('intval', $variantIds));
+        return $this->openExclusively($warehouse, StockCountType::Cycle, array_map('intval', $variantIds), $createdBy);
+    }
 
-            return $count->load('lines');
+    /**
+     * Varianten, die keine offene Zählung des Lagers umfasst (eine offene Vollinventur umfasst alle).
+     *
+     * @param list<int> $variantIds
+     * @return list<int>
+     */
+    public function withoutOpenCounts(Warehouse $warehouse, array $variantIds): array {
+        $open = $this->openCounts($warehouse)->with('lines:id,stock_count_id,article_variant_id')->get();
+        if ($open->contains(static fn (StockCount $count): bool => $count->count_type === StockCountType::Full)) {
+            return [];
+        }
+        $counted = $open->flatMap(static fn (StockCount $count) => $count->lines->pluck('article_variant_id'))
+            ->map(static fn ($id): int => (int) $id)->flip();
+
+        return array_values(array_filter($variantIds, static fn (int $id): bool => ! $counted->has($id)));
+    }
+
+    /**
+     * Zwei offene Zählungen derselben Bestände buchten dieselbe Differenz zweimal (MVP-1906). Die Cache-Sperre reiht
+     * gleichzeitige Eröffnungen; eine Sperre der Lagerzeile kollidierte mit jeder laufenden Buchung.
+     *
+     * @param list<int>|null $variantIds
+     */
+    private function openExclusively(Warehouse $warehouse, StockCountType $type, ?array $variantIds, ?int $createdBy): StockCount {
+        $count = Cache::lock('stocktake-open:' . $warehouse->id, 120)->get(function () use ($warehouse, $type, $variantIds, $createdBy): StockCount {
+            $open = $this->openCounts($warehouse)
+                ->when($variantIds !== null, fn (Builder $query) => $query->where(fn (Builder $overlap) => $overlap
+                    ->where('count_type', StockCountType::Full->value)
+                    ->orWhereHas('lines', fn (Builder $lines) => $lines->whereIn('article_variant_id', $variantIds ?? []))))
+                ->first();
+            if ($open instanceof StockCount) {
+                throw new RuntimeException((string) __('inventory.count_ui.overlap', ['date' => CarbonFmt::fdatetime($open->counted_at), 'status' => $open->status->label()]));
+            }
+
+            return DB::transaction(function () use ($warehouse, $type, $variantIds, $createdBy): StockCount {
+                $count = $this->createCount($warehouse, $type, $createdBy);
+                $this->freezeBuckets($count, $warehouse, $variantIds);
+
+                return $count->load('lines');
+            });
         });
+        if (! $count instanceof StockCount) {
+            throw new RuntimeException((string) __('inventory.count_ui.opening'));
+        }
+
+        return $count;
+    }
+
+    /** @return Builder<StockCount> */
+    private function openCounts(Warehouse $warehouse): Builder {
+        return StockCount::query()
+            ->where('warehouse_id', $warehouse->id)
+            ->whereIn('status', StockCountStatus::openValues())
+            ->orderBy('id');
     }
 
     /**
@@ -127,10 +174,7 @@ class StocktakeService {
      */
     private function lineForCode(StockCount $count, string $code): StockCountLine {
         $match = $this->resolver->resolve($code);
-        $variant = $match->variant;
-        if (! $variant instanceof ArticleVariant) {
-            throw new RuntimeException('Unbekannter oder nicht bestandsführender Code: ' . trim($code));
-        }
+        $variant = $match->bookableVariant($code);
 
         $lines = $count->lines()->where('article_variant_id', $variant->id)->orderBy('id')->get();
         if ($lines->isEmpty()) {
@@ -299,17 +343,20 @@ class StocktakeService {
         }
 
         return DB::transaction(function () use ($count, $warehouse, $reviewedBy): StockCount {
+            // Alle offenen Zählungen des Lagers: gleichzeitige Freigaben zweier Zählungen desselben Bestands warten aufeinander.
+            $this->openCounts($warehouse)->lockForUpdate()->get(['id']);
             /** @var StockCount $locked */
             $locked = StockCount::query()->whereKey($count->id)->lockForUpdate()->firstOrFail();
             $this->assertStatusTransition($locked->status, StockCountStatus::Completed);
 
             $booked = [];
+            $elsewhere = $this->correctedElsewhere($locked);
             foreach ($locked->lines()->with(['variant', 'bin'])->orderBy('id')->get() as $line) {
                 if ($line->counted_qty === null || $line->applied) {
                     continue;
                 }
                 $variant = $line->variant;
-                $difference = $line->difference();
+                $difference = $line->difference($elsewhere[$line->id] ?? '0');
                 if ($variant !== null && $difference !== null && bccomp($difference, '0', self::SCALE) !== 0) {
                     $booked[] = [$line, $this->corrections->book(new StockPosting(
                         $variant, $warehouse, $line->stock_state, $difference, StockMovementType::Correction, $line->ownership_type,
@@ -339,13 +386,65 @@ class StocktakeService {
                 'event' => 'inventory.countApproved',
                 'auditable_type' => MorphMap::stableKey(StockCount::class),
                 'auditable_id' => $locked->id,
-                'changes' => ['approved_by' => $reviewedBy] + $fourEyes,
+                'changes' => ['approved_by' => $reviewedBy, 'corrected_elsewhere' => count($elsewhere)] + $fourEyes,
             ]);
 
             $count->setRawAttributes($locked->getAttributes(), true);
 
             return $count;
         });
+    }
+
+    /**
+     * Was andere Inventuren seit dem Einfrieren an den gezählten Beständen schon gebucht haben (Zeilen-ID → Menge).
+     * Die eingefrorene Sollmenge kennt diese Korrekturen nicht; ohne Abzug buchte die Freigabe sie ein zweites Mal.
+     * Betrifft Zählungen, die vor MVP-1906 nebeneinander eröffnet wurden.
+     *
+     * @return array<int, numeric-string>
+     */
+    public function correctedElsewhere(StockCount $count): array {
+        $others = StockCount::query()
+            ->where('warehouse_id', $count->warehouse_id)
+            ->whereKeyNot($count->id)
+            ->where('status', StockCountStatus::Completed->value)
+            ->where('completed_at', '>', $count->counted_at)
+            ->orderBy('id')
+            ->pluck('id');
+        if ($others->isEmpty()) {
+            return [];
+        }
+
+        $lines = $count->lines()->whereNotNull('counted_qty')->where('applied', false)->orderBy('id')->get();
+        $byBucket = [];
+        $byGroup = [];
+        foreach ($lines as $line) {
+            $byBucket[$this->bucketKey($line->article_variant_id, $line->stock_state, $line->ownership_type, $line->owner_ref, $line->stock_lot_id, $line->bin_id)] = $line->id;
+            $byGroup[$this->bucketKey($line->article_variant_id, $line->stock_state, $line->ownership_type)] = true;
+        }
+
+        $corrected = [];
+        $movements = StockMovement::query()
+            ->where('source_type', $count->getMorphClass())
+            ->whereIn('source_id', $others)
+            ->where('warehouse_id', $count->warehouse_id)
+            ->where('movement_type', StockMovementType::Correction->value)
+            ->orderBy('id')
+            ->get();
+        foreach ($movements as $movement) {
+            $lineId = $byBucket[$this->bucketKey($movement->article_variant_id, $movement->stock_state, $movement->ownership_type, $movement->owner_ref, $movement->stock_lot_id, $movement->bin_id)] ?? null;
+            if ($lineId !== null) {
+                $corrected[$lineId] = Decimal::of($corrected[$lineId] ?? '0', self::SCALE)->plus(Decimal::of((string) $movement->qty_base, self::SCALE))->getValue();
+            } elseif (isset($byGroup[$this->bucketKey($movement->article_variant_id, $movement->stock_state, $movement->ownership_type)])) {
+                // Derselbe Bestand, aber andere Merkmale (Charge, Platz, Eigentümer): welcher Zeile die Korrektur gilt, ist offen.
+                throw new RuntimeException((string) __('inventory.count_ui.corrected_elsewhere_unclear'));
+            }
+        }
+
+        return array_filter($corrected, static fn (string $qty): bool => ! Decimal::of($qty, self::SCALE)->isZero());
+    }
+
+    private function bucketKey(int $variantId, StockState $state, OwnershipType $ownership, ?string $ownerRef = null, ?int $lotId = null, ?int $binId = null): string {
+        return implode("\0", [$variantId, $state->value, $ownership->value, $ownerRef ?? '', $lotId ?? 0, $binId ?? 0]);
     }
 
     /**
@@ -377,7 +476,7 @@ class StocktakeService {
             }
             $value = $movement->cost_total?->getDecimal()
                 ?? Decimal::of($valuation->forVariant($variant, $organization)->unitCost($variant, $warehouse), self::SCALE)
-                    ->times(Decimal::of(DecimalQty::positive((string) $line->difference()), self::SCALE), self::SCALE);
+                    ->times(Decimal::of(DecimalQty::positive((string) $movement->qty_base), self::SCALE), self::SCALE);
             if ($value->greaterThanOrEqual($limit)) {
                 $state['flagged_lines']++;
                 if ($line->counted_by !== null) {

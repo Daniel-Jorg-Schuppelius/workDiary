@@ -45,6 +45,9 @@ class LedgerDatevExportService {
     /** Berichtigungsschlüssel 4 „Aufhebung der Automatik“ ohne Steuerschlüssel. */
     public const string SUSPEND_AUTOMATIC = '40';
 
+    /** @var array<string, AccountingTaxCode> Kennzeichen|Buchungstag → Fassung */
+    private array $automaticCodes = [];
+
     /** Spaltenköpfe der Übergabedatei. */
     public const array HEADERS = [
         'Umsatz', 'Soll_Haben', 'Konto', 'Gegenkonto', 'Belegdatum',
@@ -237,7 +240,7 @@ class LedgerDatevExportService {
                 continue;
             }
             $handled[$i] = true;
-            $automatic = $line->account?->defaultTaxCode;
+            $automatic = $this->automaticCode($entry, $line);
             $tax = ($line->tax_amount ?? Money::zero($line->currency))->abs();
 
             if ($tax->isZero()) {
@@ -276,7 +279,7 @@ class LedgerDatevExportService {
 
         // Ohne Kennzeichen auf einem Automatikkonto mit Steuer: DATEV darf nichts herausrechnen.
         foreach ($lines as $i => $line) {
-            $automatic = $line->account?->defaultTaxCode;
+            $automatic = $this->automaticCode($entry, $line);
             if (! isset($handled[$i]) && $automatic instanceof AccountingTaxCode && $this->isTaxed($automatic)) {
                 $keys[$i] = self::SUSPEND_AUTOMATIC;
             }
@@ -368,6 +371,18 @@ class LedgerDatevExportService {
         }
 
         return $best;
+    }
+
+    /**
+     * Kennzeichen des Automatikkontos in der Fassung des Buchungstags. Ohne gültige
+     * Fassung bleibt die hinterlegte: DATEV rechnet auf dem Konto weiter.
+     */
+    public function automaticCode(AccountingEntry $entry, AccountingEntryLine $line): ?AccountingTaxCode {
+        $code = $line->account?->defaultTaxCode;
+
+        return $code instanceof AccountingTaxCode
+            ? $this->automaticCodes[$code->id . '|' . $entry->booked_on->toDateString()] ??= $code->versionOn($entry->booked_on) ?? $code
+            : null;
     }
 
     private function isTaxed(AccountingTaxCode $code): bool {

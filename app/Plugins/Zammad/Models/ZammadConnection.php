@@ -49,6 +49,9 @@ class ZammadConnection extends Model implements ManagedPluginConnection {
     use HasFactory;
     use HasPrivateNetworkOptIn;
 
+    /** Ticketziel: der Import legt Service-Tickets in der Ziel-Queue an. */
+    public const string TARGET_SERVICE_TICKET = 'service_ticket';
+
     /** Geheimnisse nie serialisieren/auditieren. */
     protected $hidden = [
         'api_token',

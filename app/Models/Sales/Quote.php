@@ -22,6 +22,7 @@ use App\Models\Project\Project;
 use App\Services\Billing\DocumentTotalsCalculator;
 use App\Services\Billing\Dto\DocumentTotalsContext;
 use App\Services\Invoicing\{PlaceOfSupplyResolver, TaxResolver};
+use App\Support\Tz;
 use CommonToolkit\Enums\CurrencyCode;
 use CommonToolkit\Helper\Data\NumberHelper;
 use CommonToolkit\ValueObjects\{Money, Percentage};
@@ -149,7 +150,7 @@ class Quote extends Model implements AuditsChanges, HasDocumentLines {
     }
 
     public function isExpired(): bool {
-        return $this->valid_until !== null && $this->valid_until->isPast()
+        return Tz::isDayOver($this->valid_until)
             && $this->status->isPending();
     }
 

@@ -172,6 +172,14 @@ ticket come**, per i ticket di servizio anche la **Coda**, e clicchi su
 - **Disconnetti** disattiva soltanto la connessione. Attività e collegamenti
   restano, e in Zammad non cambia nulla. Per riattivarla imposti **Attivo** e
   salvi.
+- Finché la connessione è disattivata (**Disconnetti**, salvataggio senza
+  **Attivo** o plugin disattivato), WorkDiary gestisce di nuovo da sé la coda
+  della destinazione dei ticket: stato e risposte sono sbloccati. Dopo la
+  riattivazione Zammad gestisce di nuovo la coda. WorkDiary non trasferisce a
+  Zammad ciò che Lei ha modificato nel frattempo; se Zammad chiude un ticket,
+  la prossima importazione chiude anche il ticket di servizio ancora aperto. I
+  ticket che Lei ha creato nel frattempo nella coda sono allora bloccati: li
+  sposti in un’altra coda dalla **Board delle code**.
 - Le attività non vengono mai eliminate, anche se il ticket scompare in
   Zammad.
 

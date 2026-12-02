@@ -148,7 +148,7 @@ class GitlabIssueWritebackDispatcher extends AbstractGitIssueWritebackDispatcher
         // `projectId#iid` — Bestandsformat des Importers (nie ändern).
         $pos = strrpos($externalId, '#');
         if ($pos === false || $pos === 0) {
-            throw new \RuntimeException('GitLab-Referenz nicht auflösbar: ' . $externalId);
+            throw new \InvalidArgumentException('GitLab-Referenz nicht auflösbar: ' . $externalId);
         }
 
         return [substr($externalId, 0, $pos), (int) substr($externalId, $pos + 1)];

@@ -173,6 +173,14 @@ WorkDiary fragt vorher nach.
 - **Trennen** schaltet die Anbindung nur ab. Aufgaben und Verknüpfungen
   bleiben erhalten, in Zammad ändert sich nichts. Zum Wiedereinschalten
   setzen Sie **Aktiv** und speichern.
+- Ist die Anbindung aus (**Trennen**, Speichern ohne **Aktiv** oder Plugin
+  deaktiviert), führt WorkDiary die Queue des Ticketziels wieder selbst:
+  Status und Antworten sind frei. Nach dem Wiedereinschalten führt Zammad die
+  Queue erneut. Was Sie zwischendurch geändert haben, überträgt WorkDiary
+  nicht nach Zammad; schließt Zammad ein Ticket, schließt der nächste Import
+  auch das noch offene Service-Ticket. Tickets, die Sie zwischendurch selbst
+  in der Queue angelegt haben, sind dann gesperrt – verschieben Sie sie über
+  das **Queue-Board** in eine andere Queue.
 - Aufgaben werden nie gelöscht, auch wenn das Ticket in Zammad verschwindet.
 
 ## Typische Fehler

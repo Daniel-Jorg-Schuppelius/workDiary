@@ -169,6 +169,14 @@ first.
 - **Disconnect** only switches the connection off. Tasks and links are kept,
   and nothing changes in Zammad. To switch it on again, set **Active** and
   save.
+- While the connection is off (**Disconnect**, saving without **Active** or
+  the plugin deactivated), WorkDiary leads the queue of the ticket target
+  itself again: status and replies are unlocked. Once you switch it back on,
+  Zammad leads the queue again. WorkDiary does not transfer to Zammad what you
+  changed in the meantime; if Zammad closes a ticket, the next import also
+  closes the service ticket if it is still open. Tickets you created in the
+  queue yourself in the meantime are locked then – move them to another queue
+  on the **Queue board**.
 - Tasks are never deleted, even if the ticket disappears in Zammad.
 
 ## Common errors

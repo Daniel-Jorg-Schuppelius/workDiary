@@ -166,6 +166,7 @@ class SalesInvoiceAdapter extends AbstractPostingAdapter {
                 $source->number,
                 MorphMap::alias(Customer::class),
                 $source->customer_id,
+                taxCode: $this->taxCodeOn($receivable, $issuedOn, $blockers),
             );
             if ($line instanceof PostingProposalLine) {
                 $lines[] = $line;
@@ -194,8 +195,11 @@ class SalesInvoiceAdapter extends AbstractPostingAdapter {
                 // Kennzeichen und Steuer stehen an der Erlöszeile: das der Regel, sonst das
                 // des Steuersatzes, bei 0 % das der Steuerkategorie des Belegs (steuerfrei,
                 // innergemeinschaftlich, Reverse Charge, Ausfuhr).
-                $taxCodeId = $revenue->accounting_tax_code_id
-                    ?? ($taxed ? $taxRule?->accounting_tax_code_id : $zeroRated?->id);
+                $taxCodeId = match (true) {
+                    $revenue->taxCode !== null => $this->taxCodeOn($revenue, $issuedOn, $blockers)?->id,
+                    $taxed => $this->taxCodeOn($taxRule, $issuedOn, $blockers)?->id,
+                    default => $zeroRated?->id,
+                };
                 $line = $this->line(
                     PostingAccountRole::Revenue,
                     $revenue,
@@ -240,7 +244,7 @@ class SalesInvoiceAdapter extends AbstractPostingAdapter {
                 // Die Auflösung mindert Bemessungsgrundlage und Steuer der Rechnung um die schon versteuerte Anzahlung.
                 $line = $this->line(PostingAccountRole::AdvanceReceived, $advanceRule, $credit['net'], '0.00', $memo, MorphMap::alias(Customer::class), $credit['customer_id'])
                     ?->withTax(
-                        $advanceRule->accounting_tax_code_id ?? (NumberHelper::isZeroPrecise($credit['tax']) ? null : $taxRule?->accounting_tax_code_id),
+                        $this->taxCodeOn($advanceRule->taxCode !== null || NumberHelper::isZeroPrecise($credit['tax']) ? $advanceRule : $taxRule, $paidOn, $blockers)?->id,
                         NumberHelper::isZeroPrecise($credit['tax']) ? null : NumberHelper::negatePrecise($credit['tax']),
                     );
                 if ($line instanceof PostingProposalLine) {

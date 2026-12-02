@@ -68,7 +68,7 @@
             @else
                 <div role="alert" class="alert alert-warning mt-4">
                     <x-icon name="error" />
-                    <span>{{ __('inventory.serial.verify.not_found') }}</span>
+                    <span>{{ $match->type === \App\Enums\Inventory\BarcodeMatchType::Ambiguous ? __('inventory.scan.ambiguous_serial', ['code' => $code]) : __('inventory.serial.verify.not_found') }}</span>
                 </div>
             @endif
         @endif

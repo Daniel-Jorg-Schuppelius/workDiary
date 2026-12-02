@@ -26,6 +26,7 @@ use App\Models\Sales\Lead;
 use App\Services\Billing\DocumentTotalsCalculator;
 use App\Services\Billing\Dto\DocumentTotalsContext;
 use App\Settings\SettingsRegistry;
+use App\Support\Tz;
 use CommonToolkit\Enums\CurrencyCode;
 use CommonToolkit\ValueObjects\Money;
 use Illuminate\Database\Eloquent\{Collection, Model};
@@ -751,8 +752,7 @@ class Invoice extends Model implements HasDocumentLines, SupportingDocumentCarri
     /** Überfällig = ausgestellt/teilbezahlt und Fälligkeit überschritten. */
     public function isOverdue(): bool {
         return in_array($this->status, [InvoiceStatus::Issued, InvoiceStatus::PartiallyPaid], true)
-            && $this->due_on !== null
-            && $this->due_on->isPast();
+            && Tz::isDayOver($this->due_on);
     }
 
     /** Mahnsperre (MVP-691): gesetzt = weder Einzel- noch Sammelmahnung. */

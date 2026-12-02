@@ -22,7 +22,7 @@
 >
     <x-form-group :legend="__('Verwendung')" icon="rule" tone="primary" cols="1">
         <x-select-field name="disposition" :id="'claim-rma-disposition-' . $rma->id . '-kind'" :label="__('Verwendung')" required>
-            @foreach (\App\Enums\Claims\ClaimRmaDisposition::cases() as $disp)
+            @foreach ($rma->status->allowedDispositions() as $disp)
                 <option value="{{ $disp->value }}">{{ $disp->label() }}</option>
             @endforeach
         </x-select-field>
@@ -30,5 +30,8 @@
         <p class="text-sm text-muted">
             {{ $stock !== null && $rma->hasStockReference() ? __('claims.rma.disposition_books') : __('claims.rma.disposition_documents') }}
         </p>
+        @if (in_array(\App\Enums\Claims\ClaimRmaDisposition::Repair, $rma->status->allowedDispositions(), true))
+            <p class="text-sm text-muted">{{ __('claims.rma.disposition_repair') }}</p>
+        @endif
     </x-form-group>
 </x-modal>

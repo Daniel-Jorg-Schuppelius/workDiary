@@ -166,7 +166,7 @@ return [
         'etsy' => ['sync' => 'Etsy sync'],
         'google-calendar' => ['publish' => 'Google Calendar publish reconciliation', 'import' => 'Google Calendar reimport'],
         'google-drive' => ['subscriptions' => 'Renew Google Drive push channels'],
-        'integration' => ['purge_inbox' => 'Purge integration inbox'],
+        'integration' => ['purge_inbox' => 'Purge integration inbox', 'stalled_outbox' => 'Report stalled transfers'],
         'finance' => ['open_times_digest' => 'Open-times digest for accounting', 'ebics_statements' => 'Fetch daily statements via EBICS'],
         'reports' => ['management_digest' => 'Send management report by email'],
         'inventory' => ['cycle_counts' => 'Trigger cycle counts', 'expiring_lots' => 'Best-before monitoring (expiring lots)'],

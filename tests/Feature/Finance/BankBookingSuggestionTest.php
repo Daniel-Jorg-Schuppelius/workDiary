@@ -294,4 +294,24 @@ class BankBookingSuggestionTest extends TestCase {
             'transactions' => ['x'],
         ])->assertForbidden();
     }
+
+    /** MVP-1912: Ein Umsatz in Fremdwährung bekommt keinen Vorschlag; in der Sammelbestätigung bleibt er mit Grund liegen, der Rest bucht. */
+    public function test_foreign_currency_is_never_suggested_and_does_not_stop_the_group(): void {
+        $mandate = ['mandate_ref' => 'MIETE-0815', 'creditor_identifier' => self::CREDITOR];
+        $this->bookRent($this->transaction('2026-01-03', '1190.00', $mandate));
+        $euro = $this->transaction('2026-02-03', '1190.00', $mandate);
+        $dollar = $this->transaction('2026-02-04', '1190.00', $mandate + ['currency' => 'USD']);
+
+        $this->assertNull($this->suggestions()->forTransaction($this->org, $dollar));
+        $overview = $this->suggestions()->overview($this->org);
+        $this->assertSame([$euro->id], array_map(static fn (array $item): int => $item['transaction']->id, $overview['groups'][0]['items']));
+        $this->assertSame(1, $overview['without']);
+
+        $result = $this->suggestions()->confirm($this->org, $overview['groups'][0]['key'], [$dollar->id, $euro->id], $this->admin);
+
+        $this->assertSame([1, 0], [$result['posted'], $result['skipped']]);
+        $this->assertSame([(string) __('accounting.inbox.blocker.bank_foreign_currency', ['currency' => 'USD', 'base' => 'EUR'])], $result['failed']);
+        $this->assertSame(0, AccountingEntry::query()->where('source_key', $this->inbox()->directKey($dollar))->count());
+        $this->assertSame(MatchStatus::Unmatched, $dollar->refresh()->match_status);
+    }
 }

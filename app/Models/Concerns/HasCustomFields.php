@@ -41,9 +41,11 @@ trait HasCustomFields {
         return $row instanceof CustomFieldValue ? $row->values : new FieldValues;
     }
 
-    /** @param  array<string, mixed>  $input  Eingabe `custom[<key>]` */
-    public function syncCustomFields(array $input): void {
-        app(CustomFieldService::class)->sync($this, $input);
+    /** @param  array<string, mixed>|null  $input  Eingabe `custom[<key>]`; null = nichts gesendet */
+    public function syncCustomFields(?array $input): void {
+        if ($input !== null) {
+            app(CustomFieldService::class)->sync($this, $input);
+        }
     }
 
     /** @return list<string> Textwerte für Suche und Export. */

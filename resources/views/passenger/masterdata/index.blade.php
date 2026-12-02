@@ -148,7 +148,7 @@
                     <td class="font-mono">{{ $concession->reference_no }}</td>
                     <td>{{ $concession->tariff_area ?? '—' }}</td>
                     <td>
-                        @if ($concession->valid_until !== null && $concession->valid_until->isPast())
+                        @if (\App\Support\Tz::isDayOver($concession->valid_until))
                             <span class="text-error font-medium">{{ $concession->valid_until->fdate() }}</span>
                         @else
                             {{ optional($concession->valid_until)->fdate() ?? '—' }}

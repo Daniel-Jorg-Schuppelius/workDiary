@@ -88,8 +88,8 @@ final class RecallService {
             ->where('article_variant_id', $recall->article_variant_id)
             ->when($orders !== [], fn (Builder $q) => $q->whereIn('manufacturing_order_id', $orders))
             // Lieferzeitraum als Ortstage der Organisation, gespeichert ist UTC.
-            ->when($recall->delivered_from, fn (Builder $q, Carbon $from) => $q->where('delivered_at', '>=', Tz::parse($from->format('Y-m-d'))->startOfDay()->utc()))
-            ->when($recall->delivered_until, fn (Builder $q, Carbon $until) => $q->where('delivered_at', '<', Tz::parse($until->format('Y-m-d'))->startOfDay()->addDay()->utc()))
+            ->when($recall->delivered_from, fn (Builder $q, Carbon $from) => $q->where('delivered_at', '>=', Tz::parse($from->format('Y-m-d'))))
+            ->when($recall->delivered_until, fn (Builder $q, Carbon $until) => $q->where('delivered_at', '<', Tz::parse($until->copy()->addDay()->format('Y-m-d'))))
             ->when($serials !== [], fn (Builder $q) => $q->whereIn('id', StockSerial::query()->whereIn('serial_no', $serials)->whereNotNull('stock_delivery_id')->select('stock_delivery_id')))
             ->orderBy('delivered_at');
     }
@@ -106,17 +106,19 @@ final class RecallService {
         return StockSerial::query()
             ->where('organization_id', $recall->organization_id)
             ->where('article_variant_id', $recall->article_variant_id)
-            ->whereIn('status', [SerialStatus::Created->value, SerialStatus::InStock->value, SerialStatus::Returned->value])
+            ->whereIn('status', [SerialStatus::Created->value, SerialStatus::InStock->value, SerialStatus::Returned->value, SerialStatus::AtSupplier->value])
             ->when($orders !== [], fn (Builder $q) => $q->whereIn('manufacturing_order_id', $orders))
             ->when($serials !== [], fn (Builder $q) => $q->whereIn('serial_no', $serials))
+            ->orderBy('id')
             ->get();
     }
 
     /** Aktivieren: betroffene Auslieferungen festschreiben, Lagerbestand sperren. */
     public function activate(Recall $recall, User $actor): Recall {
-        $this->assertStatusTransition($recall->status, RecallStatus::Active);
-
         return DB::transaction(function () use ($recall, $actor): Recall {
+            // Rückruf vor den Seriennummern sperren: zwei Aufrufe sperrten oder entsperrten sonst doppelt.
+            $recall->setRawAttributes($recall->newQueryWithoutScopes()->whereKey($recall->getKey())->lockForUpdate()->firstOrFail()->getAttributes(), true);
+            $this->assertStatusTransition($recall->status, RecallStatus::Active);
             $serialFilter = array_values(array_filter((array) $recall->serial_numbers));
             foreach ($this->affectedDeliveries($recall)->get() as $delivery) {
                 $shipped = StockSerial::query()
@@ -149,15 +151,17 @@ final class RecallService {
         return $recall;
     }
 
-    /** Abbrechen hebt die Sperren dieses Rückrufs wieder auf; andere Sperren bleiben. */
+    /** Abbrechen hebt die Sperren dieses Rückrufs auf und stellt den Status davor her; andere Sperren bleiben. */
     public function cancel(Recall $recall, User $actor): Recall {
-        $this->assertStatusTransition($recall->status, RecallStatus::Cancelled);
-
         return DB::transaction(function () use ($recall, $actor): Recall {
+            $recall->setRawAttributes($recall->newQueryWithoutScopes()->whereKey($recall->getKey())->lockForUpdate()->firstOrFail()->getAttributes(), true);
+            $this->assertStatusTransition($recall->status, RecallStatus::Cancelled);
             StockSerial::query()
                 ->where('organization_id', $recall->organization_id)
                 ->where('status', SerialStatus::Blocked->value)
                 ->where('blocked_reason', $this->blockReason($recall))
+                ->orderBy('id')
+                ->lockForUpdate()
                 ->get()
                 ->each(fn (StockSerial $serial) => $this->serials->unblock($serial));
             $recall->forceFill(['status' => RecallStatus::Cancelled->value, 'completed_at' => now(), 'updated_by' => $actor->id])->save();

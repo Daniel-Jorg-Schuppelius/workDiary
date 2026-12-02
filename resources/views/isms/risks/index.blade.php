@@ -194,7 +194,7 @@
                     <td><x-status-badge :tone="$risk->treatment->tone()" outline>{{ $risk->treatment->label() }}</x-status-badge></td>
                     <td><x-status-badge :tone="$risk->status->tone()">{{ $risk->status->label() }}</x-status-badge></td>
                     <td class="text-base-content/70">{{ optional($risk->owner)->name ?? '—' }}</td>
-                    <td class="{{ $risk->review_due_on !== null && $risk->review_due_on->isPast() && $risk->status->isOpen() ? 'text-error font-semibold' : 'text-base-content/70' }}">
+                    <td class="{{ \App\Support\Tz::isDayOver($risk->review_due_on) && $risk->status->isOpen() ? 'text-error font-semibold' : 'text-base-content/70' }}">
                         {{ $risk->review_due_on?->fdate() ?? '—' }}
                     </td>
                     <td class="text-right">

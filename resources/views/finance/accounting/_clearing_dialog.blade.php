@@ -26,6 +26,13 @@
         @endif
     </p>
 
+    @if ($blocker !== null)
+        <div class="alert alert-error text-sm" role="alert">
+            <x-icon name="block" />
+            <span>{{ $blocker }}</span>
+        </div>
+    @endif
+
     @if ($accounts->isEmpty())
         <div class="alert bg-warning/10 border-warning/30 text-sm text-base-content" role="note">
             <x-icon name="warning" />

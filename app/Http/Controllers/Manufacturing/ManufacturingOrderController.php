@@ -12,19 +12,20 @@ namespace App\Http\Controllers\Manufacturing;
 
 use App\Enums\Billing\DeliveryNoteStatus;
 use App\Enums\Manufacturing\ManufacturingOrderStatus;
-use App\Http\Controllers\Concerns\{ResolvesCurrentOrganization, ResolvesGlobalDateRange};
+use App\Http\Controllers\Concerns\{ResolvesCurrentOrganization, ResolvesGlobalDateRange, SelectsSerials};
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Manufacturing\SaveManufacturingOrderRequest;
 use App\Models\Article\{Article, ArticleVariant};
 use App\Models\Customer\Customer;
-use App\Models\Inventory\Warehouse;
+use App\Models\Inventory\{StockSerial, Warehouse};
 use App\Models\Manufacturing\{ManufacturingOrder, ManufacturingOrderMaterial, WorkCenter};
 use App\Models\Platform\User;
 use App\Models\Shipping\CarrierConnection;
 use App\Models\Supplier\Supplier;
 use App\Services\Billing\DeliveryNoteService;
 use App\Services\Manufacturing\{CapacityService, DeliveryService, ManufacturingInventoryService, ManufacturingOrderService, ManufacturingQualityService, ManufacturingRecordPdfRenderer, ManufacturingReportService, SubcontractService};
-use App\Support\{ErrorText, SqidEncoder};
+use App\Support\{DecimalQty, ErrorText, SqidEncoder};
+use CommonToolkit\Helper\Data\NumberHelper;
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\{Auth, Gate};
@@ -39,6 +40,7 @@ use RuntimeException;
 class ManufacturingOrderController extends Controller {
     use ResolvesCurrentOrganization;
     use ResolvesGlobalDateRange;
+    use SelectsSerials;
 
     public function __construct(
         private readonly ManufacturingOrderService $orders,
@@ -98,7 +100,7 @@ class ManufacturingOrderController extends Controller {
 
     public function show(ManufacturingOrder $order, ManufacturingQualityService $quality): View {
         Gate::authorize('view', $order);
-        $order->load(['article', 'variant', 'warehouse', 'materials', 'reports', 'deliveries.customer', 'deliveries.shipment', 'deliveries.parcels.serials', 'deliveries.invoiceItems.invoice', 'deliveries.deliveryNoteItem.deliveryNote', 'procedureRun']);
+        $order->load(['article', 'variant', 'warehouse', 'materials.article:id,serial_required', 'reports', 'deliveries.customer', 'deliveries.shipment', 'deliveries.parcels.serials', 'deliveries.invoiceItems.invoice', 'deliveries.deliveryNoteItem.deliveryNote', 'procedureRun']);
 
         return view('manufacturing.show', [
             'order' => $order,
@@ -114,6 +116,8 @@ class ManufacturingOrderController extends Controller {
                 ->with(['substituteArticle:id,name', 'plannedArticle:id,name'])
                 ->orderByDesc('id')
                 ->get(),
+            // Verbaute Seriennummern je Artikel (MVP-1904).
+            'installedSerials' => StockSerial::query()->where('installed_manufacturing_order_id', $order->id)->orderBy('serial_no')->get(['id', 'article_id', 'serial_no'])->groupBy('article_id'),
             'substituteArticles' => \App\Models\Article\Article::query()->orderBy('name')->limit(500)->get(['id', 'name']),
         ]);
     }
@@ -142,14 +146,35 @@ class ManufacturingOrderController extends Controller {
         }
 
         $data = $request->validate(['quantity' => ['required', 'numeric', 'gt:0']]);
+        $qty = DecimalQty::positive((string) $data['quantity']);
+        $serials = $this->selectedSerials($request, $this->inventory->materialVariant($material));
 
         try {
-            $this->inventory->consume($material, (string) $data['quantity']);
+            $this->inventory->consume($material, $qty, serialIds: $serials);
         } catch (RuntimeException $e) {
-            return back()->with('error', ErrorText::for($e));
+            return back()->withInput()->withErrors(['quantity' => ErrorText::for($e)]);
         }
 
-        return back()->with('success', __('manufacturing.order.flash.consumed'));
+        // Nicht gesperrt (MVP-1904): ohne erfasste Nummern stünde die Fertigung still — aber gesagt.
+        if ($material->article?->serial_required && NumberHelper::comparePrecise((string) count($serials), $qty, ManufacturingInventoryService::SCALE) < 0) {
+            return redirect()->route('manufacturing-orders.show', $order)
+                ->with('warning', __('manufacturing.order.flash.consumed_without_serials', ['chosen' => count($serials), 'qty' => NumberHelper::toGermanFormat($qty, ManufacturingInventoryService::SCALE, trimTrailingZeros: true)]));
+        }
+
+        return redirect()->route('manufacturing-orders.show', $order)->with('success', __('manufacturing.order.flash.consumed'));
+    }
+
+    /** Dialog „Verbrauch buchen“ mit den verbauten Seriennummern (MVP-1904). */
+    public function consumeForm(ManufacturingOrder $order, ManufacturingOrderMaterial $material): View {
+        Gate::authorize('update', $order);
+        abort_unless($material->manufacturing_order_id === $order->id, 404);
+        $variant = $this->inventory->materialVariant($material);
+
+        return view('manufacturing._consume_dialog', [
+            'order' => $order,
+            'material' => $material,
+            'options' => $variant !== null && $order->warehouse !== null ? $this->serialOptions($variant, $order->warehouse, $order) : null,
+        ]);
     }
 
     /**
@@ -291,21 +316,37 @@ class ManufacturingOrderController extends Controller {
         return back()->with('success', __('manufacturing.order.flash.reported'));
     }
 
+    private function deliveryVariant(ManufacturingOrder $order): ?ArticleVariant {
+        return $order->variant ?? ArticleVariant::query()->where('article_id', $order->article_id)->orderByDesc('is_default')->first();
+    }
+
+    /** Dialog „Ausliefern“ mit der Auswahl der Seriennummern (MVP-1901). */
+    public function deliverForm(ManufacturingOrder $order): View {
+        Gate::authorize('update', $order);
+        $variant = $this->deliveryVariant($order);
+
+        return view('manufacturing._deliver_dialog', [
+            'order' => $order,
+            'options' => $variant !== null && $order->warehouse !== null ? $this->serialOptions($variant, $order->warehouse, $order) : null,
+        ]);
+    }
+
     public function deliver(Request $request, ManufacturingOrder $order): RedirectResponse {
         Gate::authorize('update', $order);
         $data = $request->validate(['quantity' => ['required', 'numeric', 'gt:0']]);
 
-        $variant = $order->variant ?? ArticleVariant::query()->where('article_id', $order->article_id)->orderByDesc('is_default')->first();
+        $variant = $this->deliveryVariant($order);
         $warehouse = $order->warehouse;
         if ($variant === null || $warehouse === null) {
             return back()->with('error', __('manufacturing.order.flash.deliver_needs_variant_warehouse'));
         }
+        $serials = $this->selectedSerials($request, $variant);
         $customer = $order->customer_id !== null ? Customer::query()->find($order->customer_id) : null;
 
         try {
-            $delivery = $this->deliveries->deliver($variant, $warehouse, (string) $data['quantity'], $order, $customer, createdBy: Auth::id() !== null ? (int) Auth::id() : null);
+            $delivery = $this->deliveries->deliver($variant, $warehouse, (string) $data['quantity'], $order, $customer, createdBy: Auth::id() !== null ? (int) Auth::id() : null, serialIds: $serials);
         } catch (RuntimeException $e) {
-            return back()->with('error', ErrorText::for($e));
+            return back()->withInput()->withErrors(['quantity' => ErrorText::for($e)]);
         }
 
         // MVP-1164: Vergibt ein Programm die Lieferscheinnummer, überträgt es ihn jetzt; lehnt es ab, bleibt er Entwurf.
@@ -315,11 +356,11 @@ class ManufacturingOrderController extends Controller {
             try {
                 app(DeliveryNoteService::class)->deliver($note, $actor);
             } catch (RuntimeException $e) {
-                return back()->with('warning', __('billing.delivery_note.flash.issue_failed', ['number' => $note->number, 'error' => ErrorText::for($e)]));
+                return redirect()->route('manufacturing-orders.show', $order)->with('warning', __('billing.delivery_note.flash.issue_failed', ['number' => $note->number, 'error' => ErrorText::for($e)]));
             }
         }
 
-        return back()->with('success', __('manufacturing.order.flash.delivered'));
+        return redirect()->route('manufacturing-orders.show', $order)->with('success', __('manufacturing.order.flash.delivered'));
     }
 
     /** Abschluss (MVP-1493): ohne Gutmenge ein Validierungsfehler am Feld `good_qty`. */

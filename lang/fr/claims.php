@@ -40,16 +40,19 @@ return [
         'no_stock_module' => 'Le module de stock n’est pas actif. Le retour est enregistré sans écriture de stock.',
         'disposition_books' => 'La décision transfère le stock hors de la quarantaine ou le sort du stock.',
         'disposition_documents' => 'Ce retour n’a pas de référence de stock. La décision est enregistrée sans écriture de stock.',
+        'disposition_repair' => '« Réparation » laisse la marchandise en quarantaine. Vous décidez ensuite si elle va en stock, chez le client, chez le fournisseur ou au rebut.',
         'flash' => [
             'received_booked' => 'Réception comptabilisée en quarantaine (:state).',
             'received_unbooked' => 'Réception enregistrée sans écriture de stock (pas d’article de stock ou module de stock inactif).',
             'disposition_booked' => 'Décision d’affectation comptabilisée.',
             'disposition_unbooked' => 'Décision d’affectation enregistrée sans écriture de stock.',
+            'in_repair' => 'Le retour est en réparation. La marchandise reste en quarantaine jusqu’à votre prochaine décision.',
         ],
         'error' => [
             'serial_variant' => 'Le numéro de série appartient à une autre variante d’article.',
             'serial_qty' => 'Un retour avec numéro de série a la quantité 1.',
             'lot_variant' => 'Le lot appartient à une autre variante d’article.',
+            'already_in_repair' => 'Ce retour est déjà en réparation. Veuillez décider de la suite pour la marchandise.',
         ],
     ],
     // Bezugsobjekte, Einstieg, Finanzfolge und Regress der Akte (MVP-1577).

@@ -84,3 +84,8 @@ notifica e una voce nella coda di lavoro, vede l’indicazione nella finestra
 di modifica, modifica la richiesta e la presenta di nuovo salvando. Fino ad
 allora non può essere né approvata né rifiutata; la persona può ritirarla
 annullandola.
+
+**Dopo la prima approvazione:** con l’approvazione in due fasi la richiesta
+mostra **Prima approvazione concessa** dopo la prima. Da quel momento non può
+più essere modificata né eliminata, perché l’approvazione vale esattamente per
+quel periodo. Per un altro periodo annulli la richiesta e ne presenti una nuova.

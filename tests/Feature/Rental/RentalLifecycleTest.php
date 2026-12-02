@@ -121,6 +121,52 @@ final class RentalLifecycleTest extends TestCase {
         $this->assertSame('100.00', (string) data_get($case->fresh()->terms_snapshot, 'items.0.amount'));
     }
 
+    /** MVP-1924: Am Fälligkeitstag ist die Prüfung noch nicht überfällig — nach dem Ortstag der Organisation. */
+    public function test_inspection_due_today_does_not_block_the_rental(): void {
+        $this->organization->update(['timezone' => 'Europe/Berlin']);
+        RentalProfile::query()->where('asset_id', $this->asset->id)->update(['requires_inspection' => true]);
+        $this->asset->update(['next_inspection_on' => '2027-07-10']);
+        $availability = app(RentalAvailabilityService::class);
+        $check = fn (): bool => $availability->isAvailable($this->asset->fresh(), now()->addHour(), now()->addHours(5));
+
+        $this->travelTo('2027-07-10 10:00:00');
+        $this->assertTrue($check(), 'Am Fälligkeitstag noch verleihbar.');
+        // 23:30 Uhr UTC am 10. ist in Berlin schon der 11.
+        $this->travelTo('2027-07-10 23:30:00');
+        $this->assertFalse($check());
+        $this->travelTo('2027-07-11 10:00:00');
+        $this->assertFalse($check());
+    }
+
+    /** MVP-1924: Die Spur einer abgelehnten Übergabe, Reservierung oder eines Tauschs übersteht die Ablehnung. */
+    public function test_rejected_use_of_a_blocked_asset_leaves_an_audit_trail(): void {
+        $service = app(RentalCaseService::class);
+        $case = $this->openCase();
+        $service->reserve($case, $this->admin);
+        $draft = $this->openCase(['starts_at' => now()->addMonth(), 'ends_at' => now()->addMonth()->addDay()]);
+        $replacement = Asset::factory()->create(['organization_id' => $this->organization->id, 'name' => 'Ersatzbagger']);
+        RentalProfile::query()->create(['organization_id' => $this->organization->id, 'asset_id' => $replacement->id, 'is_rentable' => true]);
+        foreach ([$this->asset, $replacement] as $asset) {
+            app(AssetBlockService::class)->block($asset, AssetBlockReason::InspectionOverdue, $this->admin);
+        }
+        $trail = fn (): int => \App\Models\Audit\AuditLog::query()->where('event', 'asset.useBlockedByGuard')->count();
+        $attempts = [
+            fn () => $service->handover($case->fresh(), $this->asset, $this->admin),
+            fn () => $service->reserve($draft->fresh(), $this->admin),
+            fn () => $service->swapAsset($case->fresh(), $case->caseAssets()->firstOrFail(), $replacement, $this->admin),
+        ];
+
+        foreach ($attempts as $index => $attempt) {
+            try {
+                $attempt();
+                $this->fail('Ablehnung erwartet.');
+            } catch (AssetNotUsableException) {
+                $this->assertSame($index + 1, $trail());
+            }
+        }
+        $this->assertSame(0, $case->fresh()->caseAssets()->where('status', RentalCaseAssetStatus::HandedOver->value)->count());
+    }
+
     public function test_reservation_blocks_availability_including_buffers(): void {
         $case = $this->openCase();
         app(RentalCaseService::class)->reserve($case, $this->admin);

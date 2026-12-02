@@ -21,7 +21,7 @@
             @foreach ($assignments as $assignment)
                 <li class="flex flex-wrap items-center justify-between gap-2 rounded-box border border-base-300 bg-base-200 px-3 py-2">
                     <span class="min-w-0 truncate">{{ $assignment->course?->title ?? '—' }}</span>
-                    <x-status-badge size="xs" :tone="$assignment->due_at?->isPast() ? 'error' : 'ghost'">{{ $assignment->due_at?->fdate() }}</x-status-badge>
+                    <x-status-badge size="xs" :tone="\App\Support\Tz::isDayOver($assignment->due_at) ? 'error' : 'ghost'">{{ $assignment->due_at?->fdate() }}</x-status-badge>
                 </li>
             @endforeach
         </ul>

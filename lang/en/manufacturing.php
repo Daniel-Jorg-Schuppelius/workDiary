@@ -177,6 +177,7 @@ return [
             'facturation_status' => 'Invoicing status',
             'consumed' => 'Consumed',
             'actual_cost' => 'Actual cost',
+            'installed_serials' => 'Installed: :serials',
         ],
         'flash' => [
             'created' => 'Order created.',
@@ -194,6 +195,7 @@ return [
             'resumed' => 'Order back in progress.',
             'deliver_needs_variant_warehouse' => 'Delivery requires a variant and a warehouse.',
             'consumed' => 'Consumption posted.',
+            'consumed_without_serials' => 'Consumption posted, but only :chosen of :qty serial numbers were given. The other numbers remain “In stock”.',
             'consume_not_allowed' => 'Consumption is only possible for released or running orders.',
         ],
         'error' => [

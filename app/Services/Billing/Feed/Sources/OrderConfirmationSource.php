@@ -16,7 +16,7 @@ use App\Enums\Billing\{DocumentDirection, DocumentKind, DocumentOrigin};
 use App\Enums\Sales\OrderConfirmationStatus;
 use App\Services\Billing\DocumentFeedFilters;
 use App\Services\Billing\Feed\{DocumentFeedSource, FeedProjection};
-use App\Support\Query\DateRange;
+use App\Support\Query\{DateParts, DateRange};
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
@@ -35,7 +35,7 @@ class OrderConfirmationSource implements DocumentFeedSource {
             OrderConfirmationStatus::Draft->value => 'draft',
             OrderConfirmationStatus::Cancelled->value => 'cancelled',
         ], 'open');
-        $date = 'COALESCE(order_confirmations.confirmed_on, DATE(order_confirmations.created_at))';
+        $date = 'COALESCE(order_confirmations.confirmed_on, ' . DateParts::localDay('order_confirmations.created_at', $f->from, $f->to) . ')';
 
         return DB::table('order_confirmations')
             ->selectRaw(FeedProjection::columns([

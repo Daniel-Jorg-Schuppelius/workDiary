@@ -87,6 +87,25 @@ class AccountingTaxCode extends Model {
         return $accountId !== null && in_array($accountId, array_map(intval(...), array_filter([$this->tax_account_id, $this->input_tax_account_id])), true);
     }
 
+    public function isValidOn(CarbonInterface $date): bool {
+        return $this->is_active
+            && $this->valid_from->toDateString() <= $date->toDateString()
+            && ($this->valid_to === null || $this->valid_to->toDateString() >= $date->toDateString());
+    }
+
+    /**
+     * Fassung desselben Kennzeichens, die am Tag gilt; null ohne gültige oder bei
+     * stillgelegter Fassung. Regeln und Konten meinen das Kürzel, nicht eine Fassung.
+     */
+    public function versionOn(CarbonInterface $date): ?self {
+        return $this->isValidOn($date) ? $this : self::query()
+            ->where('organization_id', $this->organization_id)
+            ->where('code', $this->code)
+            ->validOn($date)
+            ->orderByDesc('valid_from')
+            ->first();
+    }
+
     /**
      * Am Stichtag gültige Kennzeichen.
      *

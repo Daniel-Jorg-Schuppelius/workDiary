@@ -105,8 +105,8 @@ final class SerialTest extends TestCase {
     public function test_lookup_is_isolated_per_organization(): void {
         $this->serials->register($this->variant, 'ISO-1', SerialSource::Manufactured, $this->warehouse);
 
-        $this->assertNotNull($this->serials->lookup($this->organization->id, 'ISO-1'));
-        $this->assertNull($this->serials->lookup($this->organization->id + 999, 'ISO-1'));
+        $this->assertCount(1, $this->serials->matches($this->organization->id, 'ISO-1'));
+        $this->assertCount(0, $this->serials->matches($this->organization->id + 999, 'ISO-1'));
     }
 
     public function test_generated_serial_follows_article_scheme(): void {

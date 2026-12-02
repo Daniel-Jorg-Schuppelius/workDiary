@@ -174,7 +174,7 @@
                                                                 <span class="text-muted">{{ $action->owner->name }}</span>
                                                             @endif
                                                             @if ($action->due_on !== null)
-                                                                <span class="{{ $action->due_on->isPast() && $action->status->isPending() ? 'text-error font-semibold' : 'text-muted' }}">
+                                                                <span class="{{ \App\Support\Tz::isDayOver($action->due_on) && $action->status->isPending() ? 'text-error font-semibold' : 'text-muted' }}">
                                                                     {{ __('isms.field.due_on') }}: {{ $action->due_on->fdate() }}
                                                                 </span>
                                                             @endif

@@ -25020,10 +25020,12 @@ CREATE TABLE `stock_serials` (
   `article_variant_id` bigint(20) unsigned NOT NULL,
   `serial_no` varchar(80) NOT NULL,
   `status` varchar(12) NOT NULL DEFAULT 'in_stock',
+  `blocked_from_status` varchar(12) DEFAULT NULL,
   `source` varchar(16) NOT NULL DEFAULT 'manufactured',
   `warehouse_id` bigint(20) unsigned DEFAULT NULL,
   `customer_id` bigint(20) unsigned DEFAULT NULL,
   `manufacturing_order_id` bigint(20) unsigned DEFAULT NULL,
+  `installed_manufacturing_order_id` bigint(20) unsigned DEFAULT NULL,
   `stock_delivery_id` bigint(20) unsigned DEFAULT NULL,
   `blocked_reason` varchar(255) DEFAULT NULL,
   `note` text DEFAULT NULL,
@@ -25042,10 +25044,12 @@ CREATE TABLE `stock_serials` (
   KEY `stock_serials_org_status_idx` (`organization_id`,`status`),
   KEY `stock_serials_variant_status_idx` (`article_variant_id`,`status`),
   KEY `stock_serials_no_idx` (`serial_no`),
+  KEY `stock_serials_installed_order_fk` (`installed_manufacturing_order_id`),
   CONSTRAINT `stock_serials_article_id_foreign` FOREIGN KEY (`article_id`) REFERENCES `articles` (`id`) ON DELETE CASCADE,
   CONSTRAINT `stock_serials_article_variant_id_foreign` FOREIGN KEY (`article_variant_id`) REFERENCES `article_variants` (`id`) ON DELETE CASCADE,
   CONSTRAINT `stock_serials_created_by_foreign` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
   CONSTRAINT `stock_serials_customer_id_foreign` FOREIGN KEY (`customer_id`) REFERENCES `customers` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `stock_serials_installed_order_fk` FOREIGN KEY (`installed_manufacturing_order_id`) REFERENCES `manufacturing_orders` (`id`) ON DELETE SET NULL,
   CONSTRAINT `stock_serials_manufacturing_order_id_foreign` FOREIGN KEY (`manufacturing_order_id`) REFERENCES `manufacturing_orders` (`id`) ON DELETE SET NULL,
   CONSTRAINT `stock_serials_organization_id_foreign` FOREIGN KEY (`organization_id`) REFERENCES `organizations` (`id`) ON DELETE CASCADE,
   CONSTRAINT `stock_serials_stock_delivery_id_foreign` FOREIGN KEY (`stock_delivery_id`) REFERENCES `stock_deliveries` (`id`) ON DELETE SET NULL,
@@ -29909,3 +29913,4 @@ INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1153,'2027_05_05_1
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1154,'2027_05_06_120000_add_result_conflict_to_sync_commands',11);
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1155,'2027_05_07_100000_add_conversion_and_difference_to_stock_movements',12);
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1156,'2027_05_08_100000_add_lot_bin_owner_to_stock_count_lines',13);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1157,'2027_05_09_100000_add_blocked_from_and_installed_order_to_stock_serials',14);

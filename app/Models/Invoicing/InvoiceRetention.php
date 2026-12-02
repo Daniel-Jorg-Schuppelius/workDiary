@@ -16,6 +16,7 @@ use App\Casts\{MoneyCast, PercentageCast};
 use App\Enums\Invoicing\{RetentionKind, RetentionStatus};
 use App\Models\Concerns\{Auditable, BelongsToOrganization, HasSqid};
 use App\Models\Platform\User;
+use App\Support\Tz;
 use CommonToolkit\ValueObjects\Money;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -96,7 +97,6 @@ class InvoiceRetention extends Model {
      */
     public function isOverdue(): bool {
         return $this->status === RetentionStatus::Open
-            && $this->due_on !== null
-            && $this->due_on->isPast();
+            && Tz::isDayOver($this->due_on);
     }
 }

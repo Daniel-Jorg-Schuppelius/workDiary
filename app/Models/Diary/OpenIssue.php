@@ -11,14 +11,16 @@
 namespace App\Models\Diary;
 
 use App\Enums\OpenIssue\{OpenIssueEventType, OpenIssueSeverity, OpenIssueSource, OpenIssueStatus, OpenIssueVisibility};
+use App\Enums\User\Permission;
 use App\Models\Attachments\Attachment;
 use App\Models\Communication\Comment;
 use App\Models\Concerns\{Auditable, BelongsToOrganization, HasAttachments, HasJournal, HasSqid};
 use App\Models\Contracts\GuardsAttachments;
 use App\Models\Platform\User;
+use App\Support\MorphMap;
 use Database\Factories\Diary\OpenIssueFactory;
+use Illuminate\Database\Eloquent\{Builder, Model, SoftDeletes};
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\{Model, SoftDeletes};
 use Illuminate\Database\Eloquent\Relations\{BelongsTo, BelongsToMany, MorphMany, MorphTo};
 
 /**
@@ -84,6 +86,32 @@ class OpenIssue extends Model implements GuardsAttachments {
         'due_at' => 'datetime',
         'closed_at' => 'datetime',
     ];
+
+    /**
+     * Punkte, die der Nutzer sehen darf: alle mit `openIssue.viewAny`, sonst
+     * eigene, zugewiesene und die an Aufträgen, an denen er beteiligt ist
+     * (Konzept „Offene Punkte“ §7).
+     *
+     * @param  Builder<OpenIssue>  $query
+     */
+    public function scopeVisibleTo(Builder $query, User $user): void {
+        if ($user->isAdmin() || $user->can(Permission::OpenIssueViewAny->value)) {
+            return;
+        }
+        if (! $user->can(Permission::OpenIssueView->value)) {
+            $query->whereRaw('1 = 0');
+
+            return;
+        }
+        $query->where(static function (Builder $visible) use ($user): void {
+            $visible->where('assignee_user_id', $user->id)
+                ->orWhere('created_by_user_id', $user->id)
+                ->orWhere(static function (Builder $orders) use ($user): void {
+                    $orders->where('subject_type', MorphMap::alias(DiaryEntry::class))
+                        ->whereIn('subject_id', DiaryEntry::query()->withParticipant($user)->select('id'));
+                });
+        });
+    }
 
     /** @return MorphTo<Model, $this> */
     public function subject(): MorphTo {

@@ -12,6 +12,8 @@ return [
     'error' => [
         'self_approval' => 'Der eigene Beleg kann nicht selbst freigegeben werden.',
         'receipt_required' => 'Die Kategorie „:category“ verlangt einen Beleg. Die Auslage ist gespeichert, aber nicht eingereicht — laden Sie den Beleg hoch und reichen Sie sie dann ein.',
+        'receipt_required_change' => 'Die Kategorie „:category“ verlangt einen Beleg. Die Änderung ist nicht gespeichert — laden Sie zuerst den Beleg hoch und wechseln Sie dann die Kategorie.',
+        'receipt_required_approve' => 'Die Kategorie „:category“ verlangt einen Beleg, an der Auslage hängt keiner. Lassen Sie den Beleg nachreichen oder lehnen Sie die Auslage ab.',
         'invalid_transition' => 'Die Aktion :action ist im Status :status nicht möglich.',
     ],
     'receipt' => [
@@ -33,6 +35,7 @@ return [
         'title' => 'Belegdatei',
         'hint' => 'Hinterlegen Sie die Quittung zur Auslage — ohne Beleg ist sie weder für sich prüfbar noch später in die Buchhaltung übernehmbar.',
         'required_hint' => 'Diese Kategorie verlangt einen Beleg. Speichern geht jederzeit; eingereicht werden kann die Auslage erst mit hinterlegtem Beleg (Aktion „Belegdatei“ in der Liste).',
+        'replace_hint' => 'Beleg austauschen: zuerst den neuen hochladen, dann den alten löschen. Nach der Genehmigung lässt sich kein Beleg mehr löschen.',
         'required_present' => 'Diese Kategorie verlangt einen Beleg — er ist hinterlegt.',
     ],
     'title' => [

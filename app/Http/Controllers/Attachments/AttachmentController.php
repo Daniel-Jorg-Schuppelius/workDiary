@@ -237,21 +237,10 @@ class AttachmentController extends Controller {
     }
 
     public function destroy(Attachment $attachment): RedirectResponse {
-        // Kassenbelege (MVP-414) sind GoBD-append-only und auch für Admins nie
-        // löschbar (Vollaudit 2026-07, M37) — der Admin-Bypass der Policy
-        // (HasAdminBypass::before) greift hier bewusst nicht.
-        abort_if($attachment->attachable instanceof \App\Models\Finance\CashEntry, 403);
-        // Portal-Rückfragen (MVP-712): Text UND Anhänge sind nach dem Absenden
-        // Nachweis — auch intern nicht löschbar.
-        abort_if($attachment->attachable instanceof \App\Models\Customer\CustomerQuery, 403);
-        // Unterlagen der E-Rechnung (Feature 196) entfernt nur ihr eigener Weg: er prüft Entwurf und Einfrieren.
-        abort_if($attachment->attachable instanceof \App\Models\Invoicing\InvoiceSupportingDocument, 403);
-
+        // Nachweise sperrt die Policy auch gegen den Admin-Durchgriff.
         Gate::authorize('delete', $attachment);
 
         $parent = $attachment->attachable;
-        abort_if($parent instanceof GuardsAttachments && $parent->attachmentsLocked($attachment), 403);
-
         Storage::disk($attachment->disk)->delete($attachment->path);
         $attachment->delete();
         if ($parent instanceof GuardsAttachments) {

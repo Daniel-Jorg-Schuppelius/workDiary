@@ -25,7 +25,7 @@
     </x-card>
 
     @if ($searched)
-        @if ($serial === null)
+        @if ($serials->isEmpty())
             <x-card>
                 <div role="alert" class="alert alert-error">
                     <x-icon name="gpp_bad" />
@@ -33,6 +33,13 @@
                 </div>
             </x-card>
         @else
+            @if ($serials->count() > 1)
+                <div role="status" class="alert alert-warning">
+                    <x-icon name="error" />
+                    {{ __('inventory.serial.verify.ambiguous') }}
+                </div>
+            @endif
+            @foreach ($serials as $serial)
             <x-card>
                 <div class="flex items-center gap-2">
                     <x-icon name="verified" class="text-success" />
@@ -47,6 +54,7 @@
                 </x-detail-grid>
                 <a href="{{ route('serials.show', $serial) }}" class="link link-primary text-sm mt-3 inline-block">{{ __('Details') }} →</a>
             </x-card>
+            @endforeach
         @endif
     @endif
 </x-page-shell>

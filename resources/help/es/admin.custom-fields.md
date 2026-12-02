@@ -33,7 +33,10 @@ exportaciones; los valores de texto alimentan la búsqueda.
 Indicaciones:
 
 - **Desactivar en lugar de borrar**: si ya existen valores, desactive la
-  lista — los valores guardados se conservan y pueden mostrarse de nuevo.
+  lista — los valores guardados se conservan y pueden mostrarse de nuevo,
+  aunque el registro se guarde entretanto.
+- **Quitar un solo campo**: su valor se pierde la próxima vez que se guarde el
+  registro correspondiente.
 - **Las claves se derivan de la etiqueta** y permanecen estables aunque
   cambie la etiqueta más tarde.
 - **Los perfiles sectoriales** aportan campos adecuados; sus propios campos

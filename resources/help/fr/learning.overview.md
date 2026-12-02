@@ -194,6 +194,8 @@ dossier nominatif (avec motif). Un projet comprend ses membres individuels et le
 contrôle du site sur la période ou détient un moyen d'accès pour le site. Les personnes employées au
 début de la période et parties depuis figurent dans le dossier avec la mention
 « parti(e) le … » — c'est la situation à la date de référence qui compte.
+Les dates d'entrée et de sortie font foi ; sans date de sortie, le jour où le
+compte a été bloqué. Les accès des clients au portail n'y figurent pas.
 Avec un motif, le dossier est aussi disponible en **ZIP** : le dossier en PDF
 et JSON, chaque certificat dans son propre fichier PDF et un fichier d'index
 (CSV) qui associe chaque ligne à son fichier. Au-delà de 300 certificats,

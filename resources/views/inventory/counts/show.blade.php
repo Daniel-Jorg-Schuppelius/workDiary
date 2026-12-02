@@ -10,7 +10,11 @@
 @section('title', __('inventory.count_ui.title') . ' — ' . config('app.name', 'WorkDiary'))
 @section('nav-title', __('inventory.count_ui.title'))
 
-@php /** @var \App\Models\Inventory\StockCount $count */ @endphp
+@php
+    /** @var \App\Models\Inventory\StockCount $count */
+    // Anzeige wie im Lagerjournal; Eingabefelder bleiben maschinenlesbar.
+    $qty = static fn ($value): string => \CommonToolkit\Helper\Data\NumberHelper::toGermanFormat((string) $value, 4, withThousandsSeparator: true, trimTrailingZeros: true);
+@endphp
 
 @section('content')
 <x-page-shell gap="4">
@@ -26,6 +30,12 @@
             </x-slot:actions>
         </x-page-toolbar>
     </x-slot:toolbar>
+
+    @if ($correctionUnclear !== null)
+        <div role="alert" class="alert alert-warning text-sm" data-count-correction-unclear>{{ $correctionUnclear }}</div>
+    @elseif ($correctedElsewhere !== [])
+        <div role="note" class="alert alert-warning text-sm" data-count-corrected-elsewhere>{{ trans_choice('inventory.count_ui.corrected_elsewhere', count($correctedElsewhere), ['count' => count($correctedElsewhere)]) }}</div>
+    @endif
 
     {{-- Scan-gestützte Erfassung (E6) --}}
     @if ($canCount && $count->status->isCounting())
@@ -68,13 +78,19 @@
                     </tr>
                 </x-slot:head>
                 @forelse ($count->lines as $line)
+                    @php($booked = $correctedElsewhere[$line->id] ?? null)
+                    @php($difference = $line->difference($booked ?? '0'))
                     <tr>
                         <td>{{ $line->variant?->article?->name }} — {{ $line->variant?->name ?? $line->variant?->option_signature }}</td>
                         {{-- Charge, Platz und Eigentümer der Zeile (MVP-1884): die Korrektur bucht mit denselben Merkmalen. --}}
                         <td>@if ($line->lot !== null)<span class="font-mono">{{ $line->lot->lot_no }}</span>@else<span class="text-muted">{{ __('inventory.count_ui.no_lot') }}</span>@endif</td>
                         <td>@if ($line->bin !== null){{ $line->bin->displayLabel() }}@else<span class="text-muted">{{ __('inventory.field.no_bin') }}</span>@endif</td>
-                        <td>{{ $line->ownership_type->label() }}@if ($line->owner_ref !== null) · {{ $owners[\App\Services\Inventory\StockOwner::customerId($line->owner_ref)] ?? $line->owner_ref }}@endif</td>
-                        <td class="text-right tabular-nums">{{ $line->book_qty }}</td>
+                        <td>{{ $line->ownership_type->label() }}@if ($line->owner_ref !== null) · {{ $owners[\App\Services\Inventory\StockOwner::customerId($line->owner_ref)] ?? $line->owner_ref }}@endif
+                            @if ($line->stock_state !== \App\Enums\Inventory\StockState::Physical)
+                                · {{ $line->stock_state->label() }}
+                            @endif
+                        </td>
+                        <td class="text-right tabular-nums">{{ $qty($line->book_qty) }}</td>
                         <td class="text-right">
                             @if ($canCount && $count->status->isCounting())
                                 <input type="number" step="0.0001" min="0" name="counted[{{ $line->id }}]"
@@ -88,11 +104,14 @@
                                     </select>
                                 @endif
                             @else
-                                <span class="tabular-nums">{{ $line->counted_qty ?? '—' }}</span>
+                                <span class="tabular-nums">{{ $line->counted_qty !== null ? $qty($line->counted_qty) : '—' }}</span>
                             @endif
                         </td>
-                        <td class="text-right tabular-nums {{ $line->difference() !== null && $line->difference() !== '0.0000' ? 'text-warning font-medium' : '' }}">
-                            {{ $line->difference() ?? '—' }}
+                        <td class="text-right tabular-nums {{ $difference !== null && $difference !== '0.0000' ? 'text-warning font-medium' : '' }}">
+                            {{ $difference !== null ? $qty($difference) : '—' }}
+                            @if ($booked !== null)
+                                <div class="text-xs text-muted">{{ __('inventory.count_ui.corrected_elsewhere_line', ['qty' => $qty($booked)]) }}</div>
+                            @endif
                         </td>
                     </tr>
                 @empty

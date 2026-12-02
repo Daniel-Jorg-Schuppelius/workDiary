@@ -82,7 +82,10 @@ sola no modifica ningún documento**: solo la **confirmación** establece
   movimientos frente al saldo final; las diferencias se indican como
   advertencia.
 - **Moneda extranjera:** los movimientos en otra moneda solo se detectan y
-  se marcan para su aclaración manual.
+  se marcan para su aclaración manual. La contabilización directa en una cuenta
+  contable o de aclaración y las propuestas de contabilización no los admiten,
+  porque el importe figuraría sin convertir en la moneda contable. Registre a
+  mano el importe convertido y aparte el movimiento con **Apartar**.
 
 ## Protección de datos
 

@@ -136,6 +136,20 @@ final class RecallTest extends TestCase {
         $this->assertSame(SerialStatus::InStock, $this->inStock->fresh()->status);
     }
 
+    /** MVP-1925: Der letzte Tag des Lieferzeitraums fehlte, weil der Ortstag nach UTC noch einmal auf den UTC-Tag fiel. */
+    public function test_delivery_period_includes_its_first_and_last_local_day(): void {
+        $before = $this->delivery($this->orderA, $this->alpha, '2026-09-04 21:30:00'); // 4.9., 23:30 Ortszeit
+        $first = $this->delivery($this->orderA, $this->alpha, '2026-09-04 22:30:00');  // 5.9., 00:30 Ortszeit
+        $last = $this->delivery($this->orderA, $this->alpha, '2026-09-30 21:30:00');   // 30.9., 23:30 Ortszeit
+        $after = $this->delivery($this->orderA, $this->alpha, '2026-09-30 22:30:00');  // 1.10., 00:30 Ortszeit
+        $recall = $this->create(['delivered_from' => '2026-09-05', 'delivered_until' => '2026-09-30', 'is_blocking_stock' => '0']);
+
+        $ids = app(\App\Services\Inventory\RecallService::class)->affectedDeliveries($recall)->pluck('id');
+
+        $this->assertTrue($ids->contains($first->id) && $ids->contains($last->id));
+        $this->assertFalse($ids->contains($before->id) || $ids->contains($after->id));
+    }
+
     public function test_recalls_need_their_permissions(): void {
         $user = User::factory()->user()->create(['organization_id' => $this->organization->id]);
         $this->actingAs($user)->get(route('recalls.index'))->assertForbidden();

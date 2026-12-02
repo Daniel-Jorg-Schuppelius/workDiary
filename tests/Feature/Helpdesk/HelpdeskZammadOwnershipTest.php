@@ -138,7 +138,7 @@ final class HelpdeskZammadOwnershipTest extends TestCase {
             'test-comment-71',
         );
 
-        $this->expectException(\RuntimeException::class);
+        $this->expectException(\InvalidArgumentException::class);
         app(ZammadOutboxDispatcher::class)->dispatch($entry->refresh());
     }
 
@@ -154,7 +154,7 @@ final class HelpdeskZammadOwnershipTest extends TestCase {
         );
 
         // Löschweitergabe ist KEINE bekannte Operation — harter Fehler.
-        $this->expectException(\RuntimeException::class);
+        $this->expectException(\InvalidArgumentException::class);
         app(ZammadOutboxDispatcher::class)->dispatch($entry->refresh());
     }
 }

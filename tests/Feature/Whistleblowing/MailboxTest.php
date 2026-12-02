@@ -11,7 +11,7 @@
 namespace Tests\Feature\Whistleblowing;
 
 use App\Models\Platform\{Organization, User};
-use App\Models\Whistleblowing\WhistleblowingCase;
+use App\Models\Whistleblowing\{Portal, WhistleblowingCase};
 use App\Services\Whistleblowing\{ReporterCredentialService, WhistleblowingMessageService};
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -61,6 +61,40 @@ class MailboxTest extends TestCase {
             ->assertRedirect(route('whistleblowing.mailbox.show'));
 
         $this->get('/melden/postfach/nachrichten')->assertOk()->assertSee($case->case_number);
+    }
+
+    /** MVP-1919: Die im Portal gewählte Sprache gilt auch im Postfach. */
+    public function test_language_chosen_in_the_portal_continues_in_the_mailbox(): void {
+        [$case, $secret] = $this->caseWithSecret();
+        $portal = Portal::create([
+            'organization_id' => $case->organization_id, 'public_slug' => 'wb-sprache', 'is_enabled' => true,
+            'allow_anonymous' => true, 'default_locale' => 'de', 'allowed_locales' => ['en'],
+        ]);
+
+        $this->get('/melden/' . $portal->public_slug . '?lang=en')->assertOk();
+        $this->get('/melden/postfach')->assertOk()->assertSee('<html lang="en">', false)->assertSee(__('Postfach öffnen', [], 'en'));
+        $this->post('/melden/postfach', ['secret' => 'FALSCH-XXXX-YYYY'])->assertSessionHasErrors(['secret' => __('Zugang nicht möglich. Bitte prüfen Sie Ihr Geheimnis.', [], 'en')]);
+        $this->post('/melden/postfach', ['secret' => $secret])->assertRedirect(route('whistleblowing.mailbox.show'));
+        $this->get('/melden/postfach/nachrichten')->assertOk()
+            ->assertSee('<html lang="en">', false)
+            ->assertSee(route('whistleblowing.mailbox.show') . '?lang=de', false);
+        $this->post('/melden/postfach/nachrichten', ['body' => 'Follow-up'])
+            ->assertSessionHas('success', __('Ihre Nachricht wurde übermittelt.', [], 'en'));
+    }
+
+    public function test_mailbox_offers_only_the_languages_of_the_portal_after_login(): void {
+        [$case, $secret] = $this->caseWithSecret();
+        Portal::create([
+            'organization_id' => $case->organization_id, 'public_slug' => 'wb-sprache', 'is_enabled' => false,
+            'allow_anonymous' => true, 'default_locale' => 'en', 'allowed_locales' => ['de'],
+        ]);
+
+        // Vor der Anmeldung ist das Portal unbekannt: alle aktiven Sprachen.
+        $this->get('/melden/postfach?lang=fr')->assertOk()->assertSee('<html lang="fr">', false);
+        $this->post('/melden/postfach', ['secret' => $secret])->assertRedirect();
+        // Französisch bietet das Portal nicht an, also seine Standardsprache.
+        $this->get('/melden/postfach/nachrichten')->assertOk()->assertSee('<html lang="en">', false)->assertDontSee('?lang=fr', false);
+        $this->get('/melden/postfach/nachrichten?lang=de')->assertOk()->assertSee('<html lang="de">', false);
     }
 
     public function test_wrong_secret_fails_without_session(): void {

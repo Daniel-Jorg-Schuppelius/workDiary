@@ -46,3 +46,7 @@ elige al responsable ya al crear el punto.
 **Detalles:** el diálogo **Detalles** muestra historial, comentarios y adjuntos.
 Un punto cerrado ya no admite ni cede adjuntos. La lista se filtra por estado,
 gravedad y responsable.
+
+**Quién ve qué:** sin el derecho de ver todos los puntos abiertos, la lista, los
+contadores y los filtros solo muestran los puntos que usted ha creado o que
+tiene asignados. En los pedidos en los que participa ve todos los puntos.

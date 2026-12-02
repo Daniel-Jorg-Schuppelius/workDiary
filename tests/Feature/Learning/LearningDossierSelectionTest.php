@@ -118,6 +118,41 @@ final class LearningDossierSelectionTest extends TestCase {
         $this->assertStringNotContainsString('Vera Vorher', $table);
     }
 
+    /** Austrittstag vor Sperrtag, Eintritt nach dem Zeitraum, keine Portalkonten (MVP-1917). */
+    public function test_employment_dates_decide_and_portal_accounts_are_left_out(): void {
+        $manager = $this->manager();
+        // Zum 31.03. ausgeschieden, aber erst im Juli eingetragen und gesperrt.
+        $this->worker('Nora Nachtrag', '2026-07-15 10:00:00')->forceFill(['left_at' => '2026-03-31'])->save();
+        // Letzter Arbeitstag ist der erste Tag des Zeitraums; gesperrt wurde am selben Morgen.
+        $this->worker('Udo Untergrenze', '2026-06-01 02:00:00')->forceFill(['left_at' => '2026-06-01'])->save();
+        // Ausgeschieden im August, das Konto wurde später gesperrt: gezeigt wird der Austrittstag.
+        $this->worker('Gero Gegangen', '2026-09-10 12:00:00')->forceFill(['left_at' => '2026-08-31'])->save();
+        $this->worker('Nele Neu')->forceFill(['employment_start_date' => '2026-07-01'])->save();
+        $this->worker('Lars Letzter Tag')->forceFill(['employment_start_date' => '2026-06-30'])->save();
+        $this->worker('Ole Ohne Daten');
+        $customer = Customer::factory()->create(['organization_id' => $this->organization->id]);
+        User::factory()->create(['organization_id' => $this->organization->id, 'customer_id' => $customer->id, 'name' => 'Pia Portal']);
+
+        $table = $this->named($manager, []);
+        $this->assertStringNotContainsString('Nora Nachtrag', $table);
+        $this->assertStringContainsString('Udo Untergrenze', $table);
+        $this->assertStringContainsString(__('learning.field.left_on', ['date' => '31.08.2026']), $table);
+        $this->assertStringNotContainsString('10.09.2026', $table);
+        $this->assertStringNotContainsString('Nele Neu', $table);
+        $this->assertStringContainsString('Lars Letzter Tag', $table);
+        $this->assertStringContainsString('Ole Ohne Daten', $table);
+        $this->assertStringContainsString('Petra Personal', $table);
+        $this->assertStringNotContainsString('Pia Portal', $table);
+
+        // Auch Personenauswahl, Zahl und JSON kennen nur das Personal.
+        $page = $this->get(route('learning.dossier.index', ['named' => 1, 'reason' => 'Audit']));
+        $page->assertOk()->assertDontSee('Pia Portal')->assertDontSee('Nele Neu');
+        $this->assertSame(5, $page->viewData('summary')['people']);
+        $json = $this->get(route('learning.dossier.json', ['named' => 1, 'reason' => 'Audit']))->assertOk()->streamedContent();
+        $this->assertStringNotContainsString('Pia Portal', $json);
+        $this->assertStringContainsString('Ole Ohne Daten', $json);
+    }
+
     public function test_zip_contains_folder_single_certificates_and_index(): void {
         $manager = $this->manager();
         $anna = $this->worker('Anna Anker');

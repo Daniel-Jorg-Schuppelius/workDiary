@@ -16,7 +16,7 @@ use App\Enums\Finance\BillingMode;
 use App\Enums\Manufacturing\{DeliveryFacturationStatus, DeliveryStockStatus};
 use App\Models\Article\{Article, ArticleVariant};
 use App\Models\Customer\Customer;
-use App\Models\Inventory\{StockDelivery, StockSerial, Warehouse};
+use App\Models\Inventory\{StockDelivery, Warehouse};
 use App\Models\Manufacturing\ManufacturingOrder;
 use App\Models\Platform\Organization;
 use App\Services\Billing\{BillingModeResolver, DeliveryNoteService};
@@ -45,6 +45,9 @@ class DeliveryService {
     ) {}
 
     /**
+     * Bei serienpflichtigen Artikeln (MVP-1901) nennt die Auslieferung genau so viele auslieferbare Seriennummern wie
+     * Stücke, sonst höchstens so viele.
+     *
      * @param list<int>|null $serialIds konkrete Seriennummern, die mit dieser
      *                                  Auslieferung an den Kunden gehen (E2)
      */
@@ -61,14 +64,16 @@ class DeliveryService {
         $qty = DecimalQty::positive($qty);
 
         return DB::transaction(function () use ($variant, $warehouse, $qty, $order, $customer, $allowNegative, $createdBy, $serialIds): StockDelivery {
-            // Bestand vor der Audit-Kette der Auslieferung sperren — dieselbe Sperrfolge wie die übrigen Abgänge.
+            $article = $variant->article;
+            $serialService = $this->serials ?? app(SerialService::class);
+            // Sperrfolge Seriennummern → Bestand → Audit-Kette der Auslieferung, wie die übrigen Abgänge.
+            $serials = $serialService->lockForIssue($variant, $warehouse, $serialIds ?? [], $qty, $article instanceof Article && $article->serial_required);
             $this->ledger->availableForUpdate($variant, $warehouse);
 
             $target = $customer !== null
                 ? $this->billingMode->effectiveFor($customer)->value
                 : BillingMode::Workdiary->value;
 
-            $article = $variant->article;
             $baseUnit = $article instanceof Article ? $article->base_unit : 'Stk';
             $name = $variant->name ?? ($article instanceof Article ? $article->name : (string) $variant->id);
 
@@ -118,15 +123,8 @@ class DeliveryService {
                 }
             }
 
-            if ($serialIds !== null && $serialIds !== []) {
-                $serialService = $this->serials ?? app(SerialService::class);
-                $serials = StockSerial::query()
-                    ->where('article_variant_id', $variant->id)
-                    ->whereIn('id', $serialIds)
-                    ->get();
-                foreach ($serials as $serial) {
-                    $serialService->ship($serial, $delivery, $customer);
-                }
+            foreach ($serials as $serial) {
+                $serialService->ship($serial, $delivery, $customer);
             }
 
             return $delivery;

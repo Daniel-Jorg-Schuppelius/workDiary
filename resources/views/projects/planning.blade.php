@@ -61,7 +61,7 @@
                         <div class="mb-1 text-xs font-semibold text-base-content/70">{{ $group['label'] }}</div>
                         <div class="space-y-1">
                             @foreach ($group['tasks'] as $row)
-                                @php($overdue = $row['task']->due_date && \Illuminate\Support\Carbon::parse($row['task']->due_date)->isPast() && $row['task']->status?->value !== 'done')
+                                @php($overdue = $row['task']->due_date && \App\Support\Tz::isDayOver(\Illuminate\Support\Carbon::parse($row['task']->due_date)) && $row['task']->status?->value !== 'done')
                                 <div class="flex items-center gap-2">
                                     <div class="shrink-0 truncate pr-2 text-xs" style="width: 10.5rem"
                                          title="{{ $row['task']->title }}">{{ $row['task']->title }}</div>

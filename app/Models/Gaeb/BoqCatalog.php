@@ -47,6 +47,15 @@ class BoqCatalog extends Model {
         return str_starts_with((string) $this->type, 'cost group');
     }
 
+    /** Nennt der Katalogtyp die Ausgabe der Norm („… 2018-12“)? Ohne sie ist offen, was eine Nummer heißt. */
+    public static function typeStatesEdition(?string $type): bool {
+        return preg_match('/\b\d{4}-\d{2}\b/', (string) $type) === 1;
+    }
+
+    public function lacksEdition(): bool {
+        return $this->isCostGroup() && ! self::typeStatesEdition($this->type);
+    }
+
     /** @return BelongsTo<BillOfQuantity, $this> */
     public function billOfQuantity(): BelongsTo {
         return $this->belongsTo(BillOfQuantity::class);

@@ -76,23 +76,11 @@
                     @php
                         $ratio = $row['planActualRatio'];
                         $ratioClass = $ratio === null ? 'text-muted' : ($ratio <= 1.0 ? 'text-success' : ($ratio <= 1.2 ? 'text-warning' : 'text-error'));
-                        $drilldownHref = route('diary.index', array_filter([
-                            'from' => $from->toDateString(),
-                            'to' => $to->toDateString(),
-                            'customer' => \App\Support\Sqid::encode(\App\Models\Customer\Customer::class, $customerId),
-                            'entry_type' => $row['entryTypeId'] > 0 ? \App\Support\Sqid::encode(\App\Models\Classification\EntryType::class, $row['entryTypeId']) : null,
-                            'status' => $statusFilter,
-                        ]));
-                        $reportDrilldown = array_filter([
-                            'entry_type_id' => \App\Support\Sqid::encode(\App\Models\Classification\EntryType::class, $row['entryTypeId']),
-                            'customer_id' => \App\Support\Sqid::encode(\App\Models\Customer\Customer::class, $customerId),
-                            'user_id' => \App\Support\Sqid::encode(\App\Models\Platform\User::class, $userId),
-                            'status' => $statusFilter,
-                        ]);
+                        $reportDrilldown = $drilldownParams($row['entryTypeId']);
                     @endphp
                     <tr>
                         <td class="font-medium">
-                            <a href="{{ $drilldownHref }}" class="link link-hover">{{ $row['entryTypeName'] }}</a>
+                            <a href="{{ $orderListUrl($row['entryTypeId']) }}" class="link link-hover">{{ $row['entryTypeName'] }}</a>
                         </td>
                         <td class="text-right tabular-nums">{{ $row['entryCount'] }}</td>
                         <td class="text-right tabular-nums">{{ \CommonToolkit\Helper\Data\NumberHelper::toGermanFormat($row['avgPlannedMinutes'], 2, withThousandsSeparator: true) }}</td>

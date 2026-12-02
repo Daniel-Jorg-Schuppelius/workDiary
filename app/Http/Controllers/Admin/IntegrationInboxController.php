@@ -12,15 +12,15 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin;
 
-use App\Enums\Integration\IntegrationInboxStatus;
+use App\Enums\Integration\{IntegrationInboxStatus, IntegrationOutboxStatus};
 use App\Http\Controllers\Concerns\AuthorizesOrganizationManagement;
 use App\Http\Controllers\Controller;
 use App\Models\Customer\{Customer, ForeignCustomer};
-use App\Models\Integration\IntegrationInboxItem;
+use App\Models\Integration\{IntegrationInboxItem, IntegrationOutboxEntry};
 use App\Models\Platform\{Organization, User};
 use App\Models\Project\Project;
 use App\Models\Time\TimeEntry;
-use App\Services\Integration\{DataOwnershipGuard, InboxActionService, InboxGroupBookerRegistry, MatchProfileRegistry};
+use App\Services\Integration\{DataOwnershipGuard, InboxActionService, InboxGroupBookerRegistry, MatchProfileRegistry, OutboxFailureCases};
 use App\Support\{ErrorText, MorphMap};
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
@@ -39,7 +39,7 @@ class IntegrationInboxController extends Controller {
     /** Obergrenze je Ziel-Typ in der „Zuordnen"-Auswahl (darüber: Suchfeld). */
     private const int ASSIGN_TARGET_LIMIT = 1000;
 
-    public function index(Request $request, MatchProfileRegistry $registry, InboxGroupBookerRegistry $bookers): View {
+    public function index(Request $request, MatchProfileRegistry $registry, InboxGroupBookerRegistry $bookers, OutboxFailureCases $outboxCases): View {
         $user = $this->authorizeBilling();
         $organization = $this->organizationOf($user);
 
@@ -131,8 +131,13 @@ class IntegrationInboxController extends Controller {
             $pluginNames[$pid] = IntegrationInboxItem::sourceLabel($pid);
         }
 
+        $items = $query->paginate(25)->withQueryString();
+
         return view('admin.integration.inbox', [
-            'items' => $query->paginate(25)->withQueryString(),
+            'items' => $items,
+            // Gescheiterte Übertragungen, die sich am Fall erneut senden lassen (MVP-1892).
+            'outboxResendable' => $outboxCases->resendableAmong($items->items()),
+            'outboxCases' => $outboxCases,
             'groups' => $groups,
             // Projekt-Auswahl der Gruppen-Buchung: x-project-options gruppiert
             // selbst nach Kunde (data-customer/data-foreign für den
@@ -343,7 +348,12 @@ class IntegrationInboxController extends Controller {
 
     public function keepLocal(IntegrationInboxItem $item, InboxActionService $service): RedirectResponse {
         $this->guard($item);
-        $service->keepLocal($item);
+
+        try {
+            $service->keepLocal($item);
+        } catch (\RuntimeException $e) {
+            return back()->with('error', ErrorText::for($e));
+        }
 
         return back()->with('success', $item->isRemoteDeletion()
             ? __('import.ical_subscription.removed_acknowledged')
@@ -374,6 +384,44 @@ class IntegrationInboxController extends Controller {
         }
 
         return back()->with('success', $written !== null ? __('integration.ownership.accepted') : __('integration.ownership.accepted_nothing'));
+    }
+
+    /** Dialog mit Warnung: Ausgang der gescheiterten Übertragung unklar (MVP-1892). */
+    public function resendOutboxForm(IntegrationInboxItem $item, OutboxFailureCases $cases): View {
+        $this->guard($item);
+        $entry = $cases->resendable($item);
+        abort_unless($entry instanceof IntegrationOutboxEntry, 404);
+
+        return view('admin.integration._outbox_resend_dialog', [
+            'item' => $item,
+            'entry' => $entry,
+            'pluginName' => IntegrationInboxItem::sourceLabel((string) $item->plugin_id),
+        ]);
+    }
+
+    /** Gescheiterte Übertragung erneut senden; bei unklarem Ausgang nur mit ausdrücklicher Bestätigung (MVP-1892). */
+    public function resendOutbox(Request $request, IntegrationInboxItem $item, OutboxFailureCases $cases): RedirectResponse {
+        $this->guard($item);
+        $entry = $cases->resendable($item);
+        abort_unless($entry instanceof IntegrationOutboxEntry, 404);
+
+        $pluginName = IntegrationInboxItem::sourceLabel((string) $item->plugin_id);
+        if ($item->outboxOutcomeUnclear()) {
+            $request->validate(['confirmed' => ['accepted']], [], ['confirmed' => (string) __('integration.outbox.resend.confirmed', ['plugin' => $pluginName])]);
+        }
+
+        $target = back(fallback: route('admin.integration.inbox'));
+        $refusal = $cases->resend($item, $entry, $this->authUser());
+        if ($refusal !== null) {
+            return $target->with('warning', $refusal);
+        }
+
+        // Mit synchroner Queue steht das Ergebnis schon fest.
+        return match ($entry->refresh()->status) {
+            IntegrationOutboxStatus::CompensationRequired => $target->with('error', __('integration.outbox.resend.failed', ['reason' => (string) $entry->last_error])),
+            IntegrationOutboxStatus::Confirmed => $target->with('success', __('integration.outbox.resend.delivered')),
+            default => $target->with('success', __('integration.outbox.resend.queued')),
+        };
     }
 
     public function dismiss(IntegrationInboxItem $item, InboxActionService $service): RedirectResponse {

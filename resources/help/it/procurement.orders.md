@@ -65,7 +65,9 @@ Se l’articolo ha altre unità, Lei sceglie l’**unità d’ordine** quando ag
 
 Gli articoli con la proprietà «scadenza obbligatoria» richiedono lotto e data di scadenza al ricevimento merci; un lotto già noto porta con sé la propria data.
 
-**Ordine in valuta estera:** il ricevimento merci di un ordine in una valuta diversa da quella del registro di valutazione viene convertito al cambio mensile del giorno di registrazione; il prezzo nella valuta dell’ordine e il cambio restano al movimento di magazzino (giornale di magazzino). Se manca il cambio del mese, il ricevimento viene rifiutato finché non è inserito nella contabilità in «Regole di registrazione» → «Tassi di cambio» — non viene mai registrato 1:1.
+**Registrare e annullare un avviso di spedizione:** l’entrata merci di un avviso di spedizione si registra una sola volta. Un avviso registrato non può più essere annullato perché la sua entrata merci è in giacenza; un errore si corregge con una scrittura di segno opposto in magazzino. Si può annullare solo un avviso aperto.
+
+**Ordine in valuta estera:** il ricevimento merci di un ordine in una valuta diversa da quella del registro di valutazione viene convertito al cambio mensile del giorno di registrazione; il prezzo nella valuta dell’ordine e il cambio restano al movimento di magazzino (giornale di magazzino). Se manca il cambio del mese, il ricevimento viene rifiutato finché non è inserito nella contabilità in «Regole di registrazione» → «Tassi di cambio» — non viene mai registrato 1:1. Può indicare il cambio anche direttamente al ricevimento merci: per una riga in valuta estera compare lì il campo **Cambio** (unità della valuta dell’ordine per 1 unità della valuta del registro), precompilato con il cambio mensile se è registrato. Il cambio indicato prevale su quello mensile: così può registrare il ricevimento anche senza il modulo finanziario. Lo stesso campo compare al ricevimento dall’avviso di consegna, una volta per coppia di valute; il cambio vale lì per tutte le righe di quella coppia.
 
 ## Tipi di attestazione e proposta d’ordine
 

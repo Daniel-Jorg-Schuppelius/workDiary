@@ -79,7 +79,7 @@
                     <td class="text-sm">{{ $medium->holderDisplay() ?? '—' }}</td>
                     <td class="text-sm">
                         @if ($medium->blockTask)
-                            @php($overdue = $medium->blockTask->status?->value !== 'done' && $medium->blockTask->due_date?->isPast())
+                            @php($overdue = $medium->blockTask->status?->value !== 'done' && \App\Support\Tz::isDayOver($medium->blockTask->due_date))
                             <span class="@if ($overdue) text-error font-medium @else text-base-content/70 @endif">
                                 {{ $medium->blockTask->status?->value === 'done' ? __('erledigt') : __('offen (fällig :due)', ['due' => $medium->blockTask->due_date?->fdate() ?? '—']) }}
                             </span>

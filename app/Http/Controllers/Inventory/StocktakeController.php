@@ -18,6 +18,7 @@ use App\Models\Customer\Customer;
 use App\Models\Inventory\{StockCount, StockCountLine, Warehouse};
 use App\Services\Inventory\{CycleCountPlanner, StockOwner, StocktakeService};
 use App\Support\{ErrorText, Sqid};
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Support\Facades\{Auth, Gate};
 use Illuminate\Validation\Rule;
@@ -49,7 +50,11 @@ class StocktakeController extends Controller {
             return back()->with('error', __('inventory.count_ui.cycle_empty'));
         }
 
-        $count = $this->stocktake->openCycle($warehouse, $variantIds, Auth::id() !== null ? (int) Auth::id() : null);
+        try {
+            $count = $this->stocktake->openCycle($warehouse, $variantIds, Auth::id() !== null ? (int) Auth::id() : null);
+        } catch (RuntimeException $e) {
+            return back()->with('error', ErrorText::for($e));
+        }
 
         return redirect()->route('inventory.counts.show', $count)->with('success', __('inventory.count_ui.opened'));
     }
@@ -117,7 +122,10 @@ class StocktakeController extends Controller {
         $range = $this->globalDateRange();
         $counts = $selected instanceof Warehouse
             ? StockCount::query()->where('warehouse_id', $selected->id)
-                ->whereBetween('created_at', [$range['from']->startOfDay(), $range['to']->endOfDay()])
+                // Offene Zählungen stehen immer in der Liste: sie sperren die nächste Inventur.
+                ->where(fn (Builder $query) => $query
+                    ->whereBetween('created_at', [$range['from']->startOfDay(), $range['to']->endOfDay()])
+                    ->orWhereIn('status', StockCountStatus::openValues()))
                 ->latest('counted_at')->orderByDesc('id')->paginate(25)->withQueryString()
             : null;
 
@@ -133,7 +141,11 @@ class StocktakeController extends Controller {
         Gate::authorize(P::InventoryCount->value);
 
         $warehouse = Warehouse::query()->findOrFail(Sqid::decodeOrNumeric(Warehouse::class, $request->input('warehouse')));
-        $count = $this->stocktake->open($warehouse, Auth::id() !== null ? (int) Auth::id() : null);
+        try {
+            $count = $this->stocktake->open($warehouse, Auth::id() !== null ? (int) Auth::id() : null);
+        } catch (RuntimeException $e) {
+            return back()->with('error', ErrorText::for($e));
+        }
 
         return redirect()->route('inventory.counts.show', $count)->with('success', __('inventory.count_ui.opened'));
     }
@@ -144,10 +156,20 @@ class StocktakeController extends Controller {
         $count->load(['warehouse', 'lines.lot', 'lines.bin', 'lines.variant.article.units' => fn ($q) => $q->where('active', true)->orderBy('code')]);
         $ownerIds = $count->lines->map(fn (StockCountLine $line): ?int => StockOwner::customerId($line->owner_ref))->filter()->unique()->values()->all();
 
+        $correctedElsewhere = [];
+        $correctionUnclear = null;
+        try {
+            $correctedElsewhere = $count->status->isOpen() ? $this->stocktake->correctedElsewhere($count) : [];
+        } catch (RuntimeException $e) {
+            $correctionUnclear = ErrorText::for($e);
+        }
+
         return view('inventory.counts.show', [
             'count' => $count,
             // Eigentümer von Kundenware je Zeile (MVP-1884): Kunden-ID → Name.
             'owners' => $ownerIds !== [] ? Customer::query()->whereIn('id', $ownerIds)->pluck('name', 'id')->all() : [],
+            'correctedElsewhere' => $correctedElsewhere,
+            'correctionUnclear' => $correctionUnclear,
             'canCount' => Auth::user()?->can(P::InventoryCount->value) ?? false,
             'canApply' => Auth::user()?->can(P::InventoryCountApprove->value) ?? false,
         ]);

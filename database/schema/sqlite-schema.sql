@@ -3794,47 +3794,6 @@ CREATE INDEX "procurement_source_idx" on "procurement_requests"(
   "source_type",
   "source_id"
 );
-CREATE TABLE IF NOT EXISTS "stock_serials"(
-  "id" integer primary key autoincrement not null,
-  "organization_id" integer not null,
-  "article_id" integer not null,
-  "article_variant_id" integer not null,
-  "serial_no" varchar not null,
-  "status" varchar not null default 'in_stock',
-  "source" varchar not null default 'manufactured',
-  "warehouse_id" integer,
-  "customer_id" integer,
-  "manufacturing_order_id" integer,
-  "stock_delivery_id" integer,
-  "blocked_reason" varchar,
-  "note" text,
-  "shipped_at" datetime,
-  "created_by" integer,
-  "created_at" datetime,
-  "updated_at" datetime,
-  foreign key("organization_id") references "organizations"("id") on delete cascade,
-  foreign key("article_id") references "articles"("id") on delete cascade,
-  foreign key("article_variant_id") references "article_variants"("id") on delete cascade,
-  foreign key("warehouse_id") references "warehouses"("id") on delete set null,
-  foreign key("customer_id") references "customers"("id") on delete set null,
-  foreign key("manufacturing_order_id") references "manufacturing_orders"("id") on delete set null,
-  foreign key("stock_delivery_id") references "stock_deliveries"("id") on delete set null,
-  foreign key("created_by") references "users"("id") on delete set null
-);
-CREATE UNIQUE INDEX "stock_serials_org_article_no_uq" on "stock_serials"(
-  "organization_id",
-  "article_id",
-  "serial_no"
-);
-CREATE INDEX "stock_serials_org_status_idx" on "stock_serials"(
-  "organization_id",
-  "status"
-);
-CREATE INDEX "stock_serials_variant_status_idx" on "stock_serials"(
-  "article_variant_id",
-  "status"
-);
-CREATE INDEX "stock_serials_no_idx" on "stock_serials"("serial_no");
 CREATE TABLE IF NOT EXISTS "inventory_outbox"(
   "id" integer primary key autoincrement not null,
   "organization_id" integer not null,
@@ -26404,6 +26363,50 @@ CREATE TABLE IF NOT EXISTS "stock_count_lines"(
 CREATE INDEX "stock_count_lines_stock_count_id_index" on "stock_count_lines"(
   "stock_count_id"
 );
+CREATE TABLE IF NOT EXISTS "stock_serials"(
+  "id" integer primary key autoincrement not null,
+  "organization_id" integer not null,
+  "article_id" integer not null,
+  "article_variant_id" integer not null,
+  "serial_no" varchar not null,
+  "status" varchar not null default('in_stock'),
+  "source" varchar not null default('manufactured'),
+  "warehouse_id" integer,
+  "customer_id" integer,
+  "manufacturing_order_id" integer,
+  "stock_delivery_id" integer,
+  "blocked_reason" varchar,
+  "note" text,
+  "shipped_at" datetime,
+  "created_by" integer,
+  "created_at" datetime,
+  "updated_at" datetime,
+  "blocked_from_status" varchar,
+  "installed_manufacturing_order_id" integer,
+  foreign key("created_by") references "users"("id") on delete set null on update no action,
+  foreign key("stock_delivery_id") references "stock_deliveries"("id") on delete set null on update no action,
+  foreign key("manufacturing_order_id") references "manufacturing_orders"("id") on delete set null on update no action,
+  foreign key("customer_id") references "customers"("id") on delete set null on update no action,
+  foreign key("warehouse_id") references "warehouses"("id") on delete set null on update no action,
+  foreign key("article_variant_id") references "article_variants"("id") on delete cascade on update no action,
+  foreign key("article_id") references "articles"("id") on delete cascade on update no action,
+  foreign key("organization_id") references "organizations"("id") on delete cascade on update no action,
+  foreign key("installed_manufacturing_order_id") references "manufacturing_orders"("id") on delete set null
+);
+CREATE INDEX "stock_serials_no_idx" on "stock_serials"("serial_no");
+CREATE UNIQUE INDEX "stock_serials_org_article_no_uq" on "stock_serials"(
+  "organization_id",
+  "article_id",
+  "serial_no"
+);
+CREATE INDEX "stock_serials_org_status_idx" on "stock_serials"(
+  "organization_id",
+  "status"
+);
+CREATE INDEX "stock_serials_variant_status_idx" on "stock_serials"(
+  "article_variant_id",
+  "status"
+);
 
 INSERT INTO migrations VALUES(1,'0001_01_01_000000_create_users_table',1);
 INSERT INTO migrations VALUES(2,'0001_01_01_000001_create_cache_table',1);
@@ -27561,3 +27564,4 @@ INSERT INTO migrations VALUES(1153,'2027_05_05_100100_move_lexoffice_time_vouche
 INSERT INTO migrations VALUES(1154,'2027_05_06_120000_add_result_conflict_to_sync_commands',11);
 INSERT INTO migrations VALUES(1155,'2027_05_07_100000_add_conversion_and_difference_to_stock_movements',12);
 INSERT INTO migrations VALUES(1156,'2027_05_08_100000_add_lot_bin_owner_to_stock_count_lines',13);
+INSERT INTO migrations VALUES(1157,'2027_05_09_100000_add_blocked_from_and_installed_order_to_stock_serials',14);

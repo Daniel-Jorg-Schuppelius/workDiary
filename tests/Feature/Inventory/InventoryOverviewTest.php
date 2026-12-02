@@ -260,14 +260,16 @@ final class InventoryOverviewTest extends TestCase {
 
         $summaries = app(\App\Services\Inventory\InventoryValuationManager::class)->summariesForWarehouse($this->warehouse, $this->organization);
         // 5 × 2,50 + 10 × 3,50 = 47,50 auf 15 Stück = 3,16666… → kaufmännisch 3,1667 (MVP-1872).
-        $this->assertSame(['avg' => '3.1667', 'value' => '47.5000'], $summaries[$fifo->id]);
+        $this->assertSame(['avg' => '3.1667', 'value' => '47.5000', 'currency' => \CommonToolkit\Enums\CurrencyCode::Euro], $summaries[$fifo->id]);
         $this->assertSame('40.0000', $summaries[$average->id]['value']);
 
         $this->actingAs($this->admin)
             ->get(route('inventory.stock', ['warehouse' => $this->warehouse->sqid]))
             ->assertOk()
-            ->assertSee('47.5000')
-            ->assertSee('40.0000');
+            ->assertSee('3,1667 €')
+            ->assertSee('47,5000 €')
+            ->assertSee('40,0000 €')
+            ->assertDontSee('47.5000');
 
         $classes = app(\App\Services\Inventory\CycleCountPlanner::class)->classify($this->warehouse);
         $this->assertSame('A', $classes[$fifo->id], 'Die ABC-Einteilung bewertet die Schichten mit.');

@@ -22,6 +22,7 @@ use App\Plugins\Todoist\Enums\TodoistProjectLinkStatus;
 use App\Plugins\Todoist\Models\{TodoistConnection, TodoistProjectLink};
 use App\Plugins\Todoist\TodoistPlugin;
 use CommonToolkit\Helper\Data\CryptoHelper;
+use InvalidArgumentException;
 use RuntimeException;
 
 /**
@@ -44,7 +45,7 @@ class TodoistOutboxDispatcher implements IntegrationOutboxDispatcher {
         return match ($entry->operation) {
             self::OP_TASK_CREATE => $this->dispatchCreate($entry),
             self::OP_TASK_UPDATE => $this->dispatchUpdate($entry),
-            default => throw new RuntimeException('Unbekannte Todoist-Outbox-Operation: ' . $entry->operation),
+            default => throw new InvalidArgumentException('Unbekannte Todoist-Outbox-Operation: ' . $entry->operation),
         };
     }
 
@@ -77,7 +78,7 @@ class TodoistOutboxDispatcher implements IntegrationOutboxDispatcher {
             ->where('organization_id', $entry->organization_id)
             ->first();
         if ($connection === null || ! $connection->isActive()) {
-            throw new RuntimeException('Todoist-Verbindung inaktiv.'); // Queue wiederholt
+            throw new InvalidArgumentException('Todoist-Verbindung inaktiv.'); // Queue wiederholt
         }
 
         // Idempotenz gegen Queue-Retry: stabiler X-Request-Id je Outbox-Eintrag — Todoist dedupliziert den zweiten Create.
@@ -170,7 +171,7 @@ class TodoistOutboxDispatcher implements IntegrationOutboxDispatcher {
             ->where('organization_id', $entry->organization_id)
             ->first();
         if ($connection === null || ! $connection->isActive()) {
-            throw new RuntimeException('Todoist-Verbindung inaktiv.'); // Queue wiederholt
+            throw new InvalidArgumentException('Todoist-Verbindung inaktiv.'); // Queue wiederholt
         }
 
         $refPayload = (array) ($reference->payload ?? []);

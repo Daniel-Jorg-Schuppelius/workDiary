@@ -51,6 +51,9 @@ class ZammadWebhookController extends Controller {
             }
             app()->instance('currentOrganization', $org);
         }
+        if (\App\Plugins\Support\PluginTenantGate::switchedOff(\App\Plugins\Zammad\ZammadPlugin::ID, (int) $conn->organization_id)) {
+            return response()->json(['status' => 'ignored']);
+        }
 
         try {
             $result = $importer->import($conn, $factory->for($conn));

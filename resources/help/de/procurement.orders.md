@@ -66,7 +66,9 @@ Hat der Artikel weitere Einheiten, wählen Sie beim Hinzufügen der Position die
 
 Artikel mit der Eigenschaft „Mindesthaltbarkeit erforderlich“ verlangen beim Wareneingang Charge und Mindesthaltbarkeitsdatum; eine schon bekannte Charge bringt ihr Datum mit.
 
-**Bestellung in Fremdwährung:** Der Wareneingang einer Bestellung in anderer Währung als der des Bewertungsbuchs wird zum Monatskurs des Buchungstags umgerechnet; Preis in Bestellwährung und Kurs stehen an der Lagerbewegung (Lagerjournal). Fehlt der Kurs des Monats, wird der Wareneingang abgewiesen, bis er in der Buchhaltung unter „Buchungsregeln“ → „Umrechnungskurse“ gepflegt ist — 1:1 wird nie gebucht.
+**Lieferavis buchen und stornieren:** Der Wareneingang eines Lieferavis lässt sich genau einmal buchen. Ein gebuchtes Avis lässt sich nicht mehr stornieren, weil sein Wareneingang im Bestand steht; einen Fehler korrigieren Sie über eine Gegenbuchung im Lager. Stornieren lässt sich nur ein offenes Avis.
+
+**Bestellung in Fremdwährung:** Der Wareneingang einer Bestellung in anderer Währung als der des Bewertungsbuchs wird zum Monatskurs des Buchungstags umgerechnet; Preis in Bestellwährung und Kurs stehen an der Lagerbewegung (Lagerjournal). Fehlt der Kurs des Monats, wird der Wareneingang abgewiesen, bis er in der Buchhaltung unter „Buchungsregeln“ → „Umrechnungskurse“ gepflegt ist — 1:1 wird nie gebucht. Den Kurs können Sie auch direkt am Wareneingang nennen: Bei einer Position in Fremdwährung steht dort das Feld **Kurs** (Einheiten der Bestellwährung je 1 Einheit der Buchwährung), vorbelegt mit dem Monatskurs, wenn einer gepflegt ist. Der genannte Kurs gilt vor dem Monatskurs – so buchen Sie den Wareneingang auch ohne Finanzmodul. Dasselbe Feld steht beim Wareneingang aus dem Lieferavis, einmal je Währungspaar; der Kurs gilt dort für alle Positionen dieses Paars.
 
 ## Nachweisarten und Bestellvorschlag
 

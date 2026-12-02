@@ -68,6 +68,22 @@ required and the trip is locked after the end of the day. Anyone signed in can
 record trips as long as your organization uses the module; a trip always
 belongs to the person who recorded it.
 
+## Receipt requirement
+
+If the category requires a receipt, the expense can only be submitted with one.
+After that:
+
+- **Replacing a receipt:** While the expense is submitted, at least one receipt
+  always stays attached. Upload the new one first, then delete the old one.
+- **Changing the category:** After submission you can only switch to a category
+  with a receipt requirement once the receipt has been uploaded.
+- **Approving:** Approval checks the receipt again. If it is missing, the person
+  adds it or the expense is rejected.
+- **After approval** no receipt can be deleted, not even by administrators.
+
+Receipts stay deletable in a draft and after a rejection. Meal allowances need
+no receipt.
+
 ## Linking an expense to an accounting document
 
 If the same expense is already recorded as an incoming document in

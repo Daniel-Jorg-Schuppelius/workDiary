@@ -246,7 +246,8 @@ appears below the status. The inspection duty continues.
 
 **Missed dates:** If the planned day of an open date – or the due date when
 no day is planned – has passed without an inspection, the nightly deadline
-run sets it to **Missed**. You then record the inspection through a new date.
+run sets it to **Missed**. You then record the inspection through a new date
+or assign it with an inspection order.
 
 **Raw measurements:** In the inspection dialog, the **Raw measurements**
 section takes up to four free measuring points with value and unit, without a
@@ -259,4 +260,4 @@ inspection profiles and duties**.
 
 ## Inspection order and appointment status
 
-When you accept an inspection provider's offer, the order's appointments show **In progress**. A cancelled order releases announced and running appointments again; they then show **Planned**.
+When you accept an inspection provider's offer, the order's appointments show **In progress**, and the agreed day becomes the planned day. A cancelled order releases announced, running and missed appointments again; they then show **Planned**.

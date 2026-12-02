@@ -63,6 +63,9 @@ class CalendlyWebhookController extends Controller {
         if (\App\Plugins\Support\PluginTenantGate::blocks((int) $subscription->organization_id)) {
             return \App\Plugins\Support\PluginTenantGate::refusal();
         }
+        if (\App\Plugins\Support\PluginTenantGate::switchedOff(\App\Plugins\Calendly\CalendlyPlugin::ID, (int) $subscription->organization_id)) {
+            return response()->json(['status' => 'ignored']);
+        }
 
         /** @var array<string, mixed> $payload */
         $payload = (array) json_decode($raw, true);

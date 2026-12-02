@@ -47,3 +47,7 @@ you choose the responsible person at creation.
 **Details:** The **Details** dialog shows history, comments and attachments. A
 closed item neither accepts nor releases attachments. You filter the list by
 status, severity and responsible person.
+
+**Who sees what:** Without the right to see all open issues, the list, counters
+and filters only show issues you created or that are assigned to you. On orders
+you take part in, you see all issues.

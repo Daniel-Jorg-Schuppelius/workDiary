@@ -323,6 +323,7 @@ return [
         ],
         'blocker' => [
             'missing_rule' => 'No posting rule for :role:criteria.',
+            'tax_code_not_valid' => 'The tax code :code of the posting rule “:role” is not valid on :date or is retired — choose a valid code in the posting rule or create one in the chart of accounts.',
             'handed_over' => 'The document is already part of an exported booking batch.',
             'no_tax_breakdown' => 'The document has no tax breakdown.',
             'no_amount' => 'The document has no amount.',
@@ -330,6 +331,7 @@ return [
             'sovereignty' => 'For this period the organization does not keep a local ledger.',
             'changed_since_posting' => 'The source changed after posting (e.g. a refund) — reverse the entry and post it again.',
             'foreign_currency' => 'The transaction is in :currency, accounting is kept in :base — payments, cash and assets in foreign currency are not posted.',
+            'bank_foreign_currency' => 'The transaction is in :currency, accounting is kept in :base. It cannot be posted here: post the converted amount manually and set the transaction aside in the payment reconciliation.',
             'unsupported_target' => 'There is no posting path for this payment target yet.',
             'prepayment_exceeds_invoice' => 'The credited prepayment exceeds the invoice — refund the excess first.',
             'cancelled_invoice_unposted' => 'Post the cancelled invoice :number first — the cancellation document settles its open item.',

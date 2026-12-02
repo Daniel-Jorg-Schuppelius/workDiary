@@ -171,6 +171,15 @@ como**, para tickets de servicio también la **Cola**, y haga clic en
 - **Desconectar** solo desactiva la conexión. Las tareas y los vínculos se
   conservan, y en Zammad no cambia nada. Para volver a activarla, marque
   **Activo** y guarde.
+- Mientras la conexión está desactivada (**Desconectar**, guardar sin
+  **Activo** o plugin desactivado), WorkDiary vuelve a llevar por sí mismo la
+  cola del destino de tickets: estado y respuestas quedan desbloqueados. Al
+  reactivarla, Zammad vuelve a llevar la cola. WorkDiary no transfiere a
+  Zammad lo que usted haya cambiado entretanto; si Zammad cierra un ticket, la
+  siguiente importación cierra también el ticket de servicio aún abierto. Los
+  tickets que usted haya creado entretanto en la cola quedan entonces
+  bloqueados: muévalos a otra cola desde el **Tablero de
+  colas**.
 - Las tareas nunca se eliminan, aunque el ticket desaparezca en Zammad.
 
 ## Errores frecuentes

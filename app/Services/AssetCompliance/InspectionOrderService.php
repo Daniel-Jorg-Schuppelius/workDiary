@@ -20,6 +20,7 @@ use App\Models\Supplier\Supplier;
 use App\Services\Attachments\FileAttacher;
 use App\Services\Concerns\AssertsValidatedTransition;
 use CommonToolkit\Helper\Data\CryptoHelper;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\{DB, Mail, Storage};
 use Illuminate\Support\Str;
@@ -45,7 +46,7 @@ final class InspectionOrderService {
     public function create(Organization $organization, Supplier $supplier, string $title, string $email, array $scheduleIds, User $actor): AssetInspectionOrder {
         $schedules = AssetInspectionSchedule::query()
             ->whereIn('id', $scheduleIds)
-            ->whereIn('status', [AssetInspectionScheduleStatus::Planned->value, AssetInspectionScheduleStatus::Announced->value])
+            ->whereIn('status', AssetInspectionScheduleStatus::orderableValues())
             ->get();
         if ($schedules->isEmpty()) {
             throw ValidationException::withMessages(['schedule_ids' => __('inspection_order.error.no_schedules')]);
@@ -106,14 +107,20 @@ final class InspectionOrderService {
     public function decide(AssetInspectionOrder $order, bool $accept, User $actor): AssetInspectionOrder {
         $target = $accept ? AssetInspectionOrderStatus::Accepted : AssetInspectionOrderStatus::Requested;
         $this->assertValidatedTransition($order->status, $target, 'inspection_order.error.transition');
-        $order->forceFill(['status' => $target, 'accepted_at' => $accept ? now() : null, 'accepted_by' => $accept ? $actor->id : null])->save();
-        if ($accept) {
-            // Angenommener Auftrag: die angekündigten Termine sind in Arbeit (MVP-1620).
-            AssetInspectionSchedule::query()
-                ->whereIn('id', $order->items()->whereNotNull('asset_inspection_schedule_id')->pluck('asset_inspection_schedule_id'))
-                ->where('status', AssetInspectionScheduleStatus::Announced->value)
-                ->update(['status' => AssetInspectionScheduleStatus::InProgress->value]);
-        }
+        DB::transaction(function () use ($order, $target, $accept, $actor): void {
+            $order->forceFill(['status' => $target, 'accepted_at' => $accept ? now() : null, 'accepted_by' => $accept ? $actor->id : null])->save();
+            if (! $accept) {
+                return;
+            }
+            // Angenommener Auftrag: die Termine sind in Arbeit (MVP-1620) und liegen auf dem vereinbarten
+            // Tag, auch wenn sie bis zur Annahme schon als versäumt galten.
+            foreach ($this->schedulesOf($order, [AssetInspectionScheduleStatus::Announced, AssetInspectionScheduleStatus::Missed]) as $schedule) {
+                $schedule->forceFill([
+                    'status' => AssetInspectionScheduleStatus::InProgress->value,
+                    'planned_on' => $order->offer_planned_on?->toDateString() ?? $schedule->planned_on?->toDateString(),
+                ])->save();
+            }
+        });
         $order->audit($accept ? 'inspection_order.accepted' : 'inspection_order.offer_rejected', ['offer_amount' => $order->offer_amount]);
 
         return $order;
@@ -211,11 +218,31 @@ final class InspectionOrderService {
         $this->assertValidatedTransition($order->status, AssetInspectionOrderStatus::Cancelled, 'inspection_order.error.transition');
         DB::transaction(function () use ($order): void {
             $order->forceFill(['status' => AssetInspectionOrderStatus::Cancelled])->save();
-            AssetInspectionSchedule::query()
-                ->whereIn('id', $order->items()->whereNotNull('asset_inspection_schedule_id')->pluck('asset_inspection_schedule_id'))
-                ->whereIn('status', [AssetInspectionScheduleStatus::Announced->value, AssetInspectionScheduleStatus::InProgress->value])
-                ->update(['status' => AssetInspectionScheduleStatus::Planned->value]);
+            foreach ($this->schedulesOf($order, [AssetInspectionScheduleStatus::Announced, AssetInspectionScheduleStatus::InProgress, AssetInspectionScheduleStatus::Missed]) as $schedule) {
+                // Der vereinbarte Tag gilt mit dem stornierten Auftrag nicht mehr.
+                $agreed = $order->accepted_at !== null && $order->offer_planned_on !== null
+                    && $schedule->planned_on?->toDateString() === $order->offer_planned_on->toDateString();
+                $schedule->forceFill([
+                    'status' => AssetInspectionScheduleStatus::Planned->value,
+                    'planned_on' => $agreed ? null : $schedule->planned_on?->toDateString(),
+                ])->save();
+            }
         });
         $order->audit('inspection_order.cancelled', []);
+    }
+
+    /**
+     * Prüftermine des Auftrags in den genannten Zuständen, gesperrt.
+     *
+     * @param  list<AssetInspectionScheduleStatus>  $statuses
+     * @return Collection<int, AssetInspectionSchedule>
+     */
+    private function schedulesOf(AssetInspectionOrder $order, array $statuses): Collection {
+        return AssetInspectionSchedule::query()
+            ->whereIn('id', $order->items()->whereNotNull('asset_inspection_schedule_id')->pluck('asset_inspection_schedule_id'))
+            ->whereIn('status', array_map(static fn (AssetInspectionScheduleStatus $status): string => $status->value, $statuses))
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->get();
     }
 }

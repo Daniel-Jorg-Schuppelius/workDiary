@@ -12,7 +12,8 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware\Whistleblowing;
 
-use App\Models\Whistleblowing\WhistleblowingCase;
+use App\Http\Middleware\Whistleblowing\Concerns\AppliesPortalLocale;
+use App\Models\Whistleblowing\{Portal, WhistleblowingCase};
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -24,6 +25,8 @@ use Symfony\Component\HttpFoundation\Response;
  * im URL-Pfad (Abschnitt 25). Verlaengert die Sitzung gleitend bei Aktivitaet.
  */
 class EnsureMailboxSession {
+    use AppliesPortalLocale;
+
     public function handle(Request $request, Closure $next): Response {
         $session = $request->session();
         $caseId = $session->get('wb_mailbox_case_id');
@@ -52,6 +55,14 @@ class EnsureMailboxSession {
         }
 
         $request->attributes->set('wb_mailbox_case', $case);
+
+        // Jetzt ist das Portal bekannt: nur seine Sprachen, sonst seine Standardsprache.
+        // Auch bei abgeschaltetem Portal — das Postfach läuft für offene Fälle weiter.
+        $portal = Portal::query()->withoutGlobalScopes()->where('organization_id', $case->organization_id)->first();
+        if ($portal !== null) {
+            $offered = $portal->offeredLocales();
+            $this->applyLocale($request, $offered, $offered[0]);
+        }
 
         // Gleitende Verlaengerung.
         $session->put('wb_mailbox_expires_at', Carbon::now()

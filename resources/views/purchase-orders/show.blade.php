@@ -14,6 +14,7 @@
     /** @var \App\Models\Procurement\PurchaseOrder $order */
     $status = $order->status->value;
     $isOpen = ! $order->status->isTerminal();
+    $qty = static fn ($value): string => \CommonToolkit\Helper\Data\NumberHelper::toGermanFormat((string) ($value ?? '0'), 4, withThousandsSeparator: true, trimTrailingZeros: true);
 @endphp
 
 @section('content')
@@ -142,8 +143,8 @@
                         {{ $line->description }}
                         @if (trim((string) $line->note) !== '')<div class="text-xs opacity-60">{{ $line->note }}</div>@endif
                     </td>
-                    <td class="text-right tabular-nums">{{ $line->ordered_qty?->getNumericValue() }} {{ $line->unit }}</td>
-                    <td class="text-right tabular-nums">{{ $line->received_qty?->getNumericValue() }} {{ $line->unit }}</td>
+                    <td class="text-right tabular-nums">{{ $qty($line->ordered_qty?->getNumericValue()) }} {{ $line->unit }}</td>
+                    <td class="text-right tabular-nums">{{ $qty($line->received_qty?->getNumericValue()) }} {{ $line->unit }}</td>
                     {{-- Auftragsbestätigung (MVP-964): bestätigte Werte, Abweichung markiert --}}
                     @if ($order->supplier_confirmed_at !== null)
                         <td class="text-sm">
@@ -170,6 +171,13 @@
                                 @endif
                                 @if ($lineArticle?->serial_required)
                                     <input aria-label="{{ __('inventory.serial.field.serial_no') }}" name="serial_no" required placeholder="{{ __('inventory.serial.field.serial_no') }}" class="input input-xs input-bordered w-24">
+                                @endif
+                                {{-- Kurs am Eingang (MVP-1887): nur bei Bestellwährung ungleich Buchwährung, Monatskurs vorbelegt. --}}
+                                @if (isset($conversions[$line->id]))
+                                    @php($rateLabel = __('inventory.field.exchange_rate_for', ['from' => $line->currency->value, 'to' => $conversions[$line->id]['book']->value]))
+                                    <input aria-label="{{ $rateLabel }}" title="{{ $rateLabel }}" name="exchange_rate" type="text" inputmode="decimal" autocomplete="off" maxlength="20"
+                                           value="{{ $conversions[$line->id]['rate'] !== null ? \CommonToolkit\Helper\Data\NumberHelper::toGermanFormat($conversions[$line->id]['rate']->getValue(), 6, trimTrailingZeros: true) : '' }}"
+                                           placeholder="{{ $rateLabel }}" required class="input input-xs input-bordered w-36">
                                 @endif
                                 <input aria-label="{{ __('procurement.field.qty') }}" name="qty" type="number" step="0.0001" min="0.0001" value="{{ $lineArticle?->serial_required ? 1 : $line->openQty() }}" class="input input-xs input-bordered w-20">
                                 <span class="text-xs text-muted">{{ $line->unit }}</span>
@@ -244,7 +252,7 @@
                         @foreach ($openLines as $line)
                             <tr>
                                 <td>{{ $line->description }}</td>
-                                <td class="text-right tabular-nums">{{ $line->openQty() }}</td>
+                                <td class="text-right tabular-nums">{{ $qty($line->openQty()) }}</td>
                                 <td class="text-right"><input name="qty[{{ $line->sqid }}]" type="number" step="0.0001" min="0" value="{{ $line->openQty() }}" class="input input-xs input-bordered w-24 text-right"></td>
                             </tr>
                         @endforeach
@@ -275,6 +283,13 @@
                                 <td class="text-right">
                                     @if ($advice->status->isOpen())
                                         <form method="POST" action="{{ route('purchase-orders.advices.receive', $advice) }}" class="inline">@csrf
+                                            {{-- Kurs am Eingang aus dem Avis (MVP-1908): je Währungspaar, Monatskurs vorbelegt. --}}
+                                            @foreach ($adviceRates[$advice->id] ?? [] as $pair => $field)
+                                                @php($rateLabel = __('inventory.field.exchange_rate_for', ['from' => $field['from']->value, 'to' => $field['to']->value]))
+                                                <input aria-label="{{ $rateLabel }}" title="{{ $rateLabel }}" name="exchange_rate[{{ $pair }}]" type="text" inputmode="decimal" autocomplete="off" maxlength="20"
+                                                       value="{{ $field['rate'] !== null ? \CommonToolkit\Helper\Data\NumberHelper::toGermanFormat($field['rate']->getValue(), 6, trimTrailingZeros: true) : '' }}"
+                                                       placeholder="{{ $rateLabel }}" required class="input input-xs input-bordered w-36">
+                                            @endforeach
                                             <x-button type="submit" tone="primary" size="xs">{{ __('procurement.advice.receive') }}</x-button>
                                         </form>
                                         <form method="POST" action="{{ route('purchase-orders.advices.cancel', $advice) }}" class="inline">@csrf

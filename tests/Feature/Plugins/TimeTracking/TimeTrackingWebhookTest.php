@@ -114,6 +114,17 @@ final class TimeTrackingWebhookTest extends TestCase {
         ]);
     }
 
+    /** MVP-1910: Abgeschaltet heißt, dass auch ein gültiger Anstoß von außen nichts auslöst. */
+    public function test_switched_off_plugin_ignores_a_valid_delivery(): void {
+        Bus::fake();
+        $this->settings(TogglPlugin::ID, $this->organization, '4711', 'geheim');
+        PluginSetting::query()->updateOrCreate(['organization_id' => $this->organization->id, 'plugin_id' => TogglPlugin::ID], ['enabled' => false]);
+
+        $this->togglPost($this->togglPayload(), 'geheim')->assertOk()->assertJson(['status' => 'ignored']);
+
+        Bus::assertNothingDispatched();
+    }
+
     public function test_toggl_webhook_rejects_a_wrong_signature(): void {
         Bus::fake();
         $this->settings(TogglPlugin::ID, $this->organization, '4711', 'geheim');

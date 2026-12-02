@@ -17,6 +17,7 @@ use App\Enums\Inventory\ValuationMethod;
 use App\Models\Article\ArticleVariant;
 use App\Models\Inventory\Warehouse;
 use App\Models\Platform\Organization;
+use CommonToolkit\Enums\CurrencyCode;
 
 /**
  * Wählt die aktive Bewertungsstrategie je Organisation (Feature 048, E3):
@@ -53,7 +54,7 @@ class InventoryValuationManager {
      * Variante: FIFO/FEFO aus den Schichten, sonst aus dem Durchschnittsbuch —
      * das steht still, solange Schichten führen.
      *
-     * @return array<int, array{avg: numeric-string, value: numeric-string}>
+     * @return array<int, array{avg: numeric-string, value: numeric-string, currency: CurrencyCode}>
      */
     public function summariesForWarehouse(Warehouse $warehouse, Organization $organization): array {
         $average = $this->average->summariesForWarehouse($warehouse);

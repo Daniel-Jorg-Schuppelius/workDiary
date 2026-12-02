@@ -101,6 +101,13 @@ class IntegrationInboxItem extends Model {
     /** Dedupe-Präfix der Fälle aus fehlgeschlagener Outbox-Zustellung. */
     public const string DEDUPE_OUTBOX_FAILED = 'outbox-failed:';
 
+    /** Schlüssel im `remote_snapshot` eines Outbox-Falls: sicher nicht ausgeführt oder Ausgang unklar (MVP-1892). */
+    public const string SNAPSHOT_OUTBOX_OUTCOME = 'outbox_outcome';
+
+    public const string OUTBOX_NOT_EXECUTED = 'not_executed';
+
+    public const string OUTBOX_UNCLEAR = 'unclear';
+
     protected $fillable = [
         'organization_id',
         'plugin_id',
@@ -144,6 +151,19 @@ class IntegrationInboxItem extends Model {
         return $this->status === IntegrationInboxStatus::Open;
     }
 
+    /** Fall aus einer endgültig gescheiterten Outbox-Zustellung. */
+    public function isOutboxFailure(): bool {
+        return str_starts_with((string) $this->dedupe_key, self::DEDUPE_OUTBOX_FAILED);
+    }
+
+    /**
+     * Ausgang der gescheiterten Zustellung unklar (gesendet, Antwort fehlt)?
+     * Fälle ohne Vermerk stammen aus der Zeit davor und gelten als unklar.
+     */
+    public function outboxOutcomeUnclear(): bool {
+        return (($this->remote_snapshot ?? [])[self::SNAPSHOT_OUTBOX_OUTCOME] ?? null) !== self::OUTBOX_NOT_EXECUTED;
+    }
+
     /** Verschwundener Kalendertermin: kein Fremdstand zum Übernehmen, nur Löschen oder Kenntnisnahme (MVP-1528). */
     public function isRemoteDeletion(): bool {
         return $this->case_type === self::CASE_CONFLICT
@@ -184,7 +204,7 @@ class IntegrationInboxItem extends Model {
     public function displayTitleText(?string $pluginName = null): ?string {
         $title = trim((string) $this->display_title);
 
-        if (str_starts_with((string) $this->dedupe_key, self::DEDUPE_OUTBOX_FAILED)) {
+        if ($this->isOutboxFailure()) {
             $plugin = $pluginName ?? ucfirst((string) $this->plugin_id);
 
             return match (1) {

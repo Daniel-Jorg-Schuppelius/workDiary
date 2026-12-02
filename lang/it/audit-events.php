@@ -661,6 +661,7 @@ return [
         'conflict_resolved' => 'Conflitto con sistema esterno risolto',
         'data_ownership_changed' => 'Titolarità dei dati modificata',
         'inbox_resolved' => 'Elemento della inbox risolto',
+        'outbox_resent' => 'Trasferimento non riuscito inviato di nuovo',
         'ownership_blocked' => 'Scrittura trattenuta per la titolarità dei dati',
         'ownership_overridden' => 'Conflitto di titolarità dei dati acquisito',
         'settings_changed' => 'Impostazioni di integrazione modificate',

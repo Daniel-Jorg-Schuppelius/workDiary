@@ -21,7 +21,7 @@
             @foreach ($obligations as $obligation)
                 <li class="flex flex-wrap items-center justify-between gap-2 rounded-box border border-base-300 bg-base-200 px-3 py-2">
                     <span class="min-w-0 truncate">{{ $obligation->kind->label() }} <span class="text-muted">· {{ $obligation->period_key }}</span></span>
-                    <x-status-badge size="xs" :tone="$obligation->due_on?->isPast() ? 'error' : 'ghost'">{{ $obligation->due_on?->fdate() }}</x-status-badge>
+                    <x-status-badge size="xs" :tone="\App\Support\Tz::isDayOver($obligation->due_on) ? 'error' : 'ghost'">{{ $obligation->due_on?->fdate() }}</x-status-badge>
                 </li>
             @endforeach
         </ul>

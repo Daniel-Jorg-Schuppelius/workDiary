@@ -18,6 +18,7 @@ use App\Models\Time\TimeEntry;
 use App\Plugins\Zammad\Contracts\ZammadGatewayFactory;
 use App\Plugins\Zammad\Models\ZammadConnection;
 use App\Plugins\Zammad\ZammadPlugin;
+use InvalidArgumentException;
 use RuntimeException;
 
 /**
@@ -45,7 +46,7 @@ class ZammadOutboxDispatcher implements IntegrationOutboxDispatcher {
         return match ($entry->operation) {
             self::OP_TICKET_RESOLVE => $this->resolveTicket($entry),
             self::OP_TICKET_TIME => $this->accountTime($entry),
-            default => throw new RuntimeException('Unbekannte Zammad-Outbox-Operation: ' . $entry->operation),
+            default => throw new InvalidArgumentException('Unbekannte Zammad-Outbox-Operation: ' . $entry->operation),
         };
     }
 

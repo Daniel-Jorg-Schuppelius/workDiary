@@ -22,6 +22,7 @@ enum ClaimRmaDisposition: string implements HasLabel {
     case Restock = 'restock';
     case Repair = 'repair';
     case ReturnToSupplier = 'return_to_supplier';
+    case ReturnToCustomer = 'return_to_customer';
     case Scrap = 'scrap';
     case Dispose = 'dispose';
 
@@ -30,6 +31,7 @@ enum ClaimRmaDisposition: string implements HasLabel {
             self::Restock => (string) __('enums.claims.claim_rma_disposition.restock'),
             self::Repair => (string) __('enums.claims.claim_rma_disposition.repair'),
             self::ReturnToSupplier => (string) __('enums.claims.claim_rma_disposition.return_to_supplier'),
+            self::ReturnToCustomer => (string) __('enums.claims.claim_rma_disposition.return_to_customer'),
             self::Scrap => (string) __('enums.claims.claim_rma_disposition.scrap'),
             self::Dispose => (string) __('enums.claims.claim_rma_disposition.dispose'),
         };

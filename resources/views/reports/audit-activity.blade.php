@@ -17,13 +17,8 @@
         $key = 'audit-events.' . $event;
         return \Illuminate\Support\Facades\Lang::has($key) ? (string) __($key) : $event;
     };
-    $shortType = function (?string $fqcn): string {
-        if ($fqcn === null || $fqcn === '') return '—';
-        $parts = explode('\\', $fqcn);
-        $short = end($parts) ?: $fqcn;
-        $key = 'entity-types.' . $short;
-        return \Illuminate\Support\Facades\Lang::has($key) ? (string) __($key) : $short;
-    };
+    /** Auch Aliase neuerer Modelle (MorphMap), nicht nur Klassennamen. */
+    $shortType = static fn (?string $type): string => \App\Support\EntityType::label($type) ?: '—';
     /** Lokalisiert kanonische Seed-Namen (z. B. „Administrator“); freie Namen bleiben. */
     $userLabel = function (?string $name): string {
         if ($name === null || $name === '') return '—';

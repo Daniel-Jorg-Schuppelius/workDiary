@@ -15,6 +15,7 @@ namespace App\Services\Attachments;
 use App\Enums\Attachments\{MailFileFailure, MailFileFormat, UploadPurpose};
 use App\Exceptions\MailFileUnreadableException;
 use App\Models\Attachments\Attachment;
+use App\Models\Platform\Organization;
 use App\Services\Attachments\Mail\MailFileReader;
 use App\Support\Setting;
 use CommonToolkit\Helper\FileSystem\File;
@@ -385,21 +386,33 @@ final class FileAttacher {
     }
 
     /**
-     * Vollaudit 2026-07 (H8): storage_quota_gb der Lizenz gilt für alle
-     * Uploads über dieses Bauteil; als Validierungsfehler gemappt.
+     * Speicherkontingent der Lizenz (`storage_quota_gb`) als Validierungsfehler.
+     * Für Uploads mit eigener Ablage: vor dem Anlegen des Datensatzes aufrufen,
+     * sonst bleibt er ohne Datei stehen. Nicht für Inhalte, die ohne einen
+     * Menschen am Formular ankommen — die gingen verloren.
+     *
+     * @param  int|null  $organizationId  null = aktuelle Organisation
+     *
+     * @throws \Illuminate\Validation\ValidationException
      */
-    private function guardQuota(Model $parent, int $size): void {
-        $orgId = $parent->getAttribute('organization_id');
-        if ($orgId === null) {
+    public static function ensureQuota(int $bytes, string $field = 'file', ?int $organizationId = null): void {
+        $bound = $organizationId === null && app()->bound('currentOrganization') ? app('currentOrganization') : null;
+        $organization = $bound instanceof Organization
+            ? $bound
+            : ($organizationId !== null ? Organization::query()->withoutGlobalScopes()->findOrFail($organizationId) : null);
+        if ($organization === null) {
             return;
         }
         try {
-            app(\App\Services\Licensing\LimitGuard::class)->ensureCanStoreAttachment(
-                \App\Models\Platform\Organization::query()->withoutGlobalScopes()->findOrFail((int) $orgId),
-                $size,
-            );
+            app(\App\Services\Licensing\LimitGuard::class)->ensureCanStoreAttachment($organization, $bytes);
         } catch (\App\Exceptions\LimitExceededException $e) {
-            throw \Illuminate\Validation\ValidationException::withMessages(['file' => $e->getMessage()]);
+            throw \Illuminate\Validation\ValidationException::withMessages([$field => $e->getMessage()]);
         }
+    }
+
+    /** Vollaudit 2026-07 (H8): gilt für alle Uploads über dieses Bauteil, auch an Trägern ohne eigene Organisationsspalte. */
+    private function guardQuota(Model $parent, int $size): void {
+        $orgId = $parent instanceof Organization ? $parent->getKey() : $parent->getAttribute('organization_id');
+        self::ensureQuota($size, organizationId: $orgId === null ? null : (int) $orgId);
     }
 }

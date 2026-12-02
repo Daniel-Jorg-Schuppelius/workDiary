@@ -409,6 +409,8 @@ return [
         'exclude_action' => 'Futuros documentos de la contraparte',
         'invoice_number' => 'Número de factura',
         'owner_customer' => 'Propietario',
+        'exchange_rate' => 'Tipo de cambio',
+        'exchange_rate.*' => 'Tipo de cambio',
         'issue_date' => 'Fecha de factura',
         'amount_tax' => 'Impuesto',
         'party_name' => 'Nombre de la parte',

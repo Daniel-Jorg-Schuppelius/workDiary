@@ -775,6 +775,7 @@ class BillOfQuantityController extends Controller {
             ->where('kind', \App\Models\Catalog\CatalogRegistry::KIND_COST_GROUP)
             ->where('active', true)
             ->when($from !== null, fn($q) => $q->whereKeyNot($from?->id))
+            ->when($catalog?->lacksEdition() === true, fn($q) => $q->whereNotNull('gaeb_type'))
             ->orderBy('name')
             ->get();
 
@@ -799,6 +800,19 @@ class BillOfQuantityController extends Controller {
                     'changed' => $result['changed'],
                     'unmapped' => $result['unmapped'],
                 ]));
+        }
+
+        if ($request->isMethod('POST') && $catalog !== null && $catalog->lacksEdition()) {
+            $this->canManage();
+            $edition = $targets->firstWhere('id', app(SqidEncoder::class)->decode(\App\Models\Catalog\CatalogRegistry::class, (string) $request->string('edition')));
+            if ($edition === null) {
+                return back()->withErrors(['edition' => (string) __('gaeb.catalog_edition.required')]);
+            }
+            $migration->assignFirst($catalog, $edition);
+
+            return redirect()
+                ->route('bill-of-quantities.catalog-assignment', $billOfQuantity)
+                ->with('success', __('gaeb.catalog_edition.assigned', ['edition' => trim($edition->name . ' ' . $edition->edition)]));
         }
 
         return view('bill-of-quantities.catalog-edition', [

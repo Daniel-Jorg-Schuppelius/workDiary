@@ -17,11 +17,13 @@ use App\Models\Article\ArticleVariant;
 use App\Models\Customer\Customer;
 use App\Models\Inventory\{StockLevelSetting, StockLot, StockMovement, StockReservation, Warehouse, WarehouseBin};
 use App\Models\Platform\Organization;
-use App\Rules\NonNegativeDecimal;
-use App\Services\Inventory\{CustomerStockAllocationService, EnteredQuantity, InventoryLedger, InventoryValuationManager, LotStockReader, ManualStockReceipt, NegativeStockApproval, ReservationService, StockLevelService, StockOwner};
+use App\Rules\{NonNegativeDecimal, PositiveDecimal};
+use App\Services\Inventory\{CustomerStockAllocationService, EnteredQuantity, InventoryLedger, InventoryValuationManager, LotStockReader, ManualStockReceipt, NegativeStockApproval, ReceiptCosting, ReservationService, StockLevelService, StockOwner};
 use App\Support\{ErrorText, Sqid};
 use App\Support\MorphMap;
+use CommonToolkit\Enums\CurrencyCode;
 use CommonToolkit\Helper\Data\StringHelper;
+use CommonToolkit\ValueObjects\{Decimal, Money};
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Support\Facades\{Auth, Gate};
@@ -59,6 +61,7 @@ class StockController extends Controller {
         $belowReorder = [];
         $bins = collect();
         $lotOptions = [];
+        $ownerNames = [];
         if ($selected instanceof Warehouse) {
             // Lagerplätze (MVP-706): Spalte + Buchungsauswahl nur, wenn das Lager welche hat.
             $bins = $selected->bins()->get();
@@ -81,9 +84,11 @@ class StockController extends Controller {
             // Bewertung nach dem wirksamen Verfahren je Variante (Durchschnitt oder Schichten).
             $valuations = $this->valuation->summariesForWarehouse($selected, $this->currentOrganization());
 
+            $foreign = $this->ledger->foreignBalancesByVariant($selected);
+
             $rows = ArticleVariant::query()->with('article')->whereIn('id', $variantIds)->orderBy('id')
                 ->paginate(50)->withQueryString()
-                ->through(function (ArticleVariant $variant) use ($levelByVariant, $balances, $valuations, $binBalances, $binsById): array {
+                ->through(function (ArticleVariant $variant) use ($levelByVariant, $balances, $valuations, $binBalances, $binsById, $foreign): array {
                     $level = $levelByVariant[$variant->id] ?? null;
                     $variantBalances = $balances[(int) $variant->id] ?? [];
                     $blocked = bcadd($variantBalances[StockState::Blocked->value] ?? '0', '0', InventoryLedger::SCALE);
@@ -95,16 +100,24 @@ class StockController extends Controller {
                         'reserved' => bcadd($variantBalances[StockState::Reserved->value] ?? '0', '0', InventoryLedger::SCALE),
                         // Gesperrt (Chargensperre, Quarantäne) nur, wenn ungleich null.
                         'blocked' => bccomp($blocked, '0', InventoryLedger::SCALE) !== 0 ? $blocked : null,
-                        'avg' => $valuations[(int) $variant->id]['avg'] ?? '0',
-                        'value' => $valuations[(int) $variant->id]['value'] ?? '0',
+                        // Werte in der Währung des Buchs; ohne Buch gibt es keinen Wert.
+                        'avg' => isset($valuations[(int) $variant->id]) ? Money::of($valuations[(int) $variant->id]['avg'], $valuations[(int) $variant->id]['currency'], InventoryLedger::SCALE) : null,
+                        'value' => isset($valuations[(int) $variant->id]) ? Money::of($valuations[(int) $variant->id]['value'], $valuations[(int) $variant->id]['currency'], InventoryLedger::SCALE) : null,
                         'reorder' => $level?->reorder_point,
                         // bin_code → physischer Saldo (0 = ohne Platz wird nicht gelistet).
                         'bins' => collect($binBalances[(int) $variant->id] ?? [])
                             ->filter(fn (string $sum, int $binId): bool => $binId > 0 && bccomp($sum, '0', InventoryLedger::SCALE) !== 0)
                             ->mapWithKeys(fn (string $sum, int $binId): array => [(string) ($binsById[$binId]->code ?? $binId) => $sum])
                             ->all(),
+                        // Fremdbestand je Eigentumsart und Eigentümer (MVP-1888); ausgeglichene Töpfe entfallen.
+                        'foreign' => $this->foreignPots($foreign[(int) $variant->id] ?? []),
                     ];
                 });
+
+            // Eigentümer nur aus der eigenen Organisation (Customer ist org-gebunden); fremde Referenzen bleiben ohne Namen.
+            $ownerIds = collect($rows->items())->flatMap(fn (array $row): array => array_column($row['foreign'], 'owner_ref'))
+                ->map(fn (?string $ref): ?int => StockOwner::customerId($ref))->filter()->unique()->values()->all();
+            $ownerNames = $ownerIds !== [] ? Customer::query()->whereIn('id', $ownerIds)->pluck('name', 'id')->all() : [];
 
             $reservations = StockReservation::query()
                 ->where('warehouse_id', $selected->id)
@@ -128,6 +141,7 @@ class StockController extends Controller {
             'belowReorder' => $belowReorder,
             'bins' => $bins,
             'lotOptions' => $lotOptions,
+            'ownerNames' => $ownerNames,
             'showBlocked' => $rows !== null && collect($rows->items())->contains(fn (array $row): bool => $row['blocked'] !== null),
             'canPost' => Auth::user()?->can(P::InventoryPost->value) ?? false,
             'canReserve' => Auth::user()?->can(P::InventoryReserve->value) ?? false,
@@ -265,6 +279,9 @@ class StockController extends Controller {
             'lot' => ['nullable', 'string'],
             // Einstandspreis je erfasster Einheit (MVP-1709), nur für den Eingang in Eigenbestand.
             'unit_cost' => ['nullable', 'string', 'max:30', new NonNegativeDecimal()],
+            // Währung des Einstandspreises und Kurs am Eingang (MVP-1887); leer = Buchwährung bzw. Monatskurs.
+            'cost_currency' => ['nullable', \Illuminate\Validation\Rule::enum(CurrencyCode::class)],
+            'exchange_rate' => ['nullable', 'string', 'max:20', new PositiveDecimal(ReceiptCosting::RATE_SCALE)],
         ]);
 
         $warehouse = Warehouse::query()->findOrFail(Sqid::decodeOrNumeric(Warehouse::class, $data['warehouse']));
@@ -366,7 +383,11 @@ class StockController extends Controller {
 
         try {
             match ((string) $data['movement']) {
-                'receipt' => $this->receipts->book($variant, $warehouse, $entered, $ownership, StringHelper::trimToNull($data['unit_cost'] ?? null), $bin, $actor, $ownerRef),
+                'receipt' => $this->receipts->book(
+                    $variant, $warehouse, $entered, $ownership, StringHelper::trimToNull($data['unit_cost'] ?? null), $bin, $actor, $ownerRef,
+                    CurrencyCode::tryFrom((string) ($data['cost_currency'] ?? '')),
+                    Decimal::ofNullable(StringHelper::trimToNull($data['exchange_rate'] ?? null), ReceiptCosting::RATE_SCALE),
+                ),
                 // Eigenbestand bewertet nach dem Verfahren der Variante wie Auslieferung und Verbrauch (MVP-1692);
                 // Fremdbestand (Kunde, Kommission, Lieferant, Projekt) hat keinen eigenen Bewertungsstand.
                 'issue' => match (true) {
@@ -375,7 +396,7 @@ class StockController extends Controller {
                     default => $this->ledger->issue($variant, $warehouse, $qty, $ownership, allowNegative: $allowNegative, actorUserId: $actor, bin: $bin, lot: $lot, requireLot: $lotTracked, entered: $entered, ownerRef: $ownerRef),
                 },
                 'reserve' => $this->ledger->reserve($variant, $warehouse, $qty, $ownership, actorUserId: $actor, bin: $bin, entered: $entered, ownerRef: $ownerRef),
-                'release' => $this->ledger->releaseReservation($variant, $warehouse, $qty, $ownership, actorUserId: $actor, bin: $bin, entered: $entered, ownerRef: $ownerRef),
+                'release' => $this->reservations->releaseUnassigned($variant, $warehouse, $qty, $ownership, actorUserId: $actor, bin: $bin, entered: $entered, ownerRef: $ownerRef),
                 default => throw new RuntimeException('Unbekannte Bewegungsart.'),
             };
         } catch (RuntimeException $e) {
@@ -395,5 +416,35 @@ class StockController extends Controller {
 
         return redirect()->route('inventory.stock', ['warehouse' => $warehouse->sqid])
             ->with('success', __('inventory.flash.movement_posted'));
+    }
+
+    /**
+     * Zeilen des Fremdbestands einer Variante, ausgeglichene Töpfe entfallen.
+     *
+     * @param array<string, array{ownership: OwnershipType, owner_ref: string|null, balances: array<string, numeric-string>}> $pots
+     * @return list<array{ownership: OwnershipType, owner_ref: string|null, available: numeric-string, physical: numeric-string, reserved: numeric-string, blocked: numeric-string}>
+     */
+    private function foreignPots(array $pots): array {
+        ksort($pots);
+        $lines = [];
+        foreach ($pots as $pot) {
+            $balanced = true;
+            foreach ($pot['balances'] as $sum) {
+                $balanced = $balanced && bccomp($sum, '0', InventoryLedger::SCALE) === 0;
+            }
+            if ($balanced) {
+                continue;
+            }
+            $lines[] = [
+                'ownership' => $pot['ownership'],
+                'owner_ref' => $pot['owner_ref'],
+                'available' => InventoryLedger::availableFromBalances($pot['balances']),
+                'physical' => bcadd($pot['balances'][StockState::Physical->value] ?? '0', '0', InventoryLedger::SCALE),
+                'reserved' => bcadd($pot['balances'][StockState::Reserved->value] ?? '0', '0', InventoryLedger::SCALE),
+                'blocked' => bcadd($pot['balances'][StockState::Blocked->value] ?? '0', '0', InventoryLedger::SCALE),
+            ];
+        }
+
+        return $lines;
     }
 }

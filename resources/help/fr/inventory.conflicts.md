@@ -60,3 +60,7 @@ conséquences sur les disponibilités, les propositions de commande et la
 valorisation.
 
 **Valorisation de la compensation :** la contre-écriture dans le stock propre disponible est valorisée. Une sortie compensée revient à son coût unitaire, si bien que la valeur du stock est la même qu’avant ; sans valeur de coût, le prix d’achat s’applique, sinon la moyenne. Une entrée compensée sort selon la méthode de valorisation. Les contre-écritures dans d’autres états et dans le stock de tiers restent sans valeur.
+
+**Numéro de série dans la compensation :** si le mouvement porte un numéro de série, la contre-écriture le porte aussi. Si la pièce est de nouveau entrée en stock depuis une sortie annulée, la contre-écriture est refusée – le numéro de série figurerait sinon deux fois en stock. Dans ce cas, conservez l’état local ou corrigez le stock manuellement.
+
+**Numéros de série :** Si un numéro de série appartient au mouvement, son statut suit la contre-écriture : une pièce mise au rebut ou renvoyée est ensuite de nouveau « En stock ». Si la contre-écriture annule une livraison entière, cela vaut pour tous ses numéros ; pour une partie de la livraison, ils restent « Expédié », car on ne sait pas quelle pièce est revenue.

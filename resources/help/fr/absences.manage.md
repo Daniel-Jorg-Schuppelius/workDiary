@@ -83,3 +83,9 @@ notification et une entrée dans la file de travail, voit la remarque dans la
 boîte de dialogue de modification, modifie la demande et la soumet de
 nouveau en enregistrant. D’ici là, elle ne peut être ni approuvée ni
 refusée ; la personne peut la retirer en l’annulant.
+
+**Après la première approbation :** avec une approbation en deux étapes, la
+demande affiche **Première approbation donnée** après la première. Dès lors,
+elle ne peut plus être modifiée ni supprimée, car l’approbation porte
+exactement sur cette période. Pour une autre période, annulez la demande et
+déposez-en une nouvelle.

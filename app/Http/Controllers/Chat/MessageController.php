@@ -101,6 +101,13 @@ class MessageController extends Controller {
         $parentId = $this->resolveChannelMessageId($channel, $data['parent_id'] ?? null);
         $quotedId = $this->resolveChannelMessageId($channel, $data['quoted_id'] ?? null);
 
+        // Vor der Nachricht prüfen: sonst stünde sie ohne ihre Dateien im Kanal.
+        /** @var list<\Illuminate\Http\UploadedFile> $files */
+        $files = array_values(array_filter((array) $request->file('files', []), self::acceptsFile(...)));
+        if ($files !== []) {
+            FileAttacher::ensureQuota((int) array_sum(array_map(static fn (\Illuminate\Http\UploadedFile $file): int => (int) $file->getSize(), $files)), 'files', (int) $channel->organization_id);
+        }
+
         $message = $channel->messages()->create([
             'user_id' => $user->id,
             'parent_id' => $parentId,
@@ -109,7 +116,7 @@ class MessageController extends Controller {
             'type' => 'text',
         ]);
 
-        foreach ((array) $request->file('files', []) as $file) {
+        foreach ($files as $file) {
             $this->attach($message, $file);
         }
 
@@ -291,12 +298,16 @@ class MessageController extends Controller {
         return ($message instanceof Message && $message->channel_id === $channel->id) ? $message->id : null;
     }
 
+    /**
+     * Endung und am Inhalt erkannter Typ gegen die gemeinsame Positivliste aller Anhänge;
+     * als interne Fläche auch Mail-Dateien (Feature 204).
+     */
+    private static function acceptsFile(mixed $file): bool {
+        return $file instanceof \Illuminate\Http\UploadedFile
+            && FileAttacher::accepts($file, \App\Enums\Attachments\UploadPurpose::Internal);
+    }
+
     private function attach(Message $message, \Illuminate\Http\UploadedFile $file): void {
-        // Endung und am Inhalt erkannter Typ gegen die gemeinsame Positivliste aller Anhänge;
-        // als interne Fläche auch Mail-Dateien (Feature 204).
-        if (! FileAttacher::accepts($file, \App\Enums\Attachments\UploadPurpose::Internal)) {
-            return;
-        }
         $ext = strtolower($file->getClientOriginalExtension() ?: (string) $file->extension());
         $path = $file->storeAs('attachments/chat/' . now()->format('Y/m'), Str::uuid()->toString() . '.' . $ext, 'local');
         $message->attachments()->create([

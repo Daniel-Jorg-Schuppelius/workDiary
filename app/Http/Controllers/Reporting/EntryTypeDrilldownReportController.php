@@ -12,15 +12,14 @@ namespace App\Http\Controllers\Reporting;
 
 use App\Http\Controllers\Concerns\ResolvesGlobalDateRange;
 use App\Http\Controllers\Controller;
-use App\Http\Controllers\Reporting\Concerns\{BuildsOpenIssueDrilldown, RendersReportPdf, WritesReportCsv};
+use App\Http\Controllers\Reporting\Concerns\{BuildsOpenIssueDrilldown, RendersReportPdf, ResolvesEntryTypeReport, WritesReportCsv};
 use App\Models\Claims\ClaimCase;
 use App\Models\Classification\{Classification, EntryType};
-use App\Models\Customer\Customer;
 use App\Models\Diary\{DiaryEntry, OpenIssue};
-use App\Models\Platform\User;
 use App\Models\Protocol\Protocol;
 use App\Models\Time\TimeEntry;
-use App\Support\{MorphMap, Sqid};
+use App\Services\Reporting\ReportFilters;
+use App\Support\{CarbonFmt, MorphMap, Sqid};
 use Illuminate\Http\{Request, Response};
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
@@ -29,26 +28,16 @@ class EntryTypeDrilldownReportController extends Controller {
     use BuildsOpenIssueDrilldown;
     use Concerns\RequiresTeamReportAccess;
     use RendersReportPdf;
+    use ResolvesEntryTypeReport;
     use ResolvesGlobalDateRange;
     use WritesReportCsv;
 
     public function openIssues(Request $request): View|Response|SymfonyResponse {
         $this->authorizeTeamReport();
 
-        $range = $this->globalDateRange();
-        [$from, $to] = $this->globalDateRangeBounds();
-
-        $entryTypeId = Sqid::decodeOrNumeric(EntryType::class, $request->query('entry_type_id')) ?? 0;
-        $customerId = Sqid::decodeOrNumeric(Customer::class, $request->query('customer_id'));
-        $userId = Sqid::decodeOrNumeric(User::class, $request->query('user_id'));
-        $statusFilter = $request->filled('status') ? (int) $request->integer('status') : null;
+        ['filters' => $filters, 'entryTypeId' => $entryTypeId, 'entryIds' => $entryIds] = $context = $this->context($request);
+        [$from, $to] = [$filters->from, $filters->to];
         $escalatedOnly = $request->boolean('escalated');
-
-        $entryType = $entryTypeId > 0
-            ? EntryType::query()->find($entryTypeId)
-            : null;
-
-        $entryIds = $this->entryIds($from->toDateTimeString(), $to->toDateTimeString(), $entryTypeId, $customerId, $userId, $statusFilter);
 
         $issuesQuery = $this->openIssueDrilldownQuery($escalatedOnly, function ($query) use ($entryIds): void {
             $query->where('subject_type', MorphMap::alias(DiaryEntry::class))
@@ -59,15 +48,7 @@ class EntryTypeDrilldownReportController extends Controller {
             /** @var list<OpenIssue> $issues */
             $issues = $issuesQuery->clone()->get()->all();
 
-            $exportFilters = [
-                'from' => $from->toDateString(),
-                'to' => $to->toDateString(),
-                'entry_type_id' => $entryTypeId,
-                'customer_id' => $customerId,
-                'user_id' => $userId,
-                'status' => $statusFilter,
-                'escalated' => $escalatedOnly,
-            ];
+            $exportFilters = ['entry_type_id' => $entryTypeId, 'escalated' => $escalatedOnly] + $filters->toAuditArray();
 
             return $this->exportOpenIssuesCsv($issues, $entryTypeId, $from->toDateString(), $to->toDateString(), $escalatedOnly, $exportFilters, $request);
         }
@@ -78,18 +59,10 @@ class EntryTypeDrilldownReportController extends Controller {
 
             return $this->exportOpenIssuesPdf(
                 $issues,
-                ($entryType !== null ? $entryType->label : null) ?? ('#' . $entryTypeId),
-                $range['label'],
+                $context['entryTypeLabel'],
+                $context['label'],
                 $entryTypeId,
-                [
-                    'from' => $from->toDateString(),
-                    'to' => $to->toDateString(),
-                    'entry_type_id' => $entryTypeId,
-                    'customer_id' => $customerId,
-                    'user_id' => $userId,
-                    'status' => $statusFilter,
-                    'escalated' => $escalatedOnly,
-                ],
+                ['entry_type_id' => $entryTypeId, 'escalated' => $escalatedOnly] + $filters->toAuditArray(),
                 $request,
                 $from->toDateString(),
                 $to->toDateString(),
@@ -101,32 +74,16 @@ class EntryTypeDrilldownReportController extends Controller {
 
         return view('reports.drilldown.entry-type-open-issues', [
             'issues' => $issues,
-            'entryType' => $entryType,
-            'label' => $range['label'],
-            'entryTypeId' => $entryTypeId,
-            'customerId' => $customerId,
-            'userId' => $userId,
-            'statusFilter' => $statusFilter,
             'escalatedOnly' => $escalatedOnly,
+            ...$this->viewContext($context),
         ]);
     }
 
     public function protocols(Request $request): View|Response|SymfonyResponse {
         $this->authorizeTeamReport();
 
-        $range = $this->globalDateRange();
-        [$from, $to] = $this->globalDateRangeBounds();
-
-        $entryTypeId = Sqid::decodeOrNumeric(EntryType::class, $request->query('entry_type_id')) ?? 0;
-        $customerId = Sqid::decodeOrNumeric(Customer::class, $request->query('customer_id'));
-        $userId = Sqid::decodeOrNumeric(User::class, $request->query('user_id'));
-        $statusFilter = $request->filled('status') ? (int) $request->integer('status') : null;
-
-        $entryType = $entryTypeId > 0
-            ? EntryType::query()->find($entryTypeId)
-            : null;
-
-        $entryIds = $this->entryIds($from->toDateTimeString(), $to->toDateTimeString(), $entryTypeId, $customerId, $userId, $statusFilter);
+        ['filters' => $filters, 'entryTypeId' => $entryTypeId, 'entryIds' => $entryIds] = $context = $this->context($request);
+        [$from, $to] = [$filters->from, $filters->to];
 
         $protocolsQuery = $this->defectProtocolDrilldownQuery($entryIds, $from, $to);
 
@@ -134,14 +91,7 @@ class EntryTypeDrilldownReportController extends Controller {
             /** @var list<Protocol> $protocols */
             $protocols = $protocolsQuery->clone()->get()->all();
 
-            $exportFilters = [
-                'from' => $from->toDateString(),
-                'to' => $to->toDateString(),
-                'entry_type_id' => $entryTypeId,
-                'customer_id' => $customerId,
-                'user_id' => $userId,
-                'status' => $statusFilter,
-            ];
+            $exportFilters = ['entry_type_id' => $entryTypeId] + $filters->toAuditArray();
 
             return $this->exportProtocolsCsv($protocols, $entryTypeId, $from->toDateString(), $to->toDateString(), $exportFilters, $request);
         }
@@ -152,17 +102,10 @@ class EntryTypeDrilldownReportController extends Controller {
 
             return $this->exportProtocolsPdf(
                 $protocols,
-                ($entryType !== null ? $entryType->label : null) ?? ('#' . $entryTypeId),
-                $range['label'],
+                $context['entryTypeLabel'],
+                $context['label'],
                 $entryTypeId,
-                [
-                    'from' => $from->toDateString(),
-                    'to' => $to->toDateString(),
-                    'entry_type_id' => $entryTypeId,
-                    'customer_id' => $customerId,
-                    'user_id' => $userId,
-                    'status' => $statusFilter,
-                ],
+                ['entry_type_id' => $entryTypeId] + $filters->toAuditArray(),
                 $request,
                 $from->toDateString(),
                 $to->toDateString()
@@ -173,12 +116,7 @@ class EntryTypeDrilldownReportController extends Controller {
 
         return view('reports.drilldown.entry-type-protocols', [
             'protocols' => $protocols,
-            'entryType' => $entryType,
-            'label' => $range['label'],
-            'entryTypeId' => $entryTypeId,
-            'customerId' => $customerId,
-            'userId' => $userId,
-            'statusFilter' => $statusFilter,
+            ...$this->viewContext($context),
         ]);
     }
 
@@ -190,27 +128,16 @@ class EntryTypeDrilldownReportController extends Controller {
     public function causes(Request $request): View {
         $this->authorizeTeamReport();
 
-        $range = $this->globalDateRange();
-        [$from, $to] = $this->globalDateRangeBounds();
-
-        $entryTypeId = Sqid::decodeOrNumeric(EntryType::class, $request->query('entry_type_id')) ?? 0;
-        $customerId = Sqid::decodeOrNumeric(Customer::class, $request->query('customer_id'));
-        $userId = Sqid::decodeOrNumeric(User::class, $request->query('user_id'));
-        $statusFilter = $request->filled('status') ? (int) $request->integer('status') : null;
+        ['filters' => $filters, 'entryTypeId' => $entryTypeId, 'entryIds' => $entryIds] = $context = $this->context($request);
+        [$from, $to] = [$filters->from, $filters->to];
         $classification = Classification::query()->find(Sqid::decodeOrNumeric(Classification::class, $request->query('cause')) ?? 0);
         abort_unless($classification instanceof Classification, 404);
 
-        $entryIds = $this->entryIds($from->toDateTimeString(), $to->toDateTimeString(), $entryTypeId, $customerId, $userId, $statusFilter);
         $ids = $entryIds === [] ? [0] : $entryIds;
 
         return view('reports.drilldown.entry-type-causes', [
             'classification' => $classification,
-            'entryType' => $entryTypeId > 0 ? EntryType::query()->find($entryTypeId) : null,
-            'label' => $range['label'],
-            'entryTypeId' => $entryTypeId,
-            'customerId' => $customerId,
-            'userId' => $userId,
-            'statusFilter' => $statusFilter,
+            ...$this->viewContext($context),
             'timeEntries' => TimeEntry::query()
                 ->whereIn('diary_entry_id', $ids)
                 ->where('rework_reason_classification_id', $classification->id)
@@ -229,19 +156,55 @@ class EntryTypeDrilldownReportController extends Controller {
     }
 
     /**
-     * @return array<int, int>
+     * Filter und Auftragsmenge der Zeile, aus der die Seite geöffnet wurde — wie
+     * {@see \App\Services\Reporting\EntryTypeAnalysisReportBuilder::build()}.
+     *
+     * @return array{filters: ReportFilters, entryTypeId: int, entryIds: list<int>, label: string, entryTypeLabel: string, params: array<string, string>}
      */
-    private function entryIds(string $from, string $to, int $entryTypeId, ?int $customerId, ?int $userId, ?int $statusFilter): array {
-        return DiaryEntry::query()
-            ->whereBetween('created_at', [$from, $to])
-            ->when($entryTypeId > 0, fn($q) => $q->where('entry_type_id', $entryTypeId))
-            ->when($customerId !== null, fn($q) => $q->where('customer_id', $customerId))
-            ->when($userId !== null, fn($q) => $q->where('user_id', $userId))
-            ->when($statusFilter !== null, fn($q) => $q->where('status', $statusFilter))
+    private function context(Request $request): array {
+        [$from, $to] = $this->resolveRange($request);
+        $filters = $this->entryTypeFilters($request, $from, $to);
+        $untyped = $request->query('entry_type_id') === self::WITHOUT_ENTRY_TYPE;
+        $entryTypeId = $untyped ? 0 : (Sqid::decodeOrNumeric(EntryType::class, $request->query('entry_type_id')) ?? 0);
+
+        $entryIds = $filters->applyToDiaryEntryQuery(DiaryEntry::query()->whereBetween('created_at', [$from, $to]))
+            ->when($entryTypeId > 0, fn ($q) => $q->where('entry_type_id', $entryTypeId))
+            ->when($untyped, fn ($q) => $q->whereNull('entry_type_id'))
             ->pluck('id')
-            ->map(static fn($v): int => (int) $v)
-            ->values()
+            ->map(static fn ($v): int => (int) $v)
             ->all();
+
+        $params = $this->entryTypeDrilldownParams($entryTypeId, $filters);
+        if ($entryTypeId === 0 && ! $untyped) {
+            unset($params['entry_type_id']);
+        }
+
+        return [
+            'filters' => $filters,
+            'entryTypeId' => $entryTypeId,
+            'entryIds' => array_values($entryIds),
+            'label' => CarbonFmt::fdate($from) . ' – ' . CarbonFmt::fdate($to),
+            'entryTypeLabel' => match (true) {
+                $entryTypeId > 0 => (string) (EntryType::query()->whereKey($entryTypeId)->value('label') ?? '#' . $entryTypeId),
+                $untyped => (string) __('Ohne Auftragstyp'),
+                default => (string) __('Alle'),
+            },
+            'params' => $params,
+        ];
+    }
+
+    /**
+     * @param  array{filters: ReportFilters, entryTypeId: int, entryIds: list<int>, label: string, entryTypeLabel: string, params: array<string, string>}  $context
+     * @return array{label: string, entryTypeLabel: string, drilldownParams: array<string, string>, backUrl: string}
+     */
+    private function viewContext(array $context): array {
+        return [
+            'label' => $context['label'],
+            'entryTypeLabel' => $context['entryTypeLabel'],
+            'drilldownParams' => $context['params'],
+            // Die Analyse kennt „ohne Typ“ nicht als Filter: zurück geht es dann zu allen Typen.
+            'backUrl' => route('reports.entry-types', array_filter($context['params'], static fn (string $value): bool => $value !== self::WITHOUT_ENTRY_TYPE)),
+        ];
     }
 
     /**

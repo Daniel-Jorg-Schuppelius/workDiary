@@ -54,6 +54,12 @@ class AssetDefectController extends Controller {
             'photos.*' => ['file', 'mimetypes:image/jpeg,image/png,image/webp,image/gif', 'max:' . FileAttacher::maxKb()],
         ]);
 
+        /** @var list<UploadedFile> $photos */
+        $photos = array_values(array_filter((array) $request->file('photos', []), static fn (mixed $photo): bool => $photo instanceof UploadedFile));
+        if ($photos !== []) {
+            FileAttacher::ensureQuota((int) array_sum(array_map(static fn (UploadedFile $photo): int => (int) $photo->getSize(), $photos)), 'photos', (int) $asset->organization_id);
+        }
+
         $defect = $this->assignments->reportDefect($asset, $user, [
             'severity' => $validated['severity'],
             'title' => $validated['title'],
@@ -61,7 +67,7 @@ class AssetDefectController extends Controller {
             'blocks_usage' => (bool) ($validated['blocks_usage'] ?? false),
         ]);
 
-        $this->attachPhotos($defect, $user, (array) $request->file('photos', []));
+        $this->attachPhotos($defect, $user, $photos);
 
         return redirect()->route('assets.show', $asset)->with('success', __('Defekt gemeldet.'));
     }
@@ -122,15 +128,12 @@ class AssetDefectController extends Controller {
      * Legt die hochgeladenen Fotos als Anhänge am Defekt ab (Whitelist bereits
      * validiert). Fehlerhafte Uploads werden übersprungen.
      *
-     * @param  array<int, mixed>  $photos
+     * @param  list<UploadedFile>  $photos
      */
     private function attachPhotos(AssetDefect $defect, User $user, array $photos): void {
         $folder = 'assets/defects/' . now()->format('Y/m');
 
         foreach ($photos as $photo) {
-            if (! $photo instanceof UploadedFile) {
-                continue;
-            }
             $ext = strtolower($photo->getClientOriginalExtension() ?: ($photo->extension() ?: 'jpg'));
             $path = $photo->storeAs($folder, Str::uuid()->toString() . '.' . $ext, 'local');
             if ($path === false) {

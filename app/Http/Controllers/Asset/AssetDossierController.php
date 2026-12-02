@@ -81,6 +81,7 @@ class AssetDossierController extends Controller {
             ->values();
 
         $openIssues = $asset->openIssues()
+            ->visibleTo($user)
             ->with(['assignee:id,name', 'creator:id,name'])
             ->get();
 

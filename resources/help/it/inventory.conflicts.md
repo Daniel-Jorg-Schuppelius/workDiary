@@ -61,3 +61,7 @@ esistono, la giacenza locale e quella esterna divergono — con
 conseguenze su disponibilità, proposte d'ordine e valorizzazione.
 
 **Valorizzazione della compensazione:** la contropartita nella giacenza propria libera è valorizzata. Un prelievo compensato rientra al suo costo unitario, così il valore di magazzino torna quello di prima; senza valore di costo vale il prezzo d'acquisto, altrimenti la media. Un'entrata compensata esce secondo il metodo di valorizzazione. Le contropartite in altri stati e nella giacenza di terzi restano senza valore.
+
+**Numero di serie nella compensazione:** se il movimento riporta un numero di serie, lo riporta anche la contropartita. Se il pezzo è rientrato dopo un prelievo che viene stornato, la contropartita viene rifiutata: altrimenti il numero di serie sarebbe due volte in giacenza. In questo caso mantenga lo stato locale oppure corregga la giacenza manualmente.
+
+**Numeri di serie:** Se al movimento appartiene un numero di serie, il suo stato segue la contro-registrazione: un pezzo rottamato o reso è poi di nuovo «In magazzino». Se la contro-registrazione annulla un’intera consegna, vale per tutti i suoi numeri; per una parte della consegna restano «Spedito», perché non si sa quale pezzo sia tornato.

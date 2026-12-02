@@ -12,23 +12,25 @@ declare(strict_types=1);
 
 namespace App\Services\Inventory\Claims;
 
-use App\Enums\Claims\ClaimRmaDisposition;
-use App\Enums\Inventory\{OwnershipType, StockMovementType, StockState};
+use App\Enums\Claims\{ClaimRmaDisposition, ClaimRmaStatus};
+use App\Enums\Inventory\{OwnershipType, SerialStatus, StockMovementType, StockState};
 use App\Models\Article\ArticleVariant;
 use App\Models\Claims\ClaimRmaReturn;
 use App\Models\Customer\Customer;
-use App\Models\Inventory\{StockDelivery, StockMovement, Warehouse};
+use App\Models\Inventory\{StockDelivery, StockMovement, StockSerial, Warehouse};
 use App\Models\Platform\{Organization, User};
 use App\Services\Claims\Contracts\RmaStockHandler;
-use App\Services\Inventory\{InventoryLedger, InventoryValuationManager, LotService, SerialService, StockCorrection, StockPosting};
+use App\Services\Inventory\{InventoryConflictResolver, InventoryLedger, InventoryValuationManager, LotService, SerialService, StockCorrection, StockPosting};
 use App\Services\Licensing\ModuleStatusResolver;
 use App\Support\MorphMap;
 use CommonToolkit\Helper\Data\NumberHelper;
 use CommonToolkit\ValueObjects\{Decimal, Money};
+use Illuminate\Support\Facades\DB;
 use LogicException;
+use RuntimeException;
 
 /**
- * Reklamationsrückläufer im Lagerkern (MVP-250): Quarantäne, Wiedereinlagerung, Verschrottung, Rücksendung.
+ * Reklamationsrückläufer im Lagerkern (MVP-250): Quarantäne, Wiedereinlagerung, Verschrottung, Rückgabe an Lieferant oder Kunde.
  * Ein Rückläufer in „Qualitätsprüfung“ oder „Gesperrt“ liegt physisch im Lager und ist im Quarantäne-Zustand
  * zurückgehalten, wie eine gesperrte Charge (MVP-1882) — die Verfügbarkeit des übrigen Bestands bleibt gleich.
  * Der physische Zugang ist Eigenbestand und steht bewertet im Buch; die Entscheidung gibt frei oder bucht beides aus.
@@ -36,6 +38,15 @@ use LogicException;
 final class InventoryRmaStockHandler implements RmaStockHandler {
     /** Schlüsselteil des physischen Zugangs; fehlt er, ist der Rückläufer nach altem Muster nur im Zustand gebucht. */
     public const string RECEIVE_STOCK = 'receive-stock';
+
+    /** Schlüsselteile der physischen Buchungen einer Entscheidung. */
+    public const string RESTOCK_IN = 'restock-in';
+
+    public const string SCRAP_STOCK = 'scrap-stock';
+
+    public const string SUPPLIER_STOCK = 'rts-stock';
+
+    public const string CUSTOMER_STOCK = 'rtc-stock';
 
     public function __construct(
         private readonly InventoryLedger $ledger,
@@ -53,6 +64,17 @@ final class InventoryRmaStockHandler implements RmaStockHandler {
     public function bookReturn(ClaimRmaReturn $rma, string $state, User $actor): bool {
         if (! $this->stockActive($rma)) {
             return false;
+        }
+        // Seriennummer vor dem Bestand sperren und prüfen (MVP-1897): dasselbe Stück stünde sonst doppelt im Lager.
+        $serial = $rma->stockSerial;
+        if ($serial !== null) {
+            $before = $this->serials->lockAndRefresh($serial)->status;
+            $this->serials->assertReturnable($serial);
+            // „Ausgeliefert“ heißt: seit der Auslieferung ist kein Eingang gebucht. Die Prüfung sperrt fremde
+            // Rücksendungen und bleibt deshalb auf die Status beschränkt, die einen offenen Eingang tragen können.
+            if ($before !== SerialStatus::Shipped) {
+                $this->assertNoOpenReturn($rma, $serial);
+            }
         }
         $booked = false;
         $qty = $this->qty($rma);
@@ -75,11 +97,27 @@ final class InventoryRmaStockHandler implements RmaStockHandler {
             ));
             $booked = true;
         }
-        if ($rma->stockSerial !== null) {
-            $this->serials->returnSerial($rma->stockSerial, $rma->warehouse);
+        if ($serial !== null) {
+            $this->serials->returnSerial($serial, $rma->warehouse);
         }
 
         return $booked;
+    }
+
+    /** Eine zweite Rücksendung derselben Seriennummer geht erst ein, wenn über die erste entschieden ist. */
+    private function assertNoOpenReturn(ClaimRmaReturn $rma, StockSerial $serial): void {
+        // Sperrend gelesen: der Lesestand der Transaktion kennte einen eben gebuchten Eingang nicht.
+        $open = ClaimRmaReturn::query()->withoutGlobalScopes()
+            ->where('organization_id', $rma->organization_id)
+            ->where('stock_serial_id', $serial->id)
+            ->whereKeyNot($rma->id)
+            ->whereIn('status', ClaimRmaStatus::heldValues())
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->first();
+        if ($open instanceof ClaimRmaReturn) {
+            throw new RuntimeException((string) __('inventory.serial.return_rejected.open_return', ['serial' => $serial->serial_no, 'rma' => $open->rma_number]));
+        }
     }
 
     public function applyDisposition(ClaimRmaReturn $rma, ClaimRmaDisposition $disposition, User $actor): bool {
@@ -92,7 +130,11 @@ final class InventoryRmaStockHandler implements RmaStockHandler {
         $qtyOut = NumberHelper::negatePrecise($qtyIn);
         $state = $rma->stock_state ?? StockState::Quality;
         $hasStock = $variant !== null && $warehouse !== null && (float) $qtyIn > 0;
-        $held = $hasStock && $this->heldPhysically($rma);
+        // Seriennummer vor dem Bestand sperren: jede Entscheidung außer „Reparatur“ schreibt ihren Status fort.
+        if ($rma->stockSerial !== null) {
+            $this->serials->lockAndRefresh($rma->stockSerial);
+        }
+        $held = $hasStock && $this->heldInStock($rma);
         /** @param numeric-string $signedQty */
         $posting = function (StockState $postState, string $signedQty, StockMovementType $type, string $step) use ($rma, $variant, $warehouse, $actor): StockPosting {
             if ($variant === null || $warehouse === null || ! is_numeric($signedQty)) {
@@ -113,11 +155,11 @@ final class InventoryRmaStockHandler implements RmaStockHandler {
                     $this->lots->holdArrival($rma->stockLot, function () use ($posting, $held, $state, $qtyOut, $qtyIn, $unitCost): StockMovement {
                         $released = $this->ledger->post($posting($state, $qtyOut, StockMovementType::Correction, 'restock-out'));
 
-                        return $held ? $released : $this->corrections->book($posting(StockState::Physical, $qtyIn, StockMovementType::Correction, 'restock-in'), $unitCost);
+                        return $held ? $released : $this->corrections->book($posting(StockState::Physical, $qtyIn, StockMovementType::Correction, self::RESTOCK_IN), $unitCost);
                     });
                 }
                 if ($rma->stockSerial !== null) {
-                    $this->serials->unblock($rma->stockSerial, $warehouse);
+                    $this->serials->restock($rma->stockSerial, $warehouse);
                 }
                 break;
             case ClaimRmaDisposition::Scrap:
@@ -127,7 +169,7 @@ final class InventoryRmaStockHandler implements RmaStockHandler {
                 }
                 if ($held) {
                     // Bewerteter Abgang nach Verfahren: die Ware verlässt Bestand und Buch.
-                    $this->corrections->book($posting(StockState::Physical, $qtyOut, StockMovementType::Scrap, 'scrap-stock'));
+                    $this->corrections->book($posting(StockState::Physical, $qtyOut, StockMovementType::Scrap, self::SCRAP_STOCK));
                 }
                 if ($rma->stockSerial !== null) {
                     $this->serials->scrap($rma->stockSerial);
@@ -138,11 +180,25 @@ final class InventoryRmaStockHandler implements RmaStockHandler {
                     $this->ledger->post($posting($state, $qtyOut, StockMovementType::Issue, 'rts'));
                 }
                 if ($held) {
-                    $this->corrections->book($posting(StockState::Physical, $qtyOut, StockMovementType::Issue, 'rts-stock'));
+                    $this->corrections->book($posting(StockState::Physical, $qtyOut, StockMovementType::Issue, self::SUPPLIER_STOCK));
+                }
+                if ($rma->stockSerial !== null) {
+                    $this->serials->returnToSupplier($rma->stockSerial);
+                }
+                break;
+            case ClaimRmaDisposition::ReturnToCustomer:
+                if ($hasStock) {
+                    $this->ledger->post($posting($state, $qtyOut, StockMovementType::Issue, 'rtc'));
+                }
+                if ($held) {
+                    $this->corrections->book($posting(StockState::Physical, $qtyOut, StockMovementType::Issue, self::CUSTOMER_STOCK));
+                }
+                if ($rma->stockSerial !== null) {
+                    $this->serials->returnToCustomer($rma->stockSerial, $rma->claimCase?->customer_id);
                 }
                 break;
             case ClaimRmaDisposition::Repair:
-                // bleibt in Quarantäne; Maßnahme (MVP-251) steuert weiter
+                // Bleibt in Quarantäne, bis die Folgeentscheidung nach der Reparatur bucht (MVP-1902).
                 return false;
         }
 
@@ -156,30 +212,35 @@ final class InventoryRmaStockHandler implements RmaStockHandler {
      * @return numeric-string|null
      */
     public function alignHeldStock(ClaimRmaReturn $rma, bool $apply): ?string {
-        $state = $rma->stock_state;
-        if (! $state instanceof StockState || ! $state->reducesAvailability() || $rma->articleVariant === null || $rma->warehouse === null || $this->heldPhysically($rma)) {
-            return null;
-        }
-        $held = Decimal::sum(
-            StockMovement::query()->withoutGlobalScopes()
-                ->where('organization_id', $rma->organization_id)
-                ->where('source_type', $rma->getMorphClass())
-                ->where('source_id', $rma->id)
-                ->where('stock_state', $state->value)
-                ->pluck('qty_base')
-                ->map(static fn ($qty): Decimal => Decimal::of((string) $qty, InventoryLedger::SCALE))
-                ->all(),
-            InventoryLedger::SCALE,
-        );
-        // Nur der unveränderte Eingang ist eindeutig; nach einer Entscheidung steht nichts mehr in Quarantäne.
-        if (! $held->isPositive() || ! $held->minus(Decimal::of($this->qty($rma), InventoryLedger::SCALE))->isZero()) {
-            return null;
-        }
-        if ($apply) {
-            $this->bookHeldStock($rma, $state, null);
-        }
+        return DB::transaction(function () use ($rma, $apply): ?string {
+            // Dieselbe Sperre wie die Entscheidung (MVP-1909): sonst buchte der Befehl Ware nach, die eben verschrottet wurde.
+            $rma->newQueryWithoutScopes()->whereKey($rma->getKey())->lockForUpdate()->firstOrFail();
+            $rma->refresh();
+            $state = $rma->stock_state;
+            if (! $state instanceof StockState || ! $state->reducesAvailability() || $rma->articleVariant === null || $rma->warehouse === null || $this->heldPhysically($rma)) {
+                return null;
+            }
+            $held = Decimal::sum(
+                StockMovement::query()->withoutGlobalScopes()
+                    ->where('organization_id', $rma->organization_id)
+                    ->where('source_type', $rma->getMorphClass())
+                    ->where('source_id', $rma->id)
+                    ->where('stock_state', $state->value)
+                    ->pluck('qty_base')
+                    ->map(static fn ($qty): Decimal => Decimal::of((string) $qty, InventoryLedger::SCALE))
+                    ->all(),
+                InventoryLedger::SCALE,
+            );
+            // Nur der unveränderte Eingang ist eindeutig; nach einer Entscheidung steht nichts mehr in Quarantäne.
+            if (! $held->isPositive() || ! $held->minus(Decimal::of($this->qty($rma), InventoryLedger::SCALE))->isZero()) {
+                return null;
+            }
+            if ($apply) {
+                $this->bookHeldStock($rma, $state, null);
+            }
 
-        return $held->getValue();
+            return $held->getValue();
+        });
     }
 
     /** Physischer, bewerteter Zugang eines zurückgehaltenen Rückläufers — zum Stückwert des ursprünglichen Abgangs. */
@@ -204,6 +265,38 @@ final class InventoryRmaStockHandler implements RmaStockHandler {
             stockLotId: $rma->stock_lot_id,
             stockSerialId: $rma->stock_serial_id,
         ), $organization instanceof Organization ? $this->restockUnitCost($rma, $variant, $warehouse, $organization) : null);
+    }
+
+    public function heldInQuarantine(ClaimRmaReturn $rma): bool {
+        $state = $rma->stock_state;
+        if (! $state instanceof StockState || ! $this->stockActive($rma)) {
+            return false;
+        }
+
+        return Decimal::sum(
+            StockMovement::query()->withoutGlobalScopes()
+                ->where('organization_id', $rma->organization_id)
+                ->where('source_type', $rma->getMorphClass())
+                ->where('source_id', $rma->id)
+                ->where('stock_state', $state->value)
+                ->pluck('qty_base')
+                ->map(static fn ($qty): Decimal => Decimal::of((string) $qty, InventoryLedger::SCALE))
+                ->all(),
+            InventoryLedger::SCALE,
+        )->isPositive();
+    }
+
+    /** Physisch gebucht und nicht gegengebucht (MVP-1903) — sonst bucht die Wiedereinlagerung den Zugang selbst. */
+    private function heldInStock(ClaimRmaReturn $rma): bool {
+        $receiptId = StockMovement::query()->withoutGlobalScopes()
+            ->where('organization_id', $rma->organization_id)
+            ->where('idempotency_key', $this->key($rma, self::RECEIVE_STOCK))
+            ->value('id');
+
+        return $receiptId !== null && ! StockMovement::query()->withoutGlobalScopes()
+            ->where('organization_id', $rma->organization_id)
+            ->where('idempotency_key', InventoryConflictResolver::REVERSAL_KEY_PREFIX . $receiptId)
+            ->exists();
     }
 
     private function heldPhysically(ClaimRmaReturn $rma): bool {

@@ -11,13 +11,23 @@
 namespace App\Policies\Attachments;
 
 use App\Models\Attachments\Attachment;
+use App\Models\Contracts\GuardsAttachments;
 use App\Models\Platform\{Organization, User};
 use App\Policies\Concerns\{ChecksOwnership, HasAdminBypass};
 use Illuminate\Support\Facades\Gate;
 
 class AttachmentPolicy {
     use ChecksOwnership;
-    use HasAdminBypass;
+    use HasAdminBypass {
+        before as private adminBypass;
+    }
+
+    /** Nachweise sind auch für Admins nicht löschbar — in der Oberfläche wie in der API. */
+    public function before(User $user, string $ability, mixed $attachment = null): ?bool {
+        return $ability === 'delete' && $attachment instanceof Attachment && $this->isEvidence($attachment)
+            ? false
+            : $this->adminBypass($user, $ability);
+    }
 
     /**
      * Defense in Depth zusätzlich zum OrganizationScope: verweigert
@@ -126,14 +136,22 @@ class AttachmentPolicy {
     }
 
     public function delete(User $user, Attachment $attachment): bool {
-        // Kassenbelege (MVP-414) sind GoBD-append-only: der Beleg gehört zur
-        // Hash-Kette des Eintrags und darf nie entfernt werden (Vollaudit
-        // 2026-07, M37) — auch nicht durch den Uploader.
-        if ($attachment->attachable instanceof \App\Models\Finance\CashEntry) {
-            return false;
+        return $this->sharesOrganization($user, $attachment) && $this->owns($user, $attachment);
+    }
+
+    private function isEvidence(Attachment $attachment): bool {
+        $parent = $attachment->attachable;
+
+        // Kassenbelege (MVP-414): GoBD-append-only, Teil der Hash-Kette — auch für den Uploader (Vollaudit 2026-07, M37).
+        // Portal-Rückfragen (MVP-712): Text UND Anhänge sind nach dem Absenden Nachweis.
+        // Unterlagen der E-Rechnung (Feature 196) entfernt nur ihr eigener Weg: er prüft Entwurf und Einfrieren.
+        if ($parent instanceof \App\Models\Finance\CashEntry
+            || $parent instanceof \App\Models\Customer\CustomerQuery
+            || $parent instanceof \App\Models\Invoicing\InvoiceSupportingDocument) {
+            return true;
         }
 
-        return $this->sharesOrganization($user, $attachment) && $this->owns($user, $attachment);
+        return $parent instanceof GuardsAttachments && $parent->attachmentsLocked($attachment);
     }
 
     private function sharesOrganization(User $user, Attachment $attachment): bool {

@@ -12,7 +12,7 @@ declare(strict_types=1);
 
 namespace App\Plugins\Support;
 
-use App\Models\Platform\Organization;
+use App\Models\Platform\{Organization, PluginSetting};
 use Illuminate\Http\JsonResponse;
 
 /**
@@ -32,6 +32,19 @@ final class PluginTenantGate {
         $organization = Organization::query()->withoutGlobalScopes()->find($organizationId);
 
         return $organization instanceof Organization && ! $organization->publicSurfacesAvailable();
+    }
+
+    /**
+     * Die Organisation hat das Plugin ausdrücklich abgeschaltet (MVP-1910): dann steht auch, was von außen angestoßen
+     * wird. Ohne Zeile entscheidet die Verbindung. Ungemerkt gelesen wie {@see blocks()}.
+     */
+    public static function switchedOff(string $pluginId, int $organizationId): bool {
+        return PluginSetting::query()
+            ->withoutGlobalScopes()
+            ->where('organization_id', $organizationId)
+            ->where('plugin_id', $pluginId)
+            ->where('enabled', false)
+            ->exists();
     }
 
     /** Antwort eines Webhooks für einen gesperrten Mandanten — 423 wie an den Ingest-Endpunkten. */

@@ -10,6 +10,8 @@
   Optionen, Einheit, Wertebereich, Hilfe, Sichtbarkeitsbedingung. Sendet
   <prefix>[i][label|type|required|listed|allows_note|options|help|unit|min|max|visible_if] —
   serverseitig normalisiert FieldSchema::fromRows(). Alpine "repeater".
+  `keyed` sendet den Schlüssel bestehender Felder mit: gespeicherte Werte
+  hängen am Schlüssel und überstehen so eine neue Bezeichnung.
   `notes` bietet bei Auswahlfragen „Ergänzung erlauben“ an (Feature 203) —
   nur, wo der Träger Ergänzungen speichert (Formularvorlagen).
 --}}
@@ -20,12 +22,13 @@
     'conditions' => true,            // Sichtbarkeitsbedingungen anbieten
     'listable' => false,             // Option „In der Liste zeigen" (eigene Felder, Welle 4.6)
     'notes' => false,                // Option „Ergänzung erlauben" bei Auswahlfragen (Feature 203)
+    'keyed' => false,                // Schlüssel mitsenden (eigene Felder)
 ])
 
 @php
     $types ??= \App\Enums\Fields\FieldType::cases();
     $conditionTemplate = ['field' => '', 'op' => 'eq', 'value' => ''];
-    $template = ['label' => '', 'type' => \App\Enums\Fields\FieldType::Text->value, 'required' => false, 'options' => '', 'help' => '', 'unit' => '', 'min' => '', 'max' => '', 'listed' => false, 'allows_note' => false, 'visible_if' => $conditionTemplate];
+    $template = ['key' => '', 'label' => '', 'type' => \App\Enums\Fields\FieldType::Text->value, 'required' => false, 'options' => '', 'help' => '', 'unit' => '', 'min' => '', 'max' => '', 'listed' => false, 'allows_note' => false, 'visible_if' => $conditionTemplate];
     $rows = $items ?? [$template];
 @endphp
 
@@ -39,6 +42,9 @@
      class="space-y-2 sm:col-span-2">
     <template x-for="(it, i) in items" :key="i">
         <div class="space-y-2 rounded-box border border-base-300 bg-base-200/40 p-3">
+            @if ($keyed)
+                <input type="hidden" :name="fieldName(i, 'key')" :value="it.key">
+            @endif
             <div @class(["grid grid-cols-1 items-end gap-2", "sm:grid-cols-[1fr_auto_auto_auto_auto]" => $listable, "sm:grid-cols-[1fr_auto_auto_auto]" => ! $listable])>
                 <div class="fieldset">
                     <label :for="fieldName(i, 'label')" class="fieldset-label">{{ __('form.field.field_label') }}</label>

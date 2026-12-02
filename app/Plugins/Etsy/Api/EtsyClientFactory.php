@@ -15,6 +15,7 @@ namespace App\Plugins\Etsy\Api;
 use App\Plugins\Etsy\EtsyConfig;
 use App\Plugins\Etsy\Models\EtsyConnection;
 use App\Plugins\Support\PluginHttpFactory;
+use InvalidArgumentException;
 use RuntimeException;
 
 /**
@@ -46,7 +47,7 @@ class EtsyClientFactory {
     private function build(EtsyConnection $connection, int $organizationId): EtsyClient {
         $config = EtsyConfig::resolve($organizationId);
         if (($config['keystring'] ?? '') === '' || ($config['shared_secret'] ?? '') === '') {
-            throw new RuntimeException((string) __('Etsy ist für diese Organisation nicht konfiguriert (Keystring/Shared Secret der Seller-App fehlen).'));
+            throw new InvalidArgumentException((string) __('Etsy ist für diese Organisation nicht konfiguriert (Keystring/Shared Secret der Seller-App fehlen).'));
         }
 
         return new EtsyClient(

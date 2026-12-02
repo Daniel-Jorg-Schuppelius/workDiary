@@ -94,6 +94,41 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/)
   Rechnungsnummer bzw. Bestätigung) und „Nicht ausgeführt – erneut senden“.
   Jede Entscheidung braucht das Recht der auslösenden Aktion und steht im
   Audit.
+- Lager (`MVP-1887`): Der manuelle Eingang nimmt den Einstandspreis in einer
+  wählbaren Währung mit eigenem Kurs an; der Wareneingang zur Bestellung zeigt
+  bei abweichender Währung ein Kursfeld, vorbelegt mit dem Monatskurs. Ein am
+  Beleg genannter Kurs gilt vor dem Monatskurs. Organisationen ohne
+  Finanzmodul können Fremdwährung damit einbuchen.
+- Lager (`MVP-1888`): Die Bestandsübersicht zeigt Fremdbestand unter der
+  Variante je Eigentumsart und Eigentümer (verfügbar, physisch, reserviert,
+  gesperrt).
+- Integrations-Eingang (`MVP-1892`): Eine endgültig gescheiterte Übertragung
+  an ein Fremdsystem lässt sich am Fall „Erneut senden“, für jedes Plugin. Ist
+  offen, ob der Vorgang drüben angekommen ist, verlangt ein Dialog die
+  Bestätigung, dass Sie im Fremdsystem nachgesehen haben. Der Fall schließt
+  sich, sobald das Fremdsystem bestätigt. orgaMAX und die Ablage-Spiegel
+  behalten ihre eigenen Aktionen.
+- Seriennummern (`MVP-1901`): Beim Ausliefern wählen Sie die Seriennummern
+  aus; bei serienpflichtiger Ware sind sie Pflicht. Die Nummern stehen danach
+  auf „ausgeliefert“, dadurch wirken Garantieprüfung, Packstücke,
+  Portal-Rücksendung und Rückruf. Fehlende Nummern tragen Sie über
+  „Seriennummern nacherfassen“ nach.
+- Reklamation (`MVP-1902`): Die Entscheidung „Reparatur“ führt in den Status
+  „In Reparatur“; danach treffen Sie genau eine weitere Entscheidung. Neu ist
+  „Zurück an den Kunden“.
+- Seriennummern (`MVP-1903`): Neue Status „Beim Lieferanten“ und „Verbaut“.
+  Entsperren und ein abgebrochener Rückruf stellen den Status vor der Sperre
+  her; eine Gegenbuchung führt die Seriennummer mit.
+- Fertigung (`MVP-1904`): Beim Verbrauch lassen sich die verbauten
+  Seriennummern angeben. Fehlen welche, kommt ein Hinweis, gebucht wird
+  trotzdem.
+- Integrations-Eingang (`MVP-1907`): Übertragungen, die länger als 24 Stunden
+  hängen, erscheinen als Fall.
+- Einkauf (`MVP-1908`): Der Wareneingang aus einem Lieferavis hat bei
+  abweichender Währung ein Kursfeld. Bestandsübersicht und Zählliste zeigen
+  Zahlen formatiert.
+- GAEB (`MVP-1918`): Eine Katalogausgabe lässt sich erstmals zuordnen, wenn die
+  Datei keine nennt.
 ### Geändert
 
 - Externe Rechnungen (`MVP-1843`): easybill, sevDesk und orgaMAX lesen die
@@ -132,6 +167,19 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/)
   Leert der Aufräumlauf sie nach der Frist am Beleg, schwärzt er sie auch in
   den älteren Protokollzeilen; die Hash-Kette bleibt prüfbar, jede Schwärzung
   steht im Schwärzungsnachweis.
+- Plugins (`MVP-1910`): Ein für die Organisation abgeschaltetes Plugin nimmt
+  auch von außen nichts mehr an. Betroffen waren die Webhooks von Zammad,
+  Todoist, Calendly, Etsy, Toggl, Clockify und Microsoft 365 (Kalender und
+  Aufgaben).
+- Offene Punkte (`MVP-1915`): Wer nur eigene Punkte sehen darf, sah an Kunde,
+  Projekt und Anlage alle. Jetzt zählen eigene, zugewiesene und die an Aufträgen,
+  an denen die Person beteiligt ist.
+- Spesen (`MVP-1914`): Den Pflichtbeleg einer eingereichten Spese können Sie
+  nur noch ersetzen, nicht löschen; nach der Genehmigung bleibt er stehen.
+  Kategoriewechsel und Genehmigung prüfen ihn erneut. Die Löschsperren für
+  Nachweise gelten auch in der API und für Admins.
+- Urlaub (`MVP-1916`): Nach der ersten von zwei Freigaben lässt sich der Antrag
+  nicht mehr ändern; bei Bedarf stornieren und neu beantragen.
 ### Behoben
 
 - Zeit-Importe (`MVP-1841`): Verschiebt jemand eine importierte Zeit in
@@ -251,6 +299,80 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/)
   Bewertungsverfahrens gilt das Buch des bisherigen Verfahrens: Alte
   Schichtreste verfälschen den Wert nach dem Wechsel zu FIFO/FEFO nicht mehr,
   und ein negativer Bestand geht beim Wechsel zum Durchschnitt mit ins Buch.
+- Lager (`MVP-1889`): Ein Rückläufer in Qualitätsprüfung oder Sperre wird
+  nicht mehr gepickt oder zugeteilt: Pickzettel, FEFO-Zuteilung und die
+  Chargenauswahl der Entnahme rechnen ohne die zurückgehaltene Menge.
+- Lager (`MVP-1890`): Die Kompensation eines Abgangs trägt die Seriennummer
+  der Ursprungsbewegung. Ist das Stück seither wieder eingegangen, wird die
+  Kompensation abgewiesen, statt es doppelt in den Bestand zu buchen.
+- Lagerbewertung (`MVP-1891`): `inventory:valuation-check --repair` senkt bei
+  FIFO/FEFO die Schichten der Charge, der die Menge fehlt, wenn sich das
+  eindeutig herleiten lässt; sonst nennt der Befehl die Verfahrensfolge.
+- Integrations-Eingang (`MVP-1892`): Eine Übertragung für ein Plugin ohne
+  Zustellweg blieb unsichtbar liegen; sie wird jetzt ein Fall im Eingang.
+- Lager (`MVP-1893`): Zwei gleichzeitige Freigaben oder Erfüllungen derselben
+  Reservierung buchten doppelt; die Reservierung wird jetzt gesperrt neu
+  gelesen. Die manuelle Bewegung „Freigabe“ gibt nur noch frei, was im Topf
+  reserviert und keiner Reservierung zugeordnet ist.
+- Fertigung (`MVP-1894`): Gleichzeitige Verbrauchsbuchungen auf dieselbe
+  Materialposition schrieben verbrauchte Menge und Ist-Kosten nur einmal fort;
+  Verbrauch, Reservierung und Fertigmeldung sperren jetzt Material bzw.
+  Auftrag.
+- Einkauf (`MVP-1895`): Ein Lieferavis ließ sich doppelt einbuchen. Ein
+  gebuchtes Avis lässt sich nicht mehr stornieren.
+- Lagerbewertung (`MVP-1896`): Bei zwei gleichzeitigen Eingängen auf
+  Negativbestand konnte FIFO/FEFO eine Schicht mit Rest null anlegen.
+- Reklamation (`MVP-1897`): Der Wareneingang einer Rücksendung prüft die
+  Seriennummer: Eine verschrottete Nummer und eine zweite Rücksendung
+  derselben Nummer vor der Entscheidung über die erste werden abgewiesen. Eine
+  gesperrte Seriennummer (etwa wegen Rückruf) bleibt nach Rücknahme und
+  Wiedereinlagerung gesperrt.
+- Seriennummern (`MVP-1898`): Gibt es eine Seriennummer bei zwei Artikeln,
+  zeigen Echtheitsprüfung und Geräte-Pass beide Treffer; Scan-Buchung und
+  Inventur-Scan weisen ab, statt einen Treffer zu raten. Die automatische
+  Nummernvergabe der Fertigmeldung überspringt schon vergebene Nummern.
+- Belege, ISMS, Berichte (`MVP-1899`): Der Belegfeed zählt Eingangsrechnungen
+  vom letzten Tag des Zeitraums auf SQLite mit; die Listen der Schwachstellen
+  und Lieferantenbewertungen brachen dort mit der Standardsortierung ab;
+  Monatsauswertungen laufen auch mit dem Datenbanktreiber `mariadb`.
+- Domains (`MVP-1900`): Mehr als 50 nicht automatisch abgleichbare Befehle
+  einer Verbindung sperrten den Abgleich aller jüngeren Befehle.
+- Zammad (`MVP-1905`): Nach dem Trennen blieben die Tickets der Queue gesperrt.
+  Jetzt führt WorkDiary sie wieder selbst, bis die Anbindung erneut aktiv ist.
+- Inventur (`MVP-1906`): Zwei offene Zählungen desselben Bestands buchten
+  dieselbe Abweichung doppelt. Eine zweite wird abgewiesen.
+- Integrations-Eingang (`MVP-1907`): „Remote übernehmen“ und „Lokal behalten“
+  entfallen an gescheiterten Übertragungen, wo sie nichts bewirkten.
+- Lagerbewertung (`MVP-1909`): Der Wechsel des Bewertungsverfahrens und die
+  Angleichung von Rückläufern laufen unter Sperre.
+- Eigene Felder (`MVP-1911`): Wurde eine Feldliste abgeschaltet, gingen die
+  Werte beim nächsten Speichern verloren. Sie bleiben jetzt erhalten, ebenso
+  die Werte umbenannter Felder.
+- Bankabgleich (`MVP-1912`): Ein Umsatz in Fremdwährung wurde auf Sach- und
+  Klärungskonto 1:1 in der Buchwährung gebucht. Er wird jetzt mit Begründung
+  abgewiesen.
+- Steuerkennzeichen (`MVP-1913`): Eine neue Fassung galt in der Buchungs-Inbox
+  sofort. Jetzt gilt die Fassung am Belegtag; stillgelegte Kennzeichen buchen
+  nicht mehr.
+- Nachweismappe (`MVP-1917`): Portalkonten zählten als Personal, Eintritt und
+  Austritt wurden nicht beachtet.
+- Meldeportal (`MVP-1919`): Die gewählte Sprache gilt auch im Postfach.
+- Speicherkontingent (`MVP-1920`): Es galt nicht für Chat, Krankmeldungen,
+  Mangel- und Protokollfotos, Beiträge externer Beteiligter, Belegscan,
+  Profilbild und Logo.
+- Aufträge (`MVP-1921`): Wurde vor der Abnahme berechnet, blieb der Auftrag auf
+  „Abgenommen“.
+- Auswertungen (`MVP-1922`): Die Zahlen unter „Top-Ursachen“ öffnen genau die
+  gezählten Aufträge.
+- Prüfaufträge (`MVP-1923`): Der vereinbarte Termin steht am Prüftermin; ein
+  Storno gibt auch versäumte Termine wieder frei.
+- Fristen (`MVP-1924`): Am Fälligkeitstag selbst galt vieles schon als
+  überfällig. Eine abgelehnte Übergabe im Verleih steht jetzt im
+  Änderungsprotokoll.
+- Rückruf (`MVP-1925`): Der Lieferzeitraum war um einen Tag verschoben;
+  Lieferungen vom letzten Tag fehlten.
+- Belege und Audit-Bericht (`MVP-1925`): Was kurz nach Mitternacht angelegt
+  wurde, zählte zum Vortag.
 ### Hinweise zum Update
 
 - Neuer täglicher Lauf `incoming-invoices:cleanup` (03:55). Wer Mailtexte
@@ -297,6 +419,22 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/)
 - Bestandsspiegel: Ein Rückläufer wird einer angeschlossenen Warenwirtschaft
   jetzt beim Wareneingang als physischer Zugang gemeldet, nicht erst bei der
   Wiedereinlagerung.
+
+- Migration `2027_05_09_100000` (Seriennummern: Status vor der Sperre,
+  Fertigungsauftrag des Einbaus). Einmalig nach dem Update, jeweils zuerst mit
+  `--dry-run`: `claims:returns:reopen-repairs` (alte Reparaturen mit Ware in
+  Quarantäne wieder öffnen) und `integration:report-stalled-outbox` (beim
+  ersten Lauf können viele alte Übertragungen als Fall erscheinen; danach läuft
+  der Befehl täglich um 07:20 Uhr).
+- Rückruf: Wer schon Rückrufe mit Lieferzeitraum angelegt hat, prüft die
+  Lieferungen vom letzten Tag des Zeitraums.
+- Bankabgleich: Umsätze in Fremdwährung, die schon auf ein Sach- oder
+  Klärungskonto gebucht sind, prüfen und bei Bedarf stornieren.
+- Zammad: Ist eine Queue nach einem früheren Trennen noch gesperrt, die
+  Anbindung einmal speichern.
+- Offene Punkte: Buchhaltung, Personal, Callcenter und Support sehen fremde
+  Punkte ab Werk nur noch an eigenen Aufträgen. Wer alle sehen soll, braucht
+  das Recht „Alle offenen Punkte sehen“ (`openIssue.viewAny`).
 
 ## [1.5.0] - 2026-11-29
 

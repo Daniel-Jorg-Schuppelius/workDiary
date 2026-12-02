@@ -193,7 +193,9 @@ fichado en un punto de control de la sede en el periodo o posee un medio de
 acceso para la sede.
 Las personas empleadas al inicio del periodo que han causado baja después
 figuran en el expediente con la nota «baja el …» — cuenta la situación en la
-fecha de referencia. Con un motivo, el expediente está disponible además como
+fecha de referencia. Cuentan las fechas de alta y de baja; sin fecha de baja, el
+día en que se bloqueó la cuenta. Los accesos de clientes al portal no figuran en
+el expediente. Con un motivo, el expediente está disponible además como
 **ZIP**: el expediente en PDF y JSON, cada certificado en su propio archivo
 PDF y un archivo de índice (CSV) que asigna cada línea a su archivo. Con más
 de 300 certificados, acote la selección.

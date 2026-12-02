@@ -15,7 +15,7 @@ namespace Tests\Feature\Gaeb;
 use App\Enums\Gaeb\{BoqItemStatus, BoqProgressSource, GaebImportStatus};
 use App\Enums\Timesheet\TimesheetStatus;
 use App\Models\Customer\Customer;
-use App\Models\Gaeb\{BillOfQuantity, BoqItem, BoqItemProgress, GaebImport};
+use App\Models\Gaeb\{BillOfQuantity, BoqCatalog, BoqItem, BoqItemProgress, GaebImport};
 use App\Models\Material\MaterialUsage;
 use App\Models\Platform\User;
 use App\Models\Project\Project;
@@ -173,6 +173,16 @@ final class BoqProgressReferenceTest extends TestCase {
         // Mit Ausgabe kein Befund.
         $clean = app(GaebImportService::class)->import($this->fixture(), 'mit_ausgabe.xml', $this->organization->id);
         $this->assertNotContains($finding, $clean->preflight['warnings']);
+    }
+
+    public function test_assigned_edition_survives_a_second_file_without_edition(): void {
+        $xml = str_replace('cost group DIN 276 2018-12', 'cost group DIN 276', $this->fixture());
+        $type = fn (): ?string => BoqCatalog::query()->where('bill_of_quantity_id', $this->boq->id)->get()->first(static fn (BoqCatalog $c): bool => $c->isCostGroup())?->type;
+        $this->assertSame('cost group DIN 276 2018-12', $type());
+
+        app(GaebImportService::class)->import($xml, 'nachtrag.xml', $this->organization->id, ['bill_of_quantity_id' => $this->boq->id, 'project_id' => $this->project->id]);
+
+        $this->assertSame('cost group DIN 276 2018-12', $type());
     }
 
     public function test_progress_can_be_reported_from_the_protocol_page(): void {

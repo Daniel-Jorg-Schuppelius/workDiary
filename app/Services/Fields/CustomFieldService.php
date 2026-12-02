@@ -131,9 +131,10 @@ class CustomFieldService {
         if ($changed) {
             $definition->version = (int) $definition->version + 1;
         }
+        $toggled = $definition->exists && $definition->isDirty('is_active');
         $definition->save();
         unset($this->schemas[$organization->id . ':' . $alias]);
-        if ($changed) {
+        if ($changed || $toggled) {
             $this->refreshSearchTexts((int) $organization->id, $alias);
         }
 
@@ -191,19 +192,17 @@ class CustomFieldService {
     }
 
     /**
-     * Werte eines Trägers schreiben (leeres Schema entfernt den Wertesatz).
+     * Werte eines Trägers schreiben. Ohne aktives Schema bleibt der Wertesatz
+     * stehen: Abschalten blendet die Werte nur aus.
      *
      * @param  array<string, mixed>  $input
      */
     public function sync(Model&CustomFieldSubject $subject, array $input): ?CustomFieldValue {
         $schema = $this->schemaFor($subject);
-        $definition = $this->definition((int) $subject->getAttribute('organization_id'), MorphMap::alias($subject::class));
         if ($schema->isEmpty()) {
-            $subject->customFieldValue()->delete();
-            $subject->unsetRelation('customFieldValue');
-
             return null;
         }
+        $definition = $this->definition((int) $subject->getAttribute('organization_id'), MorphMap::alias($subject::class));
         $values = FieldValues::normalize($schema, $input, $this->extensions);
         $row = $subject->customFieldValue()->updateOrCreate([], [
             'organization_id' => $subject->getAttribute('organization_id'),

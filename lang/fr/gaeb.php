@@ -139,6 +139,15 @@ return [
     'preamble' => [
         'title' => 'Remarques préliminaires',
     ],
+    'catalog_edition' => [
+        'title' => 'Attribuer l’édition',
+        'hint' => 'Le catalogue « :catalog » n’indique pas l’édition de la norme. Choisissez l’édition à laquelle se rapportent les numéros. Les numéros eux-mêmes restent inchangés.',
+        'field' => 'Édition de la norme',
+        'submit' => 'Attribuer',
+        'assigned' => 'Édition attribuée : :edition.',
+        'required' => 'Veuillez choisir une édition.',
+        'not_assignable' => 'Aucune édition ne peut être attribuée à ce catalogue.',
+    ],
     'preflight' => [
         'catalog_without_edition' => 'Le catalogue de groupes de coûts « :catalog » n’indique pas l’édition de la norme. Les groupes de coûts ont été repris ; veuillez attribuer l’édition au catalogue avant toute analyse.',
         'version_unknown' => 'La version GAEB n’a pas pu être détectée.',

@@ -25,7 +25,7 @@ related:
 ---
 
 Seriennummern verfolgen einzelne Geräte über ihren gesamten
-Lebenszyklus hinweg. Jede Seriennummer ist organisationsweit eindeutig
+Lebenszyklus hinweg. Jede Seriennummer ist je Artikel eindeutig
 (Dublettensperre) und durchläuft die Status erzeugt, auf Lager,
 reserviert, ausgeliefert, zurückgenommen, gesperrt oder verschrottet.
 Sie ist mit Artikel, Variante, Lager und – bei Auslieferung – dem
@@ -43,3 +43,9 @@ gestohlen oder Rückruf) und kann wieder aufgehoben werden. Verschrotten
 ist ein terminaler Status und nicht umkehrbar. Lesen und Verifizieren
 sind mit der Bestands-Leseberechtigung möglich; Sperren, Entsperren und
 Verschrotten erfordern die Bestandsbuchungs-Berechtigung.
+
+Eindeutig ist eine Seriennummer je Artikel; dieselbe Nummer kann es bei zwei Artikeln geben. Die Verifikation und der öffentliche Geräte-Pass zeigen dann jeden Treffer mit seinem Artikel. Die Scan-Ansicht und der Inventur-Scan buchen eine solche Nummer nicht und bitten um den Code des Artikels oder der Variante. Vergibt ein Artikel Seriennummern nach eigenem Schema, überspringt der Zähler eine Nummer, die schon von Hand erfasst wurde.
+
+**Status:** Neben den genannten Status gibt es „Beim Lieferanten“ (nach der Rücksendung an den Lieferanten) und „Verbaut“ (als Teil in einem Fertigungsauftrag). Entsperren stellt den Status her, den die Seriennummer vor der Sperre hatte – ein ausgeliefertes Gerät bleibt ausgeliefert. Wird eine Wiedereinlagerung gebucht, ist die Nummer frei und nicht mehr mit dem früheren Kunden verbunden. Nimmt eine Gegenbuchung eine Lagerbewegung zurück, zieht die Nummer mit. Verschrotten in dieser Verwaltung ändert nur den Status, nicht den Lagerbestand.
+
+**Seriennummern nacherfassen:** Liegt Ware ohne Nummer im Lager oder steht ihre Nummer noch in einem anderen Lager, tragen Sie sie über „Seriennummern nacherfassen“ ein – eine Nummer je Zeile, mit Variante und Lager. Der Bestand ändert sich dadurch nicht. Sie können höchstens so viele Nummern erfassen, wie Stück dieser Variante im Lager liegen. Auch ein ausgebautes Teil oder ein Stück, das vom Lieferanten zurückkommt, legen Sie so zurück ins Lager. Beim Umlagern per Scan zieht eine einzeln gescannte Seriennummer von selbst mit um.

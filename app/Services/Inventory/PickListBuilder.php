@@ -79,7 +79,11 @@ final class PickListBuilder {
             $bin = $line['bin'] ?? null;
 
             $physical = $this->ledger->balancesByBin($variant, $warehouse, StockState::Physical);
-            $lotStock = $this->lotStock->balances($variant, $warehouse);
+            // Rückläufer in Quarantäne liegen physisch am Platz, sind aber nicht zu picken (MVP-1889).
+            foreach ($this->lotStock->heldReturnsByPlace($variant, $warehouse) as $binKey => $held) {
+                $physical[$binKey] = Decimal::of($physical[$binKey] ?? '0', InventoryLedger::SCALE)->minus($held)->getValue();
+            }
+            $lotStock = $this->lotStock->issuableBalances($variant, $warehouse);
 
             foreach ($this->allocateBins($qty, $bin, $physical, $lotStock) as [$place, $placeQty]) {
                 foreach ($this->allocateLots($place, $placeQty, $physical, $lotStock) as [$lot, $lotQty, $lotAvailable]) {

@@ -297,7 +297,7 @@
                 $direction = DocumentDirection::tryFrom((string) $row->direction);
                 $origin = DocumentOrigin::tryFrom((string) $row->origin);
                 $due = $row->due_on ? \Illuminate\Support\Carbon::parse($row->due_on) : null;
-                $isOverdue = $row->state === 'open' && $due !== null && $due->isPast();
+                $isOverdue = $row->state === 'open' && \App\Support\Tz::isDayOver($due);
                 $overdueDays = $isOverdue ? $due->diffInDays(\Illuminate\Support\Carbon::today()) : 0;
                 $signed = (float) $row->sign * (float) $row->amount_gross;
                 $link = $rowLink($row);

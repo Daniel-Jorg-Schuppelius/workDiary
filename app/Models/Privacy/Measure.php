@@ -15,6 +15,7 @@ namespace App\Models\Privacy;
 use App\Enums\Privacy\MeasureStatus;
 use App\Models\Concerns\BelongsToOrganization;
 use App\Models\Platform\User;
+use App\Support\Tz;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -65,7 +66,6 @@ class Measure extends Model {
         $due = $this->getAttribute('due_at');
 
         return $this->status !== MeasureStatus::Done
-            && $due !== null
-            && $due->isPast();
+            && Tz::isDayOver($due);
     }
 }

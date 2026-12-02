@@ -60,3 +60,7 @@ las existencias locales y externas divergen — con consecuencias para
 disponibilidades, propuestas de pedido y valoración.
 
 **Valoración de la compensación:** el contraasiento en las existencias propias libres se valora. Una salida compensada vuelve a entrar a su coste unitario, de modo que el valor del stock queda como antes; sin valor de coste se aplica el precio de compra y, si no, la media. Una entrada compensada sale según el método de valoración. Los contraasientos en otros estados y en existencias de terceros quedan sin valor.
+
+**Número de serie en la compensación:** si el movimiento lleva un número de serie, el contraasiento también lo lleva. Si la pieza ha vuelto a entrar desde una salida que se anula, el contraasiento se rechaza; de lo contrario, el número de serie estaría dos veces en el stock. En ese caso mantenga el estado local o corrija el stock manualmente.
+
+**Números de serie:** Si al movimiento le corresponde un número de serie, su estado sigue al contraasiento: una unidad desechada o devuelta vuelve a estar «En stock». Si el contraasiento anula una entrega completa, esto vale para todos sus números; si es solo una parte de la entrega, siguen en «Enviado», porque no se sabe qué unidad volvió.

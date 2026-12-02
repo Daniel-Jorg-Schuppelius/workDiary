@@ -96,6 +96,9 @@ abstract class TimeTrackingWebhookController extends Controller {
         if (! $organization->publicSurfacesAvailable()) {
             return PluginTenantGate::refusal();
         }
+        if (PluginTenantGate::switchedOff($this->pluginId(), (int) $organization->id)) {
+            return response()->json(['status' => 'ignored']);
+        }
 
         $delivery = $this->recordDelivery(fn (): TimeTrackingWebhookDelivery => TimeTrackingWebhookDelivery::query()->create([
             'plugin_id' => $this->pluginId(),

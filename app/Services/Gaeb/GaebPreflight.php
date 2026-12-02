@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace App\Services\Gaeb;
 
 use App\Enums\Gaeb\GaebPhase;
+use App\Models\Gaeb\BoqCatalog;
 use CommonToolkit\Enums\CurrencyCode;
 use CommonToolkit\ValueObjects\Money;
 use ERechnungToolkit\Entities\Gaeb\{GaebBoq, GaebTotals};
@@ -173,7 +174,7 @@ class GaebPreflight {
         // ist offen, welche Gliederung die Kostengruppen meinen.
         foreach ($boq->getCatalogs() as $catalog) {
             $type = (string) $catalog->getType();
-            if (str_starts_with($type, 'cost group') && preg_match('/\b\d{4}-\d{2}\b/', $type) !== 1) {
+            if (str_starts_with($type, 'cost group') && ! BoqCatalog::typeStatesEdition($type)) {
                 $warnings[] = __('gaeb.preflight.catalog_without_edition', ['catalog' => $catalog->getName() ?? $catalog->getId()]);
             }
         }

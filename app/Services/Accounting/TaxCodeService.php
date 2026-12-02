@@ -99,7 +99,8 @@ class TaxCodeService {
                 'is_active' => true,
             ]);
 
-            // Regeln und Konten-Vorgaben meinen das Kennzeichen, nicht eine Fassung: Sie folgen der neuen.
+            // Regeln und Konten-Vorgaben meinen das Kennzeichen, nicht eine Fassung: Sie zeigen auf die neue,
+            // gebucht wird mit der Fassung des Belegtags (AccountingTaxCode::versionOn()).
             AccountingPostingRule::query()
                 ->where('organization_id', $taxCode->organization_id)
                 ->where('accounting_tax_code_id', $taxCode->id)
@@ -116,7 +117,7 @@ class TaxCodeService {
         });
     }
 
-    /** Stilllegen: neue Buchungen wählen es nicht mehr, Altbuchungen behalten ihren Bezug. */
+    /** Stilllegen: neue Buchungen wählen es nicht mehr — auch die Buchungs-Inbox nicht; Altbuchungen behalten ihren Bezug. */
     public function deactivate(AccountingTaxCode $taxCode): AccountingTaxCode {
         $taxCode->update(['is_active' => false]);
 

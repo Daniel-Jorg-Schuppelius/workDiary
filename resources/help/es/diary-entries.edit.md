@@ -44,7 +44,9 @@ del cliente, el diálogo pide el nombre.
 **Facturado:** cuando emite una factura que factura tiempos de una orden
 recepcionada, o traspasa esos tiempos a su programa de contabilidad, la orden pasa
 por sí sola a «Facturado» y nombra el documento. Si el documento se anula, la
-orden vuelve a «Recepcionado». La introducción manual sigue siendo posible.
+orden vuelve a «Recepcionado». Si el documento ya existe antes de la recepción,
+esta pasa la orden directamente a «Facturado». La introducción manual sigue siendo
+posible.
 
 **Material:** del mismo modo, una factura de material o el traspaso de material
 factura la orden si el material figura en una hoja de horas con tiempos de esta

@@ -82,7 +82,11 @@ data di pagamento) oppure contrassegna una nota spese come rimborsata.
   confrontato con il saldo finale; le differenze vengono segnalate come
   avviso.
 - **Valuta estera:** i movimenti in una valuta diversa vengono soltanto
-  riconosciuti e contrassegnati per un chiarimento manuale.
+  riconosciuti e contrassegnati per un chiarimento manuale. La registrazione
+  diretta su un conto o su un conto transitorio e le proposte di registrazione
+  non li accettano, perché l'importo comparirebbe senza conversione nella valuta
+  contabile. Registri a mano l'importo convertito e metta da parte il movimento
+  con **Accantona**.
 
 ## Protezione dei dati
 

@@ -520,4 +520,42 @@ class AccountingBankCashLinkTest extends TestCase {
 
         $this->assertSame(\App\Enums\Finance\MatchStatus::Ignored, $transaction->refresh()->match_status);
     }
+
+    /** MVP-1912: Ein Umsatz über 100 USD darf nicht als 100 EUR im Journal stehen — weder auf dem Sachkonto noch auf dem Klärungskonto. */
+    public function test_a_foreign_currency_transaction_cannot_be_posted_without_a_document(): void {
+        $fees = app(ChartOfAccountsService::class)->create($this->org, ['number' => '4970', 'name' => 'Nebenkosten des Geldverkehrs', 'type' => AccountType::Expense]);
+        $transaction = $this->transaction(100.00);
+        $transaction->forceFill(['currency' => 'USD'])->save();
+        $transaction->refresh();
+        $reason = (string) __('accounting.inbox.blocker.bank_foreign_currency', ['currency' => 'USD', 'base' => 'EUR']);
+
+        $state = $this->inbox()->bankTransactionStates($this->org, [$transaction])[$transaction->id];
+        $this->assertSame(['blocked', [$reason]], [$state['state'], $state['blockers']]);
+
+        $this->actingAs($this->admin);
+        foreach (['finance.accounting.inbox.bank-direct.create', 'finance.accounting.inbox.clearing.create'] as $dialog) {
+            $this->get(route($dialog, $transaction->sqid))->assertOk()->assertSee($reason);
+        }
+        $this->post(route('finance.accounting.inbox.bank-direct.store', $transaction->sqid), [
+            'account' => $fees->sqid,
+            'note' => 'Kontoführung',
+        ])->assertSessionHasErrors(['account' => $reason]);
+        $this->post(route('finance.accounting.inbox.clearing.store', $transaction->sqid), [
+            'clearing_account' => $this->accounts['transit']->sqid,
+            'note' => 'Herkunft unklar',
+            'follow_up_on' => $this->startsOn->addDays(30)->toDateString(),
+        ])->assertSessionHasErrors(['clearing_account' => $reason]);
+
+        $this->assertSame(0, \App\Models\Accounting\AccountingEntry::query()->where('organization_id', $this->org->id)->count());
+        $this->assertTrue($transaction->refresh()->match_status->isOpen());
+
+        // Der Abgleich nennt den Grund und bietet die Buchung nicht an.
+        $this->get(route('finance.reconciliation.show', $transaction->statement->sqid))->assertOk()
+            ->assertSee($reason)
+            ->assertDontSee(route('finance.accounting.inbox.bank-direct.create', $transaction->sqid));
+
+        // Von Hand gebucht und beiseitegelegt: Der Umsatz steht nicht für immer als gesperrt da.
+        app(\App\Services\Finance\ReconciliationService::class)->ignore($transaction, $this->admin);
+        $this->assertSame([], $this->inbox()->bankTransactionStates($this->org, [$transaction->refresh()]));
+    }
 }

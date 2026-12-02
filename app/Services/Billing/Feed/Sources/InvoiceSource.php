@@ -17,7 +17,7 @@ use App\Enums\Invoicing\InvoiceStatus;
 use App\Models\Invoicing\Invoice;
 use App\Services\Billing\DocumentFeedFilters;
 use App\Services\Billing\Feed\{DocumentFeedSource, DocumentFeedSourceRegistry, FeedProjection};
-use App\Support\Query\DateRange;
+use App\Support\Query\{DateParts, DateRange};
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
@@ -74,7 +74,7 @@ class InvoiceSource implements DocumentFeedSource {
                 "$kind AS kind",
                 "$sign AS sign",
                 'invoices.number AS number',
-                'COALESCE(invoices.issued_on, DATE(invoices.created_at)) AS doc_date',
+                'COALESCE(invoices.issued_on, ' . DateParts::localDay('invoices.created_at', $f->from, $f->to) . ') AS doc_date',
                 'invoices.due_on AS due_on',
                 "$state AS state",
                 '0 AS is_archived',
@@ -90,7 +90,7 @@ class InvoiceSource implements DocumentFeedSource {
                 'NULL AS foreign_currency',
             ]))
             ->where('invoices.organization_id', $f->organizationId)
-            ->whereBetween(DB::raw('COALESCE(invoices.issued_on, DATE(invoices.created_at))'), DateRange::days($f->from, $f->to));
+            ->whereBetween(DB::raw('COALESCE(invoices.issued_on, ' . DateParts::localDay('invoices.created_at', $f->from, $f->to) . ')'), DateRange::days($f->from, $f->to));
 
         $this->registry->suppressCoreInvoices($query);
 

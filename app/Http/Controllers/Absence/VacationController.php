@@ -21,7 +21,7 @@ use App\Services\Notification\NotificationDispatcher;
 use App\Support\LookupCache;
 use Carbon\Carbon;
 use Illuminate\Http\{RedirectResponse, Request};
-use Illuminate\Support\Facades\{Auth, Gate};
+use Illuminate\Support\Facades\{Auth, DB, Gate};
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -101,13 +101,17 @@ class VacationController extends Controller {
             unset($data['user_id']);
         }
 
-        // Zur Korrektur zurückgegeben (MVP-1554): mit dem Speichern geht der Antrag neu in die Entscheidung.
-        $resubmitted = $vacation->status === VacationStatus::Revision;
-        if ($resubmitted) {
-            $data += ['status' => VacationStatus::Pending, 'revision_note' => null];
-        }
+        $resubmitted = DB::transaction(function () use (&$vacation, $data): bool {
+            // Unter der Sperre neu prüfen: Eine Freigabe kann zwischen Dialog und Speichern gekommen sein.
+            $vacation = Vacation::query()->lockForUpdate()->findOrFail($vacation->id);
+            Gate::authorize('update', $vacation);
 
-        $vacation->update($data);
+            // Zur Korrektur zurückgegeben (MVP-1554): mit dem Speichern geht der Antrag neu in die Entscheidung.
+            $resubmitted = $vacation->status === VacationStatus::Revision;
+            $vacation->update($data + ($resubmitted ? ['status' => VacationStatus::Pending, 'revision_note' => null] : []));
+
+            return $resubmitted;
+        });
 
         if ($resubmitted) {
             $this->notifyRequested($vacation);

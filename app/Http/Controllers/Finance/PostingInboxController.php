@@ -133,6 +133,7 @@ class PostingInboxController extends Controller {
 
         return view('finance.accounting._clearing_dialog', [
             'transaction' => $transaction,
+            'blocker' => $this->inbox->foreignCurrencyBlocker($organization, $transaction),
             'accounts' => AccountingAccount::query()
                 ->where('organization_id', $organization->id)
                 ->where('is_clearing', true)
@@ -192,6 +193,7 @@ class PostingInboxController extends Controller {
 
         return view('finance.accounting._bank_direct_dialog', [
             'transaction' => $transaction,
+            'blocker' => $this->inbox->foreignCurrencyBlocker($organization, $transaction),
             'suggestion' => $suggestions->forTransaction($organization, $transaction),
             'accounts' => AccountingAccount::query()
                 ->where('organization_id', $organization->id)

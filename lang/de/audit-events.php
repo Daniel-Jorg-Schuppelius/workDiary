@@ -661,6 +661,7 @@ return [
         'conflict_resolved' => 'Fremdsystem-Konflikt aufgelöst',
         'data_ownership_changed' => 'Datenhoheit geändert',
         'inbox_resolved' => 'Inbox-Eintrag aufgelöst',
+        'outbox_resent' => 'Gescheiterte Übertragung erneut gesendet',
         'ownership_blocked' => 'Schreibversuch wegen Datenführerschaft zurückgehalten',
         'ownership_overridden' => 'Führerschaftskonflikt übernommen',
         'settings_changed' => 'Integrations-Einstellungen geändert',

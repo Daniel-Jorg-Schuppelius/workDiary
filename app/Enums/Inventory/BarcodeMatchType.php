@@ -23,5 +23,7 @@ enum BarcodeMatchType: string {
     case Article = 'article';
     /** Objekt (MVP-882): Nummer, Inventar-/Seriennummer oder Etiketten-URL. */
     case Asset = 'asset';
+    /** Seriennummer, die es bei mehreren Artikeln gibt (MVP-1898): eindeutig ist sie nur je Artikel. */
+    case Ambiguous = 'ambiguous';
     case Unknown = 'unknown';
 }

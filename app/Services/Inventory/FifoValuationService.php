@@ -47,6 +47,7 @@ class FifoValuationService implements InventoryValuationStrategy {
     public function __construct(
         private readonly InventoryLedger $ledger,
         private readonly ShortfallSettlement $settlement,
+        private readonly LotStockReader $lotStock,
     ) {}
 
     public function method(): ValuationMethod {
@@ -287,41 +288,104 @@ class FifoValuationService implements InventoryValuationStrategy {
         });
     }
 
-    /** Überzählige Schichtreste gehen in Verfahrensfolge ab, als hätte der fehlende Abgang sie verbraucht (MVP-1876). */
-    public function lowerBook(ArticleVariant $variant, Warehouse $warehouse, string $physicalQty): array {
-        return DB::transaction(function () use ($variant, $warehouse, $physicalQty): array {
-            $layers = $this->layerQuery($variant, $warehouse)->lockForUpdate()->get();
+    /**
+     * Überzählige Schichtreste gehen ab, als hätte der fehlende Abgang sie verbraucht (MVP-1876). Die Charge der
+     * fehlenden Menge kommt aus dem Vergleich von Schichtrest und Chargensaldo (MVP-1891): steht keine Charge unter
+     * ihrem Saldo, gehört der Überhang je Charge genau ihr. Sonst bleibt die Verfahrensfolge über alle Schichten.
+     */
+    public function lowerBook(ArticleVariant $variant, Warehouse $warehouse, string $physicalQty, bool $apply = true): array {
+        return DB::transaction(function () use ($variant, $warehouse, $physicalQty, $apply): array {
+            $layers = $this->layerQuery($variant, $warehouse)->when($apply, static fn (Builder $query) => $query->lockForUpdate())->get();
             $booked = Decimal::sum($layers->map(static fn (StockValuationLayer $layer): Decimal => Decimal::of((string) $layer->qty_remaining, self::SCALE))->all(), self::SCALE)->getValue();
             // Im Negativbestand steht das Buch auf null, nicht darunter (MVP-1867).
             $excess = bcsub($booked, NumberHelper::maxPrecise(bcadd($physicalQty, '0', self::SCALE), '0.0000', self::SCALE), self::SCALE);
             if (! NumberHelper::isPositivePrecise($excess, self::SCALE)) {
-                return ['qty' => '0.0000', 'value' => '0.0000'];
+                return ['qty' => '0.0000', 'value' => '0.0000', 'lots' => null];
             }
 
-            $remaining = $excess;
+            $byLot = $this->excessByLot($variant, $warehouse, $layers);
             $value = '0.0000';
-            foreach ($layers as $layer) {
-                if (bccomp($remaining, '0', self::SCALE) <= 0) {
-                    break;
+            /** @var array<string, numeric-string> $lots Chargennummer ('' = ohne Charge) → gesenkte Menge */
+            $lots = [];
+            foreach ($byLot ?? [0 => ['qty' => $excess, 'lot_no' => '']] as $lotKey => $share) {
+                $remaining = $share['qty'];
+                foreach ($layers as $layer) {
+                    if (bccomp($remaining, '0', self::SCALE) <= 0) {
+                        break;
+                    }
+                    if ($byLot !== null && (int) ($layer->stock_lot_id ?? 0) !== $lotKey) {
+                        continue;
+                    }
+                    $take = NumberHelper::minPrecise(bcadd((string) $layer->qty_remaining, '0', self::SCALE), $remaining, self::SCALE);
+                    $value = bcadd($value, NumberHelper::multiplyPrecise($take, $layer->unit_cost?->getAmount() ?? '0', self::SCALE, RoundingMode::HalfUp), self::SCALE);
+                    $layer->qty_remaining = bcsub((string) $layer->qty_remaining, $take, self::SCALE);
+                    if ($apply) {
+                        $layer->save();
+                    }
+                    $remaining = bcsub($remaining, $take, self::SCALE);
                 }
-                $take = NumberHelper::minPrecise(bcadd((string) $layer->qty_remaining, '0', self::SCALE), $remaining, self::SCALE);
-                $value = bcadd($value, NumberHelper::multiplyPrecise($take, $layer->unit_cost?->getAmount() ?? '0', self::SCALE, RoundingMode::HalfUp), self::SCALE);
-                $layer->qty_remaining = bcsub((string) $layer->qty_remaining, $take, self::SCALE);
-                $layer->save();
-                $remaining = bcsub($remaining, $take, self::SCALE);
+                if ($byLot !== null) {
+                    $lots[$share['lot_no']] = $share['qty'];
+                }
             }
+            // Ohne jede Charge an Schichten und Bestand gibt es nichts herzuleiten.
+            $lotsInvolved = $layers->contains(static fn (StockValuationLayer $layer): bool => $layer->stock_lot_id !== null) || $this->lotStock->balances($variant, $warehouse, ownership: OwnershipType::Own) !== [];
 
-            return ['qty' => $excess, 'value' => $value];
+            return ['qty' => $excess, 'value' => $value, 'lots' => $lotsInvolved ? ($byLot !== null ? $lots : []) : null];
         });
     }
 
     /**
-     * Unterdeckung des Eigenbestands (Abgänge ohne deckende Schicht); der Bestand muss gesperrt sein.
+     * Überhang der Schichten je Charge (0 = ohne Charge) gegen den physischen Eigenbestand der Charge — nur wenn er
+     * eindeutig ist: keine Charge hat weniger Schichtrest als Bestand und kein Chargensaldo ist negativ. Sonst null.
+     *
+     * @param  \Illuminate\Database\Eloquent\Collection<int, StockValuationLayer>  $layers  offene Schichten
+     * @return array<int, array{qty: numeric-string, lot_no: string}>|null
+     */
+    private function excessByLot(ArticleVariant $variant, Warehouse $warehouse, \Illuminate\Database\Eloquent\Collection $layers): ?array {
+        $zero = Decimal::zero(self::SCALE);
+        /** @var array<int, Decimal> $stock */
+        $stock = [0 => Decimal::of($this->ledger->balance($variant, $warehouse, StockState::Physical, OwnershipType::Own), self::SCALE)];
+        $lotNos = [0 => ''];
+        foreach ($this->lotStock->balances($variant, $warehouse, ownership: OwnershipType::Own) as $lots) {
+            foreach ($lots as $lotId => [$lot, $balance]) {
+                $stock[$lotId] = ($stock[$lotId] ?? $zero)->plus($balance);
+                $stock[0] = $stock[0]->minus($balance);
+                $lotNos[$lotId] = (string) $lot->lot_no;
+            }
+        }
+        /** @var array<int, Decimal> $booked */
+        $booked = [];
+        foreach ($layers as $layer) {
+            $lotId = (int) ($layer->stock_lot_id ?? 0);
+            $booked[$lotId] = ($booked[$lotId] ?? $zero)->plus(Decimal::of((string) $layer->qty_remaining, self::SCALE));
+            $lotNos[$lotId] ??= (string) (StockLot::query()->whereKey($lotId)->value('lot_no') ?? '#' . $lotId);
+        }
+
+        $excess = [];
+        foreach (array_unique([...array_keys($stock), ...array_keys($booked)]) as $lotId) {
+            $onHand = $stock[$lotId] ?? $zero;
+            $over = ($booked[$lotId] ?? $zero)->minus($onHand);
+            if ($onHand->isNegative() || $over->isNegative()) {
+                return null;
+            }
+            if ($over->isPositive()) {
+                $excess[$lotId] = ['qty' => $over->getValue(), 'lot_no' => $lotNos[$lotId]];
+            }
+        }
+        ksort($excess);
+
+        return $excess;
+    }
+
+    /**
+     * Unterdeckung des Eigenbestands (Abgänge ohne deckende Schicht); der Bestand muss gesperrt sein. Sperrend gelesen:
+     * ein Lesestand von vor der Sperre kennte den Zugang nicht, der die Unterdeckung inzwischen ausgeglichen hat.
      *
      * @return numeric-string
      */
     private function shortfall(ArticleVariant $variant, Warehouse $warehouse): string {
-        $own = $this->ledger->balance($variant, $warehouse, StockState::Physical, OwnershipType::Own);
+        $own = $this->ledger->balance($variant, $warehouse, StockState::Physical, OwnershipType::Own, forUpdate: true);
 
         return bccomp($own, '0', self::SCALE) < 0 ? DecimalQty::positive($own) : '0.0000';
     }
@@ -505,13 +569,13 @@ class FifoValuationService implements InventoryValuationStrategy {
      * Schichtbewertung aller Varianten eines Lagers in einer Query: Wert = Restmenge × Stückkosten
      * je Schicht, Durchschnitt = Wert / Restmenge.
      *
-     * @return array<int, array{avg: numeric-string, value: numeric-string}>
+     * @return array<int, array{avg: numeric-string, value: numeric-string, currency: CurrencyCode}>
      */
     public function summariesForWarehouse(Warehouse $warehouse): array {
         $sums = [];
-        foreach (StockValuationLayer::query()->where('warehouse_id', $warehouse->id)->where('qty_remaining', '>', 0)->get(['article_variant_id', 'qty_remaining', 'unit_cost']) as $layer) {
+        foreach (StockValuationLayer::query()->where('warehouse_id', $warehouse->id)->where('qty_remaining', '>', 0)->get(['article_variant_id', 'qty_remaining', 'unit_cost', 'currency']) as $layer) {
             $variantId = (int) $layer->article_variant_id;
-            $sums[$variantId] ??= ['qty' => '0', 'value' => '0'];
+            $sums[$variantId] ??= ['qty' => '0', 'value' => '0', 'currency' => $layer->currency];
             $sums[$variantId]['qty'] = bcadd($sums[$variantId]['qty'], $layer->qty_remaining, self::SCALE);
             $sums[$variantId]['value'] = bcadd($sums[$variantId]['value'], NumberHelper::multiplyPrecise($layer->qty_remaining, $layer->unit_cost?->getAmount() ?? '0', self::SCALE, RoundingMode::HalfUp), self::SCALE);
         }
@@ -519,6 +583,7 @@ class FifoValuationService implements InventoryValuationStrategy {
         return array_map(static fn (array $sum): array => [
             'avg' => self::quotient($sum['value'], $sum['qty']),
             'value' => $sum['value'],
+            'currency' => $sum['currency'],
         ], $sums);
     }
 

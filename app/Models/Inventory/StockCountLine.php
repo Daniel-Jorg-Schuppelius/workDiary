@@ -62,16 +62,18 @@ class StockCountLine extends Model {
     ];
 
     /**
-     * Differenz counted − book; null solange nicht gezählt.
+     * Differenz counted − book; null solange nicht gezählt. `$correctedElsewhere`: was andere Inventuren seit dem
+     * Einfrieren an diesem Bestand schon gebucht haben ({@see \App\Services\Inventory\StocktakeService::correctedElsewhere()}).
      *
+     * @param numeric-string $correctedElsewhere
      * @return numeric-string|null
      */
-    public function difference(): ?string {
+    public function difference(string $correctedElsewhere = '0'): ?string {
         if ($this->counted_qty === null) {
             return null;
         }
 
-        return bcsub($this->counted_qty, $this->book_qty, 4);
+        return bcsub(bcsub($this->counted_qty, $this->book_qty, 4), $correctedElsewhere, 4);
     }
 
     /** @return BelongsTo<StockCount, $this> */

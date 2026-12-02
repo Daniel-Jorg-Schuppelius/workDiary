@@ -11,10 +11,12 @@
 namespace Tests\Feature\Plugins\Msgraph;
 
 use App\Models\Mail\EmailConnection;
+use App\Models\Platform\PluginSetting;
 use App\Models\Project\Project;
 use App\Plugins\Msgraph\Enums\{MsgraphConnectionStatus, MsgraphTaskListLinkStatus};
 use App\Plugins\Msgraph\Jobs\{MsgraphCalendarWakeJob, MsgraphMailWakeJob, MsgraphTodoWakeJob};
 use App\Plugins\Msgraph\Models\{MsgraphConnection, MsgraphMailConnection, MsgraphTaskConnection, MsgraphTaskListLink};
+use App\Plugins\Msgraph\MsgraphPlugin;
 use App\Plugins\Msgraph\Services\MsgraphSubscriptionService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -240,6 +242,22 @@ final class MsgraphWebhookTest extends TestCase {
             ['subscriptionId' => 'sub-cal', 'clientState' => 'sec-cal'],
         ]])->assertStatus(202);
         Queue::assertPushed(MsgraphCalendarWakeJob::class, 1);
+    }
+
+    /** MVP-1910: Abgeschaltet heißt, dass auch ein gültiger Anstoß von außen nichts auslöst. */
+    public function test_switched_off_plugin_wakes_neither_calendar_nor_todo(): void {
+        Queue::fake();
+        $this->calendarConnection()->forceFill(['subscription_id' => 'sub-cal', 'webhook_secret' => 'sec-cal'])->save();
+        [, $link] = $this->todoSetup();
+        $link->forceFill(['subscription_id' => 'sub-todo', 'webhook_secret' => 'sec-todo'])->save();
+        PluginSetting::query()->updateOrCreate(['organization_id' => $this->organization->id, 'plugin_id' => MsgraphPlugin::ID], ['enabled' => false]);
+
+        $this->postJson('/api/webhooks/msgraph', ['value' => [
+            ['subscriptionId' => 'sub-cal', 'clientState' => 'sec-cal'],
+            ['subscriptionId' => 'sub-todo', 'clientState' => 'sec-todo'],
+        ]])->assertStatus(202);
+
+        Queue::assertNothingPushed();
     }
 
     public function test_webhook_ignores_wrong_client_state_silently(): void {

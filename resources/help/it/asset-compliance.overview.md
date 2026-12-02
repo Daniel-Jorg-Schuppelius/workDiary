@@ -257,7 +257,8 @@ obbligatorio e compare poi sotto lo stato. L'obbligo di verifica prosegue.
 **Appuntamenti mancati:** se il giorno pianificato di un appuntamento aperto
 – o la scadenza, in assenza di un giorno pianificato – è trascorso senza
 verifica, l'elaborazione notturna delle scadenze lo imposta su **Mancato**.
-La verifica si registra allora tramite un nuovo appuntamento.
+La verifica si registra allora tramite un nuovo appuntamento oppure si affida
+con un ordine di verifica.
 
 **Misure grezze:** nella finestra di verifica, la sezione **Misure grezze**
 accoglie fino a quattro punti di misura liberi con valore e unità, senza
@@ -270,4 +271,4 @@ e obblighi di verifica**.
 
 ## Ordine di verifica e stato degli appuntamenti
 
-Quando accetta l'offerta di un fornitore di verifiche, gli appuntamenti dell'ordine mostrano **In corso**. Un ordine annullato libera di nuovo gli appuntamenti annunciati e in corso, che mostrano poi **Pianificato**.
+Quando accetta l'offerta di un fornitore di verifiche, gli appuntamenti dell'ordine mostrano **In corso** e il giorno concordato diventa il giorno pianificato. Un ordine annullato libera di nuovo gli appuntamenti annunciati, in corso e mancati, che mostrano poi **Pianificato**.

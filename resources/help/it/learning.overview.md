@@ -190,7 +190,10 @@ fascicolo nominativo (con motivazione). Un progetto comprende i suoi membri indi
 suoi team; è considerata impiegata in una sede la persona che ha timbrato a un
 punto di controllo della sede nel periodo o detiene un mezzo di accesso per la sede. Le persone
 occupate all'inizio del periodo e nel frattempo uscite figurano nel fascicolo
-con la nota «uscita il …» — conta la situazione alla data di riferimento. Con
+con la nota «uscita il …» — conta la situazione alla data di riferimento.
+Valgono le date di entrata e di uscita; senza data di uscita, il giorno in cui
+l'account è stato bloccato. Gli accessi dei clienti al portale non figurano nel
+fascicolo. Con
 una motivazione il fascicolo è disponibile anche come **ZIP**: il fascicolo in
 PDF e JSON, ogni certificato come file PDF a sé e un file indice (CSV) che
 associa ogni riga al suo file. Con più di 300 certificati, restringa la

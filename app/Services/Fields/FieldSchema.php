@@ -74,6 +74,7 @@ final class FieldSchema implements \Countable, \IteratorAggregate {
     public static function fromRows(array $rows): self {
         $fields = [];
         $seen = [];
+        $given = self::givenKeys($rows);
         foreach (array_values($rows) as $index => $row) {
             if (! is_array($row)) {
                 self::fail(__('fields.validation.invalid_row', ['row' => $index + 1]));
@@ -88,7 +89,7 @@ final class FieldSchema implements \Countable, \IteratorAggregate {
             }
             $key = trim((string) ($row['key'] ?? ''));
             if ($key === '') {
-                $key = Str::slug($label, '_');
+                $key = self::keyFromLabel($label, $given);
             }
             if (preg_match(self::KEY_PATTERN, $key) !== 1) {
                 self::fail(__('fields.validation.invalid_key', ['key' => $key !== '' ? $key : $label]));
@@ -140,13 +141,47 @@ final class FieldSchema implements \Countable, \IteratorAggregate {
     }
 
     /**
+     * Mitgesendete Schlüssel (bestehende Felder) mit ihrer Bezeichnung.
+     *
+     * @param  array<int|string, mixed>  $rows
+     * @return array<string, string>
+     */
+    private static function givenKeys(array $rows): array {
+        $given = [];
+        foreach ($rows as $row) {
+            $key = is_array($row) ? trim((string) ($row['key'] ?? '')) : '';
+            if ($key !== '') {
+                $given[$key] = trim((string) ($row['label'] ?? ''));
+            }
+        }
+
+        return $given;
+    }
+
+    /**
+     * Schlüssel eines neuen Feldes. Ein umbenanntes Feld behält seinen Schlüssel;
+     * ein neues Feld unter dem alten Namen weicht deshalb auf `_2` aus.
+     *
+     * @param  array<string, string>  $given
+     */
+    private static function keyFromLabel(string $label, array $given): string {
+        $key = $base = Str::slug($label, '_');
+        for ($n = 2; isset($given[$key]) && $given[$key] !== $label; $n++) {
+            $key = $base . '_' . $n;
+        }
+
+        return $key;
+    }
+
+    /**
      * Gegenstück zu {@see fromRows()}: Zeilen für `x-field-schema-editor`
      * (Optionen als Komma-Liste, Bedingungen über das Label des Bezugsfelds).
      *
-     * @return list<array{label: string, type: string, required: bool, listed: bool, allows_note: bool, options: string, help: string, unit: string, min: string, max: string, visible_if: array{field: string, op: string, value: string}}>
+     * @return list<array{key: string, label: string, type: string, required: bool, listed: bool, allows_note: bool, options: string, help: string, unit: string, min: string, max: string, visible_if: array{field: string, op: string, value: string}}>
      */
     public function toRows(): array {
         return array_map(fn (FieldDefinition $f): array => [
+            'key' => $f->key,
             'label' => $f->label,
             'type' => $f->type->value,
             'required' => $f->required,

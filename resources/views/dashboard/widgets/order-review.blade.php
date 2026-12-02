@@ -24,7 +24,7 @@
                         <p class="text-xs text-muted">{{ __('diary.review.inbox_reference', ['name' => $entry->reviewSubmitter?->name ?? '—', 'date' => $entry->review_submitted_at?->fdate() ?? '—']) }}</p>
                     </div>
                     @if ($entry->due_date)
-                        <span class="shrink-0 text-xs {{ $entry->due_date->isPast() ? 'text-error font-semibold' : 'text-muted' }}">{{ __('Fällig bis') }} {{ $entry->due_date->fdate() }}</span>
+                        <span class="shrink-0 text-xs {{ \App\Support\Tz::isDayOver($entry->due_date) ? 'text-error font-semibold' : 'text-muted' }}">{{ __('Fällig bis') }} {{ $entry->due_date->fdate() }}</span>
                     @endif
                 </li>
             @endforeach

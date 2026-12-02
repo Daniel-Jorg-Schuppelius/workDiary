@@ -45,8 +45,9 @@ nome.
 **Fatturato:** quando emette una fattura che fattura tempi di un ordine
 collaudato, o trasferisce questi tempi al programma di contabilità, l'ordine
 passa da solo a «Fatturato» e indica il documento. Se il documento viene
-annullato, l'ordine torna su «Collaudato». L'inserimento manuale resta
-possibile.
+annullato, l'ordine torna su «Collaudato». Se il documento esiste già prima del
+collaudo, il collaudo porta l'ordine direttamente su «Fatturato». L'inserimento
+manuale resta possibile.
 
 **Materiale:** allo stesso modo una fattura del materiale o il trasferimento del
 materiale fattura l'ordine se il materiale figura su un foglio ore con tempi di

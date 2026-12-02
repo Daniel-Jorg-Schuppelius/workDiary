@@ -661,6 +661,7 @@ return [
         'conflict_resolved' => 'Conflicto con sistema externo resuelto',
         'data_ownership_changed' => 'Soberanía de los datos modificada',
         'inbox_resolved' => 'Elemento de la bandeja resuelto',
+        'outbox_resent' => 'Transferencia fallida enviada de nuevo',
         'ownership_blocked' => 'Intento de escritura retenido por la soberanía de los datos',
         'ownership_overridden' => 'Conflicto de soberanía de datos asumido',
         'settings_changed' => 'Configuración de integración modificada',

@@ -15,7 +15,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Controllers\Reporting\Concerns\{BuildsUserPeriodMatrix, RendersReportPdf, ResolvesStandardReportFilters, WritesReportCsv};
 use App\Models\Platform\User;
 use App\Models\Time\TimeEntry;
-use App\Support\Query\DateRange;
+use App\Support\Query\{DateParts, DateRange};
 use App\Support\XlsxExport;
 use Carbon\Carbon;
 use CommonToolkit\Helper\Data\NumberHelper;
@@ -61,10 +61,8 @@ class MonthByUserTeamReportController extends Controller {
         );
 
         // Aggregation in SQL statt Hydration des Jahresbestands (Vollscan
-        // 2026-08-23, A9); Monatsausdruck treiberabhängig wie im
-        // TimeAccountPostingService (strftime nur in SQLite).
-        $driver = \Illuminate\Support\Facades\DB::connection()->getDriverName();
-        $monthExpr = $driver === 'mysql' ? 'MONTH(date)' : "CAST(strftime('%m', date) AS INTEGER)";
+        // 2026-08-23, A9).
+        [, $monthExpr] = DateParts::yearMonth('date');
         $entriesQuery = TimeEntry::query()
             ->whereBetween('date', DateRange::days($start, $end))
             ->selectRaw("user_id, {$monthExpr} AS month_idx, SUM(minutes) AS minutes_sum, SUM(rate) AS rate_sum")

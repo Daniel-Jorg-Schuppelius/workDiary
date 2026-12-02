@@ -63,14 +63,22 @@ trait ManagesOutboxTransitions {
         return $entry;
     }
 
-    /** @param TEntry $entry */
-    public function markProcessing(Model $entry): void {
+    /**
+     * Bedingt statt über das geladene Modell (MVP-1907): hat der Aufräumlauf den Eintrag inzwischen als Fall gemeldet,
+     * darf ein verspäteter Job nicht mehr senden.
+     *
+     * @param TEntry $entry
+     */
+    public function markProcessing(Model $entry): bool {
         $status = $this->outboxStatusEnum();
 
-        $entry->forceFill([
-            'status' => $status::Processing,
-            'attempts' => $entry->attempts + 1,
-        ])->save();
+        $claimed = $entry->newQueryWithoutScopes()
+            ->whereKey($entry->getKey())
+            ->whereIn('status', [$status::Pending->value, $status::Processing->value, $status::Failed->value])
+            ->increment('attempts', 1, ['status' => $status::Processing->value]);
+        $entry->refresh();
+
+        return $claimed === 1;
     }
 
     /** @param TEntry $entry */

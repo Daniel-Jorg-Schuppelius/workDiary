@@ -139,6 +139,15 @@ return [
     'preamble' => [
         'title' => 'Vorbemerkungen',
     ],
+    'catalog_edition' => [
+        'title' => 'Ausgabe zuordnen',
+        'hint' => 'Der Katalog „:catalog“ nennt keine Ausgabe der Norm. Wählen Sie, nach welcher Ausgabe die Nummern gemeint sind. Die Nummern selbst bleiben unverändert.',
+        'field' => 'Ausgabe der Norm',
+        'submit' => 'Zuordnen',
+        'assigned' => 'Ausgabe zugeordnet: :edition.',
+        'required' => 'Bitte wählen Sie eine Ausgabe.',
+        'not_assignable' => 'Diesem Katalog lässt sich keine Ausgabe zuordnen.',
+    ],
     'preflight' => [
         'catalog_without_edition' => 'Kostengruppenkatalog „:catalog“ nennt keine Ausgabe der Norm. Die Kostengruppen wurden übernommen; bitte ordnen Sie dem Katalog die Ausgabe zu, bevor Sie auswerten.',
         'version_unknown' => 'GAEB-Version konnte nicht erkannt werden.',

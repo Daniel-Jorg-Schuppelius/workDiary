@@ -16,7 +16,7 @@ use App\Enums\Billing\{DocumentDirection, DocumentKind, DocumentOrigin};
 use App\Enums\Sales\QuoteStatus;
 use App\Services\Billing\DocumentFeedFilters;
 use App\Services\Billing\Feed\{DocumentFeedSource, FeedProjection};
-use App\Support\Query\DateRange;
+use App\Support\Query\{DateParts, DateRange};
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
@@ -49,7 +49,7 @@ class QuoteSource implements DocumentFeedSource {
                 "'" . DocumentKind::Quote->value . "' AS kind",
                 '0 AS sign',
                 'quotes.number AS number',
-                'DATE(quotes.created_at) AS doc_date',
+                DateParts::localDay('quotes.created_at', $f->from, $f->to) . ' AS doc_date',
                 'quotes.valid_until AS due_on',
                 "$state AS state",
                 '0 AS is_archived',
@@ -65,6 +65,6 @@ class QuoteSource implements DocumentFeedSource {
                 'NULL AS foreign_currency',
             ]))
             ->where('quotes.organization_id', $f->organizationId)
-            ->whereBetween(DB::raw('DATE(quotes.created_at)'), DateRange::days($f->from, $f->to));
+            ->whereBetween(DB::raw(DateParts::localDay('quotes.created_at', $f->from, $f->to)), DateRange::days($f->from, $f->to));
     }
 }

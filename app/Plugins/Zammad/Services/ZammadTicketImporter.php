@@ -32,6 +32,7 @@ use App\Services\Integration\Match\EntityMatcher;
 use App\Services\Integration\Profiles\CustomerMatchProfile;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Import von Zammad-Tickets als WorkDiary-Aufgaben (Feature 060, MVP-129). Das
@@ -419,33 +420,15 @@ class ZammadTicketImporter implements OwnershipConflictReplay {
             ->count();
 
         $previous = $connection->ticket_target;
-        $previousQueueId = $connection->service_queue_id;
-        $connection->forceFill([
-            'ticket_target' => $target,
-            'service_queue_id' => $queue?->id,
-        ])->save();
-
-        if ($queue !== null && $target === 'service_ticket') {
-            // Zammad führt die Tickets dieser Queue (Datenführerschaft).
-            $queue->forceFill(['data_ownership' => \App\Models\ServiceTicket\ServiceQueue::OWNERSHIP_EXTERNAL])->save();
-        }
-        // Die verlassene Queue führt WorkDiary wieder selbst, sobald keine Verbindung mehr in sie importiert.
-        if ($previousQueueId !== null && (int) $previousQueueId !== (int) $connection->service_queue_id) {
-            $stillTargeted = ZammadConnection::query()
-                ->withoutGlobalScopes()
-                ->where('organization_id', $connection->organization_id)
-                ->where('ticket_target', 'service_ticket')
-                ->where('service_queue_id', $previousQueueId)
-                ->exists();
-            if (! $stillTargeted) {
-                \App\Models\ServiceTicket\ServiceQueue::query()
-                    ->where('organization_id', $connection->organization_id)
-                    ->whereKey($previousQueueId)
-                    ->first()
-                    ?->forceFill(['data_ownership' => \App\Models\ServiceTicket\ServiceQueue::OWNERSHIP_NATIVE])
-                    ->save();
-            }
-        }
+        $previousQueueId = $connection->service_queue_id !== null ? (int) $connection->service_queue_id : null;
+        DB::transaction(function () use ($connection, $target, $queue, $previousQueueId): void {
+            $connection->forceFill([
+                'ticket_target' => $target,
+                'service_queue_id' => $queue?->id,
+            ])->save();
+            // Die neue Queue führt Zammad, sobald die Verbindung aktiv ist; die verlassene führt WorkDiary wieder selbst.
+            app(ZammadQueueOwnership::class)->sync((int) $connection->organization_id, $previousQueueId, $queue?->id !== null ? (int) $queue->id : null);
+        });
 
         // Migrationsprotokoll (Audit): Bestandstickets bleiben unangetastet.
         $connection->audit('zammad.ticket_target_switched', [

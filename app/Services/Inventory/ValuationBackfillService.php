@@ -45,6 +45,8 @@ class ValuationBackfillService {
             ->where('organization_id', $organization->id)
             ->where('qty_on_hand', '>', 0)
             ->when($variantIds !== null, fn ($q) => $q->whereIn('article_variant_id', $variantIds ?? []))
+            ->orderBy('id')
+            ->lockForUpdate()
             ->get();
 
         foreach ($valuations as $valuation) {

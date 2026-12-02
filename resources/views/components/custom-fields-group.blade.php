@@ -21,6 +21,8 @@
 @endphp
 @if (! $schema->isEmpty())
     <x-form-group :legend="__('fields.custom.legend')" icon="dashboard_customize" tone="ghost" cols="2">
+        {{-- Nicht angekreuzte Auswahlen senden nichts; die Marke sagt „Abschnitt war im Formular“. --}}
+        <input type="hidden" name="custom[_sent]" value="1">
         @foreach ($schema as $field)
             <x-field-input :field="$field" prefix="custom" :value="$values->get($field->key)" />
         @endforeach

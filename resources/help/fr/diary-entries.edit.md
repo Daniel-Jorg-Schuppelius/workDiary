@@ -45,7 +45,9 @@ procès-verbal ne porte pas de signature du client, la fenêtre demande le nom.
 **Facturée :** lorsque vous émettez une facture qui facture des temps d'un ordre
 réceptionné, ou que vous transférez ces temps à votre logiciel comptable, l'ordre
 passe de lui-même à « Facturée » et cite la pièce. Si la pièce est annulée,
-l'ordre revient à « Réceptionné ». La saisie manuelle reste possible.
+l'ordre revient à « Réceptionné ». Si la pièce existe déjà avant la réception,
+celle-ci fait passer l'ordre directement à « Facturée ». La saisie manuelle reste
+possible.
 
 **Matériel :** de même, une facture de matériel ou le transfert de matériel
 facture l'ordre si le matériel figure sur une feuille d'heures comportant des temps

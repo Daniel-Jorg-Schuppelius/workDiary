@@ -51,3 +51,7 @@ Zuweisungsrecht wählen Sie die zuständige Person schon bei der Anlage.
 **Details:** Der Dialog **Details** zeigt Verlauf, Kommentare und Anhänge. Ein
 geschlossener Punkt nimmt keine Anhänge mehr an und gibt keine ab. Die Liste
 filtern Sie nach Status, Schweregrad und zuständiger Person.
+
+**Wer sieht was:** Ohne das Recht „Alle offenen Punkte sehen“ zeigen Liste,
+Zähler und Filter nur Punkte, die Sie angelegt haben oder die Ihnen zugewiesen
+sind. An Aufträgen, an denen Sie selbst beteiligt sind, sehen Sie alle Punkte.

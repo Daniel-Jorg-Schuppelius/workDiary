@@ -17,6 +17,7 @@ use App\Models\Audit\AuditLog;
 use App\Models\Platform\User;
 use App\Support\{ChartBucket, Tz};
 use App\Support\MorphMap;
+use App\Support\Query\DateParts;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\{Request, Response};
@@ -43,7 +44,10 @@ class AuditActivityReportController extends Controller {
         [$from, $to] = $this->resolveRange($request);
         $filters = $this->standardFilters($request, ['user'], $from, $to);
 
-        $base = AuditLog::query()->whereBetween('created_at', [$from, $to]);
+        // Ortstage des Zeitraums, gespeichert ist UTC (MVP-1925).
+        $base = AuditLog::query()
+            ->where('created_at', '>=', Tz::parse($from->toDateString()))
+            ->where('created_at', '<', Tz::parse($to->addDay()->toDateString()));
         $filters->applyUserAndTeam($base);
 
         /** @var array<string, int> $byEvent */
@@ -109,7 +113,7 @@ class AuditActivityReportController extends Controller {
             ->get(['id', 'user_id', 'event', 'auditable_type', 'auditable_id', 'ip', 'created_at']);
 
         $exportFilters = $filters->toAuditArray();
-        $dailyBuckets = $this->dailyEventBuckets($base);
+        $dailyBuckets = $this->dailyEventBuckets($base, $from, $to);
         $granularity = $this->bucketGranularity($from, $to);
         $timelineSeries = $this->timelineSeries($dailyBuckets, $granularity);
         [$monthlyEventSeries, $eventBands] = $this->monthlyEventSeries($dailyBuckets, $granularity);
@@ -150,17 +154,17 @@ class AuditActivityReportController extends Controller {
     }
 
     /**
-     * Ereigniszählung je Tag × Event-Typ (eine Aggregatabfrage; DATE() läuft
-     * auf MySQL wie SQLite) — Basis für Verlaufskurve und Monats-Stapel.
+     * Ereigniszählung je Tag × Event-Typ (eine Aggregatabfrage, nach
+     * Ortstag) — Basis für Verlaufskurve und Monats-Stapel.
      *
      * @param  \Illuminate\Database\Eloquent\Builder<AuditLog>  $base
      * @return array<string, array<string, int>>  [Y-m-d][event] => Anzahl
      */
-    private function dailyEventBuckets(\Illuminate\Database\Eloquent\Builder $base): array {
+    private function dailyEventBuckets(\Illuminate\Database\Eloquent\Builder $base, CarbonImmutable $from, CarbonImmutable $to): array {
         /** @var array<string, array<string, int>> $buckets */
         $buckets = [];
         (clone $base)
-            ->selectRaw('DATE(created_at) as day, event, COUNT(*) as c')
+            ->selectRaw(DateParts::localDay('created_at', $from, $to) . ' as day, event, COUNT(*) as c')
             ->groupBy('day', 'event')
             ->orderBy('day')
             ->get()

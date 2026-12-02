@@ -32,7 +32,10 @@ testo alimentano la ricerca.
 Note:
 
 - **Disattivare invece di eliminare**: se esistono già valori, disattivi
-  l’elenco — i valori salvati restano e possono essere mostrati di nuovo.
+  l’elenco — i valori salvati restano e possono essere mostrati di nuovo,
+  anche se nel frattempo la scheda viene salvata.
+- **Rimuovere un singolo campo**: il suo valore decade al successivo
+  salvataggio della scheda interessata.
 - **Le chiavi derivano dall’etichetta** e restano stabili anche se rinomina
   l’etichetta in seguito.
 - **I profili di settore** forniscono campi adatti; i Suoi campi non vengono

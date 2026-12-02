@@ -65,6 +65,22 @@ viajes**, los kilometrajes son obligatorios y el viaje se fija tras el fin del
 día. Cualquier persona con sesión iniciada puede registrar viajes si su
 organización usa el módulo; un viaje pertenece siempre a quien lo registró.
 
+## Recibo obligatorio
+
+Si la categoría exige un recibo, el gasto solo se puede enviar con él. Después:
+
+- **Sustituir un recibo:** mientras el gasto está enviado, siempre queda al menos
+  un recibo adjunto. Suba primero el nuevo y borre después el antiguo.
+- **Cambiar la categoría:** tras el envío solo puede pasar a una categoría con
+  recibo obligatorio cuando el recibo esté subido.
+- **Aprobar:** la aprobación vuelve a comprobar el recibo. Si falta, la persona
+  lo añade o el gasto se rechaza.
+- **Tras la aprobación** ya no se puede borrar ningún recibo, tampoco los
+  administradores.
+
+En un borrador y tras un rechazo, los recibos se pueden borrar. Las dietas no
+necesitan recibo.
+
 ## Vincular un gasto con un comprobante contable
 
 Si el mismo gasto ya figura como comprobante de entrada en la contabilidad,

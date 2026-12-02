@@ -81,3 +81,8 @@ the applicant receives a notification and an entry in the work queue, sees
 the note in the edit dialog, changes the request and submits it again by
 saving. Until then it can neither be approved nor rejected; the applicant
 can withdraw it by cancelling.
+
+**After the first approval:** With two-stage approval, the request shows **First
+approval given** after the first approval. From then on it can no longer be
+changed or deleted, because the approval applies to exactly this period. For a
+different period, cancel the request and submit a new one.

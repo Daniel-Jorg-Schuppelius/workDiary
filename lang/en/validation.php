@@ -443,6 +443,8 @@ return [
         'exclude_action' => 'Future documents from the counterparty',
         'invoice_number' => 'Invoice number',
         'owner_customer' => 'Owner',
+        'exchange_rate' => 'Rate',
+        'exchange_rate.*' => 'Rate',
         'issue_date' => 'Invoice date',
         'amount_tax' => 'Tax',
         'party_name' => 'Party name',

@@ -256,6 +256,24 @@ final class WebhookTenantTest extends TestCase {
         $this->assertSame($this->organization->id, (int) $delivery->organization_id);
     }
 
+    /** MVP-1910: Abgeschaltet heißt, dass auch ein gültiger Anstoß von außen nichts auslöst. */
+    public function test_switched_off_todoist_plugin_ignores_a_valid_delivery(): void {
+        Queue::fake();
+        config()->set('plugins.todoist.client_id', 'cid');
+        config()->set('plugins.todoist.client_secret', 'sec');
+        TodoistConnection::query()->create([
+            'organization_id' => $this->organization->id,
+            'todoist_user_id' => 'u-A',
+            'access_token' => 'tok-a',
+            'status' => TodoistConnectionStatus::Active,
+        ]);
+        PluginSetting::query()->create(['organization_id' => $this->organization->id, 'plugin_id' => \App\Plugins\Todoist\TodoistPlugin::ID, 'enabled' => false, 'settings' => []]);
+
+        $this->postTodoist(['event_name' => 'item:updated', 'user_id' => 'u-A', 'event_data' => ['id' => 't', 'project_id' => 'p']], 'd-off')->assertOk();
+
+        Queue::assertNothingPushed();
+    }
+
     public function test_todoist_invalid_signature_is_rejected_before_processing(): void {
         Queue::fake();
         config()->set('plugins.todoist.client_secret', 'sec');
