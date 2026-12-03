@@ -15,7 +15,7 @@ use App\Http\Controllers\Concerns\ResolvesGlobalDateRange;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Reporting\Concerns\ResolvesStandardReportFilters;
 use App\Models\Safety\SafetyEvent;
-use App\Support\ChartBucket;
+use App\Support\{ChartBucket, Tz};
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -37,7 +37,7 @@ class SafetyReportController extends Controller {
         $filters = $this->standardFilters($request, ['user', 'team'], $fromDate, $toDate);
 
         $eventsQuery = SafetyEvent::query()
-            ->whereBetween('occurred_at', [$fromDate, $toDate]);
+            ->whereBetween('occurred_at', Tz::dayBounds($fromDate, $toDate));
         $filters->applyUserAndTeam($eventsQuery, 'reported_by_user_id');
         $events = $eventsQuery->get(['kind', 'severity', 'status', 'occurred_at']);
 
@@ -92,7 +92,7 @@ class SafetyReportController extends Controller {
             $byKey[$bucket['key']] = ['total' => 0, 'closed' => 0];
         }
         foreach ($events as $event) {
-            $key = ChartBucket::keyLabel($granularity, CarbonImmutable::parse((string) $event->occurred_at))[0];
+            $key = ChartBucket::keyLabel($granularity, Tz::day(CarbonImmutable::parse((string) $event->occurred_at)))[0];
             if (! array_key_exists($key, $byKey)) {
                 continue;
             }
@@ -134,7 +134,7 @@ class SafetyReportController extends Controller {
             $byKey[$bucket['key']] = array_fill_keys($statusValues, 0);
         }
         foreach ($events as $event) {
-            $key = ChartBucket::keyLabel($granularity, CarbonImmutable::parse((string) $event->occurred_at))[0];
+            $key = ChartBucket::keyLabel($granularity, Tz::day(CarbonImmutable::parse((string) $event->occurred_at)))[0];
             if (isset($byKey[$key][$event->status->value])) {
                 $byKey[$key][$event->status->value]++;
             }

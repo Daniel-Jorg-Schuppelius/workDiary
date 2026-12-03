@@ -1,7 +1,7 @@
 ---
 title: "Viajes, gastos y dietas"
 topic: travel-expenses.manage
-version: 7
+version: 8
 keywords:
     - nota de gastos
     - gastos de viaje
@@ -64,6 +64,33 @@ traslada al vehículo de flota. Si el vehículo de flota está en **Modo libro d
 viajes**, los kilometrajes son obligatorios y el viaje se fija tras el fin del
 día. Cualquier persona con sesión iniciada puede registrar viajes si su
 organización usa el módulo; un viaje pertenece siempre a quien lo registró.
+
+## Dieta: con o sin pernoctación
+
+Si un viaje pasa de medianoche, el formulario pregunta **¿Pernoctó fuera?**. El valor
+propuesto es Sí a partir de 24 horas; si no, No. Puede cambiarlo.
+
+- **Con pernoctación:** una tarifa parcial para el día de salida y otra para el de
+  regreso, y días completos entre ambos.
+- **Sin pernoctación,** por ejemplo en trabajo nocturno, se aplica el más favorable de dos
+  cálculos.
+- **Cada día por separado:** una tarifa parcial por cada día con más de 8 horas, una
+  tarifa completa por cada día con 24 horas.
+- **Los dos días juntos** (solo con una medianoche): una tarifa parcial con más de 8 horas,
+  una tarifa completa a partir de 24 horas. Vale para el día con la ausencia más larga.
+
+Ejemplos sin pernoctación, tarifas de Alemania: de 20:00 a 06:00 son 10 horas, es decir,
+14 euros. De 22:00 a 05:00 son 7 horas, es decir, nada. De 08:00 a 14:00 del día siguiente
+son más de 8 horas en ambos días, es decir, dos veces 14 euros.
+
+El día sin tarifa propia sigue en la lista. Anote allí las comidas que recibió ese día. En
+un viaje de dos días reducen la única tarifa. Al cambiar la respuesta, las comidas se
+conservan.
+
+Los viajes antiguos sin este dato se calculan como con pernoctación. Si alguno sigue
+siendo un borrador, el formulario pregunta la próxima vez que lo edite. Los viajes
+enviados quedan como están. Un viaje creado a partir de un trayecto tampoco tiene el
+dato al principio: complételo en el diálogo que se abre.
 
 ## Recibo obligatorio
 

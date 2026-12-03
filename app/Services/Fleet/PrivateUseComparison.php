@@ -18,6 +18,7 @@ use App\Models\Asset\EnergyLog;
 use App\Models\Fleet\{Vehicle, VehicleAnnualCost};
 use App\Models\Travel\TravelLog;
 use App\Support\Query\DateRange;
+use App\Support\Tz;
 use Carbon\CarbonImmutable;
 use CommonToolkit\Enums\{CurrencyCode, RoundingMode};
 use CommonToolkit\ValueObjects\{Decimal, Money};
@@ -62,7 +63,7 @@ final class PrivateUseComparison {
 
         $energy = Money::sum(
             EnergyLog::query()->where('vehicle_id', $vehicle->id)->whereNotNull('cost_total')
-                ->whereBetween('started_at', DateRange::days($from, $to))->pluck('cost_total')
+                ->whereBetween('started_at', Tz::dayBounds($from, $to))->pluck('cost_total')
                 ->map(static fn (mixed $cost): Money => Money::of((string) $cost, $currency)),
             $currency,
         );

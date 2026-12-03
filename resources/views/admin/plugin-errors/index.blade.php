@@ -107,7 +107,7 @@
                             <input type="checkbox" class="checkbox checkbox-sm" name="ids[]" value="{{ $err->sqid }}" form="bulk-ack-form" aria-label="{{ __('Fehler auswählen') }}">
                         @endunless
                     </td>
-                    <td class="text-xs text-base-content/70 whitespace-nowrap" title="{{ $err->occurred_at->toDayDateTimeString() }}">
+                    <td class="text-xs text-base-content/70 whitespace-nowrap" title="{{ $err->occurred_at->fdatetime() }}">
                         {{ $err->occurred_at->fdatetime() }}
                         @if ($err->last_occurred_at && ! $err->last_occurred_at->equalTo($err->occurred_at))
                             <span class="block text-muted">{{ __('zuletzt :time', ['time' => $err->last_occurred_at->diffForHumans()]) }}</span>

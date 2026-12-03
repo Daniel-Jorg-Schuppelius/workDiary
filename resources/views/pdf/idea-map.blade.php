@@ -10,7 +10,7 @@
     <h1>{{ $map->title }}</h1>
     <div class="meta">
         {{ __('ideas.col.owner') }}: <strong>{{ $map->owner?->name }}</strong>
-        · {{ __('ideas.export.generated_at') }}: <strong>{{ $generatedAt->format('d.m.Y H:i') }}</strong>
+        · {{ __('ideas.export.generated_at') }}: <strong>{{ $generatedAt->fdatetime() }}</strong>
     </div>
     @if ($map->description)
         <p style="margin-top: 6pt;">{{ $map->description }}</p>

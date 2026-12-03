@@ -40,7 +40,7 @@
 <body>
 @include('pdf._design_intro')
 @if ($claim->status === \App\Enums\Club\ClubFeeClaimStatus::Cancelled)
-    <p class="banner">{{ __('club.fees.pdf.cancelled', ['date' => $claim->cancelled_at?->translatedFormat('d.m.Y')]) }}</p>
+    <p class="banner">{{ __('club.fees.pdf.cancelled', ['date' => $claim->cancelled_at?->orgTz()->translatedFormat('d.m.Y')]) }}</p>
 @endif
 @if ($dunning)
     {{-- Mahnstufe (MVP-851): Zahlungsziel und Gebühr sichtbar, kein neuer Beleg. --}}

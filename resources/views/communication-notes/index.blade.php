@@ -141,7 +141,7 @@
                                 @if ($note->next_action_completed_at)
                                     <x-status-badge tone="success" size="sm">{{ __('communication.badge.followup_done') }}</x-status-badge>
                                 @elseif ($note->next_action_due_at)
-                                    <x-status-badge :tone="$dueOverdue ? 'error' : 'warning'" size="sm">{{ $note->next_action_due_at->fdate() }}</x-status-badge>
+                                    <x-status-badge :tone="$dueOverdue ? 'error' : 'warning'" size="sm">{{ $note->next_action_due_at->orgTz()->fdate() }}</x-status-badge>
                                 @endif
                             @else
                                 <span class="text-muted">—</span>

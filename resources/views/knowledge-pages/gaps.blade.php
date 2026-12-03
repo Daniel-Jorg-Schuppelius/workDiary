@@ -42,7 +42,7 @@
                 <tr class="hover">
                     <td class="font-medium">{{ $gap->term }}@if ($gap->dismissed_at) <x-status-badge tone="ghost" size="xs">{{ __('knowledge_pages.gaps.dismissed') }}</x-status-badge>@endif</td>
                     <td class="text-right tabular-nums">{{ $gap->searches }}</td>
-                    <td class="text-sm">{{ $gap->last_searched_at->fdate() }}</td>
+                    <td class="text-sm">{{ $gap->last_searched_at->orgTz()->fdate() }}</td>
                     <td class="text-right">
                         <div class="flex justify-end gap-1">
                             <x-icon-btn icon="note_add" tone="outline" size="xs" data-entry-modal-trigger :href="route('knowledge.pages.create', ['title' => $gap->term])" :label="__('knowledge_pages.gaps.create_page')" />

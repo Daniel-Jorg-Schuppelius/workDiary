@@ -18,7 +18,7 @@ use App\Plugins\Billbee\Models\BillbeeOrder;
 use App\Plugins\PluginManager;
 use App\Services\Search\Contracts\SearchDomain;
 use App\Services\Search\Dto\SearchDomainFilters;
-use App\Support\CarbonFmt;
+use App\Support\{CarbonFmt, Tz};
 
 /** Billbee-Bestellungen nach Nummer oder Käufer (Feature 181); sichtbar wie die Bestellliste, also nur für Admins. */
 final class BillbeeOrderSearchDomain implements SearchDomain {
@@ -65,7 +65,7 @@ final class BillbeeOrderSearchDomain implements SearchDomain {
                     'subtitle' => implode(' · ', array_filter([
                         $o->customer->name ?? data_get($o->buyer, 'FullName'),
                         $o->channel,
-                        $o->ordered_at !== null ? CarbonFmt::fdate($o->ordered_at) : null,
+                        $o->ordered_at !== null ? CarbonFmt::fdate(Tz::day($o->ordered_at)) : null,
                     ])) ?: null,
                     'url' => route('admin.billbee.index', ['q' => $number]),
                 ];

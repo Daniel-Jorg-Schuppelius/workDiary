@@ -26,7 +26,7 @@
 </head>
 <body>
     <h1>{{ $diary->title }}</h1>
-    <p class="muted">{{ optional($diary->start_at)->fdate() }} · {{ $diary->status?->customerLabel() }}</p>
+    <p class="muted">{{ $diary->start_at?->orgTz()->fdate() }} · {{ $diary->status?->customerLabel() }}</p>
 
     <h2>{{ __('Fotos') }}</h2>
     @if ($photos->isEmpty())
@@ -39,7 +39,7 @@
                     <td>{{ $photo->original_name }}</td>
                     <td>
                         @php $confirmation = $photo->confirmations->first(); @endphp
-                        {{ $confirmation !== null ? $confirmation->confirmed_at->fdate() : '—' }}
+                        {{ $confirmation !== null ? $confirmation->confirmed_at->orgTz()->fdate() : '—' }}
                     </td>
                 </tr>
             @endforeach
@@ -71,7 +71,7 @@
                 <tr>
                     <td>{{ $protocol->title }}</td>
                     <td>{{ $protocol->status->label() }}</td>
-                    <td>{{ optional($protocol->occurred_at)->fdate() }}</td>
+                    <td>{{ $protocol->occurred_at?->orgTz()->fdate() }}</td>
                 </tr>
             @endforeach
         </table>

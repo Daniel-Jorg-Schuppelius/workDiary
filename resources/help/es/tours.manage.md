@@ -31,7 +31,8 @@ vista de mapa ayuda a revisar y optimizar el recorrido.
 planificarse. Se obtienen de la dirección de la intervención al salir de
 los campos de dirección; sin dirección propia se aplica la dirección del
 cliente. Las paradas sin coordenadas permanecen en la ruta, al final, y se
-marcan como tales.
+marcan como tales. Si el servicio de direcciones no está disponible, puede
+guardar igualmente; workDiary lo intenta después de nuevo en segundo plano.
 
 **Propuesta en lugar de automatismo:** «Calcular propuesta» determina un
 orden con horas de llegada y salida por parada. Tiene en cuenta el tiempo

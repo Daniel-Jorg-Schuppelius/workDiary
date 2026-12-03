@@ -17,6 +17,17 @@ return [
         'not_submittable' => 'Solo se pueden presentar borradores y gastos rechazados. Este gasto tiene el estado «:status».',
         'invalid_transition' => 'La acción :action no es posible en el estado :status.',
     ],
+    'per_diem' => [
+        'overnight' => '¿Pernoctó fuera?',
+        'overnight_hint' => 'Solo cuenta en viajes que pasan de medianoche. Sin pernoctación, por ejemplo en trabajo nocturno, solo hay tarifa a partir de más de 8 horas. Se aplica el cálculo más favorable para usted: cada día por separado o los dos días juntos.',
+        'overnight_open' => 'No se ha indicado si hubo pernoctación. El cálculo supone que sí. Complete este dato en «Editar» antes de enviar el viaje.',
+        'overnight_conflict' => 'Un alojamiento proporcionado por el empleador y un viaje sin pernoctación se excluyen entre sí.',
+        'with_overnight' => 'Con pernoctación',
+        'without_overnight' => 'Sin pernoctación',
+        'without_overnight_note' => 'Sin pernoctación se aplica el cálculo más favorable: cada día por separado o los dos días juntos (§ 9 ap. 4a frase 3 EStG, circular BMF del 25.11.2020, n.º 47). Si solo uno de los dos días tiene tarifa, las comidas de ambos días la reducen.',
+        'not_stated' => 'Sin indicar',
+        'nothing_due' => 'Este viaje no da derecho a dieta. No se puede enviar como gasto.',
+    ],
     'receipt' => [
         'no_vendor' => 'Sin proveedor',
         'link_title' => 'Comprobante contable',

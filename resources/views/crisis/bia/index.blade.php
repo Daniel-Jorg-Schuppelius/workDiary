@@ -60,8 +60,8 @@
         </x-slot:head>
         @forelse ($processes as $process)
             <tr class="hover">
-                <td>{{ $process->name }}@unless ($process->is_active) <span class="wd-badge badge-ghost">{{ __('crisis.bia.inactive') }}</span>@endunless</td>
-                <td><span class="wd-badge {{ $process->criticality === \App\Enums\Crisis\CrisisProcessCriticality::Critical ? 'badge-error' : 'badge-ghost' }}">{{ $process->criticality->label() }}</span></td>
+                <td>{{ $process->name }}@unless ($process->is_active) <x-status-badge>{{ __('crisis.bia.inactive') }}</x-status-badge>@endunless</td>
+                <td><x-status-badge :tone="$process->criticality === \App\Enums\Crisis\CrisisProcessCriticality::Critical ? 'error' : 'ghost'">{{ $process->criticality->label() }}</x-status-badge></td>
                 <td class="text-right tabular-nums">{{ $process->rto_hours ?? '—' }}</td>
                 <td class="text-right tabular-nums">{{ $process->rpo_hours ?? '—' }}</td>
                 <td class="text-right tabular-nums">{{ $process->mtpd_hours ?? '—' }}</td>

@@ -262,8 +262,8 @@ class CustomerController extends Controller {
                     $c->currency->value,
                     $c->hourly_rate?->getAmount(),
                     $c->billable ? 'ja' : 'nein',
-                    $c->archived_at?->format('Y-m-d') ?? '',
-                    $c->created_at?->format('Y-m-d') ?? '',
+                    Tz::toLocal($c->archived_at)?->format('Y-m-d') ?? '',
+                    Tz::toLocal($c->created_at)?->format('Y-m-d') ?? '',
                     ...$customFields->exportRow($c),
                 ];
             }

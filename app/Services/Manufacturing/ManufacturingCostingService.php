@@ -15,6 +15,7 @@ namespace App\Services\Manufacturing;
 use App\Enums\Manufacturing\ManufacturingOrderStatus;
 use App\Models\Article\{Article, ArticleVariant};
 use App\Models\Manufacturing\{ManufacturingOrder, ManufacturingOrderMaterial};
+use App\Support\Tz;
 use Carbon\CarbonImmutable;
 use CommonToolkit\Helper\Data\NumberHelper;
 
@@ -59,7 +60,7 @@ class ManufacturingCostingService {
         $orders = ManufacturingOrder::query()
             ->where('article_id', $articleId)
             ->where('status', ManufacturingOrderStatus::Completed->value)
-            ->whereBetween('completed_at', [$from, $to])
+            ->whereBetween('completed_at', Tz::dayBounds($from, $to))
             ->orderBy('completed_at')
             ->orderBy('id')
             ->with(['variant:id,sku,name', 'procedureVersion:id,version'])

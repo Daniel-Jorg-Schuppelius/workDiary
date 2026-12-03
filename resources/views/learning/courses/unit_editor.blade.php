@@ -302,7 +302,7 @@
                                             @if ($track->awaitsReview())
                                                 <span class="text-xs text-warning">{{ __('media.label.awaits_review') }}</span>
                                             @elseif ($track->reviewed_at)
-                                                <span class="text-xs text-muted">{{ __('media.label.reviewed_on', ['date' => $track->reviewed_at->isoFormat('L')]) }}</span>
+                                                <span class="text-xs text-muted">{{ __('media.label.reviewed_on', ['date' => $track->reviewed_at->orgTz()->isoFormat('L')]) }}</span>
                                             @endif
                                             <span class="grow"></span>
                                             @if ($track->awaitsReview())

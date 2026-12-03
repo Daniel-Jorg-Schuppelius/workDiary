@@ -16,7 +16,7 @@ use App\Models\Platform\User;
 use App\Plugins\PluginManager;
 use App\Services\Search\Contracts\SearchDomain;
 use App\Services\Search\Dto\SearchDomainFilters;
-use App\Support\CarbonFmt;
+use App\Support\{CarbonFmt, Tz};
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -71,7 +71,7 @@ abstract class ShopOrderSearchDomain implements SearchDomain {
                 'subtitle' => implode(' · ', array_filter([
                     $order->customer->name ?? $order->buyerLabel(),
                     $order->getAttribute('status')?->label(),
-                    $order->getAttribute('ordered_at') !== null ? CarbonFmt::fdate($order->getAttribute('ordered_at')) : null,
+                    $order->getAttribute('ordered_at') !== null ? CarbonFmt::fdate(Tz::day($order->getAttribute('ordered_at'))) : null,
                 ])) ?: null,
                 'url' => route('admin.' . $this->pluginId() . '.index', ['q' => $order->getAttribute('order_number') ?? $order->getAttribute('remote_order_id')]),
             ])

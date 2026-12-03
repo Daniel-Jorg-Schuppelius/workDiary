@@ -17,6 +17,17 @@ return [
         'not_submittable' => 'Only drafts and rejected expenses can be submitted. This expense has the status “:status”.',
         'invalid_transition' => 'The action :action is not possible in status :status.',
     ],
+    'per_diem' => [
+        'overnight' => 'Stayed overnight?',
+        'overnight_hint' => 'Only counts for trips past midnight. Without an overnight stay, for example for night work, a rate is due only for more than 8 hours. The calculation that is better for you applies: each day on its own or both days together.',
+        'overnight_open' => 'It is not stated whether there was an overnight stay. The calculation assumes one. Please add this under “Edit” before you submit the trip.',
+        'overnight_conflict' => 'Accommodation provided by the employer and a trip without an overnight stay exclude each other.',
+        'with_overnight' => 'With overnight stay',
+        'without_overnight' => 'Without overnight stay',
+        'without_overnight_note' => 'Without an overnight stay, the better calculation applies: each day on its own or both days together (section 9 (4a) sentence 3 EStG, BMF letter of 25 November 2020, para. 47). If only one of two days has a rate, the meals of both days reduce it.',
+        'not_stated' => 'Not stated',
+        'nothing_due' => 'No per-diem allowance is due for this trip. It cannot be submitted as an expense.',
+    ],
     'receipt' => [
         'no_vendor' => 'No vendor',
         'link_title' => 'Accounting voucher',

@@ -8,8 +8,8 @@
 --}}
 {{-- Antworten einer Selbstauskunft und Prüfung (MVP-937). Erwartet: $request, $lines, $canManage --}}
 <x-modal :title="$request->questionnaire?->name ?? __('supplier_questionnaire.title')" :eyebrow="$request->supplier?->name" icon="fact_check" tone="primary" :close-label="__('Schließen')">
-    <p class="text-sm"><span class="wd-badge badge-ghost">{{ $request->status->label() }}</span>
-        @if ($request->submitted_at) · {{ __('supplier_questionnaire.submitted_at', ['date' => $request->submitted_at->fdate()]) }}@endif
+    <p class="text-sm"><x-status-badge>{{ $request->status->label() }}</x-status-badge>
+        @if ($request->submitted_at) · {{ __('supplier_questionnaire.submitted_at', ['date' => $request->submitted_at->orgTz()->fdate()]) }}@endif
         @if ($request->valid_until) · {{ __('supplier_questionnaire.valid_until', ['date' => $request->valid_until->fdate()]) }}@endif
     </p>
     @if ($request->submitted_at)
@@ -21,7 +21,7 @@
             @endforeach
         </dl>
     @else
-        <p class="mt-3 text-sm text-muted">{{ __('supplier_questionnaire.waiting', ['email' => $request->recipient_email, 'date' => $request->expires_at->fdate()]) }}</p>
+        <p class="mt-3 text-sm text-muted">{{ __('supplier_questionnaire.waiting', ['email' => $request->recipient_email, 'date' => $request->expires_at->orgTz()->fdate()]) }}</p>
     @endif
     @if ($request->note)<p class="mt-3 text-sm"><span class="font-medium">{{ __('supplier_questionnaire.field.note') }}:</span> {{ $request->note }}</p>@endif
 

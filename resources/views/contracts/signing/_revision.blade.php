@@ -273,7 +273,7 @@
                             @csrf
                             <x-select-field name="predecessor_id" id="predecessor-{{ $sq }}" :label="__('contract-signing.field.predecessor')" required>
                                 @foreach ($supersedable as $candidate)
-                                    <option value="{{ $candidate->sqid }}">{{ $candidate->label() }} — {{ $candidate->completed_at?->fdate() }}</option>
+                                    <option value="{{ $candidate->sqid }}">{{ $candidate->label() }} — {{ $candidate->completed_at?->orgTz()->fdate() }}</option>
                                 @endforeach
                             </x-select-field>
                             <x-input-field name="effective_on" id="effective-on-{{ $sq }}" type="date" :label="__('contract-signing.field.effective_on')" :value="\App\Support\Tz::today()->toDateString()" required />

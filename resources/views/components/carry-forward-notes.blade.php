@@ -77,7 +77,7 @@
                         <x-icon name="task_alt" class="align-middle text-success" />
                         <span class="line-through opacity-70">{{ $cfNote->note }}</span>
                         <span class="block pl-6 text-xs text-muted">
-                            {{ __('carry_forward.resolved_by', ['name' => $cfNote->resolver?->name ?? '—', 'date' => $cfNote->resolved_at?->fdate() ?? '—']) }}@if ($cfNote->resolution_note) — {{ $cfNote->resolution_note }}@endif
+                            {{ __('carry_forward.resolved_by', ['name' => $cfNote->resolver?->name ?? '—', 'date' => $cfNote->resolved_at?->orgTz()->fdate() ?? '—']) }}@if ($cfNote->resolution_note) — {{ $cfNote->resolution_note }}@endif
                         </span>
                     </li>
                 @endforeach

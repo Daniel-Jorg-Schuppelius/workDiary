@@ -14,6 +14,7 @@ namespace App\Mail;
 
 use App\Models\Platform\Organization;
 use App\Models\Supplier\SupplierQuestionnaireRequest;
+use App\Support\Tz;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
@@ -39,7 +40,7 @@ class SupplierQuestionnaireMail extends Mailable implements ShouldQueue {
             'org' => $this->organization()->name,
             'name' => (string) $request->questionnaire?->name,
             'url' => route('supplier-questionnaire.public', $this->token),
-            'until' => $request->expires_at->format('d.m.Y'),
+            'until' => Tz::day($request->expires_at, $this->organization())->format('d.m.Y'),
         ]);
 
         return new Content(view: 'mail.document', text: 'mail.document-text', with: ['html' => nl2br(e($text)), 'text' => $text]);

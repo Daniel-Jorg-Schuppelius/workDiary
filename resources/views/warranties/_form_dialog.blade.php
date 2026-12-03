@@ -71,7 +71,7 @@
                 <option value="">—</option>
                 @foreach ($protocols as $protocol)
                     {{-- Fristbeginn ist der Abnahmetag: die Wahl belegt „Beginn“ vor (data-prefill-date). --}}
-                    <option value="{{ $protocol->sqid }}" data-prefill-date="{{ $protocol->occurred_at?->orgTz()->toDateString() }}" @selected(old('protocol_id', $sqidOf(\App\Models\Protocol\Protocol::class, $period?->protocol_id)) === $protocol->sqid)>{{ $protocol->title }} ({{ optional($protocol->occurred_at)->fdate() }})</option>
+                    <option value="{{ $protocol->sqid }}" data-prefill-date="{{ $protocol->occurred_at?->orgTz()->toDateString() }}" @selected(old('protocol_id', $sqidOf(\App\Models\Protocol\Protocol::class, $period?->protocol_id)) === $protocol->sqid)>{{ $protocol->title }} ({{ $protocol->occurred_at?->orgTz()->fdate() }})</option>
                 @endforeach
             </select>
         </div>

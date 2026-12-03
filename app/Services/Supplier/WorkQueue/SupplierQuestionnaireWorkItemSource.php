@@ -20,7 +20,7 @@ use App\Models\Supplier\SupplierQuestionnaireRequest;
 use App\Services\Licensing\FeatureFlagResolver;
 use App\Services\WorkQueue\Contracts\WorkItemSource;
 use App\Services\WorkQueue\Dto\WorkItem;
-use App\Support\CarbonFmt;
+use App\Support\{CarbonFmt, Tz};
 use Illuminate\Support\Facades\Gate;
 
 /** Beantwortete Lieferanten-Selbstauskünfte zur Prüfung (MVP-937); prüfen darf, wer Lieferanten bearbeitet. */
@@ -65,7 +65,7 @@ final class SupplierQuestionnaireWorkItemSource implements WorkItemSource {
                 url: route(self::ROUTE),
                 detail: implode(' · ', array_filter([
                     $request->questionnaire->name ?? null,
-                    $request->submitted_at !== null ? CarbonFmt::fdate($request->submitted_at) : null,
+                    $request->submitted_at !== null ? CarbonFmt::fdate(Tz::day($request->submitted_at)) : null,
                 ])) ?: null,
                 // Liegezeit (MVP-1670): letzte Änderung am Gegenstand.
                 movedAt: WorkItem::lastMoved($request->updated_at),

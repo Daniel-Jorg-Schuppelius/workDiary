@@ -24,7 +24,7 @@
 
 @section('pdf-meta')
     {{ __('Reportcode:') }} agile_sprint_cockpit_v{{ $velocity->metricVersion }} ·
-    {{ __('Berechnungsstand:') }} {{ $velocity->computedAt->isoFormat('L LT') }} ·
+    {{ __('Berechnungsstand:') }} {{ $velocity->computedAt->orgTz()->isoFormat('L LT') }} ·
     {{ __('Board:') }} {{ $board->name }} ({{ $board->method }})
     @if ($sprint) · {{ __('Sprint:') }} {{ $sprint->name }} @endif
 @endsection

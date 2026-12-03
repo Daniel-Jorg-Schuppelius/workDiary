@@ -11,7 +11,8 @@
 namespace App\Models\Time;
 
 use App\Enums\TimeExport\TimeExportStatus;
-use App\Models\Concerns\{Auditable, BelongsToOrganization, HasJournal};
+use App\Models\Concerns\{Auditable, BelongsToOrganization, HasJournal, HasSqid};
+use App\Models\Contracts\AcceptsNumericRouteKey;
 use App\Models\Platform\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\{BelongsTo, HasMany};
@@ -47,8 +48,9 @@ use Illuminate\Support\Carbon;
  * @property Carbon $created_at
  * @property Carbon $updated_at
  */
-class TimeExport extends Model {
+class TimeExport extends Model implements AcceptsNumericRouteKey {
     use HasJournal;
+    use HasSqid;
 
     /** @var class-string<TimeExportEvent> Journal des Trägers (MVP-864) */
     protected static string $journalClass = TimeExportEvent::class;

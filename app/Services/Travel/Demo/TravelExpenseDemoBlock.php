@@ -123,6 +123,7 @@ final class TravelExpenseDemoBlock implements DemoBlock {
                 'started_at' => $departure->utc(),
                 'ended_at' => $departure->addDay()->setTime(18, 30)->utc(),
                 'accommodation_provided' => false,
+                'is_overnight' => true,
                 'created_by' => $operatorB->id,
             ]);
             $perDiem = 1;

@@ -84,10 +84,29 @@ final class HelpdeskReportTest extends TestCase {
         $this->assertSame(1, $volume[$week]['Support']);
     }
 
-    public function test_metric_version_is_three_after_mvp338(): void {
+    /**
+     * MVP-1952: Sonntag, 22:30 Uhr UTC ist im Sommer in Berlin schon Montag; im Winter beginnt der Tag um 23:00 Uhr UTC.
+     */
+    public function test_weeks_and_months_follow_the_local_day(): void {
+        $this->org->update(['timezone' => 'Europe/Berlin']);
+        app()->instance('currentOrganization', $this->org->fresh());
+        $metrics = app(HelpdeskMetricsService::class);
+        $ticket = fn (string $at) => ServiceTicket::factory()->create(['organization_id' => $this->org->id, 'queue_id' => null, 'status' => ServiceTicketStatus::InProgress, 'reported_at' => Carbon::parse($at)]);
+        $ticket('2027-07-11 22:30:00');
+        $ticket('2027-12-31 23:30:00');
+
+        $this->assertSame(['2027-W28'], array_keys($metrics->volumeByQueue(Carbon::parse('2027-07-12'), Carbon::parse('2027-07-12'))));
+        $this->assertSame([], $metrics->volumeByQueue(Carbon::parse('2027-07-05'), Carbon::parse('2027-07-11')));
+        $this->assertSame(1, $metrics->slaCompliance(Carbon::parse('2028-01-01'), Carbon::parse('2028-01-01'))['total']);
+        $months = collect($metrics->monthlyTrends(Carbon::parse('2028-01-15'), 2))->pluck('created', 'month')->all();
+        $this->assertSame(['2027-12' => 0, '2028-01' => 1], $months);
+    }
+
+    public function test_metric_version_is_four_after_mvp1952(): void {
         // DoD MVP-159: neue Kennzahlen = neue Definitionsversion —
-        // v3 seit MVP-338 (recurringDespiteArticle, Bauturbo A20).
-        $this->assertSame(3, HelpdeskMetricsService::METRIC_VERSION);
+        // v3 seit MVP-338 (recurringDespiteArticle, Bauturbo A20), v4 seit
+        // MVP-1952 (Tage, Wochen und Monate nach Ortstag).
+        $this->assertSame(4, HelpdeskMetricsService::METRIC_VERSION);
     }
 
     public function test_aging_histogram_reproduces_hand_fixture(): void {

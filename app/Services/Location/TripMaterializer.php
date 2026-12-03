@@ -18,7 +18,6 @@ use App\Models\Location\LocationPendingTrip;
 use App\Models\Platform\User;
 use App\Models\Travel\TravelLog;
 use App\Services\Routing\Contracts\TravelLogRecorder;
-use App\Support\Tz;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -45,13 +44,16 @@ class TripMaterializer {
         }
 
         return DB::transaction(function () use ($trip, $resolver, $input): TravelLog {
+            // Die Ortung führt UTC, das Fahrtenbuch die Ortszeit des Fahrers (MVP-1960).
+            $driver = User::query()->find($trip->user_id);
+            $startedAt = TravelLog::wallTime($trip->started_at, $driver);
             $log = $this->travelLogs->create([
                 'organization_id' => $trip->organization_id,
                 'user_id' => $trip->user_id,
                 'vehicle_id' => $input['vehicle_id'] ?? null,
-                'date' => Tz::toLocal($trip->started_at)?->toDateString(),
-                'started_at' => $trip->started_at,
-                'ended_at' => $trip->ended_at,
+                'date' => substr((string) $startedAt, 0, 10),
+                'started_at' => $startedAt,
+                'ended_at' => TravelLog::wallTime($trip->ended_at, $driver),
                 'duration_minutes' => (int) $trip->started_at->diffInMinutes($trip->ended_at),
                 'from_address' => $trip->from_label,
                 'to_address' => $trip->to_label,

@@ -97,7 +97,7 @@
                 <td class="text-sm tabular-nums">{{ $export->period_from->fdate() }} – {{ $export->period_to->fdate() }}</td>
                 <td>
                     {{-- Lauf-Status ohne Polling: die Seite zeigt den Stand des letzten Aufrufs (MVP-722). --}}
-                    <span class="wd-badge badge-{{ $export->status->tone() }}">{{ $export->status->label() }}</span>
+                    <x-status-badge :tone="$export->status->tone()">{{ $export->status->label() }}</x-status-badge>
                     @if ($export->error !== null)
                         <span class="block text-xs text-error/80">{{ \Illuminate\Support\Str::limit($export->error, 80) }}</span>
                     @endif

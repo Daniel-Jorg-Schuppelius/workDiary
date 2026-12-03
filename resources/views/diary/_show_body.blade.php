@@ -19,7 +19,7 @@
             <x-status-badge :tone="$dispatchStatus->tone()" outline>{{ __('dispatch.badge_prefix') }}: {{ $dispatchStatus->label() }}</x-status-badge>
             <span class="text-sm text-base-content/70">{{ optional($diary->user)->name ?? '—' }}</span>
             @if ($diary->is_archived)
-                <x-status-badge tone="neutral">{{ __('Archiviert') }}{{ $diary->archived_at ? ' · ' . $diary->archived_at->fdate() : '' }}</x-status-badge>
+                <x-status-badge tone="neutral">{{ __('Archiviert') }}{{ $diary->archived_at ? ' · ' . $diary->archived_at->orgTz()->fdate() : '' }}</x-status-badge>
             @endif
             @if ($diary->legacy_id)
                 <x-status-badge tone="warning" outline>
@@ -38,7 +38,7 @@
         <div class="mb-4 flex flex-wrap items-center gap-2 text-sm text-base-content/70">
             <span class="inline-flex items-center gap-1"><x-icon name="person" size="1rem" /> {{ optional($diary->user)->name ?? '—' }}</span>
             @if ($diary->is_archived)
-                <x-status-badge tone="neutral">{{ __('Archiviert') }}{{ $diary->archived_at ? ' · ' . $diary->archived_at->fdate() : '' }}</x-status-badge>
+                <x-status-badge tone="neutral">{{ __('Archiviert') }}{{ $diary->archived_at ? ' · ' . $diary->archived_at->orgTz()->fdate() : '' }}</x-status-badge>
             @endif
             @if ($diary->legacy_id)
                 <x-status-badge tone="warning" outline>Legacy #{{ $diary->legacy_id }}</x-status-badge>

@@ -25,6 +25,9 @@ return [
 
     // HTTP error pages (041-P0, MVP-053)
     'busy' => 'These data are being changed by another operation right now. Please try again in a moment.',
+    'geocoder_unavailable' => 'The address service cannot be reached right now.',
+    'geocoder_later' => 'Address service cannot be reached right now. You can save; the coordinates will be added afterwards.',
+    'geocoder_missing' => 'Address service cannot be reached right now. You can save; the coordinates will then be missing.',
 
     'request_id' => 'Request ID',
     'report_problem' => 'Report a problem',

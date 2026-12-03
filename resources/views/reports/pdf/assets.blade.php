@@ -43,7 +43,7 @@
                     <td class="num">{{ $row['recurringDefectCount'] }}</td>
                     <td class="num">{{ $row['maintenanceSessions'] }}</td>
                     <td class="num">{{ $row['maintenanceMinutes'] }}</td>
-                    <td>{{ $row['lastIncidentAt'] ? \Illuminate\Support\Carbon::parse($row['lastIncidentAt'])->fdate() : '—' }}</td>
+                    <td>{{ $row['lastIncidentAt'] ? \Illuminate\Support\Carbon::parse($row['lastIncidentAt'])->orgTz()->fdate() : '—' }}</td>
                 </tr>
             @endforeach
         </tbody>

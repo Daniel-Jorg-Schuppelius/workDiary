@@ -94,7 +94,7 @@
                         </td>
                         <td class="text-sm text-base-content/70">
                             @if ($r->decided_at)
-                                {{ $r->decidedBy?->name ?? '—' }} · {{ $r->decided_at->fdate() }}
+                                {{ $r->decidedBy?->name ?? '—' }} · {{ $r->decided_at->orgTz()->fdate() }}
                                 @if ($r->decision_note)
                                     <span class="italic">„{{ \Illuminate\Support\Str::limit($r->decision_note, 60) }}"</span>
                                 @endif

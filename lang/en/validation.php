@@ -500,6 +500,7 @@ return [
         'accessories' => 'Accessories',
         'accessories.*' => 'Accessory',
         'accommodation_provided' => 'Accommodation provided',
+        'is_overnight' => 'Stayed overnight',
         'account' => 'Account',
         'account_holder' => 'Account holder',
         'accounting_category_id' => 'Accounting category',

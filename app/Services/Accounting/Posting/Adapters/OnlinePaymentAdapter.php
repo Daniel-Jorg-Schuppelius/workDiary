@@ -49,7 +49,7 @@ class OnlinePaymentAdapter extends AbstractPostingAdapter {
         $query = OnlinePayment::query()
             ->where('organization_id', $organization->id)
             ->whereIn('status', [OnlinePaymentStatus::Paid->value, OnlinePaymentStatus::Refunded->value]);
-        DateRange::whereTimestampBetween($query, 'paid_at', $from, $to);
+        DateRange::whereTimestampBetween($query, 'paid_at', $from, $to, $organization);
         /** @var Collection<int, Model> $payments */
         $payments = $query->with('invoice')->orderBy('paid_at')->get();
 

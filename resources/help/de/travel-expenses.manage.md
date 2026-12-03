@@ -1,7 +1,7 @@
 ---
 title: "Fahrten, Spesen & Pauschalen"
 topic: travel-expenses.manage
-version: 7
+version: 8
 keywords:
     - Reisekostenabrechnung
     - Spesenabrechnung
@@ -69,6 +69,34 @@ wird ins Fuhrpark-Fahrzeug übernommen. Steht das Fuhrpark-Fahrzeug im
 Tagesende festgeschrieben. Fahrten erfassen kann jede angemeldete Person,
 sofern Ihre Organisation das Modul nutzt; eine Fahrt gehört immer der Person,
 die sie erfasst hat.
+
+## Verpflegungspauschale: mit oder ohne Übernachtung
+
+Geht eine Reise über Mitternacht, fragt das Formular **Auswärts übernachtet?**.
+Vorbelegt ist Ja ab 24 Stunden, sonst Nein. Sie können umstellen.
+
+- **Mit Übernachtung:** je ein Teilsatz für den An- und den Abreisetag, dazwischen
+  volle Tage.
+- **Ohne Übernachtung,** zum Beispiel bei Nachtarbeit, gilt die günstigere von zwei
+  Rechnungen.
+- **Jeder Tag für sich:** ein Teilsatz für jeden Tag mit mehr als 8 Stunden, ein voller
+  Satz für jeden Tag mit 24 Stunden.
+- **Beide Tage zusammen** (nur bei einer Mitternacht): ein Teilsatz ab mehr als
+  8 Stunden, ein voller Satz ab 24 Stunden. Er gilt für den Tag mit der längeren
+  Abwesenheit.
+
+Beispiele ohne Übernachtung, Sätze für Deutschland: 20 bis 6 Uhr sind 10 Stunden, also
+14 Euro. 22 bis 5 Uhr sind 7 Stunden, also nichts. 8 Uhr bis 14 Uhr am nächsten Tag sind
+an beiden Tagen mehr als 8 Stunden, also zweimal 14 Euro.
+
+Der Tag ohne eigenen Satz bleibt in der Liste stehen. Tragen Sie dort die Mahlzeiten
+ein, die Sie an ihm bekommen haben. Bei einer Reise über zwei Tage kürzen sie den einen
+Satz. Beim Umstellen bleiben die Mahlzeiten erhalten.
+
+Ältere Reisen ohne diese Angabe werden wie mit Übernachtung gerechnet. Ist eine davon
+noch ein Entwurf, fragt das Formular beim nächsten Bearbeiten. Eingereichte Reisen
+bleiben, wie sie sind. Auch eine Reise, die aus einer Fahrt entsteht, hat zuerst keine
+Angabe: Ergänzen Sie sie im Dialog, der sich dann öffnet.
 
 ## Belegpflicht
 

@@ -34,11 +34,11 @@
         @if ($connection->privacy_reviewed_at !== null)
             <p class="text-xs text-muted">
                 {{ __('ai.privacy.approval.reviewed', [
-                    'date' => $connection->privacy_reviewed_at->isoFormat('L'),
+                    'date' => $connection->privacy_reviewed_at->orgTz()->isoFormat('L'),
                     'name' => $reviewer?->name ?? '—',
                 ]) }}
                 @if ($expiresAt !== null)
-                    · {{ __('ai.privacy.approval.expires', ['date' => $expiresAt->isoFormat('L')]) }}
+                    · {{ __('ai.privacy.approval.expires', ['date' => $expiresAt->orgTz()->isoFormat('L')]) }}
                 @endif
             </p>
         @endif
@@ -55,7 +55,7 @@
         @if ($document !== null)
             <p class="text-xs">
                 <a class="link" href="{{ \App\Http\Controllers\Attachments\AttachmentController::downloadUrl($document) }}">{{ $document->original_name }}</a>
-                <span class="text-muted">· {{ $document->created_at?->isoFormat('L') }}</span>
+                <span class="text-muted">· {{ $document->created_at?->orgTz()->isoFormat('L') }}</span>
             </p>
         @endif
         <x-checkbox-field name="is_eu_processing" :toggle="false" :label="__('ai.privacy.confirm.eu')"

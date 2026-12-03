@@ -193,7 +193,7 @@ final class HelpdeskReportExportTest extends TestCase {
             ->assertHeader('Content-Type', 'text/csv; charset=UTF-8');
 
         $content = (string) $response->getContent();
-        $this->assertStringContainsString('#report:helpdesk_fcr_v3', $content);
+        $this->assertStringContainsString('#report:helpdesk_fcr_v4', $content);
         $this->assertStringContainsString('metric_version', $content);
         $this->assertStringContainsString('fcr_rate_percent', $content);
 

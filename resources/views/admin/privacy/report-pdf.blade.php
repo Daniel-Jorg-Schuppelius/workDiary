@@ -59,7 +59,7 @@
 @section('pdf-meta')
     {{ __('Organisation') }}: {{ $organization->name }} ·
     {{ __('Betriebsmodus') }}: {{ $modeLabel }} ·
-    {{ __('Stichtag') }}: {{ $generated_at->format('d.m.Y H:i') }}
+    {{ __('Stichtag') }}: {{ $generated_at->fdatetime() }}
 @endsection
 
 @section('pdf-table')
@@ -128,13 +128,13 @@
     <h2>{{ __('Mandantenexporte') }}</h2>
     <table>
         <tr><th>{{ __('Anzahl Audit-Ereignisse') }}</th><td>{{ $export_count }}</td></tr>
-        <tr><th>{{ __('Letztes Ereignis') }}</th><td>{{ $exportLast?->format('d.m.Y H:i') ?? '—' }}</td></tr>
+        <tr><th>{{ __('Letztes Ereignis') }}</th><td>{{ $exportLast?->fdatetime() ?? '—' }}</td></tr>
     </table>
 
     <h2>{{ __('Letzte Supportzugriffe') }}</h2>
     <table>
         <tr><th>{{ __('Anzahl Audit-Ereignisse') }}</th><td>{{ $support_count }}</td></tr>
-        <tr><th>{{ __('Letztes Ereignis') }}</th><td>{{ $supportLast?->format('d.m.Y H:i') ?? '—' }}</td></tr>
+        <tr><th>{{ __('Letztes Ereignis') }}</th><td>{{ $supportLast?->fdatetime() ?? '—' }}</td></tr>
     </table>
 
     <h2>{{ __('DSGVO-Aktionen') }}</h2>
@@ -148,6 +148,6 @@
     </table>
 
     <p class="footer">
-        {{ config('app.name') }} · {{ $organization->name }} · {{ $generated_at->format('d.m.Y H:i') }}
+        {{ config('app.name') }} · {{ $organization->name }} · {{ $generated_at->fdatetime() }}
     </p>
 @endsection

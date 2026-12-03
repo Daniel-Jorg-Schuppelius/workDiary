@@ -15,8 +15,7 @@ namespace App\Services\Sales;
 use App\Enums\Sales\{LeadSource, LeadStatus};
 use App\Models\Audit\AuditLog;
 use App\Models\Sales\Lead;
-use App\Support\MorphMap;
-use App\Support\Query\DateRange;
+use App\Support\{MorphMap, Tz};
 use Carbon\CarbonImmutable;
 
 /**
@@ -31,9 +30,8 @@ final class LeadReport {
     public function build(int $organizationId, CarbonImmutable $from, CarbonImmutable $to): array {
         $leads = Lead::query()
             ->where('organization_id', $organizationId)
-            // Halboffen über die Tagesgrenzen: Leitungssicht und Monatsbericht reichen den letzten Tag ohne Uhrzeit herein.
-            ->where('created_at', '>=', DateRange::dayStart($from))
-            ->where('created_at', '<', DateRange::dayAfter($to))
+            // Über die Tagesgrenzen: Leitungssicht und Monatsbericht reichen den letzten Tag ohne Uhrzeit herein.
+            ->whereBetween('created_at', Tz::dayBounds($from, $to))
             ->get(['id', 'source', 'status', 'created_at']);
 
         $convertedAt = AuditLog::query()

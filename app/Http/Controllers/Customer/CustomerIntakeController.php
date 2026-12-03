@@ -21,7 +21,7 @@ use App\Models\Customer\CustomerIntake;
 use App\Models\Platform\User;
 use App\Models\Sales\Quote;
 use App\Services\Customer\Intake\{CustomerIntakeHandoverService, CustomerIntakeQuoteService, CustomerIntakeService, CustomerIntakeStages, CustomerIntakeUploadChannels};
-use App\Support\Sqid;
+use App\Support\{Sqid, Tz};
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Support\Facades\{Gate, Storage};
 use Illuminate\Validation\ValidationException;
@@ -57,7 +57,7 @@ class CustomerIntakeController extends Controller {
 
         $intakes = CustomerIntake::query()
             ->with(['customer:id,name', 'assignee:id,name', 'quote:id,status,number,version,valid_until'])
-            ->where(fn ($query) => $query->whereIn('status', $open)->orWhereBetween('closed_at', [$from, $to]))
+            ->where(fn ($query) => $query->whereIn('status', $open)->orWhereBetween('closed_at', Tz::dayBounds($from, $to)))
             ->when($status !== null, fn ($query) => $query->where('status', $status?->value))
             ->when($showOpen, fn ($query) => $query->whereIn('status', $open))
             ->when($kind !== null, fn ($query) => $query->where('kind', $kind?->value))

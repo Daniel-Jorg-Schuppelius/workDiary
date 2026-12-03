@@ -16,6 +16,8 @@ use App\Enums\Sync\SyncCommandStatus;
 use App\Enums\User\Permission;
 use App\Http\Controllers\Controller;
 use App\Models\Integration\SyncCommand;
+use App\Support\Tz;
+use CommonToolkit\Helper\Data\DateHelper;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
@@ -50,11 +52,11 @@ class OfflineSyncController extends Controller {
         if ($filters['type'] !== '') {
             $query->where('type', $filters['type']);
         }
-        if ($filters['from'] !== '') {
-            $query->where('created_at', '>=', $filters['from'] . ' 00:00:00');
+        if (DateHelper::isDateTime($filters['from'], 'Y-m-d')) {
+            $query->where('created_at', '>=', Tz::dayBounds($filters['from'], $filters['from'])[0]);
         }
-        if ($filters['to'] !== '') {
-            $query->where('created_at', '<=', $filters['to'] . ' 23:59:59');
+        if (DateHelper::isDateTime($filters['to'], 'Y-m-d')) {
+            $query->where('created_at', '<=', Tz::dayBounds($filters['to'], $filters['to'])[1]);
         }
 
         // Zähler je Ergebnis über den GESAMTEN Bestand (nicht die gefilterte

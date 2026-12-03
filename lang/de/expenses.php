@@ -17,6 +17,17 @@ return [
         'not_submittable' => 'Einreichen lassen sich nur Entwürfe und abgelehnte Spesen. Diese Spese hat den Status „:status“.',
         'invalid_transition' => 'Die Aktion :action ist im Status :status nicht möglich.',
     ],
+    'per_diem' => [
+        'overnight' => 'Auswärts übernachtet?',
+        'overnight_hint' => 'Zählt nur bei Reisen über Mitternacht. Ohne Übernachtung, zum Beispiel bei Nachtarbeit, gibt es einen Satz erst ab mehr als 8 Stunden. Gerechnet wird, was für Sie günstiger ist: jeder Tag für sich oder beide Tage zusammen.',
+        'overnight_open' => 'Es ist nicht angegeben, ob auswärts übernachtet wurde. Gerechnet wird mit Übernachtung. Bitte ergänzen Sie die Angabe über „Bearbeiten“, bevor Sie die Reise einreichen.',
+        'overnight_conflict' => 'Eine vom Arbeitgeber gestellte Übernachtung und eine Reise ohne Übernachtung schließen sich aus.',
+        'with_overnight' => 'Mit Übernachtung',
+        'without_overnight' => 'Ohne Übernachtung',
+        'without_overnight_note' => 'Ohne Übernachtung gilt die günstigere Rechnung: jeder Tag für sich oder beide Tage zusammen (§ 9 Abs. 4a Satz 3 EStG, BMF-Schreiben vom 25.11.2020, Rz. 47). Steht bei zwei Tagen nur einem ein Satz zu, kürzen ihn die Mahlzeiten beider Tage.',
+        'not_stated' => 'Nicht angegeben',
+        'nothing_due' => 'Für diese Reise fällt keine Verpflegungspauschale an. Sie lässt sich nicht als Spese einreichen.',
+    ],
     'receipt' => [
         'no_vendor' => 'Ohne Anbieter',
         'link_title' => 'Buchungsbeleg',

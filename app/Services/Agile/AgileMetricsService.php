@@ -15,9 +15,11 @@ namespace App\Services\Agile;
 use App\Enums\Agile\{AgileColumnCategory, AgileSprintStatus};
 use App\Models\Agile\{AgileBoard, AgileBoardColumn, AgileEvent, AgileSprint};
 use App\Services\Agile\Metrics\MetricResult;
+use App\Support\Tz;
+use Carbon\{CarbonImmutable, CarbonInterface};
 use CommonToolkit\Enums\PercentileMethod;
 use CommonToolkit\Helper\Data\NumberHelper;
-use Illuminate\Support\{Carbon, Collection};
+use Illuminate\Support\Collection;
 
 /**
  * Agile Kennzahlen (Feature 064, MVP-143) — Kern für die Berichte P8–P10.
@@ -25,10 +27,11 @@ use Illuminate\Support\{Carbon, Collection};
  * gerechnet (DoD „aus Ereignissen reproduzierbar"); Spalten-IDs werden über
  * die aktuelle Spaltenliste auf Kategorien abgebildet. Definitionen sind
  * versioniert (METRIC_VERSION) — Formeländerungen erhöhen die Version,
- * Ergebnisse tragen sie im DTO.
+ * Ergebnisse tragen sie im DTO. Tage und Wochen sind Ortstage der
+ * Organisation (v2, MVP-1952), damit alle dieselben Zahlen sehen.
  */
 class AgileMetricsService {
-    public const int METRIC_VERSION = 1;
+    public const int METRIC_VERSION = 2;
 
     /**
      * Velocity: done_points je abgeschlossenem Sprint desselben Boards
@@ -97,14 +100,16 @@ class AgileMetricsService {
         }
 
         // Erster done-Eintritt je Sprint-Item (column.moved auf done-Spalte).
-        $doneAt = $this->firstCategoryEntries($this->board($sprint), AgileColumnCategory::Done, $events)
+        $board = $this->board($sprint);
+        $organization = $board->organization;
+        $doneAt = $this->firstCategoryEntries($board, AgileColumnCategory::Done, $events)
             ->only($pointsByItem->keys()->all());
 
-        $endOfRange = $sprint->completed_at ?? $sprint->ends_on ?? now();
+        $lastDay = ($sprint->completed_at !== null ? Tz::day($sprint->completed_at, $organization) : $sprint->ends_on ?? Tz::today($organization))->toDateString();
         $series = [];
-        $day = $sprint->started_at->copy()->startOfDay();
-        while ($day->lte($endOfRange)) {
-            $endOfDay = $day->copy()->endOfDay();
+        $day = Tz::day($sprint->started_at, $organization);
+        while ($day->toDateString() <= $lastDay) {
+            [, $endOfDay] = Tz::dayBounds($day, $day, $organization);
             $donePoints = (int) $doneAt
                 ->filter(fn(\Carbon\Carbon $at): bool => $at->lte($endOfDay))
                 ->keys()
@@ -117,7 +122,7 @@ class AgileMetricsService {
                 'remaining' => $committedPoints + $scopeDelta - $donePoints,
                 'scope_delta' => $scopeDelta,
             ];
-            $day->addDay();
+            $day = $day->addDay();
         }
 
         return $this->result('burndown', 'story_points', ['sprint_id' => $sprint->id], [
@@ -160,7 +165,7 @@ class AgileMetricsService {
     public function throughput(AgileBoard $board): MetricResult {
         $done = $this->firstCategoryEntries($board, AgileColumnCategory::Done, $this->boardEvents($board));
 
-        $weeks = $done->groupBy(fn(\Carbon\Carbon $at): string => $at->format('o-\WW'))
+        $weeks = $done->groupBy(fn(\Carbon\Carbon $at): string => $this->week($at, $board))
             ->map(fn(Collection $group): int => $group->count())
             ->sortKeys();
 
@@ -173,8 +178,9 @@ class AgileMetricsService {
     /**
      * CFD-Reihen: je Tag die Anzahl Elemente je Spaltenkategorie
      * (Rekonstruktion der Spaltenwechsel; Elemente ohne Spalte zählen nicht).
+     * $from und $to sind Kalendertage; die Uhrzeit zählt nicht.
      */
-    public function cfd(AgileBoard $board, Carbon $from, Carbon $to): MetricResult {
+    public function cfd(AgileBoard $board, CarbonInterface $from, CarbonInterface $to): MetricResult {
         $categories = $this->columnCategories($board);
         $events = $this->boardEvents($board)->where('event', 'column.moved');
 
@@ -191,9 +197,9 @@ class AgileMetricsService {
         }
 
         $series = [];
-        $day = $from->copy()->startOfDay();
-        while ($day->lte($to)) {
-            $endOfDay = $day->copy()->endOfDay();
+        $day = CarbonImmutable::parse($from->toDateString());
+        while ($day->toDateString() <= $to->toDateString()) {
+            [, $endOfDay] = Tz::dayBounds($day, $day, $board->organization);
             $counts = array_fill_keys(array_map(fn(AgileColumnCategory $c): string => $c->value, AgileColumnCategory::cases()), 0);
             foreach ($transitions as $itemTransitions) {
                 $current = null;
@@ -208,7 +214,7 @@ class AgileMetricsService {
                 }
             }
             $series[] = ['date' => $day->toDateString(), ...$counts];
-            $day->addDay();
+            $day = $day->addDay();
         }
 
         return $this->result('cfd', 'items', ['board_id' => $board->id, 'from' => $from->toDateString(), 'to' => $to->toDateString()], [
@@ -217,7 +223,7 @@ class AgileMetricsService {
     }
 
     /** WIP-Zeitreihe: in_progress-Bestand je Tag (CFD-Projektion). */
-    public function wipSeries(AgileBoard $board, Carbon $from, Carbon $to): MetricResult {
+    public function wipSeries(AgileBoard $board, CarbonInterface $from, CarbonInterface $to): MetricResult {
         $cfd = $this->cfd($board, $from, $to);
 
         $series = array_map(fn(array $row): array => [
@@ -272,7 +278,7 @@ class AgileMetricsService {
         $weeks = [];
         $doneEntries = [];
         foreach ($this->boardEvents($board) as $event) {
-            $week = $event->created_at->format('o-\WW');
+            $week = $this->week($event->created_at, $board);
             $fromDone = ($categories[(int) ($event->payload['from'] ?? 0)] ?? null) === AgileColumnCategory::Done->value;
             $toDone = ($categories[(int) ($event->payload['to'] ?? 0)] ?? null) === AgileColumnCategory::Done->value;
             if ($event->event === 'column.moved' && $toDone && ! $fromDone) {
@@ -413,12 +419,12 @@ class AgileMetricsService {
             if (! in_array($event->event, ['backlog.added', 'backlog.removed'], true)) {
                 continue;
             }
-            $week = $event->created_at->format('o-\WW');
+            $week = $this->week($event->created_at, $board);
             $weeks[$week] ??= ['added' => 0, 'removed' => 0, 'done' => 0];
             $weeks[$week][$event->event === 'backlog.added' ? 'added' : 'removed']++;
         }
         foreach ($done as $at) {
-            $week = $at->format('o-\WW');
+            $week = $this->week($at, $board);
             $weeks[$week] ??= ['added' => 0, 'removed' => 0, 'done' => 0];
             $weeks[$week]['done']++;
         }
@@ -547,6 +553,11 @@ class AgileMetricsService {
             'p95' => NumberHelper::percentile($values, 95, PercentileMethod::NearestRank),
             'count' => count($values),
         ];
+    }
+
+    /** ISO-Woche eines Zeitpunkts nach Ortstag; der Drilldown teilt sie mit den Reihen. */
+    public function week(CarbonInterface $at, AgileBoard $board): string {
+        return Tz::day($at, $board->organization)->format('o-\WW');
     }
 
     private function board(AgileSprint $sprint): AgileBoard {

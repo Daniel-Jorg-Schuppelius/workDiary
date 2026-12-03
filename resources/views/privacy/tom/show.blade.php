@@ -66,7 +66,7 @@
                     <tr>
                         <td>v{{ $v->version_no }}</td>
                         <td class="text-sm">{{ $v->note ?? '—' }}</td>
-                        <td class="text-sm">{{ $v->approved_at?->fdate() ?? __('Entwurf') }}</td>
+                        <td class="text-sm">{{ $v->approved_at?->orgTz()->fdate() ?? __('Entwurf') }}</td>
                         <td class="text-right">
                             @can('update', $measure)
                                 @unless ($v->approved_at)
@@ -134,7 +134,7 @@
                 <ul class="text-sm space-y-1">
                     @foreach ($measure->reviews as $r)
                         <li class="rounded-box border border-base-300 px-3 py-2">
-                            {{ $r->reviewed_at?->fdate() }} — <span class="font-semibold">{{ $r->result->label() }}</span>
+                            {{ $r->reviewed_at?->orgTz()->fdate() }} — <span class="font-semibold">{{ $r->result->label() }}</span>
                             @if ($r->deviation) · {{ $r->deviation }} @endif
                             @if ($r->due_at) <span class="text-muted">({{ __('Folgemaßnahme bis') }} {{ $r->due_at->fdate() }})</span> @endif
                         </li>

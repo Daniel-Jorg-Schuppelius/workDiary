@@ -56,7 +56,7 @@ final class TenderNoticeConverter {
             'platform' => 'oeffentlichevergabe.de',
             'external_reference' => mb_substr((string) ($notice->ocid ?? $notice->notice_id), 0, 120),
             'notice_url' => $notice->url,
-            'submission_deadline' => $notice->submission_deadline?->toDateString(),
+            'submission_deadline' => $notice->deadlineDay()?->toDateString(),
             'responsible_user_id' => $actor->id,
             'created_by' => $actor->id,
         ]);

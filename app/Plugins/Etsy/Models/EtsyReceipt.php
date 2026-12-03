@@ -14,7 +14,7 @@ namespace App\Plugins\Etsy\Models;
 
 use App\Casts\MoneyCast;
 use App\Enums\Integration\MarketplaceInboxStatus;
-use App\Models\Concerns\BelongsToOrganization;
+use App\Models\Concerns\{BelongsToOrganization, HasSqid};
 use App\Models\Customer\Customer;
 use CommonToolkit\Enums\CurrencyCode;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -53,6 +53,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class EtsyReceipt extends Model {
     use BelongsToOrganization;
+    use HasSqid;
 
     protected $fillable = [
         'organization_id',

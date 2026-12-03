@@ -18,7 +18,7 @@ use App\Models\Asset\EnergyLog;
 use App\Models\Fleet\Vehicle;
 use App\Models\Platform\User;
 use App\Services\Fleet\EnergyLogService;
-use App\Support\{SortableQuery, Sqid};
+use App\Support\{SortableQuery, Sqid, Tz};
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Support\Facades\{Auth, Gate};
@@ -40,7 +40,7 @@ class EnergyLogController extends Controller {
 
         $query = EnergyLog::query()
             ->with(['vehicle:id,license_plate,label', 'user:id,name'])
-            ->whereBetween('started_at', [$from, $to]);
+            ->whereBetween('started_at', Tz::dayBounds($from, $to));
 
         if ($target !== null) {
             $query->where('user_id', $target->id);
@@ -65,7 +65,7 @@ class EnergyLogController extends Controller {
         $logs = $query->paginate(25)->withQueryString();
 
         $totalsBase = EnergyLog::query()
-            ->whereBetween('started_at', [$from, $to]);
+            ->whereBetween('started_at', Tz::dayBounds($from, $to));
         if ($target !== null) {
             $totalsBase->where('user_id', $target->id);
         }

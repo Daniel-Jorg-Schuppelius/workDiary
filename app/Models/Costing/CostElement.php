@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace App\Models\Costing;
 
+use App\Models\Concerns\HasSqid;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -37,6 +38,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $position
  */
 class CostElement extends Model {
+    use HasSqid;
+
     protected $table = 'cost_elements';
 
     protected $fillable = [

@@ -17,6 +17,17 @@ return [
         'not_submittable' => 'Seuls les brouillons et les frais refusés peuvent être soumis. Cette note de frais a le statut « :status ».',
         'invalid_transition' => 'L’action :action n’est pas possible dans l’état :status.',
     ],
+    'per_diem' => [
+        'overnight' => 'Nuitée à l’extérieur ?',
+        'overnight_hint' => 'Ne compte que pour les voyages qui dépassent minuit. Sans nuitée, par exemple pour un travail de nuit, un taux n’est dû qu’au-delà de 8 heures. Le calcul le plus favorable pour vous s’applique : chaque jour séparément ou les deux jours ensemble.',
+        'overnight_open' => 'Il n’est pas indiqué s’il y a eu une nuitée. Le calcul en suppose une. Veuillez compléter cette indication via « Modifier » avant de soumettre le voyage.',
+        'overnight_conflict' => 'Un hébergement fourni par l’employeur et un voyage sans nuitée s’excluent mutuellement.',
+        'with_overnight' => 'Avec nuitée',
+        'without_overnight' => 'Sans nuitée',
+        'without_overnight_note' => 'Sans nuitée, le calcul le plus favorable s’applique : chaque jour séparément ou les deux jours ensemble (§ 9, al. 4a, phrase 3 EStG, circulaire BMF du 25.11.2020, n° 47). Si un seul des deux jours donne droit à un taux, les repas des deux jours le réduisent.',
+        'not_stated' => 'Non indiqué',
+        'nothing_due' => 'Aucune indemnité de repas n’est due pour ce voyage. Il ne peut pas être soumis comme frais.',
+    ],
     'receipt' => [
         'no_vendor' => 'Sans fournisseur',
         'link_title' => 'Pièce comptable',

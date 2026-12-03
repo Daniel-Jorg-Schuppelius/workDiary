@@ -172,8 +172,8 @@ class StockController extends Controller {
             ->when($selected instanceof Warehouse, fn ($q) => $q->where('warehouse_id', $selected?->id))
             ->when($search !== '', fn ($q) => $q->whereHas('variant', fn ($v) => $v
                 ->whereLikeEscaped('sku', $search)
-                ->orWhereHas('article', fn ($a) => $a->whereLikeEscaped('name', $search))))
-            ->whereBetween('occurred_at', [$range['from']->startOfDay(), $range['to']->endOfDay()])
+                ->orWhereHas('article', fn ($a) => $a->where(fn ($n) => $n->whereLikeEscaped('name', $search)->orWhereLikeEscaped('number', $search)))))
+            ->whereBetween('occurred_at', Tz::dayBounds($range['from'], $range['to']))
             ->orderByDesc('occurred_at')->orderByDesc('id')
             ->paginate(50)
             ->withQueryString();

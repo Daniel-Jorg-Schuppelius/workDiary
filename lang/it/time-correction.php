@@ -16,6 +16,11 @@ return [
         'none' => '— senza ordine —',
         'current' => 'attuale',
     ],
+    // Feldnamen der Ansicht, wo der allgemeine Feldname etwas anderes sagt.
+    'field' => [
+        'diary_entry_id' => 'Ordine',
+        'source' => 'Origine',
+    ],
     // Eigene Stempelung korrigieren, auch offline (MVP-1595).
     'attendance' => [
         'title' => 'Correggere la timbratura',

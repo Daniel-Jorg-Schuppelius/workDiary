@@ -10,9 +10,12 @@
 
 namespace App\Services\Routing;
 
-use App\Plugins\Support\PluginHttpFactory;
+use App\Exceptions\UnsafeTargetException;
+use App\Plugins\Support\{PluginHttpFactory, PluginTargetBlockedException};
+use App\Services\Support\Geo\ServiceOutage;
 use App\Support\UrlSafety;
-use GuzzleHttp\Exception\ConnectException;
+use Illuminate\Http\Client\Response;
+use Psr\Http\Client\NetworkExceptionInterface;
 
 /**
  * Thin OSRM client. Coordinates are passed as [lng, lat] pairs to match
@@ -20,21 +23,53 @@ use GuzzleHttp\Exception\ConnectException;
  * in the response.
  */
 class OsrmRouter {
+    public const float CONNECT_SECONDS = 2.0;
+
+    private const string SERVICE = 'osrm';
+
     public function __construct(
         /** @var array<string, mixed> */
         private array $config,
         private readonly PluginHttpFactory $http,
     ) {}
 
-    private function client(string $base, int $timeout): \App\Plugins\Support\PluginApiClient {
-        $client = $this->http->coreClient(
-            'osrm',
-            $base,
-            allowPrivateNetwork: UrlSafety::operatorTargetAllowed($base, 'routing.osrm.base_url'),
-        );
-        $client->setTimeout((float) $timeout);
+    /**
+     * Planung und Vorschläge warten nur kurz: ein Versuch, kurzer Verbindungsaufbau, und nach einem
+     * Ausfall {@see ServiceOutage::SECONDS} lang gar nicht — die Aufrufer rechnen dann mit der
+     * Luftlinie. `$patient` (Streckenabgleich im Hintergrund) versucht es wie bisher mehrfach.
+     *
+     * @param  array<string, string>  $query
+     */
+    private function get(string $base, string $path, array $query, bool $patient = false): Response {
+        if (! $patient && ServiceOutage::active(self::SERVICE, $base)) {
+            throw new RoutingException('OSRM is marked as unreachable.');
+        }
 
-        return $client;
+        try {
+            $client = $this->http->coreClient(
+                self::SERVICE,
+                $base,
+                allowPrivateNetwork: UrlSafety::operatorTargetAllowed($base, 'routing.osrm.base_url'),
+            );
+            $client->setConnectTimeout(self::CONNECT_SECONDS);
+            $client->setTimeout((float) ($this->config['timeout'] ?? 10));
+            if (! $patient) {
+                $client->setMaxRetries(1);
+            }
+            $response = $client->getResponse($path, $query);
+        } catch (NetworkExceptionInterface $e) {
+            ServiceOutage::mark(self::SERVICE, $base);
+
+            throw new RoutingException('OSRM unreachable: ' . $e->getMessage(), 0, $e);
+        } catch (UnsafeTargetException|PluginTargetBlockedException $e) {
+            throw new RoutingException('OSRM target not allowed: ' . $e->getMessage(), 0, $e);
+        }
+
+        if (! $response->successful()) {
+            throw new RoutingException('OSRM returned HTTP ' . $response->status());
+        }
+
+        return $response;
     }
 
     /**
@@ -47,7 +82,6 @@ class OsrmRouter {
 
         $base = rtrim((string) ($this->config['base_url'] ?? ''), '/');
         $profile = $profile ?? (string) ($this->config['profile'] ?? 'driving');
-        $timeout = (int) ($this->config['timeout'] ?? 10);
 
         $segments = array_map(
             static fn(array $c): string => sprintf('%F,%F', (float) $c[0], (float) $c[1]),
@@ -55,19 +89,11 @@ class OsrmRouter {
         );
         $path = $base . '/route/v1/' . rawurlencode($profile) . '/' . implode(';', $segments);
 
-        try {
-            $response = $this->client($base, $timeout)->getResponse($path, [
-                'overview' => 'full',
-                'geometries' => 'geojson',
-                'steps' => 'false',
-            ]);
-        } catch (ConnectException $e) {
-            throw new RoutingException('OSRM unreachable: ' . $e->getMessage(), 0, $e);
-        }
-
-        if (! $response->successful()) {
-            throw new RoutingException('OSRM returned HTTP ' . $response->status());
-        }
+        $response = $this->get($base, $path, [
+            'overview' => 'full',
+            'geometries' => 'geojson',
+            'steps' => 'false',
+        ]);
 
         /** @var array<string, mixed> $body */
         $body = $response->json() ?? [];
@@ -100,7 +126,6 @@ class OsrmRouter {
 
         $base = rtrim((string) ($this->config['base_url'] ?? ''), '/');
         $profile = $profile ?? (string) ($this->config['profile'] ?? 'driving');
-        $timeout = (int) ($this->config['timeout'] ?? 10);
 
         $segments = array_map(
             static fn(array $c): string => sprintf('%F,%F', (float) $c[0], (float) $c[1]),
@@ -108,15 +133,7 @@ class OsrmRouter {
         );
         $path = $base . '/table/v1/' . rawurlencode($profile) . '/' . implode(';', $segments);
 
-        try {
-            $response = $this->client($base, $timeout)->getResponse($path, ['annotations' => 'duration,distance']);
-        } catch (ConnectException $e) {
-            throw new RoutingException('OSRM unreachable: ' . $e->getMessage(), 0, $e);
-        }
-
-        if (! $response->successful()) {
-            throw new RoutingException('OSRM returned HTTP ' . $response->status());
-        }
+        $response = $this->get($base, $path, ['annotations' => 'duration,distance']);
 
         /** @var array<string, mixed> $body */
         $body = $response->json() ?? [];
@@ -166,7 +183,6 @@ class OsrmRouter {
 
         $base = rtrim((string) ($this->config['base_url'] ?? ''), '/');
         $profile = $profile ?? (string) ($this->config['profile'] ?? 'driving');
-        $timeout = (int) ($this->config['timeout'] ?? 10);
 
         $segments = array_map(
             static fn(array $c): string => sprintf('%F,%F', (float) $c[0], (float) $c[1]),
@@ -174,19 +190,12 @@ class OsrmRouter {
         );
         $path = $base . '/match/v1/' . rawurlencode($profile) . '/' . implode(';', $segments);
 
-        try {
-            $response = $this->client($base, $timeout)->getResponse($path, [
-                'overview' => 'false',
-                'steps' => 'false',
-                'gaps' => 'ignore',
-                'tidy' => 'true',
-            ]);
-        } catch (ConnectException $e) {
-            throw new RoutingException('OSRM unreachable: ' . $e->getMessage(), 0, $e);
-        }
-        if (! $response->successful()) {
-            throw new RoutingException('OSRM returned HTTP ' . $response->status());
-        }
+        $response = $this->get($base, $path, [
+            'overview' => 'false',
+            'steps' => 'false',
+            'gaps' => 'ignore',
+            'tidy' => 'true',
+        ], patient: true);
 
         /** @var array<string, mixed> $body */
         $body = $response->json() ?? [];

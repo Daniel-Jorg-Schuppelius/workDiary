@@ -12,6 +12,7 @@
 
 @section('content')
 <x-index-page :title="__('msgraph::msgraph.calendar_heading')" :subtitle="__('msgraph::msgraph.intro')">
+    <x-plugin-off-notice :plugin="\App\Plugins\Msgraph\MsgraphPlugin::ID" />
     <x-slot:badges>
         @if ($connection && $connection->isActive())
             @if (($health['ok'] ?? false))

@@ -26,7 +26,7 @@
         <p>{{ __('ebics.letter.hash') }}</p>
         <p style="font-family: monospace; font-size: 10pt;">{{ implode(' ', str_split(strtoupper($key['hash']), 2)) }}</p>
         @if ($key['certificate_created_at'])
-            <p style="font-size: 8pt;">{{ __('ebics.letter.certificate', ['date' => \Carbon\CarbonImmutable::parse($key['certificate_created_at'])->format('d.m.Y')]) }}</p>
+            <p style="font-size: 8pt;">{{ __('ebics.letter.certificate', ['date' => \App\Support\Tz::day(\Carbon\CarbonImmutable::parse($key['certificate_created_at']), $connection->organization)->format('d.m.Y')]) }}</p>
         @endif
     @endforeach
 

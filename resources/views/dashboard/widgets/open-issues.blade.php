@@ -39,7 +39,7 @@
                         <x-status-badge size="xs" :tone="$issTone">{{ $issue->status->label() }}</x-status-badge>
                         <x-status-badge size="xs" :tone="$issSevTone">{{ $issue->severity->label() }}</x-status-badge>
                         @if ($issue->due_at)
-                            <x-status-badge size="xs" :tone="$issue->due_at->isPast() ? 'error' : 'ghost'">{{ $issue->due_at->fdate() }}</x-status-badge>
+                            <x-status-badge size="xs" :tone="$issue->due_at->isPast() ? 'error' : 'ghost'">{{ $issue->due_at->orgTz()->fdate() }}</x-status-badge>
                         @endif
                     </div>
                     @if ($subjectRoute)

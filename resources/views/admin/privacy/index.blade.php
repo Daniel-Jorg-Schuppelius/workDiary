@@ -214,9 +214,9 @@
                             <tr>
                                 <td class="font-medium">{{ $token->name }}</td>
                                 <td>{{ $tokenUser?->name ?? '—' }}</td>
-                                <td class="text-xs text-base-content/70">{{ $token->created_at ? \Carbon\CarbonImmutable::parse($token->created_at)->translatedFormat('d.m.Y') : '—' }}</td>
+                                <td class="text-xs text-base-content/70">{{ $token->created_at ? \Carbon\CarbonImmutable::parse($token->created_at)->orgTz()->translatedFormat('d.m.Y') : '—' }}</td>
                                 <td class="text-xs">{{ $token->last_used_at ? \Carbon\CarbonImmutable::parse($token->last_used_at)->diffForHumans() : '—' }}</td>
-                                <td class="text-xs">{{ $token->expires_at ? \Carbon\CarbonImmutable::parse($token->expires_at)->translatedFormat('d.m.Y') : __('—') }}</td>
+                                <td class="text-xs">{{ $token->expires_at ? \Carbon\CarbonImmutable::parse($token->expires_at)->orgTz()->translatedFormat('d.m.Y') : __('—') }}</td>
                                 @if ($canRevokeTokens)
                                     <td class="text-right">
                                         <x-action-form :action="route('admin.privacy.tokens.destroy', ['id' => \App\Support\Sqid::encode(\Laravel\Sanctum\PersonalAccessToken::class, $token->id)])"
@@ -320,7 +320,7 @@
                                     $createdAt = $export->created_at ? \Carbon\CarbonImmutable::parse($export->created_at) : null;
                                 @endphp
                                 <tr>
-                                    <td class="text-xs">{{ $createdAt?->translatedFormat('d.m.Y H:i') ?? '—' }}</td>
+                                    <td class="text-xs">{{ $createdAt?->fdatetime() ?? '—' }}</td>
                                     <td>{{ $actor?->name ?? __('System') }}</td>
                                     <td class="font-mono text-xs">{{ $export->event }}</td>
                                     <td class="text-xs text-base-content/70">
@@ -363,7 +363,7 @@
                                     $createdAt = $entry->created_at ? \Carbon\CarbonImmutable::parse($entry->created_at) : null;
                                 @endphp
                                 <tr>
-                                    <td class="text-xs">{{ $createdAt?->translatedFormat('d.m.Y H:i') ?? '—' }}</td>
+                                    <td class="text-xs">{{ $createdAt?->fdatetime() ?? '—' }}</td>
                                     <td>{{ $actor?->name ?? __('System') }}</td>
                                     <td class="font-mono text-xs">{{ $entry->event }}</td>
                                     <td class="text-xs text-base-content/70">

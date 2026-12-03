@@ -29,6 +29,7 @@
     :subtitle="__('integration.task_import.page.subtitle', $r)"
     :badge="$connected ? __('integration.task_import.connection.connected') : __('integration.task_import.connection.not_connected')"
     :badge-tone="$ready ? 'success' : ($connected ? 'warning' : 'ghost')">
+    <x-plugin-off-notice :plugin="$pluginId" />
 
     <x-slot:actions>
         @if ($ready)

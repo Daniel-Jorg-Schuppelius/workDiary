@@ -18,6 +18,7 @@ use App\Models\ServiceTicket\{ServiceQueue, ServiceTicket, SlaContract};
 use App\Services\Notification\DeadlineScans\{AbstractDeadlineScan, DeadlineScanOptions};
 use App\Services\Notification\NotificationDispatcher;
 use App\Services\ServiceTicket\SlaTimer;
+use App\Support\{CarbonFmt, Tz};
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Carbon;
 
@@ -119,7 +120,7 @@ class SlaTicketScan extends AbstractDeadlineScan {
                         : null;
                     $payload = [
                         'title' => trim($ticket->ticket_no . ' — ' . $ticket->title, ' —'),
-                        'message' => (string) __('notification.message.sla_ola_breached', ['team' => $team->name, 'date' => $breached->format('d.m.Y H:i')]),
+                        'message' => (string) __('notification.message.sla_ola_breached', ['team' => $team->name, 'date' => CarbonFmt::fdatetime($breached)]),
                         'message_key' => 'notification.message.sla_ola_breached',
                         'message_params' => ['team' => $team->name, 'date' => $breached->toIso8601String()],
                         'url' => route('service-tickets.show', $ticket),
@@ -201,7 +202,7 @@ class SlaTicketScan extends AbstractDeadlineScan {
         return [
             'title' => trim($ticket->ticket_no . ' — ' . $ticket->title, ' —'),
             'message' => (string) __('notification.message.' . $messageKey, [
-                'date' => $ticket->resolution_due_at?->format('d.m.Y H:i') ?? '–',
+                'date' => Tz::toLocal($ticket->resolution_due_at)?->format('d.m.Y H:i') ?? '–',
             ]),
             'message_key' => 'notification.message.' . $messageKey,
             'message_params' => ['date' => $ticket->resolution_due_at?->toIso8601String() ?? '–'],

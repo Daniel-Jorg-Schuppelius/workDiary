@@ -25,7 +25,7 @@
             <div class="text-sm text-base-content/70">
                 @if ($application->requisition) {{ $application->requisition->title }} · @endif
                 {{ __('Quelle: :source', ['source' => __("values.{$application->source}")]) }}
-                @if ($application->received_at) · {{ __('eingegangen :date', ['date' => $application->received_at->fdate()]) }} @endif
+                @if ($application->received_at) · {{ __('eingegangen :date', ['date' => $application->received_at->orgTz()->fdate()]) }} @endif
             </div>
             <x-slot:actions>
                 @if (auth()->user()?->hasEffectivePermission(\App\Services\Hr\PersonnelFilePermissions::CREATE))
@@ -107,7 +107,7 @@
         <x-card :title="__('Datenschutzstatus')">
             <x-detail-grid>
                 <x-detail-grid.row :label="__('Löschvormerkung')">{{ optional($application->retention_until)->fdate() ?? '—' }}</x-detail-grid.row>
-                <x-detail-grid.row :label="__('Talentpool-Einwilligung')">{{ $application->consent_talent_pool_at !== null ? $application->consent_talent_pool_at->fdate() : '—' }}</x-detail-grid.row>
+                <x-detail-grid.row :label="__('Talentpool-Einwilligung')">{{ $application->consent_talent_pool_at !== null ? $application->consent_talent_pool_at->orgTz()->fdate() : '—' }}</x-detail-grid.row>
                 <x-detail-grid.row :label="__('Einwilligung läuft ab')">{{ optional($application->consent_expires_on)->fdate() ?? '—' }}</x-detail-grid.row>
             </x-detail-grid>
             @can('privacy', $application)

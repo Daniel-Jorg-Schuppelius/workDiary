@@ -95,7 +95,7 @@
                             <x-status-badge :tone="$f->status->tone()" size="sm">{{ $f->status->label() }}</x-status-badge>
                             @if ($f->acknowledged_at)
                                 <div class="text-xs text-muted mt-0.5">
-                                    {{ $f->acknowledgedByUser?->name ?? '—' }} · {{ $f->acknowledged_at->fdate() }}
+                                    {{ $f->acknowledgedByUser?->name ?? '—' }} · {{ $f->acknowledged_at->orgTz()->fdate() }}
                                     @if ($f->acknowledge_note)
                                         <span class="italic">„{{ \Illuminate\Support\Str::limit($f->acknowledge_note, 80) }}"</span>
                                     @endif

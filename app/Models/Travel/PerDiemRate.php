@@ -11,6 +11,7 @@
 namespace App\Models\Travel;
 
 use App\Casts\MoneyCast;
+use App\Models\Concerns\HasSqid;
 use Database\Factories\Travel\PerDiemRateFactory;
 use DateTimeInterface;
 use Illuminate\Database\Eloquent\{Builder, Model};
@@ -34,6 +35,7 @@ use Illuminate\Support\{Carbon, Str};
 class PerDiemRate extends Model {
     /** @use HasFactory<PerDiemRateFactory> */
     use HasFactory;
+    use HasSqid;
 
     protected $fillable = [
         'country',

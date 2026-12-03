@@ -41,7 +41,7 @@
             <option value="">—</option>
             @foreach ($materialUsages as $usage)
                 <option value="{{ $usage->sqid }}" @selected(old('material_usage') === $usage->sqid)>
-                    {{ $usage->material?->name ?? $usage->description ?? '—' }} · {{ $qty($usage->quantity?->getValue()->toFloat() ?? 0.0) }} {{ $usage->unit }} · {{ $usage->created_at?->fdate() }}
+                    {{ $usage->material?->name ?? $usage->description ?? '—' }} · {{ $qty($usage->quantity?->getValue()->toFloat() ?? 0.0) }} {{ $usage->unit }} · {{ $usage->created_at?->orgTz()->fdate() }}
                 </option>
             @endforeach
         </x-select-field>
@@ -51,7 +51,7 @@
                 <option value="">—</option>
                 @foreach ($protocols as $protocol)
                     <option value="{{ $protocol->sqid }}" @selected(old('protocol') === $protocol->sqid)>
-                        {{ $protocol->title ?: $protocol->type->label() }} · {{ $protocol->occurred_at?->fdate() }}
+                        {{ $protocol->title ?: $protocol->type->label() }} · {{ $protocol->occurred_at?->orgTz()->fdate() }}
                     </option>
                 @endforeach
             </x-select-field>
@@ -72,7 +72,7 @@
                 </x-slot:head>
                 @foreach ($entries as $entry)
                     <tr>
-                        <td class="whitespace-nowrap">{{ $entry->captured_at->fdate() }}</td>
+                        <td class="whitespace-nowrap">{{ $entry->captured_at->orgTz()->fdate() }}</td>
                         <td class="text-right tabular-nums">{{ $qty($entry->quantity) }}</td>
                         <td><x-status-badge size="xs">{{ $entry->source->label() }}</x-status-badge></td>
                         <td class="text-sm">

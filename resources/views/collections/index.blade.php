@@ -108,7 +108,7 @@
                             <td class="font-medium"><a class="link link-hover" href="{{ $row['url'] }}">{{ $row['title'] }}</a></td>
                             <td class="text-sm text-base-content/70"><x-subject-link :subject="$row['subject']" /></td>
                             <td class="text-sm text-base-content/70">
-                                {{ $row['entry']->adder?->name ?? '—' }} · {{ $row['entry']->created_at?->fdate() }}
+                                {{ $row['entry']->adder?->name ?? '—' }} · {{ $row['entry']->created_at?->orgTz()->fdate() }}
                             </td>
                             <td class="text-right">
                                 @can('update', $selected)

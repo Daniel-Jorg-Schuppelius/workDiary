@@ -12,6 +12,7 @@
 
 @section('content')
 <x-index-page :subtitle="__('etsy::etsy.intro')">
+    <x-plugin-off-notice :plugin="\App\Plugins\Etsy\EtsyPlugin::ID" />
     <x-slot:badges>
         @if ($openInbox > 0)
             <x-status-badge tone="warning">{{ __('etsy::etsy.open_inbox', ['count' => $openInbox]) }}</x-status-badge>

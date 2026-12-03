@@ -19,7 +19,7 @@ use App\Services\Billing\DocumentTotalsCalculator;
 use App\Services\Gaeb\BoqCalculationDataService;
 use App\Services\Reporting\Contracts\ProjectEconomicsDimension;
 use App\Services\Reporting\EconomicsReportBuilder;
-use App\Support\MorphMap;
+use App\Support\{MorphMap, Tz};
 use App\Support\Query\DateRange;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
@@ -109,7 +109,7 @@ final class BoqEconomicsDimension implements ProjectEconomicsDimension {
         // Aufmaß im Zeitraum (Erlös-Basis) je Position.
         $measured = BoqItemProgress::query()
             ->whereIn('boq_item_id', $itemIds)
-            ->whereBetween('captured_at', [$from, $to])
+            ->whereBetween('captured_at', Tz::dayBounds($from, $to))
             ->selectRaw('boq_item_id, SUM(quantity) AS measured')
             ->groupBy('boq_item_id')
             ->pluck('measured', 'boq_item_id');

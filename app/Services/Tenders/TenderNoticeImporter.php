@@ -190,7 +190,7 @@ final class TenderNoticeImporter {
             'currency' => isset($tender['value']['currency']) ? mb_substr((string) $tender['value']['currency'], 0, 3) : null,
             'published_on' => isset($release['date']) ? Carbon::parse((string) $release['date'])->toDateString() : $day->toDateString(),
             'submission_deadline' => isset($tender['tenderPeriod']['endDate'])
-                ? Carbon::parse((string) $tender['tenderPeriod']['endDate'])
+                ? Carbon::parse((string) $tender['tenderPeriod']['endDate'])->utc()
                 : null,
             // Fremde Feed-Daten: nur öffentliche http(s)-Adressen werden ein Link.
             'url' => is_string($release['url'] ?? null) && UrlSafety::isAcceptableExternalHttpUrl($release['url']) ? $release['url'] : null,

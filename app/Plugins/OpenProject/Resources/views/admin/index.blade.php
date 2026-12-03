@@ -12,6 +12,7 @@
 
 @section('content')
 <x-index-page :title="__('OpenProject synchronisieren')" :subtitle="__('Projekte und Work Packages werden mit workDiary abgeglichen, anschließend die Zeiteinträge importiert. Zuordenbare Einträge werden direkt im Projekt gebucht, der Rest landet in der zentralen Zuordnungs-Inbox.')">
+    <x-plugin-off-notice :plugin="\App\Plugins\OpenProject\OpenProjectPlugin::ID" />
     <x-slot:actions>
         <x-button :href="route('admin.openproject.push')" tone="ghost" size="sm">{{ __('Zeiten zurückbuchen') }}</x-button>
         <x-button :href="route('admin.openproject.mappings.index')" tone="ghost" size="sm">{{ __('Zuordnungen verwalten') }}</x-button>

@@ -24,6 +24,9 @@ return [
     ],
 
     'busy' => 'Diese Daten werden gerade von einem anderen Vorgang geändert. Bitte versuchen Sie es gleich noch einmal.',
+    'geocoder_unavailable' => 'Der Adress-Dienst ist gerade nicht erreichbar.',
+    'geocoder_later' => 'Adress-Dienst gerade nicht erreichbar. Sie können speichern; die Koordinaten werden danach ergänzt.',
+    'geocoder_missing' => 'Adress-Dienst gerade nicht erreichbar. Sie können speichern; die Koordinaten fehlen dann.',
 
     // HTTP-Fehlerseiten (041-P0, MVP-053)
     'request_id' => 'Vorgangs-ID',

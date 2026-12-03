@@ -12,7 +12,7 @@ namespace App\Models\Travel;
 
 use App\Casts\MoneyCast;
 use App\Enums\Expense\PerDiemDayKind;
-use App\Models\Concerns\BelongsToOrganization;
+use App\Models\Concerns\{BelongsToOrganization, HasSqid};
 use Database\Factories\Travel\PerDiemDayFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -44,6 +44,7 @@ class PerDiemDay extends Model {
 
     /** @use HasFactory<PerDiemDayFactory> */
     use HasFactory;
+    use HasSqid;
 
     protected $fillable = [
         'organization_id',

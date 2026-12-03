@@ -16,6 +16,11 @@ return [
         'none' => '— sin orden —',
         'current' => 'actual',
     ],
+    // Feldnamen der Ansicht, wo der allgemeine Feldname etwas anderes sagt.
+    'field' => [
+        'diary_entry_id' => 'Orden',
+        'source' => 'Origen',
+    ],
     // Eigene Stempelung korrigieren, auch offline (MVP-1595).
     'attendance' => [
         'title' => 'Corregir fichaje',

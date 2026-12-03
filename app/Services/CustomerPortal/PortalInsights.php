@@ -22,7 +22,7 @@ use App\Models\ServiceTicket\{ServiceTicket, SlaClockSegment};
 use App\Services\Billing\Contracts\ExternalRevenue;
 use App\Services\Billing\Dto\{ExternalInvoice, ExternalInvoiceQuery};
 use App\Services\Invoicing\DunningService;
-use App\Support\Query\DateRange;
+use App\Support\Query\DateParts;
 use App\Support\{Sqid, Tz};
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -79,7 +79,7 @@ final class PortalInsights {
             }
         }
         if ($this->visibility->allows($customer, PortalCapability::Tickets)) {
-            $expression = 'SUBSTR(service_tickets.reported_at, 1, 4)';
+            $expression = 'SUBSTR(' . DateParts::localDay('service_tickets.reported_at', CarbonImmutable::parse('2000-01-01'), Tz::today()) . ', 1, 4)';
             array_push($years, ...ServiceTicket::query()->where('customer_id', $customer->id)->whereNotNull('reported_at')
                 ->toBase()->selectRaw($expression . ' as year')->groupBy(DB::raw($expression))->pluck('year')
                 ->map(static fn (mixed $y): int => (int) $y)->all());
@@ -346,14 +346,10 @@ final class PortalInsights {
         if (! $this->visibility->allows($customer, PortalCapability::Tickets)) {
             return null;
         }
-        $start = DateRange::dayStart(sprintf('%04d-01-01', $year));
-        $end = DateRange::dayAfter(sprintf('%04d-12-31', $year));
+        $bounds = Tz::dayBounds($this->monthStart($year, 1), $this->monthStart($year, 12)->endOfMonth());
         $tickets = ServiceTicket::query()
             ->where('customer_id', $customer->id)
-            ->where(function (Builder $q) use ($start, $end): void {
-                $q->where(fn (Builder $w) => $w->where('reported_at', '>=', $start)->where('reported_at', '<', $end))
-                    ->orWhere(fn (Builder $w) => $w->where('resolved_at', '>=', $start)->where('resolved_at', '<', $end));
-            })
+            ->where(fn (Builder $q) => $q->whereBetween('reported_at', $bounds)->orWhereBetween('resolved_at', $bounds))
             ->get(['id', 'reported_at', 'resolved_at', 'status']);
 
         $paused = SlaClockSegment::pausedMinutesByTicket($tickets->pluck('id'));
@@ -361,11 +357,13 @@ final class PortalInsights {
         $resolved = array_fill(1, 12, 0);
         $durations = [];
         foreach ($tickets as $ticket) {
-            if ($ticket->reported_at !== null && (int) $ticket->reported_at->year === $year) {
-                $opened[(int) $ticket->reported_at->month]++;
+            $reportedOn = $ticket->reported_at !== null ? Tz::day($ticket->reported_at) : null;
+            $resolvedOn = $ticket->resolved_at !== null ? Tz::day($ticket->resolved_at) : null;
+            if ($reportedOn?->year === $year) {
+                $opened[$reportedOn->month]++;
             }
-            if ($ticket->resolved_at !== null && (int) $ticket->resolved_at->year === $year) {
-                $resolved[(int) $ticket->resolved_at->month]++;
+            if ($resolvedOn?->year === $year) {
+                $resolved[$resolvedOn->month]++;
                 // Wie im Helpdesk-Bericht: SLA-Pausen (Warten auf den Kunden) zählen nicht.
                 $net = $ticket->netResolutionMinutes($paused[$ticket->id] ?? 0.0);
                 if ($net !== null) {

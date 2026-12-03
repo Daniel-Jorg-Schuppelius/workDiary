@@ -37,4 +37,11 @@ return [
         'hint_setting' => 'Para una instancia en su propia red, active el ajuste del plugin «:setting».',
         'hint_operator' => 'Solo el operador de su instalación puede permitir un destino en su propia red (PLUGINS_PRIVATE_NETWORK_TARGETS).',
     ],
+
+    // Anbindung, deren Plugin die Organisation abgeschaltet hat (PluginTenantGate).
+    'switched_off' => [
+        'badge' => 'Plugin desactivado',
+        'hint' => 'El plugin «:plugin» está desactivado. Hasta que lo vuelva a activar, esta conexión no recibe ni envía nada.',
+        'action' => 'Ajustes del plugin',
+    ],
 ];

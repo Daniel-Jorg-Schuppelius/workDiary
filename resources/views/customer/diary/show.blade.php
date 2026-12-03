@@ -14,7 +14,7 @@
 @extends('customer.layout')
 
 @section('content')
-    <x-page-toolbar :title="$diary->title" :subtitle="optional($diary->start_at)->fdate()" :back="route('customer.diary.index')" :back-label="__('Auftragsbuch')" class="mb-4">
+    <x-page-toolbar :title="$diary->title" :subtitle="$diary->start_at?->orgTz()->fdate()" :back="route('customer.diary.index')" :back-label="__('Auftragsbuch')" class="mb-4">
         @if ($diary->status)
             <x-slot:badges>
                 <x-status-badge size="sm" outline>{{ $diary->status->customerLabel() }}</x-status-badge>
@@ -49,7 +49,7 @@
                             </a>
                             <span class="flex items-center gap-2">
                                 @if ($confirmedByMe->has($photo->id))
-                                    <x-status-badge tone="success">{{ __('Bestätigt am :date', ['date' => $confirmedByMe[$photo->id]->confirmed_at->fdate()]) }}</x-status-badge>
+                                    <x-status-badge tone="success">{{ __('Bestätigt am :date', ['date' => $confirmedByMe[$photo->id]->confirmed_at->orgTz()->fdate()]) }}</x-status-badge>
                                 @else
                                     <form method="POST" action="{{ route('customer.diary.photos.confirm', [$diary, $photo]) }}">
                                         @csrf
@@ -103,7 +103,7 @@
                         <li class="flex flex-wrap items-center justify-between gap-2 py-2">
                             <span class="min-w-0">{{ $protocol->title }}</span>
                             <span class="flex items-center gap-2">
-                                <span class="opacity-70">{{ $protocol->type->label() }} · {{ optional($protocol->occurred_at)->fdate() }}</span>
+                                <span class="opacity-70">{{ $protocol->type->label() }} · {{ $protocol->occurred_at?->orgTz()->fdate() }}</span>
                                 <x-button :href="route('customer.diary.protocols.accept', [$diary, $protocol])" tone="primary" size="sm" icon="draw">{{ __('protocol.portal.open') }}</x-button>
                             </span>
                         </li>
@@ -121,7 +121,7 @@
                         <li class="flex flex-wrap items-center justify-between gap-2 py-2">
                             <span class="min-w-0">{{ $protocol->title }}</span>
                             <span class="flex items-center gap-2">
-                                <span class="opacity-70">{{ $protocol->status->label() }} · {{ optional($protocol->occurred_at)->fdate() }}</span>
+                                <span class="opacity-70">{{ $protocol->status->label() }} · {{ $protocol->occurred_at?->orgTz()->fdate() }}</span>
                                 <x-button :href="route('customer.diary.protocols.pdf', [$diary, $protocol])" tone="outline" size="sm" icon="download">{{ __('PDF herunterladen') }}</x-button>
                             </span>
                         </li>

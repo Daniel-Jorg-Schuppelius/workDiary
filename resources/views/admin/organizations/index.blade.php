@@ -91,7 +91,7 @@
                             <x-status-badge tone="error" size="sm">{{ __('Nein') }}</x-status-badge>
                         @endif
                     </td>
-                    <td class="text-sm text-muted">{{ $org->created_at?->toDateString() }}</td>
+                    <td class="text-sm text-muted">{{ $org->created_at?->orgTz()->toDateString() }}</td>
                     <td class="text-right">
                         <div class="flex justify-end gap-1">
                             <x-icon-btn icon="edit"

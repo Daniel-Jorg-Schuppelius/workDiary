@@ -12,7 +12,7 @@ namespace App\Models\Time;
 
 use App\Enums\TimeApproval\MonthClosureStatus;
 use App\Models\Attachments\Attachment;
-use App\Models\Concerns\{Auditable, BelongsToOrganization, HasAttachments, HasJournal};
+use App\Models\Concerns\{Auditable, BelongsToOrganization, HasAttachments, HasJournal, HasSqid};
 use App\Models\Platform\User;
 use Illuminate\Database\Eloquent\{Builder, Model};
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -45,6 +45,7 @@ class MonthClosure extends Model {
     use Auditable;
     use BelongsToOrganization;
     use HasJournal;
+    use HasSqid;
 
     /** @var class-string<MonthClosureEvent> Journal des Trägers (MVP-864) */
     protected static string $journalClass = MonthClosureEvent::class;

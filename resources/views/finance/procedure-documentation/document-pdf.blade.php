@@ -28,8 +28,8 @@
 
 @section('pdf-meta')
     {{ __('procedure-documentation.pdf.meta_version') }}: {{ $document->displayVersion() }} ·
-    {{ __('procedure-documentation.pdf.meta_published') }}: {{ $publishedAt->format('d.m.Y H:i') }} ·
-    {{ __('procedure-documentation.pdf.meta_generated') }}: {{ \Illuminate\Support\Carbon::parse($payload['generated_at'])->format('d.m.Y H:i') }}
+    {{ __('procedure-documentation.pdf.meta_published') }}: {{ $publishedAt->fdatetime() }} ·
+    {{ __('procedure-documentation.pdf.meta_generated') }}: {{ \Illuminate\Support\Carbon::parse($payload['generated_at'])->fdatetime() }}
 @endsection
 
 @section('pdf-table')
@@ -86,7 +86,7 @@
     <h2>{{ __('procedure-documentation.pdf.proof') }}</h2>
     <table>
         <tr><td class="k">{{ __('procedure-documentation.field.version') }}</td><td>{{ $document->displayVersion() }}</td></tr>
-        <tr><td class="k">{{ __('procedure-documentation.field.generated_at') }}</td><td>{{ $payload['generated_at'] }}</td></tr>
+        <tr><td class="k">{{ __('procedure-documentation.field.generated_at') }}</td><td>{{ \Illuminate\Support\Carbon::parse($payload['generated_at'])->fdatetime() }}</td></tr>
         <tr><td class="k">{{ __('procedure-documentation.field.chains_verified') }}</td><td>{{ ! empty($payload['chains_verified']) ? __('procedure-documentation.yes') : __('procedure-documentation.no') }}</td></tr>
         <tr><td class="k">{{ __('procedure-documentation.field.snapshot_sha256') }}</td><td class="mono">{{ \CommonToolkit\Helper\Data\CryptoHelper::hash(\CommonToolkit\Helper\Data\JsonHelper::encode($payload, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) }}</td></tr>
     </table>

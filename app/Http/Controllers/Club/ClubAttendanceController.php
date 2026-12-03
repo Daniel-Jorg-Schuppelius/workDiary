@@ -21,7 +21,7 @@ use App\Models\Club\{ClubAttendanceRecord, ClubAttendanceSheet, ClubGroup, ClubM
 use App\Models\Platform\User;
 use App\Services\Club\ClubAttendanceService;
 use App\Services\UI\DateRangeContext;
-use App\Support\{CarbonFmt, CsvExport, Sqid};
+use App\Support\{CarbonFmt, CsvExport, Sqid, Tz};
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Support\Facades\{Auth, Gate};
@@ -285,8 +285,7 @@ class ClubAttendanceController extends Controller {
             ->with(['member', 'event:id,title,started_at,ended_at', 'sheet:id,status'])
             ->whereHas('sheet', fn(Builder $sheet) => $sheet->where('status', ClubAttendanceSheetStatus::Confirmed->value))
             ->whereHas('event', fn(Builder $event) => $event
-                ->where('started_at', '>=', $current['from']->startOfDay()->utc())
-                ->where('started_at', '<', $current['to']->addDay()->startOfDay()->utc()))
+                ->whereBetween('started_at', Tz::dayBounds($current['from'], $current['to'])))
             ->orderByDesc('event_id');
 
         if ($filters['q'] !== '') {

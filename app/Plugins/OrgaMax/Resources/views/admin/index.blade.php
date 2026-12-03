@@ -12,6 +12,7 @@
 
 @section('content')
 <x-index-page :subtitle="__('orgamax::orgamax.intro')">
+    <x-plugin-off-notice :plugin="\App\Plugins\OrgaMax\OrgaMaxPlugin::ID" />
     @if ($isAdmin)
         <x-slot:actions>
             <x-button :href="route('admin.integration.inbox', ['plugin' => 'orgamax'])" tone="ghost" size="sm">{{ __('orgamax::orgamax.to_inbox') }}@if ($openInboxCount > 0) ({{ $openInboxCount }})@endif</x-button>

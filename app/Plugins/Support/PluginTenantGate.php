@@ -47,6 +47,24 @@ final class PluginTenantGate {
             ->exists();
     }
 
+    /**
+     * Wie {@see switchedOff()} für eine Liste von Anbindungen mit einer Abfrage.
+     *
+     * @param  iterable<string>  $pluginIds
+     * @return list<string> die abgeschalteten davon
+     */
+    public static function switchedOffAmong(iterable $pluginIds, int $organizationId): array {
+        return array_values(PluginSetting::query()
+            ->withoutGlobalScopes()
+            ->where('organization_id', $organizationId)
+            ->whereIn('plugin_id', array_unique([...$pluginIds]))
+            ->where('enabled', false)
+            ->orderBy('plugin_id')
+            ->get(['plugin_id'])
+            ->map(static fn (PluginSetting $setting): string => (string) $setting->plugin_id)
+            ->all());
+    }
+
     /** Läufe und Zustellungen stehen: Mandant gesperrt oder Plugin ausdrücklich abgeschaltet (MVP-1931). */
     public static function stopped(string $pluginId, int $organizationId): bool {
         return self::blocks($organizationId) || self::switchedOff($pluginId, $organizationId);

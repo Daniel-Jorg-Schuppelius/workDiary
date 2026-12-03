@@ -13,7 +13,7 @@ declare(strict_types=1);
 namespace App\Models\Ai;
 
 use App\Enums\Ai\AiTextSuggestionStatus;
-use App\Models\Concerns\BelongsToOrganization;
+use App\Models\Concerns\{BelongsToOrganization, HasSqid};
 use Illuminate\Database\Eloquent\Factories\{Factory, HasFactory};
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
@@ -46,6 +46,7 @@ class AiTextSuggestion extends Model {
 
     /** @use HasFactory<Factory<static>> */
     use HasFactory;
+    use HasSqid;
 
     protected $fillable = [
         'organization_id',

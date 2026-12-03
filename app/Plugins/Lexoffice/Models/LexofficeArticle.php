@@ -11,7 +11,7 @@
 namespace App\Plugins\Lexoffice\Models;
 
 use App\Casts\{MoneyCast, PercentageCast};
-use App\Models\Concerns\BelongsToOrganization;
+use App\Models\Concerns\{BelongsToOrganization, HasSqid};
 use Illuminate\Database\Eloquent\{Builder, Model};
 use Illuminate\Support\Carbon;
 
@@ -37,6 +37,7 @@ use Illuminate\Support\Carbon;
  */
 class LexofficeArticle extends Model {
     use BelongsToOrganization;
+    use HasSqid;
 
     protected $fillable = [
         'organization_id',

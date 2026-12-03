@@ -16,7 +16,7 @@ use App\Enums\Club\{ClubAttendanceSheetStatus, ClubAttendanceStatus, ClubPartici
 use App\Models\Calendar\Event;
 use App\Models\Club\{ClubAttendanceConfirmation, ClubAttendanceRecord, ClubAttendanceRevision, ClubAttendanceSheet, ClubEventParticipation, ClubMember};
 use App\Models\Platform\User;
-use App\Support\Query\DateRange;
+use App\Support\Tz;
 use Carbon\{CarbonImmutable, CarbonInterface};
 use CommonToolkit\Helper\Data\StringHelper;
 use Illuminate\Support\Collection;
@@ -379,8 +379,7 @@ class ClubAttendanceService {
             ->where('club_attendance_sheets.status', ClubAttendanceSheetStatus::Confirmed->value)
             ->whereIn('club_attendance_records.status', [ClubAttendanceStatus::Present->value, ClubAttendanceStatus::Partial->value])
             ->where(fn($query) => $query->whereNull('club_attendance_records.overlap_event_id')->orWhereNotNull('club_attendance_records.overlap_cleared_at'))
-            ->where('events.started_at', '>=', DateRange::dayStart($from))
-            ->where('events.started_at', '<', DateRange::dayAfter($to))
+            ->whereBetween('events.started_at', Tz::dayBounds($from, $to, $member->organization))
             ->sum('club_attendance_records.minutes');
     }
 

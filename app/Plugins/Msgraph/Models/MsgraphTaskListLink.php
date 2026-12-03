@@ -10,7 +10,7 @@
 
 namespace App\Plugins\Msgraph\Models;
 
-use App\Models\Concerns\{Auditable, BelongsToOrganization};
+use App\Models\Concerns\{Auditable, BelongsToOrganization, HasSqid};
 use App\Models\Project\Project;
 use App\Plugins\Msgraph\Enums\MsgraphTaskListLinkStatus;
 use App\Plugins\Support\TaskSync\TaskSyncLink;
@@ -43,6 +43,7 @@ use Illuminate\Support\Carbon;
 class MsgraphTaskListLink extends Model implements TaskSyncLink {
     use Auditable;
     use BelongsToOrganization;
+    use HasSqid;
 
     public const string KIND_PROJECT = 'project';
 

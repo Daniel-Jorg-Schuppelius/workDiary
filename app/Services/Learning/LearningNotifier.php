@@ -17,6 +17,7 @@ use App\Models\Calendar\EventParticipant;
 use App\Models\Learning\{LearningBooking, LearningCertificate, LearningEnrollment, LearningQuizAttempt, LearningSubmission, LearningTimeSession};
 use App\Models\Platform\User;
 use App\Services\Notification\NotificationDispatcher;
+use App\Support\CarbonFmt;
 
 /**
  * Benachrichtigungen der Lernplattform (Feature 149, MVP-780): eine Stelle,
@@ -178,7 +179,7 @@ class LearningNotifier {
             'title' => (string) $event->title,
             'message' => (string) __('notification.message.learning_waitlist_promoted', [
                 'title' => $event->title,
-                'date' => $startsAt->format('d.m.Y H:i'),
+                'date' => CarbonFmt::fdatetime($startsAt),
             ]),
             'message_key' => 'notification.message.learning_waitlist_promoted',
             'message_params' => $params,

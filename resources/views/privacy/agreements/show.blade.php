@@ -35,9 +35,9 @@
                         <p><a class="link" href="{{ route('dataprotection.agreements.document', $agreement) }}">{{ __('Vertragsdokument') }}: {{ $agreement->document_name }}</a></p>
                     @endif
                     @if ($agreement->terminated_at)
-                        <p class="text-warning">{{ __('Gekündigt am') }} {{ $agreement->terminated_at->fdate() }} —
+                        <p class="text-warning">{{ __('Gekündigt am') }} {{ $agreement->terminated_at->orgTz()->fdate() }} —
                             {{ __('Datenrückgabe') }}: {{ $agreement->data_return ?? 'offen' }}
-                            @if ($agreement->data_return_confirmed_at) ({{ $agreement->data_return_confirmed_at->fdate() }}) @endif
+                            @if ($agreement->data_return_confirmed_at) ({{ $agreement->data_return_confirmed_at->orgTz()->fdate() }}) @endif
                         </p>
                     @endif
                 </div>

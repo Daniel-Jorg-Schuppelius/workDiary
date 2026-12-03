@@ -8,6 +8,12 @@
 --}}
 {{-- Shared form fields for PerDiemTrip --}}
 
+@php
+    $overnight = (string) old('is_overnight', $trip?->is_overnight === null ? '' : (int) $trip->is_overnight);
+    // Offene Angabe einer Reise über Mitternacht: ausdrücklich fragen statt vorbelegen, die Beträge hängen daran (MVP-1962).
+    $overnightDefault = $trip === null || ($trip->is_overnight === null && ! $trip->crossesMidnight());
+@endphp
+
 @if (! empty($eligibility) && ! $eligibility['eligible'])
     <div role="alert" class="alert alert-warning mb-3">
         <x-icon name="warning" />
@@ -43,6 +49,12 @@
                   :to="old('ended_at', $trip ? $trip->ended_at->orgTz()->format('Y-m-d\\TH:i') : $date . 'T18:00')"
                   :from-error="$errors->first('started_at') ?: null"
                   :to-error="$errors->first('ended_at') ?: null" />
+    <x-select-field name="is_overnight" :label="__('expenses.per_diem.overnight')" span="2" :hint="__('expenses.per_diem.overnight_hint')"
+                    data-overnight-from="started_at" data-overnight-to="ended_at" :data-overnight-default="$overnightDefault">
+        <option value="" @selected($overnight === '')>{{ __('Bitte wählen') }}</option>
+        <option value="1" @selected($overnight === '1')>{{ __('Ja') }}</option>
+        <option value="0" @selected($overnight === '0')>{{ __('Nein') }}</option>
+    </x-select-field>
     <x-checkbox-field name="accommodation_provided" :label="__('Übernachtung wurde vom Arbeitgeber gestellt')" :checked="old('accommodation_provided', $trip?->accommodation_provided ?? false)" :toggle="false" span="2" />
     <x-textarea-field name="notes" :label="__('Notizen')" rows="2" maxlength="5000" span="2" :value="old('notes', $trip?->notes)" />
 </x-form-group>

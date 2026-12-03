@@ -16,6 +16,7 @@ use App\Models\Isms\{IsmsControl, IsmsRisk, IsmsSecurityIncident};
 use App\Models\Platform\User;
 use App\Services\Concerns\{AssertsValidatedTransition, AssignsSequentialNo};
 use App\Services\Notification\NotificationDispatcher;
+use App\Support\Tz;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -69,7 +70,7 @@ class SecurityIncidentService {
                 'category' => $attributes['category'],
                 'severity' => $attributes['severity'],
                 'status' => SecurityIncidentStatus::Reported->value,
-                'detected_at' => $attributes['detected_at'] ?? Carbon::now(),
+                'detected_at' => $attributes['detected_at'] ?? Tz::today($creator->organization),
                 'occurred_at' => $attributes['occurred_at'] ?? null,
                 'reporter_user_id' => $attributes['reporter_user_id'] ?? $creator->id,
                 'owner_user_id' => $attributes['owner_user_id'] ?? null,

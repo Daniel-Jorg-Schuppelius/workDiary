@@ -27,6 +27,7 @@ use App\Models\ServiceTicket\ServiceTicket;
 use App\Models\Time\TimeEntry;
 use App\Support\Period\PeriodKey;
 use App\Support\Query\DateRange;
+use App\Support\Tz;
 use CommonToolkit\ValueObjects\Duration;
 use Database\Factories\Diary\DiaryEntryFactory;
 use Illuminate\Database\Eloquent\{Builder, Model};
@@ -528,9 +529,10 @@ class DiaryEntry extends Model implements CustomFieldSubject, PeriodicOccurrence
             $q->where(function (Builder $sub) use ($from, $to): void {
                 // Bereichsvergleich statt DATE(start_at): sonst bleibt
                 // diary_org_start_idx (organization_id, start_at) ungenutzt (A8).
+                [$begin, $end] = Tz::dayBounds($from, $to);
                 $sub->where('mode', Mode::Fixed->value)
-                    ->where('start_at', '<', DateRange::dayAfter($to))
-                    ->whereRaw('COALESCE(end_at, start_at) >= ?', [DateRange::dayStart($from)]);
+                    ->where('start_at', '<=', $end)
+                    ->whereRaw('COALESCE(end_at, start_at) >= ?', [$begin]);
             });
             $q->orWhere(function (Builder $sub) use ($from, $to): void {
                 $sub->where('mode', Mode::Deadline->value);
@@ -586,6 +588,30 @@ class DiaryEntry extends Model implements CustomFieldSubject, PeriodicOccurrence
 
     /** @return list<string> */
     protected function searchableColumns(): array {
-        return ['content', 'response'];
+        return ['title', 'content', 'response', 'address_line', 'address_zip', 'address_city'];
+    }
+
+    /**
+     * Was die globale Suche am Auftrag findet ({@see \App\Services\Diary\Search\DiaryEntrySource}, MVP-1953).
+     *
+     * @return array<string, list<string>>
+     */
+    protected function searchableRelations(): array {
+        return [
+            'customer' => ['name', 'number', 'company'],
+            'project' => ['name', 'number'],
+            'asset' => ['name', 'asset_no'],
+            'entryType' => ['label'],
+            'tags' => ['name'],
+            'user' => ['name'],
+            'assignedUser' => ['name'],
+            'comments' => ['body'],
+            'customFieldValue' => ['search_text'],
+        ];
+    }
+
+    /** Die Seite nennt den Auftrag „#123“. */
+    protected function searchableKey(string $term): ?int {
+        return preg_match('/^#?(\d{1,18})$/', $term, $match) === 1 ? (int) $match[1] : null;
     }
 }

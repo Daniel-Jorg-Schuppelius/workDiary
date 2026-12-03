@@ -82,7 +82,7 @@ return [
     'transition' => [
         'active' => 'Activate',
         'completed' => 'Complete',
-        'cancelled' => 'Cancel',
+        'cancelled' => 'Cancel recall',
     ],
     'confirm' => [
         'active' => 'Activate the recall? Affected deliveries are fixed and stock within the scope is blocked.',

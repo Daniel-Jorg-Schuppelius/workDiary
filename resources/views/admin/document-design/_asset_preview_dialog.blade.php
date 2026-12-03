@@ -46,7 +46,7 @@
             @endif
             <x-detail-grid.row :label="__('document_design.asset.page_role')">{{ $asset->page_role->label() }} · {{ $format->label() }}</x-detail-grid.row>
             <x-detail-grid.row :label="__('document_design.asset.original_name')" class="break-all"><span class="uppercase">{{ $asset->source_type }}</span> · {{ $asset->original_name }} · {{ \CommonToolkit\Helper\Data\NumberHelper::formatBytes((int) $asset->size, 1) }}</x-detail-grid.row>
-            <x-detail-grid.row :label="__('document_design.asset.uploaded')">{{ $asset->created_at->fdate() }}@if ($asset->uploader) · {{ $asset->uploader->name }}@endif</x-detail-grid.row>
+            <x-detail-grid.row :label="__('document_design.asset.uploaded')">{{ $asset->created_at->orgTz()->fdate() }}@if ($asset->uploader) · {{ $asset->uploader->name }}@endif</x-detail-grid.row>
             <x-detail-grid.row :label="__('document_design.asset.usage')">{{ $inUse ? __('document_design.asset.in_use') : __('document_design.asset.not_in_use') }}</x-detail-grid.row>
             <div class="flex flex-col items-start gap-1 pt-2">
                 @if ($hasOriginal)

@@ -87,6 +87,9 @@ return [
             'stopwatch_running' => 'Der Auftrag lässt sich erst abschließen, wenn keine Stoppuhr mehr läuft. Noch aktiv: :names.',
         ],
     ],
+    'filter' => [
+        'search_placeholder' => 'Titel, Inhalt, Kunde, Projekt, Nummer …',
+    ],
     // Periodenaufträge mit interner Prüfung (Feature 198), Folgeperiode und Demo.
     'period' => [
         'label' => 'Periode',

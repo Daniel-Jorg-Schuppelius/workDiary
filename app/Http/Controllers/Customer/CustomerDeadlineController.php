@@ -162,7 +162,7 @@ class CustomerDeadlineController extends Controller {
                 $deadline->original_due_on->format(Formats::date()),
                 $deadline->status->label(),
                 (string) ($deadline->responsible->name ?? ''),
-                $deadline->completed_at?->format(Formats::date()) ?? '',
+                Tz::toLocal($deadline->completed_at)?->format(Formats::date()) ?? '',
                 $deadline->is_region_assumed ? (string) __('customer_deadline.yes') : '',
                 (string) ($deadline->extension_reason ?? $deadline->note ?? ''),
             ];

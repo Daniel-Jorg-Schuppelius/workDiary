@@ -57,7 +57,7 @@
                             <td>{{ $period->closed_at?->fdatetime() ?? '—' }}</td>
                             <td class="text-xs text-base-content/70">
                                 @if ($period->reopened_at)
-                                    {{ $period->reopened_at->fdate() }} · {{ $period->reopen_reason }}
+                                    {{ $period->reopened_at->orgTz()->fdate() }} · {{ $period->reopen_reason }}
                                 @else
                                     —
                                 @endif

@@ -135,7 +135,7 @@ class DsarPortalIntakeService {
             Mail::to($email)->queue(new DsarReceiptMail(
                 requestNumber: (string) $dsr->request_number,
                 organizationName: $organizationName,
-                deadlineDate: $dsr->deadline_at?->format('d.m.Y') ?? '',
+                deadlineDate: $dsr->deadlineDay($dsr->deadline_at)?->format('d.m.Y') ?? '',
                 confirmUrl: $this->confirmationUrl($dsr),
             ));
             $this->events->record($dsr, 'portal_receipt_sent');

@@ -17,6 +17,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Controllers\Reporting\Concerns\WritesReportCsv;
 use App\Models\Claims\{ClaimCase, ClaimFinancialOutcome, ClaimReportSnapshot};
 use App\Services\Claims\ClaimPatternDetector;
+use App\Support\Tz;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\{RedirectResponse, Request, Response};
@@ -66,7 +67,7 @@ class ClaimsReportController extends Controller {
     private function aggregate(CarbonImmutable $from, CarbonImmutable $to): array {
         $cases = ClaimCase::query()
             ->with(['rootCause', 'defectType', 'article', 'supplier', 'customer'])
-            ->whereBetween('reported_at', [$from, $to])
+            ->whereBetween('reported_at', Tz::dayBounds($from, $to))
             ->get();
 
         $closed = $cases->filter(fn(ClaimCase $c): bool => $c->closed_at !== null);
@@ -88,7 +89,7 @@ class ClaimsReportController extends Controller {
         $detector = app(ClaimPatternDetector::class);
         $organization = $this->currentOrganization();
         [$threshold] = $detector->settingsFor($organization);
-        $patterns = $detector->detect((int) $organization->id, $from, $to, $threshold);
+        $patterns = $detector->detect((int) $organization->id, ...[...Tz::dayBounds($from, $to), $threshold]);
 
         $costs = ClaimFinancialOutcome::query()
             ->whereIn('claim_case_id', $cases->pluck('id'))

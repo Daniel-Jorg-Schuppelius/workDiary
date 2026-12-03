@@ -17,7 +17,7 @@ use App\Models\Asset\EnergyLog;
 use App\Models\Fleet\Vehicle;
 use App\Models\Travel\TravelLog;
 use App\Services\Reporting\ReportFilters;
-use App\Support\ChartBucket;
+use App\Support\{ChartBucket, Tz};
 use App\Support\Query\DateRange;
 use Carbon\CarbonImmutable;
 use CommonToolkit\Helper\Data\NumberHelper;
@@ -102,7 +102,7 @@ class FleetReportController extends Controller {
             ->whereBetween('date', DateRange::days($from, $to))
             ->select('vehicle_id', 'distance_km', 'reimbursement_total', 'user_id');
         $energyQuery = EnergyLog::query()
-            ->whereBetween('started_at', [$from, $to])
+            ->whereBetween('started_at', Tz::dayBounds($from, $to))
             ->select('vehicle_id', 'unit', 'quantity', 'cost_total', 'odometer_km', 'user_id');
         if ($scope === 'mine') {
             $travelQuery->where('user_id', $userId);

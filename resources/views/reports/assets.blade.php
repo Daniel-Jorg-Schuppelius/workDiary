@@ -125,7 +125,7 @@
                             <td class="text-right tabular-nums">{{ $row['maintenanceSessions'] }}</td>
                             <td class="text-right tabular-nums" data-sort-value="{{ $row['maintenanceMinutes'] }}">{{ $row['maintenanceMinutes'] > 0 ? \App\Support\Formats::duration($row['maintenanceMinutes'], 'clock') : '—' }}</td>
                         @endif
-                        <td @if ($row['lastIncidentAt']) data-sort-value="{{ \Illuminate\Support\Carbon::parse($row['lastIncidentAt'])->format('Y-m-d') }}" @endif>{{ $row['lastIncidentAt'] ? \Illuminate\Support\Carbon::parse($row['lastIncidentAt'])->fdate() : '—' }}</td>
+                        <td @if ($row['lastIncidentAt']) data-sort-value="{{ \Illuminate\Support\Carbon::parse($row['lastIncidentAt'])->toIso8601String() }}" @endif>{{ $row['lastIncidentAt'] ? \Illuminate\Support\Carbon::parse($row['lastIncidentAt'])->orgTz()->fdate() : '—' }}</td>
                     </tr>
                 @endforeach
             </x-table>

@@ -16,6 +16,7 @@ use App\Enums\Diary\Status;
 use App\Models\Classification\EntryType;
 use App\Models\Diary\DiaryEntry;
 use App\Models\Scopes\OrganizationScope;
+use App\Support\Tz;
 use Carbon\CarbonImmutable;
 use CommonToolkit\Helper\Data\NumberHelper;
 
@@ -48,7 +49,7 @@ final class EntryTypeLeadTimeBuilder {
             ->where('organization_id', $organizationId)
             ->whereNotNull('completed_at')
             ->where('status', '!=', Status::Cancelled->value)
-            ->whereBetween('completed_at', [$from->startOfDay(), $to->endOfDay()])
+            ->whereBetween('completed_at', Tz::dayBounds($from, $to))
             ->when($entryTypeId !== null, static fn ($q) => $q->where('entry_type_id', $entryTypeId))
             ->when($customerId !== null, static fn ($q) => $q->where('customer_id', $customerId))
             ->when($projectId !== null, static fn ($q) => $q->where('project_id', $projectId))

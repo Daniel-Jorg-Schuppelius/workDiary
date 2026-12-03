@@ -58,9 +58,9 @@ final class SmsText {
      *
      * @param  array<string, mixed>  $payload
      */
-    public static function forEvent(NotificationEvent $event, array $payload, ?int $limit = null): string {
-        $title = StringHelper::normalizeWhitespace(NotificationText::title($payload));
-        $message = StringHelper::normalizeWhitespace(NotificationText::message($payload));
+    public static function forEvent(NotificationEvent $event, array $payload, ?int $limit = null, ?string $tz = null): string {
+        $title = StringHelper::normalizeWhitespace(NotificationText::title($payload, $tz));
+        $message = StringHelper::normalizeWhitespace(NotificationText::message($payload, $tz));
 
         if ($title === '') {
             $title = (string) $event->label();

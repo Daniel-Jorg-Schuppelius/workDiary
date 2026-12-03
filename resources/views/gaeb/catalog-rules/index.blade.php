@@ -49,7 +49,7 @@
                     <td class="text-right tabular-nums">{{ $rule->priority }}</td>
                     <td>
                         {{ $matchLabels[$rule->match_type] ?? $rule->match_type }}
-                        @unless ($rule->active)<span class="wd-badge badge-outline">{{ __('Inaktiv') }}</span>@endunless
+                        @unless ($rule->active)<x-status-badge tone="plain" outline>{{ __('Inaktiv') }}</x-status-badge>@endunless
                     </td>
                     <td class="font-mono text-xs">{{ $rule->match_value }}</td>
                     <td class="text-base-content/70">{{ $rule->registry?->name }} {{ $rule->registry?->edition }}</td>

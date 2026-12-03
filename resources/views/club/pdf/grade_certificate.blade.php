@@ -41,7 +41,7 @@
 <body>
 <div class="sheet">
     @if ($revoked)
-        <p class="revoked">{{ __('club.exams.pdf.revoked_on', ['date' => $memberGrade->revoked_at?->translatedFormat('d.m.Y')]) }}@if ($memberGrade->revoke_reason) — {{ $memberGrade->revoke_reason }}@endif</p>
+        <p class="revoked">{{ __('club.exams.pdf.revoked_on', ['date' => $memberGrade->revoked_at?->orgTz()->translatedFormat('d.m.Y')]) }}@if ($memberGrade->revoke_reason) — {{ $memberGrade->revoke_reason }}@endif</p>
     @endif
 
     <div class="kind">{{ __('club.exams.pdf.kind') }}</div>

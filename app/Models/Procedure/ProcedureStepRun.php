@@ -11,6 +11,7 @@
 namespace App\Models\Procedure;
 
 use App\Enums\Procedure\ProcedureStepRunStatus;
+use App\Models\Concerns\HasSqid;
 use App\Models\Platform\User;
 use Database\Factories\Procedure\ProcedureStepRunFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -39,6 +40,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class ProcedureStepRun extends Model {
     /** @use HasFactory<ProcedureStepRunFactory> */
     use HasFactory;
+    use HasSqid;
 
     protected $fillable = [
         'procedure_run_id',

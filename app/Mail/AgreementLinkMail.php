@@ -14,6 +14,7 @@ namespace App\Mail;
 
 use App\Enums\Contract\SignatureLinkPurpose;
 use App\Models\Contract\ContractSigningRevision;
+use App\Support\Tz;
 use Carbon\CarbonInterface;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
@@ -44,12 +45,16 @@ class AgreementLinkMail extends Mailable {
     }
 
     public function content(): Content {
+        $contract = $this->revision->contract;
+
         return new Content(markdown: 'mail.agreement-link', with: [
             'revision' => $this->revision,
-            'contract' => $this->revision->contract,
+            'contract' => $contract,
             'purpose' => $this->purpose,
             'url' => $this->url,
             'expiresAt' => $this->expiresAt,
+            // Der Kunde liest die Zeit der Organisation, nicht die des Bearbeiters.
+            'zone' => $contract?->organization !== null ? Tz::ofOrganization($contract->organization) : Tz::current(),
         ]);
     }
 }

@@ -37,4 +37,11 @@ return [
         'hint_setting' => 'Pour une instance sur votre propre réseau, activez le paramètre du plugin « :setting ».',
         'hint_operator' => 'Seul l’exploitant de votre installation peut autoriser une cible sur votre propre réseau (PLUGINS_PRIVATE_NETWORK_TARGETS).',
     ],
+
+    // Anbindung, deren Plugin die Organisation abgeschaltet hat (PluginTenantGate).
+    'switched_off' => [
+        'badge' => 'Plugin désactivé',
+        'hint' => 'Le plugin « :plugin » est désactivé. Tant que vous ne le réactivez pas, cette connexion ne reçoit et n’envoie rien.',
+        'action' => 'Paramètres du plugin',
+    ],
 ];

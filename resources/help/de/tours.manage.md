@@ -31,7 +31,9 @@ Kartenansicht unterstützt Prüfung und Optimierung der Route.
 **Koordinaten:** Aufträge brauchen Koordinaten, damit sie planbar sind. Sie
 entstehen aus der Adresse des Auftrags beim Verlassen der Adressfelder;
 ohne eigene Adresse gilt die Kundenadresse. Stopps ohne Koordinaten bleiben
-in der Tour, stehen am Ende und sind so gekennzeichnet.
+in der Tour, stehen am Ende und sind so gekennzeichnet. Ist der Adress-Dienst
+gerade nicht erreichbar, können Sie trotzdem speichern; workDiary versucht es
+danach im Hintergrund erneut.
 
 **Vorschlag statt Automatik:** „Vorschlag berechnen“ ermittelt eine
 Reihenfolge mit Ankunfts- und Abfahrtszeiten je Stopp. Berücksichtigt

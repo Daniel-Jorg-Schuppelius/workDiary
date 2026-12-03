@@ -1,7 +1,7 @@
 ---
 title: "Travel logs, expenses & allowances"
 topic: travel-expenses.manage
-version: 7
+version: 8
 keywords:
     - travel expenses
     - expense report
@@ -67,6 +67,33 @@ vehicle. If the fleet vehicle is in **Logbook mode**, odometer readings are
 required and the trip is locked after the end of the day. Anyone signed in can
 record trips as long as your organization uses the module; a trip always
 belongs to the person who recorded it.
+
+## Per diem: with or without an overnight stay
+
+If a trip runs past midnight, the form asks **Stayed overnight?**. The preset is Yes
+from 24 hours on, otherwise No. You can change it.
+
+- **With an overnight stay:** one partial rate each for the departure and the return
+  day, full days in between.
+- **Without an overnight stay,** for example for night work, the better of two
+  calculations applies.
+- **Each day on its own:** one partial rate for each day with more than 8 hours, one full
+  rate for each day with 24 hours.
+- **Both days together** (only with one midnight): one partial rate for more than 8 hours,
+  one full rate from 24 hours on. It counts for the day with the longer absence.
+
+Examples without an overnight stay, rates for Germany: 20:00 to 06:00 is 10 hours, so
+14 euros. 22:00 to 05:00 is 7 hours, so nothing. 08:00 to 14:00 on the next day is more
+than 8 hours on both days, so 14 euros twice.
+
+The day without its own rate stays in the list. Enter the meals you were given on that
+day there. On a trip over two days they reduce the one rate. The meals are kept when you
+switch.
+
+Older trips without this answer are calculated as with an overnight stay. If one of
+them is still a draft, the form asks the next time you edit it. Submitted trips stay as
+they are. A trip created from a logbook entry has no answer at first either: add it in
+the dialog that opens.
 
 ## Receipt requirement
 

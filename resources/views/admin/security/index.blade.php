@@ -20,7 +20,7 @@
     $supportAccess = $security['support_access'] ?? ['count' => 0, 'recent' => []];
     $twoFactor = $security['two_factor'] ?? ['users_total' => 0, 'users_with_2fa' => 0, 'credentials' => 0];
     $encryption = $security['encryption'] ?? ['fields' => [], 'command' => 'security:encrypt-existing'];
-    $fmt = static fn($dt) => $dt instanceof \Carbon\CarbonInterface ? $dt->format('Y-m-d H:i') : '—';
+    $fmt = static fn($dt) => $dt instanceof \Carbon\CarbonInterface ? $dt->orgTz()->format('Y-m-d H:i') : '—';
 @endphp
 
 @section('content')

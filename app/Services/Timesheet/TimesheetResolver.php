@@ -16,6 +16,7 @@ use App\Models\Project\Project;
 use App\Models\Time\Timesheet;
 use App\Support\Query\DateRange;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -44,13 +45,13 @@ class TimesheetResolver {
             // vorbei und legen doch zwei Zettel an.
             User::query()->whereKey($userId)->lockForUpdate()->first();
 
-            $existing = Timesheet::query()
+            $open = static fn () => Timesheet::query()
                 ->unsigned()
                 ->where('project_id', $project->id)
                 ->where('user_id', $userId)
                 ->whereBetween('work_date', DateRange::days($day, $day))
-                ->orderBy('id')
-                ->first();
+                ->orderBy('id');
+            $existing = $open()->first();
 
             if ($existing instanceof Timesheet) {
                 $this->fillBlanks($existing, $attributes);
@@ -58,13 +59,22 @@ class TimesheetResolver {
                 return [$existing, false];
             }
 
-            /** @var Timesheet $timesheet */
-            $timesheet = $project->timesheets()->create($attributes + [
-                'work_date' => $day,
-                'user_id' => $userId,
-                'organization_id' => $project->organization_id,
-                'status' => TimesheetStatus::Draft->value,
-            ]);
+            try {
+                /** @var Timesheet $timesheet */
+                $timesheet = $project->timesheets()->create($attributes + [
+                    'work_date' => $day,
+                    'user_id' => $userId,
+                    'organization_id' => $project->organization_id,
+                    'status' => TimesheetStatus::Draft->value,
+                ]);
+            } catch (UniqueConstraintViolationException $e) {
+                // In einer schon laufenden Transaktion (Tagesbuchung) ist der Lesestand älter als die Nutzersperre:
+                // der eben angelegte Zettel fehlt darin. Erst gesperrt gelesen ist er da (MVP-1957).
+                $existing = $open()->lockForUpdate()->first() ?? throw $e;
+                $this->fillBlanks($existing, $attributes);
+
+                return [$existing, false];
+            }
 
             return [$timesheet, true];
         });

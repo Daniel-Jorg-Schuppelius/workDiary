@@ -481,7 +481,7 @@ class RentalRequestService {
                 'title' => (string) __($titleKey, ['customer' => $customer->name]),
                 'title_key' => $titleKey,
                 'title_params' => ['customer' => $customer->name],
-                'message' => (string) __(':subject vom :from bis :to', ['subject' => $subject, 'from' => $request->starts_at->format('d.m.Y H:i'), 'to' => $request->ends_at->format('d.m.Y H:i')]),
+                'message' => (string) __(':subject vom :from bis :to', ['subject' => $subject, 'from' => CarbonFmt::fdatetime($request->starts_at), 'to' => CarbonFmt::fdatetime($request->ends_at)]),
                 'message_key' => ':subject vom :from bis :to',
                 'message_params' => ['subject' => $subject, 'from' => $request->starts_at->toIso8601String(), 'to' => $request->ends_at->toIso8601String()],
                 'url' => route('rental.requests.index'),

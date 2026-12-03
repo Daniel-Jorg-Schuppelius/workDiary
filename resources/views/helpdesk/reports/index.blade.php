@@ -251,7 +251,7 @@
                     <tr>
                         <td><a href="{{ route('knowledge.show', $row['article']) }}" class="link">{{ \Illuminate\Support\Str::limit($row['article']->title, 60, '…') }}</a></td>
                         <td class="text-sm text-muted">{{ \Illuminate\Support\Str::limit(implode(', ', $row['problems']), 60, '…') }}</td>
-                        <td class="text-sm text-muted">{{ $row['article']->published_at?->isoFormat('L') ?? '—' }}</td>
+                        <td class="text-sm text-muted">{{ $row['article']->published_at?->orgTz()->isoFormat('L') ?? '—' }}</td>
                         <td class="text-right tabular-nums"><a href="{{ $row['url'] }}" class="link">{{ $row['count'] }}</a></td>
                         <td>
                             @if ($row['trend'] === 'rising')
@@ -262,7 +262,7 @@
                                 <x-status-badge tone="neutral" size="xs" icon="trending_flat">{{ __('Gleichbleibend') }}</x-status-badge>
                             @endif
                         </td>
-                        <td class="text-sm text-muted">{{ $row['last_at']?->isoFormat('L LT') ?? '—' }}</td>
+                        <td class="text-sm text-muted">{{ $row['last_at']?->orgTz()->isoFormat('L LT') ?? '—' }}</td>
                     </tr>
                 @endforeach
             </x-table>

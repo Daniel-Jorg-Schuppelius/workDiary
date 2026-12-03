@@ -66,7 +66,7 @@
                 <span>
                     {{ __('bank.statement.provisional_hint', ['format' => $statement->source_format->label()]) }}
                     @if ($statement->superseded_at)
-                        {{ __('bank.statement.superseded_hint', ['date' => $statement->superseded_at->fdate()]) }}
+                        {{ __('bank.statement.superseded_hint', ['date' => $statement->superseded_at->orgTz()->fdate()]) }}
                     @endif
                 </span>
             </div>
@@ -392,7 +392,7 @@
                                 </div>
                             @endif
 
-                            <div class="flex gap-2 mt-2">
+                            <div class="flex flex-wrap gap-2 mt-2">
                                 @unless ($transaction->hasSplitDetails())
                                     {{-- Freie Belegsuche über die Vorschläge hinaus (MVP-1557). --}}
                                     <x-icon-btn icon="search" tone="ghost" size="xs" show-label

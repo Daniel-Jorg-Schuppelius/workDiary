@@ -20,6 +20,7 @@ use App\Models\Sales\OrderConfirmation;
 use App\Services\Billing\Contracts\DocumentRelationSource;
 use App\Services\Billing\Dto\{DocumentNode, DocumentRef, DocumentRelation};
 use App\Services\Invoicing\Relations\InvoiceNode;
+use App\Support\Tz;
 use Illuminate\Support\Facades\Gate;
 
 /**
@@ -58,7 +59,7 @@ final class DeliveryNoteRelationSource implements DocumentRelationSource {
                 ref: DocumentRef::forModel($confirmation),
                 label: DocumentKind::OrderConfirmation->label(),
                 number: $confirmation->number,
-                date: $confirmation->confirmed_on ?? $confirmation->created_at,
+                date: $confirmation->confirmed_on ?? Tz::toLocal($confirmation->created_at),
                 state: $confirmation->status->label(),
                 url: Gate::allows('view', $confirmation) ? route('order-confirmations.show', $confirmation) : null,
             ), DocumentRelationKind::Source);
@@ -71,7 +72,7 @@ final class DeliveryNoteRelationSource implements DocumentRelationSource {
                 ref: DocumentRef::forModel($order),
                 label: (string) __('billing.relations.manufacturing_order'),
                 number: $order->number,
-                date: $order->created_at,
+                date: Tz::toLocal($order->created_at),
                 state: $order->status->label(),
                 url: Gate::allows('view', $order) ? route('manufacturing-orders.show', $order) : null,
             ), DocumentRelationKind::Source);
@@ -90,7 +91,7 @@ final class DeliveryNoteRelationSource implements DocumentRelationSource {
             ref: DocumentRef::forModel($note),
             label: DocumentKind::DeliveryNote->label(),
             number: $note->number,
-            date: $note->delivered_on ?? $note->created_at,
+            date: $note->delivered_on ?? Tz::toLocal($note->created_at),
             state: $note->status->label(),
             url: Gate::allows('view', $note) ? route('delivery-notes.show', $note) : null,
         );

@@ -35,7 +35,7 @@
             <td><x-status-badge :tone="$assessment->status->tone()">{{ $assessment->status->label() }}</x-status-badge></td>
             <td class="whitespace-nowrap">
                 @if ($assessment->isApproved())
-                    {{ optional($assessment->approvedBy)->name ?? '—' }} · {{ $assessment->approved_at?->fdate() }}
+                    {{ optional($assessment->approvedBy)->name ?? '—' }} · {{ $assessment->approved_at?->orgTz()->fdate() }}
                 @else
                     —
                 @endif

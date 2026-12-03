@@ -12,6 +12,7 @@
 
 @section('content')
 <x-index-page :title="__('webdav::webdav.title')" :subtitle="__('webdav::webdav.intro')">
+    <x-plugin-off-notice :plugin="\App\Plugins\Webdav\WebdavPlugin::ID" />
     <x-slot:badges>
         @if ($connection && $connection->isActive())
             <x-plugin-health :plugin-id="\App\Plugins\Webdav\WebdavPlugin::ID" :state="$healthState" />

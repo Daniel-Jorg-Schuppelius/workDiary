@@ -76,12 +76,14 @@
     $wrapperBase = match (true) {
         $bare && $scroll === 'flex'  => 'wd-table-flex min-h-(--wd-table-min-h) flex-1 overflow-hidden',
         $bare && $scroll === 'none'  => '',
-        // Bare-Tabellen (in Cards) KEIN eigener overflow-Wrapper: der sonst
+        // Bare-Tabellen (in Cards) ab lg KEIN eigener overflow-Wrapper: der sonst
         // entstehende, ungebundene vertikale Scrollcontainer würde den
         // (via table-pin-rows) fixierten Kopf an sich binden statt an den
         // Seiten-Scrollport (<main> der wd-page-fill-Seite bzw. den Chart-
         // Scrollbereich). Horizontaler Überlauf läuft über <main> (overflow:auto).
-        $bare                        => '',
+        // Darunter schiebt sich die Tabelle in der Karte statt der ganzen Seite
+        // (MVP-1956); ein Aktionsmenü würde dort abgeschnitten (BareTableMenuRuleTest).
+        $bare                        => 'max-lg:overflow-x-auto',
         $scroll === 'flex'           => 'wd-table-flex min-h-(--wd-table-min-h) flex-1 overflow-hidden rounded-box border border-base-300 bg-base-100',
         $scroll === 'none'           => 'rounded-box border border-base-300 bg-base-100 shadow-xs',
         default                      => 'overflow-x-auto rounded-box border border-base-300 bg-base-100 shadow-xs',

@@ -50,7 +50,7 @@
                     {{ $snapshot['contract_name'] ?? $ticket->slaContract?->label ?? '—' }}
                     @if (! empty($snapshot['frozen_at']))
                         <span class="text-xs text-muted">
-                            · {{ __('eingefroren am :date', ['date' => \Illuminate\Support\Carbon::parse($snapshot['frozen_at'])->translatedFormat('d.m.Y H:i')]) }}
+                            · {{ __('eingefroren am :date', ['date' => \Illuminate\Support\Carbon::parse($snapshot['frozen_at'])->fdatetime()]) }}
                         </span>
                     @endif
                 </x-detail-grid.row>
@@ -95,7 +95,7 @@
                     <x-icon name="pause_circle" class="text-warning" />
                     {{ __('SLA-Uhr pausiert (:target) seit :time', [
                         'target' => $segmentTargetLabels[$segment->target] ?? $segment->target,
-                        'time' => $segment->paused_from->translatedFormat('d.m.Y H:i'),
+                        'time' => $segment->paused_from->fdatetime(),
                     ]) }}
                     <x-status-badge tone="warning" size="xs" outline>
                         {{ \App\Enums\ServiceTicket\ServiceTicketStatus::tryFrom($segment->reason)?->label() ?? $segment->reason }}

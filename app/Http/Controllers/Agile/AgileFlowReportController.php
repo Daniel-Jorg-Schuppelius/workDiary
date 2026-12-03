@@ -18,6 +18,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Agile\{AgileBoard, AgileEvent};
 use App\Models\Project\Project;
 use App\Services\Agile\AgileMetricsService;
+use App\Support\Tz;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Gate;
@@ -42,15 +43,13 @@ class AgileFlowReportController extends Controller {
 
         // Zeitraum: ?from/?to, Default letzte 6 Wochen bzw. ab erstem Event.
         $firstEventAt = AgileEvent::query()->where('board_id', $board->id)->min('created_at');
-        [$rangeFrom, $rangeTo] = $this->resolveRangeWithDefault($request, static fn (): array => [
-            \Carbon\CarbonImmutable::parse((string) ($firstEventAt !== null
-                ? Carbon::parse((string) $firstEventAt)->max(now()->subWeeks(6))
-                : now()->subWeeks(6))),
-            \Carbon\CarbonImmutable::parse((string) now()),
+        $today = Tz::today($board->organization);
+        [$from, $to] = $this->resolveRangeWithDefault($request, static fn (): array => [
+            $firstEventAt !== null
+                ? $today->subWeeks(6)->max(Tz::day(Carbon::parse((string) $firstEventAt), $board->organization))
+                : $today->subWeeks(6),
+            $today,
         ]);
-        // AgileMetricsService erwartet mutable Carbon-Instanzen.
-        $from = Carbon::instance($rangeFrom->toDateTime());
-        $to = Carbon::instance($rangeTo->toDateTime());
 
         // Drilldown-Links (P11): signiert + kurzlebig, expected = Punktwert.
         $throughput = $this->metrics->throughput($board);
@@ -130,7 +129,7 @@ class AgileFlowReportController extends Controller {
             }
             if ($target === 'done' && isset($started[$itemId]) && ! isset($rows[$itemId])) {
                 $rows[$itemId] = [
-                    'x' => $event->created_at->toDateString(),
+                    'x' => Tz::day($event->created_at, $board->organization)->toDateString(),
                     'y' => round($started[$itemId]->diffInMinutes($event->created_at) / 60, 1),
                     'label' => $event->workItem?->task?->title,
                 ];

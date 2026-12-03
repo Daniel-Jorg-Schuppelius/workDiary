@@ -18,7 +18,7 @@ use App\Models\Procurement\{PurchaseOrder, PurchaseOrderLine};
 use App\Models\Supplier\Supplier;
 use App\Services\Billing\Contracts\ExternalPurchases;
 use App\Services\Reporting\Support\ReportStatistics;
-use App\Support\ChartBucket;
+use App\Support\{ChartBucket, Tz};
 use App\Support\Query\DateRange;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
@@ -170,7 +170,7 @@ class SupplierAnalysisReportBuilder {
         $consumed = ManufacturingOrderMaterial::query()
             ->where('consumed_qty', '>', 0)
             ->where('is_tool', false)
-            ->whereHas('order', fn ($q) => $q->whereNotNull('completed_at')->where('completed_at', '>=', DateRange::dayStart($from))->where('completed_at', '<', DateRange::dayAfter($to)))
+            ->whereHas('order', fn ($q) => $q->whereBetween('completed_at', Tz::dayBounds($from, $to)))
             ->get(['id', 'manufacturing_order_id', 'article_id', 'consumed_qty', 'unit_snapshot', 'actual_cost']);
         foreach ($consumed as $material) {
             $entries[] = ['article' => $material->article_id, 'key' => 'a' . $material->article_id, 'value' => (float) ($material->actual_cost?->getAmount() ?? 0), 'unit' => (string) ($material->unit_snapshot ?? ''), 'qty' => (float) $material->consumed_qty, 'manufacturing' => true];
@@ -425,7 +425,7 @@ class SupplierAnalysisReportBuilder {
      */
     private function orderAggregates(CarbonImmutable $from, CarbonImmutable $to): array {
         return PurchaseOrder::query()
-            ->whereBetween('ordered_at', [$from, $to])
+            ->whereBetween('ordered_at', Tz::dayBounds($from, $to))
             ->selectRaw('supplier_id, COUNT(*) AS cnt')
             ->groupBy('supplier_id')
             ->get()

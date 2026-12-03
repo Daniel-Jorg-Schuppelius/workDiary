@@ -68,8 +68,8 @@
                     @endif
                 </td>
                 <td>{{ $assessment->data_quality ? __('values.' . $assessment->data_quality) : '—' }}</td>
-                <td>{{ $assessment->assessed_at?->fdate() ?? '—' }}</td>
-                <td>{{ $assessment->created_at?->fdate() ?? '—' }}</td>
+                <td>{{ $assessment->assessed_at?->orgTz()->fdate() ?? '—' }}</td>
+                <td>{{ $assessment->created_at?->orgTz()->fdate() ?? '—' }}</td>
                 <td class="text-right"><x-icon-btn icon="visibility" :href="route('sustainability.assessments.show', $assessment)" :label="__('Anzeigen')" /></td>
             </tr>
         @empty

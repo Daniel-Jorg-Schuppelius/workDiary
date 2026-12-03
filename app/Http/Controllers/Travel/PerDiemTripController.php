@@ -46,7 +46,7 @@ class PerDiemTripController extends Controller {
         $query = PerDiemTrip::query()
             ->with(['project:id,name', 'customer:id,name', 'days'])
             ->where('user_id', Auth::id())
-            ->whereBetween('started_at', [$from->startOfDay(), $to->endOfDay()]);
+            ->whereBetween('started_at', Tz::dayBounds($from, $to));
 
         if ($statusEnum !== null) {
             $query->where('status', $statusEnum->value);
@@ -63,11 +63,11 @@ class PerDiemTripController extends Controller {
         $totals = [
             'count' => (int) PerDiemTrip::query()
                 ->where('user_id', Auth::id())
-                ->whereBetween('started_at', [$from->startOfDay(), $to->endOfDay()])
+                ->whereBetween('started_at', Tz::dayBounds($from, $to))
                 ->count(),
             'amount' => (float) PerDiemTrip::query()
                 ->where('user_id', Auth::id())
-                ->whereBetween('started_at', [$from->startOfDay(), $to->endOfDay()])
+                ->whereBetween('started_at', Tz::dayBounds($from, $to))
                 ->withSum('days as days_amount_sum', 'amount')
                 ->get()
                 ->sum('days_amount_sum'),
@@ -192,7 +192,7 @@ class PerDiemTripController extends Controller {
         $perDiemTrip->load(['days', 'user:id,name,email', 'project:id,name', 'customer:id,name']);
 
         $slug = Str::slug($perDiemTrip->location ?: 'reise');
-        $date = Tz::day($perDiemTrip->started_at)->toDateString();
+        $date = $perDiemTrip->startDay()->toDateString();
         $filename = sprintf('verpflegungspauschale-%s-%s-%d.pdf', $date, $slug ?: 'reise', $perDiemTrip->id);
 
         // View→PDF über den zentralen Renderer (C15; Vollaudit 2026-07, N27) — design-frei.

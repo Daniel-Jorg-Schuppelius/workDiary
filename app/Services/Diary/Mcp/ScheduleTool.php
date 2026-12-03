@@ -28,14 +28,14 @@ use Laravel\Mcp\Server\Tools\Annotations\{IsIdempotent, IsReadOnly};
 
 /** MCP (MVP-1063): Einsätze aus dem Auftragsbuch und eigene Kalendertermine eines Zeitraums. */
 #[Name('schedule')]
-#[Description('Einsätze (Aufträge mit Termin) und eigene Kalendertermine in einem Zeitraum, Standard: die nächsten sieben Tage.')]
+#[Description('Einsätze (Aufträge mit Termin) und eigene Kalendertermine in einem Zeitraum, Standard: die nächsten sieben Tage. Die Tage sind Ortstage der Organisation.')]
 #[IsReadOnly]
 #[IsIdempotent]
 final class ScheduleTool extends GuardedTool {
     public function schema(JsonSchema $schema): array {
         return [
-            'from' => $schema->string()->format('date')->description('Erster Tag (JJJJ-MM-TT), Standard heute.'),
-            'to' => $schema->string()->format('date')->description('Letzter Tag (JJJJ-MM-TT), Standard sechs Tage nach dem ersten.'),
+            'from' => $schema->string()->format('date')->description('Erster Ortstag der Organisation (JJJJ-MM-TT), Standard heute.'),
+            'to' => $schema->string()->format('date')->description('Letzter Ortstag der Organisation (JJJJ-MM-TT), Standard sechs Tage nach dem ersten.'),
             'mine' => $schema->boolean()->description('Nur eigene Einsätze.'),
             'limit' => $schema->integer()->min(1)->max(50)->description('Höchstzahl je Art, Standard 50.'),
         ];
@@ -56,10 +56,10 @@ final class ScheduleTool extends GuardedTool {
             'mine' => ['nullable', 'boolean'],
             'limit' => ['nullable', 'integer', 'min:1', 'max:50'],
         ]);
-        // Termine stehen in UTC, die Tage meint der Nutzer in seiner Zeitzone (MVP-1941).
-        $from = isset($data['from']) ? CarbonImmutable::parse($data['from'], Tz::current()) : Tz::startOfDay();
-        $to = (isset($data['to']) ? CarbonImmutable::parse($data['to'], Tz::current()) : $from->addDays(6))->endOfDay();
-        $range = [Carbon::instance($from->utc()), Carbon::instance($to->utc())];
+        // Termine stehen in UTC, die Tage sind Ortstage der Organisation (MVP-1963).
+        $from = isset($data['from']) ? CarbonImmutable::parse($data['from'], 'UTC') : Tz::today($organization);
+        $to = isset($data['to']) ? CarbonImmutable::parse($data['to'], 'UTC') : $from->addDays(6);
+        $range = array_map(static fn (CarbonImmutable $bound): Carbon => Carbon::instance($bound), Tz::dayBounds($from, $to, $organization));
         $limit = $this->limit($request, 50);
 
         $orders = DiaryEntry::query()->where('organization_id', $organization->id)->visibleInBulkTo($user)

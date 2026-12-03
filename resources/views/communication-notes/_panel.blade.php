@@ -68,7 +68,7 @@
                         </div>
                         <div class="flex items-center gap-2">
                             @if ($note->next_action_due_at)
-                                <x-status-badge :tone="$dueOverdue ? 'error' : 'warning'">{{ $note->next_action_due_at->fdate() }}</x-status-badge>
+                                <x-status-badge :tone="$dueOverdue ? 'error' : 'warning'">{{ $note->next_action_due_at->orgTz()->fdate() }}</x-status-badge>
                             @endif
                             @can('completeFollowup', $note)
                                 <form method="POST" action="{{ route('communication-notes.followup-complete', $note) }}">
@@ -133,13 +133,13 @@
                                     <x-icon name="pending_actions" class="align-text-bottom text-warning" />
                                     {{ $note->next_action }}
                                     @if ($note->next_action_due_at)
-                                        · {{ __('communication.field.next_action_due_at') }}: {{ $note->next_action_due_at->fdate() }}
+                                        · {{ __('communication.field.next_action_due_at') }}: {{ $note->next_action_due_at->orgTz()->fdate() }}
                                     @endif
                                     @if ($note->nextActionUser)
                                         · {{ optional($note->nextActionUser)->name }}
                                     @endif
                                     @if ($note->next_action_completed_at)
-                                        · <span class="text-success">{{ __('communication.badge.followup_done') }} ({{ $note->next_action_completed_at->fdate() }})</span>
+                                        · <span class="text-success">{{ __('communication.badge.followup_done') }} ({{ $note->next_action_completed_at->orgTz()->fdate() }})</span>
                                     @endif
                                 </p>
                             @endif

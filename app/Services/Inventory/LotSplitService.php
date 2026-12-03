@@ -19,6 +19,7 @@ use App\Services\Concerns\AssertsStatusTransition;
 use App\Support\Database\DeadlockRetry;
 use App\Support\DecimalQty;
 use CommonToolkit\ValueObjects\Decimal;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
@@ -71,15 +72,20 @@ class LotSplitService {
                 throw new RuntimeException('Split übersteigt den Chargenbestand.');
             }
 
-            /** @var StockLot $target */
-            $target = StockLot::query()->create([
-                'organization_id' => $locked->organization_id,
-                'article_variant_id' => $locked->article_variant_id,
-                'lot_no' => $newLotNo,
-                'mfg_date' => $locked->mfg_date,
-                'best_before' => $bestBefore ?? $locked->best_before?->format('Y-m-d'),
-                'status' => StockLotStatus::Active,
-            ]);
+            try {
+                /** @var StockLot $target */
+                $target = StockLot::query()->create([
+                    'organization_id' => $locked->organization_id,
+                    'article_variant_id' => $locked->article_variant_id,
+                    'lot_no' => $newLotNo,
+                    'mfg_date' => $locked->mfg_date,
+                    'best_before' => $bestBefore ?? $locked->best_before?->format('Y-m-d'),
+                    'status' => StockLotStatus::Active,
+                ]);
+            } catch (UniqueConstraintViolationException $e) {
+                // Auch wenn ein anderer Vorgang die Nummer eben angelegt hat: der Lesestand hier kennte sie noch nicht.
+                throw new RuntimeException((string) __('inventory.lot.error.number_taken', ['lot' => $newLotNo]), previous: $e);
+            }
 
             $moved = $this->splitLedgerStock($locked, $target, $pots, $wanted, $actorUserId);
             $layers = StockValuationLayer::query()->withoutGlobalScopes()

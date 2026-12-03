@@ -14,7 +14,7 @@
 
 @can(\App\Enums\User\Permission::DomainViewAny->value)
     <x-card :title="__('Domains')" padding="p-0" id="customer-domains">
-        <div class="flex items-center justify-between gap-2 border-b border-base-300 px-4 py-2">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-base-300 px-4 py-2">
             <span class="text-sm text-base-content/70">
                 {{ trans_choice(':count Domain|:count Domains', $customerDomains->count(), ['count' => $customerDomains->count()]) }}
             </span>

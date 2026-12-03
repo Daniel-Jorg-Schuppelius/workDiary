@@ -523,9 +523,10 @@ class TourTest extends TestCase {
         $this->assertSame('12.35', (string) $logs[0]->distance_km);
         $this->assertSame((int) $tour->id, (int) $logs[0]->tour_id);
         $this->assertSame(15, $logs[0]->duration_minutes);
-        $this->assertSame('2026-06-01 07:45:00', $logs[0]->started_at?->toDateTimeString());
-        $this->assertSame('2026-06-01 08:00:00', $logs[0]->ended_at?->toDateTimeString());
-        $this->assertSame('2026-06-01 09:00:00', $logs[1]->started_at?->toDateTimeString());
+        // 08:00 Uhr UTC ist in Berlin 10 Uhr; das Fahrtenbuch führt Ortszeit.
+        $this->assertSame('2026-06-01 09:45:00', $logs[0]->started_at?->toDateTimeString());
+        $this->assertSame('2026-06-01 10:00:00', $logs[0]->ended_at?->toDateTimeString());
+        $this->assertSame('2026-06-01 11:00:00', $logs[1]->started_at?->toDateTimeString());
         $this->assertStringNotContainsString('Luftlinie', (string) $logs[0]->purpose);
 
         $this->expectException(TourAlreadyMaterializedException::class);

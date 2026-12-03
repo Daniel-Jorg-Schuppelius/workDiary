@@ -627,7 +627,7 @@
                     {{-- Feature 160 (MVP-858): Herkunft der Position — Menge quellengebunden, Preis aus der Auslieferung vorbelegt. --}}
                     <tr>
                         <td colspan="{{ $footColspan + 2 }}" class="py-1 text-xs text-muted">
-                            <x-icon name="local_shipping" class="mr-1" />{{ __('invoicing.free.label.source_delivery', ['date' => $item->stockDelivery->delivered_at?->fdate() ?? '—', 'order' => $item->stockDelivery->order?->number ?? '—', 'quantity' => $item->stockDelivery->quantity?->getNumericValue() . ' ' . $item->stockDelivery->unit]) }}
+                            <x-icon name="local_shipping" class="mr-1" />{{ __('invoicing.free.label.source_delivery', ['date' => $item->stockDelivery->delivered_at?->orgTz()->fdate() ?? '—', 'order' => $item->stockDelivery->order?->number ?? '—', 'quantity' => $item->stockDelivery->quantity?->getNumericValue() . ' ' . $item->stockDelivery->unit]) }}
                             @if ($item->stockDelivery->order !== null)
                                 @can('view', $item->stockDelivery->order)
                                     · <a href="{{ route('manufacturing-orders.show', $item->stockDelivery->order) }}" class="link">{{ __('invoicing.free.action.open_order') }}</a>

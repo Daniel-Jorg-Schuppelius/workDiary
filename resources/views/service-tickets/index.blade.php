@@ -112,7 +112,7 @@
                         <x-status-badge :tone="$slaStatus->tone()" size="sm" outline>{{ $slaStatus->label() }}</x-status-badge>
                     </td>
                     <td class="{{ $dueClass }}">
-                        {{ $resDue?->translatedFormat('d.m.Y H:i') ?: '—' }}
+                        {{ $resDue?->fdatetime() ?: '—' }}
                         @if ($remaining !== null && $slaStatus->value !== 'met' && $slaStatus->value !== 'none')
                             <div class="text-[11px] opacity-70">
                                 {{ $remaining < 0 ? __('sla.overdue_by', ['min' => abs($remaining)]) : __('sla.remaining', ['min' => $remaining]) }}

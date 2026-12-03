@@ -12,7 +12,7 @@ declare(strict_types=1);
 
 namespace App\Models\Platform;
 
-use App\Models\Concerns\Auditable;
+use App\Models\Concerns\{Auditable, HasSqid};
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -39,6 +39,7 @@ use Illuminate\Database\Eloquent\Model;
  */
 class ComponentUpdate extends Model {
     use Auditable;
+    use HasSqid;
 
     public const array CLASSIFICATIONS = ['normal', 'recommended', 'security', 'critical'];
 

@@ -52,7 +52,7 @@
                     @foreach ($timeline as $event)
                         <li class="flex items-center justify-between gap-2 py-2">
                             <span>{{ $event['payload']['title'] ?? __('Wartung abgeschlossen') }}</span>
-                            <span class="opacity-70 tabular-nums">{{ $event['occurred_at'] !== null ? \Illuminate\Support\Carbon::parse($event['occurred_at'])->fdate() : '—' }}</span>
+                            <span class="opacity-70 tabular-nums">{{ $event['occurred_at'] !== null ? \Illuminate\Support\Carbon::parse($event['occurred_at'])->orgTz()->fdate() : '—' }}</span>
                         </li>
                     @endforeach
                 </ul>
@@ -68,7 +68,7 @@
                         <li class="flex flex-wrap items-center justify-between gap-2 py-2">
                             <span class="min-w-0">{{ $protocol->title }}</span>
                             <span class="flex items-center gap-2">
-                                <span class="opacity-70">{{ $protocol->type->label() }} · {{ optional($protocol->occurred_at)->fdate() }}</span>
+                                <span class="opacity-70">{{ $protocol->type->label() }} · {{ $protocol->occurred_at?->orgTz()->fdate() }}</span>
                                 <x-button :href="route('customer.assets.protocols.accept', [$asset, $protocol])" tone="primary" size="sm" icon="draw">{{ __('protocol.portal.open') }}</x-button>
                             </span>
                         </li>
@@ -86,7 +86,7 @@
                         <li class="flex flex-wrap items-center justify-between gap-2 py-2">
                             <span class="min-w-0">{{ $protocol->title }}</span>
                             <span class="flex items-center gap-2">
-                                <span class="opacity-70">{{ $protocol->status->label() }} · {{ optional($protocol->occurred_at)->fdate() }}</span>
+                                <span class="opacity-70">{{ $protocol->status->label() }} · {{ $protocol->occurred_at?->orgTz()->fdate() }}</span>
                                 <x-button :href="route('customer.assets.protocols.pdf', [$asset, $protocol])" tone="outline" size="sm" icon="download">{{ __('PDF herunterladen') }}</x-button>
                             </span>
                         </li>

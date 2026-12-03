@@ -34,7 +34,7 @@
                             @endif
                         </div>
                     </div>
-                    <span class="shrink-0 tabular-nums text-muted">{{ $item->occurredAt?->fdate() ?? '—' }}</span>
+                    <span class="shrink-0 tabular-nums text-muted">{{ ($item->dateOnly ? $item->occurredAt : $item->occurredAt?->orgTz())?->fdate() ?? '—' }}</span>
                 </li>
             @endforeach
         </ul>

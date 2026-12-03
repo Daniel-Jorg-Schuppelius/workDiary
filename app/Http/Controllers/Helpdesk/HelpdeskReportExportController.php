@@ -20,7 +20,7 @@ use App\Models\Audit\AuditLog;
 use App\Models\Knowledge\KnowledgeArticle;
 use App\Models\ServiceTicket\{Problem, ServiceQueue, ServiceTicket, SlaClockSegment, TicketSatisfaction};
 use App\Services\ServiceTicket\HelpdeskMetricsService;
-use App\Support\{CarbonFmt, Sqid, Tz};
+use App\Support\{CarbonFmt, OrganizationContext, Sqid, Tz};
 use App\Support\MorphMap;
 use Illuminate\Http\{Request, Response};
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -166,7 +166,7 @@ class HelpdeskReportExportController extends Controller {
 
         /** @var LengthAwarePaginator<int, array<string, mixed>> $rows */
         $rows = ServiceTicket::query()
-            ->whereBetween('reported_at', [$start, $end])
+            ->whereBetween('reported_at', Tz::dayBounds($start, $end, OrganizationContext::current()))
             ->when($queueId !== null, fn($query) => $query->where('queue_id', $queueId))
             ->with('queue:id,name')
             ->orderBy('reported_at')->orderBy('id')
@@ -210,14 +210,14 @@ class HelpdeskReportExportController extends Controller {
         /** @var LengthAwarePaginator<int, array<string, mixed>> $rows */
         $rows = SlaClockSegment::query()
             ->where('reason', $reason)
-            ->whereBetween('paused_from', [$from, $to])
+            ->whereBetween('paused_from', Tz::dayBounds($from, $to, OrganizationContext::current()))
             ->whereNotNull('paused_to')
             ->with('ticket.queue')
             ->orderBy('paused_from')->orderBy('id')
             ->paginate(50)->withQueryString()
             ->through(fn(SlaClockSegment $segment): array => [
                 'ticket' => $segment->ticket,
-                'at' => $segment->paused_from->isoFormat('L LT'),
+                'at' => CarbonFmt::orgTz($segment->paused_from)->isoFormat('L LT'),
                 'detail' => __(':hours h pausiert', ['hours' => $segment->paused_to !== null ? round($segment->paused_from->diffInMinutes($segment->paused_to) / 60, 1) : '—']),
             ]);
 
@@ -230,7 +230,7 @@ class HelpdeskReportExportController extends Controller {
 
         /** @var LengthAwarePaginator<int, array<string, mixed>> $rows */
         $rows = ServiceTicket::query()
-            ->whereBetween('resolved_at', [$from, $to])
+            ->whereBetween('resolved_at', Tz::dayBounds($from, $to, OrganizationContext::current()))
             ->whereIn('id', AuditLog::query()
                 ->select('auditable_id')
                 ->where('auditable_type', MorphMap::stableKey(ServiceTicket::class))
@@ -258,7 +258,7 @@ class HelpdeskReportExportController extends Controller {
         /** @var LengthAwarePaginator<int, array<string, mixed>> $rows */
         $rows = TicketSatisfaction::query()
             ->where('score', (int) $key)
-            ->whereBetween('answered_at', [$from, $to])
+            ->whereBetween('answered_at', Tz::dayBounds($from, $to, OrganizationContext::current()))
             ->with('ticket.queue')
             ->orderBy('answered_at')->orderBy('id')
             ->paginate(50)->withQueryString()
@@ -298,7 +298,7 @@ class HelpdeskReportExportController extends Controller {
             ->whereIn('id', DB::table('problem_ticket')
                 ->whereIn('problem_id', $problemIds->all())
                 ->select('service_ticket_id'))
-            ->whereBetween('reported_at', [$from, $to])
+            ->whereBetween('reported_at', Tz::dayBounds($from, $to, OrganizationContext::current()))
             ->where('reported_at', '>', $article->published_at)
             ->with('queue:id,name')
             ->orderBy('reported_at')->orderBy('id')
@@ -306,7 +306,7 @@ class HelpdeskReportExportController extends Controller {
             ->through(fn(ServiceTicket $ticket): array => [
                 'ticket' => $ticket,
                 'at' => Tz::toLocal($ticket->reported_at)?->isoFormat('L LT'),
-                'detail' => __('Gemeldet nach Publikation am :date', ['date' => $article->published_at?->isoFormat('L')]),
+                'detail' => __('Gemeldet nach Publikation am :date', ['date' => Tz::toLocal($article->published_at)?->isoFormat('L')]),
             ]);
 
         return [(string) __('Neue Incidents trotz Artikel „:title"', ['title' => $article->title]), $rows];
@@ -398,7 +398,7 @@ class HelpdeskReportExportController extends Controller {
                 ...array_map(
                     static fn(array $row): array => [
                         (string) $row['article']->title,
-                        $row['article']->published_at?->toDateString(),
+                        Tz::toLocal($row['article']->published_at)?->toDateString(),
                         implode(' | ', $row['problems']),
                         (int) $row['count'],
                         (int) $row['first_half'],

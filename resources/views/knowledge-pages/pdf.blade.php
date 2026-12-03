@@ -32,7 +32,7 @@
 
     @if ($handbookTitle !== null)
         <h1>{{ $handbookTitle }}</h1>
-        <div class="meta">{{ __('knowledge_pages.pdf.printed_at', ['date' => $printedAt->format('d.m.Y H:i')]) }} · {{ __('knowledge_pages.pdf.handbook_note') }}</div>
+        <div class="meta">{{ __('knowledge_pages.pdf.printed_at', ['date' => $printedAt->fdatetime()]) }} · {{ __('knowledge_pages.pdf.handbook_note') }}</div>
         @if ($entries === [])
             <p>{{ __('knowledge_pages.pdf.handbook_empty') }}</p>
         @else
@@ -53,12 +53,12 @@
                 <tr><td>{{ __('knowledge_pages.field.space') }}:</td><td>{{ $entry['page']->space?->title }}@if ($entry['page']->section) › {{ $entry['page']->section->title }}@endif</td></tr>
                 <tr><td>{{ __('knowledge_pages.pdf.version') }}:</td><td>{{ $entry['version'] ?? '—' }}
                     @if ($entry['draft']) <span class="kp-draft">{{ __('knowledge_pages.pdf.draft') }}</span>@endif</td></tr>
-                <tr><td>{{ __('knowledge_pages.pdf.approval') }}:</td><td>{{ $entry['approved_at'] !== null ? __('knowledge_pages.version.approved', ['date' => $entry['approved_at']->format('d.m.Y'), 'name' => $entry['approver'] ?? '—']) : '—' }}</td></tr>
+                <tr><td>{{ __('knowledge_pages.pdf.approval') }}:</td><td>{{ $entry['approved_at'] !== null ? __('knowledge_pages.version.approved', ['date' => $entry['approved_at']->orgTz()->format('d.m.Y'), 'name' => $entry['approver'] ?? '—']) : '—' }}</td></tr>
                 <tr><td>{{ __('knowledge_pages.field.owner') }}:</td><td>{{ $entry['page']->owner?->name ?? '—' }}</td></tr>
                 @if ($entry['page']->valid_until)
                     <tr><td>{{ __('knowledge_pages.field.valid_until') }}:</td><td>{{ $entry['page']->valid_until->format('d.m.Y') }}</td></tr>
                 @endif
-                <tr><td>{{ __('knowledge_pages.pdf.printed') }}:</td><td>{{ $printedAt->format('d.m.Y H:i') }}</td></tr>
+                <tr><td>{{ __('knowledge_pages.pdf.printed') }}:</td><td>{{ $printedAt->fdatetime() }}</td></tr>
             </table>
             {{-- KnowledgeMarkdownRenderer: eingegebenes HTML escaped, unsichere Links entfernt, Bilder nur aus Anhängen. --}}
             <div class="kp-body">{!! $entry['html'] !!}</div>

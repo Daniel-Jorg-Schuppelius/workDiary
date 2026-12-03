@@ -12,7 +12,7 @@ namespace App\Models\Project;
 
 use App\Casts\{MoneyCast, PercentageCast};
 use App\Enums\Invoicing\PlaceOfSupplyKind;
-use App\Models\Concerns\BelongsToOrganization;
+use App\Models\Concerns\{BelongsToOrganization, HasSqid};
 use Illuminate\Database\Eloquent\{Builder, Model};
 use Illuminate\Database\Eloquent\Factories\{Factory, HasFactory};
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -25,6 +25,7 @@ class ProjectBillingRule extends Model {
 
     /** @use HasFactory<Factory<static>> */
     use HasFactory;
+    use HasSqid;
 
     protected $fillable = [
         'organization_id',

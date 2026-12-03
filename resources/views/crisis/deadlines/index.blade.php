@@ -34,7 +34,7 @@
                         <span>{{ $default->label }}</span>
                         <span class="text-muted">{{ $default->offset_hours !== null ? $default->offset_hours . ' h' : __('crisis.deadlines.immediate') }}@if ($default->source) · {{ $default->source }}@endif</span>
                         @if (in_array($default->category, $overridden, true))
-                            <span class="wd-badge badge-ghost">{{ __('crisis.deadlines.replaced') }}</span>
+                            <x-status-badge>{{ __('crisis.deadlines.replaced') }}</x-status-badge>
                         @endif
                         {{-- Übernehmen einmal je Kategorie, solange die Organisation dort keine eigene Frist führt. --}}
                         @if ($canManage && ! in_array($default->category, $ownCategories, true) && ($loop->first || $defaults[$loop->index - 1]->category !== $default->category))
@@ -65,7 +65,7 @@
         @forelse ($templates as $template)
             <tr class="hover">
                 <td>{{ __('values.' . $template->category) }}</td>
-                <td>{{ $template->label }}@unless ($template->active) <span class="wd-badge badge-ghost">{{ __('crisis.deadlines.inactive') }}</span>@endunless</td>
+                <td>{{ $template->label }}@unless ($template->active) <x-status-badge>{{ __('crisis.deadlines.inactive') }}</x-status-badge>@endunless</td>
                 <td class="text-right tabular-nums">{{ $template->offset_hours ?? __('crisis.deadlines.immediate') }}</td>
                 <td>{{ $template->source ?? '—' }}</td>
                 <td>

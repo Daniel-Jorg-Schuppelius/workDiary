@@ -114,7 +114,7 @@
                 @endif
 
                 @if ($contract->terms_snapshot !== null)
-                    <p class="mt-2 text-xs text-muted">{{ __('Eingefroren am :date (P2) — Änderungen sind auditpflichtig.', ['date' => \Illuminate\Support\Carbon::parse(data_get($contract->terms_snapshot, 'frozen_at'))->format('d.m.Y H:i')]) }}</p>
+                    <p class="mt-2 text-xs text-muted">{{ __('Eingefroren am :date (P2) — Änderungen sind auditpflichtig.', ['date' => \Illuminate\Support\Carbon::parse(data_get($contract->terms_snapshot, 'frozen_at'))->fdatetime()]) }}</p>
                 @endif
 
                 @if ($contract->status->isOpen())
@@ -330,7 +330,7 @@
                         <td>{{ __("values.{$option->kind}") }}</td>
                         <td>
                             @if ($option->exercised_at !== null)
-                                <x-status-badge tone="success" size="md" outline>{{ __('ausgeübt am :date', ['date' => $option->exercised_at->fdate()]) }}</x-status-badge>
+                                <x-status-badge tone="success" size="md" outline>{{ __('ausgeübt am :date', ['date' => $option->exercised_at->orgTz()->fdate()]) }}</x-status-badge>
                             @else
                                 {{ optional($option->exercisable_from)->fdate() ?? '—' }} – {{ optional($option->exercisable_until)->fdate() ?? '—' }}
                             @endif

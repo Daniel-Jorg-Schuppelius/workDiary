@@ -552,6 +552,7 @@ return [
             'reason_required' => 'Bitte geben Sie eine Begründung an.',
             'receipt_into_merged' => 'Die Charge :lot wurde zusammengeführt und nimmt keinen Zugang mehr an.',
             'receipt_into_blocked' => 'Die Charge :lot ist gesperrt und nimmt keinen Zugang an.',
+            'number_taken' => 'Die Chargennummer :lot ist für diesen Artikel schon vergeben.',
             'insufficient' => 'Die Charge :lot deckt die Menge an diesem Lagerort nicht.',
             'foreign' => 'Die Charge :lot gehört nicht zu diesem Artikel.',
         ],

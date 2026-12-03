@@ -16,7 +16,7 @@ use App\Enums\ServiceTicket\{ChangeStatus, ServiceRequestStatus};
 use App\Models\Audit\AuditLog;
 use App\Models\Knowledge\{ContentReference, KnowledgeArticle};
 use App\Models\ServiceTicket\{Change, Problem, ServiceRequest, ServiceTicket, SlaClockSegment, TicketSatisfaction};
-use App\Support\MorphMap;
+use App\Support\{MorphMap, OrganizationContext, Tz};
 use CommonToolkit\Enums\PercentileMethod;
 use CommonToolkit\Helper\Data\NumberHelper;
 use Illuminate\Support\Carbon;
@@ -35,9 +35,12 @@ use Illuminate\Support\Facades\DB;
  *
  * v3 (MVP-338, Bauturbo A20): recurringDespiteArticle — „Probleme trotz
  * Wissensartikel" (Feature 011): neue Incidents nach Artikel-Publikation.
+ *
+ * v4 (MVP-1952): $from und $to sind Kalendertage; Wochen und Monate zählen
+ * nach Ortstag der Organisation.
  */
 class HelpdeskMetricsService {
-    public const int METRIC_VERSION = 3;
+    public const int METRIC_VERSION = 4;
 
     /**
      * Altersbänder in Tagen: Label → [einschließende Untergrenze,
@@ -61,13 +64,13 @@ class HelpdeskMetricsService {
      */
     public function volumeByQueue(Carbon $from, Carbon $to): array {
         $rows = ServiceTicket::query()
-            ->whereBetween('reported_at', [$from, $to])
+            ->whereBetween('reported_at', Tz::dayBounds($from, $to, OrganizationContext::current()))
             ->with('queue:id,name')
             ->get(['id', 'queue_id', 'reported_at']);
 
         $series = [];
         foreach ($rows as $ticket) {
-            $week = $ticket->reported_at?->format('o-\WW') ?? '?';
+            $week = $ticket->reported_at !== null ? Tz::day($ticket->reported_at, OrganizationContext::current())->format('o-\WW') : '?';
             $queue = $ticket->queue->name ?? '—';
             $series[$week][$queue] = ($series[$week][$queue] ?? 0) + 1;
         }
@@ -84,7 +87,7 @@ class HelpdeskMetricsService {
      */
     public function responseTimes(Carbon $from, Carbon $to): array {
         $tickets = ServiceTicket::query()
-            ->whereBetween('reported_at', [$from, $to])
+            ->whereBetween('reported_at', Tz::dayBounds($from, $to, OrganizationContext::current()))
             ->get(['id', 'reported_at', 'acknowledged_at', 'resolved_at']);
 
         $pausedByTicket = SlaClockSegment::pausedMinutesByTicket($tickets->pluck('id'));
@@ -115,10 +118,10 @@ class HelpdeskMetricsService {
      */
     public function slaCompliance(Carbon $from, Carbon $to): array {
         $withReaction = ServiceTicket::query()
-            ->whereBetween('reported_at', [$from, $to])
+            ->whereBetween('reported_at', Tz::dayBounds($from, $to, OrganizationContext::current()))
             ->whereNotNull('reaction_due_at');
         $withResolution = ServiceTicket::query()
-            ->whereBetween('reported_at', [$from, $to])
+            ->whereBetween('reported_at', Tz::dayBounds($from, $to, OrganizationContext::current()))
             ->whereNotNull('resolution_due_at');
 
         $reactionTotal = (clone $withReaction)->count();
@@ -131,7 +134,7 @@ class HelpdeskMetricsService {
             'resolution_met' => $resolutionTotal > 0
                 ? round((1 - (clone $withResolution)->where('resolution_breached', true)->count() / $resolutionTotal) * 100, 1)
                 : 100.0,
-            'total' => ServiceTicket::query()->whereBetween('reported_at', [$from, $to])->count(),
+            'total' => ServiceTicket::query()->whereBetween('reported_at', Tz::dayBounds($from, $to, OrganizationContext::current()))->count(),
         ];
     }
 
@@ -143,7 +146,7 @@ class HelpdeskMetricsService {
      */
     public function waitingByReason(Carbon $from, Carbon $to): array {
         $result = [];
-        foreach (SlaClockSegment::query()->whereBetween('paused_from', [$from, $to])->whereNotNull('paused_to')->get() as $segment) {
+        foreach (SlaClockSegment::query()->whereBetween('paused_from', Tz::dayBounds($from, $to, OrganizationContext::current()))->whereNotNull('paused_to')->get() as $segment) {
             $result[$segment->reason] = round(($result[$segment->reason] ?? 0) + $segment->paused_from->diffInMinutes($segment->paused_to) / 60, 1);
         }
         ksort($result);
@@ -159,7 +162,7 @@ class HelpdeskMetricsService {
     public function changeOutcomes(Carbon $from, Carbon $to): array {
         return Change::query()
             ->where('status', ChangeStatus::Done)
-            ->whereBetween('updated_at', [$from, $to])
+            ->whereBetween('updated_at', Tz::dayBounds($from, $to, OrganizationContext::current()))
             ->get(['outcome'])
             ->countBy(fn(Change $change): string => (string) $change->outcome)
             ->sortKeys()
@@ -229,12 +232,13 @@ class HelpdeskMetricsService {
             ->get(['problem_id', 'service_ticket_id']);
         $tickets = ServiceTicket::query()
             ->whereIn('id', $pivot->pluck('service_ticket_id')->unique()->all())
-            ->whereBetween('reported_at', [$from, $to])
+            ->whereBetween('reported_at', Tz::dayBounds($from, $to, OrganizationContext::current()))
             ->get(['id', 'reported_at'])
             ->keyBy('id');
 
         // diffInSeconds liefert float (Carbon 3) — für addSeconds runden.
-        $mid = $from->copy()->addSeconds((int) ($from->diffInSeconds($to) / 2));
+        [$begin, $end] = Tz::dayBounds($from, $to, OrganizationContext::current());
+        $mid = $begin->addSeconds((int) ($begin->diffInSeconds($end) / 2));
 
         $rows = [];
         foreach ($links->groupBy('source_id') as $articleId => $group) {
@@ -305,7 +309,7 @@ class HelpdeskMetricsService {
      */
     public function catalogDemand(Carbon $from, Carbon $to): array {
         $requests = ServiceRequest::query()
-            ->whereBetween('created_at', [$from, $to])
+            ->whereBetween('created_at', Tz::dayBounds($from, $to, OrganizationContext::current()))
             ->with('approvals')
             ->get();
 
@@ -397,7 +401,7 @@ class HelpdeskMetricsService {
      */
     public function fcrAndReopens(Carbon $from, Carbon $to): array {
         $tickets = ServiceTicket::query()
-            ->whereBetween('resolved_at', [$from, $to])
+            ->whereBetween('resolved_at', Tz::dayBounds($from, $to, OrganizationContext::current()))
             ->with('queue:id,name')
             ->get(['id', 'queue_id', 'resolved_at']);
 
@@ -472,7 +476,7 @@ class HelpdeskMetricsService {
      */
     public function satisfaction(Carbon $from, Carbon $to): array {
         $scores = TicketSatisfaction::query()
-            ->whereBetween('answered_at', [$from, $to])
+            ->whereBetween('answered_at', Tz::dayBounds($from, $to, OrganizationContext::current()))
             ->pluck('score');
 
         $distribution = [1 => 0, 2 => 0, 3 => 0, 4 => 0, 5 => 0];
@@ -484,7 +488,7 @@ class HelpdeskMetricsService {
         }
 
         $responses = $scores->count();
-        $closedTotal = ServiceTicket::query()->whereBetween('resolved_at', [$from, $to])->count();
+        $closedTotal = ServiceTicket::query()->whereBetween('resolved_at', Tz::dayBounds($from, $to, OrganizationContext::current()))->count();
 
         return [
             'average' => $responses > 0 ? round((float) $scores->sum() / $responses, 2) : 0.0,
@@ -510,8 +514,8 @@ class HelpdeskMetricsService {
             $times = $this->responseTimes($start, $end);
             $rows[] = [
                 'month' => $start->format('Y-m'),
-                'created' => ServiceTicket::query()->whereBetween('reported_at', [$start, $end])->count(),
-                'resolved' => ServiceTicket::query()->whereBetween('resolved_at', [$start, $end])->count(),
+                'created' => ServiceTicket::query()->whereBetween('reported_at', Tz::dayBounds($start, $end, OrganizationContext::current()))->count(),
+                'resolved' => ServiceTicket::query()->whereBetween('resolved_at', Tz::dayBounds($start, $end, OrganizationContext::current()))->count(),
                 'reaction_p50' => $times['reaction']['p50'],
                 'resolution_p50' => $times['resolution']['p50'],
                 'resolution_met' => $this->slaCompliance($start, $end)['resolution_met'],
@@ -532,7 +536,7 @@ class HelpdeskMetricsService {
      */
     public function volumeByService(Carbon $from, Carbon $to): array {
         $tickets = ServiceTicket::query()
-            ->whereBetween('reported_at', [$from, $to])
+            ->whereBetween('reported_at', Tz::dayBounds($from, $to, OrganizationContext::current()))
             ->with('businessService:id,name')
             ->get(['id', 'business_service_id', 'status', 'resolution_breached']);
 

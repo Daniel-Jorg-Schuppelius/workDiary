@@ -79,7 +79,7 @@
                             <x-status-badge tone="info" size="xs" class="ml-1">{{ __('accounting.open_items.awaiting_approval') }}</x-status-badge>
                         @endif
                         @if ($item->status === \App\Enums\Finance\OpenItemStatus::Disputed && $item->disputed_at)
-                            <div class="text-xs text-base-content/70">{{ __('accounting.dispute.since', ['date' => $item->disputed_at->fdate(), 'reason' => (string) $item->dispute_note]) }}</div>
+                            <div class="text-xs text-base-content/70">{{ __('accounting.dispute.since', ['date' => $item->disputed_at->orgTz()->fdate(), 'reason' => (string) $item->dispute_note]) }}</div>
                         @endif
                     </td>
                     <td class="text-right">

@@ -152,7 +152,7 @@
                                 <x-subject-link :subject="$row['subject']" class="mt-1 text-xs text-base-content/70" />
                             @endunless
                             <p class="mt-2 flex flex-wrap items-center gap-1 text-xs text-muted">
-                                <span>{{ $row['updated_at']?->fdate() }}</span>
+                                <span>{{ $row['updated_at']?->orgTz()->fdate() }}</span>
                                 @foreach ($row['tags'] as $tag)
                                     <x-status-badge size="xs">{{ $tag['name'] }}</x-status-badge>
                                 @endforeach
@@ -197,7 +197,7 @@
                                     @endforeach
                                 </td>
                                 <td class="text-sm text-base-content/70"><x-subject-link :subject="$row['subject']" /></td>
-                                <td class="whitespace-nowrap text-sm text-base-content/70">{{ $row['updated_at']?->fdate() ?? '—' }}</td>
+                                <td class="whitespace-nowrap text-sm text-base-content/70">{{ $row['updated_at']?->orgTz()->fdate() ?? '—' }}</td>
                             </tr>
                         @empty
                             <x-table.empty icon="menu_book" :colspan="$mayCollect && $tree !== [] ? 5 : 4" :title="__('collections.hub.empty')" :message="__('collections.hub.empty_hint')" compact />

@@ -139,7 +139,7 @@ final class RecallComponents {
             ->orderBy('id');
     }
 
-    private function inPeriod(Recall $recall, StockDelivery $delivery): bool {
+    public function inPeriod(Recall $recall, StockDelivery $delivery): bool {
         $at = $delivery->delivered_at;
         $from = $recall->delivered_from;
         $until = $recall->delivered_until;

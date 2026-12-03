@@ -17,7 +17,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Article\ArticleVariant;
 use App\Models\Inventory\{StockSerial, Warehouse};
 use App\Services\Inventory\SerialService;
-use App\Support\{ErrorText, Sqid};
+use App\Support\{ErrorText, Sqid, Tz};
 use Illuminate\Database\Eloquent\{Builder, Collection as EloquentCollection};
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Support\Facades\{Auth, Gate};
@@ -46,8 +46,10 @@ class SerialController extends Controller {
         $serials = StockSerial::query()
             ->with(['article', 'variant', 'customer'])
             ->when($status !== 'all', fn ($q) => $q->where('status', $status))
-            ->when($search !== '', fn ($q) => $q->whereLikeEscaped('serial_no', $search))
-            ->whereBetween('created_at', [$range['from']->startOfDay(), $range['to']->endOfDay()])
+            ->when($search !== '', fn ($q) => $q->where(fn ($w) => $w->whereLikeEscaped('serial_no', $search)
+                ->orWhereHas('article', fn ($a) => $a->where(fn ($n) => $n->whereLikeEscaped('name', $search)->orWhereLikeEscaped('number', $search)))
+                ->orWhereHas('customer', fn ($c) => $c->whereLikeEscaped('name', $search))))
+            ->whereBetween('created_at', Tz::dayBounds($range['from'], $range['to']))
             ->latest()
             ->paginate(30)
             ->withQueryString();

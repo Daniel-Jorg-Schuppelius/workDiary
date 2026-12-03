@@ -35,7 +35,7 @@
                         <td>{{ \Carbon\Carbon::parse($item['to'])->fdate() }}</td>
                         <td>{{ $item['label'] }}</td>
                         <td class="right">{{ $item['calendar'] }}</td>
-                        <td class="right">{{ number_format($item['effective'], 2) }}</td>
+                        <td class="right">{{ \CommonToolkit\Helper\Data\NumberHelper::toGermanFormat($item['effective'], 2) }}</td>
                     </tr>
                 @endforeach
             </tbody>

@@ -23,7 +23,7 @@
     $offlineTerminals = count(array_filter($terminals, static fn(array $t): bool => $t['active'] && ! $t['is_online']));
     $canRevoke = auth()->user()?->can(\App\Enums\User\Permission::SecuritySessionsRevoke->value) ?? false;
     $colspan = $canRevoke ? 5 : 4;
-    $fmtDate = static fn($dt) => $dt instanceof \Carbon\CarbonInterface ? $dt->translatedFormat('d.m.Y H:i') : '—';
+    $fmtDate = static fn($dt) => $dt instanceof \Carbon\CarbonInterface ? $dt->fdatetime() : '—';
     $fmtAgo = static fn($dt) => $dt instanceof \Carbon\CarbonInterface ? $dt->diffForHumans() : '—';
 @endphp
 

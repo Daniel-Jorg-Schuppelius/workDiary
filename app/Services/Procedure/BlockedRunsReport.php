@@ -14,7 +14,7 @@ namespace App\Services\Procedure;
 
 use App\Enums\Procedure\{ProcedureRunEventType, ProcedureRunStatus};
 use App\Models\Procedure\{ProcedureRun, ProcedureRunEvent};
-use App\Support\Query\DateRange;
+use App\Support\Tz;
 use Carbon\CarbonImmutable;
 
 /**
@@ -52,8 +52,7 @@ final class BlockedRunsReport {
         $events = ProcedureRunEvent::query()
             ->with('run.templateVersion.template')
             ->where('event_type', ProcedureRunEventType::RunUnblocked->value)
-            ->where('created_at', '>=', $from->startOfDay())
-            ->where('created_at', '<', DateRange::dayAfter($to))
+            ->whereBetween('created_at', Tz::dayBounds($from, $to))
             ->whereHas('run')
             ->get();
 

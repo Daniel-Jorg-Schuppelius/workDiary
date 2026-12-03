@@ -17,6 +17,7 @@ use App\Exceptions\{LogbookViolationException, TourAlreadyMaterializedException}
 use App\Http\Controllers\Concerns\{ResolvesGlobalDateRange, ResolvesRequestedUser};
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Diary\SaveTourRequest;
+use App\Jobs\Routing\ResolveTourCoordinates;
 use App\Models\Customer\Customer;
 use App\Models\Diary\{DiaryEntry, Tour};
 use App\Models\Facility\Site;
@@ -128,6 +129,7 @@ class TourController extends Controller {
             'notes',
         ])));
         $tour->save();
+        ResolveTourCoordinates::queueIfMissing($tour);
 
         return redirect()->route('tours.edit', $tour)
             ->with('success', __('Tour angelegt.'));
@@ -219,7 +221,8 @@ class TourController extends Controller {
 
         // Statuswechsel laufen über start()/complete() (Transition-Guards), nicht übers Formular.
         $data = $request->validated();
-        $data += $this->resolveStartAnchor($tour, $data);
+        // Die Betriebsstätte geht vor: das Formular sendet die Adressfelder immer mit.
+        $data = [...$data, ...$this->resolveStartAnchor($tour, $data)];
 
         /** @var User $auth */
         $auth = Auth::user();
@@ -244,6 +247,7 @@ class TourController extends Controller {
                 && ((int) $entry->tour_id === (int) $tour->id || Gate::allows('update', $entry))));
             $this->tours->assignOrders($tour, $ids);
         }
+        ResolveTourCoordinates::queueIfMissing($tour);
 
         return redirect()->route('tours.edit', $tour)
             ->with('success', __('Tour aktualisiert.'));

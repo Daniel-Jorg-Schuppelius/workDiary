@@ -10,6 +10,7 @@
 
 namespace App\Services\Asset;
 
+use App\Support\CarbonFmt;
 use Illuminate\Support\Carbon;
 
 /**
@@ -88,6 +89,6 @@ class AssetTimelinePresenter {
             return '—';
         }
 
-        return Carbon::parse($value)->format('d.m.Y H:i');
+        return CarbonFmt::fdatetime(Carbon::parse($value));
     }
 }

@@ -12,6 +12,7 @@
 
 @section('content')
 <x-index-page :subtitle="__('jtl_wawi::jtl_wawi.intro')">
+    <x-plugin-off-notice :plugin="\App\Plugins\JtlWawi\JtlWawiPlugin::ID" />
     <x-slot:badges>
         @if ($connection)
             <x-status-badge>{{ __('jtl_wawi::jtl_wawi.mode.' . $connection->mode) }}</x-status-badge>

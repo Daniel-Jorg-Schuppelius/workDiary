@@ -20,7 +20,7 @@ use App\Services\Approval\Contracts\ApprovalInboxSubject;
 use App\Services\Approval\Dto\ApprovalInboxEntry;
 use App\Services\Diary\OrderService;
 use App\Services\Diary\Review\OrderReviewChain;
-use App\Support\CarbonFmt;
+use App\Support\{CarbonFmt, Tz};
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\{DB, Gate};
 use InvalidArgumentException;
@@ -61,7 +61,7 @@ final class OrderReviewInboxSubject implements ApprovalInboxSubject {
             Gate::forUser($viewer)->allows('view', $approvable) ? route('diary.show', $approvable) : null,
             (string) __('diary.review.inbox_reference', [
                 'name' => (string) ($approvable->reviewSubmitter->name ?? '—'),
-                'date' => $approvable->review_submitted_at !== null ? CarbonFmt::fdate($approvable->review_submitted_at) : '—',
+                'date' => $approvable->review_submitted_at !== null ? CarbonFmt::fdate(Tz::day($approvable->review_submitted_at)) : '—',
             ]),
             (string) __('diary.review.inbox_type'),
         );

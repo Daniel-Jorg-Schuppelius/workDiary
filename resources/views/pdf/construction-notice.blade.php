@@ -102,7 +102,7 @@
 @include('pdf._design_issuer')
 
 <div class="footer">
-    {{ $notice->displayNo() }} · {{ $organization?->name }} · {{ $generatedAt->format('d.m.Y H:i') }}
+    {{ $notice->displayNo() }} · {{ $organization?->name }} · {{ $generatedAt->fdatetime() }}
 </div>
 </body>
 </html>

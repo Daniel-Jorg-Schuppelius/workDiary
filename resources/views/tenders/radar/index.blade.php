@@ -90,7 +90,7 @@
                         @if ($notice?->submission_deadline)
                             {{-- Eine abgelaufene Frist ist kein Vorgang mehr: sichtbar machen, nicht verstecken. --}}
                             <span @class(['text-error font-medium' => $notice->submission_deadline->isPast()])>
-                                {{ $notice->submission_deadline->fdate() }}
+                                {{ $notice->deadlineDay()?->fdate() }}
                             </span>
                         @else
                             —

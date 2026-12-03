@@ -31,6 +31,7 @@ class KanbanTest extends TestCase {
         $entry = DiaryEntry::factory()->for($user)->create([
             'organization_id' => $user->organization_id,
             'status' => Status::Planned,
+            'start_at' => now(), // Das Board zeigt nur den gewählten Zeitraum.
             'is_archived' => false,
         ]);
 
@@ -48,6 +49,7 @@ class KanbanTest extends TestCase {
         $entry = DiaryEntry::factory()->for($owner)->create([
             'organization_id' => $owner->organization_id,
             'status' => Status::Planned,
+            'start_at' => now(), // Das Board zeigt nur den gewählten Zeitraum.
             'is_archived' => false,
         ]);
 
@@ -70,11 +72,13 @@ class KanbanTest extends TestCase {
             'organization_id' => $user->organization_id,
             'entry_type_id' => $type->id,
             'status' => Status::InProgress,
+            'start_at' => now(),
             'is_archived' => false,
         ]);
         $plain = DiaryEntry::factory()->for($user)->create([
             'organization_id' => $user->organization_id,
             'status' => Status::InProgress,
+            'start_at' => now(),
             'is_archived' => false,
         ]);
 
@@ -91,7 +95,7 @@ class KanbanTest extends TestCase {
 
     public function test_kanban_limits_entries_to_200_for_large_ranges(): void {
         $user = User::factory()->user()->create();
-        DiaryEntry::factory()->count(250)->for($user)->create(['is_archived' => false]);
+        DiaryEntry::factory()->count(250)->for($user)->create(['start_at' => now(), 'is_archived' => false]);
 
         $this->actingAs($user)
             ->get(route('kanban.index'))

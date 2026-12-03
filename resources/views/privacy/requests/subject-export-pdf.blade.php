@@ -26,7 +26,7 @@
     {{ __('Betroffenenfall') }}: {{ $payload['request_number'] }} ·
     {{ __('Betroffenenart') }}: {{ $payload['subject_kind_label'] }} ·
     {{ __('Betroffene Person') }}: {{ $payload['subject_label'] }} ·
-    {{ __('Erstellt am') }}: {{ \Illuminate\Support\Carbon::parse($payload['generated_at'])->format('d.m.Y H:i') }}
+    {{ __('Erstellt am') }}: {{ \Illuminate\Support\Carbon::parse($payload['generated_at'])->fdatetime() }}
 @endsection
 
 @section('pdf-table')

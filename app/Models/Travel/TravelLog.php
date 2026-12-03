@@ -18,6 +18,8 @@ use App\Models\Fleet\Vehicle;
 use App\Models\Platform\User;
 use App\Models\Project\{Project, Task};
 use App\Models\Time\{Attendance, TimeEntry};
+use App\Support\Tz;
+use Carbon\{CarbonImmutable, CarbonInterface};
 use Database\Factories\Travel\TravelLogFactory;
 use Illuminate\Database\Eloquent\{Builder, Model};
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -184,8 +186,9 @@ class TravelLog extends Model {
             if (! $t->date && $t->started_at) {
                 $t->date = $t->started_at->copy()->startOfDay();
             }
-            if ($t->started_at && $t->ended_at) {
-                $t->duration_minutes = max(0, (int) $t->started_at->diffInMinutes($t->ended_at, false));
+            // Echte Minuten statt Wandzeit (Nacht der Zeitumstellung); eine festgeschriebene Fahrt behält ihre Dauer.
+            if ($t->started_at && $t->ended_at && $t->getRawOriginal('locked_at') === null) {
+                $t->duration_minutes = max(0, (int) $t->startInstant()?->diffInMinutes($t->endInstant(), false));
             }
             $km = (float) $t->distance_km;
             if ($t->round_trip) {
@@ -195,6 +198,24 @@ class TravelLog extends Model {
             $rate = $t->rate_per_km !== null ? (float) $t->rate_per_km : 0.0;
             $t->reimbursement_total = (string) round($km * $rate, 2);
         });
+    }
+
+    /** Das Fahrtenbuch führt die Ortszeit des Fahrers; Zeiteinträge, Reisen, Touren und Ortungen führen UTC (MVP-1960). */
+    public function zone(): string {
+        return $this->user instanceof User ? Tz::ofUser($this->user) : Tz::current();
+    }
+
+    public function startInstant(): ?CarbonImmutable {
+        return $this->started_at !== null ? CarbonImmutable::parse($this->started_at->format('Y-m-d H:i:s'), $this->zone())->utc() : null;
+    }
+
+    public function endInstant(): ?CarbonImmutable {
+        return $this->ended_at !== null ? CarbonImmutable::parse($this->ended_at->format('Y-m-d H:i:s'), $this->zone())->utc() : null;
+    }
+
+    /** Zeitpunkt als Ortszeit des Fahrers, wie das Fahrtenbuch sie speichert. */
+    public static function wallTime(?CarbonInterface $at, ?User $driver): ?string {
+        return $at?->copy()->setTimezone($driver instanceof User ? Tz::ofUser($driver) : Tz::current())->format('Y-m-d H:i:s');
     }
 
     /** @return BelongsTo<User, $this> */

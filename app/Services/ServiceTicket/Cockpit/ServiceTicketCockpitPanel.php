@@ -18,7 +18,7 @@ use App\Models\Platform\User;
 use App\Models\ServiceTicket\ServiceTicket;
 use App\Services\Cockpit\Contracts\CockpitPanel;
 use App\Services\Licensing\FeatureFlagResolver;
-use App\Support\CarbonFmt;
+use App\Support\{CarbonFmt, Tz};
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
@@ -66,7 +66,7 @@ final class ServiceTicketCockpitPanel implements CockpitPanel {
                 'subtitle' => null,
                 'badge' => $t->status->label(),
                 'tone' => 'info',
-                'date' => $t->resolution_due_at !== null ? CarbonFmt::fdate($t->resolution_due_at) : null,
+                'date' => $t->resolution_due_at !== null ? CarbonFmt::fdate(Tz::day($t->resolution_due_at)) : null,
             ], $tickets->take(self::LIMIT)->all()),
         ]);
     }

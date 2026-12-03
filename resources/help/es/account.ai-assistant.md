@@ -1,7 +1,7 @@
 ---
 title: "Conectar asistente de IA"
 topic: account.ai-assistant
-version: 1
+version: 2
 keywords:
     - ChatGPT
     - Claude
@@ -46,3 +46,8 @@ revocarse allí en cualquier momento.
 ajustes de la organización, en «Asistentes de IA (MCP)». Si está desactivado,
 no es posible ninguna conexión nueva; los accesos existentes dejan de ofrecer
 herramientas y no pueden renovarse.
+
+**Días y horas:** si pregunta por encargos o citas de un periodo, los días
+cuentan en la zona horaria de su organización. Un encargo a las 00:30 pertenece,
+por tanto, al día que acaba de empezar. También es así si ha elegido otra zona
+horaria en su perfil.

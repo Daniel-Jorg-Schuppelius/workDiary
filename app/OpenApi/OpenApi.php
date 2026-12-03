@@ -25,7 +25,10 @@ use OpenApi\Attributes as OA;
         . 'erreichbar und tragen die Header Deprecation: true und Sunset (Abschaltdatum). '
         . 'IDs sind Sqids (kurze alphanumerische Kennungen), Token-Scopes stehen je Operation im security-Block. '
         . 'Geldbeträge, Mengen und Prozentsätze in Antworten sind Objekte (Schemas Money, Quantity, Percentage) '
-        . 'mit Dezimalwert als String; nicht gesetzte Werte sind null. Eingaben bleiben Zahlen.',
+        . 'mit Dezimalwert als String; nicht gesetzte Werte sind null. Eingaben bleiben Zahlen. '
+        . 'Zeitraumfilter (from, to) auf Zeitpunkten (start_at, occurred_at, ordered_at) zählen die Tage nach Weltzeit (UTC), '
+        . 'nicht nach der Zeitzone der Organisation; ein Auftrag um 00:30 Uhr in Berlin gehört also zum Vortag. '
+        . 'Reine Datumsfelder (Rechnungsdatum, Spesendatum, Abwesenheit, Schichttag) haben keine Zeitzone.',
     contact: new OA\Contact(name: 'workDiary Support', email: 'support@example.org'),
     license: new OA\License(name: 'AGPL-3.0-or-later', url: 'https://www.gnu.org/licenses/agpl-3.0.html'),
 )]

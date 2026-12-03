@@ -24,14 +24,14 @@
                     {{ __('Kategorie') }}: {{ __('whistleblowing.category.' . $case->category->value) }}
                 </p>
                 <p class="text-sm">
-                    {{ __('Eingang bis') }}: {{ optional($case->acknowledgement_due_at)->format('d.m.Y') }} ·
-                    {{ __('Rückmeldung bis') }}: {{ optional($case->feedback_due_at)->format('d.m.Y') }}
-                    @if ($case->acknowledged_at) · {{ __('bestätigt am') }} {{ $case->acknowledged_at->fdate() }} @endif
-                    @if ($case->feedback_sent_at) · {{ __('Rückmeldung gesendet am') }} {{ $case->feedback_sent_at->fdate() }} @endif
+                    {{ __('Eingang bis') }}: {{ $case->acknowledgement_due_at?->orgTz()->format('d.m.Y') }} ·
+                    {{ __('Rückmeldung bis') }}: {{ $case->feedback_due_at?->orgTz()->format('d.m.Y') }}
+                    @if ($case->acknowledged_at) · {{ __('bestätigt am') }} {{ $case->acknowledged_at->orgTz()->fdate() }} @endif
+                    @if ($case->feedback_sent_at) · {{ __('Rückmeldung gesendet am') }} {{ $case->feedback_sent_at->orgTz()->fdate() }} @endif
                 </p>
                 @if ($case->retention_due_at || $case->legal_hold_review_at)
                     <p class="text-sm">
-                        @if ($case->retention_due_at) {{ __('Aufbewahrung bis') }}: {{ $case->retention_due_at->fdate() }} @endif
+                        @if ($case->retention_due_at) {{ __('Aufbewahrung bis') }}: {{ $case->retention_due_at->orgTz()->fdate() }} @endif
                         @if ($case->legal_hold_review_at) · {{ __('Löschsperre prüfen am') }}: {{ $case->legal_hold_review_at->fdate() }} @endif
                     </p>
                 @endif
@@ -215,7 +215,7 @@
                                 <textarea id="reporter-message-body" name="body" class="textarea textarea-bordered w-full" required></textarea>
                             </x-input-field>
                             @if ($case->feedback_sent_at)
-                                <p class="text-sm text-muted">{{ __('Die Rückmeldung nach § 17 HinSchG wurde am :date gesendet.', ['date' => $case->feedback_sent_at->fdate()]) }}</p>
+                                <p class="text-sm text-muted">{{ __('Die Rückmeldung nach § 17 HinSchG wurde am :date gesendet.', ['date' => $case->feedback_sent_at->orgTz()->fdate()]) }}</p>
                             @else
                                 <x-input-field name="is_feedback">
                                     <label class="label cursor-pointer justify-start gap-3">

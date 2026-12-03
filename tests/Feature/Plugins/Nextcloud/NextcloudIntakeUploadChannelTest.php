@@ -21,6 +21,7 @@ use App\Plugins\Nextcloud\Services\NextcloudIntakeUploadChannel;
 use App\Services\Customer\Contracts\IntakeUploadChannel;
 use App\Services\Customer\Intake\{CustomerIntakeUploadChannels, IntakeTemplates};
 use App\Services\Fields\{FieldDocument, FieldValues};
+use App\Support\Tz;
 use GuzzleHttp\Psr7\Response;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\{Mail, Storage};
@@ -98,6 +99,8 @@ final class NextcloudIntakeUploadChannelTest extends TestCase {
     }
 
     public function test_open_creates_folder_and_upload_only_share_then_imports_and_revokes(): void {
+        // 00:30 Uhr in Berlin: Der Ablauftag ist der Ortstag.
+        $this->travelTo('2027-07-10 22:30:00');
         $this->configure();
         app(ModuleRegistry::class)->contribute(IntakeUploadChannel::class, NextcloudIntakeUploadChannel::class);
         $folderHref = '/remote.php/dav/files/wd/WorkDiary/Kundeneingaenge/KE-2026-0042/';
@@ -129,7 +132,7 @@ final class NextcloudIntakeUploadChannelTest extends TestCase {
         $this->assertSame('3', $form['shareType']);
         $this->assertSame('4', $form['permissions']);
         $this->assertSame((string) $link->password, $form['password']);
-        $this->assertSame($link->expires_at?->toDateString(), $form['expireDate']);
+        $this->assertSame($link->expires_at !== null ? Tz::day($link->expires_at, $this->organization)->toDateString() : null, $form['expireDate']);
         $this->assertStringStartsWith('Basic ', $share->getHeaderLine('Authorization'));
 
         $result = $channels->sync($link);

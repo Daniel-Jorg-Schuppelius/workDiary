@@ -44,7 +44,9 @@ class ProjectController extends Controller {
         if ($search !== '') {
             $query->where(function ($q) use ($search): void {
                 $q->whereLikeEscaped('name', $search)
-                    ->orWhereHas('customer', fn($c) => $c->whereLikeEscaped('name', $search));
+                    ->orWhereLikeEscaped('number', $search)
+                    ->orWhereHas('customer', fn($c) => $c->whereLikeEscaped('name', $search))
+                    ->orWhereHas('foreignCustomer', fn($c) => $c->whereLikeEscaped('name', $search));
             });
         }
 

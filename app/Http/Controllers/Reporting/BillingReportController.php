@@ -223,7 +223,7 @@ class BillingReportController extends Controller {
         $records = \App\Models\Invoicing\IncomingEInvoice::query()
             // Aufgeteilte Sammel-PDF (Feature 208): gezählt werden ihre Teile.
             ->where('status', '!=', \App\Enums\Invoicing\IncomingEInvoiceStatus::Split->value)
-            ->whereBetween('received_at', [$from . ' 00:00:00', $to . ' 23:59:59'])
+            ->whereBetween('received_at', Tz::dayBounds($from, $to))
             ->get(['status', 'summary', 'transferred_at']);
 
         foreach ($records as $record) {
@@ -278,7 +278,7 @@ class BillingReportController extends Controller {
      */
     private function aggregateDocumentChain(string $from, string $to, ReportFilters $filters): array {
         $quotes = \App\Models\Sales\Quote::query()
-            ->whereBetween('created_at', [$from . ' 00:00:00', $to . ' 23:59:59'])
+            ->whereBetween('created_at', Tz::dayBounds($from, $to))
             ->when($filters->customerId !== null, fn($q) => $q->where('customer_id', $filters->customerId))
             ->when($filters->projectId !== null, fn($q) => $q->where('project_id', $filters->projectId))
             // Feature 002: Angebote org-weit ausgeblendeter Kunden entfallen (NULL-Kunden bleiben).
@@ -309,7 +309,7 @@ class BillingReportController extends Controller {
         );
 
         $invoices = $this->applyInvoiceFilters(
-            Invoice::query()->whereBetween('created_at', [$from . ' 00:00:00', $to . ' 23:59:59']),
+            Invoice::query()->whereBetween('created_at', Tz::dayBounds($from, $to)),
             $filters,
         )->get(['type', 'quote_id', 'parent_invoice_id']);
         $regular = $invoices->where('type', Invoice::TYPE_INVOICE);

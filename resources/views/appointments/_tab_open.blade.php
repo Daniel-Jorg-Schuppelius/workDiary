@@ -40,7 +40,7 @@
                 <td class="whitespace-nowrap tabular-nums text-muted">{{ $request->created_at?->fdatetime() }}</td>
                 @if ($canManage)
                     <td class="text-right whitespace-nowrap">
-                        <div class="flex justify-end gap-1">
+                        <div class="flex flex-wrap justify-end gap-1">
                             @if ($request->customer_id === null)
                                 <x-icon-btn icon="person_search" size="sm" show-label data-entry-modal-trigger
                                             :href="route('appointments.assign.form', $request)">{{ __('appointment.assign.action') }}</x-icon-btn>

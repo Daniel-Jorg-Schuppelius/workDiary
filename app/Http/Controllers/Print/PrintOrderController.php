@@ -62,7 +62,7 @@ class PrintOrderController extends Controller {
             ->with(['manufacturingOrder.article', 'documentVersion'])
             // Offene Aufträge immer zeigen; geschlossene nur im globalen Zeitraum.
             ->where(function ($query) use ($from, $to): void {
-                $query->open()->orWhereBetween('created_at', [$from, $to]);
+                $query->open()->orWhereBetween('created_at', Tz::dayBounds($from, $to));
             })
             ->when($statusFilter !== null, fn($q) => $q->where('status', $statusFilter))
             ->when($showOpen, fn($q) => $q->open())

@@ -17,7 +17,7 @@ use App\Models\Classification\{Classification, EntryType};
 use App\Models\Diary\{DiaryEntry, OpenIssue};
 use App\Models\Protocol\Protocol;
 use App\Models\Time\TimeEntry;
-use App\Support\MorphMap;
+use App\Support\{MorphMap, Tz};
 use Carbon\CarbonImmutable;
 use CommonToolkit\Helper\Data\NumberHelper;
 
@@ -73,7 +73,7 @@ class EntryTypeAnalysisReportBuilder {
         array $excludedCustomerIds = [],
     ): array {
         $entries = DiaryEntry::query()
-            ->whereBetween('created_at', [$from, $to])
+            ->whereBetween('created_at', Tz::dayBounds($from, $to))
             ->when($customerId !== null, fn($q) => $q->where('customer_id', $customerId))
             ->when($projectId !== null, fn($q) => $q->where('project_id', $projectId))
             // NOT IN würde NULL-Kunden mit verwerfen — kundenlose Aufträge bleiben sichtbar.
@@ -114,7 +114,7 @@ class EntryTypeAnalysisReportBuilder {
             ->where('subject_type', MorphMap::alias(DiaryEntry::class))
             ->where('type', ProtocolType::Defect->value)
             ->whereIn('subject_id', $entryIds)
-            ->whereBetween('occurred_at', [$from, $to])
+            ->whereBetween('occurred_at', Tz::dayBounds($from, $to))
             ->distinct('subject_id')
             ->pluck('subject_id')
             ->map(static fn($v): int => (int) $v)

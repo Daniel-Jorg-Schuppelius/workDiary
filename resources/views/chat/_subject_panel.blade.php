@@ -29,7 +29,7 @@
                         <li class="flex items-center gap-2">
                             <x-icon name="attach_file" class="text-muted" />
                             <a class="link min-w-0 flex-1 truncate" href="{{ \App\Http\Controllers\Attachments\AttachmentController::downloadUrl($chatFile) }}">{{ $chatFile->original_name }}</a>
-                            <span class="text-xs text-muted">{{ $chatFile->created_at?->fdate() }}</span>
+                            <span class="text-xs text-muted">{{ $chatFile->created_at?->orgTz()->fdate() }}</span>
                         </li>
                     @endforeach
                 </ul>

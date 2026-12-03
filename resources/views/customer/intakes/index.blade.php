@@ -43,7 +43,7 @@
                         <span class="block text-xs text-warning">{{ $stage->nextStep }}</span>
                     @endif
                 </td>
-                <td class="whitespace-nowrap">{{ $intake->created_at?->fdate() }}</td>
+                <td class="whitespace-nowrap">{{ $intake->created_at?->orgTz()->fdate() }}</td>
             </tr>
         @empty
             <x-table.empty :colspan="5" icon="move_to_inbox" :title="__('customer_intake.portal.empty')" compact />

@@ -12,6 +12,7 @@
 
 @section('content')
 <x-index-page :title="__('carddav::carddav.title')" :subtitle="__('carddav::carddav.intro')">
+    <x-plugin-off-notice :plugin="\App\Plugins\CardDav\CardDavPlugin::ID" />
     <x-slot:badges>
         @if ($connection && $connection->isActive())
             <x-plugin-health :plugin-id="\App\Plugins\CardDav\CardDavPlugin::ID" :state="$healthState" />

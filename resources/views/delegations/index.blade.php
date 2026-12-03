@@ -74,7 +74,7 @@
                     <td>
                         <x-status-badge size="sm" :tone="match ($state) { 'active' => 'success', 'upcoming' => 'info', default => 'ghost' }">{{ __('delegation.state.' . $state) }}</x-status-badge>
                         @if ($state === 'ended')
-                            <div class="text-xs text-muted">{{ __('delegation.ended_by', ['name' => $delegation->ender?->name ?? '—', 'date' => $delegation->ended_at?->fdate() ?? '—']) }}</div>
+                            <div class="text-xs text-muted">{{ __('delegation.ended_by', ['name' => $delegation->ender?->name ?? '—', 'date' => $delegation->ended_at?->orgTz()->fdate() ?? '—']) }}</div>
                         @endif
                     </td>
                     <td class="text-sm">

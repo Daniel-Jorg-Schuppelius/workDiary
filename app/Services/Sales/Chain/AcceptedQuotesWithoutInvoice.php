@@ -18,7 +18,7 @@ use App\Models\Platform\{Organization, User};
 use App\Models\Sales\Quote;
 use App\Services\Billing\Contracts\DocumentChainSource;
 use App\Services\Billing\Dto\DocumentChainItem;
-use App\Support\CarbonFmt;
+use App\Support\{CarbonFmt, Tz};
 use Illuminate\Database\Eloquent\Builder;
 
 /** Belegkette (MVP-1057): angenommene Angebote, zu denen noch keine Rechnung besteht. */
@@ -51,7 +51,7 @@ final class AcceptedQuotesWithoutInvoice implements DocumentChainSource {
         return array_values($this->query($organization)->with('customer:id,name,company')->orderBy('decided_at')->limit($limit)->get()
             ->map(fn (Quote $quote): DocumentChainItem => new DocumentChainItem(
                 title: $quote->number . ' · ' . ($quote->customer?->displayLabel() ?? '—'),
-                detail: (string) __('invoicing.chain.accepted_on', ['date' => ($quote->decided_at !== null ? CarbonFmt::fdate($quote->decided_at) : '—')]),
+                detail: (string) __('invoicing.chain.accepted_on', ['date' => ($quote->decided_at !== null ? CarbonFmt::fdate(Tz::day($quote->decided_at)) : '—')]),
                 url: route('quotes.show', $quote),
                 amount: $quote->subtotal,
                 date: $quote->decided_at,

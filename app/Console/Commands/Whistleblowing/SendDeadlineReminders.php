@@ -71,7 +71,7 @@ class SendDeadlineReminders extends Command {
                 caseNumber: (string) $case->getAttribute('case_number'),
                 priority: $case->priority->value,
                 kind: $kind,
-                dueAt: $due?->format('Y-m-d'),
+                dueAt: $due !== null ? Tz::day($due, $case->organization)->toDateString() : null,
                 url: route('whistleblowing.internal.show', $case),
             ));
 

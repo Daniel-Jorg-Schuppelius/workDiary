@@ -32,7 +32,7 @@
                 <td>{{ $issue->title }}</td>
                 <td>{{ $issue->status->label() }}</td>
                 <td>{{ $issue->severity->label() }}</td>
-                <td>{{ $issue->due_at?->format('Y-m-d') ?? '' }}</td>
+                <td>{{ $issue->due_at?->orgTz()->format('Y-m-d') ?? '' }}</td>
                 <td>{{ $issue->assignee?->name ?? '' }}</td>
             </tr>
         @endforeach

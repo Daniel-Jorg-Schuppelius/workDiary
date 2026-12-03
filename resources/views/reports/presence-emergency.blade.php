@@ -52,9 +52,9 @@
     </x-filter-bar>
 
     <div class="flex flex-wrap items-center gap-2 text-sm text-base-content/70">
-        <span class="wd-badge {{ $snapshot['is_live'] ? 'badge-success' : 'badge-warning' }} badge-outline">
+        <x-status-badge :tone="$snapshot['is_live'] ? 'success' : 'warning'" outline>
             {{ $snapshot['is_live'] ? __('reporting.presence_emergency.live') : __('reporting.presence_emergency.reconstructed') }}
-        </span>
+        </x-status-badge>
         <span>{{ __('reporting.presence_emergency.stand') }}: <strong>{{ $atLabel }}</strong></span>
         <span>· {{ __('reporting.presence_emergency.generated') }}: {{ $fmt($generatedAt) }}</span>
     </div>
@@ -88,7 +88,7 @@
                         <td>{{ $row['site_name'] ?? '—' }}</td>
                         <td>
                             @if ($row['on_break'])
-                                <span class="wd-badge badge-outline">{{ __('reporting.presence_emergency.on_break') }}</span>
+                                <x-status-badge tone="plain" outline>{{ __('reporting.presence_emergency.on_break') }}</x-status-badge>
                             @endif
                         </td>
                     </tr>

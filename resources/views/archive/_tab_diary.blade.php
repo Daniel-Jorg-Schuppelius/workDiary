@@ -30,7 +30,7 @@
             </td>
             <td class="whitespace-nowrap text-xs text-base-content/70">{{ $entry->start_at?->fdatetime() ?? '—' }}</td>
             <td class="whitespace-nowrap text-xs text-base-content/70">{{ $entry->end_at?->fdatetime() ?? '—' }}</td>
-            <td class="whitespace-nowrap text-xs text-base-content/70">{{ $entry->archived_at?->fdate() ?? '—' }}</td>
+            <td class="whitespace-nowrap text-xs text-base-content/70">{{ $entry->archived_at?->orgTz()->fdate() ?? '—' }}</td>
             <td class="text-sm">{{ \CommonToolkit\Helper\Data\StringHelper::truncate($entry->content ?? '', 160) }}</td>
         </tr>
     @empty

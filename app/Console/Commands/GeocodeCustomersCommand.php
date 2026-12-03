@@ -11,7 +11,7 @@
 namespace App\Console\Commands;
 
 use App\Models\Customer\Customer;
-use App\Services\Support\Geo\{GeocodingException, NominatimGeocoder};
+use App\Services\Support\Geo\{GeocoderUnavailableException, GeocodingException, NominatimGeocoder};
 use Illuminate\Console\Command;
 
 /**
@@ -45,29 +45,35 @@ class GeocodeCustomersCommand extends Command {
         $missing = 0;
         $errors = 0;
 
-        $query->orderBy('id')->each(function (Customer $customer) use ($geocoder, &$processed, &$resolved, &$missing, &$errors): void {
+        $query->orderBy('id')->each(function (Customer $customer) use ($geocoder, &$processed, &$resolved, &$missing, &$errors): bool {
             $processed++;
             $address = $this->buildAddress($customer);
             if ($address === '') {
                 $missing++;
 
-                return;
+                return true;
             }
 
             try {
-                $result = $geocoder->geocode($address);
+                $result = $geocoder->geocode($address, background: true);
+            } catch (GeocoderUnavailableException $e) {
+                // Ausgefallener Dienst: die übrigen Adressen scheiterten alle genauso.
+                $errors++;
+                $this->error($e->getMessage());
+
+                return false;
             } catch (GeocodingException $e) {
                 $errors++;
                 $this->warn(sprintf('[#%d] %s — %s', $customer->id, $customer->name, $e->getMessage()));
 
-                return;
+                return true;
             }
 
             if ($result === null) {
                 $missing++;
                 $this->line(sprintf('[#%d] %s — no match', $customer->id, $customer->name));
 
-                return;
+                return true;
             }
 
             $customer->forceFill([
@@ -76,6 +82,8 @@ class GeocodeCustomersCommand extends Command {
             ])->saveQuietly();
             $resolved++;
             $this->line(sprintf('[#%d] %s → %.6f, %.6f', $customer->id, $customer->name, $result->lat, $result->lng));
+
+            return true;
         });
 
         $this->info(sprintf(

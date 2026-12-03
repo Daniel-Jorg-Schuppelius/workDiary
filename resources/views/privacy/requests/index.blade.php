@@ -47,7 +47,7 @@
                     <td>
                         <x-status-badge :tone="$r->isOverdue() ? 'error' : 'ghost'" size="sm">{{ $r->status->label() }}</x-status-badge>
                     </td>
-                    <td class="{{ $r->isOverdue() ? 'text-error font-semibold' : '' }}">{{ $r->deadline_at?->fdate() }}</td>
+                    <td class="{{ $r->isOverdue() ? 'text-error font-semibold' : '' }}">{{ $r->deadlineDay($r->deadline_at)?->fdate() }}</td>
                     <td>{{ $r->assignedUser?->name ?? '—' }}</td>
                 </tr>
             @empty

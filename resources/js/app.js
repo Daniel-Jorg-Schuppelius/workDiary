@@ -25,6 +25,7 @@ import { initStorageEstimate } from "./storage-estimate.js";
 import { initVideoQuality } from "./video-quality.js";
 import { initNfc } from "./nfc.js";
 import { initDialogForms } from "./dialog-forms.js";
+import { initOvernightField } from "./overnight-field.js";
 import { initSubmitBusy } from "./submit-busy.js";
 import { __ } from "./i18n.js";
 import { clearHtml, html, setHtml, safeUrl, sameOriginPath, trustedServerHtml } from "./lib/html.js";
@@ -1094,12 +1095,14 @@ document.addEventListener("click", (event) => {
             bindDefaultFromParent(document);
             bindPrefillFromParent(document);
             initDialogForms(document);
+            initOvernightField(document);
         });
     } else {
         bindDependentSelects(document);
         bindDefaultFromParent(document);
         bindPrefillFromParent(document);
         initDialogForms(document);
+        initOvernightField(document);
     }
 
     /** @param {ParentNode} root */
@@ -1122,6 +1125,7 @@ document.addEventListener("click", (event) => {
         // Stattdessen binden wir hier die Listener für bekannte Form-Bausteine.
         bindRangeLinks(root);
         initDialogForms(root);
+        initOvernightField(root);
 
         root.querySelectorAll("[data-time-mode-toggle]").forEach((toggle) => {
             const form = toggle.closest("form");
@@ -1717,7 +1721,17 @@ document.addEventListener("click", (event) => {
 
     // Adresse aus Teilfeldern → versteckte Koordinaten (MVP-1170): Felder mit
     // data-geocode-part="<gruppe>", Ziele data-geocode-lat/-lng="<gruppe>",
-    // Anzeige data-geocode-status="<gruppe>" (Texte in data-hit/data-miss).
+    // Anzeige data-geocode-status="<gruppe>" (Texte in data-hit/data-miss/data-down).
+    // Laufende Suche je Formular: überholte Suchen und das Absenden brechen sie ab —
+    // offene Anfragen belegen sonst die Verbindungen, auf die das Speichern wartet (MVP-1954).
+    /** @type {WeakMap<ParentNode, Map<string, AbortController>>} */
+    const geocodeRuns = new WeakMap();
+    /** @param {ParentNode} root */
+    const geocodeRunsOf = (root) => {
+        const runs = geocodeRuns.get(root) ?? new Map();
+        geocodeRuns.set(root, runs);
+        return runs;
+    };
     /**
      * @param {ParentNode} root
      * @param {string} group
@@ -1734,33 +1748,39 @@ document.addEventListener("click", (event) => {
             .map((el) => (el instanceof HTMLInputElement || el instanceof HTMLSelectElement ? el.value.trim() : ""))
             .filter((value) => value !== "")
             .join(", ");
+        const runs = geocodeRunsOf(root);
+        runs.get(group)?.abort();
         if (!url) return;
-        if (query.length < 3) {
-            lat.value = "";
-            lng.value = "";
-            return;
-        }
+        // Sofort leeren: Koordinaten der alten Adresse dürfen nicht mit der neuen gespeichert werden.
+        lat.value = "";
+        lng.value = "";
+        if (query.length < 3) return;
+        const run = new AbortController();
+        runs.set(group, run);
         /** @param {string} key */
         const show = (key) => {
             if (status instanceof HTMLElement) status.textContent = status.dataset[key] || "";
         };
         try {
             const res = /** @type {import("./lib/http.js").JsonResult<{ lat: number, lng: number }>} */ (
-                await postJson(url, { query })
+                await postJson(url, { query }, { signal: run.signal })
             );
+            if (run.signal.aborted) return;
             if (!res.ok || !res.data) {
-                lat.value = "";
-                lng.value = "";
-                show("miss");
+                show(res.status === 503 ? "down" : "miss");
                 return;
             }
             lat.value = String(res.data.lat);
             lng.value = String(res.data.lng);
             show("hit");
         } catch (_error) {
-            show("miss");
+            if (!run.signal.aborted) show("down");
         }
     };
+    document.addEventListener("submit", (event) => {
+        if (!(event.target instanceof HTMLFormElement)) return;
+        geocodeRuns.get(event.target)?.forEach((run) => run.abort());
+    });
 
     document.addEventListener(
         "change",

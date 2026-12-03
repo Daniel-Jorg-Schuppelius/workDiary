@@ -29,7 +29,7 @@
                 <td><a class="link font-mono" href="{{ route('customer.claims.show', $case) }}">{{ $case->number }}</a></td>
                 <td>{{ $case->title }}</td>
                 <td><x-status-badge tone="plain" size="md" outline>{{ $case->status->label() }}</x-status-badge></td>
-                <td>{{ $case->reported_at->fdate() }}</td>
+                <td>{{ $case->reported_at->orgTz()->fdate() }}</td>
             </tr>
         @empty
             <x-table.empty :colspan="4" icon="report_problem" :title="__('Keine Reklamationen vorhanden.')" compact />

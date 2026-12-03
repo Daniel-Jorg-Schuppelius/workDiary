@@ -142,7 +142,7 @@
                 <div class="flex items-center justify-between gap-3 border-b border-base-300 px-4 py-3">
                     <h2 class="text-sm font-semibold uppercase tracking-wider opacity-60">{{ __('scope.modules.heading') }}</h2>
                     @if ($scopeConfiguredAt)
-                        <span class="text-xs opacity-60">{{ __('scope.modules.configured_at', ['date' => \Carbon\CarbonImmutable::parse($scopeConfiguredAt)->format('d.m.Y H:i')]) }}</span>
+                        <span class="text-xs opacity-60">{{ __('scope.modules.configured_at', ['date' => \Carbon\CarbonImmutable::parse($scopeConfiguredAt)->fdatetime()]) }}</span>
                     @endif
                 </div>
                 <ul class="divide-y divide-base-300">

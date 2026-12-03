@@ -121,7 +121,7 @@
                     <x-card>
                         <h3 class="text-sm font-semibold mb-1">{{ __('construction.section.acknowledge') }}</h3>
                         @if ($notice->acknowledged_at)
-                            <p class="text-sm text-success">{{ $notice->acknowledged_at->fdate() }} — {{ $notice->acknowledged_note ?: '—' }}</p>
+                            <p class="text-sm text-success">{{ $notice->acknowledged_at->orgTz()->fdate() }} — {{ $notice->acknowledged_note ?: '—' }}</p>
                         @else
                             <form method="post" action="{{ route('construction-notices.acknowledge', $notice) }}" class="space-y-1">
                                 @csrf

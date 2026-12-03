@@ -36,7 +36,7 @@ final class AgileMetricsTest extends TestCase {
 
     protected function setUp(): void {
         parent::setUp();
-        $org = Organization::factory()->create();
+        $org = Organization::factory()->create(['timezone' => 'Europe/Berlin']);
         app()->instance('currentOrganization', $org);
         $this->lead = User::factory()->teamleitung()->create(['organization_id' => $org->id]);
         $this->project = Project::factory()->create(['organization_id' => $org->id]);
@@ -169,6 +169,56 @@ final class AgileMetricsTest extends TestCase {
         $blocked = $metrics->blockedDurations($this->board);
         $this->assertSame(6.0, $blocked->data['reasons']['Lieferant']['hours']);
         $this->assertSame(1, $blocked->data['reasons']['Lieferant']['count']);
+    }
+
+    /**
+     * MVP-1952: Tage und Wochen sind Ortstage. Sommer: Sonntag, 11.07.2027, 22:30 Uhr UTC ist in Berlin Montag, 00:30 Uhr
+     * — also KW 28. Winter: Sonntag, 12.12.2027, 23:30 Uhr UTC ist Montag, 00:30 Uhr — also KW 50.
+     */
+    public function test_days_and_weeks_follow_the_local_day(): void {
+        $boards = app(AgileBoardService::class);
+        $metrics = app(AgileMetricsService::class);
+        $inProgress = $this->board->columns()->where('name', 'In Arbeit')->firstOrFail();
+        $done = $this->board->columns()->where('category', 'done')->firstOrFail();
+
+        foreach ([['2027-07-09 09:00:00', '2027-07-11 22:30:00', '2027-W28', '2027-07-11', '2027-07-12'], ['2027-12-10 09:00:00', '2027-12-12 23:30:00', '2027-W50', '2027-12-12', '2027-12-13']] as [$start, $finish, $week, $utcDay, $localDay]) {
+            Carbon::setTestNow($start);
+            $item = $this->item('Nachtarbeit', 3);
+            $boards->move($item->fresh(), $inProgress, (int) $item->fresh()->lock_version, null, $this->lead);
+            Carbon::setTestNow($finish);
+            $boards->move($item->fresh(), $done, (int) $item->fresh()->lock_version, null, $this->lead);
+
+            $this->assertSame(1, $metrics->throughput($this->board)->data['weeks'][$week] ?? null);
+            $this->assertSame(1, $metrics->backlogFlow($this->board)->data['weeks'][$week]['done'] ?? null);
+            $cfd = collect($metrics->cfd($this->board, Carbon::parse($utcDay), Carbon::parse($localDay))->data['series'])->keyBy('date');
+            $this->assertSame([$utcDay, $localDay], $cfd->keys()->all());
+            $this->assertSame(1, $cfd[$utcDay]['in_progress']);
+            $this->assertSame(0, $cfd[$localDay]['in_progress']);
+
+            // Der Drilldown ordnet derselben Woche zu wie die Reihe, der Berichtszeitraum endet am Ortstag.
+            $link = \Illuminate\Support\Facades\URL::temporarySignedRoute('agile.reports.drilldown', now()->addMinutes(30), ['project' => $this->project, 'kind' => 'throughput_week', 'key' => $week, 'expected' => 1]);
+            $this->assertTrue($this->actingAs($this->lead)->get($link)->assertOk()->viewData('consistent'));
+            $this->assertSame($localDay, $this->actingAs($this->lead)->get(route('agile.reports.flow', $this->project))->assertOk()->viewData('to')->toDateString());
+        }
+    }
+
+    /** Burndown nach Ortstag; eine Organisation in New York zählt dieselbe Minute noch zum Vortag. */
+    public function test_burndown_days_follow_the_organization(): void {
+        $sprints = app(AgileSprintService::class);
+        $done = $this->board->columns()->where('category', 'done')->firstOrFail();
+        Carbon::setTestNow('2027-07-09 22:30:00');
+        $item = $this->item('A', 5);
+        $sprint = $sprints->plan($this->board, ['name' => 'Nacht', 'goal' => 'Ortstag', 'starts_on' => '2027-07-10', 'ends_on' => '2027-07-12'], $this->lead);
+        $sprints->assign($sprint, $item, $this->lead);
+        $sprint = $sprints->start($sprint, $this->lead);
+        Carbon::setTestNow('2027-07-10 22:30:00');
+        app(AgileBoardService::class)->move($item->fresh(), $done, (int) $item->fresh()->lock_version, null, $this->lead);
+
+        $days = fn (): array => collect(app(AgileMetricsService::class)->burndown($sprint->fresh())->data['series'])->pluck('remaining', 'date')->all();
+        $this->assertSame(['2027-07-10' => 5, '2027-07-11' => 0, '2027-07-12' => 0], $days());
+
+        $this->board->organization->update(['timezone' => 'America/New_York']);
+        $this->assertSame(['2027-07-09' => 5, '2027-07-10' => 0, '2027-07-11' => 0, '2027-07-12' => 0], $days());
     }
 
     public function test_velocity_uses_only_completed_sprints_of_same_board(): void {

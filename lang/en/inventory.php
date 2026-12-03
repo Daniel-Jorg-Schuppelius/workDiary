@@ -552,6 +552,7 @@ return [
             'reason_required' => 'Please enter a reason.',
             'receipt_into_merged' => 'Lot :lot has been merged and no longer accepts receipts.',
             'receipt_into_blocked' => 'Lot :lot is blocked and accepts no receipts.',
+            'number_taken' => 'Lot number :lot is already in use for this article.',
             'insufficient' => 'Lot :lot does not cover the quantity at this location.',
             'foreign' => 'Lot :lot does not belong to this item.',
         ],

@@ -215,7 +215,7 @@
                         @elseif (! $uploadLink->isActive())
                             <x-status-badge size="sm" outline tone="warning">{{ __('customer_intake.cloud.state.expired') }}</x-status-badge>
                         @else
-                            <x-status-badge size="sm" outline tone="success">{{ __('customer_intake.cloud.state.active', ['date' => $uploadLink->expires_at?->fdate() ?? '—']) }}</x-status-badge>
+                            <x-status-badge size="sm" outline tone="success">{{ __('customer_intake.cloud.state.active', ['date' => $uploadLink->expires_at?->orgTz()->fdate() ?? '—']) }}</x-status-badge>
                         @endif
                         @if ($uploadLink->last_error !== null)
                             <x-status-badge size="sm" outline tone="error">{{ __('customer_intake.cloud.state.error') }}</x-status-badge>

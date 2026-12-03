@@ -88,6 +88,44 @@ final class SupplierScorecardServiceTest extends TestCase {
         $this->assertSame(0, $card['ontime']['evaluated']);
     }
 
+    /** MVP-1952: Juni in Berlin beginnt am 31.05. um 22:00 Uhr UTC und endet am 30.06. um 21:59 Uhr UTC. */
+    public function test_days_follow_the_local_day_of_the_organization(): void {
+        $this->organization->update(['timezone' => 'Europe/Berlin']);
+        app()->instance('currentOrganization', $this->organization->fresh());
+
+        // 30.06., 22:30 Uhr UTC = 01.07., 00:30 Uhr: verspätet gegen den 30.06. und nicht mehr im Juni.
+        $late = $this->makeReceivedOrder('2026-06-30', '2026-06-30 22:30:00', '2026-05-31 22:30:00', '10.00');
+        // 31.05., 22:30 Uhr UTC = 01.06., 00:30 Uhr: zählt zum Juni.
+        $this->makeReceivedOrder('2026-06-01', '2026-05-31 22:30:00', '2026-05-30 10:00:00', '10.00');
+        $this->makeClaim('2026-05-31 22:30:00');
+        $this->makeClaim('2026-06-30 22:30:00');
+
+        $this->assertSame('2026-07-01', $this->service->deliveredAtByOrder($this->supplier)[$late->id]->toDateString());
+        $june = $this->service->scorecard($this->supplier, $this->from, $this->to);
+        $this->assertSame([1, 1, 0], [$june['ontime']['evaluated'], $june['ontime']['on_time'], $june['ontime']['late']]);
+        $this->assertSame([['x' => '2026-06', 'y' => 100.0, 'url' => null]], $june['ontime']['series']);
+        $this->assertSame([1, 1], [$june['complaints']['count'], $june['complaints']['base']]);
+        $this->assertSame('2026-06', $june['complaints']['series'][0]['x']);
+        // Bestellt am 30.05., geliefert am 01.06. Ortszeit.
+        $this->assertSame(2, $june['lead_time']['min']);
+
+        $july = $this->service->scorecard($this->supplier, CarbonImmutable::parse('2026-07-01'), CarbonImmutable::parse('2026-07-31')->endOfDay());
+        $this->assertSame([1, 0, 1], [$july['ontime']['evaluated'], $july['ontime']['on_time'], $july['ontime']['late']]);
+        $this->assertSame(1, $july['complaints']['count']);
+    }
+
+    /** Dieselbe Regel im Winter: Januar beginnt am 31.12. um 23:00 Uhr UTC. */
+    public function test_the_year_turns_at_local_midnight(): void {
+        $this->organization->update(['timezone' => 'Europe/Berlin']);
+        app()->instance('currentOrganization', $this->organization->fresh());
+        $this->makeReceivedOrder('2027-01-01', '2026-12-31 23:30:00', '2026-12-31 23:30:00', '10.00');
+
+        $january = $this->service->scorecard($this->supplier, CarbonImmutable::parse('2027-01-01'), CarbonImmutable::parse('2027-01-31')->endOfDay());
+        $this->assertSame([['x' => '2027-01', 'y' => 100.0, 'url' => null]], $january['ontime']['series']);
+        $this->assertSame(0, $january['lead_time']['min']);
+        $this->assertSame(0, $this->service->scorecard($this->supplier, CarbonImmutable::parse('2026-12-01'), CarbonImmutable::parse('2026-12-31')->endOfDay())['ontime']['evaluated']);
+    }
+
     // ── Reklamationsquote ────────────────────────────────────────────────
 
     public function test_complaint_rate_is_claims_over_orders(): void {

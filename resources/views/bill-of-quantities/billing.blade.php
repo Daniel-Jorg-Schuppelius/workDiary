@@ -66,7 +66,7 @@
                     <td><a class="link" href="{{ route('invoices.show', $row['invoice']) }}">{{ $row['invoice']->number }}</a></td>
                     <td>{{ $row['invoice']->documentLabel() }}</td>
                     <td>{{ $row['invoice']->issued_on?->fdate() ?? '—' }}</td>
-                    <td><span class="wd-badge badge-ghost">{{ $row['invoice']->status->label() }}</span></td>
+                    <td><x-status-badge>{{ $row['invoice']->status->label() }}</x-status-badge></td>
                     <td class="text-right tabular-nums">{{ $money($row['invoice']->subtotal?->toFloat() ?? 0.0) }}</td>
                     <td class="text-right tabular-nums">{{ $money($row['invoice']->total?->toFloat() ?? 0.0) }}</td>
                     <td class="text-right tabular-nums">{{ $money($row['paid']) }}</td>

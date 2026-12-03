@@ -17,7 +17,7 @@ use App\Models\Hr\Qualification;
 use App\Models\Platform\{Organization, User};
 use App\Models\Schedule\ScheduledShift;
 use App\Services\Diary\Contracts\AssignmentQualificationGuard;
-use App\Support\CarbonFmt;
+use App\Support\{CarbonFmt, Tz};
 use Carbon\{CarbonImmutable, CarbonInterface};
 use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
@@ -88,7 +88,7 @@ final class QualificationEnforcement implements AssignmentQualificationGuard {
         }
 
         $date ??= $entry->start_at !== null
-            ? CarbonImmutable::parse((string) $entry->start_at)
+            ? Tz::day($entry->start_at, $entry->organization)
             : ($entry->scheduled_for !== null ? CarbonImmutable::parse((string) $entry->scheduled_for) : null);
         $status = $this->gate->statusFor($user, $required, $date);
 

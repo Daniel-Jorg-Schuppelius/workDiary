@@ -24,8 +24,8 @@ class EmergencyAssignmentController extends Controller {
         tags: ['Assignments'],
         security: [['bearerAuth' => ['assignments:read']]],
         parameters: [
-            new OA\Parameter(name: 'from', in: 'query', required: false, schema: new OA\Schema(type: 'string', format: 'date')),
-            new OA\Parameter(name: 'to', in: 'query', required: false, schema: new OA\Schema(type: 'string', format: 'date')),
+            new OA\Parameter(name: 'from', in: 'query', required: false, description: 'start_at ab diesem Tag, gezählt nach Weltzeit (UTC)', schema: new OA\Schema(type: 'string', format: 'date')),
+            new OA\Parameter(name: 'to', in: 'query', required: false, description: 'start_at bis zu diesem Tag, gezählt nach Weltzeit (UTC)', schema: new OA\Schema(type: 'string', format: 'date')),
             new OA\Parameter(name: 'archived', in: 'query', required: false, description: 'Archivierte einschließen', schema: new OA\Schema(type: 'boolean', default: false)),
             new OA\Parameter(name: 'per_page', in: 'query', required: false, schema: new OA\Schema(type: 'integer', default: 20, maximum: 100)),
         ],

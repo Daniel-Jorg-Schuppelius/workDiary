@@ -132,7 +132,7 @@ final class EtsyShipmentTest extends TestCase {
             'was_shipped' => false,
         ]);
 
-        $this->post(route('admin.etsy.receipts.ship', $foreign->id), ['tracking_code' => 'T-1'])
+        $this->post(route('admin.etsy.receipts.ship', $foreign), ['tracking_code' => 'T-1'])
             ->assertNotFound();
     }
 }

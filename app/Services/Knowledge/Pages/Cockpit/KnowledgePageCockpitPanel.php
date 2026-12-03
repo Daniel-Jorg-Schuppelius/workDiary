@@ -20,7 +20,7 @@ use App\Models\Project\Project;
 use App\Services\Cockpit\Contracts\CockpitPanel;
 use App\Services\Knowledge\Pages\KnowledgePageLinks;
 use App\Services\Licensing\FeatureFlagResolver;
-use App\Support\CarbonFmt;
+use App\Support\{CarbonFmt, Tz};
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
@@ -63,7 +63,7 @@ final class KnowledgePageCockpitPanel implements CockpitPanel {
                 'subtitle' => $page->space?->title,
                 'badge' => $page->status->label(),
                 'tone' => $page->status->tone(),
-                'date' => $page->updated_at !== null ? CarbonFmt::fdate($page->updated_at) : null,
+                'date' => $page->updated_at !== null ? CarbonFmt::fdate(Tz::day($page->updated_at)) : null,
             ], $pages->all()),
         ]);
     }

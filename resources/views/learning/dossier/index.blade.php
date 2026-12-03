@@ -62,7 +62,7 @@
             <select id="dossier-person" name="user_id" class="select select-bordered select-sm w-full">
                 <option value="">{{ __('learning.field.all_persons') }}</option>
                 @foreach ($people as $person)
-                    <option value="{{ $person->sqid }}" @selected($personSqid === $person->sqid)>{{ $person->name }}@if ($person->deactivated_at) ({{ __('learning.field.left_on', ['date' => ($person->left_at ?? $person->deactivated_at)->translatedFormat('d.m.Y')]) }})@endif</option>
+                    <option value="{{ $person->sqid }}" @selected($personSqid === $person->sqid)>{{ $person->name }}@if ($person->deactivated_at) ({{ __('learning.field.left_on', ['date' => ($person->left_at ?? $person->deactivated_at->orgTz())->translatedFormat('d.m.Y')]) }})@endif</option>
                 @endforeach
             </select>
         </x-filter-field>
@@ -168,7 +168,7 @@
                         {{ $row['user']->name }}
                         @if ($row['user']->deactivated_at)
                             {{-- Ausgeschieden, aber am Stichtag beschäftigt (MVP-1600). --}}
-                            <x-status-badge tone="neutral" size="sm" outline>{{ __('learning.field.left_on', ['date' => ($row['user']->left_at ?? $row['user']->deactivated_at)->translatedFormat('d.m.Y')]) }}</x-status-badge>
+                            <x-status-badge tone="neutral" size="sm" outline>{{ __('learning.field.left_on', ['date' => ($row['user']->left_at ?? $row['user']->deactivated_at->orgTz())->translatedFormat('d.m.Y')]) }}</x-status-badge>
                         @endif
                     </td>
                     @foreach (['qualifications', 'instructions', 'certificates'] as $area)

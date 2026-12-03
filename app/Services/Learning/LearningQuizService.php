@@ -14,6 +14,7 @@ namespace App\Services\Learning;
 
 use App\Models\Learning\{LearningAnswer, LearningEnrollment, LearningQuestion, LearningQuiz, LearningQuizAttempt, LearningQuizAttemptWaiver};
 use App\Models\Platform\User;
+use App\Support\CarbonFmt;
 use CommonToolkit\Helper\Data\JsonHelper;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -88,7 +89,7 @@ class LearningQuizService {
             $ready = ($previous->submitted_at ?? $previous->started_at)?->copy()->addHours($quiz->retry_wait_hours);
             if ($ready !== null && $ready->greaterThan($now)) {
                 throw ValidationException::withMessages([
-                    'attempts' => (string) __('learning.errors.retry_wait', ['time' => $ready->translatedFormat('d.m.Y H:i')]),
+                    'attempts' => (string) __('learning.errors.retry_wait', ['time' => CarbonFmt::fdatetime($ready)]),
                 ]);
             }
         }

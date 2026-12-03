@@ -42,13 +42,18 @@ class AppointmentDecisionMail extends Mailable {
         return new Envelope(subject: $confirmed
             ? (string) __('Terminbestätigung: :service am :date', [
                 'service' => $this->request->service_label,
-                'date' => Tz::toLocal($this->request->start_at)?->format('d.m.Y H:i'),
+                'date' => $this->request->start_at?->copy()->setTimezone($this->zone())->format('d.m.Y H:i'),
             ])
             : (string) __('Ihre Terminanfrage: :service', ['service' => $this->request->service_label]));
     }
 
     public function content(): Content {
-        return new Content(markdown: 'emails.appointment-decision');
+        return new Content(markdown: 'emails.appointment-decision', with: ['zone' => $this->zone()]);
+    }
+
+    /** Der Kunde liest die Zeit der Organisation, nicht die des Bearbeiters. */
+    private function zone(): string {
+        return $this->request->organization !== null ? Tz::ofOrganization($this->request->organization) : Tz::current();
     }
 
     /** @return list<Attachment> */

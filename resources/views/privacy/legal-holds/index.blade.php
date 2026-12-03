@@ -45,14 +45,14 @@
                     <td>{{ $hold->reference ?? '—' }}</td>
                     <td class="max-w-md whitespace-normal">{{ $canManage ? $hold->reason : '…' }}</td>
                     <td class="whitespace-nowrap">
-                        {{ $hold->placed_at->fdate() }}
+                        {{ $hold->placed_at->orgTz()->fdate() }}
                         <span class="block text-xs text-muted">{{ $hold->placedBy?->name ?? '—' }}</span>
                     </td>
                     <td>
                         @if ($hold->isActive())
                             <x-status-badge tone="error" size="sm">{{ __('aktiv') }}</x-status-badge>
                         @else
-                            <x-status-badge tone="ghost" size="sm">{{ __('aufgehoben am :date', ['date' => $hold->released_at?->fdate()]) }}</x-status-badge>
+                            <x-status-badge tone="ghost" size="sm">{{ __('aufgehoben am :date', ['date' => $hold->released_at?->orgTz()->fdate()]) }}</x-status-badge>
                         @endif
                     </td>
                     <td class="text-right">

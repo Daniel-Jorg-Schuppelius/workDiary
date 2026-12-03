@@ -46,7 +46,7 @@ final class CoreTimeScanService {
             ->whereIn('user_id', $users->keys()->all())
             ->whereNotNull('started_at')
             ->whereNotNull('ended_at')
-            ->whereBetween('started_at', [$from->startOfDay(), $to->endOfDay()])
+            ->whereBetween('started_at', Tz::dayBounds($from, $to))
             ->orderBy('started_at')
             ->get();
 

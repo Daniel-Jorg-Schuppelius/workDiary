@@ -14,6 +14,7 @@ namespace App\Services\Finance\Gdpdu;
 
 use App\Models\Invoicing\IncomingEInvoice;
 use App\Models\Platform\Organization;
+use App\Support\Tz;
 use Carbon\CarbonInterface;
 
 /**
@@ -46,7 +47,7 @@ class IncomingEInvoicesSection extends AbstractGdpduSection {
         foreach (IncomingEInvoice::query()
             ->withoutGlobalScopes()
             ->where('organization_id', $organization->id)
-            ->whereBetween('received_at', [$from->toDateString() . ' 00:00:00', $to->toDateString() . ' 23:59:59'])
+            ->whereBetween('received_at', Tz::dayBounds($from, $to, $organization))
             ->orderBy('received_at')->orderBy('id')
             ->lazy() as $incoming) {
             yield [

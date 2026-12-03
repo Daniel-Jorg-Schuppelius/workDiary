@@ -12,6 +12,7 @@
 
 @section('content')
 <x-index-page :subtitle="__('google_calendar::google_calendar.intro')">
+    <x-plugin-off-notice :plugin="\App\Plugins\GoogleCalendar\GoogleCalendarPlugin::ID" />
     <x-slot:badges>
         @if ($connection && $connection->isActive())
             @if (($health['ok'] ?? false))

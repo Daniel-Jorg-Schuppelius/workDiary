@@ -28,7 +28,7 @@
                                 @endif
                                 @if ($issue->due_at)
                                     <x-status-badge tone="ghost" size="sm">
-                                        {{ __('open-issue.field.due_at') }}: {{ $issue->due_at->fdate() }}
+                                        {{ __('open-issue.field.due_at') }}: {{ $issue->due_at->orgTz()->fdate() }}
                                     </x-status-badge>
                                 @endif
                             </div>

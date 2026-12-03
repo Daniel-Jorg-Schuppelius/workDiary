@@ -126,8 +126,8 @@ class ArchiveTest extends TestCase {
 
     public function test_index_excludes_archived_by_default_and_includes_with_filter(): void {
         $user = User::factory()->user()->create();
-        DiaryEntry::factory()->for($user)->create(['is_archived' => false, 'content' => 'Sichtbar Eintrag']);
-        DiaryEntry::factory()->for($user)->create(['is_archived' => true, 'archived_at' => now(), 'content' => 'Archiviert Eintrag']);
+        DiaryEntry::factory()->for($user)->create(['start_at' => now(), 'is_archived' => false, 'content' => 'Sichtbar Eintrag']);
+        DiaryEntry::factory()->for($user)->create(['start_at' => now(), 'is_archived' => true, 'archived_at' => now(), 'content' => 'Archiviert Eintrag']);
 
         $this->actingAs($user)
             ->get(route('diary.index'))

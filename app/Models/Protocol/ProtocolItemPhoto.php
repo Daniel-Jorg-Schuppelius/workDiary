@@ -12,6 +12,7 @@ namespace App\Models\Protocol;
 
 use App\Enums\Protocol\ProtocolItemPhotoPhase;
 use App\Models\Attachments\Attachment;
+use App\Models\Concerns\HasSqid;
 use App\Models\Platform\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -32,6 +33,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int|null $captured_by_user_id
  */
 class ProtocolItemPhoto extends Model {
+    use HasSqid;
+
     protected $fillable = [
         'protocol_item_id',
         'attachment_id',

@@ -10,7 +10,7 @@
 
 namespace App\Models\Time;
 
-use App\Models\Concerns\{Auditable, BelongsToOrganization};
+use App\Models\Concerns\{Auditable, BelongsToOrganization, HasSqid};
 use App\Models\Platform\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -29,6 +29,7 @@ use Illuminate\Support\Carbon;
 class FlexEligibility extends Model {
     use Auditable;
     use BelongsToOrganization;
+    use HasSqid;
 
     protected $fillable = [
         'organization_id',

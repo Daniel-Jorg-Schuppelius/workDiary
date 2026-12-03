@@ -27,6 +27,7 @@
     :subtitle="__('integration.shop_orders.page.subtitle', $r)"
     :badge="$connected ? __('integration.shop_orders.connection.connected') : __('integration.shop_orders.connection.not_connected')"
     :badge-tone="$ready && $confirmed ? 'success' : ($connected ? 'warning' : 'ghost')">
+    <x-plugin-off-notice :plugin="$pluginId" />
 
     <x-slot:actions>
         @if ($ready && ! $confirmed)

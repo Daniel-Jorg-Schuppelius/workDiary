@@ -15,11 +15,11 @@
 
 @if (($resaleModuleActive ?? false) && auth()->user()?->can(\App\Enums\User\Permission::ResellingView->value))
     <x-card :title="__('resale.title.menu')" padding="p-0" id="customer-resale">
-        <div class="flex items-center justify-between gap-2 border-b border-base-300 px-4 py-2">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-base-300 px-4 py-2">
             <span class="text-sm text-base-content/70">
                 {{ trans_choice('resale.customer_panel.count', $customerSubscriptions->count(), ['count' => $customerSubscriptions->count()]) }}
             </span>
-            <div class="flex items-center gap-1">
+            <div class="flex flex-wrap items-center gap-1">
                 <x-icon-btn icon="list" tone="ghost" size="sm"
                             :href="route('finance.resale.subscriptions', ['customer' => $customer->sqid])"
                             show-label>{{ __('resale.customer_panel.all') }}</x-icon-btn>

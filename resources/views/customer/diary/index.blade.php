@@ -21,7 +21,7 @@
         </x-slot:head>
         @forelse ($entries as $entry)
             <tr>
-                <td class="whitespace-nowrap">{{ optional($entry->start_at)->fdate() }}</td>
+                <td class="whitespace-nowrap">{{ $entry->start_at?->orgTz()->fdate() }}</td>
                 <td><a class="link link-hover" href="{{ route('customer.diary.show', $entry) }}">{{ $entry->title }}</a></td>
                 <td>@if ($entry->status)<x-status-badge size="sm" outline>{{ $entry->status->customerLabel() }}</x-status-badge>@endif</td>
             </tr>

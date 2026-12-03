@@ -119,7 +119,8 @@ class GapFillSuggester implements FreeSlotSource {
 
             // Konfliktvorschau (Compliance/Doppelbelegung) als Warnungen.
             $warnings = [];
-            $slotStart = $date->setTimeFromTimeString($slot['start']);
+            // Freie Fenster sind Ortszeit der Organisation, die Konfliktprüfung erwartet Zeitpunkte.
+            $slotStart = CarbonImmutable::parse($date->toDateString() . ' ' . $slot['start'], $entry->organization !== null ? Tz::ofOrganization($entry->organization) : Tz::current())->utc();
             $report = $this->conflicts->check($entry, (int) $user->id, $slotStart, $slotStart->addMinutes($duration));
             foreach ($report->violations as $violation) {
                 $warnings[] = (string) $violation->message;

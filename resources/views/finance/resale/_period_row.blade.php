@@ -124,7 +124,7 @@
     <td>
         <x-status-badge size="xs" :tone="$period->statusTone()" :label="$period->statusLabel()" />
         @if ($period->decided_at !== null)
-            <span class="block text-xs text-muted">{{ $period->decidedBy?->name ?? __('resale.link.origin.auto') }} · {{ $period->decided_at->fdate() }}</span>
+            <span class="block text-xs text-muted">{{ $period->decidedBy?->name ?? __('resale.link.origin.auto') }} · {{ $period->decided_at->orgTz()->fdate() }}</span>
         @endif
     </td>
     <td class="text-right">

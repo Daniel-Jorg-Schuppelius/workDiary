@@ -54,7 +54,7 @@
                 <td>{{ $request->catalog_snapshot['name'] ?? $request->requestItem?->name ?? '—' }}</td>
                 {{-- „Erfüllt" heißt beim Request nur „Zielvorgang angelegt" (MVP-1077) — maßgeblich ist das Ticket. --}}
                 <td><x-status-badge size="sm" outline>{{ in_array($request->status, [\App\Enums\ServiceTicket\ServiceRequestStatus::PendingApproval, \App\Enums\ServiceTicket\ServiceRequestStatus::Rejected], true) || $request->ticket === null ? $request->status->label() : $request->ticket->status->label() }}</x-status-badge></td>
-                <td class="whitespace-nowrap">{{ $request->created_at?->isoFormat('L') }}</td>
+                <td class="whitespace-nowrap">{{ $request->created_at?->orgTz()->isoFormat('L') }}</td>
             </tr>
         @empty
             <x-table.empty :colspan="4" icon="shopping_cart" :title="__('Noch keine Bestellungen vorhanden.')" compact />

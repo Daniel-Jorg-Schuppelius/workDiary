@@ -61,7 +61,7 @@ class ClubCompetitionController extends Controller {
             $query->where('ended_at', '<', $now)->orderByDesc('started_at');
         } elseif ($period === 'range') {
             $current = $range->current();
-            $query->where('started_at', '>=', CarbonImmutable::instance($current['from'])->startOfDay()->utc())->where('started_at', '<', CarbonImmutable::instance($current['to'])->addDay()->startOfDay()->utc())->orderBy('started_at');
+            $query->whereBetween('started_at', Tz::dayBounds($current['from'], $current['to']))->orderBy('started_at');
         } else {
             $period = 'upcoming';
             $query->where('ended_at', '>=', $now)->orderBy('started_at');

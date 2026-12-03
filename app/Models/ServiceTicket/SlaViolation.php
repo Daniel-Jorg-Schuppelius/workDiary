@@ -11,7 +11,7 @@
 namespace App\Models\ServiceTicket;
 
 use App\Enums\ServiceTicket\SlaViolationKind;
-use App\Models\Concerns\{Auditable, BelongsToOrganization};
+use App\Models\Concerns\{Auditable, BelongsToOrganization, HasSqid};
 use App\Models\Platform\User;
 use Database\Factories\ServiceTicket\SlaViolationFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -46,6 +46,7 @@ class SlaViolation extends Model {
     /** @use HasFactory<SlaViolationFactory> */
     use HasFactory;
 
+    use HasSqid;
     use SoftDeletes;
 
     protected $fillable = [

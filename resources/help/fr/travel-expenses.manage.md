@@ -1,7 +1,7 @@
 ---
 title: "Trajets, frais & indemnités forfaitaires"
 topic: travel-expenses.manage
-version: 7
+version: 8
 keywords:
     - notes de frais
     - frais de déplacement
@@ -66,6 +66,33 @@ carnet de bord**, les relevés kilométriques sont obligatoires et le trajet est
 figé après la fin de la journée. Toute personne connectée peut saisir des
 trajets si votre organisation utilise le module ; un trajet appartient toujours
 à la personne qui l'a saisi.
+
+## Indemnité de repas : avec ou sans nuitée
+
+Si un voyage dépasse minuit, le formulaire demande **Nuitée à l’extérieur ?**. La
+valeur proposée est Oui à partir de 24 heures, sinon Non. Vous pouvez la modifier.
+
+- **Avec nuitée :** un taux partiel pour le jour de départ et un pour le jour de
+  retour, des journées complètes entre les deux.
+- **Sans nuitée,** par exemple pour un travail de nuit, le plus favorable de deux calculs
+  s’applique.
+- **Chaque jour séparément :** un taux partiel pour chaque jour de plus de 8 heures, un
+  taux complet pour chaque jour de 24 heures.
+- **Les deux jours ensemble** (un seul minuit) : un taux partiel au-delà de 8 heures, un
+  taux complet à partir de 24 heures. Il vaut pour le jour où l’absence est la plus longue.
+
+Exemples sans nuitée, taux pour l’Allemagne : de 20 h à 6 h, cela fait 10 heures, donc
+14 euros. De 22 h à 5 h, cela fait 7 heures, donc rien. De 8 h à 14 h le lendemain, cela
+fait plus de 8 heures chaque jour, donc deux fois 14 euros.
+
+Le jour sans taux propre reste dans la liste. Saisissez-y les repas reçus ce jour-là. Pour
+un voyage de deux jours, ils réduisent le taux unique. Les repas sont conservés quand vous
+changez la réponse.
+
+Les anciens voyages sans cette indication sont calculés comme avec nuitée. Si l’un
+d’eux est encore un brouillon, le formulaire pose la question à la prochaine
+modification. Les voyages soumis restent inchangés. Un voyage créé à partir d’un trajet
+n’a pas non plus d’indication au départ : complétez-la dans la fenêtre qui s’ouvre.
 
 ## Justificatif obligatoire
 

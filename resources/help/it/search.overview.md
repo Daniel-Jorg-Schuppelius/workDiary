@@ -68,6 +68,10 @@ che può aprire, quindi i tag di contenuti riservati di altri non compaiono.
 
 ## Punti di accesso
 
+Oltre al contenuto e alla risposta, il campo di ricerca dell'elenco ordini trova
+anche titolo, indirizzo, cliente, progetto, dispositivo, tipo, etichetta,
+persona, commento, campi personalizzati e il numero (per esempio «#123»).
+
 La pagina cliente, la pagina cliente finale e il progetto hanno un proprio campo
 di ricerca o pulsante. Un chiamante riconosciuto apre direttamente la ricerca con
 il suo filtro cliente. Con il modulo IA attivo, «Risposta IA» riassume i risultati.

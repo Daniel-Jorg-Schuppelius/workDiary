@@ -45,7 +45,7 @@
                 <option value="">—</option>
                 @foreach ($redistributionTargets as $target)
                     <option value="{{ $target->sqid }}" @selected(old('redistribute_to') === $target->sqid)>
-                        {{ __('inventory.reservation.redistribute_option', ['priority' => $target->priority, 'open' => $qty($target->openQuantity()), 'unit' => $unit, 'date' => $target->reserved_at?->fdate()]) }}@if ($target->source_type) · {{ \App\Support\EntityType::label($target->source_type) }}@endif
+                        {{ __('inventory.reservation.redistribute_option', ['priority' => $target->priority, 'open' => $qty($target->openQuantity()), 'unit' => $unit, 'date' => $target->reserved_at?->orgTz()->fdate()]) }}@if ($target->source_type) · {{ \App\Support\EntityType::label($target->source_type) }}@endif
                     </option>
                 @endforeach
             </x-select-field>

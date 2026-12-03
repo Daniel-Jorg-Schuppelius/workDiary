@@ -436,6 +436,11 @@ Organisationen: Vorauswahl mit `Tz::latestToday()`, Entscheidung je Datensatz mi
 `Tz::today($organization)`, oder ein Durchgang je Zeitzone mit `Tz::within()`. Prüfregeln
 gegen „heute“ nehmen `Tz::today()`, nie `today` als Text (Gate `LocalDayRuleTest`,
 MVP-1941/1942). `diffInDays()` ist vorzeichenbehaftet: immer früher → später.
+Zeitstempel als Datum: in Ansichten `->orgTz()->fdate()`, in Mail und Beleg
+`Tz::day($x, $organisation)`; Uhrzeiten über `CarbonFmt::fdatetime()`, für Empfänger
+`Tz::ofUser()`. Filter auf Zeitstempel über `Tz::dayBounds()` (MVP-1951–1959). Das
+Fahrtenbuch speichert Ortszeit — nie mit UTC-Zeiten mischen. Eingaben aus
+`datetime-local` sind Ortszeit (`Tz::toUtcString()`, `mergeOrgLocalToUtc()`).
 
 ## Lager: Bewertung, Quarantäne, Merkmale (Phasen 192–195)
 

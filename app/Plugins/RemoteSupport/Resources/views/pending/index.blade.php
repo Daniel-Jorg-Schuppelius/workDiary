@@ -114,7 +114,7 @@
                             <div class="mt-1 text-sm text-muted">
                                 {{ trans_choice(':count Sitzung|:count Sitzungen', $group->count, ['count' => $group->count]) }},
                                 {{ $group->minutes }} {{ __('Min.') }} ·
-                                {{ \Illuminate\Support\Carbon::parse($group->first_seen)->isoFormat('L') }} – {{ \Illuminate\Support\Carbon::parse($group->last_seen)->isoFormat('L') }}
+                                {{ \Illuminate\Support\Carbon::parse($group->first_seen)->orgTz()->isoFormat('L') }} – {{ \Illuminate\Support\Carbon::parse($group->last_seen)->orgTz()->isoFormat('L') }}
                             </div>
                             @if (! empty($group->notes))
                                 <div class="mt-1.5 flex flex-wrap gap-1">

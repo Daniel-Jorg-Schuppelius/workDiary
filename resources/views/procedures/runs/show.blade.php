@@ -149,7 +149,7 @@
                                         <div class="mt-3 space-y-2">
                                             <div class="flex items-center gap-2 text-sm text-warning">
                                                 <x-icon name="hourglass_bottom" />
-                                                {{ __('procedure.run.waitRemaining', ['until' => $sr->wait_until->format('d.m.Y H:i')]) }}
+                                                {{ __('procedure.run.waitRemaining', ['until' => $sr->wait_until->fdatetime()]) }}
                                             </div>
                                             <details class="text-xs">
                                                 <summary class="cursor-pointer text-muted">{{ __('procedure.run.overrideWait') }}</summary>

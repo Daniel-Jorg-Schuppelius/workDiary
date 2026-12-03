@@ -196,8 +196,8 @@ class OperationsReportController extends Controller {
         // oder fällig sind oder zuletzt aktualisiert wurden.
         $q = Task::query()
             ->where(function ($w) use ($from, $to): void {
-                $w->whereBetween('created_at', [$from, $to])
-                    ->orWhereBetween('updated_at', [$from, $to])
+                $w->whereBetween('created_at', Tz::dayBounds($from, $to))
+                    ->orWhereBetween('updated_at', Tz::dayBounds($from, $to))
                     ->orWhereBetween('due_date', DateRange::days($from, $to));
             })
             ->whereNull('archived_at');
@@ -365,15 +365,15 @@ class OperationsReportController extends Controller {
 
         /** @var array<string, int> $created */
         $created = [];
-        foreach ($base()->whereBetween('created_at', [$from, $to])->get(['created_at']) as $entry) {
-            $date = Carbon::parse((string) $entry->created_at);
+        foreach ($base()->whereBetween('created_at', Tz::dayBounds($from, $to))->get(['created_at']) as $entry) {
+            $date = Tz::day(Carbon::parse((string) $entry->created_at));
             $key = sprintf('%04d-W%02d', $date->isoWeekYear, $date->isoWeek);
             $created[$key] = ($created[$key] ?? 0) + 1;
         }
         /** @var array<string, int> $completed */
         $completed = [];
-        foreach ($base()->whereBetween('completed_at', [$from, $to])->get(['completed_at']) as $entry) {
-            $date = Carbon::parse((string) $entry->completed_at);
+        foreach ($base()->whereBetween('completed_at', Tz::dayBounds($from, $to))->get(['completed_at']) as $entry) {
+            $date = Tz::day(Carbon::parse((string) $entry->completed_at));
             $key = sprintf('%04d-W%02d', $date->isoWeekYear, $date->isoWeek);
             $completed[$key] = ($completed[$key] ?? 0) + 1;
         }

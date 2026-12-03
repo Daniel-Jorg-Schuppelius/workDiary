@@ -40,7 +40,7 @@
                 <x-card padding="px-3 py-2" class="flex flex-wrap items-center justify-between gap-2 text-sm" id="submission-{{ $submission->id }}">
                     <div class="min-w-0">
                         <span class="font-medium">{{ $submission->title }}</span>
-                        <span class="text-muted">· {{ $submission->hr_category->label() }} · {{ $submission->created_at?->fdate() }}</span>
+                        <span class="text-muted">· {{ $submission->hr_category->label() }} · {{ $submission->created_at?->orgTz()->fdate() }}</span>
                         <x-status-badge :tone="$submission->status->tone()" size="sm">{{ $submission->status->label() }}</x-status-badge>
                         @if ($submission->note)
                             <span class="block text-xs text-muted">{{ $submission->note }}</span>
@@ -91,7 +91,7 @@
                         @endif
                         @if ($document->is_ack_required)
                             @if (isset($acknowledgements[$document->id]))
-                                <x-status-badge tone="success" size="sm">{{ __('hr.personnel_file.ack.done', ['date' => $acknowledgements[$document->id]->acknowledged_at->fdate()]) }}</x-status-badge>
+                                <x-status-badge tone="success" size="sm">{{ __('hr.personnel_file.ack.done', ['date' => $acknowledgements[$document->id]->acknowledged_at->orgTz()->fdate()]) }}</x-status-badge>
                             @else
                                 <x-status-badge tone="warning" size="sm">{{ __('hr.personnel_file.ack.open') }}</x-status-badge>
                             @endif
@@ -111,7 +111,7 @@
                     @endif
                 </td>
                 <td class="font-mono text-sm">v{{ $document->currentVersion?->version_no ?? '—' }}</td>
-                <td class="text-sm text-base-content/70">{{ $document->updated_at?->fdate() }}</td>
+                <td class="text-sm text-base-content/70">{{ $document->updated_at?->orgTz()->fdate() }}</td>
                 <td class="text-right">
                     <div class="flex justify-end gap-1">
                         @if ($selfView && $document->is_ack_required && ! isset($acknowledgements[$document->id]) && $document->currentVersion !== null)

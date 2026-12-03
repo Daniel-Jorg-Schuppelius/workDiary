@@ -15,6 +15,8 @@ use App\Models\Concerns\{Auditable, BelongsToOrganization, HasSqid};
 use App\Models\Customer\Customer;
 use App\Models\Platform\User;
 use App\Models\Project\Project;
+use App\Support\Tz;
+use Carbon\CarbonImmutable;
 use CommonToolkit\Helper\Data\{NumberHelper, StringHelper};
 use Database\Factories\Travel\PerDiemTripFactory;
 use Illuminate\Database\Eloquent\{Builder, Model};
@@ -37,6 +39,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon $started_at
  * @property Carbon $ended_at
  * @property bool $accommodation_provided
+ * @property bool|null $is_overnight
  * @property PerDiemTripStatus $status
  * @property string|null $notes
  * @property int|null $created_by
@@ -66,6 +69,7 @@ class PerDiemTrip extends Model {
         'started_at',
         'ended_at',
         'accommodation_provided',
+        'is_overnight',
         'status',
         'notes',
         'created_by',
@@ -77,6 +81,7 @@ class PerDiemTrip extends Model {
         'started_at' => 'datetime',
         'ended_at' => 'datetime',
         'accommodation_provided' => 'boolean',
+        'is_overnight' => 'boolean',
         'status' => PerDiemTripStatus::class,
     ];
 
@@ -89,6 +94,36 @@ class PerDiemTrip extends Model {
                 $trip->workplace_key = StringHelper::truncate(mb_strtolower($source), 100, '', true);
             }
         });
+    }
+
+    /**
+     * Zeitzone der Reisetage: die der reisenden Person, auch bei Auslandsreisen — An- und Abreise liegen zu Hause, die
+     * Tage dazwischen sind überall voll. Wer die Reise gerade ansieht oder neu rechnet, ändert nichts (MVP-1960).
+     */
+    public function zone(): string {
+        return $this->user instanceof User ? Tz::ofUser($this->user) : Tz::current();
+    }
+
+    /** Erster Reisetag als Kalenderdatum (Mitternacht UTC wie der Cast `date`). */
+    public function startDay(): CarbonImmutable {
+        return CarbonImmutable::parse($this->started_at->copy()->setTimezone($this->zone())->toDateString(), 'UTC');
+    }
+
+    /** Letzter Reisetag; wer genau um Mitternacht ankommt, war am neuen Tag nicht mehr unterwegs. */
+    public function endDay(): CarbonImmutable {
+        $last = $this->ended_at->greaterThan($this->started_at) ? $this->ended_at->copy()->subSecond() : $this->ended_at->copy();
+
+        return CarbonImmutable::parse($last->setTimezone($this->zone())->toDateString(), 'UTC');
+    }
+
+    /** Nur dann zählt `is_overnight` (MVP-1962). */
+    public function crossesMidnight(): bool {
+        return ! $this->startDay()->equalTo($this->endDay());
+    }
+
+    /** Reise über Mitternacht ohne Angabe zur Übernachtung; gerechnet wird wie mit Übernachtung. */
+    public function lacksOvernightAnswer(): bool {
+        return $this->is_overnight === null && $this->crossesMidnight();
     }
 
     /** Summe aller Tagesbeträge (nach Kürzungen). */

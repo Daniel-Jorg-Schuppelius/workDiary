@@ -26,7 +26,7 @@
         @forelse ($timeline['items'] as $item)
             <x-card padding="px-3 py-2">
                 <p class="mb-1 text-xs text-muted">
-                    {{ $item->occurredAt?->isoFormat('L LT') ?? '—' }} · {{ $item->title }}
+                    {{ $item->displayedAt() }} · {{ $item->title }}
                     @if ($item->actor)
                         · {{ $item->actor }}
                     @endif

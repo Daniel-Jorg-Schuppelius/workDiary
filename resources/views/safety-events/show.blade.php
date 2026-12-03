@@ -180,7 +180,7 @@
                                         <span class="inline-flex items-center gap-1"><x-icon name="person" class="size-3.5" />{{ $issue->assignee->name }}</span>
                                     @endif
                                     @if ($issue->due_at)
-                                        <span class="inline-flex items-center gap-1"><x-icon name="event" class="size-3.5" />{{ $issue->due_at->fdate() }}</span>
+                                        <span class="inline-flex items-center gap-1"><x-icon name="event" class="size-3.5" />{{ $issue->due_at->orgTz()->fdate() }}</span>
                                     @endif
                                 </div>
 

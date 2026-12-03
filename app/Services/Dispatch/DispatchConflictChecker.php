@@ -19,6 +19,7 @@ use App\Models\Platform\{Organization, User};
 use App\Models\Schedule\ScheduledShift;
 use App\Services\Compliance\{ComplianceReport, ComplianceViolation, ShiftComplianceService};
 use App\Services\Schedule\QualificationEnforcement;
+use App\Support\{CarbonFmt, Tz};
 use Carbon\CarbonImmutable;
 
 /**
@@ -73,8 +74,9 @@ final class DispatchConflictChecker {
 
         $violations = [];
 
-        // 1) Bestehende Compliance-Regeln über eine transiente ScheduledShift.
-        $proxy = $this->buildProxyShift($entry, $userId, $start, $end, $organization?->id);
+        // 1) Bestehende Compliance-Regeln über eine transiente ScheduledShift. Schichten führen Ortszeit, Aufträge UTC (MVP-1960).
+        $zone = $organization !== null ? Tz::ofOrganization($organization) : Tz::current();
+        $proxy = $this->buildProxyShift($entry, $userId, $start->setTimezone($zone), $end->setTimezone($zone), $organization?->id);
         foreach ($this->compliance->check($proxy, $organization)->violations as $v) {
             $violations[] = $v;
         }
@@ -85,7 +87,7 @@ final class DispatchConflictChecker {
         }
 
         // 3) Qualifikationssperre (MVP-1514): harter Konflikt, übersteuerbar nur mit Begründung.
-        $blocked = $this->qualifications->entryBlockMessage($entry, $userId, $start);
+        $blocked = $this->qualifications->entryBlockMessage($entry, $userId, Tz::day($start, $organization));
         if ($blocked !== null) {
             $violations[] = new ComplianceViolation(
                 code: 'qualification_missing',
@@ -109,9 +111,9 @@ final class DispatchConflictChecker {
         ?\DateTimeInterface $to,
     ): array {
         if ($from !== null) {
-            $start = CarbonImmutable::instance(\DateTimeImmutable::createFromInterface($from));
+            $start = CarbonImmutable::instance(\DateTimeImmutable::createFromInterface($from))->utc();
             $end = $to !== null
-                ? CarbonImmutable::instance(\DateTimeImmutable::createFromInterface($to))
+                ? CarbonImmutable::instance(\DateTimeImmutable::createFromInterface($to))->utc()
                 : $start->addHour();
 
             return [$start, $end];
@@ -133,7 +135,7 @@ final class DispatchConflictChecker {
         return [$start, $end];
     }
 
-    /** Baut eine NICHT gespeicherte ScheduledShift als Eingabe für die Regeln. */
+    /** Baut eine NICHT gespeicherte ScheduledShift als Eingabe für die Regeln; Zeiten in Ortszeit der Organisation. */
     private function buildProxyShift(
         DiaryEntry $entry,
         int $userId,
@@ -202,7 +204,7 @@ final class DispatchConflictChecker {
                     code: 'assignment_overlap',
                     severity: ComplianceViolation::SEVERITY_ERROR,
                     message: __('Mitarbeiter ist im Zeitfenster bereits einem anderen Auftrag zugewiesen (ab :date).', [
-                        'date' => $os->format('d.m.Y H:i'),
+                        'date' => CarbonFmt::fdatetime($oStart),
                     ]),
                     relatedShiftIds: [],
                     context: ['diary_entry_id' => (int) $other->getKey()],

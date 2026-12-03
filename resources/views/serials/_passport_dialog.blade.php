@@ -30,11 +30,11 @@
     <x-detail-grid class="mt-4">
         <x-detail-grid.row :label="__('inventory.serial.passport.state')">
             @if (! $status['issued'])
-                <span class="wd-badge badge-ghost">{{ __('inventory.serial.passport.state_none') }}</span>
+                <x-status-badge>{{ __('inventory.serial.passport.state_none') }}</x-status-badge>
             @elseif ($status['enabled'])
-                <span class="wd-badge badge-success">{{ __('inventory.serial.passport.state_active') }}</span>
+                <x-status-badge tone="success">{{ __('inventory.serial.passport.state_active') }}</x-status-badge>
             @else
-                <span class="wd-badge badge-warning">{{ __('inventory.serial.passport.state_paused') }}</span>
+                <x-status-badge tone="warning">{{ __('inventory.serial.passport.state_paused') }}</x-status-badge>
             @endif
         </x-detail-grid.row>
 

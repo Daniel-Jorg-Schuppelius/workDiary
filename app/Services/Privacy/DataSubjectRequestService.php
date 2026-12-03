@@ -20,7 +20,7 @@ use App\Models\Privacy\DataSubjectRequest;
 use App\Services\Concerns\AssertsValidatedTransition;
 use App\Services\Numbering\NumberSequenceService;
 use App\Support\Tz;
-use Carbon\CarbonInterface;
+use Carbon\{CarbonImmutable, CarbonInterface};
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\{DB, Log, Mail, Storage};
 use Illuminate\Validation\ValidationException;
@@ -158,22 +158,24 @@ class DataSubjectRequestService {
     public function extendDeadline(DataSubjectRequest $request, CarbonInterface $deadline, string $reason, ?User $actor = null): DataSubjectRequest {
         $current = $request->deadline_at;
         $first = $request->original_deadline_at ?? $current;
-        $deadline = Carbon::instance($deadline)->endOfDay();
+        $day = CarbonImmutable::parse($deadline->toDateString());
+        $currentDay = $request->deadlineDay($current);
 
-        if (! $request->status->isOpen() || $current === null || $first === null) {
+        if (! $request->status->isOpen() || $currentDay === null || $first === null) {
             throw ValidationException::withMessages(['deadline_at' => __('privacy.dsr_extension.closed')]);
         }
         if ($first->isPast()) {
             throw ValidationException::withMessages(['deadline_at' => __('privacy.dsr_extension.first_deadline_passed')]);
         }
-        if ($deadline->lessThanOrEqualTo($current->copy()->endOfDay())) {
+        if ($day->lessThanOrEqualTo($currentDay)) {
             throw ValidationException::withMessages(['deadline_at' => __('privacy.dsr_extension.not_later')]);
         }
-        $latest = $request->latestPossibleDeadline()?->endOfDay();
-        if ($latest !== null && $deadline->greaterThan($latest)) {
+        $latest = $request->latestPossibleDeadline();
+        if ($latest !== null && $day->greaterThan($latest)) {
             throw ValidationException::withMessages(['deadline_at' => __('privacy.dsr_extension.too_late', ['date' => $latest->format('d.m.Y')])]);
         }
 
+        [, $deadline] = Tz::dayBounds($day, $day, $request->organization);
         DB::transaction(function () use ($request, $deadline, $reason, $actor, $first): void {
             $request->deadline_extension_reason_ciphertext = $reason;
             $request->forceFill([
@@ -204,7 +206,7 @@ class DataSubjectRequestService {
             Mail::to($email)->send(new DsarDeadlineExtensionMail(
                 requestNumber: (string) $request->request_number,
                 organizationName: (string) $request->organization?->name,
-                deadlineDate: $request->deadline_at?->format('d.m.Y') ?? '',
+                deadlineDate: $request->deadlineDay($request->deadline_at)?->format('d.m.Y') ?? '',
                 reason: $reason,
             ));
             $this->events->record($request, 'deadline_extension_notified');

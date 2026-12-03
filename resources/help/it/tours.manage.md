@@ -31,6 +31,8 @@ mappa aiuta a verificare e ottimizzare il percorso.
 pianificabili. Vengono ricavate dall'indirizzo dell'intervento uscendo dai
 campi dell'indirizzo; senza indirizzo proprio vale l'indirizzo del cliente.
 Le tappe senza coordinate restano nel giro, in fondo, e sono contrassegnate.
+Se il servizio indirizzi non è raggiungibile, può salvare comunque; workDiary
+riprova poi in background.
 
 **Proposta invece di automatismo:** «Calcola proposta» determina una
 sequenza con orari di arrivo e partenza per ogni tappa. Considera tempo di

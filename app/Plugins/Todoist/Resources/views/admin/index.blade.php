@@ -12,6 +12,7 @@
 
 @section('content')
 <x-index-page :subtitle="__('todoist::todoist.subtitle')">
+    <x-plugin-off-notice :plugin="\App\Plugins\Todoist\TodoistPlugin::ID" />
     <x-card>
         <h2 class="font-semibold mb-3">{{ __('todoist::todoist.connection.title') }}</h2>
 

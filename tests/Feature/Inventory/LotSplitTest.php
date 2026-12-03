@@ -134,6 +134,21 @@ final class LotSplitTest extends TestCase {
         $this->split->split($source, '5', 'L1-A');
     }
 
+    /** MVP-1957: eine schon vergebene Nummer ist eine lesbare Meldung, kein Datenbankfehler; gebucht wird nichts. */
+    public function test_split_into_a_taken_number_is_refused(): void {
+        $source = $this->lots->register($this->variant, 'L1');
+        $this->lots->receiveIntoLot($this->variant, $this->warehouse, '10', '2', $source);
+        $this->lots->register($this->variant, 'L2');
+
+        try {
+            $this->split->split($source, '4', 'L2');
+            $this->fail('Die Nummer ist vergeben.');
+        } catch (RuntimeException $e) {
+            $this->assertSame(__('inventory.lot.error.number_taken', ['lot' => 'L2']), $e->getMessage());
+        }
+        $this->assertSame('10.0000', $this->layerQty($source));
+    }
+
     public function test_merge_combines_lots(): void {
         $a = $this->lots->register($this->variant, 'A');
         $b = $this->lots->register($this->variant, 'B');

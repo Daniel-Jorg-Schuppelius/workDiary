@@ -30,7 +30,9 @@ supports route review and optimization.
 **Coordinates:** Orders need coordinates to be plannable. They are derived
 from the order's address when you leave the address fields; without an
 address of its own the customer address applies. Stops without coordinates
-stay in the tour, at the end, and are marked as such.
+stay in the tour, at the end, and are marked as such. If the address service
+cannot be reached, you can still save; workDiary then tries again in the
+background.
 
 **Proposal instead of automation:** "Compute proposal" determines an order
 with arrival and departure times per stop. It takes into account driving

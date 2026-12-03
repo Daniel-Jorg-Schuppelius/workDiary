@@ -46,6 +46,27 @@ export function unwrapSingleActionMenus(root = document) {
     });
 }
 
+/**
+ * Am schmalen Bildschirm ragt ein Menü je nach Platz seines Knopfs links oder
+ * rechts hinaus; es rückt dann in den sichtbaren Bereich.
+ *
+ * @param {HTMLDetailsElement} menu
+ */
+function keepInView(menu) {
+    const items = /** @type {HTMLElement | null} */ (menu.querySelector(":scope > [data-action-menu-items]"));
+    if (!items) {
+        return;
+    }
+    items.style.translate = "";
+    const margin = 8;
+    const { left, right } = items.getBoundingClientRect();
+    const width = document.documentElement.clientWidth;
+    const shift = left < margin ? margin - left : Math.min(0, width - margin - right);
+    if (shift !== 0) {
+        items.style.translate = `${shift}px 0`;
+    }
+}
+
 document.addEventListener("click", (event) => {
     const target = event.target instanceof Element ? event.target : null;
     const menu = target?.closest("details[data-menu]") ?? null;
@@ -75,6 +96,7 @@ document.addEventListener("toggle", (event) => {
     const menu = event.target;
     if (menu instanceof HTMLDetailsElement && menu.matches("[data-menu]:not([data-flattened])") && menu.open) {
         closeMenus(menu);
+        keepInView(menu);
     }
 }, true);
 

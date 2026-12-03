@@ -86,8 +86,8 @@
                             <span class="text-muted" title="{{ __('Sichtbar nach Zuweisung') }}">—</span>
                         @endif
                     </td>
-                    <td>{{ optional($case->acknowledgement_due_at)->format('d.m.Y') }}</td>
-                    <td>{{ optional($case->feedback_due_at)->format('d.m.Y') }}</td>
+                    <td>{{ $case->acknowledgement_due_at?->orgTz()->format('d.m.Y') }}</td>
+                    <td>{{ $case->feedback_due_at?->orgTz()->format('d.m.Y') }}</td>
                 </tr>
             @empty
                 <x-table.empty :colspan="6" :title="__('Keine Meldungen.')" />

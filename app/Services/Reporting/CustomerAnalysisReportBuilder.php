@@ -17,7 +17,7 @@ use App\Models\Diary\{DiaryEntry, OpenIssue};
 use App\Models\Project\Project;
 use App\Models\Protocol\Protocol;
 use App\Models\Time\TimeEntry;
-use App\Support\{ChartBucket, MorphMap};
+use App\Support\{ChartBucket, MorphMap, Tz};
 use App\Support\Query\DateRange;
 use Carbon\CarbonImmutable;
 use CommonToolkit\Enums\HashAlgorithm;
@@ -99,7 +99,7 @@ class CustomerAnalysisReportBuilder {
 
         // Gefilterte Aufträge je Kunde (Basis für Zähler, Zeiten-Typfilter, offene Punkte, Nacharbeit).
         $entryFilter = static function ($q, string $table) use ($from, $to, $projectId, $userId, $entryTypeId): void {
-            $q->whereBetween($table . '.created_at', [$from, $to])
+            $q->whereBetween($table . '.created_at', Tz::dayBounds($from, $to))
                 ->when($projectId !== null, fn($qq) => $qq->where($table . '.project_id', $projectId))
                 ->when($userId !== null, fn($qq) => $qq->where($table . '.user_id', $userId))
                 ->when($entryTypeId !== null, fn($qq) => $qq->where($table . '.entry_type_id', $entryTypeId));
@@ -169,7 +169,7 @@ class CustomerAnalysisReportBuilder {
         $rework = Protocol::query()
             ->where('protocols.type', ProtocolType::Defect->value)
             ->where('protocols.subject_type', MorphMap::alias(DiaryEntry::class))
-            ->whereBetween('protocols.occurred_at', [$from, $to])
+            ->whereBetween('protocols.occurred_at', Tz::dayBounds($from, $to))
             ->join('diary_entries AS pr_entry', 'pr_entry.id', '=', 'protocols.subject_id')
             ->whereIn('pr_entry.customer_id', $customerIds)
             ->tap(fn($q) => $entryFilter($q, 'pr_entry'))
@@ -190,8 +190,8 @@ class CustomerAnalysisReportBuilder {
             ->toBase()
             ->selectRaw('diary_entries.customer_id AS customer_id, COUNT(*) AS c')
             ->groupBy('diary_entries.customer_id');
-        $trendLatest = $trendBase()->whereBetween('diary_entries.created_at', [$latestFrom, $to])->pluck('c', 'customer_id');
-        $trendPrevious = $trendBase()->whereBetween('diary_entries.created_at', [$prevFrom, $prevTo])->pluck('c', 'customer_id');
+        $trendLatest = $trendBase()->whereBetween('diary_entries.created_at', Tz::dayBounds($latestFrom, $to))->pluck('c', 'customer_id');
+        $trendPrevious = $trendBase()->whereBetween('diary_entries.created_at', Tz::dayBounds($prevFrom, $prevTo))->pluck('c', 'customer_id');
 
         $rows = [];
         foreach ($customers as $customer) {
@@ -241,7 +241,7 @@ class CustomerAnalysisReportBuilder {
         }
 
         DiaryEntry::query()
-            ->whereBetween('created_at', [$from->startOfDay(), $to])
+            ->whereBetween('created_at', Tz::dayBounds($from, $to))
             ->when($projectId !== null, fn($q) => $q->where('project_id', $projectId))
             ->when($userId !== null, fn($q) => $q->where('user_id', $userId))
             ->when($entryTypeId !== null, fn($q) => $q->where('entry_type_id', $entryTypeId))
@@ -251,7 +251,7 @@ class CustomerAnalysisReportBuilder {
             ))
             ->pluck('created_at')
             ->each(function ($createdAt) use (&$buckets, $granularity): void {
-                $key = ChartBucket::keyLabel($granularity, CarbonImmutable::parse((string) $createdAt))[0];
+                $key = ChartBucket::keyLabel($granularity, Tz::day(CarbonImmutable::parse((string) $createdAt)))[0];
                 if (isset($buckets[$key])) {
                     $buckets[$key]['count']++;
                 }

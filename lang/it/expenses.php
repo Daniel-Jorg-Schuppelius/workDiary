@@ -17,6 +17,17 @@ return [
         'not_submittable' => 'Si possono inviare solo bozze e spese respinte. Questa spesa ha lo stato «:status».',
         'invalid_transition' => 'L’azione :action non è possibile nello stato :status.',
     ],
+    'per_diem' => [
+        'overnight' => 'Pernottamento fuori sede?',
+        'overnight_hint' => 'Conta solo per i viaggi oltre la mezzanotte. Senza pernottamento, per esempio nel lavoro notturno, una tariffa spetta solo oltre le 8 ore. Vale il calcolo più favorevole per Lei: ogni giorno da solo o i due giorni insieme.',
+        'overnight_open' => 'Non è indicato se c’è stato un pernottamento. Il calcolo lo presuppone. Completi l’indicazione con «Modifica» prima di inviare la trasferta.',
+        'overnight_conflict' => 'Un alloggio fornito dal datore di lavoro e una trasferta senza pernottamento si escludono a vicenda.',
+        'with_overnight' => 'Con pernottamento',
+        'without_overnight' => 'Senza pernottamento',
+        'without_overnight_note' => 'Senza pernottamento vale il calcolo più favorevole: ogni giorno da solo o i due giorni insieme (§ 9 comma 4a frase 3 EStG, circolare BMF del 25.11.2020, n. 47). Se solo uno dei due giorni dà diritto a una tariffa, i pasti di entrambi i giorni la riducono.',
+        'not_stated' => 'Non indicato',
+        'nothing_due' => 'Per questa trasferta non spetta alcuna diaria. Non può essere inviata come spesa.',
+    ],
     'receipt' => [
         'no_vendor' => 'Senza fornitore',
         'link_title' => 'Documento contabile',

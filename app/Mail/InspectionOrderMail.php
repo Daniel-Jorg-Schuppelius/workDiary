@@ -14,6 +14,7 @@ namespace App\Mail;
 
 use App\Models\AssetCompliance\AssetInspectionOrder;
 use App\Models\Platform\Organization;
+use App\Support\Tz;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
@@ -40,7 +41,7 @@ class InspectionOrderMail extends Mailable implements ShouldQueue {
             'title' => $order->title,
             'count' => $order->items()->withoutGlobalScopes()->count(),
             'url' => route('inspection-order.public', $this->token),
-            'until' => $order->expires_at->format('d.m.Y'),
+            'until' => Tz::day($order->expires_at, $this->organization())->format('d.m.Y'),
         ]);
 
         return new Content(view: 'mail.document', text: 'mail.document-text', with: ['html' => nl2br(e($text)), 'text' => $text]);

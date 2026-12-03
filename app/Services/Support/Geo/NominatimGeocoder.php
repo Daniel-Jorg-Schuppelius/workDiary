@@ -10,12 +10,13 @@
 
 namespace App\Services\Support\Geo;
 
+use App\Exceptions\UnsafeTargetException;
 use App\Models\Platform\GeocodeCache;
-use App\Plugins\Support\PluginHttpFactory;
+use App\Plugins\Support\{PluginHttpFactory, PluginTargetBlockedException};
 use App\Support\UrlSafety;
-use GuzzleHttp\Exception\ConnectException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\{Cache, Log};
+use Psr\Http\Client\NetworkExceptionInterface;
 
 /**
  * Forward geocoding via Nominatim with persistent cache and rate limit.
@@ -24,15 +25,26 @@ use Illuminate\Support\Facades\{Cache, Log};
  *  - identifying User-Agent (we add config('routing.nominatim.user_agent'))
  *  - max 1 req/s when using the public instance — keep the throttle for
  *    self-hosted too so backfill commands cannot floods the local service.
+ *
+ * Ein Formular wartet nur kurz ({@see INTERACTIVE_SECONDS}, ein Versuch); Jobs und
+ * Befehle (`$background`) nutzen das eingestellte Zeitlimit. Antwortet der Dienst
+ * nicht, gilt er für {@see ServiceOutage::SECONDS} als ausgefallen.
  */
 class NominatimGeocoder {
+    public const float INTERACTIVE_SECONDS = 4.0;
+
+    public const float CONNECT_SECONDS = 2.0;
+
+    private const string SERVICE = 'nominatim';
+
     public function __construct(
         /** @var array<string, mixed> */
         private array $config,
         private readonly PluginHttpFactory $http,
     ) {}
 
-    public function geocode(string $query): ?GeocodeResult {
+    /** @throws GeocodingException */
+    public function geocode(string $query, bool $background = false): ?GeocodeResult {
         $query = trim($query);
         if ($query === '') {
             return null;
@@ -55,9 +67,13 @@ class NominatimGeocoder {
             );
         }
 
+        if (ServiceOutage::active(self::SERVICE, (string) ($this->config['base_url'] ?? ''))) {
+            throw new GeocoderUnavailableException('Nominatim is marked as unreachable.');
+        }
+
         $this->throttle();
 
-        $result = $this->fetch($query);
+        $result = $this->fetch($query, $background);
         if ($result === null) {
             return null;
         }
@@ -79,21 +95,25 @@ class NominatimGeocoder {
         return $result;
     }
 
-    private function fetch(string $query): ?GeocodeResult {
+    private function fetch(string $query, bool $background): ?GeocodeResult {
         $base = (string) ($this->config['base_url'] ?? '');
         $userAgent = (string) ($this->config['user_agent'] ?? 'workDiary');
         $email = (string) ($this->config['email'] ?? '');
-        $timeout = (int) ($this->config['timeout'] ?? 8);
-
-        $client = $this->http->coreClient(
-            'nominatim',
-            $base,
-            allowPrivateNetwork: UrlSafety::operatorTargetAllowed($base, 'routing.nominatim.base_url'),
-        );
-        $client->setUserAgent($userAgent);
-        $client->setTimeout((float) $timeout);
+        $timeout = max(1.0, (float) ($this->config['timeout'] ?? 8));
 
         try {
+            $client = $this->http->coreClient(
+                self::SERVICE,
+                $base,
+                allowPrivateNetwork: UrlSafety::operatorTargetAllowed($base, 'routing.nominatim.base_url'),
+            );
+            $client->setUserAgent($userAgent);
+            $client->setConnectTimeout(self::CONNECT_SECONDS);
+            $client->setTimeout($background ? $timeout : min($timeout, self::INTERACTIVE_SECONDS));
+            if (! $background) {
+                $client->setMaxRetries(1);
+            }
+
             $response = $client->getResponse(rtrim($base, '/') . '/search', array_filter([
                 'q' => $query,
                 'format' => 'jsonv2',
@@ -101,10 +121,19 @@ class NominatimGeocoder {
                 'addressdetails' => 1,
                 'email' => $email !== '' ? $email : null,
             ], static fn($v): bool => $v !== null));
-        } catch (ConnectException $e) {
-            throw new GeocodingException('Nominatim unreachable: ' . $e->getMessage(), 0, $e);
+        } catch (NetworkExceptionInterface $e) {
+            ServiceOutage::mark(self::SERVICE, $base);
+
+            throw new GeocoderUnavailableException('Nominatim unreachable: ' . $e->getMessage(), 0, $e);
+        } catch (UnsafeTargetException|PluginTargetBlockedException $e) {
+            throw new GeocodingException('Nominatim target not allowed: ' . $e->getMessage(), 0, $e);
         }
 
+        if (in_array($response->status(), [502, 503, 504], true)) {
+            ServiceOutage::mark(self::SERVICE, $base);
+
+            throw new GeocoderUnavailableException('Nominatim returned HTTP ' . $response->status());
+        }
         if (! $response->successful()) {
             throw new GeocodingException('Nominatim returned HTTP ' . $response->status());
         }

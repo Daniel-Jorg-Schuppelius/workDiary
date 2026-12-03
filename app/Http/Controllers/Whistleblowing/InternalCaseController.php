@@ -28,8 +28,7 @@ use App\Services\Whistleblowing\{
     WhistleblowingMessageService,
 };
 use App\Services\Whistleblowing\InvalidCaseTransition;
-use App\Support\ErrorText;
-use App\Support\Query\DateRange;
+use App\Support\{ErrorText, Tz};
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Gate;
@@ -69,8 +68,8 @@ class InternalCaseController extends Controller {
                 // Unbekannte Kennung ergibt keine Treffer statt aller.
                 fn ($a) => $a->where('user_id', (int) ((new User)->resolveRouteBinding($assignee)?->getKey() ?? 0))->whereNull('revoked_at'),
             ))
-            ->when($filters['from'] ?? null, fn ($q, $from) => $q->where('created_at', '>=', DateRange::dayStart($from)))
-            ->when($filters['to'] ?? null, fn ($q, $to) => $q->where('created_at', '<', DateRange::dayAfter($to)));
+            ->when($filters['from'] ?? null, fn ($q, $from) => $q->where('created_at', '>=', Tz::dayBounds($from, $from)[0]))
+            ->when($filters['to'] ?? null, fn ($q, $to) => $q->where('created_at', '<=', Tz::dayBounds($to, $to)[1]));
 
         // Kategorie und Priorität sind erst nach Zuweisung sichtbar (MVP-802). Der Filter
         // darf sie nicht über die Trefferliste verraten: Er greift nur in eigenen Fällen.

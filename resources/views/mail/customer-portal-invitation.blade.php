@@ -26,7 +26,7 @@
 @endcomponent
 
 @component('mail::panel')
-{{ __('Der Link ist einmalig verwendbar und gültig bis :date.', ['date' => optional($portalUser->portal_invite_expires_at)->format('d.m.Y')]) }}
+{{ __('Der Link ist einmalig verwendbar und gültig bis :date.', ['date' => $portalUser->portal_invite_expires_at !== null ? \App\Support\Tz::day($portalUser->portal_invite_expires_at, $portalUser->organization)->format('d.m.Y') : '']) }}
 @endcomponent
 
 {{ __('Wenn Sie diese Einladung nicht erwartet haben, ignorieren Sie diese E-Mail — es wird kein Zugang ohne Passwortvergabe aktiviert.') }}

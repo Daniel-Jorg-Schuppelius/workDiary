@@ -14,7 +14,7 @@ namespace App\Http\Controllers\Concerns;
 
 use App\Models\Audit\AuditLog;
 use App\Models\Platform\{User, UserGroup};
-use App\Support\{MorphMap, SortableQuery};
+use App\Support\{MorphMap, SortableQuery, Tz};
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -56,10 +56,10 @@ trait ListsAuditTrail {
 
         $query = AuditLog::query()->where($scope);
         if (($from = $this->trailDate($filters['from'])) !== null) {
-            $query->where('created_at', '>=', $from->startOfDay());
+            $query->where('created_at', '>=', Tz::dayBounds($from, $from)[0]);
         }
         if (($to = $this->trailDate($filters['to'])) !== null) {
-            $query->where('created_at', '<=', $to->endOfDay());
+            $query->where('created_at', '<=', Tz::dayBounds($to, $to)[1]);
         }
         if ($filters['event'] !== '' && array_any($prefixes, fn (string $p): bool => str_starts_with($filters['event'], $p))) {
             $query->where('event', $filters['event']);

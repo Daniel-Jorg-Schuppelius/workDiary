@@ -35,7 +35,7 @@
                                :value="$reseller->credit_snapshot !== null ? \CommonToolkit\Helper\Data\NumberHelper::toGermanFormat((float) $reseller->credit_snapshot, 2, withThousandsSeparator: true) . ' ' . ($reseller->currency?->value ?? '') : '—'" />
             <x-detail-grid.row :label="__('domain.reseller.vat')" class="tabular-nums" :value="$reseller->vat_rate !== null ? \CommonToolkit\Helper\Data\NumberHelper::toGermanFormat((float) $reseller->vat_rate, 1) . ' %' : '—'" />
             <x-detail-grid.row :label="__('domain.reseller.email')" :value="$reseller->email ?? '—'" />
-            <x-detail-grid.row :label="__('domain.reseller.last_login')" class="tabular-nums" :value="$reseller->last_login_at?->fdate() ?? '—'" />
+            <x-detail-grid.row :label="__('domain.reseller.last_login')" class="tabular-nums" :value="$reseller->last_login_at?->orgTz()->fdate() ?? '—'" />
             <x-detail-grid.row :label="__('domain.reseller.note')" :value="$reseller->note ?? '—'" />
         </x-detail-grid>
         {{-- Kundenzuordnung des Subusers: gruppiert dessen Domains in der

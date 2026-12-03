@@ -11,7 +11,7 @@
 namespace App\Models\Classification;
 
 use App\Enums\Classification\{ClassificationRequirementPhase, ClassificationRequirementSeverity};
-use App\Models\Concerns\{Auditable, BelongsToOrganization};
+use App\Models\Concerns\{Auditable, BelongsToOrganization, HasSqid};
 use Database\Factories\Classification\ClassificationRequirementFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -32,6 +32,7 @@ use Illuminate\Database\Eloquent\Model;
 class ClassificationRequirement extends Model {
     /** @use HasFactory<ClassificationRequirementFactory> */
     use Auditable, BelongsToOrganization, HasFactory;
+    use HasSqid;
 
     protected $fillable = [
         'organization_id',

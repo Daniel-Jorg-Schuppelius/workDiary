@@ -36,7 +36,7 @@
                 <td>{{ $order->title }}</td>
                 <td>{{ $order->supplier?->name }}</td>
                 <td class="text-right tabular-nums">{{ $order->items_count }}</td>
-                <td><span class="wd-badge badge-ghost">{{ $order->status->label() }}</span></td>
+                <td><x-status-badge>{{ $order->status->label() }}</x-status-badge></td>
                 <td class="text-right tabular-nums">{{ $order->offer_amount !== null ? \CommonToolkit\Helper\Data\NumberHelper::toGermanFormat($order->offer_amount, 2, withThousandsSeparator: true) . ' ' . $order->currency : '—' }}</td>
                 <td><div class="flex justify-end"><x-icon-btn icon="visibility" size="xs" :href="route('asset-compliance.orders.show', $order)" :label="__('inspection_order.open')" /></div></td>
             </tr>

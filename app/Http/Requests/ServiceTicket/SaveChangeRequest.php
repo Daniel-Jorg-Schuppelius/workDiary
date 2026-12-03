@@ -14,7 +14,7 @@ namespace App\Http\Requests\ServiceTicket;
 
 use App\Enums\User\UserRole;
 use App\Http\Requests\BaseFormRequest;
-use App\Http\Requests\Concerns\DecodesSqidInputs;
+use App\Http\Requests\Concerns\{DecodesSqidInputs, ParsesOrgLocalDateTimes};
 use App\Rules\ExistsInCurrentOrganization;
 use Illuminate\Validation\Rule;
 
@@ -28,6 +28,7 @@ use Illuminate\Validation\Rule;
  */
 class SaveChangeRequest extends BaseFormRequest {
     use DecodesSqidInputs;
+    use ParsesOrgLocalDateTimes;
 
     /** @var array<string, class-string> */
     protected array $sqidFields = [
@@ -36,6 +37,10 @@ class SaveChangeRequest extends BaseFormRequest {
         'ticket_ids' => \App\Models\ServiceTicket\ServiceTicket::class,
         'asset_ids' => \App\Models\Asset\Asset::class,
     ];
+
+    protected function prepareForValidation(): void {
+        $this->mergeOrgLocalToUtc(['window_from', 'window_to']);
+    }
 
     /** @return array<string, mixed> */
     public function rules(): array {

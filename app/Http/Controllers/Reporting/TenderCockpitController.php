@@ -110,7 +110,7 @@ class TenderCockpitController extends Controller {
         $rows = [];
         foreach (ApplicationOpportunity::query()
             ->where('kind', '!=', 'inquiry')
-            ->whereBetween('created_at', [$from . ' 00:00:00', $to . ' 23:59:59'])
+            ->whereBetween('created_at', Tz::dayBounds($from, $to))
             ->get(['status', 'estimated_value']) as $opportunity) {
             $status = $opportunity->status->value;
             $rows[$status] ??= ['count' => 0, 'value' => 0.0];
@@ -143,7 +143,7 @@ class TenderCockpitController extends Controller {
         $wonValue = 0.0;
 
         foreach (ApplicationOpportunity::query()
-            ->whereBetween('created_at', [$from . ' 00:00:00', $to . ' 23:59:59'])
+            ->whereBetween('created_at', Tz::dayBounds($from, $to))
             ->get(['status', 'archived_outcome', 'estimated_value', 'loss_reason']) as $opportunity) {
             $status = $opportunity->outcome();
             if ($status === ApplicationOpportunityStatus::Won) {
@@ -259,13 +259,13 @@ class TenderCockpitController extends Controller {
         /** @var 'day'|'week'|'month'|'quarter' $granularity */
         $totals = [];
         foreach (ApplicationOpportunity::query()
-            ->whereBetween('created_at', [$from->toDateString() . ' 00:00:00', $to->toDateString() . ' 23:59:59'])
+            ->whereBetween('created_at', Tz::dayBounds($from, $to))
             ->get(['created_at', 'estimated_value']) as $opportunity) {
             $createdAt = $opportunity->created_at;
             if ($createdAt === null) {
                 continue;
             }
-            [$key] = ChartBucket::keyLabel($granularity, CarbonImmutable::parse($createdAt));
+            [$key] = ChartBucket::keyLabel($granularity, Tz::day($createdAt));
             $totals[$key] = ($totals[$key] ?? 0.0) + (float) $opportunity->estimated_value;
         }
 
@@ -292,7 +292,7 @@ class TenderCockpitController extends Controller {
         $rows = [];
         foreach (ApplicationOpportunity::query()
             ->whereNotNull('procedure_type')
-            ->whereBetween('created_at', [$from . ' 00:00:00', $to . ' 23:59:59'])
+            ->whereBetween('created_at', Tz::dayBounds($from, $to))
             ->get(['procedure_type']) as $opportunity) {
             $type = $opportunity->procedure_type;
             $label = $type instanceof TenderProcedureType ? $type->label() : (string) __('Ohne Angabe');

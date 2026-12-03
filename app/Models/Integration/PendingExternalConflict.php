@@ -12,7 +12,7 @@ namespace App\Models\Integration;
 
 use App\Enums\Integration\ExternalConflictStatus;
 use App\Enums\User\Permission as P;
-use App\Models\Concerns\BelongsToOrganization;
+use App\Models\Concerns\{BelongsToOrganization, HasSqid};
 use App\Models\Platform\User;
 use Illuminate\Database\Eloquent\Factories\{Factory, HasFactory};
 use Illuminate\Database\Eloquent\Model;
@@ -39,6 +39,7 @@ class PendingExternalConflict extends Model {
 
     /** @use HasFactory<Factory<static>> */
     use HasFactory;
+    use HasSqid;
 
     /** Endgültig gescheiterte Spiegelung einer Lagerbewegung (MVP-072). */
     public const string TYPE_INVENTORY_OUTBOX = 'inventory_outbox';

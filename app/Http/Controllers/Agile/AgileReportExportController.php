@@ -135,8 +135,8 @@ class AgileReportExportController extends Controller {
             'quality' => $this->metrics->qualitySeries($board),
             default => $this->metrics->cfd(
                 $board,
-                now()->subWeeks(6)->startOfDay(),
-                now(),
+                Tz::today($board->organization)->subWeeks(6),
+                Tz::today($board->organization),
             ),
         };
     }
@@ -194,7 +194,7 @@ class AgileReportExportController extends Controller {
                 continue;
             }
             $seen[(int) $event->work_item_id] = true;
-            if ($event->created_at->format('o-\WW') !== $week) {
+            if ($this->metrics->week($event->created_at, $board) !== $week) {
                 continue;
             }
             $rows[] = [
@@ -240,7 +240,7 @@ class AgileReportExportController extends Controller {
 
         $rows = [];
         foreach (AgileEvent::query()->where('board_id', $board->id)->orderBy('created_at')->orderBy('id')->with('workItem.task')->get() as $event) {
-            if ($event->created_at->format('o-\WW') !== $week) {
+            if ($this->metrics->week($event->created_at, $board) !== $week) {
                 continue;
             }
             $isReopen = $event->event === 'column.moved'

@@ -387,8 +387,8 @@ class ExpenseController extends Controller {
                     $expense->payment_method->label(),
                     $expense->status->label(),
                     $expense->billable ? 'ja' : 'nein',
-                    $expense->decided_at?->format('Y-m-d'),
-                    $expense->reimbursed_at?->format('Y-m-d'),
+                    Tz::toLocal($expense->decided_at)?->format('Y-m-d'),
+                    Tz::toLocal($expense->reimbursed_at)?->format('Y-m-d'),
                     (string) $expense->reimbursement_reference,
                     (string) $expense->description,
                 ];

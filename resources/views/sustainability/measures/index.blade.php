@@ -64,7 +64,7 @@
                         —
                     @endif
                 </td>
-                <td>{{ $measure->created_at?->fdate() ?? '—' }}</td>
+                <td>{{ $measure->created_at?->orgTz()->fdate() ?? '—' }}</td>
                 <td class="text-right">
                     @if ($canManage)
                         @include('sustainability._measure_status_form', ['measure' => $measure, 'origin' => 'list'])

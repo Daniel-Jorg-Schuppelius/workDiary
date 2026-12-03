@@ -18,6 +18,7 @@ use App\Models\Integration\ExternalReference;
 use App\Plugins\SevDesk\SevDeskPlugin;
 use App\Services\Billing\Contracts\DocumentRelationSource;
 use App\Services\Billing\Dto\{DocumentNode, DocumentRef, DocumentRelation};
+use App\Support\Tz;
 
 /**
  * Die sevDesk-Rechnung einer Übergabe im Belegverbund (MVP-1158). sevDesk-
@@ -45,7 +46,7 @@ final class SevDeskRelationSource implements DocumentRelationSource {
             ref: DocumentRef::external(SevDeskPlugin::ID, 'invoice', (string) $reference->external_id),
             label: DocumentKind::Invoice->label(),
             number: is_scalar($number) && (string) $number !== '' ? (string) $number : null,
-            date: $reference->synced_at,
+            date: Tz::toLocal($reference->synced_at),
             state: $status !== '' ? (string) __('sevdesk::finance.invoice_status.' . $status) : null,
             system: 'sevDesk',
         ), DocumentRelationKind::Counterpart)];

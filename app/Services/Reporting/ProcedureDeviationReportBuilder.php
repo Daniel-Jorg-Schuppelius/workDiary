@@ -14,7 +14,7 @@ namespace App\Services\Reporting;
 
 use App\Enums\Procedure\{ProcedureDeviationSeverity, ProcedureDeviationType};
 use App\Models\Procedure\{ProcedureDeviation, ProcedureTemplate};
-use App\Support\ChartBucket;
+use App\Support\{ChartBucket, Tz};
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -126,7 +126,7 @@ class ProcedureDeviationReportBuilder {
             $byKey[$bucket['key']] = array_fill_keys($severityValues, 0);
         }
         foreach ($rows as $row) {
-            $key = ChartBucket::keyLabel($granularity, $row['createdAt'])[0];
+            $key = ChartBucket::keyLabel($granularity, Tz::day($row['createdAt']))[0];
             if (isset($byKey[$key])) {
                 $byKey[$key][$row['severity']->value]++;
             }
@@ -160,7 +160,7 @@ class ProcedureDeviationReportBuilder {
         ?bool $withFollowUp,
     ): Builder {
         return ProcedureDeviation::query()
-            ->whereBetween('created_at', [$from, $to])
+            ->whereBetween('created_at', Tz::dayBounds($from, $to))
             ->when($templateId !== null, fn(Builder $q) => $q->whereHas(
                 'stepRun.run.templateVersion',
                 fn(Builder $v) => $v->where('procedure_template_id', $templateId),

@@ -53,7 +53,7 @@
                     <td class="text-right tabular-nums">{{ $num($indexation->old_amount) }} {{ $indexation->currency }}</td>
                     <td class="text-right tabular-nums">{{ $num($indexation->new_amount) }} {{ $indexation->currency }}</td>
                     <td>
-                        <span class="wd-badge badge-{{ $indexation->status->tone() }}">{{ $indexation->status->label() }}</span>
+                        <x-status-badge :tone="$indexation->status->tone()">{{ $indexation->status->label() }}</x-status-badge>
                         @if ($indexation->effective_on !== null)<span class="text-xs text-muted">{{ __('contract.indexation.effective', ['date' => $indexation->effective_on->fdate()]) }}</span>@endif
                     </td>
                     <td class="text-right">

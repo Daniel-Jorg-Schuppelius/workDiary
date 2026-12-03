@@ -84,8 +84,6 @@ return [
     'app/Services/Gaeb/BoqCallOffService.php::transition',
     'app/Services/Hr/PersonnelFileService.php::accept',
     'app/Services/Hr/PersonnelFileService.php::reject',
-    'app/Services/Inventory/RecallService.php::complete',
-    'app/Services/Inventory/RecallService.php::setItemStatus',
     'app/Services/Investments/InvestmentService.php::decideDeviation',
     'app/Services/Invoicing/Inquiries/InvoiceInquiryService.php::answer',
     'app/Services/Invoicing/Inquiries/InvoiceInquiryService.php::reopen',

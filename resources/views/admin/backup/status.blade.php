@@ -81,7 +81,7 @@
                         @foreach ($sources as $src)
                             <tr>
                                 <td class="font-mono text-xs">{{ $src['source'] ?? '—' }}</td>
-                                <td class="text-sm">{{ $src['occurred_at']?->translatedFormat('d.m.Y H:i') ?? '—' }}</td>
+                                <td class="text-sm">{{ $src['occurred_at']?->fdatetime() ?? '—' }}</td>
                                 <td class="text-right font-mono text-xs">
                                     {{ $src['age_hours'] !== null ? __('backup.value.hours', ['n' => (int) $src['age_hours']]) : '—' }}
                                 </td>

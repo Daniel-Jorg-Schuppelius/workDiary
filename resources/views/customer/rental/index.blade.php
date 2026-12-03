@@ -34,7 +34,7 @@
             <tr class="hover">
                 <td><a class="link font-mono" href="{{ route('customer.rentals.show', $case) }}">{{ $case->number }}</a></td>
                 <td>{{ $case->caseAssets->map(fn($ca) => $ca->asset?->name)->filter()->implode(', ') ?: '—' }}</td>
-                <td>{{ $case->starts_at->fdate() }} – {{ $case->ends_at->fdate() }}</td>
+                <td>{{ $case->starts_at->orgTz()->fdate() }} – {{ $case->ends_at->orgTz()->fdate() }}</td>
                 <td><x-status-badge tone="plain" size="md" outline>{{ $case->status->label() }}</x-status-badge></td>
             </tr>
         @empty

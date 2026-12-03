@@ -14,6 +14,7 @@ use App\Http\Controllers\Concerns\AuthorizesOrganizationManagement;
 use App\Http\Controllers\Controller;
 use App\Models\Platform\{Organization, User};
 use App\Models\Shipping\CarrierConnection;
+use App\Plugins\Support\PluginTenantGate;
 use App\Services\Shipping\ShippingProviderRegistry;
 use App\Support\SqidEncoder;
 use Illuminate\Http\{RedirectResponse, Request};
@@ -37,6 +38,7 @@ class ShipmentAdminController extends Controller {
     public function index(Request $request, ShippingProviderRegistry $registry): View {
         $admin = $this->admin();
         $organization = $this->organization($admin);
+        $carriers = $registry->carriers();
 
         return view('admin.shipments.index', [
             'editing' => $request->filled('edit') ? $this->resolveBySqid($organization, (string) $request->query('edit')) : null,
@@ -44,7 +46,8 @@ class ShipmentAdminController extends Controller {
                 ->where('organization_id', $organization->id)
                 ->orderBy('carrier')
                 ->get(),
-            'carriers' => $registry->carriers(),
+            'carriers' => $carriers,
+            'switchedOff' => PluginTenantGate::switchedOffAmong($carriers, (int) $organization->id),
         ]);
     }
 

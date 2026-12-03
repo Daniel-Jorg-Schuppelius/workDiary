@@ -13,7 +13,7 @@ namespace App\Models\Supplier;
 use App\Casts\{GtinCast, MoneyCast};
 use App\Enums\Procurement\CatalogItemStatus;
 use App\Models\Article\Article;
-use App\Models\Concerns\BelongsToOrganization;
+use App\Models\Concerns\{BelongsToOrganization, HasSqid};
 use Illuminate\Database\Eloquent\Factories\{Factory, HasFactory};
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\{BelongsTo, HasMany};
@@ -49,6 +49,7 @@ class SupplierCatalogItem extends Model {
     use BelongsToOrganization;
     /** @use HasFactory<Factory<static>> */
     use HasFactory;
+    use HasSqid;
 
     protected $fillable = [
         'organization_id',

@@ -69,8 +69,9 @@ final class DrivingTimeBudget {
             return [];
         }
 
-        $tz = Tz::current();
-        $dayLocal = CarbonImmutable::instance($day)->setTimezone($tz);
+        // Fahrten stehen in Ortszeit, „jetzt“ in UTC: Es zählt die Organisation, nicht die Zeitzone des Betrachters.
+        $tz = Tz::ofOrganization($organization);
+        $dayLocal = CarbonImmutable::parse($day->toDateString(), $tz);
         $dayKey = $dayLocal->toDateString();
         $weekKey = $dayLocal->isoFormat('GGGG-[W]WW');
         $previousWeekKey = $dayLocal->subWeek()->isoFormat('GGGG-[W]WW');

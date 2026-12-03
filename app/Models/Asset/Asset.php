@@ -309,7 +309,7 @@ class Asset extends Model implements CustomFieldSubject {
 
     /** @return list<string> */
     protected function searchableColumns(): array {
-        return ['asset_no', 'name', 'serial_no', 'location_text'];
+        return ['asset_no', 'inventory_no', 'name', 'serial_no', 'location_text'];
     }
 
     /** @return array<string, list<string>> */

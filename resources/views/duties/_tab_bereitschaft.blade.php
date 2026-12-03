@@ -24,7 +24,7 @@
             </tr>
         </x-slot:head>
             @forelse ($shifts as $shift)
-                @php $isSunday = $shift->start_at && $shift->start_at->isSunday(); @endphp
+                @php $isSunday = $shift->start_at && $shift->start_at->orgTz()->isSunday(); @endphp
                 <tr class="hover {{ $isSunday ? 'text-error' : '' }}">
                     <td>{{ $shift->user?->name ?? '—' }}</td>
                     <td class="whitespace-nowrap">{{ $shift->start_at?->fdatetime() ?? '—' }}</td>

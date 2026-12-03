@@ -235,7 +235,7 @@
                 <p class="text-xs text-muted">
                     {{ __('updates.field.mode') }}: <span class="font-mono">{{ $updatesMode }}</span>
                     @if ($updatesLastCheckedAt)
-                        · {{ __('updates.field.last_checked') }}: {{ $updatesLastCheckedAt->format('d.m.Y H:i') }}
+                        · {{ __('updates.field.last_checked') }}: {{ $updatesLastCheckedAt->fdatetime() }}
                     @endif
                 </p>
             </div>

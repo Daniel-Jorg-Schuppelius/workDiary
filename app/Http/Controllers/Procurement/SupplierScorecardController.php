@@ -23,7 +23,7 @@ use App\Models\Supplier\Supplier;
 use App\Services\Procurement\SupplierScorecardService;
 use App\Settings\SettingScope;
 use App\Support\Query\DateRange;
-use App\Support\Setting;
+use App\Support\{Setting, Tz};
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\{RedirectResponse, Request};
@@ -251,7 +251,7 @@ class SupplierScorecardController extends Controller {
                 'expected_at' => $expected->toDateString(),
                 'delivered_at' => $deliveredAt?->toDateString(),
                 'status' => $order->status,
-                'on_time' => $deliveredAt?->startOfDay()->lte($expected->endOfDay()),
+                'on_time' => $deliveredAt?->lte($expected->endOfDay()),
             ];
         });
 
@@ -269,7 +269,7 @@ class SupplierScorecardController extends Controller {
     private function claimsRows(Supplier $supplier, CarbonImmutable $from, CarbonImmutable $to): LengthAwarePaginator {
         return ClaimCase::query()
             ->where('supplier_id', $supplier->id)
-            ->whereBetween('reported_at', [$from, $to])
+            ->whereBetween('reported_at', Tz::dayBounds($from, $to, $this->currentOrganization()))
             ->orderByDesc('reported_at')
             ->paginate(self::DRILL_PER_PAGE)
             ->withQueryString();
@@ -281,9 +281,11 @@ class SupplierScorecardController extends Controller {
      * @return LengthAwarePaginator<int, PurchaseOrderLine>
      */
     private function priceRows(Supplier $supplier, CarbonImmutable $from, CarbonImmutable $to): LengthAwarePaginator {
+        $bounds = Tz::dayBounds($from, $to, $this->currentOrganization());
+
         return PurchaseOrderLine::query()
             ->whereNotNull('unit_price')
-            ->whereHas('purchaseOrder', function ($q) use ($supplier, $from, $to): void {
+            ->whereHas('purchaseOrder', function ($q) use ($supplier, $bounds): void {
                 $q->where('supplier_id', $supplier->id)
                     ->whereIn('status', [
                         PurchaseOrderStatus::Ordered->value,
@@ -291,7 +293,7 @@ class SupplierScorecardController extends Controller {
                         PurchaseOrderStatus::Received->value,
                     ])
                     ->whereNotNull('ordered_at')
-                    ->whereBetween('ordered_at', [$from, $to]);
+                    ->whereBetween('ordered_at', $bounds);
             })
             ->with(['article:id,name', 'purchaseOrder:id,number,ordered_at'])
             ->join('purchase_orders', 'purchase_order_lines.purchase_order_id', '=', 'purchase_orders.id')

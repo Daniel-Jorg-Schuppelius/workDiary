@@ -13,6 +13,7 @@ namespace App\Models\Procedure;
 use App\Casts\QuantityCast;
 use App\Enums\Manufacturing\QuantityKind;
 use App\Models\Article\{Article, ArticleVariant};
+use App\Models\Concerns\HasSqid;
 use CommonToolkit\Enums\RoundingMode;
 use Illuminate\Database\Eloquent\Factories\{Factory, HasFactory};
 use Illuminate\Database\Eloquent\Model;
@@ -37,6 +38,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class ProcedureMaterialRequirement extends Model {
     /** @use HasFactory<Factory<static>> */
     use HasFactory;
+    use HasSqid;
 
     protected $fillable = [
         'procedure_template_version_id',

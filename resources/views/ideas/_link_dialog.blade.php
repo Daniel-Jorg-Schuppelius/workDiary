@@ -33,7 +33,7 @@
         </optgroup>
         <optgroup label="{{ __('ideas.link.orders') }}">
             @foreach ($orders as $order)
-                <option value="diary:{{ $order->sqid }}">{{ $order->title }}{{ $order->start_at ? ' · ' . $order->start_at->fdate() : '' }}</option>
+                <option value="diary:{{ $order->sqid }}">{{ $order->title }}{{ $order->start_at ? ' · ' . $order->start_at->orgTz()->fdate() : '' }}</option>
             @endforeach
         </optgroup>
     </x-select-field>

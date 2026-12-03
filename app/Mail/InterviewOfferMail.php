@@ -47,7 +47,7 @@ class InterviewOfferMail extends Mailable implements ShouldQueue {
             'name' => (string) $application->candidate_name,
             'slots' => $slots,
             'url' => route('interview-offers.show', $this->token),
-            'until' => $offer->expires_at->format('d.m.Y'),
+            'until' => Tz::day($offer->expires_at, $organization)->format('d.m.Y'),
         ]);
 
         return new Content(view: 'mail.document', text: 'mail.document-text', with: ['html' => nl2br(e($text)), 'text' => $text]);

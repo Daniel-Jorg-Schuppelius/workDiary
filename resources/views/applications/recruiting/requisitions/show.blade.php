@@ -120,7 +120,7 @@
                     <tr>
                         <td>{{ $application->isAnonymized() ? __('(anonymisiert)') : ($application->candidate_name ?? '—') }}</td>
                         <td><x-status-badge size="md" outline>{{ $application->status->label() }}</x-status-badge></td>
-                        <td>{{ optional($application->received_at)->fdate() ?? '—' }}</td>
+                        <td>{{ $application->received_at?->orgTz()->fdate() ?? '—' }}</td>
                         <td class="text-right"><x-icon-btn icon="visibility" :href="route('recruiting.applications.show', $application)" :label="__('Anzeigen')" /></td>
                     </tr>
                 @endforeach

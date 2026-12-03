@@ -10,7 +10,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<title>Reisekostenabrechnung – {{ $trip->location }} ({{ $trip->started_at->fdate() }})</title>
+<title>Reisekostenabrechnung – {{ $trip->location }} ({{ $trip->startDay()->fdate() }})</title>
 <style>
     @page { margin: 14mm 12mm; }
     body  { font-family: DejaVu Sans, sans-serif; font-size: 9pt; color: #111; }
@@ -68,7 +68,7 @@
         <td class="label">{{ __('Ort / Ziel') }}</td>
         <td>{{ $trip->location }}</td>
         <td class="label">Zeitraum</td>
-        <td>{{ $trip->started_at->fdatetime() }} – {{ $trip->ended_at->fdatetime() }}</td>
+        <td>{{ \App\Support\CarbonFmt::fdatetime($trip->started_at, $trip->zone()) }} – {{ \App\Support\CarbonFmt::fdatetime($trip->ended_at, $trip->zone()) }}</td>
     </tr>
     <tr>
         <td class="label">Zweck</td>
@@ -88,6 +88,12 @@
         <td class="label">Reisetage</td>
         <td>{{ $trip->days->count() }}</td>
     </tr>
+    @if ($trip->crossesMidnight())
+    <tr>
+        <td class="label">{{ __('expenses.per_diem.overnight') }}</td>
+        <td colspan="3">{{ match ($trip->is_overnight) { true => __('Ja'), false => __('Nein'), null => __('expenses.per_diem.not_stated') } }}</td>
+    </tr>
+    @endif
 </table>
 
 <table class="kpis">
@@ -139,6 +145,10 @@
 <div class="note">
     {{ __('F = Frühstück, M = Mittagessen, A = Abendessen. Eine vom Arbeitgeber oder Dritten gestellte Mahlzeit mindert die Pauschale gemäß § 9 Abs. 4a Satz 8 EStG (Frühstück 20 %, Mittag- und Abendessen je 40 % des Volltagessatzes).') }}
 </div>
+
+@if ($trip->is_overnight === false)
+<div class="note">{{ __('expenses.per_diem.without_overnight_note') }}</div>
+@endif
 
 @if ($trip->notes)
     <h2>Anmerkungen</h2>

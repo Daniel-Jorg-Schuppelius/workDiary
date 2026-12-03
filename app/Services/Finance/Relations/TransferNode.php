@@ -14,6 +14,7 @@ namespace App\Services\Finance\Relations;
 
 use App\Models\Finance\BillingTransfer;
 use App\Services\Billing\Dto\{DocumentNode, DocumentRef};
+use App\Support\Tz;
 use Illuminate\Support\Facades\Gate;
 
 /** Übergabe (Zeiten oder Material an das Buchhaltungsprogramm) als Knoten im Belegverbund (MVP-1157). */
@@ -23,7 +24,7 @@ final class TransferNode {
             ref: DocumentRef::forModel($transfer),
             label: (string) __('billing.relations.transfer', ['channel' => $transfer->channel->label()]),
             number: $transfer->target->label(),
-            date: $transfer->transferred_at ?? $transfer->created_at,
+            date: Tz::toLocal($transfer->transferred_at ?? $transfer->created_at),
             state: $transfer->status->label(),
             url: Gate::allows('view', $transfer) ? route('finance.transfers.show', $transfer) : null,
         );

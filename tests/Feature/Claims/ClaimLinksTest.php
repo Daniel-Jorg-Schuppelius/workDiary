@@ -27,6 +27,7 @@ use App\Models\ServiceTicket\ServiceTicket;
 use App\Models\Supplier\Supplier;
 use App\Services\Claims\ClaimCaseService;
 use App\Services\Licensing\FeatureFlagResolver;
+use App\Support\Tz;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Spatie\Permission\PermissionRegistrar;
 use Tests\Concerns\WithOrganization;
@@ -147,7 +148,7 @@ final class ClaimLinksTest extends TestCase {
             'customer_id' => $this->customer->sqid,
             'asset_id' => $asset->sqid,
             'supplier_id' => $supplier->sqid,
-            'due_at' => $due->format('Y-m-d'),
+            'due_at' => Tz::day($due)->toDateString(),
         ])->assertSessionHasNoErrors();
 
         $case->refresh();

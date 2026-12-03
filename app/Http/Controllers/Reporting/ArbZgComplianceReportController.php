@@ -21,7 +21,7 @@ use App\Models\Platform\{Organization, Team, User};
 use App\Models\Time\TimeCorrectionRequest;
 use App\Services\Compliance\{AttendanceComplianceChecker, AttendanceComplianceFinding, AttendancePlausibilityScanService, ComplianceFindingRecorder, ComplianceFindingService, ComplianceScanService, DrivingTimeComplianceChecker};
 use App\Services\Reporting\ReportFilters;
-use App\Support\{ChartBucket, Sqid};
+use App\Support\{ChartBucket, Sqid, Tz};
 use App\Support\Query\DateRange;
 use Carbon\{Carbon, CarbonImmutable};
 use Illuminate\Database\Eloquent\Collection;
@@ -519,7 +519,7 @@ class ArbZgComplianceReportController extends Controller {
                 $byMonth[$newKey] ??= ['new' => 0, 'acked' => 0];
                 $byMonth[$newKey]['new']++;
                 if ($finding->acknowledged_at !== null) {
-                    $ackKey = $finding->acknowledged_at->format('Y-m');
+                    $ackKey = Tz::day($finding->acknowledged_at)->format('Y-m');
                     $byMonth[$ackKey] ??= ['new' => 0, 'acked' => 0];
                     $byMonth[$ackKey]['acked']++;
                 }

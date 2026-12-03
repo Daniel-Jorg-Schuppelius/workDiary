@@ -80,7 +80,7 @@
                             <div class="mt-1"><x-status-badge size="xs" tone="info" icon="forward_to_inbox">{{ __('wishes.vendor.sent_badge') }}</x-status-badge></div>
                         @endif
                     </td>
-                    <td class="whitespace-nowrap text-sm tabular-nums">{{ $wish->forwarded_at?->fdate() }}</td>
+                    <td class="whitespace-nowrap text-sm tabular-nums">{{ $wish->forwarded_at?->orgTz()->fdate() }}</td>
                 </tr>
             @endforeach
         </x-table>

@@ -30,10 +30,11 @@ class GeocodeController extends Controller {
 
         try {
             $result = $this->geocoder->geocode($data['query']);
-        } catch (GeocodingException $e) {
+        } catch (GeocodingException) {
+            // Der Ausnahmetext nennt die Dienst-Adresse und bleibt im Protokoll.
             return response()->json([
                 'error' => 'geocoder_unavailable',
-                'message' => $e->getMessage(),
+                'message' => (string) __('errors.geocoder_unavailable'),
             ], 503);
         }
 

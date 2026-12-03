@@ -18,7 +18,7 @@ use App\Plugins\Etsy\Models\EtsyReceipt;
 use App\Plugins\PluginManager;
 use App\Services\Search\Contracts\SearchDomain;
 use App\Services\Search\Dto\SearchDomainFilters;
-use App\Support\CarbonFmt;
+use App\Support\{CarbonFmt, Tz};
 
 /** Etsy-Bestellungen nach Nummer oder Käufer (Feature 181); sichtbar wie die Bestellliste, also nur für Admins. */
 final class EtsyReceiptSearchDomain implements SearchDomain {
@@ -62,7 +62,7 @@ final class EtsyReceiptSearchDomain implements SearchDomain {
                 'subtitle' => implode(' · ', array_filter([
                     $r->customer->name ?? data_get($r->buyer, 'name'),
                     $r->status,
-                    $r->ordered_at !== null ? CarbonFmt::fdate($r->ordered_at) : null,
+                    $r->ordered_at !== null ? CarbonFmt::fdate(Tz::day($r->ordered_at)) : null,
                 ])) ?: null,
                 'url' => route('admin.etsy.index', ['q' => (string) $r->receipt_id]),
             ])

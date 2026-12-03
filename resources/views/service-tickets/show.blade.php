@@ -65,7 +65,7 @@
                 <x-icon name="timer" class="align-middle text-[16px]" />
                 {{ $slaStatus->label() }}
                 @if ($resDue)
-                    · {{ __('Lösung bis :date', ['date' => $resDue->translatedFormat('d.m.Y H:i')]) }}
+                    · {{ __('Lösung bis :date', ['date' => $resDue->fdatetime()]) }}
                 @endif
                 @if ($remaining !== null && $slaStatus->value !== 'met' && $slaStatus->value !== 'none')
                     · {{ $remaining < 0 ? __('sla.overdue_by', ['min' => abs($remaining)]) : __('sla.remaining', ['min' => $remaining]) }}
@@ -80,8 +80,8 @@
             <x-detail-grid.row :label="__('Gemeldet am')">{{ $ticket->reported_at?->orgTz()->translatedFormat('d.m.Y H:i') ?: '—' }}</x-detail-grid.row>
             <x-detail-grid.row :label="__('Bearbeiter')">{{ $ticket->assignedTo?->name ?: '—' }}</x-detail-grid.row>
             <x-detail-grid.row :label="__('Bestätigt')">{{ $ticket->acknowledged_at?->orgTz()->translatedFormat('d.m.Y H:i') ?: '—' }}</x-detail-grid.row>
-            <x-detail-grid.row :label="__('Reaktion bis')" class="flex items-center gap-2">{{ $reactDue?->translatedFormat('d.m.Y H:i') ?: '—' }}@if ($reactDue)<x-status-badge :tone="$reactionStatus->tone()" size="sm" outline>{{ $reactionStatus->label() }}</x-status-badge>@endif</x-detail-grid.row>
-            <x-detail-grid.row :label="__('Lösung bis')">{{ $resDue?->translatedFormat('d.m.Y H:i') ?: '—' }}</x-detail-grid.row>
+            <x-detail-grid.row :label="__('Reaktion bis')" class="flex items-center gap-2">{{ $reactDue?->fdatetime() ?: '—' }}@if ($reactDue)<x-status-badge :tone="$reactionStatus->tone()" size="sm" outline>{{ $reactionStatus->label() }}</x-status-badge>@endif</x-detail-grid.row>
+            <x-detail-grid.row :label="__('Lösung bis')">{{ $resDue?->fdatetime() ?: '—' }}</x-detail-grid.row>
             <x-detail-grid.row :label="__('Asset')">{{ $ticket->asset?->name ?: '—' }}</x-detail-grid.row>
             <x-detail-grid.row :label="__('Kunde')">{{ $ticket->customer?->name ?: '—' }}</x-detail-grid.row>
             <x-detail-grid.row :label="__('helpdesk.queue.label')">{{ $ticket->queue?->name ?: '—' }} · {{ $ticket->kind->label() }}</x-detail-grid.row>

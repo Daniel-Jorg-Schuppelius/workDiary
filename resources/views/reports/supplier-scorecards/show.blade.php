@@ -56,7 +56,7 @@
             @if ($card['overall'] === null)
                 <span class="text-2xl font-semibold text-muted">{{ __('scorecard.no_data') }}</span>
             @else
-                <span class="text-4xl font-semibold tabular-nums">{{ $card['overall'] }}</span>
+                <span class="text-4xl font-semibold tabular-nums">{{ \CommonToolkit\Helper\Data\NumberHelper::toGermanFormat((float) $card['overall'], 2, trimTrailingZeros: true) }}</span>
                 <span class="text-muted">/ 100</span>
             @endif
         </div>

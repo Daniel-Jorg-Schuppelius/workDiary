@@ -14,6 +14,7 @@ namespace App\Services\Release;
 
 use App\Models\Auth\SecurityAdvisory;
 use App\Models\Platform\IntegrityCheck;
+use App\Support\Tz;
 use CommonToolkit\Helper\Data\StringHelper;
 use CommonToolkit\Helper\FileSystem\File;
 
@@ -65,7 +66,7 @@ final class ReleaseReportService {
 
     /** @param array{version: string, entries: list<string>, privacy: list<string>, components: int, advisories: list<array{package: string, severity: string, external_id: string, fixed_in: ?string}>, integrity: ?array{status: string, ran_at: string, files: int, findings: int}} $report */
     public function markdown(array $report): string {
-        $lines = ['# ' . __('release_report.title', ['version' => $report['version']]), '', __('release_report.generated', ['date' => now()->format('d.m.Y H:i')]), ''];
+        $lines = ['# ' . __('release_report.title', ['version' => $report['version']]), '', __('release_report.generated', ['date' => Tz::now()->format('d.m.Y H:i')]), ''];
         $lines[] = '## ' . __('release_report.section.privacy');
         $lines = [...$lines, ...($report['privacy'] !== [] ? array_map(static fn (string $e): string => '- ' . $e, $report['privacy']) : ['- ' . __('release_report.none')]), ''];
         $lines[] = '## ' . __('release_report.section.advisories');

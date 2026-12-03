@@ -30,11 +30,11 @@
     <x-detail-grid class="mt-4">
         <x-detail-grid.row :label="__('crisis.status_page.state')">
             @if (! $status['issued'])
-                <span class="wd-badge badge-ghost">{{ __('crisis.status_page.state_none') }}</span>
+                <x-status-badge>{{ __('crisis.status_page.state_none') }}</x-status-badge>
             @elseif ($status['enabled'])
-                <span class="wd-badge badge-success">{{ __('crisis.status_page.state_active') }}</span>
+                <x-status-badge tone="success">{{ __('crisis.status_page.state_active') }}</x-status-badge>
             @else
-                <span class="wd-badge badge-warning">{{ __('crisis.status_page.state_paused') }}</span>
+                <x-status-badge tone="warning">{{ __('crisis.status_page.state_paused') }}</x-status-badge>
             @endif
         </x-detail-grid.row>
 

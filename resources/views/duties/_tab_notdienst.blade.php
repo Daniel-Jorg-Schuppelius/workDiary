@@ -25,14 +25,14 @@
             </tr>
         </x-slot:head>
             @forelse ($assignments as $a)
-                @php $isSunday = $a->start_at && $a->start_at->isSunday(); @endphp
+                @php $isSunday = $a->start_at && $a->start_at->orgTz()->isSunday(); @endphp
                 <tr class="hover {{ $isSunday ? 'text-error' : '' }}">
                     <td>{{ $a->user?->name ?? '—' }}</td>
                     <td class="whitespace-nowrap">{{ $a->start_at?->fdatetime() ?? '—' }}</td>
                     <td class="whitespace-nowrap">{{ $a->end_at?->fdatetime() ?? '—' }}</td>
                     <td class="text-muted whitespace-nowrap text-xs">
                         @if ($a->shift)
-                            {{ $a->shift->start_at?->format('d.m.') }}–{{ $a->shift->end_at?->format('d.m.') }}
+                            {{ $a->shift->start_at?->orgTz()->format('d.m.') }}–{{ $a->shift->end_at?->orgTz()->format('d.m.') }}
                         @else — @endif
                     </td>
                     <td class="max-w-xs truncate">{{ $a->reason ?? '—' }}</td>

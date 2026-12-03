@@ -81,7 +81,7 @@
             @if ($waiver !== null)
                 <x-detail-grid.row :label="__('service_plan.column.waiver')">
                     {{ $waiver->reason }}
-                    <div class="text-xs text-muted">{{ __('service_plan.waived_by', ['name' => $waiver->creator?->name ?? '—', 'date' => $waiver->created_at?->fdate() ?? '—']) }}</div>
+                    <div class="text-xs text-muted">{{ __('service_plan.waived_by', ['name' => $waiver->creator?->name ?? '—', 'date' => $waiver->created_at?->orgTz()->fdate() ?? '—']) }}</div>
                 </x-detail-grid.row>
             @endif
         </x-detail-grid>

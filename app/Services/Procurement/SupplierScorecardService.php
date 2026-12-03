@@ -21,7 +21,7 @@ use App\Models\Inventory\StockMovement;
 use App\Models\Isms\IsmsSupplierAssessment;
 use App\Models\Procurement\{PurchaseOrder, PurchaseOrderLine};
 use App\Models\Supplier\Supplier;
-use App\Support\Setting;
+use App\Support\{OrganizationContext, Setting, Tz};
 use Carbon\CarbonImmutable;
 use CommonToolkit\Helper\Data\NumberHelper;
 use Illuminate\Support\Collection;
@@ -42,10 +42,13 @@ use Illuminate\Support\Collection;
  *
  * Alle Quellmodelle sind org-gescopt (Global Scope BelongsToOrganization);
  * die Aggregation läuft daher immer im Mandantenkontext des aktuellen Nutzers.
+ *
+ * Tage und Monate sind Ortstage der Organisation (v3, MVP-1952): $from und $to
+ * sind Kalendertage, Zeitstempel zählen zu ihrem Ortstag.
  */
 class SupplierScorecardService {
     /** Formeländerungen erhöhen die Version (Nachweis/Reproduzierbarkeit). */
-    public const int METRIC_VERSION = 2;
+    public const int METRIC_VERSION = 3;
 
     /**
      * Dokumentierte Standardgewichte des Gesamt-Scores. Konfigurierbar je
@@ -239,7 +242,7 @@ class SupplierScorecardService {
             }
 
             $expected = CarbonImmutable::parse((string) $order->expected_at);
-            $isOnTime = $delivered->startOfDay()->lte($expected->endOfDay());
+            $isOnTime = $delivered->lte($expected->endOfDay());
             $isOnTime ? $onTime++ : $late++;
 
             if ($withSeries) {
@@ -284,7 +287,7 @@ class SupplierScorecardService {
      * {@see PurchaseOrderLine} (siehe GoodsReceiptService). Ein Bestell-
      * abschluss = spätester Wareneingang aller Zeilen.
      *
-     * @return array<int, CarbonImmutable>  purchase_order_id => letzter Wareneingang
+     * @return array<int, CarbonImmutable>  purchase_order_id => Ortstag des letzten Wareneingangs
      */
     public function deliveredAtByOrder(Supplier $supplier): array {
         /** @var Collection<int, int> $lineToOrder line_id => purchase_order_id */
@@ -317,7 +320,7 @@ class SupplierScorecardService {
             }
         }
 
-        return $out;
+        return array_map(static fn (CarbonImmutable $at): CarbonImmutable => Tz::day($at, OrganizationContext::current()), $out);
     }
 
     // ─────────────────────────────────────────────────────────────────────
@@ -332,16 +335,17 @@ class SupplierScorecardService {
      * @return array{count:int, base:int, rate:?float, goodness:?int, available:bool, series:list<array{x:string,y:float,url:null}>}
      */
     private function complaintMetric(Supplier $supplier, CarbonImmutable $from, CarbonImmutable $to, bool $withSeries): array {
+        $bounds = Tz::dayBounds($from, $to, OrganizationContext::current());
         $claims = ClaimCase::query()
             ->where('supplier_id', $supplier->id)
-            ->whereBetween('reported_at', [$from, $to])
+            ->whereBetween('reported_at', $bounds)
             ->get(['id', 'reported_at']);
 
         $base = PurchaseOrder::query()
             ->where('supplier_id', $supplier->id)
             ->whereIn('status', self::ORDERED_STATUSES)
             ->whereNotNull('ordered_at')
-            ->whereBetween('ordered_at', [$from, $to])
+            ->whereBetween('ordered_at', $bounds)
             ->count();
 
         $count = $claims->count();
@@ -352,7 +356,7 @@ class SupplierScorecardService {
             /** @var array<string, int> $monthly */
             $monthly = [];
             foreach ($claims as $claim) {
-                $key = CarbonImmutable::parse((string) $claim->reported_at)->format('Y-m');
+                $key = Tz::day($claim->reported_at, OrganizationContext::current())->format('Y-m');
                 $monthly[$key] = ($monthly[$key] ?? 0) + 1;
             }
             ksort($monthly);
@@ -383,7 +387,7 @@ class SupplierScorecardService {
         $days = [];
         if ($delivered !== []) {
             foreach (PurchaseOrder::query()->whereIn('id', array_keys($delivered))->whereNotNull('ordered_at')->get(['id', 'ordered_at']) as $order) {
-                $days[] = (int) CarbonImmutable::parse((string) $order->ordered_at)->startOfDay()->diffInDays($delivered[(int) $order->id]->startOfDay(), false);
+                $days[] = (int) Tz::day(CarbonImmutable::parse((string) $order->ordered_at), OrganizationContext::current())->diffInDays($delivered[(int) $order->id], false);
             }
         }
 
@@ -412,10 +416,11 @@ class SupplierScorecardService {
      * @return array{submitted:int, answered:int, acceptance_rate:?float, response_ontime_rate:?float, recovery_rate:?float, avg_response_days:?float, claim_costs:float, goodness:?int, available:bool}
      */
     private function recourseMetric(Supplier $supplier, CarbonImmutable $from, CarbonImmutable $to): array {
+        $bounds = Tz::dayBounds($from, $to, OrganizationContext::current());
         $recourses = ClaimSupplierRecourse::query()
             ->where('supplier_id', $supplier->id)
             ->where('status', '!=', ClaimRecourseStatus::Draft->value)
-            ->whereBetween('submitted_at', [$from, $to])
+            ->whereBetween('submitted_at', $bounds)
             ->get();
         $answered = $recourses->filter(static fn (ClaimSupplierRecourse $r): bool => $r->responded_at !== null);
 
@@ -431,7 +436,7 @@ class SupplierScorecardService {
         $recovery = $claimed > 0.0 ? min(1.0, $recovered / $claimed) : null;
         $rates = array_values(array_filter([$acceptance, $ontimeRate, $recovery], static fn (?float $r): bool => $r !== null));
 
-        $caseIds = ClaimCase::query()->where('supplier_id', $supplier->id)->whereBetween('reported_at', [$from, $to])->pluck('id');
+        $caseIds = ClaimCase::query()->where('supplier_id', $supplier->id)->whereBetween('reported_at', $bounds)->pluck('id');
         $costs = $caseIds->isEmpty() ? 0.0 : (float) ClaimFinancialOutcome::query()
             ->whereIn('claim_case_id', $caseIds)->where('status', 'executed')->sum('amount');
 
@@ -462,14 +467,15 @@ class SupplierScorecardService {
      * @return array{trend_pct:?float, direction:string, goodness:?int, available:bool, articles:list<array{article:string,first:float,last:float,pct:float}>, series:list<array{x:string,y:float,url:null}>}
      */
     private function priceMetric(Supplier $supplier, CarbonImmutable $from, CarbonImmutable $to, bool $withSeries): array {
+        $bounds = Tz::dayBounds($from, $to, OrganizationContext::current());
         /** @var Collection<int, PurchaseOrderLine> $lines */
         $lines = PurchaseOrderLine::query()
             ->whereNotNull('unit_price')
-            ->whereHas('purchaseOrder', function ($q) use ($supplier, $from, $to): void {
+            ->whereHas('purchaseOrder', function ($q) use ($supplier, $bounds): void {
                 $q->where('supplier_id', $supplier->id)
                     ->whereIn('status', self::ORDERED_STATUSES)
                     ->whereNotNull('ordered_at')
-                    ->whereBetween('ordered_at', [$from, $to]);
+                    ->whereBetween('ordered_at', $bounds);
             })
             ->with(['purchaseOrder:id,ordered_at', 'article:id,name'])
             ->get();
@@ -538,7 +544,7 @@ class SupplierScorecardService {
                     continue;
                 }
                 foreach ($points as $point) {
-                    $key = $point['at']->format('Y-m');
+                    $key = Tz::day($point['at'], OrganizationContext::current())->format('Y-m');
                     $monthly[$key] ??= ['sum' => 0.0, 'count' => 0];
                     $monthly[$key]['sum'] += $point['price'] / $firstPrice * 100.0;
                     $monthly[$key]['count']++;

@@ -16,6 +16,7 @@
     :subtitle="__('datev-online::datev.page.subtitle')"
     :badge="$connected ? __('datev-online::datev.connection_status.active') : __('datev-online::datev.connection_status.disconnected')"
     :badge-tone="$connected ? 'success' : 'ghost'">
+    <x-plugin-off-notice :plugin="\App\Plugins\DatevOnline\DatevOnlinePlugin::ID" />
 
     <x-slot:badges>
         @if ($sandbox)

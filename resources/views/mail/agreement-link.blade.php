@@ -17,7 +17,7 @@
 
 @component('mail::panel')
 {{ $contract?->kind->label() }} · {{ $contract?->number }} · {{ $revision->label() }}
-{{ __('contract-signing.link.expires', ['at' => $expiresAt->fdatetime()]) }}
+{{ __('contract-signing.link.expires', ['at' => \App\Support\CarbonFmt::fdatetime($expiresAt, $zone)]) }}
 @endcomponent
 
 {{ __('contract-signing.mail.footer') }}

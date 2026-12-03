@@ -178,7 +178,7 @@
                                     </a>
                                     <div class="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
                                         <span>{{ $listPage->space?->title }}@if ($listPage->section) › {{ $listPage->section->title }}@endif</span>
-                                        <span>· {{ __('knowledge_pages.field.updated_at') }} {{ $listPage->updated_at?->fdate() }}</span>
+                                        <span>· {{ __('knowledge_pages.field.updated_at') }} {{ $listPage->updated_at?->orgTz()->fdate() }}</span>
                                         @if ($listPage->owner)
                                             <span>· {{ $listPage->owner->name }}</span>
                                         @endif

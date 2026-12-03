@@ -14,6 +14,7 @@ namespace App\Mail;
 
 use App\Enums\Rental\RentalRequestStatus;
 use App\Models\Rental\RentalRequest;
+use App\Support\Tz;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\{Content, Envelope};
@@ -42,6 +43,8 @@ class RentalRequestDecisionMail extends Mailable {
         return new Content(markdown: 'mail.rental-request-decision', with: [
             'request' => $this->request,
             'accepted' => $this->request->status === RentalRequestStatus::Accepted,
+            // Der Kunde liest die Zeit der Organisation, nicht die des Bearbeiters.
+            'zone' => $this->request->organization !== null ? Tz::ofOrganization($this->request->organization) : Tz::current(),
         ]);
     }
 }

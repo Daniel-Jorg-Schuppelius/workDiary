@@ -183,7 +183,7 @@ class QualificationDossierService implements QualificationTrainingSource {
             $rows[] = [
                 'topic' => (string) ($entry->instruction->topic ?? ''),
                 'held_on' => $heldOn?->toDateString(),
-                'signed_at' => $entry->signed_at?->toDateString(),
+                'signed_at' => Tz::toLocal($entry->signed_at)?->toDateString(),
                 'next_due_on' => $entry->next_due_on?->toDateString(),
                 'valid_on' => $this->coverage($heldOn, $entry->next_due_on, $on, $to) === self::COVERAGE_FULL,
                 'coverage' => $this->coverage($heldOn, $entry->next_due_on, $on, $to),

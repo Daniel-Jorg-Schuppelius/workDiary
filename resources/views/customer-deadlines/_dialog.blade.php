@@ -42,7 +42,7 @@
                 <x-detail-grid.row :label="__('customer_deadline.column.extension_reason')">{{ $deadline->extension_reason }}</x-detail-grid.row>
             @endif
             @if ($deadline->completed_at !== null)
-                <x-detail-grid.row :label="__('customer_deadline.column.completed_at')">{{ $deadline->completed_at->fdate() }}@if ($deadline->completer) · {{ $deadline->completer->name }}@endif</x-detail-grid.row>
+                <x-detail-grid.row :label="__('customer_deadline.column.completed_at')">{{ $deadline->completed_at->orgTz()->fdate() }}@if ($deadline->completer) · {{ $deadline->completer->name }}@endif</x-detail-grid.row>
             @endif
             @if ($deadline->diaryEntry !== null)
                 <x-detail-grid.row :label="__('customer_deadline.column.order')"><x-order-link :entry="$deadline->diaryEntry" link-class="link link-hover">{{ $deadline->diaryEntry->title ?: '#' . $deadline->diaryEntry->id }}</x-order-link></x-detail-grid.row>

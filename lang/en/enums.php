@@ -411,6 +411,7 @@ return [
             'full_day' => 'Full travel day',
             'return_day' => 'Return day',
             'single_day' => 'Single-day trip',
+            'no_allowance' => 'No separate rate',
         ],
         'trip_status' => [
             'draft' => 'Draft',

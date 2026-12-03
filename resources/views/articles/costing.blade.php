@@ -110,7 +110,7 @@
             @forelse ($result['orders'] as $row)
                 <tr>
                     <td class="font-mono text-xs">{{ $row['number'] }}</td>
-                    <td class="whitespace-nowrap tabular-nums">{{ $row['completed_at'] !== null ? \App\Support\CarbonFmt::fdate($row['completed_at']) : '—' }}</td>
+                    <td class="whitespace-nowrap tabular-nums">{{ $row['completed_at'] !== null ? $row['completed_at']->orgTz()->fdate() : '—' }}</td>
                     <td class="text-right tabular-nums">{{ $eur($row['planned_material']) }}</td>
                     <td class="text-right tabular-nums">{{ $eur($row['actual_material']) }}</td>
                     <td class="text-right tabular-nums">{{ $eur($row['labor']) }}</td>

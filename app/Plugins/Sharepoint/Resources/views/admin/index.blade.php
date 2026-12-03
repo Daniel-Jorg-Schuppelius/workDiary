@@ -12,6 +12,7 @@
 
 @section('content')
 <x-index-page :subtitle="__('sharepoint::sharepoint.intro')">
+    <x-plugin-off-notice :plugin="\App\Plugins\Sharepoint\SharepointPlugin::ID" />
     <x-slot:badges>
         @if ($connection && $connection->isActive())
             <x-plugin-health :plugin-id="\App\Plugins\Sharepoint\SharepointPlugin::ID" :state="$healthState" />

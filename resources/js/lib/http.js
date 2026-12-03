@@ -41,6 +41,7 @@ export function csrfToken() {
  * @property {unknown} [json] JSON-Payload (setzt Content-Type + Body)
  * @property {BodyInit} [body] Roh-Body (FormData/URLSearchParams/String) — ohne json
  * @property {"reload"|"ignore"} [on419] Default "reload": Hinweis + Seiten-Reload
+ * @property {AbortSignal} [signal] bricht die Anfrage ab (überholte Eingaben)
  */
 
 /**
@@ -80,7 +81,7 @@ function handleSessionExpired() {
  * @returns {Promise<Response>}
  */
 export async function request(url, options = {}) {
-    const { method = "GET", headers = {}, json, body, on419 = "reload" } = options;
+    const { method = "GET", headers = {}, json, body, on419 = "reload", signal } = options;
 
     /** @type {Record<string, string>} */
     const h = {
@@ -101,6 +102,7 @@ export async function request(url, options = {}) {
     } else if (body !== undefined) {
         init.body = body;
     }
+    if (signal) init.signal = signal;
 
     const response = await fetch(url, init);
     if (response.status === 419 && on419 !== "ignore") {

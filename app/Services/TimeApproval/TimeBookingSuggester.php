@@ -16,6 +16,7 @@ use App\Models\Diary\DiaryEntry;
 use App\Models\Platform\User;
 use App\Models\Project\Project;
 use App\Support\Query\DateRange;
+use App\Support\Tz;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
@@ -45,7 +46,7 @@ final class TimeBookingSuggester {
             ->whereIn('project_id', $byId->keys())
             ->where(fn ($q) => $q->where('assigned_user_id', $user->id)->orWhere(fn ($o) => $o->whereNull('assigned_user_id')->where('user_id', $user->id)))
             ->where(fn ($q) => $q
-                ->where(fn ($s) => $s->where('start_at', '<', DateRange::dayAfter($day))->where('end_at', '>', DateRange::dayStart($day)))
+                ->where(fn ($s) => $s->where('start_at', '<=', Tz::dayBounds($day, $day)[1])->where('end_at', '>', Tz::dayBounds($day, $day)[0]))
                 ->orWhereBetween('scheduled_for', DateRange::days($day, $day)))
             ->orderBy('start_at')
             ->get(['id', 'project_id', 'title', 'start_at', 'end_at', 'tour_position']);

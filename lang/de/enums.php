@@ -411,6 +411,7 @@ return [
             'full_day' => 'Voller Reisetag',
             'return_day' => 'Abreisetag',
             'single_day' => 'Eintagesreise',
+            'no_allowance' => 'Kein eigener Satz',
         ],
         'trip_status' => [
             'draft' => 'Entwurf',

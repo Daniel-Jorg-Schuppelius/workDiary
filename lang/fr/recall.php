@@ -82,7 +82,7 @@ return [
     'transition' => [
         'active' => 'Activer',
         'completed' => 'Clôturer',
-        'cancelled' => 'Annuler',
+        'cancelled' => 'Annuler le rappel',
     ],
     'confirm' => [
         'active' => 'Activer le rappel ? Les livraisons concernées sont figées et le stock du périmètre est bloqué.',

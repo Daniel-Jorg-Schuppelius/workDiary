@@ -21,7 +21,7 @@ use App\Services\Hr\PersonnelFilePermissions;
 use App\Services\Licensing\FeatureFlagResolver;
 use App\Services\WorkQueue\Contracts\WorkItemSource;
 use App\Services\WorkQueue\Dto\WorkItem;
-use App\Support\CarbonFmt;
+use App\Support\{CarbonFmt, Tz};
 use Illuminate\Support\Facades\Gate;
 
 /**
@@ -72,7 +72,7 @@ final class PersonnelFileSubmissionWorkItemSource implements WorkItemSource {
                 key: $submission->getMorphClass() . ':' . $submission->id,
                 title: (string) __('work-queue.item.personnel_file_submission', ['name' => $member->name, 'title' => $submission->title]),
                 url: route(self::ROUTE),
-                detail: $submission->created_at !== null ? CarbonFmt::fdate($submission->created_at) : null,
+                detail: $submission->created_at !== null ? CarbonFmt::fdate(Tz::day($submission->created_at)) : null,
                 // Liegezeit (MVP-1670): letzte Änderung am Gegenstand.
                 movedAt: WorkItem::lastMoved($submission->updated_at),
             );

@@ -1,7 +1,7 @@
 ---
 title: "API Tokens"
 topic: account.api-tokens
-version: 1
+version: 2
 keywords:
     - API key
     - access token
@@ -31,3 +31,10 @@ Important: an API token is a full access key to your account. Never
 share it and transfer it only over secure channels. If you suspect
 misuse or no longer need a token, revoke it immediately; a revoked
 token can no longer be used right away.
+
+**Querying periods:** If you filter by a period through the interface, the days
+count in Coordinated Universal Time (UTC), not in the time zone of your
+organisation. This concerns orders, on-call shifts, emergency assignments,
+purchase orders and protocols. An order at 00:30 in Berlin belongs to the previous
+day there. So query one day more and check the time. Plain date fields such as the
+invoice date have no time zone.

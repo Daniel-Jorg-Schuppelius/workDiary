@@ -14,7 +14,7 @@ use App\Http\Controllers\Concerns\ResolvesGlobalDateRange;
 use App\Http\Controllers\Controller;
 use App\Models\Audit\AuditLog;
 use App\Services\UI\DateRangeContext;
-use App\Support\{LookupCache, SortableQuery};
+use App\Support\{LookupCache, SortableQuery, Tz};
 use App\Support\MorphMap;
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Support\Facades\Gate;
@@ -60,8 +60,7 @@ class AuditLogController extends Controller {
         }
 
         $range = $this->globalDateRange();
-        $query->where('created_at', '>=', $range['from']->startOfDay());
-        $query->where('created_at', '<=', $range['to']->endOfDay());
+        $query->whereBetween('created_at', Tz::dayBounds($range['from'], $range['to']));
 
         [$sort, $dir] = SortableQuery::apply($query, $request, [
             'created_at' => 'created_at',

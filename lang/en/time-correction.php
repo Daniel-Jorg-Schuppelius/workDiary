@@ -16,6 +16,11 @@ return [
         'none' => '— no order —',
         'current' => 'current',
     ],
+    // Feldnamen der Ansicht, wo der allgemeine Feldname etwas anderes sagt.
+    'field' => [
+        'diary_entry_id' => 'Order',
+        'source' => 'Source',
+    ],
     // Eigene Stempelung korrigieren, auch offline (MVP-1595).
     'attendance' => [
         'title' => 'Correct clocking',

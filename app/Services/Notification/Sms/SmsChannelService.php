@@ -17,6 +17,7 @@ use App\Jobs\Notification\SmsDeliveryJob;
 use App\Models\Notification\{NotificationDispatchLog, NotificationRule};
 use App\Models\Platform\{Organization, User};
 use App\Plugins\Contracts\SmsProvider;
+use App\Support\Tz;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
@@ -94,7 +95,7 @@ class SmsChannelService {
             return false;
         }
 
-        $text = SmsText::forEvent($event, $payload);
+        $text = SmsText::forEvent($event, $payload, tz: Tz::ofUser($recipient));
         if ($text === '') {
             return false;
         }

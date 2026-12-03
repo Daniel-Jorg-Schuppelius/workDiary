@@ -28,11 +28,19 @@
                        :title="__('cloud_intake.title.empty')" />
     @else
         @foreach ($connections as $connection)
-            @php /** @var \App\Models\CloudIntake\CloudDocumentConnection $connection */ @endphp
+            @php
+                /** @var \App\Models\CloudIntake\CloudDocumentConnection $connection */
+                $isOff = in_array($connection->provider->pluginId(), $switchedOff, true);
+            @endphp
             <x-card class="flex flex-col gap-3">
                 <div class="flex flex-wrap items-center gap-2">
                     <h3 class="card-title text-base">{{ $connection->provider->label() }} — {{ $connection->name }}</h3>
-                    <x-status-badge size="xs" :tone="$connection->status->tone()">{{ $connection->status->label() }}</x-status-badge>
+                    @if ($isOff)
+                        <x-status-badge size="xs" tone="warning">{{ __('plugins.switched_off.badge') }}</x-status-badge>
+                    @endif
+                    @unless ($isOff && $connection->status->isRunnable())
+                        <x-status-badge size="xs" :tone="$connection->status->tone()">{{ $connection->status->label() }}</x-status-badge>
+                    @endunless
                     <span class="text-sm text-muted">{{ $connection->external_account_label ?? __('cloud_intake.field.account_unconfirmed') }}</span>
                     <div class="ml-auto flex items-center gap-1.5">
                         <form method="POST" action="{{ route('admin.cloud-intake.preview', $connection) }}" class="leading-none">
@@ -49,6 +57,10 @@
                         @endif
                     </div>
                 </div>
+
+                @if ($isOff)
+                    <x-plugin-off-notice :plugin="$connection->provider->pluginId()" />
+                @endif
 
                 {{-- Erstlauf erst nach bestätigter Vorschau (Feature 080 §Vorschau und Erstabgleich, MVP-1613). --}}
                 @if ($connection->start_confirmed_at === null)

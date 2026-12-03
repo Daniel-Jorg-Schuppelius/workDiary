@@ -16,7 +16,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Controllers\Reporting\Concerns\{RendersReportPdf, ResolvesStandardReportFilters, WritesReportCsv};
 use App\Models\Procedure\{ProcedureDeviation, ProcedureTemplate};
 use App\Services\Reporting\ProcedureDeviationReportBuilder;
-use App\Support\{CarbonFmt, Sqid};
+use App\Support\{CarbonFmt, Sqid, Tz};
 use Carbon\CarbonImmutable;
 use Illuminate\Http\{Request, Response};
 use Illuminate\Support\Facades\Gate;
@@ -166,14 +166,14 @@ class ProcedureDeviationReportController extends Controller {
         ]];
         foreach ($rows as $row) {
             $out[] = [
-                $row['createdAt']->toDateTimeString(),
+                CarbonFmt::orgTz($row['createdAt'])->toDateTimeString(),
                 $row['templateName'],
                 $row['stepLabel'],
                 $row['type']->value,
                 $row['severity']->value,
                 $row['proposedAction'] ?? '',
                 $row['followUpKind'] ?? '',
-                $row['riskAcceptedAt']?->toDateTimeString() ?? '',
+                Tz::toLocal($row['riskAcceptedAt'])?->toDateTimeString() ?? '',
                 $row['decisionHours'] ?? '',
                 $row['reason'],
             ];

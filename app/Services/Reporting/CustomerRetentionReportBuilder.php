@@ -14,6 +14,7 @@ use App\Models\Customer\Customer;
 use App\Models\Diary\DiaryEntry;
 use App\Models\Project\Project;
 use App\Models\Time\TimeEntry;
+use App\Support\{OrganizationContext, Tz};
 use Carbon\CarbonImmutable;
 
 /**
@@ -147,7 +148,7 @@ class CustomerRetentionReportBuilder {
                 ->get(['customer_id', 'created_at'])
                 ->each(function (DiaryEntry $e) use ($record): void {
                     if ($e->created_at !== null) {
-                        $record((int) $e->customer_id, $e->created_at->toDateString());
+                        $record((int) $e->customer_id, Tz::day($e->created_at, OrganizationContext::current())->toDateString());
                     }
                 });
         }

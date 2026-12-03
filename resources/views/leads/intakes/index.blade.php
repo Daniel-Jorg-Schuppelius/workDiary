@@ -94,7 +94,7 @@
                         @endif
                     </td>
                     <td class="whitespace-nowrap tabular-nums">{{ $intake->refresh_due_on?->fdate() ?? '—' }}</td>
-                    <td class="whitespace-nowrap tabular-nums">{{ $intake->updated_at?->fdate() ?? '—' }}</td>
+                    <td class="whitespace-nowrap tabular-nums">{{ $intake->updated_at?->orgTz()->fdate() ?? '—' }}</td>
                 </tr>
             @endforeach
         </x-table>

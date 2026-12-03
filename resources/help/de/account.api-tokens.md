@@ -1,7 +1,7 @@
 ---
 title: "API-Token"
 topic: account.api-tokens
-version: 1
+version: 2
 keywords:
     - API-Schlüssel
     - API Key
@@ -35,3 +35,10 @@ Konto. Teilen Sie es niemals und übertragen Sie es nur über sichere Wege. Bei
 Verdacht auf Missbrauch oder wenn ein Token nicht mehr gebraucht wird,
 widerrufen Sie es umgehend; ein widerrufenes Token kann sofort nicht mehr
 verwendet werden.
+
+**Zeiträume abfragen:** Filtern Sie über die Schnittstelle nach einem Zeitraum,
+zählen die Tage nach Weltzeit (UTC), nicht nach der Zeitzone Ihrer Organisation.
+Das betrifft Aufträge, Bereitschaften, Notfalleinsätze, Bestellungen und
+Protokolle. Ein Auftrag um 00:30 Uhr in Berlin gehört dort zum Vortag. Fragen Sie
+deshalb einen Tag mehr ab und prüfen Sie die Uhrzeit. Reine Datumsfelder wie das
+Rechnungsdatum haben keine Zeitzone.

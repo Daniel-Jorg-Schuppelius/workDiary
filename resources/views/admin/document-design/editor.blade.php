@@ -589,7 +589,7 @@
                                     <li class="flex items-center justify-between gap-2">
                                         <span>
                                             v{{ $v->version }} — {{ $v->status->label() }}
-                                            @if ($v->activated_at) · {{ $v->activated_at->fdate() }} @endif
+                                            @if ($v->activated_at) · {{ $v->activated_at->orgTz()->fdate() }} @endif
                                         </span>
                                         @if ($canManage && $v->status === \App\Enums\DocumentDesign\RenderProfileVersionStatus::Superseded)
                                             <x-action-form :action="route('admin.document-design.draft.new', $profile->sqid)" method="POST"

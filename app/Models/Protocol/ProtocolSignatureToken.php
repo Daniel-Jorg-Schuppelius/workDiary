@@ -11,7 +11,7 @@
 namespace App\Models\Protocol;
 
 use App\Enums\Protocol\ProtocolSignatureRole;
-use App\Models\Concerns\HasAccessToken;
+use App\Models\Concerns\{HasAccessToken, HasSqid};
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -38,6 +38,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class ProtocolSignatureToken extends Model {
     use HasAccessToken;
+    use HasSqid;
+
     protected $fillable = [
         'protocol_id',
         'role',

@@ -17,7 +17,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Customer\Customer;
 use App\Models\Inventory\{StockCount, StockCountLine, Warehouse};
 use App\Services\Inventory\{CycleCountPlanner, StockOwner, StocktakeService};
-use App\Support\{ErrorText, Sqid};
+use App\Support\{ErrorText, Sqid, Tz};
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Support\Facades\{Auth, Gate};
@@ -124,7 +124,7 @@ class StocktakeController extends Controller {
             ? StockCount::query()->where('warehouse_id', $selected->id)
                 // Offene Zählungen stehen immer in der Liste: sie sperren die nächste Inventur.
                 ->where(fn (Builder $query) => $query
-                    ->whereBetween('created_at', [$range['from']->startOfDay(), $range['to']->endOfDay()])
+                    ->whereBetween('created_at', Tz::dayBounds($range['from'], $range['to']))
                     ->orWhereIn('status', StockCountStatus::openValues()))
                 ->latest('counted_at')->orderByDesc('id')->paginate(25)->withQueryString()
             : null;

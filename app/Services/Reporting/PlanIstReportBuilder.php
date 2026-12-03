@@ -391,7 +391,7 @@ class PlanIstReportBuilder {
                 ? \App\Models\Location\LocationVisit::query()
                     ->whereIn('user_id', $userIds)
                     ->whereHas('geofence', static fn ($q) => $q->where('project_id', $project->id))
-                    ->whereBetween('entered_at', [$from->startOfDay(), $to->endOfDay()])
+                    ->whereBetween('entered_at', Tz::dayBounds($from, $to))
                     ->groupBy('user_id')
                     ->selectRaw('user_id, COALESCE(SUM(duration_min), 0) AS visit_minutes')
                     ->toBase()
@@ -563,7 +563,7 @@ class PlanIstReportBuilder {
         $aggregates = LocationVisit::query()
             ->closed()
             ->join('customer_geofences', 'customer_geofences.id', '=', 'location_visits.customer_geofence_id')
-            ->whereBetween('location_visits.entered_at', [$from, $to])
+            ->whereBetween('location_visits.entered_at', Tz::dayBounds($from, $to))
             ->groupBy('customer_geofences.site_id')
             ->selectRaw('customer_geofences.site_id AS site_id, COUNT(*) AS visits, COUNT(DISTINCT location_visits.user_id) AS users, COALESCE(SUM(location_visits.duration_min), 0) AS minutes')
             ->toBase()
@@ -607,7 +607,7 @@ class PlanIstReportBuilder {
         // Personen org-weit distinct zählen (Summe je Standort würde doppelt zählen).
         $totals['users'] = (int) LocationVisit::query()
             ->closed()
-            ->whereBetween('entered_at', [$from, $to])
+            ->whereBetween('entered_at', Tz::dayBounds($from, $to))
             ->distinct()
             ->count('user_id');
 

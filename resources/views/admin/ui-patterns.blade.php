@@ -57,7 +57,6 @@
             @foreach ($tones as $tone)
                 <x-status-badge :tone="$tone">{{ $tone }}</x-status-badge>
                 <x-status-badge :tone="$tone" outline>{{ $tone }}</x-status-badge>
-                <span class="wd-badge badge-{{ $tone }}">wd-badge</span>
             @endforeach
         </div>
     </x-card>

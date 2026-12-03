@@ -106,7 +106,7 @@ class AssetDeadlineScans extends AbstractDeadlineScan {
         return [
             'title' => $title,
             'message' => (string) __('notification.message.asset_return_overdue', [
-                'date' => $assignment->expected_return_at?->format('d.m.Y H:i') ?? '–',
+                'date' => Tz::toLocal($assignment->expected_return_at)?->format('d.m.Y H:i') ?? '–',
             ]),
             'message_key' => 'notification.message.asset_return_overdue',
             'message_params' => ['date' => $assignment->expected_return_at?->toIso8601String() ?? '–'],

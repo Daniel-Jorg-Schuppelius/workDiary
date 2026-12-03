@@ -1,7 +1,7 @@
 ---
 title: "Viaggi, spese e diarie"
 topic: travel-expenses.manage
-version: 7
+version: 8
 keywords:
     - nota spese
     - rimborso spese
@@ -64,6 +64,33 @@ registro viaggi**, i chilometraggi sono obbligatori e il viaggio viene bloccato 
 la fine della giornata. Chiunque abbia effettuato l'accesso può registrare
 viaggi, se la Sua organizzazione usa il modulo; un viaggio appartiene sempre
 alla persona che lo ha registrato.
+
+## Diaria: con o senza pernottamento
+
+Se un viaggio supera la mezzanotte, il modulo chiede **Pernottamento fuori sede?**. Il
+valore proposto è Sì a partire da 24 ore, altrimenti No. Può cambiarlo.
+
+- **Con pernottamento:** una tariffa parziale per il giorno di partenza e una per quello
+  di rientro, giornate intere nel mezzo.
+- **Senza pernottamento,** per esempio nel lavoro notturno, vale il più favorevole di due
+  calcoli.
+- **Ogni giorno da solo:** una tariffa parziale per ogni giorno con più di 8 ore, una
+  tariffa intera per ogni giorno con 24 ore.
+- **I due giorni insieme** (solo con una mezzanotte): una tariffa parziale oltre le 8 ore,
+  una tariffa intera da 24 ore in su. Vale per il giorno con l’assenza più lunga.
+
+Esempi senza pernottamento, tariffe per la Germania: dalle 20 alle 6 sono 10 ore, quindi
+14 euro. Dalle 22 alle 5 sono 7 ore, quindi nulla. Dalle 8 alle 14 del giorno dopo sono
+più di 8 ore in entrambi i giorni, quindi due volte 14 euro.
+
+Il giorno senza tariffa propria resta nell’elenco. Inserisca lì i pasti ricevuti in quel
+giorno. In un viaggio di due giorni riducono l’unica tariffa. Cambiando la risposta, i
+pasti restano.
+
+I viaggi più vecchi senza questa indicazione vengono calcolati come con pernottamento.
+Se uno è ancora una bozza, il modulo chiede alla prossima modifica. I viaggi inviati
+restano come sono. Anche un viaggio creato da un tragitto all’inizio non ha
+l’indicazione: la completi nella finestra che si apre.
 
 ## Ricevuta obbligatoria
 

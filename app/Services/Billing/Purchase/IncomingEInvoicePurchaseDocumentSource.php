@@ -17,7 +17,7 @@ use App\Models\Document\Document;
 use App\Models\Invoicing\IncomingEInvoice;
 use App\Models\Platform\Organization;
 use App\Support\Query\DateRange;
-use App\Support\Sqid;
+use App\Support\{Sqid, Tz};
 use Carbon\CarbonImmutable;
 use CommonToolkit\Enums\CurrencyCode;
 use CommonToolkit\ValueObjects\Money;
@@ -82,7 +82,7 @@ final class IncomingEInvoicePurchaseDocumentSource implements PurchaseDocumentSo
             morphId: (int) $invoice->id,
             key: Sqid::encode(IncomingEInvoice::class, $invoice->id),
             number: $number !== '' ? $number : PurchaseDocument::fallbackNumber(self::NUMBER_PREFIX, (int) $invoice->id),
-            date: self::date($invoice->issue_date) ?? self::date($invoice->received_at),
+            date: self::date($invoice->issue_date) ?? Tz::day($invoice->received_at),
             vendorName: $invoice->seller_name,
             net: $invoice->amount_net ?? Money::zero($currency),
             currency: $currency,

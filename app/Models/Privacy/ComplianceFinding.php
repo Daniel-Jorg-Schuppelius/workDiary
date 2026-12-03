@@ -13,7 +13,7 @@ declare(strict_types=1);
 namespace App\Models\Privacy;
 
 use App\Enums\Privacy\ComplianceFindingStatus;
-use App\Models\Concerns\BelongsToOrganization;
+use App\Models\Concerns\{BelongsToOrganization, HasSqid};
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -26,6 +26,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class ComplianceFinding extends Model {
     use BelongsToOrganization;
+    use HasSqid;
 
     protected $table = 'privacy_compliance_findings';
 

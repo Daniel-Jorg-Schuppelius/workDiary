@@ -66,7 +66,7 @@ class QuickBookController extends Controller {
             // minutes + date berechnet der TimeEntry-saving-Hook aus der Spanne.
             $attributes['started_at'] = CarbonImmutable::parse((string) $data['started_at']);
             $attributes['ended_at'] = CarbonImmutable::parse((string) $data['ended_at']);
-            $dateString = $attributes['started_at']->toDateString();
+            $dateString = Tz::day($attributes['started_at'])->toDateString();
         } else {
             $attributes['minutes'] = (int) $data['minutes'];
             $day = filled($data['date'] ?? null) ? CarbonImmutable::parse((string) $data['date']) : Tz::today();

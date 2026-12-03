@@ -79,7 +79,7 @@ class WeatherWarningScan extends AbstractDeadlineScan {
             ->where(fn(Builder $q) => $q->whereNotNull('assigned_user_id')->orWhereNotNull('planned_at'))
             ->where(fn(Builder $q) => $q
                 ->whereBetween('scheduled_for', DateRange::days($from, $to))
-                ->orWhere(fn(Builder $w) => $w->whereNull('scheduled_for')->whereBetween('start_at', [$from->startOfDay(), $to->endOfDay()])));
+                ->orWhere(fn(Builder $w) => $w->whereNull('scheduled_for')->whereBetween('start_at', Tz::dayBounds($from, $to))));
     }
 
     private function scanOrganization(Organization $organization, NotificationDispatcher $dispatcher): int {

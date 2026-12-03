@@ -47,7 +47,7 @@
                     <span class="text-sm text-base-content/70">{{ __('Zugewiesen an :name', ['name' => $diary->assignedUser->name]) }}</span>
                 @endif
                 @if ($diary->accepted_final_at && $diary->accepted_final_by)
-                    <span class="text-sm text-base-content/70">{{ __('diary.lifecycle.accepted_final_by', ['name' => $diary->accepted_final_by, 'date' => $diary->accepted_final_at->fdate()]) }}</span>
+                    <span class="text-sm text-base-content/70">{{ __('diary.lifecycle.accepted_final_by', ['name' => $diary->accepted_final_by, 'date' => $diary->accepted_final_at->orgTz()->fdate()]) }}</span>
                 @endif
                 @if ($diary->invoiced_at && $diary->invoice_reference)
                     <span class="text-sm text-base-content/70">{{ __('diary.lifecycle.invoiced_with', ['reference' => $diary->invoice_reference]) }}</span>

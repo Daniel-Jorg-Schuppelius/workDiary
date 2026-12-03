@@ -45,7 +45,7 @@
                 <span class="text-xs text-muted">
                     {{ __('Version :version', ['version' => $row->version]) }}
                     @if ($row->source_updated_at)
-                        &middot; {{ __('aktualisiert am :date', ['date' => $row->source_updated_at->translatedFormat('d.m.Y')]) }}
+                        &middot; {{ __('aktualisiert am :date', ['date' => $row->source_updated_at->orgTz()->translatedFormat('d.m.Y')]) }}
                     @endif
                 </span>
             </div>

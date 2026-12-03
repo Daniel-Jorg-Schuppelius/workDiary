@@ -51,14 +51,27 @@
         <div class="text-xs text-muted">
             {{ \App\Support\EntityType::label($item->target_type) }} #{{ $item->target_id ?? '—' }} · {{ \App\Support\Trans::or('attendance.correction.action.' . $item->action, $item->action) }}
         </div>
+        @php($rows = app(\App\Services\TimeApproval\TimeCorrectionItemRows::class)->for($item))
         <div class="grid md:grid-cols-2 gap-3 mt-2">
             <div>
                 <div class="text-xs uppercase text-error">{{ __('Vorher') }}</div>
-                <pre class="bg-error/10 text-xs p-2 rounded overflow-x-auto">{{ json_encode($item->before, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE) ?: '—' }}</pre>
+                <ul class="bg-error/10 text-sm p-2 rounded space-y-1">
+                    @forelse ($rows as $row)
+                        <li class="flex gap-2"><span class="text-base-content/70 shrink-0">{{ $row['label'] }}:</span><span class="min-w-0 break-words">{{ $row['before'] }}</span></li>
+                    @empty
+                        <li>—</li>
+                    @endforelse
+                </ul>
             </div>
             <div>
                 <div class="text-xs uppercase text-success">{{ __('Nachher') }}</div>
-                <pre class="bg-success/10 text-xs p-2 rounded overflow-x-auto">{{ json_encode($item->after, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE) ?: '—' }}</pre>
+                <ul class="bg-success/10 text-sm p-2 rounded space-y-1">
+                    @forelse ($rows as $row)
+                        <li class="flex gap-2"><span class="text-base-content/70 shrink-0">{{ $row['label'] }}:</span><span @class(['min-w-0 break-words', 'font-semibold' => $row['changed']])>{{ $row['after'] }}</span></li>
+                    @empty
+                        <li>—</li>
+                    @endforelse
+                </ul>
             </div>
         </div>
     </div>

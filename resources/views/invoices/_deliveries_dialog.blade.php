@@ -50,7 +50,7 @@
                 <td class="text-sm">{{ $delivery->order?->number ?? '—' }}</td>
                 <td class="text-right text-sm tabular-nums">{{ $delivery->quantity?->getNumericValue() }} {{ $delivery->unit }}</td>
                 <td class="text-right text-sm tabular-nums">{{ $delivery->unit_price_snapshot !== null ? \CommonToolkit\Helper\Data\NumberHelper::toGermanFormat($delivery->unit_price_snapshot->toFloat(), 2, withThousandsSeparator: true) . ' ' . $delivery->currency?->value : '—' }}</td>
-                <td class="text-sm">{{ $delivery->delivered_at?->fdate() ?? '—' }}</td>
+                <td class="text-sm">{{ $delivery->delivered_at?->orgTz()->fdate() ?? '—' }}</td>
             </tr>
         @empty
             <x-table.empty icon="local_shipping" :colspan="6" :title="__('invoicing.free.empty.deliveries')" :message="__('invoicing.free.hint.deliveries_empty')" compact />

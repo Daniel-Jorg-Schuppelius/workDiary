@@ -20,6 +20,7 @@ use App\Plugins\Nextcloud\Exceptions\NextcloudNotFoundException;
 use App\Plugins\Nextcloud\NextcloudConfig;
 use App\Services\Customer\Contracts\IntakeUploadChannel;
 use App\Services\Customer\Dto\{IntakeRemoteFile, IntakeUploadLinkData};
+use App\Support\Tz;
 use Carbon\CarbonImmutable;
 use Psr\Http\Message\StreamInterface;
 use RuntimeException;
@@ -58,7 +59,7 @@ class NextcloudIntakeUploadChannel implements IntakeUploadChannel {
         $client = $this->client((int) $intake->organization_id);
         $folder = trim(NextcloudConfig::intakeUpload((int) $intake->organization_id)['base_folder'], '/') . '/' . (preg_replace('/[^A-Za-z0-9._-]/', '-', $intake->number) ?? $intake->number);
         $client->ensureCollection($folder);
-        $share = $client->createUploadShare($folder, $password, $expiresAt->toDateString(), $intake->number);
+        $share = $client->createUploadShare($folder, $password, Tz::day($expiresAt, $intake->organization)->toDateString(), $intake->number);
 
         return new IntakeUploadLinkData($share['id'], $share['url'], $folder);
     }

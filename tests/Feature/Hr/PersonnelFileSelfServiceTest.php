@@ -71,7 +71,7 @@ final class PersonnelFileSelfServiceTest extends TestCase {
         $this->assertSame(1, PersonnelFileAcknowledgement::query()->count());
         $this->assertDatabaseHas('audit_logs', ['event' => 'hrFile.acknowledged', 'auditable_id' => $document->id]);
         $this->actingAs($this->hr)->get(route('org.members.personnel-file.index', $this->member))->assertOk()
-            ->assertSee(__('hr.personnel_file.ack.done', ['date' => now()->fdate()]));
+            ->assertSee(__('hr.personnel_file.ack.done', ['date' => now()->orgTz()->fdate()]));
 
         // Neue Version: erneut offen.
         app(DocumentService::class)->addVersion($document->refresh(), $this->hr, UploadedFile::fake()->create('bv-v2.pdf', 20, 'application/pdf'));

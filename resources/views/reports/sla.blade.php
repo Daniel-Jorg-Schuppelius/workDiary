@@ -150,8 +150,8 @@
                                   value="{{ min(100, $q['percentage']) }}" max="100"></progress>
                         <div class="mt-0.5 text-xs tabular-nums text-muted">
                             {{ __('sla.report.quota_usage', [
-                                'consumed' => number_format($q['consumed'] / 60, 1),
-                                'included' => number_format($q['included'] / 60, 1),
+                                'consumed' => \CommonToolkit\Helper\Data\NumberHelper::toGermanFormat($q['consumed'] / 60, 1),
+                                'included' => \CommonToolkit\Helper\Data\NumberHelper::toGermanFormat($q['included'] / 60, 1),
                                 'period' => $q['period_key'],
                             ]) }}
                             @if ($q['over'] > 0)

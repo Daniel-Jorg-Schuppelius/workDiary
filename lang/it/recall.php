@@ -82,7 +82,7 @@ return [
     'transition' => [
         'active' => 'Attiva',
         'completed' => 'Concludi',
-        'cancelled' => 'Annulla',
+        'cancelled' => 'Annulla il richiamo',
     ],
     'confirm' => [
         'active' => 'Attivare il richiamo? Le consegne interessate vengono fissate e le giacenze dell\'ambito bloccate.',

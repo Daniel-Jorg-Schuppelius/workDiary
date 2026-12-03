@@ -377,7 +377,8 @@
         <p class="text-xs text-muted md:col-span-2" data-geocode-status="address"
            data-hit="{{ __('Koordinaten aus der Adresse ermittelt.') }}"
            data-miss="{{ __('Adresse nicht gefunden — ohne eigene Koordinaten gilt die Kundenadresse.') }}"
-           data-customer="{{ __('Anschrift des Kunden übernommen — bei abweichendem Einsatzort anpassen.') }}">
+           data-customer="{{ __('Anschrift des Kunden übernommen — bei abweichendem Einsatzort anpassen.') }}"
+           data-down="{{ config('queue.default') === 'sync' ? __('errors.geocoder_missing') : __('errors.geocoder_later') }}">
             @if (old('address_lat', $entry?->address_lat) !== null && old('address_lat', $entry?->address_lat) !== '')
                 {{ __('Koordinaten aus der Adresse ermittelt.') }}
             @else

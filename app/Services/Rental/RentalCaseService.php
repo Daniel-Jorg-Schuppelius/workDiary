@@ -25,7 +25,7 @@ use App\Models\Rental\{RentalCase, RentalCaseAsset, RentalHandoverReport, Rental
 use App\Services\Asset\{AssetBlockService, AssetUsageGuard};
 use App\Services\Notification\NotificationDispatcher;
 use App\Services\Numbering\NumberSequenceService;
-use App\Support\Setting;
+use App\Support\{CarbonFmt, Setting};
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -479,7 +479,7 @@ class RentalCaseService {
                 'title' => (string) __('Verleih überfällig: :number', ['number' => $case->number]),
                 'title_key' => 'Verleih überfällig: :number',
                 'title_params' => ['number' => $case->number],
-                'message' => (string) __('Rückgabe war bis :date vereinbart.', ['date' => $case->ends_at->format('d.m.Y H:i')]),
+                'message' => (string) __('Rückgabe war bis :date vereinbart.', ['date' => CarbonFmt::fdatetime($case->ends_at)]),
                 'message_key' => 'Rückgabe war bis :date vereinbart.',
                 'message_params' => ['date' => $case->ends_at->toIso8601String()],
                 'url' => route('rental.show', $case),

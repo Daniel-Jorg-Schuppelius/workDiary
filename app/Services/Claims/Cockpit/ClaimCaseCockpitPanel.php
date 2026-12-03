@@ -17,7 +17,7 @@ use App\Models\Claims\ClaimCase;
 use App\Models\Platform\User;
 use App\Services\Cockpit\Contracts\CockpitPanel;
 use App\Services\Licensing\FeatureFlagResolver;
-use App\Support\CarbonFmt;
+use App\Support\{CarbonFmt, Tz};
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
@@ -64,7 +64,7 @@ final class ClaimCaseCockpitPanel implements CockpitPanel {
                 'subtitle' => null,
                 'badge' => $c->status->label(),
                 'tone' => 'info',
-                'date' => $c->due_at !== null ? CarbonFmt::fdate($c->due_at) : null,
+                'date' => $c->due_at !== null ? CarbonFmt::fdate(Tz::day($c->due_at)) : null,
             ], $claims->take(self::LIMIT)->all()),
         ]);
     }

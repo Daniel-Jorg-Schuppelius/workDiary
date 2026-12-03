@@ -24,7 +24,7 @@ use App\Models\Shipping\CarrierConnection;
 use App\Models\Supplier\Supplier;
 use App\Services\Billing\DeliveryNoteService;
 use App\Services\Manufacturing\{CapacityService, DeliveryService, ManufacturingInventoryService, ManufacturingOrderService, ManufacturingQualityService, ManufacturingRecordPdfRenderer, ManufacturingReportService, SubcontractService};
-use App\Support\{DecimalQty, ErrorText, SqidEncoder};
+use App\Support\{DecimalQty, ErrorText, SqidEncoder, Tz};
 use CommonToolkit\Helper\Data\NumberHelper;
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Support\Carbon;
@@ -57,7 +57,7 @@ class ManufacturingOrderController extends Controller {
         $orders = ManufacturingOrder::query()
             ->with(['article', 'variant'])
             ->when($status !== 'all', fn ($q) => $q->where('status', $status))
-            ->whereBetween('created_at', [$range['from']->startOfDay(), $range['to']->endOfDay()])
+            ->whereBetween('created_at', Tz::dayBounds($range['from'], $range['to']))
             ->latest()
             ->paginate(25)
             ->withQueryString();

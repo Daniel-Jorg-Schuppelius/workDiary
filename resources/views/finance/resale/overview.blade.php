@@ -125,7 +125,7 @@
                         <div class="min-w-0">
                             <div class="font-medium">{{ $state['provider']->label() }}</div>
                             @if ($state['last'] !== null)
-                                <div class="text-xs text-muted truncate">{{ $state['last']->created_at->fdate() }} · {{ $state['last']->file_name }}@if ($state['last']->creator !== null) · {{ $state['last']->creator->name }}@endif</div>
+                                <div class="text-xs text-muted truncate">{{ $state['last']->created_at->orgTz()->fdate() }} · {{ $state['last']->file_name }}@if ($state['last']->creator !== null) · {{ $state['last']->creator->name }}@endif</div>
                             @else
                                 {{-- raw-markup-ok: Zeile im Stand je Anbieter („kein Import“), kein Leerzustand der Karte --}}
                                 <div class="text-xs text-muted">{{ __('resale.overview.state.none') }}</div>

@@ -47,7 +47,7 @@
         {{-- Nie stillschweigend weglassen: ein spurlos verschwundener
              Widerruf verschleiert genau das, was er anzeigen soll. --}}
         <p class="revoked">
-            {{ __('learning.pdf.revoked_on', ['date' => $certificate->revoked_at?->translatedFormat('d.m.Y')]) }}
+            {{ __('learning.pdf.revoked_on', ['date' => $certificate->revoked_at !== null ? \App\Support\Tz::day($certificate->revoked_at, $certificate->organization)->translatedFormat('d.m.Y') : '']) }}
             @if ($certificate->revoked_reason) — {{ $certificate->revoked_reason }} @endif
         </p>
     @endif

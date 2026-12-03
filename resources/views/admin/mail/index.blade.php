@@ -54,6 +54,7 @@
             @php
                 /** @var \App\Models\Mail\EmailConnection $connection */
                 $cursor = \App\Services\Mail\MailboxCursor::of($connection);
+                $transport = $connection->usesImap() ? null : collect($transports)->first(fn ($t) => $t->key() === $connection->transport);
             @endphp
             <tr>
                 <td>{{ $connection->name }}</td>
@@ -62,7 +63,7 @@
                         {{ $connection->username }}&#64;{{ $connection->host }}
                     @else
                         {{ $connection->mailbox_address ?: __('mail.access.own_mailbox') }}
-                        <span class="text-xs">· {{ collect($transports)->first(fn ($t) => $t->key() === $connection->transport)?->label() ?? $connection->transport }}</span>
+                        <span class="text-xs">· {{ $transport?->label() ?? $connection->transport }}</span>
                     @endif
                 </td>
                 <td>
@@ -84,7 +85,10 @@
                     @endif
                 </td>
                 <td>
-                    @if ($connection->isActive())
+                    @if ($connection->isActive() && $transport !== null && in_array($transport->pluginId(), $switchedOff, true))
+                        <x-status-badge size="xs" tone="warning">{{ __('plugins.switched_off.badge') }}</x-status-badge>
+                        <div class="text-xs text-warning">{{ __('mail.error.transport_switched_off', ['transport' => $transport->label()]) }}</div>
+                    @elseif ($connection->isActive())
                         <x-status-badge size="xs" tone="success">{{ __('mail.status.active') }}</x-status-badge>
                     @else
                         <x-status-badge size="xs">{{ __('mail.status.inactive') }}</x-status-badge>

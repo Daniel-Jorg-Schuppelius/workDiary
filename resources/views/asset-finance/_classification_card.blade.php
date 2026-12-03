@@ -17,7 +17,7 @@
             <x-detail-grid.row :label="__('asset_finance.classification.ratio')">{{ $snapshot['ratio'] !== null ? \CommonToolkit\Helper\Data\NumberHelper::toGermanFormat($snapshot['ratio'] * 100, 0) . ' %' : '—' }} ({{ $snapshot['term_months'] ?? '—' }} / {{ $contract->useful_life_months ?? '—' }} {{ __('asset_finance.classification.months') }})</x-detail-grid.row>
             <x-detail-grid.row :label="__('asset_finance.classification.reasons')">{{ collect($snapshot['reasons'])->map(fn ($r) => __('asset_finance.classification.reason.' . $r))->implode('; ') }}</x-detail-grid.row>
         </x-detail-grid>
-        <p class="mt-1 text-xs text-muted">{{ __('asset_finance.classification.assessed_at', ['date' => \Illuminate\Support\Carbon::parse($snapshot['assessed_at'])->format('d.m.Y H:i')]) }}</p>
+        <p class="mt-1 text-xs text-muted">{{ __('asset_finance.classification.assessed_at', ['date' => \Illuminate\Support\Carbon::parse($snapshot['assessed_at'])->fdatetime()]) }}</p>
     @endif
     <details class="mt-2" @if (! $snapshot) open @endif>
         <summary class="cursor-pointer text-sm font-medium">{{ __('asset_finance.classification.assess') }}</summary>

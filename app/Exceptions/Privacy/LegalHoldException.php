@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace App\Exceptions\Privacy;
 
 use App\Models\Privacy\LegalHold;
+use App\Support\Tz;
 use RuntimeException;
 
 /**
@@ -23,7 +24,7 @@ use RuntimeException;
 class LegalHoldException extends RuntimeException {
     public function __construct(public readonly LegalHold $hold) {
         parent::__construct((string) __('Gesperrt durch Legal Hold seit :date — Löschen und Anonymisieren sind bis zur Aufhebung ausgeschlossen.', [
-            'date' => $hold->placed_at->format('d.m.Y'),
+            'date' => Tz::day($hold->placed_at, $hold->organization)->format('d.m.Y'),
         ]));
     }
 }

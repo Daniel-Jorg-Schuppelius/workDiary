@@ -67,9 +67,9 @@
                         <td class="text-sm text-muted">{{ $problem->owner?->name ?? '—' }}</td>
                         <td class="text-sm {{ $checkOverdue ? 'text-error font-medium' : 'text-muted' }}">
                             @if ($problem->effectiveness_checked_at !== null)
-                                {{ __('Geprüft am') }} {{ $problem->effectiveness_checked_at->translatedFormat('d.m.Y') }}
+                                {{ __('Geprüft am') }} {{ $problem->effectiveness_checked_at->orgTz()->translatedFormat('d.m.Y') }}
                             @elseif ($due !== null)
-                                {{ __('Fällig am') }} {{ $due->translatedFormat('d.m.Y') }}
+                                {{ __('Fällig am') }} {{ $due->orgTz()->translatedFormat('d.m.Y') }}
                             @else
                                 —
                             @endif

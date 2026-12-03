@@ -69,7 +69,8 @@
                         <input type="hidden" name="{{ $anchor }}_lng" value="{{ $tour->{$anchor . '_lng'} }}" data-geocode-lng="{{ $anchor }}">
                         <p class="text-xs text-muted" data-geocode-status="{{ $anchor }}"
                            data-hit="{{ __('Koordinaten aus der Adresse ermittelt.') }}"
-                           data-miss="{{ __('Adresse nicht gefunden.') }}">
+                           data-miss="{{ __('Adresse nicht gefunden.') }}"
+                           data-down="{{ config('queue.default') === 'sync' ? __('errors.geocoder_missing') : __('errors.geocoder_later') }}">
                             {{ $tour->{$anchor . '_lat'} !== null ? __('Koordinaten aus der Adresse ermittelt.') : __('Koordinaten werden beim Verlassen des Adressfelds ermittelt.') }}
                         </p>
                     </fieldset>

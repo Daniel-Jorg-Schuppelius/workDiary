@@ -19,8 +19,8 @@ use App\Models\Platform\User;
 use App\Models\Project\Project;
 use App\Models\Time\TimeEntry;
 use App\Services\Reporting\ReportFilters;
+use App\Support\{CarbonFmt, Sqid, Tz, XlsxExport};
 use App\Support\Query\DateRange;
-use App\Support\{Sqid, XlsxExport};
 use Carbon\{Carbon, CarbonImmutable};
 use CommonToolkit\Helper\Data\NumberHelper;
 use Illuminate\Database\Eloquent\Collection;
@@ -227,7 +227,7 @@ class ProjectDetailsReportController extends Controller {
                 if ($day < $from->toDateString() || $day > $to->toDateString()) {
                     continue;
                 }
-                $hour = $e->started_at !== null ? (int) Carbon::parse((string) $e->started_at)->format('G') : 0;
+                $hour = $e->started_at !== null ? (int) CarbonFmt::orgTz(Carbon::parse((string) $e->started_at))->format('G') : 0;
                 $byHour[$hour] += (int) $e->minutes;
                 $total += (int) $e->minutes;
             }
@@ -297,11 +297,11 @@ class ProjectDetailsReportController extends Controller {
         $planTotal = 0;
         DiaryEntry::query()
             ->where('project_id', $project->id)
-            ->whereBetween('start_at', [$yearStart, $yearStart->endOfYear()])
+            ->whereBetween('start_at', Tz::dayBounds($yearStart, $yearStart->endOfYear()))
             ->when($filterUserId !== null, fn($q) => $q->where('assigned_user_id', $filterUserId))
             ->get(DiaryEntry::PLANNED_DURATION_COLUMNS)
             ->each(function (DiaryEntry $entry) use (&$planByMonth, &$planTotal): void {
-                $month = (int) ($entry->start_at->month ?? 0);
+                $month = (int) (Tz::toLocal($entry->start_at)->month ?? 0);
                 $minutes = $entry->effectivePlannedMinutes();
                 if ($minutes !== null && $month >= 1 && $month <= 12) {
                     $planByMonth[$month] += $minutes;

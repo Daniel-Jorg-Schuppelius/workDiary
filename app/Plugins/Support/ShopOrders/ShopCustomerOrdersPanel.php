@@ -16,7 +16,7 @@ use App\Models\Customer\Customer;
 use App\Models\Platform\User;
 use App\Plugins\PluginManager;
 use App\Services\Cockpit\Contracts\CockpitPanel;
-use App\Support\CarbonFmt;
+use App\Support\{CarbonFmt, Tz};
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Model;
 
@@ -61,7 +61,7 @@ abstract class ShopCustomerOrdersPanel implements CockpitPanel {
                 'subtitle' => $order->getAttribute('gross_amount')?->format(),
                 'badge' => $order->getAttribute('remote_deleted_at') !== null ? __('integration.shop_orders.orders.deleted') : $order->getAttribute('status')?->label(),
                 'tone' => $order->getAttribute('remote_deleted_at') !== null ? 'ghost' : ($order->getAttribute('status')?->tone() ?? 'ghost'),
-                'date' => $order->getAttribute('ordered_at') !== null ? CarbonFmt::fdate($order->getAttribute('ordered_at')) : null,
+                'date' => $order->getAttribute('ordered_at') !== null ? CarbonFmt::fdate(Tz::day($order->getAttribute('ordered_at'))) : null,
             ], $query->orderByDesc('ordered_at')->orderByDesc('id')->limit(self::LIMIT)->get()->all()),
         ]);
     }

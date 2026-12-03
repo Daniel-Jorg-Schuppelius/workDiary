@@ -16,7 +16,7 @@ use App\Http\Controllers\Reporting\Concerns\{RendersReportPdf, ResolvesReportSco
 use App\Models\Diary\{EmergencyAssignment, OnCallShift};
 use App\Models\Platform\User;
 use App\Services\Reporting\ReportFilters;
-use App\Support\ChartBucket;
+use App\Support\{ChartBucket, Tz};
 use Carbon\CarbonImmutable;
 use CommonToolkit\Helper\Data\NumberHelper;
 use Illuminate\Database\Eloquent\Collection;
@@ -91,6 +91,7 @@ class OnCallReportController extends Controller {
      * }>
      */
     private function aggregate(CarbonImmutable $from, CarbonImmutable $to, string $scope, int $userId, ReportFilters $filters): array {
+        [$from, $to] = Tz::dayBounds($from, $to);
         $shiftsQ = OnCallShift::query()
             ->where('is_archived', false)
             ->where('start_at', '<', $to)
@@ -210,6 +211,7 @@ class OnCallReportController extends Controller {
             return [[], array_values($weeks)];
         }
 
+        [$from, $to] = Tz::dayBounds($from, $to);
         $shiftsQ = OnCallShift::query()
             ->where('is_archived', false)
             ->where('start_at', '<', $to)
@@ -223,7 +225,7 @@ class OnCallReportController extends Controller {
         $byUserWeek = [];
         foreach ($shiftsQ->get() as $shift) {
             $uid = (int) $shift->user_id;
-            $start = $shift->start_at->greaterThan($from) ? $shift->start_at->toImmutable() : $from;
+            $start = ($shift->start_at->greaterThan($from) ? $shift->start_at->toImmutable() : $from)->setTimezone(Tz::current());
             $end = $shift->end_at->lessThan($to) ? $shift->end_at->toImmutable() : $to;
             // Minuten wochenweise zuschneiden (Schichten laufen über Wochengrenzen).
             $weekCursor = $start;
@@ -261,10 +263,11 @@ class OnCallReportController extends Controller {
      */
     private function monthlyAssignmentSeries(CarbonImmutable $from, CarbonImmutable $to, string $scope, int $userId, ReportFilters $filters): array {
         $granularity = $this->bucketGranularity($from, $to);
+        [$begin, $end] = Tz::dayBounds($from, $to);
         $q = EmergencyAssignment::query()
             ->where('is_archived', false)
-            ->where('start_at', '<', $to)
-            ->where('end_at', '>', $from);
+            ->where('start_at', '<', $end)
+            ->where('end_at', '>', $begin);
         if ($scope === 'mine') {
             $q->where('user_id', $userId);
         }
@@ -273,8 +276,8 @@ class OnCallReportController extends Controller {
         /** @var array<string, int> $byMonth */
         $byMonth = [];
         foreach ($q->get() as $assignment) {
-            $start = $assignment->start_at->greaterThan($from) ? $assignment->start_at->toImmutable() : $from;
-            $key = ChartBucket::keyLabel($granularity, $start)[0];
+            $start = $assignment->start_at->greaterThan($begin) ? $assignment->start_at->toImmutable() : $begin;
+            $key = ChartBucket::keyLabel($granularity, Tz::day($start))[0];
             $byMonth[$key] = ($byMonth[$key] ?? 0) + 1;
         }
         if ($byMonth === []) {

@@ -19,6 +19,7 @@ use App\Services\Licensing\FeatureFlagResolver;
 use App\Services\Reporting\Contracts\ManagementKpiSource;
 use App\Services\Reporting\Dto\ManagementKpi;
 use App\Services\Survey\SurveyService;
+use App\Support\Tz;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Gate;
 
@@ -41,7 +42,7 @@ final class NpsKpiSource implements ManagementKpiSource {
         $scores = SurveyAnswer::query()
             ->where('organization_id', $organization->id)
             ->whereHas('question', static fn ($q) => $q->where('type', 'nps'))
-            ->whereBetween('created_at', [$from->startOfDay(), $to->endOfDay()])
+            ->whereBetween('created_at', Tz::dayBounds($from, $to, $organization))
             ->whereBetween('value_int', [0, 10])
             ->pluck('value_int')
             ->map(static fn ($v): int => (int) $v)

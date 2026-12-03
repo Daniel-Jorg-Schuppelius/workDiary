@@ -55,7 +55,7 @@ class PassengerRideController extends Controller {
             ->with(['driver', 'vehicle', 'tariff'])
             // Offene Fahrten immer zeigen; abgeschlossene nur im globalen Zeitraum.
             ->where(function ($query) use ($from, $to): void {
-                $query->open()->orWhereBetween('requested_at', [$from, $to]);
+                $query->open()->orWhereBetween('requested_at', Tz::dayBounds($from, $to));
             })
             ->when($statusFilter !== null, fn($q) => $q->where('status', $statusFilter))
             ->when($modeFilter !== null, fn($q) => $q->where('operation_mode', $modeFilter))

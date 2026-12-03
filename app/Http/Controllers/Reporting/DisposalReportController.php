@@ -15,6 +15,7 @@ namespace App\Http\Controllers\Reporting;
 use App\Http\Controllers\Controller;
 use App\Models\Disposal\{DisposalItem, DisposalJob};
 use App\Services\UI\DateRangeContext;
+use App\Support\Tz;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Gate;
 
@@ -34,7 +35,7 @@ class DisposalReportController extends Controller {
         $items = DisposalItem::query()
             ->whereHas('job', fn($q) => $q
                 ->where('status', \App\Enums\Disposal\DisposalJobStatus::Completed->value)
-                ->whereBetween('completed_at', [$from, $to]))
+                ->whereBetween('completed_at', Tz::dayBounds($from, $to)))
             ->with('job.customer')
             ->get();
 
@@ -67,7 +68,7 @@ class DisposalReportController extends Controller {
             ->sortByDesc('weight');
 
         $byMonth = $items
-            ->groupBy(fn(DisposalItem $item): string => $item->job->completed_at?->format('Y-m') ?? '')
+            ->groupBy(fn(DisposalItem $item): string => Tz::toLocal($item->job?->completed_at)?->format('Y-m') ?? '')
             ->sortKeys()
             ->map(fn($group) => [
                 'devices' => (int) $group->sum('quantity'),

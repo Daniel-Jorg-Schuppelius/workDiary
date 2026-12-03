@@ -81,7 +81,7 @@
                                     @endforeach
                                 </td>
                                 <td><x-status-badge tone="plain">{{ __('external.status.' . $p->status()) }}</x-status-badge></td>
-                                <td class="text-xs">{{ $p->expires_at?->fdate() }}</td>
+                                <td class="text-xs">{{ $p->expires_at?->orgTz()->fdate() }}</td>
                                 <td class="text-right">
                                     @if ($canManage && $p->revoked_at === null)
                                         <x-action-form :action="route('external.revoke', $p)"

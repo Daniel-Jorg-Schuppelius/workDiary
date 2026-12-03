@@ -17,6 +17,7 @@ use App\Models\Hr\UserQualification;
 use App\Models\Platform\User;
 use App\Services\Notification\DeadlineScans\{AbstractDeadlineScan, DeadlineScanOptions};
 use App\Services\Notification\NotificationDispatcher;
+use App\Support\Query\DateRange;
 use App\Support\Tz;
 
 /**
@@ -39,11 +40,10 @@ class QualificationExpiryScan extends AbstractDeadlineScan {
         return $this->runScan($dispatcher, [
             'affected' => fn(UserQualification $assignment): ?User => $assignment->user,
             'require_affected' => true,
+            'organization' => fn(UserQualification $assignment): ?int => $assignment->user?->organization_id,
             'due' => [
                 'query' => fn() => UserQualification::query()
-                    ->whereNotNull('valid_until')
-                    ->whereDate('valid_until', '>=', $today)
-                    ->whereDate('valid_until', '<=', $today->copy()->addDays($expiringDays))
+                    ->whereBetween('valid_until', DateRange::days($today, $today->addDays($expiringDays)))
                     ->with(['user', 'qualification']),
                 'event' => NotificationEvent::QualificationExpiring,
                 'payload' => fn(UserQualification $assignment): array => $this->qualificationPayload($assignment),

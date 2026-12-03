@@ -19,7 +19,7 @@ use App\Models\Procurement\PurchaseOrder;
 use App\Models\Supplier\Supplier;
 use App\Services\Cockpit\Contracts\CockpitPanel;
 use App\Services\Licensing\FeatureFlagResolver;
-use App\Support\CarbonFmt;
+use App\Support\{CarbonFmt, Tz};
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
@@ -61,7 +61,7 @@ final class PurchaseOrderCockpitPanel implements CockpitPanel {
                 'subtitle' => null,
                 'badge' => $o->status->label(),
                 'tone' => in_array($o->status, [PurchaseOrderStatus::Ordered, PurchaseOrderStatus::PartiallyReceived], true) ? 'info' : 'ghost',
-                'date' => $o->created_at !== null ? CarbonFmt::fdate($o->created_at) : null,
+                'date' => $o->created_at !== null ? CarbonFmt::fdate(Tz::day($o->created_at)) : null,
             ], $query->orderByDesc('created_at')->orderByDesc('id')->limit(self::LIMIT)->get()->all()),
         ]);
     }

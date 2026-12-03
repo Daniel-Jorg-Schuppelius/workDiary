@@ -33,7 +33,7 @@
                 </td>
                 <td>{{ $submission->title }}@if ($submission->note)<span class="block text-xs text-muted">{{ $submission->note }}</span>@endif</td>
                 <td><x-status-badge tone="ghost" outline>{{ $submission->hr_category->label() }}</x-status-badge></td>
-                <td class="text-sm">{{ $submission->created_at?->fdate() }}</td>
+                <td class="text-sm">{{ $submission->created_at?->orgTz()->fdate() }}</td>
                 <td class="text-right">
                     <div class="flex justify-end gap-1">
                         <x-icon-btn icon="download" tone="outline" size="xs" :href="route('personnel-file.submissions.download', $submission)" :label="__('hr.personnel_file.action.download')" />

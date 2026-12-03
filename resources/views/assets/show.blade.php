@@ -71,7 +71,7 @@
                         </div>
                     @endif
                 </div>
-                <div class="flex items-center gap-2">
+                <div class="flex flex-wrap items-center gap-2">
                     @if ($canUnblock && $assetStatusValue === \App\Enums\Asset\AssetStatus::Blocked->value)
                         <x-action-form :action="route('assets.unblock', $asset)">
                             <x-icon-btn icon="lock_open" tone="success" size="sm" type="submit" show-label>{{ __('Sperre aufheben') }}</x-icon-btn>
@@ -543,7 +543,7 @@
                                             <span class="text-muted">—</span>
                                         @endif
                                     </td>
-                                    <td class="text-base-content/70">{{ optional($defect->reported_at)->fdate() ?: '—' }}</td>
+                                    <td class="text-base-content/70">{{ $defect->reported_at?->orgTz()->fdate() ?: '—' }}</td>
                                     @if ($canManageDefects)
                                         <td class="text-end">
                                             @if ($defect->status->isOpen())
@@ -562,7 +562,7 @@
                                                             :label="__('Ausbuchen')" class="join-item" data-entry-modal-trigger />
                                                 </div>
                                             @else
-                                                <span class="text-xs text-muted">{{ optional($defect->resolved_at)->fdate() }}</span>
+                                                <span class="text-xs text-muted">{{ $defect->resolved_at?->orgTz()->fdate() }}</span>
                                             @endif
                                         </td>
                                     @endif

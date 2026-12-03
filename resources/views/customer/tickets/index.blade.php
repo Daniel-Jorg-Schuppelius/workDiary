@@ -64,7 +64,7 @@
                 <td class="whitespace-nowrap font-mono text-sm">{{ $ticket->ticket_no }}</td>
                 <td><a class="link link-hover" href="{{ route('customer.tickets.show', $ticket) }}">{{ $ticket->title }}</a></td>
                 <td><x-status-badge size="sm" :tone="$ticket->status->isResolved() ? 'success' : 'info'" outline>{{ $ticket->status->label() }}</x-status-badge></td>
-                <td class="whitespace-nowrap">{{ $ticket->reported_at?->isoFormat('L') }}</td>
+                <td class="whitespace-nowrap">{{ $ticket->reported_at?->orgTz()->isoFormat('L') }}</td>
             </tr>
         @empty
             <x-table.empty :colspan="4" icon="confirmation_number" :title="__('Keine Tickets vorhanden.')" compact />

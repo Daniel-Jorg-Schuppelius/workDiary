@@ -22,7 +22,7 @@ use App\Models\Platform\{Organization, Team, User};
 use App\Models\Project\Project;
 use App\Models\Time\{Attendance, AttendanceCheckpoint};
 use App\Services\Learning\{LearningDossierArchive, LearningDossierPdfRenderer, QualificationDossierService};
-use App\Support\{MorphMap, Sqid};
+use App\Support\{MorphMap, Sqid, Tz};
 use App\Support\Query\DateRange;
 use CommonToolkit\Helper\Data\JsonHelper;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
@@ -225,7 +225,7 @@ class LearningDossierController extends Controller {
                 ->where('left_at', '>=', $from->toDateString())
                 ->orWhere(fn ($locked) => $locked
                     ->whereNull('left_at')
-                    ->where(fn ($query) => $query->whereNull('deactivated_at')->orWhere('deactivated_at', '>', $from))))
+                    ->where(fn ($query) => $query->whereNull('deactivated_at')->orWhere('deactivated_at', '>', Tz::dayBounds($from, $from)[0]))))
             ->orderBy('name');
     }
 

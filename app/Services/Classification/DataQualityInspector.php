@@ -12,6 +12,7 @@ namespace App\Services\Classification;
 
 use App\Enums\Classification\{ClassificationDomain, ClassificationRequirementPhase};
 use App\Models\Diary\DiaryEntry;
+use App\Support\Tz;
 use Illuminate\Support\Str;
 
 /**
@@ -99,7 +100,7 @@ class DataQualityInspector {
                 'id' => (int) $entry->id,
                 'sqid' => (string) $entry->getRouteKey(),
                 'title' => $this->entryTitle($entry),
-                'date' => $entry->start_at?->toDateString(),
+                'date' => Tz::toLocal($entry->start_at)?->toDateString(),
                 'gaps' => $entryGaps,
             ];
         }

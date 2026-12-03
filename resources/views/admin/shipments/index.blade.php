@@ -110,7 +110,10 @@
                                         @endif
                                     </td>
                                     <td>
-                                        @if ($connection->isActive())
+                                        @if ($connection->isActive() && in_array($connection->carrier, $switchedOff, true))
+                                            <x-status-badge tone="warning">{{ __('plugins.switched_off.badge') }}</x-status-badge>
+                                            <div class="text-xs text-warning">{{ __('shipping.carrier_switched_off', ['carrier' => strtoupper($connection->carrier)]) }}</div>
+                                        @elseif ($connection->isActive())
                                             <x-status-badge tone="success">{{ __('shipping.status_label.active') }}</x-status-badge>
                                         @else
                                             <x-status-badge>{{ __('shipping.status_label.inactive') }}</x-status-badge>

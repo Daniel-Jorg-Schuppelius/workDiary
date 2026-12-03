@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace App\Models\Auth;
 
 use App\Enums\Auth\TwoFactorType;
+use App\Models\Concerns\HasSqid;
 use App\Models\Platform\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -26,6 +27,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property array<string,mixed>|null $data
  */
 class TwoFactorCredential extends Model {
+    use HasSqid;
+
     protected $table = 'two_factor_credentials';
 
     protected $fillable = [

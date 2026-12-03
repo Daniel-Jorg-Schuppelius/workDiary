@@ -119,7 +119,7 @@ class AssetComplianceReportController extends Controller {
             ->get();
 
         $events = AssetInspectionEvent::query()
-            ->whereBetween('performed_at', [$from, $to])
+            ->whereBetween('performed_at', Tz::dayBounds($from, $to))
             ->with(['asset', 'performer', 'certificate', 'assignment.profile'])
             ->get();
 
@@ -157,7 +157,7 @@ class AssetComplianceReportController extends Controller {
                 ->all(),
             'deviations' => $failed->map(fn (AssetInspectionEvent $e) => [
                 'asset' => $e->asset->name ?? '—',
-                'performed_at' => $e->performed_at->toDateTimeString(),
+                'performed_at' => AssetInspectionEvent::performedLabel($e->performed_at),
                 'note' => $e->note,
             ])->values()->all(),
         ];

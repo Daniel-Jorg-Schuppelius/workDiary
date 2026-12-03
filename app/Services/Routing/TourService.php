@@ -593,8 +593,9 @@ class TourService implements InspectionTourPlanner {
                 'vehicle_id' => $tour->vehicle_id,
                 'tour_id' => $tour->id,
                 'date' => $tour->tour_date,
-                'started_at' => $startedAt,
-                'ended_at' => $endedAt,
+                // Die Tour führt UTC, das Fahrtenbuch die Ortszeit des Fahrers (MVP-1960).
+                'started_at' => TravelLog::wallTime($startedAt, $tour->user),
+                'ended_at' => TravelLog::wallTime($endedAt, $tour->user),
                 'duration_minutes' => $durationSeconds !== null ? (int) ceil($durationSeconds / 60) : 0,
                 'from_address' => $leg['from_address'],
                 'to_address' => $leg['to_address'],

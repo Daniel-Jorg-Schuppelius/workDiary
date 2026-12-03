@@ -247,6 +247,23 @@ class PortalInsightsTest extends TestCase {
         $this->get(route('customer.invoices.index', ['month' => 9]))->assertOk()->assertSee(__('customer_portal.invoices_list.empty_filtered'));
     }
 
+    /** MVP-1952: Ein Ticket von 00:30 Uhr am 1. Juli zählt zum Juli, eines von 00:30 Uhr am Neujahrstag zum neuen Jahr. */
+    public function test_tickets_count_by_the_local_day(): void {
+        $this->organization->update(['timezone' => 'Europe/Berlin']);
+        $this->setVisibility(['insights', 'tickets']);
+        $base = ['organization_id' => $this->organization->id, 'customer_id' => $this->customer->id];
+        ServiceTicket::factory()->create($base + ['reported_at' => '2026-06-30 22:30:00', 'resolved_at' => '2026-07-31 22:30:00', 'status' => ServiceTicketStatus::Done->value]);
+        ServiceTicket::factory()->create($base + ['reported_at' => '2025-12-31 23:30:00']);
+        $this->actingAs($this->portalUser, 'customer');
+
+        $page = $this->get(route('customer.insights.index', ['year' => 2026]))->assertOk();
+        $tickets = $page->viewData('tickets');
+        $this->assertSame([2, 1], [$tickets['opened'], $tickets['resolved']]);
+        $this->assertSame([1, 0, 1], [$tickets['series'][0]['opened'], $tickets['series'][5]['opened'], $tickets['series'][6]['opened']]);
+        $this->assertSame(1, $tickets['series'][7]['resolved']);
+        $this->assertSame([2026], $page->viewData('years'));
+    }
+
     public function test_ticket_section_counts_own_tickets_and_hides_average_below_threshold(): void {
         $other = Customer::factory()->create(['organization_id' => $this->organization->id]);
         $this->setVisibility(['insights', 'tickets']);

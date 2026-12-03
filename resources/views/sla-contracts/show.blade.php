@@ -133,7 +133,7 @@
                         <progress class="progress w-full {{ $u['threshold_reached'] ? 'progress-warning' : 'progress-success' }}"
                                   value="{{ min(100, $u['percentage']) }}" max="100"></progress>
                         <div class="mt-0.5 text-xs tabular-nums text-muted">
-                            {{ number_format($u['consumed_minutes'] / 60, 1) }} / {{ number_format($u['included_minutes'] / 60, 1) }} {{ __('Std.') }}
+                            {{ \CommonToolkit\Helper\Data\NumberHelper::toGermanFormat($u['consumed_minutes'] / 60, 1) }} / {{ \CommonToolkit\Helper\Data\NumberHelper::toGermanFormat($u['included_minutes'] / 60, 1) }} {{ __('Std.') }}
                             @if ($u['over_minutes'] > 0)
                                 <span class="text-error"> · {{ __(':min Min. über Kontingent', ['min' => $u['over_minutes']]) }}</span>
                             @endif

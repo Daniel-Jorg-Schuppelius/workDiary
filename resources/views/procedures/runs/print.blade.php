@@ -58,7 +58,7 @@
     {{-- Kopf --}}
     <h1>{{ __('procedure.print.title') }}: {{ $tpl?->displayName() ?? '—' }}</h1>
     <div class="meta">
-        {{ __('procedure.print.generatedAt') }} {{ $generatedAt->format('Y-m-d H:i') }}
+        {{ __('procedure.print.generatedAt') }} {{ $generatedAt->orgTz()->format('Y-m-d H:i') }}
         — {{ __('procedure.print.run') }} #{{ $run->id }}
         — {{ __('procedure.field.status') }}: {{ $run->status->label() }}
     </div>
@@ -163,7 +163,7 @@
                             <td>
                                 {{ $dev->proposed_action?->label() ?? '—' }}
                                 @if ($dev->risk_accepted_at)
-                                    <div class="muted" style="font-size:9px">{{ __('procedure.print.riskAccepted') }}: {{ optional($dev->riskAcceptedBy)->name }} ({{ $dev->risk_accepted_at->format('Y-m-d') }})</div>
+                                    <div class="muted" style="font-size:9px">{{ __('procedure.print.riskAccepted') }}: {{ optional($dev->riskAcceptedBy)->name }} ({{ $dev->risk_accepted_at->orgTz()->format('Y-m-d') }})</div>
                                 @endif
                             </td>
                         </tr>

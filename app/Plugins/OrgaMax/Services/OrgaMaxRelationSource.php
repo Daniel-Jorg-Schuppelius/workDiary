@@ -21,6 +21,7 @@ use App\Plugins\OrgaMax\Models\OrgaMaxInvoice;
 use App\Plugins\OrgaMax\OrgaMaxPlugin;
 use App\Services\Billing\Contracts\DocumentRelationSource;
 use App\Services\Billing\Dto\{DocumentNode, DocumentRef, DocumentRelation};
+use App\Support\Tz;
 
 /**
  * orgaMAX im Belegverbund (MVP-1158): Übergabe → Auftrag in orgaMAX →
@@ -39,7 +40,7 @@ final class OrgaMaxRelationSource implements DocumentRelationSource {
                 ref: DocumentRef::external(OrgaMaxPlugin::ID, 'order', (string) $reference->external_id),
                 label: (string) __('orgamax::orgamax.relations.order'),
                 number: $reference->external_number,
-                date: $reference->synced_at,
+                date: Tz::toLocal($reference->synced_at),
                 system: 'orgaMAX',
             ), DocumentRelationKind::Counterpart)] : [];
         }
@@ -60,7 +61,7 @@ final class OrgaMaxRelationSource implements DocumentRelationSource {
                 ref: DocumentRef::external(OrgaMaxPlugin::ID, $issued[1]->value, (string) $reference->external_id),
                 label: $issued[1]->label(),
                 number: $reference->external_number,
-                date: $reference->synced_at,
+                date: Tz::toLocal($reference->synced_at),
                 system: 'orgaMAX',
             ), DocumentRelationKind::Counterpart)] : [];
         }

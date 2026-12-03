@@ -80,7 +80,7 @@
                     <td>
                         <x-status-badge size="xs" :tone="$task->status->tone()">{{ $task->status->label() }}</x-status-badge>
                         @if ($task->status === \App\Enums\Operations\OperationsTaskStatus::Snoozed && $task->snoozed_until)
-                            <div class="text-xs text-muted">{{ __('operations.field.snooze_until') }} {{ $task->snoozed_until->fdate() }}</div>
+                            <div class="text-xs text-muted">{{ __('operations.field.snooze_until') }} {{ $task->snoozed_until->orgTz()->fdate() }}</div>
                         @endif
                         @if ($task->note)
                             <div class="text-xs text-muted" title="{{ $task->note }}">{{ \Illuminate\Support\Str::limit($task->note, 40) }}</div>

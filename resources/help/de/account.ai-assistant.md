@@ -1,7 +1,7 @@
 ---
 title: "KI-Assistent verbinden"
 topic: account.ai-assistant
-version: 1
+version: 2
 keywords:
     - ChatGPT
     - Claude
@@ -47,3 +47,8 @@ sich dort jederzeit widerrufen.
 Organisationseinstellungen unter „KI-Assistenten (MCP)“. Ist das
 ausgeschaltet, gibt es keine neue Anbindung; bestehende Zugänge liefern keine
 Werkzeuge mehr und lassen sich nicht erneuern.
+
+**Tage und Uhrzeiten:** Fragen Sie nach Aufträgen oder Terminen eines Zeitraums,
+zählen die Tage in der Zeitzone Ihrer Organisation. Ein Auftrag um 00:30 Uhr
+gehört also zu dem Tag, der gerade begonnen hat. Das gilt auch, wenn Sie in
+Ihrem Profil eine andere Zeitzone gewählt haben.

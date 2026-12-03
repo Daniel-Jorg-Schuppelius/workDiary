@@ -25,7 +25,7 @@ use App\Services\Attachments\FileAttacher;
 use App\Services\Fields\{FieldSchema, FieldValues};
 use App\Services\Form\{FormService, FormSubmissionPdfRenderer};
 use App\Services\Support\Content\ContentSubjectResolver;
-use App\Support\Sqid;
+use App\Support\{Sqid, Tz};
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\{JsonResponse, RedirectResponse, Request, Response};
 use Illuminate\Support\Facades\{Auth, Gate};
@@ -85,7 +85,7 @@ class FormSubmissionController extends Controller {
             ->submitted()
             ->with(['template', 'submitter'])
             ->with($this->subjects->eagerLoad(FormSubmission::class))
-            ->whereBetween('submitted_at', [$range['from']->startOfDay(), $range['to']->endOfDay()])
+            ->whereBetween('submitted_at', Tz::dayBounds($range['from'], $range['to']))
             ->orderByDesc('submitted_at');
 
         if (! $canViewAll) {

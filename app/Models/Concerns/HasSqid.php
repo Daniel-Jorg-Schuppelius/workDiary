@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace App\Models\Concerns;
 
+use App\Models\Contracts\AcceptsNumericRouteKey;
 use App\Support\SqidEncoder;
 use Illuminate\Database\Eloquent\Model;
 
@@ -21,7 +22,8 @@ use Illuminate\Database\Eloquent\Model;
  * weiterhin nur das Modell binden — das Routing-Segment ist dann der Sqid.
  *
  * Eingehende numerische IDs werden NICHT mehr akzeptiert (harter Cut):
- * `resolveRouteBinding` liefert `null`, was Laravel als 404 behandelt.
+ * `resolveRouteBinding` liefert `null`, was Laravel als 404 behandelt. Ausnahme
+ * sind Modelle mit {@see AcceptsNumericRouteKey}.
  *
  * @property int $id
  *
@@ -65,6 +67,9 @@ trait HasSqid {
         }
 
         $id = $this->sqidEncoder()->decode(static::class, (string) $value);
+        if ($id === null && $this instanceof AcceptsNumericRouteKey && ctype_digit((string) $value)) {
+            $id = (int) $value;
+        }
         if ($id === null) {
             return null;
         }

@@ -228,8 +228,8 @@ class SupplierController extends Controller {
                     $s->country,
                     $s->currency->value,
                     $s->active ? 'ja' : 'nein',
-                    $s->archived_at?->format('Y-m-d') ?? '',
-                    $s->created_at?->format('Y-m-d') ?? '',
+                    Tz::toLocal($s->archived_at)?->format('Y-m-d') ?? '',
+                    Tz::toLocal($s->created_at)?->format('Y-m-d') ?? '',
                     ...$customFields->exportRow($s),
                 ];
             }

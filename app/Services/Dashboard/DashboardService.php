@@ -339,8 +339,7 @@ class DashboardService {
             $tripsThisMonth = PerDiemTrip::query()
                 ->where('user_id', $user->id)
                 ->where('organization_id', $orgId)
-                ->where('started_at', '>=', $monthStart)
-                ->where('started_at', '<=', $monthEnd)
+                ->whereBetween('started_at', Tz::dayBounds($monthStart, $monthEnd))
                 ->count();
 
             $tripDrafts = PerDiemTrip::query()

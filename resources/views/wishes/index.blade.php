@@ -117,7 +117,7 @@
                             </div>
                         @endif
                     </td>
-                    <td class="whitespace-nowrap text-sm tabular-nums">{{ $wish->created_at?->fdate() }}</td>
+                    <td class="whitespace-nowrap text-sm tabular-nums">{{ $wish->created_at?->orgTz()->fdate() }}</td>
                     <td class="whitespace-nowrap text-right">
                         @can('update', $wish)
                             <x-icon-btn icon="edit" data-entry-modal-trigger :href="route('wishes.edit', $wish) . '?dialog=1'" :label="__('wishes.action.edit')" />

@@ -28,7 +28,7 @@ use App\Models\Supplier\Supplier;
 use App\Services\Invoicing\EInvoice\{IncomingEInvoiceService, IncomingInvoiceQueue, IncomingInvoiceTransferGate, IncomingInvoiceTransferService};
 use App\Services\Invoicing\GiroCode\GiroCodeReader;
 use App\Services\Invoicing\Mail\IncomingMailOriginRefresher;
-use App\Support\{CarbonFmt, ErrorText, SortableQuery, Sqid};
+use App\Support\{CarbonFmt, ErrorText, SortableQuery, Sqid, Tz};
 use CommonToolkit\Helper\Data\CryptoHelper;
 use CommonToolkit\Helper\FileSystem\File;
 use ERechnungToolkit\Generators\InvoiceHtmlGenerator;
@@ -80,7 +80,7 @@ class IncomingInvoiceController extends Controller {
 
         $open = [IncomingInvoiceTransferStatus::Pending, IncomingInvoiceTransferStatus::Waiting];
         $failed = [IncomingInvoiceTransferStatus::Failed];
-        [$from, $to] = $this->globalDateRangeBounds();
+        $bounds = Tz::dayBounds(...$this->globalDateRangeBounds());
 
         $query = match ($tab) {
             'assign' => IncomingEInvoice::query()->visibleTo($user)->awaitingAssignment(),
@@ -91,7 +91,7 @@ class IncomingInvoiceController extends Controller {
             'duplicates' => IncomingEInvoice::query()->visibleTo($user)->openDuplicates(),
             'rejected' => IncomingEInvoice::query()->visibleTo($user)->rejected(),
             // Aufgeteilte Sammel-PDF (Feature 208): in der Liste stehen ihre Teile, der Sammel-Eingang bleibt am Original.
-            default => IncomingEInvoice::query()->visibleTo($user)->where('status', '!=', IncomingEInvoiceStatus::Split->value)->whereBetween('received_at', [$from, $to]),
+            default => IncomingEInvoice::query()->visibleTo($user)->where('status', '!=', IncomingEInvoiceStatus::Split->value)->whereBetween('received_at', $bounds),
         };
         $query->with(['document', 'supplier:id,name,is_collective', 'customer:id,name,is_collective', 'duplicateOf:id,status'])
             ->when(in_array($tab, ['transfer', 'failed'], true), static fn ($q) => $q->with('transfers'))

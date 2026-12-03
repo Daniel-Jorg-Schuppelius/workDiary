@@ -43,7 +43,7 @@
                     <td class="text-right tabular-nums">{{ \CommonToolkit\Helper\Data\NumberHelper::toGermanFormat((float) $value->value, 1) }}</td>
                     <td>{{ __('contract.price_index.source.' . $value->source) }}</td>
                     <td>
-                        <span class="wd-badge badge-{{ $value->status->tone() }}">{{ $value->status->label() }}</span>
+                        <x-status-badge :tone="$value->status->tone()">{{ $value->status->label() }}</x-status-badge>
                         @if ($value->approver !== null)<span class="text-xs text-muted">{{ $value->approver->name }}</span>@endif
                     </td>
                     <td class="text-right">

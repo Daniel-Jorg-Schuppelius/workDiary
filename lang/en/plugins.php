@@ -37,4 +37,11 @@ return [
         'hint_setting' => 'For an instance on your own network, enable the plugin setting “:setting”.',
         'hint_operator' => 'Only the operator of your installation can allow a target on your own network (PLUGINS_PRIVATE_NETWORK_TARGETS).',
     ],
+
+    // Anbindung, deren Plugin die Organisation abgeschaltet hat (PluginTenantGate).
+    'switched_off' => [
+        'badge' => 'Plugin switched off',
+        'hint' => 'The plugin “:plugin” is switched off. Until you switch it on again, this connection neither fetches nor sends anything.',
+        'action' => 'Plugin settings',
+    ],
 ];

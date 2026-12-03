@@ -162,7 +162,7 @@
                                             <div class="text-xs text-muted">{{ implode(' ', $asset->review_notes) }}</div>
                                         @endif
                                     </td>
-                                    <td class="text-sm text-base-content/70">{{ $asset->created_at->fdate() }}</td>
+                                    <td class="text-sm text-base-content/70">{{ $asset->created_at->orgTz()->fdate() }}</td>
                                     <td class="text-right">
                                         <div class="flex justify-end gap-1">
                                             <x-icon-btn icon="visibility" data-entry-modal-trigger

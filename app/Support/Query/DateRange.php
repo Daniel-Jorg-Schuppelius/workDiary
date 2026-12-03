@@ -12,7 +12,9 @@ declare(strict_types=1);
 
 namespace App\Support\Query;
 
-use Carbon\CarbonImmutable;
+use App\Models\Platform\Organization;
+use App\Support\Tz;
+use Carbon\{CarbonImmutable, CarbonInterface};
 use DateTimeInterface;
 use Illuminate\Contracts\Database\Query\Builder;
 
@@ -29,10 +31,8 @@ use Illuminate\Contracts\Database\Query\Builder;
  *     `due_on`): Bereichsvergleich über die Tagesgrenzen, beide Tage
  *     einschließlich.
  *   - {@see whereTimestampBetween()} für DATETIME/TIMESTAMP (`start_at`,
- *     `created_at`): halboffenes Intervall `[from 00:00:00, to+1 Tag
- *     00:00:00)` — exakt dieselbe Menge wie `DATE(spalte) BETWEEN from AND to`,
- *     nur ohne Funktion auf der Spalte. Für einseitige Vergleiche liefern
- *     {@see dayStart()}/{@see dayAfter()} dieselben Grenzen.
+ *     `created_at`): die Ortstage von/bis, ohne Funktion auf der Spalte. Für
+ *     einseitige Vergleiche liefert {@see Tz::dayBounds()} dieselben Grenzen.
  *
  * SQLite-Falle bei Obergrenzen (CI-Testsuite läuft auf SQLite!): Eloquents
  * `date`-Cast speichert auch in DATE-Spalten `Y-m-d 00:00:00`, und SQLite
@@ -44,11 +44,9 @@ use Illuminate\Contracts\Database\Query\Builder;
  * egal ob der gespeicherte Wert einen Zeitanteil trägt. Untergrenzen (`>=`
  * {@see day()}) und strikte `<` gegen {@see day()} sind auf beiden Engines korrekt.
  *
- * Zeitzonen-Semantik: Die Tagesgrenzen entstehen aus den übergebenen Werten, es
- * wird NICHT umgerechnet — genau wie `whereDate()`, das die gespeicherte
- * (UTC-)Zeit zerlegt. Wer lokale Tagesgrenzen braucht, übergibt sie bereits
- * lokal aufgelöst ({@see \App\Support\Tz::startOfDay()}); eine Umrechnung hier
- * würde bestehende Ergebnismengen verschieben.
+ * Zeitzonen-Semantik: Nur {@see whereTimestampBetween()} rechnet in Ortstage um.
+ * {@see dayStart()}, {@see dayAfter()} und die Grenzen für DATE-Spalten entstehen
+ * aus den übergebenen Werten; an Zeitstempeln bildeten sie den UTC-Tag.
  *
  * CommonToolkit hat bewusst keine Entsprechung: dessen `DateHelper` rechnet auf
  * DateTime-Werten, nicht auf Query-Buildern.
@@ -74,11 +72,9 @@ final class DateRange {
         return [self::day($from), self::dayEnd($to)];
     }
 
-    /** DATETIME-/TIMESTAMP-Spalte: halboffenes Intervall über die Tagesgrenzen. */
-    public static function whereTimestampBetween(Builder $query, string $column, DateTimeInterface|string $from, DateTimeInterface|string $to): void {
-        $query
-            ->where($column, '>=', self::dayStart($from))
-            ->where($column, '<', self::dayAfter($to));
+    /** DATETIME-/TIMESTAMP-Spalte: die Ortstage von $from bis $to, beide einschließlich (MVP-1959). */
+    public static function whereTimestampBetween(Builder $query, string $column, CarbonInterface|string $from, CarbonInterface|string $to, ?Organization $organization = null): void {
+        $query->whereBetween($column, Tz::dayBounds($from, $to, $organization));
     }
 
     /** Tagesdatum als `Y-m-d` — Vergleichswert für DATE-Spalten. */

@@ -8,6 +8,31 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/)
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-03
+
+Phasen 190 bis 198 seit 1.5.0 (MVP-1831–1964).
+
+Phase 190 (MVP-1832–1843): offene Punkte des Vollscans vom 29.11.2026, dazu
+Mail-Dateien über das Toolkit (MVP-1831). Phase 191 (MVP-1844–1859):
+Empfängerprüfung, Zeit-Importe und mehrere Vorgänge je Kunde bei Lexoffice und
+orgaMAX. Phase 192 (MVP-1860–1873): Datumsgrenzen, Lagerbewertung und
+Offline-Sync. Phasen 193 und 194 (MVP-1874–1900): Wareneingang in Fremdwährung,
+Quarantäne, Inventur je Charge, „Erneut senden“ für gescheiterte Übertragungen.
+Phase 195 (MVP-1901–1925): Seriennummern in Auslieferung und Fertigung,
+RMA-Reparatur, abgeschaltete Plugins, Steuerkennzeichen am Belegtag. Phase 196
+(MVP-1926–1940): eine Sperrfolge im Lager, Rückruf von Bauteilen, Fristen nach
+Ortstag. Phase 197 (MVP-1941–1950): Ortstag in Anzeige und Vorbelegung,
+gemessene Gleichzeitigkeit, Zahlungsfrist an Lexware. Phase 198
+(MVP-1951–1964): Ortszeit in Anzeigen, Filtern und Berichten, Suche in Listen,
+Adressen ohne Nummern, Reisen mit oder ohne Übernachtung, Anzeige am Handy.
+
+Vor dem Update die „Hinweise zum Update“ am Ende dieses Abschnitts lesen: elf
+Migrationen, mehrere einmalige Prüfläufe und einige Stellen, die jetzt strenger
+prüfen.
+
+Berichte im Doku-Repository unter `chronik/umsetzungen/` (`phase190-…` bis
+`phase198-…`).
+
 ### Hinzugefügt
 
 - Verträge (`MVP-1838`): Offene Vertragspflichten lassen sich über den Stift
@@ -139,8 +164,18 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/)
 - Kundenmaterial (`MVP-1937`): Die Entnahme serienpflichtiger Ware für einen
   Kunden verlangt die Seriennummern; fehlende lassen sich im selben Schritt
   nacherfassen. Beim Zurückbuchen wählen Sie, welche Nummern zurückkommen.
+- Reisen (`MVP-1962`): Geht eine Reise über Mitternacht, fragt das Formular
+  „Auswärts übernachtet?“. Ohne Übernachtung, etwa bei Nachtarbeit, gibt es die
+  Verpflegungspauschale nur ab mehr als 8 Stunden. Gerechnet wird die günstigere
+  Möglichkeit: jeder Tag für sich oder beide Tage zusammen (§ 9 Abs. 4a EStG,
+  BMF-Schreiben vom 25.11.2020, Rz. 47). Ältere Reisen bleiben unverändert.
+
 ### Geändert
 
+- KI-Schnittstelle (`MVP-1963`): Fragt ein KI-Assistent nach Aufträgen, Terminen
+  oder offenen Posten, zählt der Tag in der Zeitzone der Organisation. Die
+  REST-API zählt weiter nach Weltzeit (UTC); die API-Beschreibung und die Hilfe
+  sagen das jetzt.
 - Externe Rechnungen (`MVP-1843`): easybill, sevDesk und orgaMAX lesen die
   zuordenbaren Rechnungen über eine gemeinsame Stelle; weitere Abfragen von
   Fremdreferenzen laufen über die Scopes von `ExternalReference`.
@@ -440,6 +475,32 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/)
   ein Prüfdienstleister nur den Tag, steht keine erfundene Uhrzeit mehr dabei.
   Tabellen unter Diagrammen zeigen Zahlen mit Komma; der Fertigungsauftrag
   lässt sich am Handy nicht mehr seitlich schieben.
+- Datum und Uhrzeit (`MVP-1951`, `MVP-1952`, `MVP-1958`, `MVP-1959`): Listen,
+  PDFs, Mails, Exporte, Filter und Berichte nehmen Ortstag und Ortszeit. Mail,
+  Push und SMS nennen die Zeit des Empfängers, Kundenmails die der Organisation.
+  Änderungsfenster im Helpdesk werden als Ortszeit eingegeben. Vorgänge aus der
+  Nacht zählen zum neuen Tag, einzelne Zahlen in Berichten ändern sich dadurch.
+- Suche (`MVP-1953`): Das Auftragsbuch findet Titel, Adresse, Kunde, Projekt,
+  Gerät, Personen und die Nummer („#123“). Auch Projekte, Kunden, Lieferanten,
+  Geräte, Artikel, Schlüssel, Seriennummern, Lager- und Buchungsjournal finden
+  mehr.
+- Aufträge (`MVP-1954`): Antwortet der Adress-Dienst nicht, wartet „Auftrag
+  anlegen“ höchstens rund fünf Sekunden; die Koordinaten folgen danach.
+- Internetadressen (`MVP-1955`): Adressen zeigen keine internen Nummern mehr.
+- Anzeige (`MVP-1956`): Breite Tabellen schieben sich am Handy in sich selbst,
+  42 Etiketten haben Abstand, abgeschaltete Plugins sind als solche erkennbar.
+- Rückruf (`MVP-1957`): Ging ein Stück beim Aktivieren gerade raus, fehlte es in
+  der Liste und galt als gesperrt. Doppelte Anschreiben und Reklamationen durch
+  zwei Klicks sind ausgeschlossen. Weitere gleichzeitige Abläufe gemessen.
+- Verpflegungspauschale und Disposition (`MVP-1960`): Reisen aus dem Fahrtenbuch,
+  Ruhezeiten und Überschneidungen rechnen durchgehend mit der Ortszeit.
+- Reisen (`MVP-1961`): Beim Bearbeiten einer Reise gingen eingetragene Mahlzeiten
+  verloren, die Pauschale war dann zu hoch.
+- Anzeige (`MVP-1964`): Knopfreihen und Aufklappmenüs sind am Handy vollständig
+  zu sehen. Der Sonntag ist im Auftragsbuch und in den Diensten am richtigen Tag
+  rot. Die Rückfrage zum Rückruf hat keine zwei Knöpfe „Abbrechen“ mehr. Zahlen
+  zeigen ein Komma, „1 Tag“ steht in der Einzahl, der Demo-Hinweis liegt nicht
+  mehr unter dem Menü.
 ### Hinweise zum Update
 
 - Neuer täglicher Lauf `incoming-invoices:cleanup` (03:55). Wer Mailtexte
@@ -520,6 +581,19 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/)
   „Teilweise geliefert“ stehen, stellt sie von Hand um.
 - Lagerbewertung: Nach einem früheren Wechsel des Verfahrens einmal
   `inventory:valuation-check` laufen lassen.
+- Rückruf: Frühere Rückrufe auf Nummern prüfen, die „gesperrt“ sind, aber an
+  einer Auslieferung hängen; sie können in der Liste fehlen.
+- Adressen: Alte Links mit interner Nummer gelten nur noch für Zeitkorrektur,
+  Zeitexport, Lieferantenkatalog und Datenschutz-Anhang.
+- Helpdesk: Offene Änderungsfenster prüfen; alte erscheinen ein bis zwei Stunden
+  später als eingegeben.
+- DATEV und GDPdU: Wurde ein Monat schon exportiert, kann ein Vorgang vom
+  Monatsersten zwischen 0 und 2 Uhr im nächsten Export noch einmal stehen.
+- Reisen: Noch nicht genehmigte Reisen aus dem Fahrtenbuch einmal prüfen.
+- Migration `2027_05_11_100000` (Reisen: Übernachtung). Bei Entwürfen über
+  Mitternacht die neue Angabe ergänzen; ohne sie wird wie bisher mit Übernachtung
+  gerechnet. Vorbelegt ist „Nein“ unter 24 Stunden: Wer kurz mit Hotel reist,
+  stellt auf „Ja“.
 
 ## [1.5.0] - 2026-11-29
 

@@ -143,7 +143,7 @@
                                 @foreach ($documents[$field->key] ?? [] as $attachment)
                                     <div class="text-xs">
                                         <a class="link link-hover" href="{{ \App\Http\Controllers\Attachments\AttachmentController::downloadUrl($attachment) }}">{{ $attachment->original_name }}</a>
-                                        <span class="text-muted">· {{ $attachment->created_at?->fdate() }}</span>
+                                        <span class="text-muted">· {{ $attachment->created_at?->orgTz()->fdate() }}</span>
                                     </div>
                                 @endforeach
                                 @if ($canEdit)
@@ -238,7 +238,7 @@
                         @foreach ($versions as $version)
                             <li class="flex items-center justify-between gap-2 px-4 py-2">
                                 <a class="link link-hover" href="{{ route('leads.intakes.show', [$lead, $version]) }}">{{ __('lead_intake.revision', ['revision' => $version->revision]) }}</a>
-                                <span class="text-xs text-muted">{{ $version->stage->label() }} · {{ $version->decided_at?->fdate() ?? $version->created_at?->fdate() }}</span>
+                                <span class="text-xs text-muted">{{ $version->stage->label() }} · {{ $version->decided_at?->orgTz()->fdate() ?? $version->created_at?->orgTz()->fdate() }}</span>
                             </li>
                         @endforeach
                     </ul>

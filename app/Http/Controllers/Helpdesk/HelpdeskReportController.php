@@ -17,7 +17,7 @@ use App\Http\Controllers\Concerns\ResolvesGlobalDateRange;
 use App\Http\Controllers\Controller;
 use App\Models\ServiceTicket\SlaClockSegment;
 use App\Services\ServiceTicket\HelpdeskMetricsService;
-use App\Support\Tz;
+use App\Support\{OrganizationContext, Tz};
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\{Gate, URL};
@@ -69,7 +69,7 @@ class HelpdeskReportController extends Controller {
         // Segment-Anzahl je Wartegrund — Erwartungswert des Drilldowns
         // (die Kennzahl selbst bleibt Stunden).
         $waitingCounts = SlaClockSegment::query()
-            ->whereBetween('paused_from', [$from, $to])
+            ->whereBetween('paused_from', Tz::dayBounds($from, $to, OrganizationContext::current()))
             ->whereNotNull('paused_to')
             ->get(['reason'])
             ->countBy('reason');

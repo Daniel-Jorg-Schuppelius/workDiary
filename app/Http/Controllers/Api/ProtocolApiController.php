@@ -38,8 +38,8 @@ class ProtocolApiController extends Controller {
         parameters: [
             new OA\Parameter(name: 'type', in: 'query', required: false, schema: new OA\Schema(type: 'string', enum: ['acceptance', 'service', 'maintenance', 'handover', 'defect', 'inspection', 'siteVisit', 'other'])),
             new OA\Parameter(name: 'status', in: 'query', required: false, schema: new OA\Schema(type: 'string', enum: ['draft', 'in_review', 'signed', 'archived', 'superseded'])),
-            new OA\Parameter(name: 'from', in: 'query', required: false, description: 'occurred_at ≥ (Datum)', schema: new OA\Schema(type: 'string', format: 'date')),
-            new OA\Parameter(name: 'to', in: 'query', required: false, description: 'occurred_at ≤ (Datum)', schema: new OA\Schema(type: 'string', format: 'date')),
+            new OA\Parameter(name: 'from', in: 'query', required: false, description: 'occurred_at ab diesem Tag, gezählt nach Weltzeit (UTC)', schema: new OA\Schema(type: 'string', format: 'date')),
+            new OA\Parameter(name: 'to', in: 'query', required: false, description: 'occurred_at bis zu diesem Tag, gezählt nach Weltzeit (UTC)', schema: new OA\Schema(type: 'string', format: 'date')),
             new OA\Parameter(name: 'search', in: 'query', required: false, description: 'Titel (Teilstring)', schema: new OA\Schema(type: 'string')),
             new OA\Parameter(name: 'per_page', in: 'query', required: false, schema: new OA\Schema(type: 'integer', default: 25, maximum: 100)),
         ],

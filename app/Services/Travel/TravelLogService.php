@@ -377,7 +377,6 @@ class TravelLogService implements TravelLogRecorder {
             return;
         }
 
-        $tz = $log->organization !== null ? Tz::ofOrganization($log->organization) : Tz::current();
         $payload = [
             'organization_id' => $log->organization_id,
             'user_id' => $log->user_id,
@@ -388,8 +387,8 @@ class TravelLogService implements TravelLogRecorder {
             'travel_log_id' => $log->id,
             'date' => $log->date,
             // Fahrtenbuch führt Ortszeit, Zeiteinträge UTC (UI-Fuzz 2026-09-21).
-            'started_at' => CarbonImmutable::parse($log->started_at->format('Y-m-d H:i:s'), $tz)->utc(),
-            'ended_at' => CarbonImmutable::parse($log->ended_at->format('Y-m-d H:i:s'), $tz)->utc(),
+            'started_at' => $log->startInstant(),
+            'ended_at' => $log->endInstant(),
             'minutes' => $log->duration_minutes,
             'kind' => TimeEntryKind::Travel->value,
             'activity_type' => TimeEntryActivityType::Travel->value,

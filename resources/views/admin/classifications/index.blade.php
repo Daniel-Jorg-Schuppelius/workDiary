@@ -89,7 +89,7 @@
                                     </x-status-badge>
                                     @if (! $classification->active && $classification->deprecated_at)
                                         <div class="mt-1 text-xs text-muted" title="{{ __('Nicht mehr neu wählbar, für historische Daten weiterhin lesbar.') }}">
-                                            {{ __('Stillgelegt am :date', ['date' => $classification->deprecated_at->fdate()]) }}
+                                            {{ __('Stillgelegt am :date', ['date' => $classification->deprecated_at->orgTz()->fdate()]) }}
                                         </div>
                                     @endif
                                 </td>

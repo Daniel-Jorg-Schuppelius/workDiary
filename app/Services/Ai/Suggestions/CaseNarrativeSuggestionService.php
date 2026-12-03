@@ -22,6 +22,7 @@ use App\Services\Ai\Exceptions\AiException;
 use App\Services\Ai\Suggestions\Concerns\DecidesSuggestions;
 use App\Services\Ai\Support\CustomerNameMasker;
 use App\Services\Timeline\{DiaryEntryTimelineService, TimelineItem};
+use App\Support\Tz;
 
 /**
  * KI-Welle 2 — Kurznarrativ des Auftragsverlaufs (Feature 148, MVP-732;
@@ -72,7 +73,7 @@ class CaseNarrativeSuggestionService {
         $items = [];
         foreach ($events as $event) {
             $line = trim(implode(' · ', array_filter([
-                $event->occurredAt?->format('d.m.Y'),
+                ($event->dateOnly ? $event->occurredAt : Tz::toLocal($event->occurredAt))?->format('d.m.Y'),
                 $event->title,
                 $event->summary !== null ? \CommonToolkit\Helper\Data\StringHelper::truncate($event->summary, 200) : null,
             ])));
@@ -87,7 +88,7 @@ class CaseNarrativeSuggestionService {
         $request = new SummarizeRequest(
             items: $items,
             language: app()->getLocale(),
-            period: $entry->start_at?->format('d.m.Y'),
+            period: Tz::toLocal($entry->start_at)?->format('d.m.Y'),
             styleRules: array_merge(self::RULES, $this->memory->styleRulesFor($organization, self::CAPABILITY)),
             glossary: $this->memory->glossaryFor($organization, self::CAPABILITY),
         );

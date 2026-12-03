@@ -60,7 +60,8 @@ class JournalController extends Controller {
         $search = trim((string) $request->query('q', ''));
         if ($search !== '') {
             $query->where(function ($inner) use ($search): void {
-                $inner->whereLikeEscaped('memo', $search)->orWhereLikeEscaped('document_reference', $search);
+                $inner->whereLikeEscaped('memo', $search)->orWhereLikeEscaped('document_reference', $search)
+                    ->when(ctype_digit($search), fn ($q) => $q->orWhere('journal_no', (int) $search));
             });
         }
 

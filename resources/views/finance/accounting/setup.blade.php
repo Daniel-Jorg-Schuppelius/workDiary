@@ -24,9 +24,9 @@
         </x-slot:badges>
     </x-page-toolbar>
 
-    <div class="mt-4 grid gap-4 lg:grid-cols-2">
+    <div class="mt-4 grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-2">
         <x-card :title="__('accounting.ledger.section.profile')" icon="tune">
-            <form method="POST" action="{{ route('finance.accounting.update') }}" class="grid gap-3">
+            <form method="POST" action="{{ route('finance.accounting.update') }}" class="grid grid-cols-[minmax(0,1fr)] gap-3">
                 @csrf
                 @method('PUT')
 

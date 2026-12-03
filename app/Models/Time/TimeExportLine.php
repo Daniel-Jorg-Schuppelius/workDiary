@@ -10,6 +10,7 @@
 
 namespace App\Models\Time;
 
+use App\Models\Concerns\HasSqid;
 use App\Models\Platform\User;
 use App\Models\Surcharge\SurchargeRule;
 use Illuminate\Database\Eloquent\Model;
@@ -39,6 +40,8 @@ use Illuminate\Support\Carbon;
  * @property string|null $percentage
  */
 class TimeExportLine extends Model {
+    use HasSqid;
+
     /**
      * Zeilen einer ausgelieferten Ausleitung sind unveränderlich
      * (Sicherheitsscan 2026-08-23, S-59) — sie sind der Inhalt, den der

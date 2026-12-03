@@ -35,6 +35,11 @@ trait Searchable {
         return [];
     }
 
+    /** Schlüssel, den der Suchbegriff direkt nennt (etwa „#123“); null ohne Nummernsuche. */
+    protected function searchableKey(string $term): ?int {
+        return null;
+    }
+
     /**
      * Freitextsuche über searchableColumns(); leerer Term lässt die Query
      * unverändert.
@@ -65,6 +70,11 @@ trait Searchable {
                         }
                     });
                 });
+            }
+
+            $key = $this->searchableKey($term);
+            if ($key !== null) {
+                $q->orWhere($this->getQualifiedKeyName(), $key);
             }
         });
     }

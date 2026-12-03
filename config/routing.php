@@ -17,6 +17,8 @@ return [
     | Self-hosted instance is recommended. Per Nominatim's usage policy the
     | User-Agent header must identify the application and contain a contact
     | email — populate both even when using a private endpoint.
+    | The timeout applies to jobs and commands; forms wait at most 4 seconds
+    | (NominatimGeocoder::INTERACTIVE_SECONDS).
     */
     'nominatim' => [
         'base_url' => env('ROUTING_NOMINATIM_URL', 'http://localhost/nominatim'),

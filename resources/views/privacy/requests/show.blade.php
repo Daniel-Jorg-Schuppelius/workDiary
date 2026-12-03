@@ -28,9 +28,9 @@
                         <x-status-badge :tone="$request->isOverdue() ? 'error' : 'ghost'" size="sm">{{ $request->status->label() }}</x-status-badge>
                         @if ($request->deadline_at)
                             <span class="text-sm {{ $request->isOverdue() ? 'text-error font-semibold' : 'text-base-content/70' }}">
-                                {{ __('Frist') }}: {{ $request->deadline_at->fdate() }}
+                                {{ __('Frist') }}: {{ $request->deadlineDay($request->deadline_at)->fdate() }}
                                 @if ($request->deadline_extended_at && $request->original_deadline_at)
-                                    ({{ __('verlängert, ursprünglich :date', ['date' => $request->original_deadline_at->fdate()]) }})
+                                    ({{ __('verlängert, ursprünglich :date', ['date' => $request->deadlineDay($request->original_deadline_at)->fdate()]) }})
                                 @endif
                             </span>
                         @endif
@@ -51,7 +51,7 @@
                             <span class="font-semibold">{{ __('dsar.internal.contact_email') }}:</span>
                             {{ $request->contact_email_ciphertext ?? '—' }}
                             @if ($request->contact_email_confirmed_at)
-                                <x-status-badge tone="success" size="sm">{{ __('dsar.internal.email_confirmed', ['date' => $request->contact_email_confirmed_at->fdate()]) }}</x-status-badge>
+                                <x-status-badge tone="success" size="sm">{{ __('dsar.internal.email_confirmed', ['date' => $request->contact_email_confirmed_at->orgTz()->fdate()]) }}</x-status-badge>
                             @else
                                 <x-status-badge tone="ghost" size="sm">{{ __('dsar.internal.email_unconfirmed') }}</x-status-badge>
                             @endif
@@ -76,7 +76,7 @@
                         </x-card>
                     @else
                         <x-card>
-                            <p class="text-xs text-success">{{ __('Identität bestätigt') }} ({{ $request->identity_verified_at->fdate() }})</p>
+                            <p class="text-xs text-success">{{ __('Identität bestätigt') }} ({{ $request->identity_verified_at->orgTz()->fdate() }})</p>
                         </x-card>
                     @endunless
                 @endcan
@@ -117,7 +117,7 @@
                 {{-- Art. 12 Abs. 3 DSGVO: höchstens zwei weitere Monate, mit Grund, Mitteilung innerhalb der ersten Frist. --}}
                 @can('update', $request)
                     @php $latestDeadline = $request->latestPossibleDeadline(); @endphp
-                    @if ($request->status->isOpen() && ! $request->isShredded() && $request->deadline_at && $latestDeadline && $request->deadline_at->lt($latestDeadline->copy()->startOfDay()) && ($request->original_deadline_at ?? $request->deadline_at)->isFuture())
+                    @if ($request->status->isOpen() && ! $request->isShredded() && $request->deadline_at && $latestDeadline && $request->deadlineDay($request->deadline_at)->lt($latestDeadline) && ($request->original_deadline_at ?? $request->deadline_at)->isFuture())
                         <x-card>
                             <h2 class="font-['Space_Grotesk'] text-base font-semibold">{{ __('Frist verlängern') }}</h2>
                             <p class="mt-1 text-sm text-base-content/70">
@@ -131,7 +131,7 @@
                                 <x-form-group tone="ghost" cols="1">
                                     <x-input-field name="deadline_at" type="date" :label="__('Neue Frist')" required
                                                    :value="old('deadline_at', $latestDeadline->toDateString())"
-                                                   min="{{ $request->deadline_at->copy()->addDay()->toDateString() }}" max="{{ $latestDeadline->toDateString() }}" />
+                                                   min="{{ $request->deadlineDay($request->deadline_at)->addDay()->toDateString() }}" max="{{ $latestDeadline->toDateString() }}" />
                                     <x-textarea-field name="extension_reason" rows="3" maxlength="5000" :label="__('Grund der Fristverlängerung')" :value="old('extension_reason')" required />
                                 </x-form-group>
                                 <x-icon-btn icon="event_repeat" tone="outline" size="sm" type="submit" show-label class="w-full">{{ __('Frist verlängern') }}</x-icon-btn>

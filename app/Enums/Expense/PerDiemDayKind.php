@@ -19,7 +19,8 @@ use App\Enums\Contracts\HasLabel;
  *  - DepartureDay: Anreisetag einer Mehrtages-Reise (partial_day_amount)
  *  - FullDay: voller Reisetag (full_day_amount)
  *  - ReturnDay: Abreisetag einer Mehrtages-Reise (partial_day_amount)
- *  - SingleDay: Eintagesreise > 8 h (partial_day_amount)
+ *  - SingleDay: Eintagesreise oder Nacht ohne Übernachtung > 8 h (partial_day_amount)
+ *  - NoAllowance: Tag einer Reise ohne Übernachtung, für den kein eigener Satz anfällt; die Zeile hält seine Mahlzeiten
  */
 enum PerDiemDayKind: string implements HasLabel {
     use HasOptions;
@@ -28,9 +29,15 @@ enum PerDiemDayKind: string implements HasLabel {
     case FullDay = 'full_day';
     case ReturnDay = 'return_day';
     case SingleDay = 'single_day';
+    case NoAllowance = 'no_allowance';
 
     public function label(): string {
         return (string) __('enums.per_diem.day_kind.' . $this->value);
+    }
+
+    /** Fällt für den Tag ein Satz an? */
+    public function isPaid(): bool {
+        return $this !== self::NoAllowance;
     }
 
     /** Tagessatz vor Kürzung: Volltag oder Anteilssatz. */

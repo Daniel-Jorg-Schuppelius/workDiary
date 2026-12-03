@@ -12,7 +12,8 @@ declare(strict_types=1);
 
 namespace App\Models\Privacy;
 
-use App\Models\Concerns\BelongsToOrganization;
+use App\Models\Concerns\{BelongsToOrganization, HasSqid};
+use App\Models\Contracts\AcceptsNumericRouteKey;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 
@@ -22,8 +23,9 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
  * @property int $organization_id
  * @property string $path
  */
-class PrivacyAttachment extends Model {
+class PrivacyAttachment extends Model implements AcceptsNumericRouteKey {
     use BelongsToOrganization;
+    use HasSqid;
 
     protected $table = 'privacy_attachments';
 

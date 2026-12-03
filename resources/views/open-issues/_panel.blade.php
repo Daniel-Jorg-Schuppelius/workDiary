@@ -119,7 +119,7 @@
                                     <x-status-badge tone="accent">{{ $issue->visibility->label() }}</x-status-badge>
                                 @endif
                                 @if ($issue->due_at)
-                                    <x-status-badge :tone="$dueOverdue ? 'error' : 'ghost'">{{ __('open-issue.field.due_at') }}: {{ $issue->due_at->fdate() }}</x-status-badge>
+                                    <x-status-badge :tone="$dueOverdue ? 'error' : 'ghost'">{{ __('open-issue.field.due_at') }}: {{ $issue->due_at->orgTz()->fdate() }}</x-status-badge>
                                 @endif
                             </div>
                             <p class="font-semibold text-base-content">{{ $issue->title }}</p>
@@ -157,7 +157,7 @@
                             @foreach ($issue->followUps as $followUp)
                                 <p class="mt-1 text-xs text-base-content/70">
                                     {{ __('open-issue.field.follow_up') }}:
-                                    <x-order-link :entry="$followUp" link-class="link link-primary">{{ $followUp->title ?: __('Auftrag') }} · {{ $followUp->start_at?->fdate() ?? '—' }}</x-order-link>
+                                    <x-order-link :entry="$followUp" link-class="link link-primary">{{ $followUp->title ?: __('Auftrag') }} · {{ $followUp->start_at?->orgTz()->fdate() ?? '—' }}</x-order-link>
                                 </p>
                             @endforeach
                         </div>

@@ -552,6 +552,7 @@ return [
             'reason_required' => 'Veuillez indiquer un motif.',
             'receipt_into_merged' => 'Le lot :lot a été fusionné et n’accepte plus d’entrée.',
             'receipt_into_blocked' => 'Le lot :lot est bloqué et n’accepte aucune entrée.',
+            'number_taken' => 'Le numéro de lot :lot est déjà attribué à cet article.',
             'insufficient' => 'Le lot :lot ne couvre pas la quantité à cet emplacement.',
             'foreign' => 'Le lot :lot n’appartient pas à cet article.',
         ],

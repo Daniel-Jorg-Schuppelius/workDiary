@@ -16,6 +16,7 @@ use App\Enums\Ai\AiApprovalState;
 use App\Models\Ai\AiProviderConnection;
 use App\Models\Platform\{Organization, User};
 use App\Settings\SettingsRegistry;
+use App\Support\Tz;
 use Carbon\CarbonImmutable;
 use InvalidArgumentException;
 
@@ -136,7 +137,7 @@ final class AiConnectionPrivacy {
         $expiresAt = $this->expiresAt($connection, $organization);
 
         return $this->state($connection, $organization) === AiApprovalState::Expired && $expiresAt !== null
-            ? (string) __('ai.privacy.reason.expired', ['date' => $expiresAt->isoFormat('L')])
+            ? (string) __('ai.privacy.reason.expired', ['date' => Tz::day($expiresAt, $organization)->isoFormat('L')])
             : (string) __('ai.privacy.reason.missing');
     }
 

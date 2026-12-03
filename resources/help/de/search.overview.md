@@ -68,6 +68,10 @@ Inhalte anderer erscheinen deshalb nicht.
 
 ## Einstiege
 
+Das Suchfeld im Auftragsbuch findet neben Inhalt und Antwort auch Titel,
+Adresse, Kunde, Projekt, Gerät, Art, Schlagwort, Person, Kommentar, eigene
+Felder und die Nummer des Auftrags (zum Beispiel „#123“).
+
 Kundenseite, Endkundenseite und Projekt haben ein eigenes Suchfeld bzw. einen
 Knopf. Ein erkannter Anrufer öffnet die Suche direkt mit seinem Kundenfilter.
 Mit aktivem KI-Modul fasst „KI-Antwort" die Treffer zusammen.

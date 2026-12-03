@@ -66,7 +66,7 @@ class ArticleCostingController extends Controller {
         foreach ($result['orders'] as $order) {
             $rows[] = [
                 $order['number'],
-                $order['completed_at']?->toDateString() ?? '',
+                Tz::toLocal($order['completed_at'])?->toDateString() ?? '',
                 NumberHelper::toUSFormat((float) $order['planned_material'], 2),
                 NumberHelper::toUSFormat((float) $order['actual_material'], 2),
                 NumberHelper::toUSFormat((float) $order['labor'], 2),

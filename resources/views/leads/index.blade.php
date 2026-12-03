@@ -80,7 +80,7 @@
                     <td class="text-sm">{{ $lead->source->label() }}</td>
                     <td><x-status-badge :tone="$lead->status->tone()" size="sm">{{ $lead->status->label() }}</x-status-badge></td>
                     <td class="text-sm">{{ $lead->responsible?->name ?? '—' }}</td>
-                    <td class="whitespace-nowrap text-sm">{{ $lead->last_contact_at?->fdate() ?? '—' }}</td>
+                    <td class="whitespace-nowrap text-sm">{{ $lead->last_contact_at?->orgTz()->fdate() ?? '—' }}</td>
                     <x-custom-field-cells :columns="$customColumns" :model="$lead" />
                 </tr>
             @endforeach

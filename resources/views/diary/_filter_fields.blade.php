@@ -18,7 +18,7 @@
 --}}
 @php($idPrefix = $idPrefix ?? 'diary')
 <x-filter-field :label="__('Suche')" for="{{ $idPrefix }}-q" class="flex-1 min-w-52">
-    <input id="{{ $idPrefix }}-q" type="search" name="q" value="{{ $filters['q'] ?? '' }}" placeholder="{{ __('Inhalt oder Antwort …') }}" class="input input-bordered input-sm w-full">
+    <input id="{{ $idPrefix }}-q" type="search" name="q" value="{{ $filters['q'] ?? '' }}" placeholder="{{ __('diary.filter.search_placeholder') }}" class="input input-bordered input-sm w-full">
 </x-filter-field>
 <x-filter-field :label="__('Status')" for="{{ $idPrefix }}-status" class="min-w-40">
     <select id="{{ $idPrefix }}-status" name="status" class="select select-bordered select-sm w-full">

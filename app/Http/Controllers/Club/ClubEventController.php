@@ -86,8 +86,7 @@ class ClubEventController extends Controller {
         } elseif ($period === 'range') {
             $current = $range->current();
             $query
-                ->where('started_at', '>=', CarbonImmutable::instance($current['from'])->startOfDay()->utc())
-                ->where('started_at', '<', CarbonImmutable::instance($current['to'])->addDay()->startOfDay()->utc())
+                ->whereBetween('started_at', Tz::dayBounds($current['from'], $current['to']))
                 ->orderBy('started_at');
         } else {
             $period = 'upcoming';

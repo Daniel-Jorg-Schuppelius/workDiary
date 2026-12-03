@@ -13,7 +13,12 @@ namespace App\Http\Requests\Travel;
 use App\Http\Requests\BaseFormRequest;
 use App\Http\Requests\Concerns\{DecodesSqidInputs, ParsesOrgLocalDateTimes};
 use App\Models\Customer\Customer;
+use App\Models\Travel\PerDiemTrip;
+use Closure;
 use CommonToolkit\Helper\Data\StringHelper;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
 
 class SavePerDiemTripRequest extends BaseFormRequest {
     use DecodesSqidInputs, ParsesOrgLocalDateTimes;
@@ -56,7 +61,28 @@ class SavePerDiemTripRequest extends BaseFormRequest {
             'started_at' => ['required', 'date'],
             'ended_at' => ['required', 'date', 'after_or_equal:started_at'],
             'accommodation_provided' => ['sometimes', 'boolean'],
+            // Fehlt das Feld, bleibt die Angabe offen; das Formular schickt es bei Reisen über Mitternacht immer mit.
+            'is_overnight' => ['sometimes', Rule::requiredIf(fn (): bool => $this->crossesMidnight()), 'nullable', 'boolean',
+                function (string $attribute, mixed $value, Closure $fail): void {
+                    if (! $this->boolean('is_overnight') && $this->boolean('accommodation_provided') && $this->crossesMidnight()) {
+                        $fail((string) __('expenses.per_diem.overnight_conflict'));
+                    }
+                }],
             'notes' => ['nullable', 'string', 'max:5000'],
         ];
+    }
+
+    /** Nach Ortstagen der reisenden Person; die Zeiten stehen hier schon in UTC. */
+    private function crossesMidnight(): bool {
+        $trip = $this->route('perDiemTrip');
+        $probe = new PerDiemTrip(['user_id' => $trip instanceof PerDiemTrip ? $trip->user_id : Auth::id()]);
+        try {
+            $probe->started_at = Carbon::parse($this->string('started_at')->value(), 'UTC');
+            $probe->ended_at = Carbon::parse($this->string('ended_at')->value(), 'UTC');
+        } catch (\Throwable) {
+            return false; // Die Regel `date` meldet das Feld.
+        }
+
+        return $this->filled(['started_at', 'ended_at']) && $probe->crossesMidnight();
     }
 }

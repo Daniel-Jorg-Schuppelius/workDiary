@@ -1273,12 +1273,14 @@
             $_wrapperMaxW = (Auth::check() && ! $isLegacyMode) ? 'max-w-none' : 'max-w-screen-2xl';
         @endphp
         @auth
+            <div @class(['with-help-pad with-sidebar-pad' => ! ($isLegacyMode || $_classicShell)])>
             <x-demo-banner :organization="$_activeOrg" />
             <x-maintenance-banner :organization="$_activeOrg" />
             <x-maintenance-window-banner />
             <x-support-banner />
             {{-- Vertretung (Feature 202): „Sie vertreten …“ / „Vertreten durch …“. --}}
             <x-delegation-banner />
+            </div>
         @endauth
         <div class="mx-auto @yield('wrapper-height-class', 'wd-page-fill') w-full {{ $_wrapperMaxW }} px-2 pt-(--sidebar-gap) pb-[calc(var(--app-footer-h)+var(--sidebar-gap))] md:pb-(--sidebar-gap) sm:px-4 xl:px-8 2xl:px-12 @auth @unless($isLegacyMode || $_classicShell) with-help-pad with-sidebar-pad @endunless @endauth">
             {{-- Die klassische Legacy-Ansicht zeigt Meldungen in ihrem eigenen Stil (legacy.classic._flash). --}}
@@ -1346,7 +1348,7 @@
                         foreach (\App\Models\Platform\PlanModuleGrace::pendingPurgeItems((int) app('currentOrganization')->id, $_purgeable) as $_g) {
                             $_graceItems[] = [
                                 'label' => __((string) (app(\App\Services\Licensing\ModuleCatalog::class)->labels()[$_g['module']] ?? $_g['module'])),
-                                'until' => \Carbon\CarbonImmutable::parse($_g['until']),
+                                'until' => \Carbon\CarbonImmutable::parse($_g['until'])->orgTz(),
                             ];
                         }
                     }

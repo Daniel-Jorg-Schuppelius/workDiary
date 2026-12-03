@@ -21,6 +21,7 @@ use App\Plugins\Easybill\EasybillPlugin;
 use App\Services\Billing\Contracts\DocumentRelationSource;
 use App\Services\Billing\Dto\{DocumentNode, DocumentRef, DocumentRelation};
 use App\Services\Finance\Relations\AccountingVoucherNode;
+use App\Support\Tz;
 
 /** easybill im Belegverbund: Rechnung einer Übergabe (MVP-1158), Angebot, AB und Lieferschein (MVP-1161/1164). */
 final class EasybillRelationSource implements DocumentRelationSource {
@@ -41,7 +42,7 @@ final class EasybillRelationSource implements DocumentRelationSource {
                 ref: DocumentRef::external(EasybillPlugin::ID, AccountingVoucherNode::KIND, (string) $counterpart->external_id),
                 label: $issued[1]->label(),
                 number: $counterpart->external_number,
-                date: $counterpart->synced_at,
+                date: Tz::toLocal($counterpart->synced_at),
                 system: 'easybill',
             ), DocumentRelationKind::Counterpart)] : [];
         }
@@ -69,7 +70,7 @@ final class EasybillRelationSource implements DocumentRelationSource {
             ref: DocumentRef::external(EasybillPlugin::ID, AccountingVoucherNode::KIND, (string) $reference->external_id),
             label: DocumentKind::Invoice->label(),
             number: is_scalar($number) && (string) $number !== '' ? (string) $number : null,
-            date: $reference->synced_at,
+            date: Tz::toLocal($reference->synced_at),
             state: ($remote['is_draft'] ?? true) ? (string) __('easybill::finance.relations.draft') : (string) __('easybill::finance.relations.done'),
             system: 'easybill',
         ), DocumentRelationKind::Counterpart)];

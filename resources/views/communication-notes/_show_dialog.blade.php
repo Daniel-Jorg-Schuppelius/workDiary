@@ -107,13 +107,13 @@
                 <p>{{ $note->next_action }}</p>
                 <p class="text-xs text-muted">
                     @if ($note->next_action_due_at)
-                        {{ __('communication.field.next_action_due_at') }}: {{ $note->next_action_due_at->fdate() }}
+                        {{ __('communication.field.next_action_due_at') }}: {{ $note->next_action_due_at->orgTz()->fdate() }}
                     @endif
                     @if ($note->nextActionUser)
                         · {{ $note->nextActionUser->name }}
                     @endif
                     @if ($note->next_action_completed_at)
-                        · <span class="text-success">{{ __('communication.badge.followup_done') }} ({{ $note->next_action_completed_at->fdate() }})</span>
+                        · <span class="text-success">{{ __('communication.badge.followup_done') }} ({{ $note->next_action_completed_at->orgTz()->fdate() }})</span>
                     @endif
                 </p>
             </div>

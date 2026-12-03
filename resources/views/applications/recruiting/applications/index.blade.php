@@ -58,7 +58,7 @@
                 <td>{{ $application->requisition->title ?? '—' }}</td>
                 <td>{{ __("values.{$application->source}") }}</td>
                 <td><x-status-badge :tone="$application->status->tone()" size="sm">{{ $application->status->label() }}</x-status-badge></td>
-                <td class="tabular-nums">{{ optional($application->received_at)->fdate() ?? '—' }}</td>
+                <td class="tabular-nums">{{ $application->received_at?->orgTz()->fdate() ?? '—' }}</td>
                 <td class="tabular-nums">{{ optional($application->retention_until)->fdate() ?? '—' }}</td>
                 <td class="text-right"><x-icon-btn icon="visibility" tone="ghost" size="xs" :href="route('recruiting.applications.show', $application)" :label="__('Anzeigen')" /></td>
             </tr>

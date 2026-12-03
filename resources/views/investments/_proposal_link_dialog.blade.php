@@ -22,11 +22,11 @@
 
     <p class="mt-4 text-sm">
         @if (! $status['issued'])
-            <span class="wd-badge badge-ghost">{{ __('investment.proposal.state_none') }}</span>
+            <x-status-badge>{{ __('investment.proposal.state_none') }}</x-status-badge>
         @elseif ($status['enabled'])
-            <span class="wd-badge badge-success">{{ __('investment.proposal.state_active') }}</span> <code>{{ $status['hint'] }}…</code>
+            <x-status-badge tone="success">{{ __('investment.proposal.state_active') }}</x-status-badge> <code>{{ $status['hint'] }}…</code>
         @else
-            <span class="wd-badge badge-warning">{{ __('investment.proposal.state_paused') }}</span> <code>{{ $status['hint'] }}…</code>
+            <x-status-badge tone="warning">{{ __('investment.proposal.state_paused') }}</x-status-badge> <code>{{ $status['hint'] }}…</code>
         @endif
     </p>
 

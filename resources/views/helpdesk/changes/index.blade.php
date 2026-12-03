@@ -78,8 +78,8 @@
                         <td><x-status-badge size="sm" outline>{{ $change->status->label() }}</x-status-badge></td>
                         <td class="text-sm text-muted whitespace-nowrap">
                             @if ($change->window_from !== null)
-                                {{ $change->window_from->translatedFormat('d.m.Y H:i') }}
-                                – {{ $change->window_to?->translatedFormat('d.m.Y H:i') ?? '…' }}
+                                {{ $change->window_from->fdatetime() }}
+                                – {{ $change->window_to?->fdatetime() ?? '…' }}
                             @else
                                 —
                             @endif

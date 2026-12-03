@@ -13,6 +13,7 @@
 
 @section('content')
 <x-index-page overflow="clip" :subtitle="__('billbee::billbee.intro')">
+    <x-plugin-off-notice :plugin="\App\Plugins\Billbee\BillbeePlugin::ID" />
     <x-slot:badges>
         @if ($openInbox > 0)
             <x-status-badge tone="warning">{{ __('billbee::billbee.open_inbox', ['count' => $openInbox]) }}</x-status-badge>

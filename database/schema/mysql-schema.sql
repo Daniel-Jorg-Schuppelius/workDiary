@@ -19546,6 +19546,7 @@ CREATE TABLE `per_diem_trips` (
   `started_at` datetime NOT NULL,
   `ended_at` datetime NOT NULL,
   `accommodation_provided` tinyint(1) NOT NULL DEFAULT 0,
+  `is_overnight` tinyint(1) DEFAULT NULL,
   `status` varchar(20) NOT NULL DEFAULT 'draft',
   `notes` text DEFAULT NULL,
   `created_by` bigint(20) unsigned DEFAULT NULL,
@@ -29936,3 +29937,4 @@ INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1156,'2027_05_08_1
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1157,'2027_05_09_100000_add_blocked_from_and_installed_order_to_stock_serials',14);
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1158,'2027_05_10_100000_create_stock_movement_serials_table',15);
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1159,'2027_05_10_100100_add_components_to_recall_items',15);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1160,'2027_05_11_100000_add_is_overnight_to_per_diem_trips',16);

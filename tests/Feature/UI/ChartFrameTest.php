@@ -176,7 +176,7 @@ class ChartFrameTest extends TestCase {
         return self::FIGURE
             . ' <figcaption> <span class="font-[\'Space_Grotesk\'] text-sm font-semibold">Titel &amp; Co</span>'
             . ' <span class="ml-2 text-xs text-muted"> h' . $range
-            . ($extras ? ' · Stand: ' . Carbon::parse(self::STAND)->isoFormat('L LT') : '') . ' </span>'
+            . ($extras ? ' · Stand: ' . Carbon::parse(self::STAND)->orgTz()->isoFormat('L LT') : '') . ' </span>'
             . ' </figcaption>' . ($extras ? ' <p class="mt-1 text-xs text-muted">Datenbasis: Test</p>' : '');
     }
 

@@ -25,6 +25,9 @@ return [
 
     // Pagine di errore HTTP (041-P0, MVP-053)
     'busy' => "Questi dati sono in corso di modifica da parte di un'altra operazione. Riprovi tra un momento.",
+    'geocoder_unavailable' => 'Il servizio indirizzi non è al momento raggiungibile.',
+    'geocoder_later' => 'Servizio indirizzi al momento non raggiungibile. Può salvare; le coordinate verranno aggiunte in seguito.',
+    'geocoder_missing' => 'Servizio indirizzi al momento non raggiungibile. Può salvare; le coordinate mancheranno.',
 
     'request_id' => 'ID richiesta',
     'report_problem' => 'Segnala un problema',

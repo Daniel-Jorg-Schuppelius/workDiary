@@ -323,7 +323,7 @@
                 </td>
                 <td>{{ $row->contact_name ?: '—' }}</td>
                 <td>
-                    <x-status-badge class="wd-badge">{{ $origin?->label() ?? '—' }}</x-status-badge>
+                    <x-status-badge>{{ $origin?->label() ?? '—' }}</x-status-badge>
                 </td>
                 <td>
                     <x-status-badge :tone="$stateTone((string) $row->state)" size="sm">
@@ -337,7 +337,7 @@
                             <span class="ml-1 font-semibold text-error">+{{ $overdueDays }}&nbsp;{{ __('billing.feed.days_short') }}</span>
                         @endif
                         @if ((int) $row->dunning_level > 0)
-                            <x-status-badge tone="warning" class="wd-badge ml-1">
+                            <x-status-badge tone="warning" class="ml-1">
                                 {{ __('billing.feed.dunning_level', ['level' => (int) $row->dunning_level]) }}
                             </x-status-badge>
                         @endif

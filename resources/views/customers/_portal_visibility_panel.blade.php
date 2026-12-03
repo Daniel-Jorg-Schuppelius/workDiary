@@ -50,11 +50,11 @@
                 {{ __('Ohne aktives Portal sehen Portalzugänge dieses Kunden einen erklärten Leerzustand. Neue Bereiche starten immer „aus" und müssen ausdrücklich freigegeben werden.') }}
             </p>
 
-            <fieldset class="rounded-box border border-base-300 p-3">
+            <fieldset class="min-w-0 rounded-box border border-base-300 p-3">
                 <legend class="px-1 text-xs font-semibold">{{ __('Freigegebene Bereiche') }}</legend>
-                <div class="grid gap-1 sm:grid-cols-2">
+                <div class="grid grid-cols-1 gap-1 sm:grid-cols-2">
                     @foreach ($availableCaps as $cap)
-                        <label class="label cursor-pointer justify-start gap-2 py-1">
+                        <label class="label cursor-pointer justify-start gap-2 py-1 whitespace-normal">
                             <input type="checkbox" name="capabilities[]" value="{{ $cap->value }}"
                                    class="checkbox checkbox-sm"
                                    @checked(in_array($cap, $grantedCaps, true))>
@@ -62,7 +62,7 @@
                         </label>
                     @endforeach
                     @foreach ($unavailableCaps as $cap)
-                        <label class="label justify-start gap-2 py-1 opacity-50" title="{{ __('Modul nicht lizenziert') }}">
+                        <label class="label justify-start gap-2 py-1 whitespace-normal opacity-50" title="{{ __('Modul nicht lizenziert') }}">
                             <input type="checkbox" class="checkbox checkbox-sm" disabled>
                             <span class="text-sm">{{ $cap->label() }} <x-status-badge size="xs">{{ __('nicht lizenziert') }}</x-status-badge></span>
                         </label>

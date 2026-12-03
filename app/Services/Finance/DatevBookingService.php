@@ -162,10 +162,10 @@ class DatevBookingService {
             ->with('customer');
 
         if (! empty($period['from'])) {
-            $query->where('cancelled_at', '>=', Carbon::parse($period['from'])->startOfDay());
+            $query->where('cancelled_at', '>=', Tz::dayBounds($period['from'], $period['from'], $organization)[0]);
         }
         if (! empty($period['to'])) {
-            $query->where('cancelled_at', '<=', Carbon::parse($period['to'])->endOfDay());
+            $query->where('cancelled_at', '<=', Tz::dayBounds($period['to'], $period['to'], $organization)[1]);
         }
 
         // Original muss übergeben worden sein (exportierter Stapel, kein GU-Satz) …

@@ -52,7 +52,7 @@
                     <td class="text-xs font-mono">
                         @if ($rule->match_criteria)
                             @foreach ($rule->match_criteria as $key => $value)
-                                <div>{{ $key }} = {{ $value }}</div>
+                                <div>{{ $key }} = {{ is_numeric($value) && str_contains((string) $value, '.') ? \CommonToolkit\Helper\Data\NumberHelper::toGermanFormat((float) $value, 2, trimTrailingZeros: true) : $value }}</div>
                             @endforeach
                         @else
                             <span class="opacity-60">{{ __('accounting.rules.fallback') }}</span>

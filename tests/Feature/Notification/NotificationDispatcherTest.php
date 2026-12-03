@@ -16,6 +16,7 @@ use App\Models\Notification\NotificationRule;
 use App\Models\Platform\User;
 use App\Notifications\GenericEventNotification;
 use App\Services\Notification\NotificationDispatcher;
+use App\Support\Tz;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Notification;
@@ -158,7 +159,7 @@ class NotificationDispatcherTest extends TestCase {
     }
 
     public function test_quiet_hours_suppress_mail_but_in_app_still_collects(): void {
-        $tz = (string) config('app.timezone', 'UTC');
+        $tz = Tz::ofUser($this->affected);
         $this->affected->setPreference('notifications', [
             'mail_enabled' => true,
             'quiet_from' => Carbon::now($tz)->subHour()->format('H:i'),

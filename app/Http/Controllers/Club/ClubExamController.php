@@ -22,7 +22,7 @@ use App\Models\Facility\Room;
 use App\Models\Platform\User;
 use App\Services\Club\{ClubEventService, ClubExamService};
 use App\Services\UI\DateRangeContext;
-use App\Support\Sqid;
+use App\Support\{Sqid, Tz};
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Support\Facades\{Auth, Gate};
 use Illuminate\View\View;
@@ -53,7 +53,7 @@ class ClubExamController extends Controller {
             ->whereHas('event', function ($event) use ($period, $current, $now): void {
                 match ($period) {
                     'past' => $event->where('ended_at', '<', $now),
-                    'range' => $event->where('started_at', '>=', $current['from']->startOfDay()->utc())->where('started_at', '<', $current['to']->addDay()->startOfDay()->utc()),
+                    'range' => $event->whereBetween('started_at', Tz::dayBounds($current['from'], $current['to'])),
                     default => $event->where('ended_at', '>=', $now),
                 };
             })

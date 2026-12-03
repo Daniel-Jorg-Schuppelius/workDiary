@@ -82,7 +82,7 @@ return [
     'transition' => [
         'active' => 'Activar',
         'completed' => 'Cerrar',
-        'cancelled' => 'Cancelar',
+        'cancelled' => 'Cancelar la retirada',
     ],
     'confirm' => [
         'active' => '¿Activar la retirada? Las entregas afectadas se fijan y se bloquean las existencias del alcance.',

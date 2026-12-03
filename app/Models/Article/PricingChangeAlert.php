@@ -12,7 +12,7 @@ namespace App\Models\Article;
 
 use App\Casts\{MoneyCast, PercentageCast};
 use App\Enums\Article\PricingChangeAlertStatus;
-use App\Models\Concerns\BelongsToOrganization;
+use App\Models\Concerns\{BelongsToOrganization, HasSqid};
 use App\Models\Supplier\{Supplier, SupplierCatalogItem};
 use Illuminate\Database\Eloquent\Factories\{Factory, HasFactory};
 use Illuminate\Database\Eloquent\Model;
@@ -42,6 +42,7 @@ class PricingChangeAlert extends Model {
     use BelongsToOrganization;
     /** @use HasFactory<Factory<static>> */
     use HasFactory;
+    use HasSqid;
 
     public const string TYPE_MARGIN = 'margin';
 

@@ -264,7 +264,7 @@
             <tbody>
                 @foreach ($diaryEntries as $entry)
                     <tr>
-                        <td>{{ $entry->start_at?->fdate() ?? $entry->created_at?->fdate() ?? '—' }}</td>
+                        <td>{{ $entry->start_at?->orgTz()->fdate() ?? $entry->created_at?->orgTz()->fdate() ?? '—' }}</td>
                         <td>{{ $entry->title }}</td>
                         <td><x-status-badge tone="plain" size="md">{{ $entry->statusLabel() }}</x-status-badge></td>
                         <td>{{ $entry->user?->name ?? '—' }}</td>
@@ -318,7 +318,7 @@
                         <td>{{ $issue->title }}</td>
                         <td>{{ $issue->severity->label() }}</td>
                         <td><x-status-badge tone="plain" size="md">{{ $issue->status->label() }}</x-status-badge></td>
-                        <td>{{ $issue->due_at?->fdate() ?? '—' }}</td>
+                        <td>{{ $issue->due_at?->orgTz()->fdate() ?? '—' }}</td>
                     </tr>
                 @endforeach
             </tbody>

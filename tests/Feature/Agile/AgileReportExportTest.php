@@ -103,7 +103,7 @@ final class AgileReportExportTest extends TestCase {
 
         // Exportkopf: Reportcode + metric_version + Einheit + Stand.
         $content = (string) $first->getContent();
-        $this->assertStringContainsString('#report:agile_throughput_v1', $content);
+        $this->assertStringContainsString('#report:agile_throughput_v2', $content);
         $this->assertStringContainsString('metric_version', $content);
         $this->assertStringContainsString('items_per_week', $content);
 

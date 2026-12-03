@@ -93,7 +93,7 @@
     {{-- Material --}}
     <x-card padding="p-0">
         <h2 class="font-semibold p-4 pb-0">{{ __('manufacturing.order.field.materials') }}</h2>
-        <x-table bare class="max-lg:overflow-x-auto">
+        <x-table bare>
             <x-slot:head>
                 <tr>
                     <th>{{ __('Artikel') }}</th>
@@ -258,7 +258,7 @@
     @if ($order->reports->isNotEmpty())
         <x-card padding="p-0">
             <h2 class="font-semibold p-4 pb-0">{{ __('manufacturing.order.field.reports') }}</h2>
-            <x-table bare class="table-sm max-lg:overflow-x-auto">
+            <x-table bare class="table-sm">
                 <x-slot:head>
                     <tr>
                         <th>{{ __('manufacturing.order.field.produced') }}</th>
@@ -280,9 +280,9 @@
             </x-table>
             @if ($quality !== null)
                 <div class="flex flex-wrap gap-x-6 gap-y-1 p-4 pt-3 text-sm border-t border-base-200">
-                    <div>{{ __('manufacturing.planning.yield') }}: <strong>{{ number_format((float) $quality['yield'] * 100, 1) }} %</strong></div>
-                    <div>{{ __('manufacturing.planning.scrap_rate') }}: <strong>{{ number_format((float) $quality['scrap_rate'] * 100, 1) }} %</strong></div>
-                    <div>{{ __('manufacturing.planning.rework_rate') }}: <strong>{{ number_format((float) $quality['rework_rate'] * 100, 1) }} %</strong></div>
+                    <div>{{ __('manufacturing.planning.yield') }}: <strong>{{ \CommonToolkit\Helper\Data\NumberHelper::toGermanFormat((float) $quality['yield'] * 100, 1) }} %</strong></div>
+                    <div>{{ __('manufacturing.planning.scrap_rate') }}: <strong>{{ \CommonToolkit\Helper\Data\NumberHelper::toGermanFormat((float) $quality['scrap_rate'] * 100, 1) }} %</strong></div>
+                    <div>{{ __('manufacturing.planning.rework_rate') }}: <strong>{{ \CommonToolkit\Helper\Data\NumberHelper::toGermanFormat((float) $quality['rework_rate'] * 100, 1) }} %</strong></div>
                 </div>
             @endif
         </x-card>
@@ -292,7 +292,7 @@
     @if ($order->deliveries->isNotEmpty())
         <x-card padding="p-0">
             <h2 class="font-semibold p-4 pb-0">{{ __('manufacturing.order.field.deliveries') }}</h2>
-            <x-table bare class="table-sm max-lg:overflow-x-auto">
+            <x-table bare class="table-sm">
                 <x-slot:head>
                     <tr>
                         <th>{{ __('manufacturing.order.field.article') }}</th>

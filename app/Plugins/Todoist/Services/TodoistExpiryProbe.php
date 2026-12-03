@@ -17,7 +17,7 @@ use App\Plugins\Todoist\Enums\TodoistConnectionStatus;
 use App\Plugins\Todoist\Models\TodoistConnection;
 use App\Services\Operations\Expiry\ExpiryProbe;
 use App\Services\Operations\OperationsSignal;
-use App\Support\Setting;
+use App\Support\{Setting, Tz};
 
 /** Ablaufende OAuth-Tokens und gestörte Todoist-Verbindungen als Betriebsaufgabe (bis MVP-1044 im ExpiryScanner). */
 final class TodoistExpiryProbe implements ExpiryProbe {
@@ -38,7 +38,7 @@ final class TodoistExpiryProbe implements ExpiryProbe {
                     params: [
                         'kind' => 'OAuth-Token (Todoist)',
                         'name' => (string) ($connection->todoist_user_email ?? 'Todoist'),
-                        'date' => $connection->token_expires_at->toDateString(),
+                        'date' => Tz::day($connection->token_expires_at, $connection->organization)->toDateString(),
                     ],
                     organizationId: $orgId,
                 );

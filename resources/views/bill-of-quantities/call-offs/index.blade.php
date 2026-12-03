@@ -66,7 +66,7 @@
                     <td>{{ $callOff->ordered_on?->fdate() ?? '—' }}</td>
                     <td>{{ $callOff->due_on?->fdate() ?? '—' }}</td>
                     <td class="text-right tabular-nums">{{ $callOff->items->count() }}</td>
-                    <td><span class="wd-badge badge-ghost">{{ $callOff->status->label() }}</span></td>
+                    <td><x-status-badge>{{ $callOff->status->label() }}</x-status-badge></td>
                     <td>
                         @if ($invoice)
                             <a class="link" href="{{ route('invoices.show', $invoice) }}">{{ $invoice->number }}</a>

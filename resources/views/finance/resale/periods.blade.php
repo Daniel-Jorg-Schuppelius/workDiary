@@ -105,7 +105,7 @@
                             <tr>
                                 <td class="whitespace-nowrap"><span class="font-mono text-xs">{{ $line?->voucherNumber ?? '—' }}</span> <span class="text-xs text-muted tabular-nums">{{ $line?->voucherDate?->fdate() }}</span></td>
                                 <td class="text-sm">{{ $line?->label() ?? __('resale.unlinked.error.missing') }}</td>
-                                <td class="text-xs text-muted">{{ $row->note }}@if ($row->creator !== null) · {{ $row->creator->name }}@endif · {{ $row->created_at?->fdate() }}</td>
+                                <td class="text-xs text-muted">{{ $row->note }}@if ($row->creator !== null) · {{ $row->creator->name }}@endif · {{ $row->created_at?->orgTz()->fdate() }}</td>
                                 <td class="text-right">
                                     @if ($canManage)
                                         <form method="POST" action="{{ route('finance.resale.periods.unlinked.restore', $row->sqid) }}" class="inline">

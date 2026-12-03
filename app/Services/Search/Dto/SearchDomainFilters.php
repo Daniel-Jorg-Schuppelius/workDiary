@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace App\Services\Search\Dto;
 
 use App\Support\Query\DateRange;
+use App\Support\Tz;
 use Illuminate\Database\Eloquent\Builder;
 
 /** Filter der globalen Suche, die jeder Bereich auf seine Spalten anwendet. */
@@ -25,18 +26,21 @@ final readonly class SearchDomainFilters {
     ) {}
 
     /**
-     * Zeitraum auf einer Spalte, ohne `whereDate` (indexfreundlich). Die
-     * Obergrenze ist immer halboffen: der date-Cast speichert `Y-m-d 00:00:00`,
-     * und SQLite vergleicht Strings.
+     * Zeitraum auf einer Spalte, ohne `whereDate` (indexfreundlich). An
+     * DATE-Spalten ist die Obergrenze halboffen: der date-Cast speichert
+     * `Y-m-d 00:00:00`, und SQLite vergleicht Strings. Zeitstempel zählen nach
+     * Ortstag (MVP-1959).
      *
      * @param  Builder<covariant \Illuminate\Database\Eloquent\Model>  $query
      */
     public function range(Builder $query, string $column, bool $dateColumn = false): void {
         if ($this->from !== null) {
-            $query->where($column, '>=', $dateColumn ? DateRange::day($this->from) : DateRange::dayStart($this->from));
+            $query->where($column, '>=', $dateColumn ? DateRange::day($this->from) : Tz::dayBounds($this->from, $this->from)[0]);
         }
         if ($this->to !== null) {
-            $query->where($column, '<', DateRange::dayAfter($this->to));
+            $dateColumn
+                ? $query->where($column, '<', DateRange::dayAfter($this->to))
+                : $query->where($column, '<=', Tz::dayBounds($this->to, $this->to)[1]);
         }
     }
 }

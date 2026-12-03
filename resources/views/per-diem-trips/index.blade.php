@@ -74,7 +74,7 @@
                     <td class="max-w-xs truncate">{{ $trip->purpose }}</td>
                     <td class="text-right whitespace-nowrap">
                         {{ \CommonToolkit\Helper\Data\NumberHelper::toGermanFormat((float) $trip->totalAmount(), 2, withThousandsSeparator: true) }} €
-                        <span class="text-xs text-muted ml-1">({{ $trip->days->count() }} {{ __('Tage') }})</span>
+                        <span class="text-xs text-muted ml-1">({{ trans_choice('{1} :n Tag|[2,*] :n Tage', $trip->days->count(), ['n' => $trip->days->count()]) }})</span>
                     </td>
                     <td>
                         <x-status-badge :tone="$trip->status->tone()" size="sm">

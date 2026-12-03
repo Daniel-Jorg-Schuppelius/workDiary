@@ -12,7 +12,7 @@
         <x-icon name="groups" />
         <span class="font-medium">{{ __('crisis.room.present') }}:</span>
         <template x-for="person in people" :key="person.name">
-            <span class="wd-badge badge-success" x-text="person.name"></span>
+            <x-status-badge tone="success" x-text="person.name"></x-status-badge>
         </template>
         <span class="text-muted" x-show="isEmpty">{{ __('crisis.room.nobody') }}</span>
     </div>
@@ -39,7 +39,7 @@
         <ul class="mt-3 space-y-1 text-sm">
             @foreach ($roomPoints as $point)
                 <li class="flex items-center justify-between gap-2">
-                    <span><span class="wd-badge badge-ghost">{{ __('crisis.room.kind.' . $point->kind) }}</span> {{ $point->label }}</span>
+                    <span><x-status-badge>{{ __('crisis.room.kind.' . $point->kind) }}</x-status-badge> {{ $point->label }}</span>
                     @if ($canManage)
                         <form method="POST" action="{{ route('crisis.room.points.destroy', $point) }}">
                             @csrf

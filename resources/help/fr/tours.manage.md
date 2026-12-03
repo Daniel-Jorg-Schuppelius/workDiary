@@ -31,7 +31,9 @@ vue carte aide au contrôle et à l'optimisation de l'itinéraire.
 planifiables. Elles sont déterminées à partir de l'adresse de l'intervention
 en quittant les champs d'adresse ; sans adresse propre, l'adresse du client
 s'applique. Les arrêts sans coordonnées restent dans la tournée, en fin de
-liste, et sont signalés comme tels.
+liste, et sont signalés comme tels. Si le service d'adresses est injoignable,
+vous pouvez tout de même enregistrer ; workDiary réessaie ensuite en
+arrière-plan.
 
 **Proposition plutôt qu'automatisme :** « Calculer une proposition »
 détermine un ordre avec les heures d'arrivée et de départ de chaque arrêt.

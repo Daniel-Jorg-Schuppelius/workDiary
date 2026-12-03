@@ -117,8 +117,8 @@
                                 <x-status-badge tone="error" size="xs">{{ __('deaktiviert') }}</x-status-badge>
                         @endswitch
                     </td>
-                    <td class="text-sm tabular-nums">{{ $portalUser->portal_invited_at?->fdate() ?? '—' }}</td>
-                    <td class="text-sm tabular-nums">{{ ($portalLastLogins[$portalUser->id] ?? null)?->fdate() ?? '—' }}</td>
+                    <td class="text-sm tabular-nums">{{ $portalUser->portal_invited_at?->orgTz()->fdate() ?? '—' }}</td>
+                    <td class="text-sm tabular-nums">{{ ($portalLastLogins[$portalUser->id] ?? null)?->orgTz()->fdate() ?? '—' }}</td>
                     <td class="text-sm">
                         @if ($portalUser->hasTwoFactorEnabled())
                             <x-status-badge tone="success" size="xs">{{ __('aktiv') }}</x-status-badge>
@@ -224,7 +224,7 @@
                 <summary class="cursor-pointer text-muted">{{ trans_choice('customer_portal.remove.removed_summary', $removedUsers->count(), ['count' => $removedUsers->count()]) }}</summary>
                 <ul class="mt-2 space-y-1 text-xs text-muted">
                     @foreach ($removedUsers as $removed)
-                        <li>{{ $removed->name }} · {{ __('customer_portal.remove.removed_at', ['deactivated' => $removed->deactivated_at?->fdate() ?? '—', 'removed' => $removed->anonymized_at?->fdate() ?? '—']) }}</li>
+                        <li>{{ $removed->name }} · {{ __('customer_portal.remove.removed_at', ['deactivated' => $removed->deactivated_at?->orgTz()->fdate() ?? '—', 'removed' => $removed->anonymized_at?->orgTz()->fdate() ?? '—']) }}</li>
                     @endforeach
                 </ul>
             </details>

@@ -134,7 +134,7 @@
             <div class="mt-3 border-t border-base-300 pt-2 text-sm">
                 <p class="text-xs font-semibold uppercase tracking-wider text-muted">{{ __('rental.terms.title') }}</p>
                 @if ($terms = data_get($case->terms_snapshot, 'rental_terms'))
-                    <p>{{ __('rental.terms.signed', ['contract' => $terms['contract_number'] ?? '—', 'revision' => $terms['revision_no'] ?? '—', 'date' => isset($terms['signed_at']) ? \Carbon\CarbonImmutable::parse($terms['signed_at'])->fdate() : '—']) }}</p>
+                    <p>{{ __('rental.terms.signed', ['contract' => $terms['contract_number'] ?? '—', 'revision' => $terms['revision_no'] ?? '—', 'date' => isset($terms['signed_at']) ? \Carbon\CarbonImmutable::parse($terms['signed_at'])->orgTz()->fdate() : '—']) }}</p>
                     <p class="font-mono text-xs text-muted" title="{{ $terms['manifest_hash'] ?? '' }}">{{ \Illuminate\Support\Str::limit((string) ($terms['manifest_hash'] ?? ''), 16, '…') }}</p>
                 @else
                     <p class="text-warning">{{ (bool) \App\Support\Setting::get('rental.require_signed_terms', false) ? __('rental.terms.missing_required') : __('rental.terms.missing') }}</p>

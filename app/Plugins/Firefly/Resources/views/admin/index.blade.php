@@ -20,6 +20,7 @@
     :subtitle="__('firefly::firefly.page.subtitle')"
     :badge="$connected ? __('firefly::firefly.connection.connected') : __('firefly::firefly.connection.not_connected')"
     :badge-tone="$ready ? 'success' : ($connected ? 'warning' : 'ghost')">
+    <x-plugin-off-notice :plugin="\App\Plugins\Firefly\FireflyPlugin::ID" />
 
     <x-slot:actions>
         @if ($ready)
@@ -117,7 +118,7 @@
                     @endif
                     @if ($transaction->isSettled())
                         <div class="text-xs text-muted" title="{{ $transaction->note }}">
-                            {{ __('firefly::firefly.settle.badge', ['name' => $transaction->settledBy?->name ?? '—', 'date' => $transaction->settled_at?->fdate()]) }}
+                            {{ __('firefly::firefly.settle.badge', ['name' => $transaction->settledBy?->name ?? '—', 'date' => $transaction->settled_at?->orgTz()->fdate()]) }}
                         </div>
                     @endif
                 </td>

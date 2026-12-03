@@ -34,7 +34,7 @@ use Laravel\Mcp\Server\Tools\Annotations\{IsIdempotent, IsReadOnly};
  * und Summen je Währung.
  */
 #[Name('open_items')]
-#[Description('Offene Posten: ausgestellte, nicht vollständig bezahlte Rechnungen mit offenem Betrag, Fälligkeit und Verzugstagen, auch aus dem Buchhaltungsprogramm (`source`); Summen je Währung.')]
+#[Description('Offene Posten: ausgestellte, nicht vollständig bezahlte Rechnungen mit offenem Betrag, Fälligkeit und Verzugstagen, auch aus dem Buchhaltungsprogramm (`source`); Summen je Währung. Überfällig und Verzugstage zählen nach dem Ortstag der Organisation.')]
 #[IsReadOnly]
 #[IsIdempotent]
 final class OpenItemsTool extends GuardedTool {
@@ -62,7 +62,8 @@ final class OpenItemsTool extends GuardedTool {
             'overdue_only' => ['nullable', 'boolean'],
             'limit' => ['nullable', 'integer', 'min:1', 'max:50'],
         ]);
-        $today = Tz::today()->toDateString();
+        $todayDate = Tz::today($organization);
+        $today = $todayDate->toDateString();
         $invoices = Invoice::query()
             ->where('organization_id', $organization->id)
             ->whereIn('status', [InvoiceStatus::Issued, InvoiceStatus::PartiallyPaid])
@@ -88,7 +89,7 @@ final class OpenItemsTool extends GuardedTool {
                 'customer' => ['id' => $invoice->customer->sqid, 'name' => $invoice->customer->name],
                 'issued_on' => $invoice->issued_on?->toDateString(),
                 'due_on' => $invoice->due_on?->toDateString(),
-                'days_overdue' => $invoice->isOverdue() ? (int) $invoice->due_on?->startOfDay()->diffInDays(Tz::today()) : 0,
+                'days_overdue' => $invoice->due_on !== null && $invoice->due_on->toDateString() < $today ? (int) $invoice->due_on->startOfDay()->diffInDays($todayDate) : 0,
                 'total' => $invoice->total,
                 'open_amount' => $open,
                 'dunning_blocked' => $invoice->isDunningBlocked(),
@@ -119,7 +120,7 @@ final class OpenItemsTool extends GuardedTool {
                 'customer' => $customer !== null ? ['id' => $customer->sqid, 'name' => $customer->name] : ['id' => null, 'name' => $invoice->contactName],
                 'issued_on' => $invoice->issuedOn?->toDateString(),
                 'due_on' => $invoice->dueOn?->toDateString(),
-                'days_overdue' => $invoice->dueOn !== null && $invoice->dueOn->toDateString() < $today ? (int) $invoice->dueOn->startOfDay()->diffInDays(Tz::today()) : 0,
+                'days_overdue' => $invoice->dueOn !== null && $invoice->dueOn->toDateString() < $today ? (int) $invoice->dueOn->startOfDay()->diffInDays($todayDate) : 0,
                 'total' => Money::ofFloat($invoice->gross, $currency),
                 'open_amount' => $open,
                 'dunning_blocked' => null,

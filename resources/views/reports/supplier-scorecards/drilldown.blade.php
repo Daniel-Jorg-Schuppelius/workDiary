@@ -67,7 +67,7 @@
                         <tr class="hover">
                             <td class="tabular-nums">{{ $claim->number }}</td>
                             <td>{{ $claim->title }}</td>
-                            <td class="tabular-nums">{{ $claim->reported_at->toDateString() }}</td>
+                            <td class="tabular-nums">{{ \App\Support\Tz::day($claim->reported_at, $supplier->organization)->toDateString() }}</td>
                             <td>{{ $claim->status->label() }}</td>
                         </tr>
                     @endforeach
@@ -83,7 +83,7 @@
                     @foreach ($rows as $line)
                         <tr class="hover">
                             <td class="tabular-nums">{{ $line->purchaseOrder?->number }}</td>
-                            <td class="tabular-nums">{{ $line->purchaseOrder?->ordered_at?->toDateString() }}</td>
+                            <td class="tabular-nums">{{ $line->purchaseOrder?->ordered_at !== null ? \App\Support\Tz::day($line->purchaseOrder->ordered_at, $supplier->organization)->toDateString() : '' }}</td>
                             <td>{{ $line->article?->name ?? $line->description }}</td>
                             <td class="text-right tabular-nums">{{ \CommonToolkit\Helper\Data\NumberHelper::toGermanFormat(($line->unit_price?->toFloat() ?? 0.0), 2, withThousandsSeparator: true) }} {{ $line->currency->value }}</td>
                         </tr>

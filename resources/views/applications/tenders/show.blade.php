@@ -78,7 +78,7 @@
                     <x-detail-grid.row :label="__('Verfahrensart')">
                         {{ $opportunity->procedure_type?->label() ?? '—' }}
                         @if ($opportunity->procedure_type?->hasCallForParticipation())
-                            <span class="wd-badge badge-outline">{{ __('mit Teilnahmewettbewerb') }}</span>
+                            <x-status-badge tone="plain" outline>{{ __('mit Teilnahmewettbewerb') }}</x-status-badge>
                         @endif
                     </x-detail-grid.row>
                     <x-detail-grid.row :label="__('Schwellenwertlage')">{{ $opportunity->above_threshold ? __('Oberschwellig') : __('Unterschwellig') }}</x-detail-grid.row>
@@ -280,8 +280,8 @@
                         <td class="tabular-nums">{{ $bid->rank ?? '—' }}</td>
                         <td>
                             {{ $bid->bidder_name }}
-                            @if ($bid->is_own)<span class="wd-badge badge-outline">{{ __('eigenes Angebot') }}</span>@endif
-                            @if ($bid->is_winner)<span class="wd-badge badge-success">{{ __('Zuschlag') }}</span>@endif
+                            @if ($bid->is_own)<x-status-badge tone="plain" outline>{{ __('eigenes Angebot') }}</x-status-badge>@endif
+                            @if ($bid->is_winner)<x-status-badge tone="success">{{ __('Zuschlag') }}</x-status-badge>@endif
                             @if ($bid->note)<div class="text-xs text-muted">{{ $bid->note }}</div>@endif
                         </td>
                         <td class="text-right tabular-nums">

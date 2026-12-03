@@ -37,7 +37,7 @@
                     <td class="font-medium">{{ $trashed->title }}</td>
                     <td>{{ $trashed->space?->title }}</td>
                     <td class="text-sm">{{ $trashed->deleted_at?->fdatetime() }} · {{ $trashed->trasher?->name ?? '—' }}</td>
-                    <td class="text-sm tabular-nums">{{ $trashed->deleted_at?->copy()->addDays($trashDays)->fdate() }}</td>
+                    <td class="text-sm tabular-nums">{{ $trashed->deleted_at?->orgTz()->addDays($trashDays)->fdate() }}</td>
                     <td class="text-right">
                         <div class="flex justify-end gap-1">
                             @can('restore', $trashed)

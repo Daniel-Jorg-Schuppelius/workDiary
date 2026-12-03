@@ -39,7 +39,7 @@
                 <td class="font-medium">{{ $document->title }}</td>
                 <td>{{ $document->document_type->label() }}</td>
                 <td class="tabular-nums">{{ $document->valid_until?->fdate() ?? '—' }}</td>
-                <td class="tabular-nums text-sm">{{ $document->customer_released_at?->fdate() ?? '—' }}</td>
+                <td class="tabular-nums text-sm">{{ $document->customer_released_at?->orgTz()->fdate() ?? '—' }}</td>
                 <td class="text-right whitespace-nowrap">
                     @if ($canQuery)
                         <x-button :href="route('customer.queries.create', ['subject_type' => 'document', 'subject' => $document->sqid])"

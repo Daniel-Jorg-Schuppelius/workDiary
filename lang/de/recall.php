@@ -82,7 +82,7 @@ return [
     'transition' => [
         'active' => 'Aktivieren',
         'completed' => 'Abschließen',
-        'cancelled' => 'Abbrechen',
+        'cancelled' => 'Rückruf abbrechen',
     ],
     'confirm' => [
         'active' => 'Rückruf aktivieren? Die betroffenen Auslieferungen werden festgeschrieben und der Lagerbestand der Eingrenzung gesperrt.',

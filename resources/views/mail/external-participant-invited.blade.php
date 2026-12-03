@@ -16,7 +16,7 @@
 @endcomponent
 
 @component('mail::panel')
-{{ __('external.mail.expires', ['date' => optional($participant->expires_at)->format('d.m.Y')]) }}
+{{ __('external.mail.expires', ['date' => \App\Support\Tz::day($participant->expires_at, $participant->organization)->format('d.m.Y')]) }}
 @endcomponent
 
 {{ __('external.mail.note') }}

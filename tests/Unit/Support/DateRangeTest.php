@@ -11,6 +11,7 @@
 namespace Tests\Unit\Support;
 
 use App\Support\Query\DateRange;
+use App\Support\Tz;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Query\Grammars\MySqlGrammar;
@@ -41,17 +42,19 @@ class DateRangeTest extends TestCase {
         $this->assertSame(['2026-01-01', '2026-12-31 23:59:59'], $query->getBindings());
     }
 
-    /**
-     * Halboffenes Intervall: `DATE(start_at) <= '2026-01-31'` ist dieselbe
-     * Menge wie `start_at < '2026-02-01 00:00:00'` — die letzte Sekunde des
-     * Tages darf nicht herausfallen.
-     */
-    public function test_timestamp_column_uses_a_half_open_interval(): void {
-        $query = $this->builder()->from('diary_entries');
-        DateRange::whereTimestampBetween($query, 'start_at', '2026-01-01', '2026-01-31');
+    /** Zeitstempel zählen nach Ortstag (MVP-1959); die letzte Sekunde des Tages darf nicht herausfallen. */
+    public function test_timestamp_column_uses_the_bounds_of_the_local_days(): void {
+        $bounds = function (string $zone, string $from, string $to): array {
+            $query = $this->builder()->from('diary_entries');
+            Tz::within($zone, static fn () => DateRange::whereTimestampBetween($query, 'start_at', $from, $to));
+            $this->assertStringNotContainsString('date(', strtolower($query->toSql()));
 
-        $this->assertStringNotContainsString('date(', strtolower($query->toSql()));
-        $this->assertSame(['2026-01-01 00:00:00', '2026-02-01 00:00:00'], $query->getBindings());
+            return array_map(static fn (CarbonImmutable $at): string => $at->toDateTimeString(), $query->getBindings());
+        };
+
+        $this->assertSame(['2025-12-31 23:00:00', '2026-01-31 22:59:59'], $bounds('Europe/Berlin', '2026-01-01', '2026-01-31'));
+        $this->assertSame(['2026-06-30 22:00:00', '2026-07-31 21:59:59'], $bounds('Europe/Berlin', '2026-07-01', '2026-07-31'));
+        $this->assertSame(['2026-01-01 00:00:00', '2026-01-31 23:59:59'], $bounds('UTC', '2026-01-01', '2026-01-31'));
     }
 
     public function test_boundaries_accept_strings_and_date_objects(): void {

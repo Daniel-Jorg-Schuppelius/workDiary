@@ -13,7 +13,7 @@ declare(strict_types=1);
 namespace App\Services\Routing\Solver;
 
 use App\Plugins\Support\PluginHttpFactory;
-use App\Services\Routing\RoutingException;
+use App\Services\Routing\{OsrmRouter, RoutingException};
 use App\Services\Routing\Solver\Contracts\TourSolver;
 use App\Support\UrlSafety;
 use GuzzleHttp\Exception\ConnectException;
@@ -51,6 +51,8 @@ final class VroomTourSolver implements TourSolver {
         }
         $base = rtrim((string) $this->config['base_url'], '/');
         $client = $this->http->coreClient('vroom', $base, allowPrivateNetwork: UrlSafety::operatorTargetAllowed($base, 'routing.vroom.base_url'));
+        $client->setConnectTimeout(OsrmRouter::CONNECT_SECONDS);
+        $client->setMaxRetries(1); // ohne VROOM rechnet die Heuristik, Wiederholen hielte nur die Planung auf
         $client->setTimeout((float) ($this->config['timeout'] ?? 60));
 
         try {

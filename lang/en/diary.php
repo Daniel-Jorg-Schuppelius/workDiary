@@ -87,6 +87,9 @@ return [
             'stopwatch_running' => 'The order can only be completed once no stopwatch is running. Still active: :names.',
         ],
     ],
+    'filter' => [
+        'search_placeholder' => 'Title, content, customer, project, number …',
+    ],
     // Periodenaufträge mit interner Prüfung (Feature 198), Folgeperiode und Demo.
     'period' => [
         'label' => 'Period',

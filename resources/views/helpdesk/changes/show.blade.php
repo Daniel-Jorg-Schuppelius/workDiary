@@ -46,8 +46,8 @@
         <x-detail-grid layout="cells" class="mt-4">
             <x-detail-grid.row :label="__('Wartungsfenster')">
                 @if ($change->window_from !== null)
-                    {{ $change->window_from->translatedFormat('d.m.Y H:i') }}
-                    – {{ $change->window_to?->translatedFormat('d.m.Y H:i') ?? '…' }}
+                    {{ $change->window_from->fdatetime() }}
+                    – {{ $change->window_to?->fdatetime() ?? '…' }}
                 @else
                     —
                 @endif

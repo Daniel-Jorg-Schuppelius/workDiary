@@ -1109,6 +1109,7 @@ CREATE TABLE IF NOT EXISTS "per_diem_trips"(
   "updated_by" integer,
   "created_at" datetime,
   "updated_at" datetime,
+  "is_overnight" tinyint(1),
   foreign key("organization_id") references "organizations"("id") on delete set null,
   foreign key("user_id") references "users"("id") on delete cascade,
   foreign key("project_id") references "projects"("id") on delete set null,
@@ -27583,3 +27584,4 @@ INSERT INTO migrations VALUES(1156,'2027_05_08_100000_add_lot_bin_owner_to_stock
 INSERT INTO migrations VALUES(1157,'2027_05_09_100000_add_blocked_from_and_installed_order_to_stock_serials',14);
 INSERT INTO migrations VALUES(1158,'2027_05_10_100000_create_stock_movement_serials_table',15);
 INSERT INTO migrations VALUES(1159,'2027_05_10_100100_add_components_to_recall_items',15);
+INSERT INTO migrations VALUES(1160,'2027_05_11_100000_add_is_overnight_to_per_diem_trips',16);

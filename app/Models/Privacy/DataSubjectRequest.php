@@ -18,7 +18,8 @@ use App\Models\Platform\User;
 use App\Models\Privacy\Casts\RecordEncrypted;
 use App\Models\Privacy\Concerns\ProvidesRecordDek;
 use App\Services\Privacy\DataProtectionCryptoService;
-use Carbon\CarbonInterface;
+use App\Support\Tz;
+use Carbon\{CarbonImmutable, CarbonInterface};
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\{BelongsTo, MorphMany};
 
@@ -143,10 +144,17 @@ class DataSubjectRequest extends Model implements ProvidesRecordDek {
     }
 
     /** Späteste Frist nach Art. 12 Abs. 3 DSGVO: zwei weitere Monate nach der ersten. */
-    public function latestPossibleDeadline(): ?CarbonInterface {
-        $first = $this->getAttribute('original_deadline_at') ?? $this->getAttribute('deadline_at');
+    public function latestPossibleDeadline(): ?CarbonImmutable {
+        return $this->deadlineDay($this->original_deadline_at ?? $this->deadline_at)?->addMonthsNoOverflow(2);
+    }
 
-        return $first?->copy()->addMonthsNoOverflow(2);
+    /** Kalendertag einer Frist dieser Anfrage. Früher verlängerte Fristen stehen auf 23:59:59 UTC ihres Tages (MVP-1951). */
+    public function deadlineDay(?CarbonInterface $deadline): ?CarbonImmutable {
+        if ($deadline === null) {
+            return null;
+        }
+
+        return $deadline->format('H:i:s') === '23:59:59' ? CarbonImmutable::parse($deadline->toDateString()) : Tz::day($deadline, $this->organization);
     }
 
     public function isOverdue(): bool {

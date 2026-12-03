@@ -26,7 +26,7 @@
     {{ __('Verarbeitungstätigkeit') }}: {{ $activity->name }} ·
     {{ __('Ergebnis') }}: {{ $dpia->outcome->label() }}
     @if ($dpia->residual_risk) · {{ __('Restrisiko') }}: {{ $dpia->residual_risk }} @endif
-    @if ($dpia->assessed_at) · {{ __('Bewertet am') }}: {{ $dpia->assessed_at->format('d.m.Y') }} @endif
+    @if ($dpia->assessed_at) · {{ __('Bewertet am') }}: {{ $dpia->assessed_at->orgTz()->format('d.m.Y') }} @endif
 @endsection
 
 @section('pdf-table')

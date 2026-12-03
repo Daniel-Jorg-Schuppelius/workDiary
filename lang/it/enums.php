@@ -411,6 +411,7 @@ return [
             'full_day' => 'Giornata intera di viaggio',
             'return_day' => 'Giorno di rientro',
             'single_day' => 'Trasferta di un giorno',
+            'no_allowance' => 'Nessuna tariffa propria',
         ],
         'trip_status' => [
             'draft' => 'Bozza',

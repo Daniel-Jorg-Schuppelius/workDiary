@@ -187,8 +187,7 @@ class DutyController extends Controller {
             ->with('user:id,name')
             ->where('is_archived', false)
             ->orderByDesc('start_at')
-            ->whereDate('start_at', '>=', $rangeFrom)
-            ->whereDate('start_at', '<=', $rangeTo);
+            ->whereBetween('start_at', Tz::dayBounds($rangeFrom, $rangeTo));
 
         return $q;
     }
@@ -228,8 +227,7 @@ class DutyController extends Controller {
             ->with(['user:id,name', 'shift:id,start_at,end_at,user_id'])
             ->where('is_archived', false)
             ->orderByDesc('start_at')
-            ->whereDate('start_at', '>=', $rangeFrom)
-            ->whereDate('start_at', '<=', $rangeTo);
+            ->whereBetween('start_at', Tz::dayBounds($rangeFrom, $rangeTo));
 
         return $q;
     }

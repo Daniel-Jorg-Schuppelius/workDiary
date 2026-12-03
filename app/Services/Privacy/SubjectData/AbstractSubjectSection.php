@@ -14,7 +14,7 @@ namespace App\Services\Privacy\SubjectData;
 
 use App\Models\Contracts\CustomFieldSubject;
 use App\Services\Fields\{CustomFieldService, FieldSchema, RetiredFieldValues};
-use App\Support\MorphMap;
+use App\Support\{MorphMap, Tz};
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\{Builder, Model};
 use InvalidArgumentException;
@@ -61,7 +61,8 @@ abstract class AbstractSubjectSection implements SubjectDataSection {
             return null;
         }
         if ($value instanceof CarbonInterface) {
-            return $value->format('Y-m-d H:i:s');
+            // Ein reines Datum steht auf Mitternacht UTC und bleibt, wie es ist.
+            return ($value->format('H:i:s') === '00:00:00' ? $value : $value->copy()->setTimezone(Tz::current()))->format('Y-m-d H:i:s');
         }
         if (is_bool($value)) {
             return $value ? __('Ja') : __('Nein');

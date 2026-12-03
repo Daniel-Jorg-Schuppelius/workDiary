@@ -11,7 +11,8 @@
 namespace App\Models\Supplier;
 
 use App\Enums\Procurement\{CatalogSourceFormat, PunchoutProtocol};
-use App\Models\Concerns\BelongsToOrganization;
+use App\Models\Concerns\{BelongsToOrganization, HasSqid};
+use App\Models\Contracts\AcceptsNumericRouteKey;
 use App\Services\Procurement\OpenMasterdata\OpenMasterdataConfig;
 use Illuminate\Database\Eloquent\Factories\{Factory, HasFactory};
 use Illuminate\Database\Eloquent\Model;
@@ -47,10 +48,11 @@ use Illuminate\Database\Eloquent\Relations\{BelongsTo, HasMany};
  * @property int|null $fetch_interval_minutes
  * @property \Illuminate\Support\Carbon|null $next_fetch_at
  */
-class SupplierCatalogSource extends Model {
+class SupplierCatalogSource extends Model implements AcceptsNumericRouteKey {
     use BelongsToOrganization;
     /** @use HasFactory<Factory<static>> */
     use HasFactory;
+    use HasSqid;
 
     /** @var array<string, mixed> */
     protected $attributes = [

@@ -18,7 +18,7 @@ use App\Models\Platform\User;
 use App\Services\Licensing\FeatureFlagResolver;
 use App\Services\Search\Contracts\SearchDomain;
 use App\Services\Search\Dto\SearchDomainFilters;
-use App\Support\CarbonFmt;
+use App\Support\{CarbonFmt, Tz};
 use Illuminate\Support\Facades\Gate;
 
 /** Eingangsrechnungen nach Nummer, Absender und Empfänger — sichtbar wie in der Arbeitsliste (Original im DMS). */
@@ -68,7 +68,7 @@ final class IncomingInvoiceSearchDomain implements SearchDomain {
                 'title' => (string) ($i->invoice_number ?: $i->seller_name ?: '—'),
                 'subtitle' => implode(' · ', array_filter([
                     $i->invoice_number ? $i->seller_name : null,
-                    CarbonFmt::fdate($i->received_at),
+                    CarbonFmt::fdate(Tz::day($i->received_at)),
                 ])) ?: null,
                 'url' => route('finance.incoming-invoices.show', $i->document),
             ])

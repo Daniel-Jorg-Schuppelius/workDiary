@@ -77,7 +77,7 @@ class CloudIntakeReportController extends Controller {
         // Der Org-Scope kommt aus BelongsToOrganization — hier bewusst KEIN
         // withoutGlobalScopes(): der Bericht zeigt nur die eigene Organisation.
         $items = CloudDocumentItem::query()
-            ->whereBetween('created_at', [$from->startOfDay(), $to->endOfDay()])
+            ->whereBetween('created_at', Tz::dayBounds($from, $to))
             ->orderByDesc('created_at')
             ->get(['id', 'connection_id', 'provider', 'source_path', 'status', 'status_reason', 'created_at']);
 
@@ -109,7 +109,7 @@ class CloudIntakeReportController extends Controller {
 
             $createdAt = $item->created_at;
             if ($createdAt !== null) {
-                $key = ChartBucket::keyLabel($granularity, CarbonImmutable::parse($createdAt->toDateTimeString()))[0];
+                $key = ChartBucket::keyLabel($granularity, Tz::day($createdAt))[0];
                 if (array_key_exists($key, $perBucket)) {
                     $perBucket[$key]++;
                 }
@@ -128,7 +128,7 @@ class CloudIntakeReportController extends Controller {
 
             if (count($rows) < self::ROW_LIMIT) {
                 $rows[] = [
-                    'date' => $createdAt?->format('d.m.Y H:i') ?? '—',
+                    'date' => $createdAt !== null ? CarbonFmt::fdatetime($createdAt) : '—',
                     'provider' => $providerLabel,
                     'path' => (string) $item->source_path,
                     'status_label' => $item->status->label(),

@@ -11,6 +11,7 @@
 namespace App\Models\Time;
 
 use App\Enums\TimeAccount\TimeAccountSource;
+use App\Models\Concerns\HasSqid;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
@@ -28,6 +29,8 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $valid_until
  */
 class TimeAccountRule extends Model {
+    use HasSqid;
+
     protected $fillable = [
         'time_account_id',
         'source_type',

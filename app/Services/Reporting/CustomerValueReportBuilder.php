@@ -17,7 +17,7 @@ use App\Models\Project\Project;
 use App\Models\Time\TimeEntry;
 use App\Services\Billing\Contracts\ExternalRevenue;
 use App\Services\Reporting\Support\ReportStatistics;
-use App\Support\ChartBucket;
+use App\Support\{ChartBucket, OrganizationContext, Tz};
 use App\Support\Query\DateRange;
 use Carbon\CarbonImmutable;
 
@@ -96,12 +96,12 @@ class CustomerValueReportBuilder {
         // … plus Auftragstage aus DiaryEntry (Kunden ohne Zeitbuchung bleiben sichtbar).
         DiaryEntry::query()
             ->whereNotNull('customer_id')
-            ->whereBetween('created_at', [$from, $to])
+            ->whereBetween('created_at', Tz::dayBounds($from, $to, OrganizationContext::current()))
             ->when($projectId !== null, fn($q) => $q->where('project_id', $projectId))
             ->when($userId !== null, fn($q) => $q->where('user_id', $userId))
             ->get(['customer_id', 'created_at'])
             ->each(function (DiaryEntry $e) use (&$activityDays): void {
-                $activityDays[(int) $e->customer_id][$e->created_at?->toDateString() ?? ''] = true;
+                $activityDays[(int) $e->customer_id][$e->created_at !== null ? Tz::day($e->created_at, OrganizationContext::current())->toDateString() : ''] = true;
             });
 
         [$firstActivity, $lastActivity] = $this->activityBounds($projectToCustomer);
@@ -275,8 +275,8 @@ class CustomerValueReportBuilder {
             ->get()
             ->each(function ($row) use (&$first, &$last): void {
                 $cid = (int) $row->getAttribute('customer_id');
-                $firstDate = substr((string) $row->getAttribute('first_at'), 0, 10);
-                $lastDate = substr((string) $row->getAttribute('last_at'), 0, 10);
+                $firstDate = Tz::day(CarbonImmutable::parse((string) $row->getAttribute('first_at')), OrganizationContext::current())->toDateString();
+                $lastDate = Tz::day(CarbonImmutable::parse((string) $row->getAttribute('last_at')), OrganizationContext::current())->toDateString();
                 if (! isset($first[$cid]) || $firstDate < $first[$cid]) {
                     $first[$cid] = $firstDate;
                 }

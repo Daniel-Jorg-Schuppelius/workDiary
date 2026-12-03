@@ -195,4 +195,78 @@ final class RecallTest extends TestCase {
         $this->actingAs($this->admin)->post(route('recalls.items.claim', [$recall, $item]))->assertRedirect(route('claims.show', $claim));
         $this->assertSame(1, ClaimCase::query()->count());
     }
+
+    /** MVP-1957: Geht eine Nummer beim Aktivieren gerade raus, steht sie in der Liste statt als „gesperrt“ beim Kunden. */
+    public function test_a_serial_shipped_during_activation_is_listed_and_not_blocked(): void {
+        $recall = $this->create();
+        $shippedMeanwhile = false;
+        StockSerial::retrieved(function (StockSerial $serial) use (&$shippedMeanwhile): void {
+            if ($shippedMeanwhile || (int) $serial->id !== (int) $this->inStock->id) {
+                return;
+            }
+            $shippedMeanwhile = true;
+            $delivery = $this->delivery($this->orderA, $this->beta, '2026-09-20 10:00:00');
+            \Illuminate\Support\Facades\DB::table('stock_serials')->where('id', $serial->id)->update([
+                'status' => SerialStatus::Shipped->value, 'stock_delivery_id' => $delivery->id, 'customer_id' => $this->beta->id, 'warehouse_id' => null,
+            ]);
+        });
+
+        app(\App\Services\Inventory\RecallService::class)->activate($recall, $this->admin);
+
+        $this->assertTrue($shippedMeanwhile);
+        $this->assertSame(SerialStatus::Shipped, $this->inStock->fresh()->status);
+        $this->assertSame([$this->alpha->id, $this->beta->id], RecallItem::query()->orderBy('id')->pluck('customer_id')->all());
+    }
+
+    /** MVP-1957: Wurde eine Nummer inzwischen von Hand gesperrt, gilt der Rückruf trotzdem; die fremde Sperre bleibt beim Abbruch. */
+    public function test_a_serial_blocked_by_hand_meanwhile_does_not_stop_the_activation(): void {
+        $recall = $this->create();
+        $done = false;
+        StockSerial::retrieved(function (StockSerial $serial) use (&$done): void {
+            if (! $done && (int) $serial->id === (int) $this->inStock->id) {
+                $done = true;
+                \Illuminate\Support\Facades\DB::table('stock_serials')->where('id', $serial->id)->update(['status' => SerialStatus::Blocked->value, 'blocked_reason' => 'von Hand', 'blocked_from_status' => SerialStatus::InStock->value]);
+            }
+        });
+        $service = app(\App\Services\Inventory\RecallService::class);
+
+        $service->activate($recall, $this->admin);
+        $this->assertSame(RecallStatus::Active, $recall->fresh()->status);
+
+        $service->cancel($recall->fresh(), $this->admin);
+        $this->assertSame([SerialStatus::Blocked, 'von Hand'], [$this->inStock->fresh()->status, $this->inStock->fresh()->blocked_reason]);
+    }
+
+    /** MVP-1957: Zwei offene Fenster — das zweite arbeitet mit dem Stand von heute, nicht mit dem von vorhin. */
+    public function test_a_stale_window_neither_completes_a_cancelled_recall_nor_repeats_a_step(): void {
+        $recall = $this->create();
+        $service = app(\App\Services\Inventory\RecallService::class);
+        $service->activate($recall, $this->admin);
+        $item = RecallItem::query()->sole();
+        $staleItem = RecallItem::query()->sole();
+        $staleRecall = Recall::query()->findOrFail($recall->id);
+
+        $first = $service->openClaim($item, $this->admin);
+        $this->assertSame($first->id, $service->openClaim($staleItem, $this->admin)->id);
+        $this->assertSame(1, ClaimCase::query()->count());
+
+        $again = RecallItem::query()->sole();
+        $service->setItemStatus($item->fresh(), RecallItemStatus::Resolved, $this->admin);
+        try {
+            $service->setItemStatus($again, RecallItemStatus::Returned, $this->admin);
+            $this->fail('Eine erledigte Position geht nicht zurück.');
+        } catch (\RuntimeException) {
+            $this->assertSame(RecallItemStatus::Resolved, $item->fresh()->status);
+        }
+
+        $service->cancel($recall, $this->admin);
+        foreach ([fn () => $service->complete($staleRecall, $this->admin), fn () => $service->sendNotices($staleRecall->newQuery()->findOrFail($recall->id), $this->admin)] as $call) {
+            try {
+                $call();
+                $this->fail('Ein abgebrochener Rückruf nimmt keinen Schritt mehr an.');
+            } catch (\RuntimeException) {
+                $this->assertSame(RecallStatus::Cancelled, $recall->fresh()->status);
+            }
+        }
+    }
 }

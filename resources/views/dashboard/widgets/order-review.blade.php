@@ -21,7 +21,7 @@
                 <li class="flex items-start justify-between gap-3 py-2">
                     <div class="min-w-0">
                         <x-order-link :entry="$entry" class="link link-hover font-medium">{{ \App\Services\Diary\Approvals\OrderReviewInboxSubject::title($entry) }}</x-order-link>
-                        <p class="text-xs text-muted">{{ __('diary.review.inbox_reference', ['name' => $entry->reviewSubmitter?->name ?? '—', 'date' => $entry->review_submitted_at?->fdate() ?? '—']) }}</p>
+                        <p class="text-xs text-muted">{{ __('diary.review.inbox_reference', ['name' => $entry->reviewSubmitter?->name ?? '—', 'date' => $entry->review_submitted_at?->orgTz()->fdate() ?? '—']) }}</p>
                     </div>
                     @if ($entry->due_date)
                         <span class="shrink-0 text-xs {{ \App\Support\Tz::isDayOver($entry->due_date) ? 'text-error font-semibold' : 'text-muted' }}">{{ __('Fällig bis') }} {{ $entry->due_date->fdate() }}</span>

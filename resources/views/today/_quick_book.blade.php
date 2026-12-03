@@ -53,7 +53,7 @@
                     {{-- Polster ohne Platzbedarf: größere Trefferfläche für den Finger. --}}
                     <x-icon name="drag_indicator" data-qb-handle class="-m-1 cursor-grab touch-none p-1 text-muted" />
                     <span class="tabular-nums text-sm font-medium">
-                        {{ $block['started_at']->format('H:i') }}–{{ $block['ended_at']->format('H:i') }}
+                        {{ $block['started_at']->ftime() }}–{{ $block['ended_at']->ftime() }}
                         <span class="text-muted">({{ $fmt($block['minutes']) }})</span>
                     </span>
                     {{-- Vorschlag (MVP-923): nur vorbelegt, gebucht wird erst per Klick. --}}
@@ -91,7 +91,7 @@
             {{-- Sammelübernahme (MVP-923): bucht genau die angezeigten Vorschläge. --}}
             <form method="POST" action="{{ route('today.quick-book-all') }}" class="mt-3 flex justify-end">
                 @csrf
-                <input type="hidden" name="date" value="{{ $suggested[0]['started_at']->toDateString() }}">
+                <input type="hidden" name="date" value="{{ \App\Support\Tz::day($suggested[0]['started_at'])->toDateString() }}">
                 @foreach ($suggested as $i => $b)
                     <input type="hidden" name="blocks[{{ $i }}][started_at]" value="{{ $b['started_at']->toIso8601String() }}">
                     <input type="hidden" name="blocks[{{ $i }}][ended_at]" value="{{ $b['ended_at']->toIso8601String() }}">

@@ -412,7 +412,7 @@ class Customer extends Model implements ContactDetailsHolder, ContactNameHolder,
 
     /** @return list<string> */
     protected function searchableColumns(): array {
-        return ['name', 'number', 'company', 'email'];
+        return ['name', 'number', 'matchcode', 'company', 'contact_name', 'email'];
     }
 
     /**

@@ -19,7 +19,7 @@ use App\Models\Diary\{DiaryEntry, OpenIssue};
 use App\Models\Protocol\Protocol;
 use App\Models\Time\TimeEntry;
 use App\Services\Reporting\ReportFilters;
-use App\Support\{CarbonFmt, MorphMap, Sqid};
+use App\Support\{CarbonFmt, MorphMap, Sqid, Tz};
 use Illuminate\Http\{Request, Response};
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
@@ -167,7 +167,7 @@ class EntryTypeDrilldownReportController extends Controller {
         $untyped = $request->query('entry_type_id') === self::WITHOUT_ENTRY_TYPE;
         $entryTypeId = $untyped ? 0 : (Sqid::decodeOrNumeric(EntryType::class, $request->query('entry_type_id')) ?? 0);
 
-        $entryIds = $filters->applyToDiaryEntryQuery(DiaryEntry::query()->whereBetween('created_at', [$from, $to]))
+        $entryIds = $filters->applyToDiaryEntryQuery(DiaryEntry::query()->whereBetween('created_at', Tz::dayBounds($from, $to)))
             ->when($entryTypeId > 0, fn ($q) => $q->where('entry_type_id', $entryTypeId))
             ->when($untyped, fn ($q) => $q->whereNull('entry_type_id'))
             ->pluck('id')

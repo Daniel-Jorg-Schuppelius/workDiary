@@ -38,8 +38,8 @@ class PurchaseOrderApiController extends Controller {
         parameters: [
             new OA\Parameter(name: 'status', in: 'query', required: false, schema: new OA\Schema(type: 'string', enum: ['draft', 'ordered', 'partially_received', 'received', 'cancelled'])),
             new OA\Parameter(name: 'supplier', in: 'query', required: false, description: 'Lieferanten-Sqid', schema: new OA\Schema(type: 'string', example: 'Lf8Qw1')),
-            new OA\Parameter(name: 'from', in: 'query', required: false, description: 'ordered_at ≥ (Datum)', schema: new OA\Schema(type: 'string', format: 'date')),
-            new OA\Parameter(name: 'to', in: 'query', required: false, description: 'ordered_at ≤ (Datum)', schema: new OA\Schema(type: 'string', format: 'date')),
+            new OA\Parameter(name: 'from', in: 'query', required: false, description: 'ordered_at ab diesem Tag, gezählt nach Weltzeit (UTC)', schema: new OA\Schema(type: 'string', format: 'date')),
+            new OA\Parameter(name: 'to', in: 'query', required: false, description: 'ordered_at bis zu diesem Tag, gezählt nach Weltzeit (UTC)', schema: new OA\Schema(type: 'string', format: 'date')),
             new OA\Parameter(name: 'per_page', in: 'query', required: false, schema: new OA\Schema(type: 'integer', default: 25, maximum: 100)),
         ],
         responses: [

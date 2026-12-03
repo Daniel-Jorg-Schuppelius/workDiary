@@ -56,8 +56,7 @@ class ArchiveSummaryService {
         }
 
         foreach ([$diaryQuery, $shiftQuery, $assignmentQuery] as $q) {
-            $q->whereDate('end_at', '>=', $rangeFrom);
-            $q->whereDate('end_at', '<=', $rangeTo);
+            $q->whereBetween('end_at', Tz::dayBounds($rangeFrom, $rangeTo));
         }
         $vacationQuery->whereDate('end_date', '>=', $rangeFrom);
         $vacationQuery->whereDate('end_date', '<=', $rangeTo);

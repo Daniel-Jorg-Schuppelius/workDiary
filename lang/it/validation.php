@@ -466,6 +466,7 @@ return [
         'accessories' => 'Accessori',
         'accessories.*' => 'Accessorio',
         'accommodation_provided' => 'Alloggio fornito',
+        'is_overnight' => 'Pernottamento fuori sede',
         'account' => 'Conto',
         'account_holder' => 'Intestatario del conto',
         'accounting_category_id' => 'Categoria contabile',

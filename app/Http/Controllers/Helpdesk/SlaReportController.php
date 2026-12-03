@@ -19,7 +19,7 @@ use App\Models\Platform\User;
 use App\Models\ServiceTicket\{ServiceTicket, SlaContractQuota, SlaViolation};
 use App\Services\Reporting\{ReportFilters, ReportTargetEvaluator};
 use App\Services\ServiceTicket\{SlaQuotaService, SlaViolationService};
-use App\Support\ChartBucket;
+use App\Support\{ChartBucket, Tz};
 use Carbon\CarbonImmutable;
 use CommonToolkit\Helper\Data\NumberHelper;
 use Illuminate\Database\Eloquent\Collection;
@@ -177,7 +177,7 @@ class SlaReportController extends Controller {
         // Bezugsmenge für die Einhaltungsquote.
         $relevant = ServiceTicket::query()
             ->whereNotNull('resolution_due_at')
-            ->whereBetween('reported_at', [$from, $to])
+            ->whereBetween('reported_at', Tz::dayBounds($from, $to))
             ->when($filters->customerId !== null, fn($q) => $q->where('customer_id', $filters->customerId))
             // NOT IN würde NULL-Kunden mit verwerfen — kundenlose Tickets bleiben sichtbar.
             ->when($excluded !== [], fn($q) => $q->where(
@@ -188,7 +188,7 @@ class SlaReportController extends Controller {
         /** @var Collection<int, SlaViolation> $violations */
         $violations = SlaViolation::query()
             ->with(['serviceTicket:id,ticket_no,title,customer_id,status,confidentiality,assigned_to_user_id,queue_id', 'serviceTicket.customer:id,name'])
-            ->whereBetween('breached_at', [$from, $to])
+            ->whereBetween('breached_at', Tz::dayBounds($from, $to))
             ->when($filters->customerId !== null, fn($q) => $q->whereHas('serviceTicket', fn($t) => $t->where('customer_id', $filters->customerId)))
             // Feature 002: Verletzungen an Tickets ausgeblendeter Kunden entfallen
             // (whereDoesntHave hält Verletzungen ohne Ticket/Kunde sichtbar).
@@ -264,14 +264,14 @@ class SlaReportController extends Controller {
         $relevantByMonth = [];
         $tickets = ServiceTicket::query()
             ->whereNotNull('resolution_due_at')
-            ->whereBetween('reported_at', [$from, $to])
+            ->whereBetween('reported_at', Tz::dayBounds($from, $to))
             ->when($filters->customerId !== null, fn($q) => $q->where('customer_id', $filters->customerId))
             ->when($excluded !== [], fn($q) => $q->where(
                 fn($w) => $w->whereNull('customer_id')->orWhereNotIn('customer_id', $excluded),
             ))
             ->get(['reported_at']);
         foreach ($tickets as $ticket) {
-            $key = ChartBucket::keyLabel($granularity, CarbonImmutable::parse((string) $ticket->reported_at))[0];
+            $key = ChartBucket::keyLabel($granularity, Tz::day(CarbonImmutable::parse((string) $ticket->reported_at)))[0];
             $relevantByMonth[$key] = ($relevantByMonth[$key] ?? 0) + 1;
         }
         if ($relevantByMonth === []) {
@@ -281,12 +281,12 @@ class SlaReportController extends Controller {
         /** @var array<string, int> $violationsByMonth */
         $violationsByMonth = [];
         $breaches = SlaViolation::query()
-            ->whereBetween('breached_at', [$from, $to])
+            ->whereBetween('breached_at', Tz::dayBounds($from, $to))
             ->when($filters->customerId !== null, fn($q) => $q->whereHas('serviceTicket', fn($t) => $t->where('customer_id', $filters->customerId)))
             ->when($excluded !== [], fn($q) => $q->whereDoesntHave('serviceTicket', fn($t) => $t->whereIn('customer_id', $excluded)))
             ->get(['breached_at']);
         foreach ($breaches as $violation) {
-            $key = ChartBucket::keyLabel($granularity, CarbonImmutable::parse((string) $violation->breached_at))[0];
+            $key = ChartBucket::keyLabel($granularity, Tz::day(CarbonImmutable::parse((string) $violation->breached_at)))[0];
             $violationsByMonth[$key] = ($violationsByMonth[$key] ?? 0) + 1;
         }
 

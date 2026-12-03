@@ -70,9 +70,9 @@
                 <td>{{ $case->caseAssets->map(fn($ca) => $ca->asset?->name)->filter()->implode(', ') ?: '—' }}</td>
                 <td>
                     @if ($case->status === \App\Enums\Rental\RentalCaseStatus::Overdue)
-                        <span class="text-error font-medium">{{ $case->starts_at->fdate() }} – {{ $case->ends_at->fdatetime() }}</span>
+                        <span class="text-error font-medium">{{ $case->starts_at->orgTz()->fdate() }} – {{ $case->ends_at->fdatetime() }}</span>
                     @else
-                        {{ $case->starts_at->fdate() }} – {{ $case->ends_at->fdate() }}
+                        {{ $case->starts_at->orgTz()->fdate() }} – {{ $case->ends_at->orgTz()->fdate() }}
                     @endif
                 </td>
                 <td><x-status-badge size="md" outline>{{ $case->status->label() }}</x-status-badge></td>

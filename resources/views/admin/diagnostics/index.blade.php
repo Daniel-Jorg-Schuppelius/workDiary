@@ -61,7 +61,7 @@
 
 @section('content')
 <x-index-page
-    :subtitle="__('Erzeugt: :at', ['at' => $report->generatedAt->translatedFormat('d.m.Y H:i:s')])"
+    :subtitle="__('Erzeugt: :at', ['at' => $report->generatedAt->orgTz()->translatedFormat('d.m.Y H:i:s')])"
     :badge="$statusToLabel[$report->overallStatus()->value] ?? null"
     :badge-tone="match ($report->overallStatus()->value) {
         'ok' => 'success', 'warn' => 'warning', 'critical' => 'error', default => 'ghost',
@@ -124,7 +124,7 @@
 
                 @if ($section->checkedAt)
                     <footer class="border-t border-base-200/70 pt-2 text-xs text-muted">
-                        {{ __('Letzter Check: :at', ['at' => $section->checkedAt->translatedFormat('H:i:s')]) }}
+                        {{ __('Letzter Check: :at', ['at' => $section->checkedAt->orgTz()->translatedFormat('H:i:s')]) }}
                     </footer>
                 @endif
             </x-card>

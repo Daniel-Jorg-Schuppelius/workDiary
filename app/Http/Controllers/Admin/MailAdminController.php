@@ -51,8 +51,11 @@ class MailAdminController extends Controller {
         $admin = $this->admin();
         $organization = $this->organization($admin);
 
+        $transports = app(MailboxTransports::class)->all();
+
         return view('admin.mail.index', [
-            'transports' => app(MailboxTransports::class)->all(),
+            'transports' => $transports,
+            'switchedOff' => PluginTenantGate::switchedOffAmong(collect($transports)->map(static fn (MailboxTransport $transport): string => $transport->pluginId()), (int) $organization->id),
             'connections' => EmailConnection::query()
                 ->where('organization_id', $organization->id)
                 ->orderBy('name')

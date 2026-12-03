@@ -22,6 +22,7 @@ use App\Notifications\GenericEventNotification;
 use App\Services\Claims\Contracts\{ClaimIntake, RmaStockHandler};
 use App\Services\Concerns\AssertsStatusTransition;
 use App\Services\Numbering\NumberSequenceService;
+use App\Support\CarbonFmt;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -225,10 +226,14 @@ class ClaimCaseService implements ClaimIntake {
             }
             $recipient->notify(new GenericEventNotification(NotificationEvent::ClaimEscalation, [
                 'title' => (string) __('Reklamation überfällig: :number', ['number' => $case->number]),
+                'title_key' => 'Reklamation überfällig: :number',
+                'title_params' => ['number' => $case->number],
                 'message' => (string) __('Frist :due überschritten — bitte Fall :title weiterbearbeiten.', [
-                    'due' => $case->due_at?->format('d.m.Y H:i'),
+                    'due' => $case->due_at !== null ? CarbonFmt::fdatetime($case->due_at) : '–',
                     'title' => $case->title,
                 ]),
+                'message_key' => 'Frist :due überschritten — bitte Fall :title weiterbearbeiten.',
+                'message_params' => ['due' => $case->due_at?->toIso8601String() ?? '–', 'title' => $case->title],
                 'url' => route('claims.show', $case),
             ]));
             $log->increment('recipient_count');

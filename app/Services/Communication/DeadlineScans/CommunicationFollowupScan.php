@@ -17,6 +17,7 @@ use App\Models\Communication\CommunicationNote;
 use App\Models\Platform\User;
 use App\Services\Notification\DeadlineScans\{AbstractDeadlineScan, DeadlineScanOptions};
 use App\Services\Notification\NotificationDispatcher;
+use App\Support\Tz;
 use Illuminate\Support\Carbon;
 
 /**
@@ -64,7 +65,7 @@ class CommunicationFollowupScan extends AbstractDeadlineScan {
             'title' => (string) ($note->getAttribute('next_action') ?: $note->getAttribute('subject') ?: __('notification.message.followup_fallback_title')),
             'title_key' => ($note->getAttribute('next_action') ?: $note->getAttribute('subject')) ? null : 'notification.message.followup_fallback_title',
             'message' => (string) __('notification.message.' . $messageKey, [
-                'date' => $note->next_action_due_at?->format('d.m.Y H:i') ?? '–',
+                'date' => Tz::toLocal($note->next_action_due_at)?->format('d.m.Y H:i') ?? '–',
             ]),
             'message_key' => 'notification.message.' . $messageKey,
             'message_params' => ['date' => $note->next_action_due_at?->toIso8601String() ?? '–'],

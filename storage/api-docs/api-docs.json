@@ -2,7 +2,7 @@
     "openapi": "3.0.0",
     "info": {
         "title": "workDiary REST API",
-        "description": "REST-API für workDiary. Authentifizierung via Sanctum Bearer Token. Kanonische Basis-URL ist /api/v1; die unversionierten Pfade unter /api bleiben als Kompatibilitäts-Alias erreichbar und tragen die Header Deprecation: true und Sunset (Abschaltdatum). IDs sind Sqids (kurze alphanumerische Kennungen), Token-Scopes stehen je Operation im security-Block. Geldbeträge, Mengen und Prozentsätze in Antworten sind Objekte (Schemas Money, Quantity, Percentage) mit Dezimalwert als String; nicht gesetzte Werte sind null. Eingaben bleiben Zahlen.",
+        "description": "REST-API für workDiary. Authentifizierung via Sanctum Bearer Token. Kanonische Basis-URL ist /api/v1; die unversionierten Pfade unter /api bleiben als Kompatibilitäts-Alias erreichbar und tragen die Header Deprecation: true und Sunset (Abschaltdatum). IDs sind Sqids (kurze alphanumerische Kennungen), Token-Scopes stehen je Operation im security-Block. Geldbeträge, Mengen und Prozentsätze in Antworten sind Objekte (Schemas Money, Quantity, Percentage) mit Dezimalwert als String; nicht gesetzte Werte sind null. Eingaben bleiben Zahlen. Zeitraumfilter (from, to) auf Zeitpunkten (start_at, occurred_at, ordered_at) zählen die Tage nach Weltzeit (UTC), nicht nach der Zeitzone der Organisation; ein Auftrag um 00:30 Uhr in Berlin gehört also zum Vortag. Reine Datumsfelder (Rechnungsdatum, Spesendatum, Abwesenheit, Schichttag) haben keine Zeitzone.",
         "contact": {
             "name": "workDiary Support",
             "email": "support@example.org"
@@ -1113,6 +1113,7 @@
                     {
                         "name": "from",
                         "in": "query",
+                        "description": "start_at ab diesem Tag, gezählt nach Weltzeit (UTC)",
                         "required": false,
                         "schema": {
                             "type": "string",
@@ -1122,6 +1123,7 @@
                     {
                         "name": "to",
                         "in": "query",
+                        "description": "start_at bis zu diesem Tag, gezählt nach Weltzeit (UTC)",
                         "required": false,
                         "schema": {
                             "type": "string",
@@ -1559,6 +1561,7 @@
                     {
                         "name": "from",
                         "in": "query",
+                        "description": "start_at ab diesem Tag, gezählt nach Weltzeit (UTC)",
                         "required": false,
                         "schema": {
                             "type": "string",
@@ -1568,6 +1571,7 @@
                     {
                         "name": "to",
                         "in": "query",
+                        "description": "start_at bis zu diesem Tag, gezählt nach Weltzeit (UTC)",
                         "required": false,
                         "schema": {
                             "type": "string",
@@ -2821,6 +2825,7 @@
                     {
                         "name": "from",
                         "in": "query",
+                        "description": "start_at ab diesem Tag, gezählt nach Weltzeit (UTC)",
                         "required": false,
                         "schema": {
                             "type": "string",
@@ -2830,6 +2835,7 @@
                     {
                         "name": "to",
                         "in": "query",
+                        "description": "start_at bis zu diesem Tag, gezählt nach Weltzeit (UTC)",
                         "required": false,
                         "schema": {
                             "type": "string",
@@ -3172,7 +3178,7 @@
                     {
                         "name": "from",
                         "in": "query",
-                        "description": "occurred_at ≥ (Datum)",
+                        "description": "occurred_at ab diesem Tag, gezählt nach Weltzeit (UTC)",
                         "required": false,
                         "schema": {
                             "type": "string",
@@ -3182,7 +3188,7 @@
                     {
                         "name": "to",
                         "in": "query",
-                        "description": "occurred_at ≤ (Datum)",
+                        "description": "occurred_at bis zu diesem Tag, gezählt nach Weltzeit (UTC)",
                         "required": false,
                         "schema": {
                             "type": "string",
@@ -3307,7 +3313,7 @@
                     {
                         "name": "from",
                         "in": "query",
-                        "description": "ordered_at ≥ (Datum)",
+                        "description": "ordered_at ab diesem Tag, gezählt nach Weltzeit (UTC)",
                         "required": false,
                         "schema": {
                             "type": "string",
@@ -3317,7 +3323,7 @@
                     {
                         "name": "to",
                         "in": "query",
-                        "description": "ordered_at ≤ (Datum)",
+                        "description": "ordered_at bis zu diesem Tag, gezählt nach Weltzeit (UTC)",
                         "required": false,
                         "schema": {
                             "type": "string",

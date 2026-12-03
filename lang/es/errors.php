@@ -25,6 +25,9 @@ return [
 
     // Páginas de error HTTP (041-P0, MVP-053)
     'busy' => 'Otra operación está modificando estos datos en este momento. Vuelva a intentarlo en unos instantes.',
+    'geocoder_unavailable' => 'El servicio de direcciones no está disponible en este momento.',
+    'geocoder_later' => 'Servicio de direcciones no disponible en este momento. Puede guardar; las coordenadas se añadirán después.',
+    'geocoder_missing' => 'Servicio de direcciones no disponible en este momento. Puede guardar; faltarán las coordenadas.',
 
     'request_id' => 'ID de la solicitud',
     'report_problem' => 'Informar de un problema',

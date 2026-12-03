@@ -22,7 +22,7 @@
         @method('PUT')
     @endif
     @include('learning.courses._question_fields', ['question' => $question, 'lines' => $lines ?? '', 'categories' => $categories])
-    <div class="mt-3 flex justify-end gap-2">
+    <div class="mt-3 flex flex-wrap justify-end gap-2">
         @if ($editing)
             <x-icon-btn icon="close" tone="ghost" size="sm"
                         :href="route('learning.courses.units.quiz.edit', [$course, $unit])"

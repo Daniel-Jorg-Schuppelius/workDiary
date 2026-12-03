@@ -17,6 +17,7 @@ use App\Http\Controllers\Concerns\{FiltersDiaryEntries, ResolvesGlobalDateRange}
 use App\Http\Controllers\Concerns\SavesCustomFields;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Diary\SaveDiaryEntryRequest;
+use App\Jobs\Diary\ResolveEntryCoordinates;
 use App\Legacy\LegacyBridge;
 use App\Models\Classification\{EntryType, Tag};
 use App\Models\Customer\Customer;
@@ -243,6 +244,7 @@ class DiaryController extends Controller {
             app(OpenIssueService::class)->linkFollowUp($issue, $entry, $auth);
             app(FollowUpOrderService::class)->copyAttachments($issue, $entry, $auth);
         }
+        ResolveEntryCoordinates::queueIfMissing($entry);
 
         return redirect()->route('diary.show', $entry)->with('success', __('Eintrag gespeichert.'));
     }
@@ -416,6 +418,7 @@ class DiaryController extends Controller {
         if ($diary->wasChanged('reviewer_user_id') && $diary->status === \App\Enums\Diary\Status::InReview) {
             app(\App\Services\Diary\Review\OrderReviewChain::class)->open($diary);
         }
+        ResolveEntryCoordinates::queueIfMissing($diary);
 
         return redirect()->route('diary.show', $diary)->with('success', __('Eintrag aktualisiert.'));
     }

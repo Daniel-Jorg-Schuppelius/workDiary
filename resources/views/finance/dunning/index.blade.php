@@ -62,7 +62,7 @@
                                 <span class="text-muted">{{ $row['invoice']->customer->name ?? '—' }}</span>
                                 <x-status-badge tone="warning" outline>{{ __('finance.dunning.badge_blocked') }}</x-status-badge>
                                 <span class="text-xs text-muted">
-                                    {{ __('finance.dunning.blocked_since', ['date' => $row['invoice']->dunning_blocked_at?->fdate() ?? '—']) }}
+                                    {{ __('finance.dunning.blocked_since', ['date' => $row['invoice']->dunning_blocked_at?->orgTz()->fdate() ?? '—']) }}
                                 </span>
                                 @if ($row['invoice']->dunning_block_reason)
                                     <span class="text-xs">{{ $row['invoice']->dunning_block_reason }}</span>

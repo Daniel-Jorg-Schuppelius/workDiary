@@ -54,7 +54,7 @@
                 <p class="text-xs text-muted" data-page-version>
                     {{ $content['version'] !== null ? __('knowledge_pages.version.label', ['version' => $content['version']]) : __('knowledge_pages.version.none') }}
                     @if ($content['approved_at'])
-                        · {{ __('knowledge_pages.version.approved', ['date' => $content['approved_at']->fdate(), 'name' => $content['approver'] ?? '—']) }}
+                        · {{ __('knowledge_pages.version.approved', ['date' => $content['approved_at']->orgTz()->fdate(), 'name' => $content['approver'] ?? '—']) }}
                     @endif
                     · {{ __('knowledge_pages.field.owner') }}: {{ $page->owner?->name ?? '—' }}
                     @if ($page->next_review_on)

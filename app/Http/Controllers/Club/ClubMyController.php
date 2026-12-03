@@ -348,8 +348,7 @@ class ClubMyController extends Controller {
             ->with(['event:id,title,started_at,ended_at', 'sheet:id,status'])
             ->whereHas('sheet', fn(Builder $sheet) => $sheet->where('status', ClubAttendanceSheetStatus::Confirmed->value))
             ->whereHas('event', fn(Builder $event) => $event
-                ->where('started_at', '>=', $current['from']->startOfDay()->utc())
-                ->where('started_at', '<', $current['to']->addDay()->startOfDay()->utc()))
+                ->whereBetween('started_at', Tz::dayBounds($current['from'], $current['to'])))
             ->orderByDesc('event_id')
             ->paginate(50)
             ->withQueryString();

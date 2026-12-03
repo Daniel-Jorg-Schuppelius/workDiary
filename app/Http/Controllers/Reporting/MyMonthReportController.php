@@ -17,8 +17,8 @@ use App\Http\Controllers\Reporting\Concerns\{RendersReportPdf, ResolvesStandardR
 use App\Models\Customer\Customer;
 use App\Models\Project\{Project, Task};
 use App\Models\Time\TimeEntry;
+use App\Support\{CarbonFmt, XlsxExport};
 use App\Support\Query\DateRange;
-use App\Support\XlsxExport;
 use Carbon\Carbon;
 use CommonToolkit\Helper\Data\NumberHelper;
 use Illuminate\Http\{Request, Response};
@@ -204,8 +204,8 @@ class MyMonthReportController extends Controller {
     private function exportRows(\Illuminate\Database\Eloquent\Collection $entries): array {
         $rows = [];
         foreach ($entries as $e) {
-            $startedAt = $e->started_at !== null ? Carbon::parse((string) $e->started_at)->format('H:i') : '';
-            $endedAt = $e->ended_at !== null ? Carbon::parse((string) $e->ended_at)->format('H:i') : '';
+            $startedAt = $e->started_at !== null ? CarbonFmt::orgTz(Carbon::parse((string) $e->started_at))->format('H:i') : '';
+            $endedAt = $e->ended_at !== null ? CarbonFmt::orgTz(Carbon::parse((string) $e->ended_at))->format('H:i') : '';
             $project = $e->project;
             $customerName = ($project instanceof Project && $project->customer instanceof Customer)
                 ? $project->customer->name : '';

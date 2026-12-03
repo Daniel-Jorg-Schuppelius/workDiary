@@ -44,13 +44,15 @@ abstract class AbstractDeadlineScan implements DeadlineScan {
      * Generische Fristen-Schleife: je Phase lazyById(200) über die Query;
      * Phase 'due' → notify(dedup: true), Phase 'overdue' → notify(dedup: true)
      * + escalateIfDue. `require_affected` überspringt Zeilen ohne auflösbaren
-     * Empfänger (heutiges continue-Verhalten einzelner Scans).
+     * Empfänger (heutiges continue-Verhalten einzelner Scans). `organization`
+     * nennt die Organisation von Zeilen ohne eigene `organization_id`.
      *
      * @template TModel of Model
      *
      * @param array{
      *     affected?: Closure(TModel): ?User,
      *     require_affected?: bool,
+     *     organization?: Closure(TModel): ?int,
      *     due?: array{query: Closure(): \Illuminate\Database\Eloquent\Builder<TModel>, event: NotificationEvent, payload: Closure(TModel): TNotifyPayload},
      *     overdue?: array{query: Closure(): \Illuminate\Database\Eloquent\Builder<TModel>, event: NotificationEvent, payload: Closure(TModel): TNotifyPayload},
      * } $scan
@@ -58,6 +60,7 @@ abstract class AbstractDeadlineScan implements DeadlineScan {
     protected function runScan(NotificationDispatcher $dispatcher, array $scan): int {
         $affected = $scan['affected'] ?? static fn(Model $row): ?User => null;
         $requireAffected = (bool) ($scan['require_affected'] ?? false);
+        $organization = $scan['organization'] ?? static fn(Model $row): mixed => $row->getAttribute('organization_id');
         $sent = 0;
 
         foreach (['due' => false, 'overdue' => true] as $phase => $escalate) {
@@ -68,7 +71,7 @@ abstract class AbstractDeadlineScan implements DeadlineScan {
             ['query' => $query, 'event' => $event, 'payload' => $payload] = $scan[$phase];
 
             foreach ($query()->lazyById(200) as $row) {
-                if (! $this->moduleActiveFor($row->getAttribute('organization_id'))) {
+                if (! $this->moduleActiveFor($organization($row))) {
                     continue;
                 }
                 $user = $affected($row);

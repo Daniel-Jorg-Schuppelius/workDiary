@@ -18,6 +18,7 @@ use App\Models\ServiceTicket\{ServiceTicket, SlaViolation};
 use App\Services\Licensing\FeatureFlagResolver;
 use App\Services\Reporting\Contracts\ManagementKpiSource;
 use App\Services\Reporting\Dto\ManagementKpi;
+use App\Support\Tz;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Gate;
 
@@ -43,7 +44,7 @@ final class SlaKpiSource implements ManagementKpiSource {
         $excluded = Customer::query()->where('organization_id', $organization->id)->where('exclude_from_reports', true)->pluck('id')->all();
         $violations = SlaViolation::query()
             ->where('organization_id', $organization->id)
-            ->whereBetween('breached_at', [$from->startOfDay(), $to->endOfDay()])
+            ->whereBetween('breached_at', Tz::dayBounds($from, $to, $organization))
             ->when($excluded !== [], fn ($q) => $q->whereDoesntHave('serviceTicket', fn ($t) => $t->whereIn('customer_id', $excluded)))
             ->count();
         $open = ServiceTicket::query()->where('organization_id', $organization->id)->open()->count();

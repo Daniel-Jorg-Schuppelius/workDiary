@@ -49,8 +49,8 @@
             @endif
             @if ($quote->invoiced_externally_at !== null)
                 <div class="text-sm text-base-content/70">{{ $quote->external_invoice_number !== null
-                    ? __('quotes.external_invoice.marked_with_number', ['date' => $quote->invoiced_externally_at->fdate(), 'number' => $quote->external_invoice_number])
-                    : __('quotes.external_invoice.marked_on', ['date' => $quote->invoiced_externally_at->fdate()]) }}</div>
+                    ? __('quotes.external_invoice.marked_with_number', ['date' => $quote->invoiced_externally_at->orgTz()->fdate(), 'number' => $quote->external_invoice_number])
+                    : __('quotes.external_invoice.marked_on', ['date' => $quote->invoiced_externally_at->orgTz()->fdate()]) }}</div>
             @endif
             <x-slot:actions>
                 {{-- MVP-650: Angebots-PDF + Auftragsbestätigung (Design-Pipeline). --}}

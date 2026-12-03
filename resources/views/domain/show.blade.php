@@ -53,7 +53,7 @@
                 <x-detail-grid.row :label="__('domain.field.billing_contact')" class="font-mono text-xs" :value="$details['billing_contact'] ?? '—'" />
                 <x-detail-grid.row :label="__('domain.field.dnssec')" :value="isset($details['dnssec']) ? (\CommonToolkit\Helper\Data\StringHelper::parseBool((string) $details['dnssec']) === true ? __('domain.yes') : __('domain.no')) : '—'" />
                 <x-detail-grid.row :label="__('domain.field.whois_privacy')" :value="isset($details['whois_privacy']) ? (\CommonToolkit\Helper\Data\StringHelper::parseBool((string) $details['whois_privacy']) === true ? __('domain.yes') : __('domain.no')) : '—'" />
-                <x-detail-grid.row :label="__('domain.field.provider_updated')" class="tabular-nums" :value="$domain->provider_updated_at?->fdate() ?? '—'" />
+                <x-detail-grid.row :label="__('domain.field.provider_updated')" class="tabular-nums" :value="$domain->provider_updated_at?->orgTz()->fdate() ?? '—'" />
                 <x-detail-grid.row :label="__('domain.field.renewal_price')"
                                    :value="$domain->renewal_price !== null ? \CommonToolkit\Helper\Data\NumberHelper::toGermanFormat((float) $domain->renewal_price, 2, withThousandsSeparator: true) . ' ' . ($domain->renewal_currency?->value ?? '') : '—'" />
                 <x-detail-grid.row :label="__('domain.field.sync')">

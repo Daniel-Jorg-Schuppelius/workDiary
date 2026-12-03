@@ -411,6 +411,7 @@ return [
             'full_day' => 'Día completo de viaje',
             'return_day' => 'Día de regreso',
             'single_day' => 'Viaje de un día',
+            'no_allowance' => 'Sin tarifa propia',
         ],
         'trip_status' => [
             'draft' => 'Borrador',

@@ -13,6 +13,8 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Platform\{PluginError, PluginState, User};
 use App\Plugins\{PluginErrorRecorder, PluginManager};
+use App\Support\Tz;
+use CommonToolkit\Helper\Data\DateHelper;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\View\View;
@@ -64,11 +66,11 @@ class PluginErrorController extends Controller {
                     ->orWhereLikeEscaped('exception_class', (string) $filters['q']);
             });
         }
-        if ($filters['from'] !== '') {
-            $query->where('occurred_at', '>=', $filters['from'] . ' 00:00:00');
+        if (DateHelper::isDateTime($filters['from'], 'Y-m-d')) {
+            $query->where('occurred_at', '>=', Tz::dayBounds($filters['from'], $filters['from'])[0]);
         }
-        if ($filters['to'] !== '') {
-            $query->where('occurred_at', '<=', $filters['to'] . ' 23:59:59');
+        if (DateHelper::isDateTime($filters['to'], 'Y-m-d')) {
+            $query->where('occurred_at', '<=', Tz::dayBounds($filters['to'], $filters['to'])[1]);
         }
 
         // Bewusst NICHT `errors` — das würde Laravels ViewErrorBag in der View

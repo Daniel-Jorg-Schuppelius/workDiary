@@ -18,7 +18,7 @@ use App\Models\Diary\{DiaryEntry, OpenIssue};
 use App\Models\Platform\User;
 use App\Models\Project\Project;
 use App\Models\Protocol\Protocol;
-use App\Support\{MorphMap, Sqid};
+use App\Support\{MorphMap, Sqid, Tz};
 use Illuminate\Http\{Request, Response};
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
@@ -61,7 +61,7 @@ class CustomerDrilldownReportController extends Controller {
 
         $entryIds = DiaryEntry::query()
             ->where('customer_id', $customerId)
-            ->whereBetween('created_at', [$from, $to])
+            ->whereBetween('created_at', Tz::dayBounds($from, $to))
             ->when($projectId !== null, fn($q) => $q->where('project_id', $projectId))
             ->when($userId !== null, fn($q) => $q->where('user_id', $userId))
             ->pluck('id')
@@ -168,7 +168,7 @@ class CustomerDrilldownReportController extends Controller {
 
         $entryIds = DiaryEntry::query()
             ->where('customer_id', $customerId)
-            ->whereBetween('created_at', [$from, $to])
+            ->whereBetween('created_at', Tz::dayBounds($from, $to))
             ->when($projectId !== null, fn($q) => $q->where('project_id', $projectId))
             ->when($userId !== null, fn($q) => $q->where('user_id', $userId))
             ->pluck('id')

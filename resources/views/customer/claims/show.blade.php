@@ -20,7 +20,7 @@
 
     <x-card class="flex flex-col gap-2">
         <x-detail-grid class="grid-cols-2">
-            <x-detail-grid.row :label="__('Gemeldet am')">{{ $claim->reported_at->fdate() }}</x-detail-grid.row>
+            <x-detail-grid.row :label="__('Gemeldet am')">{{ $claim->reported_at->orgTz()->fdate() }}</x-detail-grid.row>
             <x-detail-grid.row :label="__('Rücksendungen')">
                 @if ($claim->rmaReturns->isEmpty())
                     —

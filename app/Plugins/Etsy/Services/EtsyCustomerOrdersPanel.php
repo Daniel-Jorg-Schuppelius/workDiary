@@ -18,7 +18,7 @@ use App\Plugins\Etsy\EtsyPlugin;
 use App\Plugins\Etsy\Models\EtsyReceipt;
 use App\Plugins\PluginManager;
 use App\Services\Cockpit\Contracts\CockpitPanel;
-use App\Support\CarbonFmt;
+use App\Support\{CarbonFmt, Tz};
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Model;
 
@@ -57,7 +57,7 @@ final class EtsyCustomerOrdersPanel implements CockpitPanel {
                 'subtitle' => $r->total_gross?->format(),
                 'badge' => $r->status,
                 'tone' => 'ghost',
-                'date' => $r->ordered_at !== null ? CarbonFmt::fdate($r->ordered_at) : null,
+                'date' => $r->ordered_at !== null ? CarbonFmt::fdate(Tz::day($r->ordered_at)) : null,
             ], $query->orderByDesc('ordered_at')->limit(self::LIMIT)->get()->all()),
         ]);
     }

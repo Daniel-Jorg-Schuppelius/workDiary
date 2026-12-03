@@ -18,6 +18,7 @@ use Carbon\CarbonInterface;
 final readonly class DocumentNode {
     /**
      * @param  string  $label  Belegart, übersetzt
+     * @param  ?CarbonInterface  $date  Datum oder Zeitpunkt in Ortszeit; angezeigt wird nur der Tag
      * @param  ?string  $state  Status, übersetzt
      * @param  ?string  $system  Programmname; null = workDiary
      * @param  ?string  $url  nur, wenn der Nutzer den Beleg öffnen darf

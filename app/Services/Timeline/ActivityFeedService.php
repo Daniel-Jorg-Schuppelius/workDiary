@@ -14,7 +14,7 @@ namespace App\Services\Timeline;
 
 use App\Models\Audit\AuditLog;
 use App\Models\Journal\JournalEntry;
-use App\Support\{EntityUrl, MorphMap};
+use App\Support\{EntityUrl, MorphMap, Tz};
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
@@ -79,8 +79,7 @@ final class ActivityFeedService {
     public function global(int $organizationId, CarbonImmutable $from, CarbonImmutable $to, ?string $type = null, ?int $actorId = null, int $limit = 50, int $offset = 0, ?string $event = null): array {
         $query = AuditLog::query()
             ->where('organization_id', $organizationId)
-            ->where('created_at', '>=', $from->startOfDay())
-            ->where('created_at', '<=', $to->endOfDay())
+            ->whereBetween('created_at', Tz::dayBounds($from, $to))
             ->when($actorId !== null, fn ($q) => $q->where('user_id', $actorId))
             ->when($event === self::DOMAIN_EVENTS, fn ($q) => $q->whereNotIn('event', AuditLog::CHANGE_EVENTS))
             ->when($event !== null && $event !== self::DOMAIN_EVENTS, fn ($q) => $q->where('event', $event));

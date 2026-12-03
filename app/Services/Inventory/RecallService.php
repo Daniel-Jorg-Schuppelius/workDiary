@@ -125,7 +125,7 @@ final class RecallService {
     public function activate(Recall $recall, User $actor): Recall {
         return DB::transaction(function () use ($recall, $actor): Recall {
             // Rückruf vor den Seriennummern sperren: zwei Aufrufe sperrten oder entsperrten sonst doppelt.
-            $recall->setRawAttributes($recall->newQueryWithoutScopes()->whereKey($recall->getKey())->lockForUpdate()->firstOrFail()->getAttributes())->syncOriginal();
+            $this->lockAndRefresh($recall);
             $this->assertStatusTransition($recall->status, RecallStatus::Active);
             $serialFilter = array_values(array_filter((array) $recall->serial_numbers));
             foreach ($this->affectedDeliveries($recall)->get() as $delivery) {
@@ -148,7 +148,7 @@ final class RecallService {
             }
             if ($recall->is_blocking_stock) {
                 foreach ($this->stockSerials($recall)->merge($this->components->stockDevices($recall, $causes))->sortBy('id') as $serial) {
-                    $this->serials->block($serial, $this->blockReason($recall));
+                    $this->hold($recall, $serial, $causes);
                 }
             }
             $recall->forceFill(['status' => RecallStatus::Active->value, 'activated_at' => now(), 'updated_by' => $actor->id])->save();
@@ -157,17 +157,43 @@ final class RecallService {
         }, DeadlockRetry::ATTEMPTS);
     }
 
-    public function complete(Recall $recall, User $actor): Recall {
-        $this->assertStatusTransition($recall->status, RecallStatus::Completed);
-        $recall->forceFill(['status' => RecallStatus::Completed->value, 'completed_at' => now(), 'updated_by' => $actor->id])->save();
+    /**
+     * Sperrt ein Stück, das noch nicht beim Kunden ist — gesperrt neu gelesen: geht es gerade raus (die Auslieferung
+     * war beim Ermitteln noch nicht fertig), gehört es in die Liste statt auf „gesperrt“ (MVP-1957). Eine fremde Sperre
+     * bleibt, wie sie ist.
+     *
+     * @param array<int, list<array{part: string, serials: list<string>, order: string, certain: bool}>> $causes
+     */
+    private function hold(Recall $recall, StockSerial $serial, array $causes): void {
+        $this->serials->lockAndRefresh($serial);
+        if (in_array($serial->status, self::HELD_STATUSES, true)) {
+            $this->serials->block($serial, $this->blockReason($recall));
 
-        return $recall;
+            return;
+        }
+        // Lesend gesperrt: der Lesestand der Transaktion ist älter als diese Auslieferung.
+        $delivery = $serial->stock_delivery_id !== null ? StockDelivery::query()->whereKey($serial->stock_delivery_id)->sharedLock()->first() : null;
+        if ($delivery instanceof StockDelivery && $delivery->stock_status === DeliveryStockStatus::Delivered && $this->components->inPeriod($recall, $delivery)) {
+            $isComponent = (int) $serial->article_variant_id !== (int) $recall->article_variant_id;
+            $this->item($recall, $delivery, $serial, '1', $isComponent ? ($causes[(int) $serial->manufacturing_order_id] ?? null) : null);
+        }
+    }
+
+    public function complete(Recall $recall, User $actor): Recall {
+        return DB::transaction(function () use ($recall, $actor): Recall {
+            // Wie beim Abbrechen: sonst schlössen beide, und der Rückruf wäre fertig, seine Nummern aber wieder frei.
+            $this->lockAndRefresh($recall);
+            $this->assertStatusTransition($recall->status, RecallStatus::Completed);
+            $recall->forceFill(['status' => RecallStatus::Completed->value, 'completed_at' => now(), 'updated_by' => $actor->id])->save();
+
+            return $recall;
+        }, DeadlockRetry::ATTEMPTS);
     }
 
     /** Abbrechen hebt die Sperren dieses Rückrufs auf und stellt den Status davor her; andere Sperren bleiben. */
     public function cancel(Recall $recall, User $actor): Recall {
         return DB::transaction(function () use ($recall, $actor): Recall {
-            $recall->setRawAttributes($recall->newQueryWithoutScopes()->whereKey($recall->getKey())->lockForUpdate()->firstOrFail()->getAttributes())->syncOriginal();
+            $this->lockAndRefresh($recall);
             $this->assertStatusTransition($recall->status, RecallStatus::Cancelled);
             StockSerial::query()
                 ->where('organization_id', $recall->organization_id)
@@ -184,23 +210,26 @@ final class RecallService {
     }
 
     public function setItemStatus(RecallItem $item, RecallItemStatus $to, User $actor, ?string $note = null): RecallItem {
-        $this->assertStatusTransition($item->status, $to);
-        $item->status = $to;
-        $stamp = match ($to) {
-            RecallItemStatus::Notified => 'notified_at',
-            RecallItemStatus::Returned => 'returned_at',
-            RecallItemStatus::Resolved => 'resolved_at',
-            RecallItemStatus::Open => null,
-        };
-        if ($stamp !== null) {
-            $item->setAttribute($stamp, now());
-        }
-        if ($note !== null && trim($note) !== '') {
-            $item->note = trim($note);
-        }
-        $item->save();
+        return DB::transaction(function () use ($item, $to, $note): RecallItem {
+            $this->lockAndRefresh($item);
+            $this->assertStatusTransition($item->status, $to);
+            $item->status = $to;
+            $stamp = match ($to) {
+                RecallItemStatus::Notified => 'notified_at',
+                RecallItemStatus::Returned => 'returned_at',
+                RecallItemStatus::Resolved => 'resolved_at',
+                RecallItemStatus::Open => null,
+            };
+            if ($stamp !== null) {
+                $item->setAttribute($stamp, now());
+            }
+            if ($note !== null && trim($note) !== '') {
+                $item->note = trim($note);
+            }
+            $item->save();
 
-        return $item;
+            return $item;
+        }, DeadlockRetry::ATTEMPTS);
     }
 
     /**
@@ -228,7 +257,13 @@ final class RecallService {
 
                 continue;
             }
-            DB::transaction(function () use ($recall, $customer, $email, $items, $actor): void {
+            $isSent = DB::transaction(function () use ($recall, $customer, $email, $items, $actor): bool {
+                // Je Kunde neu gesperrt gelesen: ein zweiter Klick oder ein Abbruch dazwischen schriebe ihn sonst noch einmal an.
+                $this->lockAndRefresh($recall);
+                $items = RecallItem::query()->whereKey($items->modelKeys())->where('status', RecallItemStatus::Open->value)->orderBy('id')->lockForUpdate()->get();
+                if ($recall->status !== RecallStatus::Active || $items->isEmpty()) {
+                    return false;
+                }
                 $dispatch = DocumentDispatch::query()->create([
                     'organization_id' => $recall->organization_id,
                     'document_kind' => Recall::DOCUMENT_KIND,
@@ -243,8 +278,10 @@ final class RecallService {
                 foreach ($items as $item) {
                     $this->setItemStatus($item, RecallItemStatus::Notified, $actor);
                 }
+
+                return true;
             });
-            $sent++;
+            $sent += (int) $isSent;
         }
 
         return ['sent' => $sent, 'without_email' => $withoutEmail];
@@ -252,24 +289,34 @@ final class RecallService {
 
     /** Rücklauf über die Reklamation (MVP-922): Fall eröffnen und an der Position vermerken; die RMA läuft in der Akte. */
     public function openClaim(RecallItem $item, User $actor): ClaimCase {
-        if ($item->claim_case_id !== null && $item->claimCase !== null) {
-            return $item->claimCase;
-        }
-        $recall = $item->recall()->firstOrFail();
-        $organization = Organization::query()->withoutGlobalScopes()->findOrFail($item->organization_id);
-        $claim = $this->claims->open($organization, $actor, array_filter([
-            'title' => (string) __('recall.claim.title', ['number' => (string) $recall->number, 'title' => $recall->title]),
-            'description' => $recall->reason,
-            'source' => ClaimSource::Internal->value,
-            'priority' => 'high',
-            'severity' => 'major',
-            'customer_id' => $item->customer_id,
-            'stock_serial_id' => $item->stock_serial_id,
-            'serial_no' => $item->serial?->serial_no,
-        ], static fn (mixed $v): bool => $v !== null));
-        $item->forceFill(['claim_case_id' => $claim->id])->save();
+        return DB::transaction(function () use ($item, $actor): ClaimCase {
+            // Gesperrt neu gelesen: zwei Klicks legten sonst zwei Reklamationen an.
+            $this->lockAndRefresh($item);
+            if ($item->claim_case_id !== null && $item->claimCase !== null) {
+                return $item->claimCase;
+            }
+            $recall = $item->recall()->firstOrFail();
+            $organization = Organization::query()->withoutGlobalScopes()->findOrFail($item->organization_id);
+            $claim = $this->claims->open($organization, $actor, array_filter([
+                'title' => (string) __('recall.claim.title', ['number' => (string) $recall->number, 'title' => $recall->title]),
+                'description' => $recall->reason,
+                'source' => ClaimSource::Internal->value,
+                'priority' => 'high',
+                'severity' => 'major',
+                'customer_id' => $item->customer_id,
+                'stock_serial_id' => $item->stock_serial_id,
+                'serial_no' => $item->serial?->serial_no,
+            ], static fn (mixed $v): bool => $v !== null));
+            $item->forceFill(['claim_case_id' => $claim->id])->save();
 
-        return $claim;
+            return $claim;
+        }, DeadlockRetry::ATTEMPTS);
+    }
+
+    /** Gesperrt neu gelesen; die Beziehungen des alten Stands gelten danach nicht mehr. */
+    private function lockAndRefresh(Recall|RecallItem $model): void {
+        $model->setRawAttributes($model->newQueryWithoutScopes()->whereKey($model->getKey())->lockForUpdate()->firstOrFail()->getAttributes())->syncOriginal();
+        $model->unsetRelations();
     }
 
     /** @param list<array{part: string, serials: list<string>, order: string, certain: bool}>|null $components */

@@ -150,7 +150,7 @@
                             <a class="link break-all" href="{{ $uploadLink->url }}" target="_blank" rel="noopener noreferrer">{{ $uploadLink->url }}</a>
                         </x-detail-grid.row>
                         <x-detail-grid.row :label="__('customer_intake.cloud.password')"><span class="font-mono">{{ $uploadLink->password }}</span></x-detail-grid.row>
-                        <x-detail-grid.row :label="__('customer_intake.cloud.expires_at')">{{ $uploadLink->expires_at?->fdate() ?? '—' }}</x-detail-grid.row>
+                        <x-detail-grid.row :label="__('customer_intake.cloud.expires_at')">{{ $uploadLink->expires_at?->orgTz()->fdate() ?? '—' }}</x-detail-grid.row>
                         <x-detail-grid.row :label="__('customer_intake.cloud.last_synced')">{{ $uploadLink->last_synced_at?->fdatetime() ?? '—' }}</x-detail-grid.row>
                     </x-detail-grid>
                     <form method="POST" action="{{ route('customer.intakes.upload-link.sync', $intake) }}" class="mt-3 flex justify-end">

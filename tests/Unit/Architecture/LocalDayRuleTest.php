@@ -24,6 +24,12 @@ use Tests\Unit\Architecture\Concerns\ScansSourceTree;
  * einem Datum endet, `now()` an einer `*_on`-Spalte, Prüfregeln gegen `today` und `isToday()`. Zeitpunkte (`*_at`,
  * Fristen mit Uhrzeit, Cache) und Ablagepfade (`Y/m`) bleiben. Nicht gesehen wird „jetzt“, das erst über eine Variable
  * oder einen Parameter zum Tag wird.
+ *
+ * Gespeicherte Zeitpunkte (MVP-1951): `->created_at->fdate()` nennt den UTC-Tag. Gemeldet wird eine Spalte, die im
+ * Schema-Dump nur DATETIME/TIMESTAMP ist und ohne Umrechnung in einem Datum endet. Nicht gesehen werden Namen, die je
+ * Tabelle DATE oder Zeitstempel sind (`due_at`, `expires_at`, `valid_until`), und Werte in Variablen oder Arrays.
+ * Ebenso gemeldet wird eine Uhrzeit für Menschen ohne Umrechnung (`format('d.m.Y H:i')`, MVP-1958); sie liegt ein bis
+ * zwei Stunden daneben. `Y-m-d H:i:s` bleibt frei: Das sind Abfragen, Vergleiche und Auditwerte.
  */
 final class LocalDayRuleTest extends TestCase {
     use ScansSourceTree;
@@ -52,7 +58,6 @@ final class LocalDayRuleTest extends TestCase {
         'app/Plugins/Easybill/Services/EasybillVoucherPullService.php' => 'Abruffenster mit einem Tag Überlappung.',
         'app/Services/Tenders/TenderNoticeImporter.php' => 'Veröffentlichungstag der Quelle, Rückblick über Monate.',
         'app/Services/Weather/' => 'Archivfenster des Wetterdienstes und Cache-Schlüssel.',
-        'app/Http/Controllers/Agile/AgileReportExportController.php' => 'Rückblick über sechs Wochen nach Zeitstempel.',
         // Schlüssel und Zähler: geschrieben und gelesen wird derselbe Tag
         'app/Http/Controllers/Admin/Ai/' => 'KI-Budget je UTC-Monat (Textspalte `period`).',
         'app/Services/Ai/AiBudgetService.php' => 'KI-Budget je UTC-Monat (Textspalte `period`).',
@@ -75,6 +80,36 @@ final class LocalDayRuleTest extends TestCase {
         // Rückfall, der nie greift: Carbon::create() liefert bei gültigem Jahr und Monat kein null
         'app/Http/Controllers/Reporting/' => 'Rückfall von Carbon::create(), Wochentagsnamen.',
         'app/Services/Reporting/WorkBalanceCalculator.php' => 'Rückfall von Carbon::create().',
+    ];
+
+    /** Zwischen Spalte und Tagesform; `orgTz()`, `setTimezone()` und `Tz::…` sind keins davon. */
+    private const string TIMESTAMP_CHAIN = '(?:(?:copy|toImmutable|toMutable|(?:add|sub)\w+|startOf\w+|endOf\w+)\([^()]*\)\s*\??->)*';
+
+    private const string TIMESTAMP_DAY = '(?:fdate\(\)|toDateString\(\)|(?:format|translatedFormat|isoFormat)\(\s*[\'"](?<format>[^\'"]+)[\'"]|format\((?:[\w\\\\]*\\\\)?Formats::date\(\))';
+
+    /**
+     * Datum eines Zeitstempels bewusst ohne Umrechnung: Pfad → Begründung.
+     *
+     * @var array<string, string>
+     */
+    private const array TIMESTAMP_ALLOW_LIST = [
+        'app/Services/Invoicing/Retention/IncomingInvoiceCleanup.php' => 'Auditeintrag; die Form bleibt vergleichbar.',
+        'app/Services/Reselling/Register/ProviderBillingStart.php' => 'Monatsraster des Anbieters in UTC.',
+        'resources/views/access-media/show.blade.php' => 'Tageseingabe (Rückgabe erwartet), gespeichert als Mitternacht UTC.',
+        'resources/views/key-handovers/index.blade.php' => 'Tageseingabe (Rückgabe erwartet), gespeichert als Mitternacht UTC.',
+        'resources/views/events/_form_dialog.blade.php' => 'Tageseingabe (Serienende), gespeichert als Mitternacht UTC.',
+        'resources/views/per-diem-trips/_form_body.blade.php' => 'Fahrtenbuch: Gespeichert ist die Ortszeit der Fahrt.',
+        'resources/views/isms/incidents/' => 'Tageseingaben (festgestellt, eingetreten), gespeichert als Mitternacht UTC.',
+        'resources/views/admin/b2b-catalog/index.blade.php' => 'Belegdatum des Partners ohne Zeitzone.',
+    ];
+
+    /**
+     * Uhrzeit eines Zeitstempels bewusst ohne Umrechnung: Pfad → Begründung.
+     *
+     * @var array<string, string>
+     */
+    private const array TIME_ALLOW_LIST = [
+        'resources/views/travel-logs/_form_body.blade.php' => 'Fahrtenbuch: Gespeichert ist die Ortszeit der Fahrt.',
     ];
 
     public function test_days_are_taken_from_the_local_day(): void {
@@ -122,8 +157,92 @@ final class LocalDayRuleTest extends TestCase {
         }
     }
 
+    public function test_stored_timestamps_are_shown_as_the_local_day(): void {
+        $columns = $this->timestampColumns();
+        $violations = [];
+        foreach ([...$this->phpFiles('app'), ...$this->bladeFiles()] as $file) {
+            $relative = $this->relativePath($file);
+            if ($this->isAllowListed($relative, self::TIMESTAMP_ALLOW_LIST) || str_starts_with($relative, 'app/Legacy/') || str_contains($relative, '/legacy/')) {
+                continue;
+            }
+            $source = $this->code((string) file_get_contents($file), str_ends_with($relative, '.blade.php'));
+            foreach ($this->rawTimestampDays($source, $columns) as [$match, $offset]) {
+                $violations[] = sprintf('%s:%d %s', $relative, $this->lineOf($source, $offset), trim($match));
+            }
+        }
+        sort($violations);
+
+        $this->assertGreaterThan(300, count($columns), 'Der Schema-Dump nennt kaum noch Zeitstempel-Spalten.');
+        $this->assertSame([], $violations, "Zeitstempel als UTC-Tag angezeigt — ein Eintrag von 00:30 Uhr nennt den Vortag.\n"
+            . "Ansicht: ->orgTz()->fdate(), PHP: Tz::toLocal(\$at)?->format(…) bzw. CarbonFmt::fdate(Tz::day(\$at)),\n"
+            . "Beleg, Mail und PDF: Tz::day(\$at, \$organization). Ist die Spalte ein Kalendertag: TIMESTAMP_ALLOW_LIST mit Grund.\n\n"
+            . implode("\n", $violations));
+    }
+
+    /** Gegenprobe: Zeitstempel werden gesehen, DATE-Spalten, Uhrzeiten und umgerechnete Werte nicht. */
+    public function test_the_scan_tells_timestamps_from_dates(): void {
+        $columns = $this->timestampColumns();
+        $hit = fn (string $code): bool => $this->rawTimestampDays($this->code($code, false), $columns) !== [];
+
+        foreach ([
+            '$x->created_at->fdate()', '$x->created_at?->fdate()', "\$x->created_at->format('d.m.Y')", "\$x->published_at?->isoFormat('L')",
+            "optional(\$x->reported_at)->translatedFormat('d.m.Y')", 'CarbonFmt::fdate($x->created_at)', '$x->deleted_at?->copy()->addDays($n)->fdate()',
+            "\$x->created_at->format('o-\\WW')", '$x->created_at->toDateString()', '$x->created_at?->format(Formats::date())',
+        ] as $code) {
+            $this->assertTrue($hit($code), $code);
+        }
+        foreach ([
+            '$x->issued_on->fdate()', '$x->created_at->orgTz()->fdate()', '$x->created_at->fdatetime()', "\$x->created_at->format('d.m.Y H:i')",
+            '$x->valid_until?->fdate()', 'CarbonFmt::fdate(Tz::day($x->created_at))', 'Tz::toLocal($x->created_at)?->toDateString()',
+            "\$x->created_at->format('Y/m')", "\$x->created_at->isoFormat('L LT')", '// $x->created_at->fdate()', "optional(\$x->created_at?->orgTz())->fdate()",
+        ] as $code) {
+            $this->assertFalse($hit($code), $code);
+        }
+    }
+
+    public function test_stored_timestamps_are_shown_in_local_time(): void {
+        $columns = $this->timestampColumns();
+        $violations = [];
+        foreach ([...$this->phpFiles('app'), ...$this->bladeFiles()] as $file) {
+            $relative = $this->relativePath($file);
+            if ($this->isAllowListed($relative, self::TIME_ALLOW_LIST) || str_starts_with($relative, 'app/Legacy/') || str_contains($relative, '/legacy/')) {
+                continue;
+            }
+            $source = $this->code((string) file_get_contents($file), str_ends_with($relative, '.blade.php'));
+            foreach ($this->rawTimestampDays($source, $columns, $this->isTimeFormat(...)) as [$match, $offset]) {
+                $violations[] = sprintf('%s:%d %s', $relative, $this->lineOf($source, $offset), trim($match));
+            }
+        }
+        sort($violations);
+
+        $this->assertSame([], $violations, "Uhrzeit in UTC angezeigt — sie liegt ein bis zwei Stunden daneben.\n"
+            . "Ansicht: ->fdatetime(), ->ftime() oder ->orgTz()->format(…), PHP: CarbonFmt::fdatetime(\$at), Mail: Zeitzone des Empfängers\n"
+            . "(Tz::ofUser() bzw. Tz::ofOrganization()). Ist die Spalte schon Ortszeit: TIME_ALLOW_LIST mit Grund.\n\n"
+            . implode("\n", $violations));
+    }
+
+    /** Gegenprobe: Uhrzeiten werden gesehen, umgerechnete Werte, Abfrageformen und reine Tage nicht. */
+    public function test_the_scan_sees_times_without_conversion(): void {
+        $columns = $this->timestampColumns();
+        $hit = fn (string $code): bool => $this->rawTimestampDays($this->code($code, false), $columns, $this->isTimeFormat(...)) !== [];
+
+        foreach ([
+            "\$x->created_at->format('d.m.Y H:i')", "\$x->created_at?->format('H:i')", "\$x->published_at?->isoFormat('L LT')", "\$x->created_at->format('Y-m-d\\TH:i')",
+            "optional(\$x->reported_at)->translatedFormat('d.m. H:i')", "\$x->created_at->copy()->addHours(2)->format('d.m.Y, H:i:s')",
+        ] as $code) {
+            $this->assertTrue($hit($code), $code);
+        }
+        foreach ([
+            "\$x->created_at->orgTz()->format('d.m.Y H:i')", '$x->created_at->fdatetime()', "\$x->created_at->format('d.m.Y')", "\$x->created_at->format('Y-m-d H:i:s')",
+            "Tz::toLocal(\$x->created_at)?->format('H:i')", "\$x->created_at->format('YmdHis')", "\$x->created_at->format('Ymd\\THis\\Z')", "\$x->created_at->isoFormat('L')",
+            "\$x->created_at->copy()->setTimezone(\$zone)->format('d.m.Y H:i')", "\$x->created_at->format('H')",
+        ] as $code) {
+            $this->assertFalse($hit($code), $code);
+        }
+    }
+
     public function test_allow_list_entries_still_exist(): void {
-        $missing = array_values(array_filter(array_keys(self::ALLOW_LIST), fn (string $path): bool => ! file_exists($this->repoRoot() . '/' . $path)));
+        $missing = array_values(array_filter(array_keys(self::ALLOW_LIST + self::TIMESTAMP_ALLOW_LIST + self::TIME_ALLOW_LIST), fn (string $path): bool => ! file_exists($this->repoRoot() . '/' . $path)));
 
         $this->assertSame([], $missing);
     }
@@ -150,6 +269,77 @@ final class LocalDayRuleTest extends TestCase {
         }
 
         return $found;
+    }
+
+    /**
+     * @param  array<string, true>  $columns
+     * @param  (\Closure(string, bool): bool)|null  $form
+     * @return list<array{0: string, 1: int}>
+     */
+    private function rawTimestampDays(string $source, array $columns, ?\Closure $form = null): array {
+        $form ??= $this->isDayFormat(...);
+        $patterns = [
+            '~->(?<column>\w+)\)?\s*\??->' . self::TIMESTAMP_CHAIN . self::TIMESTAMP_DAY . '~',
+            '~CarbonFmt::fdate\(\s*\$[\w>?\-]*->(?<column>\w+)\s*\)~',
+        ];
+        $found = [];
+        foreach ($patterns as $pattern) {
+            if (preg_match_all($pattern, $source, $matches, PREG_OFFSET_CAPTURE | PREG_SET_ORDER) === 0) {
+                continue;
+            }
+            foreach ($matches as $match) {
+                if (isset($columns[$match['column'][0]]) && $form($match['format'][0] ?? '', str_contains($match[0][0], 'isoFormat('))) {
+                    // Geschlossene Klammer davor: nur optional(…), Tz::day(…) und orgTz() rechnen um.
+                    $before = substr($source, max(0, (int) $match[0][1] - 200), min(200, (int) $match[0][1]));
+                    if (preg_match('~^->\w+\)~', $match[0][0]) === 1 && preg_match('~optional\([^()]*$~', $before) !== 1) {
+                        continue;
+                    }
+                    $found[] = [$match[0][0], (int) $match[0][1]];
+                }
+            }
+        }
+
+        return $found;
+    }
+
+    /** Datum ohne Uhrzeit; ohne Formatangabe (`fdate()`) immer. `Y/m` ist ein Ablagepfad. */
+    private function isDayFormat(string $format, bool $iso): bool {
+        if ($format === '') {
+            return true;
+        }
+        if ($iso) {
+            return preg_match('/LT|LLL|[HhmsS]/', $format) !== 1;
+        }
+        $plain = (string) preg_replace('/\\\\./', '', $format);
+
+        return $plain !== 'Y/m' && preg_match('/[GHghisuvaAUcr]/', $plain) !== 1 && preg_match('/[dDjlNwzWFmMntLoYy]/', $plain) === 1;
+    }
+
+    /** Uhrzeit für Menschen; auch das Eingabefeld `Y-m-d\TH:i`. Abfrage-, Datei- und Austauschformen zählen nicht. */
+    private function isTimeFormat(string $format, bool $iso): bool {
+        if ($iso) {
+            return preg_match('/LT|LLL|H:mm/', $format) === 1;
+        }
+
+        return preg_match('/[GH]:i/', $format) === 1 && preg_match('/^Y-m-d H:i/', $format) !== 1 && preg_match('/[PpeTZuv]$/', $format) !== 1
+            && preg_match('/^Y-m-d\\\\T[GH]:i:s/', $format) !== 1;
+    }
+
+    /** @return array<string, true> Spalten, die im Dump DATETIME/TIMESTAMP und nirgends DATE oder Text sind (`jobs.created_at` ist eine Zahl) */
+    private function timestampColumns(): array {
+        $timestamps = [];
+        $others = [];
+        foreach ($this->schemaTables() as $table) {
+            foreach ($table['columns'] as $name => $definition) {
+                if (preg_match('/^(?:datetime|timestamp)\b/i', $definition) === 1) {
+                    $timestamps[$name] = true;
+                } elseif (preg_match('/^(?:date|varchar|char|text|longtext)\b/i', $definition) === 1) {
+                    $others[$name] = true;
+                }
+            }
+        }
+
+        return array_diff_key($timestamps, $others);
     }
 
     /** Ohne Kommentare, Zeilen bleiben zählbar. */

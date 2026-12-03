@@ -18,7 +18,7 @@
 @endcomponent
 
 @component('mail::panel')
-{{ __('protocol.mail.expires', ['date' => $token->expires_at->fdate()]) }}
+{{ __('protocol.mail.expires', ['date' => \App\Support\Tz::day($token->expires_at, $protocol->organization)->fdate()]) }}
 @endcomponent
 
 {{ __('protocol.mail.note') }}

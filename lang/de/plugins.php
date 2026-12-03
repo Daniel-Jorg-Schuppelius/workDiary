@@ -37,4 +37,11 @@ return [
         'hint_setting' => 'Für eine Instanz im eigenen Netz die Plugin-Einstellung „:setting“ aktivieren.',
         'hint_operator' => 'Ein Ziel im eigenen Netz kann nur der Betreiber Ihrer Installation freigeben (PLUGINS_PRIVATE_NETWORK_TARGETS).',
     ],
+
+    // Anbindung, deren Plugin die Organisation abgeschaltet hat (PluginTenantGate).
+    'switched_off' => [
+        'badge' => 'Plugin abgeschaltet',
+        'hint' => 'Das Plugin „:plugin“ ist abgeschaltet. Bis Sie es wieder einschalten, holt und sendet diese Anbindung nichts.',
+        'action' => 'Plugin-Einstellungen',
+    ],
 ];

@@ -25,6 +25,9 @@ return [
 
     // Pages d'erreur HTTP (041-P0, MVP-053)
     'busy' => 'Ces données sont en cours de modification par une autre opération. Veuillez réessayer dans un instant.',
+    'geocoder_unavailable' => 'Le service d’adresses est actuellement injoignable.',
+    'geocoder_later' => 'Service d’adresses actuellement injoignable. Vous pouvez enregistrer ; les coordonnées seront ajoutées ensuite.',
+    'geocoder_missing' => 'Service d’adresses actuellement injoignable. Vous pouvez enregistrer ; les coordonnées manqueront alors.',
 
     'request_id' => 'ID de la requête',
     'report_problem' => 'Signaler un problème',

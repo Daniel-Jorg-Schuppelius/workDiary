@@ -182,7 +182,7 @@
                     <td>{{ $issue->severity->label() }}</td>
                     <td><x-status-badge tone="plain" size="md">{{ $issue->status->label() }}</x-status-badge></td>
                     <td>{{ $issue->assignee?->name ?? '—' }}</td>
-                    <td>{{ $issue->due_at?->fdate() ?? '—' }}</td>
+                    <td>{{ $issue->due_at?->orgTz()->fdate() ?? '—' }}</td>
                 </tr>
             @endforeach
         </tbody>
@@ -225,7 +225,7 @@
                     @endif
                     <td>{{ __('timeline.case.asset_issued') }}</td>
                     <td>{{ $assignment->assignedToUser?->name ?? '—' }}</td>
-                    <td>{{ $assignment->checked_out_at?->fdate() ?? '—' }}</td>
+                    <td>{{ $assignment->checked_out_at?->orgTz()->fdate() ?? '—' }}</td>
                 </tr>
             @endforeach
         </tbody>
@@ -315,7 +315,7 @@
                         @endif
                         @php $confirmation = $attachment->confirmations->first(); @endphp
                         @if ($confirmation !== null)
-                            · {{ __('Vom Kunden bestätigt am :date', ['date' => $confirmation->confirmed_at->fdate()]) }}
+                            · {{ __('Vom Kunden bestätigt am :date', ['date' => $confirmation->confirmed_at->orgTz()->fdate()]) }}
                         @endif
                     </td>
                 </tr>

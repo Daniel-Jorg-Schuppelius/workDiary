@@ -13,7 +13,7 @@ namespace App\Console\Commands\Demo;
 use App\Models\Audit\AuditLog;
 use App\Models\Platform\Organization;
 use App\Services\Org\OrganizationLifecycleService;
-use App\Support\MorphMap;
+use App\Support\{MorphMap, Tz};
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Command;
 
@@ -64,7 +64,7 @@ class DemoPruneCommand extends Command {
 
         foreach ($candidates as $organization) {
             if ((bool) $this->option('dry-run')) {
-                $this->line(sprintf('Würde löschen: %s (#%d, Seed %s).', $organization->name, $organization->id, $organization->demo_seeded_at?->toDateString() ?? '-'));
+                $this->line(sprintf('Würde löschen: %s (#%d, Seed %s).', $organization->name, $organization->id, Tz::toLocal($organization->demo_seeded_at)?->toDateString() ?? '-'));
 
                 continue;
             }

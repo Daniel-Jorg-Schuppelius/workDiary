@@ -24,7 +24,8 @@ use App\Services\Claims\{ClaimCaseService, ClaimFinancialService};
 use App\Services\Claims\Contracts\RmaReturnLabelIssuer;
 use App\Services\Classification\ClassificationResolver;
 use App\Services\Licensing\FeatureFlagResolver;
-use App\Support\{ErrorText, Sqid};
+use App\Support\{ErrorText, Sqid, Tz};
+use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Support\Facades\Gate;
@@ -146,7 +147,7 @@ class ClaimCaseController extends Controller {
 
         $data = $this->validated($request);
         // Das Dialogfeld kennt nur den Tag: eine unveränderte Frist behält ihre Uhrzeit.
-        if (isset($data['due_at']) && $claim->due_at?->isSameDay($data['due_at']) === true) {
+        if (isset($data['due_at'], $claim->due_at) && Tz::day($claim->due_at)->equalTo(Tz::day(CarbonImmutable::parse($data['due_at'])))) {
             unset($data['due_at']);
         }
         $claim->fill($data)->save();
@@ -421,6 +422,10 @@ class ClaimCaseController extends Controller {
             'root_cause_classification_id' => ['nullable', 'integer', new ExistsInCurrentOrganization('classifications', includeGlobal: true)],
             'goodwill_reason_classification_id' => ['nullable', 'integer', new ExistsInCurrentOrganization('classifications', includeGlobal: true)],
         ]);
+
+        if (array_key_exists('due_at', $data)) {
+            $data['due_at'] = Tz::toUtcString($data['due_at']);
+        }
 
         // Aufträge anderer lassen sich nicht über die Akte anhängen.
         if (($data['diary_entry_id'] ?? null) !== null && ! Gate::allows('view', \App\Models\Diary\DiaryEntry::query()->findOrFail($data['diary_entry_id']))) {

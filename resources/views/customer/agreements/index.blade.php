@@ -32,7 +32,7 @@
                 <td>{{ $revision->label() }}@if ($revision->effective_on)<span class="block text-xs text-muted">{{ __('contract-signing.revision.effective_on', ['date' => $revision->effective_on->fdate()]) }}</span>@endif</td>
                 <td>
                     <x-status-badge size="sm" :tone="$revision->status->tone()" :label="$revision->status->label()" />
-                    @if ($revision->completed_at)<span class="block text-xs text-muted">{{ $revision->completed_at->fdate() }}</span>@endif
+                    @if ($revision->completed_at)<span class="block text-xs text-muted">{{ $revision->completed_at->orgTz()->fdate() }}</span>@endif
                 </td>
                 <td class="text-right whitespace-nowrap">
                     @if ($revision->isReleasedToCustomer())

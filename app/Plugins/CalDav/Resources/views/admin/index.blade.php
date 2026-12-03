@@ -12,6 +12,7 @@
 
 @section('content')
 <x-index-page :title="__('caldav::caldav.title')" :subtitle="__('caldav::caldav.intro')">
+    <x-plugin-off-notice :plugin="\App\Plugins\CalDav\CalDavPlugin::ID" />
     <x-slot:badges>
         @if ($connection && $connection->isActive())
             <x-plugin-health :plugin-id="\App\Plugins\CalDav\CalDavPlugin::ID" :state="$healthState" />

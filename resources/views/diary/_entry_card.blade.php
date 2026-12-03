@@ -70,8 +70,8 @@
                     <span>{{ __('Backlog — kein Datum') }}</span>
                     @break
                 @default
-                    @if ($entry->start_at)<span class="{{ $entry->start_at->isSunday() ? 'text-error font-semibold' : '' }}">{{ __('Von') }} {{ $entry->start_at->fdatetime() }}</span>@endif
-                    @if ($entry->end_at)<span class="{{ $entry->end_at->isSunday() ? 'text-error font-semibold' : '' }}">{{ __('Bis') }} {{ $entry->end_at->fdatetime() }}</span>@endif
+                    @if ($entry->start_at)<span class="{{ $entry->start_at->orgTz()->isSunday() ? 'text-error font-semibold' : '' }}">{{ __('Von') }} {{ $entry->start_at->fdatetime() }}</span>@endif
+                    @if ($entry->end_at)<span class="{{ $entry->end_at->orgTz()->isSunday() ? 'text-error font-semibold' : '' }}">{{ __('Bis') }} {{ $entry->end_at->fdatetime() }}</span>@endif
             @endswitch
             <span>{{ __('Erstellt') }} {{ $entry->created_at->diffForHumans() }}</span>
         </div>

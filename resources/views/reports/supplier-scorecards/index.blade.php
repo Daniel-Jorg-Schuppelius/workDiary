@@ -105,7 +105,7 @@
                         @if ($row['overall'] === null)
                             <span class="text-muted">{{ __('scorecard.no_data') }}</span>
                         @else
-                            <span class="font-semibold tabular-nums">{{ $row['overall'] }}</span>
+                            <span class="font-semibold tabular-nums">{{ \CommonToolkit\Helper\Data\NumberHelper::toGermanFormat((float) $row['overall'], 2, trimTrailingZeros: true) }}</span>
                         @endif
                     </td>
                     {{-- Termintreue --}}

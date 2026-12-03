@@ -33,7 +33,7 @@
         <tr><th>{{ __('recall.authority.field.units') }}</th><td>{{ \CommonToolkit\Helper\Data\NumberHelper::toGermanFormat($stats['units'], 0, withThousandsSeparator: true) }}</td></tr>
         <tr><th>{{ __('recall.authority.field.customers') }}</th><td>{{ $stats['customers'] }}</td></tr>
         <tr><th>{{ __('recall.authority.field.returned') }}</th><td>{{ $stats['returned'] }} / {{ $stats['items'] }}</td></tr>
-        <tr><th>{{ __('recall.authority.field.activated_at') }}</th><td>{{ $recall->activated_at?->format('d.m.Y') ?? '—' }}</td></tr>
+        <tr><th>{{ __('recall.authority.field.activated_at') }}</th><td>{{ $recall->activated_at !== null ? \App\Support\Tz::day($recall->activated_at, $recall->organization)->format('d.m.Y') : '—' }}</td></tr>
     </table>
 
     <h2>{{ __('recall.authority.section.authority') }}</h2>

@@ -13,7 +13,7 @@ declare(strict_types=1);
 namespace App\Models\Rental;
 
 use App\Enums\Rental\RentalRateRuleKind;
-use App\Models\Concerns\{Auditable, BelongsToOrganization};
+use App\Models\Concerns\{Auditable, BelongsToOrganization, HasSqid};
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
@@ -37,6 +37,7 @@ use Illuminate\Support\Carbon;
 class RentalRateRule extends Model {
     use Auditable;
     use BelongsToOrganization;
+    use HasSqid;
 
     protected $fillable = ['organization_id', 'rental_rate_card_id', 'kind', 'label', 'valid_from', 'valid_until', 'weekdays', 'utilization_min_percent', 'adjust_percent'];
 

@@ -128,7 +128,7 @@ class ApplicationsReportController extends Controller {
         $won = 0;
         $decided = 0;
 
-        foreach (ApplicationOpportunity::query()->whereBetween('created_at', [$from . ' 00:00:00', $to . ' 23:59:59'])->get(['status', 'archived_outcome', 'estimated_value', 'loss_reason']) as $opportunity) {
+        foreach (ApplicationOpportunity::query()->whereBetween('created_at', Tz::dayBounds($from, $to))->get(['status', 'archived_outcome', 'estimated_value', 'loss_reason']) as $opportunity) {
             $status = $opportunity->outcome();
             $pipeline[$status->value] ??= ['count' => 0, 'value' => 0.0];
             $pipeline[$status->value]['count']++;
@@ -169,14 +169,14 @@ class ApplicationsReportController extends Controller {
         $acceptDays = [];
 
         $applications = JobApplication::query()
-            ->whereBetween('created_at', [$from . ' 00:00:00', $to . ' 23:59:59'])
+            ->whereBetween('created_at', Tz::dayBounds($from, $to))
             ->when($status !== null, fn($q) => $q->where('status', $status))
             ->get(['status', 'source', 'received_at', 'created_at', 'updated_at']);
         foreach ($applications as $application) {
             $pipeline[$application->status->value] = ($pipeline[$application->status->value] ?? 0) + 1;
             $sources[(string) $application->source] = ($sources[(string) $application->source] ?? 0) + 1;
             $date = $application->received_at ?? $application->created_at;
-            $monthKey = $date !== null ? ChartBucket::keyLabel($granularity, CarbonImmutable::parse((string) $date))[0] : null;
+            $monthKey = $date !== null ? ChartBucket::keyLabel($granularity, Tz::day(CarbonImmutable::parse((string) $date)))[0] : null;
             if ($monthKey !== null) {
                 $monthly[$monthKey] = ($monthly[$monthKey] ?? 0) + 1;
             }

@@ -18,7 +18,7 @@ use App\Plugins\Billbee\BillbeePlugin;
 use App\Plugins\Billbee\Models\BillbeeOrder;
 use App\Plugins\PluginManager;
 use App\Services\Cockpit\Contracts\CockpitPanel;
-use App\Support\CarbonFmt;
+use App\Support\{CarbonFmt, Tz};
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Model;
 
@@ -60,7 +60,7 @@ final class BillbeeCustomerOrdersPanel implements CockpitPanel {
                     'subtitle' => implode(' · ', array_filter([$o->channel, $o->total_gross?->format()])) ?: null,
                     'badge' => $o->stateLabel(),
                     'tone' => 'ghost',
-                    'date' => $o->ordered_at !== null ? CarbonFmt::fdate($o->ordered_at) : null,
+                    'date' => $o->ordered_at !== null ? CarbonFmt::fdate(Tz::day($o->ordered_at)) : null,
                 ];
             }, $query->orderByDesc('ordered_at')->orderByDesc('id')->limit(self::LIMIT)->get()->all()),
         ]);

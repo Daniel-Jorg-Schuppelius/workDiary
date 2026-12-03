@@ -62,7 +62,7 @@
                 <ul class="space-y-1 text-sm">
                     @foreach ($backups as $hb)
                         <li class="flex items-baseline justify-between gap-2 border-b border-base-200/70 pb-1 last:border-0">
-                            <span class="text-base-content/70">{{ $hb['occurred_at']?->translatedFormat('d.m.Y H:i') ?? '—' }}</span>
+                            <span class="text-base-content/70">{{ $hb['occurred_at']?->fdatetime() ?? '—' }}</span>
                             <span class="font-mono text-xs text-muted">
                                 {{ $hb['size_bytes'] !== null ? $fmtBytes((int) $hb['size_bytes']) : '—' }}
                                 @if (!empty($hb['source'])) · {{ $hb['source'] }} @endif

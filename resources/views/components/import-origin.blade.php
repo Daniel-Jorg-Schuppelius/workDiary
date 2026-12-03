@@ -22,6 +22,6 @@
 @if ($importOrigin !== null)
     <p {{ $attributes->class(['flex items-center gap-1 text-xs text-muted']) }}>
         <x-icon name="input" class="text-sm" />
-        {{ __('collections.import.origin', ['source' => (string) ($importOrigin->payload['source'] ?? $importOrigin->external_type), 'date' => $importOrigin->synced_at?->fdate() ?? '—']) }}
+        {{ __('collections.import.origin', ['source' => (string) ($importOrigin->payload['source'] ?? $importOrigin->external_type), 'date' => $importOrigin->synced_at?->orgTz()->fdate() ?? '—']) }}
     </p>
 @endif

@@ -16,6 +16,7 @@
     :subtitle="__('Empfängt extern über Calendly gebuchte Termine als bestätigungspflichtige Terminwünsche und erzeugt Einmal-Buchungslinks.')"
     :badge="$connection && $connection->isActive() ? __('verbunden') : __('nicht verbunden')"
     :badge-tone="$connection && $connection->isActive() ? 'success' : 'ghost'">
+    <x-plugin-off-notice :plugin="\App\Plugins\Calendly\CalendlyPlugin::ID" />
 
     <x-slot:badges>
         @if ($connection && $connection->isActive() && $subscription)

@@ -13,7 +13,7 @@
 @extends('customer.layout')
 
 @section('content')
-    <x-page-toolbar :title="$protocol->title" :subtitle="$protocol->type->label() . ' · ' . optional($protocol->occurred_at)->fdate()" :back="$backUrl" :back-label="__('Zurück')" class="mb-4" />
+    <x-page-toolbar :title="$protocol->title" :subtitle="$protocol->type->label() . ' · ' . $protocol->occurred_at?->orgTz()->fdate()" :back="$backUrl" :back-label="__('Zurück')" class="mb-4" />
 
     <x-validation-errors first class="mb-3" />
 

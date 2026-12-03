@@ -75,12 +75,12 @@
             @forelse ($rows as $row)
                 <tr>
                     <td>{{ $row['organization']->name }}</td>
-                    <td><span class="wd-badge badge-ghost">{{ $row['status']->label() }}</span></td>
+                    <td><x-status-badge>{{ $row['status']->label() }}</x-status-badge></td>
                     <td class="text-right tabular-nums">{{ $row['users'] }}</td>
                     <td class="text-right tabular-nums">{{ $row['active_users'] ?? '—' }}</td>
                     <td class="text-right tabular-nums">{{ $size($row['bytes']) }}</td>
                     <td class="text-right tabular-nums">{{ $row['modules'] }}</td>
-                    <td>{{ $row['last_activity']?->format('d.m.Y H:i') ?? '—' }}</td>
+                    <td>{{ $row['last_activity']?->fdatetime() ?? '—' }}</td>
                 </tr>
             @empty
                 <x-table.empty icon="domain" :colspan="7" :title="__('platform_usage.empty')" compact />

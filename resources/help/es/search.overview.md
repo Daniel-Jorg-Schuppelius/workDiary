@@ -72,6 +72,11 @@ contenidos confidenciales de otras personas.
 
 ## Puntos de entrada
 
+Además del contenido y la respuesta, el campo de búsqueda de la lista de órdenes
+encuentra también el título, la dirección, el cliente, el proyecto, el equipo,
+el tipo, la etiqueta, la persona, el comentario, los campos propios y el número
+(por ejemplo, «#123»).
+
 La página del cliente, la del cliente final y el proyecto tienen su propio campo
 de búsqueda o botón. Una llamada reconocida abre la búsqueda directamente con el
 filtro de su cliente. Con el módulo de IA activo, «Respuesta IA» resume los

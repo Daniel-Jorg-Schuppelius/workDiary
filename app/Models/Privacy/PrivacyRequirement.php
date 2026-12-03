@@ -12,7 +12,7 @@ declare(strict_types=1);
 
 namespace App\Models\Privacy;
 
-use App\Models\Concerns\BelongsToOrganization;
+use App\Models\Concerns\{BelongsToOrganization, HasSqid};
 use App\Models\Platform\Organization;
 use App\Support\Locales;
 use Illuminate\Database\Eloquent\Model;
@@ -39,6 +39,7 @@ use Illuminate\Support\Facades\Lang;
  */
 class PrivacyRequirement extends Model {
     use BelongsToOrganization;
+    use HasSqid;
 
     protected $table = 'privacy_requirements';
 

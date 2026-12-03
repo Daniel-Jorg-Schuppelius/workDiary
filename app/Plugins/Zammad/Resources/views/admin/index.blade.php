@@ -12,6 +12,7 @@
 
 @section('content')
 <x-index-page :title="__('zammad::zammad.title')" :subtitle="__('zammad::zammad.intro')">
+    <x-plugin-off-notice :plugin="\App\Plugins\Zammad\ZammadPlugin::ID" />
     <x-slot:badges>
         @if ($connection && $connection->isActive())
             <x-plugin-health :plugin-id="\App\Plugins\Zammad\ZammadPlugin::ID" :state="$healthState" />

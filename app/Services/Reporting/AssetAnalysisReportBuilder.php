@@ -19,7 +19,7 @@ use App\Models\Time\TimeEntry;
 use App\Plugins\Contracts\ProvidesRemoteSessions;
 use App\Plugins\PluginManager;
 use App\Services\Asset\{AssetCategoryCatalog, RecurringDefectService};
-use App\Support\MorphMap;
+use App\Support\{MorphMap, Tz};
 use App\Support\Query\DateRange;
 use Carbon\CarbonImmutable;
 
@@ -89,7 +89,7 @@ class AssetAnalysisReportBuilder {
 
         $entryRows = DiaryEntry::query()
             ->whereIn('asset_id', $assetIds)
-            ->whereBetween('created_at', [$from, $to])
+            ->whereBetween('created_at', Tz::dayBounds($from, $to))
             // Feature 002: Aufträge ausgeblendeter Kunden zählen nicht in die
             // Asset-Kennzahlen (kundenlose Aufträge bleiben sichtbar).
             ->when($excludedCustomerIds !== [], fn($q) => $q->where(
@@ -139,7 +139,7 @@ class AssetAnalysisReportBuilder {
                 ->where('subject_type', MorphMap::alias(DiaryEntry::class))
                 ->where('type', ProtocolType::Defect->value)
                 ->whereIn('subject_id', $allEntryIds)
-                ->whereBetween('occurred_at', [$from, $to])
+                ->whereBetween('occurred_at', Tz::dayBounds($from, $to))
                 ->selectRaw('subject_id as eid, COUNT(*) as c, MAX(occurred_at) as last_at')
                 ->groupBy('subject_id')
                 ->get();
@@ -172,7 +172,7 @@ class AssetAnalysisReportBuilder {
         // Dieselbe Pareto-Sicht wie der Drilldown „Wiederholdefekte“, damit Zahl und Liste übereinstimmen.
         /** @var array<int, true> $recurringAssets */
         $recurringAssets = [];
-        foreach ($this->recurringDefects->pareto($organizationId, $from, $to, $assetIds) as $paretoRow) {
+        foreach ($this->recurringDefects->pareto($organizationId, ...[...Tz::dayBounds($from, $to), $assetIds]) as $paretoRow) {
             if ($paretoRow['is_recurring']) {
                 $recurringAssets[$paretoRow['asset_id']] = true;
             }

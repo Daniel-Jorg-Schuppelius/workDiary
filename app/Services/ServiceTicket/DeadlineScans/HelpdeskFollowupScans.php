@@ -18,6 +18,7 @@ use App\Models\Platform\User;
 use App\Models\ServiceTicket\{Problem, ServiceTicket};
 use App\Services\Notification\DeadlineScans\{AbstractDeadlineScan, DeadlineScanOptions};
 use App\Services\Notification\NotificationDispatcher;
+use App\Support\Tz;
 use Illuminate\Support\Carbon;
 
 /**
@@ -89,7 +90,7 @@ class HelpdeskFollowupScans extends AbstractDeadlineScan {
         return [
             'title' => (string) $problem->title,
             'message' => (string) __('Wirksamkeitsprüfung fällig seit :date.', [
-                'date' => $problem->effectiveness_check_due_at?->format('d.m.Y H:i') ?? '–',
+                'date' => Tz::toLocal($problem->effectiveness_check_due_at)?->format('d.m.Y H:i') ?? '–',
             ]),
             'message_key' => 'Wirksamkeitsprüfung fällig seit :date.',
             'message_params' => ['date' => $problem->effectiveness_check_due_at?->toIso8601String() ?? '–'],

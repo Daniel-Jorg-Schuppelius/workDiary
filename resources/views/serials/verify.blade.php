@@ -50,7 +50,7 @@
                     <x-detail-grid.row :label="__('inventory.serial.field.article')">{{ $serial->article?->name }}</x-detail-grid.row>
                     <x-detail-grid.row :label="__('inventory.serial.field.source')">{{ $serial->source->label() }}</x-detail-grid.row>
                     <x-detail-grid.row :label="__('inventory.serial.field.customer')">{{ $serial->customer?->name ?? '—' }}</x-detail-grid.row>
-                    <x-detail-grid.row :label="__('inventory.serial.field.shipped_at')">{{ $serial->shipped_at?->fdate() ?? '—' }}</x-detail-grid.row>
+                    <x-detail-grid.row :label="__('inventory.serial.field.shipped_at')">{{ $serial->shipped_at?->orgTz()->fdate() ?? '—' }}</x-detail-grid.row>
                 </x-detail-grid>
                 <a href="{{ route('serials.show', $serial) }}" class="link link-primary text-sm mt-3 inline-block">{{ __('Details') }} →</a>
             </x-card>

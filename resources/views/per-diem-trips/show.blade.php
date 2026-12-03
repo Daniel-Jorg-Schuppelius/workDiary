@@ -15,7 +15,7 @@
 @section('content')
     <x-page-shell>
         <x-slot:toolbar>
-            <x-page-toolbar :title="$trip->location . ' · ' . $trip->started_at->fdate()">
+            <x-page-toolbar :title="$trip->location . ' · ' . $trip->started_at->orgTz()->fdate()">
                 <x-slot:badges>
                     <x-status-badge :tone="$trip->status->tone()">{{ $trip->status->label() }}</x-status-badge>
                 </x-slot:badges>
@@ -69,6 +69,13 @@
             </div>
         @endunless
 
+        @if ($trip->status === \App\Enums\Expense\PerDiemTripStatus::Draft && $trip->lacksOvernightAnswer())
+            <div role="alert" class="alert alert-info">
+                <x-icon name="info" />
+                <span>{{ __('expenses.per_diem.overnight_open') }}</span>
+            </div>
+        @endif
+
         <x-card :title="__('Zweck')" icon="info">
             <p class="text-base-content/80">{{ $trip->purpose }}</p>
             @if ($trip->notes)
@@ -76,6 +83,9 @@
             @endif
             <p class="mt-2 text-xs text-muted">
                 {{ $trip->started_at->fdatetime() }} – {{ $trip->ended_at->fdatetime() }}
+                @if ($trip->is_overnight !== null)
+                    · <x-status-badge tone="ghost" size="xs">{{ $trip->is_overnight ? __('expenses.per_diem.with_overnight') : __('expenses.per_diem.without_overnight') }}</x-status-badge>
+                @endif
                 @if ($trip->accommodation_provided)
                     · <x-status-badge tone="ghost" size="xs">{{ __('Übernachtung gestellt') }}</x-status-badge>
                 @endif
@@ -140,6 +150,9 @@
                     </tr>
                 @endforeach
             </x-table>
+            @if ($trip->is_overnight === false)
+                <p class="p-3 text-sm text-muted">{{ __('expenses.per_diem.without_overnight_note') }}</p>
+            @endif
         </x-card>
 
         @can('update', $trip)

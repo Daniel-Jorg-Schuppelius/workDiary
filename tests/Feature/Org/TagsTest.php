@@ -115,8 +115,8 @@ class TagsTest extends TestCase {
         $user = User::factory()->user()->create();
         $tag = Tag::create(['name' => 'Filterbar', 'organization_id' => $user->organization_id]);
 
-        $matching = DiaryEntry::factory()->for($user)->create(['content' => 'Treffer Tag']);
-        $other = DiaryEntry::factory()->for($user)->create(['content' => 'Ohne Tag']);
+        $matching = DiaryEntry::factory()->for($user)->create(['start_at' => now(), 'content' => 'Treffer Tag']);
+        $other = DiaryEntry::factory()->for($user)->create(['start_at' => now(), 'content' => 'Ohne Tag']);
         $matching->tags()->attach($tag);
 
         $this->actingAs($user)

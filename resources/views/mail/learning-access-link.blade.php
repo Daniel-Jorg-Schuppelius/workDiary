@@ -24,7 +24,7 @@
 @endcomponent
 
 @component('mail::panel')
-{{ __('learning.mail.access_expires', ['date' => $expiresAt->translatedFormat('d.m.Y')]) }}
+{{ __('learning.mail.access_expires', ['date' => \App\Support\Tz::day($expiresAt, $participant->organization)->translatedFormat('d.m.Y')]) }}
 @endcomponent
 
 {{ __('learning.mail.access_note') }}

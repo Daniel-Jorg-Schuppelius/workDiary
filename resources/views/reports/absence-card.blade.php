@@ -118,7 +118,7 @@
                             <span class="inline-block w-3 h-3 rounded-sm align-middle mr-1.5 {{ $toneBg[$stat['tone']] }}"></span>{{ $label }}
                         </td>
                         <td class="text-right tabular-nums">{{ $stat['calendar'] }}</td>
-                        <td class="text-right tabular-nums">{{ number_format($stat['effective'], 2) }}</td>
+                        <td class="text-right tabular-nums">{{ \CommonToolkit\Helper\Data\NumberHelper::toGermanFormat($stat['effective'], 2) }}</td>
                     </tr>
                 @endforeach
             </x-table>

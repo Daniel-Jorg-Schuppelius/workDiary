@@ -11,7 +11,7 @@
 namespace App\Models\Diary;
 
 use App\Enums\TimeApproval\DayCorrectionStatus;
-use App\Models\Concerns\{Auditable, BelongsToOrganization};
+use App\Models\Concerns\{Auditable, BelongsToOrganization, HasSqid};
 use App\Models\Platform\User;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -42,6 +42,7 @@ class DayCorrectionRequest extends Model {
 
     /** @use HasFactory<\Database\Factories\Diary\DayCorrectionRequestFactory> */
     use HasFactory;
+    use HasSqid;
 
     protected $fillable = [
         'organization_id',

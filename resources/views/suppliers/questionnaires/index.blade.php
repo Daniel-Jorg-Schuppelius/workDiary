@@ -34,7 +34,7 @@
             </x-slot:head>
             @forelse ($questionnaires as $questionnaire)
                 <tr>
-                    <td>{{ $questionnaire->name }}@unless ($questionnaire->is_active) <span class="wd-badge badge-ghost">{{ __('supplier_questionnaire.inactive') }}</span>@endunless</td>
+                    <td>{{ $questionnaire->name }}@unless ($questionnaire->is_active) <x-status-badge>{{ __('supplier_questionnaire.inactive') }}</x-status-badge>@endunless</td>
                     <td class="text-right tabular-nums">{{ $questionnaire->schema->count() }}</td>
                     <td class="text-right tabular-nums">{{ $questionnaire->validity_months }}</td>
                     <td class="text-right tabular-nums">{{ $questionnaire->requests_count }}</td>
@@ -68,8 +68,8 @@
                 <tr>
                     <td><a class="link" href="{{ route('suppliers.show', $qr->supplier) }}">{{ $qr->supplier?->name }}</a></td>
                     <td>{{ $qr->questionnaire?->name }}</td>
-                    <td>{{ $qr->sent_at?->fdate() ?? '—' }}</td>
-                    <td><span class="wd-badge badge-ghost">{{ $qr->status->label() }}</span></td>
+                    <td>{{ $qr->sent_at?->orgTz()->fdate() ?? '—' }}</td>
+                    <td><x-status-badge>{{ $qr->status->label() }}</x-status-badge></td>
                     <td>{{ $qr->valid_until?->fdate() ?? '—' }}</td>
                     <td><div class="flex justify-end"><x-icon-btn icon="visibility" size="xs" data-entry-modal-trigger :href="route('supplier-questionnaires.requests.show', $qr)" :label="__('supplier_questionnaire.open')" /></div></td>
                 </tr>

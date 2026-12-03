@@ -18,6 +18,7 @@ use App\Models\Calendar\Event;
 use App\Models\Club\{ClubEventDetails, ClubEventParticipation, ClubExamCandidate, ClubFeeAssignment, ClubFeeExemption, ClubFeeSurcharge, ClubFeeTariff, ClubFeeTariffRate, ClubGroupMembership, ClubMember};
 use App\Models\Platform\Organization;
 use App\Support\Query\DateRange;
+use App\Support\Tz;
 use Carbon\CarbonImmutable;
 use CommonToolkit\Helper\Data\NumberHelper;
 use CommonToolkit\ValueObjects\{Decimal, Money};
@@ -206,8 +207,7 @@ class ClubFeeCalculator {
             ->whereNotNull('club_competition_entries.fee_amount')
             ->join('events', 'events.id', '=', 'club_competition_entries.event_id')
             ->whereNull('events.cancelled_at')
-            ->where('events.started_at', '>=', DateRange::dayStart($monthStart))
-            ->where('events.started_at', '<', DateRange::dayAfter($monthEnd))
+            ->whereBetween('events.started_at', Tz::dayBounds($monthStart, $monthEnd, $organization))
             ->with(['member', 'event:id,title,started_at'])
             ->get(['club_competition_entries.*']);
         foreach ($entries as $entry) {
@@ -405,8 +405,7 @@ class ClubFeeCalculator {
         $events = Event::query()
             ->where('organization_id', $organization->id)
             ->whereNull('cancelled_at')
-            ->where('started_at', '>=', DateRange::dayStart($monthStart))
-            ->where('started_at', '<', DateRange::dayAfter($monthEnd))
+            ->whereBetween('started_at', Tz::dayBounds($monthStart, $monthEnd, $organization))
             ->whereHas('clubDetails', fn ($q) => $q->whereNotNull('fee_amount')->whereIn('kind', [ClubEventKind::Course->value, ClubEventKind::Exam->value]))
             ->with('clubDetails')
             ->get();

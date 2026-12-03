@@ -1,7 +1,7 @@
 ---
 title: "Connecter un assistant IA"
 topic: account.ai-assistant
-version: 1
+version: 2
 keywords:
     - ChatGPT
     - Claude
@@ -46,3 +46,8 @@ choisissez « Refuser ».
 paramètres de l'organisation, sous « Assistants IA (MCP) ». Si l'option est
 désactivée, aucune nouvelle connexion n'est possible ; les accès existants ne
 fournissent plus d'outils et ne peuvent pas être renouvelés.
+
+**Jours et heures :** si vous demandez les ordres ou les rendez-vous d'une
+période, les jours comptent dans le fuseau horaire de votre organisation. Un
+ordre à 00 h 30 appartient donc au jour qui vient de commencer. Cela vaut aussi
+si vous avez choisi un autre fuseau horaire dans votre profil.

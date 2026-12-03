@@ -11,6 +11,7 @@
 namespace App\Support;
 
 use App\Models\Platform\{Organization, User};
+use App\Support\Query\DateRange;
 use Carbon\{CarbonImmutable, CarbonInterface};
 use DateTimeZone;
 use Illuminate\Support\Facades\Auth;
@@ -103,6 +104,15 @@ final class Tz {
         return is_string($zone) ? $zone : null;
     }
 
+    /** Zeitzone einer Person, sonst die ihrer Organisation — für Nachrichten, die ohne Anmeldung entstehen (MVP-1958). */
+    public static function ofUser(User $user): string {
+        if (self::isValid($user->timezone)) {
+            return (string) $user->timezone;
+        }
+
+        return $user->organization instanceof Organization ? self::ofOrganization($user->organization) : self::installation();
+    }
+
     /** Zeitzone einer bestimmten Organisation — für Jobs/Importe ohne gebundene currentOrganization. */
     public static function ofOrganization(Organization $organization): string {
         if (self::isValid($organization->timezone)) {
@@ -144,6 +154,22 @@ final class Tz {
         $zone = $organization !== null ? self::ofOrganization($organization) : self::current();
 
         return CarbonImmutable::parse($at->copy()->setTimezone($zone)->toDateString(), 'UTC');
+    }
+
+    /**
+     * Beginn und Ende der Ortstage $from bis $to als Zeitpunkte in UTC — Grenzen für Abfragen auf Zeitstempel
+     * (MVP-1952). Von den Argumenten zählt nur das Datum, wie es `resolveRange()` oder {@see today()} liefern; ein
+     * Zeitpunkt in UTC ist deshalb kein gültiges Argument.
+     *
+     * @return array{0: CarbonImmutable, 1: CarbonImmutable}
+     */
+    public static function dayBounds(CarbonInterface|string $from, CarbonInterface|string $to, ?Organization $organization = null): array {
+        $zone = $organization !== null ? self::ofOrganization($organization) : self::current();
+
+        return [
+            CarbonImmutable::parse(DateRange::day($from), $zone)->utc(),
+            CarbonImmutable::parse(DateRange::day($to), $zone)->endOfDay()->utc(),
+        ];
     }
 
     /**

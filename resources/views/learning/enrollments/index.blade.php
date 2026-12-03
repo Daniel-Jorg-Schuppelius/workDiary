@@ -119,7 +119,7 @@
                 </td>
                 <td class="text-sm">{{ $enrollment->due_at?->translatedFormat('d.m.Y') ?? '–' }}</td>
                 <td class="text-sm">{{ $enrollment->access_until?->translatedFormat('d.m.Y') ?? '–' }}</td>
-                <td class="text-sm">{{ $enrollment->created_at?->translatedFormat('d.m.Y') }}</td>
+                <td class="text-sm">{{ $enrollment->created_at?->orgTz()->translatedFormat('d.m.Y') }}</td>
                 <td class="text-right whitespace-nowrap">
                     <div class="flex justify-end gap-1">
                         @foreach (($proofs[$enrollment->id] ?? []) as $proofProgress)

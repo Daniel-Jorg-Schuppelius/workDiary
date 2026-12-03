@@ -11,6 +11,8 @@
 namespace App\Notifications;
 
 use App\Enums\Notification\NotificationEvent;
+use App\Models\Platform\User;
+use App\Support\Tz;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -62,8 +64,10 @@ class GenericEventNotification extends Notification implements ShouldQueue {
         // Nutzertext gegen Markdown-Link-Injection entschärfen (s. MailText).
         // Mit title_key wird der Titel hier — bereits in der Empfänger-Locale
         // (HasLocalePreference auf User) — frisch gerendert.
-        $title = \App\Support\MailText::plain($this->title());
-        $message = \App\Support\MailText::plain($this->message());
+        // Zeitpunkte in der Zeitzone des Empfängers: Die Warteschlange hat keinen angemeldeten Nutzer (MVP-1958).
+        $tz = $notifiable instanceof User ? Tz::ofUser($notifiable) : null;
+        $title = \App\Support\MailText::plain($this->title($tz));
+        $message = \App\Support\MailText::plain($this->message($tz));
         $url = $this->payload['url'] ?? null;
 
         // Alle Eskalationsstufen (escalation/escalation2/escalation3, MVP-331)
@@ -85,13 +89,13 @@ class GenericEventNotification extends Notification implements ShouldQueue {
     }
 
     /** Titel in der aktuell aktiven Locale (title_key gewinnt über title). */
-    public function title(): string {
-        return \App\Support\NotificationText::title($this->payload);
+    public function title(?string $tz = null): string {
+        return \App\Support\NotificationText::title($this->payload, $tz);
     }
 
     /** Nachricht in der aktuell aktiven Locale (message_key gewinnt über message). */
-    public function message(): string {
-        return \App\Support\NotificationText::message($this->payload);
+    public function message(?string $tz = null): string {
+        return \App\Support\NotificationText::message($this->payload, $tz);
     }
 
     /** @return array<string, mixed> */

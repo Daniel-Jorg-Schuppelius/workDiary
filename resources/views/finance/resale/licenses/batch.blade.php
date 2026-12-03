@@ -109,7 +109,7 @@
                         <td class="text-sm">
                             @if ($entry->end_kind !== null)
                                 <x-status-badge size="xs" :tone="$entry->end_kind === \App\Enums\Reselling\LicenseAssignmentEnd::Returned ? 'warning' : 'info'" :label="$entry->end_kind->label()" />
-                                <span class="text-muted">{{ $entry->ended_at?->fdate() }} · {{ $entry->end_reason }}</span>
+                                <span class="text-muted">{{ $entry->ended_at?->orgTz()->fdate() }} · {{ $entry->end_reason }}</span>
                             @else
                                 <x-status-badge size="xs" tone="success" :label="__('resale.license.history_active')" />
                             @endif

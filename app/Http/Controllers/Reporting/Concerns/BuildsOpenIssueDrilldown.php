@@ -55,7 +55,7 @@ trait BuildsOpenIssueDrilldown {
             ->with(['creator:id,name', 'subject'])
             ->where('type', ProtocolType::Defect->value)
             ->where('subject_type', MorphMap::alias(DiaryEntry::class))
-            ->whereBetween('occurred_at', [$from, $to])
+            ->whereBetween('occurred_at', Tz::dayBounds($from, $to))
             ->when($entryIds !== [], fn($q) => $q->whereIn('subject_id', $entryIds), fn($q) => $q->whereRaw('1=0'))
             ->orderByDesc('occurred_at');
     }
@@ -86,7 +86,7 @@ trait BuildsOpenIssueDrilldown {
             $row[] = $issue->title;
             $row[] = $issue->status->label();
             $row[] = $issue->severity->label();
-            $row[] = $issue->due_at?->format('Y-m-d') ?? '';
+            $row[] = Tz::toLocal($issue->due_at)?->format('Y-m-d') ?? '';
             $row[] = $issue->assignee->name ?? '';
             $rows[] = $row;
         }

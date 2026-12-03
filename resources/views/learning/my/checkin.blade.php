@@ -41,7 +41,7 @@
             <div class="alert alert-warning mt-3" role="status">
                 <x-icon name="schedule" />
                 <span>{{ __('learning.errors.checkin_closed') }}
-                    ({{ $window[0]->translatedFormat('d.m.Y H:i') }} – {{ $window[1]->translatedFormat('d.m.Y H:i') }})</span>
+                    ({{ $window[0]->fdatetime() }} – {{ $window[1]->fdatetime() }})</span>
             </div>
         @endif
     </x-card>

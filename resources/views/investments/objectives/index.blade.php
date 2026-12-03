@@ -34,7 +34,7 @@
         </x-slot:head>
         @forelse ($objectives as $objective)
             <tr class="hover">
-                <td><a class="link" href="{{ route('investments.objectives.show', $objective) }}">{{ $objective->title }}</a>@unless ($objective->is_active) <span class="wd-badge badge-ghost">{{ __('investment.objective.inactive') }}</span>@endunless</td>
+                <td><a class="link" href="{{ route('investments.objectives.show', $objective) }}">{{ $objective->title }}</a>@unless ($objective->is_active) <x-status-badge>{{ __('investment.objective.inactive') }}</x-status-badge>@endunless</td>
                 <td>{{ $objective->owner?->name ?? '—' }}</td>
                 <td>{{ $objective->valid_from?->fdate() ?? '—' }} – {{ $objective->valid_until?->fdate() ?? '—' }}</td>
                 <td class="text-sm">

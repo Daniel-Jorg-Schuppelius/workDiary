@@ -188,7 +188,7 @@
                             <td class="font-mono text-xs">{{ $pin->user?->personnel_number ?? '—' }}</td>
                             <td>
                                 @if ($pin->isLocked())
-                                    <x-status-badge tone="error">{{ __('terminal.pin.status.locked_until', ['time' => $pin->locked_until?->format('H:i')]) }}</x-status-badge>
+                                    <x-status-badge tone="error">{{ __('terminal.pin.status.locked_until', ['time' => $pin->locked_until?->ftime()]) }}</x-status-badge>
                                 @else
                                     <x-status-badge tone="success">{{ __('terminal.status.active') }}</x-status-badge>
                                 @endif

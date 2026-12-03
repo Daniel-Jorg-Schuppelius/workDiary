@@ -17,7 +17,7 @@ use App\Models\Platform\User;
 use App\Models\Supplier\{Supplier, SupplierCatalogSource};
 use App\Services\Cockpit\Contracts\CockpitPanel;
 use App\Services\Licensing\FeatureFlagResolver;
-use App\Support\CarbonFmt;
+use App\Support\{CarbonFmt, Tz};
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
@@ -59,7 +59,7 @@ final class SupplierCatalogCockpitPanel implements CockpitPanel {
                 'subtitle' => trans_choice('cockpit.supplier_catalogs.items', (int) $source->items_count, ['count' => (int) $source->items_count]),
                 'badge' => $source->active ? __('cockpit.supplier_catalogs.active') : __('cockpit.supplier_catalogs.inactive'),
                 'tone' => $source->active ? 'info' : 'ghost',
-                'date' => $source->last_imported_at !== null ? CarbonFmt::fdate($source->last_imported_at) : null,
+                'date' => $source->last_imported_at !== null ? CarbonFmt::fdate(Tz::day($source->last_imported_at)) : null,
             ], $query->withCount('items')->orderByDesc('active')->orderBy('name')->limit(self::LIMIT)->get()->all()),
         ]);
     }

@@ -22,7 +22,7 @@ use App\Models\Supplier\Supplier;
 use App\Rules\PositiveDecimal;
 use App\Services\Inventory\ReceiptCosting;
 use App\Services\Procurement\{AdviceService, DespatchAdviceImportService, GoodsReceiptService, ProcurementSuggestionService, PurchaseOrderExportService, PurchaseOrderPdfRenderer, PurchaseOrderService, UglInvoiceReconciler};
-use App\Support\{ErrorText, Sqid, SqidEncoder};
+use App\Support\{ErrorText, Sqid, SqidEncoder, Tz};
 use App\Support\Query\DateRange;
 use CommonToolkit\Helper\Data\StringHelper;
 use CommonToolkit\Helper\FileSystem\File;
@@ -63,7 +63,7 @@ class PurchaseOrderController extends Controller {
             ->when($status === 'open', fn ($q) => $q->whereIn('status', [PurchaseOrderStatus::Draft, PurchaseOrderStatus::Ordered, PurchaseOrderStatus::PartiallyReceived]))
             ->when($status !== 'all' && $status !== 'open', fn ($q) => $q->where('status', $status))
             ->when($supplierFilter, fn ($q, Supplier $supplier) => $q->where('supplier_id', $supplier->id))
-            ->whereBetween('created_at', [$range['from']->startOfDay(), $range['to']->endOfDay()])
+            ->whereBetween('created_at', Tz::dayBounds($range['from'], $range['to']))
             ->latest()
             ->paginate(25)
             ->withQueryString();

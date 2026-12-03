@@ -439,10 +439,11 @@ class NotificationDispatcher {
      * @return array{0: string, 1: string}
      */
     private function pushTextFor(User $user, NotificationEvent $event, array $payload): array {
-        $render = static function () use ($payload, $event): array {
-            $body = NotificationText::message($payload);
+        $tz = Tz::ofUser($user);
+        $render = static function () use ($payload, $event, $tz): array {
+            $body = NotificationText::message($payload, $tz);
 
-            return [NotificationText::title($payload), $body !== '' ? $body : $event->label()];
+            return [NotificationText::title($payload, $tz), $body !== '' ? $body : $event->label()];
         };
 
         $locale = $user->preferredLocale() ?? app()->getLocale();
@@ -473,8 +474,7 @@ class NotificationDispatcher {
             return false;
         }
 
-        $tz = $user->timezone ?: config('app.timezone', 'UTC');
-        $now = Carbon::now($tz)->format('H:i');
+        $now = Carbon::now(Tz::ofUser($user))->format('H:i');
 
         if ($from < $to) {
             return $now >= $from && $now < $to;

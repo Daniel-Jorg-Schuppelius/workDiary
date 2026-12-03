@@ -18,7 +18,7 @@ use App\Models\Attachments\Attachment;
 use App\Models\Audit\AuditLog;
 use App\Models\Platform\User;
 use App\Models\ServiceTicket\{ServiceTicket, ServiceTicketMessage, SlaClockSegment, SlaViolation};
-use App\Support\MorphMap;
+use App\Support\{CarbonFmt, MorphMap};
 
 /**
  * Ticket-Timeline (Feature 065, MVP-152): aggregiert read-only und on demand
@@ -311,7 +311,7 @@ class ServiceTicketTimelineService {
                 actor: null,
                 title: (string) __('SLA-Uhr pausiert'),
                 summary: trim($segment->reason . ($segment->paused_to !== null
-                    ? ' — ' . __('fortgesetzt am :date', ['date' => $segment->paused_to->translatedFormat('d.m.Y H:i')])
+                    ? ' — ' . __('fortgesetzt am :date', ['date' => CarbonFmt::fdatetime($segment->paused_to)])
                     : '')),
             );
         }

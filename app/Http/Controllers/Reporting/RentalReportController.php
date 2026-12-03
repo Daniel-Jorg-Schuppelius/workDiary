@@ -68,6 +68,8 @@ class RentalReportController extends Controller {
 
     /** @return array<string, mixed> */
     private function aggregate(Carbon $from, Carbon $to): array {
+        $periodDays = max(1, (int) $from->diffInDays($to) + 1);
+        [$from, $to] = Tz::dayBounds($from, $to);
         $cases = RentalCase::query()
             ->with(['customer', 'caseAssets.asset.rentalProfile'])
             ->where('starts_at', '<', $to)
@@ -85,7 +87,6 @@ class RentalReportController extends Controller {
             ->with('asset')
             ->get();
 
-        $periodDays = max(1, (int) $from->diffInDays($to) + 1);
         $rentableCount = max(1, RentalProfile::query()->rentable()->count());
 
         // Auslastung: belegte Gerätetage im Zeitraum / verfügbare Gerätetage.

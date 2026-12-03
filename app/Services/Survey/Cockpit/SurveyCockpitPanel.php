@@ -20,7 +20,7 @@ use App\Models\Survey\{SurveyAnswer, SurveyInvitation};
 use App\Services\Cockpit\Contracts\CockpitPanel;
 use App\Services\Licensing\FeatureFlagResolver;
 use App\Services\Survey\SurveyService;
-use App\Support\CarbonFmt;
+use App\Support\{CarbonFmt, Tz};
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
@@ -76,7 +76,7 @@ final class SurveyCockpitPanel implements CockpitPanel {
                 'subtitle' => null,
                 'badge' => $i->status->label(),
                 'tone' => $i->status === SurveyInvitationStatus::Responded ? 'success' : 'ghost',
-                'date' => ($i->responded_at ?? $i->sent_at) !== null ? CarbonFmt::fdate($i->responded_at ?? $i->sent_at) : null,
+                'date' => ($i->responded_at ?? $i->sent_at) !== null ? CarbonFmt::fdate(Tz::day($i->responded_at ?? $i->sent_at)) : null,
             ], $invitations->with('survey:id,title')->orderByDesc('id')->limit(self::LIMIT)->get()->all()),
         ]);
     }

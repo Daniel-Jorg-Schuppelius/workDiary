@@ -88,4 +88,9 @@ class KeyHandover extends Model {
     protected function searchableColumns(): array {
         return ['person_name', 'person_reference'];
     }
+
+    /** @return array<string, list<string>> */
+    protected function searchableRelations(): array {
+        return ['asset' => ['name', 'asset_no']];
+    }
 }

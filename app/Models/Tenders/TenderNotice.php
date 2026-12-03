@@ -12,6 +12,8 @@ declare(strict_types=1);
 
 namespace App\Models\Tenders;
 
+use App\Support\Tz;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
@@ -39,6 +41,19 @@ class TenderNotice extends Model {
         'submission_deadline' => 'datetime',
         'estimated_value' => 'decimal:2',
     ];
+
+    /**
+     * Tag der Abgabefrist, wie ihn die Quelle nennt. Er kommt aus der Bekanntmachung selbst: Bis MVP-1959 stand in
+     * `submission_deadline` die Uhrzeit der Quelle, seither der Zeitpunkt in UTC.
+     */
+    public function deadlineDay(): ?CarbonImmutable {
+        $source = data_get($this->payload, 'tender.tenderPeriod.endDate');
+        if (is_string($source) && preg_match('/^\d{4}-\d{2}-\d{2}/', $source, $day) === 1) {
+            return CarbonImmutable::parse($day[0]);
+        }
+
+        return $this->submission_deadline !== null ? Tz::day($this->submission_deadline) : null;
+    }
 
     /** @return HasMany<TenderNoticeMatch, $this> */
     public function matches(): HasMany {

@@ -61,7 +61,7 @@
     <div class="flex flex-wrap items-center gap-x-2 gap-y-3">
         {{ $slot }}
 
-        <div class="order-50 ml-auto flex shrink-0 items-center gap-2">
+        <div class="order-50 ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2 sm:shrink-0">
             @isset($extra)
                 {{ $extra }}
             @endisset

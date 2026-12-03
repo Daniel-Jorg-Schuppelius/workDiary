@@ -18,7 +18,7 @@ use App\Models\Diary\{DiaryEntry, OpenIssue};
 use App\Models\Platform\User;
 use App\Models\Protocol\Protocol;
 use App\Services\Asset\{AssetCategoryCatalog, RecurringDefectService};
-use App\Support\MorphMap;
+use App\Support\{MorphMap, Tz};
 use Illuminate\Http\{Request, Response};
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
@@ -58,7 +58,7 @@ class AssetDrilldownReportController extends Controller {
         $recurringOnly = $request->boolean('recurring');
         $scoped = array_filter($filters, static fn ($v): bool => $v !== null) !== [];
 
-        $rows = $service->pareto((int) $user->organization_id, $from, $to, $scoped ? $this->assetIds($filters) : null);
+        $rows = $service->pareto((int) $user->organization_id, ...[...Tz::dayBounds($from, $to), $scoped ? $this->assetIds($filters) : null]);
         if ($recurringOnly) {
             $rows = array_values(array_filter($rows, static fn (array $row): bool => $row['is_recurring']));
         }
@@ -145,7 +145,7 @@ class AssetDrilldownReportController extends Controller {
             ? []
             : DiaryEntry::query()
             ->whereIn('asset_id', $assetIds)
-            ->whereBetween('created_at', [$from, $to])
+            ->whereBetween('created_at', Tz::dayBounds($from, $to))
             ->pluck('id')
             ->map(static fn($v): int => (int) $v)
             ->values()

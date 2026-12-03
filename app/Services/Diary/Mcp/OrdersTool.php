@@ -18,8 +18,7 @@ use App\Models\Diary\DiaryEntry;
 use App\Models\Platform\{Organization, User};
 use App\Models\Project\Project;
 use App\Services\Mcp\GuardedTool;
-use App\Support\Query\DateRange;
-use App\Support\Sqid;
+use App\Support\{Sqid, Tz};
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\{Request, Response, ResponseFactory};
 use Laravel\Mcp\Server\Attributes\{Description, Name};
@@ -27,15 +26,15 @@ use Laravel\Mcp\Server\Tools\Annotations\{IsIdempotent, IsReadOnly};
 
 /** MCP (MVP-1063): Aufträge (Auftragsbuch) mit derselben Sichtbarkeit wie die Arbeitsliste. */
 #[Name('orders')]
-#[Description('Aufträge aus dem Auftragsbuch auflisten (Zeitraum, Kunde, Projekt, nur offene) oder mit `id` einen Auftrag mit Tags anzeigen.')]
+#[Description('Aufträge aus dem Auftragsbuch auflisten (Zeitraum, Kunde, Projekt, nur offene) oder mit `id` einen Auftrag mit Tags anzeigen. Die Tage des Zeitraums sind Ortstage der Organisation.')]
 #[IsReadOnly]
 #[IsIdempotent]
 final class OrdersTool extends GuardedTool {
     public function schema(JsonSchema $schema): array {
         return [
             'id' => $schema->string()->description('Kennung eines Auftrags für die Detailansicht.'),
-            'from' => $schema->string()->format('date')->description('Beginn ab diesem Tag (JJJJ-MM-TT).'),
-            'to' => $schema->string()->format('date')->description('Beginn bis zu diesem Tag (JJJJ-MM-TT).'),
+            'from' => $schema->string()->format('date')->description('Beginn ab diesem Ortstag der Organisation (JJJJ-MM-TT).'),
+            'to' => $schema->string()->format('date')->description('Beginn bis zu diesem Ortstag der Organisation (JJJJ-MM-TT).'),
             'customer' => $schema->string()->description('Kennung eines Kunden.'),
             'project' => $schema->string()->description('Kennung eines Projekts.'),
             'open_only' => $schema->boolean()->description('Nur noch nicht abgeschlossene Aufträge.'),
@@ -75,8 +74,9 @@ final class OrdersTool extends GuardedTool {
 
         $list = $orders
             ->where('is_archived', false)
-            ->when(isset($data['from']), static fn ($q) => $q->where('start_at', '>=', DateRange::dayStart($data['from'])))
-            ->when(isset($data['to']), static fn ($q) => $q->where('start_at', '<', DateRange::dayAfter($data['to'])))
+            // Ortstage der Organisation, auch wenn die Person eine eigene Zeitzone hat (MVP-1963).
+            ->when(isset($data['from']), static fn ($q) => $q->where('start_at', '>=', Tz::dayBounds($data['from'], $data['from'], $organization)[0]))
+            ->when(isset($data['to']), static fn ($q) => $q->where('start_at', '<=', Tz::dayBounds($data['to'], $data['to'], $organization)[1]))
             ->when(isset($data['customer']), static fn ($q) => $q->where('customer_id', Sqid::decode(Customer::class, (string) $data['customer']) ?? 0))
             ->when(isset($data['project']), static fn ($q) => $q->where('project_id', Sqid::decode(Project::class, (string) $data['project']) ?? 0))
             ->when($data['open_only'] ?? false, static fn ($q) => $q->open())

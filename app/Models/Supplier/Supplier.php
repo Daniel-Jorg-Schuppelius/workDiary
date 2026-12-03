@@ -237,7 +237,7 @@ class Supplier extends Model implements ContactDetailsHolder, ContactNameHolder,
 
     /** @return list<string> */
     protected function searchableColumns(): array {
-        return ['name', 'number', 'company', 'email'];
+        return ['name', 'number', 'vendor_number', 'company', 'contact_name', 'email'];
     }
 
     /**

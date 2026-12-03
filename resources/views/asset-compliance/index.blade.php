@@ -112,7 +112,7 @@
                             <span class="block text-xs text-muted">{{ \Illuminate\Support\Str::limit($block->note, 80) }}</span>
                         @endif
                     </td>
-                    <td>{{ $block->blocked_from->fdate() }}{{ $block->blocked_until !== null ? ' – ' . $block->blocked_until->fdate() : '' }}</td>
+                    <td>{{ $block->blocked_from->orgTz()->fdate() }}{{ $block->blocked_until !== null ? ' – ' . $block->blocked_until->fdate() : '' }}</td>
                     <td>
                         @forelse ($block->exceptions as $exception)
                             @if ($exception->revoked_at === null)

@@ -21,7 +21,7 @@ use App\Plugins\Lexoffice\LexofficePlugin;
 use App\Plugins\Lexoffice\Models\LexofficeVoucher;
 use App\Services\Billing\Contracts\DocumentRelationSource;
 use App\Services\Billing\Dto\{DocumentNode, DocumentRef, DocumentRelation};
-use App\Support\MorphMap;
+use App\Support\{MorphMap, Tz};
 use Illuminate\Support\Facades\{Gate, Lang};
 
 /**
@@ -123,7 +123,7 @@ final class LexofficeRelationSource implements DocumentRelationSource {
             ref: DocumentRef::external(LexofficePlugin::ID, self::KIND, (string) $reference->external_id),
             label: $kind->label(),
             number: is_scalar($number) && (string) $number !== '' ? (string) $number : null,
-            date: $reference->synced_at,
+            date: Tz::toLocal($reference->synced_at),
             state: (string) __('lexoffice::billing.relations.not_mirrored'),
             system: 'Lexoffice',
         );

@@ -201,7 +201,7 @@ class IntegrationInboxController extends Controller {
         $targets = [];
         foreach ($entries as $entry) {
             $group = (string) ($customerNames[(int) $entry->customer_id] ?? __('mail.inbox.order_no_customer'));
-            $date = $entry->created_at !== null ? \App\Support\CarbonFmt::fdate($entry->created_at) : '';
+            $date = $entry->created_at !== null ? \App\Support\CarbonFmt::fdate(\App\Support\Tz::day($entry->created_at)) : '';
             $targets[$group][$entry->getRouteKey()] = trim(trim((string) $entry->title) . ' · ' . $date, ' ·');
         }
         ksort($targets);

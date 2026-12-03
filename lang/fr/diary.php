@@ -87,6 +87,9 @@ return [
             'stopwatch_running' => 'L\'ordre ne peut être clôturé que lorsqu\'aucun chronomètre ne tourne. Encore actif : :names.',
         ],
     ],
+    'filter' => [
+        'search_placeholder' => 'Titre, contenu, client, projet, numéro …',
+    ],
     // Periodenaufträge mit interner Prüfung (Feature 198), Folgeperiode und Demo.
     'period' => [
         'label' => 'Période',

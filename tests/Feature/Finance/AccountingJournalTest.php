@@ -90,6 +90,19 @@ class AccountingJournalTest extends TestCase {
         $this->assertNotNull($first->posted_at);
     }
 
+    /** MVP-1953: Das Suchfeld des Journals findet die Journalnummer. */
+    public function test_the_journal_search_finds_the_journal_number(): void {
+        $this->travelTo($this->startsOn->addMonths(5));
+        app(\App\Services\UI\DateRangeContext::class)->set(\App\Services\UI\DateRangeContext::PRESET_THIS_YEAR);
+        $this->journal()->postDirect($this->org, ['memo' => 'Umbuchung A'] + $this->entryData(bookedOn: $this->startsOn), $this->admin);
+        $second = $this->journal()->postDirect($this->org, ['memo' => 'Umbuchung B'] + $this->entryData(bookedOn: $this->startsOn), $this->admin);
+
+        $found = fn (string $q): array => collect($this->actingAs($this->admin)->get(route('finance.accounting.journal.index', ['q' => $q]))->assertOk()->viewData('entries')->items())->pluck('id')->all();
+        $this->assertSame([$second->id], $found((string) $second->journal_no));
+        $this->assertSame([$second->id], $found('Umbuchung B'));
+        $this->assertSame([], $found('4711'));
+    }
+
     public function test_unbalanced_entry_cannot_be_posted(): void {
         $entry = $this->journal()->draft($this->org, $this->entryData([
             ['accounting_account_id' => $this->bank->id, 'debit' => '119.00', 'credit' => '0.00'],

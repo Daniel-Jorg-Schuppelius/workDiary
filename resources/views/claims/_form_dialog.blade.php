@@ -130,7 +130,7 @@
     </x-form-group>
 
     <x-form-group :legend="__('Fristen & Verantwortung')" icon="schedule" tone="primary" cols="2">
-        <x-input-field name="due_at" type="date" :label="__('Bearbeitungsfrist (optional)')" :value="old('due_at', $claim?->due_at?->format('Y-m-d'))" />
+        <x-input-field name="due_at" type="date" :label="__('Bearbeitungsfrist (optional)')" :value="old('due_at', $claim?->due_at?->orgTz()->format('Y-m-d'))" />
         <x-select-field name="responsible_user_id" :label="__('Verantwortlich')">
             <option value="">{{ __('-- später zuweisen --') }}</option>
             @foreach ($users as $u)

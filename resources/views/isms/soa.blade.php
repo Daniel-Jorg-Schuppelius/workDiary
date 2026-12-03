@@ -55,7 +55,7 @@
         @if ($normLabel !== null)
             · {{ __('isms.field.norm') }}: {{ $normLabel }}
         @endif
-        · {{ __('isms.soa.generated_at') }}: {{ $generatedAt->format('d.m.Y H:i') }}
+        · {{ __('isms.soa.generated_at') }}: {{ $generatedAt->fdatetime() }}
         · {{ __('isms.soa.statement_count', ['count' => $statements->count()]) }}
     </p>
 

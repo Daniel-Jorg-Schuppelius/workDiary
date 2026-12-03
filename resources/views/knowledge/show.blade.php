@@ -151,7 +151,7 @@
                                 <x-status-badge tone="ghost" outline>{{ $linkLabels[$link->id] ?? '—' }}</x-status-badge>
                                 <span class="truncate text-sm font-medium">{{ $name }}</span>
                                 <span class="text-xs text-muted">
-                                    {{ optional($link->creator)->name ?? '—' }} · {{ $link->created_at?->fdate() ?? '—' }}
+                                    {{ optional($link->creator)->name ?? '—' }} · {{ $link->created_at?->orgTz()->fdate() ?? '—' }}
                                 </span>
                             </div>
                             @can('link', $article)

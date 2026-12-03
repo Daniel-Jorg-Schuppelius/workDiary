@@ -72,6 +72,11 @@ confidentiels d'autres personnes n'apparaissent donc pas.
 
 ## Points d'entrée
 
+Outre le contenu et la réponse, le champ de recherche de la liste des ordres
+trouve aussi le titre, l'adresse, le client, le projet, l'appareil, le type, le
+mot-clé, la personne, le commentaire, les champs personnalisés et le numéro
+(par exemple « #123 »).
+
 La page client, la page client final et le projet ont leur propre champ de
 recherche ou bouton. Un appelant reconnu ouvre directement la recherche avec son
 filtre client. Avec le module IA actif, « Réponse IA » résume les résultats.

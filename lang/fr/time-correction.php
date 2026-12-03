@@ -16,6 +16,11 @@ return [
         'none' => '— sans commande —',
         'current' => 'actuel',
     ],
+    // Feldnamen der Ansicht, wo der allgemeine Feldname etwas anderes sagt.
+    'field' => [
+        'diary_entry_id' => 'Commande',
+        'source' => 'Origine',
+    ],
     // Eigene Stempelung korrigieren, auch offline (MVP-1595).
     'attendance' => [
         'title' => 'Corriger le pointage',

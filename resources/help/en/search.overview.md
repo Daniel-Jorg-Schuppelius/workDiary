@@ -67,6 +67,10 @@ so tags of other people's confidential content do not appear.
 
 ## Entry points
 
+Besides content and reply, the search field of the order list also finds title,
+address, customer, project, device, type, tag, person, comment, custom fields
+and the order number (for example “#123”).
+
 Customer page, end-customer page and project have their own search field or
 button. A recognised caller opens the search directly with their customer
 filter. With the AI module active, "AI answer" summarises the results.

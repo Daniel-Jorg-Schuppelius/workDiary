@@ -36,13 +36,13 @@ final class NotificationText {
      *
      * @param  array<string, mixed>  $data
      */
-    public static function title(array $data): string {
+    public static function title(array $data, ?string $tz = null): string {
         $key = $data['title_key'] ?? null;
         if (! is_string($key) || $key === '') {
             return (string) ($data['title'] ?? '');
         }
 
-        return self::render($key, (array) ($data['title_params'] ?? []));
+        return self::render($key, (array) ($data['title_params'] ?? []), $tz);
     }
 
     /**

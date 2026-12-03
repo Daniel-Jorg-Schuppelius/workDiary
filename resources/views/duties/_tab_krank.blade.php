@@ -124,7 +124,7 @@
                         <x-status-badge tone="success" size="sm">{{ __('Gemeldet') }}</x-status-badge>
                     @endif
                     @if ($s->kasse_notified_at)
-                        <span class="tooltip tooltip-right ml-1" data-tip="{{ __('Krankenkasse informiert am :date', ['date' => $s->kasse_notified_at->fdate()]) }}">
+                        <span class="tooltip tooltip-right ml-1" data-tip="{{ __('Krankenkasse informiert am :date', ['date' => $s->kasse_notified_at->orgTz()->fdate()]) }}">
                             <x-icon name="check_circle" class="h-3 w-3 text-success" />
                         </span>
                     @endif

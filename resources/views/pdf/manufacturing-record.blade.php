@@ -10,7 +10,7 @@
     <h1>{{ __('manufacturing.record.title') }} {{ $number }}</h1>
     <div class="meta">
         {{ __('manufacturing.delivery_note.order') }}: <strong>{{ $order->number ?? '—' }}</strong>
-        · {{ __('manufacturing.record.generated_at') }}: <strong>{{ $generatedAt->format('d.m.Y H:i') }}</strong>
+        · {{ __('manufacturing.record.generated_at') }}: <strong>{{ $generatedAt->fdatetime() }}</strong>
         · {{ __('Status') }}: <strong>{{ $order->status->label() }}</strong>
     </div>
 
@@ -50,8 +50,8 @@
                 <td class="right">{{ rtrim(rtrim($quality['good'], '0'), '.') ?: '0' }}</td>
                 <td class="right">{{ rtrim(rtrim($quality['scrap'], '0'), '.') ?: '0' }}</td>
                 <td class="right">{{ rtrim(rtrim($quality['rework'], '0'), '.') ?: '0' }}</td>
-                <td class="right">{{ number_format((float) $quality['yield'] * 100, 1) }} %</td>
-                <td class="right">{{ number_format((float) $quality['scrap_rate'] * 100, 1) }} %</td>
+                <td class="right">{{ \CommonToolkit\Helper\Data\NumberHelper::toGermanFormat((float) $quality['yield'] * 100, 1) }} %</td>
+                <td class="right">{{ \CommonToolkit\Helper\Data\NumberHelper::toGermanFormat((float) $quality['scrap_rate'] * 100, 1) }} %</td>
             </tr>
         </tbody>
     </table>

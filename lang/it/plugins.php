@@ -37,4 +37,11 @@ return [
         'hint_setting' => 'Per un’istanza nella propria rete attivi l’impostazione del plugin «:setting».',
         'hint_operator' => 'Solo il gestore della Sua installazione può consentire una destinazione nella propria rete (PLUGINS_PRIVATE_NETWORK_TARGETS).',
     ],
+
+    // Anbindung, deren Plugin die Organisation abgeschaltet hat (PluginTenantGate).
+    'switched_off' => [
+        'badge' => 'Plugin disattivato',
+        'hint' => 'Il plugin «:plugin» è disattivato. Finché non lo riattiva, questo collegamento non riceve e non invia nulla.',
+        'action' => 'Impostazioni del plugin',
+    ],
 ];

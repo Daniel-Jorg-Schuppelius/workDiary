@@ -17,6 +17,7 @@ use App\Http\Controllers\Concerns\ResolvesGlobalDateRange;
 use App\Http\Controllers\Controller;
 use App\Models\Inventory\StockDelivery;
 use App\Models\Manufacturing\ManufacturingOrder;
+use App\Support\Tz;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
@@ -36,7 +37,7 @@ class DeliveryListController extends Controller {
         $deliveries = StockDelivery::query()
             ->with(['customer:id,name,company,country', 'order:id,number', 'shipment', 'deliveryNoteItem.deliveryNote'])
             ->where('stock_status', DeliveryStockStatus::Delivered)
-            ->whereBetween('delivered_at', [$range['from']->startOfDay(), $range['to']->endOfDay()])
+            ->whereBetween('delivered_at', Tz::dayBounds($range['from'], $range['to']))
             ->when($shipping === 'open', fn ($query) => $query->whereDoesntHave('shipment'))
             ->when($shipping === 'shipped', fn ($query) => $query->whereHas('shipment'))
             ->when($search !== '', fn ($query) => $query->where(fn ($inner) => $inner

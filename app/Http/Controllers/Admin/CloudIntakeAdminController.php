@@ -11,6 +11,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Enums\CloudIntake\{CloudIntakeConnectionStatus, CloudIntakeProvider};
+use App\Http\Controllers\Concerns\ResolvesCurrentOrganization;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\CloudIntake\SaveCloudRouteRequest;
 use App\Models\CloudIntake\{CloudDocumentConnection, CloudDocumentItem, CloudDocumentRoute};
@@ -30,6 +31,8 @@ use Throwable;
  * Trennen löscht weder Nachweise noch importierte Dokumente.
  */
 class CloudIntakeAdminController extends Controller {
+    use ResolvesCurrentOrganization;
+
     /** Vorschau je Verbindung in der Sitzung; der Start ist nur kurz danach bestätigbar (MVP-1613). */
     private const string PREVIEW_SESSION = 'cloud_intake.previews';
 
@@ -101,6 +104,10 @@ class CloudIntakeAdminController extends Controller {
             'containerLoadFailed' => $containerLoadFailed,
             'previews' => (array) $request->session()->get(self::PREVIEW_SESSION, []),
             'targetLabels' => $this->targetLabels($connections),
+            'switchedOff' => PluginTenantGate::switchedOffAmong(
+                $connections->map(static fn (CloudDocumentConnection $connection): string => $connection->provider->pluginId()),
+                (int) $this->currentOrganization()->id,
+            ),
         ]);
     }
 

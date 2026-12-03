@@ -67,7 +67,7 @@
                     <td>{{ __('platform_usage.plan.' . $planRequest->requested_plan) }}@if (($planRequest->requested_addons ?? []) !== []) <span class="text-xs text-muted">+ {{ implode(', ', $planRequest->requested_addons) }}</span>@endif</td>
                     <td>{{ $planRequest->requester->name ?? '—' }}</td>
                     <td>{{ $planRequest->created_at?->orgTz()->isoFormat('L') }}</td>
-                    <td><span class="wd-badge badge-{{ $planRequest->status->tone() }}">{{ $planRequest->status->label() }}</span>@if ($planRequest->decision_note) <span class="text-xs text-muted">{{ $planRequest->decision_note }}</span>@endif</td>
+                    <td><x-status-badge :tone="$planRequest->status->tone()">{{ $planRequest->status->label() }}</x-status-badge>@if ($planRequest->decision_note) <span class="text-xs text-muted">{{ $planRequest->decision_note }}</span>@endif</td>
                     <td class="text-right">
                         @if ($planRequest->status === \App\Enums\Platform\TenantPlanRequestStatus::Open)
                             <form method="POST" action="{{ route('admin.billing-profile.withdraw', $planRequest) }}">

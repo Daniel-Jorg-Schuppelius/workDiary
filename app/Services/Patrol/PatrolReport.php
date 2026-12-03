@@ -14,6 +14,7 @@ namespace App\Services\Patrol;
 
 use App\Enums\Patrol\PatrolRunStatus;
 use App\Models\Patrol\{PatrolCheckpoint, PatrolRun};
+use App\Support\Tz;
 use Carbon\CarbonImmutable;
 
 /**
@@ -28,7 +29,7 @@ final class PatrolReport {
     public function build(int $organizationId, CarbonImmutable $from, CarbonImmutable $to, ?int $routeId = null, ?int $siteId = null): array {
         $runs = PatrolRun::query()
             ->where('organization_id', $organizationId)
-            ->whereBetween('started_at', [$from, $to])
+            ->whereBetween('started_at', Tz::dayBounds($from, $to))
             ->when($routeId !== null, fn ($q) => $q->where('patrol_route_id', $routeId))
             ->when($siteId !== null, fn ($q) => $q->whereHas('route', fn ($r) => $r->where('site_id', $siteId)))
             ->with(['route:id,name,site_id', 'route.site:id,name', 'scans:id,patrol_run_id,in_window', 'starter:id,name'])

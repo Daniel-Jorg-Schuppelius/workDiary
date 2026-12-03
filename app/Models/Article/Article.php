@@ -211,6 +211,11 @@ class Article extends Model implements CustomFieldSubject {
 
     /** @return list<string> */
     protected function searchableColumns(): array {
-        return ['name', 'number'];
+        return ['name', 'number', 'gtin'];
+    }
+
+    /** @return array<string, list<string>> */
+    protected function searchableRelations(): array {
+        return ['variants' => ['sku', 'gtin']];
     }
 }

@@ -45,15 +45,14 @@ class DeliveryInvoicingService {
      * @return Collection<int, array{delivery: StockDelivery, block_reason: string|null, reserved_by: Invoice|null}>
      */
     public function candidatesFor(Invoice $draft, ?CarbonInterface $from = null, ?CarbonInterface $to = null): Collection {
-        $toExclusive = $to !== null ? \Carbon\CarbonImmutable::instance($to)->addDay()->startOfDay() : null;
         $rows = StockDelivery::query()
             ->where('organization_id', $draft->organization_id)
             ->where('customer_id', $draft->customer_id)
             ->where('facturation_target', self::TARGET_LOCAL)
             ->where('stock_status', DeliveryStockStatus::Delivered)
             ->whereIn('facturation_status', [DeliveryFacturationStatus::Pending->value, DeliveryFacturationStatus::Failed->value])
-            ->when($from !== null, fn($q) => $q->where('delivered_at', '>=', $from))
-            ->when($toExclusive !== null, fn($q) => $q->where('delivered_at', '<', $toExclusive))
+            ->when($from, fn($q, CarbonInterface $day) => $q->where('delivered_at', '>=', Tz::dayBounds($day, $day, OrganizationContext::current())[0]))
+            ->when($to, fn($q, CarbonInterface $day) => $q->where('delivered_at', '<=', Tz::dayBounds($day, $day, OrganizationContext::current())[1]))
             ->with(['order', 'variant.article', 'invoiceItem.invoice'])
             ->orderByDesc('delivered_at')
             ->get();

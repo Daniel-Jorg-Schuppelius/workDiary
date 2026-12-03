@@ -54,7 +54,7 @@
                             <x-status-badge :tone="$r->status->tone()" size="sm">{{ $r->status->label() }}</x-status-badge>
                             @if ($r->decided_at)
                                 <div class="text-xs text-muted mt-0.5">
-                                    {{ $r->decidedBy?->name ?? '—' }} · {{ $r->decided_at->fdate() }}
+                                    {{ $r->decidedBy?->name ?? '—' }} · {{ $r->decided_at->orgTz()->fdate() }}
                                 </div>
                             @endif
                         </td>

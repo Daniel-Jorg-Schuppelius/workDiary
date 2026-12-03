@@ -19,7 +19,7 @@ use App\Models\Platform\User;
 use App\Services\Attachments\FileAttacher;
 use App\Services\Invoicing\ActivityReportPdfRenderer;
 use App\Services\Timesheet\PdfRenderer as TimesheetPdfRenderer;
-use App\Support\{CsvExport, DocumentLocale};
+use App\Support\{CsvExport, DocumentLocale, Tz};
 use CommonToolkit\Helper\Data\CryptoHelper;
 use CommonToolkit\Helper\FileSystem\{File, Folder};
 use ERechnungToolkit\Entities\SupportingDocument;
@@ -429,8 +429,8 @@ final class SupportingDocumentService {
                         (string) ($group['position'] ?? ''),
                         $row['date']?->toDateString() ?? '',
                         (string) ($row['person'] ?? ''),
-                        $row['started_at']?->format('H:i') ?? '',
-                        $row['ended_at']?->format('H:i') ?? '',
+                        Tz::toLocal($row['started_at'])?->format('H:i') ?? '',
+                        Tz::toLocal($row['ended_at'])?->format('H:i') ?? '',
                         (string) $row['minutes'],
                         $row['description'],
                         (string) ($row['task'] ?? ''),

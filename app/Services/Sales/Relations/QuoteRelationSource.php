@@ -18,6 +18,7 @@ use App\Models\Sales\{OrderConfirmation, Quote};
 use App\Services\Billing\Contracts\DocumentRelationSource;
 use App\Services\Billing\Dto\{DocumentNode, DocumentRef, DocumentRelation};
 use App\Services\Invoicing\Relations\InvoiceNode;
+use App\Support\Tz;
 use Illuminate\Support\Facades\Gate;
 
 /** Angebot im Belegverbund (MVP-1157): Versionen, Auftragsbestätigungen und Rechnungen daraus. */
@@ -66,7 +67,7 @@ final class QuoteRelationSource implements DocumentRelationSource {
             ref: DocumentRef::forModel($confirmation),
             label: (string) __('Auftragsbestätigung'),
             number: $confirmation->number,
-            date: $confirmation->confirmed_on ?? $confirmation->created_at,
+            date: $confirmation->confirmed_on ?? Tz::toLocal($confirmation->created_at),
             state: $confirmation->status->label(),
             url: Gate::allows('view', $confirmation) ? route('order-confirmations.show', $confirmation) : null,
         );
@@ -77,7 +78,7 @@ final class QuoteRelationSource implements DocumentRelationSource {
             ref: DocumentRef::forModel($quote),
             label: (string) __('billing.relations.quote_version', ['version' => $quote->version]),
             number: $quote->number,
-            date: $quote->created_at,
+            date: Tz::toLocal($quote->created_at),
             state: $quote->status->label(),
             url: Gate::allows('view', $quote) ? route('quotes.show', $quote) : null,
         );

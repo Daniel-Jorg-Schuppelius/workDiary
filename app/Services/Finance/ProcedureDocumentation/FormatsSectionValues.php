@@ -12,12 +12,15 @@ declare(strict_types=1);
 
 namespace App\Services\Finance\ProcedureDocumentation;
 
+use App\Support\{OrganizationContext, Tz};
 use Carbon\CarbonInterface;
 
 /** Einheitliche Anzeigewerte der Abschnitte (Snapshot = reine Strings). */
 trait FormatsSectionValues {
     private function dateTime(?CarbonInterface $value): string {
-        return $value?->format('d.m.Y H:i') ?? '—';
+        $organization = OrganizationContext::current();
+
+        return $value?->copy()->setTimezone($organization !== null ? Tz::ofOrganization($organization) : Tz::current())->format('d.m.Y H:i') ?? '—';
     }
 
     private function date(?CarbonInterface $value): string {

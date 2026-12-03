@@ -47,7 +47,7 @@
                             <tr>
                                 <td>v{{ $v->version_no }}</td>
                                 <td class="text-sm">{{ $v->note ?? '—' }}</td>
-                                <td class="text-sm">{{ $v->approved_at?->fdate() ?? __('Entwurf') }}</td>
+                                <td class="text-sm">{{ $v->approved_at?->orgTz()->fdate() ?? __('Entwurf') }}</td>
                                 <td class="text-right">
                                     @can('approve', $activity)
                                         @unless ($v->approved_at)

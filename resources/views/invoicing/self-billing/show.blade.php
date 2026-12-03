@@ -75,7 +75,7 @@
                     </x-detail-grid.row>
                 @endif
                 @if ($credit->cancelled_at)
-                    <x-detail-grid.row :label="__('invoicing.self_billing.field.cancel_reason')" :value="$credit->cancelled_at->fdate() . ': ' . $credit->cancel_reason" />
+                    <x-detail-grid.row :label="__('invoicing.self_billing.field.cancel_reason')" :value="$credit->cancelled_at->orgTz()->fdate() . ': ' . $credit->cancel_reason" />
                 @endif
                 @if ($credit->note)
                     <x-detail-grid.row :label="__('invoicing.self_billing.field.note')" :value="$credit->note" />

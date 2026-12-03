@@ -52,7 +52,7 @@
                 <tr class="hover">
                     <td class="font-medium">
                         <a class="link" href="{{ route('cost-catalogs.show', $catalog) }}">{{ $catalog->name }}</a>
-                        @unless ($catalog->active)<span class="wd-badge badge-outline">{{ __('Inaktiv') }}</span>@endunless
+                        @unless ($catalog->active)<x-status-badge tone="plain" outline>{{ __('Inaktiv') }}</x-status-badge>@endunless
                     </td>
                     <td class="text-base-content/70 tabular-nums">{{ $catalog->valid_on?->fdate() ?? '—' }}</td>
                     {{-- X50.2 nummeriert vollständig, X50.1 in Teilen — der Export

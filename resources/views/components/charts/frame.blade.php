@@ -33,7 +33,7 @@
         <span class="ml-2 text-xs text-muted">
             {{ $unit }}
             @if ($range !== null) · {{ $range[0] }} – {{ $range[1] }} @endif
-            @if ($computedAt) · {{ __('Stand:') }} {{ \Illuminate\Support\Carbon::parse($computedAt)->isoFormat('L LT') }} @endif
+            @if ($computedAt) · {{ __('Stand:') }} {{ \Illuminate\Support\Carbon::parse($computedAt)->orgTz()->isoFormat('L LT') }} @endif
         </span>
     </figcaption>
 

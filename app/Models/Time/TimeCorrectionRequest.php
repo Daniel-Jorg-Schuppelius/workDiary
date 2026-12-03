@@ -11,7 +11,8 @@
 namespace App\Models\Time;
 
 use App\Enums\TimeApproval\TimeCorrectionStatus;
-use App\Models\Concerns\{Auditable, BelongsToOrganization};
+use App\Models\Concerns\{Auditable, BelongsToOrganization, HasSqid};
+use App\Models\Contracts\AcceptsNumericRouteKey;
 use App\Models\Platform\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\{BelongsTo, HasMany};
@@ -35,9 +36,10 @@ use Illuminate\Support\Carbon;
  * @property Carbon $updated_at
  * @property-read \Illuminate\Database\Eloquent\Collection<int, TimeCorrectionItem> $items
  */
-class TimeCorrectionRequest extends Model {
+class TimeCorrectionRequest extends Model implements AcceptsNumericRouteKey {
     use Auditable;
     use BelongsToOrganization;
+    use HasSqid;
 
     protected $fillable = [
         'organization_id',

@@ -81,7 +81,7 @@
                     </td>
                     <td>
                         <x-status-badge :tone="$approvalState->badge()" size="sm"
-                                        :title="$approvalExpires !== null ? __('ai.privacy.approval.expires', ['date' => $approvalExpires->isoFormat('L')]) : null">{{ $approvalState->label() }}</x-status-badge>
+                                        :title="$approvalExpires !== null ? __('ai.privacy.approval.expires', ['date' => $approvalExpires->orgTz()->isoFormat('L')]) : null">{{ $approvalState->label() }}</x-status-badge>
                         @if ($requireApproval && ! $approvalState->isApproved() && $connection->status !== \App\Enums\Ai\AiConnectionStatus::Blocked)
                             <div class="text-xs text-warning">{{ __('ai.privacy.not_used') }}</div>
                         @endif
