@@ -12,7 +12,9 @@ namespace Tests\Feature\Platform;
 
 use App\Console\Commands\SystemHealthCommand;
 use App\Services\Licensing\LicenseService;
+use CommonToolkit\Helper\Data\JsonHelper;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Artisan;
 use Tests\TestCase;
 
 class SystemHealthCommandTest extends TestCase {
@@ -54,13 +56,13 @@ class SystemHealthCommandTest extends TestCase {
     }
 
     public function test_system_health_json_mode_emits_structured_output(): void {
-        // Strukturprüfung unabhängig vom Gesamtzustand (Backup-/Restore-Checks
-        // sind datenabhängig): valides JSON mit erwarteten Schlüsseln.
-        // Die JSON-Ausgabe ist eine einzelne Zeile mit allen Schlüsseln;
-        // expectsOutputToContain konsumiert pro Aufruf eine Zeile, daher EIN
-        // repräsentativer, eindeutiger Substring (deckt die Struktur ab).
-        $this->artisan('system:health --json')
-            ->expectsOutputToContain('"healthy":');
+        // Nur die Struktur: Der Gesamtzustand hängt an Backup- und Restore-Daten.
+        Artisan::call('system:health', ['--json' => true]);
+        $result = JsonHelper::decode(trim(Artisan::output()));
+
+        $this->assertIsArray($result);
+        $this->assertIsBool($result['healthy']);
+        $this->assertNotEmpty($result['checks']);
     }
 
     public function test_an_unusable_module_key_warns_without_blocking_the_update(): void {

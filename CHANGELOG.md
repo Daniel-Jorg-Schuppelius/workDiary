@@ -193,6 +193,9 @@ Berichte im Doku-Repository unter `chronik/umsetzungen/` (`phase190-…` bis
   `kon-04` des Vollscans ist damit abgeschlossen.
 ### Sicherheit
 
+- Laravel 13.45.0 (vorher 13.42.0): schließt elf am 03.12.2026 gemeldete
+  Sicherheitslücken, darunter umgehbare Eingabeprüfungen und fehlende Maskierung
+  in Blade-Komponenten.
 - Plugins (`MVP-1832`): Alle angemeldeten Plugin-Routen verlangen wie die
   Kernrouten den Zugang zum neuen System. Ein Konto ohne diesen Zugang oder im
   Legacy-Modus erreichte Plugin-Seiten bisher per Direkt-URL.
