@@ -52,7 +52,7 @@ final class MaterialArticleLinkTest extends TestCase {
         $this->actingAs($this->admin)->post(route('materials.store'), ['name' => 'Rohr', 'unit' => 'm', 'article_id' => $cable->sqid])->assertSessionHasNoErrors();
         $this->assertSame($cable->id, (int) Material::query()->where('name', 'Rohr')->value('article_id'));
 
-        $this->actingAs($this->admin)->post(route('materials.link-articles'))->assertSessionHas('success', __('material.article.linked', ['count' => 1]));
+        $this->actingAs($this->admin)->post(route('materials.link-articles'))->assertSessionHas('success', trans_choice('material.article.linked', 1));
         $this->assertSame($cable->id, (int) $matching->fresh()->article_id);
         $this->assertNull($unknown->fresh()->article_id);
         $this->actingAs($this->admin)->get(route('materials.index'))->assertOk()->assertSee(__('material.article.label') . ': NYM-J 3x1,5');

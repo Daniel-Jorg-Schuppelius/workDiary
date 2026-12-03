@@ -152,3 +152,5 @@ organizzazione tiene o ha tenuto la contabilità locale.
 **Autorizzazione:** consultare con **Consultare la contabilità**; modello,
 importazione e ogni modifica a conti e codici IVA con **Configurare la
 contabilità**.
+
+**Aliquota e codice imposta:** per una fattura di vendita con imposta il codice deve corrispondere all’aliquota del documento. Se il codice della regola dei ricavi non corrisponde, la posta contabile usa quello della regola d’imposta. Se nessuno corrisponde, la fattura resta in sospeso con il motivo; scelga allora nelle regole contabili un codice adatto a questa aliquota. Le fatture senza imposta (inversione contabile, esportazione, regime forfettario) non sono interessate.

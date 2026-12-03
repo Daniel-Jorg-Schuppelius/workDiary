@@ -17,7 +17,7 @@ use App\Models\Platform\Organization;
 use App\Plugins\Msgraph\Api\MsgraphCalendarClient;
 use App\Plugins\Msgraph\Models\MsgraphConnection;
 use App\Plugins\Msgraph\MsgraphPlugin;
-use App\Plugins\Support\PluginSettingsResolver;
+use App\Plugins\Support\{PluginSettingsResolver, PluginTenantGate};
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
@@ -32,7 +32,7 @@ use Throwable;
 final class MsgraphOutOfOfficeService {
     public function applyForVacation(Vacation $vacation): bool {
         $org = Organization::query()->find($vacation->organization_id);
-        if ($org === null || ! PluginSettingsResolver::for(MsgraphPlugin::ID, (int) $org->getKey())->bool('oof_enabled', false)) {
+        if ($org === null || PluginTenantGate::switchedOff(MsgraphPlugin::ID, (int) $org->getKey()) || ! PluginSettingsResolver::for(MsgraphPlugin::ID, (int) $org->getKey())->bool('oof_enabled', false)) {
             return false;
         }
 

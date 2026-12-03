@@ -15,6 +15,7 @@ namespace App\Models\Finance;
 use App\Enums\Invoicing\{RetentionKind, RetentionStatus};
 use App\Models\Concerns\{Auditable, BelongsToOrganization, HasSqid};
 use App\Models\Invoicing\IncomingEInvoice;
+use App\Support\Tz;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
@@ -65,6 +66,6 @@ class IncomingInvoiceRetention extends Model {
     }
 
     public function isOverdue(): bool {
-        return $this->status === RetentionStatus::Open && $this->due_on !== null && $this->due_on->endOfDay()->isPast();
+        return $this->status === RetentionStatus::Open && Tz::isDayOver($this->due_on);
     }
 }

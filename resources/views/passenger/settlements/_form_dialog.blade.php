@@ -29,7 +29,7 @@
                 <label class="label"><span class="label-text">{{ __('passenger.field.driver') }} *</span></label>
                 <x-user-select name="driver_user_id" :users="$drivers" value-key="sqid" :selected="old('driver_user_id')" required />
             </div>
-            <x-input-field name="shift_date" type="date" :label="__('passenger.field.shift_date')" :value="old('shift_date', now()->toDateString())" required />
+            <x-input-field name="shift_date" type="date" :label="__('passenger.field.shift_date')" :value="old('shift_date', \App\Support\Tz::today()->toDateString())" required />
         @endif
         <x-select-field name="vehicle_id" :label="__('passenger.field.vehicle')">
             <option value="">—</option>

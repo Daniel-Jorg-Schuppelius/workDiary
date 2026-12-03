@@ -10,7 +10,7 @@
 --}}
 @extends('reports.pdf.layout')
 
-@section('pdf-title', __('training.report.title') . ' – ' . now()->fdate())
+@section('pdf-title', __('training.report.title') . ' – ' . \App\Support\Tz::today()->fdate())
 @section('pdf-heading', __('training.report.title'))
 
 @section('pdf-meta')

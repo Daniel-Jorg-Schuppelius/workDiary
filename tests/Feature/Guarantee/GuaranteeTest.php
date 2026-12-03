@@ -239,6 +239,7 @@ class GuaranteeTest extends TestCase {
 
     /** MVP-1561: Befristung überschritten ⇒ der Fristenlauf setzt „verfallen"; der letzte Tag zählt noch. */
     public function test_deadline_scan_marks_guarantees_past_their_term_as_expired(): void {
+        $this->travelTo('2027-03-10 09:00:00');
         $past = $this->guarantee(['expires_on' => now()->subDay()->toDateString()]);
         $today = $this->guarantee(['expires_on' => now()->toDateString()]);
         $unlimited = $this->guarantee();

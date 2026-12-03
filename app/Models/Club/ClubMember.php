@@ -16,6 +16,7 @@ use App\Enums\Club\{ClubGroupMembershipStatus, ClubMembershipKind};
 use App\Models\Concerns\{Auditable, BelongsToOrganization, HasContactAndBankDetails, HasSqid};
 use App\Models\Contracts\ContactDetailsHolder;
 use App\Models\Platform\User;
+use App\Support\Tz;
 use Carbon\CarbonInterface;
 use CommonToolkit\Helper\Data\PersonNameHelper;
 use Database\Factories\Club\ClubMemberFactory;
@@ -188,7 +189,7 @@ class ClubMember extends Model implements ContactDetailsHolder {
     }
 
     public function isCurrent(): bool {
-        return ! $this->hasLeftOn(Carbon::today());
+        return ! $this->hasLeftOn(Tz::today());
     }
 
     /**
@@ -198,7 +199,7 @@ class ClubMember extends Model implements ContactDetailsHolder {
      * @return Builder<ClubMember>
      */
     public function scopeCurrent(Builder $query, ?CarbonInterface $on = null): Builder {
-        $date = ($on ?? Carbon::today())->toDateString();
+        $date = ($on ?? Tz::today())->toDateString();
 
         return $query->where(function (Builder $inner) use ($date): void {
             $inner->whereNull('left_on')->orWhere('left_on', '>=', $date);
@@ -210,7 +211,7 @@ class ClubMember extends Model implements ContactDetailsHolder {
      * @return Builder<ClubMember>
      */
     public function scopeLeft(Builder $query, ?CarbonInterface $on = null): Builder {
-        return $query->whereNotNull('left_on')->where('left_on', '<', ($on ?? Carbon::today())->toDateString());
+        return $query->whereNotNull('left_on')->where('left_on', '<', ($on ?? Tz::today())->toDateString());
     }
 
     /**

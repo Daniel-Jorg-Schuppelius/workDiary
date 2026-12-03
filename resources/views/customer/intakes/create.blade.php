@@ -43,7 +43,7 @@
 
                 <div class="fieldset">
                     <label class="fieldset-label" for="intake-desired-date">{{ __('customer_intake.field.desired_date') }}</label>
-                    <input id="intake-desired-date" name="desired_date" type="date" min="{{ now()->toDateString() }}" value="{{ old('desired_date') }}"
+                    <input id="intake-desired-date" name="desired_date" type="date" min="{{ \App\Support\Tz::today()->toDateString() }}" value="{{ old('desired_date') }}"
                            class="input input-bordered w-full sm:w-56 @error('desired_date') input-error @enderror" aria-describedby="intake-desired-date-hint">
                     <p id="intake-desired-date-hint" class="mt-1 text-xs text-muted">{{ __('customer_intake.portal.desired_date_hint') }}</p>
                     @error('desired_date')<p class="text-error text-sm">{{ $message }}</p>@enderror

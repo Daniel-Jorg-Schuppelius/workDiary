@@ -11,7 +11,7 @@
          :action="route('asset-compliance.rounds.store')" method="POST"
          :form-data="['data-entry-form' => '']" :submit-label="__('inspection_round.open')">
     <x-input-field name="name" :label="__('inspection_round.name')" :value="old('name')" required maxlength="180" />
-    <x-input-field name="due_until" type="date" :label="__('inspection_round.due_until')" :value="old('due_until', now()->addDays(30)->toDateString())" required />
+    <x-input-field name="due_until" type="date" :label="__('inspection_round.due_until')" :value="old('due_until', \App\Support\Tz::today()->addDays(30)->toDateString())" required />
     <x-select-field name="location_text" :label="__('inspection_round.location')">
         <option value="">{{ __('inspection_round.any') }}</option>
         @foreach ($locations as $location)

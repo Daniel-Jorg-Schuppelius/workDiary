@@ -17,10 +17,10 @@ use App\Enums\Inventory\StockMovementType;
 use App\Models\Article\ArticleVariant;
 use App\Models\Audit\AuditLog;
 use App\Models\Integration\PendingExternalConflict;
-use App\Models\Inventory\{StockLot, StockMovement, StockSerial, Warehouse, WarehouseBin};
+use App\Models\Inventory\{StockLot, StockMovement, Warehouse, WarehouseBin};
+use App\Support\Database\DeadlockRetry;
 use App\Support\MorphMap;
 use CommonToolkit\Helper\Data\NumberHelper;
-use CommonToolkit\ValueObjects\Decimal;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\{DB, Request};
 use RuntimeException;
@@ -42,12 +42,16 @@ class InventoryConflictResolver {
         private readonly StockCorrection $corrections,
         private readonly LotService $lots,
         private readonly SerialReversal $serials,
+        private readonly InventoryLedger $ledger,
     ) {}
 
     /** Behält den lokalen Stand ohne Gegenbuchung bei (externe Differenz akzeptiert) und schließt den Konflikt. */
     public function keepLocal(PendingExternalConflict $conflict, ?int $userId = null): void {
-        $this->guard($conflict, ExternalConflictStatus::ResolvedLocal);
-        $this->close($conflict, ExternalConflictStatus::ResolvedLocal, $userId);
+        DB::transaction(function () use ($conflict, $userId): void {
+            $this->lock($conflict);
+            $this->guard($conflict, ExternalConflictStatus::ResolvedLocal);
+            $this->close($conflict, ExternalConflictStatus::ResolvedLocal, $userId);
+        }, DeadlockRetry::ATTEMPTS);
     }
 
     /**
@@ -57,9 +61,11 @@ class InventoryConflictResolver {
      * @throws RuntimeException Wenn die zugrunde liegende Bewegung fehlt.
      */
     public function compensate(PendingExternalConflict $conflict, ?int $userId = null): StockMovement {
-        $this->guard($conflict, ExternalConflictStatus::Compensated);
-
         return DB::transaction(function () use ($conflict, $userId): StockMovement {
+            // Sperrfolge Fall → Seriennummern → Bestand → Charge → Buch; der Fall gesperrt neu gelesen, sonst schlössen
+            // „lokal behalten“ und „Gegenbuchung“ ihn gleichzeitig.
+            $this->lock($conflict);
+            $this->guard($conflict, ExternalConflictStatus::Compensated);
             $movement = StockMovement::query()->withoutGlobalScopes()->find($conflict->referenceable_id);
             if (! $movement instanceof StockMovement) {
                 throw new RuntimeException('Zur Kompensation fehlt die lokale Bewegung.');
@@ -85,7 +91,8 @@ class InventoryConflictResolver {
             $reversed = bcmul($qtyBase, '-1', self::SCALE);
             // Seriennummern vor dem Bestand sperren; ihr Status folgt der Gegenbuchung (MVP-1903).
             $serials = $this->serials->lockFor($movement);
-            $this->assertSerialNotDoubled($movement, $reversed);
+            $this->ledger->availableForUpdate($variant, $warehouse);
+            $this->serials->assertPossible($movement, $serials);
             $posting = new StockPosting(
                 $variant,
                 $warehouse,
@@ -106,42 +113,17 @@ class InventoryConflictResolver {
             $reversal = $posting->isValuedStock() && $lot instanceof StockLot && NumberHelper::isPositivePrecise($reversed, self::SCALE)
                 ? $this->lots->holdArrival($lot, fn (): StockMovement => $this->corrections->book($posting, $movement->cost_unit))
                 : $this->corrections->book($posting, $movement->cost_unit);
-            $this->serials->apply($movement, $serials);
+            $this->serials->apply($movement, $serials, $reversal);
 
             $this->close($conflict, ExternalConflictStatus::Compensated, $userId);
 
             return $reversal;
-        });
+        }, DeadlockRetry::ATTEMPTS);
     }
 
-    /**
-     * Eine Seriennummer gibt es einmal (MVP-1890). Nimmt die Gegenbuchung einen Abgang zurück, darf das Stück seither
-     * nicht auf anderem Weg wieder eingegangen sein — sonst stünde es doppelt im Bestand. Gemessen an den Bewegungen
-     * der Seriennummer im selben Zustand ab der Ursprungsbewegung: frühere Bewegungen tragen die Seriennummer nicht
-     * durchgängig (Wareneingang, Auslieferung), ihr Gesamtsaldo wäre kein Maß.
-     *
-     * @param numeric-string $reversed
-     */
-    private function assertSerialNotDoubled(StockMovement $movement, string $reversed): void {
-        if ($movement->stock_serial_id === null || ! NumberHelper::isPositivePrecise($reversed, self::SCALE)) {
-            return;
-        }
-        $since = Decimal::sum(
-            StockMovement::query()->withoutGlobalScopes()
-                ->where('organization_id', $movement->organization_id)
-                ->where('stock_serial_id', $movement->stock_serial_id)
-                ->where('stock_state', $movement->stock_state->value)
-                ->where('id', '>=', $movement->id)
-                ->lockForUpdate()
-                ->pluck('qty_base')
-                ->map(static fn ($qty): Decimal => Decimal::of((string) $qty, self::SCALE))
-                ->all(),
-            self::SCALE,
-        );
-        if ($since->plus(Decimal::of($reversed, self::SCALE))->isPositive()) {
-            $serial = StockSerial::query()->withoutGlobalScopes()->find($movement->stock_serial_id);
-            throw new RuntimeException((string) __('inventory.conflict.error.serial_in_stock', ['serial' => $serial->serial_no ?? '#' . $movement->stock_serial_id]));
-        }
+    private function lock(PendingExternalConflict $conflict): void {
+        $locked = $conflict->newQueryWithoutScopes()->whereKey($conflict->getKey())->lockForUpdate()->firstOrFail();
+        $conflict->setRawAttributes($locked->getAttributes())->syncOriginal();
     }
 
     /** @param list<string> $types Konfliktarten, für die es diesen Weg gibt. */

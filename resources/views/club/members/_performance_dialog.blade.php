@@ -37,7 +37,7 @@
                     </optgroup>
                 @endforeach
             </x-select-field>
-            <x-input-field name="performed_on" type="date" :label="__('club.competitions.field.performed_on')" :value="old('performed_on', now()->toDateString())" />
+            <x-input-field name="performed_on" type="date" :label="__('club.competitions.field.performed_on')" :value="old('performed_on', \App\Support\Tz::today()->toDateString())" />
         @endif
         <x-input-field name="value" :label="__('club.competitions.field.value')" required maxlength="20" :value="old('value', $performance?->value)" :hint="__('club.competitions.hint.value')" />
         <x-input-field name="placement" type="number" min="1" max="9999" :label="__('club.competitions.field.placement')" :value="old('placement', $performance?->placement)" />

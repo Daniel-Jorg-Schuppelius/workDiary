@@ -17,7 +17,7 @@ use App\Models\Finance\SepaMandate;
 use App\Services\Notification\DeadlineScans\{AbstractDeadlineScan, DeadlineScanOptions};
 use App\Services\Notification\NotificationDispatcher;
 use App\Support\Query\DateRange;
-use Carbon\CarbonImmutable;
+use App\Support\Tz;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -33,7 +33,7 @@ class SepaMandateExpiryScan extends AbstractDeadlineScan {
     }
 
     public function run(NotificationDispatcher $dispatcher, DeadlineScanOptions $options): int {
-        $today = CarbonImmutable::today();
+        $today = Tz::today();
         $threshold = DateRange::day($today->subMonthsNoOverflow(SepaMandate::DORMANT_MONTHS));
         $expired = 0;
 

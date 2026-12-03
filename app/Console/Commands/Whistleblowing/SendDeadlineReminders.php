@@ -16,6 +16,7 @@ use App\Console\Concerns\IteratesModuleOrganizations;
 use App\Models\Whistleblowing\WhistleblowingCase;
 use App\Notifications\Whistleblowing\WhistleblowingDeadlineNotification;
 use App\Services\Whistleblowing\WhistleblowingDeadlineService;
+use App\Support\Tz;
 use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\{DB, Notification};
@@ -58,7 +59,7 @@ class SendDeadlineReminders extends Command {
             $inserted = DB::table('whistleblowing_deadline_reminders')->insertOrIgnore([
                 'case_id' => $case->getKey(),
                 'kind' => $kind,
-                'reminder_date' => Carbon::now()->toDateString(),
+                'reminder_date' => Tz::today($case->organization)->toDateString(),
                 'created_at' => Carbon::now(),
             ]);
             if ($inserted === 0) {

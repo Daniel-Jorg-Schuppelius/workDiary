@@ -21,7 +21,7 @@ use App\Services\Billing\Contracts\ExternalRevenue;
 use App\Services\Billing\Dto\{ExternalInvoice, ExternalInvoiceQuery};
 use App\Services\Invoicing\DunningService;
 use App\Services\Reporting\ReportFilters;
-use App\Support\ChartBucket;
+use App\Support\{ChartBucket, Tz};
 use App\Support\Query\DateRange;
 use Carbon\{Carbon, CarbonImmutable};
 use CommonToolkit\Helper\Data\NumberHelper;
@@ -50,7 +50,7 @@ class BillingReportController extends Controller {
         [$fromDate, $toDate] = $this->resolveRange($request);
         $from = $fromDate->toDateString();
         $to = $toDate->toDateString();
-        $today = Carbon::today();
+        $today = Carbon::instance(Tz::today());
 
         // Standard-Set (Feature 002): Kunde/Projekt wirken auf Rechnungs- und
         // Angebotsaggregate, Mitarbeiter nur auf die Zeiten (Rechnungen kennen

@@ -32,7 +32,7 @@
 
     <x-slot:actions>
         @if ($pending)
-            <x-action-form :action="route($routePrefix . '.links.confirm', $link)" :confirm="__('integration.task_import.preview.confirm_question', ['count' => $preview['counts']['create']])">
+            <x-action-form :action="route($routePrefix . '.links.confirm', $link)" :confirm="trans_choice('integration.task_import.preview.confirm_question', $preview['counts']['create'])">
                 <x-button type="submit" icon="check" placement="bar">{{ __('integration.task_import.preview.confirm') }}</x-button>
             </x-action-form>
         @endif

@@ -16,6 +16,7 @@ use App\Models\Platform\Organization;
 use App\Services\Audit\AuditChainVerifier;
 use App\Services\Finance\ProcedureDocumentation\{FormatsSectionValues, ProcedureSection, SectionContext};
 use App\Support\Gobd\GobdLockRegistry;
+use App\Support\Tz;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -62,7 +63,7 @@ final class ImmutabilitySection implements ProcedureSection {
 
         return [
             'fields' => [
-                'verified_at' => $this->field('procedure-documentation.immutability.verified_at', $context->verifyChains ? now()->format('d.m.Y H:i') : null),
+                'verified_at' => $this->field('procedure-documentation.immutability.verified_at', $context->verifyChains ? Tz::now()->format('d.m.Y H:i') : null),
                 'command' => $this->field('procedure-documentation.immutability.command', 'php artisan audit:verify'),
             ],
             'tables' => [

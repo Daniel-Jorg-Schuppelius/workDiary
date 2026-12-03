@@ -18,7 +18,7 @@ use App\Models\Accounting\{AccountingAccount, AccountingTaxCode};
 use App\Models\Platform\{Organization, User};
 use App\Models\Travel\Expense;
 use App\Services\Accounting\Posting\{PostingProposal, PostingProposalLine};
-use App\Support\MorphMap;
+use App\Support\{MorphMap, Tz};
 use Carbon\CarbonImmutable;
 use CommonToolkit\Helper\Data\NumberHelper;
 use Illuminate\Database\Eloquent\Model;
@@ -55,7 +55,7 @@ class ExpenseAdapter extends AbstractPostingAdapter {
     public function proposalFor(Organization $organization, Model $source): PostingProposal {
         assert($source instanceof Expense);
 
-        $date = CarbonImmutable::parse($source->date ?? now())->startOfDay();
+        $date = CarbonImmutable::parse($source->date ?? Tz::today($organization))->startOfDay();
         $blockers = [];
         $lines = [];
         $ruleVersions = [];

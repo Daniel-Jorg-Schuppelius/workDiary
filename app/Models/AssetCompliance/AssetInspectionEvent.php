@@ -17,6 +17,8 @@ use App\Enums\AssetCompliance\AssetInspectionResult;
 use App\Models\Asset\Asset;
 use App\Models\Concerns\{AppendOnly, Auditable, BelongsToOrganization, HasAttachments, HasSqid};
 use App\Models\Platform\User;
+use App\Support\CarbonFmt;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\{BelongsTo, HasMany, HasOne};
 
@@ -60,6 +62,11 @@ class AssetInspectionEvent extends Model {
         'signed_at' => 'datetime',
         'cost' => 'decimal:2',
     ];
+
+    /** Prüfzeitpunkt zur Anzeige; meldet der Dienstleister nur den Tag, steht er auf Mitternacht UTC ohne Uhrzeit. */
+    public static function performedLabel(CarbonInterface $at): string {
+        return $at->format('H:i:s') === '00:00:00' ? CarbonFmt::fdate($at) : CarbonFmt::fdatetime($at);
+    }
 
     /** @return BelongsTo<AssetInspectionSchedule, $this> */
     public function schedule(): BelongsTo {

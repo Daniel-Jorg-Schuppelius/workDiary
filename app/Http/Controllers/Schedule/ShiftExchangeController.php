@@ -19,6 +19,7 @@ use App\Models\Schedule\{ScheduledShift, ShiftExchange};
 use App\Services\Compliance\ComplianceViolation;
 use App\Services\Schedule\{ShiftExchangeException, ShiftExchangeService};
 use App\Support\Query\DateRange;
+use App\Support\Tz;
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Support\Facades\{Auth, Gate};
 use Illuminate\View\View;
@@ -75,7 +76,7 @@ class ShiftExchangeController extends Controller {
         return view('shift-exchanges._request_dialog', [
             'shifts' => ScheduledShift::query()
                 ->where('user_id', $auth->id)
-                ->where('date', '>=', now()->toDateString())
+                ->where('date', '>=', Tz::today()->toDateString())
                 ->where('status', '!=', \App\Enums\Shift\ScheduledShiftStatus::Cancelled->value)
                 ->with('shiftType')
                 ->orderBy('date')
@@ -86,7 +87,7 @@ class ShiftExchangeController extends Controller {
             'offerableShifts' => ScheduledShift::query()
                 ->whereNotNull('user_id')
                 ->where('user_id', '!=', $auth->id)
-                ->whereBetween('date', DateRange::days(now(), now()->addDays(self::OFFER_HORIZON_DAYS)))
+                ->whereBetween('date', DateRange::days(Tz::today(), Tz::today()->addDays(self::OFFER_HORIZON_DAYS)))
                 ->where('status', '!=', \App\Enums\Shift\ScheduledShiftStatus::Cancelled->value)
                 ->with(['shiftType', 'user:id,name'])
                 ->orderBy('date')

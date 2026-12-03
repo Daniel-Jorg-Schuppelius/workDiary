@@ -16,6 +16,7 @@ use App\Enums\Applications\JobApplicationStatus;
 use App\Services\Retention\Contracts\RetentionPolicyProvider;
 use App\Services\Retention\RetentionPolicy;
 use App\Support\Query\DateRange;
+use App\Support\Tz;
 
 /** Löschbereiche des Moduls (Aufbewahrung, Feature 130) — gemeldet über das Manifest (MVP-863). */
 final class ApplicationsRetentionPolicies implements RetentionPolicyProvider {
@@ -31,7 +32,8 @@ final class ApplicationsRetentionPolicies implements RetentionPolicyProvider {
                     ->where('organization_id', $organization->id)
                     ->whereNull('anonymized_at')
                     ->whereNotNull('retention_until')
-                    ->where('retention_until', '<', DateRange::dayAfter(now())),
+                    // „Aufbewahrung bis“: Der Tag selbst zählt noch.
+                    ->where('retention_until', '<', DateRange::day(Tz::today($organization))),
                 purge: function (\App\Models\Applications\JobApplication $subject): void {
                     $subject->interviews()->update(['notes' => null]);
                     $subject->reviews()->update(['comment' => null]);

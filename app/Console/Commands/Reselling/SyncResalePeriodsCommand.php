@@ -15,9 +15,10 @@ namespace App\Console\Commands\Reselling;
 use App\Console\Concerns\IteratesModuleOrganizations;
 use App\Enums\Reselling\{SubscriptionProvider, SubscriptionStatus};
 use App\Models\Platform\Organization;
-use App\Models\Reselling\{ResalePeriod, ResaleSubscription};
+use App\Models\Reselling\ResaleSubscription;
 use App\Services\Reselling\Register\{LinkProposer, PeriodPlanner, ResaleContractObligationSync};
 use App\Support\Query\DateRange;
+use App\Support\Tz;
 use Illuminate\Console\Command;
 
 /**
@@ -45,10 +46,10 @@ class SyncResalePeriodsCommand extends Command {
         $closed = 0;
         (clone $query)->where('provider', SubscriptionProvider::Manual->value)
             ->whereIn('status', [SubscriptionStatus::Active->value, SubscriptionStatus::Cancelled->value])
-            ->whereNotNull('ends_on')->where('ends_on', '<', DateRange::dayStart(ResalePeriod::today()))
-            ->orderBy('id')->get()
+            ->whereNotNull('ends_on')->where('ends_on', '<', DateRange::dayStart(Tz::latestToday()))
+            ->with('organization')->orderBy('id')->get()
             ->each(static function (ResaleSubscription $subscription) use (&$closed): void {
-                $closed += $subscription->closeIfExpired() ? 1 : 0;
+                $closed += $subscription->closeIfExpired(Tz::today($subscription->organization)) ? 1 : 0;
             });
         if ($closed > 0) {
             $this->info(sprintf('%d abgelaufene Handabos beendet.', $closed));
@@ -56,9 +57,9 @@ class SyncResalePeriodsCommand extends Command {
 
         $totals = ['created' => 0, 'updated' => 0, 'removed' => 0, 'kept' => 0];
         $count = 0;
-        $query->orderBy('id')->chunkById(200, function ($subscriptions) use ($planner, &$totals, &$count): void {
+        $query->with('organization')->orderBy('id')->chunkById(200, function ($subscriptions) use ($planner, &$totals, &$count): void {
             foreach ($subscriptions as $subscription) {
-                $result = $planner->sync($subscription);
+                $result = $planner->sync($subscription, Tz::today($subscription->organization));
                 foreach ($result as $key => $value) {
                     $totals[$key] += $value;
                 }
@@ -75,7 +76,7 @@ class SyncResalePeriodsCommand extends Command {
         }
         $calendar = ['created' => 0, 'updated' => 0, 'closed' => 0];
         foreach ($organizations->get() as $organization) {
-            foreach ($obligations->sync($organization) as $key => $value) {
+            foreach ($obligations->sync($organization, Tz::today($organization)) as $key => $value) {
                 $calendar[$key] += $value;
             }
         }
@@ -83,7 +84,7 @@ class SyncResalePeriodsCommand extends Command {
         // Dritter Schritt (Feature 185, MVP-1406): neue Perioden sofort gegen den Spiegel abgleichen.
         foreach ($organizations->get() as $organization) {
             try {
-                $proposer->propose($organization);
+                $proposer->propose($organization, Tz::today($organization));
             } catch (\RuntimeException $e) {
                 $this->warn(sprintf('Organisation #%d: %s', $organization->id, $e->getMessage()));
             }

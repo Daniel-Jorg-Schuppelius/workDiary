@@ -9,7 +9,7 @@
 {{-- Dialog: Restore-Test protokollieren (Feature 017, §6.3) --}}
 @php
     /** @var \App\Models\Platform\RestoreTest $restoreTest */
-    $today = \Illuminate\Support\Carbon::now()->format('Y-m-d');
+    $today = \App\Support\Tz::today()->format('Y-m-d');
 @endphp
 <x-modal
     :title="__('backup.title.log_restore_test')"

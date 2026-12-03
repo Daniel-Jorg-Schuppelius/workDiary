@@ -28,7 +28,7 @@ return [
     'any' => 'Tutti',
     'form_hint' => 'Il giro include tutti gli obblighi di verifica attivi in scadenza entro la data. Quelli in scadenza successiva non vengono aggiunti.',
     'empty' => 'Per questa selezione nessuna verifica scade entro la data.',
-    'opened' => 'Giro creato con :count verifiche.',
+    'opened' => 'Giro creato con :count verifica.|Giro creato con :count verifiche.',
     'scan' => 'Scansioni l\'oggetto',
     'scan_submit' => 'Apri',
     'scan_unknown' => 'Codice oggetto sconosciuto.',

@@ -105,6 +105,22 @@ final class ContractObligationMaintenanceTest extends TestCase {
             ->all();
     }
 
+    /** MVP-1948: auf der Vertragsseite ist eine verstrichene offene Pflicht als überfällig zu erkennen, heute fällige nicht. */
+    public function test_the_contract_page_marks_overdue_obligations(): void {
+        $this->travelTo('2026-03-02 09:00:00');
+        $today = $this->contract('Heute fällig');
+        $this->obligation($today, ['due_on' => '2026-03-02']);
+        $late = $this->contract('Gestern fällig');
+        $this->obligation($late, ['due_on' => '2026-03-01']);
+        $done = $this->contract('Erledigt');
+        $this->obligation($done, ['due_on' => '2026-03-01', 'status' => ContractObligationStatus::Done]);
+
+        $this->actingAs($this->admin)->get(route('contracts.show', $late))->assertOk()
+            ->assertSee('<span class="text-error">01.03.2026</span>', false)->assertSee('Überfällig');
+        $this->get(route('contracts.show', $today))->assertOk()->assertDontSee('<span class="text-error">02.03.2026</span>', false);
+        $this->get(route('contracts.show', $done))->assertOk()->assertDontSee('<span class="text-error">01.03.2026</span>', false);
+    }
+
     public function test_the_source_marker_of_the_model_is_the_marker_of_the_reselling_sync(): void {
         $this->assertContains(ResaleContractObligationSync::MARKER_PREFIX, ContractObligation::SOURCE_MARKERS);
     }

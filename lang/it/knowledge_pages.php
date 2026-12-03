@@ -408,7 +408,7 @@ return [
         'glossary_saved' => 'Termine del glossario salvato.',
         'glossary_deleted' => 'Termine del glossario eliminato.',
         'gap_dismissed' => 'Lacuna di ricerca evasa.',
-        'imported' => ':count pagine importate.',
+        'imported' => ':count pagina importata.|:count pagine importate.',
         'step_added' => 'Passaggio aggiunto.',
         'step_saved' => 'Passaggio salvato.',
         'step_redacted' => 'Oscurata — l\'originale è stato scartato.',

@@ -14,6 +14,7 @@ namespace App\Services\Procurement;
 
 use App\Enums\Procurement\AdviceStatus;
 use App\Models\Procurement\{PurchaseOrder, PurchaseOrderAdvice, PurchaseOrderLine};
+use App\Support\Database\DeadlockRetry;
 use App\Support\DecimalQty;
 use CommonToolkit\Enums\CurrencyCode;
 use CommonToolkit\ValueObjects\Decimal;
@@ -108,7 +109,9 @@ class AdviceService {
             // Der Kurs gilt nur für das Paar, für das er genannt ist: führt das Buch inzwischen eine andere Währung, greift er nicht.
             $order = $advice->purchaseOrder;
             $conversions = $rates !== [] && $order instanceof PurchaseOrder ? $this->receipts->conversions($order) : [];
-            foreach ($advice->lines()->with('line')->orderBy('id')->get() as $adviceLine) {
+            $adviceLines = $advice->lines()->with('line')->orderBy('id')->get();
+            $this->receipts->lockFor(array_values($adviceLines->pluck('line')->whereInstanceOf(PurchaseOrderLine::class)->all()));
+            foreach ($adviceLines as $adviceLine) {
                 $line = $adviceLine->line;
                 if ($line instanceof PurchaseOrderLine) {
                     $conversion = $conversions[(int) $line->id] ?? null;
@@ -120,7 +123,7 @@ class AdviceService {
             $advice->forceFill(['status' => AdviceStatus::Received])->save();
 
             return $advice;
-        });
+        }, DeadlockRetry::ATTEMPTS);
     }
 
     /** Storniert ein offenes Avis; ein gebuchtes bleibt gebucht — sein Wareneingang steht im Bestand. */
@@ -140,6 +143,6 @@ class AdviceService {
 
     private function lock(PurchaseOrderAdvice $advice): void {
         $locked = $advice->newQueryWithoutScopes()->whereKey($advice->getKey())->lockForUpdate()->firstOrFail();
-        $advice->setRawAttributes($locked->getAttributes(), true);
+        $advice->setRawAttributes($locked->getAttributes())->syncOriginal();
     }
 }

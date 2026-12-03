@@ -19,6 +19,7 @@ use App\Models\Club\{ClubGroup, ClubMember, ClubSeason, ClubSquad, ClubSquadMemb
 use App\Models\Platform\User;
 use App\Services\Club\ClubTeamService;
 use App\Support\{Sqid, UrlSafety};
+use App\Support\Tz;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Support\Facades\{Auth, Gate};
@@ -98,7 +99,7 @@ class ClubTeamController extends Controller {
         $data = $request->validate(['valid_to' => ['nullable', 'date']]);
         /** @var User $actor */
         $actor = Auth::user();
-        $on = isset($data['valid_to']) ? CarbonImmutable::parse((string) $data['valid_to']) : CarbonImmutable::today();
+        $on = isset($data['valid_to']) ? CarbonImmutable::parse((string) $data['valid_to']) : Tz::today();
         $this->teams->endSquadMember($squadMember, $on, $actor);
 
         return redirect()->route('club.groups.show', [$group, 'season' => $squad->season?->sqid])->with('success', __('club.teams.flash.squad_member_ended'));
@@ -115,7 +116,7 @@ class ClubTeamController extends Controller {
     /** Kader der gewählten Saison (Query `season`), sonst der laufenden; legt den Kader bei Bedarf an. */
     private function squadFromRequest(Request $request, ClubGroup $group): ClubSquad {
         $seasonId = Sqid::decodeOrNumeric(ClubSeason::class, (string) $request->input('season', $request->query('season', '')));
-        $season = $seasonId !== null ? ClubSeason::query()->find($seasonId) : $this->teams->seasonContaining($group->organization_id, CarbonImmutable::today());
+        $season = $seasonId !== null ? ClubSeason::query()->find($seasonId) : $this->teams->seasonContaining($group->organization_id, Tz::today());
         abort_if($season === null, 422, (string) __('club.teams.error.no_season'));
         $squad = $this->teams->squadFor($group, $season, true);
         abort_if($squad === null, 404);

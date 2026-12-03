@@ -14,7 +14,7 @@
 @endphp
 <x-pdf-layout pdf-type="report" :pdf-title="__('gaeb.efb.221.title') . ' — ' . $bill->name">
     <h1>{{ __('gaeb.efb.221.title') }}</h1>
-    <div class="meta">{{ $organization->name }} · {{ $bill->name }} · {{ now()->format('d.m.Y') }}</div>
+    <div class="meta">{{ $organization->name }} · {{ $bill->name }} · {{ \App\Support\Tz::today()->format('d.m.Y') }}</div>
 
     <h2>{{ __('gaeb.efb.221.wage_section') }}</h2>
     <table>

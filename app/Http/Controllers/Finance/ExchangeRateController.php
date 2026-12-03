@@ -18,6 +18,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Accounting\AccountingExchangeRate;
 use App\Models\Platform\User;
 use App\Services\Accounting\ExchangeRateService;
+use App\Support\Tz;
 use Carbon\CarbonImmutable;
 use CommonToolkit\Enums\CurrencyCode;
 use CommonToolkit\ValueObjects\Decimal;
@@ -63,7 +64,7 @@ class ExchangeRateController extends Controller {
             $this->currentOrganizationOrAbort(),
             $actor,
             CurrencyCode::from((string) $data['currency']),
-            CarbonImmutable::createFromFormat('Y-m-d', $data['period'] . '-01') ?: CarbonImmutable::now(),
+            CarbonImmutable::createFromFormat('Y-m-d', $data['period'] . '-01') ?: Tz::today(),
             Decimal::of((string) $data['rate'], 6),
             $data['source'] ?? null,
         );

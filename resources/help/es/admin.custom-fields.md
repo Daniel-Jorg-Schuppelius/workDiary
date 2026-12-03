@@ -35,8 +35,13 @@ Indicaciones:
 - **Desactivar en lugar de borrar**: si ya existen valores, desactive la
   lista — los valores guardados se conservan y pueden mostrarse de nuevo,
   aunque el registro se guarde entretanto.
-- **Quitar un solo campo**: su valor se pierde la próxima vez que se guarde el
-  registro correspondiente.
+- **Quitar un solo campo**: sus valores quedan guardados, pero ya no se ven en
+  ningún sitio: ni en el formulario, ni en la búsqueda, ni en la exportación. Si
+  vuelve a crear el campo con la misma etiqueta, reaparecen. Si un valor no
+  encaja con el nuevo tipo, el campo queda vacío hasta que introduzca uno nuevo.
+  Otro campo nunca muestra los valores antiguos. La información según el art. 15
+  del RGPD los sigue indicando como «campo que ya no se usa»; la anonimización
+  también los elimina.
 - **Las claves se derivan de la etiqueta** y permanecen estables aunque
   cambie la etiqueta más tarde.
 - **Los perfiles sectoriales** aportan campos adecuados; sus propios campos

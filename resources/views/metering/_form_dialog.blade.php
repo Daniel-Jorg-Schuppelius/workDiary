@@ -92,7 +92,7 @@
     <x-date-range layout="split" from-name="next_run_on" to-name="end_on" from-required
                   :from-label="__('metering.column.next_run_on')"
                   :to-label="__('metering.column.end_on')"
-                  :from="old('next_run_on', $agreement?->next_run_on?->toDateString() ?? now()->endOfMonth()->toDateString())"
+                  :from="old('next_run_on', $agreement?->next_run_on?->toDateString() ?? \App\Support\Tz::today()->endOfMonth()->toDateString())"
                   :to="old('end_on', $agreement?->end_on?->toDateString())" />
 
     <div class="grid gap-3 sm:grid-cols-2">

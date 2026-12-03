@@ -28,7 +28,7 @@ return [
             'day' => 'Vorschlag: heute „:title“',
             'recent' => 'Vorschlag: zuletzt gebucht',
         ],
-        'book_all' => 'Alle :count Vorschläge buchen',
-        'booked' => ':count Zeitblöcke gebucht.',
+        'book_all' => ':count Vorschlag buchen|Alle :count Vorschläge buchen',
+        'booked' => ':count Zeitblock gebucht.|:count Zeitblöcke gebucht.',
     ],
 ];

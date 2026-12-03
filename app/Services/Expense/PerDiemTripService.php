@@ -12,6 +12,7 @@ namespace App\Services\Expense;
 
 use App\Enums\Expense\{ExpenseStatus, PaymentMethod, PerDiemTripStatus};
 use App\Models\Travel\{Expense, ExpenseCategory, PerDiemDay, PerDiemTrip, TravelLog};
+use App\Support\Tz;
 use Carbon\CarbonImmutable;
 use CommonToolkit\Helper\Data\NumberHelper;
 use Illuminate\Support\Facades\DB;
@@ -119,7 +120,7 @@ class PerDiemTripService {
                 ->where('slug', ExpenseCategory::SLUG_MEALS)
                 ->first();
 
-            $start = CarbonImmutable::parse($trip->started_at)->toDateString();
+            $start = Tz::day($trip->started_at, $trip->organization)->toDateString();
             $total = (float) $trip->totalAmount();
 
             $expense = new Expense([
@@ -161,7 +162,7 @@ class PerDiemTripService {
      * Erzeugt einen Per-Diem-Trip aus einer Fahrt (Vorbefüllung).
      */
     public function createFromTravelLog(TravelLog $log, ?string $purposeOverride = null): PerDiemTrip {
-        $date = $log->date ? CarbonImmutable::parse($log->date) : CarbonImmutable::now();
+        $date = $log->date ? CarbonImmutable::parse($log->date) : Tz::today();
         $started = $log->started_at
             ? CarbonImmutable::parse($log->started_at)
             : $date->startOfDay();

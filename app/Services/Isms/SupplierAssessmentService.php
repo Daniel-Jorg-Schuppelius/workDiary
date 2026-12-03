@@ -16,6 +16,7 @@ use App\Models\Platform\User;
 use App\Models\Privacy\ProcessingAgreement;
 use App\Models\Supplier\Supplier;
 use App\Services\Concerns\{AssertsValidatedTransition, AssignsSequentialNo};
+use App\Support\Tz;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -141,7 +142,7 @@ class SupplierAssessmentService {
             // Die Freigabe dokumentiert den letzten Prüfzeitpunkt, falls noch
             // keiner gesetzt ist (last_review_on = heute).
             if ($target === SupplierAssessmentStatus::Approved && $assessment->last_review_on === null) {
-                $changes['last_review_on'] = now()->toDateString();
+                $changes['last_review_on'] = Tz::today($assessment->organization)->toDateString();
             }
 
             $assessment->update($changes);

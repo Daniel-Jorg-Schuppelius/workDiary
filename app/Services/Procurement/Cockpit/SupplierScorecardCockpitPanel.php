@@ -18,7 +18,7 @@ use App\Models\Supplier\Supplier;
 use App\Services\Cockpit\Contracts\CockpitPanel;
 use App\Services\Licensing\FeatureFlagResolver;
 use App\Services\Procurement\SupplierScorecardService;
-use Carbon\CarbonImmutable;
+use App\Support\Tz;
 use CommonToolkit\Helper\Data\NumberHelper;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Model;
@@ -50,7 +50,7 @@ final class SupplierScorecardCockpitPanel implements CockpitPanel {
             || ! ($viewer->isAdmin() || Gate::forUser($viewer)->allows(Permission::InventoryViewAny->value))) {
             return null;
         }
-        $to = CarbonImmutable::today()->endOfDay();
+        $to = Tz::today()->endOfDay();
         $from = $to->subMonthsNoOverflow(self::MONTHS)->addDay()->startOfDay();
         $card = $this->scorecards->scorecard($subject, $from, $to, withSeries: false);
         $url = route('supplier-scorecards.show', ['supplier' => $subject, 'from' => $from->toDateString(), 'to' => $to->toDateString()]);

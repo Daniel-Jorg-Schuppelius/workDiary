@@ -19,6 +19,7 @@ use App\Models\Platform\{Organization, User};
 use App\Models\Supplier\{Supplier, SupplierQuestionnaire, SupplierQuestionnaireRequest};
 use App\Services\Concerns\AssertsValidatedTransition;
 use App\Services\Fields\{FieldExtensionRegistry, FieldSchema, FieldValidator, FieldValues};
+use App\Support\Tz;
 use CommonToolkit\Helper\Data\CryptoHelper;
 use Illuminate\Support\Facades\{DB, Mail, Validator};
 use Illuminate\Support\Str;
@@ -121,7 +122,7 @@ final class SupplierQuestionnaireService {
             'reviewed_by' => $actor->id,
             'reviewed_at' => now(),
             'note' => $note,
-            'valid_until' => $accept ? now()->addMonths((int) ($request->questionnaire->validity_months ?? 12))->toDateString() : null,
+            'valid_until' => $accept ? Tz::today($request->organization)->addMonths((int) ($request->questionnaire->validity_months ?? 12))->toDateString() : null,
         ])->save();
 
         return $request;

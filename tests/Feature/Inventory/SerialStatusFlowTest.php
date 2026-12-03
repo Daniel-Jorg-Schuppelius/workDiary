@@ -25,6 +25,7 @@ use App\Services\Claims\{ClaimCaseService, ClaimRmaService};
 use App\Services\Inventory\{InventoryConflictResolver, InventoryLedger, RecallService, SerialService, ValuationService};
 use App\Services\Manufacturing\DeliveryService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use RuntimeException;
 use Spatie\Permission\PermissionRegistrar;
 use Tests\Concerns\WithOrganization;
@@ -227,12 +228,13 @@ final class SerialStatusFlowTest extends TestCase {
         $this->assertSerial($other, SerialStatus::Shipped, null);
     }
 
-    /** Nur ein Teil der Auslieferung: welches Stück zurückkam, sagt die Buchung nicht. */
+    /** Altbestand (vor MVP-1927): die Bewegung nennt ihre Nummern nicht, und beim Teil einer Auslieferung ist offen, welches Stück zurückkam. */
     public function test_compensating_a_part_of_a_delivery_leaves_the_numbers(): void {
         $a = $this->inStock('KO-12');
         $b = $this->inStock('KO-13');
         $delivery = app(DeliveryService::class)->deliver($this->variant, $this->warehouse, '2', customer: $this->customer, serialIds: [$a->id, $b->id]);
         StockDelivery::query()->whereKey($delivery->id)->update(['quantity' => '3']);
+        DB::table('stock_movement_serials')->delete();
 
         $this->compensate(StockMovement::query()->where('source_type', $delivery->getMorphClass())->where('source_id', $delivery->id)->sole());
         $this->assertSerial($a, SerialStatus::Shipped, null);

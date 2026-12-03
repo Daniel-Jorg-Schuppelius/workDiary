@@ -262,7 +262,7 @@ return [
         'mentioned_hint' => 'Die Firma steht im Text dieser Rechnungen — vermutlich ein Endkunde dieses Partners. Klick öffnet die Zuordnung als Endkunde dieses Partners.',
         'mentioned_title' => 'Im Rechnungstext genannt',
         'flash' => [
-            'assigned' => ':count Abos zugeordnet.',
+            'assigned' => ':count Abo zugeordnet.|:count Abos zugeordnet.',
         ],
     ],
     'link' => [
@@ -1167,7 +1167,7 @@ return [
         ],
         'flash' => [
             'product_saved' => 'Lizenzprodukt „:name“ gespeichert.',
-            'batch_created' => 'Paket mit :count Lizenzen angelegt.',
+            'batch_created' => 'Paket mit :count Lizenz angelegt.|Paket mit :count Lizenzen angelegt.',
             'batch_deleted' => 'Paket gelöscht.',
             'imported' => '{1} Ein Schlüssel übernommen.|[2,*] :count Schlüssel übernommen.',
             'keys_saved' => '{0} :license: keine Änderung.|{1} :license: ein Schlüssel gespeichert.|[2,*] :license: :count Schlüssel gespeichert.',

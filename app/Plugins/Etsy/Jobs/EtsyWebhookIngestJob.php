@@ -17,6 +17,7 @@ use App\Models\Platform\Organization;
 use App\Plugins\Etsy\EtsyPlugin;
 use App\Plugins\Etsy\Models\EtsyWebhookDelivery;
 use App\Plugins\Etsy\Services\EtsyReceiptImportService;
+use App\Plugins\Support\PluginTenantGate;
 use App\Support\OrganizationContext;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -50,7 +51,7 @@ class EtsyWebhookIngestJob implements ShouldQueue {
 
     public function handle(EtsyReceiptImportService $import): void {
         $org = Organization::query()->find($this->organizationId);
-        if (! $org instanceof Organization) {
+        if (! $org instanceof Organization || PluginTenantGate::stopped(EtsyPlugin::ID, $this->organizationId)) {
             return;
         }
 

@@ -30,6 +30,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int|null $stock_serial_id
  * @property int|null $claim_case_id
  * @property string|null $quantity
+ * @property list<array{part: string, serials: list<string>, order: string, certain: bool}>|null $components verbaute Bauteile, wegen der das Gerät betroffen ist (MVP-1928)
  * @property RecallItemStatus $status
  * @property \Illuminate\Support\Carbon|null $notified_at
  * @property \Illuminate\Support\Carbon|null $returned_at
@@ -42,7 +43,7 @@ class RecallItem extends Model {
     use HasSqid;
 
     protected $fillable = [
-        'organization_id', 'recall_id', 'stock_delivery_id', 'customer_id', 'stock_serial_id', 'claim_case_id', 'quantity',
+        'organization_id', 'recall_id', 'stock_delivery_id', 'customer_id', 'stock_serial_id', 'claim_case_id', 'quantity', 'components',
         'status', 'notified_at', 'returned_at', 'resolved_at', 'note',
     ];
 
@@ -50,10 +51,30 @@ class RecallItem extends Model {
     protected $casts = [
         'status' => RecallItemStatus::class,
         'quantity' => 'decimal:4',
+        'components' => 'array',
         'notified_at' => 'datetime',
         'returned_at' => 'datetime',
         'resolved_at' => 'datetime',
     ];
+
+    /**
+     * Warum ein Gerät betroffen ist, je verbautem Bauteil ein Satz.
+     *
+     * @param list<array{part: string, serials: list<string>, order: string, certain: bool}> $components
+     * @return list<string>
+     */
+    public static function describeComponents(array $components): array {
+        return array_map(static fn (array $component): string => (string) __($component['certain'] ? 'recall.component.certain' : 'recall.component.possible', [
+            'part' => $component['part'],
+            'serials' => implode(', ', $component['serials']),
+            'order' => $component['order'],
+        ]), $components);
+    }
+
+    /** Bezeichnung des Geräts beim Kunden; ohne Bauteilbezug die Rückrufvariante selbst. */
+    public function deviceName(): ?string {
+        return $this->components === null ? null : ($this->serial?->article->name ?? $this->delivery?->name_snapshot);
+    }
 
     /** @return BelongsTo<Recall, $this> */
     public function recall(): BelongsTo {

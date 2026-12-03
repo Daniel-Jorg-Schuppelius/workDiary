@@ -16,7 +16,7 @@ return [
         'hint' => 'A través del artículo, el informe de proveedores asigna el consumo a un proveedor.',
         'link' => 'Asignar artículos',
         'link_hint' => 'Asignar materiales sin artículo mediante el mismo SKU o número de artículo; las coincidencias ambiguas quedan abiertas.',
-        'linked' => ':count materiales asignados a un artículo.',
+        'linked' => ':count material asignado a un artículo.|:count materiales asignados a un artículo.',
     ],
     'stock' => [
         'insufficient' => 'En el almacén «:warehouse» solo hay :available :unit disponibles. Para una salida a existencias negativas, marque «Permitir stock negativo».',

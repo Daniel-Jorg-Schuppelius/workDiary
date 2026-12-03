@@ -14,6 +14,7 @@ use App\Models\Time\{FlexEligibility, WorkSchedule};
 use App\Services\Sickness\ContinuedPaymentService;
 use App\Support\Query\DateRange;
 use App\Support\Sickness\ContinuedPaymentStatus;
+use App\Support\Tz;
 use Carbon\CarbonInterface;
 
 /**
@@ -24,7 +25,7 @@ use Carbon\CarbonInterface;
  */
 trait InteractsWithWorkSchedule {
     public function workSchedule(?CarbonInterface $on = null): ?WorkSchedule {
-        $on = $on ? $on->copy()->startOfDay() : now()->startOfDay();
+        $on = $on ? $on->copy()->startOfDay() : Tz::today();
 
         return WorkSchedule::query()
             ->where('user_id', $this->id)
@@ -44,7 +45,7 @@ trait InteractsWithWorkSchedule {
      * existieren.
      */
     public function isFlexEligible(?CarbonInterface $on = null): bool {
-        $on = $on ? $on->copy()->startOfDay() : now()->startOfDay();
+        $on = $on ? $on->copy()->startOfDay() : Tz::today();
 
         return FlexEligibility::query()
             ->where('user_id', $this->id)

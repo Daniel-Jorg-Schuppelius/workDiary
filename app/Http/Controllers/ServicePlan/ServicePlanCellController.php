@@ -25,7 +25,7 @@ use App\Services\Delegation\ActsForResolver;
 use App\Services\ServicePlan\Dto\{ServiceKey, ServicePlanCell, ServicePlanQuery};
 use App\Services\ServicePlan\{ServicePlanBuilder, ServicePlanCatalog, ServicePlanCells};
 use App\Support\Period\PeriodKey;
-use App\Support\Sqid;
+use App\Support\{Sqid, Tz};
 use Carbon\CarbonImmutable;
 use CommonToolkit\Helper\Data\StringHelper;
 use Illuminate\Http\{RedirectResponse, Request};
@@ -159,7 +159,7 @@ class ServicePlanCellController extends Controller {
         $result = $this->builder->build($organization, new ServicePlanQuery(
             view: $period->kind === PeriodKind::Year ? ServicePlanQuery::VIEW_YEAR : ServicePlanQuery::VIEW_PERIODS,
             year: $period->year,
-            today: CarbonImmutable::today(),
+            today: Tz::today(),
             services: [$service],
             customerIds: [(int) $customer->id],
         ));

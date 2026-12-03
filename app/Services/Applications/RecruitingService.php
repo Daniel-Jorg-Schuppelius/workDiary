@@ -20,6 +20,7 @@ use App\Services\Fields\FieldDocument;
 use App\Services\Notification\NotificationDispatcher;
 use App\Settings\SettingsRegistry;
 use App\Support\Crypto\BlindIndex;
+use App\Support\Tz;
 use Illuminate\Support\Facades\{DB, Hash, Log, Storage};
 use Illuminate\Support\Str;
 
@@ -201,7 +202,7 @@ class RecruitingService {
             // AGG §15 Abs. 4 + ArbGG §61b → Praxis-Default 6 Monate,
             // org-konfigurierbar (P1: Frist ist Konfiguration, kein Code).
             $months = max(1, (int) app(SettingsRegistry::class)->effective('applications.rejected_retention_months', Organization::query()->find($application->organization_id))->value);
-            $changes['retention_until'] = now()->addMonths($months)->toDateString();
+            $changes['retention_until'] = Tz::today($application->organization)->addMonths($months)->toDateString();
         }
 
         if ($decision === 'talent_pool') {
@@ -210,8 +211,8 @@ class RecruitingService {
             }
             $months = (int) config('applications.talent_pool_months', 18);
             $changes['consent_talent_pool_at'] = now();
-            $changes['consent_expires_on'] = now()->addMonths($months)->toDateString();
-            $changes['retention_until'] = now()->addMonths($months)->toDateString();
+            $changes['consent_expires_on'] = Tz::today($application->organization)->addMonths($months)->toDateString();
+            $changes['retention_until'] = Tz::today($application->organization)->addMonths($months)->toDateString();
         }
 
         return DB::transaction(function () use ($application, $changes, $decision, $note, $actor): JobApplication {

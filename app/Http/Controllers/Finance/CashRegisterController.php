@@ -23,6 +23,7 @@ use App\Services\Accounting\Posting\PostingInboxService;
 use App\Services\Attachments\FileAttacher;
 use App\Services\Finance\CashBookService;
 use App\Support\{ErrorText, Sqid};
+use App\Support\Tz;
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Support\Facades\{Auth, Gate};
 use Illuminate\View\View;
@@ -216,7 +217,7 @@ class CashRegisterController extends Controller {
 
         return view('cash-registers._close_dialog', [
             'register' => $cashRegister,
-            'expected' => $this->cashBook->balanceAsOf($cashRegister, now()),
+            'expected' => $this->cashBook->balanceAsOf($cashRegister, Tz::today()),
         ]);
     }
 
@@ -226,7 +227,7 @@ class CashRegisterController extends Controller {
         /** @var User $auth */
         $auth = Auth::user();
         $data = $request->validate([
-            'closing_date' => ['required', 'date', 'before_or_equal:today'],
+            'closing_date' => ['required', 'date', 'before_or_equal:' . Tz::today()->toDateString()],
             'counted_balance' => ['required', 'numeric', 'min:0', 'max:99999999.99'],
             'note' => ['nullable', 'string', 'max:500'],
         ]);

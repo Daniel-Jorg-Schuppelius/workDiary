@@ -26,6 +26,7 @@ use App\Models\Warranty\WarrantyPeriod;
 use App\Services\Licensing\FeatureFlagResolver;
 use App\Services\Warranty\WarrantyService;
 use App\Support\{ErrorText, Sqid};
+use App\Support\Tz;
 use CommonToolkit\Helper\Data\StringHelper;
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Support\Facades\Gate;
@@ -62,7 +63,7 @@ class WarrantyPeriodController extends Controller {
             $query->where('status', $filters['status']);
         }
         if ($filters['expiring']) {
-            $query->whereBetween('ends_on', \App\Support\Query\DateRange::days(now(), now()->addDays(180)));
+            $query->whereBetween('ends_on', \App\Support\Query\DateRange::days(Tz::today(), Tz::today()->addDays(180)));
         }
 
         $critical = $this->warranties->subcontractorsEndingFirst((int) $this->currentOrganization()->id);
@@ -75,8 +76,8 @@ class WarrantyPeriodController extends Controller {
             'openOwed' => WarrantyPeriod::query()->where('status', WarrantyStatus::Open->value)->where('side', WarrantySide::Owed->value)->count(),
             'openClaimable' => WarrantyPeriod::query()->where('status', WarrantyStatus::Open->value)->where('side', WarrantySide::Claimable->value)->count(),
             'expiringSoon' => WarrantyPeriod::query()->where('status', WarrantyStatus::Open->value)
-                ->whereDate('ends_on', '>=', now()->toDateString())
-                ->whereDate('ends_on', '<=', now()->addDays(180)->toDateString())->count(),
+                ->whereDate('ends_on', '>=', Tz::today()->toDateString())
+                ->whereDate('ends_on', '<=', Tz::today()->addDays(180)->toDateString())->count(),
         ]);
     }
 
@@ -126,7 +127,7 @@ class WarrantyPeriodController extends Controller {
                 $warranty,
                 WarrantySide::from((string) $data['side']),
                 WarrantyBasis::from((string) $data['basis']),
-                (string) ($data['starts_on'] ?? Protocol::query()->whereKey((int) $data['protocol_id'])->firstOrFail()->occurred_at->toDateString()),
+                (string) ($data['starts_on'] ?? Tz::day(Protocol::query()->whereKey((int) $data['protocol_id'])->firstOrFail()->occurred_at)->toDateString()),
                 $data['ends_on'] ?? null,
                 $data['override_reason'] ?? null,
                 $this->references($data),

@@ -281,4 +281,6 @@ und Prüfpflichten pflegen**.
 
 ## Prüfauftrag und Terminstand
 
-Nehmen Sie das Angebot eines Prüfdienstleisters an, stehen die Termine des Auftrags auf **In Durchführung**, und der vereinbarte Tag gilt als geplanter Tag. Ein stornierter Auftrag gibt angekündigte, laufende und versäumte Termine wieder frei; sie stehen dann auf **Geplant**.
+Nehmen Sie das Angebot eines Prüfdienstleisters an, stehen die Termine des Auftrags auf **In Durchführung**, und der vereinbarte Tag gilt als geplanter Tag. Ein stornierter Auftrag gibt angekündigte, laufende und versäumte Termine wieder frei; sie stehen dann auf **Geplant**. Ebenso nach **Ergebnisse übernehmen**: Prüftermine, zu denen der Dienstleister kein Ergebnis gemeldet hat, stehen wieder auf **Geplant**, ohne den vereinbarten Tag, und lassen sich neu vergeben.
+
+Für einen Prüftermin können Sie mehrere Dienstleister anfragen und die Angebote vergleichen. Vergeben lässt er sich nur einmal: Ist ein Angebot angenommen, können Sie den Termin in keinem weiteren Auftrag wählen und kein zweites Angebot dafür annehmen. Wollen Sie wechseln, stornieren Sie zuerst den vergebenen Auftrag.

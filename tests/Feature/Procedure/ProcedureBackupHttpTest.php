@@ -14,6 +14,7 @@ use App\Enums\Procedure\{ProcedureRunEventType, ProcedureStepRunStatus, Procedur
 use App\Enums\User\Permission;
 use App\Models\Attachments\Attachment;
 use App\Models\Procedure\ProcedureBackupProof;
+use App\Support\Tz;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -45,7 +46,7 @@ class ProcedureBackupHttpTest extends TestCase {
         $this->actingAs($lead)->post(route('procedure-runs.steps.backup.store', [$run, $backup]), [
             'backup_scope' => 'config',
             'source_label' => 'Router Werkstatt',
-            'taken_at' => now()->format('Y-m-d\TH:i'),
+            'taken_at' => Tz::now()->format('Y-m-d\TH:i'),
             'storage_target' => 'external',
             'external_ref' => '/srv/backup/router.tar.gz',
             'size_kb' => 512,
@@ -55,6 +56,8 @@ class ProcedureBackupHttpTest extends TestCase {
         $proof = ProcedureBackupProof::query()->where('procedure_step_run_id', $backup->id)->firstOrFail();
         $this->assertSame(512 * 1024, $proof->size_bytes?->getBytes());
         $this->assertSame($lead->id, $proof->registered_by_user_id);
+        // Die Eingabe ist Ortszeit, gespeichert wird UTC.
+        $this->assertLessThanOrEqual(2, abs($proof->taken_at->diffInMinutes(now())));
 
         // Wer erfasst hat, bestätigt nicht selbst.
         $this->actingAs($lead)->from(route('procedure-runs.show', $run))
@@ -85,7 +88,7 @@ class ProcedureBackupHttpTest extends TestCase {
         $content = "dump der testdatenbank\n";
         $post = fn (string $checksum) => $this->actingAs($lead)->post(route('procedure-runs.steps.backup.store', [$run, $backup]), [
             'source_label' => 'Datenbank Lager',
-            'taken_at' => now()->format('Y-m-d\TH:i'),
+            'taken_at' => Tz::now()->format('Y-m-d\TH:i'),
             'checksum_value' => $checksum,
             'proof' => UploadedFile::fake()->createWithContent('dump.txt', $content),
         ]);
@@ -108,7 +111,7 @@ class ProcedureBackupHttpTest extends TestCase {
         $run = $this->startRun($this->publishedTemplate($lead, [['code' => 'backup', 'step_type' => ProcedureStepType::Backup->value]]), $lead);
         $backup = $this->stepOf($run, 'backup');
         $this->actingAs($lead)->post(route('procedure-runs.steps.backup.store', [$run, $backup]), [
-            'backup_scope' => 'config', 'source_label' => 'Firewall', 'taken_at' => now()->format('Y-m-d\TH:i'),
+            'backup_scope' => 'config', 'source_label' => 'Firewall', 'taken_at' => Tz::now()->format('Y-m-d\TH:i'),
             'storage_target' => 'external', 'external_ref' => 'nas://sicherung/fw', 'verify_method' => 'restoreCheck',
         ])->assertRedirect();
 

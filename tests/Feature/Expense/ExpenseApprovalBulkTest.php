@@ -52,7 +52,7 @@ class ExpenseApprovalBulkTest extends TestCase {
         $c = $this->makeExpense();
 
         $this->actingAs($this->admin)
-            ->post(route('expense-approvals.bulk-approve'), ['ids' => [$a->id, $b->id, $c->id]])
+            ->post(route('expense-approvals.bulk-approve'), ['ids' => [$a->sqid, $b->sqid, $c->sqid]])
             ->assertRedirect(route('expense-approvals.inbox'));
 
         $this->assertSame(ExpenseStatus::Approved, $a->fresh()->status);
@@ -66,7 +66,7 @@ class ExpenseApprovalBulkTest extends TestCase {
 
         $this->actingAs($this->admin)
             ->post(route('expense-approvals.bulk-reject'), [
-                'ids' => [$a->id, $b->id],
+                'ids' => [$a->sqid, $b->sqid],
                 'reject_reason' => 'Beleg fehlt',
             ])
             ->assertRedirect(route('expense-approvals.inbox'));
@@ -76,12 +76,27 @@ class ExpenseApprovalBulkTest extends TestCase {
         $this->assertSame('Beleg fehlt', $a->fresh()->reject_reason);
     }
 
+    /** MVP-1932: Die eigene Spese hält die Sammelablehnung nicht auf. */
+    public function test_bulk_reject_skips_the_own_expense_and_rejects_the_rest(): void {
+        $own = $this->makeExpense();
+        $own->forceFill(['user_id' => $this->admin->id])->save();
+        $other = $this->makeExpense();
+
+        $this->actingAs($this->admin)
+            ->post(route('expense-approvals.bulk-reject'), ['ids' => [$own->sqid, $other->sqid], 'reject_reason' => 'Beleg fehlt'])
+            ->assertRedirect(route('expense-approvals.inbox'))
+            ->assertSessionHas('success', trans_choice(':n Spese abgelehnt.|:n Spesen abgelehnt.', 1, ['n' => 1]) . ' ' . __(':n übersprungen (Status oder Berechtigung).', ['n' => 1]))
+            ->assertSessionHas('warning', (string) __('expenses.error.self_approval'));
+
+        $this->assertSame([ExpenseStatus::Pending, ExpenseStatus::Rejected], [$own->refresh()->status, $other->refresh()->status]);
+    }
+
     public function test_bulk_skips_non_pending(): void {
         $pending = $this->makeExpense();
         $draft = $this->makeExpense(ExpenseStatus::Draft);
 
         $this->actingAs($this->admin)
-            ->post(route('expense-approvals.bulk-approve'), ['ids' => [$pending->id, $draft->id]])
+            ->post(route('expense-approvals.bulk-approve'), ['ids' => [$pending->sqid, $draft->sqid]])
             ->assertRedirect();
 
         $this->assertSame(ExpenseStatus::Approved, $pending->fresh()->status);
@@ -98,7 +113,7 @@ class ExpenseApprovalBulkTest extends TestCase {
         $pending = $this->makeExpense();
 
         $this->actingAs($this->user)
-            ->post(route('expense-approvals.bulk-approve'), ['ids' => [$pending->id]])
+            ->post(route('expense-approvals.bulk-approve'), ['ids' => [$pending->sqid]])
             ->assertRedirect();
 
         $this->assertSame(ExpenseStatus::Pending, $pending->fresh()->status);

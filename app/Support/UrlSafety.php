@@ -12,8 +12,8 @@ declare(strict_types=1);
 
 namespace App\Support;
 
+use App\Exceptions\UnsafeTargetException;
 use CommonToolkit\Helper\Data\{IPHelper, WebLinkHelper};
-use RuntimeException;
 
 /**
  * SSRF-Schutz für ausgehende, von Nutzern konfigurierte Ziel-URLs (z. B.
@@ -82,13 +82,13 @@ final class UrlSafety {
         $subject ??= (string) __('plugins.url_guard.subject.base');
 
         if (! in_array($scheme, ['http', 'https'], true) || $host === '' || ! WebLinkHelper::isUrl($url)) {
-            throw new RuntimeException((string) __('plugins.url_guard.invalid', ['prefix' => $errorPrefix, 'subject' => $subject]));
+            throw new UnsafeTargetException((string) __('plugins.url_guard.invalid', ['prefix' => $errorPrefix, 'subject' => $subject]));
         }
 
         if (! $allowPrivateNetwork && ! self::isPubliclyRoutableHttpUrl($url)) {
             $hint = $privateHint instanceof \Closure ? $privateHint() : $privateHint;
 
-            throw new RuntimeException(
+            throw new UnsafeTargetException(
                 __('plugins.url_guard.private', ['prefix' => $errorPrefix, 'subject' => $subject])
                 . ' ' . ($hint ?? __('plugins.url_guard.hint_default'))
             );

@@ -20,7 +20,7 @@ use App\Models\Club\{ClubFeeAccount, ClubFeeAssignment, ClubFeeExemption, ClubFe
 use App\Models\Customer\Customer;
 use App\Models\Platform\User;
 use App\Services\Club\{ClubFeeCalculator, ClubFeeService};
-use App\Support\Sqid;
+use App\Support\{Sqid, Tz};
 use Carbon\CarbonImmutable;
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Support\Facades\{Auth, Gate};
@@ -41,7 +41,7 @@ class ClubFeeAccountController extends Controller {
     public function index(Request $request): View {
         Gate::authorize('viewAny', ClubFeeAccount::class);
         $q = trim((string) $request->query('q', ''));
-        $today = CarbonImmutable::today();
+        $today = Tz::today();
 
         $accounts = ClubFeeAccount::query()
             ->with(['customer:id,name,number'])
@@ -76,7 +76,7 @@ class ClubFeeAccountController extends Controller {
             'credit' => app(\App\Services\Club\ClubFeePaymentService::class)->creditBalance($account),
             'mandate' => app(\App\Services\Club\ClubFeePaymentService::class)->mandateFor($account),
             'portalUser' => $account->user_id !== null ? \App\Models\Platform\User::query()->find($account->user_id) : null,
-            'today' => CarbonImmutable::today(),
+            'today' => Tz::today(),
             'canManage' => Gate::allows('update', $account),
         ]);
     }
@@ -159,9 +159,9 @@ class ClubFeeAccountController extends Controller {
         return view('club.fees.accounts._review_dialog', [
             'account' => $account,
             'assignment' => $assignment,
-            'suggested' => $this->fees->suggestTariff($assignment, CarbonImmutable::today()),
+            'suggested' => $this->fees->suggestTariff($assignment, Tz::today()),
             'tariffs' => ClubFeeTariff::query()->where('is_active', true)->orderBy('sort_order')->orderBy('name')->get(),
-            'today' => CarbonImmutable::today(),
+            'today' => Tz::today(),
         ]);
     }
 
@@ -233,7 +233,7 @@ class ClubFeeAccountController extends Controller {
     /** Berechnung eines Abrechnungsmonats (ohne Forderung); Fehler in Zuordnungen werden sichtbar, nicht ausgelassen. */
     public function preview(Request $request): View {
         Gate::authorize('viewAny', ClubFeeAccount::class);
-        $month = CarbonImmutable::createFromFormat('Y-m', (string) $request->query('month', CarbonImmutable::today()->format('Y-m'))) ?: CarbonImmutable::today();
+        $month = CarbonImmutable::createFromFormat('Y-m', (string) $request->query('month', Tz::today()->format('Y-m'))) ?: Tz::today();
         $month = $month->startOfMonth();
         $result = $this->calculator->calculateMonth($this->currentOrganization(), (int) $month->year, (int) $month->month);
         $accountIds = $result['positions']->pluck('accountId')->unique()->values();

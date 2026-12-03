@@ -24,6 +24,7 @@ use App\Plugins\Lexoffice\Services\LexofficeLineItems;
 use App\Services\Billing\DocumentRelations;
 use App\Services\Invoicing\QuoteService;
 use App\Services\Numbering\NumberSequenceService;
+use App\Support\Tz;
 use GuzzleHttp\Psr7\Response as Psr7Response;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -139,7 +140,7 @@ final class OrderConfirmationTest extends TestCase {
             array_map(static fn (array $entry): string => $entry['request']->getMethod() . ' ' . $entry['request']->getUri(), $fake->recorded()),
         );
         $this->assertEquals([
-            'voucherDate' => now()->format('Y-m-d\TH:i:s.vP'),
+            'voucherDate' => Tz::now()->format('Y-m-d\TH:i:s.vP'),
             'address' => ['contactId' => 'e5b7a6c4-1f2d-4c3b-9a8e-7d6c5b4a3f21'],
             'lineItems' => LexofficeLineItems::from($confirmation->items->sortBy('position')->values()),
             'totalPrice' => ['currency' => 'EUR', 'totalDiscountPercentage' => 0],

@@ -18,7 +18,7 @@ use App\Models\Contract\{Contract, ContractIndexation};
 use App\Models\Platform\{Organization, User};
 use App\Services\Concerns\AssertsStatusTransition;
 use App\Services\Notification\NotificationDispatcher;
-use App\Support\OrganizationContext;
+use App\Support\{OrganizationContext, Tz};
 use App\Support\Query\DateRange;
 use Carbon\CarbonImmutable;
 use CommonToolkit\Helper\Data\NumberHelper;
@@ -60,7 +60,7 @@ class ContractIndexationService {
         if (! $this->applicable($contract)) {
             return null;
         }
-        $latest = $this->index->latestApproved($asOf ?? CarbonImmutable::now());
+        $latest = $this->index->latestApproved($asOf ?? Tz::today());
         if ($latest === null || ($contract->indexation_base_period_on !== null && ! $latest->period_on->greaterThan($contract->indexation_base_period_on))) {
             return null;
         }
@@ -131,7 +131,7 @@ class ContractIndexationService {
             $contract = $indexation->contract()->lockForUpdate()->firstOrFail();
             $indexation->forceFill([
                 'status' => ContractIndexationStatus::Applied,
-                'effective_on' => ($effectiveOn ?? CarbonImmutable::now())->toDateString(),
+                'effective_on' => ($effectiveOn ?? Tz::today($indexation->organization))->toDateString(),
                 'decider_user_id' => $actor->id,
                 'decided_at' => now(),
                 'note' => $note,

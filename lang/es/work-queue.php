@@ -118,7 +118,7 @@ return [
         ],
     ],
     'detail' => [
-        'days_open' => ':days días sin cerrar',
+        'days_open' => ':days día sin cerrar|:days días sin cerrar',
         'minutes' => ':minutes min',
         'ai_approval_expires' => 'Aprobación válida hasta el :date',
         'ai_approval_blocking' => 'Sin aprobación, ninguna capacidad de IA usa esta conexión.',

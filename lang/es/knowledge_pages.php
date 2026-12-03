@@ -408,7 +408,7 @@ return [
         'glossary_saved' => 'Término del glosario guardado.',
         'glossary_deleted' => 'Término del glosario eliminado.',
         'gap_dismissed' => 'Laguna de búsqueda resuelta.',
-        'imported' => ':count páginas importadas.',
+        'imported' => ':count página importada.|:count páginas importadas.',
         'step_added' => 'Paso añadido.',
         'step_saved' => 'Paso guardado.',
         'step_redacted' => 'Ennegrecida; el original se ha descartado.',

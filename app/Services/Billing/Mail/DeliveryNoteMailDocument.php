@@ -17,6 +17,7 @@ use App\Models\Billing\DeliveryNote;
 use App\Models\Customer\Customer;
 use App\Services\Billing\DeliveryNotePdfRenderer;
 use App\Services\Document\Contracts\MailableDocumentProvider;
+use App\Support\Tz;
 use Illuminate\Database\Eloquent\Model;
 
 /** Lieferschein im Belegversand (Beleg seit Phase 145, MVP-1163). */
@@ -54,7 +55,7 @@ final class DeliveryNoteMailDocument implements MailableDocumentProvider {
             'customer_name' => (string) ($document->customer->name ?? ''),
             'customer_email' => (string) ($document->customer->email ?? ''),
             'document_number' => $document->number,
-            'document_date' => ($document->delivered_on ?? $document->created_at)?->format('d.m.Y') ?? '',
+            'document_date' => ($document->delivered_on ?? Tz::toLocal($document->created_at))?->format('d.m.Y') ?? '',
         ];
     }
 

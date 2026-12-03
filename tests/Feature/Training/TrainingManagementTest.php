@@ -19,7 +19,7 @@ use App\Models\Safety\SafetyInstruction;
 use App\Models\Training\{TrainingAssignment, TrainingCourse, TrainingCourseVersion, TrainingRequirement};
 use App\Services\Safety\SafetyInstructionService;
 use App\Services\Training\{TrainingAssignmentService, TrainingCatalogService};
-use App\Support\Sqid;
+use App\Support\{Sqid, Tz};
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\ValidationException;
@@ -210,8 +210,8 @@ class TrainingManagementTest extends TestCase {
         $this->assertSame(1, $result['created']);
         $assignment = TrainingAssignment::query()->firstOrFail();
         $this->assertSame($field->id, $assignment->user_id);
-        $this->assertSame(Carbon::today()->addDays(60)->toDateString(), $assignment->due_at?->toDateString());
-        $this->assertSame(Carbon::today()->addDays(40)->toDateString(), $assignment->notify_from?->toDateString());
+        $this->assertSame(Tz::today()->addDays(60)->toDateString(), $assignment->due_at?->toDateString());
+        $this->assertSame(Tz::today()->addDays(40)->toDateString(), $assignment->notify_from?->toDateString());
         $this->assertSame('requirement', $assignment->source);
 
         // Idempotent: ein zweiter Lauf legt nichts doppelt an.
@@ -347,7 +347,7 @@ class TrainingManagementTest extends TestCase {
         $assignment->refresh();
         $this->assertNull($assignment->fulfilled_at);
         $this->assertNull($assignment->fulfilled_instruction_id);
-        $this->assertSame(Carbon::today()->toDateString(), $assignment->due_at?->toDateString());
+        $this->assertSame(Tz::today()->toDateString(), $assignment->due_at?->toDateString());
     }
 
     public function test_attendance_without_a_plan_entry_starts_the_repeat_cycle(): void {

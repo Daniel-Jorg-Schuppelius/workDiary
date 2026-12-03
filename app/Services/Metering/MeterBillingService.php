@@ -20,6 +20,8 @@ use App\Models\Invoicing\Invoice;
 use App\Models\Metering\{MeterBillingAgreement, MeterBillingRun};
 use App\Services\Billing\{BillingModeResolver, DocumentTotalsCalculator};
 use App\Services\Invoicing\InvoiceGenerator;
+use App\Support\Query\DateRange;
+use App\Support\Tz;
 use Carbon\{CarbonImmutable, CarbonInterface};
 use CommonToolkit\Helper\Data\NumberHelper;
 use Illuminate\Support\Facades\DB;
@@ -52,18 +54,18 @@ class MeterBillingService {
      * @return array{created: int, skipped: int, blocked: int}
      */
     public function generateDue(?CarbonInterface $today = null): array {
-        $today = CarbonImmutable::parse(($today ?? CarbonImmutable::today())->toDateString());
+        $fixed = $today !== null ? CarbonImmutable::parse($today->toDateString()) : null;
         $result = ['created' => 0, 'skipped' => 0, 'blocked' => 0];
 
         $agreements = MeterBillingAgreement::query()
             ->withoutGlobalScopes()
             ->where('status', MeterBillingAgreementStatus::Active)
-            ->whereDate('next_run_on', '<=', $today->toDateString())
-            ->with(['customer', 'asset'])
+            ->where('next_run_on', '<', DateRange::dayAfter($fixed ?? Tz::latestToday()))
+            ->with(['customer', 'asset', 'organization'])
             ->get();
 
         foreach ($agreements as $agreement) {
-            $one = $this->runAgreement($agreement, $today);
+            $one = $this->runAgreement($agreement, $fixed);
             $result['created'] += $one['created'];
             $result['skipped'] += $one['skipped'];
             $result['blocked'] += $one['blocked'];
@@ -78,7 +80,7 @@ class MeterBillingService {
      * @return array{created: int, skipped: int, blocked: int}
      */
     public function runAgreement(MeterBillingAgreement $agreement, ?CarbonInterface $today = null): array {
-        $today = CarbonImmutable::parse(($today ?? CarbonImmutable::today())->toDateString());
+        $today = CarbonImmutable::parse(($today ?? Tz::today($agreement->organization))->toDateString());
         $customer = $agreement->customer;
 
         if ($customer === null || ! $agreement->isRunnable()) {

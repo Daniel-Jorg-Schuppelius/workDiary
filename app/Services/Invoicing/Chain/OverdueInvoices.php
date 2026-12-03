@@ -18,7 +18,7 @@ use App\Models\Invoicing\Invoice;
 use App\Models\Platform\{Organization, User};
 use App\Services\Billing\Contracts\{DocumentChainSource, ExternalRevenue};
 use App\Services\Billing\Dto\{DocumentChainItem, ExternalInvoice, ExternalInvoiceQuery};
-use App\Support\CarbonFmt;
+use App\Support\{CarbonFmt, Tz};
 use CommonToolkit\Enums\CurrencyCode;
 use CommonToolkit\ValueObjects\Money;
 use Illuminate\Database\Eloquent\Builder;
@@ -83,7 +83,7 @@ final class OverdueInvoices implements DocumentChainSource {
 
     /** @return list<ExternalInvoice> offene, überfällige Rechnungen und Abschläge des Buchhaltungsprogramms */
     private function external(Organization $organization): array {
-        $today = now()->toDateString();
+        $today = Tz::today()->toDateString();
 
         return array_values(array_filter(
             app(ExternalRevenue::class)->invoices(new ExternalInvoiceQuery(withCreditNotes: false, openOnly: true, organizationId: (int) $organization->id)),
@@ -98,6 +98,6 @@ final class OverdueInvoices implements DocumentChainSource {
             ->whereIn('status', [InvoiceStatus::Issued, InvoiceStatus::PartiallyPaid])
             ->whereNotIn('type', [Invoice::TYPE_PROFORMA, Invoice::TYPE_CANCELLATION, Invoice::TYPE_CREDIT_NOTE])
             ->whereNotNull('due_on')
-            ->where('due_on', '<', now()->toDateString());
+            ->where('due_on', '<', Tz::today()->toDateString());
     }
 }

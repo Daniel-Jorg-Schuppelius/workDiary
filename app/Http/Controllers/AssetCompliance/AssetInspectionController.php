@@ -20,7 +20,7 @@ use App\Models\Platform\User;
 use App\Rules\ExistsInCurrentOrganization;
 use App\Services\AssetCompliance\AssetComplianceService;
 use App\Services\Attachments\FileAttacher;
-use App\Support\{ErrorText, Sqid};
+use App\Support\{ErrorText, Sqid, Tz};
 use CommonToolkit\Helper\FileSystem\File;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\{RedirectResponse, Request};
@@ -172,11 +172,14 @@ class AssetInspectionController extends Controller {
             'certificate_file' => ['nullable', ...FileAttacher::rule()],
         ]);
 
+        // Eingabe ist Ortszeit, gespeichert wird UTC (MVP-1950).
+        $data['performed_at'] = Tz::toUtcString($data['performed_at'] ?? null);
+
         if (! empty($data['certificate_no'])) {
             $data['certificate'] = [
                 'certificate_no' => $data['certificate_no'],
                 'issuer' => $data['certificate_issuer'] ?? '',
-                'issued_on' => $data['certificate_issued_on'] ?? now()->toDateString(),
+                'issued_on' => $data['certificate_issued_on'] ?? Tz::today()->toDateString(),
                 'valid_until' => $data['certificate_valid_until'] ?? null,
                 'measurement_range' => $data['certificate_measurement_range'] ?? null,
                 'tolerance' => $data['certificate_tolerance'] ?? null,

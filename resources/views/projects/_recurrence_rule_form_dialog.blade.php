@@ -141,7 +141,7 @@
         </div>
         <x-date-range class="md:col-span-2" layout="split" form-control size="md"
                       from-name="starts_on" to-name="ends_on" from-required
-                      :from="old('starts_on', $rule->starts_on?->format('Y-m-d') ?? now()->format('Y-m-d'))"
+                      :from="old('starts_on', $rule->starts_on?->format('Y-m-d') ?? \App\Support\Tz::today()->format('Y-m-d'))"
                       :to="old('ends_on', $rule->ends_on?->format('Y-m-d'))"
                       :from-label="__('Beginnt am') . ' *'"
                       :to-label="__('Endet am (optional, für befristete Generierung)')"

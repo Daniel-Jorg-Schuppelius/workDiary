@@ -21,6 +21,7 @@ use App\Services\Article\Catalog\LocalArticleCatalogSource;
 use App\Services\Finance\BillingPositionBuilder;
 use App\Services\Invoicing\Dto\OutgoingTaxCase;
 use App\Services\Invoicing\{OutgoingTaxCaseResolver, PlaceOfSupply, PlaceOfSupplyResolver};
+use App\Support\Tz;
 use Illuminate\Support\Collection;
 
 /**
@@ -54,7 +55,7 @@ final class TransferTaxCases {
                 $onDate = $position->service_to;
             }
         }
-        $onDate ??= $transfer->period_to ?? now();
+        $onDate ??= $transfer->period_to ?? Tz::today($organization);
 
         return $this->resolver->forPlaces($organization, $transfer->customer, $onDate, $goods, $goods ? [] : $this->placesOf($organization, $positions));
     }

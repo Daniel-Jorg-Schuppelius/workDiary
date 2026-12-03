@@ -17,7 +17,7 @@ use App\Models\Hr\UserQualification;
 use App\Models\Platform\User;
 use App\Services\Notification\DeadlineScans\{AbstractDeadlineScan, DeadlineScanOptions};
 use App\Services\Notification\NotificationDispatcher;
-use Illuminate\Support\Carbon;
+use App\Support\Tz;
 
 /**
  * Qualifikations-/Unterweisungsablauf (Feature 013): Mitarbeiter-
@@ -33,7 +33,7 @@ class QualificationExpiryScan extends AbstractDeadlineScan {
     }
 
     public function run(NotificationDispatcher $dispatcher, DeadlineScanOptions $options): int {
-        $today = Carbon::today();
+        $today = Tz::today();
         $expiringDays = $options->expiringDays;
 
         return $this->runScan($dispatcher, [

@@ -541,6 +541,31 @@ class EntryTypeAnalysisReportTest extends TestCase {
     }
 
     /** Öffnet jemand die Analyse mit eigenem Zeitraum, gilt er auch auf der Detailseite. */
+    /** MVP-1934: Das Auftragsbuch übernimmt Person und ausgeblendete Kunden der Analyse. */
+    public function test_the_order_list_keeps_person_and_hidden_customers(): void {
+        $hidden = \App\Models\Customer\Customer::factory()->create(['organization_id' => $this->organization->id, 'exclude_from_reports' => true]);
+        $colleague = User::factory()->user()->create(['organization_id' => $this->organization->id]);
+        // Das Auftragsbuch zählt nach Ausführungszeitraum; die Factory würfelt ihn.
+        $when = ['start_at' => now()->subDays(2), 'end_at' => now()->subDays(2)->addHour(), 'is_archived' => false];
+        $mine = $this->createEntryTypeDiaryEntry();
+        $mine->forceFill($when + ['content' => 'Eigener Auftrag'])->saveQuietly();
+        $other = $this->createEntryTypeDiaryEntry();
+        $other->forceFill($when + ['content' => 'Auftrag der Kollegin', 'user_id' => $colleague->id])->saveQuietly();
+        $concealed = $this->createEntryTypeDiaryEntry();
+        $concealed->forceFill($when + ['content' => 'Interner Kunde', 'customer_id' => $hidden->id, 'project_id' => null])->saveQuietly();
+
+        $shown = function (array $query): array {
+            $url = $this->getWithDateRange('reports.entry-types', $query)->viewData('orderListUrl');
+
+            return $this->actingAs($this->user)->followingRedirects()->get($url($this->entryType->id))->assertOk()
+                ->viewData('entries')->pluck('content')->sort()->values()->all();
+        };
+
+        $this->assertSame(['Auftrag der Kollegin', 'Eigener Auftrag'], $shown([]));
+        $this->assertSame(['Eigener Auftrag'], $shown(['user' => $this->user->sqid]));
+        $this->assertSame(['Auftrag der Kollegin', 'Eigener Auftrag', 'Interner Kunde'], $shown(['include_excluded' => 1]));
+    }
+
     public function test_drilldown_keeps_the_period_of_the_report(): void {
         $old = $this->createEntryTypeDiaryEntry();
         $old->forceFill(['created_at' => now()->subDays(60)])->saveQuietly();

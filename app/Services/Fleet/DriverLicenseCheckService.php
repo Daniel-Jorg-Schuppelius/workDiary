@@ -12,6 +12,7 @@ namespace App\Services\Fleet;
 
 use App\Models\Fleet\DriverLicenseCheck;
 use App\Models\Platform\{Organization, User};
+use App\Support\Tz;
 use Carbon\{Carbon, CarbonInterface};
 
 /**
@@ -51,7 +52,7 @@ class DriverLicenseCheckService {
 
     /** Überfällig = letzte Kontrolle existiert und Fälligkeit/Gültigkeit verstrichen. */
     public function isOverdue(int $userId, ?CarbonInterface $today = null): bool {
-        $today = Carbon::parse(($today ?? Carbon::today())->toDateString());
+        $today = Carbon::parse(($today ?? Tz::today())->toDateString());
         $latest = $this->latestFor($userId);
         if ($latest === null) {
             return false;

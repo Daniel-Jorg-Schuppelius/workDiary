@@ -24,6 +24,7 @@ use App\Services\Asset\AssetService;
 use App\Services\Concerns\AssertsStatusTransition;
 use App\Services\Document\DocumentService;
 use App\Services\Numbering\NumberSequenceService;
+use App\Support\Tz;
 use CommonToolkit\Helper\Data\{CryptoHelper, DataUrlHelper};
 use CommonToolkit\ValueObjects\WasteCode;
 use Illuminate\Http\UploadedFile;
@@ -374,7 +375,7 @@ class DisposalJobService {
                     continue; // Endzustände respektieren, Abschluss nicht blockieren
                 }
                 try {
-                    $this->assets->decommission($asset, $actor, now()->toDateString(), (string) __('asset.decommission.by_disposal'));
+                    $this->assets->decommission($asset, $actor, Tz::today($asset->organization)->toDateString(), (string) __('asset.decommission.by_disposal'));
                 } catch (\App\Exceptions\AssetValidationException) {
                     continue; // noch ausgegeben: Rücknahme und Außerbetriebnahme folgen an der Asset-Akte
                 }

@@ -48,6 +48,7 @@ class MailPollCommand extends Command {
                     match ($result['status']) {
                         'ok' => $this->info(sprintf('Organisation #%d / %s: %d Mails verarbeitet, %d neu eingereiht.', $org->id, $connection->name, $result['processed'], $result['created'])),
                         'locked' => $this->line(sprintf('Organisation #%d / %s: Abruf läuft bereits.', $org->id, $connection->name)),
+                        'switched_off' => $this->line(sprintf('Organisation #%d / %s: Plugin des Postfachs ist abgeschaltet.', $org->id, $connection->name)),
                         'failed' => $this->error(sprintf('Organisation #%d / %s: Abbruch — %s', $org->id, $connection->name, (string) $result['error'])),
                     };
                 }

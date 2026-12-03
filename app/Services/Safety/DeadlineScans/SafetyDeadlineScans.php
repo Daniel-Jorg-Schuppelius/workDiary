@@ -17,8 +17,8 @@ use App\Models\Platform\User;
 use App\Models\Safety\{HazardAssessment, MedicalCheckup, SafetyInstruction, SafetyInstructionParticipant};
 use App\Services\Notification\DeadlineScans\{AbstractDeadlineScan, DeadlineScanOptions};
 use App\Services\Notification\NotificationDispatcher;
+use App\Support\Tz;
 use Illuminate\Database\Query\Builder as QueryBuilder;
-use Illuminate\Support\Carbon;
 
 /**
  * Arbeitsschutz-Fristen (Feature 132): GBU-Wiedervorlage, Wiederholungs-
@@ -33,7 +33,7 @@ class SafetyDeadlineScans extends AbstractDeadlineScan {
     }
 
     public function run(NotificationDispatcher $dispatcher, DeadlineScanOptions $options): int {
-        $limit = Carbon::today()->addDays($options->expiringDays)->toDateString();
+        $limit = Tz::today()->addDays($options->expiringDays)->toDateString();
 
         $sent = $this->scanAssessments($dispatcher, $limit);
         $sent += $this->scanInstructions($dispatcher, $limit);

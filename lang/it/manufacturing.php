@@ -145,6 +145,7 @@ return [
         'title' => 'Ordini di produzione',
         'subtitle' => 'Pianifichi, rilasci e rendiconti gli ordini di produzione/montaggio.',
         'empty' => 'Nessun ordine di produzione.',
+        'materials_empty' => 'Per questo ordine non è previsto materiale.',
         'action' => [
             'create' => 'Crea ordine',
             'release' => 'Rilascia',
@@ -195,7 +196,7 @@ return [
             'resumed' => 'Ordine di nuovo in lavorazione.',
             'deliver_needs_variant_warehouse' => 'La consegna richiede una variante e un magazzino.',
             'consumed' => 'Consumo registrato.',
-            'consumed_without_serials' => 'Consumo registrato, ma sono stati indicati solo :chosen numeri di serie su :qty. Gli altri numeri restano «In magazzino».',
+            'consumed_without_serials' => 'Consumo registrato, ma senza un numero di serie per ogni pezzo (:chosen su :qty). I numeri non indicati restano «In magazzino».',
             'consume_not_allowed' => 'Il consumo è possibile solo per ordini rilasciati o in lavorazione.',
         ],
         'error' => [

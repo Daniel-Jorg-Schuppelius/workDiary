@@ -14,6 +14,7 @@ return [
         'receipt_required' => 'La categoria «:category» richiede una ricevuta. La nota spese è salvata ma non inviata: carichi la ricevuta e poi la invii.',
         'receipt_required_change' => 'La categoria «:category» richiede una ricevuta. La modifica non è stata salvata: carichi prima la ricevuta e poi cambi la categoria.',
         'receipt_required_approve' => 'La categoria «:category» richiede una ricevuta, ma la nota spese non ne ha. Faccia aggiungere la ricevuta oppure rifiuti la nota spese.',
+        'not_submittable' => 'Si possono inviare solo bozze e spese respinte. Questa spesa ha lo stato «:status».',
         'invalid_transition' => 'L’azione :action non è possibile nello stato :status.',
     ],
     'receipt' => [

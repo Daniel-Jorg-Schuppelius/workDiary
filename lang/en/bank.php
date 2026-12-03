@@ -87,7 +87,7 @@ return [
         'file' => 'File',
         'account_optional' => 'Bank account (optional, otherwise auto-matched via IBAN)',
         'flash' => [
-            'imported' => ':count transactions imported.',
+            'imported' => ':count transaction imported.|:count transactions imported.',
         ],
         'error' => [
             'empty' => 'The statement contains no transactions.',

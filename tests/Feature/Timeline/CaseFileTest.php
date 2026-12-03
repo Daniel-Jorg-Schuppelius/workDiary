@@ -21,7 +21,7 @@ use App\Models\Platform\User;
 use App\Models\Project\Project;
 use App\Models\Protocol\Protocol;
 use App\Models\Time\{TimeEntry, Timesheet};
-use App\Support\MorphMap;
+use App\Support\{MorphMap, Tz};
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
 use PDFToolkit\Registries\PDFReaderRegistry;
@@ -244,7 +244,7 @@ class CaseFileTest extends TestCase {
         $this->assertStringStartsWith('%PDF', (string) $response->getContent());
         // Dateiname trägt Auftrag (Sqid) und Datum.
         $this->assertStringContainsString(
-            'fallakte-' . $entry->getRouteKey() . '-' . now()->format('Y-m-d') . '.pdf',
+            'fallakte-' . $entry->getRouteKey() . '-' . Tz::today()->toDateString() . '.pdf',
             (string) $response->headers->get('Content-Disposition'),
         );
 

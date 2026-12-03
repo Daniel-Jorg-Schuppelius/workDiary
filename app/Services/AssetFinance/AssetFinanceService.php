@@ -21,6 +21,7 @@ use App\Models\Platform\{Organization, User};
 use App\Services\Concerns\AssertsStatusTransition;
 use App\Services\Notification\NotificationDispatcher;
 use App\Services\Numbering\NumberSequenceService;
+use App\Support\Tz;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -320,7 +321,7 @@ class AssetFinanceService {
             ->get();
 
         foreach ($deadlines as $deadline) {
-            if ($deadline->due_on->endOfDay()->isPast()) {
+            if (Tz::isDayOver($deadline->due_on, $organization)) {
                 $deadline->forceFill(['status' => AssetFinanceDeadlineStatus::Missed])->save();
                 $deadline->contract?->audit('assetFinance.deadlineMissed', ['deadline_id' => $deadline->id]);
             }

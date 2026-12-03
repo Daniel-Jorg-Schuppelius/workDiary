@@ -65,6 +65,8 @@ class ExtensionModuleGateRuleTest extends TestCase {
         'OwnershipConflictReplay',
         // Reparatur über Altbelege: ein inzwischen abgeschaltetes Programm hat die Zeit trotzdem abgerechnet (MVP-1734).
         'TimeVoucherSource',
+        // Wartungslauf über alle Organisationen; die Lager-Outbox prüft das Modul je Eintrag selbst (MVP-1929).
+        'StalledOutbox',
     ];
 
     public function test_gated_extension_points_are_read_through_the_module_gate(): void {

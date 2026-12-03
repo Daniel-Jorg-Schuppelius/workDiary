@@ -114,7 +114,7 @@
                     $expiresSoon = ! $isExpired
                         && $document->valid_until !== null
                         && $document->status !== \App\Enums\Document\DocumentStatus::Archived
-                        && $document->valid_until->lte(now()->addDays(30));
+                        && $document->valid_until->lte(\App\Support\Tz::today()->addDays(30));
                 @endphp
                 <tr class="hover" id="document-{{ $document->id }}">
                     <td>

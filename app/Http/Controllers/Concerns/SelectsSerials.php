@@ -62,11 +62,11 @@ trait SelectsSerials {
     }
 
     /**
-     * Daten der Auswahl: auslieferbare Nummern der Variante in diesem Lager, zuerst die des Auftrags.
+     * Daten der Auswahl: auslieferbare Nummern der Variante in diesem Lager, zuerst die des Auftrags, wenn es einen gibt.
      *
      * @return array{variant: ArticleVariant, warehouse: Warehouse, required: bool, serials: \Illuminate\Database\Eloquent\Collection<int, StockSerial>, total: int, stock: numeric-string, surplus: bool}
      */
-    protected function serialOptions(ArticleVariant $variant, Warehouse $warehouse, ManufacturingOrder $order): array {
+    protected function serialOptions(ArticleVariant $variant, Warehouse $warehouse, ?ManufacturingOrder $order = null): array {
         $shippable = app(SerialService::class)->shippable($variant, $warehouse);
         $total = (clone $shippable)->count();
         $stock = app(InventoryLedger::class)->balance($variant, $warehouse, StockState::Physical, OwnershipType::Own);
@@ -75,7 +75,7 @@ trait SelectsSerials {
             'variant' => $variant,
             'warehouse' => $warehouse,
             'required' => (bool) ($variant->article->serial_required ?? false),
-            'serials' => $shippable->orderByRaw('CASE WHEN manufacturing_order_id = ? THEN 0 ELSE 1 END', [$order->id])->orderBy('serial_no')->limit(self::SERIAL_LIST_LIMIT)->get(),
+            'serials' => $shippable->when($order !== null, static fn ($q) => $q->orderByRaw('CASE WHEN manufacturing_order_id = ? THEN 0 ELSE 1 END', [$order?->id]))->orderBy('serial_no')->limit(self::SERIAL_LIST_LIMIT)->get(),
             'total' => $total,
             'stock' => $stock,
             // Frühere Auslieferungen führten den Status nicht (MVP-1901): welche Nummern überzählig sind, weiß nur der Blick aufs Gerät.

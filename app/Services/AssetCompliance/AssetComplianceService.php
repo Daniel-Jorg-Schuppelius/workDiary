@@ -21,6 +21,7 @@ use App\Models\Platform\{Organization, User};
 use App\Services\Asset\AssetBlockService;
 use App\Services\Asset\Contracts\AssetComplianceStatusProvider;
 use App\Services\Notification\NotificationDispatcher;
+use App\Support\Tz;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -67,7 +68,7 @@ class AssetComplianceService implements AssetComplianceStatusProvider {
 
         $nextDue = isset($attributes['next_due_on'])
             ? \Illuminate\Support\Carbon::parse((string) $attributes['next_due_on'])
-            : ($lastDone?->copy()->addMonthsNoOverflow($intervalMonths) ?? now()->addMonthsNoOverflow($intervalMonths));
+            : ($lastDone?->copy()->addMonthsNoOverflow($intervalMonths) ?? \Illuminate\Support\Carbon::instance(Tz::today($asset->organization))->addMonthsNoOverflow($intervalMonths));
 
         $assignment = AssetComplianceAssignment::query()->create(array_merge($attributes, [
             'organization_id' => $asset->organization_id,
@@ -175,7 +176,7 @@ class AssetComplianceService implements AssetComplianceStatusProvider {
      * angenommene Aufträge haben ihn nicht am Termin stehen (MVP-1923).
      */
     public function markMissedSchedules(Organization $organization): int {
-        $today = now()->toDateString();
+        $today = Tz::today($organization)->toDateString();
         $missed = 0;
 
         $schedules = AssetInspectionSchedule::query()
@@ -392,7 +393,7 @@ class AssetComplianceService implements AssetComplianceStatusProvider {
 
         if ($latest !== null
             && $latest->result === AssetInspectionResult::PassedWithRestrictions
-            && ($latest->valid_until === null || ! $latest->valid_until->endOfDay()->isPast())) {
+            && ($latest->valid_until === null || ! Tz::isDayOver($latest->valid_until))) {
             return AssetComplianceStatus::Restricted;
         }
 
@@ -597,7 +598,7 @@ class AssetComplianceService implements AssetComplianceStatusProvider {
             'asset_inspection_event_id' => $event->id,
             'certificate_no' => (string) ($certificate['certificate_no'] ?? ''),
             'issuer' => (string) ($certificate['issuer'] ?? ''),
-            'issued_on' => $certificate['issued_on'] ?? now()->toDateString(),
+            'issued_on' => $certificate['issued_on'] ?? Tz::today($event->organization)->toDateString(),
             'valid_until' => $certificate['valid_until'] ?? null,
             'measurement_range' => $certificate['measurement_range'] ?? null,
             'tolerance' => $certificate['tolerance'] ?? null,

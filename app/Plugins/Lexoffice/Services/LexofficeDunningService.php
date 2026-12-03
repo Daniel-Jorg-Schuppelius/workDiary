@@ -16,6 +16,7 @@ use App\Models\Integration\ExternalReference;
 use App\Plugins\Lexoffice\Api\LexofficeClientFactory;
 use App\Plugins\Lexoffice\LexofficePlugin;
 use App\Plugins\Lexoffice\Models\LexofficeVoucher;
+use App\Support\Tz;
 use Lexoffice\API\Endpoints\Documents\{DunningsEndpoint, InvoicesEndpoint};
 use Lexoffice\Entities\Documents\Dunnings\Dunning;
 use RuntimeException;
@@ -59,7 +60,7 @@ class LexofficeDunningService {
         }
 
         $payload = [
-            'voucherDate' => now()->format('Y-m-d\TH:i:s.vP'),
+            'voucherDate' => Tz::now()->format('Y-m-d\TH:i:s.vP'),
             'address' => $invoice['address'] ?? [],
             'lineItems' => $invoice['lineItems'] ?? [],
             'totalPrice' => ['currency' => (string) data_get($invoice, 'totalPrice.currency', 'EUR')],

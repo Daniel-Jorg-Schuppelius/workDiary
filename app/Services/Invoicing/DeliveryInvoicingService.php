@@ -18,6 +18,7 @@ use App\Events\Invoicing\DeliveryInvoiced;
 use App\Models\Inventory\StockDelivery;
 use App\Models\Invoicing\{Invoice, InvoiceItem};
 use App\Models\Platform\User;
+use App\Support\{OrganizationContext, Tz};
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\QueryException;
@@ -110,7 +111,7 @@ class DeliveryInvoicingService {
                     'article_variant_id' => $delivery->article_variant_id,
                     'article_number_snapshot' => $delivery->sku_snapshot,
                     'stock_delivery_id' => $delivery->id,
-                    'service_date' => $delivery->delivered_at->toDateString(),
+                    'service_date' => Tz::day($delivery->delivered_at, OrganizationContext::current())->toDateString(),
                     'description' => $this->description($delivery),
                     'quantity' => (string) ($delivery->quantity?->getNumericValue() ?? '0'),
                     'unit' => (string) $delivery->unit,

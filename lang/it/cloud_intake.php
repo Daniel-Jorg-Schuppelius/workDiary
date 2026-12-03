@@ -47,6 +47,7 @@ return [
     ],
     'flash' => [
         'not_configured' => 'Il provider non è configurato (chiavi app mancanti nell\'installazione).',
+        'switched_off' => 'Il plugin «:plugin» è disattivato. Lo attivi; il prossimo recupero scaricherà i documenti.',
         'state_invalid' => 'La procedura di accesso è scaduta o non valida — riprovare.',
         'oauth_denied' => 'L\'autorizzazione è stata annullata.',
         'oauth_failed' => 'Accesso non riuscito (:class).',

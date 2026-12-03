@@ -23,7 +23,7 @@ return [
     'none_selected' => 'Seleccione al menos una inspección abierta.',
     'unavailable' => 'La planificación de rutas no está activa en su organización; las rutas de inspección requieren el módulo de planificación.',
     'plan' => 'Planificar ruta',
-    'planned' => ':count inspecciones planificadas como ruta.',
+    'planned' => ':count inspección planificada como ruta.|:count inspecciones planificadas como ruta.',
     'entry_title' => 'Inspección :profile – :asset',
     'entry_content' => 'Inspección de la ruta de inspección, vence el :due.',
 ];

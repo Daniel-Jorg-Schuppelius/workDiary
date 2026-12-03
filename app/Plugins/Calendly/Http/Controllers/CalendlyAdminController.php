@@ -22,8 +22,7 @@ use App\Plugins\Calendly\Models\{CalendlyConnection, CalendlyWebhookSubscription
 use App\Plugins\Calendly\Services\{CalendlyAppointmentMatcher, CalendlyBackfillService, CalendlyConfirmService, CalendlyOutboundService, CalendlySubscriptionManager};
 use App\Plugins\Support\Concerns\ResolvesPluginOrgContext;
 use App\Plugins\Support\{ConnectionOAuthController, PluginOAuthGrant};
-use App\Support\{OrganizationContext, SqidEncoder};
-use Carbon\CarbonImmutable;
+use App\Support\{OrganizationContext, SqidEncoder, Tz};
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Support\Facades\Gate;
@@ -268,7 +267,7 @@ class CalendlyAdminController extends ConnectionOAuthController {
             $connection,
             $data['name'],
             (int) $data['duration'],
-            endDate: CarbonImmutable::now()->addDays((int) ($data['days'] ?? 30)),
+            endDate: Tz::today()->addDays((int) ($data['days'] ?? 30)),
         );
         if ($url === null) {
             return back()->with('error', __('Buchungslink konnte nicht erzeugt werden.'));

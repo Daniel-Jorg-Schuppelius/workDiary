@@ -17,7 +17,7 @@ use App\Models\Fleet\DriverLicenseCheck;
 use App\Models\Platform\User;
 use App\Services\Notification\DeadlineScans\{AbstractDeadlineScan, DeadlineScanOptions};
 use App\Services\Notification\NotificationDispatcher;
-use Illuminate\Support\Carbon;
+use App\Support\Tz;
 
 /**
  * Führerscheinkontrolle (MVP-417): jüngste Kontrolle je Fahrer mit
@@ -33,7 +33,7 @@ class DriverLicenseCheckScan extends AbstractDeadlineScan {
     }
 
     public function run(NotificationDispatcher $dispatcher, DeadlineScanOptions $options): int {
-        $today = Carbon::today();
+        $today = Tz::today();
         $horizon = $today->copy()->addDays($options->expiringDays);
 
         // Jüngste Kontrolle je Fahrer (ältere Zeilen sind Historie).

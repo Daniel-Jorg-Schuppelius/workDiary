@@ -152,6 +152,9 @@ final class IntegrationManifest extends Manifest {
             \App\Services\Integration\Contracts\OwnershipConflictReplay::class => [
                 \App\Plugins\Support\Calendar\CalendarImportStager::class,
             ],
+            \App\Services\Integration\Contracts\StalledOutbox::class => [
+                \App\Services\Integration\IntegrationStalledOutbox::class,
+            ],
         ];
     }
 

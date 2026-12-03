@@ -23,7 +23,7 @@ use App\Services\ServicePlan\Dto\ServicePlanCell;
 use App\Services\ServicePlan\{ServicePlanAssignments, ServicePlanCatalog};
 use App\Services\WorkQueue\Contracts\WorkItemSource;
 use App\Services\WorkQueue\Dto\WorkItem;
-use Carbon\CarbonImmutable;
+use App\Support\Tz;
 use Illuminate\Support\Facades\Gate;
 
 /**
@@ -97,7 +97,7 @@ final class OverduePeriodWorkItemSource implements DelegableWork, WorkItemSource
     /** @return list<ServicePlanCell> fehlende, überfällige Zellen, für die die Person zuständig ist */
     private function overdue(User $user, Organization $organization): array {
         return array_values(array_filter(
-            $this->assignments->pendingCells($organization, [(int) $user->id], CarbonImmutable::today()),
+            $this->assignments->pendingCells($organization, [(int) $user->id], Tz::today()),
             static fn (ServicePlanCell $cell): bool => $cell->overdue && $cell->orderId === null,
         ));
     }

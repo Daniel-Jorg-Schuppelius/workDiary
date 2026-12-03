@@ -17,7 +17,7 @@ use App\Models\Platform\User;
 use App\Services\Calendar\WeekViewService;
 use App\Services\Flextime\{FlexCalculator, FlexForecastService, FlexTrafficLight, WorkScheduleResolver};
 use App\Services\UI\DateRangeContext;
-use App\Support\Sqid;
+use App\Support\{Sqid, Tz};
 use Carbon\CarbonImmutable;
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Support\Facades\Auth;
@@ -63,7 +63,7 @@ class FlexController extends Controller {
             $cursor = $cursor->addMonth();
         }
         if ($months === []) {
-            $now = CarbonImmutable::now();
+            $now = Tz::today();
             $months[] = [
                 'key' => $now->format('Y-m'),
                 'year' => $now->year,
@@ -142,12 +142,12 @@ class FlexController extends Controller {
             return null;
         }
 
-        $now = CarbonImmutable::now();
+        $now = Tz::today();
         $year = (int) $request->input('year', $now->year);
         $month = (int) $request->input('month', $now->month);
         $month = max(1, min(12, $month));
 
-        $start = (CarbonImmutable::create($year, $month, 1) ?: CarbonImmutable::now())->startOfMonth();
+        $start = (CarbonImmutable::create($year, $month, 1) ?: $now)->startOfMonth();
         $end = $start->endOfMonth();
 
         app(DateRangeContext::class)->set(

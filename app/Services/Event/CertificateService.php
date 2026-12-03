@@ -15,6 +15,7 @@ use App\Models\Calendar\{Event, EventParticipant};
 use App\Models\Platform\User;
 use App\Notifications\Event\CertificateExpiryNotification;
 use App\Support\Query\DateRange;
+use App\Support\Tz;
 use Illuminate\Support\{Carbon, Collection};
 
 /**
@@ -32,7 +33,7 @@ class CertificateService {
             ->where('user_id', $user->getKey())
             ->firstOrFail();
 
-        $issued = ($issuedAt ?? now())->copy()->startOfDay();
+        $issued = ($issuedAt ?? Carbon::instance(Tz::today()))->copy()->startOfDay();
 
         $validMonths = $event->certificate_valid_months
             ?? $event->category->certificate_valid_months
@@ -54,7 +55,7 @@ class CertificateService {
      * @return Collection<int, EventParticipant>
      */
     public function expiringSoon(?Carbon $on = null): Collection {
-        $on ??= now();
+        $on ??= Tz::today();
         /** @var array<int, int> $warnDays */
         $warnDays = (array) config('events.certificate.expiry_warning_days', [60, 30, 7]);
         if ($warnDays === []) {
@@ -79,20 +80,23 @@ class CertificateService {
      * @return int Anzahl versendeter Benachrichtigungen.
      */
     public function notifyExpiring(?Carbon $on = null): int {
-        $on ??= now()->startOfDay();
         /** @var array<int, int> $warnDays */
         $warnDays = (array) config('events.certificate.expiry_warning_days', [60, 30, 7]);
         $sent = 0;
 
         foreach ($warnDays as $days) {
-            $targetDate = $on->copy()->addDays($days)->toDateString();
-
+            // Ohne festen Stichtag entscheidet der Ortstag der Organisation (MVP-1942); die Abfrage wählt nur vor.
+            [$first, $last] = $on !== null ? [$on, $on] : [Tz::latestToday()->subDays(2), Tz::latestToday()];
             $pivots = EventParticipant::query()
-                ->with(['event'])
-                ->whereDate('certificate_expires_at', $targetDate)
+                ->with(['event', 'organization'])
+                ->whereBetween('certificate_expires_at', DateRange::days($first->copy()->addDays($days), $last->copy()->addDays($days)))
                 ->get();
 
             foreach ($pivots as $pivot) {
+                $today = $on ?? Tz::today($pivot->organization);
+                if ($pivot->certificate_expires_at?->toDateString() !== $today->copy()->addDays($days)->toDateString()) {
+                    continue;
+                }
                 $user = User::find($pivot->user_id);
                 if (! $user) {
                     continue;

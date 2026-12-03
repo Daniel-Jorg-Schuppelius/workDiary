@@ -15,7 +15,8 @@ namespace App\Services\Inventory;
 use App\Contracts\Inventory\InventoryValuationStrategy;
 use App\Enums\Inventory\{OwnershipType, StockMovementType, StockState, ValuationMethod};
 use App\Models\Article\ArticleVariant;
-use App\Models\Inventory\{StockLot, StockMovement, StockValuationLayer, Warehouse, WarehouseBin};
+use App\Models\Inventory\{StockLot, StockMovement, StockSerial, StockValuationLayer, Warehouse, WarehouseBin};
+use App\Support\Database\DeadlockRetry;
 use App\Support\DecimalQty;
 use Carbon\CarbonInterface;
 use CommonToolkit\Enums\{CurrencyCode, RoundingMode};
@@ -55,11 +56,11 @@ class FifoValuationService implements InventoryValuationStrategy {
     }
 
     /** Wareneingang als neue Schicht; mit Charge trägt die Schicht Charge und Verfallsdatum (FEFO, E2). */
-    public function receipt(ArticleVariant $variant, Warehouse $warehouse, string $qty, string $unitCost, string $currency = 'EUR', ?int $actorUserId = null, ?Model $source = null, ?EnteredQuantity $entered = null, ?WarehouseBin $bin = null, StockMovementType $type = StockMovementType::Receipt, ?StockLot $lot = null, ?ReceiptConversion $conversion = null): StockMovement {
+    public function receipt(ArticleVariant $variant, Warehouse $warehouse, string $qty, string $unitCost, string $currency = 'EUR', ?int $actorUserId = null, ?Model $source = null, ?EnteredQuantity $entered = null, ?WarehouseBin $bin = null, StockMovementType $type = StockMovementType::Receipt, ?StockLot $lot = null, ?ReceiptConversion $conversion = null, ?StockSerial $serial = null): StockMovement {
         $qty = DecimalQty::positive($qty);
         $unitCost = DecimalQty::positive($unitCost);
 
-        return DB::transaction(function () use ($variant, $warehouse, $qty, $unitCost, $currency, $actorUserId, $lot, $source, $entered, $bin, $type, $conversion): StockMovement {
+        return DB::transaction(function () use ($variant, $warehouse, $qty, $unitCost, $currency, $actorUserId, $lot, $source, $entered, $bin, $type, $conversion, $serial): StockMovement {
             // Bestand vor Schichten wie bei der Entnahme (MVP-1738).
             $this->ledger->availableForUpdate($variant, $warehouse);
             $this->assertBookCurrency($variant, $warehouse, $currency);
@@ -69,7 +70,7 @@ class FifoValuationService implements InventoryValuationStrategy {
                 OwnershipType::Own, originalQty: $entered?->originalQty, originalUnit: $entered?->originalUnit,
                 actorUserId: $actorUserId, source: $source,
                 costUnit: $unitCost, costTotal: NumberHelper::multiplyPrecise($qty, $unitCost, self::SCALE, RoundingMode::HalfUp), currency: $currency,
-                stockLotId: $lot?->id, bin: $bin, conversion: $conversion,
+                stockLotId: $lot?->id, stockSerialId: $serial?->id, bin: $bin, conversion: $conversion,
                 valuationDifference: $this->settledDifference($variant, $warehouse, [['qty' => $qty, 'unit_cost' => $unitCost]]),
             ));
 
@@ -87,7 +88,7 @@ class FifoValuationService implements InventoryValuationStrategy {
             ]);
 
             return $movement;
-        });
+        }, DeadlockRetry::ATTEMPTS);
     }
 
     /**
@@ -122,34 +123,41 @@ class FifoValuationService implements InventoryValuationStrategy {
 
         return DB::transaction(function () use ($variant, $warehouse, $qty, $unitCost, $currency, $actorUserId, $source, $lot, $idempotencyKey): StockMovement {
             $this->ledger->availableForUpdate($variant, $warehouse);
-            $this->assertBookCurrency($variant, $warehouse, $currency);
-            $layerQty = $this->afterShortfall($variant, $warehouse, $qty);
-            // LotService hängt selbst an FEFO — erst hier auflösen, sonst kreist der Container.
-            $movement = app(LotService::class)->holdArrival($lot, fn (): StockMovement => $this->ledger->post(new StockPosting(
+            $posting = new StockPosting(
                 $variant, $warehouse, StockState::Physical, $qty, StockMovementType::Return, OwnershipType::Own,
                 idempotencyKey: $idempotencyKey, actorUserId: $actorUserId, source: $source,
                 costUnit: $unitCost, costTotal: NumberHelper::multiplyPrecise($qty, $unitCost, self::SCALE, RoundingMode::HalfUp), currency: $currency,
                 stockLotId: $lot?->id,
-                valuationDifference: $this->settledDifference($variant, $warehouse, [['qty' => $qty, 'unit_cost' => $unitCost]]),
-            )));
-
-            if ($movement->wasRecentlyCreated) {
-                StockValuationLayer::query()->create([
-                    'organization_id' => $variant->organization_id,
-                    'article_variant_id' => $variant->id,
-                    'warehouse_id' => $warehouse->id,
-                    'stock_lot_id' => $lot?->id,
-                    'qty_remaining' => $layerQty,
-                    'unit_cost' => $unitCost,
-                    'currency' => $currency,
-                    'source_movement_id' => $movement->id,
-                    'acquired_at' => Carbon::now(),
-                    'best_before' => $lot?->best_before,
-                ]);
+            );
+            // Vor der Charge: ist sie inzwischen gesperrt, hielte eine Wiederholung die Menge ein zweites Mal zurück.
+            $earlier = $this->ledger->posted($posting);
+            if ($earlier instanceof StockMovement) {
+                return $earlier;
             }
 
-            return $movement;
-        });
+            // LotService hängt selbst an FEFO — erst hier auflösen, sonst kreist der Container.
+            return app(LotService::class)->holdArrival($lot, function () use ($variant, $warehouse, $qty, $unitCost, $currency, $posting, $lot): StockMovement {
+                $this->assertBookCurrency($variant, $warehouse, $currency);
+                $layerQty = $this->afterShortfall($variant, $warehouse, $qty);
+                $movement = $this->ledger->post($posting->withValuationDifference($this->settledDifference($variant, $warehouse, [['qty' => $qty, 'unit_cost' => $unitCost]])));
+                if ($movement->wasRecentlyCreated) {
+                    StockValuationLayer::query()->create([
+                        'organization_id' => $variant->organization_id,
+                        'article_variant_id' => $variant->id,
+                        'warehouse_id' => $warehouse->id,
+                        'stock_lot_id' => $lot?->id,
+                        'qty_remaining' => $layerQty,
+                        'unit_cost' => $unitCost,
+                        'currency' => $currency,
+                        'source_movement_id' => $movement->id,
+                        'acquired_at' => Carbon::now(),
+                        'best_before' => $lot?->best_before,
+                    ]);
+                }
+
+                return $movement;
+            });
+        }, DeadlockRetry::ATTEMPTS);
     }
 
     /**
@@ -210,7 +218,7 @@ class FifoValuationService implements InventoryValuationStrategy {
             }
 
             return $leaving;
-        });
+        }, DeadlockRetry::ATTEMPTS);
     }
 
     /**
@@ -221,15 +229,14 @@ class FifoValuationService implements InventoryValuationStrategy {
         $posting->assertValuedStock();
 
         return DB::transaction(function () use ($posting, $unitCost): StockMovement {
-            $earlier = $this->ledger->posted($posting);
-            if ($earlier instanceof StockMovement) {
-                return $earlier;
-            }
-
             $variant = $posting->variant;
             $warehouse = $posting->warehouse;
             // Bestand vor Schichten wie bei der Entnahme (MVP-1738).
             $this->ledger->availableForUpdate($variant, $warehouse);
+            $earlier = $this->ledger->posted($posting);
+            if ($earlier instanceof StockMovement) {
+                return $earlier;
+            }
             $lot = $posting->stockLotId !== null ? StockLot::query()->find($posting->stockLotId) : null;
             $qty = DecimalQty::positive($posting->signedQty);
             if (! NumberHelper::isPositivePrecise($posting->signedQty, self::SCALE)) {
@@ -259,7 +266,7 @@ class FifoValuationService implements InventoryValuationStrategy {
             ]);
 
             return $movement;
-        });
+        }, DeadlockRetry::ATTEMPTS);
     }
 
     /** Die fehlende Menge wird eine Schicht ohne Bewegung, eine Sekunde vor der ältesten Schicht (MVP-1736). */
@@ -441,7 +448,8 @@ class FifoValuationService implements InventoryValuationStrategy {
      * @return Builder<StockValuationLayer>
      */
     private function bookQuery(ArticleVariant $variant, Warehouse $warehouse): Builder {
-        return StockValuationLayer::query()
+        // Ohne Organisation: ihr Index als Bedingung sperrte fremde Schichten mit (MVP-1944).
+        return StockValuationLayer::query()->withoutGlobalScopes()
             ->where('article_variant_id', $variant->id)
             ->where('warehouse_id', $warehouse->id)
             ->orderBy('id');

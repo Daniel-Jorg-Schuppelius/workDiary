@@ -63,7 +63,7 @@
                       from-id="valid_from" to-id="valid_to" from-required
                       :from-label="__('accounting.ledger.column.from')"
                       :to-label="__('accounting.ledger.column.to')"
-                      :from="old('valid_from', $rule?->valid_from?->toDateString() ?? now()->toDateString())"
+                      :from="old('valid_from', $rule?->valid_from?->toDateString() ?? \App\Support\Tz::today()->toDateString())"
                       :to="old('valid_to', $rule?->valid_to?->toDateString() ?? '')"
                       :from-error="$errors->first('valid_from') ?: null"
                       :to-error="$errors->first('valid_to') ?: null" />

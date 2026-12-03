@@ -20,6 +20,7 @@ use App\Models\Platform\Organization;
 use App\Services\Concerns\AssertsStatusTransition;
 use App\Settings\SettingsRegistry;
 use App\Support\{CarbonFmt, DecimalQty, MorphMap};
+use App\Support\Database\DeadlockRetry;
 use CommonToolkit\Helper\Data\NumberHelper;
 use CommonToolkit\ValueObjects\Decimal;
 use Illuminate\Database\Eloquent\Builder;
@@ -389,10 +390,10 @@ class StocktakeService {
                 'changes' => ['approved_by' => $reviewedBy, 'corrected_elsewhere' => count($elsewhere)] + $fourEyes,
             ]);
 
-            $count->setRawAttributes($locked->getAttributes(), true);
+            $count->setRawAttributes($locked->getAttributes())->syncOriginal();
 
             return $count;
-        });
+        }, DeadlockRetry::ATTEMPTS);
     }
 
     /**

@@ -31,7 +31,7 @@
     @else
         @if ($openErrors !== [])
             <div role="alert" class="alert alert-error text-sm mb-3">
-                {{ __('accounting.datev_check.blocked', ['count' => count($openErrors)]) }}
+                {{ trans_choice('accounting.datev_check.blocked', count($openErrors)) }}
             </div>
         @endif
 

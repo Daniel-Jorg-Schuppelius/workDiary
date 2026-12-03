@@ -14,6 +14,7 @@ namespace App\Models\AssetCompliance;
 
 use App\Models\Asset\Asset;
 use App\Models\Concerns\{Auditable, BelongsToOrganization, HasSqid};
+use App\Support\Tz;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -48,7 +49,7 @@ class AssetInspectionRoundItem extends Model {
     }
 
     public function isOverdue(): bool {
-        return ! $this->isDone() && $this->due_on !== null && $this->due_on->lessThan(today());
+        return ! $this->isDone() && Tz::isDayOver($this->due_on);
     }
 
     /** @return BelongsTo<AssetInspectionRound, $this> */

@@ -132,7 +132,7 @@
                                     <td class="text-muted whitespace-nowrap">
                                         @if ($badge->valid_from || $badge->valid_until)
                                             {{ $badge->valid_from?->fdate() ?? '…' }}–{{ $badge->valid_until?->fdate() ?? '…' }}
-                                            @unless ($badge->isUsableOn(now()))
+                                            @unless ($badge->isUsableOn(\App\Support\Tz::today()))
                                                 <x-status-badge tone="warning">{{ __('terminal.badge.outside_validity') }}</x-status-badge>
                                             @endunless
                                         @else

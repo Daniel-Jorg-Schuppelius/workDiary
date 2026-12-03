@@ -15,6 +15,7 @@ namespace App\Services\Learning;
 use App\Mail\LearningAccessLinkMail;
 use App\Models\Learning\{LearningAccessToken, LearningEnrollment};
 use App\Models\Platform\User;
+use App\Support\Tz;
 use CommonToolkit\Helper\Data\CryptoHelper;
 use Illuminate\Support\{Carbon, Str};
 use Illuminate\Support\Facades\{DB, Mail};
@@ -95,7 +96,7 @@ class LearningAccessService {
 
         $validDays ??= self::DEFAULT_VALID_DAYS;
         if ($enrollment->access_until !== null) {
-            $validDays = max(1, min($validDays, (int) $now->copy()->startOfDay()->diffInDays($enrollment->access_until, false)));
+            $validDays = max(1, min($validDays, (int) Tz::day($now, $enrollment->organization)->diffInDays($enrollment->access_until, false)));
         }
 
         $token = $this->issue($enrollment, $actor, $validDays, $now);

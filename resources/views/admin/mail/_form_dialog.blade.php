@@ -80,7 +80,7 @@
                            :placeholder="__('mail.field.processed_folder_placeholder')" maxlength="190" />
         @endif
         <x-input-field name="fetch_since" type="date" :label="__('mail.field.fetch_since')" :value="old('fetch_since', $connection->fetch_since?->toDateString())"
-                       :max="now()->toDateString()" :hint="__('mail.field.fetch_since_hint')" span="2" />
+                       :max="\App\Support\Tz::today()->toDateString()" :hint="__('mail.field.fetch_since_hint')" span="2" />
         <p class="text-xs text-muted md:col-span-2" data-mail-folder-status>
             @if ($foldersError && $folderSelect)
                 {{ __('mail.field.folder_hint_unavailable', ['error' => \Illuminate\Support\Str::limit($foldersError, 160)]) }}

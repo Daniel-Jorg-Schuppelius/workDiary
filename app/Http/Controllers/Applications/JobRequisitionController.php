@@ -17,7 +17,7 @@ use App\Http\Controllers\Concerns\ResolvesCurrentOrganization;
 use App\Http\Controllers\Controller;
 use App\Models\Applications\{JobPosting, JobRequisition};
 use App\Models\Platform\User;
-use App\Support\SortableQuery;
+use App\Support\{SortableQuery, Tz};
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Support\Facades\{Auth, Gate};
@@ -170,8 +170,8 @@ class JobRequisitionController extends Controller {
             'public_benefits' => ['nullable', 'string', 'max:10000'],
             'work_location' => ['nullable', 'string', 'max:200'],
             // Ein vergangenes Datum liefe beim nächsten Tageslauf sofort wieder ab.
-            'application_deadline' => ['nullable', 'date', 'after_or_equal:today'],
-            'expires_at' => ['nullable', 'date', 'after_or_equal:today'],
+            'application_deadline' => ['nullable', 'date', 'after_or_equal:' . Tz::today()->toDateString()],
+            'expires_at' => ['nullable', 'date', 'after_or_equal:' . Tz::today()->toDateString()],
         ]);
 
         /** @var JobPosting $posting */

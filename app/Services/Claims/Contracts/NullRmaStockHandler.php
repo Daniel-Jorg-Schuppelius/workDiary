@@ -22,6 +22,8 @@ final class NullRmaStockHandler implements RmaStockHandler {
         return false;
     }
 
+    public function lockStock(ClaimRmaReturn $rma): void {}
+
     public function bookReturn(ClaimRmaReturn $rma, string $state, User $actor): bool {
         return false;
     }

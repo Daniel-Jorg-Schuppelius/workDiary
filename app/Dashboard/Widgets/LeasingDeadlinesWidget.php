@@ -18,6 +18,7 @@ use App\Enums\User\Permission;
 use App\Models\AssetFinance\AssetFinanceDeadline;
 use App\Models\Platform\User;
 use App\Support\Query\DateRange;
+use App\Support\Tz;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Gate;
 
@@ -66,7 +67,7 @@ class LeasingDeadlinesWidget extends Widget {
         $deadlines = AssetFinanceDeadline::query()
             ->open()
             ->whereNotNull('due_on')
-            ->where('due_on', '<', DateRange::dayAfter(now()->addDays(self::WINDOW_DAYS)))
+            ->where('due_on', '<', DateRange::dayAfter(Tz::today()->addDays(self::WINDOW_DAYS)))
             ->with('contract:id,number,title')
             ->orderBy('due_on')
             ->limit(5)

@@ -18,7 +18,7 @@ use App\Models\Diary\OpenIssue;
 use App\Models\Platform\{Organization, User};
 use App\Services\WorkQueue\Contracts\WorkItemSource;
 use App\Services\WorkQueue\Dto\WorkItem;
-use App\Support\EntityUrl;
+use App\Support\{EntityUrl, Tz};
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Gate;
 
@@ -61,7 +61,7 @@ final class OpenIssueWorkItemSource implements WorkItemSource {
                 // Zugewiesene Punkte können an fremden Aufträgen hängen — Link nur, wenn er sich öffnen lässt.
                 url: $issue->subject !== null && $gate->allows('view', $issue->subject) ? EntityUrl::for($issue->subject) : null,
                 detail: $issue->severity->label(),
-                dueAt: $issue->due_at !== null ? CarbonImmutable::instance($issue->due_at) : null,
+                dueAt: $issue->due_at !== null ? CarbonImmutable::instance($issue->due_at)->setTimezone(Tz::current()) : null,
                 personal: true,
                 // Liegezeit (MVP-1670): letzte Änderung am Gegenstand.
                 movedAt: WorkItem::lastMoved($issue->updated_at),

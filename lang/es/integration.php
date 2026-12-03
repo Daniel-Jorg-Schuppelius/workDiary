@@ -111,6 +111,7 @@ return [
         'pcvisit_id' => 'ID de equipo de pcvisit',
     ],
     'outbox' => [
+        'badge' => 'Transferencia fallida',
         'status' => [
             'pending' => 'Pendiente',
             'processing' => 'En transferencia',
@@ -375,7 +376,7 @@ return [
             'subtitle' => ':source_project → :project',
             'hint' => 'La vista previa muestra las tareas abiertas de :provider y lo que haría con ellas la primera sincronización. No se guarda nada hasta que confirme la importación.',
             'confirm' => 'Confirmar importación',
-            'confirm_question' => '¿Confirmar la importación? La sincronización crea :count tareas abiertas y después las mantiene actualizadas.',
+            'confirm_question' => '¿Confirmar la importación? La sincronización crea :count tarea abierta y después la mantiene actualizada.|¿Confirmar la importación? La sincronización crea :count tareas abiertas y después las mantiene actualizadas.',
             'col' => [
                 'remote' => 'Tarea de :provider',
                 'action' => 'Al sincronizar',
@@ -431,7 +432,7 @@ return [
             'inventory_link' => 'Cambiar la gestión de existencias',
             'open_conflicts' => ':count abiertos',
             'changed' => 'Soberanía de datos actualizada.',
-            'changed_conflicts' => 'Soberanía de datos actualizada. :count conflictos abiertos permanecen en la bandeja de integraciones.',
+            'changed_conflicts' => 'Soberanía de datos actualizada. :count conflicto abierto permanece en la bandeja de integraciones.|Soberanía de datos actualizada. :count conflictos abiertos permanecen en la bandeja de integraciones.',
             'invalid_owner' => 'Este sistema no puede escribir esta área.',
             'hint_conflicts' => 'Al cambiar, los conflictos abiertos permanecen en la bandeja de integraciones. Si la nueva gestión permite la vía de escritura, la próxima sincronización los cierra sola; si no, asúmalos o descártelos allí.',
         ],

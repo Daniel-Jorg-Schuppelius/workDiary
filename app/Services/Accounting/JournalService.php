@@ -19,7 +19,7 @@ use App\Models\Platform\{Organization, User};
 use App\Services\Accounting\Filing\VatSpecialPrepaymentService;
 use App\Services\Accounting\Posting\PostingInboxService;
 use App\Services\Finance\ReconciliationService;
-use App\Support\MorphMap;
+use App\Support\{MorphMap, Tz};
 use Carbon\CarbonImmutable;
 use CommonToolkit\Enums\CurrencyCode;
 use CommonToolkit\Helper\Data\{NumberHelper, StringHelper};
@@ -891,7 +891,7 @@ class JournalService {
             return $original;
         }
 
-        return CarbonImmutable::now()->startOfDay();
+        return Tz::today($organization);
     }
 
     /** Basiswährung der Organisation — der erste Schnitt führt genau eine. */

@@ -108,7 +108,7 @@
         @foreach ($points as $i => $point)
             <tr>
                 <td>{{ $point['x'] }}</td>
-                <td class="text-right tabular-nums">{{ $point['y'] }}</td>
+                <td class="text-right tabular-nums">{{ \App\Support\ChartBucket::number($point['y']) }}</td>
                 <td class="text-right tabular-nums">{{ $cumPoints[$i]['pct'] }}%</td>
             </tr>
         @endforeach

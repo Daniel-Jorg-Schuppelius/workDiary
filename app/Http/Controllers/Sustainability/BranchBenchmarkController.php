@@ -15,6 +15,7 @@ namespace App\Http\Controllers\Sustainability;
 use App\Http\Controllers\Concerns\RequiresPlatformOperator;
 use App\Http\Controllers\Controller;
 use App\Services\Sustainability\BranchEmissionBenchmarkService;
+use App\Support\Tz;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -24,7 +25,7 @@ class BranchBenchmarkController extends Controller {
 
     public function index(Request $request, BranchEmissionBenchmarkService $benchmark): View {
         $this->assertPlatformOperator();
-        $year = max(2000, min((int) now()->year, $request->integer('year', (int) now()->subYear()->year)));
+        $year = max(2000, min(Tz::today()->year, $request->integer('year', Tz::today()->year - 1)));
 
         return view('sustainability.branch-benchmark', ['benchmark' => $benchmark->benchmark($year), 'year' => $year]);
     }

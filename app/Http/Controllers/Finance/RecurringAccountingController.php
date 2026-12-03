@@ -21,7 +21,7 @@ use App\Models\Accounting\{AccountingRecurringRun, AccountingRecurringTemplate};
 use App\Models\Invoicing\InvoiceSchedule;
 use App\Models\Platform\{Organization, User};
 use App\Services\Accounting\{ManualEntryLines, RecurringAccountingService};
-use App\Support\Sqid;
+use App\Support\{Sqid, Tz};
 use Carbon\CarbonImmutable;
 use CommonToolkit\Helper\Data\NumberHelper;
 use CommonToolkit\ValueObjects\Decimal;
@@ -95,7 +95,7 @@ class RecurringAccountingController extends Controller {
                 ->orderBy('name')
                 ->get(['id', 'name']),
             'preview' => $template !== null ? $this->recurring->preview($template) : [],
-        ] + $this->manualLines->formOptions($organization, CarbonImmutable::now()));
+        ] + $this->manualLines->formOptions($organization, Tz::today()));
     }
 
     public function store(Request $request): RedirectResponse {
@@ -248,7 +248,7 @@ class RecurringAccountingController extends Controller {
             // statt es erst nachts im Scheduler herauszufinden. Die Vorlage bucht
             // mehrzeilig mit Steuerkennzeichen und Gegenpartei wie die Handbuchung (MVP-1558).
             $startsOn = CarbonImmutable::parse((string) $data['starts_on'])->startOfDay();
-            $today = CarbonImmutable::now()->startOfDay();
+            $today = Tz::today();
             try {
                 $lines = $this->manualLines->build(
                     $organization,

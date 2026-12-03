@@ -39,9 +39,9 @@ class RentalCalendarController extends Controller {
         try {
             $month = $request->filled('month')
                 ? Carbon::parse($request->string('month')->toString() . '-01')->startOfMonth()
-                : now()->startOfMonth();
+                : Carbon::instance(Tz::today())->startOfMonth();
         } catch (\Carbon\Exceptions\InvalidFormatException) {
-            $month = now()->startOfMonth(); // Müll-Input ⇒ aktueller Monat statt 500 (B10).
+            $month = Carbon::instance(Tz::today())->startOfMonth(); // Müll-Input ⇒ aktueller Monat statt 500 (B10).
         }
 
         $groupCode = $request->string('group')->toString() ?: null;

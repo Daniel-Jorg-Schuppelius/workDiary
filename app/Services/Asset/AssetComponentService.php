@@ -16,6 +16,7 @@ use App\Enums\Asset\AssetComponentStatus;
 use App\Models\Asset\{Asset, AssetComponent};
 use App\Models\Material\MaterialUsage;
 use App\Models\Platform\User;
+use App\Support\Tz;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -66,7 +67,7 @@ class AssetComponentService {
      * @return Collection<int, AssetComponent>
      */
     public function dueComponents(Asset $asset, ?CarbonImmutable $reference = null): Collection {
-        $today = $reference ?? CarbonImmutable::today();
+        $today = $reference ?? Tz::today();
 
         return $this->installed($asset)->filter(
             fn (AssetComponent $component): bool => $component->isDue($today),
@@ -89,14 +90,14 @@ class AssetComponentService {
             $new = AssetComponent::query()->create($attributes + [
                 'organization_id' => $old->organization_id,
                 'asset_id' => $old->asset_id,
-                'installed_on' => CarbonImmutable::today()->toDateString(),
+                'installed_on' => Tz::today()->toDateString(),
                 'status' => AssetComponentStatus::Installed,
                 'created_by' => $actor?->id,
             ]);
 
             $old->forceFill([
                 'status' => AssetComponentStatus::Replaced,
-                'removed_on' => CarbonImmutable::today()->toDateString(),
+                'removed_on' => Tz::today()->toDateString(),
                 'replaced_by_id' => $new->id,
             ])->save();
 
@@ -146,7 +147,7 @@ class AssetComponentService {
             'quantity' => $usage->quantity?->getNumericValue(),
             'unit' => $usage->unit,
             'material_usage_id' => $usage->id,
-            'installed_on' => ($usage->timesheet->work_date ?? CarbonImmutable::today())->toDateString(),
+            'installed_on' => ($usage->timesheet->work_date ?? Tz::today())->toDateString(),
             'created_by' => $actor?->id,
         ]);
         $component->audit('assetComponent.adopted', ['material_usage_id' => $usage->id]);

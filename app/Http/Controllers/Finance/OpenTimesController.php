@@ -20,6 +20,7 @@ use App\Models\Project\Project;
 use App\Models\Time\TimeEntry;
 use App\Services\Invoicing\LateTimeEntryDetector;
 use App\Support\{CsvExport, Formats, Sqid};
+use App\Support\Tz;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\{RedirectResponse, Request, Response};
@@ -92,7 +93,7 @@ class OpenTimesController extends Controller {
             'groups' => $this->groupTotals(clone $query),
             'lateCount' => $this->lateDetector->countLateInQuery(clone $unranged),
             'staleCount' => (clone $unranged)->reorder()
-                ->whereDate('time_entries.date', '<', now()->subDays(self::STALE_AFTER_DAYS)->toDateString())
+                ->whereDate('time_entries.date', '<', Tz::today()->subDays(self::STALE_AFTER_DAYS)->toDateString())
                 ->count(),
             'staleAfterDays' => self::STALE_AFTER_DAYS,
             'latestBilledByCustomer' => $latestBilledByCustomer,
@@ -255,7 +256,7 @@ class OpenTimesController extends Controller {
     private function applyShow(Builder $query, string $show): Builder {
         return match ($show) {
             'late' => $this->lateDetector->whereLate($query),
-            'stale' => $query->where('time_entries.date', '<', now()->subDays(self::STALE_AFTER_DAYS)->toDateString()),
+            'stale' => $query->where('time_entries.date', '<', Tz::today()->subDays(self::STALE_AFTER_DAYS)->toDateString()),
             default => $query,
         };
     }

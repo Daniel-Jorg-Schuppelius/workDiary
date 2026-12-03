@@ -13,6 +13,7 @@ namespace App\Models\Isms;
 use App\Enums\Isms\{AssessmentKind, AssessmentStatus};
 use App\Models\Concerns\{Auditable, BelongsToOrganization, HasSqid};
 use App\Models\Platform\User;
+use App\Support\Tz;
 use Database\Factories\Isms\IsmsRiskAssessmentFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -120,7 +121,7 @@ class IsmsRiskAssessment extends Model {
 
     /** Ablauf-/Reviewdatum überschritten? */
     public function isReviewOverdue(): bool {
-        return $this->valid_until !== null && $this->valid_until->isPast() && ! $this->valid_until->isToday();
+        return Tz::isDayOver($this->valid_until);
     }
 
     /** @return BelongsTo<IsmsRisk, $this> */

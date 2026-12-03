@@ -20,7 +20,7 @@ use App\Services\Billing\Contracts\ExternalRevenue;
 use App\Services\Billing\Dto\{ExternalInvoice, ExternalInvoiceQuery};
 use App\Services\Invoicing\DunningService;
 use App\Services\Mcp\GuardedTool;
-use App\Support\Sqid;
+use App\Support\{Sqid, Tz};
 use CommonToolkit\Enums\CurrencyCode;
 use CommonToolkit\ValueObjects\Money;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
@@ -62,7 +62,7 @@ final class OpenItemsTool extends GuardedTool {
             'overdue_only' => ['nullable', 'boolean'],
             'limit' => ['nullable', 'integer', 'min:1', 'max:50'],
         ]);
-        $today = now()->toDateString();
+        $today = Tz::today()->toDateString();
         $invoices = Invoice::query()
             ->where('organization_id', $organization->id)
             ->whereIn('status', [InvoiceStatus::Issued, InvoiceStatus::PartiallyPaid])
@@ -88,7 +88,7 @@ final class OpenItemsTool extends GuardedTool {
                 'customer' => ['id' => $invoice->customer->sqid, 'name' => $invoice->customer->name],
                 'issued_on' => $invoice->issued_on?->toDateString(),
                 'due_on' => $invoice->due_on?->toDateString(),
-                'days_overdue' => $invoice->isOverdue() ? (int) $invoice->due_on?->startOfDay()->diffInDays(now()->startOfDay()) : 0,
+                'days_overdue' => $invoice->isOverdue() ? (int) $invoice->due_on?->startOfDay()->diffInDays(Tz::today()) : 0,
                 'total' => $invoice->total,
                 'open_amount' => $open,
                 'dunning_blocked' => $invoice->isDunningBlocked(),
@@ -119,7 +119,7 @@ final class OpenItemsTool extends GuardedTool {
                 'customer' => $customer !== null ? ['id' => $customer->sqid, 'name' => $customer->name] : ['id' => null, 'name' => $invoice->contactName],
                 'issued_on' => $invoice->issuedOn?->toDateString(),
                 'due_on' => $invoice->dueOn?->toDateString(),
-                'days_overdue' => $invoice->dueOn !== null && $invoice->dueOn->toDateString() < $today ? (int) $invoice->dueOn->startOfDay()->diffInDays(now()->startOfDay()) : 0,
+                'days_overdue' => $invoice->dueOn !== null && $invoice->dueOn->toDateString() < $today ? (int) $invoice->dueOn->startOfDay()->diffInDays(Tz::today()) : 0,
                 'total' => Money::ofFloat($invoice->gross, $currency),
                 'open_amount' => $open,
                 'dunning_blocked' => null,

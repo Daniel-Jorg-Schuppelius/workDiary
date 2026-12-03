@@ -11,6 +11,7 @@
 namespace App\Plugins\Nextcloud\Api;
 
 use APIToolkit\API\WebDav\{MultiStatus, Propfind};
+use App\Exceptions\UnsafeTargetException;
 use App\Plugins\Nextcloud\Exceptions\NextcloudNotFoundException;
 use App\Plugins\Support\{PluginApiClient, PluginApiException};
 use App\Support\UrlSafety;
@@ -60,10 +61,10 @@ class NextcloudWebdavClient {
         // (allow_private_targets) erreichen — Konzept §„frei konfigurierbare
         // Server-URL".
         if (! str_starts_with(strtolower($this->server), 'https://')) {
-            throw new RuntimeException('Nextcloud server URL must use https.');
+            throw new UnsafeTargetException('Nextcloud server URL must use https.');
         }
         if (! $this->allowPrivateTargets && ! UrlSafety::isPubliclyRoutableHttpUrl($this->server)) {
-            throw new RuntimeException('Nextcloud server URL is not a publicly routable https target.');
+            throw new UnsafeTargetException('Nextcloud server URL is not a publicly routable https target.');
         }
     }
 

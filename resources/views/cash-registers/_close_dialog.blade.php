@@ -21,7 +21,7 @@
     </div>
 
     <x-form-group :legend="__('Kassensturz')" icon="lock" tone="warning" cols="2">
-        <x-input-field name="closing_date" type="date" :label="__('Abschlussdatum')" required :value="old('closing_date', now()->format('Y-m-d'))" />
+        <x-input-field name="closing_date" type="date" :label="__('Abschlussdatum')" required :value="old('closing_date', \App\Support\Tz::today()->format('Y-m-d'))" />
         <x-input-field name="counted_balance" type="number" :label="__('Gezählter Bestand (EUR)')" required min="0" step="0.01"
                        :value="old('counted_balance', number_format($expected, 2, '.', ''))"
                        :hint="__('Soll laut Kassenbuch: :expected', ['expected' => \CommonToolkit\Helper\Data\NumberHelper::toGermanFormat($expected, 2, withThousandsSeparator: true)])" />

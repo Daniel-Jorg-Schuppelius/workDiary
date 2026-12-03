@@ -19,7 +19,7 @@ use App\Models\Platform\User;
 use App\Models\Project\Project;
 use App\Models\Time\{TimeEntry, Timesheet};
 use App\Services\Notification\NotificationDispatcher;
-use App\Support\Sqid;
+use App\Support\{Sqid, Tz};
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\{Exceptions, Mail, Storage};
@@ -599,7 +599,7 @@ class TimesheetTest extends TestCase {
     }
 
     public function test_stopwatch_start_reuses_the_open_sheet_of_the_day(): void {
-        $existing = $this->makeTimesheet(['work_date' => CarbonImmutable::today()->toDateString()]);
+        $existing = $this->makeTimesheet(['work_date' => Tz::today()->toDateString()]);
 
         $this->actingAs($this->user)
             ->post(route('stopwatch.start'), [

@@ -214,7 +214,7 @@ return [
         'flash' => [
             'saved' => 'Paso de biblioteca guardado.',
             'deleted' => 'Paso de biblioteca eliminado.',
-            'inserted' => ':count pasos insertados.',
+            'inserted' => ':count paso insertado.|:count pasos insertados.',
         ],
     ],
     'blocked_report' => [
@@ -253,7 +253,7 @@ return [
         'no_steps' => 'No se detectaron pasos en el texto.',
         'default_name' => 'Instrucción de trabajo importada',
         'description' => 'Importado de una instrucción de trabajo.',
-        'done' => 'Procedimiento con :count pasos creado como borrador.',
+        'done' => 'Procedimiento con :count paso creado como borrador.|Procedimiento con :count pasos creado como borrador.',
     ],
     'notice' => [
         'noDraft' => 'Todas las versiones están publicadas y, por tanto, son inmutables. Cree una nueva versión para cambiar los pasos.',

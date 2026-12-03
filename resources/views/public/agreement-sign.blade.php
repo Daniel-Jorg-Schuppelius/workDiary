@@ -80,7 +80,7 @@
                     <span class="text-xs text-muted">{{ __('contract-signing.hint.evidence_file') }}</span>
                 </div>
                 <x-input-field name="signer_name" id="public-upload-signer-name" :label="__('contract-signing.field.signer_name')" :value="old('signer_name', $signatureRequest->signer_name)" required />
-                <x-input-field name="stated_signed_on" id="public-stated-signed-on" type="date" :label="__('contract-signing.field.stated_signed_on')" :value="old('stated_signed_on')" :max="now()->toDateString()" />
+                <x-input-field name="stated_signed_on" id="public-stated-signed-on" type="date" :label="__('contract-signing.field.stated_signed_on')" :value="old('stated_signed_on')" :max="\App\Support\Tz::today()->toDateString()" />
             </div>
             <div class="mt-4 flex justify-end">
                 <x-button type="submit" tone="secondary">{{ __('contract-signing.action.upload_now') }}</x-button>

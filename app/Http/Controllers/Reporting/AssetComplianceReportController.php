@@ -17,6 +17,7 @@ use App\Http\Controllers\Concerns\{FreezesReportSnapshot, ResolvesGlobalDateRang
 use App\Http\Controllers\Controller;
 use App\Models\Asset\AssetBlock;
 use App\Models\AssetCompliance\{AssetComplianceAssignment, AssetComplianceProfile, AssetComplianceReportSnapshot, AssetInspectionEvent};
+use App\Support\Tz;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Support\Carbon;
@@ -101,8 +102,8 @@ class AssetComplianceReportController extends Controller {
     private function period(Request $request): array {
         // W2.1: einheitlicher Parameter-Guard, fachlicher 3-Monats-Default bleibt.
         [$rangeFrom, $rangeTo] = $this->resolveRangeWithDefault($request, static fn (): array => [
-            \Carbon\CarbonImmutable::now()->subMonths(3),
-            \Carbon\CarbonImmutable::now(),
+            Tz::today()->subMonths(3),
+            Tz::today(),
         ]);
         $from = Carbon::instance($rangeFrom->toDateTime());
         $to = Carbon::instance($rangeTo->toDateTime());

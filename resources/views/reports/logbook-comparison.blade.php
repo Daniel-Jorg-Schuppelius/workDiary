@@ -19,7 +19,7 @@
     <x-filter-bar :action="route('reports.logbook-comparison')" :reset="route('reports.logbook-comparison')">
         <x-filter-field :label="__('Jahr')" for="cmp-year">
             <select id="cmp-year" name="year" class="select select-sm select-bordered" data-autosubmit>
-                @for ($y = now()->year; $y >= now()->year - 6; $y--)
+                @for ($y = \App\Support\Tz::today()->year; $y >= \App\Support\Tz::today()->year - 6; $y--)
                     <option value="{{ $y }}" @selected($year === $y)>{{ $y }}</option>
                 @endfor
             </select>

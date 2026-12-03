@@ -34,8 +34,13 @@ Note:
 - **Disattivare invece di eliminare**: se esistono già valori, disattivi
   l’elenco — i valori salvati restano e possono essere mostrati di nuovo,
   anche se nel frattempo la scheda viene salvata.
-- **Rimuovere un singolo campo**: il suo valore decade al successivo
-  salvataggio della scheda interessata.
+- **Rimuovere un singolo campo**: i suoi valori restano salvati, ma non si
+  vedono più da nessuna parte: né nel modulo, né nella ricerca, né
+  nell’esportazione. Se crea di nuovo il campo con la stessa etichetta,
+  ricompaiono. Se un valore non è adatto al nuovo tipo, il campo resta vuoto
+  finché non ne inserisce uno nuovo. Un altro campo non mostra mai i vecchi
+  valori. L’informativa ai sensi dell’art. 15 GDPR li elenca ancora come «campo
+  non più gestito»; l’anonimizzazione elimina anche questi.
 - **Le chiavi derivano dall’etichetta** e restano stabili anche se rinomina
   l’etichetta in seguito.
 - **I profili di settore** forniscono campi adatti; i Suoi campi non vengono

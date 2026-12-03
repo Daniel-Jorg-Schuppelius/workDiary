@@ -15,8 +15,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Platform\User;
 use App\Models\Time\MonthClosure;
 use App\Services\TimeApproval\{MonthClosureService, MonthClosureWorkflowException, MonthTotalsSnapshotter};
-use App\Support\SortableQuery;
-use Carbon\CarbonImmutable;
+use App\Support\{SortableQuery, Tz};
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Support\Facades\{Auth, Gate};
 use Illuminate\View\View;
@@ -54,7 +53,7 @@ class MonthApprovalController extends Controller {
             ->withQueryString();
 
         // Aktuelles Jahr/Monat als Default-Vorschlag, falls keine Zeile existiert.
-        $now = CarbonImmutable::now();
+        $now = Tz::today();
 
         return view('time-approval.month.index', [
             'closures' => $closures,

@@ -42,6 +42,8 @@ return [
         'customer' => 'Cliente',
         'quantity' => 'Quantità',
         'serial' => 'Numero di serie',
+        'device' => 'Articolo o apparecchio',
+        'cause' => 'Interessato perché',
         'actions' => 'Azioni',
         'claim' => 'Reclamo',
         'sent_at' => 'Inviato il',
@@ -61,8 +63,9 @@ return [
         'dispatches' => 'Prove di invio',
     ],
     'preview' => [
-        'summary' => ':deliveries consegne interessate, :stock numeri di serie a magazzino',
+        'summary' => 'Consegne interessate: :deliveries · Numeri di serie a magazzino: :stock',
         'none' => 'Nessuna consegna in questo ambito.',
+        'in_stock' => 'In magazzino (:place)',
     ],
     'action' => [
         'create' => 'Crea richiamo',
@@ -118,7 +121,7 @@ return [
         'saved' => 'Richiamo salvato.',
         'status' => 'Stato: :status.',
         'item' => 'Stato salvato.',
-        'notified' => ':count clienti informati.',
+        'notified' => ':count cliente informato.|:count clienti informati.',
         'without_email' => 'Senza e-mail valida, informare in altro modo: :customers',
         'claim' => 'Reclamo :number aperto per il reso.',
     ],
@@ -136,6 +139,13 @@ return [
         'body' => "Gentile :name,\n\nrichiamiamo il seguente prodotto: :product.\n\n:message",
         'default_message' => 'Non utilizzi più il prodotto e ci contatti; concorderemo il reso o la sostituzione.',
         'serials' => 'Numeri di serie interessati: :serials',
+        'component' => 'Il motivo è il componente integrato :part.',
+    ],
+    // Verbaute Bauteile (MVP-1928).
+    'component' => [
+        'itself' => 'Questo stesso articolo',
+        'certain' => 'Contiene il componente :part, numero :serials (ordine :order).',
+        'possible' => 'Dall’ordine :order, in cui è montato il componente :part, numero :serials.',
     ],
     'claim' => [
         'title' => 'Richiamo :number: :title',

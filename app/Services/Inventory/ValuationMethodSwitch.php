@@ -18,6 +18,7 @@ use App\Models\Inventory\{StockMovement, StockValuation, StockValuationLayer, Wa
 use App\Models\Platform\Organization;
 use App\Services\Article\Contracts\ArticleValuation;
 use App\Settings\SettingsRegistry;
+use App\Support\Database\DeadlockRetry;
 use Closure;
 use CommonToolkit\Enums\CurrencyCode;
 use CommonToolkit\Helper\Data\NumberHelper;
@@ -64,6 +65,7 @@ class ValuationMethodSwitch implements ArticleValuation {
 
         return DB::transaction(function () use ($organization, $to, $from, $target, $variants, $pots): int {
             $this->lockBooks($variants, $pots);
+            $this->lockAndRefresh($organization);
             $this->assertSwitchable($from, $target, $variants, 'valuation_method');
             app(SettingsRegistry::class)->setServiceManaged(self::SETTING, $to?->value, $organization);
             // Altformat ohne Gruppe (vor MVP-1579 nur von Hand gesetzt) mit abräumen.
@@ -75,7 +77,7 @@ class ValuationMethodSwitch implements ArticleValuation {
             }
 
             return $this->carryOver($from, $target, $organization, $variants);
-        });
+        }, DeadlockRetry::ATTEMPTS);
     }
 
     public function organizationMethod(Organization $organization): ValuationMethod {
@@ -99,18 +101,28 @@ class ValuationMethodSwitch implements ArticleValuation {
             $variants = $this->variantIds($organization, fn (Builder $q) => $q->whereKey($article->id));
             $pots = $before === $target ? [] : $this->pots($organization, $variants);
 
-            DB::transaction(function () use ($organization, $save, $before, $target, $variants, $pots): void {
+            DB::transaction(function () use ($article, $organization, $save, $before, $target, $variants, $pots): void {
                 $this->lockBooks($variants, $pots);
+                $this->lockAndRefresh($article);
                 $this->assertSwitchable($before, $target, $variants, 'valuation_method');
                 $save();
                 $this->carryOver($before, $target, $organization, $variants);
-            });
+            }, DeadlockRetry::ATTEMPTS);
         });
     }
 
     /**
-     * Ein Wechsel je Organisation zur Zeit (MVP-1909). Keine Sperre der Organisationszeile: jede Buchung nimmt sie über
-     * ihren Fremdschlüssel mit und hielte dabei schon den Bestand, auf den der Wechsel wartet.
+     * Träger des Verfahrens (Organisation oder Artikel), gesperrt neu gelesen — nach dem Bestand, denn jede Buchung hält
+     * ihn geteilt, sobald sie ihren Topf hat ({@see ValuationMethodResolver::lockedMethodForVariant()}). So ist auch der
+     * Erstzugang in einen Topf fertig, den der Wechsel noch nicht kannte, und ein wiederholter Durchlauf speichert wieder.
+     */
+    private function lockAndRefresh(Organization|Article $holder): void {
+        $locked = $holder->newQueryWithoutScopes()->whereKey($holder->getKey())->lockForUpdate()->firstOrFail();
+        $holder->setRawAttributes($locked->getAttributes())->syncOriginal();
+    }
+
+    /**
+     * Ein Wechsel je Organisation zur Zeit (MVP-1909).
      *
      * @template TResult
      *

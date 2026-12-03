@@ -17,8 +17,7 @@ use App\Enums\User\Permission;
 use App\Mail\ManagementDigestMail;
 use App\Models\Platform\{Organization, User};
 use App\Services\Reporting\ManagementReportPdf;
-use App\Support\CarbonFmt;
-use Carbon\CarbonImmutable;
+use App\Support\{CarbonFmt, Tz};
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\{App, Mail};
 use Spatie\Permission\PermissionRegistrar;
@@ -37,10 +36,9 @@ class ManagementDigestCommand extends Command {
     protected $description = 'Versendet den Leitungsbericht als PDF an die berechtigten Empfänger (Feature 184)';
 
     public function handle(ManagementReportPdf $report): int {
-        $to = CarbonImmutable::yesterday();
-        $from = $to->startOfMonth();
-
-        $failures = $this->forEachOrganization(function (Organization $organization) use ($report, $from, $to): void {
+        $failures = $this->forEachOrganization(function (Organization $organization) use ($report): void {
+            $to = Tz::today($organization)->subDay();
+            $from = $to->startOfMonth();
             // Konsole ohne Spatie-Team-Kontext — ohne ihn fänden die Rechteprüfungen keine Org-Rollen.
             $registrar = app(PermissionRegistrar::class);
             $previousTeam = $registrar->getPermissionsTeamId();

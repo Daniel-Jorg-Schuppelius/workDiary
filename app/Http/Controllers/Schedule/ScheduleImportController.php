@@ -174,7 +174,7 @@ class ScheduleImportController extends Controller {
         Session::forget('schedule_import');
         Storage::disk('local')->delete($import['path']);
 
-        $message = __(':count Schichten importiert.', ['count' => $imported]);
+        $message = trans_choice(':count Schicht importiert.|:count Schichten importiert.', $imported);
         if (! empty($errors)) {
             Session::flash('import_errors', $errors);
         }

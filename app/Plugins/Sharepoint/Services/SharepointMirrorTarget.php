@@ -16,6 +16,7 @@ use App\Plugins\Sharepoint\Api\SharepointDriveClient;
 use App\Plugins\Sharepoint\Models\SharepointConnection;
 use App\Plugins\Sharepoint\SharepointPlugin;
 use App\Plugins\Support\Mirror\{MirrorConnection, MirrorTarget, RemoteFileGateway};
+use App\Plugins\Support\PluginTenantGate;
 
 /**
  * SharePoint als Ablage-Ziel des gemeinsamen Spiegel-Kerns (MVP-330,
@@ -35,7 +36,7 @@ class SharepointMirrorTarget implements MirrorTarget {
             ->where('organization_id', $organizationId)
             ->first();
 
-        return $connection instanceof SharepointConnection && $connection->isActive() ? $connection : null;
+        return $connection instanceof SharepointConnection && $connection->isActive() && ! PluginTenantGate::switchedOff($this->pluginId(), $organizationId) ? $connection : null;
     }
 
     public function gatewayFor(MirrorConnection $connection): RemoteFileGateway {

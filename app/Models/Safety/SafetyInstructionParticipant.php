@@ -14,6 +14,7 @@ use App\Casts\IpAddressCast;
 use App\Enums\Safety\InstructionSignatureMethod;
 use App\Models\Concerns\{Auditable, BelongsToOrganization, HasSqid};
 use App\Models\Platform\User;
+use App\Support\Tz;
 use CommonToolkit\ValueObjects\IpAddress;
 use Database\Factories\Safety\SafetyInstructionParticipantFactory;
 use Illuminate\Database\Eloquent\{Builder, Model};
@@ -74,7 +75,7 @@ class SafetyInstructionParticipant extends Model {
     }
 
     public function isDueOverdue(): bool {
-        return $this->next_due_on !== null && $this->next_due_on->isPast() && ! $this->next_due_on->isToday();
+        return Tz::isDayOver($this->next_due_on);
     }
 
     /** @return BelongsTo<SafetyInstruction, $this> */

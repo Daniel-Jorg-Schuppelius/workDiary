@@ -110,7 +110,7 @@ class PaymentReconciliationController extends Controller {
 
         return redirect()
             ->route('finance.reconciliation.show', $first->sqid)
-            ->with('success', __('bank.import.flash.imported', ['count' => array_sum(array_map(static fn(BankStatement $s): int => (int) $s->tx_count, $statements))]));
+            ->with('success', trans_choice('bank.import.flash.imported', array_sum(array_map(static fn(BankStatement $s): int => (int) $s->tx_count, $statements))));
     }
 
     public function show(BankStatement $statement): View {

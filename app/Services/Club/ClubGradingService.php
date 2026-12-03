@@ -16,6 +16,7 @@ use App\Enums\Club\{ClubCountingBasis, ClubEventKind, ClubGradeSource, ClubGradi
 use App\Models\Club\{ClubGrade, ClubGradeRequirement, ClubGradingSystem, ClubGradingVersion, ClubMember, ClubMemberGrade, ClubMemberProof};
 use App\Models\Platform\{Organization, User};
 use App\Support\Query\DateRange;
+use App\Support\Tz;
 use Carbon\{CarbonImmutable, CarbonInterface};
 use CommonToolkit\Helper\Data\{NumberHelper, StringHelper};
 use Illuminate\Database\Eloquent\Builder;
@@ -231,7 +232,7 @@ class ClubGradingService {
         if ($version === null) {
             return null;
         }
-        $current = $this->currentGrade($member, $system, $on ?? CarbonImmutable::today(), $releasedOnly);
+        $current = $this->currentGrade($member, $system, $on ?? Tz::today(), $releasedOnly);
         $currentRank = $current?->grade->rank ?? -1;
         /** @var ClubGrade|null $next */
         $next = $system->grades()->where('is_active', true)->where('rank', '>', $currentRank)->orderBy('rank')->first();
@@ -305,7 +306,7 @@ class ClubGradingService {
             // Neuer Grad → Gruppenkriterien neu bewerten (Wechselvorschlag, keine automatische Entfernung).
             $organization = Organization::query()->whereKey($member->organization_id)->first();
             if ($organization !== null) {
-                $this->groups->refreshProposals($organization, CarbonImmutable::today(), $member);
+                $this->groups->refreshProposals($organization, Tz::today(), $member);
                 // Gestaltung der Bescheinigung mit der Verleihung festhalten (MVP-1624).
                 app(\App\Services\DocumentDesign\DocumentDesignRenderer::class)->snapshot($awarded, \App\Enums\DocumentDesign\RenderDocumentKind::Certificate, $organization, user: $actor);
             }

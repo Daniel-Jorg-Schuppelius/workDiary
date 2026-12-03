@@ -52,7 +52,7 @@ return [
         'confirmed_title' => 'Créneau confirmé',
         'confirmed_text' => 'Nous nous réjouissons de l\'entretien du :when avec :org. Une confirmation avec entrée de calendrier est en route.',
         'flash' => [
-            'sent' => 'Invitation avec :count créneaux envoyée.',
+            'sent' => 'Invitation avec :count créneau envoyée.|Invitation avec :count créneaux envoyée.',
         ],
         'error' => [
             'no_email' => 'Aucune adresse e-mail valide pour cette candidature.',

@@ -57,7 +57,7 @@
                     @csrf
                     <input type="hidden" name="entry_type" value="{{ $selectedType?->sqid }}">
                     <input type="hidden" name="period_key" value="{{ $period?->key() }}">
-                    <x-button type="submit" tone="primary" size="sm" icon="event_repeat">{{ __('diary.follow_up.bulk.submit', ['count' => $creatable]) }}</x-button>
+                    <x-button type="submit" tone="primary" size="sm" icon="event_repeat">{{ trans_choice('diary.follow_up.bulk.submit', $creatable) }}</x-button>
                 </form>
             @endif
         </div>

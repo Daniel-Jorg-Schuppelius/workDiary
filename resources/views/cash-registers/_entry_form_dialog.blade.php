@@ -20,7 +20,7 @@
     size="md">
 
     <x-form-group :legend="__('Buchung')" icon="payments" tone="primary" cols="2">
-        <x-input-field name="booked_on" type="date" :label="__('Datum')" required :value="old('booked_on', now()->format('Y-m-d'))" />
+        <x-input-field name="booked_on" type="date" :label="__('Datum')" required :value="old('booked_on', \App\Support\Tz::today()->format('Y-m-d'))" />
         <x-select-field name="direction" :label="__('Richtung')" required>
             <option value="in" @selected(old('direction', 'in') === 'in')>{{ __('Einnahme') }}</option>
             <option value="out" @selected(old('direction') === 'out')>{{ __('Ausgabe') }}</option>

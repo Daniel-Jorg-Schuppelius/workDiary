@@ -18,7 +18,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Migration\{AccountingMigrationItem, AccountingMigrationRun};
 use App\Models\Platform\{Organization, User};
 use App\Services\AccountingMigration\AccountingMigrationService;
-use App\Support\ErrorText;
+use App\Support\{ErrorText, Tz};
 use Carbon\CarbonImmutable;
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Support\Facades\Auth;
@@ -71,7 +71,7 @@ class AccountingMigrationController extends Controller {
         $data = $request->validate([
             'areas' => ['required', 'array', 'min:1'],
             'areas.*' => ['string', Rule::enum(MigrationDataArea::class)],
-            'cutover_on' => ['nullable', 'date', 'after_or_equal:today'],
+            'cutover_on' => ['nullable', 'date', 'after_or_equal:' . Tz::today()->toDateString()],
             // Richtung ist frei wählbar (MVP-653): Quelle ≠ Ziel.
             'source' => ['required', 'string', Rule::enum(MigrationProvider::class)],
             'target' => ['required', 'string', Rule::enum(MigrationProvider::class), 'different:source'],

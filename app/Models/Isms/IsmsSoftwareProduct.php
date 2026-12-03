@@ -13,6 +13,7 @@ namespace App\Models\Isms;
 use App\Enums\Isms\{SoftwareCategory, SupportStatus};
 use App\Models\Concerns\{Auditable, BelongsToOrganization, HasSqid, Searchable};
 use App\Models\Platform\User;
+use App\Support\Tz;
 use Database\Factories\Isms\IsmsSoftwareProductFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -87,19 +88,19 @@ class IsmsSoftwareProduct extends Model {
     public function scopeEolReached(Builder $query): Builder {
         return $query
             ->whereNotNull('eol_on')
-            ->whereDate('eol_on', '<=', now()->toDateString());
+            ->whereDate('eol_on', '<=', Tz::today()->toDateString());
     }
 
     /** EOL erreicht/überschritten? (Listen-Badge) */
     public function eolReached(): bool {
-        return $this->eol_on !== null && $this->eol_on->startOfDay()->lte(now()->startOfDay());
+        return $this->eol_on !== null && $this->eol_on->startOfDay()->lte(Tz::today());
     }
 
     /** EOL steht innerhalb der nächsten 90 Tage an (Warn-Badge in der Liste). */
     public function eolSoon(): bool {
         return $this->eol_on !== null
             && ! $this->eolReached()
-            && $this->eol_on->startOfDay()->lt(now()->startOfDay()->addDays(90));
+            && $this->eol_on->startOfDay()->lt(Tz::today()->addDays(90));
     }
 
     /** @return list<string> */

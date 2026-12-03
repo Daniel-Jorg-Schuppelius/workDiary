@@ -173,7 +173,7 @@ return [
             'none_message' => 'Für diese Eintragsart gibt es in :period keine Aufträge.',
             'summary' => ':count Aufträge in :from, davon :creatable neu für :to.',
             'limit' => 'Es werden höchstens :limit Aufträge auf einmal verarbeitet.',
-            'submit' => ':count Aufträge anlegen',
+            'submit' => ':count Auftrag anlegen|:count Aufträge anlegen',
             'column' => [
                 'source' => 'Auftrag',
                 'target' => 'Neue Periode',

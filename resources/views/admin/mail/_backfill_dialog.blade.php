@@ -20,7 +20,7 @@
 >
     <p class="text-sm">{{ __('mail.backfill.intro', ['folder' => $connection->folder]) }}</p>
     <x-input-field name="fetch_since" type="date" :label="__('mail.field.fetch_since')" required
-                   :value="old('fetch_since', now()->subMonth()->toDateString())" :max="now()->toDateString()" />
+                   :value="old('fetch_since', \App\Support\Tz::today()->subMonth()->toDateString())" :max="\App\Support\Tz::today()->toDateString()" />
     <ul class="list-disc space-y-1 pl-5 text-xs text-muted">
         <li>{{ __('mail.backfill.note_folder') }}</li>
         <li>{{ __('mail.backfill.note_inbox') }}</li>

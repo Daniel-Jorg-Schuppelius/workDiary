@@ -15,6 +15,7 @@ use App\Models\Classification\EntryType;
 use App\Models\Concerns\{Auditable, BelongsToOrganization, HasSqid};
 use App\Models\Customer\Customer;
 use App\Support\Query\DateRange;
+use App\Support\Tz;
 use Database\Factories\Protocol\ProtocolTemplateFactory;
 use Illuminate\Database\Eloquent\{Builder, Model};
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -89,11 +90,11 @@ class ProtocolTemplate extends Model {
      * @return Builder<self>
      */
     public function scopeUsable(Builder $query): Builder {
-        $tomorrow = DateRange::dayAfter(now());
+        $tomorrow = DateRange::dayAfter(Tz::today());
 
         return $query->where('is_active', true)
             ->where(fn (Builder $q) => $q->whereNull('valid_from')->orWhere('valid_from', '<', $tomorrow))
-            ->where(fn (Builder $q) => $q->whereNull('valid_until')->orWhere('valid_until', '>=', now()->toDateString()));
+            ->where(fn (Builder $q) => $q->whereNull('valid_until')->orWhere('valid_until', '>=', Tz::today()->toDateString()));
     }
 
     /** Leere Zuordnung passt überall; sonst müssen Auftragsart und Kunde stimmen. */

@@ -109,6 +109,10 @@ use Tests\TestCase;
  * Angepasst 2026-11-12 (Feature 197): einziges Delta ist `/kundenfristen` im
  * Tagesgeschäft nach dem Leistungsplan (`enterprise_admin`, `free_admin`; Recht
  * „Kundenfristen ansehen“) — die Übersicht hatte keinen Menüeintrag.
+ * Angepasst 2026-12-02 (`MVP-1934`): einziges Delta ist
+ * `/finanzen/zahlungsabgleich` in `enterprise_admin/sidebar` — auf den Seiten
+ * „Bankauszug“ und „Bankkonten“ leuchtete „Faktura-Übergabe“, weil der
+ * Zahlungsabgleich keinen eigenen Eintrag hatte.
  */
 class NavigationGoldenTest extends TestCase {
     use RefreshDatabase;

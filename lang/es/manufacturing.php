@@ -145,6 +145,7 @@ return [
         'title' => 'Órdenes de fabricación',
         'subtitle' => 'Planificar, liberar y notificar órdenes de fabricación/montaje.',
         'empty' => 'Aún no hay órdenes de fabricación.',
+        'materials_empty' => 'No hay material previsto para esta orden.',
         'action' => [
             'create' => 'Crear orden',
             'release' => 'Liberar',
@@ -195,7 +196,7 @@ return [
             'resumed' => 'Orden de nuevo en curso.',
             'deliver_needs_variant_warehouse' => 'La entrega requiere una variante y un almacén.',
             'consumed' => 'Consumo registrado.',
-            'consumed_without_serials' => 'Consumo registrado, pero solo se indicaron :chosen de :qty números de serie. Los demás números siguen «En stock».',
+            'consumed_without_serials' => 'Consumo registrado, pero no se indicó un número de serie para cada pieza (:chosen de :qty). Los números no indicados siguen «En stock».',
             'consume_not_allowed' => 'El consumo solo es posible para órdenes liberadas o en curso.',
         ],
         'error' => [

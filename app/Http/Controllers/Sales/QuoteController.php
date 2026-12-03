@@ -18,7 +18,7 @@ use App\Models\Customer\Customer;
 use App\Models\Platform\User;
 use App\Models\Sales\{Quote, QuoteItem};
 use App\Services\Invoicing\QuoteService;
-use App\Support\ErrorText;
+use App\Support\{ErrorText, Tz};
 use CommonToolkit\Helper\Data\CryptoHelper;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\{RedirectResponse, Request};
@@ -70,7 +70,7 @@ class QuoteController extends Controller {
             'lead_id' => ['nullable', 'integer', new \App\Rules\ExistsInCurrentOrganization('leads')],
             'customer_id' => ['required', 'integer', new \App\Rules\ExistsInCurrentOrganization('customers')],
             'project_id' => ['nullable', 'integer', new \App\Rules\ExistsInCurrentOrganization('projects')],
-            'valid_until' => ['nullable', 'date', 'after:today'],
+            'valid_until' => ['nullable', 'date', 'after:' . Tz::today()->toDateString()],
             'terms' => ['nullable', 'string', 'max:5000'],
             // MVP-1053: leer = Regel der Organisation.
             'labour_cost_disclosure' => ['nullable', 'in:0,1'],

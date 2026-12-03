@@ -58,13 +58,15 @@ return [
     'flash' => [
         'sent' => 'Prüfauftrag an :email gesendet.',
         'decided' => 'Entscheidung gespeichert.',
-        'taken_over' => ':count Prüfnachweise übernommen.',
+        'taken_over' => ':count Prüfnachweis übernommen.|:count Prüfnachweise übernommen.',
+        'released' => ':count Prüftermin ohne Ergebnis ist wieder planbar.|:count Prüftermine ohne Ergebnis sind wieder planbar.',
         'cancelled' => 'Auftrag storniert.',
         'offered' => 'Vielen Dank, Ihr Angebot ist eingegangen.',
         'reported' => 'Vielen Dank, die Ergebnisse sind eingegangen.',
     ],
     'error' => [
         'no_schedules' => 'Bitte mindestens einen offenen Prüftermin wählen.',
+        'held' => 'Der Prüftermin von „:asset“ steht schon im vergebenen Prüfauftrag „:order“. Stornieren Sie zuerst diesen Auftrag oder wählen Sie den Termin ab.',
         'nothing_reported' => 'Bitte mindestens ein Ergebnis angeben.',
         'transition' => 'Der Auftrag kann nicht von „:from“ nach „:to“ wechseln.',
     ],

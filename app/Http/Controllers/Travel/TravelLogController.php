@@ -21,9 +21,8 @@ use App\Models\Platform\User;
 use App\Models\Project\Project;
 use App\Models\Travel\TravelLog;
 use App\Services\Travel\{LogbookRules, TravelLogService};
-use App\Support\{CsvExport, SortableQuery, Sqid};
+use App\Support\{CsvExport, SortableQuery, Sqid, Tz};
 use App\Support\Query\DateRange;
-use Carbon\CarbonImmutable;
 use CommonToolkit\Helper\Data\NumberHelper;
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Support\Facades\{Auth, Gate};
@@ -104,7 +103,7 @@ class TravelLogController extends Controller {
         return view('travel-logs._form_dialog', array_merge($this->formOptions(), [
             'log' => null,
             'correcting' => $correcting,
-            'date' => $correcting?->date?->toDateString() ?? $request->date('date')?->toDateString() ?? CarbonImmutable::today()->toDateString(),
+            'date' => $correcting?->date?->toDateString() ?? $request->date('date')?->toDateString() ?? Tz::today()->toDateString(),
         ]));
     }
 

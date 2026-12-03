@@ -13,9 +13,10 @@ namespace App\Services\Numbering;
 use App\Enums\Numbering\NumberScope;
 use App\Models\Numbering\{NumberFormat, NumberSequence};
 use App\Models\Platform\Organization;
+use App\Support\{OrganizationContext, Tz};
 use Carbon\CarbonInterface;
-use Illuminate\Support\{Carbon, Str};
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 /**
  * Zentrale Vergabe konfigurierbarer, mandantenspezifischer Nummernkreise
@@ -42,7 +43,7 @@ class NumberSequenceService {
             return $this->draftNumber();
         }
 
-        $when ??= Carbon::now();
+        $when ??= $this->localDay($organization);
         $format = $this->resolveFormat($orgId, $scope);
         $period = $format->reset_per_year ? $when->format('Y') : null;
 
@@ -62,7 +63,7 @@ class NumberSequenceService {
             return $this->draftNumber();
         }
 
-        $when ??= Carbon::now();
+        $when ??= $this->localDay($organization);
         $format = $this->resolveFormat($orgId, $scope);
         $period = $format->reset_per_year ? $when->format('Y') : null;
 
@@ -171,6 +172,16 @@ class NumberSequenceService {
 
             return $existing;
         }
+    }
+
+    /** Jahr der Nummer und Belegdatum kommen vom selben Tag: dem Ortstag der Organisation (MVP-1941). */
+    private function localDay(Organization|int $organization): CarbonInterface {
+        if ($organization instanceof Organization) {
+            return Tz::today($organization);
+        }
+        $bound = OrganizationContext::current();
+
+        return Tz::today($bound !== null && (int) $bound->id === $organization ? $bound : Organization::query()->find($organization));
     }
 
     private function compose(NumberFormat $format, CarbonInterface $when, int $sequenceValue): string {

@@ -115,16 +115,27 @@
                                 <div>
                                     {{ $line->account->number }} · {{ $line->role->label() }} ·
                                     {{ (float) $line->debit > 0 ? __('accounting.ledger.column.debit') : __('accounting.ledger.column.credit') }}
-                                    {{ (float) $line->debit > 0 ? $line->debit : $line->credit }}
+                                    {{ \CommonToolkit\Helper\Data\NumberHelper::toGermanFormat((string) ((float) $line->debit > 0 ? $line->debit : $line->credit), 2, withThousandsSeparator: true) }}
                                 </div>
                             @endforeach
-                            <div class="mt-1 opacity-60">{{ $proposal->ruleVersion }}</div>
+                            @php($rules = array_intersect_key($ruleReferences, array_flip($proposal->ruleTags())))
+                            @if ($rules !== [])
+                                <div class="mt-1 opacity-60" title="{{ $proposal->ruleVersion }}">
+                                    {{ __('accounting.inbox.rules') }}
+                                    @foreach ($rules as $rule)
+                                        @php($ruleLabel = __('accounting.inbox.rule', ['role' => $rule->role->label(), 'account' => $rule->account?->number ?? '—', 'version' => $rule->version]))
+                                        @if ($canConfigure)
+                                            <a href="{{ route('finance.accounting.rules.edit', $rule) }}" class="link" data-entry-modal-trigger>{{ $ruleLabel }}</a>@else{{ $ruleLabel }}@endif{{ $loop->last ? '' : ',' }}
+                                    @endforeach
+                                </div>
+                            @endif
                         @elseif ($entry)
                             <span>{{ $entry->memo }}</span>
                         @endif
                     </td>
                     <td class="text-right font-mono">
-                        {{ $proposal?->debitTotal() ?? $entry?->debitTotal()?->getAmount() ?? '—' }}
+                        @php($total = $proposal?->debitTotal() ?? $entry?->debitTotal()?->getAmount())
+                        {{ $total !== null ? \CommonToolkit\Helper\Data\NumberHelper::toGermanFormat((string) $total, 2, withThousandsSeparator: true) : '—' }}
                     </td>
                     <td>
                         <x-posting-state :state="$item['state']" />

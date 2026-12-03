@@ -152,7 +152,7 @@ class ContractService implements ContractObligationSink {
      *   einer vereinbarten Mindestlaufzeit (starts_on + min_term_months).
      */
     public function nextTerminationDate(Contract $contract, ?CarbonInterface $from = null): Carbon {
-        $from = $from !== null ? Carbon::instance($from)->startOfDay() : Carbon::today();
+        $from = $from !== null ? Carbon::instance($from)->startOfDay() : Carbon::instance(Tz::today());
         $notice = max(0, (int) ($contract->notice_period_days ?? 0));
 
         if ($contract->term_kind === ContractTermKind::Fixed && $contract->ends_on !== null) {
@@ -350,7 +350,7 @@ class ContractService implements ContractObligationSink {
                     'reopened' => false,
                 ];
                 // Nachfrist: der Scan liest nur offene Pflichten, eine versäumte bliebe sonst ohne Erinnerung.
-                if ($obligation->status === ContractObligationStatus::Missed && ! $obligation->due_on->copy()->endOfDay()->isPast()) {
+                if ($obligation->status === ContractObligationStatus::Missed && ! Tz::isDayOver($obligation->due_on)) {
                     $this->assertStatusTransition($obligation->status, ContractObligationStatus::Open);
                     $obligation->status = ContractObligationStatus::Open;
                     $rescheduled['reopened'] = true;
@@ -454,7 +454,7 @@ class ContractService implements ContractObligationSink {
                 continue;
             }
 
-            if ($obligation->due_on->endOfDay()->isPast()) {
+            if (Tz::isDayOver($obligation->due_on, $organization)) {
                 $obligation->forceFill(['status' => ContractObligationStatus::Missed])->save();
                 $contract->audit('contract.obligationMissed', ['obligation_id' => $obligation->id]);
             }

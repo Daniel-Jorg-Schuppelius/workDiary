@@ -17,6 +17,7 @@ use App\Services\Reporting\Contracts\ManagementKpiSource;
 use App\Services\Reporting\Dto\ManagementKpi;
 use App\Services\WorkQueue\Dto\WorkItem;
 use App\Services\WorkQueue\WorkQueue;
+use App\Support\Tz;
 use Carbon\CarbonImmutable;
 
 /**
@@ -39,7 +40,7 @@ final class DormantWorkKpiSource implements ManagementKpiSource {
     }
 
     public function kpis(User $viewer, Organization $organization, CarbonImmutable $from, CarbonImmutable $to): array {
-        $now = CarbonImmutable::now();
+        $now = Tz::now();
         $threshold = $this->queue->dormantDays($organization);
         $tracked = array_values(array_filter(
             $this->queue->itemsFor($viewer, $organization, now: $now),

@@ -17,6 +17,7 @@ use App\Models\Concerns\{Auditable, BelongsToOrganization, HasContactAndBankDeta
 use App\Models\Contracts\ContactDetailsHolder;
 use App\Models\Platform\User;
 use App\Support\Crypto\BlindIndex;
+use App\Support\Tz;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\{BelongsTo, HasMany, HasOne, MorphMany};
@@ -157,7 +158,7 @@ class JobApplication extends Model implements ContactDetailsHolder {
     public function hasValidTalentPoolConsent(): bool {
         return $this->consent_talent_pool_at !== null
             && $this->consent_expires_on !== null
-            && $this->consent_expires_on->gte(now()->startOfDay());
+            && ! Tz::isDayOver($this->consent_expires_on);
     }
 
     /**

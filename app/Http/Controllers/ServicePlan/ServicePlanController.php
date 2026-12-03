@@ -29,6 +29,7 @@ use App\Services\ServicePlan\Dto\{ServiceKey, ServicePlanCell, ServicePlanQuery,
 use App\Services\ServicePlan\{ServicePlanBuilder, ServicePlanPeriodCreator};
 use App\Support\{Formats, Locales, Sqid};
 use App\Support\Period\PeriodKey;
+use App\Support\Tz;
 use Carbon\CarbonImmutable;
 use CommonToolkit\Helper\Data\StringHelper;
 use Illuminate\Http\{RedirectResponse, Request, Response};
@@ -72,9 +73,9 @@ class ServicePlanController extends Controller {
     /** Dialog „Perioden des Jahres anlegen“: Leistungen unter dem Jahr aus dem Leistungsumfang. */
     public function createPeriodsDialog(Request $request): View {
         Gate::authorize('manage', CustomerServiceWaiver::class);
-        $year = (int) $request->integer('year', CarbonImmutable::today()->year);
-        $year = $year >= 2000 && $year <= 2100 ? $year : CarbonImmutable::today()->year;
-        $result = $this->builder->build($this->currentOrganization(), new ServicePlanQuery(ServicePlanQuery::VIEW_PERIODS, $year, CarbonImmutable::today()));
+        $year = (int) $request->integer('year', Tz::today()->year);
+        $year = $year >= 2000 && $year <= 2100 ? $year : Tz::today()->year;
+        $result = $this->builder->build($this->currentOrganization(), new ServicePlanQuery(ServicePlanQuery::VIEW_PERIODS, $year, Tz::today()));
 
         return view('service-plan._create_periods_dialog', [
             'services' => $result->columns,
@@ -150,7 +151,7 @@ class ServicePlanController extends Controller {
      * @return array{year: int, year_param: string, responsible: string|null, state: string|null, group: string|null, group_id: int|null, q: string|null, services: list<string>, rule_set: string|null, customer: string|null, customer_id: int|null}
      */
     private function filters(Request $request, string $view, Organization $organization): array {
-        $current = CarbonImmutable::today()->year;
+        $current = Tz::today()->year;
         $yearParam = StringHelper::trimToNull($request->query('year')) ?? ($view === ServicePlanQuery::VIEW_YEAR ? 'previous' : 'current');
         $year = match (true) {
             $yearParam === 'previous' => $current - 1,
@@ -211,7 +212,7 @@ class ServicePlanController extends Controller {
         return new ServicePlanQuery(
             view: $view,
             year: (int) $filters['year'],
-            today: CarbonImmutable::today(),
+            today: Tz::today(),
             responsibleIds: $responsibleIds,
             unassigned: $filters['responsible'] === 'none',
             visibleToIds: $viewAll ? null : $this->actsFor->assigneeIds($viewer),
@@ -257,7 +258,7 @@ class ServicePlanController extends Controller {
 
     /** @return array<int|string, string> Wert → Bezeichnung (Vorjahr und laufendes Jahr relativ, damit gespeicherte Ansichten mitwandern) */
     private function years(): array {
-        $current = CarbonImmutable::today()->year;
+        $current = Tz::today()->year;
         $years = [
             'previous' => (string) __('service_plan.filter.previous_year', ['year' => $current - 1]),
             'current' => (string) __('service_plan.filter.current_year', ['year' => $current]),

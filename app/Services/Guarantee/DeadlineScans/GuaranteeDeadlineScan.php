@@ -18,6 +18,7 @@ use App\Models\Platform\User;
 use App\Services\Guarantee\GuaranteeService;
 use App\Services\Notification\DeadlineScans\{AbstractDeadlineScan, DeadlineScanOptions};
 use App\Services\Notification\NotificationDispatcher;
+use App\Support\Tz;
 use Illuminate\Support\Carbon;
 use RuntimeException;
 
@@ -41,7 +42,7 @@ class GuaranteeDeadlineScan extends AbstractDeadlineScan {
     }
 
     public function run(NotificationDispatcher $dispatcher, DeadlineScanOptions $options): int {
-        $today = Carbon::today();
+        $today = Tz::today();
         $expiringDays = $options->expiringDays;
         // Befristung überschritten: Die Sicherheit besteht nicht mehr, der Status folgt (MVP-1561).
         Guarantee::query()->pastExpiry()->lazyById(200)->each(function (Guarantee $guarantee): void {

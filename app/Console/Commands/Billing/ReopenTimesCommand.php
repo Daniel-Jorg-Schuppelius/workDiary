@@ -16,6 +16,7 @@ use App\Models\Customer\Customer;
 use App\Models\Platform\Organization;
 use App\Models\Time\TimeEntry;
 use App\Support\{MorphMap, Sqid};
+use App\Support\Tz;
 use CommonToolkit\Helper\Data\DateHelper;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Builder;
@@ -81,7 +82,7 @@ class ReopenTimesCommand extends Command {
             }
         }
 
-        if ($from > now()->toDateString()) {
+        if ($from > Tz::today()->toDateString()) {
             $this->warn(sprintf('Hinweis: --from=%s liegt in der Zukunft — es wird nichts zu öffnen geben.', $from));
         }
 

@@ -13,6 +13,7 @@ namespace App\Models\Form;
 use App\Enums\Form\FormTemplateStatus;
 use App\Models\Concerns\{Auditable, BelongsToOrganization, HasSqid};
 use App\Models\Platform\User;
+use App\Support\Tz;
 use Database\Factories\Form\FormTemplateFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -90,7 +91,7 @@ class FormTemplate extends Model {
      * @return Builder<self>
      */
     public function scopeActive(Builder $query): Builder {
-        $today = now()->toDateString();
+        $today = Tz::today()->toDateString();
 
         return $query->where('status', FormTemplateStatus::Active->value)
             ->where(fn(Builder $q) => $q->whereNull('valid_from')->orWhereDate('valid_from', '<=', $today))

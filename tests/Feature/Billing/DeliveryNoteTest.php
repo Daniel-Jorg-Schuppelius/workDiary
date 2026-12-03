@@ -30,6 +30,7 @@ use App\Services\Invoicing\QuoteService;
 use App\Services\Manufacturing\{DeliveryService, ManufacturingOrderService};
 use App\Services\Numbering\NumberSequenceService;
 use App\Services\Sales\OrderConfirmationService;
+use App\Support\Tz;
 use GuzzleHttp\Psr7\Response as Psr7Response;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -195,7 +196,7 @@ final class DeliveryNoteTest extends TestCase {
         $body = json_decode((string) $fake->recorded()[0]['request']->getBody(), true);
         $this->assertSame(['Pumpe P-200', 'Montage'], array_column($body['lineItems'], 'name'));
         $this->assertEquals([
-            'voucherDate' => now()->format('Y-m-d\\TH:i:s.vP'),
+            'voucherDate' => Tz::now()->format('Y-m-d\\TH:i:s.vP'),
             'address' => ['contactId' => 'e5b7a6c4-1f2d-4c3b-9a8e-7d6c5b4a3f21'],
             'lineItems' => $note->items->map(static fn ($item): array => [
                 'type' => 'custom',

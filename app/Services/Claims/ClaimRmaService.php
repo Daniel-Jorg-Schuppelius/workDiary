@@ -20,6 +20,7 @@ use App\Models\Platform\User;
 use App\Services\Claims\Contracts\RmaStockHandler;
 use App\Services\Concerns\AssertsStatusTransition;
 use App\Services\Numbering\NumberSequenceService;
+use App\Support\Database\DeadlockRetry;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -81,6 +82,7 @@ class ClaimRmaService {
                 'stock_state' => $state,
                 'condition_note' => $attributes['condition_note'] ?? $rma->condition_note,
             ]);
+            $this->stock->lockStock($rma);
             $rma->forceFill([
                 'status' => ClaimRmaStatus::Received->value,
                 'received_at' => now(),
@@ -91,7 +93,7 @@ class ClaimRmaService {
             $rma->stockBooked = $this->stock->bookReturn($rma, $state->value, $actor);
 
             return $rma;
-        });
+        }, DeadlockRetry::ATTEMPTS);
     }
 
     /**
@@ -171,7 +173,7 @@ class ClaimRmaService {
             ])->save();
 
             return $rma;
-        });
+        }, DeadlockRetry::ATTEMPTS);
     }
 
     /**

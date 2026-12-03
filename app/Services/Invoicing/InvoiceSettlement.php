@@ -18,7 +18,7 @@ use App\Models\Accounting\{AccountingEntry, AccountingOpenItem};
 use App\Models\Finance\{CashEntry, PaymentAllocation};
 use App\Models\Invoicing\{Invoice, OnlinePayment};
 use App\Models\Scopes\OrganizationScope;
-use App\Support\MorphMap;
+use App\Support\{MorphMap, Tz};
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
@@ -70,7 +70,7 @@ final class InvoiceSettlement {
 
         if ($to !== $from && $from->canTransitionTo($to)) {
             $invoice->status = $to;
-            $invoice->paid_on = $to === InvoiceStatus::Paid ? Carbon::instance($paidOn ?? now()) : null;
+            $invoice->paid_on = $to === InvoiceStatus::Paid ? Carbon::instance($paidOn ?? Tz::today($invoice->organization)) : null;
             // Mit Modellereignissen: der Statuswechsel ist die Naht für invoice.paid, Provision und Audit.
             $invoice->save();
 

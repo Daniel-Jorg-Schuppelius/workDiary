@@ -111,7 +111,7 @@ class HelpdeskReportExportController extends Controller {
         // A9: Audit läuft in csvWithMetadata; Audit-Code bleibt ohne Versions-Suffix.
         return $this->csvWithMetadata(
             $rows,
-            sprintf('helpdesk_%s_%s.csv', $metric, now()->format('Ymd')),
+            sprintf('helpdesk_%s_%s.csv', $metric, Tz::today()->format('Ymd')),
             'helpdesk_' . $metric . '_v' . HelpdeskMetricsService::METRIC_VERSION,
             $filters,
             $request,
@@ -135,7 +135,7 @@ class HelpdeskReportExportController extends Controller {
             'fcr' => $this->metrics->fcrAndReopens($from, $to),
             'aging' => $this->metrics->agingHistogram(),
             'satisfaction' => $this->metrics->satisfaction($from, $to),
-        ], sprintf('helpdesk_bericht_%s.pdf', now()->format('Ymd')), request: $request, reportCode: 'helpdesk_report', filters: $filters);
+        ], sprintf('helpdesk_bericht_%s.pdf', Tz::today()->format('Ymd')), request: $request, reportCode: 'helpdesk_report', filters: $filters);
     }
 
     /**
@@ -147,8 +147,8 @@ class HelpdeskReportExportController extends Controller {
         // W2.1: einheitlicher Parameter-Guard, fachlicher 8-Wochen-Default bleibt
         // (identisch zur Berichtsseite, damit Export und Ansicht deckungsgleich sind).
         [$from, $to] = $this->resolveRangeWithDefault($request, static fn (): array => [
-            \Carbon\CarbonImmutable::now()->subWeeks(8)->startOfWeek(),
-            \Carbon\CarbonImmutable::now(),
+            Tz::today()->subWeeks(8)->startOfWeek(),
+            Tz::today()->endOfDay(),
         ]);
 
         return [Carbon::instance($from->toDateTime()), Carbon::instance($to->toDateTime())];

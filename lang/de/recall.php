@@ -42,6 +42,8 @@ return [
         'customer' => 'Kunde',
         'quantity' => 'Menge',
         'serial' => 'Seriennummer',
+        'device' => 'Artikel oder Gerät',
+        'cause' => 'Betroffen, weil',
         'actions' => 'Aktionen',
         'claim' => 'Reklamation',
         'sent_at' => 'Versendet am',
@@ -61,8 +63,9 @@ return [
         'dispatches' => 'Versandnachweise',
     ],
     'preview' => [
-        'summary' => ':deliveries Auslieferungen betroffen, :stock Seriennummern im Lager',
+        'summary' => 'Betroffene Auslieferungen: :deliveries · Seriennummern im Lager: :stock',
         'none' => 'Keine Auslieferung in dieser Eingrenzung.',
+        'in_stock' => 'Im Lager (:place)',
     ],
     'action' => [
         'create' => 'Rückruf anlegen',
@@ -118,7 +121,7 @@ return [
         'saved' => 'Rückrufaktion gespeichert.',
         'status' => 'Status: :status.',
         'item' => 'Stand gespeichert.',
-        'notified' => ':count Kunden angeschrieben.',
+        'notified' => ':count Kunde angeschrieben.|:count Kunden angeschrieben.',
         'without_email' => 'Ohne gültige E-Mail, bitte anders informieren: :customers',
         'claim' => 'Reklamation :number für den Rücklauf eröffnet.',
     ],
@@ -136,6 +139,13 @@ return [
         'body' => "Guten Tag :name,\n\nwir rufen folgendes Produkt zurück: :product.\n\n:message",
         'default_message' => 'Bitte verwenden Sie das Produkt nicht weiter und nehmen Sie Kontakt mit uns auf; wir besprechen Rücksendung oder Austausch.',
         'serials' => 'Betroffene Seriennummern: :serials',
+        'component' => 'Grund ist das enthaltene Bauteil :part.',
+    ],
+    // Verbaute Bauteile (MVP-1928).
+    'component' => [
+        'itself' => 'Dieser Artikel selbst',
+        'certain' => 'Enthält Bauteil :part, Nummer :serials (Auftrag :order).',
+        'possible' => 'Aus Auftrag :order; dort ist Bauteil :part, Nummer :serials, verbaut.',
     ],
     'claim' => [
         'title' => 'Rückruf :number: :title',

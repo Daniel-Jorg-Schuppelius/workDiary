@@ -19,8 +19,8 @@ use App\Http\Controllers\Controller;
 use App\Models\Accounting\AccountingEntry;
 use App\Models\Finance\CostCenter;
 use App\Models\Platform\Organization;
-use App\Services\Accounting\{JournalService, ManualEntryLines};
-use App\Support\Sqid;
+use App\Services\Accounting\{EntrySource, JournalService, ManualEntryLines};
+use App\Support\{Sqid, Tz};
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\{RedirectResponse, Request};
@@ -81,6 +81,7 @@ class JournalController extends Controller {
 
         return view('finance.accounting.entry', [
             'entry' => $entry->load(['lines.account', 'lines.taxCode', 'lines.costCenter', 'lines.counterparty', 'postedBy', 'reversedBy', 'reverses']),
+            'source' => app(EntrySource::class)->of($entry),
             'canPost' => Gate::allows(Permission::AccountingLedgerPost->value),
             'canPrepare' => Gate::allows(Permission::AccountingLedgerPrepare->value),
             'awaitsSecondPerson' => $actor !== null && $this->journal->awaitsSecondPerson($entry, $actor),
@@ -114,7 +115,7 @@ class JournalController extends Controller {
             'rowCount' => $this->manualLines->rowCount($rows),
             'counterparty' => $this->manualLines->counterpartyValue($lines),
             'canPost' => Gate::allows(Permission::AccountingLedgerPost->value),
-        ] + $this->manualLines->formOptions($organization, $entry?->booked_on !== null ? CarbonImmutable::parse($entry->booked_on) : CarbonImmutable::now()));
+        ] + $this->manualLines->formOptions($organization, $entry?->booked_on !== null ? CarbonImmutable::parse($entry->booked_on) : Tz::today()));
     }
 
     public function store(Request $request): RedirectResponse {

@@ -40,7 +40,7 @@
         @endforeach
     </x-select-field>
     <x-input-field name="title" :label="__('protocol.field.title')" :value="old('title', $protocol?->title)" required maxlength="180" />
-    <x-input-field name="occurred_at" type="datetime-local" :label="__('protocol.field.occurred_at')" :value="old('occurred_at', ($protocol?->occurred_at ?? now())->format('Y-m-d\TH:i'))" />
+    <x-input-field name="occurred_at" type="datetime-local" :label="__('protocol.field.occurred_at')" :value="old('occurred_at', ($protocol?->occurred_at ?? now())->orgTz()->format('Y-m-d\TH:i'))" />
     <x-select-field name="visibility" :label="__('protocol.field.visibility')">
         @foreach (\App\Enums\Protocol\ProtocolVisibility::cases() as $visibility)
             <option value="{{ $visibility->value }}" @selected(old('visibility', $protocol?->visibility?->value ?? \App\Enums\Protocol\ProtocolVisibility::Internal->value) === $visibility->value)>{{ $visibility->label() }}</option>

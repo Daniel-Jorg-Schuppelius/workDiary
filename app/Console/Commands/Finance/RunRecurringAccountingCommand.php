@@ -16,6 +16,7 @@ use App\Console\Concerns\IteratesModuleOrganizations;
 use App\Enums\Finance\AccountingSovereignty;
 use App\Models\Platform\{Organization, User};
 use App\Services\Accounting\{AccountingSovereigntyResolver, RecurringAccountingService};
+use App\Support\Tz;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
@@ -44,12 +45,13 @@ class RunRecurringAccountingCommand extends Command {
         }
 
         try {
-            $asOf = CarbonImmutable::parse((string) ($this->option('date') ?? 'today'))->startOfDay();
+            $fixed = $this->option('date') !== null ? CarbonImmutable::parse((string) $this->option('date'))->startOfDay() : null;
             $created = 0;
             $blocked = 0;
             $notified = 0;
 
             foreach (Organization::query()->orderBy('id')->cursor() as $organization) {
+                $asOf = $fixed ?? Tz::today($organization);
                 if (! $this->moduleActiveFor($organization) || $sovereignty->at($organization, $asOf) !== AccountingSovereignty::Local) {
                     continue;
                 }

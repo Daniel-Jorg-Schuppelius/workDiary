@@ -271,4 +271,6 @@ e obblighi di verifica**.
 
 ## Ordine di verifica e stato degli appuntamenti
 
-Quando accetta l'offerta di un fornitore di verifiche, gli appuntamenti dell'ordine mostrano **In corso** e il giorno concordato diventa il giorno pianificato. Un ordine annullato libera di nuovo gli appuntamenti annunciati, in corso e mancati, che mostrano poi **Pianificato**.
+Quando accetta l'offerta di un fornitore di verifiche, gli appuntamenti dell'ordine mostrano **In corso** e il giorno concordato diventa il giorno pianificato. Un ordine annullato libera di nuovo gli appuntamenti annunciati, in corso e mancati, che mostrano poi **Pianificato**. Lo stesso vale dopo **Acquisisci risultati**: gli appuntamenti per i quali il fornitore non ha comunicato alcun esito tornano su **Pianificato**, senza il giorno concordato, e si possono assegnare di nuovo.
+
+Per la stessa scadenza di verifica può interpellare più fornitori e confrontare le offerte. Si può assegnare una sola volta: dopo l’accettazione di un’offerta la scadenza non può essere scelta in un altro ordine e non si può accettare una seconda offerta. Per cambiare fornitore, annulli prima l’ordine assegnato.

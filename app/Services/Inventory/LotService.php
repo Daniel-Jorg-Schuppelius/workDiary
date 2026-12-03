@@ -14,9 +14,10 @@ namespace App\Services\Inventory;
 
 use App\Enums\Inventory\{StockLotStatus, StockMovementType, StockState};
 use App\Models\Article\ArticleVariant;
-use App\Models\Inventory\{StockLot, StockMovement, Warehouse};
+use App\Models\Inventory\{StockLot, StockMovement, StockSerial, Warehouse};
 use App\Models\Platform\{Organization, User};
 use App\Services\Concerns\AssertsStatusTransition;
+use App\Support\Database\DeadlockRetry;
 use App\Support\DecimalQty;
 use App\Support\Query\DateRange;
 use Closure;
@@ -33,6 +34,11 @@ use RuntimeException;
  * Variante (MVP-1735), den Chargenbestand führt das Lagerbuch
  * ({@see LotStockReader}). Die Sperre ist eine Buchung in den Zustand
  * „gesperrt“ je Topf; die Ware bleibt liegen.
+ *
+ * Sperrfolge Bestand → Charge (MVP-1926): ein Abgang kennt seine Chargen erst,
+ * wenn er den Bestand gesperrt gelesen hat, und jede Bewegung sperrt ihre Charge
+ * über den Fremdschlüssel. Wer eine Charge ändert, sperrt deshalb zuerst den
+ * Bestand ihrer Variante ({@see InventoryLedger::lockVariant()}).
  */
 class LotService {
     use AssertsStatusTransition;
@@ -68,8 +74,9 @@ class LotService {
      * Bestellzeile). Ohne Organisation gibt es kein Bewertungsbuch — dann nur die Menge. Einstand und Währung sind
      * die des Buchs, `$conversion` die Herkunft eines umgerechneten Einstands (MVP-1874).
      */
-    public function receiveIntoLot(ArticleVariant $variant, Warehouse $warehouse, string $qty, string $unitCost, StockLot $lot, string $currency = 'EUR', ?int $actorUserId = null, ?EnteredQuantity $entered = null, ?Model $source = null, ?ReceiptConversion $conversion = null): StockMovement {
-        return DB::transaction(function () use ($variant, $warehouse, $qty, $unitCost, $lot, $currency, $actorUserId, $entered, $source, $conversion): StockMovement {
+    public function receiveIntoLot(ArticleVariant $variant, Warehouse $warehouse, string $qty, string $unitCost, StockLot $lot, string $currency = 'EUR', ?int $actorUserId = null, ?EnteredQuantity $entered = null, ?Model $source = null, ?ReceiptConversion $conversion = null, ?StockSerial $serial = null): StockMovement {
+        return DB::transaction(function () use ($variant, $warehouse, $qty, $unitCost, $lot, $currency, $actorUserId, $entered, $source, $conversion, $serial): StockMovement {
+            $this->ledger->availableForUpdate($variant, $warehouse);
             $this->lockAndRefresh($lot);
             // Ein Zugang an eine zusammengeführte Charge läge an einer Charge, die kein Pickzettel mehr vorschlägt.
             if ($lot->status === StockLotStatus::Merged) {
@@ -85,14 +92,14 @@ class LotService {
                 return $this->ledger->post(new StockPosting(
                     $variant, $warehouse, StockState::Physical, DecimalQty::positive($qty), StockMovementType::Receipt,
                     originalQty: $entered?->originalQty, originalUnit: $entered?->originalUnit,
-                    actorUserId: $actorUserId, source: $source, stockLotId: $lot->id,
+                    actorUserId: $actorUserId, source: $source, stockLotId: $lot->id, stockSerialId: $serial?->id,
                 ));
             }
 
             // Der Manager hängt über den Durchschnitt an diesem Dienst — erst hier auflösen, sonst kreist der Container.
             return app(InventoryValuationManager::class)->forVariant($variant, $organization)
-                ->receipt($variant, $warehouse, $qty, $unitCost, $currency, $actorUserId, $source, $entered, lot: $lot, conversion: $conversion);
-        });
+                ->receipt($variant, $warehouse, $qty, $unitCost, $currency, $actorUserId, $source, $entered, lot: $lot, conversion: $conversion, serial: $serial);
+        }, DeadlockRetry::ATTEMPTS);
     }
 
     /**
@@ -102,6 +109,7 @@ class LotService {
      */
     public function block(StockLot $lot, string $reason, User $actor): StockLot {
         DB::transaction(function () use ($lot, $reason, $actor): void {
+            $this->ledger->lockVariant((int) $lot->article_variant_id);
             $this->lockAndRefresh($lot);
             $this->assertStatusTransition($lot->status, StockLotStatus::Blocked);
             $reason = $this->requireReason($reason);
@@ -114,7 +122,7 @@ class LotService {
             ])->save();
             $this->postHolds($lot, $this->withoutHeldReturns($this->lotStock->pots($lot, forUpdate: true), $this->lotStock->heldReturns($lot, forUpdate: true)), StockMovementType::LotBlock, $actor->id);
             $lot->audit('stock_lot.blocked', ['lot_no' => $lot->lot_no, 'reason' => $reason, 'actor_user_id' => $actor->id]);
-        });
+        }, DeadlockRetry::ATTEMPTS);
 
         return $lot;
     }
@@ -122,6 +130,7 @@ class LotService {
     /** Gibt eine gesperrte Charge wieder frei und bucht ihren gesperrten Saldo zurück; die Begründung steht im Audit. */
     public function unblock(StockLot $lot, string $reason, User $actor): StockLot {
         DB::transaction(function () use ($lot, $reason, $actor): void {
+            $this->ledger->lockVariant((int) $lot->article_variant_id);
             $this->lockAndRefresh($lot);
             $this->assertStatusTransition($lot->status, StockLotStatus::Active);
             $reason = $this->requireReason($reason);
@@ -134,7 +143,7 @@ class LotService {
             ])->save();
             $this->postHolds($lot, $this->lotStock->holds($lot, forUpdate: true), StockMovementType::LotRelease, $actor->id);
             $lot->audit('stock_lot.released', ['lot_no' => $lot->lot_no, 'reason' => $reason, 'actor_user_id' => $actor->id]);
-        });
+        }, DeadlockRetry::ATTEMPTS);
 
         return $lot;
     }
@@ -142,8 +151,8 @@ class LotService {
     /**
      * Bucht einen Zugang in eine Charge, der nicht scheitern darf (Rückbuchung,
      * Wiedereinlagerung): ist die Charge gesperrt, wird die Menge mitgesperrt —
-     * sonst läge der gesperrte Saldo unter dem Chargensaldo (D5). Die Charge
-     * wird vor den Bewegungen gesperrt gelesen, wie beim Sperren: entweder
+     * sonst läge der gesperrte Saldo unter dem Chargensaldo (D5). Der Aufrufer
+     * hält den Bestand, hier folgt die Charge — wie beim Sperren: entweder
      * erfasst die Sperre den Zugang oder der Zugang die Sperre.
      *
      * @param  Closure(): StockMovement  $post  bucht die Bewegungen, die letzte ist der Zugang
@@ -158,7 +167,7 @@ class LotService {
             }
 
             return $arrival;
-        });
+        }, DeadlockRetry::ATTEMPTS);
     }
 
     private function postArrivalHold(StockLot $lot, StockMovement $arrival): void {
@@ -198,6 +207,7 @@ class LotService {
         }
 
         DB::transaction(function () use ($lot, $qty, $actorUserId, $variant): void {
+            $this->ledger->lockVariant((int) $lot->article_variant_id);
             $this->lockAndRefresh($lot);
             // Bei einer gesperrten Charge bliebe die Sperrbuchung über dem Chargensaldo stehen.
             if ($lot->status !== StockLotStatus::Active) {
@@ -232,16 +242,16 @@ class LotService {
                 }
                 $remaining = $remaining->minus($take);
             }
-        });
+        }, DeadlockRetry::ATTEMPTS);
     }
 
-    /** Liest die Charge unter Zeilensperre neu ein — vor den Bewegungen, dieselbe Folge wie beim Zusammenführen. */
+    /** Liest die Charge unter Zeilensperre neu ein — nach dem Bestand, dieselbe Folge wie beim Zusammenführen. */
     private function lockAndRefresh(StockLot $lot): void {
         $locked = StockLot::query()->lockForUpdate()->find($lot->id);
         if (! $locked instanceof StockLot) {
             throw new RuntimeException((string) __('inventory.lot.flash.unknown'));
         }
-        $lot->setRawAttributes($locked->getAttributes(), true);
+        $lot->setRawAttributes($locked->getAttributes())->syncOriginal();
     }
 
     /**

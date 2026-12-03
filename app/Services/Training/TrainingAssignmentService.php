@@ -16,7 +16,7 @@ use App\Enums\Training\TrainingRequirementSubject;
 use App\Models\Platform\{Organization, Team, User, UserGroup};
 use App\Models\Safety\{SafetyInstruction, SafetyInstructionParticipant};
 use App\Models\Training\{TrainingAssignment, TrainingCourse, TrainingRequirement};
-use App\Support\MorphMap;
+use App\Support\{MorphMap, Tz};
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -61,7 +61,7 @@ class TrainingAssignmentService {
             }
         }
 
-        $today = Carbon::today();
+        $today = Tz::today();
         $created = 0;
 
         foreach ($wanted as $userId => $courses) {
@@ -114,7 +114,7 @@ class TrainingAssignmentService {
 
     /** Einzelnes Soll von Hand setzen (Sonderfall außerhalb der Matrix). */
     public function assignManually(Organization $organization, User $user, TrainingCourse $course, ?string $dueAt = null): TrainingAssignment {
-        $due = Carbon::parse($dueAt ?? Carbon::today()->addDays(30)->toDateString());
+        $due = Carbon::parse($dueAt ?? Tz::today()->addDays(30)->toDateString());
 
         /** @var TrainingAssignment $assignment */
         $assignment = TrainingAssignment::query()->withoutGlobalScopes()
@@ -221,7 +221,7 @@ class TrainingAssignmentService {
      * @param  list<int>  $keepUserIds
      */
     private function reopenDetached(SafetyInstruction $instruction, array $keepUserIds): void {
-        $today = Carbon::today()->toDateString();
+        $today = Tz::today()->toDateString();
 
         TrainingAssignment::query()->withoutGlobalScopes()
             ->where('fulfilled_instruction_id', $instruction->id)
@@ -261,7 +261,7 @@ class TrainingAssignmentService {
             ->whereNull('users.anonymized_at')
             ->where(function ($inner): void {
                 $inner->whereNull('users.employment_end_date')
-                    ->orWhere('users.employment_end_date', '>=', Carbon::today()->toDateString());
+                    ->orWhere('users.employment_end_date', '>=', Tz::today()->toDateString());
             });
 
         if ($requirement->subject_kind === TrainingRequirementSubject::Team) {

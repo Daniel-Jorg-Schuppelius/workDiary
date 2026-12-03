@@ -19,7 +19,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Accounting\{AccountingAccount, AccountingEntry, AccountingTaxCode};
 use App\Models\Finance\{BankTransaction, CostCenter};
 use App\Services\Accounting\{InternalTransferService, JournalService};
-use App\Services\Accounting\Posting\{BankBookingSuggestions, PostingInboxService, PostingSourceRegistry};
+use App\Services\Accounting\Posting\{BankBookingSuggestions, PostingInboxService, PostingRuleReferences, PostingSourceRegistry};
 use App\Support\Sqid;
 use Carbon\CarbonImmutable;
 use CommonToolkit\ValueObjects\Decimal;
@@ -43,6 +43,7 @@ class PostingInboxController extends Controller {
         private readonly JournalService $journal,
         private readonly PostingSourceRegistry $registry,
         private readonly InternalTransferService $transfers,
+        private readonly PostingRuleReferences $ruleReferences,
     ) {}
 
     public function index(Request $request): View {
@@ -73,8 +74,12 @@ class PostingInboxController extends Controller {
             $state = '';
         }
 
+        $shown = $state === '' ? $items : $items->where('state', $state)->values();
+
         return view('finance.accounting.inbox', [
-            'items' => $state === '' ? $items : $items->where('state', $state)->values(),
+            'items' => $shown,
+            'ruleReferences' => $this->ruleReferences->forProposals($organization, $shown->pluck('proposal')),
+            'canConfigure' => Gate::allows(Permission::AccountingLedgerConfigure->value),
             'state' => $state,
             'kinds' => PostingSourceKind::cases(),
             'selectedKind' => $kind,

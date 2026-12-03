@@ -15,8 +15,9 @@ namespace App\Services\Club;
 use App\Models\Club\{ClubGuardian, ClubMember};
 use App\Models\Platform\User;
 use App\Support\Query\DateRange;
+use App\Support\Tz;
 use Illuminate\Contracts\Session\Session;
-use Illuminate\Support\{Carbon, Collection};
+use Illuminate\Support\Collection;
 
 /**
  * Wer darf in „Mein Verein“ für wen handeln (MVP-845): das eigene, verknüpfte
@@ -33,7 +34,7 @@ class ClubPortalContext {
 
     /** @return Collection<int, ClubPortalSubject> Schlüssel = Mitglieds-ID */
     public function subjectsFor(User $user): Collection {
-        $today = Carbon::today();
+        $today = Tz::today();
         $subjects = collect();
 
         /** @var ClubMember|null $own */

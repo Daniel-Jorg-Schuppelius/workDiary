@@ -13,6 +13,7 @@ namespace App\Models\Safety;
 use App\Enums\Safety\MedicalCheckupKind;
 use App\Models\Concerns\{Auditable, BelongsToOrganization, HasSqid};
 use App\Models\Platform\User;
+use App\Support\Tz;
 use Database\Factories\Safety\MedicalCheckupFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -71,7 +72,7 @@ class MedicalCheckup extends Model {
     ];
 
     public function isDueOverdue(): bool {
-        return $this->next_due_on !== null && $this->next_due_on->isPast() && ! $this->next_due_on->isToday();
+        return Tz::isDayOver($this->next_due_on);
     }
 
     /** @return BelongsTo<User, $this> */
@@ -97,6 +98,6 @@ class MedicalCheckup extends Model {
      */
     public function scopeDue(Builder $query): Builder {
         return $query->whereNotNull('next_due_on')
-            ->whereDate('next_due_on', '<=', now()->toDateString());
+            ->whereDate('next_due_on', '<=', Tz::today()->toDateString());
     }
 }

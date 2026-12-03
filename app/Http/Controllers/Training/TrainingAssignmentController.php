@@ -20,9 +20,8 @@ use App\Models\Training\{TrainingAssignment, TrainingCourse};
 use App\Rules\ExistsInCurrentOrganization;
 use App\Services\Training\TrainingAssignmentService;
 use App\Support\Query\DateRange;
-use App\Support\Sqid;
+use App\Support\{Sqid, Tz};
 use Illuminate\Http\{RedirectResponse, Request};
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
@@ -38,7 +37,7 @@ class TrainingAssignmentController extends Controller {
         Gate::authorize('viewAny', TrainingAssignment::class);
 
         $state = (string) $request->query('state', '');
-        $today = Carbon::today();
+        $today = Tz::today();
 
         $query = TrainingAssignment::query()
             ->with(['user:id,name', 'course:id,title,validity_months', 'instruction:id,instruction_no,topic,held_on'])

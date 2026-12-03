@@ -24,7 +24,7 @@
         $weekDays[] = [
             'date'        => $cursor->toDateString(),
             'label'       => $cursor->translatedFormat('D d.m.'),
-            'isToday'     => $cursor->isToday(),
+            'isToday'     => $cursor->isSameDay(\App\Support\Tz::today()),
             'isWeekend'   => $cursor->isWeekend(),
             'isSunday'    => $cursor->isSunday(),
             'isHoliday'   => $holidayName !== null,

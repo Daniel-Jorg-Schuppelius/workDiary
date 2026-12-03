@@ -13,6 +13,7 @@ namespace App\Models\Procedure;
 use App\Enums\Procedure\ProcedureRiskLevel;
 use App\Models\Concerns\HasSqid;
 use App\Models\Platform\User;
+use App\Support\Tz;
 use Database\Factories\Procedure\ProcedureTemplateVersionFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -105,7 +106,7 @@ class ProcedureTemplateVersion extends Model {
         if (! $this->isPublished()) {
             return false;
         }
-        $today = now()->toDateString();
+        $today = Tz::today()->toDateString();
         $from = $this->valid_from?->toDateString();
         $to = $this->valid_to?->toDateString();
         return ($from === null || $from <= $today)

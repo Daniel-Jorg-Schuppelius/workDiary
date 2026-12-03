@@ -16,6 +16,7 @@ use App\Enums\Notification\NotificationEvent;
 use App\Models\Platform\{Organization, User};
 use App\Services\Licensing\ModuleExtensions;
 use App\Services\Notification\NotificationDispatcher;
+use App\Support\Tz;
 use Closure;
 use Illuminate\Database\Eloquent\Model;
 
@@ -30,10 +31,15 @@ use Illuminate\Database\Eloquent\Model;
  * Modul-Gate (MVP-1587): {@see runScan()} und {@see sumPerOrganization()}
  * überspringen Organisationen, für die das Modul des Scans nicht aktiv ist;
  * Scans mit eigener Schleife fragen {@see moduleActiveFor()} je Datensatz.
+ * Ortstag (MVP-1942): Der Lauf geht je Zeitzone einmal durch; dieselbe Prüfung
+ * lässt nur deren Organisationen zu, `Tz::today()` ist dann ihr Tag.
  *
  * @phpstan-type TNotifyPayload array{title: string, message?: string|null, url?: string|null, icon?: string|null, due_at?: \DateTimeInterface|string|null}
  */
 abstract class AbstractDeadlineScan implements DeadlineScan {
+    /** @var array<int, Organization|null> */
+    private array $organizations = [];
+
     /**
      * Generische Fristen-Schleife: je Phase lazyById(200) über die Query;
      * Phase 'due' → notify(dedup: true), Phase 'overdue' → notify(dedup: true)
@@ -104,11 +110,30 @@ abstract class AbstractDeadlineScan implements DeadlineScan {
 
     /** Ist das Modul, das diesen Scan meldet, für die Organisation aktiv? Datensätze ohne Organisation bleiben. */
     protected function moduleActiveFor(Organization|int|string|null $organization): bool {
+        if (! $this->inZone($organization)) {
+            return false;
+        }
         if ($organization === null) {
             return true;
         }
 
         return app(ModuleExtensions::class)->allows(static::class, $organization instanceof Organization ? $organization : (int) $organization);
+    }
+
+    /**
+     * Gehört die Organisation zur Zeitzone dieses Durchgangs (MVP-1942)? Ohne Durchgang zählt jede; Datensätze ohne
+     * Organisation laufen mit der Zeitzone der Installation.
+     */
+    protected function inZone(Organization|int|string|null $organization): bool {
+        $zone = Tz::zone();
+        if ($zone === null) {
+            return true;
+        }
+        if ($organization !== null && ! $organization instanceof Organization) {
+            $organization = $this->organizations[(int) $organization] ??= Organization::query()->find((int) $organization);
+        }
+
+        return ($organization !== null ? Tz::ofOrganization($organization) : Tz::installation()) === $zone;
     }
 
     protected function safeRoute(string $name): ?string {

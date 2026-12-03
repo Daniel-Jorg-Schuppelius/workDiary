@@ -43,7 +43,7 @@
     @endif
 
     <x-input-field type="date" name="decommissioned_on" :label="__('asset.decommission.date')" required
-                   :max="now()->toDateString()" :value="old('decommissioned_on', now()->toDateString())" />
+                   :max="\App\Support\Tz::today()->toDateString()" :value="old('decommissioned_on', \App\Support\Tz::today()->toDateString())" />
 
     <x-textarea-field name="decommission_reason" :label="__('asset.decommission.reason')" required rows="3" maxlength="500"
                       :value="old('decommission_reason')" />

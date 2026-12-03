@@ -11,6 +11,7 @@
 namespace App\Models\Mail;
 
 use App\Models\Concerns\{Auditable, BelongsToOrganization, HasConnectionHealth, HasSqid};
+use App\Support\Tz;
 use Illuminate\Database\Eloquent\Factories\{Factory, HasFactory};
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
@@ -109,7 +110,7 @@ class EmailConnection extends Model {
     protected static function booted(): void {
         // Ohne Angabe beginnt der Abruf am Anlagetag (MVP-1139), nie rückwirkend.
         static::creating(static function (self $connection): void {
-            $connection->fetch_since ??= Carbon::today();
+            $connection->fetch_since ??= Carbon::instance(Tz::today($connection->organization));
         });
     }
 

@@ -19,6 +19,7 @@ use App\Models\Contracts\{HasDispatchRound, PeriodicOccurrence};
 use App\Models\Notification\NotificationDispatchLog;
 use App\Models\Platform\User;
 use App\Support\Period\PeriodKey;
+use App\Support\Tz;
 use Illuminate\Database\Eloquent\{Builder, Model};
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -84,7 +85,7 @@ class ContractObligation extends Model implements HasDispatchRound, PeriodicOccu
 
     public function isDueForWarning(): bool {
         return $this->status === ContractObligationStatus::Open
-            && $this->due_on->copy()->subDays($this->warn_days_before)->startOfDay()->isPast();
+            && $this->due_on->copy()->subDays($this->warn_days_before)->lessThanOrEqualTo(Tz::today());
     }
 
     /** Terminfassung: wächst, wenn ein Termin nach einer Erinnerung verschoben wird. */

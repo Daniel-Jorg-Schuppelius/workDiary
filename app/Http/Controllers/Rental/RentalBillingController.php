@@ -64,7 +64,7 @@ class RentalBillingController extends Controller {
             $this->billing->addCharge($rental, $actor, $suggestion);
         }
 
-        return back()->with('status', __(':count Positionen aus den Konditionen übernommen.', ['count' => count($suggestions)]));
+        return back()->with('status', trans_choice(':count Position aus den Konditionen übernommen.|:count Positionen aus den Konditionen übernommen.', count($suggestions)));
     }
 
     public function releaseCharge(Request $request, RentalCharge $charge): RedirectResponse {

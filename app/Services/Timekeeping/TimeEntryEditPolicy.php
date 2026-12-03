@@ -13,7 +13,7 @@ namespace App\Services\Timekeeping;
 use App\Models\Platform\User;
 use App\Models\Time\TimeEntry;
 use App\Services\TimeApproval\{DayCloseService, MonthClosureService};
-use App\Support\Setting;
+use App\Support\{Setting, Tz};
 use Carbon\{CarbonImmutable, CarbonInterface};
 
 /**
@@ -59,10 +59,9 @@ class TimeEntryEditPolicy {
             return true;
         }
 
-        $now ??= CarbonImmutable::now();
-        $deadline = CarbonImmutable::instance($date)->endOfDay()->addDays($this->windowDays());
+        $today = $now !== null ? Tz::day($now) : Tz::today();
 
-        return $now->lessThanOrEqualTo($deadline);
+        return $today->lessThanOrEqualTo(CarbonImmutable::instance($date)->startOfDay()->addDays($this->windowDays()));
     }
 
     /** Liegt der Tag des Eintrags für diese Person in einem abgeschlossenen Monat? */

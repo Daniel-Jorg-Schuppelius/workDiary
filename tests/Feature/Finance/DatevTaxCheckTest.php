@@ -158,7 +158,7 @@ class DatevTaxCheckTest extends TestCase {
             ->assertOk()
             ->assertSee(DatevTaxCheckKind::MissingVatId->label())
             ->assertSee(DatevTaxCheckKind::AutomaticSuspended->label())
-            ->assertSee(__('accounting.datev_check.blocked', ['count' => 1]));
+            ->assertSee(trans_choice('accounting.datev_check.blocked', 1));
 
         // Ohne Begründung keine Freigabe.
         $this->actingAs($this->admin)->post(route('finance.accounting.closing.datev-release'), $period + ['reason' => 'kurz'])

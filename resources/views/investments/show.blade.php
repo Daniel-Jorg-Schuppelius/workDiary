@@ -284,7 +284,7 @@
                 <form method="POST" action="{{ route('investments.actuals.store', $case) }}" class="mt-1 flex flex-wrap items-end gap-2">
                     @csrf
                     <input aria-label="{{ __('Betrag €') }}" name="amount" type="number" step="0.01" required class="input input-sm input-bordered w-32" placeholder="{{ __('Betrag €') }}">
-                    <input name="occurred_on" type="date" required class="input input-sm input-bordered" value="{{ now()->toDateString() }}">
+                    <input name="occurred_on" type="date" required class="input input-sm input-bordered" value="{{ \App\Support\Tz::today()->toDateString() }}">
                     <input aria-label="{{ __('Anmerkung') }}" name="note" maxlength="500" class="input input-sm input-bordered flex-1" placeholder="{{ __('Anmerkung') }}">
                     <x-icon-btn icon="add" size="sm" type="submit" show-label>{{ __('Erfassen') }}</x-icon-btn>
                 </form>

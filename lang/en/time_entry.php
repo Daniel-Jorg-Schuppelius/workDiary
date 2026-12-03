@@ -28,7 +28,7 @@ return [
             'day' => 'Suggestion: today “:title”',
             'recent' => 'Suggestion: last booked',
         ],
-        'book_all' => 'Book all :count suggestions',
-        'booked' => ':count time blocks booked.',
+        'book_all' => 'Book :count suggestion|Book all :count suggestions',
+        'booked' => ':count time block booked.|:count time blocks booked.',
     ],
 ];

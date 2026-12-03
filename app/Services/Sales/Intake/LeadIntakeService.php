@@ -20,6 +20,7 @@ use App\Models\Sales\{Lead, LeadIntake};
 use App\Services\Attachments\FileAttacher;
 use App\Services\Fields\{FieldDocument, FieldExtensionRegistry, FieldSchema, FieldValidator, FieldValues};
 use App\Services\Sales\Intake\Contracts\{ActsOnIntakeAcceptance, ChecksIntakeBeforeAcceptance};
+use App\Support\Tz;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Collection;
@@ -400,10 +401,10 @@ final class LeadIntakeService {
         $this->assertStatusTransition($locked->stage, LeadIntakeStage::Setup);
         $lead = Lead::query()->withoutGlobalScopes()->find($locked->lead_id);
         $months = $this->refreshMonths($locked, $organization);
-        $decidedAt = CarbonImmutable::instance($locked->decided_at ?? Carbon::now());
+        $decidedOn = Tz::day($locked->decided_at ?? Carbon::now(), $organization);
         $locked->forceFill([
             'stage' => LeadIntakeStage::Setup,
-            'refresh_due_on' => $months !== null ? $decidedAt->addMonths($months)->toDateString() : null,
+            'refresh_due_on' => $months !== null ? $decidedOn->addMonths($months)->toDateString() : null,
             'refresh_warned_at' => null,
         ])->save();
         if ($lead instanceof Lead && $lead->status === LeadStatus::Converted && $lead->customer_id !== null) {

@@ -16,6 +16,7 @@ use App\Enums\Finance\MandateKind;
 use App\Enums\User\Permission;
 use App\Http\Requests\Concerns\DecodesSqidInputs;
 use App\Rules\ExistsInCurrentOrganization;
+use App\Support\Tz;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
@@ -52,7 +53,7 @@ class SaveSepaMandateRequest extends FormRequest {
                 Rule::unique('sepa_mandates', 'reference')->where('organization_id', $this->currentOrganizationId()),
             ],
             'kind' => ['required', Rule::enum(MandateKind::class)],
-            'signed_on' => ['required', 'date', 'before_or_equal:today'],
+            'signed_on' => ['required', 'date', 'before_or_equal:' . Tz::today()->toDateString()],
             'iban' => ['required', 'string', 'max:40', new \App\Rules\Iban()],
             'bic' => ['nullable', 'string', 'max:20', new \App\Rules\Bic()],
             'account_holder' => ['nullable', 'string', 'max:191'],

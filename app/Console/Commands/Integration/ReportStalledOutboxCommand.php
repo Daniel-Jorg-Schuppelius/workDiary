@@ -13,16 +13,17 @@ declare(strict_types=1);
 namespace App\Console\Commands\Integration;
 
 use App\Enums\Integration\IntegrationOutboxStatus;
-use App\Models\Integration\IntegrationOutboxEntry;
-use App\Services\Integration\{IntegrationOutboxService, OutboxFailureCases};
+use App\Modules\ModuleRegistry;
+use App\Services\Integration\Contracts\StalledOutbox;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\{DB, Queue};
+use Illuminate\Support\Facades\Queue;
 
 /**
- * Meldet Outbox-Einträge als Fall im Integrations-Eingang, deren Zustelljob verloren ging (MVP-1907): sie hängen
- * ohne sichtbaren Ort auf „ausstehend“, „in Zustellung“ oder „fehlgeschlagen“ (wartet auf die Wiederholung). Sicher
- * nicht gesendet wurde nur, was noch kein Job angefasst hat. Mandantenübergreifender Wartungslauf.
+ * Meldet Outbox-Einträge, deren Zustelljob verloren ging (MVP-1907): sie hängen ohne sichtbaren Ort auf „ausstehend“,
+ * „in Zustellung“ oder „fehlgeschlagen“ (wartet auf die Wiederholung). Sicher nicht gesendet wurde nur, was noch kein
+ * Job angefasst hat. Der Lauf bedient alle Outboxen ({@see StalledOutbox}): die der Integrationen meldet Fälle im
+ * Integrations-Eingang, die des Lagers Konflikte (MVP-1929). Mandantenübergreifender Wartungslauf.
  */
 class ReportStalledOutboxCommand extends Command {
     private const int MIN_HOURS = 24;
@@ -34,35 +35,24 @@ class ReportStalledOutboxCommand extends Command {
         {--hours=24 : Mindestalter in Stunden seit der letzten Änderung (nicht unter 24)}
         {--dry-run : Nur anzeigen, nichts ändern}';
 
-    protected $description = 'Meldet hängende Outbox-Einträge (Zustelljob verloren) als Fall im Integrations-Eingang.';
+    protected $description = 'Meldet hängende Outbox-Einträge (Zustelljob verloren) als Fall im Integrations-Eingang bzw. als Konflikt im Lager.';
 
-    public function handle(IntegrationOutboxService $outbox, OutboxFailureCases $cases): int {
+    public function handle(ModuleRegistry $modules): int {
         $untouchedSince = $this->untouchedSince(max(self::MIN_HOURS, (int) $this->option('hours')));
         $dryRun = (bool) $this->option('dry-run');
         $reported = 0;
 
-        $entries = IntegrationOutboxEntry::query()->withoutGlobalScopes()
-            ->whereIn('status', [IntegrationOutboxStatus::Pending->value, IntegrationOutboxStatus::Processing->value, IntegrationOutboxStatus::Failed->value])
-            ->where('updated_at', '<', $untouchedSince)
-            ->lazyById(200);
-        foreach ($entries as $entry) {
-            $neverSent = $entry->status === IntegrationOutboxStatus::Pending && $entry->attempts === 0;
-            $reason = (string) __('integration.outbox.stalled_reason', ['status' => $entry->status->label()]);
-            $this->line(sprintf('Org #%d / %s / %s #%d: %s seit %s (%s).', $entry->organization_id, $entry->plugin_id, $entry->operation, $entry->id, $entry->status->value, $entry->updated_at?->toDateTimeString(), $neverSent ? 'nicht gesendet' : 'Ausgang unklar'));
-            if ($dryRun) {
-                $reported++;
-
-                continue;
-            }
-
-            $reported += DB::transaction(static function () use ($outbox, $cases, $entry, $untouchedSince, $reason, $neverSent): int {
-                if (! $outbox->giveUpStalled($entry, $untouchedSince, $reason)) {
-                    return 0;
+        foreach ($modules->extensions(StalledOutbox::class) as $class) {
+            /** @var StalledOutbox $outbox */
+            $outbox = app($class);
+            foreach ($outbox->stalled($untouchedSince) as $entry) {
+                $neverSent = $entry->status->value === IntegrationOutboxStatus::Pending->value && (int) $entry->attempts === 0;
+                $reason = (string) __('integration.outbox.stalled_reason', ['status' => $entry->status->label()]);
+                $this->line(sprintf('Org #%d / %s / %s #%d: %s seit %s (%s).', $entry->organization_id, $entry->plugin_id ?? $entry->getTable(), $entry->operation, $entry->id, $entry->status->value, $entry->updated_at?->toDateTimeString(), $neverSent ? 'nicht gesendet' : 'Ausgang unklar'));
+                if ($dryRun || $outbox->report($entry, $untouchedSince, $reason, $neverSent)) {
+                    $reported++;
                 }
-                $cases->report($entry, $reason, $neverSent);
-
-                return 1;
-            });
+            }
         }
 
         $this->info(sprintf($dryRun ? 'Probelauf – %d hängende Einträge.' : 'Fertig – %d hängende Einträge gemeldet.', $reported));

@@ -18,7 +18,7 @@
             <x-slot:actions>
                 @if ($canManage && $run->isDraft())
                     @unless ($external || $run->hasIssues())
-                        <x-action-form :action="route('club.fees.runs.release', $run)" :confirm="__('club.fees.confirm.release', ['count' => $positions->pluck('account_id')->unique()->count()])" confirm-icon="verified" confirm-tone="primary">
+                        <x-action-form :action="route('club.fees.runs.release', $run)" :confirm="trans_choice('club.fees.confirm.release', $positions->pluck('account_id')->unique()->count())" confirm-icon="verified" confirm-tone="primary">
                             <x-icon-btn type="submit" icon="verified" tone="primary" size="sm" show-label>{{ __('club.fees.action.release') }}</x-icon-btn>
                         </x-action-form>
                     @endunless

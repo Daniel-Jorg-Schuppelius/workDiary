@@ -17,6 +17,8 @@ use App\Models\Customer\Customer;
 use App\Models\Invoicing\{Invoice, InvoiceSchedule, InvoiceScheduleRun};
 use App\Services\Billing\BillingModeResolver;
 use App\Services\Notification\NotificationDispatcher;
+use App\Support\Query\DateRange;
+use App\Support\Tz;
 use Carbon\{Carbon, CarbonInterface};
 use Illuminate\Support\Facades\DB;
 
@@ -44,19 +46,19 @@ class RecurringInvoiceService {
      * @return array{created: int, blocked: int, ended: int}
      */
     public function generateDue(?CarbonInterface $today = null): array {
-        $today = Carbon::parse(($today ?? Carbon::today())->toDateString());
+        $fixed = $today !== null ? Carbon::parse($today->toDateString()) : null;
         $created = 0;
         $blocked = 0;
         $ended = 0;
 
         $schedules = InvoiceSchedule::query()
             ->active()
-            ->whereDate('next_run_on', '<=', $today)
-            ->with(['customer', 'contract', 'items'])
+            ->where('next_run_on', '<', DateRange::dayAfter($fixed ?? Tz::latestToday()))
+            ->with(['customer', 'contract', 'items', 'organization'])
             ->get();
 
         foreach ($schedules as $schedule) {
-            $result = $this->processSchedule($schedule, $today);
+            $result = $this->processSchedule($schedule, $fixed ?? Carbon::instance(Tz::today($schedule->organization)));
             $created += $result['created'];
             $blocked += $result['blocked'] ? 1 : 0;
             $ended += $result['ended'] ? 1 : 0;

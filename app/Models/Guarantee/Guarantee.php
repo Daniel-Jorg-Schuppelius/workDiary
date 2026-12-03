@@ -24,6 +24,7 @@ use App\Models\Platform\User;
 use App\Models\Project\Project;
 use App\Models\Supplier\Supplier;
 use App\Support\Query\DateRange;
+use App\Support\Tz;
 use CommonToolkit\ValueObjects\Money;
 use Illuminate\Database\Eloquent\{Builder, Model};
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -142,7 +143,7 @@ class Guarantee extends Model {
     public function isExpiredUnnoticed(): bool {
         return $this->status === GuaranteeStatus::Active
             && $this->expires_on !== null
-            && $this->expires_on->lt(Carbon::today());
+            && $this->expires_on->lt(Tz::today());
     }
 
     /**
@@ -160,7 +161,8 @@ class Guarantee extends Model {
                 // Solange eine Rüge offen ist, bleibt die Sicherheit stehen.
                 ->orWhereHas('warrantyPeriod', fn (Builder $w) => $w
                     ->where('status', '!=', WarrantyStatus::Claimed->value)
-                    ->where('ends_on', '<', DateRange::dayAfter(Carbon::today()))));
+                    // Am letzten Tag läuft die Gewährleistung noch.
+                    ->where('ends_on', '<', DateRange::day(Tz::today()))));
     }
 
     /**
@@ -171,6 +173,6 @@ class Guarantee extends Model {
     public function scopePastExpiry(Builder $query): void {
         $query->where('status', GuaranteeStatus::Active->value)
             ->whereNotNull('expires_on')
-            ->where('expires_on', '<', Carbon::today()->toDateString());
+            ->where('expires_on', '<', Tz::today()->toDateString());
     }
 }

@@ -17,7 +17,7 @@ use App\Models\Customer\Customer;
 use App\Models\Sales\{OrderConfirmation, Quote};
 use App\Services\Document\Contracts\MailableDocumentProvider;
 use App\Services\Invoicing\{OrderConfirmationPdfRenderer, QuotePdfRenderer};
-use App\Support\DocumentNumber;
+use App\Support\{DocumentNumber, Tz};
 use Illuminate\Database\Eloquent\Model;
 
 /** Angebot und Auftragsbestätigung (eigener Beleg seit Phase 145, MVP-1162) im Belegversand. */
@@ -51,7 +51,7 @@ final class QuoteMailDocument implements MailableDocumentProvider {
     public function variables(Model $document, RenderDocumentKind $kind): array {
         $document->loadMissing('customer');
         $total = $document instanceof OrderConfirmation ? $document->total : $this->quote($document)->total;
-        $date = $document instanceof OrderConfirmation ? ($document->confirmed_on ?? $document->created_at) : $document->getAttribute('created_at');
+        $date = $document instanceof OrderConfirmation ? ($document->confirmed_on ?? Tz::toLocal($document->created_at)) : Tz::toLocal($this->quote($document)->created_at);
 
         return [
             'customer_name' => (string) ($document->getRelation('customer')->name ?? ''),

@@ -23,7 +23,7 @@ use App\Services\Classification\ClassificationResolver;
 use App\Services\Customer\Deadlines\CustomerServiceManager;
 use App\Services\ServicePlan\Dto\ServiceKey;
 use App\Support\Period\PeriodKey;
-use App\Support\Sqid;
+use App\Support\{Sqid, Tz};
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Validation\ValidationException;
@@ -246,7 +246,7 @@ final class ServiceTemplates {
         if ($ids === []) {
             return 0;
         }
-        $today ??= CarbonImmutable::today();
+        $today ??= Tz::today();
         $added = 0;
         $templates = ServiceTemplate::query()->withoutGlobalScope(OrganizationScope::class)
             ->where('organization_id', $customer->organization_id)

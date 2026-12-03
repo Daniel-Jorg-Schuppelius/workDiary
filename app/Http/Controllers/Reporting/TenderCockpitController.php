@@ -21,7 +21,7 @@ use App\Http\Controllers\Reporting\Concerns\WritesReportCsv;
 use App\Models\Applications\ApplicationOpportunity;
 use App\Models\Platform\User;
 use App\Models\Tenders\TenderNoticeMatch;
-use App\Support\ChartBucket;
+use App\Support\{ChartBucket, Tz};
 use Carbon\CarbonImmutable;
 use CommonToolkit\Helper\Data\NumberHelper;
 use Illuminate\Http\{Request, Response};
@@ -180,7 +180,7 @@ class TenderCockpitController extends Controller {
      * @return array<string, array{count: int, value: float}>
      */
     private function deadlineWindows(): array {
-        $today = CarbonImmutable::today();
+        $today = Tz::today();
         $windows = [
             'overdue' => ['count' => 0, 'value' => 0.0],
             'week' => ['count' => 0, 'value' => 0.0],
@@ -217,7 +217,7 @@ class TenderCockpitController extends Controller {
      * @return list<array{name: string, open: int, soon: int, overdue: int, value: float}>
      */
     private function workload(): array {
-        $today = CarbonImmutable::today();
+        $today = Tz::today();
         $rows = [];
 
         foreach (ApplicationOpportunity::query()

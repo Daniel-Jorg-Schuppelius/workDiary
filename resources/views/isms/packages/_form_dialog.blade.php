@@ -38,7 +38,7 @@
             @endforeach
         </x-select-field>
         <x-input-field name="as_of_date" type="date" :label="__('isms.field.as_of_date')" required
-                       :value="old('as_of_date', $package?->as_of_date?->toDateString() ?? now()->toDateString())"
+                       :value="old('as_of_date', $package?->as_of_date?->toDateString() ?? \App\Support\Tz::today()->toDateString())"
                        :hint="__('isms.hint.package_as_of_date')" />
     </x-form-group>
 

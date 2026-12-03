@@ -19,8 +19,8 @@ use App\Models\Platform\User;
 use App\Services\Notification\DeadlineScans\{AbstractDeadlineScan, DeadlineScanOptions};
 use App\Services\Notification\NotificationDispatcher;
 use App\Support\Query\DateRange;
+use App\Support\Tz;
 use Closure;
-use Illuminate\Support\Carbon;
 
 /**
  * Vergabefristen (MVP-626). Anders als die meisten Fristen sind sie
@@ -39,7 +39,7 @@ class TenderDeadlineScan extends AbstractDeadlineScan {
     }
 
     public function run(NotificationDispatcher $dispatcher, DeadlineScanOptions $options): int {
-        $today = Carbon::today();
+        $today = Tz::today();
         $horizon = $today->copy()->addDays($options->dueDays);
 
         /** @var Closure(): \Illuminate\Database\Eloquent\Builder<ApplicationOpportunity> $open */

@@ -20,6 +20,7 @@ use App\Models\Platform\User;
 use App\Models\Sales\{OrderConfirmation, Quote};
 use App\Services\DocumentDesign\DocumentDesignRenderer;
 use App\Services\Numbering\{DocumentIssuers, NumberSequenceService};
+use App\Support\Tz;
 use Illuminate\Support\Facades\{Cache, DB};
 use RuntimeException;
 
@@ -52,7 +53,7 @@ final class OrderConfirmationService {
                 'customer_id' => $quote->customer_id,
                 'project_id' => $quote->project_id,
                 'quote_id' => $quote->id,
-                'number' => $this->numbers->next((int) $quote->organization_id, NumberScope::OrderConfirmation, now()),
+                'number' => $this->numbers->next((int) $quote->organization_id, NumberScope::OrderConfirmation),
                 'status' => OrderConfirmationStatus::Draft,
                 'currency' => $quote->documentCurrency(),
                 'created_by' => $actor->id,
@@ -119,7 +120,7 @@ final class OrderConfirmationService {
         $number = $this->issuers->numberOnIssue($confirmation, NumberScope::OrderConfirmation);
         $confirmation->update([
             'status' => OrderConfirmationStatus::Confirmed,
-            'confirmed_on' => now()->toDateString(),
+            'confirmed_on' => Tz::today($confirmation->organization)->toDateString(),
             // Wie die Rechnung beim Ausstellen (MVP-1624).
             'issuer_snapshot' => [
                 'issuer' => \App\Services\DocumentDesign\IssuerIdentity::for($confirmation->organization),

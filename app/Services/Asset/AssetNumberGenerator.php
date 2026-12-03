@@ -20,6 +20,6 @@ class AssetNumberGenerator {
     ) {}
 
     public function generate(int $organizationId, ?CarbonImmutable $now = null): string {
-        return $this->numberSequence->next($organizationId, NumberScope::Asset, $now ?? CarbonImmutable::now());
+        return $this->numberSequence->next($organizationId, NumberScope::Asset, $now);
     }
 }

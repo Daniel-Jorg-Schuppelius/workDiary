@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace App\Plugins\Lexoffice\Tariff;
 
 use App\Plugins\Lexoffice\Enums\{LexwareFeature, LexwarePlan};
+use App\Support\Tz;
 use Carbon\CarbonImmutable;
 
 /**
@@ -41,7 +42,7 @@ final class LexwareTariffProfile {
 
     /** Testzugang abgelaufen: der bestätigte Folgetarif gilt, sonst „unbekannt". */
     public function effectivePlan(?CarbonImmutable $today = null): LexwarePlan {
-        $today ??= CarbonImmutable::today();
+        $today ??= Tz::today();
         if ($this->trialEndsOn !== null && $this->trialEndsOn->lt($today)) {
             return $this->trialSuccessorPlan;
         }
@@ -50,6 +51,6 @@ final class LexwareTariffProfile {
     }
 
     public function isTrialExpired(?CarbonImmutable $today = null): bool {
-        return $this->trialEndsOn !== null && $this->trialEndsOn->lt($today ?? CarbonImmutable::today());
+        return $this->trialEndsOn !== null && $this->trialEndsOn->lt($today ?? Tz::today());
     }
 }

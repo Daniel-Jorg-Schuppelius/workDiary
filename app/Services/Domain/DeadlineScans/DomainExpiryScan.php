@@ -19,6 +19,7 @@ use App\Models\Platform\Organization;
 use App\Services\Notification\DeadlineScans\{AbstractDeadlineScan, DeadlineScanOptions};
 use App\Services\Notification\NotificationDispatcher;
 use App\Support\Query\DateRange;
+use App\Support\Tz;
 use CommonToolkit\Enums\CurrencyCode;
 use CommonToolkit\Helper\Data\NumberHelper;
 use CommonToolkit\ValueObjects\Money;
@@ -51,10 +52,10 @@ class DomainExpiryScan extends AbstractDeadlineScan {
                 'query' => fn() => DomainProjection::query()
                     ->withoutGlobalScopes()
                     ->where(fn($q) => $q
-                        ->where('failure_at', '<=', now())
+                        ->where('failure_at', '<=', Tz::today())
                         ->orWhere(fn($qq) => $qq
                             ->whereNotNull('expiration_at')
-                            ->whereBetween('expiration_at', DateRange::days(now(), now()->addDays($expiringDays))))),
+                            ->whereBetween('expiration_at', DateRange::days(Tz::today(), Tz::today()->addDays($expiringDays))))),
                 'event' => NotificationEvent::DomainExpiring,
                 'payload' => function (DomainProjection $domain): array {
                     $failed = $domain->failure_at !== null && ! $domain->failure_at->isFuture();
@@ -87,7 +88,7 @@ class DomainExpiryScan extends AbstractDeadlineScan {
             $domains = DomainProjection::query()->withoutGlobalScopes()
                 ->where('organization_id', $organizationId)
                 ->whereNotNull('renewal_price')
-                ->whereBetween('accounting_at', DateRange::days(now(), now()->addDays($days)))
+                ->whereBetween('accounting_at', DateRange::days(Tz::today(), Tz::today()->addDays($days)))
                 ->where(fn ($q) => $q->whereNull('renewal_mode')->orWhereNotIn('renewal_mode', [DomainRenewalMode::Autodelete->value, DomainRenewalMode::Autoexpire->value]));
             foreach ($domains->lazyById(200) as $domain) {
                 $currency = $domain->renewal_currency ?? CurrencyCode::Euro;
@@ -133,7 +134,7 @@ class DomainExpiryScan extends AbstractDeadlineScan {
                 ->where('reseller_account_id', $account->id)
                 ->whereNotNull('renewal_price')
                 ->where(fn ($q) => $q->whereNull('renewal_currency')->orWhere('renewal_currency', $currency->value))
-                ->whereBetween('accounting_at', DateRange::days(now(), now()->addDays($days)))
+                ->whereBetween('accounting_at', DateRange::days(Tz::today(), Tz::today()->addDays($days)))
                 ->where(fn ($q) => $q->whereNull('renewal_mode')->orWhereNotIn('renewal_mode', [DomainRenewalMode::Autodelete->value, DomainRenewalMode::Autoexpire->value]))
                 ->pluck('renewal_price')
                 ->map(fn ($price): Money => Money::of((string) $price, $currency)), $currency);

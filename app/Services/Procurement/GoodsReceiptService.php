@@ -19,10 +19,10 @@ use App\Models\Platform\Organization;
 use App\Models\Procurement\{PurchaseOrder, PurchaseOrderLine};
 use App\Services\Inventory\Contracts\ExchangeRateSource;
 use App\Services\Inventory\{EnteredQuantity, InventoryLedger, InventoryValuationManager, ReceiptCosting};
-use App\Support\DecimalQty;
+use App\Support\Database\DeadlockRetry;
+use App\Support\{DecimalQty, Tz};
 use CommonToolkit\Enums\CurrencyCode;
 use CommonToolkit\ValueObjects\{Decimal, Money};
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
@@ -67,7 +67,7 @@ class GoodsReceiptService {
             }
             $book = $this->costing->bookCurrency($this->valuation->forVariant($variant, $organization), $variant, $warehouse, $organization);
             if ($book !== $line->currency) {
-                $result[(int) $line->id] = ['book' => $book, 'rate' => $this->rates->rate($organization, $line->currency, $book, Carbon::now())];
+                $result[(int) $line->id] = ['book' => $book, 'rate' => $this->rates->rate($organization, $line->currency, $book, Tz::today($organization))];
             }
         }
 
@@ -125,6 +125,10 @@ class GoodsReceiptService {
         $organization = Organization::query()->find($order->organization_id);
 
         return DB::transaction(function () use ($line, $order, $variant, $warehouse, $qty, $baseQty, $entered, $cost, $organization, $actorUserId, $lotNo, $bestBefore, $serialNo, $rate): StockMovement {
+            // Bestellung vor Zeile: zwei Eingänge verschiedener Zeilen sähen sonst beide nur die eigene als geliefert, und
+            // die Bestellung bliebe „teilweise geliefert“ (MVP-1944). Der Status des geladenen Modells kann überholt sein.
+            $locked = $order->newQueryWithoutScopes()->whereKey($order->getKey())->lockForUpdate()->firstOrFail();
+            $order->setRawAttributes($locked->getAttributes())->syncOriginal();
             // Bestellzeile gesperrt neu laden: paralleler Wareneingang gegen dieselbe
             // Zeile darf das read-modify-write von received_qty nicht überschreiben.
             $line = PurchaseOrderLine::query()->lockForUpdate()->find($line->id) ?? $line;
@@ -132,6 +136,11 @@ class GoodsReceiptService {
                 // Kommt ein Stück vom Lieferanten zurück, gibt es seine Nummer schon (MVP-1903): vor dem Bestand sperren.
                 $this->serials->lockKnown($variant, (string) $serialNo);
             }
+            // Bestand vor allem, was eine Audit-Zeile schreibt (neue Charge, neue Nummer, Bestellstatus) — MVP-1926.
+            $this->ledger->availableForUpdate($variant, $warehouse);
+            // Die Nummer steht an der Bewegung (MVP-1927), wenn sie für das eine gebuchte Stück gilt; Sperrlistenprüfung inklusive.
+            $serial = trim((string) $serialNo) !== '' ? $this->serials->captureForReceipt($variant, (string) $serialNo, $warehouse, $actorUserId) : null;
+            $pieceSerial = bccomp($baseQty, '1', self::SCALE) === 0 ? $serial : null;
 
             // Fremdwährung zum Kurs des Buchungstags in die Währung des Buchs (MVP-1874); ohne Kurs scheitert der Eingang hier.
             $strategy = $organization instanceof Organization ? $this->valuation->forVariant($variant, $organization) : null;
@@ -152,24 +161,38 @@ class GoodsReceiptService {
                 if (($variant->article->shelf_life_required ?? false) && $lot->best_before === null) {
                     throw new RuntimeException((string) __('inventory.error.shelf_life_required'));
                 }
-                $movement = $this->lots->receiveIntoLot($variant, $warehouse, $baseQty, $cost, $lot, $currency->value, $actorUserId, $entered, $line, $conversion);
+                $movement = $this->lots->receiveIntoLot($variant, $warehouse, $baseQty, $cost, $lot, $currency->value, $actorUserId, $entered, $line, $conversion, $pieceSerial);
             } else {
                 $movement = $strategy !== null
-                    ? $strategy->receipt($variant, $warehouse, $baseQty, $cost, $currency->value, $actorUserId, $line, $entered, conversion: $conversion)
-                    : $this->ledger->receipt($variant, $warehouse, $baseQty, actorUserId: $actorUserId, entered: $entered, source: $line);
-            }
-
-            if (trim((string) $serialNo) !== '') {
-                // Serien-Erfassung inkl. Sperrlistenprüfung (captureForReceipt
-                // war zuvor toter Code — Vollaudit 2026-07, M19).
-                $this->serials->captureForReceipt($variant, (string) $serialNo, $warehouse, $actorUserId);
+                    ? $strategy->receipt($variant, $warehouse, $baseQty, $cost, $currency->value, $actorUserId, $line, $entered, conversion: $conversion, serial: $pieceSerial)
+                    : $this->ledger->receipt($variant, $warehouse, $baseQty, actorUserId: $actorUserId, entered: $entered, source: $line, serial: $pieceSerial);
             }
 
             $line->forceFill(['received_qty' => bcadd($line->received_qty?->getNumericValue() ?? '0', $qty, self::SCALE)])->save();
             $this->recomputeStatus($order);
 
             return $movement;
-        });
+        }, DeadlockRetry::ATTEMPTS);
+    }
+
+    /**
+     * Sperrt Bestellungen, Bestellzeilen und Bestand mehrerer Eingänge vorab, jeweils in fester Folge (MVP-1926): nach dem ersten
+     * Eingang hielte die Transaktion schon die Audit-Kette und wartete dann auf den nächsten Bestand.
+     *
+     * @param list<PurchaseOrderLine> $lines
+     */
+    public function lockFor(array $lines): void {
+        PurchaseOrder::query()->withoutGlobalScopes()->whereKey(array_values(array_unique(array_map(static fn (PurchaseOrderLine $line): int => (int) $line->purchase_order_id, $lines))))->orderBy('id')->lockForUpdate()->pluck('id');
+        PurchaseOrderLine::query()->whereKey(array_map(static fn (PurchaseOrderLine $line): int => (int) $line->id, $lines))->orderBy('id')->lockForUpdate()->pluck('id');
+        $pots = [];
+        foreach ($lines as $line) {
+            $warehouse = $line->purchaseOrder?->warehouse;
+            $variant = $this->resolveVariant($line);
+            if ($warehouse instanceof Warehouse && $variant instanceof ArticleVariant) {
+                $pots[] = [$variant, $warehouse];
+            }
+        }
+        $this->ledger->lockPots($pots);
     }
 
     /** Leitet den Bestellstatus aus den Zeilen ab (teilweise/vollständig geliefert). */
@@ -178,7 +201,8 @@ class GoodsReceiptService {
             return;
         }
 
-        $lines = $order->lines()->get();
+        // Gesperrt gelesen: der Lesestand der Transaktion kennte den Eingang der anderen Zeile nicht.
+        $lines = $order->lines()->lockForUpdate()->get();
         $allReceived = $lines->isNotEmpty() && $lines->every(
             fn (PurchaseOrderLine $l): bool => bccomp($l->received_qty?->getNumericValue() ?? '0', $l->ordered_qty?->getNumericValue() ?? '0', self::SCALE) >= 0
         );

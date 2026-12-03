@@ -167,7 +167,7 @@ class ClubCompetitionService {
         if ($profileId !== null && ! ClubSportProfile::query()->whereKey($profileId)->where('organization_id', $member->organization_id)->exists()) {
             throw ValidationException::withMessages(['club_sport_profile_id' => __('club.teams.error.profile_foreign')]);
         }
-        $from = $this->date($data['valid_from'] ?? null) ?? CarbonImmutable::today();
+        $from = $this->date($data['valid_from'] ?? null) ?? Tz::today();
         $to = $this->date($data['valid_to'] ?? null);
         if ($to !== null && $to->lt($from)) {
             throw ValidationException::withMessages(['valid_to' => __('club.teams.error.validity_range')]);
@@ -224,7 +224,7 @@ class ClubCompetitionService {
             'club_sport_profile_id' => $profile->id,
             'event_id' => $eventId,
             'discipline_code' => $code,
-            'performed_on' => ($this->date($data['performed_on'] ?? null) ?? CarbonImmutable::today())->toDateString(),
+            'performed_on' => ($this->date($data['performed_on'] ?? null) ?? Tz::today())->toDateString(),
             'value' => $value,
             'unit' => $discipline['unit'],
             'lower_is_better' => $discipline['lower_is_better'],

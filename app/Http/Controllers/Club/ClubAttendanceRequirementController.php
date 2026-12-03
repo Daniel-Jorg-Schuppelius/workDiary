@@ -20,6 +20,7 @@ use App\Models\Club\ClubMember;
 use App\Models\Platform\User;
 use App\Services\Club\ClubCompetitionService;
 use App\Support\{CsvExport, Sqid};
+use App\Support\Tz;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Support\Facades\Gate;
@@ -112,7 +113,7 @@ class ClubAttendanceRequirementController extends Controller {
             return CarbonImmutable::parse($raw)->startOfDay();
         }
 
-        return CarbonImmutable::today();
+        return Tz::today();
     }
 
     /** @return array<string, mixed> */

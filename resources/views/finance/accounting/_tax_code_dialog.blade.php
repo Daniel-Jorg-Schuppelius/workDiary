@@ -60,7 +60,7 @@
         <x-input-field name="valid_from" type="date" required
                        :label="__('accounting.tax_codes.field.valid_from')"
                        :hint="$inUse ? __('accounting.tax_codes.hint.valid_from') : null"
-                       :value="old('valid_from', $taxCode?->valid_from?->toDateString() ?? now()->startOfYear()->toDateString())" />
+                       :value="old('valid_from', $taxCode?->valid_from?->toDateString() ?? \App\Support\Tz::today()->startOfYear()->toDateString())" />
 
         <x-select-field name="tax_category" :label="__('accounting.tax_codes.field.tax_category')" :hint="__('accounting.tax_codes.hint.tax_category')" span="2">
             <option value="">—</option>

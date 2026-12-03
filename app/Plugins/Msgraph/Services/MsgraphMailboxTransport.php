@@ -24,6 +24,10 @@ final class MsgraphMailboxTransport implements MailboxTransport {
         return MsgraphPlugin::MAIL_TRANSPORT;
     }
 
+    public function pluginId(): string {
+        return MsgraphPlugin::ID;
+    }
+
     public function label(): string {
         return (string) __('msgraph::mail.transport.msgraph');
     }

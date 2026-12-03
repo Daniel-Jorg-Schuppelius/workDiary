@@ -14,8 +14,7 @@ use App\Http\Controllers\Concerns\ResolvesGlobalDateRange;
 use App\Http\Controllers\Controller;
 use App\Models\Platform\User;
 use App\Services\Calendar\CalendarEventService;
-use App\Support\Sqid;
-use Carbon\CarbonImmutable;
+use App\Support\{Sqid, Tz};
 use Illuminate\Http\{JsonResponse, Request};
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
@@ -35,8 +34,8 @@ class CalendarController extends Controller {
         // Guard statt Roh-Parse (Vollscan 2026-08-23, B10): Müll-Input fällt
         // auf den Monat zurück statt als 500 zu enden.
         [$start, $end] = $this->resolveNamedRangeWithDefault($request, 'start', 'end', static fn (): array => [
-            CarbonImmutable::now()->startOfMonth(),
-            CarbonImmutable::now()->endOfMonth(),
+            Tz::today()->startOfMonth(),
+            Tz::today()->endOfMonth(),
         ]);
 
         $teamScope = $request->boolean('team') && $user->isAdmin();

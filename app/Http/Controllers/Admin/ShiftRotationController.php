@@ -15,8 +15,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Platform\{Organization, User};
 use App\Models\Schedule\{ShiftRotation, ShiftRotationAssignment, ShiftType};
 use App\Services\Schedule\ShiftRotationRoller;
-use App\Support\Sqid;
-use Carbon\CarbonImmutable;
+use App\Support\{Sqid, Tz};
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
@@ -167,7 +166,7 @@ class ShiftRotationController extends Controller {
             abort(404);
         }
 
-        $stats = $roller->rollForward($org, CarbonImmutable::now(), $weeks > 0 ? $weeks : 4);
+        $stats = $roller->rollForward($org, Tz::today(), $weeks > 0 ? $weeks : 4);
 
         return back()->with('status', __(':created Dienste erzeugt, :skipped Slots übersprungen.', [
             'created' => $stats['created'],

@@ -18,6 +18,7 @@ use App\Models\Scopes\OrganizationScope;
 use App\Services\Customer\Deadlines\Contracts\CustomerDeadlineRuleSet;
 use App\Services\Fields\{FieldDocument, FieldValidator, FieldValues};
 use App\Support\{Formats, OrganizationContext};
+use App\Support\Tz;
 use Carbon\{CarbonImmutable, CarbonInterface};
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -47,7 +48,7 @@ final class CustomerDeadlineProfileService {
     /** Am Tag gültige Fassung. */
     public function current(Customer $customer, string $ruleSet, ?CarbonInterface $day = null): ?CustomerDeadlineProfile {
         return $this->versions($customer, $ruleSet)
-            ->first(static fn (CustomerDeadlineProfile $profile): bool => $profile->isValidOn($day ?? CarbonImmutable::today()));
+            ->first(static fn (CustomerDeadlineProfile $profile): bool => $profile->isValidOn($day ?? Tz::today()));
     }
 
     /** Jüngste Fassung — Vorbelegung des Dialogs („wie Vorjahr“). */

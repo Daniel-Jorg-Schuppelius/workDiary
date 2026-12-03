@@ -20,6 +20,7 @@ use App\Services\Delegation\Contracts\DelegableWork;
 use App\Services\Licensing\FeatureFlagResolver;
 use App\Services\WorkQueue\Contracts\WorkItemSource;
 use App\Services\WorkQueue\Dto\WorkItem;
+use App\Support\Tz;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Gate;
@@ -67,7 +68,7 @@ final class ServiceTicketWorkItemSource implements DelegableWork, WorkItemSource
                 title: $ticket->ticket_no . ' · ' . $ticket->title,
                 url: route('service-tickets.show', $ticket),
                 detail: $ticket->status->label(),
-                dueAt: $due !== null ? CarbonImmutable::instance($due) : null,
+                dueAt: $due !== null ? CarbonImmutable::instance($due)->setTimezone(Tz::current()) : null,
                 personal: true,
                 movedAt: WorkItem::lastMoved($ticket->updated_at, $ticket->getAttribute('time_entries_max_created_at')),
             );

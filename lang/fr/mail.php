@@ -160,6 +160,7 @@ return [
         'note_graph_limit' => 'Microsoft 365 fournit au plus 5 000 e-mails par passage.',
     ],
     'error' => [
+        'transport_switched_off' => 'Le plugin du mode de récupération « :transport » est désactivé. Activez-le ; la prochaine récupération rattrape les messages.',
         'folder_missing' => 'Le dossier « :folder » est introuvable dans la boîte aux lettres.',
     ],
     'reference' => [

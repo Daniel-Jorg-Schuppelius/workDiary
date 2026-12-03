@@ -14,6 +14,7 @@ namespace App\Models\Asset;
 
 use App\Models\Concerns\{Auditable, BelongsToOrganization, HasSqid};
 use App\Models\Platform\User;
+use App\Support\Tz;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -48,7 +49,7 @@ class AssetBlockException extends Model {
     public function coversContext(string $context): bool {
         return $this->context === $context
             && $this->revoked_at === null
-            && $this->valid_until->endOfDay()->isFuture();
+            && ! Tz::isDayOver($this->valid_until);
     }
 
     /** @return BelongsTo<AssetBlock, $this> */

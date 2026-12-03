@@ -15,6 +15,7 @@ namespace App\Services\Accounting;
 use App\Enums\Finance\AccountingSovereignty;
 use App\Models\Accounting\{AccountingProfile, AccountingSovereigntyPeriod};
 use App\Models\Platform\Organization;
+use App\Support\Tz;
 use Carbon\{CarbonImmutable, CarbonInterface};
 
 /**
@@ -40,7 +41,7 @@ class AccountingSovereigntyResolver {
 
     /** Der abdeckende Hoheitsabschnitt, falls vorhanden. */
     public function periodAt(Organization $organization, ?CarbonInterface $date = null): ?AccountingSovereigntyPeriod {
-        $day = CarbonImmutable::parse($date ?? now())->startOfDay();
+        $day = CarbonImmutable::parse($date ?? Tz::today())->startOfDay();
 
         return AccountingSovereigntyPeriod::query()
             ->where('organization_id', $organization->id)
@@ -63,7 +64,7 @@ class AccountingSovereigntyResolver {
      * @throws AccountingSovereigntyException
      */
     public function assertLocalPostingAllowed(Organization $organization, ?CarbonInterface $date = null): void {
-        $day = CarbonImmutable::parse($date ?? now())->startOfDay();
+        $day = CarbonImmutable::parse($date ?? Tz::today())->startOfDay();
         $period = $this->periodAt($organization, $day);
         $sovereignty = $period instanceof AccountingSovereigntyPeriod
             ? $period->sovereignty

@@ -99,7 +99,7 @@ class AccountingTaxCodeVersionTest extends TestCase {
         ]);
     }
 
-    private function invoice(string $number, string $issuedOn): Invoice {
+    private function invoice(string $number, string $issuedOn, string $rate = '19.00'): Invoice {
         return Invoice::query()->create([
             'organization_id' => $this->org->id,
             'customer_id' => Customer::factory()->create(['organization_id' => $this->org->id])->id,
@@ -108,9 +108,9 @@ class AccountingTaxCodeVersionTest extends TestCase {
             'issued_on' => $issuedOn,
             'currency' => 'EUR',
             'subtotal' => '100.00',
-            'tax_amount' => '19.00',
-            'total' => '119.00',
-            'tax_breakdown' => [['rate' => '19.00', 'net' => '100.00', 'tax' => '19.00']],
+            'tax_amount' => $rate,
+            'total' => '1' . $rate,
+            'tax_breakdown' => [['rate' => $rate, 'net' => '100.00', 'tax' => $rate]],
         ])->refresh();
     }
 
@@ -164,7 +164,14 @@ class AccountingTaxCodeVersionTest extends TestCase {
     public function test_the_inbox_uses_the_version_of_the_document_date(): void {
         $next = $this->version($this->output);
         $june = $this->invoice('RE-JUNI', '2026-06-30');
-        $july = $this->invoice('RE-JULI', '2026-07-01');
+        $july = $this->invoice('RE-JULI', '2026-07-01', '20.00');
+        foreach ([[PostingAccountRole::Revenue, '8400', null], [PostingAccountRole::TaxOutput, '1776', $next->id]] as [$role, $number, $codeId]) {
+            AccountingPostingRule::query()->create([
+                'organization_id' => $this->org->id, 'source_kind' => PostingSourceKind::SalesInvoice, 'role' => $role,
+                'accounting_account_id' => $this->account($number)->id, 'accounting_tax_code_id' => $codeId,
+                'match_criteria' => ['tax_rate' => '20.00'], 'priority' => 100, 'version' => 1, 'valid_from' => '2026-01-01', 'is_active' => true,
+            ]);
+        }
 
         $this->assertSame([$this->output->id], $this->codes($this->proposal(PostingSourceKind::SalesInvoice, $june)));
         $this->assertSame([$next->id], $this->codes($this->proposal(PostingSourceKind::SalesInvoice, $july)));
@@ -173,6 +180,12 @@ class AccountingTaxCodeVersionTest extends TestCase {
         AccountingPostingRule::query()->where('accounting_tax_code_id', $next->id)->update(['accounting_tax_code_id' => $this->output->id]);
         $this->assertSame([$this->output->id], $this->codes($this->proposal(PostingSourceKind::SalesInvoice, $june)));
         $this->assertSame([$next->id], $this->codes($this->proposal(PostingSourceKind::SalesInvoice, $july)));
+
+        // 19 % nach dem Stichtag (Leistung davor) passen nicht zur neuen Fassung: klärungsbedürftig statt falsch gebucht (MVP-1936).
+        $this->assertSame(
+            [(string) __('accounting.inbox.blocker.tax_code_rate', ['code' => 'USt19', 'role' => PostingAccountRole::TaxOutput->label(), 'code_rate' => '20,00', 'rate' => '19,00'])],
+            $this->proposal(PostingSourceKind::SalesInvoice, $this->invoice('RE-JULI-ALT', '2026-08-01'))->blockers,
+        );
 
         // Gebucht wird, was der Vorschlag nennt — auch über die Liste mit vorgeladenen Regeln.
         $items = app(PostingInboxService::class)->items($this->org, CarbonImmutable::parse('2026-06-01'), CarbonImmutable::parse('2026-07-31'), PostingSourceKind::SalesInvoice);

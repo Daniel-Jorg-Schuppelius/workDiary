@@ -187,7 +187,7 @@ final class PurchaseOrderGaebExportTest extends TestCase {
         );
 
         $this->actingAs($this->admin)->post(route('purchase-orders.confirmation.import', $order), ['confirmation_xml' => $this->reply(GaebPhase::PriceOffer, $offer)])
-            ->assertSessionHas('success', __('procurement.offer.applied', ['count' => 1]));
+            ->assertSessionHas('success', trans_choice('procurement.offer.applied', 1));
         $this->assertTrue(Money::of('87.50', CurrencyCode::Euro)->compareTo($order->lines()->sole()->unit_price ?? Money::zero(CurrencyCode::Euro)) === 0);
 
         // Die eigene Bestellung (X96) ist keine Antwort des Händlers.

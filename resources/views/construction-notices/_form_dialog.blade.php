@@ -28,7 +28,7 @@
     <div class="grid gap-3 sm:grid-cols-2">
         <x-input-field name="occurred_on" type="date" required
                        :label="__('construction.column.occurred_on')"
-                       :value="old('occurred_on', $notice?->occurred_on?->toDateString() ?? now()->toDateString())" />
+                       :value="old('occurred_on', $notice?->occurred_on?->toDateString() ?? \App\Support\Tz::today()->toDateString())" />
         <x-input-field name="legal_reference" type="text" maxlength="120"
                        :label="__('construction.field.legal_reference')"
                        :value="old('legal_reference', $notice->legal_reference ?? \App\Models\Construction\ConstructionNotice::defaultLegalReference($kind))"

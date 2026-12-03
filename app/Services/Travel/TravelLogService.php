@@ -19,6 +19,7 @@ use App\Models\Time\TimeEntry;
 use App\Models\Travel\TravelLog;
 use App\Services\Asset\Contracts\AssetComplianceStatusProvider;
 use App\Services\Routing\Contracts\TravelLogRecorder;
+use App\Support\Query\DateRange;
 use App\Support\{Setting, Tz};
 use Carbon\CarbonImmutable;
 use CommonToolkit\Helper\Data\{CryptoHelper, DataUrlHelper};
@@ -253,12 +254,15 @@ class TravelLogService implements TravelLogRecorder {
         TravelLog::query()
             ->withoutGlobalScopes()
             ->whereNull('locked_at')
-            ->whereDate('date', '<', now()->toDateString())
+            ->where('date', '<', DateRange::day(Tz::latestToday()))
             ->whereHas('vehicleEntity', fn ($q) => $q->withoutGlobalScopes()->where('logbook_mode', true))
-            ->with('vehicleEntity')
+            ->with(['vehicleEntity', 'organization'])
             ->orderBy('id')
             ->chunkById(200, function ($logs) use (&$count): void {
                 foreach ($logs as $log) {
+                    if (! Tz::isDayOver($log->date, $log->organization)) {
+                        continue;
+                    }
                     $this->lock($log);
                     $count++;
                 }
@@ -275,7 +279,7 @@ class TravelLogService implements TravelLogRecorder {
      * @throws TravelLogLockedException
      */
     private function ensureEditable(TravelLog $log): void {
-        if (! $log->isLocked() && $log->isLogbook() && $log->date !== null && $log->date->copy()->endOfDay()->isPast()) {
+        if (! $log->isLocked() && $log->isLogbook() && Tz::isDayOver($log->date)) {
             $this->lock($log);
         }
         if ($log->isLocked()) {
@@ -299,8 +303,8 @@ class TravelLogService implements TravelLogRecorder {
         }
         $vehicle = Vehicle::query()->with('asset')->find((int) $vehicleId);
         $asset = $vehicle?->asset;
-        $date = isset($attributes['date']) ? CarbonImmutable::parse((string) $attributes['date']) : CarbonImmutable::today();
-        if ($asset === null || $date->lessThan(Tz::startOfDay())) {
+        $date = isset($attributes['date']) ? CarbonImmutable::parse((string) $attributes['date']) : Tz::today();
+        if ($asset === null || Tz::isDayOver($date)) {
             return;
         }
         $status = $this->compliance->statusFor($asset);

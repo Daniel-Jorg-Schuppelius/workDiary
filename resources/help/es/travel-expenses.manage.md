@@ -81,6 +81,10 @@ Si la categoría exige un recibo, el gasto solo se puede enviar con él. Despué
 En un borrador y tras un rechazo, los recibos se pueden borrar. Las dietas no
 necesitan recibo.
 
+Solo se pueden presentar borradores y gastos rechazados, también para los
+administradores. El rechazo en bloque omite los gastos propios e indica el motivo; los
+demás se rechazan.
+
 ## Vincular un gasto con un comprobante contable
 
 Si el mismo gasto ya figura como comprobante de entrada en la contabilidad,

@@ -173,7 +173,7 @@ return [
             'none_message' => 'Il n’y a aucune commande de ce type d’entrée en :period.',
             'summary' => ':count commandes en :from, dont :creatable nouvelles pour :to.',
             'limit' => 'Au plus :limit commandes sont traitées à la fois.',
-            'submit' => 'Créer :count commandes',
+            'submit' => 'Créer :count commande|Créer :count commandes',
             'column' => [
                 'source' => 'Commande',
                 'target' => 'Nouvelle période',

@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace App\Services\Invoicing\EInvoice;
 
 use App\Models\Invoicing\SelfBillingCredit;
+use App\Support\Tz;
 use CommonToolkit\ValueObjects\Money;
 use ERechnungToolkit\Builders\ERechnungDocumentBuilder;
 use ERechnungToolkit\Entities\InvoiceLine;
@@ -61,7 +62,7 @@ class SelfBillingXmlGenerator {
         $supplier = $credit->supplier()->firstOrFail();
         $buyer = $this->xrechnung->sellerDataFor($credit->organization);
         $currency = $credit->documentCurrency();
-        $issuedOn = $credit->issued_on ?? now();
+        $issuedOn = $credit->issued_on ?? Tz::today($credit->organization);
         $vatId = trim((string) $supplier->vat_id);
         $taxNumber = trim((string) $supplier->tax_number);
 

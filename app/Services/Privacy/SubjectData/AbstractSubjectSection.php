@@ -13,7 +13,7 @@ declare(strict_types=1);
 namespace App\Services\Privacy\SubjectData;
 
 use App\Models\Contracts\CustomFieldSubject;
-use App\Services\Fields\CustomFieldService;
+use App\Services\Fields\{CustomFieldService, FieldSchema, RetiredFieldValues};
 use App\Support\MorphMap;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\{Builder, Model};
@@ -31,7 +31,7 @@ abstract class AbstractSubjectSection implements SubjectDataSection {
     /**
      * Eigene Felder des Trägers (MVP-868) — sie können personenbezogen sein und
      * gehören deshalb in die Auskunft (Feature 182), auch bei abgeschalteter
-     * Liste: die Werte sind weiter gespeichert.
+     * Liste und für entfernte Felder (MVP-1938): die Werte sind weiter gespeichert.
      *
      * @return array<string, array{label: string, value: string|null}>
      */
@@ -43,6 +43,9 @@ abstract class AbstractSubjectSection implements SubjectDataSection {
             if ($field->type->hasValue() && ! $values->isEmpty($field)) {
                 $fields['custom_' . $field->key] = $this->field($field->label, $values->display($field));
             }
+        }
+        foreach (RetiredFieldValues::disclosed($definition !== null ? $definition->schema : new FieldSchema([]), $values) as $index => $entry) {
+            $fields['custom_retired_' . $index] = $this->field((string) __('fields.custom.retired', ['label' => $entry['label']]), $entry['text']);
         }
 
         return $fields;

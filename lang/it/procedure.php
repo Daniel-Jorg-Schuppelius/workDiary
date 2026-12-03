@@ -214,7 +214,7 @@ return [
         'flash' => [
             'saved' => 'Passaggio di libreria salvato.',
             'deleted' => 'Passaggio di libreria eliminato.',
-            'inserted' => ':count passaggi inseriti.',
+            'inserted' => ':count passaggio inserito.|:count passaggi inseriti.',
         ],
     ],
     'blocked_report' => [
@@ -253,7 +253,7 @@ return [
         'no_steps' => 'Nel testo non sono stati rilevati passaggi.',
         'default_name' => 'Istruzione di lavoro importata',
         'description' => 'Importata da un\'istruzione di lavoro.',
-        'done' => 'Procedura con :count passaggi creata in bozza.',
+        'done' => 'Procedura con :count passaggio creata in bozza.|Procedura con :count passaggi creata in bozza.',
     ],
     'notice' => [
         'noDraft' => 'Tutte le versioni sono pubblicate e quindi immutabili. Crei una nuova versione per modificare i passi.',

@@ -19,6 +19,7 @@ use App\Models\Inventory\StockDelivery;
 use App\Plugins\Lexoffice\Api\LexofficeClientFactory;
 use App\Plugins\Lexoffice\LexofficePlugin;
 use App\Services\Manufacturing\DeliveryService;
+use App\Support\CarbonFmt;
 use InvalidArgumentException;
 use Lexoffice\API\Endpoints\Documents\DeliveryNotesEndpoint;
 use Lexoffice\Entities\Documents\DeliveryNotes\DeliveryNote;
@@ -146,7 +147,7 @@ class LexofficeDeliveryNoteService {
             $name .= ' (' . $sku . ')';
         }
 
-        $deliveredAt = $delivery->delivered_at ?? now();
+        $deliveredAt = CarbonFmt::orgTz($delivery->delivered_at ?? now());
 
         return [
             'voucherDate' => $deliveredAt->format('Y-m-d\TH:i:s.vP'),

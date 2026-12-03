@@ -16,6 +16,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Platform\Holiday;
 use App\Services\Calendar\HolidayService;
 use App\Support\Query\DateRange;
+use App\Support\Tz;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\{RedirectResponse, Request};
@@ -30,7 +31,7 @@ class HolidayController extends Controller {
 
         $year = (int) $this->globalDateRange()['from']->year;
         if ($year < 1970 || $year > 2100) {
-            $year = (int) Carbon::now()->year;
+            $year = Tz::today()->year;
         }
 
         // Eigene (DB-)Feiertage für die Verwaltung (alle, paginiert nach Datum).

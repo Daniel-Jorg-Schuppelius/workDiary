@@ -12,6 +12,7 @@ return [
     'title' => 'Commandes',
     'subtitle' => 'Commandes, réception et suggestions de réapprovisionnement',
     'empty' => 'Aucune commande pour le moment.',
+    'lines_empty' => 'Cette commande n’a pas encore de lignes.',
 
     'action' => [
         'create' => 'Nouvelle commande',
@@ -685,7 +686,7 @@ return [
         'import' => 'Importer l’offre de prix du fournisseur (GAEB X94)',
         'import_submit' => 'Importer l’offre',
         'hint' => 'Les prix unitaires proposés sont repris dans le brouillon ; les lignes sont rapprochées par la référence article du fournisseur. La demande de prix correspondante (GAEB X93) se trouve dans la barre ci-dessus.',
-        'applied' => 'Offre de prix reprise : :count prix unitaires définis.',
+        'applied' => 'Offre de prix reprise : :count prix unitaire défini.|Offre de prix reprise : :count prix unitaires définis.',
     ],
     'confirmation' => [
         'import' => 'Importer la réponse du fournisseur (openTRANS, GAEB X97/X94)',
@@ -698,8 +699,8 @@ return [
             'gaeb_phase' => 'Le fichier GAEB est un :phase et non une réponse du fournisseur ; un X97 (confirmation de commande) ou un X94 (offre de prix) est attendu.',
         ],
         'flash' => [
-            'imported' => 'Confirmation importée : :count lignes.',
-            'deviations' => ':count lignes diffèrent de la commande — veuillez vérifier.',
+            'imported' => 'Confirmation importée : :count ligne.|Confirmation importée : :count lignes.',
+            'deviations' => ':count ligne diffère de la commande — veuillez vérifier.|:count lignes diffèrent de la commande — veuillez vérifier.',
         ],
     ],
 ];

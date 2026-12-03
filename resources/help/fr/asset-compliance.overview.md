@@ -274,4 +274,6 @@ et obligations de contrôle**.
 
 ## Ordre de contrôle et état des rendez-vous
 
-Lorsque vous acceptez l'offre d'un prestataire de contrôle, les rendez-vous de l'ordre affichent **En cours** et le jour convenu devient le jour planifié. Un ordre annulé libère à nouveau les rendez-vous annoncés, en cours et manqués ; ils affichent alors **Planifié**.
+Lorsque vous acceptez l'offre d'un prestataire de contrôle, les rendez-vous de l'ordre affichent **En cours** et le jour convenu devient le jour planifié. Un ordre annulé libère à nouveau les rendez-vous annoncés, en cours et manqués ; ils affichent alors **Planifié**. Il en va de même après **Reprendre les résultats** : les rendez-vous pour lesquels le prestataire n'a déclaré aucun résultat repassent à **Planifié**, sans le jour convenu, et peuvent être attribués de nouveau.
+
+Pour une même échéance de contrôle, vous pouvez consulter plusieurs prestataires et comparer leurs offres. Elle ne peut être attribuée qu’une seule fois : après l’acceptation d’une offre, l’échéance ne peut plus être choisie dans un autre ordre et aucune seconde offre ne peut être acceptée. Pour changer de prestataire, annulez d’abord l’ordre attribué.

@@ -18,6 +18,7 @@ use App\Models\Platform\{Organization, User};
 use App\Services\Concerns\AssignsSequentialNo;
 use App\Services\Stammdaten\ContactDetailsWriter;
 use App\Support\Query\DateRange;
+use App\Support\Tz;
 use Carbon\{CarbonImmutable, CarbonInterface};
 use CommonToolkit\Helper\Data\StringHelper;
 use Illuminate\Support\Facades\DB;
@@ -43,7 +44,7 @@ class ClubMemberService {
             $this->assertMemberNoFree((int) $organization->id, $memberNo, null);
 
             $kind = $this->kind($attributes['kind'] ?? null) ?? ClubMembershipKind::Active;
-            $joinedOn = $this->date($attributes['joined_on'] ?? null) ?? CarbonImmutable::today();
+            $joinedOn = $this->date($attributes['joined_on'] ?? null) ?? Tz::today();
 
             $member = ClubMember::query()->create([
                 'organization_id' => $organization->id,
@@ -152,7 +153,7 @@ class ClubMemberService {
                 'note' => StringHelper::trimToNull($note),
             ]);
 
-            $member->update(['kind' => $this->kindOn($member, CarbonImmutable::today())->value]);
+            $member->update(['kind' => $this->kindOn($member, Tz::today())->value]);
             $member->audit('club.member.kindChanged', [
                 'kind' => $kind->value,
                 'effective_on' => $day->toDateString(),

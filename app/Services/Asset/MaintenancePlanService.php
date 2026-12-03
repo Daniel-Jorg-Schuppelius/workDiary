@@ -14,7 +14,7 @@ use App\Enums\Asset\{MaintenanceDueAction, MaintenanceIntervalKind};
 use App\Exceptions\AssetValidationException;
 use App\Models\Asset\{Asset, MaintenancePlan};
 use App\Models\Platform\User;
-use App\Support\MorphMap;
+use App\Support\{MorphMap, Tz};
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -100,7 +100,7 @@ class MaintenancePlanService {
     public function markCompleted(MaintenancePlan $plan, User $actor, ?Carbon $completedAt = null): MaintenancePlan {
         $when = $completedAt ?? Carbon::now();
         $plan->last_run_at = $when;
-        $plan->next_due_on = $this->computeNextDue($when, $plan->interval_kind, $plan->interval_value);
+        $plan->next_due_on = $this->computeNextDue(Carbon::instance(Tz::day($when, $plan->organization)), $plan->interval_kind, $plan->interval_value);
 
         DB::transaction(function () use ($plan): void {
             $plan->save();
@@ -167,7 +167,7 @@ class MaintenancePlanService {
     }
 
     private function computeNextDue(?Carbon $from, MaintenanceIntervalKind $kind, int $value): ?Carbon {
-        $base = $from?->copy() ?? Carbon::now();
+        $base = $from?->copy() ?? Carbon::instance(Tz::today());
 
         return match ($kind) {
             MaintenanceIntervalKind::Days => $base->addDays($value)->startOfDay(),

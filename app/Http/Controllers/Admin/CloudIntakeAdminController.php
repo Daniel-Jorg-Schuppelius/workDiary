@@ -16,6 +16,7 @@ use App\Http\Requests\CloudIntake\SaveCloudRouteRequest;
 use App\Models\CloudIntake\{CloudDocumentConnection, CloudDocumentItem, CloudDocumentRoute};
 use App\Plugins\Contracts\{DocumentIntakeSource, IntakeSourceConnector};
 use App\Plugins\PluginManager;
+use App\Plugins\Support\PluginTenantGate;
 use App\Services\CloudIntake\{CloudRouteTargets, CloudRouteTester, RoutePatternValidator};
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Support\Facades\Gate;
@@ -170,6 +171,9 @@ class CloudIntakeAdminController extends Controller {
         $plugin = app(PluginManager::class)->find($connection->provider->pluginId());
         if (! $plugin instanceof DocumentIntakeSource) {
             return back()->with('error', __('cloud_intake.flash.not_configured'));
+        }
+        if (PluginTenantGate::stopped($connection->provider->pluginId(), (int) $connection->organization_id)) {
+            return back()->with('error', __('cloud_intake.flash.switched_off', ['plugin' => $plugin->name()]));
         }
 
         try {

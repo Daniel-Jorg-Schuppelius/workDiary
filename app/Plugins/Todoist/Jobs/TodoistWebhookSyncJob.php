@@ -14,6 +14,7 @@ namespace App\Plugins\Todoist\Jobs;
 
 use App\Jobs\Concerns\RetriesTransientFailures;
 use App\Models\Platform\Organization;
+use App\Plugins\Support\PluginTenantGate;
 use App\Plugins\Todoist\Enums\TodoistProjectLinkStatus;
 use App\Plugins\Todoist\Models\{TodoistConnection, TodoistProjectLink, TodoistWebhookDelivery};
 use App\Plugins\Todoist\Services\TodoistImportService;
@@ -50,7 +51,7 @@ class TodoistWebhookSyncJob implements ShouldQueue {
 
     public function handle(TodoistImportService $imports): void {
         $org = Organization::query()->find($this->organizationId);
-        if (! $org instanceof Organization) {
+        if (! $org instanceof Organization || PluginTenantGate::stopped(TodoistPlugin::ID, $this->organizationId)) {
             return;
         }
         // Org-Kontext für nachgelagerte (scoped) Operationen binden — mit

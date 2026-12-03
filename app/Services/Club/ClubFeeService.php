@@ -18,6 +18,7 @@ use App\Models\Club\{ClubFeeAccount, ClubFeeAssignment, ClubFeeExemption, ClubFe
 use App\Models\Customer\Customer;
 use App\Models\Platform\{Organization, User};
 use App\Support\Query\DateRange;
+use App\Support\Tz;
 use Carbon\{CarbonImmutable, CarbonInterface};
 use CommonToolkit\Enums\CurrencyCode;
 use CommonToolkit\Helper\Data\{NumberHelper, StringHelper};
@@ -296,7 +297,7 @@ class ClubFeeService {
      * Mitglied passt am Stichtag nicht mehr → Markierung, kein automatischer Wechsel.
      */
     public function flagAgeMismatches(Organization $organization, ?CarbonInterface $today = null): int {
-        $day = CarbonImmutable::instance($today ?? CarbonImmutable::today())->startOfDay();
+        $day = CarbonImmutable::instance($today ?? Tz::today())->startOfDay();
         $flagged = 0;
         $assignments = ClubFeeAssignment::query()
             ->where('organization_id', $organization->id)
@@ -392,7 +393,7 @@ class ClubFeeService {
 
     /** Aktuelle Zuordnung eines Mitglieds am Stichtag. */
     public function currentAssignment(ClubMember $member, ?CarbonInterface $on = null): ?ClubFeeAssignment {
-        $day = CarbonImmutable::instance($on ?? CarbonImmutable::today())->startOfDay();
+        $day = CarbonImmutable::instance($on ?? Tz::today())->startOfDay();
         /** @var ClubFeeAssignment|null $assignment */
         $assignment = ClubFeeAssignment::query()->where('club_member_id', $member->id)->overlapping($day, $day)->with(['account', 'tariff'])->orderByDesc('valid_from')->first();
 

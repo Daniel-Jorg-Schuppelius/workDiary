@@ -26,7 +26,7 @@ class DiaryExportController extends Controller {
     public function csv(Request $request): StreamedResponse {
         $query = $this->buildQuery($request);
 
-        $filename = 'tagebuch_' . now()->format('Ymd_His') . '.csv';
+        $filename = 'tagebuch_' . Tz::now()->format('Ymd_His') . '.csv';
         // Eigene Felder der Organisation als Zusatzspalten (MVP-868).
         $customFields = app(\App\Services\Fields\CustomFieldService::class);
         $customColumns = $customFields->exportColumns(DiaryEntry::class, (int) ($request->user()?->getAttribute('organization_id') ?? 0));

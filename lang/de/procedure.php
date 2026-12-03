@@ -214,7 +214,7 @@ return [
         'flash' => [
             'saved' => 'Bibliotheksschritt gespeichert.',
             'deleted' => 'Bibliotheksschritt gelöscht.',
-            'inserted' => ':count Schritte eingefügt.',
+            'inserted' => ':count Schritt eingefügt.|:count Schritte eingefügt.',
         ],
     ],
     'blocked_report' => [
@@ -253,7 +253,7 @@ return [
         'no_steps' => 'Im Text wurden keine Schritte erkannt.',
         'default_name' => 'Importierte Arbeitsanweisung',
         'description' => 'Aus einer Arbeitsanweisung importiert.',
-        'done' => 'Prozedur mit :count Schritten als Entwurf angelegt.',
+        'done' => 'Prozedur mit :count Schritt als Entwurf angelegt.|Prozedur mit :count Schritten als Entwurf angelegt.',
     ],
     'notice' => [
         'noDraft' => 'Alle Versionen sind veröffentlicht und damit unveränderlich. Legen Sie eine neue Version an, um Schritte zu ändern.',

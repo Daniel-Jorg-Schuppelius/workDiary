@@ -17,6 +17,7 @@ use App\Models\Platform\User;
 use App\Models\Scopes\OrganizationScope;
 use App\Models\Time\TimeEntry;
 use App\Support\Query\DateRange;
+use App\Support\Tz;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -103,7 +104,7 @@ class VisitMaterializer {
         if ($geofence->customer_id === null) {
             return null;
         }
-        $day = $visit->entered_at->toDateString();
+        $day = Tz::day($visit->entered_at, $visit->organization)->toDateString();
         $tourIds = Tour::query()->withoutGlobalScope(OrganizationScope::class)
             ->where('organization_id', $visit->organization_id)
             ->where('user_id', $visit->user_id)

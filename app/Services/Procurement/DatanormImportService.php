@@ -14,6 +14,7 @@ namespace App\Services\Procurement;
 
 use App\Enums\Procurement\CatalogItemStatus;
 use App\Models\Supplier\{SupplierCatalogDiscountGroup, SupplierCatalogItem, SupplierCatalogProductGroup, SupplierCatalogSource};
+use App\Support\Tz;
 use CommonToolkit\ValueObjects\Money;
 use ERechnungToolkit\Entities\Datanorm\{DatanormArticle, DatanormCatalog, DatanormDiscount, DatanormScalePrice};
 use ERechnungToolkit\Enums\{DatanormDiscountKind, DatanormPriceIndicator, DatanormProcessingFlag};
@@ -373,7 +374,7 @@ class DatanormImportService {
             // sondern am Artikel vorgemerkt; `catalog:apply-pending-prices`
             // wendet sie am Stichtag über den Delta-Upsert an (W3-Rest).
             $validFrom = $change->getValidFrom();
-            if ($validFrom !== null && $validFrom->format('Y-m-d') > now()->toDateString()) {
+            if ($validFrom !== null && $validFrom->format('Y-m-d') > Tz::today()->toDateString()) {
                 $extra = (array) ($item->extra_attributes ?? []);
                 $extra[self::PENDING_PRICE_KEY] = array_diff_key($record, ['external_no' => null])
                     + ['valid_from' => $validFrom->format('Y-m-d')];

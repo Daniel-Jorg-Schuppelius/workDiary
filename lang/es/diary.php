@@ -173,7 +173,7 @@ return [
             'none_message' => 'No hay órdenes de este tipo de entrada en :period.',
             'summary' => ':count órdenes en :from, :creatable de ellas nuevas para :to.',
             'limit' => 'Se procesan como máximo :limit órdenes a la vez.',
-            'submit' => 'Crear :count órdenes',
+            'submit' => 'Crear :count orden|Crear :count órdenes',
             'column' => [
                 'source' => 'Orden',
                 'target' => 'Nuevo periodo',

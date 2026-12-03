@@ -15,6 +15,7 @@ namespace App\Services\AccountingMigration;
 use App\Enums\Migration\{AccountingMigrationItemStatus, AccountingMigrationStatus, MigrationDataArea, MigrationProvider};
 use App\Models\Migration\{AccountingMigrationEvent, AccountingMigrationItem, AccountingMigrationRun};
 use App\Models\Platform\{Organization, User};
+use App\Support\Tz;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
@@ -199,7 +200,7 @@ class AccountingMigrationService {
 
                 // Stichtag je Kunde inkl. gesperrtem Quellsystem — die Sperre
                 // ist damit richtungsunabhängig (siehe CutoverGuard).
-                $cutoverOn = $run->cutover_on ?? now();
+                $cutoverOn = $run->cutover_on ?? Tz::today($organization);
                 \App\Models\Customer\Customer::query()
                     ->withoutGlobalScopes()
                     ->where('organization_id', $organization->id)
@@ -275,7 +276,7 @@ class AccountingMigrationService {
 
         $pending = $run->items()->where('status', AccountingMigrationItemStatus::Pending)->count();
         if ($pending > 0) {
-            $blockers[] = (string) __(':n Datensätze sind noch nicht entschieden.', ['n' => $pending]);
+            $blockers[] = (string) trans_choice(':n Datensatz ist noch nicht entschieden.|:n Datensätze sind noch nicht entschieden.', $pending, ['n' => $pending]);
         }
 
         return $blockers;

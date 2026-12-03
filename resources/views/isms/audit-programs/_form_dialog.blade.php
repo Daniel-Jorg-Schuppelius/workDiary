@@ -49,7 +49,7 @@
         </div>
         <div class="fieldset">
             <label class="fieldset-label" for="ap-start">{{ __('Beginn') }}</label>
-            <input id="ap-start" name="starts_on" type="date" value="{{ old('starts_on', now()->format('Y-m-d')) }}" class="input input-bordered w-full" required>
+            <input id="ap-start" name="starts_on" type="date" value="{{ old('starts_on', \App\Support\Tz::today()->format('Y-m-d')) }}" class="input input-bordered w-full" required>
         </div>
         <div class="fieldset md:col-span-2">
             <label class="fieldset-label" for="ap-notes">{{ __('Notizen') }}</label>

@@ -269,7 +269,7 @@ return [
             'unblocked' => 'Serial number unblocked.',
             'scrapped' => 'Serial number scrapped.',
             'scrapped_in_stock' => 'Serial number scrapped. This does not change the stock level – post the unit out, for example through a stock count.',
-            'captured' => ':count serial numbers recorded in warehouse :warehouse.',
+            'captured' => ':count serial number recorded in warehouse :warehouse.|:count serial numbers recorded in warehouse :warehouse.',
         ],
         'error' => [
             'not_blocked' => 'Serial number :serial is not blocked (status: :status).',
@@ -284,16 +284,16 @@ return [
             'numbers_hint' => 'One number per line, in addition to the selection.',
             'none' => 'No serial number of this variant is “In stock” in this warehouse.',
             'more' => ':shown of :total numbers are shown. Enter further numbers below.',
-            'surplus' => 'Please note: :serials numbers are in stock, but the stock level is only :stock. Some numbers belong to earlier deliveries. Compare the number on the device.',
+            'surplus' => 'Please note: :serials number is in stock, but the stock level is only :stock. It may belong to an earlier delivery. Compare the number on the device.|Please note: :serials numbers are in stock, but the stock level is only :stock. Some numbers belong to earlier deliveries. Compare the number on the device.',
             'error' => [
                 'whole_qty' => 'Articles that require serial numbers leave the warehouse only in whole units.',
                 'unknown' => 'At least one selected serial number is unknown. Please reopen the dialog and select again.',
                 'unknown_numbers' => 'Not recorded for this variant: :numbers. Check the spelling or record the numbers with “Record serial numbers”.',
                 'not_here' => 'Serial number :serial is not in warehouse :warehouse as this variant.',
                 'status' => 'Serial number :serial cannot be delivered (status: :status).',
-                'too_many' => ':chosen serial numbers are selected, but the quantity is only :qty.',
-                'too_few' => ':chosen serial numbers are selected, :qty are needed. If a number is missing from the list, record it with “Record serial numbers”.',
-                'missing' => 'Warehouse :warehouse has only :available recorded serial numbers that can be delivered, :qty are needed. Record the missing numbers with “Record serial numbers”, then deliver.',
+                'too_many' => ':chosen serial number is selected, but the quantity is only :qty.|:chosen serial numbers are selected, but the quantity is only :qty.',
+                'too_few' => ':chosen serial number is selected, :qty are needed. If a number is missing from the list, record it with “Record serial numbers”.|:chosen serial numbers are selected, :qty are needed. If a number is missing from the list, record it with “Record serial numbers”.',
+                'missing' => 'Warehouse :warehouse has only :available recorded serial number that can be delivered, :qty are needed. Record the missing numbers with “Record serial numbers”, then deliver.|Warehouse :warehouse has only :available recorded serial numbers that can be delivered, :qty are needed. Record the missing numbers with “Record serial numbers”, then deliver.',
             ],
         ],
         'capture' => [
@@ -301,7 +301,7 @@ return [
             'numbers' => 'Serial numbers',
             'numbers_hint' => 'One number per line. A number that is already known moves to this warehouse.',
             'error' => [
-                'exceeds_stock' => 'You are recording :count numbers, but warehouse :warehouse holds only :stock units of this variant.',
+                'exceeds_stock' => 'You are recording :count number, but the stock of this variant in warehouse :warehouse is only :stock.|You are recording :count numbers, but the stock of this variant in warehouse :warehouse is only :stock.',
                 'other_variant' => 'Serial number :serial belongs to another variant of this article.',
                 'status' => 'Serial number :serial cannot be recorded here (status: :status). Delivered units come back through a return, blocked ones have to be unblocked first.',
             ],
@@ -374,10 +374,17 @@ return [
             'kept_local' => 'Conflict closed — local stock kept.',
             'compensated' => 'Conflict compensated — counter-booking posted.',
         ],
+        // Schlüssel sind die Werte von IntegrationInboxItem::OUTBOX_* (MVP-1929).
+        'outcome' => [
+            'not_executed' => 'Definitely did not reach the external system.',
+            'unclear' => 'Unclear whether the transfer arrived. Please check the external system before a counter-posting.',
+        ],
         'error' => [
             'wrong_type' => 'This action is not available for this type of conflict.',
             'already_resolved' => 'The conflict has already been resolved.',
             'serial_in_stock' => 'Serial number :serial has been received again since this posting. A counter-posting would put it into stock twice. Please keep the local state or correct the stock manually.',
+            'serial_gone' => 'Serial number :serial is no longer in this warehouse (status: :status). A counter-posting would take the item out of stock a second time. Please keep the local state or correct the stock manually.',
+            'serial_delivered_again' => 'Serial number :serial has meanwhile gone to a customer with another delivery. A counter-posting would add an item that is not in the warehouse. Please keep the local state or correct the stock manually.',
         ],
     ],
 

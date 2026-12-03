@@ -27,6 +27,12 @@ interface RmaStockHandler {
     /** Wurde die Seriennummer je an den Fall-Kunden geliefert? */
     public function wasShippedTo(int $organizationId, string $serialNo, Customer $customer): bool;
 
+    /**
+     * Sperrt Seriennummer und Bestand der Rücksendung, bevor sie ihre Änderung speichert: deren Audit-Zeile hielte sonst
+     * die Audit-Kette, während die Buchung noch auf den Bestand wartet (MVP-1926). Nur in einer Transaktion sinnvoll.
+     */
+    public function lockStock(ClaimRmaReturn $rma): void;
+
     /** Wareneingang: Menge idempotent in den Quarantäne-Zustand buchen, Seriennummer als Rückläufer markieren. */
     public function bookReturn(ClaimRmaReturn $rma, string $state, User $actor): bool;
 

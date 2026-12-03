@@ -16,7 +16,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Supplier\Supplier;
 use App\Models\Supplier\{SupplierCredential, SupplierCredentialType};
 use App\Services\Supplier\SupplierCredentialService;
-use App\Support\Sqid;
+use App\Support\{Sqid, Tz};
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
@@ -68,7 +68,7 @@ class SupplierCredentialController extends Controller {
             'organization_id' => $supplier->organization_id,
             'supplier_id' => $supplier->id,
             'checked_by' => $request->user()?->id,
-            'checked_at' => now()->toDateString(),
+            'checked_at' => Tz::today()->toDateString(),
         ]);
 
         return back()->with('status', __('procurement.credentials.saved'));

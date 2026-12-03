@@ -20,6 +20,7 @@ use App\Services\Notification\DeadlineScans\{AbstractDeadlineScan, DeadlineScanO
 use App\Services\Notification\NotificationDispatcher;
 use App\Support\{Formats, OrganizationContext};
 use App\Support\Query\DateRange;
+use App\Support\Tz;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
@@ -39,7 +40,7 @@ final class LeadIntakeRefreshScan extends AbstractDeadlineScan {
     }
 
     public function run(NotificationDispatcher $dispatcher, DeadlineScanOptions $options): int {
-        $horizon = CarbonImmutable::today()->addDays(self::WARN_DAYS);
+        $horizon = Tz::today()->addDays(self::WARN_DAYS);
         $organizationIds = $this->due($horizon)->distinct()->pluck('organization_id');
         $sent = 0;
         foreach (Organization::query()->whereIn('id', $organizationIds)->orderBy('id')->get() as $organization) {

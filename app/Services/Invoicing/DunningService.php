@@ -20,7 +20,7 @@ use App\Models\Invoicing\Invoice;
 use App\Models\Platform\User;
 use App\Services\Billing\BillingModeResolver;
 use App\Services\Invoicing\Contracts\PaymentStatusProvider;
-use App\Support\Setting;
+use App\Support\{Setting, Tz};
 use Carbon\{CarbonImmutable, CarbonInterface};
 use CommonToolkit\ValueObjects\Money;
 use Illuminate\Support\Facades\{Auth, Mail};
@@ -80,14 +80,14 @@ final class DunningService {
         if ($this->interestMode() === 'fixed') {
             return round(max(0.0, (float) Setting::get('invoicing.dunning.interest_rate', 0)), 2);
         }
-        $base = $this->baseRates->rateOn($on ?? CarbonImmutable::today());
+        $base = $this->baseRates->rateOn($on ?? Tz::today());
 
         return $base === null ? 0.0 : round(max(0.0, $base + $this->interestPoints()), 2);
     }
 
     /** Basiszins-Modus ohne bekannten Basiszinssatz (Abruf noch nicht gelaufen). */
     public function baseRateMissing(): bool {
-        return $this->interestMode() === 'base_rate' && $this->baseRates->rateOn(CarbonImmutable::today()) === null;
+        return $this->interestMode() === 'base_rate' && $this->baseRates->rateOn(Tz::today()) === null;
     }
 
     /** Mahnsperre mit Pflichtgrund (MVP-874): nimmt die Rechnung aus Einzeldialog und Mahnlauf. */
@@ -155,7 +155,7 @@ final class DunningService {
         if ($invoice->due_on === null) {
             return null;
         }
-        $asOfDay = CarbonImmutable::parse(($asOf ?? CarbonImmutable::today())->toDateString());
+        $asOfDay = CarbonImmutable::parse(($asOf ?? Tz::today())->toDateString());
         $dueDay = CarbonImmutable::parse($invoice->due_on->toDateString());
         $days = (int) $dueDay->diffInDays($asOfDay, false);
         if ($days <= 0) {
@@ -215,7 +215,7 @@ final class DunningService {
         $grace = $this->stepConfig((int) $invoice->dunning_level + 1)['grace_days'];
         $base = (int) $invoice->dunning_level === 0 || $invoice->dunned_at === null
             ? CarbonImmutable::parse($invoice->due_on->toDateString())
-            : CarbonImmutable::parse($invoice->dunned_at->toDateString());
+            : Tz::day($invoice->dunned_at);
 
         return $base->addDays($grace);
     }
@@ -228,7 +228,7 @@ final class DunningService {
         $dueOn = $this->nextStepDueOn($invoice);
 
         return $dueOn !== null
-            && $dueOn->lessThanOrEqualTo(CarbonImmutable::parse(($today ?? CarbonImmutable::today())->toDateString()));
+            && $dueOn->lessThanOrEqualTo(CarbonImmutable::parse(($today ?? Tz::today())->toDateString()));
     }
 
     /**
@@ -274,7 +274,7 @@ final class DunningService {
 
         $payUntil = $options['pay_until'] ?? null;
         if ($payUntil === null && $applyDefaults) {
-            $payUntil = CarbonImmutable::today()->addDays($step['pay_days']);
+            $payUntil = Tz::today()->addDays($step['pay_days']);
         }
 
         $note = trim((string) ($options['note'] ?? ''));

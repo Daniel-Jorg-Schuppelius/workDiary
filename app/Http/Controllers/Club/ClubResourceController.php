@@ -72,7 +72,7 @@ class ClubResourceController extends Controller {
             'assetBlocked' => $resource->asset_id !== null && $resource->asset !== null && ! app(\App\Services\Asset\AssetUsageGuard::class)->isUsable($resource->asset, ClubResourceService::ASSET_CONTEXT),
             'canManage' => Gate::allows('update', $resource),
             'canClear' => Gate::allows('clear', $resource),
-            'today' => CarbonImmutable::today(),
+            'today' => Tz::today(),
         ]);
     }
 

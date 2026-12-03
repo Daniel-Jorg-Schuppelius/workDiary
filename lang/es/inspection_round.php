@@ -28,7 +28,7 @@ return [
     'any' => 'Todos',
     'form_hint' => 'La ronda incluye todas las obligaciones de inspección activas que vencen hasta la fecha. Las que venzan después no se añaden.',
     'empty' => 'Para esta selección no vence ninguna inspección hasta la fecha.',
-    'opened' => 'Ronda creada con :count inspecciones.',
+    'opened' => 'Ronda creada con :count inspección.|Ronda creada con :count inspecciones.',
     'scan' => 'Escanear objeto',
     'scan_submit' => 'Abrir',
     'scan_unknown' => 'Código de objeto desconocido.',

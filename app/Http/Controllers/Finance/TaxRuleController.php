@@ -174,7 +174,7 @@ class TaxRuleController extends Controller {
             }
         }
 
-        $message = (string) __(':count Regeln importiert.', ['count' => $imported]);
+        $message = (string) trans_choice(':count Regel importiert.|:count Regeln importiert.', $imported);
         if ($errors !== []) {
             $message .= ' ' . implode(' ', array_slice($errors, 0, 5));
         }

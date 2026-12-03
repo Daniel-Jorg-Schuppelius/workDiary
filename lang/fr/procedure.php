@@ -214,7 +214,7 @@ return [
         'flash' => [
             'saved' => 'Étape de bibliothèque enregistrée.',
             'deleted' => 'Étape de bibliothèque supprimée.',
-            'inserted' => ':count étapes insérées.',
+            'inserted' => ':count étape insérée.|:count étapes insérées.',
         ],
     ],
     'blocked_report' => [
@@ -253,7 +253,7 @@ return [
         'no_steps' => 'Aucune étape n\'a été détectée dans le texte.',
         'default_name' => 'Instruction de travail importée',
         'description' => 'Importée depuis une instruction de travail.',
-        'done' => 'Procédure avec :count étapes créée en brouillon.',
+        'done' => 'Procédure avec :count étape créée en brouillon.|Procédure avec :count étapes créée en brouillon.',
     ],
     'notice' => [
         'noDraft' => 'Toutes les versions sont publiées et donc immuables. Créez une nouvelle version pour modifier les étapes.',

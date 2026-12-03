@@ -171,7 +171,7 @@ class TourService implements InspectionTourPlanner {
      * @return array<string, mixed>
      */
     private function fixateForTour(DiaryEntry $entry, Tour $tour): array {
-        $date = $tour->tour_date ?? CarbonImmutable::today();
+        $date = $tour->tour_date ?? Tz::today($tour->organization);
         // Zeitfenster sind Ortszeit, start_at/end_at UTC (UI-Fuzz 2026-09-21).
         $organization = $entry->organization ?? $tour->organization;
         $base = CarbonImmutable::parse($date->toDateString(), $organization !== null ? Tz::ofOrganization($organization) : Tz::current());

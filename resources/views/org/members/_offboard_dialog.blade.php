@@ -16,7 +16,7 @@
     :submit-label="__('Austritt vollziehen')">
 
     <x-form-group :legend="__('Stichtag')" icon="event" tone="warning">
-        <x-input-field name="left_at" type="date" :label="__('Letzter Arbeitstag')" :value="now()->toDateString()" required />
+        <x-input-field name="left_at" type="date" :label="__('Letzter Arbeitstag')" :value="\App\Support\Tz::today()->toDateString()" required />
         <p class="text-sm text-muted">{{ __('Liegt der Tag in der Zukunft, wird der Austritt vorgemerkt und am Stichtag vollzogen. Das Konto wird deaktiviert, Nachweise bleiben erhalten.') }}</p>
     </x-form-group>
 

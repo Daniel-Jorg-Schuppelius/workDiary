@@ -79,7 +79,7 @@
                         {{ $payload->expiresAt->translatedFormat('d.m.Y') }}
                         @if ($expiresIn !== null)
                             <span class="ml-1 text-xs text-muted">
-                                ({{ $expiresIn >= 0 ? __(':n Tage verbleibend', ['n' => $expiresIn]) : __(':n Tage überzogen', ['n' => abs($expiresIn)]) }})
+                                ({{ $expiresIn >= 0 ? trans_choice(':n Tag verbleibend|:n Tage verbleibend', $expiresIn, ['n' => $expiresIn]) : trans_choice(':n Tag überzogen|:n Tage überzogen', abs($expiresIn), ['n' => abs($expiresIn)]) }})
                             </span>
                         @endif
                     @else
@@ -135,7 +135,7 @@
 
             @if ($nearExpiry)
                 <p class="rounded-box border border-warning/40 bg-warning/10 px-3 py-2 text-xs text-base-content/80">
-                    {{ __('Achtung: Die Lizenz läuft in :n Tagen ab. Bitte rechtzeitig erneuern.', ['n' => $orgExpiresIn]) }}
+                    {{ trans_choice('Achtung: Die Lizenz läuft in :n Tag ab. Bitte rechtzeitig erneuern.|Achtung: Die Lizenz läuft in :n Tagen ab. Bitte rechtzeitig erneuern.', $orgExpiresIn, ['n' => $orgExpiresIn]) }}
                 </p>
             @endif
 
@@ -199,7 +199,7 @@
                         @if ($op->expiresAt)
                             {{ $op->expiresAt->translatedFormat('d.m.Y') }}
                             @if ($orgExpiresIn !== null)
-                                <span class="ml-1 text-xs text-muted">({{ $orgExpiresIn >= 0 ? __(':n Tage verbleibend', ['n' => $orgExpiresIn]) : __(':n Tage überzogen', ['n' => abs($orgExpiresIn)]) }})</span>
+                                <span class="ml-1 text-xs text-muted">({{ $orgExpiresIn >= 0 ? trans_choice(':n Tag verbleibend|:n Tage verbleibend', $orgExpiresIn, ['n' => $orgExpiresIn]) : trans_choice(':n Tag überzogen|:n Tage überzogen', abs($orgExpiresIn), ['n' => abs($orgExpiresIn)]) }})</span>
                             @endif
                         @else
                             <span class="italic text-muted">{{ __('unbefristet') }}</span>

@@ -23,9 +23,9 @@ use App\Services\Billing\Contracts\PartyDocumentSource;
 use App\Services\Billing\Dto\{PartyDocument, PartyDocumentList};
 use App\Services\Billing\Feed\DocumentFeedSourceRegistry;
 use App\Support\Query\DateRange;
+use App\Support\Tz;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Carbon;
 
 /**
  * Belegliste der Kunden- und Lieferantenakte aus dem allgemeinen Belegspiegel
@@ -63,7 +63,7 @@ final class AccountingVoucherPartyDocumentSource implements PartyDocumentSource 
 
         $links = app(DocumentFeedSourceRegistry::class)->voucherLinksFor($this->origin->value);
         $user = auth()->user();
-        $today = Carbon::today();
+        $today = Tz::today();
         $documents = [];
         foreach ($vouchers as $voucher) {
             $state = AccountingVoucherRevenueSource::state($voucher);

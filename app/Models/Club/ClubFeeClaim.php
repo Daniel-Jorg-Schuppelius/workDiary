@@ -18,6 +18,7 @@ use App\Models\Concerns\{Auditable, BelongsToOrganization, HasSqid};
 use App\Models\Customer\Customer;
 use App\Models\Document\DocumentDispatch;
 use App\Models\Platform\User;
+use App\Support\Tz;
 use CommonToolkit\Enums\CurrencyCode;
 use CommonToolkit\ValueObjects\Money;
 use Illuminate\Database\Eloquent\{Builder, Model};
@@ -153,7 +154,7 @@ class ClubFeeClaim extends Model {
     }
 
     public function isOverdue(?\Carbon\CarbonInterface $today = null): bool {
-        return $this->status->isOpen() && $this->due_on->lessThan(($today ?? Carbon::today())->startOfDay()) && $this->openAmount()->isPositive();
+        return $this->status->isOpen() && $this->due_on->lessThan(($today ?? Tz::today())->startOfDay()) && $this->openAmount()->isPositive();
     }
 
     public function isDunningBlocked(): bool {

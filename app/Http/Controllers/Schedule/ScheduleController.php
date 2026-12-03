@@ -21,7 +21,7 @@ use App\Models\Schedule\{ScheduledShift, ShiftType};
 use App\Services\Calendar\HolidayService;
 use App\Services\Compliance\ShiftComplianceService;
 use App\Services\Schedule\{OpenSlotService, QualificationGate, StaffingSuggester};
-use App\Support\Sqid;
+use App\Support\{Sqid, Tz};
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\{JsonResponse, Request};
@@ -53,7 +53,7 @@ class ScheduleController extends Controller {
         if (count($months) > 1) {
             $from = CarbonImmutable::create($activeMonth['year'], $activeMonth['month'], 1)
                 ?->startOfMonth()
-                ?? CarbonImmutable::now()->startOfMonth();
+                ?? Tz::today()->startOfMonth();
             $to = $from->endOfMonth();
         } else {
             $from = $rangeFrom;
@@ -79,7 +79,7 @@ class ScheduleController extends Controller {
             'anchor' => $anchor,
             'from' => $from,
             'to' => $to,
-            'todayDate' => CarbonImmutable::today()->toDateString(),
+            'todayDate' => Tz::today()->toDateString(),
             'shifts' => $shifts,
             'shiftsByDate' => $shiftsByDate,
             'shiftTypes' => ShiftType::active()->orderBy('name')->get(),

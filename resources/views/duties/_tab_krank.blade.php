@@ -10,7 +10,7 @@
 <?php $p = array_merge($filters ?? [], ['tab' => 'krank']); ?>
 @php
     // Vertretung aus der Krankmeldung legt die Leitung an (Feature 202): Vertretungs- und Krankmelderecht.
-    $wdToday = now()->startOfDay();
+    $wdToday = \App\Support\Tz::today()->startOfDay();
     $wdViewer = auth()->user();
     $wdFromSick = $wdViewer !== null && $wdViewer->can('manage', \App\Models\Delegation\WorkDelegation::class)
         && ($wdViewer->isAdmin() || $wdViewer->can(\App\Enums\User\Permission::SickLeaveViewAny->value));

@@ -31,6 +31,27 @@ enum AssetInspectionOrderStatus: string implements HasLabel, HasStatusTransition
         return (string) __('inspection_order.status.' . $this->value);
     }
 
+    /**
+     * Vergebene Aufträge belegen ihre Prüftermine; angefragte und angebotene nicht, damit sich Angebote vergleichen lassen.
+     *
+     * @return list<string>
+     */
+    public static function committedValues(): array {
+        return [self::Accepted->value, self::Reported->value];
+    }
+
+    /**
+     * Offene Aufträge: ein Storno gibt nur Termine frei, die kein anderer führt.
+     *
+     * @return list<string>
+     */
+    public static function openValues(): array {
+        return array_values(array_map(
+            static fn (self $status): string => $status->value,
+            array_filter(self::cases(), static fn (self $status): bool => $status->allowedTransitions() !== []),
+        ));
+    }
+
     /** @return list<self> */
     public function allowedTransitions(): array {
         return match ($this) {

@@ -15,6 +15,7 @@ namespace App\Http\Controllers\Concerns;
 use App\Enums\Customer\IntakeKind;
 use App\Services\Customer\Intake\IntakeTemplates;
 use App\Services\Fields\{FieldDocument, FieldSchema, FieldValidator, FieldValues};
+use App\Support\Tz;
 use Illuminate\Http\{JsonResponse, RedirectResponse, Request};
 
 /**
@@ -33,7 +34,7 @@ trait ValidatesIntakeSubmission {
         $validated = $request->validate([
             'subject' => ['required', 'string', 'max:200'],
             'description' => ['nullable', 'string', 'max:5000'],
-            'desired_date' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:today'],
+            'desired_date' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:' . Tz::today()->toDateString()],
             'submission_key' => ['required', 'uuid'],
             ...app(FieldValidator::class)->rules($visible),
         ], [], $visible->attributeNames());

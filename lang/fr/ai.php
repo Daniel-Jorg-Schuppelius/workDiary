@@ -246,7 +246,7 @@ return [
     ],
     'flash' => [
         'suggestion_created' => 'Suggestion IA créée — veuillez la vérifier puis l\'appliquer ou la rejeter.',
-        'suggestions_queued' => ':count suggestions sont créées en arrière-plan et apparaîtront ici une fois prêtes.',
+        'suggestions_queued' => ':count suggestion est créée en arrière-plan et apparaîtra ici une fois prête.|:count suggestions sont créées en arrière-plan et apparaîtront ici une fois prêtes.',
         'suggestions_aborted' => ':count suggestions créées, puis interrompu : :error',
         'suggestion_accepted' => 'Suggestion appliquée.',
         'suggestion_rejected' => 'Suggestion rejetée.',

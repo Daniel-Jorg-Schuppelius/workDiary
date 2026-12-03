@@ -30,7 +30,7 @@
     <x-date-range layout="split"
                   from-name="starts_on"
                   to-name="ends_on"
-                  :from="old('starts_on', now()->toDateString())"
+                  :from="old('starts_on', \App\Support\Tz::today()->toDateString())"
                   :to="old('ends_on')"
                   :from-label="__('accounting.liquidity_plan.field.starts_on')"
                   :to-label="__('accounting.liquidity_plan.field.ends_on')"

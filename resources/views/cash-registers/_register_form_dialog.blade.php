@@ -20,7 +20,7 @@
     <x-form-group :legend="__('Kasse')" icon="point_of_sale" tone="primary">
         <x-input-field name="name" :label="__('Bezeichnung')" required maxlength="120" :value="old('name', '')" />
         <x-input-field name="opening_balance" type="number" :label="__('Anfangsbestand (EUR)')" required min="0" step="0.01" :value="old('opening_balance', '0.00')" />
-        <x-input-field name="opened_on" type="date" :label="__('Eröffnet am')" required :value="old('opened_on', now()->format('Y-m-d'))" />
+        <x-input-field name="opened_on" type="date" :label="__('Eröffnet am')" required :value="old('opened_on', \App\Support\Tz::today()->format('Y-m-d'))" />
         <p class="text-xs text-muted">{{ __('Hinweis: Buchungen sind unveränderlich (GoBD) — Korrekturen nur als Storno-Gegenbuchung.') }}</p>
     </x-form-group>
 

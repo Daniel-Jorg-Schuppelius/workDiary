@@ -19,7 +19,7 @@ use App\Models\AssetCompliance\{AssetComplianceAssignment, AssetComplianceProfil
 use App\Rules\ExistsInCurrentOrganization;
 use App\Services\Asset\AssetBlockService;
 use App\Services\AssetCompliance\AssetComplianceService;
-use App\Support\{ErrorText, Sqid};
+use App\Support\{ErrorText, Sqid, Tz};
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Support\Facades\Gate;
@@ -130,7 +130,7 @@ class AssetComplianceDashboardController extends Controller {
         $data = $request->validate([
             'context' => ['required', Rule::in(['rental', 'dispatch', 'usage'])],
             'reason_text' => ['required', 'string', 'min:20', 'max:2000'],
-            'valid_until' => ['required', 'date', 'after:today'],
+            'valid_until' => ['required', 'date', 'after:' . Tz::today()->toDateString()],
         ]);
 
         try {

@@ -14,13 +14,14 @@ namespace App\Services\AssetCompliance;
 
 use App\Enums\AssetCompliance\{AssetInspectionOrderStatus, AssetInspectionResult, AssetInspectionScheduleStatus};
 use App\Mail\InspectionOrderMail;
-use App\Models\AssetCompliance\{AssetComplianceAssignment, AssetInspectionOrder, AssetInspectionSchedule};
+use App\Models\AssetCompliance\{AssetComplianceAssignment, AssetInspectionOrder, AssetInspectionOrderItem, AssetInspectionSchedule};
 use App\Models\Platform\{Organization, User};
 use App\Models\Supplier\Supplier;
 use App\Services\Attachments\FileAttacher;
 use App\Services\Concerns\AssertsValidatedTransition;
+use App\Support\Tz;
 use CommonToolkit\Helper\Data\CryptoHelper;
-use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\{Builder, Collection};
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\{DB, Mail, Storage};
 use Illuminate\Support\Str;
@@ -44,16 +45,20 @@ final class InspectionOrderService {
 
     /** @param list<int> $scheduleIds */
     public function create(Organization $organization, Supplier $supplier, string $title, string $email, array $scheduleIds, User $actor): AssetInspectionOrder {
-        $schedules = AssetInspectionSchedule::query()
-            ->whereIn('id', $scheduleIds)
-            ->whereIn('status', AssetInspectionScheduleStatus::orderableValues())
-            ->get();
-        if ($schedules->isEmpty()) {
-            throw ValidationException::withMessages(['schedule_ids' => __('inspection_order.error.no_schedules')]);
-        }
         $token = Str::lower(Str::random(40));
 
-        return DB::transaction(function () use ($organization, $supplier, $title, $email, $schedules, $actor, $token): AssetInspectionOrder {
+        return DB::transaction(function () use ($organization, $supplier, $title, $email, $scheduleIds, $actor, $token): AssetInspectionOrder {
+            $schedules = AssetInspectionSchedule::query()
+                ->whereIn('id', $scheduleIds)
+                ->whereIn('status', AssetInspectionScheduleStatus::orderableValues())
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
+            if ($schedules->isEmpty()) {
+                throw ValidationException::withMessages(['schedule_ids' => __('inspection_order.error.no_schedules')]);
+            }
+            $this->assertNotHeld($schedules);
+
             $order = AssetInspectionOrder::query()->create([
                 'organization_id' => $organization->id,
                 'supplier_id' => $supplier->id,
@@ -77,6 +82,25 @@ final class InspectionOrderService {
 
             return $order;
         });
+    }
+
+    /**
+     * Ein Termin gehört in höchstens einen vergebenen Auftrag (MVP-1935): Sonst kämen zwei Dienstleister zur selben Prüfung.
+     *
+     * @param Collection<int, AssetInspectionSchedule> $schedules gesperrt
+     */
+    private function assertNotHeld(Collection $schedules, ?AssetInspectionOrder $except = null): void {
+        $held = AssetInspectionSchedule::heldBy(AssetInspectionOrderStatus::committedValues(), $except)
+            ->whereIn('asset_inspection_schedule_id', $schedules->modelKeys())
+            ->with(['order:id,title', 'asset:id,name'])
+            ->orderBy('id')
+            ->first();
+        if ($held !== null) {
+            throw ValidationException::withMessages(['schedule_ids' => __('inspection_order.error.held', [
+                'asset' => (string) $held->asset?->name,
+                'order' => (string) $held->order?->title,
+            ])]);
+        }
     }
 
     public function resolve(string $token): ?AssetInspectionOrder {
@@ -108,6 +132,10 @@ final class InspectionOrderService {
         $target = $accept ? AssetInspectionOrderStatus::Accepted : AssetInspectionOrderStatus::Requested;
         $this->assertValidatedTransition($order->status, $target, 'inspection_order.error.transition');
         DB::transaction(function () use ($order, $target, $accept, $actor): void {
+            if ($accept) {
+                // Alle Termine des Auftrags sperren: zwei Annahmen desselben Termins warten aufeinander.
+                $this->assertNotHeld($this->schedulesOf($order, AssetInspectionScheduleStatus::cases()), $order);
+            }
             $order->forceFill(['status' => $target, 'accepted_at' => $accept ? now() : null, 'accepted_by' => $accept ? $actor->id : null])->save();
             if (! $accept) {
                 return;
@@ -148,7 +176,7 @@ final class InspectionOrderService {
                 }
                 $item->forceFill([
                     'result' => $result,
-                    'performed_on' => $row['performed_on'] ?? now()->toDateString(),
+                    'performed_on' => $row['performed_on'] ?? Tz::today($order->organization)->toDateString(),
                     'valid_until' => $row['valid_until'] ?? null,
                     'certificate_no' => $row['certificate_no'] ?? null,
                     'note' => $row['note'] ?? null,
@@ -167,11 +195,15 @@ final class InspectionOrderService {
         });
     }
 
-    /** Übernahme der gemeldeten Ergebnisse als Prüfereignisse (Zertifikat samt Datei und Prüfsumme). */
-    public function takeOver(AssetInspectionOrder $order, User $actor): int {
+    /**
+     * Übernahme der gemeldeten Ergebnisse als Prüfereignisse (Zertifikat samt Datei und Prüfsumme).
+     *
+     * @return array{events: int, released: int} übernommene Prüfungen und wieder planbare Termine ohne Ergebnis
+     */
+    public function takeOver(AssetInspectionOrder $order, User $actor): array {
         $supplierName = (string) $order->supplier?->name;
 
-        return DB::transaction(function () use ($order, $actor, $supplierName): int {
+        return DB::transaction(function () use ($order, $actor, $supplierName): array {
             // Unter der Sperre prüfen: zwei gleichzeitige Übernahmen legten sonst jedes
             // Prüfereignis doppelt an (Konsolidierungs-Audit 2026-10, k3-4).
             AssetInspectionOrder::query()->whereKey($order->id)->lockForUpdate()->firstOrFail();
@@ -208,9 +240,15 @@ final class InspectionOrderService {
                 $count++;
             }
             $order->forceFill(['status' => AssetInspectionOrderStatus::Completed, 'completed_at' => now()])->save();
-            $order->audit('inspection_order.completed', ['events' => $count]);
+            // Termine ohne gemeldetes Ergebnis sind nicht geprüft und müssen neu vergeben werden können (MVP-1946).
+            $released = $this->release($order, $this->schedulesOf(
+                $order,
+                [AssetInspectionScheduleStatus::Announced, AssetInspectionScheduleStatus::InProgress, AssetInspectionScheduleStatus::Missed],
+                withoutEvent: true,
+            ));
+            $order->audit('inspection_order.completed', ['events' => $count, 'released' => $released]);
 
-            return $count;
+            return ['events' => $count, 'released' => $released];
         });
     }
 
@@ -218,28 +256,78 @@ final class InspectionOrderService {
         $this->assertValidatedTransition($order->status, AssetInspectionOrderStatus::Cancelled, 'inspection_order.error.transition');
         DB::transaction(function () use ($order): void {
             $order->forceFill(['status' => AssetInspectionOrderStatus::Cancelled])->save();
-            foreach ($this->schedulesOf($order, [AssetInspectionScheduleStatus::Announced, AssetInspectionScheduleStatus::InProgress, AssetInspectionScheduleStatus::Missed]) as $schedule) {
-                // Der vereinbarte Tag gilt mit dem stornierten Auftrag nicht mehr.
-                $agreed = $order->accepted_at !== null && $order->offer_planned_on !== null
-                    && $schedule->planned_on?->toDateString() === $order->offer_planned_on->toDateString();
-                $schedule->forceFill([
-                    'status' => AssetInspectionScheduleStatus::Planned->value,
-                    'planned_on' => $agreed ? null : $schedule->planned_on?->toDateString(),
-                ])->save();
-            }
+            $this->release($order, $this->schedulesOf($order, [AssetInspectionScheduleStatus::Announced, AssetInspectionScheduleStatus::InProgress, AssetInspectionScheduleStatus::Missed]));
         });
         $order->audit('inspection_order.cancelled', []);
     }
 
     /**
-     * Prüftermine des Auftrags in den genannten Zuständen, gesperrt.
+     * Termine geschlossener Aufträge, die ohne Prüfung „in Durchführung“ stehen blieben (Übernahmen vor MVP-1946); der
+     * nächtliche Fristenlauf gibt sie frei.
+     */
+    public function releaseLeftovers(Organization $organization): int {
+        $orders = AssetInspectionOrder::query()->withoutGlobalScopes()
+            ->where('organization_id', $organization->id)
+            ->whereIn('status', [AssetInspectionOrderStatus::Completed->value, AssetInspectionOrderStatus::Cancelled->value])
+            ->whereHas('items', static fn (Builder $items) => $items->withoutGlobalScopes()
+                ->whereNull('asset_inspection_event_id')
+                ->whereHas('schedule', static fn (Builder $schedules) => $schedules->withoutGlobalScopes()->where('status', AssetInspectionScheduleStatus::InProgress->value)))
+            ->orderBy('id')
+            ->get();
+
+        return $orders->sum(fn (AssetInspectionOrder $order): int => DB::transaction(
+            fn (): int => $this->release($order, $this->schedulesOf($order, [AssetInspectionScheduleStatus::InProgress])),
+        ));
+    }
+
+    /**
+     * Gibt Termine eines geschlossenen Auftrags frei: wieder „Geplant“, ohne den Tag, der mit diesem Dienstleister
+     * vereinbart war. Ist der Termin bei einem zweiten Dienstleister angefragt (Altbestand: auch vergeben), gilt dessen Stand.
+     *
+     * @param  Collection<int, AssetInspectionSchedule>  $schedules  gesperrt
+     */
+    private function release(AssetInspectionOrder $order, Collection $schedules): int {
+        $others = AssetInspectionSchedule::heldBy(AssetInspectionOrderStatus::openValues(), $order)
+            ->whereIn('asset_inspection_schedule_id', $schedules->modelKeys())
+            ->with('order')
+            ->orderBy('id')
+            ->get()
+            ->groupBy('asset_inspection_schedule_id');
+        $released = 0;
+        foreach ($schedules as $schedule) {
+            // Der vereinbarte Tag gilt mit dem geschlossenen Auftrag nicht mehr.
+            $agreed = $order->accepted_at !== null && $order->offer_planned_on !== null
+                && $schedule->planned_on?->toDateString() === $order->offer_planned_on->toDateString();
+            $holders = $others->get($schedule->id);
+            $stillCommitted = $holders?->first(static fn (AssetInspectionOrderItem $item): bool => $item->order?->accepted_at !== null);
+            $stillAgreed = $stillCommitted?->order?->offer_planned_on;
+            $schedule->forceFill([
+                'status' => match (true) {
+                    $holders === null => AssetInspectionScheduleStatus::Planned->value,
+                    // Nur noch angefragt: der vergebene Auftrag war dieser.
+                    $stillCommitted === null && $schedule->status === AssetInspectionScheduleStatus::InProgress => AssetInspectionScheduleStatus::Announced->value,
+                    default => $schedule->status->value,
+                },
+                'planned_on' => ($agreed ? $stillAgreed : $schedule->planned_on)?->toDateString(),
+            ])->save();
+            $released += $schedule->wasChanged('status') ? 1 : 0;
+        }
+
+        return $released;
+    }
+
+    /**
+     * Prüftermine des Auftrags in den genannten Zuständen, gesperrt; `$withoutEvent` nur die ohne übernommene Prüfung.
      *
      * @param  list<AssetInspectionScheduleStatus>  $statuses
      * @return Collection<int, AssetInspectionSchedule>
      */
-    private function schedulesOf(AssetInspectionOrder $order, array $statuses): Collection {
+    private function schedulesOf(AssetInspectionOrder $order, array $statuses, bool $withoutEvent = false): Collection {
         return AssetInspectionSchedule::query()
-            ->whereIn('id', $order->items()->whereNotNull('asset_inspection_schedule_id')->pluck('asset_inspection_schedule_id'))
+            ->whereIn('id', $order->items()
+                ->whereNotNull('asset_inspection_schedule_id')
+                ->when($withoutEvent, static fn (Builder $items) => $items->whereNull('asset_inspection_event_id'))
+                ->pluck('asset_inspection_schedule_id'))
             ->whereIn('status', array_map(static fn (AssetInspectionScheduleStatus $status): string => $status->value, $statuses))
             ->orderBy('id')
             ->lockForUpdate()

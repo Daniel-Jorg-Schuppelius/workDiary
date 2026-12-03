@@ -145,7 +145,7 @@
             @endif
             @php
                 $isOther     = $day->month !== $monthAnchor->month;
-                $isToday     = $day->isToday();
+                $isToday     = $day->isSameDay(\App\Support\Tz::today());
                 $isSunday    = $day->isSunday();
                 $isSaturday  = $day->isSaturday();
                 $holidayName = $holidays !== null ? $holidays->nameFor($day) : null;

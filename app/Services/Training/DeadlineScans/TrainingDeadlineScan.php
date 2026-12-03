@@ -19,6 +19,7 @@ use App\Services\Notification\DeadlineScans\{AbstractDeadlineScan, DeadlineScanO
 use App\Services\Notification\NotificationDispatcher;
 use App\Services\Training\TrainingAssignmentService;
 use App\Support\Query\DateRange;
+use App\Support\Tz;
 use Illuminate\Support\Carbon;
 
 /**
@@ -47,7 +48,7 @@ class TrainingDeadlineScan extends AbstractDeadlineScan {
 
         $this->syncOrganizations();
 
-        $today = Carbon::today()->toDateString();
+        $today = Tz::today()->toDateString();
 
         return $this->runScan($dispatcher, [
             'affected' => fn(TrainingAssignment $assignment): ?User => $assignment->user()->first(),

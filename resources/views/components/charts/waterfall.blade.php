@@ -156,7 +156,7 @@
                     @endif
                 </td>
                 <td class="text-right tabular-nums">{{ $col['delta'] !== null ? $fmt((float) $col['delta']) : '—' }}</td>
-                <td class="text-right tabular-nums">{{ rtrim(rtrim(number_format($col['to'], 2, '.', ''), '0'), '.') }}</td>
+                <td class="text-right tabular-nums">{{ \App\Support\ChartBucket::number(round((float) $col['to'], 2)) }}</td>
             </tr>
         @endforeach
     </x-slot:rows>

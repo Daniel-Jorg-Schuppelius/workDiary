@@ -47,7 +47,7 @@
                     <input type="hidden" name="type" value="prices">
                     <input type="hidden" name="version" value="5">
                     <input type="hidden" name="prices" value="list">
-                    <input type="date" name="since" required max="{{ now()->toDateString() }}"
+                    <input type="date" name="since" required max="{{ \App\Support\Tz::today()->toDateString() }}"
                            class="input input-bordered input-xs" aria-label="{{ __('article.action.export_datpreis_custom') }}">
                     <x-button type="submit" tone="ghost" size="xs">{{ __('article.action.export_datpreis_custom') }}</x-button>
                 </form>

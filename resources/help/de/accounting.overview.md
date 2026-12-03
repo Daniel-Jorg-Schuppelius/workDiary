@@ -154,3 +154,5 @@ Organisation die lokale Buchhaltung führt oder geführt hat.
 
 **Berechtigung:** Ansehen mit **Buchhaltung einsehen**; Vorlage, Import und
 alle Änderungen an Konten und Steuerkennzeichen mit **Buchhaltung einrichten**.
+
+**Steuersatz und Kennzeichen:** Bei einer Ausgangsrechnung mit Steuer muss das Kennzeichen zum Steuersatz des Belegs passen. Passt das Kennzeichen der Erlösregel nicht, nimmt die Buchungs-Inbox das der Steuerregel. Passt keines, bleibt die Rechnung mit dem Grund liegen; wählen Sie dann in den Buchungsregeln für diesen Satz ein passendes Kennzeichen. Rechnungen ohne Steuer (Reverse Charge, Ausfuhr, Kleinunternehmer) sind davon nicht betroffen.

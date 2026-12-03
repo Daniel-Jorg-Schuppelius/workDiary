@@ -93,7 +93,7 @@
     {{-- Material --}}
     <x-card padding="p-0">
         <h2 class="font-semibold p-4 pb-0">{{ __('manufacturing.order.field.materials') }}</h2>
-        <x-table bare>
+        <x-table bare class="max-lg:overflow-x-auto">
             <x-slot:head>
                 <tr>
                     <th>{{ __('Artikel') }}</th>
@@ -133,7 +133,7 @@
                     @endif
                 </tr>
             @empty
-                <x-table.empty :colspan="$canConsume ? 6 : 5" icon="build" :title="__('article.no_options')" />
+                <x-table.empty :colspan="$canConsume ? 6 : 5" icon="build" :title="__('manufacturing.order.materials_empty')" />
             @endforelse
         </x-table>
     </x-card>
@@ -258,7 +258,7 @@
     @if ($order->reports->isNotEmpty())
         <x-card padding="p-0">
             <h2 class="font-semibold p-4 pb-0">{{ __('manufacturing.order.field.reports') }}</h2>
-            <x-table bare class="table-sm">
+            <x-table bare class="table-sm max-lg:overflow-x-auto">
                 <x-slot:head>
                     <tr>
                         <th>{{ __('manufacturing.order.field.produced') }}</th>
@@ -292,7 +292,7 @@
     @if ($order->deliveries->isNotEmpty())
         <x-card padding="p-0">
             <h2 class="font-semibold p-4 pb-0">{{ __('manufacturing.order.field.deliveries') }}</h2>
-            <x-table bare class="table-sm">
+            <x-table bare class="table-sm max-lg:overflow-x-auto">
                 <x-slot:head>
                     <tr>
                         <th>{{ __('manufacturing.order.field.article') }}</th>
@@ -377,28 +377,28 @@
                                         </x-action-form>
                                     @endif
                                 @elseif ($canManage && $delivery->customer_id && $carriers->isNotEmpty())
-                                    <form method="POST" action="{{ route('manufacturing-orders.deliveries.shipment', [$order, $delivery]) }}" class="join">@csrf
-                                        <select name="carrier" required class="join-item select select-xs select-bordered">
+                                    <form method="POST" action="{{ route('manufacturing-orders.deliveries.shipment', [$order, $delivery]) }}" class="flex max-w-full flex-wrap items-center justify-end gap-1">@csrf
+                                        <select name="carrier" required class="select select-xs select-bordered w-auto max-w-full">
                                             @foreach ($carriers as $carrier)
                                                 <option value="{{ $carrier->carrier }}">{{ $carrier->name }}</option>
                                             @endforeach
                                         </select>
                                         @if ($delivery->parcels->isEmpty())
                                         <input type="number" name="weight_grams" value="1000" min="1" step="1"
-                                               class="join-item input input-xs input-bordered w-20"
+                                               class="input input-xs input-bordered w-20"
                                                title="{{ __('shipping.field.weight_grams') }}" required>
                                         {{-- Optionale Packstück-Maße (cm) — für UPS/FedEx-Dimensions --}}
                                         <input aria-label="{{ __('Länge in cm') }}" type="number" name="length_cm" min="1" max="400" step="1" placeholder="L"
-                                               class="join-item input input-xs input-bordered w-12"
+                                               class="input input-xs input-bordered w-12"
                                                title="{{ __('shipping.field.length_cm') }}">
                                         <input aria-label="{{ __('Breite in cm') }}" type="number" name="width_cm" min="1" max="400" step="1" placeholder="B"
-                                               class="join-item input input-xs input-bordered w-12"
+                                               class="input input-xs input-bordered w-12"
                                                title="{{ __('shipping.field.width_cm') }}">
                                         <input aria-label="{{ __('Höhe in cm') }}" type="number" name="height_cm" min="1" max="400" step="1" placeholder="H"
-                                               class="join-item input input-xs input-bordered w-12"
+                                               class="input input-xs input-bordered w-12"
                                                title="{{ __('shipping.field.height_cm') }}">
                                         @endif
-                                        <x-button type="submit" tone="plain" size="xs" class="join-item">{{ __('shipping.action.create') }}</x-button>
+                                        <x-button type="submit" tone="plain" size="xs">{{ __('shipping.action.create') }}</x-button>
                                     </form>
                                 @endif
                             </div>

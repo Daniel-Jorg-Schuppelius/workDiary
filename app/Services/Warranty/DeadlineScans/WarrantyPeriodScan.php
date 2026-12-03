@@ -19,7 +19,7 @@ use App\Models\Warranty\WarrantyPeriod;
 use App\Services\Notification\DeadlineScans\{AbstractDeadlineScan, DeadlineScanOptions};
 use App\Services\Notification\NotificationDispatcher;
 use App\Services\Warranty\WarrantyService;
-use Illuminate\Support\Carbon;
+use App\Support\Tz;
 
 /**
  * Gewährleistungsfristen (Feature 115, MVP-604).
@@ -39,7 +39,7 @@ class WarrantyPeriodScan extends AbstractDeadlineScan {
     }
 
     public function run(NotificationDispatcher $dispatcher, DeadlineScanOptions $options): int {
-        $today = Carbon::today();
+        $today = Tz::today();
         // 6/3/1 Monate: Die Vorläufe sind bewusst grob — eine Gewährleistung
         // läuft Jahre, eine Tages-Genauigkeit hilft niemandem.
         $windows = [180, 90, 30];

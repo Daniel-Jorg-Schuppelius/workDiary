@@ -24,7 +24,8 @@
         {{-- Nicht angekreuzte Auswahlen senden nichts; die Marke sagt „Abschnitt war im Formular“. --}}
         <input type="hidden" name="custom[_sent]" value="1">
         @foreach ($schema as $field)
-            <x-field-input :field="$field" prefix="custom" :value="$values->get($field->key)" />
+            {{-- Ein Wert aus der Zeit eines anderen Feldtyps passt nicht in die Eingabe und bleibt leer. --}}
+            <x-field-input :field="$field" prefix="custom" :value="$field->extension !== null || \App\Services\Fields\RetiredFieldValues::fits($field, $values->get($field->key)) ? $values->get($field->key) : null" />
         @endforeach
     </x-form-group>
 @endif

@@ -21,7 +21,7 @@ use App\Services\Fields\CustomFieldService;
 use App\Services\Numbering\NumberAuthority;
 use App\Services\Stammdaten\{ContactMasterDataPusher, PartyDeletionGuard};
 use App\Services\Supplier\SupplierDetailAssembler;
-use App\Support\{CarbonFmt, CsvExport, Setting};
+use App\Support\{CarbonFmt, CsvExport, Setting, Tz};
 use App\Support\OrganizationContext;
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Support\Facades\{Auth, Gate};
@@ -203,7 +203,7 @@ class SupplierController extends Controller {
             ->when($status === 'archived', fn($q) => $q->whereNotNull('archived_at'))
             ->orderBy('name');
 
-        $filename = 'lieferanten-' . now()->format('Y-m-d-His') . '.csv';
+        $filename = 'lieferanten-' . Tz::now()->format('Y-m-d-His') . '.csv';
         // Eigene Felder der Organisation als Zusatzspalten (MVP-1615).
         $customFields = app(CustomFieldService::class);
         $customColumns = $customFields->exportColumns(Supplier::class, (int) Auth::user()?->organization_id);

@@ -122,7 +122,7 @@ class AccountingReportController extends Controller {
         $startMonth = $profile instanceof AccountingProfile ? max(1, (int) $profile->fiscal_year_start_month) : 1;
         $currency = $profile instanceof AccountingProfile ? $profile->base_currency : CurrencyCode::Euro;
 
-        $current = $this->depreciation->fiscalYearStartFor(CarbonImmutable::now(), $startMonth)->year;
+        $current = $this->depreciation->fiscalYearStartFor(Tz::today(), $startMonth)->year;
         $year = min($current + 1, max(1990, $request->integer('year', $current)));
         $data = $this->fixedAssetSchedules->build($organization, $year, $startMonth, $currency);
 
@@ -150,7 +150,7 @@ class AccountingReportController extends Controller {
         $startMonth = $profile instanceof AccountingProfile ? max(1, (int) $profile->fiscal_year_start_month) : 1;
         $horizon = min(15, max(1, $request->integer('years', 5)));
         $inflation = (string) (Setting::get('finance.fixed_assets.replacement_inflation_pct', 0) ?? 0);
-        $data = $builder->build($organization, CarbonImmutable::now()->startOfDay(), $horizon, is_numeric($inflation) ? $inflation : '0', $startMonth);
+        $data = $builder->build($organization, Tz::today(), $horizon, is_numeric($inflation) ? $inflation : '0', $startMonth);
 
         if ($this->wantsExport($request)) {
             return $this->export($request, 'accounting-replacement-forecast', 'accounting.replacement_forecast', $data['asOf'], $data['until'], array_merge(
@@ -229,7 +229,7 @@ class AccountingReportController extends Controller {
 
         $period = $this->periods->parse((string) $request->query('period', ''))
             ?? $this->periods->periodAt($organization, $to)
-            ?? $this->periods->periodAt($organization, CarbonImmutable::now());
+            ?? $this->periods->periodAt($organization, Tz::today());
 
         if ($period === null) {
             // Kleinunternehmer: kein Voranmeldungszeitraum, keine Vorschau.
@@ -292,7 +292,7 @@ class AccountingReportController extends Controller {
 
         $period = $this->periods->parse((string) $request->query('period', ''))
             ?? $this->periods->periodAt($organization, $to)
-            ?? $this->periods->periodAt($organization, CarbonImmutable::now());
+            ?? $this->periods->periodAt($organization, Tz::today());
 
         $rangeFrom = $period !== null ? $period->from : $from;
         $rangeTo = $period !== null ? $period->to : $to;

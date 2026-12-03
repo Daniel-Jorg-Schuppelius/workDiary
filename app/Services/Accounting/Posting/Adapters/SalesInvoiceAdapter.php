@@ -14,7 +14,7 @@ namespace App\Services\Accounting\Posting\Adapters;
 
 use App\Enums\Finance\{PostingAccountRole, PostingSourceKind, SettlementKind, TaxCodeDirection};
 use App\Enums\Invoicing\InvoiceStatus;
-use App\Models\Accounting\{AccountingEntry, AccountingOpenItem, AccountingTaxCode};
+use App\Models\Accounting\{AccountingEntry, AccountingOpenItem, AccountingPostingRule, AccountingTaxCode};
 use App\Models\Customer\Customer;
 use App\Models\Invoicing\Invoice;
 use App\Models\Platform\Organization;
@@ -23,7 +23,7 @@ use App\Services\Accounting\Posting\{PostingProposal, PostingProposalLine, Posti
 use App\Services\Invoicing\EInvoice\XRechnungGenerator;
 use App\Services\Invoicing\Import\InvoiceSpec;
 use App\Services\Invoicing\TaxResolver;
-use App\Support\MorphMap;
+use App\Support\{MorphMap, Tz};
 use Carbon\CarbonImmutable;
 use CommonToolkit\Helper\Data\{NumberHelper, VatNumberHelper};
 use CommonToolkit\ValueObjects\Money;
@@ -107,7 +107,7 @@ class SalesInvoiceAdapter extends AbstractPostingAdapter {
     public function proposalFor(Organization $organization, Model $source): PostingProposal {
         assert($source instanceof Invoice);
 
-        $issuedOn = CarbonImmutable::parse($source->issued_on ?? now())->startOfDay();
+        $issuedOn = CarbonImmutable::parse($source->issued_on ?? Tz::today($organization))->startOfDay();
         $blockers = [];
         $lines = [];
         $ruleVersions = [];
@@ -195,11 +195,10 @@ class SalesInvoiceAdapter extends AbstractPostingAdapter {
                 // Kennzeichen und Steuer stehen an der Erlöszeile: das der Regel, sonst das
                 // des Steuersatzes, bei 0 % das der Steuerkategorie des Belegs (steuerfrei,
                 // innergemeinschaftlich, Reverse Charge, Ausfuhr).
-                $taxCodeId = match (true) {
-                    $revenue->taxCode !== null => $this->taxCodeOn($revenue, $issuedOn, $blockers)?->id,
-                    $taxed => $this->taxCodeOn($taxRule, $issuedOn, $blockers)?->id,
-                    default => $zeroRated?->id,
-                };
+                $documentRate = is_numeric($group['rate'] ?? null) ? $rate : null;
+                $taxCodeId = $taxed
+                    ? $this->taxedCode($revenue, $taxRule, $documentRate, $issuedOn, $blockers)?->id
+                    : $this->untaxedCode($revenue, $zeroRated, $documentRate, $issuedOn, $blockers)?->id;
                 $line = $this->line(
                     PostingAccountRole::Revenue,
                     $revenue,
@@ -295,6 +294,55 @@ class SalesInvoiceAdapter extends AbstractPostingAdapter {
             // Ohne Fälligkeit hätte der offene Posten keine Altersstruktur.
             extra: $fx['extra'] + ['due_date' => $source->due_on?->toDateString()] + ($credits !== [] ? [PrepaymentAdvance::SNAPSHOT_KEY => $credits] : []) + $settles,
         );
+    }
+
+    /**
+     * Kennzeichen eines Umsatzes mit Steuer (MVP-1936): das der Erlösregel, solange es zum Satz des Belegs passt, sonst
+     * das der Steuerregel — wie bei Spese und Eingangsrechnung. Passt keines, ein Blocker: Der Umsatz stünde sonst bei
+     * einem fremden Satz in der Voranmeldung. Ohne Kennzeichen an den Regeln oder ohne Satz am Beleg gibt es nichts zu prüfen.
+     *
+     * @param  numeric-string|null  $rate
+     * @param  list<string>  $blockers
+     */
+    private function taxedCode(AccountingPostingRule $revenue, ?AccountingPostingRule $taxRule, ?string $rate, CarbonImmutable $on, array &$blockers): ?AccountingTaxCode {
+        $own = $this->taxCodeOn($revenue, $on, $blockers);
+        if ($revenue->taxCode !== null && ($own === null || $this->fitsRate($own, $rate))) {
+            return $own;
+        }
+        $code = $this->taxCodeOn($taxRule, $on, $blockers);
+        if ($code !== null && $this->fitsRate($code, $rate)) {
+            return $code;
+        }
+        [$rejected, $rule] = $code !== null ? [$code, $taxRule] : [$own, $revenue];
+        if ($rejected !== null && $rule !== null) {
+            $blockers[] = (string) __('accounting.inbox.blocker.tax_code_rate', [
+                'code' => $rejected->code,
+                'role' => $rule->role->label(),
+                'code_rate' => NumberHelper::toGermanFormat((string) $rejected->rate, 2),
+                'rate' => NumberHelper::toGermanFormat((string) $rate, 2),
+            ]);
+        }
+
+        return null;
+    }
+
+    /**
+     * Kennzeichen eines Umsatzes ohne Steuer: das der Erlösregel, solange es zum Satz passt, sonst das der
+     * Steuerkategorie. Nie ein Blocker — Reverse Charge, Ausfuhr und Kleinunternehmer tragen regulär 0 %.
+     *
+     * @param  numeric-string|null  $rate
+     * @param  list<string>  $blockers
+     */
+    private function untaxedCode(AccountingPostingRule $revenue, ?AccountingTaxCode $zeroRated, ?string $rate, CarbonImmutable $on, array &$blockers): ?AccountingTaxCode {
+        $own = $this->taxCodeOn($revenue, $on, $blockers);
+
+        return $revenue->taxCode !== null && ($own === null || $this->fitsRate($own, $rate)) ? $own : $zeroRated;
+    }
+
+    /** @param numeric-string|null $rate Satz des Belegs, null ohne Angabe */
+    private function fitsRate(AccountingTaxCode $code, ?string $rate): bool {
+        return $rate === null || (! in_array($code->direction, [TaxCodeDirection::Input, TaxCodeDirection::SelfAssessed], true)
+            && NumberHelper::comparePrecise((string) $code->rate, $rate, 2) === 0);
     }
 
     /**

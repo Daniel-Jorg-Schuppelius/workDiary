@@ -35,7 +35,7 @@
 
     <x-form-group :legend="__('safety.register.field.topic')" icon="school" tone="primary" cols="2">
         <x-input-field name="topic" :label="__('safety.register.field.topic')" required minlength="2" maxlength="180" span="2" :value="old('topic', $instruction?->topic)" />
-        <x-input-field name="held_on" type="date" :label="__('safety.register.field.held_on')" required :value="old('held_on', $instruction?->held_on?->toDateString() ?? now()->toDateString())" />
+        <x-input-field name="held_on" type="date" :label="__('safety.register.field.held_on')" required :value="old('held_on', $instruction?->held_on?->toDateString() ?? \App\Support\Tz::today()->toDateString())" />
         <x-input-field name="repeat_interval_months" type="number" min="1" max="120" :label="__('safety.register.field.repeat_interval_months')" :value="old('repeat_interval_months', $instruction?->repeat_interval_months ?? 12)" />
         <x-select-field name="instructor_user_id" :label="__('safety.register.field.instructor')">
             <option value="">—</option>

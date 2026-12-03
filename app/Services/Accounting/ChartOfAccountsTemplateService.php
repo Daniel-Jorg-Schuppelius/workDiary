@@ -15,6 +15,7 @@ namespace App\Services\Accounting;
 use App\Enums\Finance\{AccountType, EuerCategory, PostingAccountRole, PostingSourceKind, TaxCodeDirection};
 use App\Models\Accounting\{AccountingAccount, AccountingPostingRule, AccountingTaxCode};
 use App\Models\Platform\Organization;
+use App\Support\Tz;
 use Carbon\CarbonImmutable;
 use CommonToolkit\Helper\FileSystem\{Files, Folder};
 use Illuminate\Support\Facades\DB;
@@ -87,7 +88,7 @@ class ChartOfAccountsTemplateService {
      */
     public function apply(Organization $organization, string $code, ?CarbonImmutable $validFrom = null): array {
         $template = $this->get($code);
-        $validFrom ??= CarbonImmutable::now()->startOfYear();
+        $validFrom ??= Tz::today($organization)->startOfYear();
 
         return DB::transaction(function () use ($organization, $template, $validFrom): array {
             $accounts = $this->applyAccounts($organization, $template['accounts'] ?? []);

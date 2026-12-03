@@ -16,6 +16,7 @@ use App\Models\Platform\User;
 use App\Models\Safety\{SafetyInstruction, SafetyInstructionParticipant};
 use App\Models\Training\{TrainingAssignment, TrainingCourse};
 use App\Services\Learning\{LearningCompletionService, LearningCourseService, LearningEnrollmentService};
+use App\Support\Tz;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Tests\Concerns\WithOrganization;
@@ -69,7 +70,7 @@ class LearningCompletionTest extends TestCase {
         $this->assertSame(32, mb_strlen($certificate->verification_code));
         $this->assertTrue($certificate->isValid());
         $this->assertSame(
-            Carbon::today()->addMonths(12)->toDateString(),
+            Tz::today()->addMonths(12)->toDateString(),
             $certificate->valid_until?->toDateString(),
             'Die Gültigkeit folgt der Kursgültigkeit.'
         );
@@ -135,7 +136,7 @@ class LearningCompletionTest extends TestCase {
             ->where('user_id', $user->id)
             ->where('qualification_id', $qualification->id)
             ->firstOrFail();
-        $this->assertSame(Carbon::today()->addMonths(12)->toDateString(), $granted->valid_until?->toDateString());
+        $this->assertSame(Tz::today()->addMonths(12)->toDateString(), $granted->valid_until?->toDateString());
     }
 
     public function test_verlaengerung_kuerzt_eine_laengere_gueltigkeit_nicht(): void {
@@ -193,17 +194,17 @@ class LearningCompletionTest extends TestCase {
      */
     public function test_pruefseite_kuerzt_den_nachnamen_auch_bei_namenszusatz(): void {
         [$enrollment, , $user] = $this->scenario(['certificate_enabled' => true]);
-        $user->forceFill(['name' => 'Keanu Schimmel V'])->save();
+        $user->forceFill(['name' => 'Keanu Zyprowitz V'])->save();
 
         $this->complete($enrollment);
         $certificate = LearningCertificate::query()->firstOrFail();
-        $certificate->forceFill(['holder_name' => 'Keanu Schimmel V'])->save();
+        $certificate->forceFill(['holder_name' => 'Keanu Zyprowitz V'])->save();
 
         $response = $this->get(route('learning.certificates.verify', $certificate->verification_code))
             ->assertOk();
 
-        $response->assertDontSee('Schimmel', false);
-        $response->assertSee('Keanu S.', false);
+        $response->assertDontSee('Zyprowitz', false);
+        $response->assertSee('Keanu Z.', false);
     }
 
     public function test_pruefseite_zeigt_den_widerruf(): void {

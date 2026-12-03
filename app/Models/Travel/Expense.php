@@ -179,6 +179,11 @@ class Expense extends Model implements GuardsAttachments {
         return $this->category?->requires_receipt === true && ! $this->perDiemTrip()->exists();
     }
 
+    /** Einreichen lassen sich nur Entwürfe und abgelehnte Spesen. */
+    public function isSubmittable(): bool {
+        return $this->status->canTransitionTo(ExpenseStatus::Pending);
+    }
+
     // ── GuardsAttachments ─────────────────────────────────────────────
 
     /**

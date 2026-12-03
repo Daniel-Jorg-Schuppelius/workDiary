@@ -19,7 +19,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Platform\User;
 use App\Models\Time\TimeExport;
 use App\Services\TimeExport\{TimeExportException, TimeExportService};
-use App\Support\Sqid;
+use App\Support\{Sqid, Tz};
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Support\Facades\{Auth, Gate, Storage};
 use Illuminate\View\View;
@@ -85,12 +85,12 @@ class TimeExportController extends Controller {
         /** @var User $user */
         $user = Auth::user();
 
-        $now = now();
+        $lastMonth = Tz::today()->subMonthNoOverflow();
 
         return view('exports._form_dialog', [
             'profiles' => $this->availableProfiles(),
-            'defaultYear' => (int) $now->copy()->subMonthNoOverflow()->format('Y'),
-            'defaultMonth' => (int) $now->copy()->subMonthNoOverflow()->format('n'),
+            'defaultYear' => $lastMonth->year,
+            'defaultMonth' => $lastMonth->month,
             'teamUsers' => User::query()
                 ->where('organization_id', $user->organization_id)
                 ->orderBy('name')

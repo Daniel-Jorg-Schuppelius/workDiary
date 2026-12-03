@@ -12,6 +12,7 @@ return [
     'title' => 'Ordini di acquisto',
     'subtitle' => 'Ordini, entrata merci e proposte di riordino',
     'empty' => 'Nessun ordine di acquisto.',
+    'lines_empty' => 'Questo ordine non ha ancora posizioni.',
 
     'action' => [
         'create' => 'Nuovo ordine',
@@ -685,7 +686,7 @@ return [
         'import' => 'Importare l’offerta di prezzo del fornitore (GAEB X94)',
         'import_submit' => 'Importare offerta',
         'hint' => 'I prezzi unitari offerti vengono applicati alla bozza; le righe sono abbinate tramite il codice articolo del fornitore. La relativa richiesta di prezzo (GAEB X93) si trova nella barra in alto.',
-        'applied' => 'Offerta di prezzo applicata: :count prezzi unitari impostati.',
+        'applied' => 'Offerta di prezzo applicata: :count prezzo unitario impostato.|Offerta di prezzo applicata: :count prezzi unitari impostati.',
     ],
     'confirmation' => [
         'import' => 'Importare la risposta del fornitore (openTRANS, GAEB X97/X94)',
@@ -698,8 +699,8 @@ return [
             'gaeb_phase' => 'Il file GAEB è un :phase e non una risposta del fornitore; è previsto un X97 (conferma d’ordine) o un X94 (offerta di prezzo).',
         ],
         'flash' => [
-            'imported' => 'Conferma importata: :count righe.',
-            'deviations' => ':count righe differiscono dall’ordine: verifichi.',
+            'imported' => 'Conferma importata: :count riga.|Conferma importata: :count righe.',
+            'deviations' => ':count riga differisce dall’ordine: verifichi.|:count righe differiscono dall’ordine: verifichi.',
         ],
     ],
 ];

@@ -15,7 +15,7 @@ namespace App\Models\Applications;
 use App\Enums\Applications\JobPostingStatus;
 use App\Models\Concerns\{Auditable, BelongsToOrganization, HasSqid};
 use App\Support\Query\DateRange;
-use Carbon\CarbonImmutable;
+use App\Support\Tz;
 use Illuminate\Database\Eloquent\{Builder, Model};
 use Illuminate\Database\Eloquent\Relations\{BelongsTo, HasMany};
 use Illuminate\Support\Str;
@@ -115,7 +115,7 @@ class JobPosting extends Model {
 
     /** Bewerbungsschluss oder Ablaufdatum liegt vor heute. */
     public function isPastDue(): bool {
-        $today = CarbonImmutable::today();
+        $today = Tz::today();
 
         return ($this->application_deadline !== null && $this->application_deadline->lt($today))
             || ($this->expires_at !== null && $this->expires_at->lt($today));
@@ -129,7 +129,7 @@ class JobPosting extends Model {
      * @return Builder<JobPosting>
      */
     public function scopePastDue(Builder $query): Builder {
-        $today = DateRange::day(CarbonImmutable::today());
+        $today = DateRange::day(Tz::today());
 
         return $query->where(fn (Builder $q) => $q->where('expires_at', '<', $today)->orWhere('application_deadline', '<', $today));
     }

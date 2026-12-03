@@ -14,6 +14,7 @@ use App\Enums\Procedure\{ProcedureRiskLevel, ProcedureStepType};
 use App\Exceptions\PublishedProcedureVersionLockedException;
 use App\Models\Platform\{Organization, User};
 use App\Models\Procedure\{ProcedureLibraryStep, ProcedureStepDef, ProcedureTemplate, ProcedureTemplateVersion};
+use App\Support\Tz;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -246,7 +247,7 @@ class ProcedureTemplateService {
             app(\App\Services\Recipes\RecipeService::class)->assertPublishable($version);
             $this->assertCriticalHasSecondPerson($version);
 
-            $from = ($validFrom ?? Carbon::today())->copy()->startOfDay();
+            $from = ($validFrom ?? Carbon::instance(Tz::today()))->copy()->startOfDay();
 
             // Schliesse offene vorherige Versionen.
             ProcedureTemplateVersion::query()
@@ -296,7 +297,7 @@ class ProcedureTemplateService {
      * null.
      */
     public function currentVersionFor(ProcedureTemplate $template, ?CarbonInterface $at = null): ?ProcedureTemplateVersion {
-        $date = ($at ?? Carbon::today())->toDateString();
+        $date = ($at ?? Tz::today())->toDateString();
 
         return ProcedureTemplateVersion::query()
             ->where('procedure_template_id', $template->id)

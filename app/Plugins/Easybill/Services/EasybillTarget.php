@@ -22,6 +22,7 @@ use App\Services\Finance\BillingPositionBuilder;
 use App\Services\Finance\Targets\Concerns\{LoadsBillingSources, ProjectsContactReference, ReconcilesByMarker};
 use App\Services\Finance\Targets\{FacturationTarget, MapsTaxCases, TargetResult, TransferTaxCases};
 use App\Services\Invoicing\Dto\OutgoingTaxCase;
+use App\Support\Tz;
 use GuzzleHttp\Exception\ConnectException;
 use RuntimeException;
 
@@ -114,7 +115,7 @@ class EasybillTarget implements FacturationTarget, MapsTaxCases {
             'type' => 'INVOICE',
             'customer_id' => (int) $customerReference->external_id,
             'currency' => $transfer->customer->currency->value,
-            'document_date' => now()->format('Y-m-d'),
+            'document_date' => Tz::today($transfer->organization)->toDateString(),
             'text_prefix' => $intro,
             'text' => filled($transfer->closing_text) ? (string) $transfer->closing_text : '',
             // Quellmarker: easybill-Feld external_id trägt die Idempotenz-
@@ -160,8 +161,8 @@ class EasybillTarget implements FacturationTarget, MapsTaxCases {
     private function findByMarker(EasybillClient $client, string $marker): ?array {
         $pageSize = max(1, (int) config('plugins.easybill.page_size', 100));
         $days = max(1, (int) config('plugins.easybill.reconcile_scan_days', 7));
-        $from = now()->subDays($days)->format('Y-m-d');
-        $to = now()->format('Y-m-d');
+        $from = Tz::today()->subDays($days)->toDateString();
+        $to = Tz::today()->toDateString();
 
         for ($page = 1; $page <= 10; $page++) {
             $rows = $client->invoicesByDateRange($from, $to, $page, $pageSize);

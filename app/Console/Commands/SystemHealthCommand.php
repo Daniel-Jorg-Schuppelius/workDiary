@@ -21,6 +21,7 @@ use App\Plugins\PluginManager;
 use App\Plugins\Support\PluginSettingsResolver;
 use App\Services\Licensing\{LicenseService, LicenseStatus};
 use App\Support\Crypto\EnvelopeCrypto;
+use App\Support\Tz;
 use Carbon\CarbonImmutable;
 use CommonToolkit\Helper\Data\JsonHelper;
 use CommonToolkit\Helper\FileSystem\File;
@@ -387,7 +388,7 @@ class SystemHealthCommand extends Command {
                 return ['Restore-Test', true, sprintf('Noch kein erfolgreicher Restore-Test (Hinweis — Schwelle %d Tage)', $maxDays)];
             }
 
-            $ageDays = (int) $lastPassed->tested_on->startOfDay()->diffInDays(CarbonImmutable::now()->startOfDay());
+            $ageDays = (int) $lastPassed->tested_on->startOfDay()->diffInDays(Tz::today());
 
             return $ageDays <= $maxDays
                 ? ['Restore-Test', true, sprintf('Letzter erfolgreicher Test vor %d Tagen (Schwelle %d)', $ageDays, $maxDays)]

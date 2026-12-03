@@ -342,6 +342,7 @@ class DiaryEntryTimelineService {
                 title: (string) __($issued ? 'timeline.event.invoice_issued' : 'timeline.event.invoice_draft'),
                 summary: (string) $invoice->number,
                 url: route('invoices.show', $invoice),
+                dateOnly: $invoice->issued_on !== null,
             );
         }
 

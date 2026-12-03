@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace App\Services\Concerns;
 
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 
@@ -79,6 +80,30 @@ trait ManagesOutboxTransitions {
         $entry->refresh();
 
         return $claimed === 1;
+    }
+
+    /**
+     * Gibt einen hängenden Eintrag auf (Job verloren, MVP-1907). Bedingt auf Status und Alter: läuft doch noch eine
+     * Zustellung, hat sie den Eintrag eben angefasst, und er bleibt; danach nimmt ihn kein Job mehr.
+     *
+     * @param TEntry $entry
+     * @return bool false, wenn der Eintrag inzwischen weiterlief
+     */
+    public function giveUpStalled(Model $entry, CarbonInterface $untouchedSince, string $reason): bool {
+        $status = $this->outboxStatusEnum();
+
+        $given = $entry->newQueryWithoutScopes()
+            ->whereKey($entry->getKey())
+            ->where('status', $entry->getRawOriginal('status'))
+            ->where('attempts', $entry->getRawOriginal('attempts'))
+            ->where('updated_at', '<', $untouchedSince)
+            ->update([
+                'status' => $status::CompensationRequired->value,
+                'last_error' => $this->normalizeOutboxError($reason),
+            ]);
+        $entry->refresh();
+
+        return $given === 1;
     }
 
     /** @param TEntry $entry */

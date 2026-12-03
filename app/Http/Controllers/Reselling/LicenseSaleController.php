@@ -20,7 +20,7 @@ use App\Models\Customer\{Customer, ForeignCustomer};
 use App\Models\Reselling\{ResaleLicenseAssignment, ResaleLicenseProduct, ResaleLicenseUnit};
 use App\Services\Reselling\License\{LicenseInvoiceLinks, LicenseStockException, LicenseStockService};
 use App\Services\Reselling\Mirror\InvoiceMirror;
-use App\Support\Sqid;
+use App\Support\{Sqid, Tz};
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\{RedirectResponse, Request, Response};
@@ -110,7 +110,7 @@ class LicenseSaleController extends Controller {
             'suggested' => $suggested,
             'token' => Str::random(32),
             // Rechnungspositionen des Spiegels (Feature 185, MVP-1427) — die Auswahl je Kunde trifft der Dialog.
-            'invoiceLines' => $this->invoiceLinks->candidates($organization, $product, CarbonImmutable::today()),
+            'invoiceLines' => $this->invoiceLinks->candidates($organization, $product, Tz::today()),
         ] + $this->holderPicker());
     }
 

@@ -213,7 +213,7 @@ return [
         'rows_valid' => 'Übernehmbare Zeilen',
         'rows_invalid' => 'Zeilen mit Fehler (werden nicht übernommen)',
         'trait_columns' => 'Merkmalsspalten',
-        'apply' => ':count Zeilen übernehmen',
+        'apply' => ':count Zeile übernehmen|:count Zeilen übernehmen',
         'line' => 'Zeile',
         'messages' => 'Meldungen',
         'row_ok' => 'In Ordnung',

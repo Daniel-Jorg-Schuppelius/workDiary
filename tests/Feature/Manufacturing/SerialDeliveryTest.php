@@ -153,9 +153,9 @@ final class SerialDeliveryTest extends TestCase {
         $a = $this->serial('RP-A');
         $b = $this->serial('RP-B');
 
-        $this->deliver('2')->assertSessionHasErrors(['quantity' => __('inventory.serial.issue.error.too_few', ['chosen' => 0, 'qty' => '2'])]);
-        $this->deliver('2', [$a])->assertSessionHasErrors(['quantity' => __('inventory.serial.issue.error.too_few', ['chosen' => 1, 'qty' => '2'])]);
-        $this->deliver('1', [$a, $b])->assertSessionHasErrors(['quantity' => __('inventory.serial.issue.error.too_many', ['chosen' => 2, 'qty' => '1'])]);
+        $this->deliver('2')->assertSessionHasErrors(['quantity' => trans_choice('inventory.serial.issue.error.too_few', 0, ['chosen' => 0, 'qty' => '2'])]);
+        $this->deliver('2', [$a])->assertSessionHasErrors(['quantity' => trans_choice('inventory.serial.issue.error.too_few', 1, ['chosen' => 1, 'qty' => '2'])]);
+        $this->deliver('1', [$a, $b])->assertSessionHasErrors(['quantity' => trans_choice('inventory.serial.issue.error.too_many', 2, ['chosen' => 2, 'qty' => '1'])]);
         $this->deliver('1.5', [$a])->assertSessionHasErrors(['quantity' => __('inventory.serial.issue.error.whole_qty')]);
         $this->assertNothingDelivered();
     }
@@ -203,7 +203,7 @@ final class SerialDeliveryTest extends TestCase {
         $a = $this->serial('RP-A');
         $b = $this->serial('RP-B');
 
-        $this->deliver('1.5', [$a, $b])->assertSessionHasErrors(['quantity' => __('inventory.serial.issue.error.too_many', ['chosen' => 2, 'qty' => '1,5'])]);
+        $this->deliver('1.5', [$a, $b])->assertSessionHasErrors(['quantity' => trans_choice('inventory.serial.issue.error.too_many', 2, ['chosen' => 2, 'qty' => '1,5'])]);
         $this->deliver('1', [])->assertSessionHasNoErrors();
         $this->deliver('2', [$a])->assertSessionHasNoErrors();
         $this->assertSame([SerialStatus::Shipped, SerialStatus::InStock], [$a->fresh()?->status, $b->fresh()?->status]);
@@ -214,7 +214,7 @@ final class SerialDeliveryTest extends TestCase {
     public function test_goods_without_recorded_numbers_are_captured_and_then_delivered(): void {
         $a = $this->serial('RP-A');
 
-        $this->deliver('2', [$a])->assertSessionHasErrors(['quantity' => __('inventory.serial.issue.error.missing', ['available' => 1, 'qty' => '2', 'warehouse' => 'Hauptlager'])]);
+        $this->deliver('2', [$a])->assertSessionHasErrors(['quantity' => trans_choice('inventory.serial.issue.error.missing', 1, ['available' => 1, 'qty' => '2', 'warehouse' => 'Hauptlager'])]);
         $this->assertStringContainsString(__('inventory.serial.action.capture'), __('inventory.serial.issue.error.missing'));
 
         $form = ['variant' => $this->variant->sqid, 'warehouse' => $this->warehouse->sqid];
@@ -222,7 +222,7 @@ final class SerialDeliveryTest extends TestCase {
             ->assertSee('value="' . $this->variant->sqid . '" selected', false)
             ->assertSee('value="' . $this->warehouse->sqid . '" selected', false);
         $this->actingAs($this->admin)->post(route('serials.capture'), $form + ['serial_numbers' => "RP-NEU-1\r\n\r\n RP-NEU-2 \nRP-NEU-1"])
-            ->assertSessionHasNoErrors()->assertSessionHas('success', __('inventory.serial.flash.captured', ['count' => 2, 'warehouse' => 'Hauptlager']));
+            ->assertSessionHasNoErrors()->assertSessionHas('success', trans_choice('inventory.serial.flash.captured', 2, ['warehouse' => 'Hauptlager']));
         $new = StockSerial::query()->where('serial_no', 'RP-NEU-2')->sole();
         $this->assertSame([SerialStatus::InStock, SerialSource::Manufactured, $this->warehouse->id], [$new->status, $new->source, $new->warehouse_id]);
         // Nacherfassen bewegt keinen Bestand.
@@ -259,12 +259,29 @@ final class SerialDeliveryTest extends TestCase {
         // Mehr Nummern als Stücke im Lager.
         $before = StockSerial::query()->count();
         $this->actingAs($this->admin)->post(route('serials.capture'), ['variant' => $this->variant->sqid, 'warehouse' => $this->warehouse->sqid, 'serial_numbers' => implode("\n", ['N1', 'N2', 'N3', 'N4', 'N5', 'N6'])])
-            ->assertSessionHasErrors(['serial_numbers' => __('inventory.serial.capture.error.exceeds_stock', ['count' => 6, 'stock' => '5', 'warehouse' => 'Hauptlager'])]);
+            ->assertSessionHasErrors(['serial_numbers' => trans_choice('inventory.serial.capture.error.exceeds_stock', 6, ['stock' => '5', 'warehouse' => 'Hauptlager'])]);
         $this->assertSame($before, StockSerial::query()->count());
 
         $user = User::factory()->user()->create(['organization_id' => $this->organization->id]);
         $this->actingAs($user)->get(route('serials.capture.form'))->assertForbidden();
         $this->actingAs($user)->post(route('serials.capture'), [])->assertForbidden();
+    }
+
+    /** MVP-1934: „1 Seriennummern“ gab es in jeder Sprache. */
+    public function test_the_messages_know_the_singular(): void {
+        foreach (['de' => ['1 Seriennummer ', '2 Seriennummern '], 'en' => ['1 serial number ', '2 serial numbers '], 'fr' => ['1 numéro ', '2 numéros '], 'es' => ['1 número ', '2 números '], 'it' => ['1 numero ', '2 numeri ']] as $locale => [$one, $many]) {
+            foreach (['inventory.serial.flash.captured', 'inventory.serial.issue.error.too_many', 'inventory.serial.issue.error.too_few'] as $key) {
+                $this->assertStringContainsString($one, trans_choice($key, 1, ['chosen' => 1, 'qty' => '3', 'warehouse' => 'Halle'], $locale), $locale . ' ' . $key);
+                $this->assertStringContainsString($many, trans_choice($key, 2, ['chosen' => 2, 'qty' => '3', 'warehouse' => 'Halle'], $locale), $locale . ' ' . $key);
+            }
+            foreach (['inventory.serial.issue.error.missing', 'inventory.serial.capture.error.exceeds_stock', 'inventory.serial.issue.surplus'] as $key) {
+                $this->assertNotSame(
+                    trans_choice($key, 1, ['available' => 'x', 'serials' => 'x', 'qty' => '3', 'stock' => '0', 'warehouse' => 'Halle'], $locale),
+                    str_replace('2', '1', trans_choice($key, 2, ['available' => 'x', 'serials' => 'x', 'qty' => '3', 'stock' => '0', 'warehouse' => 'Halle'], $locale)),
+                    $locale . ' ' . $key,
+                );
+            }
+        }
     }
 
     /** Früher ausgelieferte Stücke stehen weiter „auf Lager“: der Dialog sagt, dass Nummern überzählig sind. */
@@ -274,7 +291,7 @@ final class SerialDeliveryTest extends TestCase {
         }
 
         $this->actingAs($this->admin)->get(route('manufacturing-orders.deliver.form', $this->order))->assertOk()
-            ->assertSee(__('inventory.serial.issue.surplus', ['serials' => 7, 'stock' => '5']));
+            ->assertSee(trans_choice('inventory.serial.issue.surplus', 7, ['serials' => 7, 'stock' => '5']));
     }
 
     public function test_a_restocked_number_is_free_again_and_takes_a_new_parcel(): void {

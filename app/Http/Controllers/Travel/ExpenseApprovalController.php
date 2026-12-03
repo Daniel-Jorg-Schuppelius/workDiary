@@ -15,7 +15,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Platform\User;
 use App\Models\Travel\Expense;
 use App\Services\Expense\ExpenseService;
-use App\Support\SortableQuery;
+use App\Support\{SortableQuery, Sqid};
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Support\Facades\{Auth, Gate};
 use Illuminate\Validation\ValidationException;
@@ -143,7 +143,7 @@ class ExpenseApprovalController extends Controller {
     public function bulkApprove(Request $request): RedirectResponse {
         $data = $request->validate([
             'ids' => ['required', 'array', 'min:1'],
-            'ids.*' => ['integer'],
+            'ids.*' => ['string'],
         ]);
 
         /** @var User $approver */
@@ -154,7 +154,7 @@ class ExpenseApprovalController extends Controller {
 
         /** @var \Illuminate\Database\Eloquent\Collection<int, Expense> $expenses */
         $expenses = Expense::query()
-            ->whereIn('id', $data['ids'])
+            ->whereIn('id', $this->expenseIds($data['ids']))
             ->when($approver->organization_id !== null, fn($q) => $q->where('organization_id', $approver->organization_id))
             ->get();
 
@@ -174,7 +174,7 @@ class ExpenseApprovalController extends Controller {
             }
         }
 
-        $msg = __(':n Spesen genehmigt.', ['n' => $approved]);
+        $msg = trans_choice(':n Spese genehmigt.|:n Spesen genehmigt.', $approved, ['n' => $approved]);
         if ($skipped > 0) {
             $msg .= ' ' . __(':n übersprungen (Status oder Berechtigung).', ['n' => $skipped]);
         }
@@ -190,7 +190,7 @@ class ExpenseApprovalController extends Controller {
     public function bulkReject(Request $request): RedirectResponse {
         $data = $request->validate([
             'ids' => ['required', 'array', 'min:1'],
-            'ids.*' => ['integer'],
+            'ids.*' => ['string'],
             'reject_reason' => ['nullable', 'string', 'max:500'],
         ]);
 
@@ -198,10 +198,11 @@ class ExpenseApprovalController extends Controller {
         $approver = Auth::user();
         $rejected = 0;
         $skipped = 0;
+        $reasons = [];
 
         /** @var \Illuminate\Database\Eloquent\Collection<int, Expense> $expenses */
         $expenses = Expense::query()
-            ->whereIn('id', $data['ids'])
+            ->whereIn('id', $this->expenseIds($data['ids']))
             ->when($approver->organization_id !== null, fn($q) => $q->where('organization_id', $approver->organization_id))
             ->get();
 
@@ -211,15 +212,33 @@ class ExpenseApprovalController extends Controller {
                 $skipped++;
                 continue;
             }
-            $this->service->reject($expense, $approver, $data['reject_reason'] ?? null);
-            $rejected++;
+            try {
+                $this->service->reject($expense, $approver, $data['reject_reason'] ?? null);
+                $rejected++;
+            } catch (ValidationException $e) {
+                // Eigene Auslage: Der Rest wird trotzdem abgelehnt.
+                $skipped++;
+                array_push($reasons, ...collect($e->errors())->flatten()->map(strval(...))->all());
+            }
         }
 
-        $msg = __(':n Spesen abgelehnt.', ['n' => $rejected]);
+        $msg = trans_choice(':n Spese abgelehnt.|:n Spesen abgelehnt.', $rejected, ['n' => $rejected]);
         if ($skipped > 0) {
             $msg .= ' ' . __(':n übersprungen (Status oder Berechtigung).', ['n' => $skipped]);
         }
 
-        return redirect()->toList('expense-approvals.inbox')->with('success', $msg);
+        $redirect = redirect()->toList('expense-approvals.inbox')->with('success', $msg);
+
+        return $reasons === [] ? $redirect : $redirect->with('warning', implode(' ', array_unique($reasons)));
+    }
+
+    /**
+     * Die Liste schickt Sqids; Unlesbares fällt weg.
+     *
+     * @param  array<array-key, string>  $ids
+     * @return list<int>
+     */
+    private function expenseIds(array $ids): array {
+        return array_values(array_filter(array_map(static fn (string $id): ?int => Sqid::decodeOrNumeric(Expense::class, $id), $ids)));
     }
 }

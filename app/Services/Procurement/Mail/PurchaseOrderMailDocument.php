@@ -17,6 +17,7 @@ use App\Models\Customer\Customer;
 use App\Models\Procurement\PurchaseOrder;
 use App\Services\Document\Contracts\MailableDocumentProvider;
 use App\Services\Procurement\PurchaseOrderPdfRenderer;
+use App\Support\Tz;
 use Illuminate\Database\Eloquent\Model;
 
 /** Bestellung an den Lieferanten im Belegversand. */
@@ -54,7 +55,7 @@ final class PurchaseOrderMailDocument implements MailableDocumentProvider {
             'supplier_name' => (string) ($document->supplier->name ?? ''),
             'supplier_email' => (string) ($document->supplier->email ?? ''),
             'document_number' => (string) $document->number,
-            'document_date' => optional($document->ordered_at ?? $document->created_at)->format('d.m.Y') ?? '',
+            'document_date' => Tz::toLocal($document->ordered_at ?? $document->created_at)?->format('d.m.Y') ?? '',
             'currency' => $document->currency->value,
         ];
     }

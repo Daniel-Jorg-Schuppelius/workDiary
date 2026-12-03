@@ -262,7 +262,7 @@ return [
         'mentioned_hint' => 'La société figure dans le texte de ces factures — probablement un client final de ce partenaire. Un clic ouvre l’affectation comme client final de ce partenaire.',
         'mentioned_title' => 'Cité dans le texte de facture',
         'flash' => [
-            'assigned' => ':count abonnements affectés.',
+            'assigned' => ':count abonnement affecté.|:count abonnements affectés.',
         ],
     ],
     'link' => [
@@ -1167,7 +1167,7 @@ return [
         ],
         'flash' => [
             'product_saved' => 'Produit de licence « :name » enregistré.',
-            'batch_created' => 'Lot de :count licences créé.',
+            'batch_created' => 'Lot de :count licence créé.|Lot de :count licences créé.',
             'batch_deleted' => 'Lot supprimé.',
             'imported' => '{1} Une clé reprise.|[2,*] :count clés reprises.',
             'keys_saved' => '{0} :license : aucune modification.|{1} :license : une clé enregistrée.|[2,*] :license : :count clés enregistrées.',

@@ -15,6 +15,7 @@ use App\Models\Backup\{BackupGeneration, BackupTargetConnection};
 use App\Models\Platform\RestoreTest;
 use App\Services\Backup\{BackupRestoreTestService, BackupRunService, BackupVerifyService};
 use App\Services\Backup\Exceptions\BackupPreflightException;
+use App\Support\Tz;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Support\FakeBackupTarget;
 use Tests\TestCase;
@@ -138,7 +139,7 @@ class BackupVerifyRestoreTest extends TestCase {
 
         $register = RestoreTest::query()->sole();
         $this->assertSame(RestoreTestResult::Passed, $register->result);
-        $this->assertSame(now()->addDays(30)->toDateString(), $register->next_due_on?->toDateString());
+        $this->assertSame(Tz::today()->addDays(30)->toDateString(), $register->next_due_on?->toDateString());
     }
 
     public function test_scheduled_restore_test_keeps_files_on_request(): void {

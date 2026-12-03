@@ -112,7 +112,7 @@
         </x-form-group>
 
         <x-form-group :legend="__('Zeitraum')" icon="event" tone="info">
-            <x-input-field name="work_date" :label="__('Datum')" type="date" value="{{ now()->format('Y-m-d') }}" />
+            <x-input-field name="work_date" :label="__('Datum')" type="date" value="{{ \App\Support\Tz::today()->format('Y-m-d') }}" />
         </x-form-group>
     </x-modal>
 @endcan

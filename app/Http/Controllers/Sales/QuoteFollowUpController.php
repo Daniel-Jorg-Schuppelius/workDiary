@@ -19,7 +19,7 @@ use App\Models\Sales\Quote;
 use App\Rules\ExistsInCurrentOrganization;
 use App\Services\Invoicing\QuoteFollowUpService;
 use App\Support\{ErrorText, Setting, Sqid};
-use Carbon\CarbonImmutable;
+use App\Support\Tz;
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
@@ -42,7 +42,7 @@ class QuoteFollowUpController extends Controller {
         Gate::authorize('viewAny', Quote::class);
         $user = $request->user() ?? abort(401);
 
-        $today = CarbonImmutable::today();
+        $today = Tz::today();
         $horizon = (int) Setting::get('invoicing.quote_follow_up_days', config('invoicing.quote_follow_up_days', 7));
         // Gleicher Vorlauf wie der Fristen-Scanner (--expiring-days=30),
         // damit Liste und Benachrichtigung denselben Ausschnitt zeigen.
@@ -113,7 +113,7 @@ class QuoteFollowUpController extends Controller {
 
         $data = $request->validate([
             'result' => ['required', 'string', 'min:3', 'max:4000'],
-            'next_at' => ['nullable', 'date', 'after_or_equal:today'],
+            'next_at' => ['nullable', 'date', 'after_or_equal:' . Tz::today()->toDateString()],
         ]);
 
         try {
@@ -147,7 +147,7 @@ class QuoteFollowUpController extends Controller {
 
         $request->merge(['follow_up_user_id' => Sqid::decodeOrNumeric(User::class, $request->input('follow_up_user_id'))]);
         $data = $request->validate([
-            'follow_up_at' => ['required', 'date', 'after_or_equal:today'],
+            'follow_up_at' => ['required', 'date', 'after_or_equal:' . Tz::today()->toDateString()],
             'follow_up_user_id' => ['nullable', 'integer', new ExistsInCurrentOrganization()],
         ]);
 

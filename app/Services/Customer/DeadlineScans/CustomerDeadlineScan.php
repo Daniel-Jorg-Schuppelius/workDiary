@@ -21,6 +21,7 @@ use App\Services\Notification\DeadlineScans\{AbstractDeadlineScan, DeadlineScanO
 use App\Services\Notification\NotificationDispatcher;
 use App\Support\{Formats, OrganizationContext};
 use App\Support\Query\DateRange;
+use App\Support\Tz;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
@@ -42,7 +43,7 @@ final class CustomerDeadlineScan extends AbstractDeadlineScan {
     }
 
     public function run(NotificationDispatcher $dispatcher, DeadlineScanOptions $options): int {
-        $today = CarbonImmutable::today();
+        $today = Tz::today();
         $sent = 0;
         $organizationIds = CustomerDeadline::query()->withoutGlobalScope(OrganizationScope::class)->open()->distinct()->pluck('organization_id');
 

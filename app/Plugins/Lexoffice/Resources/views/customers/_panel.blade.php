@@ -50,8 +50,8 @@
                 {{ __('Abrechenbare, noch nicht übertragene Zeiten als Beleg übertragen.') }}
             </p>
             <x-date-range
-                :from="now()->startOfMonth()->toDateString()"
-                :to="now()->endOfMonth()->toDateString()"
+                :from="\App\Support\Tz::today()->startOfMonth()->toDateString()"
+                :to="\App\Support\Tz::today()->endOfMonth()->toDateString()"
                 :required="true"
             />
             <div class="mt-auto pt-1">

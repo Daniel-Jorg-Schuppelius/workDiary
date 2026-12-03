@@ -17,6 +17,7 @@ use App\Models\Domain\DomainProviderConnection;
 use App\Models\Reselling\ResalePriceEntry;
 use App\Plugins\Contracts\Domain\DomainProviderAdapter;
 use App\Plugins\Support\Domain\DomainResponse;
+use App\Support\Tz;
 use Carbon\CarbonImmutable;
 use CommonToolkit\Enums\CurrencyCode;
 use CommonToolkit\ValueObjects\Money;
@@ -42,7 +43,7 @@ final class DomainPriceSyncService {
      * @return array{classes: list<string>, zones: int, created: int, updated: int, unchanged: int}
      */
     public function sync(DomainProviderConnection $connection, ?CarbonImmutable $today = null): array {
-        $today ??= CarbonImmutable::today();
+        $today ??= Tz::today($connection->organization);
         $adapter = $this->resolver->for($connection);
         $own = ProviderRelations::domainPrices(ProviderRelations::fromResponse(self::call($adapter, 'StatusUser', [])));
         $classes = [];

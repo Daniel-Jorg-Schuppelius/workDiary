@@ -16,6 +16,7 @@ use App\Enums\Inventory\{OwnershipType, StockLotStatus, StockMovementType, Stock
 use App\Models\Article\ArticleVariant;
 use App\Models\Inventory\{StockLot, StockMovement, StockValuationLayer, Warehouse, WarehouseBin};
 use App\Services\Concerns\AssertsStatusTransition;
+use App\Support\Database\DeadlockRetry;
 use App\Support\DecimalQty;
 use CommonToolkit\ValueObjects\Decimal;
 use Illuminate\Support\Collection;
@@ -58,7 +59,8 @@ class LotSplitService {
         }
 
         return DB::transaction(function () use ($source, $wanted, $newLotNo, $bestBefore, $actorUserId): StockLot {
-            // Chargenzeile vor den Bewegungen sperren — dieselbe Folge wie beim Zusammenführen und Sperren.
+            // Bestand vor Charge — dieselbe Folge wie beim Zusammenführen, Sperren und beim Abgang (MVP-1926).
+            $this->ledger->lockVariant((int) $source->article_variant_id);
             $locked = StockLot::query()->lockForUpdate()->find($source->id);
             // Die abgeteilte Charge entsteht aktiv — aus einer gesperrten käme Bestand ohne Freigabe in den Umlauf.
             if (! $locked instanceof StockLot || $locked->status !== StockLotStatus::Active) {
@@ -80,7 +82,7 @@ class LotSplitService {
             ]);
 
             $moved = $this->splitLedgerStock($locked, $target, $pots, $wanted, $actorUserId);
-            $layers = StockValuationLayer::query()
+            $layers = StockValuationLayer::query()->withoutGlobalScopes()
                 ->where('stock_lot_id', $locked->id)
                 ->where('qty_remaining', '>', 0)
                 ->orderBy('acquired_at')
@@ -94,7 +96,7 @@ class LotSplitService {
             $this->moveLayers($layers, $rest, $target);
 
             return $target;
-        });
+        }, DeadlockRetry::ATTEMPTS);
     }
 
     /**
@@ -193,6 +195,7 @@ class LotSplitService {
         }
 
         return DB::transaction(function () use ($from, $into, $actorUserId): StockLot {
+            $this->ledger->lockVariant((int) $from->article_variant_id);
             // Gesperrt neu lesen: ein zweiter, gleichzeitiger Aufruf buchte den Bestand sonst doppelt um.
             $locked = StockLot::query()->whereKey([$from->id, $into->id])->orderBy('id')->lockForUpdate()->get()->keyBy('id');
             $source = $locked->get($from->id);
@@ -212,7 +215,7 @@ class LotSplitService {
             $source->audit('stock_lot.merged', ['lot_no' => $source->lot_no, 'into' => $target->lot_no]);
 
             return $target;
-        });
+        }, DeadlockRetry::ATTEMPTS);
     }
 
     /**
@@ -227,7 +230,7 @@ class LotSplitService {
         }
 
         $buckets = [];
-        $rows = StockMovement::query()
+        $rows = StockMovement::query()->withoutGlobalScopes()
             ->where('stock_lot_id', $from->id)
             ->lockForUpdate()
             ->toBase()

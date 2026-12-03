@@ -19,6 +19,7 @@ use App\Plugins\DatevOnline\Api\DatevOnlineOAuth;
 use App\Plugins\DatevOnline\Enums\{DatevConnectionStatus, DatevTransferKind, DatevTransferStatus};
 use App\Plugins\DatevOnline\Models\{DatevOnlineConnection, DatevOnlineTransfer};
 use App\Services\Finance\DatevBookingService;
+use App\Support\Tz;
 use GuzzleHttp\{Client as GuzzleClient, HandlerStack};
 use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\Psr7\Response as Psr7Response;
@@ -84,7 +85,7 @@ final class DatevOnlineTest extends TestCase {
         $connection = DatevOnlineConnection::query()->firstOrFail();
         $this->assertTrue($connection->isActive());
         $this->assertSame('at-new', $connection->access_token);
-        $this->assertSame(now()->toDateString(), $connection->documents_since?->toDateString(), 'Belege erst ab dem Verbinden');
+        $this->assertSame(Tz::today()->toDateString(), $connection->documents_since?->toDateString(), 'Belege erst ab dem Verbinden');
     }
 
     public function test_client_selection_only_accepts_released_clients(): void {

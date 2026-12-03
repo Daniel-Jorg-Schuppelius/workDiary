@@ -114,7 +114,7 @@ class ClubMyTest extends TestCase {
         $items = iterator_to_array(app(\App\Services\Club\WorkQueue\ClubMembershipWorkItemSource::class)->items($this->admin, $this->organization), false);
         $this->assertCount(1, $items);
         app(ClubGroupService::class)->approve($request, $this->admin);
-        $this->assertSame(1, $squad->activeMemberCountOn(CarbonImmutable::today()));
+        $this->assertSame(1, $squad->activeMemberCountOn(\App\Support\Tz::today()));
     }
 
     // ── Sichtbarkeit und Anmeldung ───────────────────────────────────────

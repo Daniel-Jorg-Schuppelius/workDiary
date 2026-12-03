@@ -15,7 +15,7 @@ use App\Models\Backup\BackupGeneration;
 use App\Models\Platform\RestoreTest;
 use App\Plugins\Contracts\BackupTarget;
 use App\Services\Backup\Exceptions\BackupPreflightException;
-use Carbon\CarbonImmutable;
+use App\Support\Tz;
 use CommonToolkit\Helper\FileSystem\{File, Folder};
 use CommonToolkit\Helper\Shell;
 use CommonToolkit\ValueObjects\ByteSize;
@@ -201,7 +201,7 @@ class BackupRestoreTestService {
         ]);
 
         // Plattformweites Restore-Test-Register (Feature 017).
-        $testedOn = CarbonImmutable::today();
+        $testedOn = Tz::today();
         RestoreTest::query()->create([
             'source' => 'cloud-backup:' . $connection->provider->value,
             'tested_on' => $testedOn,
@@ -227,7 +227,7 @@ class BackupRestoreTestService {
 
         return RestoreTest::query()->create([
             'source' => 'cloud-backup:' . ($generation->connection?->provider->value ?? 'unbekannt'),
-            'tested_on' => CarbonImmutable::today(),
+            'tested_on' => Tz::today(),
             'result' => RestoreTestResult::Failed,
             'scope' => 'Generation ' . $generation->snapshot_uuid,
             'notes' => mb_substr('Automatischer Restore-Test fehlgeschlagen — ' . $reason, 0, 5000),

@@ -51,7 +51,7 @@ return [
     'deviation' => [
         'running_title' => 'La ronda «:route» presenta desviaciones',
         'late_line' => '«:label» fuera de la ventana (:delta min)',
-        'missed_line' => ':count puntos de control vencidos sin escaneo',
+        'missed_line' => ':count punto de control vencido sin escaneo|:count puntos de control vencidos sin escaneo',
         'overdue_title' => 'Ronda «:route» no finalizada',
         'overdue_line' => 'Duración prevista de :minutes minutos superada (inicio :start).',
     ],

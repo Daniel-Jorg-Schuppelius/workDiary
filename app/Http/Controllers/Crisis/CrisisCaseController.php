@@ -19,7 +19,7 @@ use App\Http\Requests\Crisis\{AddCrisisLinkRequest, AssignCrisisTeamRequest, Dis
 use App\Models\Crisis\{CrisisCase, CrisisCommunication, CrisisRole, CrisisTeamAssignment};
 use App\Models\Platform\User;
 use App\Services\Crisis\{CrisisAlertService, CrisisDeadlineService, CrisisLinkTargets};
-use App\Support\ErrorText;
+use App\Support\{ErrorText, Tz};
 use App\Support\Query\DateRange;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\{RedirectResponse, Request};
@@ -62,7 +62,7 @@ class CrisisCaseController extends Controller {
                 ->count(),
             'openDecisionsExercises' => \App\Models\Crisis\CrisisExercise::query()
                 ->whereNotNull('next_due_on')
-                ->where('next_due_on', '<', DateRange::dayAfter(now()->addDays(30)))
+                ->where('next_due_on', '<', DateRange::dayAfter(Tz::today()->addDays(30)))
                 ->count(),
             'statuses' => CrisisCaseStatus::options(),
             'filters' => ['status' => $statusFilter->value ?? ''],
@@ -318,6 +318,8 @@ class CrisisCaseController extends Controller {
             return back()->withInput()->withErrors(['depends_on_id' => __('crisis.action.depends_foreign')]);
         }
 
+        // Eingabe ist Ortszeit, gespeichert wird UTC (MVP-1950).
+        $data['due_at'] = Tz::toUtcString($data['due_at'] ?? null);
         $case->actions()->create([
             'organization_id' => $case->organization_id,
             ...$data,

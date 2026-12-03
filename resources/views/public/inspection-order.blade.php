@@ -14,7 +14,7 @@
     <x-card class="flex flex-col gap-1">
         <h1 class="card-title">{{ __('inspection_order.public_title', ['org' => $orgName]) }}</h1>
         <p class="text-sm font-medium">{{ $order->title }}</p>
-        <p class="text-sm"><span class="wd-badge badge-ghost">{{ $order->status->label() }}</span></p>
+        <p class="text-sm"><x-status-badge>{{ $order->status->label() }}</x-status-badge></p>
     </x-card>
     @if (session('status'))
         <div role="status" class="alert alert-success text-sm">{{ session('status') }}</div>

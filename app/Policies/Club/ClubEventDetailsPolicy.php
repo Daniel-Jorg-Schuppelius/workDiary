@@ -16,7 +16,7 @@ use App\Enums\Club\ClubGuardianPermission;
 use App\Models\Club\{ClubEventDetails, ClubMember};
 use App\Models\Platform\User;
 use App\Policies\Concerns\HasAdminBypass;
-use Illuminate\Support\Carbon;
+use App\Support\Tz;
 
 /**
  * Vereinstermine (MVP-843): Register-Leser sehen alle, Gruppenleitung nur
@@ -77,7 +77,7 @@ class ClubEventDetailsPolicy {
     }
 
     private function isGuardianWith(User $user, ClubMember $member, ClubGuardianPermission $permission): bool {
-        $today = Carbon::today();
+        $today = Tz::today();
 
         return $member->guardians()
             ->where('user_id', $user->id)

@@ -95,7 +95,7 @@ class ProcedureLibraryController extends Controller {
             $count++;
         }
 
-        return redirect()->route('procedures.edit', $template)->with('success', __('procedure.library.flash.inserted', ['count' => $count]));
+        return redirect()->route('procedures.edit', $template)->with('success', trans_choice('procedure.library.flash.inserted', $count));
     }
 
     /** @return array<string, mixed> */

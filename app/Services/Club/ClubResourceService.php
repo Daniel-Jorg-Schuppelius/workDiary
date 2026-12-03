@@ -21,6 +21,7 @@ use App\Models\Platform\{Organization, User};
 use App\Services\Asset\AssetUsageGuard;
 use App\Services\Event\Contracts\RoomBlockingSource;
 use App\Services\Event\RoomBookingService;
+use App\Support\Tz;
 use Carbon\{CarbonImmutable, CarbonInterface};
 use CommonToolkit\Helper\Data\{NumberHelper, StringHelper};
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
@@ -310,7 +311,7 @@ class ClubResourceService implements RoomBlockingSource {
             ['club_resource_id' => $resource->id, 'club_member_id' => $member->id],
             [
                 'organization_id' => $resource->organization_id,
-                'granted_on' => CarbonImmutable::today()->toDateString(),
+                'granted_on' => Tz::today()->toDateString(),
                 'valid_to' => $validTo?->format('Y-m-d'),
                 'granted_by_user_id' => $actor->id,
                 'note' => StringHelper::trimToNull($note),

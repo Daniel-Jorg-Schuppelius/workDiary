@@ -22,6 +22,7 @@ use App\Models\Platform\{Organization, User};
 use App\Services\Billing\Sepa\PaymentRunService;
 use App\Services\Concerns\AssertsStatusTransition;
 use App\Support\Query\DateRange;
+use App\Support\Tz;
 use Carbon\CarbonImmutable;
 use CommonToolkit\Helper\Data\StringHelper;
 use CommonToolkit\ValueObjects\Money;
@@ -63,7 +64,7 @@ class ClubFeePaymentService {
         if (! $amount->isPositive()) {
             throw ValidationException::withMessages(['amount' => __('club.fees.error.amount_invalid')]);
         }
-        $paidOn = CarbonImmutable::parse((string) ($data['paid_on'] ?? CarbonImmutable::today()->toDateString()))->startOfDay();
+        $paidOn = CarbonImmutable::parse((string) ($data['paid_on'] ?? Tz::today()->toDateString()))->startOfDay();
         $method = ClubFeePaymentMethod::tryFrom((string) ($data['method'] ?? '')) ?? ClubFeePaymentMethod::Transfer;
         $claimId = isset($data['claim_id']) && $data['claim_id'] !== '' ? (int) $data['claim_id'] : null;
 
@@ -133,7 +134,7 @@ class ClubFeePaymentService {
             if (! $credit->isPositive()) {
                 return $payments;
             }
-            $today = CarbonImmutable::today();
+            $today = Tz::today();
             $claims = ClubFeeClaim::query()->where('club_fee_account_id', $account->id)->open()->lockForUpdate()->orderBy('due_on')->orderBy('sequence')->get();
             foreach ($claims as $claim) {
                 if (! $credit->isPositive()) {
@@ -171,7 +172,7 @@ class ClubFeePaymentService {
             $account = $payment->account()->firstOrFail();
             $claim = $payment->club_fee_claim_id !== null ? $payment->claim()->firstOrFail() : null;
             $reason = StringHelper::trimToNull($reason) ?? (string) __('club.fees.label.chargeback');
-            $compensation = $this->createPayment($account, $claim, $payment->amount->negated(), CarbonImmutable::today(), $payment->method, ClubFeePaymentSource::Chargeback, [
+            $compensation = $this->createPayment($account, $claim, $payment->amount->negated(), Tz::today(), $payment->method, ClubFeePaymentSource::Chargeback, [
                 'reference' => $payment->reference,
                 'note' => $reason,
                 'chargeback_of_id' => $payment->id,
@@ -312,7 +313,7 @@ class ClubFeePaymentService {
                 'organization_id' => $claim->organization_id,
                 'club_fee_claim_id' => $claim->id,
                 'level' => $level,
-                'issued_on' => CarbonImmutable::today()->toDateString(),
+                'issued_on' => Tz::today()->toDateString(),
                 'pay_until' => $payUntil !== null ? CarbonImmutable::parse($payUntil)->toDateString() : null,
                 'fee' => $feeMoney !== null && $feeMoney->isPositive() ? $feeMoney : null,
                 'currency' => $claim->currency->value,
@@ -397,7 +398,7 @@ class ClubFeePaymentService {
      * @return Collection<int, array{claim: ClubFeeClaim, account: ClubFeeAccount, mandate: SepaMandate|null, amount: Money, blocked: string|null}>
      */
     public function collectionProposals(Organization $organization, ?CarbonImmutable $today = null): Collection {
-        $today ??= CarbonImmutable::today();
+        $today ??= Tz::today();
         $claims = ClubFeeClaim::query()
             ->where('organization_id', $organization->id)
             ->open()
@@ -434,7 +435,7 @@ class ClubFeePaymentService {
      * @param  list<int>  $claimIds
      */
     public function createCollectionRun(BankAccount $bankAccount, User $actor, array $claimIds, ?CarbonImmutable $executionDate = null, ?string $label = null): PaymentRun {
-        $today = CarbonImmutable::today();
+        $today = Tz::today();
         $proposals = $this->collectionProposals(Organization::query()->findOrFail($bankAccount->organization_id), $today)
             ->filter(fn(array $row): bool => in_array($row['claim']->id, $claimIds, true) && $row['blocked'] === null && $row['mandate'] !== null);
         if ($proposals->isEmpty()) {

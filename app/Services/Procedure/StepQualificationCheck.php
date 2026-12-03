@@ -15,9 +15,9 @@ namespace App\Services\Procedure;
 use App\Models\Hr\UserQualification;
 use App\Models\Platform\User;
 use App\Support\Query\DateRange;
+use App\Support\Tz;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Carbon;
 
 /**
  * Hält eine Person am Stichtag eine gültige Qualifikation mit dem geforderten
@@ -31,7 +31,7 @@ final class StepQualificationCheck {
         if ($code === '') {
             return true;
         }
-        $day = $on ?? Carbon::today();
+        $day = $on ?? Tz::today();
 
         return UserQualification::query()
             ->where('user_id', $user->id)

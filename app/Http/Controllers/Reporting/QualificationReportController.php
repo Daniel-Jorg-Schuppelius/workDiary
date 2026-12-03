@@ -17,6 +17,7 @@ use App\Http\Controllers\Reporting\Concerns\{RendersReportPdf, ResolvesReportSco
 use App\Models\Hr\Qualification;
 use App\Models\Platform\User;
 use App\Services\Reporting\QualificationMatrixBuilder;
+use App\Support\Tz;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\{Request, Response};
@@ -45,7 +46,7 @@ class QualificationReportController extends Controller {
         $userId = (int) Auth::id();
         $seesTeam = $this->viewerHolds(Permission::QualificationManage);
 
-        $today = Carbon::today();
+        $today = Carbon::instance(Tz::today());
 
         // Stichtagsreport (heute) — der Zeitraum dient nur Filterkontext/Links.
         [$rangeFrom, $rangeTo] = $this->resolveRange($request);
@@ -158,7 +159,7 @@ class QualificationReportController extends Controller {
      * @param  array<string, mixed>  $exportFilters
      */
     private function exportCsv($users, $qualifications, array $matrix, array $exportFilters, Request $request): Response {
-        $filename = 'qualifikationen_' . Carbon::today()->toDateString() . '.csv';
+        $filename = 'qualifikationen_' . Tz::today()->toDateString() . '.csv';
         $rows = [];
         $header = [(string) __('reporting.csv.employee')];
         foreach ($qualifications as $q) {
@@ -196,7 +197,7 @@ class QualificationReportController extends Controller {
      * @param  array<string, mixed>  $exportFilters
      */
     private function exportPdf($users, $qualifications, array $matrix, array $totals, array $holdersSeries, array $exportFilters, Request $request): SymfonyResponse {
-        $filename = 'qualifikationen_' . Carbon::today()->toDateString() . '.pdf';
+        $filename = 'qualifikationen_' . Tz::today()->toDateString() . '.pdf';
         return $this->pdfDownload('reports.pdf.qualifications', [
             'users' => $users,
             'qualifications' => $qualifications,

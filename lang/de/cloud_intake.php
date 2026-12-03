@@ -47,6 +47,7 @@ return [
     ],
     'flash' => [
         'not_configured' => 'Der Provider ist nicht konfiguriert (App-Schlüssel fehlen in der Installation).',
+        'switched_off' => 'Das Plugin „:plugin“ ist abgeschaltet. Schalten Sie es ein; der nächste Abruf holt die Dokumente nach.',
         'state_invalid' => 'Der Anmeldevorgang ist abgelaufen oder ungültig — bitte erneut starten.',
         'oauth_denied' => 'Die Freigabe wurde abgebrochen.',
         'oauth_failed' => 'Die Anmeldung ist fehlgeschlagen (:class).',

@@ -16,7 +16,7 @@ use App\Models\Platform\Organization;
 use App\Services\Reporting\Contracts\EarlyWarningSource;
 use App\Services\Reporting\Dto\EarlyWarning;
 use App\Services\Reporting\{EconomicsReportBuilder, ReportTargetEvaluator};
-use Carbon\CarbonImmutable;
+use App\Support\Tz;
 
 /**
  * Kunden, deren Nacharbeitsanteil der letzten 90 Tage den Zielwert deutlich
@@ -46,7 +46,7 @@ final class CustomerReworkWarningSource implements EarlyWarningSource {
             return [];
         }
 
-        $to = CarbonImmutable::today();
+        $to = Tz::today($organization);
         $warnings = [];
         // Aus Berichten ausgeblendete Kunden (Feature 002) warnen auch nicht.
         $excluded = array_values(Customer::query()->where('exclude_from_reports', true)->pluck('id')->map(static fn ($id): int => (int) $id)->all());

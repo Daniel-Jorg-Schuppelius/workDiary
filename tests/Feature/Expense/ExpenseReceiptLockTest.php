@@ -156,7 +156,7 @@ class ExpenseReceiptLockTest extends TestCase {
         $this->assertSame(ExpenseStatus::Pending, $missing->refresh()->status);
 
         // Sammelgenehmigung: Der fehlende Beleg hält die übrigen nicht auf.
-        $this->actingAs($this->admin)->post(route('expense-approvals.bulk-approve'), ['ids' => [$missing->id, $complete->id]])
+        $this->actingAs($this->admin)->post(route('expense-approvals.bulk-approve'), ['ids' => [$missing->sqid, $complete->sqid]])
             ->assertSessionHas('warning', $reason);
         $this->assertSame([ExpenseStatus::Pending, ExpenseStatus::Approved], [$missing->refresh()->status, $complete->refresh()->status]);
 

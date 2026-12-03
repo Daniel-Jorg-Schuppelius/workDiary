@@ -103,7 +103,7 @@
             @forelse ($statuses as $status)
                 @php
                     /** @var \App\Models\Isms\IsmsNormStatus $status */
-                    $today = \Illuminate\Support\Carbon::today();
+                    $today = \Illuminate\Support\Carbon::instance(\App\Support\Tz::today());
                     $activeCertificate = $status->certificates->first(fn(\App\Models\Isms\IsmsCertificate $c): bool => $c->isValidOn($today));
                     $nextSurveillance = $status->certificates
                         ->map(fn(\App\Models\Isms\IsmsCertificate $c) => $c->nextSurveillanceOn())

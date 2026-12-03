@@ -19,6 +19,7 @@ use App\Services\Asset\AssetHealthService;
 use App\Services\Notification\DeadlineScans\{AbstractDeadlineScan, DeadlineScanOptions};
 use App\Services\Notification\NotificationDispatcher;
 use App\Support\Query\DateRange;
+use App\Support\Tz;
 use Illuminate\Support\Carbon;
 
 /**
@@ -69,8 +70,8 @@ class AssetDeadlineScans extends AbstractDeadlineScan {
      * Dedup über das notification_dispatch_log pro Plan und Stufe.
      */
     private function scanMaintenance(NotificationDispatcher $dispatcher, int $expiringDays): int {
-        $today = Carbon::now()->toDateString();
-        $soon = Carbon::now()->addDays($expiringDays)->toDateString();
+        $today = Tz::today()->toDateString();
+        $soon = Tz::today()->addDays($expiringDays)->toDateString();
 
         return $this->runScan($dispatcher, [
             'affected' => fn(MaintenancePlan $plan): ?User => $this->maintenanceAffected($plan),

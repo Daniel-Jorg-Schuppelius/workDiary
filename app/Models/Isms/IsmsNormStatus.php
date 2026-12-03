@@ -12,11 +12,11 @@ namespace App\Models\Isms;
 
 use App\Enums\Isms\NormConformityStatus;
 use App\Models\Concerns\{Auditable, BelongsToOrganization, HasSqid};
+use App\Support\Tz;
 use Database\Factories\Isms\IsmsNormStatusFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\{Model, SoftDeletes};
 use Illuminate\Database\Eloquent\Relations\{BelongsTo, HasMany};
-use Illuminate\Support\Carbon;
 
 /**
  * Konformitätsstatus je Normprofil und Geltungsbereich (Feature 046,
@@ -80,7 +80,7 @@ class IsmsNormStatus extends Model {
      * Grundlage der strikten 046-Regel für den Status `certified`.
      */
     public function activeCertificate(): ?IsmsCertificate {
-        $today = Carbon::today();
+        $today = Tz::today();
 
         return $this->certificates()
             ->whereDate('valid_from', '<=', $today)

@@ -19,7 +19,7 @@ use App\Models\Platform\User;
 use App\Rules\ExistsInCurrentOrganization;
 use App\Services\Customer\Deadlines\Contracts\CustomerDeadlineRuleSet;
 use App\Services\Customer\Deadlines\{CustomerDeadlineProfileService, CustomerDeadlineRuleSets};
-use App\Support\Sqid;
+use App\Support\{Sqid, Tz};
 use Carbon\CarbonImmutable;
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Support\Facades\Gate;
@@ -59,7 +59,7 @@ class CustomerDeadlineProfileController extends Controller {
             'derived' => $ruleSet->derivedTraits($customer),
             'versions' => $this->profiles->versions($customer, $ruleSet->key()),
             'responsibleId' => $latest?->responsible_user_id,
-            'validFrom' => CarbonImmutable::today(),
+            'validFrom' => Tz::today(),
             'members' => User::query()->where('organization_id', $organization->id)->whereNull('deactivated_at')->orderBy('name')->get(['id', 'name']),
         ]);
     }

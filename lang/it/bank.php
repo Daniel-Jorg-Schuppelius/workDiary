@@ -87,7 +87,7 @@ return [
         'file' => 'File',
         'account_optional' => 'Conto bancario (facoltativo, altrimenti assegnazione automatica tramite IBAN)',
         'flash' => [
-            'imported' => ':count movimenti importati.',
+            'imported' => ':count movimento importato.|:count movimenti importati.',
         ],
         'error' => [
             'empty' => 'L’estratto conto non contiene movimenti.',

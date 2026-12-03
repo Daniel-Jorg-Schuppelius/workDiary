@@ -19,7 +19,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Platform\User;
 use App\Models\Project\OperationsTask;
 use App\Rules\ExistsInCurrentOrganization;
-use App\Support\Setting;
+use App\Support\{Setting, Tz};
 use Carbon\CarbonImmutable;
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Support\Facades\Gate;
@@ -97,7 +97,7 @@ class OperationsTaskController extends Controller {
             'snoozed_until' => $until,
         ]);
 
-        return back()->with('status', __('operations.flash.snoozed', ['date' => $until->format('d.m.Y')]));
+        return back()->with('status', __('operations.flash.snoozed', ['date' => Tz::day($until)->format('d.m.Y')]));
     }
 
     public function delegate(Request $request, OperationsTask $operationsTask): RedirectResponse {

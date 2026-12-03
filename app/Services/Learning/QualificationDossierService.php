@@ -19,6 +19,7 @@ use App\Models\Platform\{Organization, User};
 use App\Models\Safety\SafetyInstructionParticipant;
 use App\Models\Training\TrainingAssignment;
 use App\Services\Schedule\Contracts\QualificationTrainingSource;
+use App\Support\Tz;
 use CommonToolkit\Helper\Data\{CryptoHelper, JsonHelper};
 use Illuminate\Support\{Carbon, Collection};
 
@@ -53,7 +54,7 @@ class QualificationDossierService implements QualificationTrainingSource {
      * @return list<array{user: User, qualifications: list<array<string, mixed>>, instructions: list<array<string, mixed>>, certificates: list<array<string, mixed>>, open_obligations: int, coverage: string}>
      */
     public function forUsers(Collection $users, ?Carbon $on = null, ?Carbon $to = null): array {
-        $on ??= Carbon::today();
+        $on ??= Carbon::instance(Tz::today());
         $to ??= $on;
         $userIds = $users->pluck('id');
 
@@ -108,7 +109,7 @@ class QualificationDossierService implements QualificationTrainingSource {
      * @return array<string, mixed>
      */
     public function exportPayload(Organization $organization, Collection $users, ?Carbon $on = null, ?Carbon $to = null): array {
-        $on ??= Carbon::today();
+        $on ??= Carbon::instance(Tz::today());
         $to ??= $on;
 
         $people = [];
@@ -317,7 +318,7 @@ class QualificationDossierService implements QualificationTrainingSource {
      * @return array{people: int, ready: int, partial: int, expired: int, open_obligations: int, earliest_expiry: string|null, tone: string}
      */
     public function coverageSummary(Collection $users, ?Carbon $on = null, ?Carbon $to = null): array {
-        $on ??= Carbon::today();
+        $on ??= Carbon::instance(Tz::today());
         $to ??= $on;
 
         $ready = 0;

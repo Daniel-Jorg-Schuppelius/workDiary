@@ -17,6 +17,6 @@
                class="input input-bordered w-full @error($errKey) input-error @enderror">
     </label>
     @if ($samples !== [])
-        <p class="mt-1 text-xs text-muted">{{ __('protocol.dialog.measurement_count', ['count' => count($samples)]) }}</p>
+        <p class="mt-1 text-xs text-muted">{{ trans_choice('protocol.dialog.measurement_count', count($samples)) }}</p>
     @endif
 </div>

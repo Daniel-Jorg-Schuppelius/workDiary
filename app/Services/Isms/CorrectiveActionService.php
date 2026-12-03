@@ -15,7 +15,7 @@ use App\Models\Isms\{IsmsAuditFinding, IsmsCorrectiveAction};
 use App\Models\Platform\User;
 use App\Services\Concerns\AssertsValidatedTransition;
 use App\Services\Isms\Concerns\ResolvesAuditReferences;
-use Illuminate\Support\Carbon;
+use App\Support\Tz;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -118,7 +118,7 @@ class CorrectiveActionService {
             $action->update([
                 'status' => $target->value,
                 'completed_on' => $target === CorrectiveActionStatus::Done
-                    ? ($action->completed_on ?? Carbon::today())
+                    ? ($action->completed_on ?? Tz::today($action->organization))
                     : $action->completed_on,
                 'effectiveness_note' => $isEffectivenessCheck
                     ? trim((string) $effectivenessNote)

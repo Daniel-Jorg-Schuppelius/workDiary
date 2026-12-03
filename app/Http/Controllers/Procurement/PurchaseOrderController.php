@@ -293,11 +293,11 @@ class PurchaseOrderController extends Controller {
             return back()->with('error', ErrorText::for($e));
         }
         if ($result['kind'] === \App\Services\Procurement\Dto\OrderResponseData::OFFER) {
-            return back()->with('success', __('procurement.offer.applied', ['count' => $result['confirmed']]));
+            return back()->with('success', trans_choice('procurement.offer.applied', $result['confirmed']));
         }
-        $redirect = back()->with('success', __('procurement.confirmation.flash.imported', ['count' => $result['confirmed']]));
+        $redirect = back()->with('success', trans_choice('procurement.confirmation.flash.imported', $result['confirmed']));
 
-        return $result['deviations'] === [] ? $redirect : $redirect->with('warning', __('procurement.confirmation.flash.deviations', ['count' => count($result['deviations'])]));
+        return $result['deviations'] === [] ? $redirect : $redirect->with('warning', trans_choice('procurement.confirmation.flash.deviations', count($result['deviations'])));
     }
 
     /**

@@ -33,8 +33,13 @@ Notes:
 - **Deactivate instead of delete**: once values exist, switch the field list
   off — stored values are kept and can be shown again later, even if the
   record is saved in the meantime.
-- **Removing a single field**: its value is dropped the next time the record
-  in question is saved.
+- **Removing a single field**: its values stay stored but are no longer shown
+  anywhere – not in the form, not in the search, not in the export. If you
+  create the field again with the same label, they are back. If a value does
+  not fit the new type, the field stays empty until you enter a new one. A
+  different field never shows the old values. The disclosure under Art. 15
+  GDPR still lists them as “field no longer in use”; anonymisation deletes
+  them as well.
 - **Keys derive from the label** and stay stable even if you rename the
   label later.
 - **Industry profiles** ship suitable fields; your own fields are never

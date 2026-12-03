@@ -15,6 +15,7 @@ namespace App\Services\Invoicing\Recognition;
 use App\Models\Invoicing\{IncomingEInvoice, IncomingInvoiceTemplate};
 use App\Models\Platform\User;
 use App\Services\Invoicing\Recognition\Contracts\WordBoxSource;
+use App\Support\Tz;
 use CommonToolkit\Enums\CountryCode;
 use CommonToolkit\Helper\Data\{DateHelper, NumberHelper, StringHelper, VatNumberHelper};
 use PDFToolkit\Entities\WordBox;
@@ -163,7 +164,7 @@ final class TemplateLearner {
         $template = IncomingInvoiceTemplate::query()->create([
             'organization_id' => $incoming->organization_id,
             'supplier_id' => $incoming->supplier_id,
-            'name' => mb_substr($name !== '' ? $name : (string) __('Gelernt am :date', ['date' => now()->toDateString()]), 0, 191),
+            'name' => mb_substr($name !== '' ? $name : (string) __('Gelernt am :date', ['date' => Tz::today()->toDateString()]), 0, 191),
             'fingerprint' => TemplateFingerprint::fromBoxes($boxes),
             'zones' => [],
             'source' => IncomingInvoiceTemplate::SOURCE_LEARNED,

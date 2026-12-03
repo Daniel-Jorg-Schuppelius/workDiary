@@ -20,6 +20,7 @@ use App\Models\Platform\{Organization, User};
 use App\Plugins\Contracts\{DocumentIntakeOrigins, DocumentIntakeSource};
 use App\Plugins\PluginManager;
 use App\Plugins\Support\Intake\IntakeItem;
+use App\Plugins\Support\PluginTenantGate;
 use App\Services\Integration\Attributes\WritesDataDomain;
 use App\Services\Integration\Contracts\OwnershipConflictReplay;
 use App\Services\Integration\DataOwnershipGuard;
@@ -71,6 +72,14 @@ class CloudIntakeRunner implements OwnershipConflictReplay {
 
         if (! $connection->isRunnable()) {
             $result['status'] = 'not_runnable';
+
+            return $result;
+        }
+
+        // Die Quelle gehört dem Plugin: Abgeschaltet holt der Eingang nichts, der Checkpoint bleibt stehen und
+        // der erste Lauf nach dem Einschalten holt nach (MVP-1931).
+        if (PluginTenantGate::stopped($connection->provider->pluginId(), (int) $connection->organization_id)) {
+            $result['status'] = 'switched_off';
 
             return $result;
         }
@@ -459,7 +468,8 @@ class CloudIntakeRunner implements OwnershipConflictReplay {
             ->where('organization_id', $organization->id)
             ->find((int) ($payload['connection_id'] ?? 0));
         $adapter = $connection instanceof CloudDocumentConnection ? $this->resolveAdapter($connection) : null;
-        if (! $connection instanceof CloudDocumentConnection || ! $connection->isRunnable() || $adapter === null) {
+        if (! $connection instanceof CloudDocumentConnection || ! $connection->isRunnable() || $adapter === null
+            || PluginTenantGate::stopped($connection->provider->pluginId(), (int) $connection->organization_id)) {
             throw new \RuntimeException((string) __('cloud_intake.ownership.connection_unavailable'));
         }
         if (! is_string($raw['itemId'] ?? null) || ! is_string($raw['revision'] ?? null)) {

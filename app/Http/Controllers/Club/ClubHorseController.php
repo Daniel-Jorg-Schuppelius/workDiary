@@ -17,6 +17,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Club\SaveClubHorseRequest;
 use App\Models\Club\{ClubGroup, ClubHorse, ClubHorseAssignment, ClubHorseUse, ClubMember, ClubResourceClearance, ClubResourceClosure};
 use App\Services\Club\ClubHorseService;
+use App\Support\Tz;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Gate;
@@ -66,10 +67,10 @@ class ClubHorseController extends Controller {
             'assignments' => ClubHorseAssignment::query()->where('club_horse_id', $horse->id)->whereHas('event', fn($q) => $q->where('ended_at', '>=', $now->subDays(7)))->with(['event:id,title,started_at,ended_at,cancelled_at', 'member:id,first_name,last_name'])->get()->sortBy(fn(ClubHorseAssignment $a) => $a->event?->started_at)->values(),
             'closures' => ClubResourceClosure::query()->where('club_resource_id', $resource->id)->where('ends_at', '>=', $now->subDays(30))->orderBy('starts_at')->get(),
             'clearances' => ClubResourceClearance::query()->where('club_resource_id', $resource->id)->with('member:id,first_name,last_name')->get()->sortBy(fn(ClubResourceClearance $c): string => $c->member?->last_name . ' ' . $c->member?->first_name)->values(),
-            'minutesMonth' => $this->horses->minutesFor($horse, $now->startOfMonth(), $now->addMonth()->startOfMonth()),
+            'minutesMonth' => $this->horses->minutesFor($horse, Tz::now()->startOfMonth(), Tz::now()->startOfMonth()->addMonth()),
             'recentUses' => ClubHorseUse::query()->where('club_horse_id', $horse->id)->with(['event:id,title,started_at', 'member:id,first_name,last_name'])->orderByDesc('recorded_at')->limit(30)->get(),
             'canManage' => Gate::allows('update', $horse),
-            'today' => CarbonImmutable::today(),
+            'today' => Tz::today(),
         ]);
     }
 

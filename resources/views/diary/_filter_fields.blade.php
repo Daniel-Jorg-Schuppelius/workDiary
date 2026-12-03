@@ -75,6 +75,8 @@
     <input type="checkbox" id="{{ $idPrefix }}-mine" name="mine" value="1" @checked(!empty($filters['mine'])) class="toggle toggle-primary toggle-sm">
     <span class="text-sm text-base-content/75">{{ __('Nur meine') }}</span>
 </label>
-{{-- Drilldown-Filter (Projekt/Kunde) ohne eigenes Feld als Hidden erhalten. --}}
+{{-- Drilldown-Filter (Projekt/Kunde/Person/Ausblendung) ohne eigenes Feld als Hidden erhalten. --}}
 @if (! empty($filters['project']))<input type="hidden" name="project" value="{{ $filters['project'] }}">@endif
 @if (! empty($filters['customer']))<input type="hidden" name="customer" value="{{ $filters['customer'] }}">@endif
+@if (! empty($filters['user']))<input type="hidden" name="user" value="{{ $filters['user'] }}">@endif
+@if (! empty($filters['without_excluded']))<input type="hidden" name="without_excluded" value="1">@endif

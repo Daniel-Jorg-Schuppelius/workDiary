@@ -214,7 +214,7 @@ return [
         'flash' => [
             'saved' => 'Library step saved.',
             'deleted' => 'Library step deleted.',
-            'inserted' => ':count steps inserted.',
+            'inserted' => ':count step inserted.|:count steps inserted.',
         ],
     ],
     'blocked_report' => [
@@ -253,7 +253,7 @@ return [
         'no_steps' => 'No steps were detected in the text.',
         'default_name' => 'Imported work instruction',
         'description' => 'Imported from a work instruction.',
-        'done' => 'Procedure with :count steps created as a draft.',
+        'done' => 'Procedure with :count step created as a draft.|Procedure with :count steps created as a draft.',
     ],
     'notice' => [
         'noDraft' => 'All versions are published and therefore immutable. Create a new version to change steps.',

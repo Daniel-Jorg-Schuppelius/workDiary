@@ -47,6 +47,7 @@ return [
     ],
     'flash' => [
         'not_configured' => 'Ce fournisseur n\'est pas configuré (clés d\'application manquantes).',
+        'switched_off' => 'Le plugin « :plugin » est désactivé. Activez-le ; la prochaine récupération rattrapera les documents.',
         'state_invalid' => 'Le processus de connexion a expiré ou est invalide — veuillez recommencer.',
         'oauth_denied' => 'L\'autorisation a été annulée.',
         'oauth_failed' => 'La connexion a échoué (:class).',

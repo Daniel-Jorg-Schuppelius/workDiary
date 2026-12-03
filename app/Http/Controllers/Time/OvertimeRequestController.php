@@ -19,7 +19,7 @@ use App\Models\Platform\User;
 use App\Models\Time\OvertimeRequest;
 use App\Services\Compliance\AttendancePlausibilityScanService;
 use App\Services\TimeApproval\OvertimeRequestService;
-use App\Support\MorphMap;
+use App\Support\{MorphMap, Tz};
 use Carbon\CarbonImmutable;
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Support\Facades\{Auth, Gate};
@@ -77,7 +77,7 @@ class OvertimeRequestController extends Controller {
     public function create(Request $request): View {
         Gate::authorize('create', OvertimeRequest::class);
 
-        $scopeDate = $this->resolveDateParam($request, 'date', static fn (): CarbonImmutable => CarbonImmutable::now()->subDay());
+        $scopeDate = $this->resolveDateParam($request, 'date', static fn (): CarbonImmutable => Tz::today()->subDay());
 
         return view('time-approval.overtime._form_dialog', [
             'isDialog' => true,

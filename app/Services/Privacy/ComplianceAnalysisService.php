@@ -16,6 +16,8 @@ use App\Enums\Privacy\ComplianceFindingStatus;
 use App\Models\Platform\Organization;
 use App\Models\Privacy\{ComplianceFinding, Dpia, JointControllerAgreement, MeasureAssignment, PrivacyAttachment, PrivacyRequirement, ProcessingActivity, ProcessingAgreement, Processor, TechnicalMeasure};
 use App\Support\{Locales, MorphMap};
+use App\Support\Tz;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Carbon;
 
 /**
@@ -28,7 +30,7 @@ class ComplianceAnalysisService {
     /** @return int Anzahl aktuell erkannter Luecken */
     public function run(Organization $organization): int {
         $now = Carbon::now();
-        $warnDays = (int) config('dataprotection.expiry_warning_days', 30);
+        $expiryHorizon = Tz::today($organization)->addDays((int) config('dataprotection.expiry_warning_days', 30));
         $orgId = $organization->id;
         // Befundtexte werden gespeichert — in der Sprache der Organisation, nicht der des Laufs.
         $locale = Locales::isSupported((string) $organization->locale) ? (string) $organization->locale : app()->getLocale();
@@ -39,7 +41,7 @@ class ComplianceAnalysisService {
             if (! $requirement->active) {
                 continue;
             }
-            foreach ($this->detectGaps($requirement->check_type, (int) $orgId, $now, $warnDays, $locale) as $gap) {
+            foreach ($this->detectGaps($requirement->check_type, (int) $orgId, $now, $expiryHorizon, $locale) as $gap) {
                 $gap['key'] = $requirement->requirement_key;
                 $gap['label'] = $requirement->label;
                 $gap['category'] = $requirement->category;
@@ -121,7 +123,7 @@ class ComplianceAnalysisService {
      *
      * @return list<array<string, mixed>>
      */
-    private function detectGaps(string $checkType, int $orgId, Carbon $now, int $warnDays, string $locale): array {
+    private function detectGaps(string $checkType, int $orgId, Carbon $now, CarbonImmutable $expiryHorizon, string $locale): array {
         $gaps = [];
 
         switch ($checkType) {
@@ -135,7 +137,7 @@ class ComplianceAnalysisService {
                 break;
             case 'avv_current': // Ablaufende/abgelaufene AVV
                 foreach (ProcessingAgreement::query()->where('organization_id', $orgId)
-                    ->whereNotNull('valid_until')->whereDate('valid_until', '<=', $now->copy()->addDays($warnDays))->get() as $a) {
+                    ->whereNotNull('valid_until')->whereDate('valid_until', '<=', $expiryHorizon)->get() as $a) {
                     $gaps[] = ['status' => ComplianceFindingStatus::Expiring, 'agreement_id' => $a->id,
                         'trigger' => __('privacy.gap.avv_expiring', ['name' => $a->title], $locale)];
                 }
@@ -170,7 +172,7 @@ class ComplianceAnalysisService {
                     ->where('organization_id', $orgId)
                     ->where('attachable_type', MorphMap::alias(TechnicalMeasure::class))
                     ->whereNotNull('valid_until')
-                    ->whereDate('valid_until', '<=', $now->copy()->addDays($warnDays))
+                    ->whereDate('valid_until', '<=', $expiryHorizon)
                     ->get();
                 if ($expiring->isNotEmpty()) {
                     $names = $expiring->map(fn(PrivacyAttachment $a): string => $a->filename)->implode(', ');

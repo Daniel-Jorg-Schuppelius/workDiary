@@ -16,6 +16,7 @@ use App\Enums\DocumentDesign\RenderDocumentKind;
 use App\Models\Knowledge\KnowledgePage;
 use App\Models\Platform\User;
 use App\Services\DocumentDesign\DocumentDesignRenderer;
+use App\Support\Tz;
 use Illuminate\Support\{Carbon, Str};
 
 /**
@@ -58,7 +59,7 @@ final class KnowledgePagePdfRenderer {
     public function filename(?KnowledgePage $page): string {
         $base = $page !== null ? Str::limit($page->title, 60, '') : (string) __('knowledge_pages.pdf.handbook_file');
 
-        return Str::slug($base . '-' . Carbon::now()->format('Y-m-d')) . '.pdf';
+        return Str::slug($base . '-' . Tz::today()->toDateString()) . '.pdf';
     }
 
     /**

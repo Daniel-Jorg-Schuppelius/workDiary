@@ -15,6 +15,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Platform\User;
 use App\Services\Calendar\{HolidayService, WeekViewService};
 use App\Services\UI\DateRangeContext;
+use App\Support\Tz;
 use Carbon\{CarbonImmutable, CarbonInterface};
 use CommonToolkit\Enums\Weekday;
 use Illuminate\Http\{RedirectResponse, Request};
@@ -31,7 +32,7 @@ class WeekController extends Controller {
     public function __invoke(Request $request, WeekViewService $service, HolidayService $holidays): View|RedirectResponse {
         // Backward-Compat: ?date=YYYY-MM-DD setzt den globalen Range auf die Woche und leitet auf die saubere URL um.
         if ($request->filled('date')) {
-            $date = $this->resolveDateParam($request, 'date', static fn (): CarbonImmutable => CarbonImmutable::today());
+            $date = $this->resolveDateParam($request, 'date', static fn (): CarbonImmutable => Tz::today());
             $weekStart = $date->startOfWeek(Weekday::MONDAY->value);
             $weekEnd = $weekStart->endOfWeek(Weekday::SUNDAY->value);
             app(DateRangeContext::class)->set(
@@ -61,7 +62,7 @@ class WeekController extends Controller {
             $weeks = array_slice($weeks, 0, self::MAX_WEEKS);
         }
 
-        $today = CarbonImmutable::today();
+        $today = Tz::today();
         [$weekViews, $activeKey] = $this->buildWeekViews($weeks, $service, $authUser, $teamScope, $filterUserId, $today);
 
         // Bewusst unabhängig vom User-Filter, damit die anderen Tabs nach Auswahl erhalten bleiben.
@@ -79,7 +80,7 @@ class WeekController extends Controller {
             'weekUsers' => $weekUsers,
             'service' => $service,
             'holidays' => $holidays,
-            'todayDate' => CarbonImmutable::today()->toDateString(),
+            'todayDate' => Tz::today()->toDateString(),
         ]);
     }
 
@@ -153,7 +154,7 @@ class WeekController extends Controller {
         $end = CarbonImmutable::instance($to)->endOfDay();
 
         if ($end->lessThan($cursor)) {
-            return [CarbonImmutable::today()->startOfWeek(Weekday::MONDAY->value)->startOfDay()];
+            return [Tz::today()->startOfWeek(Weekday::MONDAY->value)];
         }
 
         $weeks = [];
@@ -165,6 +166,6 @@ class WeekController extends Controller {
 
         return $weeks !== []
             ? $weeks
-            : [CarbonImmutable::today()->startOfWeek(Weekday::MONDAY->value)->startOfDay()];
+            : [Tz::today()->startOfWeek(Weekday::MONDAY->value)];
     }
 }

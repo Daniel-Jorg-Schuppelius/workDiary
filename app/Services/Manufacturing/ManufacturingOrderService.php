@@ -22,6 +22,7 @@ use App\Models\Procedure\{ProcedureMaterialRequirement, ProcedureRun, ProcedureT
 use App\Services\Numbering\NumberSequenceService;
 use App\Services\Print\Contracts\ProductionOrderFactory;
 use App\Services\Procedure\Bom\{BomResolver, MaterialDemandCalculator};
+use App\Support\Database\DeadlockRetry;
 use CommonToolkit\ValueObjects\Decimal;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -79,6 +80,12 @@ class ManufacturingOrderService implements ProductionOrderFactory {
         $parameterSnapshot = $this->parameters->snapshot($version, $order->parameters ?? []);
 
         return DB::transaction(function () use ($order, $version, $lines, $parameterSnapshot): ManufacturingOrder {
+            // Gesperrt neu gelesen: zwei Freigaben legten die Sollmengen sonst doppelt an, und ein wiederholter
+            // Durchlauf hielte den Auftrag für schon freigegeben.
+            $this->lockAndRefresh($order);
+            if (! $order->status->canTransitionTo(ManufacturingOrderStatus::Released)) {
+                throw new RuntimeException('Auftrag kann aus dem aktuellen Status nicht freigegeben werden.');
+            }
             $snapshot = [];
             foreach ($lines as $line) {
                 /** @var ProcedureMaterialRequirement $req */
@@ -108,6 +115,10 @@ class ManufacturingOrderService implements ProductionOrderFactory {
                 ];
             }
 
+            // Vollaudit 2026-07 (M23): Reservierung „bei Freigabe" (Default) — vor dem Status, dessen Audit-Zeile die
+            // Kette hält (Bestand vor Audit-Kette, MVP-1926).
+            $this->applyReservationTiming($order, 'release');
+
             $order->forceFill([
                 'status' => ManufacturingOrderStatus::Released,
                 'procedure_template_version_id' => $version->id,
@@ -117,11 +128,8 @@ class ManufacturingOrderService implements ProductionOrderFactory {
                 'released_at' => Carbon::now(),
             ])->save();
 
-            // Vollaudit 2026-07 (M23): Reservierung „bei Freigabe" (Default).
-            $this->applyReservationTiming($order, 'release');
-
             return $order;
-        });
+        }, DeadlockRetry::ATTEMPTS);
     }
 
     /**
@@ -229,6 +237,15 @@ class ManufacturingOrderService implements ProductionOrderFactory {
         }
 
         return DB::transaction(function () use ($order, $assignedUserId): ManufacturingOrder {
+            // Gesperrt neu gelesen: zwei Starts legten sonst zwei Prozedurläufe an.
+            $this->lockAndRefresh($order);
+            if (! $order->status->canTransitionTo(ManufacturingOrderStatus::InProgress)) {
+                throw new RuntimeException('Auftrag kann aus dem aktuellen Status nicht gestartet werden.');
+            }
+
+            // Vollaudit 2026-07 (M23): Reservierung „bei Start", falls konfiguriert — vor allem, was eine Audit-Zeile schreibt.
+            $this->applyReservationTiming($order, 'start');
+
             /** @var ProcedureRun $run */
             $run = ProcedureRun::query()->create([
                 'organization_id' => $order->organization_id,
@@ -241,16 +258,19 @@ class ManufacturingOrderService implements ProductionOrderFactory {
                 'created_by_user_id' => $assignedUserId,
             ]);
 
-            // Vollaudit 2026-07 (M23): Reservierung „bei Start", falls konfiguriert.
-            $this->applyReservationTiming($order, 'start');
-
             $order->forceFill([
                 'status' => ManufacturingOrderStatus::InProgress,
                 'procedure_run_id' => $run->id,
             ])->save();
 
             return $order;
-        });
+        }, DeadlockRetry::ATTEMPTS);
+    }
+
+    private function lockAndRefresh(ManufacturingOrder $order): void {
+        $locked = $order->newQueryWithoutScopes()->whereKey($order->getKey())->lockForUpdate()->firstOrFail();
+        // Ohne `sync`: Laravel mischte sonst die gemerkten Wertobjekte des alten Stands wieder ein.
+        $order->setRawAttributes($locked->getAttributes())->syncOriginal();
     }
 
     /** @return array<string, mixed>|null */

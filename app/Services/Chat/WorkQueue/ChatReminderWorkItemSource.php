@@ -18,6 +18,7 @@ use App\Models\Platform\{Organization, User};
 use App\Services\Licensing\FeatureFlagResolver;
 use App\Services\WorkQueue\Contracts\WorkItemSource;
 use App\Services\WorkQueue\Dto\WorkItem;
+use App\Support\Tz;
 use Carbon\CarbonImmutable;
 use CommonToolkit\Helper\Data\StringHelper;
 
@@ -60,7 +61,7 @@ final class ChatReminderWorkItemSource implements WorkItemSource {
                 key: $reminder->getMorphClass() . ':' . $reminder->id,
                 title: StringHelper::truncate((string) $reminder->message->body, 80, '…') ?: (string) __('work-queue.item.chat_reminder'),
                 url: route('chat.messages.show', $reminder->message),
-                dueAt: CarbonImmutable::instance($reminder->remind_at),
+                dueAt: CarbonImmutable::instance($reminder->remind_at)->setTimezone(Tz::current()),
                 personal: true,
             );
         }

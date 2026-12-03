@@ -25,6 +25,7 @@ use App\Plugins\OrgaMax\OrgaMaxPlugin;
 use App\Services\Invoicing\OutgoingTaxCaseResolver;
 use App\Services\Numbering\Contracts\DocumentIssuer;
 use App\Services\Numbering\Dto\IssuedDocument;
+use App\Support\Tz;
 use CommonToolkit\ValueObjects\Percentage;
 use Illuminate\Database\Eloquent\Model;
 use InvalidArgumentException;
@@ -118,7 +119,7 @@ final class OrgaMaxDocumentIssuer implements DocumentIssuer {
         $quote->loadMissing(['items', 'customer']);
         $offer = new Offer([
             'customerId' => (int) app(OrgaMaxPlugin::class)->pushContact($quote->customer ?? throw new RuntimeException((string) __('orgamax::orgamax.error.no_customer'))),
-            'date' => now()->format('Y-m-d'),
+            'date' => Tz::today($quote->organization)->toDateString(),
             'notes' => filled($quote->terms) ? (string) $quote->terms : null,
             'positions' => self::positions($quote->items->sortBy('position')->values(), null),
         ]);
@@ -136,7 +137,7 @@ final class OrgaMaxDocumentIssuer implements DocumentIssuer {
         $document->loadMissing(['items', 'customer']);
         $order = new Order([
             'customerId' => (int) app(OrgaMaxPlugin::class)->pushContact($document->customer ?? throw new RuntimeException((string) __('orgamax::orgamax.error.no_customer'))),
-            'date' => now()->format('Y-m-d'),
+            'date' => Tz::today($document->organization)->toDateString(),
             'notes' => (string) ($document instanceof Invoice ? $document->notes : $document->note) ?: null,
             'positions' => self::positions($document->items->sortBy('position')->values(), $document instanceof Invoice ? $document->tax_rate : null),
         ]);

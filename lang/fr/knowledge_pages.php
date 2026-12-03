@@ -408,7 +408,7 @@ return [
         'glossary_saved' => 'Terme du glossaire enregistré.',
         'glossary_deleted' => 'Terme du glossaire supprimé.',
         'gap_dismissed' => 'Lacune de recherche traitée.',
-        'imported' => ':count pages importées.',
+        'imported' => ':count page importée.|:count pages importées.',
         'step_added' => 'Étape ajoutée.',
         'step_saved' => 'Étape enregistrée.',
         'step_redacted' => 'Caviardée — l\'original a été supprimé.',

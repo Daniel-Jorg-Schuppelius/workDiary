@@ -24,6 +24,7 @@ use App\Services\Calendar\HolidayService;
 use App\Services\UI\DateRangeContext;
 use App\Support\Query\DateRange;
 use App\Support\{SortableQuery, Sqid};
+use App\Support\Tz;
 use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Support\Facades\Auth;
@@ -333,7 +334,7 @@ class DutyController extends Controller {
             'total' => (clone $query)->count(),
             'pending' => (clone $query)->where('status', VacationStatus::Pending)->count(),
             'approved' => (clone $query)->where('status', VacationStatus::Approved)
-                ->where('end_date', '>=', now()->startOfYear())->count(),
+                ->where('end_date', '>=', Tz::today()->startOfYear())->count(),
             'rejected' => (clone $query)->where('status', VacationStatus::Rejected)->count(),
         ];
     }
@@ -343,7 +344,7 @@ class DutyController extends Controller {
      * @return array{total:int, active:int, cancelled:int, users:int}
      */
     private function computeSickKpis(EloquentBuilder $query): array {
-        $today = now()->toDateString();
+        $today = Tz::today()->toDateString();
 
         return [
             'total' => (clone $query)->count(),

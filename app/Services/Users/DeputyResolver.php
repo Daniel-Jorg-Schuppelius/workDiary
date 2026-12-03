@@ -14,6 +14,7 @@ namespace App\Services\Users;
 
 use App\Enums\Vacation\VacationStatus;
 use App\Models\Platform\User;
+use App\Support\Tz;
 
 /**
  * Benannte Stellvertretung (MVP-523): Der Deputy entscheidet, solange der
@@ -23,7 +24,7 @@ use App\Models\Platform\User;
  */
 class DeputyResolver {
     public function actsAsDeputyForAbsentAdmin(User $user): bool {
-        $today = now()->toDateString();
+        $today = Tz::today()->toDateString();
 
         return User::query()
             ->where('organization_id', $user->organization_id)

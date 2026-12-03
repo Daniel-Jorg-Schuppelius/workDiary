@@ -47,7 +47,7 @@
                 <th class="text-right">{{ __('inventory.journal.col.qty_base') }}</th>
                 <th class="text-right">{{ __('inventory.journal.col.entered') }}</th>
                 <th class="text-right">{{ __('inventory.journal.col.value') }}</th>
-                <th>{{ __('inventory.journal.col.lot') }}</th>
+                <th>{{ __('inventory.journal.col.lot') }} / {{ __('inventory.serial.field.serial_no') }}</th>
                 <th>{{ __('inventory.journal.col.actor') }}</th>
             </tr>
         </x-slot:head>
@@ -92,7 +92,11 @@
                         <span class="text-muted">—</span>
                     @endif
                 </td>
-                <td class="font-mono text-sm whitespace-nowrap">{{ $movement->lot?->lot_no ?? '—' }}</td>
+                <td class="font-mono text-sm whitespace-nowrap">{{ $movement->lot?->lot_no ?? '—' }}
+                    @if ($movement->serialNumbers() !== [])
+                        <div class="max-w-48 whitespace-normal break-all text-xs text-muted">{{ implode(', ', $movement->serialNumbers()) }}</div>
+                    @endif
+                </td>
                 <td>{{ $movement->actor?->name ?? '—' }}</td>
             </tr>
         @empty

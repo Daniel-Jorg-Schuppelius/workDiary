@@ -14,7 +14,8 @@ namespace App\Services\Document\Retention;
 
 use App\Services\Retention\Contracts\RetentionPolicyProvider;
 use App\Services\Retention\RetentionPolicy;
-use App\Support\MorphMap;
+use App\Support\{MorphMap, Tz};
+use App\Support\Query\DateRange;
 
 /** Löschbereiche des Moduls (Aufbewahrung, Feature 130) — gemeldet über das Manifest (MVP-863). */
 final class DocumentRetentionPolicies implements RetentionPolicyProvider {
@@ -52,7 +53,8 @@ final class DocumentRetentionPolicies implements RetentionPolicyProvider {
                     ->where('organization_id', $organization->id)
                     ->where('documentable_type', MorphMap::alias(\App\Models\Platform\User::class))
                     ->whereNotNull('retention_until')
-                    ->whereDate('retention_until', '<=', now()->toDateString()),
+                    // „Aufbewahrung bis“: Der Tag selbst zählt noch.
+                    ->where('retention_until', '<', DateRange::day(Tz::today($organization))),
                 purge: function (\App\Models\Document\Document $subject, \App\Models\Platform\User $actor): void {
                     app(\App\Services\Hr\PersonnelFileService::class)->destroy($subject, $actor, 'retention');
                 },

@@ -13,8 +13,9 @@ namespace App\Services\Domain;
 use App\Enums\Domain\{DomainRenewalMode, DomainSyncStatus};
 use App\Models\Domain\{DomainAccountingEntry, DomainExternalInvoice, DomainProjection, DomainProviderConnection};
 use App\Support\Query\DateRange;
+use App\Support\Tz;
 use CommonToolkit\Enums\CurrencyCode;
-use Illuminate\Support\{Carbon, Collection};
+use Illuminate\Support\Collection;
 
 /**
  * Berichte des Domain-Moduls (Feature 083, MVP-395): Ablauf-/Renewal-Vorschau,
@@ -34,7 +35,7 @@ class DomainReportService {
             $out[$days] = DomainProjection::query()
                 ->where('organization_id', $organizationId)
                 ->whereNotNull('expiration_at')
-                ->whereBetween('expiration_at', DateRange::days(Carbon::now(), Carbon::now()->addDays($days)))
+                ->whereBetween('expiration_at', DateRange::days(Tz::today(), Tz::today()->addDays($days)))
                 ->count();
         }
 
@@ -48,7 +49,7 @@ class DomainReportService {
         return DomainProjection::query()
             ->where('organization_id', $organizationId)
             ->whereNotNull('expiration_at')
-            ->where('expiration_at', '<=', Carbon::now()->addDays($days))
+            ->where('expiration_at', '<=', Tz::today()->addDays($days))
             ->orderBy('expiration_at')
             ->get();
     }
@@ -63,7 +64,7 @@ class DomainReportService {
             ->where('organization_id', $organizationId)
             ->whereNotNull('renewal_price')
             ->whereNotNull('expiration_at')
-            ->whereBetween('expiration_at', DateRange::days(Carbon::now(), Carbon::now()->addDays($days)))
+            ->whereBetween('expiration_at', DateRange::days(Tz::today(), Tz::today()->addDays($days)))
             ->get();
 
         $forecast = [];

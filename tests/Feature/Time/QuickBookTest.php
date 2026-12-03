@@ -15,6 +15,7 @@ use App\Models\Customer\Customer;
 use App\Models\Platform\{Organization, User};
 use App\Models\Project\{Project, Task};
 use App\Models\Time\{Attendance, TimeEntry};
+use App\Support\Tz;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\WithOrganization;
 use Tests\TestCase;
@@ -110,7 +111,7 @@ class QuickBookTest extends TestCase {
             'organization_id' => $this->organization->id,
             'user_id' => $this->user->id,
             'started_at' => now()->subHours(2),
-            'date' => now()->startOfDay(),
+            'date' => Tz::today(),
         ]);
 
         $customer = Customer::factory()->create([
@@ -132,7 +133,7 @@ class QuickBookTest extends TestCase {
             'organization_id' => $this->organization->id,
             'project_id' => $this->project->id,
             'user_id' => $this->user->id,
-            'date' => now()->toDateString(),
+            'date' => Tz::today()->toDateString(),
             'minutes' => 30,
         ]);
 

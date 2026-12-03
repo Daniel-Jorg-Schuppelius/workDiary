@@ -16,10 +16,9 @@ use App\Http\Controllers\Controller;
 use App\Models\Audit\AuditLog;
 use App\Models\Platform\User;
 use App\Services\Support\{SupportReportBuilder, SupportReportPackager};
-use App\Support\MorphMap;
+use App\Support\{MorphMap, Tz};
 use CommonToolkit\Helper\Data\{CryptoHelper, JsonHelper};
 use Illuminate\Http\{JsonResponse, RedirectResponse, Request, Response};
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -110,7 +109,7 @@ class SupportReportController extends Controller {
 
         $bundle = $builder->build(['platform_scope' => $this->isPlatformOperator()]);
         $json = JsonHelper::encode($bundle, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT);
-        $filename = 'support-report-' . Carbon::now()->format('Y-m-d') . '.json';
+        $filename = 'support-report-' . Tz::today()->toDateString() . '.json';
 
         AuditLog::query()->create([
             'organization_id' => $this->currentOrganization()->id,

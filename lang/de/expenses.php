@@ -14,6 +14,7 @@ return [
         'receipt_required' => 'Die Kategorie „:category“ verlangt einen Beleg. Die Auslage ist gespeichert, aber nicht eingereicht — laden Sie den Beleg hoch und reichen Sie sie dann ein.',
         'receipt_required_change' => 'Die Kategorie „:category“ verlangt einen Beleg. Die Änderung ist nicht gespeichert — laden Sie zuerst den Beleg hoch und wechseln Sie dann die Kategorie.',
         'receipt_required_approve' => 'Die Kategorie „:category“ verlangt einen Beleg, an der Auslage hängt keiner. Lassen Sie den Beleg nachreichen oder lehnen Sie die Auslage ab.',
+        'not_submittable' => 'Einreichen lassen sich nur Entwürfe und abgelehnte Spesen. Diese Spese hat den Status „:status“.',
         'invalid_transition' => 'Die Aktion :action ist im Status :status nicht möglich.',
     ],
     'receipt' => [

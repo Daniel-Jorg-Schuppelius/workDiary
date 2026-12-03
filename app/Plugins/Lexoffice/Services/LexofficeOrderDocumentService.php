@@ -17,6 +17,7 @@ use App\Models\Integration\ExternalReference;
 use App\Models\Manufacturing\ManufacturingOrder;
 use App\Plugins\Lexoffice\Api\LexofficeClientFactory;
 use App\Plugins\Lexoffice\{LexofficeConfig, LexofficePlugin};
+use App\Support\Tz;
 use InvalidArgumentException;
 use Lexoffice\API\Client;
 use Lexoffice\Contracts\Abstracts\API\DocumentEndpointAbstract;
@@ -172,7 +173,7 @@ abstract class LexofficeOrderDocumentService {
         $taxType = (string) ($defaults['default_tax_type'] ?? 'net');
 
         return [
-            'voucherDate' => now()->format('Y-m-d\TH:i:s.vP'),
+            'voucherDate' => Tz::now()->format('Y-m-d\TH:i:s.vP'),
             'address' => ['contactId' => $contactId],
             'lineItems' => [[
                 'type' => 'custom',

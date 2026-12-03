@@ -408,7 +408,7 @@ return [
         'glossary_saved' => 'Glossarbegriff gespeichert.',
         'glossary_deleted' => 'Glossarbegriff gelöscht.',
         'gap_dismissed' => 'Suchlücke erledigt.',
-        'imported' => ':count Seiten importiert.',
+        'imported' => ':count Seite importiert.|:count Seiten importiert.',
         'step_added' => 'Schritt hinzugefügt.',
         'step_saved' => 'Schritt gespeichert.',
         'step_redacted' => 'Geschwärzt — das Original ist verworfen.',

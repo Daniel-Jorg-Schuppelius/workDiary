@@ -17,6 +17,7 @@ use App\Models\Costing\{CostEstimate, CostEstimateItem};
 use App\Models\Gaeb\BillOfQuantity;
 use App\Models\Platform\User;
 use App\Models\Project\Project;
+use App\Support\Tz;
 use CommonToolkit\Enums\CurrencyCode;
 use CommonToolkit\ValueObjects\Money;
 use ERechnungToolkit\Entities\Gaeb\{GaebBoq, GaebCostElement, GaebCosting};
@@ -61,7 +62,7 @@ final class CostEstimateService {
                 'method' => $costing->getMethod()?->value,
                 // Ohne Datum in der Datei zählt der Tag der Übernahme: Ein
                 // erfundenes Datum wäre schlechter als ein ehrliches.
-                'determined_on' => $costing->getDate() ?? now()->toDateString(),
+                'determined_on' => $costing->getDate() ?? Tz::today()->toDateString(),
                 'currency' => 'EUR',
                 'source' => CostEstimate::SOURCE_IMPORT,
                 'catalog_registry_id' => $this->registryOf($costing)?->id,
@@ -98,7 +99,7 @@ final class CostEstimateService {
                 'name' => mb_substr($bill->name, 0, 200),
                 'stage' => in_array($stage, CostEstimate::STAGES, true) ? $stage : CostEstimate::STAGE_QUOTE,
                 'method' => 'cost by elements',
-                'determined_on' => now()->toDateString(),
+                'determined_on' => Tz::today()->toDateString(),
                 'currency' => $bill->currency->value,
                 'source' => CostEstimate::SOURCE_DERIVED,
                 'catalog_registry_id' => $registry?->id,

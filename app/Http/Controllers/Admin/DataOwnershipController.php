@@ -90,7 +90,7 @@ class DataOwnershipController extends Controller {
         ]);
 
         return redirect()->route('admin.data-ownership.index')->with('success', $conflicts > 0
-            ? __('integration.ownership.matrix.changed_conflicts', ['count' => $conflicts])
+            ? trans_choice('integration.ownership.matrix.changed_conflicts', $conflicts)
             : __('integration.ownership.matrix.changed'));
     }
 

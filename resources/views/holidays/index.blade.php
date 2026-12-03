@@ -45,10 +45,11 @@
             @forelse ($merged as $row)
                 @php
                     $isCustom = $row['custom'] !== null;
-                    $isPast = $row['date']->isPast() && ! $row['date']->isToday();
+                    $isPast = \App\Support\Tz::isDayOver($row['date']);
+                    $isToday = $row['date']->isSameDay(\App\Support\Tz::today());
                     $isSunday = $row['date']->isSunday();
                 @endphp
-                <tr class="hover {{ $isPast ? 'opacity-50' : '' }} {{ $row['date']->isToday() ? 'bg-warning/10' : '' }} {{ $isSunday ? 'text-error' : '' }}">
+                <tr class="hover {{ $isPast ? 'opacity-50' : '' }} {{ $isToday ? 'bg-warning/10' : '' }} {{ $isSunday ? 'text-error' : '' }}">
                     <td class="whitespace-nowrap font-mono" data-sort-value="{{ $row['date']->format('Y-m-d') }}">{{ $row['date']->fdate() }}</td>
                     <td class="whitespace-nowrap text-xs text-base-content/70">{{ $row['date']->locale(app()->getLocale())->isoFormat('dd') }}</td>
                     <td class="font-semibold">{{ $row['name'] }}</td>

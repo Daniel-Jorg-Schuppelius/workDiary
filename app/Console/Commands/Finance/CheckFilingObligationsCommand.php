@@ -20,7 +20,7 @@ use App\Models\Platform\{Organization, User};
 use App\Services\Accounting\AccountingSovereigntyResolver;
 use App\Services\Accounting\Filing\FilingObligationService;
 use App\Services\Notification\NotificationDispatcher;
-use App\Support\Formats;
+use App\Support\{Formats, Tz};
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Command;
 
@@ -44,13 +44,14 @@ class CheckFilingObligationsCommand extends Command {
         AccountingSovereigntyResolver $sovereignty,
         NotificationDispatcher $notifications,
     ): int {
-        $asOf = CarbonImmutable::parse((string) ($this->option('date') ?? 'today'))->startOfDay();
-        $horizon = $asOf->addDays(max(0, (int) $this->option('days')));
+        $fixed = $this->option('date') !== null ? CarbonImmutable::parse((string) $this->option('date'))->startOfDay() : null;
 
         $synced = 0;
         $notified = 0;
 
         foreach (Organization::query()->orderBy('id')->cursor() as $organization) {
+            $asOf = $fixed ?? Tz::today($organization);
+            $horizon = $asOf->addDays(max(0, (int) $this->option('days')));
             if (! $this->moduleActiveFor($organization) || $sovereignty->at($organization, $asOf) !== AccountingSovereignty::Local) {
                 continue;
             }

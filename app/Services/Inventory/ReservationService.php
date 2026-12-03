@@ -17,6 +17,7 @@ use App\Events\Inventory\StockReservationQuantityChanged;
 use App\Models\Article\ArticleVariant;
 use App\Models\Inventory\{StockMovement, StockReservation, Warehouse, WarehouseBin};
 use App\Models\Platform\Organization;
+use App\Support\Database\DeadlockRetry;
 use App\Support\DecimalQty;
 use CommonToolkit\Helper\Data\NumberHelper;
 use CommonToolkit\ValueObjects\Decimal;
@@ -61,7 +62,7 @@ class ReservationService {
             }
 
             return $this->commit($variant, $warehouse, $qty, $ownership, $priority, $source, $createdBy, $bin);
-        });
+        }, DeadlockRetry::ATTEMPTS);
     }
 
     /**
@@ -89,7 +90,7 @@ class ReservationService {
             }
 
             return $this->commit($variant, $warehouse, $take, $ownership, $priority, $source, $createdBy, $bin);
-        });
+        }, DeadlockRetry::ATTEMPTS);
     }
 
     /**
@@ -106,6 +107,7 @@ class ReservationService {
                 throw new RuntimeException('Erfüllung übersteigt die offene reservierte Menge.');
             }
             [$variant, $warehouse] = $this->endpoints($reservation);
+            $this->ledger->availableForUpdate($variant, $warehouse);
             $bin = $reservation->bin;
             $ownership = $reservation->ownership_type;
             $this->ledger->releaseReservation($variant, $warehouse, $qty, $ownership, bin: $bin);
@@ -122,7 +124,7 @@ class ReservationService {
             $reservation->save();
 
             return $issue;
-        });
+        }, DeadlockRetry::ATTEMPTS);
     }
 
     /** Gibt offene reservierte Menge (oder einen Teil) wieder frei. */
@@ -139,12 +141,13 @@ class ReservationService {
             }
 
             [$variant, $warehouse] = $this->endpoints($reservation);
+            $this->ledger->availableForUpdate($variant, $warehouse);
             $this->ledger->releaseReservation($variant, $warehouse, $amount, $reservation->ownership_type, bin: $reservation->bin);
 
             $this->reduce($reservation, $amount);
 
             return $reservation;
-        });
+        }, DeadlockRetry::ATTEMPTS);
     }
 
     /**
@@ -157,34 +160,27 @@ class ReservationService {
             $qty = DecimalQty::positive($qty);
             // Sperrfolge Reservierung → Bestand.
             $held = Decimal::zero(self::SCALE);
+            // Nur über den Topf-Index gesucht, der Rest in PHP ({@see InventoryLedger::movementsForUpdate()}).
             $reservations = StockReservation::query()->withoutGlobalScopes()
-                ->where('organization_id', $variant->organization_id)
                 ->where('article_variant_id', $variant->id)
                 ->where('warehouse_id', $warehouse->id)
-                ->where('ownership_type', $ownership->value)
-                ->where('bin_id', $bin?->id)
-                ->where('owner_ref', $ownerRef)
                 ->where('status', ReservationStatus::Active->value)
                 ->orderBy('id')
                 ->lockForUpdate()
                 ->get();
             foreach ($reservations as $reservation) {
-                $held = $held->plus(Decimal::of($reservation->openQuantity(), self::SCALE));
+                if ($reservation->ownership_type === $ownership && $reservation->bin_id === $bin?->id && $reservation->owner_ref === $ownerRef) {
+                    $held = $held->plus(Decimal::of($reservation->openQuantity(), self::SCALE));
+                }
             }
-            $this->ledger->availableForUpdate($variant, $warehouse);
             $reserved = Decimal::zero(self::SCALE);
-            $movements = StockMovement::query()->withoutGlobalScopes()
-                ->where('organization_id', $variant->organization_id)
-                ->where('article_variant_id', $variant->id)
-                ->where('warehouse_id', $warehouse->id)
-                ->where('ownership_type', $ownership->value)
-                ->where('bin_id', $bin?->id)
-                ->where('owner_ref', $ownerRef)
-                ->where('stock_state', StockState::Reserved->value)
-                ->lockForUpdate()
-                ->pluck('qty_base');
-            foreach ($movements as $value) {
-                $reserved = $reserved->plus(Decimal::of(NumberHelper::normalizeDecimalString((string) $value), self::SCALE));
+            foreach ($this->ledger->movementsForUpdate($variant, $warehouse) as $movement) {
+                if ($movement->stock_state === StockState::Reserved->value
+                    && $movement->ownership_type === $ownership->value
+                    && ($movement->bin_id === null ? null : (int) $movement->bin_id) === $bin?->id
+                    && $movement->owner_ref === $ownerRef) {
+                    $reserved = $reserved->plus(Decimal::of(NumberHelper::normalizeDecimalString((string) $movement->qty_base), self::SCALE));
+                }
             }
 
             $free = $reserved->minus($held);
@@ -195,7 +191,7 @@ class ReservationService {
             }
 
             return $this->ledger->releaseReservation($variant, $warehouse, $qty, $ownership, actorUserId: $actorUserId, bin: $bin, entered: $entered, ownerRef: $ownerRef);
-        });
+        }, DeadlockRetry::ATTEMPTS);
     }
 
     /**
@@ -207,7 +203,7 @@ class ReservationService {
      */
     public function redistribute(StockReservation $from, StockReservation $to, ?string $qty = null, ?int $actorUserId = null): StockReservation {
         return DB::transaction(function () use ($from, $to, $qty, $actorUserId): StockReservation {
-            $rows = StockReservation::query()->whereKey([$from->id, $to->id])->lockForUpdate()->get()->keyBy('id');
+            $rows = StockReservation::query()->whereKey([$from->id, $to->id])->orderBy('id')->lockForUpdate()->get()->keyBy('id');
             $source = $rows->get($from->id);
             $target = $rows->get($to->id);
             if (! $source instanceof StockReservation || ! $target instanceof StockReservation || $source->id === $target->id) {
@@ -241,13 +237,13 @@ class ReservationService {
             ]);
 
             return $target;
-        });
+        }, DeadlockRetry::ATTEMPTS);
     }
 
     /** Sperrt die Reservierung und liest sie neu: zwei Aufrufe mit demselben geladenen Stand rechneten sonst beide mit der alten Menge. */
     private function lock(StockReservation $reservation): void {
         $locked = $reservation->newQueryWithoutScopes()->whereKey($reservation->getKey())->lockForUpdate()->firstOrFail();
-        $reservation->setRawAttributes($locked->getAttributes(), true);
+        $reservation->setRawAttributes($locked->getAttributes())->syncOriginal();
     }
 
     /** @param numeric-string $amount */

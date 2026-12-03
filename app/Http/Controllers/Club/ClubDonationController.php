@@ -18,7 +18,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Club\{ClubDonation, ClubDonationReceipt, ClubFeeAccount, ClubMember};
 use App\Models\Platform\User;
 use App\Services\Club\{ClubDonationReceiptPdfRenderer, ClubDonationService};
-use App\Support\Sqid;
+use App\Support\{Sqid, Tz};
 use CommonToolkit\ValueObjects\Decimal;
 use Illuminate\Http\{RedirectResponse, Request, Response};
 use Illuminate\Support\Facades\Gate;
@@ -34,7 +34,8 @@ class ClubDonationController extends Controller {
     public function index(Request $request): View {
         Gate::authorize('viewAny', ClubFeeAccount::class);
         $organization = $this->currentOrganization();
-        $year = max(2000, min((int) now()->year + 1, $request->integer('year', (int) now()->year)));
+        $current = Tz::today()->year;
+        $year = max(2000, min($current + 1, $request->integer('year', $current)));
 
         return view('club.fees.donations.index', [
             'year' => $year,

@@ -16,7 +16,7 @@ use App\Enums\Invoicing\InvoiceStatus;
 use App\Enums\Invoicing\{RetentionBase, RetentionKind, RetentionStatus};
 use App\Models\Invoicing\{Invoice, InvoiceRetention};
 use App\Models\Platform\User;
-use Carbon\CarbonImmutable;
+use App\Support\Tz;
 use CommonToolkit\ValueObjects\Money;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
@@ -142,7 +142,7 @@ class RetentionService {
                 'status' => RetentionStatus::Released->value,
                 'released_on' => $previous === RetentionStatus::Secured
                     ? $retention->getAttributes()['released_on']
-                    : CarbonImmutable::today()->toDateString(),
+                    : Tz::today($retention->organization)->toDateString(),
                 'note' => $note ?? $retention->note,
             ])->save();
 
@@ -167,7 +167,7 @@ class RetentionService {
         return round((float) $invoice->retentions()
             ->where('status', RetentionStatus::Open->value)
             ->where(function ($query): void {
-                $query->whereNull('due_on')->orWhereDate('due_on', '>=', CarbonImmutable::today()->toDateString());
+                $query->whereNull('due_on')->orWhereDate('due_on', '>=', Tz::today()->toDateString());
             })
             ->sum('amount'), 2);
     }

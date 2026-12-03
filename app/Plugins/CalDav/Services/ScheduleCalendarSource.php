@@ -19,6 +19,7 @@ use App\Models\Platform\Organization;
 use App\Models\Schedule\ScheduledShift;
 use App\Plugins\CalDav\Contracts\CalendarSource;
 use App\Services\Event\IcsFeedService;
+use App\Support\Tz;
 
 /**
  * Liefert die zu publizierenden Kalenderelemente aus den Dienstplänen
@@ -41,7 +42,7 @@ class ScheduleCalendarSource implements CalendarSource {
 
         $vacations = Vacation::query()
             ->where('organization_id', $organization->id)
-            ->where('end_date', '>=', now()->subYear()->toDateString())
+            ->where('end_date', '>=', Tz::today()->subYear()->toDateString())
             ->with('user')
             ->orderBy('start_date')
             ->get();
@@ -61,7 +62,7 @@ class ScheduleCalendarSource implements CalendarSource {
 
         $shifts = ScheduledShift::query()
             ->where('organization_id', $organization->id)
-            ->where('date', '>=', now()->subMonths(2)->toDateString())
+            ->where('date', '>=', Tz::today()->subMonths(2)->toDateString())
             ->with('shiftType')
             ->orderBy('date')
             ->get();

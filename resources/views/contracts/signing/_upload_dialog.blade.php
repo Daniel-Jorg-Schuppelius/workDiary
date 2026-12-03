@@ -29,7 +29,7 @@
             <span class="text-xs text-muted">{{ __('contract-signing.hint.evidence_file') }}</span>
         </div>
         <x-input-field name="signer_name" id="upload-signer-name" :label="__('contract-signing.field.signer_name')" :value="old('signer_name', $signatureRequest->signer_name)" required />
-        <x-input-field name="stated_signed_on" id="upload-stated-signed-on" type="date" :label="__('contract-signing.field.stated_signed_on')" :value="old('stated_signed_on')" :max="now()->toDateString()" />
+        <x-input-field name="stated_signed_on" id="upload-stated-signed-on" type="date" :label="__('contract-signing.field.stated_signed_on')" :value="old('stated_signed_on')" :max="\App\Support\Tz::today()->toDateString()" />
     </x-form-group>
 
     <x-validation-errors />

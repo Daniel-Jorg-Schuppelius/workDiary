@@ -47,20 +47,26 @@ class RecallNoticeMail extends Mailable implements ShouldQueue {
     public function content(): Content {
         $recall = $this->recall();
         $customer = Customer::query()->withoutGlobalScopes()->findOrFail($this->customerId);
-        $serials = RecallItem::query()->withoutGlobalScopes()
+        $items = RecallItem::query()->withoutGlobalScopes()
             ->where('recall_id', $recall->id)
             ->where('customer_id', $customer->id)
-            ->with('serial')
-            ->get()
-            ->map(static fn (RecallItem $item): ?string => $item->serial?->serial_no)
+            ->with(['serial.article', 'delivery'])
+            ->orderBy('id')
+            ->get();
+        $serials = $items->map(static fn (RecallItem $item): ?string => $item->serial?->serial_no)
             ->filter()
             ->implode(', ');
-        $product = trim(($recall->variant->article->name ?? '') . ($recall->variant?->sku ? ' (' . $recall->variant->sku . ')' : ''));
+        $part = trim(($recall->variant->article->name ?? '') . ($recall->variant?->sku ? ' (' . $recall->variant->sku . ')' : ''));
+        // Ein Gerät mit verbautem Bauteil heißt beim Kunden anders als das Bauteil (MVP-1928).
+        $product = $items->map(static fn (RecallItem $item): string => $item->deviceName() ?? $part)->unique()->implode(', ');
         $text = (string) __('recall.mail.body', [
             'name' => $customer->name,
             'product' => $product,
             'message' => $recall->customer_message ?? (string) __('recall.mail.default_message'),
         ]);
+        if ($items->contains(static fn (RecallItem $item): bool => $item->components !== null)) {
+            $text .= "\n\n" . __('recall.mail.component', ['part' => $part]);
+        }
         if ($serials !== '') {
             $text .= "\n\n" . __('recall.mail.serials', ['serials' => $serials]);
         }

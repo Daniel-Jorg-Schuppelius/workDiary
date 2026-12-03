@@ -12,6 +12,7 @@ namespace Tests\Feature\Backup;
 
 use App\Enums\Backup\RestoreTestResult;
 use App\Models\Platform\{BackupHeartbeat, RestoreTest};
+use App\Support\Tz;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Tests\TestCase;
@@ -34,12 +35,12 @@ class BackupRecordRestoreTestCommandTest extends TestCase {
         $this->assertSame(123456, $test->restored_size_bytes?->getBytes());
         $this->assertSame(7, $test->duration_minutes);
         $this->assertNull($test->performed_by_user_id);
-        $this->assertTrue($test->tested_on->isToday());
+        $this->assertTrue($test->tested_on->isSameDay(Tz::today()));
     }
 
     public function test_rejects_invalid_result_and_future_date(): void {
         $this->artisan('workdiary:backup:record-restore-test', ['--result' => 'super'])->assertExitCode(2);
-        $this->artisan('workdiary:backup:record-restore-test', ['--tested-on' => Carbon::tomorrow()->toDateString()])
+        $this->artisan('workdiary:backup:record-restore-test', ['--tested-on' => Tz::today()->addDay()->toDateString()])
             ->assertExitCode(2);
 
         $this->assertSame(0, RestoreTest::query()->count());
@@ -57,7 +58,7 @@ class BackupRecordRestoreTestCommandTest extends TestCase {
     /** MVP-1206: ein bestandener Test setzt die Fälligkeit, ein Fehlschlag lässt sie offen. */
     public function test_passed_run_gets_the_default_next_due_date_and_failed_run_none(): void {
         $this->artisan('workdiary:backup:record-restore-test')->assertExitCode(0);
-        $this->assertSame(Carbon::today()->addDays(30)->toDateString(), RestoreTest::query()->sole()->next_due_on?->toDateString());
+        $this->assertSame(Tz::today()->addDays(30)->toDateString(), RestoreTest::query()->sole()->next_due_on?->toDateString());
 
         $this->artisan('workdiary:backup:record-restore-test', ['--result' => 'failed'])->assertExitCode(0);
         $this->assertNull(RestoreTest::query()->latest('id')->first()?->next_due_on);

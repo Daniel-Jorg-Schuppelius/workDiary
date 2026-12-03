@@ -22,6 +22,7 @@ use App\Models\Platform\{Organization, User};
 use App\Services\Claims\Contracts\RmaStockHandler;
 use App\Services\Inventory\{InventoryConflictResolver, InventoryLedger, InventoryValuationManager, LotService, SerialService, StockCorrection, StockPosting};
 use App\Services\Licensing\ModuleStatusResolver;
+use App\Support\Database\DeadlockRetry;
 use App\Support\MorphMap;
 use CommonToolkit\Helper\Data\NumberHelper;
 use CommonToolkit\ValueObjects\{Decimal, Money};
@@ -59,6 +60,22 @@ final class InventoryRmaStockHandler implements RmaStockHandler {
 
     public function wasShippedTo(int $organizationId, string $serialNo, Customer $customer): bool {
         return $this->serials->wasShippedTo($organizationId, $serialNo, $customer);
+    }
+
+    public function lockStock(ClaimRmaReturn $rma): void {
+        if (! $this->stockActive($rma)) {
+            return;
+        }
+        // Über die Beziehung neu gelesen: der Wareneingang hat Nummer, Variante und Lager eben erst gesetzt.
+        $serial = $rma->stockSerial()->first();
+        if ($serial !== null) {
+            $this->serials->lockAndRefresh($serial);
+        }
+        $variant = $rma->articleVariant()->first();
+        $warehouse = $rma->warehouse()->first();
+        if ($variant !== null && $warehouse !== null && (float) $this->qty($rma) > 0) {
+            $this->ledger->availableForUpdate($variant, $warehouse);
+        }
     }
 
     public function bookReturn(ClaimRmaReturn $rma, string $state, User $actor): bool {
@@ -130,10 +147,9 @@ final class InventoryRmaStockHandler implements RmaStockHandler {
         $qtyOut = NumberHelper::negatePrecise($qtyIn);
         $state = $rma->stock_state ?? StockState::Quality;
         $hasStock = $variant !== null && $warehouse !== null && (float) $qtyIn > 0;
-        // Seriennummer vor dem Bestand sperren: jede Entscheidung außer „Reparatur“ schreibt ihren Status fort.
-        if ($rma->stockSerial !== null) {
-            $this->serials->lockAndRefresh($rma->stockSerial);
-        }
+        // Seriennummer, dann Bestand sperren: jede Entscheidung außer „Reparatur“ schreibt ihren Status fort, und die
+        // Wiedereinlagerung sperrt danach ihre Charge.
+        $this->lockStock($rma);
         $held = $hasStock && $this->heldInStock($rma);
         /** @param numeric-string $signedQty */
         $posting = function (StockState $postState, string $signedQty, StockMovementType $type, string $step) use ($rma, $variant, $warehouse, $actor): StockPosting {
@@ -240,7 +256,7 @@ final class InventoryRmaStockHandler implements RmaStockHandler {
             }
 
             return $held->getValue();
-        });
+        }, DeadlockRetry::ATTEMPTS);
     }
 
     /** Physischer, bewerteter Zugang eines zurückgehaltenen Rückläufers — zum Stückwert des ursprünglichen Abgangs. */

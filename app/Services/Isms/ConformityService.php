@@ -15,6 +15,7 @@ use App\Models\Document\Document;
 use App\Models\Isms\{IsmsCertificate, IsmsNormStatus, IsmsRequirement, IsmsScope};
 use App\Models\Platform\User;
 use App\Services\Concerns\AssertsValidatedTransition;
+use App\Support\Tz;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -245,7 +246,7 @@ class ConformityService {
      * @return int Anzahl umgestellter Statuszeilen
      */
     public function expireOverdue(?int $organizationId = null): int {
-        $today = Carbon::today();
+        $today = Tz::today();
 
         $expired = 0;
         IsmsNormStatus::query()

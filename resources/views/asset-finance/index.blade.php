@@ -71,7 +71,7 @@
                 <td>{{ $contract->contractAssets->map(fn($ca) => $ca->asset?->name)->filter()->implode(', ') ?: '—' }}</td>
                 <td>
                     {{ $contract->starts_on->fdate() }} – {{ optional($contract->ends_on)->fdate() ?? __('unbefristet') }}
-                    @if ($contract->ends_on !== null && $contract->status->isOpen() && $contract->ends_on <= now()->addMonths(6))
+                    @if ($contract->ends_on !== null && $contract->status->isOpen() && $contract->ends_on <= \App\Support\Tz::today()->addMonths(6))
                         <x-status-badge tone="warning" outline>{{ __('endet bald') }}</x-status-badge>
                     @endif
                 </td>

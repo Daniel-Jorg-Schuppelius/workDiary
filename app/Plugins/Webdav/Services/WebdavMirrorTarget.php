@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace App\Plugins\Webdav\Services;
 
 use App\Plugins\Support\Mirror\{MirrorConnection, MirrorTarget, RemoteFileGateway};
+use App\Plugins\Support\PluginTenantGate;
 use App\Plugins\Webdav\Contracts\WebdavGatewayFactory;
 use App\Plugins\Webdav\Models\WebdavConnection;
 use App\Plugins\Webdav\WebdavPlugin;
@@ -36,7 +37,7 @@ class WebdavMirrorTarget implements MirrorTarget {
             ->where('active', true)
             ->first();
 
-        return $connection instanceof WebdavConnection && $connection->isActive() ? $connection : null;
+        return $connection instanceof WebdavConnection && $connection->isActive() && ! PluginTenantGate::switchedOff($this->pluginId(), $organizationId) ? $connection : null;
     }
 
     public function gatewayFor(MirrorConnection $connection): RemoteFileGateway {

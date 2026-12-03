@@ -17,7 +17,7 @@ use App\Models\Customer\Customer;
 use App\Models\Platform\User;
 use App\Models\Project\{Project, RecurrenceRule};
 use App\Services\Recurrence\RecurrenceGenerator;
-use Carbon\CarbonImmutable;
+use App\Support\Tz;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\{Auth, Gate};
 use Illuminate\View\View;
@@ -103,11 +103,11 @@ class ProjectRecurrenceRuleController extends Controller {
         $this->ensureSameProject($project, $recurrenceRule);
 
         $recurrenceRule->refresh();
-        $created = $generator->generateForRule($recurrenceRule, CarbonImmutable::now(), 28);
+        $created = $generator->generateForRule($recurrenceRule, Tz::today(), 28);
 
         return redirect()
             ->route('projects.show', ['project' => $project, 'tab' => 'recurrence'])
-            ->with('success', __(':count Aufträge erzeugt.', ['count' => $created]));
+            ->with('success', trans_choice(':count Auftrag erzeugt.|:count Aufträge erzeugt.', $created));
     }
 
     private function ensureSameProject(Project $project, RecurrenceRule $rule): void {

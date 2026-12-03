@@ -213,7 +213,7 @@ class PluginApiClient extends ClientAbstract {
             }
         }
         if ($this->pin === null) {
-            throw new PluginApiException('Das Ziel der Verbindung zeigt auf eine interne Adresse — Abruf unterlassen.', 0, (string) parse_url($this->getBaseUrl(), PHP_URL_HOST));
+            throw new PluginTargetBlockedException('Das Ziel der Verbindung zeigt auf eine interne Adresse — Abruf unterlassen.', 0, (string) parse_url($this->getBaseUrl(), PHP_URL_HOST));
         }
         if ($this->pin !== []) {
             $curl = is_array($options['curl'] ?? null) ? $options['curl'] : [];

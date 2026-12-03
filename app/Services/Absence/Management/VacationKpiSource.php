@@ -18,6 +18,7 @@ use App\Models\Absence\Vacation;
 use App\Models\Platform\{Organization, User};
 use App\Services\Reporting\Contracts\ManagementKpiSource;
 use App\Services\Reporting\Dto\ManagementKpi;
+use App\Support\Tz;
 use Carbon\CarbonImmutable;
 
 /**
@@ -43,7 +44,7 @@ final class VacationKpiSource implements ManagementKpiSource {
         if ($count === 0) {
             return [];
         }
-        $soon = (clone $pending)->where('start_date', '<', CarbonImmutable::today()->addDays(14)->toDateString())->count();
+        $soon = (clone $pending)->where('start_date', '<', Tz::today()->addDays(14)->toDateString())->count();
 
         return [
             new ManagementKpi(

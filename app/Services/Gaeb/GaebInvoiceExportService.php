@@ -15,6 +15,7 @@ namespace App\Services\Gaeb;
 use App\Models\Invoicing\Invoice;
 use App\Services\Invoicing\Contracts\InvoiceGaebExporter;
 use App\Services\Invoicing\EInvoice\XRechnungGenerator;
+use App\Support\Tz;
 use CommonToolkit\Enums\CurrencyCode;
 use CommonToolkit\ValueObjects\Money;
 use ERechnungToolkit\Entities\Gaeb\{GaebBoq, GaebInvoice, GaebInvoiceShare, GaebParty};
@@ -64,7 +65,7 @@ final class GaebInvoiceExportService implements InvoiceGaebExporter {
 
     private function document(Invoice $invoice, CurrencyCode $currency): GaebInvoice {
         $seller = $this->einvoice->sellerData($invoice);
-        $issued = $invoice->issued_on?->format('Y-m-d') ?? now()->format('Y-m-d');
+        $issued = $invoice->issued_on?->format('Y-m-d') ?? Tz::today($invoice->organization)->toDateString();
 
         return new GaebInvoice(
             number: (string) ($invoice->number ?? $invoice->external_number ?? $invoice->id),

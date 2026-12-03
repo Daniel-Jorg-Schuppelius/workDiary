@@ -23,6 +23,8 @@ return [
         'type_not_allowed' => 'Dateityp nicht erlaubt.',
     ],
 
+    'busy' => 'Diese Daten werden gerade von einem anderen Vorgang geändert. Bitte versuchen Sie es gleich noch einmal.',
+
     // HTTP-Fehlerseiten (041-P0, MVP-053)
     'request_id' => 'Vorgangs-ID',
     'report_problem' => 'Problem melden',

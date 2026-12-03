@@ -19,7 +19,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Controllers\Reporting\Concerns\{ResolvesStandardReportFilters, WritesReportCsv};
 use App\Models\Applications\{ApplicationContractNegotiation, ApplicationOpportunity, JobApplication};
 use App\Models\Platform\User;
-use App\Support\ChartBucket;
+use App\Support\{ChartBucket, Tz};
 use App\Support\Query\DateRange;
 use Carbon\CarbonImmutable;
 use CommonToolkit\Helper\Data\NumberHelper;
@@ -153,7 +153,7 @@ class ApplicationsReportController extends Controller {
             'upcoming' => ApplicationOpportunity::query()
                 ->whereIn('status', ApplicationOpportunityStatus::open())
                 ->whereNotNull('submission_deadline')
-                ->whereBetween('submission_deadline', DateRange::days(now(), now()->addDays(14)))
+                ->whereBetween('submission_deadline', DateRange::days(Tz::today(), Tz::today()->addDays(14)))
                 ->count(),
         ];
     }
@@ -204,7 +204,7 @@ class ApplicationsReportController extends Controller {
             'due_soon' => ApplicationContractNegotiation::query()
                 ->whereNull('decision')
                 ->whereNotNull('due_on')
-                ->whereBetween('due_on', DateRange::days(now(), now()->addDays(14)))
+                ->whereBetween('due_on', DateRange::days(Tz::today(), Tz::today()->addDays(14)))
                 ->count(),
         ];
     }

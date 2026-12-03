@@ -45,6 +45,7 @@ final class LearningExternalReminderAndVersionTest extends TestCase {
 
     public function test_externals_get_one_reminder_ahead_and_one_the_day_before(): void {
         Mail::fake();
+        $this->travelTo('2027-03-10 09:00:00');
         $course = $this->course();
         $enrollments = app(LearningEnrollmentService::class);
         $ahead = $enrollments->enroll($course, ExternalParticipant::factory()->create(['organization_id' => $this->organization->id, 'email' => 'ahead@example.test']), ['due_at' => now()->addDays(2)->toDateString()]);

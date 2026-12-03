@@ -84,7 +84,7 @@
                 <label for="date" class="fieldset-label">{{ __('Datum') }}</label>
                 <input id="date" name="date" type="date"
                        class="input input-bordered w-full"
-                       value="{{ old('date', $entry?->date?->format('Y-m-d') ?? now()->format('Y-m-d')) }}">
+                       value="{{ old('date', $entry?->date?->format('Y-m-d') ?? \App\Support\Tz::today()->format('Y-m-d')) }}">
                 @error('date')<p class="text-error text-sm">{{ $message }}</p>@enderror
             </div>
 

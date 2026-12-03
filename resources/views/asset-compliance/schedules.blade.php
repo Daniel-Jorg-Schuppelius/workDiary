@@ -108,7 +108,7 @@
             @forelse ($events as $event)
                 <tr>
                     <td>
-                        {{ $event->performed_at->fdatetime() }}
+                        {{ \App\Models\AssetCompliance\AssetInspectionEvent::performedLabel($event->performed_at) }}
                         <span class="block text-xs text-muted">{{ $event->performer->name ?? $event->external_inspector_name ?? '—' }}</span>
                     </td>
                     <td>{{ $event->asset->name ?? '—' }}</td>

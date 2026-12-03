@@ -15,6 +15,7 @@ namespace App\Services\AccountingMigration;
 use App\Enums\Finance\TransferTarget;
 use App\Enums\Migration\MigrationProvider;
 use App\Models\Customer\Customer;
+use App\Support\Tz;
 use Carbon\CarbonInterface;
 
 /**
@@ -38,7 +39,7 @@ class CutoverGuard {
             return false;
         }
 
-        return ($at ?? now())->startOfDay()->greaterThanOrEqualTo($cutover->startOfDay());
+        return ($at ?? Tz::today())->startOfDay()->greaterThanOrEqualTo($cutover->startOfDay());
     }
 
     /**

@@ -17,7 +17,16 @@ use App\Policies\Concerns\{ChecksOwnership, HasAdminBypass};
 
 class ExpensePolicy {
     use ChecksOwnership;
-    use HasAdminBypass;
+    use HasAdminBypass {
+        before as private adminBypass;
+    }
+
+    /** Einreichen hängt am Status, nicht an der Person: Eine entschiedene Spese reicht auch ein Admin nicht erneut ein. */
+    public function before(User $user, string $ability, mixed $expense = null): ?bool {
+        return $ability === 'submit' && $expense instanceof Expense && ! $expense->isSubmittable()
+            ? false
+            : $this->adminBypass($user, $ability);
+    }
 
     public function viewAny(User $user): bool {
         return true;
@@ -45,8 +54,7 @@ class ExpensePolicy {
 
     /** Einreichen darf der Eigentümer (Draft → Pending, Rejected → Pending). */
     public function submit(User $user, Expense $expense): bool {
-        return $this->owns($user, $expense)
-            && in_array($expense->status, [ExpenseStatus::Draft, ExpenseStatus::Rejected], true);
+        return $this->owns($user, $expense) && $expense->isSubmittable();
     }
 
     /** Genehmigen / Ablehnen darf nur Admin (HasAdminBypass). */

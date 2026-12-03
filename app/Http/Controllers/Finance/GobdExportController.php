@@ -16,6 +16,7 @@ use App\Http\Controllers\Controller;
 use App\Jobs\Finance\GobdExportJob;
 use App\Models\Audit\GobdExport;
 use App\Services\Finance\GdpduExportService;
+use App\Support\Tz;
 use CommonToolkit\Helper\FileSystem\File;
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Support\Carbon;
@@ -127,8 +128,8 @@ class GobdExportController extends Controller {
     private function period(Request $request): array {
         // Guard statt Roh-Parse (Vollscan 2026-08-23, B10).
         [$from, $to] = $this->resolveRangeWithDefault($request, static fn (): array => [
-            \Carbon\CarbonImmutable::now()->subYear()->startOfYear(),
-            \Carbon\CarbonImmutable::now()->subYear()->endOfYear(),
+            Tz::today()->subYear()->startOfYear(),
+            Tz::today()->subYear()->endOfYear(),
         ]);
 
         return [Carbon::instance($from), Carbon::instance($to)];

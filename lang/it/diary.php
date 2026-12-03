@@ -173,7 +173,7 @@ return [
             'none_message' => 'Non ci sono ordini di questo tipo di voce in :period.',
             'summary' => ':count ordini in :from, di cui :creatable nuovi per :to.',
             'limit' => 'Si elaborano al massimo :limit ordini alla volta.',
-            'submit' => 'Creare :count ordini',
+            'submit' => 'Creare :count ordine|Creare :count ordini',
             'column' => [
                 'source' => 'Ordine',
                 'target' => 'Nuovo periodo',

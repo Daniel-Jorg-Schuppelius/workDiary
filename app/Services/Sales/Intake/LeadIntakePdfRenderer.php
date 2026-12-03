@@ -19,8 +19,9 @@ use App\Models\Platform\User;
 use App\Models\Sales\{Lead, LeadIntake};
 use App\Services\Attachments\FileAttacher;
 use App\Services\DocumentDesign\DocumentDesignRenderer;
+use App\Support\Tz;
 use CommonToolkit\Helper\FileSystem\File;
-use Illuminate\Support\{Carbon, Str};
+use Illuminate\Support\Str;
 use PDFToolkit\Helper\PDFHelper;
 
 /**
@@ -73,7 +74,7 @@ final class LeadIntakePdfRenderer {
             (string) __('lead_intake.pdf.file_prefix'),
             $packages !== '' ? $packages : null,
             Str::slug(Str::limit($this->reference($intake), 60, '')),
-            Carbon::now()->format('Y-m-d'),
+            Tz::today()->toDateString(),
         ]);
 
         return Str::slug(implode('-', $parts)) . '.pdf';

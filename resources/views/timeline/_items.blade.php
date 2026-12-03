@@ -37,7 +37,7 @@
                                 <x-status-badge tone="info" outline class="ml-1 align-middle">{{ __('timeline.visibility.customer') }}</x-status-badge>
                             @endif
                         </p>
-                        <span class="text-xs text-base-content/55 whitespace-nowrap">{{ $item->occurredAt?->fdatetime() ?? '—' }}</span>
+                        <span class="text-xs text-base-content/55 whitespace-nowrap">{{ $item->displayedAt() }}</span>
                     </div>
                     <p class="text-xs text-muted">
                         {{ $item->actor ?? __('timeline.actor_system') }}

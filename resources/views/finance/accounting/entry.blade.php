@@ -67,7 +67,15 @@
                 <x-detail-grid.row :label="__('accounting.ledger.column.document_on')">{{ $entry->document_on?->fdate() ?? '—' }}</x-detail-grid.row>
                 <x-detail-grid.row :label="__('accounting.ledger.column.document_reference')">{{ $entry->document_reference ?? '—' }}</x-detail-grid.row>
                 <x-detail-grid.row :label="__('accounting.ledger.column.posted_by')">{{ $entry->postedBy?->name ?? '—' }}</x-detail-grid.row>
-                <x-detail-grid.row :label="__('accounting.ledger.column.source')" class="font-mono text-xs">{{ $entry->source_key ?? '—' }}</x-detail-grid.row>
+                <x-detail-grid.row :label="__('accounting.ledger.column.source')">
+                    @if ($source === null)
+                        —
+                    @elseif ($source['url'] !== null)
+                        <a href="{{ $source['url'] }}" class="link link-primary" title="{{ $source['key'] }}">{{ $source['label'] }}</a>
+                    @else
+                        <span title="{{ $source['key'] }}">{{ $source['label'] }}</span>
+                    @endif
+                </x-detail-grid.row>
             </x-detail-grid>
 
             @if ($directKind)

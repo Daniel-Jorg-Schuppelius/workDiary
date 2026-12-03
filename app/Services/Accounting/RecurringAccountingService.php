@@ -19,7 +19,7 @@ use App\Models\Document\Document;
 use App\Models\Invoicing\IncomingEInvoice;
 use App\Models\Platform\{Organization, User};
 use App\Services\Notification\NotificationDispatcher;
-use App\Support\MorphMap;
+use App\Support\{MorphMap, Tz};
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\{Collection, Model};
 use Illuminate\Support\Facades\DB;
@@ -260,7 +260,7 @@ class RecurringAccountingService {
             'status' => RecurringTemplateStatus::Active,
             // Zeiger nachziehen, damit ein pausierter Plan nicht rückwirkend
             // eine Kette von Vorgängen nachholt.
-            'next_due_on' => $this->nextDueFrom($template, CarbonImmutable::now())->toDateString(),
+            'next_due_on' => $this->nextDueFrom($template, Tz::today())->toDateString(),
         ]);
 
         return $template->refresh();

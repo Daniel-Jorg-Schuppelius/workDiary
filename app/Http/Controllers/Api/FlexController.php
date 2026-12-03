@@ -13,7 +13,7 @@ namespace App\Http\Controllers\Api;
 use App\Enums\User\Permission;
 use App\Http\Controllers\Controller;
 use App\Services\Flextime\FlexCalculator;
-use Carbon\CarbonImmutable;
+use App\Support\Tz;
 use Illuminate\Http\{JsonResponse, Request};
 use OpenApi\Attributes as OA;
 
@@ -37,8 +37,8 @@ class FlexController extends Controller {
     )]
     public function summary(Request $request): JsonResponse {
         abort_unless($this->authUser()->can(Permission::FlexBalanceView->value), 403);
-        $year = (int) $request->input('year', CarbonImmutable::now()->year);
-        $month = (int) $request->input('month', CarbonImmutable::now()->month);
+        $year = (int) $request->input('year', Tz::today()->year);
+        $month = (int) $request->input('month', Tz::today()->month);
 
         return response()->json(['data' => $this->calc->accountMonth($this->authUser(), $year, $month)]);
     }

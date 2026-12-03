@@ -213,7 +213,7 @@ return [
         'rows_valid' => 'Righe importabili',
         'rows_invalid' => 'Righe con errori (non importate)',
         'trait_columns' => 'Colonne delle caratteristiche',
-        'apply' => 'Importa :count righe',
+        'apply' => 'Importa :count riga|Importa :count righe',
         'line' => 'Riga',
         'messages' => 'Messaggi',
         'row_ok' => 'Corretto',

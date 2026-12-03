@@ -54,4 +54,15 @@ return [
     'flash_stock_issued' => 'Sortie de stock comptabilisée et affectée en coûts matériels.',
     'book_to_customer' => 'Client des coûts matériels',
     'no_customer' => '— Aucun client —',
+    // Entnahme mit Seriennummern (MVP-1937)
+    'serial_stock' => 'Marchandises avec numéros de série',
+    'serial_stock_hint' => 'Choisissez la marchandise pour indiquer les numéros de série des pièces prélevées.',
+    'return_title' => 'Remettre en stock',
+    'return_legend' => 'Quels numéros reviennent ?',
+    'return_hint' => 'Seules les pièces cochées retournent en stock. Les coûts de matériel baissent en conséquence.',
+    'return_none' => 'Aucun numéro de ce prélèvement ne se trouve encore chez le client.',
+    'confirm_delete_serials' => 'Supprimer l’affectation ? Tous les numéros encore chez le client retournent en stock.',
+    'flash_returned' => 'Un numéro de série remis en stock.|:count numéros de série remis en stock.',
+    'error_serial_not_returnable' => 'Ce numéro n’appartient pas à ce prélèvement ou n’est plus chez le client. Veuillez recharger la boîte de dialogue.',
+    'error_return_lots' => 'Ce prélèvement provient de plusieurs lots et ne peut être remis en stock que dans son ensemble.',
 ];

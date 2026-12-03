@@ -12,6 +12,7 @@ namespace App\Services\Isms;
 
 use App\Enums\Isms\{AssessmentKind, ControlImplementationStatus, FindingKind, FindingStatus};
 use App\Models\Isms\{IsmsApplicabilityStatement, IsmsAuditFinding, IsmsCertificate, IsmsCorrectiveAction, IsmsNormStatus, IsmsRisk, IsmsRiskAssessment, IsmsScope, IsmsSoftwareProduct, IsmsSupplierAssessment};
+use App\Support\Tz;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\{Carbon, Collection};
 
@@ -280,7 +281,7 @@ class ReadinessService {
      * @return Collection<int, array{norm: string, status: \App\Enums\Isms\NormConformityStatus, valid_until: Carbon|null, expiring: bool, next_surveillance: Carbon|null, surveillance_soon: bool}>
      */
     private function certificateStatus(IsmsScope $scope): Collection {
-        $window = Carbon::today()->addDays(self::CERTIFICATE_WINDOW_DAYS);
+        $window = Carbon::instance(Tz::today())->addDays(self::CERTIFICATE_WINDOW_DAYS);
 
         return IsmsNormStatus::query()
             ->where('isms_scope_id', $scope->id)
@@ -290,7 +291,7 @@ class ReadinessService {
             ->values()
             ->map(function (IsmsNormStatus $status) use ($window): array {
                 $active = $status->certificates
-                    ->first(fn(IsmsCertificate $c): bool => $c->isValidOn(Carbon::today()));
+                    ->first(fn(IsmsCertificate $c): bool => $c->isValidOn(Carbon::instance(Tz::today())));
                 $nextSurveillance = $status->certificates
                     ->map(fn(IsmsCertificate $c): ?Carbon => $c->nextSurveillanceOn())
                     ->filter()

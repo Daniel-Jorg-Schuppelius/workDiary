@@ -30,7 +30,7 @@ return [
     'run_cancelled' => 'Ordre de paiement annulé.',
     'item_removed' => 'Position retirée.',
     'item_adjusted' => 'Montant du paiement ajusté.',
-    'confirm_release' => 'Valider l’ordre de paiement avec :count positions ?',
+    'confirm_release' => 'Valider l’ordre de paiement avec :count position ?|Valider l’ordre de paiement avec :count positions ?',
     'confirm_cancel' => 'Annuler l’ordre de paiement ? Les factures redeviennent payables.',
     'released_by' => 'Validé par',
     'file_hash' => 'Empreinte du fichier (SHA-256)',

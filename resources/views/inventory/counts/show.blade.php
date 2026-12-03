@@ -62,7 +62,7 @@
         </x-card>
     @endif
 
-    <form method="POST" action="{{ route('inventory.counts.record', $count) }}">
+    <form method="POST" action="{{ route('inventory.counts.record', $count) }}" class="flex flex-col gap-4">
         @csrf
         <x-card padding="p-0">
             <x-table bare>

@@ -60,7 +60,7 @@
 
     <x-form-group :legend="__('disposal.treatment.group_evidence')" icon="fact_check" tone="primary" cols="2">
         <x-input-field name="treated_at" type="datetime-local" :label="__('disposal.treatment.treated_at')" required
-                       :value="now()->format('Y-m-d\TH:i')" />
+                       :value="\App\Support\Tz::now()->format('Y-m-d\TH:i')" />
         <x-select-field name="performed_by_user_id" :label="__('disposal.treatment.performed_by')">
             @foreach ($users as $u)
                 <option value="{{ $u->sqid }}" @selected($u->id === auth()->id())>{{ $u->name }}</option>

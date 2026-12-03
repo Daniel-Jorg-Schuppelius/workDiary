@@ -42,7 +42,7 @@
             @csrf
             <x-date-range class="md:col-span-2" layout="split" form-control size="md"
                           from-name="valid_from" to-name="valid_to" from-required
-                          :from="old('valid_from', now()->toDateString())" :to="old('valid_to')"
+                          :from="old('valid_from', \App\Support\Tz::today()->toDateString())" :to="old('valid_to')"
                           :from-label="__('flex.eligibility.form.valid_from')"
                           :to-label="__('flex.eligibility.form.valid_to')" />
             <x-form-group :label="__('flex.eligibility.form.note')" name="note" class="md:col-span-2">
@@ -84,7 +84,7 @@
                     @if (! $period->valid_to)
                         <form method="POST" action="{{ route('users.flex-eligibility.update', [$member, $period]) }}" class="inline">
                             @csrf @method('PUT')
-                            <input type="hidden" name="valid_to" value="{{ now()->toDateString() }}" />
+                            <input type="hidden" name="valid_to" value="{{ \App\Support\Tz::today()->toDateString() }}" />
                             <input type="hidden" name="note" value="{{ $period->note }}" />
                             <x-button type="submit" tone="ghost" size="xs"
                                     title="{{ __('flex.eligibility.form.end_today') }}" icon="event_busy">{{ __('flex.eligibility.form.end_submit') }}</x-button>

@@ -88,7 +88,7 @@
             @forelse ($deviations as $row)
                 <tr>
                     <td>{{ $row['asset'] }}</td>
-                    <td>{{ \Illuminate\Support\Carbon::parse($row['performed_at'])->fdatetime() }}</td>
+                    <td>{{ \App\Models\AssetCompliance\AssetInspectionEvent::performedLabel(\Illuminate\Support\Carbon::parse($row['performed_at'])) }}</td>
                     <td class="text-sm">{{ $row['note'] ?? '—' }}</td>
                 </tr>
             @empty

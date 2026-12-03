@@ -20,6 +20,7 @@ use App\Models\Platform\{Organization, User};
 use App\Services\Billing\FinancialFormatsSupport;
 use App\Services\Billing\Sepa\PaymentRunService;
 use App\Services\Finance\Ebics\Contracts\EbicsGateway;
+use App\Support\Tz;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Support\FakeEbicsGateway;
@@ -134,12 +135,12 @@ final class EbicsTest extends TestCase {
         $this->actingAs($this->admin)->post(route('finance.bank-accounts.ebics.fetch', $this->account->sqid))->assertSessionHas('success');
         $this->assertSame(1, BankStatement::query()->count());
         $this->assertSame((int) $this->account->id, (int) BankStatement::query()->firstOrFail()->bank_account_id);
-        $this->assertStringContainsString('download:' . CarbonImmutable::today()->subDays(30)->toDateString(), implode(' ', $this->gateway->calls));
+        $this->assertStringContainsString('download:' . Tz::today()->subDays(30)->toDateString(), implode(' ', $this->gateway->calls));
 
         // Derselbe Auszug noch einmal: der Import erkennt ihn, der nächste Abruf beginnt beim Folgetag.
         $this->artisan('finance:ebics-statements')->assertSuccessful();
         $this->assertSame(1, BankStatement::query()->count());
-        $this->assertStringContainsString('download:' . CarbonImmutable::today()->toDateString(), (string) end($this->gateway->calls));
+        $this->assertStringContainsString('download:' . Tz::today()->toDateString(), (string) end($this->gateway->calls));
         $this->assertSame('ebics_statements_fetched', $connection->refresh()->journal->last()?->event);
     }
 

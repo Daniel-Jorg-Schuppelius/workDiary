@@ -23,6 +23,9 @@ use App\Services\Mail\MailboxGateway;
 interface MailboxTransport {
     public function key(): string;
 
+    /** Plugin, dem der Transport gehört: Abgeschaltet ruft er nicht ab (MVP-1931). */
+    public function pluginId(): string;
+
     public function label(): string;
 
     public function hint(): ?string;

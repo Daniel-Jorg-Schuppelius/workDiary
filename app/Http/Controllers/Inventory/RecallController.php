@@ -15,10 +15,10 @@ namespace App\Http\Controllers\Inventory;
 use App\Enums\Inventory\{RecallItemStatus, RecallKind, RecallMeasure, RecallRiskLevel, RecallStatus};
 use App\Http\Controllers\Controller;
 use App\Models\Article\ArticleVariant;
-use App\Models\Inventory\{Recall, RecallItem, StockDelivery};
+use App\Models\Inventory\{Recall, RecallItem, StockDelivery, StockSerial};
 use App\Models\Manufacturing\ManufacturingOrder;
 use App\Rules\ExistsInCurrentOrganization;
-use App\Services\Inventory\{RecallAuthorityReportPdfRenderer, RecallService};
+use App\Services\Inventory\{RecallAuthorityReportPdfRenderer, RecallComponents, RecallService};
 use App\Support\{ErrorText, Sqid};
 use Illuminate\Http\{RedirectResponse, Request, Response};
 use Illuminate\Support\Facades\Gate;
@@ -28,7 +28,7 @@ use RuntimeException;
 
 /** Rückrufaktionen (MVP-921): Liste, Entwurf, Aktivierung, Stand je Auslieferung. */
 class RecallController extends Controller {
-    public function __construct(private readonly RecallService $service) {}
+    public function __construct(private readonly RecallService $service, private readonly RecallComponents $components) {}
 
     public function index(Request $request): View {
         Gate::authorize('viewAny', Recall::class);
@@ -67,16 +67,21 @@ class RecallController extends Controller {
         Gate::authorize('view', $recall);
         $recall->load(['variant.article', 'attachments']);
         $isDraft = $recall->status === RecallStatus::Draft;
+        $causes = $isDraft ? $this->components->causes($recall) : [];
 
         return view('inventory.recalls.show', [
             'recall' => $recall,
-            'items' => $items = $recall->items()->with(['customer', 'delivery', 'serial', 'claimCase'])->orderBy('customer_id')->orderBy('id')->get(),
+            'items' => $items = $recall->items()->with(['customer', 'delivery', 'serial.article', 'claimCase'])->orderBy('customer_id')->orderBy('id')->get(),
             // Auswertung (MVP-922): Stand je Status und Rücklaufquote.
             'stats' => $items->countBy(fn (RecallItem $i): string => $i->status->value)->all(),
             'dispatches' => $recall->dispatches()->limit(50)->get(),
             // Entwurf: Vorschau der Eingrenzung, bevor etwas festgeschrieben wird.
             'previewDeliveries' => $isDraft ? $this->service->affectedDeliveries($recall)->with('customer')->limit(200)->get() : collect(),
             'previewStock' => $isDraft ? $this->service->stockSerials($recall)->count() : null,
+            // Geräte, in denen das Bauteil verbaut ist (MVP-1928).
+            'previewDevices' => $this->components->deliveredDevices($recall, $causes),
+            'previewStockDevices' => $this->components->stockDevices($recall, $causes),
+            'previewCauses' => $causes,
         ]);
     }
 
@@ -180,7 +185,7 @@ class RecallController extends Controller {
         } catch (RuntimeException $e) {
             return back()->with('error', ErrorText::for($e));
         }
-        $redirect = back()->with('success', __('recall.flash.notified', ['count' => $result['sent']]));
+        $redirect = back()->with('success', trans_choice('recall.flash.notified', $result['sent']));
 
         return $result['without_email'] === [] ? $redirect : $redirect->with('warning', __('recall.flash.without_email', ['customers' => implode(', ', $result['without_email'])]));
     }
@@ -232,7 +237,11 @@ class RecallController extends Controller {
     private function variants(): \Illuminate\Support\Collection {
         return ArticleVariant::query()
             ->with('article')
-            ->whereIn('id', StockDelivery::query()->select('article_variant_id'))
+            // Ausgeliefert oder als Bauteil in einem Gerät verbaut.
+            ->where(static fn ($q) => $q
+                ->whereIn('id', StockDelivery::query()->select('article_variant_id'))
+                ->orWhereIn('id', StockSerial::query()->whereNotNull('installed_manufacturing_order_id')->select('article_variant_id')))
+            ->orderBy('id')
             ->get()
             ->sortBy(fn (ArticleVariant $v): string => ($v->article->name ?? '') . ' ' . ($v->sku ?? ''))
             ->values();

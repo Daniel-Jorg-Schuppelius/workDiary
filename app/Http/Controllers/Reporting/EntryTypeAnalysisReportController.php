@@ -16,6 +16,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Controllers\Reporting\Concerns\{RendersReportPdf, ResolvesEntryTypeReport, WritesReportCsv};
 use App\Models\Classification\EntryType;
 use App\Models\Customer\Customer;
+use App\Models\Platform\User;
 use App\Models\Project\Project;
 use App\Services\Reporting\{EntryTypeAnalysisReportBuilder, EntryTypeLeadTimeBuilder, ReportFilters};
 use App\Support\{CarbonFmt, Sqid};
@@ -141,6 +142,8 @@ class EntryTypeAnalysisReportController extends Controller {
             'project' => Sqid::encode(Project::class, $filters->projectId),
             'entry_type' => $entryTypeId > 0 ? Sqid::encode(EntryType::class, $entryTypeId) : null,
             'status' => $filters->status,
+            'user' => Sqid::encode(User::class, $filters->userId),
+            'without_excluded' => $filters->excludedCustomerIds !== [] ? '1' : null,
         ]));
     }
 

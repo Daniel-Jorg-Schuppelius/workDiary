@@ -18,6 +18,7 @@ return [
     'secret_hint' => 'Le mot de passe et la clé API sont stockés chiffrés et ne sont plus jamais affichés. Laissez-les vides lors de la modification pour conserver les valeurs enregistrées.',
     'connections_heading' => 'Connexions existantes',
     'no_connections' => 'Aucune connexion transporteur configurée pour le moment.',
+    'carrier_switched_off' => 'Le plugin :carrier est désactivé. Activez-le avant de créer des étiquettes ou de suivre des envois.',
 
     'field' => [
         'carrier' => 'Transporteur',

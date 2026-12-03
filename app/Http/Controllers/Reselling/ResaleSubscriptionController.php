@@ -795,7 +795,7 @@ class ResaleSubscriptionController extends Controller {
             );
         }
 
-        return redirect()->route('finance.resale.inbox')->with('success', __('resale.inbox.flash.assigned', ['count' => $affected]));
+        return redirect()->route('finance.resale.inbox')->with('success', trans_choice('resale.inbox.flash.assigned', $affected));
     }
 
     /**

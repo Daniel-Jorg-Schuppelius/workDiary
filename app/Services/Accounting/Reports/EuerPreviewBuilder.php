@@ -155,7 +155,7 @@ class EuerPreviewBuilder extends AbstractAccountingReportBuilder {
             ->count();
 
         if ($openCount > 0) {
-            $unclear[] = (string) __('accounting.reports.unclear.open_items', ['count' => $openCount]);
+            $unclear[] = (string) trans_choice('accounting.reports.unclear.open_items', $openCount);
         }
 
         return [

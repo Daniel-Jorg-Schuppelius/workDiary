@@ -14,6 +14,7 @@ use App\Enums\Asset\{AssetOwnership, AssetStatus};
 use App\Models\Asset\{Asset, AssetOwnershipChange, MaintenancePlan};
 use App\Models\Platform\User;
 use App\Models\ServiceTicket\SlaContract;
+use App\Support\Tz;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -161,7 +162,7 @@ class AssetLifecycleService {
             return false;
         }
 
-        return ($reference ?? Carbon::today())->greaterThan($asset->warranty_until);
+        return ($reference ?? Carbon::instance(Tz::today()))->greaterThan($asset->warranty_until);
     }
 
     /**
@@ -170,7 +171,7 @@ class AssetLifecycleService {
      * @return array{phase: string, phase_label: string, phase_tone: string, commissioned_on: ?Carbon, decommissioned_on: ?Carbon, warranty_until: ?Carbon, warranty_expired: bool, age_days: ?int, in_service_days: ?int}
      */
     public function summary(Asset $asset, ?Carbon $reference = null): array {
-        $ref = $reference ?? Carbon::today();
+        $ref = $reference ?? Carbon::instance(Tz::today());
         $end = $asset->decommissioned_on ?? $ref;
         $inServiceDays = $asset->commissioned_on !== null
             ? max(0, (int) $asset->commissioned_on->copy()->startOfDay()->diffInDays($end->copy()->startOfDay()))

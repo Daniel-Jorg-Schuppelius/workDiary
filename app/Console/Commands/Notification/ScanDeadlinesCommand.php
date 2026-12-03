@@ -10,8 +10,10 @@
 
 namespace App\Console\Commands\Notification;
 
+use App\Models\Platform\Organization;
 use App\Services\Notification\DeadlineScans\{DeadlineScanOptions, DeadlineScanRegistry};
 use App\Services\Notification\NotificationDispatcher;
+use App\Support\Tz;
 use Illuminate\Console\Command;
 
 /**
@@ -37,8 +39,12 @@ class ScanDeadlinesCommand extends Command {
         );
 
         $sent = 0;
+        $zones = $this->zones();
         foreach ($registry->scans() as $scan) {
-            $count = $scan->run($dispatcher, $options);
+            $count = 0;
+            foreach ($zones as $zone) {
+                $count += Tz::within($zone, static fn (): int => $scan->run($dispatcher, $options));
+            }
             if ($this->output->isVerbose()) {
                 $this->line(sprintf('%s: %d', $scan->key(), $count));
             }
@@ -48,5 +54,17 @@ class ScanDeadlinesCommand extends Command {
         $this->info(sprintf('%d Benachrichtigung(en) versendet.', $sent));
 
         return self::SUCCESS;
+    }
+
+    /**
+     * Fristen kippen am Ortstag der Organisation (MVP-1942): ein Durchgang je Zeitzone, zuerst die der Installation.
+     *
+     * @return list<string>
+     */
+    private function zones(): array {
+        return array_values(array_unique([
+            Tz::installation(),
+            ...Organization::query()->orderBy('id')->get(['id', 'timezone'])->map(Tz::ofOrganization(...))->all(),
+        ]));
     }
 }

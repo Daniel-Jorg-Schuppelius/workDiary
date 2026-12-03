@@ -27,7 +27,7 @@
                     @endforeach
                 </x-select-field>
                 <x-input-field name="execution_date" type="date" :label="__('sepa.column.execution_date')"
-                               :value="old('execution_date', now()->toDateString())"
+                               :value="old('execution_date', \App\Support\Tz::today()->toDateString())"
                                :hint="__('sepa.execution_hint')" />
                 <x-input-field name="label" type="text" maxlength="191" :label="__('sepa.column.label')"
                                :value="old('label', '')" />

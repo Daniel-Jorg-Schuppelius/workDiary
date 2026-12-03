@@ -19,7 +19,7 @@ use App\Models\Diary\DiaryEntry;
 use App\Models\Platform\User;
 use App\Models\Project\Project;
 use App\Services\Support\Content\ContentSubjectResolver;
-use App\Support\MorphMap;
+use App\Support\{MorphMap, Tz};
 use Database\Factories\Document\DocumentFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -314,8 +314,8 @@ class Document extends Model {
         return $query
             ->where('status', '!=', DocumentStatus::Archived->value)
             ->whereNotNull('valid_until')
-            ->whereDate('valid_until', '>=', Carbon::today())
-            ->whereDate('valid_until', '<=', Carbon::today()->addDays($days));
+            ->whereDate('valid_until', '>=', Tz::today())
+            ->whereDate('valid_until', '<=', Tz::today()->addDays($days));
     }
 
     /**
@@ -328,7 +328,7 @@ class Document extends Model {
         return $query
             ->where('status', '!=', DocumentStatus::Archived->value)
             ->whereNotNull('valid_until')
-            ->whereDate('valid_until', '<', Carbon::today());
+            ->whereDate('valid_until', '<', Tz::today());
     }
 
     /**
@@ -342,15 +342,13 @@ class Document extends Model {
             ->where('status', DocumentStatus::Active->value)
             ->where(function (Builder $q): void {
                 $q->whereNull('valid_until')
-                    ->orWhereDate('valid_until', '>=', Carbon::today());
+                    ->orWhereDate('valid_until', '>=', Tz::today());
             });
     }
 
     public function isExpired(): bool {
         return $this->status !== DocumentStatus::Archived
-            && $this->valid_until !== null
-            && $this->valid_until->isPast()
-            && ! $this->valid_until->isToday();
+            && Tz::isDayOver($this->valid_until);
     }
 
     /**

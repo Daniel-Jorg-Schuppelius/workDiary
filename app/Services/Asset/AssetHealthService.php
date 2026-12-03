@@ -14,7 +14,7 @@ namespace App\Services\Asset;
 
 use App\Enums\Asset\{AssetHealth, DefectStatus};
 use App\Models\Asset\{Asset, AssetBlock};
-use Illuminate\Support\Carbon;
+use App\Support\Tz;
 
 /**
  * Leitet `assets.health` aus Sperren, Defekten und überfälligen Terminen ab
@@ -29,7 +29,7 @@ class AssetHealthService {
             return AssetHealth::Critical;
         }
 
-        $today = Carbon::today();
+        $today = Tz::today();
         $overdue = ($asset->next_maintenance_on !== null && $asset->next_maintenance_on->lt($today))
             || ($asset->next_inspection_on !== null && $asset->next_inspection_on->lt($today));
 
@@ -56,7 +56,7 @@ class AssetHealthService {
 
     /** Nachtlauf: Termine laufen ohne Schreibvorgang ab, der den Zustand nachzieht. */
     public function syncDue(): int {
-        $today = Carbon::today()->toDateString();
+        $today = Tz::today()->toDateString();
         $changed = 0;
 
         $candidates = Asset::query()

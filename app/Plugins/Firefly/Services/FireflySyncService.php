@@ -23,6 +23,7 @@ use App\Plugins\PluginErrorRecorder;
 use App\Plugins\Support\{PluginApiException, PluginSettingsResolver, PluginTenantGate};
 use App\Services\Finance\Banking\ReferenceExtractor;
 use App\Support\Query\DateRange;
+use App\Support\Tz;
 use Carbon\CarbonImmutable;
 use CommonToolkit\Enums\CurrencyCode;
 use CommonToolkit\Helper\Data\{NumberHelper, StringHelper};
@@ -83,7 +84,7 @@ class FireflySyncService {
         if ($connection === null) {
             return $counters;
         }
-        $to = CarbonImmutable::today();
+        $to = Tz::today();
         $from = $to->subDays(FireflyConfig::resolve($orgId)['window_days']);
         $seen = [];
         $complete = false;

@@ -13,7 +13,7 @@ namespace App\Models\Learning;
 use App\Enums\Learning\{LearningProgressStatus, LearningUnitKind};
 use App\Models\Calendar\Event;
 use App\Models\Concerns\{Auditable, BelongsToOrganization, HasAttachments, HasSqid};
-use App\Support\CarbonFmt;
+use App\Support\{CarbonFmt, Tz};
 use Illuminate\Database\Eloquent\Factories\{Factory, HasFactory};
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\{BelongsTo, HasOne};
@@ -194,7 +194,7 @@ class LearningUnit extends Model {
 
         $afterDays = (int) ($rule['after_days'] ?? 0);
         if ($afterDays > 0) {
-            $latest = Carbon::parse((string) ($enrollment->created_at ?? Carbon::now()))->startOfDay()->addDays($afterDays);
+            $latest = Carbon::instance(Tz::day($enrollment->created_at ?? Carbon::now()))->addDays($afterDays);
         }
 
         $at = $rule['at'] ?? null;
@@ -232,7 +232,7 @@ class LearningUnit extends Model {
      */
     public function lockLabelFor(LearningEnrollment $enrollment, ?array $completedUnitIds = null): string {
         $date = $this->releaseDateFor($enrollment);
-        if ($date !== null && $date->isFuture()) {
+        if ($date !== null && $date->gt(Tz::today())) {
             return (string) __('learning.badge.available_from', ['date' => $date->translatedFormat('d.m.Y')]);
         }
         $predecessor = $this->blockingPredecessorFor($enrollment, $completedUnitIds);
@@ -251,7 +251,7 @@ class LearningUnit extends Model {
      */
     public function isReleasedFor(LearningEnrollment $enrollment, ?Carbon $now = null, ?array $completedUnitIds = null): bool {
         $date = $this->releaseDateFor($enrollment);
-        if ($date !== null && $date->gt(($now ?? Carbon::now())->copy()->startOfDay())) {
+        if ($date !== null && $date->gt(Tz::day($now ?? Carbon::now()))) {
             return false;
         }
         if ($this->blockingPredecessorFor($enrollment, $completedUnitIds) !== null) {

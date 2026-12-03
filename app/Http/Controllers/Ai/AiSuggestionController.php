@@ -63,7 +63,7 @@ class AiSuggestionController extends Controller {
         return $this->guarded(function () use ($invoice): string {
             $count = $this->suggestions->queueAllForInvoice($invoice, Auth::user());
 
-            return __('ai.flash.suggestions_queued', ['count' => $count]);
+            return trans_choice('ai.flash.suggestions_queued', $count);
         });
     }
 
@@ -81,7 +81,7 @@ class AiSuggestionController extends Controller {
         return $this->guarded(function () use ($invoice, $data): string {
             $count = $this->suggestions->queueTranslateAllForInvoice($invoice, $data['target_language'], Auth::user());
 
-            return __('ai.flash.suggestions_queued', ['count' => $count]);
+            return trans_choice('ai.flash.suggestions_queued', $count);
         });
     }
 
@@ -139,7 +139,7 @@ class AiSuggestionController extends Controller {
         return $this->guarded(function () use ($protocol): string {
             $count = $this->protocolSuggestions->queueAllForProtocol($protocol, Auth::user());
 
-            return __('ai.flash.suggestions_queued', ['count' => $count]);
+            return trans_choice('ai.flash.suggestions_queued', $count);
         });
     }
 

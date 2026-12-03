@@ -17,6 +17,7 @@ use App\Enums\Period\PeriodKind;
 use App\Models\Accounting\{AccountingVatExtension, AccountingVatFilingPeriod};
 use App\Models\Platform\{Organization, User};
 use App\Services\Calendar\Filing\FilingProfile;
+use App\Support\Tz;
 use Carbon\{CarbonImmutable, CarbonInterface};
 use CommonToolkit\Enums\CurrencyCode;
 use CommonToolkit\ValueObjects\Money;
@@ -78,7 +79,7 @@ class VatFilingProfileResolver {
     }
 
     public function periodAt(Organization $organization, ?CarbonInterface $date = null): ?AccountingVatFilingPeriod {
-        $day = CarbonImmutable::parse($date ?? now())->startOfDay();
+        $day = CarbonImmutable::parse($date ?? Tz::today())->startOfDay();
 
         return AccountingVatFilingPeriod::query()
             ->where('organization_id', $organization->id)
@@ -200,7 +201,7 @@ class VatFilingProfileResolver {
      * ist das früheste erfasste Jahr, nicht eine Zeile je Jahr.
      */
     public function hasExtension(Organization $organization, ?CarbonInterface $date = null): bool {
-        $year = CarbonImmutable::parse($date ?? now())->year;
+        $year = CarbonImmutable::parse($date ?? Tz::today())->year;
 
         return AccountingVatExtension::query()
             ->where('organization_id', $organization->id)

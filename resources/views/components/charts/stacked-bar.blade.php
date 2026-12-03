@@ -201,9 +201,9 @@
                         {{ $point['x'] }}
                     @endif
                 </td>
-                @foreach ($bandList as $band)<td class="text-right tabular-nums">{{ $point[$band['key']] ?? 0 }}</td>@endforeach
-                <td class="text-right font-semibold tabular-nums">{{ $totals[$i] }}</td>
-                @if ($hasCompare)<td class="text-right tabular-nums">{{ $point['compare'] ?? '—' }}</td>@endif
+                @foreach ($bandList as $band)<td class="text-right tabular-nums">{{ \App\Support\ChartBucket::number($point[$band['key']] ?? 0) }}</td>@endforeach
+                <td class="text-right font-semibold tabular-nums">{{ \App\Support\ChartBucket::number($totals[$i]) }}</td>
+                @if ($hasCompare)<td class="text-right tabular-nums">{{ \App\Support\ChartBucket::number($point['compare'] ?? '—') }}</td>@endif
             </tr>
         @endforeach
     </x-slot:rows>

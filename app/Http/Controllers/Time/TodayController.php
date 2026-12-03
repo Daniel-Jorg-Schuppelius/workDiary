@@ -20,6 +20,7 @@ use App\Services\Attendance\AttendanceClockService;
 use App\Services\Flextime\FlexCalculator;
 use App\Services\TimeApproval\{DayCloseService, TimeBookingSuggester, UntrackedBlockCalculator};
 use App\Services\Timesheet\Stopwatch;
+use App\Support\Tz;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\{Auth, Gate};
@@ -55,7 +56,7 @@ class TodayController extends Controller {
             $range = $this->globalDateRange();
             $day = $range['from']->isSameDay($range['to'])
                 ? $range['from']->startOfDay()
-                : CarbonImmutable::today();
+                : Tz::today();
         }
 
         // Tagesabschluss-Kontext (eigener Tag): legt den Abschluss beim ersten
@@ -100,7 +101,7 @@ class TodayController extends Controller {
 
         // Quick-Buchung (Rang 37): offene Zeitblöcke des Tages + Buchungsziele.
         // Nur für vergangene/heutige eigene Tage sinnvoll.
-        $isFuture = $day->startOfDay()->greaterThan(CarbonImmutable::now()->endOfDay());
+        $isFuture = $day->startOfDay()->greaterThan(Tz::today());
         $openBlocks = $isFuture
             ? []
             : app(UntrackedBlockCalculator::class)->blocks($attendances, $entries, CarbonImmutable::now());
@@ -151,7 +152,7 @@ class TodayController extends Controller {
             'aggregates' => $context['aggregates'],
             'planIst' => $context['planIst'],
             'validator' => $this->dayClose->makeValidator(),
-            'isToday' => $day->isSameDay(CarbonImmutable::now()),
+            'isToday' => $day->isSameDay(Tz::today()),
             'isFuture' => $isFuture,
             'correctionRequests' => $closure->exists ? $closure->correctionRequests()->with(['requestedBy', 'decidedBy'])->get() : collect(),
         ]);

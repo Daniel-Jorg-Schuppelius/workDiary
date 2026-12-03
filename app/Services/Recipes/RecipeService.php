@@ -18,6 +18,7 @@ use App\Models\Procedure\{ProcedureTemplate, ProcedureTemplateVersion};
 use App\Models\Recipes\{RecipeMenu, RecipeProfile};
 use App\Services\Procedure\Bom\{BomResolver, MaterialDemandCalculator};
 use App\Support\Query\DateRange;
+use App\Support\Tz;
 use CommonToolkit\ValueObjects\Money;
 use Illuminate\Validation\ValidationException;
 
@@ -44,7 +45,7 @@ class RecipeService {
 
     /** Aktuell veröffentlichte Rezeptversion eines Gerichts (Stichtag heute). */
     public function publishedVersionFor(ProcedureTemplate $template): ?ProcedureTemplateVersion {
-        $today = now()->toDateString();
+        $today = Tz::today()->toDateString();
 
         return $template->versions()
             ->whereNotNull('published_at')

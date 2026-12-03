@@ -15,6 +15,7 @@ use App\Http\Controllers\Controller;
 use App\Legacy\Http\Concerns\RequiresLegacyAdmin;
 use App\Legacy\Models\{LegacyArchiveDiaryEntry, LegacyArchiveNotdienst, LegacyArchiveOnCall, LegacyUser};
 use App\Legacy\Services\{LegacyArchiveService, LegacyWeekCalendarService};
+use App\Legacy\Support\LegacyClock;
 use App\Legacy\Support\{LegacyRoleResolver, LegacyView};
 use App\Models\Absence\Vacation;
 use App\Models\Platform\User;
@@ -135,7 +136,7 @@ class LegacyArchiveController extends Controller {
                 $q->whereIn('status', [VacationStatus::Rejected->value, VacationStatus::Cancelled->value])
                     ->orWhere(function ($q2) {
                         $q2->where('status', VacationStatus::Approved->value)
-                            ->where('end_date', '<', now()->toDateString());
+                            ->where('end_date', '<', LegacyClock::today()->toDateString());
                     });
             });
 
@@ -241,7 +242,7 @@ class LegacyArchiveController extends Controller {
                 'rejected' => (clone $vacationQuery)->where('status', VacationStatus::Rejected->value)->count(),
                 'cancelled' => (clone $vacationQuery)->where('status', VacationStatus::Cancelled->value)->count(),
                 'expired' => (clone $vacationQuery)->where('status', VacationStatus::Approved->value)
-                    ->where('end_date', '<', now()->toDateString())->count(),
+                    ->where('end_date', '<', LegacyClock::today()->toDateString())->count(),
             ];
         } else {
             // Per-Tab KPIs (vom aktiven Tab abhängig, Filter wirken mit)

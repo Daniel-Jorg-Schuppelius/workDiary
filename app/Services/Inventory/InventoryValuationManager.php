@@ -30,6 +30,7 @@ class InventoryValuationManager {
         private readonly FifoValuationService $fifo,
         private readonly FefoValuationService $fefo,
         private readonly ValuationMethodResolver $resolver,
+        private readonly InventoryLedger $ledger,
     ) {}
 
     public function strategy(ValuationMethod $method): InventoryValuationStrategy {
@@ -44,9 +45,9 @@ class InventoryValuationManager {
         return $this->strategy($this->resolver->methodFor($organization));
     }
 
-    /** Aktive Strategie je Variante (Artikel-Override vor Org-Verfahren). */
+    /** Aktive Strategie je Variante (Artikel-Override vor Org-Verfahren); sie bucht nach dem Verfahren, das beim Buchen gilt. */
     public function forVariant(ArticleVariant $variant, Organization $organization): InventoryValuationStrategy {
-        return $this->strategy($this->resolver->methodForVariant($variant, $organization));
+        return new CurrentMethodStrategy($this, $this->resolver, $this->ledger, $this->strategy($this->resolver->methodForVariant($variant, $organization)));
     }
 
     /**

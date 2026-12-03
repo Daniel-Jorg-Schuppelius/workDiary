@@ -14,7 +14,7 @@ namespace App\Services\Inventory;
 
 use App\Enums\Inventory\{RecallItemStatus, RecallStatus};
 use App\Models\Customer\Customer;
-use App\Models\Inventory\Recall;
+use App\Models\Inventory\{Recall, RecallItem};
 use App\Models\Platform\Organization;
 use App\Services\CustomerPortal\Contracts\PortalNoticeSource;
 use App\Services\CustomerPortal\Dto\PortalNotice;
@@ -35,13 +35,16 @@ final class RecallPortalNotices implements PortalNoticeSource {
         }
 
         return OrganizationContext::run($organization, fn (): array => array_values(Recall::query()
-            ->with('variant.article')
+            ->with(['variant.article', 'items' => fn ($q) => $q->where('customer_id', $customer->id)->with(['serial.article', 'delivery'])->orderBy('id')])
             ->where('status', RecallStatus::Active->value)
             ->whereHas('items', fn ($q) => $q->where('customer_id', $customer->id)->where('status', '!=', RecallItemStatus::Resolved->value))
             ->orderByDesc('activated_at')
             ->get()
             ->map(static fn (Recall $recall): PortalNotice => new PortalNotice(
-                (string) __('recall.portal.subject', ['title' => $recall->title, 'product' => (string) ($recall->variant->article->name ?? '')]),
+                (string) __('recall.portal.subject', [
+                    'title' => $recall->title,
+                    'product' => $recall->items->map(static fn (RecallItem $item): string => $item->deviceName() ?? (string) ($recall->variant->article->name ?? ''))->unique()->implode(', '),
+                ]),
                 $recall->customer_message ?? (string) __('recall.mail.default_message'),
                 $recall->activated_at ?? now(),
             ))

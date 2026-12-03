@@ -111,6 +111,7 @@ return [
         'pcvisit_id' => 'ID computer pcvisit',
     ],
     'outbox' => [
+        'badge' => 'Trasferimento non riuscito',
         'status' => [
             'pending' => 'In attesa',
             'processing' => 'In trasferimento',
@@ -375,7 +376,7 @@ return [
             'subtitle' => ':source_project → :project',
             'hint' => 'L’anteprima mostra le attività aperte di :provider e cosa ne farebbe la prima sincronizzazione. Nulla viene salvato finché non conferma l’importazione.',
             'confirm' => 'Confermare l’importazione',
-            'confirm_question' => 'Confermare l’importazione? La sincronizzazione crea :count attività aperte e poi le mantiene aggiornate.',
+            'confirm_question' => 'Confermare l’importazione? La sincronizzazione crea :count attività aperta e poi la mantiene aggiornata.|Confermare l’importazione? La sincronizzazione crea :count attività aperte e poi le mantiene aggiornate.',
             'col' => [
                 'remote' => 'Attività :provider',
                 'action' => 'Alla sincronizzazione',
@@ -431,7 +432,7 @@ return [
             'inventory_link' => 'Cambia la gestione delle giacenze',
             'open_conflicts' => ':count aperti',
             'changed' => 'Titolarità dei dati aggiornata.',
-            'changed_conflicts' => 'Titolarità dei dati aggiornata. :count conflitti aperti restano nella casella delle integrazioni.',
+            'changed_conflicts' => 'Titolarità dei dati aggiornata. :count conflitto aperto resta nella casella delle integrazioni.|Titolarità dei dati aggiornata. :count conflitti aperti restano nella casella delle integrazioni.',
             'invalid_owner' => 'Questo sistema non può scrivere quest’area.',
             'hint_conflicts' => 'Al cambio, i conflitti aperti restano nella casella delle integrazioni. Se la nuova gestione consente la via di scrittura, la sincronizzazione successiva li chiude da sola; altrimenti li acquisisca o li scarti lì.',
         ],

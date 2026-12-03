@@ -213,7 +213,7 @@ return [
         'rows_valid' => 'Lignes importables',
         'rows_invalid' => 'Lignes avec erreur (non importées)',
         'trait_columns' => 'Colonnes de caractéristiques',
-        'apply' => 'Importer :count lignes',
+        'apply' => 'Importer :count ligne|Importer :count lignes',
         'line' => 'Ligne',
         'messages' => 'Messages',
         'row_ok' => 'Correct',

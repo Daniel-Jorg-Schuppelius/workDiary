@@ -19,6 +19,7 @@ use App\Models\Platform\{Organization, User};
 use App\Models\ServiceTicket\{ServiceQueue, ServiceTicket, ServiceTicketWatcher, SlaClockSegment, SlaContract};
 use App\Services\Integration\LifecycleWebhookPublisher;
 use App\Services\Numbering\NumberSequenceService;
+use App\Support\Tz;
 use CommonToolkit\Helper\Data\StringHelper;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -657,7 +658,7 @@ class ServiceTicketService {
     }
 
     private function generateTicketNo(Organization $organization, Carbon $reportedAt): string {
-        return $this->numberSequence->next($organization, NumberScope::ServiceTicket, $reportedAt);
+        return $this->numberSequence->next($organization, NumberScope::ServiceTicket, Tz::day($reportedAt, $organization));
     }
 
     /**

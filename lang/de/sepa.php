@@ -30,7 +30,7 @@ return [
     'run_cancelled' => 'Zahllauf storniert.',
     'item_removed' => 'Position entfernt.',
     'item_adjusted' => 'Zahlbetrag angepasst.',
-    'confirm_release' => 'Zahllauf mit :count Positionen freigeben?',
+    'confirm_release' => 'Zahllauf mit :count Position freigeben?|Zahllauf mit :count Positionen freigeben?',
     'confirm_cancel' => 'Zahllauf stornieren? Die Rechnungen werden wieder zahlbar.',
     'released_by' => 'Freigegeben von',
     'file_hash' => 'Datei-Hash (SHA-256)',

@@ -38,6 +38,18 @@ per consegna (per numero nel caso dei numeri di serie); su richiesta viene
 bloccata la giacenza non ancora consegnata dell'ambito. Un annullamento
 rimuove esattamente questi blocchi.
 
+## Richiamo di un componente
+
+Un richiamo può riguardare anche un componente. Se il componente è stato
+montato con il suo numero di serie in un ordine di produzione, la scheda
+nomina anche gli apparecchi di quell’ordine: quelli consegnati diventano
+posizioni, quelli in magazzino vengono bloccati su richiesta. La colonna
+«Interessato perché» indica quale componente, con quale numero, è il motivo.
+Se un ordine ha prodotto più apparecchi, tutti sono considerati interessati,
+perché non si sa quale contiene il componente. La delimitazione per numeri di
+serie riguarda allora i numeri dei componenti. Il richiamo non trova
+componenti montati senza numero di serie.
+
 ## Informare i clienti e resi
 
 «Informare i clienti» invia a ogni cliente interessato un'e-mail con prodotto

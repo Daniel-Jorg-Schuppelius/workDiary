@@ -118,7 +118,7 @@ return [
         ],
     ],
     'detail' => [
-        'days_open' => ':days Tage ohne Abschluss',
+        'days_open' => ':days Tag ohne Abschluss|:days Tage ohne Abschluss',
         'minutes' => ':minutes Min.',
         'ai_approval_expires' => 'Freigabe gültig bis :date',
         'ai_approval_blocking' => 'Ohne Freigabe nutzt keine KI-Fähigkeit diese Verbindung.',

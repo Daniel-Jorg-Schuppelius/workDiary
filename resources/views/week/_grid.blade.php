@@ -38,7 +38,7 @@
         <div class="wd-week-corner"></div>
         @foreach ($days as $dayIndex => $day)
             @php
-                $isToday = $day->isSameDay(now());
+                $isToday = $day->isSameDay(\App\Support\Tz::today());
                 $isWeekend = $day->isoWeekday() >= 6;
                 $isSunday = (int) $day->isoWeekday() === 7;
                 $holidayName = isset($holidays) ? $holidays->nameFor($day) : null;
@@ -64,7 +64,7 @@
         {{-- Day columns --}}
         @foreach ($days as $dayIndex => $day)
             @php
-                $isToday = $day->isSameDay(now());
+                $isToday = $day->isSameDay(\App\Support\Tz::today());
                 $iso = (int) $day->isoWeekday();
                 $dayHolidayName = isset($holidays) ? $holidays->nameFor($day) : null;
                 $dayIsHoliday = $dayHolidayName !== null;

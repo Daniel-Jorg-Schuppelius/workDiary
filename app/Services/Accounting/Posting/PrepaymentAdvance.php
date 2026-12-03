@@ -20,6 +20,7 @@ use App\Models\Invoicing\{Invoice, OnlinePayment};
 use App\Models\Platform\Organization;
 use App\Services\Accounting\JournalService;
 use App\Services\Invoicing\InvoiceGenerator;
+use App\Support\Tz;
 use Carbon\CarbonImmutable;
 use CommonToolkit\Helper\Data\NumberHelper;
 use CommonToolkit\ValueObjects\Money;
@@ -114,7 +115,7 @@ final class PrepaymentAdvance {
     }
 
     public function paidOn(OnlinePayment $payment): CarbonImmutable {
-        return CarbonImmutable::parse($payment->paid_at ?? now())->startOfDay();
+        return Tz::day($payment->paid_at ?? now(), $payment->organization);
     }
 
     /**

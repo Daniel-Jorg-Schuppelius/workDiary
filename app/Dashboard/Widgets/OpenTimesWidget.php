@@ -18,6 +18,7 @@ use App\Enums\User\Permission;
 use App\Models\Platform\User;
 use App\Models\Time\TimeEntry;
 use App\Support\Query\DateRange;
+use App\Support\Tz;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Gate;
 
@@ -75,7 +76,7 @@ class OpenTimesWidget extends Widget {
             'count' => (int) $totals->cnt,
             'minutes' => (int) ($totals->mins ?? 0),
             'staleCount' => (clone $query)
-                ->where('time_entries.date', '<', DateRange::day(now()->subDays(self::STALE_AFTER_DAYS)))
+                ->where('time_entries.date', '<', DateRange::day(Tz::today()->subDays(self::STALE_AFTER_DAYS)))
                 ->count(),
             'staleAfterDays' => self::STALE_AFTER_DAYS,
         ]);

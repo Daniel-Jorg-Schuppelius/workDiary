@@ -38,7 +38,7 @@ class CloudIntakeSyncCommand extends Command {
         foreach ($connections as $connection) {
             $result = $runner->run($connection);
 
-            if (in_array($result['status'], ['not_runnable', 'locked'], true)) {
+            if (in_array($result['status'], ['not_runnable', 'locked', 'switched_off'], true)) {
                 continue;
             }
 

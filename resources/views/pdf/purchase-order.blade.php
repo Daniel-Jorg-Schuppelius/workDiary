@@ -10,7 +10,7 @@
     <h1>{{ __('procurement.pdf.title') }} {{ $order->number }}</h1>
     <div class="meta">
         {{ __('procurement.pdf.date') }}:
-        <strong>{{ optional($order->created_at)->format('d.m.Y') }}</strong>
+        <strong>{{ $order->created_at?->orgTz()->format('d.m.Y') }}</strong>
         @if ($order->expected_at)
             · {{ __('procurement.pdf.expected') }}: <strong>{{ $order->expected_at->format('d.m.Y') }}</strong>
         @endif

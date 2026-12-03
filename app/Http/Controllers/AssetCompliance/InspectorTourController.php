@@ -76,7 +76,7 @@ class InspectorTourController extends Controller {
             return back()->withInput()->with('error', ErrorText::for($e));
         }
 
-        return redirect()->route('tours.show', $tour)->with('success', __('inspection_tour.planned', ['count' => count($data['schedule_ids'])]));
+        return redirect()->route('tours.show', $tour)->with('success', trans_choice('inspection_tour.planned', count($data['schedule_ids'])));
     }
 
     /** Kalenderdatum ohne Zeitzone, wie das Tourdatum der Tourenplanung. */

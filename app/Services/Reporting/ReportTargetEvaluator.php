@@ -12,7 +12,8 @@ namespace App\Services\Reporting;
 
 use App\Enums\Reporting\{ReportTargetMetric, ReportTargetScope};
 use App\Models\Reporting\ReportTarget;
-use Carbon\{Carbon, CarbonInterface};
+use App\Support\Tz;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 
 /**
@@ -32,7 +33,7 @@ class ReportTargetEvaluator {
      * @return Collection<int, ReportTarget>
      */
     public function load(ReportTargetMetric $metric, ?CarbonInterface $on = null): Collection {
-        $date = $on ?? Carbon::today();
+        $date = $on ?? Tz::today();
 
         return ReportTarget::query()
             ->where('metric', $metric->value)

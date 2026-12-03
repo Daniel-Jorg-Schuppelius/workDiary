@@ -54,4 +54,15 @@ return [
     'flash_stock_issued' => 'Prelievo da magazzino registrato e assegnato come costo del materiale.',
     'book_to_customer' => 'Cliente dei costi del materiale',
     'no_customer' => '— Nessun cliente —',
+    // Entnahme mit Seriennummern (MVP-1937)
+    'serial_stock' => 'Merce con numeri di serie',
+    'serial_stock_hint' => 'Scelga la merce per indicare i numeri di serie dei pezzi prelevati.',
+    'return_title' => 'Riportare in magazzino',
+    'return_legend' => 'Quali numeri tornano?',
+    'return_hint' => 'Solo i pezzi selezionati tornano in magazzino. I costi del materiale diminuiscono di conseguenza.',
+    'return_none' => 'Nessun numero di questo prelievo è ancora presso il cliente.',
+    'confirm_delete_serials' => 'Rimuovere l’assegnazione? Tutti i numeri ancora presso il cliente tornano in magazzino.',
+    'flash_returned' => 'Un numero di serie riportato in magazzino.|:count numeri di serie riportati in magazzino.',
+    'error_serial_not_returnable' => 'Questo numero non appartiene a questo prelievo o non è più presso il cliente. Ricarichi la finestra.',
+    'error_return_lots' => 'Questo prelievo proviene da più lotti e può essere riportato solo per intero.',
 ];

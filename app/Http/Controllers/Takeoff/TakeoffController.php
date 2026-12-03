@@ -29,7 +29,7 @@ use App\Services\Attachments\FileAttacher;
 use App\Services\Licensing\ModuleStatusResolver;
 use App\Services\Takeoff\{TakeoffPdfRenderer, TakeoffService, TakeoffTransferService};
 use App\Settings\SettingsRegistry;
-use App\Support\{ErrorText, Sqid};
+use App\Support\{ErrorText, Sqid, Tz};
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\{RedirectResponse, Request, Response, UploadedFile};
 use Illuminate\Support\Facades\{Auth, Gate};
@@ -59,7 +59,7 @@ class TakeoffController extends Controller {
         Gate::authorize('createFor', [Takeoff::class, $carrier]);
 
         return view('takeoffs._form_dialog', [
-            'takeoff' => new Takeoff(['title' => $this->defaultTitle($carrier), 'measured_on' => now()]),
+            'takeoff' => new Takeoff(['title' => $this->defaultTitle($carrier), 'measured_on' => Tz::today()]),
             'carrierType' => (string) $request->query('carrier'),
             'carrierId' => (string) $request->query('id'),
         ]);

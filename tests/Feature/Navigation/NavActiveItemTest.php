@@ -87,6 +87,17 @@ class NavActiveItemTest extends TestCase {
         $this->assertSame([], $this->activeLabels($marked));
     }
 
+    /** MVP-1934: Auf „Bankauszug“ leuchtete „Faktura-Übergabe“. */
+    public function test_the_bank_statement_page_marks_the_reconciliation_entry(): void {
+        $this->actingAs(\App\Models\Platform\User::factory()->admin()->create());
+
+        foreach (['finance.reconciliation.index' => 'bank.title.menu', 'finance.bank-accounts.index' => 'bank.title.menu', 'finance.transfers.index' => 'finance.title.menu'] as $route => $label) {
+            $this->get(route($route));
+
+            $this->assertSame([(string) __($label)], $this->activeLabels($this->registry()->build(false, 'home')['sidebarSections']), $route);
+        }
+    }
+
     /**
      * Über die echte Registry: keine Seite darf zwei Einträge markieren.
      *

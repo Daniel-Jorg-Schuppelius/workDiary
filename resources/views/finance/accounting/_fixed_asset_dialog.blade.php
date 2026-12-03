@@ -67,7 +67,7 @@
 
         <x-input-field name="acquired_on" type="date" required
                        :label="__('accounting.fixed_assets.column.acquired_on')"
-                       :value="old('acquired_on', $fixedAsset?->acquired_on?->toDateString() ?? $prefill['acquired_on'] ?? now()->toDateString())"
+                       :value="old('acquired_on', $fixedAsset?->acquired_on?->toDateString() ?? $prefill['acquired_on'] ?? \App\Support\Tz::today()->toDateString())"
                        :readonly="$frozen" />
         <x-input-field name="acquisition_cost" type="number" step="0.01" min="0.01" required
                        :label="__('accounting.fixed_assets.column.cost')"

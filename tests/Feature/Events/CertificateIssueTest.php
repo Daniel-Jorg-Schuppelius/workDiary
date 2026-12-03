@@ -14,6 +14,7 @@ use App\Enums\Event\{ParticipantRole, ParticipantStatus};
 use App\Models\Calendar\{Event, EventCategory};
 use App\Models\Platform\User;
 use App\Services\Event\CertificateService;
+use App\Support\Tz;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\WithOrganization;
 use Tests\TestCase;
@@ -62,7 +63,7 @@ class CertificateIssueTest extends TestCase {
         $pivot = $this->svc->issue($event, $this->user);
 
         $this->assertSame(
-            now()->startOfDay()->addMonths(6)->toDateString(),
+            Tz::today()->addMonths(6)->toDateString(),
             $pivot->certificate_expires_at->toDateString(),
         );
     }
@@ -75,7 +76,7 @@ class CertificateIssueTest extends TestCase {
         $pivot = $this->svc->issue($event, $this->user);
 
         $this->assertSame(
-            now()->startOfDay()->addMonths(12)->toDateString(),
+            Tz::today()->addMonths(12)->toDateString(),
             $pivot->certificate_expires_at->toDateString(),
         );
     }

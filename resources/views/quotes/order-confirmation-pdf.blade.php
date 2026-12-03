@@ -51,7 +51,7 @@
         @if ($quote !== null)
             {{ __('zu Angebot :nr (V:version)', ['nr' => $quote->number, 'version' => $quote->version]) }}<br>
         @endif
-        {{ __('Datum') }}: {{ ($confirmation->confirmed_on ?? $confirmation->created_at)?->fdate() }}<br>
+        {{ __('Datum') }}: {{ ($confirmation->confirmed_on ?? $confirmation->created_at?->orgTz())?->fdate() }}<br>
         @if ($quote?->status === \App\Enums\Sales\QuoteStatus::PartiallyAccepted)
             <span class="muted">{{ __('Teilannahme') }}</span><br>
         @endif

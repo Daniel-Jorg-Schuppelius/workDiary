@@ -33,6 +33,7 @@ return [
         'clear_signature' => 'Cancella firma',
     ],
     'custom' => [
+        'retired' => ':label (campo non più gestito)',
         'listed' => "Mostra nell'elenco",
         'title' => 'Campi personalizzati',
         'legend' => 'Campi aggiuntivi',

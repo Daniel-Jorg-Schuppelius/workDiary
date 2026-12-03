@@ -13,7 +13,7 @@ namespace App\Console\Commands\Compliance;
 use App\Console\Concerns\IteratesOrganizations;
 use App\Models\Platform\Organization;
 use App\Services\Compliance\{AttendancePlausibilityScanService, ComplianceFindingRecorder, ComplianceScanService, CoreTimeScanService, DrivingTimeComplianceChecker};
-use Carbon\CarbonImmutable;
+use App\Support\Tz;
 use Illuminate\Console\Command;
 
 /**
@@ -35,8 +35,6 @@ class ScanComplianceFindingsCommand extends Command {
 
     public function handle(ComplianceScanService $scanner, CoreTimeScanService $coreTimeScanner, AttendancePlausibilityScanService $plausibilityScanner, ComplianceFindingRecorder $recorder): int {
         $days = max(1, (int) $this->option('days'));
-        $to = CarbonImmutable::now();
-        $from = $to->subDays($days)->startOfDay();
 
         $totals = ['created' => 0, 'updated' => 0, 'reopened' => 0, 'resolved' => 0];
 
@@ -48,7 +46,9 @@ class ScanComplianceFindingsCommand extends Command {
             if ($organization === null) {
                 continue;
             }
-            $this->withOrganizationContext($organization, function (Organization $organization) use ($scanner, $coreTimeScanner, $plausibilityScanner, $recorder, $from, $to, &$totals): void {
+            $this->withOrganizationContext($organization, function (Organization $organization) use ($scanner, $coreTimeScanner, $plausibilityScanner, $recorder, $days, &$totals): void {
+                $to = Tz::today($organization)->endOfDay();
+                $from = Tz::today($organization)->subDays($days);
                 $findingsByUser = $scanner->findingsForRange($organization, $from, $to);
 
                 // W2.1: Kernzeit-/Rahmenzeit-/Pausen-Befunde der Projektzeiten

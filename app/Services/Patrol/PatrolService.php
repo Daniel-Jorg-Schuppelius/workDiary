@@ -381,7 +381,7 @@ class PatrolService {
             $lines[] = (string) __('patrol.deviation.late_line', ['label' => (string) $scan->checkpoint?->label, 'delta' => ($scan->delta_minutes > 0 ? '+' : '') . $scan->delta_minutes]);
         }
         if ($missed > 0) {
-            $lines[] = (string) __('patrol.deviation.missed_line', ['count' => $missed]);
+            $lines[] = (string) trans_choice('patrol.deviation.missed_line', $missed);
         }
 
         return implode("\n", $lines);

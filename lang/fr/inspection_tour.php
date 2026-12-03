@@ -23,7 +23,7 @@ return [
     'none_selected' => 'Veuillez sélectionner au moins une inspection ouverte.',
     'unavailable' => 'La planification des tournées n\'est pas active pour votre organisation ; les tournées d\'inspection nécessitent le module Planification.',
     'plan' => 'Planifier la tournée',
-    'planned' => ':count inspections planifiées en tournée.',
+    'planned' => ':count inspection planifiée en tournée.|:count inspections planifiées en tournée.',
     'entry_title' => 'Inspection :profile – :asset',
     'entry_content' => 'Inspection issue de la tournée, échéance le :due.',
 ];

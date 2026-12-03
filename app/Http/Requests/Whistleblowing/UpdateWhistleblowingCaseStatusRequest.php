@@ -15,6 +15,7 @@ namespace App\Http\Requests\Whistleblowing;
 use App\Enums\Whistleblowing\CaseStatus;
 use App\Http\Requests\BaseFormRequest;
 use App\Models\Whistleblowing\WhistleblowingCase;
+use App\Support\Tz;
 use Illuminate\Validation\Rule;
 
 /**
@@ -31,7 +32,7 @@ class UpdateWhistleblowingCaseStatusRequest extends BaseFormRequest {
             'reason' => [Rule::requiredIf(fn (): bool => $this->target()?->isClosed() === true || $this->reopens()), 'nullable', 'string', 'max:5000'],
             'legal_hold_basis' => [Rule::requiredIf(fn (): bool => $this->target() === CaseStatus::LegalHold), 'nullable', 'string', 'max:2000'],
             'legal_hold_responsible' => [Rule::requiredIf(fn (): bool => $this->target() === CaseStatus::LegalHold), 'nullable', 'string', 'max:255'],
-            'legal_hold_review_at' => [Rule::requiredIf(fn (): bool => $this->target() === CaseStatus::LegalHold), 'nullable', 'date', 'after:today'],
+            'legal_hold_review_at' => [Rule::requiredIf(fn (): bool => $this->target() === CaseStatus::LegalHold), 'nullable', 'date', 'after:' . Tz::today()->toDateString()],
         ];
     }
 

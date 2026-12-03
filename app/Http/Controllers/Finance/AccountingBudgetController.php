@@ -148,7 +148,7 @@ class AccountingBudgetController extends Controller {
 
         return redirect()
             ->route('reports.accounting.budget.index', array_filter(['year' => $year, 'cost_center' => $costCenter?->sqid]))
-            ->with('status', __('accounting.budget.flash.copied', ['count' => $count, 'year' => $year - 1]));
+            ->with('status', trans_choice('accounting.budget.flash.copied', $count, ['year' => $year - 1]));
     }
 
     /** Budget des Jahres und der Kostenstelle freigeben (MVP-983). */

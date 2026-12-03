@@ -58,13 +58,15 @@ return [
     'flash' => [
         'sent' => 'Ordre d\'inspection envoyé à :email.',
         'decided' => 'Décision enregistrée.',
-        'taken_over' => ':count preuves de contrôle reprises.',
+        'taken_over' => ':count preuve de contrôle reprise.|:count preuves de contrôle reprises.',
+        'released' => ':count échéance de contrôle sans résultat peut de nouveau être planifiée.|:count échéances de contrôle sans résultat peuvent de nouveau être planifiées.',
         'cancelled' => 'Ordre annulé.',
         'offered' => 'Merci, votre offre a bien été reçue.',
         'reported' => 'Merci, les résultats ont bien été reçus.',
     ],
     'error' => [
         'no_schedules' => 'Veuillez choisir au moins une échéance ouverte.',
+        'held' => 'L’échéance de « :asset » figure déjà dans l’ordre d’inspection attribué « :order ». Annulez d’abord cet ordre ou désélectionnez l’échéance.',
         'nothing_reported' => 'Veuillez indiquer au moins un résultat.',
         'transition' => 'L\'ordre ne peut pas passer de « :from » à « :to ».',
     ],

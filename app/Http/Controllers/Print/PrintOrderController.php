@@ -27,7 +27,7 @@ use App\Services\Attachments\FileAttacher;
 use App\Services\Document\DocumentService;
 use App\Services\Print\Contracts\ProductionOrderFactory;
 use App\Services\Print\PrintOrderService;
-use App\Support\Sqid;
+use App\Support\{Sqid, Tz};
 use CommonToolkit\Helper\FileSystem\File;
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Support\Facades\Gate;
@@ -136,7 +136,7 @@ class PrintOrderController extends Controller {
             'unit' => ['required', 'string', 'max:16'],
             'due_at' => ['nullable', 'date'],
             'output_kind' => ['required', 'string', 'in:' . implode(',', PrintOutputKind::values())],
-            'files_retain_until' => ['nullable', 'date', 'after:today'],
+            'files_retain_until' => ['nullable', 'date', 'after:' . Tz::today()->toDateString()],
         ]);
 
         $article = Article::query()->findOrFail((int) $validated['article_id']);

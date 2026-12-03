@@ -19843,6 +19843,7 @@ CREATE TABLE IF NOT EXISTS "recall_items"(
   "note" text,
   "created_at" datetime,
   "updated_at" datetime,
+  "components" text,
   foreign key("organization_id") references "organizations"("id") on delete cascade,
   foreign key("recall_id") references "recalls"("id") on delete cascade,
   foreign key("stock_delivery_id") references "stock_deliveries"("id") on delete set null,
@@ -26407,6 +26408,21 @@ CREATE INDEX "stock_serials_variant_status_idx" on "stock_serials"(
   "article_variant_id",
   "status"
 );
+CREATE TABLE IF NOT EXISTS "stock_movement_serials"(
+  "id" integer primary key autoincrement not null,
+  "organization_id" integer not null,
+  "stock_movement_id" integer not null,
+  "stock_serial_id" integer not null,
+  "created_at" datetime,
+  "updated_at" datetime,
+  foreign key("organization_id") references "organizations"("id") on delete cascade,
+  foreign key("stock_movement_id") references "stock_movements"("id") on delete cascade,
+  foreign key("stock_serial_id") references "stock_serials"("id") on delete cascade
+);
+CREATE UNIQUE INDEX "stock_movement_serials_uniq" on "stock_movement_serials"(
+  "stock_movement_id",
+  "stock_serial_id"
+);
 
 INSERT INTO migrations VALUES(1,'0001_01_01_000000_create_users_table',1);
 INSERT INTO migrations VALUES(2,'0001_01_01_000001_create_cache_table',1);
@@ -27565,3 +27581,5 @@ INSERT INTO migrations VALUES(1154,'2027_05_06_120000_add_result_conflict_to_syn
 INSERT INTO migrations VALUES(1155,'2027_05_07_100000_add_conversion_and_difference_to_stock_movements',12);
 INSERT INTO migrations VALUES(1156,'2027_05_08_100000_add_lot_bin_owner_to_stock_count_lines',13);
 INSERT INTO migrations VALUES(1157,'2027_05_09_100000_add_blocked_from_and_installed_order_to_stock_serials',14);
+INSERT INTO migrations VALUES(1158,'2027_05_10_100000_create_stock_movement_serials_table',15);
+INSERT INTO migrations VALUES(1159,'2027_05_10_100100_add_components_to_recall_items',15);

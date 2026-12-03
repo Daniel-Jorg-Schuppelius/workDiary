@@ -145,6 +145,7 @@ return [
         'title' => 'Ordres de fabrication',
         'subtitle' => 'Planifier, libérer et déclarer les ordres de fabrication/montage.',
         'empty' => 'Aucun ordre de fabrication.',
+        'materials_empty' => 'Aucun matériel n’est prévu pour cet ordre.',
         'action' => [
             'create' => 'Créer un ordre',
             'release' => 'Libérer',
@@ -195,7 +196,7 @@ return [
             'resumed' => 'Ordre de nouveau en cours.',
             'deliver_needs_variant_warehouse' => 'La livraison nécessite une variante et un entrepôt.',
             'consumed' => 'Consommation enregistrée.',
-            'consumed_without_serials' => 'Consommation enregistrée, mais seulement :chosen numéros de série sur :qty indiqués. Les autres numéros restent « En stock ».',
+            'consumed_without_serials' => 'Consommation enregistrée, mais sans numéro de série pour chaque pièce (:chosen sur :qty). Les numéros non indiqués restent « En stock ».',
             'consume_not_allowed' => 'La consommation n\'est possible que pour les ordres libérés ou en cours.',
         ],
         'error' => [

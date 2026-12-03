@@ -11,7 +11,8 @@
 namespace App\Services\Payroll;
 
 use App\Models\Time\MinimumWage;
-use Carbon\{CarbonImmutable, CarbonInterface};
+use App\Support\Tz;
+use Carbon\CarbonInterface;
 
 /**
  * Liefert den für ein Datum gültigen gesetzlichen Mindestlohn (Gültig-ab-
@@ -26,7 +27,7 @@ class MinimumWageService {
      * Ohne Org-Angabe greift der Organization-Scope (currentOrganization).
      */
     public function currentFor(?CarbonInterface $date = null, ?int $organizationId = null): ?float {
-        $date ??= CarbonImmutable::today();
+        $date ??= Tz::today();
         $key = ($organizationId ?? 'scope') . '|' . $date->toDateString();
         if (array_key_exists($key, $this->cache)) {
             return $this->cache[$key];

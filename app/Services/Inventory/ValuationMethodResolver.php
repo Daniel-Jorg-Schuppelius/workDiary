@@ -49,4 +49,19 @@ class ValuationMethodResolver {
 
         return $this->methodFor($organization);
     }
+
+    /**
+     * Wie {@see methodForVariant()}, gesperrt gelesen (MVP-1945): ein Verfahrenswechsel, auf den die Buchung am Bestand
+     * gewartet hat, gilt schon, und bis zum Ende der Transaktion kommt keiner dazwischen. Nach der Bestandssperre rufen.
+     */
+    public function lockedMethodForVariant(ArticleVariant $variant): ValuationMethod {
+        $article = Article::query()->withoutGlobalScopes()->whereKey($variant->article_id)->sharedLock()->first(['id', 'valuation_method']);
+        $method = ValuationMethod::tryFrom((string) $article?->valuation_method);
+        if ($method instanceof ValuationMethod) {
+            return $method;
+        }
+        $organization = Organization::query()->whereKey($variant->organization_id)->sharedLock()->first();
+
+        return $organization instanceof Organization ? $this->methodFor($organization) : ValuationMethod::MovingAverage;
+    }
 }

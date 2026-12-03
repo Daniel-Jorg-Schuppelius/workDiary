@@ -87,7 +87,7 @@ return [
         'file' => 'Datei',
         'account_optional' => 'Bankkonto (optional, sonst Auto-Zuordnung über IBAN)',
         'flash' => [
-            'imported' => ':count Umsätze importiert.',
+            'imported' => ':count Umsatz importiert.|:count Umsätze importiert.',
         ],
         'error' => [
             'empty' => 'Der Auszug enthält keine Umsätze.',

@@ -25,7 +25,7 @@
 
 @section('pdf-meta')
     {{ __('Reportcode:') }} helpdesk_report_v{{ $metricVersion }} ·
-    {{ __('Berechnungsstand:') }} {{ now()->isoFormat('L LT') }} ·
+    {{ __('Berechnungsstand:') }} {{ \App\Support\Tz::now()->isoFormat('L LT') }} ·
     {{ __('Zeitraum:') }} {{ $from->isoFormat('L') }} – {{ $to->isoFormat('L') }}
 @endsection
 

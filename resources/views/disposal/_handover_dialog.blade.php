@@ -44,7 +44,7 @@
         <x-input-field name="document_number" :label="__('disposal.handover.document_number')" required maxlength="80"
                        :value="old('document_number')" />
         <x-input-field name="handed_over_on" type="date" :label="__('disposal.handover.handed_over_on')" required
-                       :value="old('handed_over_on', now()->format('Y-m-d'))" />
+                       :value="old('handed_over_on', \App\Support\Tz::today()->format('Y-m-d'))" />
         <x-input-field name="certificate_reference" :label="__('disposal.handover.certificate_reference')" maxlength="180" span="2"
                        :value="old('certificate_reference')" />
     </x-form-group>

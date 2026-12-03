@@ -15,6 +15,7 @@ namespace App\Models\Passenger;
 use App\Enums\Passenger\RideOperationMode;
 use App\Models\Concerns\{Auditable, BelongsToOrganization, HasSqid};
 use App\Support\Query\DateRange;
+use App\Support\Tz;
 use Illuminate\Database\Eloquent\{Builder, Model};
 use Illuminate\Database\Eloquent\Factories\{Factory, HasFactory};
 use Illuminate\Support\Carbon;
@@ -76,7 +77,7 @@ class PassengerConcession extends Model {
         if (! $this->active) {
             return false;
         }
-        $day = Carbon::instance($date instanceof \DateTimeInterface ? $date : now())->startOfDay();
+        $day = Carbon::instance($date instanceof \DateTimeInterface ? $date : Tz::today())->startOfDay();
 
         return ($this->valid_from === null || $this->valid_from->lessThanOrEqualTo($day))
             && ($this->valid_until === null || $this->valid_until->greaterThanOrEqualTo($day));
@@ -84,7 +85,7 @@ class PassengerConcession extends Model {
 
     /** @param Builder<PassengerConcession> $query */
     public function scopeValidFor(Builder $query, RideOperationMode $mode, ?\DateTimeInterface $date = null): void {
-        $day = Carbon::instance($date instanceof \DateTimeInterface ? $date : now())->startOfDay()->toDateString();
+        $day = Carbon::instance($date instanceof \DateTimeInterface ? $date : Tz::today())->startOfDay()->toDateString();
 
         $query->where('active', true)
             ->where('operation_mode', $mode->value)

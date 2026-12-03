@@ -13,13 +13,14 @@ declare(strict_types=1);
 namespace App\Jobs\Integration;
 
 use App\Contracts\Integration\IntegrationOutboxDispatcher;
-use App\Contracts\{OutboxTransitionService, PluginDispatcher};
+use App\Contracts\PluginDispatcher;
 use App\Enums\Integration\IntegrationInboxStatus;
 use App\Jobs\AbstractOutboxDeliveryJob;
 use App\Models\Integration\{IntegrationInboxItem, IntegrationOutboxEntry};
+use App\Plugins\Support\PluginTenantGate;
 use App\Services\Integration\{InboxActionService, IntegrationOutboxDispatcherResolver, IntegrationOutboxService, OutboxFailureCases};
 use Illuminate\Database\Eloquent\{Builder, Model};
-use Throwable;
+use InvalidArgumentException;
 
 /**
  * Stellt einen generischen Outbox-Eintrag an das externe System zu
@@ -29,9 +30,6 @@ use Throwable;
  * @extends AbstractOutboxDeliveryJob<IntegrationOutboxEntry, IntegrationOutboxDispatcher>
  */
 class IntegrationOutboxDeliveryJob extends AbstractOutboxDeliveryJob {
-    /** Der letzte Versuch hat das Fremdsystem sicher nicht erreicht oder wurde abgelehnt (MVP-1892). */
-    private bool $notExecuted = false;
-
     public function handle(IntegrationOutboxService $outbox, IntegrationOutboxDispatcherResolver $resolver): void {
         $this->deliver($outbox, $resolver);
     }
@@ -49,23 +47,13 @@ class IntegrationOutboxDeliveryJob extends AbstractOutboxDeliveryJob {
      * @param IntegrationOutboxEntry $entry
      */
     protected function dispatchEntry(PluginDispatcher $dispatcher, Model $entry): bool {
-        $this->notExecuted = false;
-
-        try {
-            $confirmed = $dispatcher->dispatch($entry);
-        } catch (Throwable $e) {
-            $this->notExecuted = OutboxFailureCases::notExecuted($e);
-            if (! $this->notExecuted) {
-                OutboxFailureCases::rememberUnclearAttempt($entry);
-            }
-
-            throw $e;
+        // Nach dem Einreihen abgeschaltet: nichts senden. Bleibt es dabei, meldet es der Fall „nicht ausgeführt“ (MVP-1931).
+        if (PluginTenantGate::switchedOff((string) $entry->plugin_id, (int) $entry->organization_id)) {
+            throw new InvalidArgumentException((string) __('integration.outbox.resend.no_dispatcher', ['plugin' => IntegrationInboxItem::sourceLabel((string) $entry->plugin_id)]));
         }
+        $confirmed = $dispatcher->dispatch($entry);
         if ($confirmed) {
-            OutboxFailureCases::forgetUnclearAttempt($entry);
             $this->closeFailureCase($entry);
-        } else {
-            OutboxFailureCases::rememberUnclearAttempt($entry);
         }
 
         return $confirmed;
@@ -82,24 +70,6 @@ class IntegrationOutboxDeliveryJob extends AbstractOutboxDeliveryJob {
         if ($case instanceof IntegrationInboxItem) {
             app(InboxActionService::class)->markResolved($case, IntegrationInboxStatus::ResolvedLocal);
         }
-    }
-
-    /**
-     * Ohne Dispatcher bliebe der Eintrag unsichtbar liegen: als Fall melden, gesendet wurde nichts.
-     *
-     * @param IntegrationOutboxEntry $entry
-     */
-    protected function undeliverable(Model $entry, OutboxTransitionService $outbox, string $reason): void {
-        $this->notExecuted = true;
-        $outbox->markCompensationRequired($entry, $reason);
-        $this->compensateEntry($entry, $reason);
-    }
-
-    public function failed(?Throwable $e): void {
-        // Abbruch durch die Queue (Zeitüberschreitung, Worker beendet): der Aufruf kann draußen angekommen sein.
-        $this->notExecuted = $e !== null && OutboxFailureCases::notExecuted($e);
-
-        parent::failed($e);
     }
 
     /** @param IntegrationOutboxEntry $entry */

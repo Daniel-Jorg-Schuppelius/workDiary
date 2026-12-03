@@ -262,7 +262,7 @@ return [
         'mentioned_hint' => 'La empresa aparece en el texto de estas facturas — probablemente un cliente final de este socio. Un clic abre la asignación como cliente final de este socio.',
         'mentioned_title' => 'Mencionado en el texto de la factura',
         'flash' => [
-            'assigned' => ':count suscripciones asignadas.',
+            'assigned' => ':count suscripción asignada.|:count suscripciones asignadas.',
         ],
     ],
     'link' => [
@@ -1167,7 +1167,7 @@ return [
         ],
         'flash' => [
             'product_saved' => 'Producto de licencia «:name» guardado.',
-            'batch_created' => 'Paquete con :count licencias creado.',
+            'batch_created' => 'Paquete con :count licencia creado.|Paquete con :count licencias creado.',
             'batch_deleted' => 'Paquete eliminado.',
             'imported' => '{1} Una clave aplicada.|[2,*] :count claves aplicadas.',
             'keys_saved' => '{0} :license: sin cambios.|{1} :license: una clave guardada.|[2,*] :license: :count claves guardadas.',

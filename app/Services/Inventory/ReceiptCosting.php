@@ -18,17 +18,17 @@ use App\Models\Inventory\Warehouse;
 use App\Models\Platform\Organization;
 use App\Services\Inventory\Contracts\ExchangeRateSource;
 use App\Settings\SettingsRegistry;
+use App\Support\Tz;
 use Carbon\CarbonInterface;
 use CommonToolkit\Enums\{CurrencyCode, RoundingMode};
 use CommonToolkit\Helper\Data\NumberHelper;
 use CommonToolkit\ValueObjects\{Decimal, Money};
-use Illuminate\Support\Carbon;
 use RuntimeException;
 
 /**
  * Einstand eines Zugangs in der Währung des Bewertungsbuchs (MVP-1874). Ein Buch mit Bestand behält seine Währung,
  * ein leeres führt die Standardwährung der Organisation; ein Einstand in anderer Währung wird zum Kurs des
- * Buchungstags umgerechnet. Ein am Beleg genannter Kurs gilt vor dem Monatskurs der Quelle (MVP-1887). Ohne Kurs
+ * Buchungstags (Ortstag der Organisation) umgerechnet. Ein am Beleg genannter Kurs gilt vor dem Monatskurs der Quelle (MVP-1887). Ohne Kurs
  * wird der Zugang abgewiesen — nie 1:1 gebucht.
  */
 final class ReceiptCosting {
@@ -55,7 +55,7 @@ final class ReceiptCosting {
      */
     public function inBookCurrency(InventoryValuationStrategy $strategy, ArticleVariant $variant, Warehouse $warehouse, Organization $organization, Money $unitCost, ?CarbonInterface $on = null, ?Decimal $rate = null): array {
         $book = $this->bookCurrency($strategy, $variant, $warehouse, $organization);
-        $on ??= Carbon::now();
+        $on ??= Tz::today($organization);
         $converted = $this->convert($organization, $unitCost, $book, $on, $rate);
         if ($converted === null) {
             throw new RuntimeException((string) __('inventory.error.exchange_rate_missing', [

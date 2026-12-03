@@ -18,6 +18,7 @@ use App\Plugins\Calendly\CalendlyPlugin;
 use App\Plugins\Calendly\Models\CalendlyConnection;
 use App\Plugins\Calendly\Services\CalendlyOutboundService;
 use App\Plugins\PluginErrorRecorder;
+use App\Plugins\Support\PluginTenantGate;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -60,8 +61,8 @@ class CalendlyCancelSyncJob implements ShouldQueue {
         $connection = CalendlyConnection::query()->withoutGlobalScopes()
             ->where('organization_id', $organizationId)
             ->first();
-        if (! $connection instanceof CalendlyConnection || ! $connection->isActive()) {
-            return; // bewusst getrennt → nichts abzugleichen
+        if (! $connection instanceof CalendlyConnection || ! $connection->isActive() || PluginTenantGate::switchedOff(CalendlyPlugin::ID, $organizationId)) {
+            return; // bewusst getrennt oder abgeschaltet → nichts abzugleichen
         }
 
         $eventUuid = CalendlyOutboundService::eventUuidFromUri((string) $request->source_uri);

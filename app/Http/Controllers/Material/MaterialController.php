@@ -85,7 +85,7 @@ class MaterialController extends Controller {
         Gate::authorize('create', Material::class);
         $count = $linker->linkBySku($this->currentOrganizationId());
 
-        return redirect()->toList('materials.index')->with('success', __('material.article.linked', ['count' => $count]));
+        return redirect()->toList('materials.index')->with('success', trans_choice('material.article.linked', $count));
     }
 
     /** @return Collection<int, Article> */

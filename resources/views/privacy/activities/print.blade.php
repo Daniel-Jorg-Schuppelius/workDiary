@@ -23,7 +23,7 @@
 <body>
     <button class="noprint" data-print>{{ __('Drucken') }}</button>
     <h1>{{ __('Verzeichnis von Verarbeitungstätigkeiten') }}</h1>
-    <p class="meta">{{ $snapshot['organization'] ?? '' }} · {{ __('Stand') }}: {{ \Illuminate\Support\Carbon::parse($snapshot['generated_at'] ?? now())->format('d.m.Y H:i') }}</p>
+    <p class="meta">{{ $snapshot['organization'] ?? '' }} · {{ __('Stand') }}: {{ \Illuminate\Support\Carbon::parse($snapshot['generated_at'] ?? now())->orgTz()->format('d.m.Y H:i') }}</p>
 
     @forelse ($snapshot['activities'] ?? [] as $a)
         <div class="act">

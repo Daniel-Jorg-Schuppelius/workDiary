@@ -22,7 +22,7 @@ use App\Models\Time\{TimeEntry, Timesheet};
 use App\Services\Material\{MaterialProviderRegistry, MaterialUsageRecorder};
 use App\Services\Timesheet\{Stopwatch, TimesheetResolver};
 use App\Services\UI\DateRangeContext;
-use App\Support\{Setting, SortableQuery};
+use App\Support\{Setting, SortableQuery, Tz};
 use Carbon\CarbonImmutable;
 use Illuminate\Http\{JsonResponse, RedirectResponse, Request};
 use Illuminate\Support\Facades\{Auth, Gate};
@@ -102,7 +102,7 @@ class TimesheetController extends Controller {
 
         return view('timesheets._form_dialog', [
             'project' => $project,
-            'timesheet' => new Timesheet(['work_date' => CarbonImmutable::today()]),
+            'timesheet' => new Timesheet(['work_date' => Tz::today()]),
         ]);
     }
 
@@ -180,7 +180,7 @@ class TimesheetController extends Controller {
 
         $workDate = isset($data['work_date'])
             ? CarbonImmutable::parse($data['work_date'])
-            : CarbonImmutable::today();
+            : Tz::today();
 
         [$timesheet, $created] = $this->resolver->openOrCreate($project, (int) Auth::id(), $workDate);
 

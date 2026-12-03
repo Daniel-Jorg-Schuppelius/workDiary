@@ -26,7 +26,7 @@ use App\Services\Customer\Intake\CustomerIntakeStages;
 use App\Services\CustomerPortal\Contracts\PortalNoticeSource;
 use App\Services\CustomerPortal\{PortalInsights, PortalNavigation, PortalTimeEntries, PortalVisibility};
 use App\Services\Licensing\ModuleExtensions;
-use App\Support\MorphMap;
+use App\Support\{MorphMap, Tz};
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Log;
 use Illuminate\View\View;
@@ -48,7 +48,7 @@ class DashboardController extends Controller {
         }
         if ($visibility->timeDetail($customer) !== \App\Enums\CustomerPortal\PortalTimeDetail::None) {
             // Dieselbe Grundmenge wie die Liste (MVP-1237): Stunden des laufenden Jahres, Einträge gesamt.
-            $stats['time_minutes'] = (int) $portalTimes->yearQuery($customer, (int) now()->year)->sum('time_entries.minutes');
+            $stats['time_minutes'] = (int) $portalTimes->yearQuery($customer, Tz::today()->year)->sum('time_entries.minutes');
             $stats['time_entries'] = $portalTimes->baseQuery($customer)->count();
         }
         if ($visibility->allows($customer, PortalCapability::Invoices)) {
@@ -122,7 +122,7 @@ class DashboardController extends Controller {
 
         // Kennzahlenzeile „Dieses Jahr" (MVP-1243): nur mit Freigabe „Auswertungen", keine Diagramme.
         $insights = $visibility->allows($customer, PortalCapability::Insights)
-            ? app(PortalInsights::class)->summary($customer, (int) now()->year)
+            ? app(PortalInsights::class)->summary($customer, Tz::today()->year)
             : null;
 
         return view('customer.dashboard', [

@@ -16,6 +16,8 @@ use App\Models\Material\MaterialUsage;
 use App\Models\Platform\User;
 
 final class NullMaterialStockBooking implements MaterialStockBooking {
+    public function lock(iterable $usages): void {}
+
     public function sync(MaterialUsage $usage, User $actor, bool $allowNegative = false): void {}
 
     public function release(MaterialUsage $usage, ?User $actor): void {}

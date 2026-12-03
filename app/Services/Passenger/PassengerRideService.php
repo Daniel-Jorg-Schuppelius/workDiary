@@ -21,6 +21,7 @@ use App\Models\Platform\{Organization, User};
 use App\Services\Concerns\AssertsValidatedTransition;
 use App\Services\Diary\OrderService;
 use App\Services\Invoicing\TaxResolver;
+use App\Support\Tz;
 use CommonToolkit\Enums\CurrencyCode;
 use CommonToolkit\Helper\Data\NumberHelper;
 use Illuminate\Support\Facades\DB;
@@ -186,7 +187,7 @@ class PassengerRideService {
         $issues = [];
 
         // Fahrerlaubnis zur Fahrgastbeförderung: befristete Qualifikation.
-        $today = now()->startOfDay();
+        $today = Tz::today();
         $qualified = $driver->qualifications()
             ->where('name', self::DRIVER_QUALIFICATION)
             ->wherePivot('valid_until', '>=', $today->toDateString())

@@ -160,6 +160,7 @@ return [
         'note_graph_limit' => 'Microsoft 365 entrega como máximo 5.000 correos por pasada.',
     ],
     'error' => [
+        'transport_switched_off' => 'El complemento del método de recepción «:transport» está desactivado. Actívelo; la próxima recepción recupera los mensajes.',
         'folder_missing' => 'No se encontró la carpeta «:folder» en el buzón.',
     ],
     'reference' => [

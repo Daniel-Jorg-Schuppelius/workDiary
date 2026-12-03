@@ -14,6 +14,7 @@ namespace App\Plugins\Calendly\Services;
 
 use App\Plugins\Calendly\Api\CalendlyClient;
 use App\Plugins\Calendly\Models\CalendlyConnection;
+use App\Support\Tz;
 use Carbon\CarbonImmutable;
 
 /**
@@ -43,8 +44,8 @@ class CalendlyOutboundService {
             return null;
         }
 
-        $start = ($startDate ?? CarbonImmutable::now())->toDateString();
-        $end = ($endDate ?? CarbonImmutable::now()->addDays(30))->toDateString();
+        $start = ($startDate ?? Tz::today($connection->organization))->toDateString();
+        $end = ($endDate ?? Tz::today($connection->organization)->addDays(30))->toDateString();
 
         $resource = (new CalendlyClient($connection))->createOneOffEventType([
             'name' => $name,

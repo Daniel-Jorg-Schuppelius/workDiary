@@ -30,7 +30,7 @@ return [
     'run_cancelled' => 'Payment run cancelled.',
     'item_removed' => 'Position removed.',
     'item_adjusted' => 'Payment amount adjusted.',
-    'confirm_release' => 'Release the payment run with :count positions?',
+    'confirm_release' => 'Release the payment run with :count position?|Release the payment run with :count positions?',
     'confirm_cancel' => 'Cancel the payment run? The invoices become payable again.',
     'released_by' => 'Released by',
     'file_hash' => 'File hash (SHA-256)',

@@ -269,7 +269,7 @@ class TimeEntryController extends Controller {
             ? redirect()->route('projects.show', ['project' => $project, '#' => 'time'])
             : redirect()->toList('projects.times');
 
-        return $redirect->with('success', __(':n Zeiteinträge :name zugeordnet.', ['n' => $count, 'name' => $target->name]));
+        return $redirect->with('success', trans_choice(':n Zeiteintrag :name zugeordnet.|:n Zeiteinträge :name zugeordnet.', $count, ['n' => $count, 'name' => $target->name]));
     }
 
     /**
@@ -306,8 +306,8 @@ class TimeEntryController extends Controller {
 
         return redirect()->route('projects.show', ['project' => $project, '#' => 'time'])
             ->with('success', $publish
-                ? __(':n Zeiteinträge für das Kundenportal veröffentlicht.', ['n' => $count])
-                : __(':n Zeiteinträge aus dem Kundenportal zurückgezogen.', ['n' => $count]));
+                ? trans_choice(':n Zeiteintrag für das Kundenportal veröffentlicht.|:n Zeiteinträge für das Kundenportal veröffentlicht.', $count, ['n' => $count])
+                : trans_choice(':n Zeiteintrag aus dem Kundenportal zurückgezogen.|:n Zeiteinträge aus dem Kundenportal zurückgezogen.', $count, ['n' => $count]));
     }
 
     /** Schreibende Massenaktion: Admin oder eigene Reassign-Permission. */

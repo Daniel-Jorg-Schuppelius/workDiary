@@ -276,7 +276,7 @@
                                     <option value="{{ $candidate->sqid }}">{{ $candidate->label() }} — {{ $candidate->completed_at?->fdate() }}</option>
                                 @endforeach
                             </x-select-field>
-                            <x-input-field name="effective_on" id="effective-on-{{ $sq }}" type="date" :label="__('contract-signing.field.effective_on')" :value="now()->toDateString()" required />
+                            <x-input-field name="effective_on" id="effective-on-{{ $sq }}" type="date" :label="__('contract-signing.field.effective_on')" :value="\App\Support\Tz::today()->toDateString()" required />
                             <x-button type="submit" tone="plain">{{ __('contract-signing.action.supersede') }}</x-button>
                         </form>
                     </details>

@@ -82,6 +82,10 @@ questa. Dopo l'invio:
 In una bozza e dopo un rifiuto le ricevute restano eliminabili. Le indennità di
 vitto non richiedono ricevuta.
 
+Si possono inviare solo bozze e spese respinte, anche per gli amministratori. Il
+rifiuto collettivo salta le proprie spese e ne indica il motivo; le altre vengono
+respinte.
+
 ## Collegare una spesa a un documento contabile
 
 Se la stessa spesa è già registrata in contabilità come documento in entrata,

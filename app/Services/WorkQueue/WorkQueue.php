@@ -19,7 +19,7 @@ use App\Services\Licensing\ModuleExtensions;
 use App\Services\WorkQueue\Contracts\WorkItemSource;
 use App\Services\WorkQueue\Dto\WorkItem;
 use App\Settings\SettingsRegistry;
-use App\Support\OrganizationContext;
+use App\Support\{OrganizationContext, Tz};
 use Carbon\CarbonImmutable;
 use CommonToolkit\Helper\Data\CryptoHelper;
 use Illuminate\Support\Facades\Cache;
@@ -88,7 +88,7 @@ final class WorkQueue {
      * @return list<WorkItem>
      */
     public function itemsFor(User $viewer, Organization $organization, ?array $sources = null, ?CarbonImmutable $now = null): array {
-        $now ??= CarbonImmutable::now();
+        $now ??= Tz::now();
         $sources ??= $this->sourcesFor($viewer);
         $items = [];
         foreach ($this->cached($viewer, $organization, $sources, $now)['items'] as $row) {
@@ -107,7 +107,7 @@ final class WorkQueue {
      * @return array<string, int> Quellenschlüssel → Anzahl
      */
     public function overflowFor(User $viewer, Organization $organization, ?array $sources = null): array {
-        return $this->cached($viewer, $organization, $sources ?? $this->sourcesFor($viewer), CarbonImmutable::now())['overflow'];
+        return $this->cached($viewer, $organization, $sources ?? $this->sourcesFor($viewer), Tz::now())['overflow'];
     }
 
     /** Schwelle „ruhend“ der Organisation in Tagen (Organisationseinstellung, Vorgabe 14; MVP-1670). */

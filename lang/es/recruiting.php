@@ -52,7 +52,7 @@ return [
         'confirmed_title' => 'Horario confirmado',
         'confirmed_text' => 'Esperamos la entrevista el :when con :org. Le enviamos una confirmación con la cita.',
         'flash' => [
-            'sent' => 'Invitación con :count horarios enviada.',
+            'sent' => 'Invitación con :count horario enviada.|Invitación con :count horarios enviada.',
         ],
         'error' => [
             'no_email' => 'Esta candidatura no tiene una dirección de correo válida.',

@@ -32,7 +32,7 @@
 
     <x-page-shell>
         <x-slot:toolbar>
-            <x-page-toolbar :subtitle="__('Hallo') . ', ' . $dashboardUser->name . ' · ' . $now->translatedFormat('l, d.m.Y H:i')">
+            <x-page-toolbar :subtitle="__('Hallo') . ', ' . $dashboardUser->name . ' · ' . \App\Support\Tz::toLocal($now)->translatedFormat('l, d.m.Y H:i')">
                 <x-slot:actions>
                     <x-icon-btn icon="calendar_view_week" size="sm" :href="route('week.index')" show-label>{{ __('Wochenansicht') }}</x-icon-btn>
                     <x-icon-btn icon="menu_book" size="sm" :href="route('diary.index')" show-label>{{ __('Auftragsbuch') }}</x-icon-btn>

@@ -21,6 +21,7 @@ use App\Models\Platform\User;
 use App\Models\Schedule\{DutyPlan, ScheduledShift, ShiftType};
 use App\Services\Calendar\HolidayService;
 use App\Support\Query\DateRange;
+use App\Support\Tz;
 use Carbon\{CarbonImmutable, CarbonPeriod};
 use CommonToolkit\Helper\Data\StringHelper;
 use Illuminate\Http\Request;
@@ -171,7 +172,7 @@ class PrintController extends Controller {
         // sonst spränge der Zettel für einen Betreiber im Org-Wechsel auf 403.
         abort_unless((int) $user->organization_id === (int) $this->currentOrganization()->id, 403);
 
-        $month = $this->resolveDateParam($request, 'month', static fn (): CarbonImmutable => CarbonImmutable::now())->startOfMonth();
+        $month = $this->resolveDateParam($request, 'month', static fn (): CarbonImmutable => Tz::today())->startOfMonth();
         $end = $month->endOfMonth();
 
         $shifts = ScheduledShift::query()
@@ -213,7 +214,7 @@ class PrintController extends Controller {
         $actor = Auth::user();
         abort_unless($actor?->isAdmin() === true, 403);
 
-        $from = $this->resolveDateParam($request, 'from', static fn (): CarbonImmutable => CarbonImmutable::now()->startOfMonth());
+        $from = $this->resolveDateParam($request, 'from', static fn (): CarbonImmutable => Tz::today()->startOfMonth());
         $to = $this->resolveDateParam($request, 'to', static fn (): CarbonImmutable => $from->endOfMonth());
 
         $shifts = OnCallShift::query()
@@ -253,7 +254,7 @@ class PrintController extends Controller {
         $actor = Auth::user();
         abort_unless($actor?->isAdmin() === true, 403);
 
-        $from = $this->resolveDateParam($request, 'from', static fn (): CarbonImmutable => CarbonImmutable::now()->startOfMonth());
+        $from = $this->resolveDateParam($request, 'from', static fn (): CarbonImmutable => Tz::today()->startOfMonth());
         $to = $this->resolveDateParam($request, 'to', static fn (): CarbonImmutable => $from->endOfMonth());
         if ($to->lessThan($from)) {
             $to = $from->endOfMonth();
@@ -307,7 +308,7 @@ class PrintController extends Controller {
         $actor = Auth::user();
         abort_unless($actor?->isAdmin() === true, 403);
 
-        $year = (int) ($request->query('year') ?: CarbonImmutable::now()->year);
+        $year = (int) ($request->query('year') ?: Tz::today()->year);
         $from = CarbonImmutable::createFromDate($year, 1, 1)->startOfDay();
         $to = CarbonImmutable::createFromDate($year, 12, 31)->endOfDay();
 

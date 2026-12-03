@@ -19,7 +19,7 @@ use App\Models\Rental\{RentalCase, RentalRequest};
 use App\Services\Licensing\FeatureFlagResolver;
 use App\Services\WorkQueue\Contracts\WorkItemSource;
 use App\Services\WorkQueue\Dto\WorkItem;
-use App\Support\CarbonFmt;
+use App\Support\{CarbonFmt, Tz};
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Gate;
 
@@ -69,7 +69,7 @@ final class RentalRequestWorkItemSource implements WorkItemSource {
                 title: (string) __('work-queue.item.rental_request', ['customer' => $request->customer->name ?? '—']),
                 url: route(self::ROUTE),
                 detail: CarbonFmt::fdatetime($request->starts_at) . ' – ' . CarbonFmt::fdatetime($request->ends_at),
-                dueAt: CarbonImmutable::instance($request->starts_at),
+                dueAt: CarbonImmutable::instance($request->starts_at)->setTimezone(Tz::current()),
                 // Liegezeit (MVP-1670): letzte Änderung am Gegenstand.
                 movedAt: WorkItem::lastMoved($request->updated_at),
             );

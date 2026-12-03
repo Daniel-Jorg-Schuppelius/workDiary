@@ -17,7 +17,7 @@ use App\Models\Platform\User;
 use App\Models\Project\{Project, Task};
 use App\Models\Time\TimeEntry;
 use App\Rules\NotInLockedMonth;
-use App\Support\Sqid;
+use App\Support\{Sqid, Tz};
 use Carbon\CarbonImmutable;
 use Illuminate\Http\{JsonResponse, RedirectResponse, Request};
 use Illuminate\Support\Facades\{Auth, DB, Gate};
@@ -69,7 +69,7 @@ class QuickBookController extends Controller {
             $dateString = $attributes['started_at']->toDateString();
         } else {
             $attributes['minutes'] = (int) $data['minutes'];
-            $day = filled($data['date'] ?? null) ? CarbonImmutable::parse((string) $data['date']) : CarbonImmutable::today();
+            $day = filled($data['date'] ?? null) ? CarbonImmutable::parse((string) $data['date']) : Tz::today();
             if (blank($data['date'] ?? null)) {
                 // Ohne Datum gilt heute — die Regel am Feld hat dann nichts geprüft.
                 $request->merge(['date' => $day->toDateString()])->validate(['date' => [new NotInLockedMonth]]);
@@ -135,7 +135,7 @@ class QuickBookController extends Controller {
         });
 
         return redirect()->route('today.show', array_filter(['date' => $data['date'] ?? null]))
-            ->with('status', __('time_entry.suggestion.booked', ['count' => $booked]));
+            ->with('status', trans_choice('time_entry.suggestion.booked', $booked));
     }
 
     /** Projekt über Sqid auflösen, strikt organisationsgescopet (404 bei fremd). */

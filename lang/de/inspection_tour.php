@@ -23,7 +23,7 @@ return [
     'none_selected' => 'Bitte mindestens einen offenen Prüftermin wählen.',
     'unavailable' => 'Die Tourenplanung ist für Ihre Organisation nicht aktiv; Prüfertouren sind erst mit dem Modul Planung möglich.',
     'plan' => 'Tour planen',
-    'planned' => ':count Prüfungen als Tour geplant.',
+    'planned' => ':count Prüfung als Tour geplant.|:count Prüfungen als Tour geplant.',
     'entry_title' => 'Prüfung :profile – :asset',
     'entry_content' => 'Prüftermin aus der Prüfertour, fällig am :due.',
 ];

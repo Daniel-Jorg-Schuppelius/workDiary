@@ -19,6 +19,7 @@ use App\Models\Inventory\{StockMovement, StockValuation, StockValuationLayer, Wa
 use App\Models\Platform\Organization;
 use App\Services\Inventory\{InventoryLedger, InventoryValuationManager, ManualStockReceipt, ValuationMethodResolver, ValuationService};
 use App\Settings\SettingsRegistry;
+use App\Support\Database\DeadlockRetry;
 use CommonToolkit\Enums\CurrencyCode;
 use CommonToolkit\Helper\Data\NumberHelper;
 use CommonToolkit\ValueObjects\Decimal;
@@ -142,7 +143,7 @@ final class CheckValuationBookCommand extends Command {
             }
 
             return $added;
-        });
+        }, DeadlockRetry::ATTEMPTS);
 
         return NumberHelper::isPositivePrecise($added, self::SCALE) ? "nachgetragen: {$added} (geschätzt)" : 'inzwischen ausgeglichen';
     }
@@ -170,7 +171,7 @@ final class CheckValuationBookCommand extends Command {
             }
 
             return $removed;
-        });
+        }, DeadlockRetry::ATTEMPTS);
         if (! NumberHelper::isPositivePrecise($removed['qty'], self::SCALE)) {
             return 'inzwischen ausgeglichen';
         }
@@ -201,7 +202,7 @@ final class CheckValuationBookCommand extends Command {
             }
 
             return $result;
-        });
+        }, DeadlockRetry::ATTEMPTS);
 
         return match (true) {
             $result === null => 'inzwischen ausgeglichen',

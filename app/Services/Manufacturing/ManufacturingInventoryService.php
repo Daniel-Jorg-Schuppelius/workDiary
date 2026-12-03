@@ -14,12 +14,13 @@ namespace App\Services\Manufacturing;
 
 use App\Enums\Inventory\{ReservationStatus, StockMovementType, StockState};
 use App\Enums\Manufacturing\ProcurementStatus;
-use App\Models\Article\ArticleVariant;
+use App\Models\Article\{Article, ArticleVariant};
 use App\Models\Inventory\{StockMovement, StockReservation, Warehouse};
 use App\Models\Manufacturing\{ManufacturingOrder, ManufacturingOrderMaterial};
 use App\Models\Platform\Organization;
 use App\Models\Procurement\ProcurementRequest;
-use App\Services\Inventory\{InventoryLedger, InventoryValuationManager, ReservationService, SerialService, StockPosting};
+use App\Services\Inventory\{InventoryLedger, InventoryValuationManager, ReservationService, SerialMovements, SerialService, StockPosting};
+use App\Support\Database\DeadlockRetry;
 use App\Support\DecimalQty;
 use CommonToolkit\Enums\{CurrencyCode, RoundingMode};
 use CommonToolkit\Helper\Data\NumberHelper;
@@ -48,6 +49,7 @@ class ManufacturingInventoryService {
         private readonly SerialService $serials,
         private readonly InventoryValuationManager $valuation,
         private readonly ShortageService $shortages,
+        private readonly SerialMovements $serialMovements,
     ) {}
 
     /**
@@ -63,17 +65,21 @@ class ManufacturingInventoryService {
         DB::transaction(function () use ($order, $warehouse): void {
             // Auftrag, dann Materialzeilen gesperrt lesen: zwei Läufe reservierten sonst beide die volle offene Menge.
             $order->newQueryWithoutScopes()->whereKey($order->getKey())->lockForUpdate()->firstOrFail();
+            $wanted = [];
+            $pots = [];
             foreach ($order->materials()->where('is_tool', false)->orderBy('id')->lockForUpdate()->get() as $material) {
                 $open = bcsub($material->target_qty, $material->reserved_qty, self::SCALE);
-                if (bccomp($open, '0', self::SCALE) <= 0) {
-                    continue;
-                }
-
-                $variant = $this->resolveVariant($material->article_id, $material->article_variant_id);
+                $variant = bccomp($open, '0', self::SCALE) > 0 ? $this->resolveVariant($material->article_id, $material->article_variant_id) : null;
                 if ($variant === null) {
-                    continue; // nicht bestandsführend (z. B. Leistung) → keine Reservierung
+                    continue; // gedeckt oder nicht bestandsführend (z. B. Leistung) → keine Reservierung
                 }
+                $wanted[] = [$material, $variant, $open];
+                $pots[] = [$variant, $warehouse];
+            }
+            // Bestand aller Positionen vor der ersten Reservierung: sie hält danach die Audit-Kette.
+            $this->ledger->lockPots($pots);
 
+            foreach ($wanted as [$material, $variant, $open]) {
                 $reservation = $this->reservations->reserveUpToAvailable($variant, $warehouse, $open, source: $order);
 
                 $reserved = $reservation?->openQuantity() ?? '0';
@@ -91,7 +97,7 @@ class ManufacturingInventoryService {
                     $this->recordShortage($order, $material, $variant, $warehouse, $shortage);
                 }
             }
-        });
+        }, DeadlockRetry::ATTEMPTS);
 
         return $order;
     }
@@ -146,7 +152,8 @@ class ManufacturingInventoryService {
         return DB::transaction(function () use ($material, $qty, $allowNegative, $serialIds): ManufacturingOrderMaterial {
             // Materialzeile vor Reservierung und Bestand sperren und neu lesen: Menge und Ist-Kosten schreiben vom jüngsten Stand fort.
             $locked = $material->newQueryWithoutScopes()->whereKey($material->getKey())->lockForUpdate()->firstOrFail();
-            $material->setRawAttributes($locked->getAttributes(), true);
+            // Ohne `sync`: Laravel mischte sonst gemerkte Ist-Kosten (Wertobjekt) des alten Stands wieder ein.
+            $material->setRawAttributes($locked->getAttributes())->syncOriginal();
             $variant = $this->materialVariant($material);
             $order = $material->order;
             $warehouse = $order?->warehouse;
@@ -162,6 +169,7 @@ class ManufacturingInventoryService {
 
             // Eigenbestand geht bewertet nach dem Verfahren der Variante ab (MVP-1710), mit dem Auftrag als Beleg.
             $cost = null;
+            $issued = [];
             $remaining = $qty;
             foreach ($this->materialReservations($material, $variant, $warehouse) as $reservation) {
                 if (bccomp($remaining, '0', self::SCALE) <= 0) {
@@ -171,7 +179,9 @@ class ManufacturingInventoryService {
                 if (bccomp($take, '0', self::SCALE) <= 0) {
                     continue;
                 }
-                $cost = NumberHelper::addPrecise($cost ?? '0', $this->reservations->fulfill($reservation, $take, $order)->costTotal(), self::SCALE);
+                $issue = $this->reservations->fulfill($reservation, $take, $order);
+                $issued = [...$issued, ...$issue];
+                $cost = NumberHelper::addPrecise($cost ?? '0', $issue->costTotal(), self::SCALE);
                 $remaining = bcsub($remaining, $take, self::SCALE);
             }
             if (bccomp($remaining, '0', self::SCALE) > 0 && $variant instanceof ArticleVariant && $warehouse instanceof Warehouse) {
@@ -180,8 +190,10 @@ class ManufacturingInventoryService {
                 $issue = $organization instanceof Organization
                     ? $this->valuation->forVariant($variant, $organization)->issue($variant, $warehouse, $remaining, allowNegative: $allowNegative, source: $order)
                     : $this->ledger->issue($variant, $warehouse, $remaining, allowNegative: $allowNegative, source: $order);
+                $issued = [...$issued, ...$issue];
                 $cost = NumberHelper::addPrecise($cost ?? '0', $issue->costTotal(), self::SCALE);
             }
+            $this->serialMovements->assign($issued, $serials);
 
             // Ist-Kosten aus dem Kostensnapshot des Abgangs (Grundlage der Nachkalkulation): bei FIFO/FEFO
             // die Kosten der verbrauchten Schichten, nicht nur die der nächsten.
@@ -199,7 +211,7 @@ class ManufacturingInventoryService {
             }
 
             return $material;
-        });
+        }, DeadlockRetry::ATTEMPTS);
     }
 
     /**
@@ -213,12 +225,18 @@ class ManufacturingInventoryService {
     public function releaseRemainingReservations(ManufacturingOrder $order): string {
         return DB::transaction(function () use ($order): string {
             $reservations = $this->orderReservations($order)->keyBy('id');
-            foreach ($order->materials()->whereNotNull('stock_reservation_id')->with('reservation')->get() as $material) {
-                $linked = $material->reservation;
-                if ($linked instanceof StockReservation && ! $reservations->has($linked->id)) {
-                    $reservations->put($linked->id, $linked);
+            $linkedIds = $order->materials()->whereNotNull('stock_reservation_id')->whereNotIn('stock_reservation_id', $reservations->keys()->all())->orderBy('id')->pluck('stock_reservation_id')->all();
+            foreach (StockReservation::query()->withoutGlobalScopes()->whereKey($linkedIds)->orderBy('id')->lockForUpdate()->get() as $linked) {
+                $reservations->put($linked->id, $linked);
+            }
+            $reservations->load(['variant', 'warehouse']);
+            $pots = [];
+            foreach ($reservations as $reservation) {
+                if ($reservation->variant instanceof ArticleVariant && $reservation->warehouse instanceof Warehouse) {
+                    $pots[] = [$reservation->variant, $reservation->warehouse];
                 }
             }
+            $this->ledger->lockPots($pots);
 
             $released = '0';
             foreach ($reservations->sortKeys() as $reservation) {
@@ -232,7 +250,7 @@ class ManufacturingInventoryService {
             }
 
             return bcadd($released, '0', self::SCALE);
-        });
+        }, DeadlockRetry::ATTEMPTS);
     }
 
     /**
@@ -241,16 +259,17 @@ class ManufacturingInventoryService {
      * @return Collection<int, StockReservation>
      */
     public function orderReservations(ManufacturingOrder $order, ?ArticleVariant $variant = null, ?Warehouse $warehouse = null): Collection {
-        return StockReservation::query()
-            ->where('organization_id', $order->organization_id)
+        // Nur über den Beleg gesucht: mit Variante und Lager sperrte MariaDB die Reservierungen fremder Aufträge mit (MVP-1944).
+        return StockReservation::query()->withoutGlobalScopes()
             ->where('source_type', $order->getMorphClass())
             ->where('source_id', $order->getKey())
-            ->where('status', ReservationStatus::Active->value)
-            ->when($variant !== null, fn ($q) => $q->where('article_variant_id', $variant?->id))
-            ->when($warehouse !== null, fn ($q) => $q->where('warehouse_id', $warehouse?->id))
             ->orderBy('id')
             ->lockForUpdate()
-            ->get();
+            ->get()
+            ->filter(static fn (StockReservation $reservation): bool => $reservation->status === ReservationStatus::Active
+                && ($variant === null || (int) $reservation->article_variant_id === (int) $variant->id)
+                && ($warehouse === null || (int) $reservation->warehouse_id === (int) $warehouse->id))
+            ->values();
     }
 
     /**
@@ -322,9 +341,14 @@ class ManufacturingInventoryService {
                 $currency = $strategy->averageCost($variant, $warehouse)?->getCurrency() ?? CurrencyCode::Euro;
                 // Bestand vor den früheren Eingängen sperren (Folge Auftrag → Bestand → Buch); receipt() sperrt ihn erneut.
                 $this->ledger->availableForUpdate($variant, $warehouse);
-                $strategy->receipt($variant, $warehouse, $qty, $this->finishedGoodUnitCost($order, $qty), $currency->value, $order->created_by !== null ? (int) $order->created_by : null, $order, type: StockMovementType::FinishedGoodReceipt);
+                if ($order->article->serial_required) {
+                    // Der Nummernzähler am Artikel: receipt() hielte den Artikel sonst erst geteilt, und zwei Lager
+                    // verklemmten sich beim Erzeugen der Nummern.
+                    Article::query()->withoutGlobalScopes()->whereKey($variant->article_id)->lockForUpdate()->first(['id']);
+                }
+                $movement = $strategy->receipt($variant, $warehouse, $qty, $this->finishedGoodUnitCost($order, $qty), $currency->value, $order->created_by !== null ? (int) $order->created_by : null, $order, type: StockMovementType::FinishedGoodReceipt);
             } else {
-                $this->ledger->finishedGoodReceipt($variant, $warehouse, $qty);
+                $movement = $this->ledger->finishedGoodReceipt($variant, $warehouse, $qty);
             }
 
             // Eigenfertigung: für seriennummernpflichtige Erzeugnisse je Stück eine
@@ -333,10 +357,11 @@ class ManufacturingInventoryService {
             if ($article->serial_required) {
                 $count = (int) DecimalQty::positive($qty);
                 if ($count > 0) {
-                    $this->serials->generate($variant, $count, $warehouse, $order, $order->created_by);
+                    // Eine Bewegung über n Stück bleibt eine: Wert, Schicht und Journal ändern sich nicht (MVP-1927).
+                    $this->serialMovements->assign([$movement], $this->serials->generate($variant, $count, $warehouse, $order, $order->created_by));
                 }
             }
-        });
+        }, DeadlockRetry::ATTEMPTS);
     }
 
     /**

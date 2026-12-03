@@ -17,6 +17,7 @@ use App\Enums\Finance\AccountingVoucherState;
 use App\Enums\Invoicing\InvoiceStatus;
 use App\Models\Finance\AccountingVoucher;
 use App\Services\Sales\Contracts\CommissionDocument;
+use App\Support\Tz;
 use CommonToolkit\Enums\CurrencyCode;
 use CommonToolkit\ValueObjects\{Decimal, Money};
 use Illuminate\Support\Carbon;
@@ -97,11 +98,11 @@ final class AccountingVoucherCommissionDocument implements CommissionDocument {
     }
 
     public function earnedOn(): Carbon {
-        return $this->voucher->paid_date !== null ? $this->voucher->paid_date->copy()->startOfDay() : Carbon::today();
+        return $this->voucher->paid_date !== null ? $this->voucher->paid_date->copy()->startOfDay() : Carbon::instance(Tz::today($this->voucher->organization));
     }
 
     public function cancelledOn(): ?Carbon {
-        return AccountingVoucherRevenueSource::state($this->voucher) === AccountingVoucherState::Cancelled ? Carbon::today() : null;
+        return AccountingVoucherRevenueSource::state($this->voucher) === AccountingVoucherState::Cancelled ? Carbon::instance(Tz::today($this->voucher->organization)) : null;
     }
 
     public function isReducing(): bool {

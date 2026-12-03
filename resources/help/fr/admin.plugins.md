@@ -81,3 +81,10 @@ Risques : un plugin désactivé interrompt sa synchronisation – les
 imports/exports et les contrôles de santé sont suspendus jusqu'à sa
 réactivation. Vérifiez l'état de santé après chaque modification de
 la configuration.
+
+Un plugin désactivé ne récupère ni n'envoie plus rien, même sur appel extérieur :
+la réception de documents cloud et la boîte Microsoft 365 attendent, les envois ne
+sont pas suivis, les modifications ne partent pas. Après l'activation, l'exécution
+suivante rattrape documents et e-mails à partir de l'ancien état. Un transfert déjà
+en file d'attente figure comme **Transfert échoué** dans la boîte de rapprochement ;
+vous pouvez l'y renvoyer.

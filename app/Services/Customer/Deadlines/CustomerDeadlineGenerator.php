@@ -18,7 +18,7 @@ use App\Models\Platform\Organization;
 use App\Models\Scopes\OrganizationScope;
 use App\Services\Customer\Deadlines\Contracts\CustomerDeadlineRuleSet;
 use App\Services\Customer\Deadlines\Dto\DeadlineSpec;
-use App\Support\OrganizationContext;
+use App\Support\{OrganizationContext, Tz};
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -60,7 +60,7 @@ final class CustomerDeadlineGenerator {
      */
     public function syncOrganization(Organization $organization, ?CarbonImmutable $today = null): array {
         $totals = ['created' => 0, 'updated' => 0, 'removed' => 0];
-        $years = self::yearsAround($today ?? CarbonImmutable::today());
+        $years = self::yearsAround($today ?? Tz::today());
 
         OrganizationContext::run($organization, function () use ($organization, $years, &$totals): void {
             foreach ($this->ruleSets->enabled($organization) as $ruleSet) {
@@ -87,7 +87,7 @@ final class CustomerDeadlineGenerator {
      * @return array{created: int, updated: int, removed: int}
      */
     public function syncCustomer(Customer $customer, CustomerDeadlineRuleSet $ruleSet, ?array $years = null): array {
-        $years ??= self::yearsAround(CarbonImmutable::today());
+        $years ??= self::yearsAround(Tz::today());
         $expected = $this->expected($customer, $ruleSet, $this->versions($customer, $ruleSet), $years);
 
         return DB::transaction(function () use ($customer, $ruleSet, $years, $expected): array {

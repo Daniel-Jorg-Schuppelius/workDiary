@@ -24,7 +24,7 @@ use App\Services\Billing\DocumentTotalsCalculator;
 use App\Services\DocumentDesign\{DocumentDesignRenderer, IssuerIdentity};
 use App\Services\Invoicing\EInvoice\XRechnungGenerator;
 use App\Settings\SettingsRegistry;
-use App\Support\DocumentLocale;
+use App\Support\{DocumentLocale, Tz};
 use CommonToolkit\Enums\CountryCode;
 use CommonToolkit\Helper\Data\NumberHelper;
 use CommonToolkit\ValueObjects\{Decimal, Money};
@@ -64,7 +64,7 @@ class CustomsInvoicePdfRenderer {
             [
                 'title' => (string) __($commercial ? 'shipping.customs.commercial_invoice' : 'shipping.customs.proforma_invoice'),
                 'number' => $this->number($delivery, $reason),
-                'date' => now()->format('d.m.Y'),
+                'date' => Tz::today()->format('d.m.Y'),
                 'deliveryNoteNumber' => $delivery->deliveryNoteItem?->deliveryNote->number ?? 'LS-' . str_pad((string) $delivery->id, 6, '0', STR_PAD_LEFT),
                 'invoiceNumber' => $commercial ? $invoice?->number : null,
                 'tracking' => $delivery->shipment?->tracking_number,

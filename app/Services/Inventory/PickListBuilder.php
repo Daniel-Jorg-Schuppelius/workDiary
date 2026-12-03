@@ -59,7 +59,7 @@ final class PickListBuilder {
             if ($variant === null || $warehouse === null || bccomp($open, '0', InventoryLedger::SCALE) <= 0) {
                 continue;
             }
-            $requests[] = ['variant' => $variant, 'warehouse' => $warehouse, 'qty' => $open, 'bin' => $reservation->bin];
+            $requests[] = ['variant' => $variant, 'warehouse' => $warehouse, 'qty' => $open, 'bin' => $reservation->bin, 'reserved' => $open];
         }
 
         return $this->fromLines($requests, $source);
@@ -68,7 +68,7 @@ final class PickListBuilder {
     /**
      * Explizite Zeilen (Menge in Basiseinheit; Platz optional).
      *
-     * @param list<array{variant: ArticleVariant, warehouse: Warehouse, qty: string, bin?: WarehouseBin|null}> $lines
+     * @param list<array{variant: ArticleVariant, warehouse: Warehouse, qty: string, bin?: WarehouseBin|null, reserved?: string}> $lines  `reserved`: für diesen Auftrag schon reservierte Menge
      */
     public function fromLines(array $lines, ?Model $source = null): PickList {
         $result = [];
@@ -94,7 +94,7 @@ final class PickListBuilder {
                         $lot,
                         $lotQty,
                         (string) ($variant->article->base_unit ?? ''),
-                        $lotAvailable ?? $this->availableAt($variant, $warehouse, $place),
+                        $lotAvailable ?? $this->availableAt($variant, $warehouse, $place, $place?->id === $bin?->id ? ($line['reserved'] ?? '0') : '0'),
                     );
                 }
             }
@@ -195,10 +195,13 @@ final class PickListBuilder {
     }
 
     /** @return numeric-string */
-    private function availableAt(ArticleVariant $variant, Warehouse $warehouse, ?WarehouseBin $bin): string {
-        return $bin === null
+    private function availableAt(ArticleVariant $variant, Warehouse $warehouse, ?WarehouseBin $bin, string $ownReserved): string {
+        $free = $bin === null
             ? $this->ledger->available($variant, $warehouse)
             : $this->ledger->availableInBin($variant, $warehouse, $bin);
+
+        // Die eigene Reservierung ist für diesen Auftrag da und fehlt ihm nicht.
+        return Decimal::of($free, InventoryLedger::SCALE)->plus(Decimal::of($ownReserved, InventoryLedger::SCALE))->getValue();
     }
 
     /** Sortierung Lager → Platz (sort_order, ohne Platz zuletzt) → Charge FEFO → SKU. */

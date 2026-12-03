@@ -19,13 +19,14 @@ use App\Models\Finance\{CashEntry, CashRegister};
 use App\Models\Invoicing\{IncomingEInvoice, Invoice};
 use App\Models\Platform\{Organization, User};
 use App\Models\Travel\Expense;
-use App\Services\Accounting\{AccountingProfileService, ChartOfAccountsService, FiscalYearService, JournalService};
+use App\Services\Accounting\{AccountingProfileService, ChartOfAccountsService, EntrySource, FiscalYearService, JournalService};
 use App\Services\Accounting\Posting\{PostingInboxService, PostingSourceRegistry};
 use App\Settings\SettingScope;
 use App\Support\{MorphMap, Setting};
 use Carbon\CarbonImmutable;
 use CommonToolkit\Enums\CurrencyCode;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
@@ -199,6 +200,53 @@ class AccountingInboxTest extends TestCase {
 
         $this->expectException(ValidationException::class);
         $this->inbox()->prepare($this->org, $proposal, $this->admin);
+    }
+
+    /** MVP-1948: die Seite nennt Rolle und Konto der Regel, die Kennung bleibt Hinweis. */
+    public function test_the_inbox_names_the_rules_instead_of_their_identifiers(): void {
+        $this->salesRules();
+        $this->invoice();
+        $tag = AccountingPostingRule::query()->where('role', PostingAccountRole::Revenue->value)->sole()->versionTag();
+
+        // Ohne Wahl gilt der laufende Monat.
+        $this->travelTo('2026-02-10 09:00:00');
+        $html = (string) $this->actingAs($this->admin)
+            ->get(route('finance.accounting.inbox.index'))
+            ->assertOk()
+            ->assertSee('Erlös → Konto 8400 (Fassung 1)')
+            ->assertSee('Forderung → Konto 1400 (Fassung 1)')
+            ->getContent();
+
+        $this->assertStringContainsString('title="', $html);
+        $this->assertStringNotContainsString($tag, strip_tags($html));
+    }
+
+    public function test_the_entry_names_its_source_and_links_it(): void {
+        $this->salesRules();
+        $invoice = $this->invoice();
+        $entry = $this->inbox()->prepare($this->org, $this->proposalFor(PostingSourceKind::SalesInvoice, $invoice), $this->admin);
+
+        $html = (string) $this->actingAs($this->admin)->get(route('finance.accounting.journal.show', $entry))->assertOk()
+            ->assertSee('Ausgangsrechnung RE-2026-001')
+            ->assertSee(route('invoices.show', $invoice), false)
+            ->getContent();
+        $this->assertStringNotContainsString($entry->source_key, strip_tags($html));
+        $this->assertStringContainsString('title="' . $entry->source_key . '"', $html);
+
+        // Ohne Leserecht an der Rechnung bleibt die Bezeichnung, der Verweis entfällt.
+        Gate::before(static fn ($user, string $ability): ?bool => $ability === 'view' ? false : null);
+        $this->assertNull(app(EntrySource::class)->of($entry->refresh())['url'] ?? null);
+    }
+
+    public function test_entries_without_an_adapter_are_named_too(): void {
+        $recurring = new AccountingEntry(['source_key' => 'recurring:4:2026-03', 'document_reference' => 'Miete']);
+        $reversal = new AccountingEntry(['source_key' => 'reversal:9']);
+        $other = new AccountingEntry(['source_key' => 'demo:accounting:1']);
+
+        $this->assertSame('Wiederkehrende Buchung Miete', app(EntrySource::class)->of($recurring)['label'] ?? null);
+        $this->assertSame('Storno', app(EntrySource::class)->of($reversal)['label'] ?? null);
+        $this->assertSame('Anderer Vorgang', app(EntrySource::class)->of($other)['label'] ?? null);
+        $this->assertNull(app(EntrySource::class)->of(new AccountingEntry()));
     }
 
     public function test_the_same_source_is_only_prepared_once(): void {

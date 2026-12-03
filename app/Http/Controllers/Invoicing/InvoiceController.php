@@ -25,6 +25,7 @@ use App\Models\Project\Project;
 use App\Services\Invoicing\{DunningService, InvoiceIssueException, InvoiceIssueService, PlaceOfSupplyResolver};
 use App\Services\Invoicing\InvoiceGenerator;
 use App\Services\UI\DateRangeContext;
+use App\Support\Tz;
 use CommonToolkit\Enums\CountryCode;
 use CommonToolkit\Helper\Data\{CryptoHelper, NumberHelper, StringHelper};
 use Illuminate\Contracts\View\View;
@@ -360,7 +361,7 @@ class InvoiceController extends Controller {
             'nextLevel' => $nextLevel,
             'defaultTo' => $invoice->customer->primaryContact()['email'] ?? $invoice->customer->email ?? '',
             'defaultFee' => $step['fee'] > 0 ? NumberHelper::toUSFormat($step['fee'], 2) : null,
-            'defaultPayUntil' => now()->addDays($step['pay_days'])->toDateString(),
+            'defaultPayUntil' => Tz::today($invoice->organization)->addDays($step['pay_days'])->toDateString(),
             'interest' => $interest,
             'aiUsable' => $aiUsable,
             'aiText' => $aiText,
@@ -531,7 +532,7 @@ class InvoiceController extends Controller {
         Gate::authorize('pay', $invoice);
         $invoice->update([
             'status' => InvoiceStatus::Paid,
-            'paid_on' => now(),
+            'paid_on' => Tz::today($invoice->organization),
         ]);
 
         return redirect()->route('invoices.show', $invoice)->with('status', __('Rechnung bezahlt.'));

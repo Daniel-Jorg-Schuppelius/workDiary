@@ -47,7 +47,7 @@
     <x-date-range layout="split" from-name="starts_on" to-name="ends_on"
                   :from-label="__('accounting.recurring.field.starts_on')"
                   :to-label="__('accounting.recurring.field.ends_on')"
-                  :from="old('starts_on', $template?->starts_on?->toDateString() ?? now()->toDateString())"
+                  :from="old('starts_on', $template?->starts_on?->toDateString() ?? \App\Support\Tz::today()->toDateString())"
                   :to="old('ends_on', $template?->ends_on?->toDateString() ?? '')" />
 
     {{-- Buchungszeilen der Vorlage (MVP-1558): mehrzeilig mit Steuerkennzeichen und Gegenpartei. --}}

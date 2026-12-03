@@ -262,7 +262,7 @@ return [
         'mentioned_hint' => 'L’azienda compare nel testo di queste fatture — probabilmente un cliente finale di questo partner. Un clic apre l’assegnazione come cliente finale di questo partner.',
         'mentioned_title' => 'Citato nel testo della fattura',
         'flash' => [
-            'assigned' => ':count abbonamenti assegnati.',
+            'assigned' => ':count abbonamento assegnato.|:count abbonamenti assegnati.',
         ],
     ],
     'link' => [
@@ -1167,7 +1167,7 @@ return [
         ],
         'flash' => [
             'product_saved' => 'Prodotto di licenza «:name» salvato.',
-            'batch_created' => 'Pacchetto con :count licenze creato.',
+            'batch_created' => 'Pacchetto con :count licenza creato.|Pacchetto con :count licenze creato.',
             'batch_deleted' => 'Pacchetto eliminato.',
             'imported' => '{1} Una chiave applicata.|[2,*] :count chiavi applicate.',
             'keys_saved' => '{0} :license: nessuna modifica.|{1} :license: una chiave salvata.|[2,*] :license: :count chiavi salvate.',

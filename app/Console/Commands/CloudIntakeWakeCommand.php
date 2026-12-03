@@ -54,7 +54,7 @@ class CloudIntakeWakeCommand extends Command {
             $woken++;
 
             $result = $runner->run($connection);
-            if (in_array($result['status'], ['not_runnable', 'locked'], true)) {
+            if (in_array($result['status'], ['not_runnable', 'locked', 'switched_off'], true)) {
                 continue;
             }
 

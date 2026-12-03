@@ -19,6 +19,7 @@ use App\Models\Platform\{Organization, User};
 use App\Services\Delegation\Contracts\DelegableWork;
 use App\Services\WorkQueue\Contracts\WorkItemSource;
 use App\Services\WorkQueue\Dto\WorkItem;
+use App\Support\Tz;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Gate;
@@ -72,7 +73,7 @@ final class AssignedEntryWorkItemSource implements DelegableWork, WorkItemSource
             if (! $gate->allows('view', $entry)) {
                 continue;
             }
-            $due = $entry->due_date ?? $entry->planned_at;
+            $due = $entry->due_date ?? Tz::toLocal($entry->planned_at);
             yield new WorkItem(
                 source: $this->key(),
                 key: $entry->getMorphClass() . ':' . $entry->id,

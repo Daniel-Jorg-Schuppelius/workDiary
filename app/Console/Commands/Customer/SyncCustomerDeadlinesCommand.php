@@ -15,6 +15,7 @@ namespace App\Console\Commands\Customer;
 use App\Console\Concerns\IteratesOrganizations;
 use App\Models\Platform\Organization;
 use App\Services\Customer\Deadlines\CustomerDeadlineGenerator;
+use App\Support\Tz;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Command;
 
@@ -34,11 +35,11 @@ class SyncCustomerDeadlinesCommand extends Command {
     protected $description = 'Erzeugt und aktualisiert die Kundenfristen aus den Regelsätzen (Feature 197)';
 
     public function handle(CustomerDeadlineGenerator $generator): int {
-        $today = CarbonImmutable::parse((string) ($this->option('date') ?? 'today'))->startOfDay();
+        $fixed = $this->option('date') !== null ? CarbonImmutable::parse((string) $this->option('date'))->startOfDay() : null;
         $totals = ['created' => 0, 'updated' => 0, 'removed' => 0];
 
-        $failures = $this->forEachOrganization(function (Organization $organization) use ($generator, $today, &$totals): void {
-            foreach ($generator->syncOrganization($organization, $today) as $key => $count) {
+        $failures = $this->forEachOrganization(function (Organization $organization) use ($generator, $fixed, &$totals): void {
+            foreach ($generator->syncOrganization($organization, $fixed ?? Tz::today($organization)) as $key => $count) {
                 $totals[$key] += $count;
             }
         });

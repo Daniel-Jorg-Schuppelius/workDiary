@@ -20,6 +20,7 @@ use App\Models\Inventory\StockSerial;
 use App\Models\Material\MaterialUsage;
 use App\Services\Asset\AssetComponentService;
 use App\Support\{ErrorText, Sqid};
+use App\Support\Tz;
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
@@ -114,7 +115,7 @@ class AssetComponentController extends Controller {
 
         $component->forceFill([
             'status' => AssetComponentStatus::Removed,
-            'removed_on' => now()->toDateString(),
+            'removed_on' => Tz::today()->toDateString(),
         ])->save();
 
         return back()->with('status', __('asset.components.removed'));

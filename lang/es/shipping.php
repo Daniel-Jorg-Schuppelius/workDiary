@@ -18,6 +18,7 @@ return [
     'secret_hint' => 'La contraseña y la clave API se almacenan cifradas y no se vuelven a mostrar. Déjelas vacías al editar para mantener los valores guardados.',
     'connections_heading' => 'Conexiones existentes',
     'no_connections' => 'Aún no hay ninguna conexión de transportista configurada.',
+    'carrier_switched_off' => 'El complemento :carrier está desactivado. Actívelo antes de crear etiquetas o seguir envíos.',
 
     'field' => [
         'carrier' => 'Transportista',

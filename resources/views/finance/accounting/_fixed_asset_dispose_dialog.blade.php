@@ -24,7 +24,7 @@
 
     <x-input-field name="disposed_on" type="date" required
                    :label="__('accounting.fixed_assets.field.disposed_on')"
-                   :value="old('disposed_on', now()->toDateString())" />
+                   :value="old('disposed_on', \App\Support\Tz::today()->toDateString())" />
 
     <x-select-field name="disposal_kind" :label="__('accounting.fixed_assets.field.disposal_kind')" required>
         @foreach (\App\Enums\Finance\FixedAssetDisposalKind::cases() as $kind)

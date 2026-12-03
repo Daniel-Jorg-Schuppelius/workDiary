@@ -262,7 +262,7 @@ return [
         'mentioned_hint' => 'The company appears in the text of these invoices — probably an end customer of this partner. Click opens the assignment as an end customer of this partner.',
         'mentioned_title' => 'Named in invoice text',
         'flash' => [
-            'assigned' => ':count subscriptions assigned.',
+            'assigned' => ':count subscription assigned.|:count subscriptions assigned.',
         ],
     ],
     'link' => [
@@ -1167,7 +1167,7 @@ return [
         ],
         'flash' => [
             'product_saved' => 'License product “:name” saved.',
-            'batch_created' => 'Package with :count licenses created.',
+            'batch_created' => 'Package with :count license created.|Package with :count licenses created.',
             'batch_deleted' => 'Package deleted.',
             'imported' => '{1} One key applied.|[2,*] :count keys applied.',
             'keys_saved' => '{0} :license: no change.|{1} :license: one key saved.|[2,*] :license: :count keys saved.',

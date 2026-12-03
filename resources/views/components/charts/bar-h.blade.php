@@ -132,8 +132,8 @@
                         {{ $point['x'] }}
                     @endif
                 </td>
-                <td class="text-right tabular-nums">{{ $point['y'] }}</td>
-                @if ($hasSecond)<td class="text-right tabular-nums">{{ $point['y2'] ?? '—' }}</td>@endif
+                <td class="text-right tabular-nums">{{ \App\Support\ChartBucket::number($point['y']) }}</td>
+                @if ($hasSecond)<td class="text-right tabular-nums">{{ \App\Support\ChartBucket::number($point['y2'] ?? '—') }}</td>@endif
             </tr>
         @endforeach
     </x-slot:rows>

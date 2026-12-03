@@ -54,4 +54,15 @@ return [
     'flash_stock_issued' => 'Salida de almacén contabilizada y asignada como coste de material.',
     'book_to_customer' => 'Cliente de los costes de material',
     'no_customer' => '— Sin cliente —',
+    // Entnahme mit Seriennummern (MVP-1937)
+    'serial_stock' => 'Artículos con número de serie',
+    'serial_stock_hint' => 'Elija el artículo para indicar los números de serie de las piezas retiradas.',
+    'return_title' => 'Devolver al almacén',
+    'return_legend' => '¿Qué números vuelven?',
+    'return_hint' => 'Solo las piezas marcadas vuelven al almacén. Los costes de material bajan en consecuencia.',
+    'return_none' => 'Ningún número de esta retirada sigue en poder del cliente.',
+    'confirm_delete_serials' => '¿Eliminar la asignación? Todos los números que siguen en poder del cliente vuelven al almacén.',
+    'flash_returned' => 'Un número de serie devuelto al almacén.|:count números de serie devueltos al almacén.',
+    'error_serial_not_returnable' => 'Este número no pertenece a esta retirada o ya no está en poder del cliente. Vuelva a cargar el diálogo.',
+    'error_return_lots' => 'Esta retirada procede de varios lotes y solo puede devolverse completa.',
 ];

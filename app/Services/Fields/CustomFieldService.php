@@ -23,7 +23,9 @@ use App\Models\Project\Project;
 use App\Models\Sales\Lead;
 use App\Models\Supplier\Supplier;
 use App\Support\MorphMap;
+use Closure;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -125,18 +127,25 @@ class CustomFieldService {
             'subject_alias' => $alias,
             'version' => 0,
         ]);
-        $changed = ! $definition->exists || $definition->schema->toArray() !== $schema->toArray();
+        $previous = $definition->exists ? $definition->schema : new FieldSchema([]);
+        $changed = ! $definition->exists || $previous->toArray() !== $schema->toArray();
         $definition->schema = $schema;
         $definition->is_active = $active;
         if ($changed) {
             $definition->version = (int) $definition->version + 1;
         }
         $toggled = $definition->exists && $definition->isDirty('is_active');
-        $definition->save();
-        unset($this->schemas[$organization->id . ':' . $alias]);
-        if ($changed || $toggled) {
-            $this->refreshSearchTexts((int) $organization->id, $alias);
-        }
+        $namedKeys = array_values(array_filter(array_map(static fn (mixed $row): string => is_array($row) ? trim((string) ($row['key'] ?? '')) : '', $rows)));
+
+        DB::transaction(function () use ($definition, $organization, $alias, $previous, $schema, $changed, $toggled, $namedKeys): void {
+            $definition->save();
+            unset($this->schemas[$organization->id . ':' . $alias]);
+            if ($changed || $toggled) {
+                $this->refreshValues((int) $organization->id, $alias, $changed
+                    ? fn (FieldValues $values): FieldValues => RetiredFieldValues::rebase($previous, $schema, $values, $namedKeys, $this->extensions)
+                    : null);
+            }
+        });
 
         return $definition;
     }
@@ -144,19 +153,26 @@ class CustomFieldService {
     public function setActive(CustomFieldDefinition $definition, bool $active): void {
         $definition->update(['is_active' => $active]);
         unset($this->schemas[$definition->organization_id . ':' . $definition->subject_alias]);
-        $this->refreshSearchTexts((int) $definition->organization_id, $definition->subject_alias);
+        $this->refreshValues((int) $definition->organization_id, $definition->subject_alias);
     }
 
-    /** Suchtext aller Wertesätze eines Trägers neu bilden — Bezeichnungen und Optionstexte können sich geändert haben. */
-    private function refreshSearchTexts(int $organizationId, string $alias): void {
+    /**
+     * Alle Wertesätze eines Trägers nachführen: Werte entfernter und zurückgekehrter
+     * Felder ($rebase) und der Suchtext — Bezeichnungen und Optionstexte können sich
+     * geändert haben. Ohne Audit je Datensatz; die Änderung steht an der Feldliste.
+     *
+     * @param  (Closure(FieldValues): FieldValues)|null  $rebase
+     */
+    private function refreshValues(int $organizationId, string $alias, ?Closure $rebase = null): void {
         $schema = $this->schemaFor($alias, $organizationId);
         CustomFieldValue::query()->withoutGlobalScopes()
             ->where('organization_id', $organizationId)
             ->where('subject_type', $alias)
-            ->chunkById(200, function ($rows) use ($schema): void {
+            ->chunkById(200, function ($rows) use ($schema, $rebase): void {
                 foreach ($rows as $row) {
                     /** @var CustomFieldValue $row */
-                    $row->forceFill(['search_text' => $this->searchText($schema, $row->values)])->saveQuietly();
+                    $values = $rebase !== null ? $rebase($row->values) : $row->values;
+                    $row->forceFill(['values' => $values, 'search_text' => $this->searchText($schema, $values)])->saveQuietly();
                 }
             });
     }
@@ -193,7 +209,8 @@ class CustomFieldService {
 
     /**
      * Werte eines Trägers schreiben. Ohne aktives Schema bleibt der Wertesatz
-     * stehen: Abschalten blendet die Werte nur aus.
+     * stehen: Abschalten blendet die Werte nur aus. Was die Feldliste nicht
+     * führt, bleibt ebenfalls gespeichert ({@see RetiredFieldValues}).
      *
      * @param  array<string, mixed>  $input
      */
@@ -203,7 +220,8 @@ class CustomFieldService {
             return null;
         }
         $definition = $this->definition((int) $subject->getAttribute('organization_id'), MorphMap::alias($subject::class));
-        $values = FieldValues::normalize($schema, $input, $this->extensions);
+        $stored = $subject->customFieldValue()->first()->values ?? new FieldValues;
+        $values = RetiredFieldValues::keep($schema, $stored, FieldValues::normalize($schema, $input, $this->extensions));
         $row = $subject->customFieldValue()->updateOrCreate([], [
             'organization_id' => $subject->getAttribute('organization_id'),
             'values' => $values,

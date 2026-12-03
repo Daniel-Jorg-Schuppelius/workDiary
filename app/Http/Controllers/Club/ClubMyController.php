@@ -18,7 +18,7 @@ use App\Models\Calendar\Event;
 use App\Models\Club\{ClubAttendanceRecord, ClubExamCandidate, ClubExamOffer, ClubGroup, ClubGroupMembership, ClubMember, ClubMemberGrade, ClubNotification};
 use App\Services\Club\{ClubAttendanceService, ClubEventService, ClubExamService, ClubGradeCertificatePdfRenderer, ClubGradingService, ClubGroupService, ClubMatchService, ClubPortalContext, ClubPortalSubject};
 use App\Services\UI\DateRangeContext;
-use App\Support\Sqid;
+use App\Support\{Sqid, Tz};
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\{RedirectResponse, Request, Response};
@@ -102,14 +102,14 @@ class ClubMyController extends Controller {
         abort_unless($subject->allows(ClubGuardianPermission::Register), 403);
         abort_unless($this->openGroups($subject->member)->contains(fn (ClubGroup $open): bool => $open->is($group)), 404);
 
-        app(ClubGroupService::class)->request($group, $subject->member, CarbonImmutable::today(), $this->authUser(), (string) __('club.note.self_request'));
+        app(ClubGroupService::class)->request($group, $subject->member, Tz::today(), $this->authUser(), (string) __('club.note.self_request'));
 
         return redirect()->route('club.my.index')->with('success', __('club.my.flash.group_requested', ['group' => $group->name]));
     }
 
     /** @return \Illuminate\Support\Collection<int, ClubGroupMembership> */
     private function groupMemberships(ClubMember $member) {
-        $today = CarbonImmutable::today();
+        $today = Tz::today();
 
         return ClubGroupMembership::query()
             ->where('club_member_id', $member->id)
@@ -150,7 +150,7 @@ class ClubMyController extends Controller {
         abort_if($offer === null, 404);
 
         $grading = app(ClubGradingService::class);
-        $current = $grading->currentGrade($subject->member, $offer->system()->firstOrFail(), CarbonImmutable::today());
+        $current = $grading->currentGrade($subject->member, $offer->system()->firstOrFail(), Tz::today());
         $currentRank = $current?->grade->rank ?? -1;
         $target = $offer->targetGrades->first(fn($grade): bool => $grade->rank > $currentRank);
         if ($target === null) {
@@ -238,7 +238,7 @@ class ClubMyController extends Controller {
                 'payments' => \App\Models\Club\ClubFeePayment::query()->where('club_fee_account_id', $account->id)->with('claim:id,number')->orderByDesc('paid_on')->limit(24)->get(),
             ]);
 
-        return view('club.my.fees', ['accounts' => $accounts, 'hasSubjects' => $this->context->hasSubjects($this->authUser()), 'today' => CarbonImmutable::today()]);
+        return view('club.my.fees', ['accounts' => $accounts, 'hasSubjects' => $this->context->hasSubjects($this->authUser()), 'today' => Tz::today()]);
     }
 
     public function feePdf(\App\Models\Club\ClubFeeClaim $claim): Response {
@@ -276,7 +276,7 @@ class ClubMyController extends Controller {
         if (! $grading->isEnabled($member->organization)) {
             return collect();
         }
-        $today = CarbonImmutable::today();
+        $today = Tz::today();
 
         return \App\Models\Club\ClubGradingSystem::query()->where('is_active', true)->orderBy('name')->get()
             ->map(function (\App\Models\Club\ClubGradingSystem $system) use ($grading, $member, $today): array {

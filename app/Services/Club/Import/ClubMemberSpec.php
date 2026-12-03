@@ -20,6 +20,7 @@ use App\Services\Club\ClubMemberService;
 use App\Services\Import\{ImportOutcome, ValidationIssue};
 use App\Services\Import\Specs\AbstractEntitySpec;
 use App\Services\Import\Specs\Concerns\ParsesLocalDateTime;
+use App\Support\Tz;
 use CommonToolkit\Helper\Data\EmailHelper;
 use Throwable;
 
@@ -147,7 +148,7 @@ class ClubMemberSpec extends AbstractEntitySpec {
         if (($row['member_no'] ?? null) !== null && (int) $row['member_no'] < 1) {
             $issues[] = new ValidationIssue(ImportErrorCode::OutOfRange, 'member_no', (string) __('club.error.member_no_invalid'));
         }
-        if (($row['birth_date'] ?? null) !== null && $row['birth_date'] > now()->toDateString()) {
+        if (($row['birth_date'] ?? null) !== null && $row['birth_date'] > Tz::today()->toDateString()) {
             $issues[] = new ValidationIssue(ImportErrorCode::OutOfRange, 'birth_date', (string) __('import.error.format.date'));
         }
 

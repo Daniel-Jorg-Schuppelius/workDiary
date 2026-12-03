@@ -138,7 +138,7 @@ class DataTransferController extends Controller {
         }
 
         return redirect()->route('admin.data.download', $run)
-            ->with('success', __(':count Datensätze exportiert.', ['count' => $run->rows_total]));
+            ->with('success', trans_choice(':count Datensatz exportiert.|:count Datensätze exportiert.', $run->rows_total));
     }
 
     public function download(Request $request, ExportRun $export): StreamedResponse {

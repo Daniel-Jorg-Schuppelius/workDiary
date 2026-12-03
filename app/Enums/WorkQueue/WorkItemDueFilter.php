@@ -25,15 +25,19 @@ enum WorkItemDueFilter: string implements HasLabel {
     case Week = 'week';
     case None = 'none';
 
+    /** Kalendertage wie {@see WorkItemUrgency::for()}. */
     public function matches(?CarbonImmutable $dueAt, CarbonImmutable $now): bool {
         if ($dueAt === null) {
             return $this === self::None;
         }
 
+        $due = $dueAt->toDateString();
+        $today = $now->toDateString();
+
         return match ($this) {
-            self::Overdue => $dueAt->lt($now->startOfDay()),
-            self::Today => $dueAt->isSameDay($now),
-            self::Week => $dueAt->gte($now->startOfDay()) && $dueAt->lte($now->endOfWeek(CarbonImmutable::SUNDAY)),
+            self::Overdue => $due < $today,
+            self::Today => $due === $today,
+            self::Week => $due >= $today && $due <= $now->endOfWeek(CarbonImmutable::SUNDAY)->toDateString(),
             self::None => false,
         };
     }

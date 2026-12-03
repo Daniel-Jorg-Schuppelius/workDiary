@@ -269,7 +269,7 @@ return [
             'unblocked' => 'Número de serie desbloqueado.',
             'scrapped' => 'Número de serie desechado.',
             'scrapped_in_stock' => 'Número de serie desechado. El stock no cambia: dé de baja la unidad, por ejemplo con el inventario.',
-            'captured' => ':count números de serie registrados en el almacén :warehouse.',
+            'captured' => ':count número de serie registrado en el almacén :warehouse.|:count números de serie registrados en el almacén :warehouse.',
         ],
         'error' => [
             'not_blocked' => 'El número de serie :serial no está bloqueado (estado: :status).',
@@ -284,16 +284,16 @@ return [
             'numbers_hint' => 'Un número por línea, además de la selección.',
             'none' => 'En este almacén no hay ningún número de serie de esta variante «En stock».',
             'more' => 'Se muestran :shown de :total números. Introduzca los demás abajo.',
-            'surplus' => 'Atención: hay :serials números en stock, pero el stock es solo de :stock. Algunos números pertenecen a entregas anteriores. Compare el número en el dispositivo.',
+            'surplus' => 'Atención: hay :serials número en stock, pero el stock es solo de :stock. Quizá pertenece a una entrega anterior. Compare el número en el dispositivo.|Atención: hay :serials números en stock, pero el stock es solo de :stock. Algunos números pertenecen a entregas anteriores. Compare el número en el dispositivo.',
             'error' => [
                 'whole_qty' => 'Los artículos con número de serie obligatorio solo salen en unidades enteras.',
                 'unknown' => 'Al menos un número de serie elegido no se conoce. Abra de nuevo el diálogo y vuelva a elegir.',
                 'unknown_numbers' => 'No registrados para esta variante: :numbers. Compruebe la escritura o registre los números con «Registrar números de serie».',
                 'not_here' => 'El número de serie :serial no está como esta variante en el almacén :warehouse.',
                 'status' => 'El número de serie :serial no se puede entregar (estado: :status).',
-                'too_many' => 'Hay :chosen números de serie elegidos, pero la cantidad es solo :qty.',
-                'too_few' => 'Hay :chosen números de serie elegidos, se necesitan :qty. Si falta un número en la lista, regístrelo con «Registrar números de serie».',
-                'missing' => 'En el almacén :warehouse solo hay :available números de serie entregables, se necesitan :qty. Registre los que faltan con «Registrar números de serie» y entregue después.',
+                'too_many' => 'Hay :chosen número de serie elegido, pero la cantidad es solo :qty.|Hay :chosen números de serie elegidos, pero la cantidad es solo :qty.',
+                'too_few' => 'Hay :chosen número de serie elegido, se necesitan :qty. Si falta un número en la lista, regístrelo con «Registrar números de serie».|Hay :chosen números de serie elegidos, se necesitan :qty. Si falta un número en la lista, regístrelo con «Registrar números de serie».',
+                'missing' => 'En el almacén :warehouse solo hay :available número de serie entregable, se necesitan :qty. Registre los que faltan con «Registrar números de serie» y entregue después.|En el almacén :warehouse solo hay :available números de serie entregables, se necesitan :qty. Registre los que faltan con «Registrar números de serie» y entregue después.',
             ],
         ],
         'capture' => [
@@ -301,7 +301,7 @@ return [
             'numbers' => 'Números de serie',
             'numbers_hint' => 'Un número por línea. Un número ya conocido pasa a este almacén.',
             'error' => [
-                'exceeds_stock' => 'Registra :count números, pero en el almacén :warehouse solo hay :stock unidades de esta variante.',
+                'exceeds_stock' => 'Registra :count número, pero las existencias de esta variante en el almacén :warehouse son solo :stock.|Registra :count números, pero las existencias de esta variante en el almacén :warehouse son solo :stock.',
                 'other_variant' => 'El número de serie :serial pertenece a otra variante de este artículo.',
                 'status' => 'El número de serie :serial no se puede registrar aquí (estado: :status). Las unidades entregadas vuelven con una devolución; las bloqueadas deben desbloquearse primero.',
             ],
@@ -374,10 +374,17 @@ return [
             'kept_local' => 'Conflicto cerrado — se mantienen las existencias locales.',
             'compensated' => 'Conflicto compensado — contraasiento registrado.',
         ],
+        // Schlüssel sind die Werte von IntegrationInboxItem::OUTBOX_* (MVP-1929).
+        'outcome' => [
+            'not_executed' => 'Con seguridad no llegó al sistema externo.',
+            'unclear' => 'No está claro si la transferencia llegó. Compruébelo en el sistema externo antes de un contraasiento.',
+        ],
         'error' => [
             'wrong_type' => 'Esta acción no existe para este tipo de conflicto.',
             'already_resolved' => 'El conflicto ya está resuelto.',
             'serial_in_stock' => 'El número de serie :serial ha vuelto a entrar desde este asiento. Un contraasiento lo pondría dos veces en el stock. Mantenga el estado local o corrija el stock manualmente.',
+            'serial_gone' => 'El número de serie :serial ya no está en este almacén (estado: :status). Un contraasiento daría salida a la pieza por segunda vez. Mantenga el estado local o corrija el stock manualmente.',
+            'serial_delivered_again' => 'El número de serie :serial ha salido entretanto a un cliente con otra entrega. Un contraasiento daría entrada a una pieza que no está en el almacén. Mantenga el estado local o corrija el stock manualmente.',
         ],
     ],
 

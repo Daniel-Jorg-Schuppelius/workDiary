@@ -15,6 +15,7 @@ namespace App\Plugins\Zammad\Observers;
 use App\Models\Integration\ExternalReference;
 use App\Models\Project\Task;
 use App\Models\Time\TimeEntry;
+use App\Plugins\Support\PluginTenantGate;
 use App\Plugins\Zammad\Models\ZammadConnection;
 use App\Plugins\Zammad\Services\ZammadOutboxDispatcher;
 use App\Plugins\Zammad\ZammadPlugin;
@@ -39,7 +40,7 @@ class ZammadTimeEntryObserver {
             ->where('organization_id', $timeEntry->organization_id)
             ->get()
             ->first(static fn (ZammadConnection $c): bool => $c->pushesTime());
-        if (! $connection instanceof ZammadConnection) {
+        if (! $connection instanceof ZammadConnection || PluginTenantGate::switchedOff(ZammadPlugin::ID, (int) $timeEntry->organization_id)) {
             return;
         }
 

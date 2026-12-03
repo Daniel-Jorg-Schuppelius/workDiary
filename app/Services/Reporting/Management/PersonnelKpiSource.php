@@ -18,6 +18,7 @@ use App\Services\Licensing\FeatureFlagResolver;
 use App\Services\Reporting\Contracts\ManagementKpiSource;
 use App\Services\Reporting\Dto\ManagementKpi;
 use App\Services\Reporting\{QualificationMatrixBuilder, SicknessReportBuilder};
+use App\Support\Tz;
 use Carbon\{Carbon, CarbonImmutable};
 
 /**
@@ -74,7 +75,7 @@ final class PersonnelKpiSource implements ManagementKpiSource {
         }
         $matrix = $this->qualifications->matrix(
             $this->qualifications->users(fn ($q) => $q->where('users.organization_id', $organization->id)),
-            Carbon::today(),
+            Carbon::instance(Tz::today()),
         );
         if ($matrix['assignments'] === 0) {
             return [];

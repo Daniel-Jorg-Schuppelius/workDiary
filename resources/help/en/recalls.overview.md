@@ -37,6 +37,17 @@ affected deliveries. Activating creates one item per delivery (per number
 for serial numbers); optionally, stock within the scope that has not yet
 been delivered is blocked. Cancelling lifts exactly these blocks again.
 
+## Recalling a part
+
+A recall can also concern a part. If the part was installed with its serial
+number in a production order, the record also names the devices from that
+order: delivered devices become items, devices in stock are blocked on
+request. The column “Affected because” says which part with which number is
+the reason. If an order made several devices, all of them count as affected,
+because it is open which one contains the part. Narrowing down by serial
+numbers then refers to the numbers of the parts. The recall does not find
+installed parts without a serial number.
+
 ## Inform customers and returns
 
 "Notify customers" sends every affected customer an email with product

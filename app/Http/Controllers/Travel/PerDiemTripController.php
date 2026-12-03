@@ -19,8 +19,7 @@ use App\Models\Platform\User;
 use App\Models\Project\Project;
 use App\Models\Travel\{PerDiemDay, PerDiemTrip, TravelLog};
 use App\Services\Expense\{PerDiemEligibilityChecker, PerDiemTripService};
-use App\Support\SortableQuery;
-use Carbon\CarbonImmutable;
+use App\Support\{SortableQuery, Tz};
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Support\Facades\{Auth, Gate};
 use Illuminate\Support\Str;
@@ -95,7 +94,7 @@ class PerDiemTripController extends Controller {
 
         return view('per-diem-trips._form_dialog', [
             'trip' => null,
-            'date' => CarbonImmutable::today()->toDateString(),
+            'date' => Tz::today()->toDateString(),
             'eligibility' => null,
         ] + $this->formData());
     }
@@ -132,7 +131,7 @@ class PerDiemTripController extends Controller {
 
         return view('per-diem-trips._form_dialog', [
             'trip' => $perDiemTrip,
-            'date' => $perDiemTrip->started_at->toDateString(),
+            'date' => Tz::day($perDiemTrip->started_at)->toDateString(),
             'eligibility' => $this->eligibility->check($perDiemTrip),
         ] + $this->formData());
     }
@@ -193,7 +192,7 @@ class PerDiemTripController extends Controller {
         $perDiemTrip->load(['days', 'user:id,name,email', 'project:id,name', 'customer:id,name']);
 
         $slug = Str::slug($perDiemTrip->location ?: 'reise');
-        $date = $perDiemTrip->started_at->format('Y-m-d');
+        $date = Tz::day($perDiemTrip->started_at)->toDateString();
         $filename = sprintf('verpflegungspauschale-%s-%s-%d.pdf', $date, $slug ?: 'reise', $perDiemTrip->id);
 
         // View→PDF über den zentralen Renderer (C15; Vollaudit 2026-07, N27) — design-frei.

@@ -19,6 +19,7 @@ use App\Models\Diary\DiaryEntry;
 use App\Models\Integration\IntegrationInboxItem;
 use App\Models\Mail\EmailConnection;
 use App\Models\Platform\{Organization, User};
+use App\Plugins\Support\PluginTenantGate;
 use App\Services\Communication\Mail\MailToCommunicationNote;
 use App\Services\Document\Mail\MailAttachmentsToDms;
 use App\Services\Integration\InboxActionService;
@@ -28,7 +29,7 @@ use App\Services\Licensing\ModuleStatusResolver;
 use App\Services\Mail\Contracts\MailboxTransport;
 use App\Services\Mail\{MailIntakeService, MailboxCursor, MailboxGateway, MailboxTransports, ParsedMessage};
 use App\Services\ServiceTicket\Mail\MailToServiceTicket;
-use App\Support\{ErrorText, SqidEncoder};
+use App\Support\{ErrorText, SqidEncoder, Tz};
 use Illuminate\Http\{JsonResponse, RedirectResponse, Request};
 use Illuminate\Support\{Carbon, Str};
 use Illuminate\Support\Facades\{Artisan, DB};
@@ -76,7 +77,7 @@ class MailAdminController extends Controller {
             'transport' => $transport,
             'folder' => 'INBOX',
             'active' => true,
-            'fetch_since' => Carbon::today(),
+            'fetch_since' => Tz::today(),
         ]);
         $connection->organization_id = $organization->id;
 
@@ -144,7 +145,7 @@ class MailAdminController extends Controller {
         $connection = $this->owned($admin, $connection);
 
         $data = $request->validate([
-            'fetch_since' => ['required', 'date', 'before_or_equal:today'],
+            'fetch_since' => ['required', 'date', 'before_or_equal:' . Tz::today()->toDateString()],
         ]);
 
         $connection->forceFill([
@@ -187,7 +188,15 @@ class MailAdminController extends Controller {
         // Request lief in den PHP-Timeout; der Worker hat Retry und Laufzeitbudget.
         Artisan::queue('mail:poll', ['--organization' => (string) $organization->id]);
 
-        return back()->with('success', __('mail.flash.polled'));
+        $off = EmailConnection::query()->where('organization_id', $organization->id)->where('active', true)->orderBy('id')->get()
+            ->map(static fn (EmailConnection $connection): ?MailboxTransport => $connection->usesImap() ? null : app(MailboxTransports::class)->get((string) $connection->transport))
+            ->filter(static fn (?MailboxTransport $transport): bool => $transport !== null && PluginTenantGate::switchedOff($transport->pluginId(), (int) $organization->id))
+            ->map(static fn (?MailboxTransport $transport): string => (string) __('mail.error.transport_switched_off', ['transport' => $transport?->label() ?? '']))
+            ->unique();
+
+        return $off->isEmpty()
+            ? back()->with('success', __('mail.flash.polled'))
+            : back()->with('warning', $off->implode(' '));
     }
 
     /** Löst einen zugeordneten Mail-Inbox-Eintrag als Kommunikationsnotiz auf. */
@@ -451,7 +460,7 @@ class MailAdminController extends Controller {
             'mailbox_address' => ['nullable', 'email', 'max:190'],
             'folder' => ['required', 'string', 'max:190'],
             'processed_folder' => ['nullable', 'string', 'max:190', 'different:folder'],
-            'fetch_since' => ['nullable', 'date', 'before_or_equal:today'],
+            'fetch_since' => ['nullable', 'date', 'before_or_equal:' . Tz::today()->toDateString()],
             'active' => ['nullable', 'boolean'],
             'einvoice_intake' => ['nullable', 'boolean'],
             'callreport_intake' => ['nullable', 'boolean'],
@@ -473,7 +482,7 @@ class MailAdminController extends Controller {
             'mailbox_address' => $imap || ! filled($data['mailbox_address'] ?? null) ? null : mb_strtolower(trim((string) $data['mailbox_address'])),
             'folder' => trim((string) $data['folder'], " \t/") ?: 'INBOX',
             'processed_folder' => filled($data['processed_folder'] ?? null) ? trim((string) $data['processed_folder'], " \t/") : null,
-            'fetch_since' => filled($data['fetch_since'] ?? null) ? Carbon::parse((string) $data['fetch_since'])->startOfDay() : ($connection->fetch_since ?? Carbon::today()),
+            'fetch_since' => filled($data['fetch_since'] ?? null) ? Carbon::parse((string) $data['fetch_since'])->startOfDay() : ($connection->fetch_since ?? Tz::today()),
             'active' => (bool) ($data['active'] ?? false),
             'einvoice_intake' => (bool) ($data['einvoice_intake'] ?? false),
             'callreport_intake' => (bool) ($data['callreport_intake'] ?? false),

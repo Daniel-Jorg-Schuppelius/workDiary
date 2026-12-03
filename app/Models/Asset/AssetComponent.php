@@ -17,6 +17,7 @@ use App\Models\Article\Article;
 use App\Models\Concerns\{Auditable, BelongsToOrganization, HasSqid};
 use App\Models\Inventory\StockSerial;
 use App\Models\Material\MaterialUsage;
+use App\Support\Tz;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
@@ -104,7 +105,7 @@ class AssetComponent extends Model {
     public function isDue(?\Carbon\CarbonInterface $reference = null): bool {
         $due = $this->dueOn();
 
-        return $this->isInstalled() && $due !== null && $due->lessThanOrEqualTo($reference ?? Carbon::today());
+        return $this->isInstalled() && $due !== null && $due->lessThanOrEqualTo($reference ?? Tz::today());
     }
 
     /**

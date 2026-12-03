@@ -67,7 +67,7 @@ class TenderService {
             ->whereNotIn('status', ApplicationRequirementStatus::settled())
             ->count();
         if ($openRequired > 0) {
-            throw new \RuntimeException((string) __(':count Pflicht-Unterlagen sind noch offen.', ['count' => $openRequired]));
+            throw new \RuntimeException((string) trans_choice(':count Pflicht-Unterlage ist noch offen.|:count Pflicht-Unterlagen sind noch offen.', $openRequired));
         }
 
         return DB::transaction(function () use ($opportunity, $channel, $note, $actor): ApplicationSubmission {

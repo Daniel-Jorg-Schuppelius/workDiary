@@ -31,6 +31,7 @@ use App\Services\Fields\FieldDefinition;
 use App\Services\ServicePlan\Dto\ServiceKey;
 use App\Services\ServicePlan\{ServicePlanCatalog, ServicePlanCells};
 use App\Support\Period\PeriodKey;
+use App\Support\Tz;
 use Carbon\CarbonImmutable;
 use CommonToolkit\Helper\Data\{DateHelper, StringHelper};
 use Illuminate\Support\Facades\{DB, Validator};
@@ -483,7 +484,7 @@ final class ServicePlanListImporter {
             return false;
         }
         $responsible = $responsibleId !== null ? User::query()->find($responsibleId) : $current?->responsible;
-        $validFrom = $current === null ? CarbonImmutable::create($year, 1, 1) ?? CarbonImmutable::today() : CarbonImmutable::today();
+        $validFrom = $current === null ? CarbonImmutable::create($year, 1, 1) ?? Tz::today() : Tz::today();
         try {
             $this->profiles->save($customer, $ruleSet, $merged, $validFrom, $responsible instanceof User ? $responsible : null, $actor);
         } catch (ValidationException) {

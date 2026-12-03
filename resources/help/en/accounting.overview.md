@@ -146,3 +146,5 @@ organization keeps, or has kept, local accounting.
 
 **Permission:** viewing with **View accounting**; template, import and all
 changes to accounts and tax codes with **Set up accounting**.
+
+**Tax rate and tax code:** For an outgoing invoice with tax, the tax code must match the tax rate of the document. If the code of the revenue rule does not match, the posting inbox uses the one of the tax rule. If none matches, the invoice stays open and shows the reason; then choose a matching code for this rate in the posting rules. Invoices without tax (reverse charge, export, small business) are not affected.

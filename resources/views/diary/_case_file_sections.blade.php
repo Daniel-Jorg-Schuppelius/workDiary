@@ -365,7 +365,7 @@
         <tbody>
             @foreach ($timelineItems as $item)
                 <tr>
-                    <td>{{ $item->occurredAt?->fdatetime() ?? '—' }}</td>
+                    <td>{{ $item->displayedAt() }}</td>
                     <td>{{ $item->title }}</td>
                     <td>{{ $item->actor ?? __('timeline.actor_system') }}</td>
                     <td>{{ $item->summary ?? '—' }}</td>

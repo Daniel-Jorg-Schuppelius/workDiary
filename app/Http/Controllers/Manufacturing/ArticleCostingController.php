@@ -15,7 +15,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Article\Article;
 use App\Models\Manufacturing\ManufacturingOrder;
 use App\Services\Manufacturing\ManufacturingCostingService;
-use App\Support\CsvExport;
+use App\Support\{CsvExport, Tz};
 use Carbon\CarbonImmutable;
 use CommonToolkit\Helper\Data\NumberHelper;
 use Illuminate\Http\{Request, Response};
@@ -40,8 +40,8 @@ class ArticleCostingController extends Controller {
 
         // Default: die letzten zwölf Monate — Nachkalkulation ist rückblickend.
         [$from, $to] = $this->resolveRangeWithDefault($request, static fn(): array => [
-            CarbonImmutable::today()->subYear()->addDay()->startOfDay(),
-            CarbonImmutable::today()->endOfDay(),
+            Tz::today()->subYear()->addDay(),
+            Tz::today()->endOfDay(),
         ]);
 
         $result = $this->costing->costingForArticle((int) $article->id, $from, $to);

@@ -20,6 +20,7 @@ use App\Models\Sales\{Lead, LeadIntake};
 use App\Services\Attachments\FileAttacher;
 use App\Services\Sales\Intake\{IntakeKeys, IntakePackages, LeadIntakePdfRenderer, LeadIntakeService, LeadIntakeVisibility};
 use App\Support\{ErrorText, SortableQuery};
+use App\Support\Tz;
 use Carbon\CarbonImmutable;
 use CommonToolkit\Helper\Data\DateHelper;
 use Illuminate\Http\{RedirectResponse, Request, Response};
@@ -60,7 +61,7 @@ final class LeadIntakeController extends Controller {
         } elseif ($status === 'open') {
             $query->whereIn('stage', LeadIntakeStage::openValues());
         } elseif ($status === 'refresh') {
-            $query->whereNotNull('refresh_due_on')->where('refresh_due_on', '<', \App\Support\Query\DateRange::dayAfter(CarbonImmutable::today()->addDays(30)));
+            $query->whereNotNull('refresh_due_on')->where('refresh_due_on', '<', \App\Support\Query\DateRange::dayAfter(Tz::today()->addDays(30)));
         }
         [$sort, $dir] = SortableQuery::resolve($request, ['updated_at', 'refresh_due_on', 'stage'], 'updated_at', 'desc');
         $intakes = $query->orderBy($sort, $dir)->orderByDesc('id')->paginate(25)->withQueryString();
@@ -325,7 +326,7 @@ final class LeadIntakeController extends Controller {
     public function updateRelationship(Request $request, Customer $customer): RedirectResponse {
         $this->assertSameOrganization($customer);
         Gate::authorize('endRelationship', LeadIntake::class);
-        $data = $request->validate(['relationship_ended_on' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:today']]);
+        $data = $request->validate(['relationship_ended_on' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:' . Tz::today()->toDateString()]]);
         $parsed = isset($data['relationship_ended_on']) ? DateHelper::parseFlexible((string) $data['relationship_ended_on']) : null;
 
         $count = $this->intakes->endRelationship($customer, $parsed !== null ? CarbonImmutable::instance($parsed)->startOfDay() : null, $this->authUser());

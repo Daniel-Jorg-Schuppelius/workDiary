@@ -12,14 +12,14 @@ declare(strict_types=1);
 
 namespace App\Services\Isms\DeadlineScans;
 
-use App\Enums\Isms\RiskStatus;
+use App\Enums\Isms\{NormConformityStatus, RiskStatus};
 use App\Enums\Notification\NotificationEvent;
-use App\Models\Isms\{IsmsCertificate, IsmsCorrectiveAction, IsmsRisk, IsmsRiskAssessment, IsmsSupplierAssessment, IsmsVulnerability};
+use App\Models\Isms\{IsmsCertificate, IsmsCorrectiveAction, IsmsNormStatus, IsmsRisk, IsmsRiskAssessment, IsmsSupplierAssessment, IsmsVulnerability};
 use App\Models\Platform\User;
 use App\Services\Isms\ConformityService;
 use App\Services\Notification\DeadlineScans\{AbstractDeadlineScan, DeadlineScanOptions};
 use App\Services\Notification\NotificationDispatcher;
-use Illuminate\Support\Carbon;
+use App\Support\Tz;
 
 /**
  * ISMS-Fristen (Features 044/046): Zertifikate, Korrekturmaßnahmen,
@@ -49,12 +49,15 @@ class IsmsDeadlineScans extends AbstractDeadlineScan {
      * melden (Vorlauf --expiring-days).
      */
     private function scanCertificates(NotificationDispatcher $dispatcher, DeadlineScanOptions $options): int {
-        $expired = $this->conformity->expireOverdue();
+        $expired = 0;
+        foreach (IsmsNormStatus::query()->withoutGlobalScopes()->where('status', NormConformityStatus::Certified->value)->distinct()->orderBy('organization_id')->pluck('organization_id') as $organizationId) {
+            $expired += $this->inZone($organizationId) ? $this->conformity->expireOverdue((int) $organizationId) : 0;
+        }
         if ($expired > 0) {
             $options->info(sprintf('%d Konformitätsstatus auf „Zertifikat abgelaufen" gesetzt.', $expired));
         }
 
-        $today = Carbon::today();
+        $today = Tz::today();
         $expiringDays = $options->expiringDays;
 
         return $this->runScan($dispatcher, [
@@ -91,7 +94,7 @@ class IsmsDeadlineScans extends AbstractDeadlineScan {
      * Abgrenzung: isms_risks.review_due_on wird NICHT gescannt — nur assessment.valid_until.
      */
     private function scanRiskAssessments(NotificationDispatcher $dispatcher, int $expiringDays): int {
-        $today = Carbon::today();
+        $today = Tz::today();
 
         // Nur der jüngste freigegebene Netto-Stand je Risiko — ältere (abgelöste) dürfen kein Review anstoßen.
         $latestApprovedNetIds = IsmsRiskAssessment::query()

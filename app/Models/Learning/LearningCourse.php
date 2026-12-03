@@ -17,6 +17,7 @@ use App\Models\Hr\Qualification;
 use App\Models\Platform\{Organization, User};
 use App\Models\Training\TrainingCourse;
 use App\Support\Query\DateRange;
+use App\Support\Tz;
 use Database\Factories\Learning\LearningCourseFactory;
 use Illuminate\Database\Eloquent\{Builder, Model};
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -256,7 +257,7 @@ class LearningCourse extends Model {
      * Selbsteinschreibung — eine Zuweisung durch die Verwaltung bleibt frei.
      */
     public function isAvailableOn(?Carbon $day = null): bool {
-        $day = ($day ?? Carbon::now())->toDateString();
+        $day = ($day ?? Tz::today())->toDateString();
 
         if ($this->available_from !== null && $this->available_from->toDateString() > $day) {
             return false;
@@ -291,7 +292,7 @@ class LearningCourse extends Model {
      * @return Builder<self>
      */
     public function scopeAvailable(Builder $query, ?Carbon $day = null): Builder {
-        $day = ($day ?? Carbon::now())->toDateString();
+        $day = ($day ?? Tz::today())->toDateString();
 
         return $query
             ->where(fn (Builder $q) => $q->whereNull('available_from')->orWhere('available_from', '<', DateRange::dayAfter($day)))

@@ -173,7 +173,7 @@ return [
             'none_message' => 'There are no orders of this entry type in :period.',
             'summary' => ':count orders in :from, :creatable of them new for :to.',
             'limit' => 'At most :limit orders are processed at once.',
-            'submit' => 'Create :count orders',
+            'submit' => 'Create :count order|Create :count orders',
             'column' => [
                 'source' => 'Order',
                 'target' => 'New period',

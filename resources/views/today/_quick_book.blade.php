@@ -97,7 +97,7 @@
                     <input type="hidden" name="blocks[{{ $i }}][ended_at]" value="{{ $b['ended_at']->toIso8601String() }}">
                     <input type="hidden" name="blocks[{{ $i }}][project]" value="{{ $b['project']->sqid }}">
                 @endforeach
-                <x-button type="submit" size="sm" icon="done_all">{{ __('time_entry.suggestion.book_all', ['count' => count($suggested)]) }}</x-button>
+                <x-button type="submit" size="sm" icon="done_all">{{ trans_choice('time_entry.suggestion.book_all', count($suggested)) }}</x-button>
             </form>
         @endif
     </x-card>

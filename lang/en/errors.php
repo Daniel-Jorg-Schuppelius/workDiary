@@ -24,6 +24,8 @@ return [
     ],
 
     // HTTP error pages (041-P0, MVP-053)
+    'busy' => 'These data are being changed by another operation right now. Please try again in a moment.',
+
     'request_id' => 'Request ID',
     'report_problem' => 'Report a problem',
     '404' => [

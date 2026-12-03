@@ -34,7 +34,7 @@
             </select>
             @error('user_id')<p class="text-error text-sm">{{ $message }}</p>@enderror
         </div>
-        <x-input-field name="checked_at" type="date" :label="__('Geprüft am')" required :value="old('checked_at', now()->format('Y-m-d'))" />
+        <x-input-field name="checked_at" type="date" :label="__('Geprüft am')" required :value="old('checked_at', \App\Support\Tz::today()->format('Y-m-d'))" />
         <x-input-field name="license_classes" :label="__('Führerscheinklassen (z. B. B, BE)')" maxlength="60" :value="old('license_classes', '')" />
         <x-input-field name="license_valid_until" type="date" :label="__('Führerschein gültig bis (falls befristet)')" :value="old('license_valid_until', '')" />
         <div class="fieldset" style="grid-column: span 2;">

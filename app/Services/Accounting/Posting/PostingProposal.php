@@ -54,6 +54,11 @@ final class PostingProposal {
         return $this->blockers === [] && $this->lines !== [];
     }
 
+    /** @return list<string> Kennungen der Regelfassungen (`rule:<id>@v<fassung>`, `asset:<id>`) */
+    public function ruleTags(): array {
+        return array_values(array_filter(explode(',', (string) $this->ruleVersion), static fn (string $tag): bool => $tag !== ''));
+    }
+
     /** @return numeric-string */
     public function debitTotal(): string {
         return NumberHelper::sumPrecise(array_map(static fn (PostingProposalLine $line): string => $line->debit, $this->lines), 2, RoundingMode::HalfUp);

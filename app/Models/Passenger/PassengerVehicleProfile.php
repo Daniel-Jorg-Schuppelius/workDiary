@@ -15,6 +15,7 @@ namespace App\Models\Passenger;
 use App\Enums\Passenger\RideOperationMode;
 use App\Models\Concerns\{Auditable, BelongsToOrganization, HasSqid};
 use App\Models\Fleet\Vehicle;
+use App\Support\Tz;
 use Illuminate\Database\Eloquent\Factories\{Factory, HasFactory};
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -98,7 +99,7 @@ class PassengerVehicleProfile extends Model {
      * @return list<string>
      */
     public function expiredProofs(?\DateTimeInterface $date = null): array {
-        $day = Carbon::instance($date instanceof \DateTimeInterface ? $date : now())->startOfDay();
+        $day = Carbon::instance($date instanceof \DateTimeInterface ? $date : Tz::today())->startOfDay();
         $expired = [];
 
         foreach ([

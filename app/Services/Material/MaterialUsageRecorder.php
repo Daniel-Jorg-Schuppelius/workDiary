@@ -19,6 +19,7 @@ use App\Models\Project\Project;
 use App\Models\Time\Timesheet;
 use App\Services\Material\Contracts\MaterialStockBooking;
 use App\Services\Timesheet\TimesheetResolver;
+use App\Support\Database\DeadlockRetry;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\{DB, Gate};
 use Illuminate\Validation\ValidationException;
@@ -59,11 +60,12 @@ final class MaterialUsageRecorder {
         }
 
         return DB::transaction(function () use ($timesheet, $data, $actor, $allowNegative): MaterialUsage {
+            $this->stock->lock([$this->draft((int) $timesheet->organization_id, $data)]);
             $usage = $timesheet->materialUsages()->create($data);
             $this->stock->sync($usage, $actor, $allowNegative);
 
             return $usage->refresh();
-        });
+        }, DeadlockRetry::ATTEMPTS);
     }
 
     /**
@@ -75,11 +77,13 @@ final class MaterialUsageRecorder {
      */
     public function recordForDay(User $user, Project $project, CarbonImmutable $day, array $data): MaterialUsage {
         return DB::transaction(function () use ($user, $project, $day, $data): MaterialUsage {
+            // Vor dem Stundenzettel: ein neu angelegter schreibt schon eine Audit-Zeile.
+            $this->stock->lock([$this->draft((int) $project->organization_id, $data)]);
             [$timesheet] = $this->timesheets->openOrCreate($project, (int) $user->id, $day);
             Gate::forUser($user)->authorize('update', $timesheet);
 
             return $this->record($timesheet, $data, $user);
-        });
+        }, DeadlockRetry::ATTEMPTS);
     }
 
     /**
@@ -97,19 +101,25 @@ final class MaterialUsageRecorder {
         }
 
         return DB::transaction(function () use ($usage, $data, $actor, $allowNegative): MaterialUsage {
-            $usage->update($data);
+            // Zeile gesperrt neu lesen: ein wiederholter Durchlauf hielte die Änderung sonst für schon gespeichert.
+            // Ohne `sync`: Laravel mischte sonst die gemerkten Wertobjekte (Menge, Geld) des alten Stands wieder ein.
+            $usage->setRawAttributes($usage->newQueryWithoutScopes()->whereKey($usage->getKey())->lockForUpdate()->firstOrFail()->getAttributes())->syncOriginal();
+            $usage->fill($data);
+            $this->stock->lock([$usage]);
+            $usage->save();
             $this->stock->sync($usage, $actor, $allowNegative);
 
             return $usage->refresh();
-        });
+        }, DeadlockRetry::ATTEMPTS);
     }
 
     /** Löschen bucht den abgebuchten Bestand zurück. */
     public function delete(MaterialUsage $usage, ?User $actor): void {
         DB::transaction(function () use ($usage, $actor): void {
             $this->stock->release($usage, $actor);
-            $usage->delete();
-        });
+            // Frisch gelesen: an der übergebenen Zeile bliebe „gelöscht“ stehen, wenn der Durchlauf sich wiederholt.
+            $usage->newQueryWithoutScopes()->whereKey($usage->getKey())->first()?->delete();
+        }, DeadlockRetry::ATTEMPTS);
     }
 
     /**
@@ -118,11 +128,27 @@ final class MaterialUsageRecorder {
      */
     public function deleteTimesheet(Timesheet $timesheet, ?User $actor): void {
         DB::transaction(function () use ($timesheet, $actor): void {
-            foreach ($timesheet->materialUsages()->get() as $usage) {
+            // Verbräuche, dann ihr Bestand in fester Folge, dann der Zettel.
+            $usages = $timesheet->materialUsages()->lockForUpdate()->get();
+            $this->stock->lock($usages);
+            foreach ($usages as $usage) {
                 $this->stock->release($usage, $actor);
             }
-            $timesheet->delete();
-        });
+            $timesheet->newQueryWithoutScopes()->whereKey($timesheet->getKey())->first()?->delete();
+        }, DeadlockRetry::ATTEMPTS);
+    }
+
+    /**
+     * Der Verbrauch, soweit er den berührten Bestand bestimmt.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function draft(int $organizationId, array $data): MaterialUsage {
+        return (new MaterialUsage())->forceFill([
+            'organization_id' => $organizationId,
+            'material_id' => ! empty($data['material_id']) ? (int) $data['material_id'] : null,
+            'article_variant_id' => ! empty($data['article_variant_id']) ? (int) $data['article_variant_id'] : null,
+        ]);
     }
 
     /**

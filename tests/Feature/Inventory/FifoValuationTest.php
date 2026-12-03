@@ -70,7 +70,7 @@ final class FifoValuationTest extends TestCase {
 
         $strategy = app(InventoryValuationManager::class)->forVariant($this->variant->fresh(), $this->organization);
 
-        $this->assertInstanceOf(FifoValuationService::class, $strategy);
+        $this->assertSame(ValuationMethod::Fifo, $strategy->method());
     }
 
     public function test_manager_resolves_method_per_organization(): void {

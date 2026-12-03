@@ -75,3 +75,10 @@ benötigen einen Organisationskontext.
 Risiken: Ein deaktiviertes Plugin stellt seine Synchronisation ein –
 Importe/Exporte und Health-Checks pausieren, bis es reaktiviert ist.
 Prüfen Sie nach jeder Konfigurationsänderung den Health-Status.
+
+Ein abgeschaltetes Plugin holt und sendet nichts mehr, auch nicht auf Zuruf
+von außen: Der Cloud-Dokumenteingang und das Microsoft-365-Postfach warten,
+Sendungen werden nicht verfolgt, Änderungen gehen nicht hinaus. Nach dem
+Einschalten holt der nächste Lauf Dokumente und Mails ab dem alten Stand nach.
+War eine Übertragung schon eingereiht, steht sie als **Gescheiterte
+Übertragung** in der Zuordnungs-Inbox; Sie können sie dort erneut senden.

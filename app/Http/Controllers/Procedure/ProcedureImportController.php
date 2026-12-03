@@ -104,6 +104,6 @@ class ProcedureImportController extends Controller {
             return $template;
         });
 
-        return redirect()->route('procedures.edit', $template)->with('success', __('procedure.import.done', ['count' => count($steps)]));
+        return redirect()->route('procedures.edit', $template)->with('success', trans_choice('procedure.import.done', count($steps)));
     }
 }

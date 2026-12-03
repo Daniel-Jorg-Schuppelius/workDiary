@@ -51,7 +51,7 @@ return [
     'deviation' => [
         'running_title' => 'Patrol “:route” deviates',
         'late_line' => '“:label” outside the window (:delta min)',
-        'missed_line' => ':count due checkpoints without a scan',
+        'missed_line' => ':count due checkpoint without a scan|:count due checkpoints without a scan',
         'overdue_title' => 'Patrol “:route” not finished',
         'overdue_line' => 'Planned duration of :minutes minutes exceeded (start :start).',
     ],

@@ -111,6 +111,7 @@ return [
         'pcvisit_id' => 'ID d’ordinateur pcvisit',
     ],
     'outbox' => [
+        'badge' => 'Transfert échoué',
         'status' => [
             'pending' => 'En attente',
             'processing' => 'En cours de transfert',
@@ -375,7 +376,7 @@ return [
             'subtitle' => ':source_project → :project',
             'hint' => 'L’aperçu montre les tâches ouvertes de :provider et ce que la première synchronisation en ferait. Rien n’est enregistré avant que vous confirmiez l’import.',
             'confirm' => 'Confirmer l’import',
-            'confirm_question' => 'Confirmer l’import ? La synchronisation crée :count tâches ouvertes et les tient ensuite à jour.',
+            'confirm_question' => 'Confirmer l’import ? La synchronisation crée :count tâche ouverte et la tient ensuite à jour.|Confirmer l’import ? La synchronisation crée :count tâches ouvertes et les tient ensuite à jour.',
             'col' => [
                 'remote' => 'Tâche :provider',
                 'action' => 'Lors de la synchronisation',
@@ -431,7 +432,7 @@ return [
             'inventory_link' => 'Changer la gestion des stocks',
             'open_conflicts' => ':count ouverts',
             'changed' => 'Souveraineté des données mise à jour.',
-            'changed_conflicts' => 'Souveraineté des données mise à jour. :count conflits ouverts restent dans la boîte de réception des intégrations.',
+            'changed_conflicts' => 'Souveraineté des données mise à jour. :count conflit ouvert reste dans la boîte de réception des intégrations.|Souveraineté des données mise à jour. :count conflits ouverts restent dans la boîte de réception des intégrations.',
             'invalid_owner' => 'Ce système ne peut pas écrire ce domaine.',
             'hint_conflicts' => 'Lors du changement, les conflits ouverts restent dans la boîte de réception des intégrations. Si la nouvelle gestion autorise la voie d’écriture, la prochaine synchronisation les ferme d’elle-même ; sinon, reprenez-les ou écartez-les là.',
         ],

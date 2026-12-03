@@ -111,6 +111,7 @@ return [
         'pcvisit_id' => 'pcvisit-Computer-ID',
     ],
     'outbox' => [
+        'badge' => 'Gescheiterte Übertragung',
         'status' => [
             'pending' => 'Ausstehend',
             'processing' => 'In Übertragung',
@@ -375,7 +376,7 @@ return [
             'subtitle' => ':source_project → :project',
             'hint' => 'Die Vorschau zeigt die offenen Aufgaben aus :provider und was der erste Abgleich damit täte. Es wird nichts gespeichert, bis Sie den Import bestätigen.',
             'confirm' => 'Import bestätigen',
-            'confirm_question' => 'Import bestätigen? Der Abgleich legt :count offene Aufgaben an und hält sie danach aktuell.',
+            'confirm_question' => 'Import bestätigen? Der Abgleich legt :count offene Aufgabe an und hält sie danach aktuell.|Import bestätigen? Der Abgleich legt :count offene Aufgaben an und hält sie danach aktuell.',
             'col' => [
                 'remote' => ':provider-Aufgabe',
                 'action' => 'Beim Abgleich',
@@ -431,7 +432,7 @@ return [
             'inventory_link' => 'Bestandsführung umstellen',
             'open_conflicts' => ':count offen',
             'changed' => 'Datenführerschaft aktualisiert.',
-            'changed_conflicts' => 'Datenführerschaft aktualisiert. :count offene Konflikte bleiben im Integrations-Eingang.',
+            'changed_conflicts' => 'Datenführerschaft aktualisiert. :count offener Konflikt bleibt im Integrations-Eingang.|Datenführerschaft aktualisiert. :count offene Konflikte bleiben im Integrations-Eingang.',
             'invalid_owner' => 'Dieses System kann den Bereich nicht schreiben.',
             'hint_conflicts' => 'Beim Wechsel bleiben offene Konflikte im Integrations-Eingang. Lässt die neue Führung den Schreibweg zu, schließt der nächste Abgleich sie selbst; sonst übernehmen oder verwerfen Sie sie dort.',
         ],

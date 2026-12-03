@@ -20,7 +20,7 @@ use App\Services\Licensing\FeatureFlagResolver;
 use App\Services\Reporting\Contracts\ManagementKpiSource;
 use App\Services\Reporting\Dto\ManagementKpi;
 use App\Services\Reporting\EntryTypeLeadTimeBuilder;
-use App\Support\Sqid;
+use App\Support\{Sqid, Tz};
 use Carbon\CarbonImmutable;
 use CommonToolkit\Helper\Data\NumberHelper;
 
@@ -53,7 +53,7 @@ final class LeadTimeKpiSource implements ManagementKpiSource {
         if (! $this->features->routeEnabled('reports.entry-types') || ! ($viewer->isAdmin() || $viewer->can(Permission::ReportView->value))) {
             return [];
         }
-        $until = CarbonImmutable::today();
+        $until = Tz::today($organization);
         $since = $until->subMonthsNoOverflow(12)->addDay();
         $excluded = array_values(Customer::query()->where('organization_id', $organization->id)->where('exclude_from_reports', true)->pluck('id')->map(static fn ($id): int => (int) $id)->all());
         $rows = array_slice($this->leadTimes->build((int) $organization->id, $since, $until, $excluded), 0, self::MAX_TYPES);

@@ -18,6 +18,7 @@ use App\Enums\User\Permission;
 use App\Models\AssetCompliance\AssetComplianceAssignment;
 use App\Models\Platform\User;
 use App\Support\Query\DateRange;
+use App\Support\Tz;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Gate;
 
@@ -72,7 +73,7 @@ class AssetComplianceWidget extends Widget {
         $assignments = AssetComplianceAssignment::query()
             ->active()
             ->whereNotNull('next_due_on')
-            ->where('next_due_on', '<', DateRange::dayAfter(now()->addDays(self::WINDOW_DAYS)))
+            ->where('next_due_on', '<', DateRange::dayAfter(Tz::today()->addDays(self::WINDOW_DAYS)))
             ->with(['asset:id,name', 'profile:id,name'])
             ->orderBy('next_due_on')
             ->limit(50)

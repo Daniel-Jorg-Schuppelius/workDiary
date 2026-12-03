@@ -18,6 +18,7 @@ use App\Models\Diary\DiaryEntry;
 use App\Models\Platform\{Organization, Team, User};
 use App\Services\Flextime\FlexCalculator;
 use App\Support\Query\DateRange;
+use App\Support\Tz;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection;
 
@@ -36,7 +37,7 @@ final class CapacityPlanningService {
      * @return list<array{team: ?Team, members: int, weeks: list<array{start: CarbonImmutable, capacity: int, demand: int, utilization: ?int}>}>
      */
     public function plan(Organization $organization, int $weeks = self::DEFAULT_WEEKS): array {
-        $start = CarbonImmutable::now()->startOfWeek();
+        $start = Tz::today($organization)->startOfWeek();
         $teams = Team::query()->where('organization_id', $organization->id)->with(['members' => fn ($q) => $q->whereNull('deactivated_at')])->orderBy('name')->get();
         $rows = [];
         foreach ($teams as $team) {

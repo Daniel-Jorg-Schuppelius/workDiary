@@ -25,6 +25,7 @@ use App\Plugins\Easybill\EasybillPlugin;
 use App\Services\Invoicing\OutgoingTaxCaseResolver;
 use App\Services\Numbering\Contracts\DocumentIssuer;
 use App\Services\Numbering\Dto\IssuedDocument;
+use App\Support\{OrganizationContext, Tz};
 use Illuminate\Database\Eloquent\Model;
 use InvalidArgumentException;
 use RuntimeException;
@@ -133,7 +134,7 @@ final class EasybillDocumentIssuer implements DocumentIssuer {
             'type' => $type,
             'customer_id' => (int) app(EasybillPlugin::class)->pushContact($customer),
             'ref_id' => $predecessorId !== null ? (int) $predecessorId : null,
-            'document_date' => now()->format('Y-m-d'),
+            'document_date' => Tz::today(OrganizationContext::current())->toDateString(),
             'text' => (string) (match (true) {
                 $document instanceof Quote => $document->terms,
                 $document instanceof Invoice => $document->notes,

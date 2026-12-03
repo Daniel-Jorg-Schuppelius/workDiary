@@ -20,7 +20,7 @@ use App\Models\Finance\{BankAccount, PaymentRun, SepaMandate};
 use App\Models\Platform\User;
 use App\Services\Billing\FinancialFormatsSupport;
 use App\Services\Club\{ClubFeeNoticePdfRenderer, ClubFeePaymentService};
-use App\Support\Sqid;
+use App\Support\{Sqid, Tz};
 use Carbon\CarbonImmutable;
 use Illuminate\Http\{RedirectResponse, Request, Response};
 use Illuminate\Support\Facades\{Auth, Gate};
@@ -48,7 +48,7 @@ class ClubFeePaymentController extends Controller {
             'claim' => $claim,
             'claims' => ClubFeeClaim::query()->where('club_fee_account_id', $account->id)->open()->orderBy('due_on')->get()->filter(fn(ClubFeeClaim $c): bool => $c->openAmount()->isPositive())->values(),
             'methods' => ClubFeePaymentMethod::cases(),
-            'today' => CarbonImmutable::today(),
+            'today' => Tz::today(),
         ]);
     }
 
@@ -67,7 +67,7 @@ class ClubFeePaymentController extends Controller {
         $actor = Auth::user();
         $created = $this->payments->recordPayment($account, $data, $actor);
 
-        return redirect()->route('club.fees.accounts.show', $account)->with('success', __('club.fees.flash.payment_recorded', ['count' => $created->count()]));
+        return redirect()->route('club.fees.accounts.show', $account)->with('success', trans_choice('club.fees.flash.payment_recorded', $created->count()));
     }
 
     public function applyCredit(ClubFeeAccount $account): RedirectResponse {
@@ -76,7 +76,7 @@ class ClubFeePaymentController extends Controller {
         $actor = Auth::user();
         $applied = $this->payments->applyCredit($account, $actor);
 
-        return redirect()->route('club.fees.accounts.show', $account)->with('success', __('club.fees.flash.credit_applied', ['count' => $applied->count()]));
+        return redirect()->route('club.fees.accounts.show', $account)->with('success', trans_choice('club.fees.flash.credit_applied', $applied->count()));
     }
 
     public function chargebackDialog(ClubFeeAccount $account, ClubFeePayment $payment): View {
@@ -116,7 +116,7 @@ class ClubFeePaymentController extends Controller {
             'claim' => $claim,
             'level' => $claim->dunning_level + 1,
             'email' => (string) ($claim->payer_snapshot['email'] ?? $claim->account->email ?? ''),
-            'today' => CarbonImmutable::today(),
+            'today' => Tz::today(),
         ]);
     }
 
@@ -186,7 +186,7 @@ class ClubFeePaymentController extends Controller {
             'bankAccounts' => BankAccount::query()->where('is_active', true)->orderBy('label')->get(),
             'runs' => $this->payments->collectionRuns()->orderByDesc('id')->limit(20)->get(),
             'formatsAvailable' => FinancialFormatsSupport::isAvailable(),
-            'today' => CarbonImmutable::today(),
+            'today' => Tz::today(),
             'canManage' => Gate::allows('create', ClubFeeAccount::class),
         ]);
     }
@@ -207,7 +207,7 @@ class ClubFeePaymentController extends Controller {
         $actor = Auth::user();
         $run = $this->payments->createCollectionRun($bankAccount, $actor, $claimIds, isset($data['execution_date']) ? CarbonImmutable::parse((string) $data['execution_date']) : null);
 
-        return redirect()->route('club.fees.collections.index')->with('success', __('club.fees.flash.collection_created', ['count' => $run->items()->count()]));
+        return redirect()->route('club.fees.collections.index')->with('success', trans_choice('club.fees.flash.collection_created', $run->items()->count()));
     }
 
     public function cancelCollection(PaymentRun $run): RedirectResponse {
@@ -226,7 +226,7 @@ class ClubFeePaymentController extends Controller {
         $actor = Auth::user();
         $count = $this->payments->settleCollectionRun($run, CarbonImmutable::parse((string) $data['paid_on']), $actor);
 
-        return redirect()->route('club.fees.collections.index')->with('success', __('club.fees.flash.collection_settled', ['count' => $count]));
+        return redirect()->route('club.fees.collections.index')->with('success', trans_choice('club.fees.flash.collection_settled', $count));
     }
 
     public function accountSettingsDialog(ClubFeeAccount $account): View {

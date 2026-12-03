@@ -9,7 +9,7 @@
 {{-- Meldebogen Rückruf (MVP-945). Erwartet: $recall, $organization, $stats --}}
 <x-pdf-layout pdf-type="report" :pdf-title="__('recall.authority.pdf_title') . ' ' . $recall->number">
     <h1>{{ __('recall.authority.pdf_title') }} {{ $recall->number }}</h1>
-    <div class="meta">{{ $organization?->name }} · {{ now()->format('d.m.Y') }}</div>
+    <div class="meta">{{ $organization?->name }} · {{ \App\Support\Tz::today()->format('d.m.Y') }}</div>
 
     <h2>{{ __('recall.authority.section.product') }}</h2>
     <table>

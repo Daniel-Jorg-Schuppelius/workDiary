@@ -18,7 +18,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Audit\AuditLog;
 use App\Models\Platform\{Organization, SystemSetting};
 use App\Settings\{SettingDefinition, SettingScope, SettingType, SettingsRegistry};
-use App\Support\{ErrorText, MorphMap};
+use App\Support\{ErrorText, MorphMap, Tz};
 use CommonToolkit\Helper\Data\StringHelper;
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Support\Facades\Gate;
@@ -142,7 +142,7 @@ class SettingsController extends Controller {
         ];
 
         return response()->json($payload, 200, [
-            'Content-Disposition' => 'attachment; filename="settings-' . $scope->value . '-' . now()->format('Ymd_His') . '.json"',
+            'Content-Disposition' => 'attachment; filename="settings-' . $scope->value . '-' . Tz::now()->format('Ymd_His') . '.json"',
         ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     }
 

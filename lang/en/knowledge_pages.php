@@ -408,7 +408,7 @@ return [
         'glossary_saved' => 'Glossary term saved.',
         'glossary_deleted' => 'Glossary term deleted.',
         'gap_dismissed' => 'Search gap resolved.',
-        'imported' => ':count pages imported.',
+        'imported' => ':count page imported.|:count pages imported.',
         'step_added' => 'Step added.',
         'step_saved' => 'Step saved.',
         'step_redacted' => 'Redacted — the original has been discarded.',

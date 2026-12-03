@@ -14,6 +14,7 @@ namespace App\Services\Crisis;
 
 use App\Enums\Crisis\{CrisisActionStatus, CrisisCaseStatus};
 use App\Models\Crisis\{CrisisAction, CrisisBusinessProcess, CrisisCase, CrisisExercise};
+use App\Support\Tz;
 use Carbon\CarbonImmutable;
 
 /**
@@ -37,7 +38,7 @@ final class CrisisBcmReportBuilder {
             'period_from' => $from,
             'exercises' => $exercises->count(),
             'effectiveness' => $exercises->countBy(static fn (CrisisExercise $e): string => (string) ($e->effectiveness ?? 'open'))->all(),
-            'exercises_due' => CrisisExercise::query()->whereNotNull('next_due_on')->where('next_due_on', '<', $now->toDateString())->count(),
+            'exercises_due' => CrisisExercise::query()->whereNotNull('next_due_on')->where('next_due_on', '<', Tz::today()->toDateString())->count(),
             'actions_open' => CrisisAction::query()->whereIn('status', CrisisActionStatus::pending())->count(),
             'actions_overdue' => CrisisAction::query()->whereIn('status', CrisisActionStatus::pending())->whereNotNull('due_at')->where('due_at', '<', $now)->count(),
             'cases_ended' => $ended->count(),
@@ -45,7 +46,7 @@ final class CrisisBcmReportBuilder {
             'processes' => $processes->count(),
             'by_criticality' => $processes->countBy(static fn (CrisisBusinessProcess $p): string => $p->criticality->value)->all(),
             'processes_without_rto' => $processes->whereNull('rto_hours')->count(),
-            'processes_review_due' => $processes->filter(static fn (CrisisBusinessProcess $p): bool => $p->review_due_on !== null && $p->review_due_on->isPast())->count(),
+            'processes_review_due' => $processes->filter(static fn (CrisisBusinessProcess $p): bool => $p->review_due_on !== null && $p->review_due_on->lessThanOrEqualTo(Tz::today()))->count(),
         ];
     }
 }

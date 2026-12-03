@@ -16,7 +16,7 @@ use App\Enums\Notification\NotificationEvent;
 use App\Models\Supplier\SupplierCredential;
 use App\Services\Notification\DeadlineScans\{AbstractDeadlineScan, DeadlineScanOptions};
 use App\Services\Notification\NotificationDispatcher;
-use Illuminate\Support\Carbon;
+use App\Support\Tz;
 
 /**
  * Pflichtnachweise von Subunternehmern (Feature 117, MVP-606).
@@ -31,7 +31,7 @@ class SupplierCredentialScan extends AbstractDeadlineScan {
     }
 
     public function run(NotificationDispatcher $dispatcher, DeadlineScanOptions $options): int {
-        $today = Carbon::today();
+        $today = Tz::today();
         $expiringDays = $options->expiringDays;
         $withDate = static fn () => SupplierCredential::query()->whereNotNull('valid_until');
 

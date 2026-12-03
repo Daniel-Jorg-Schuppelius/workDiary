@@ -707,7 +707,7 @@ class OpenItemService {
                 'kind' => $kind,
                 'amount' => $amount,
                 'currency' => $item->currency,
-                'booked_on' => ($entry instanceof AccountingEntry ? $entry->booked_on : CarbonImmutable::now())->toDateString(),
+                'booked_on' => ($entry instanceof AccountingEntry ? $entry->booked_on : Tz::today($item->organization))->toDateString(),
                 'payment_allocation_id' => $paymentAllocationId,
                 'reverses_settlement_id' => $reversesSettlementId,
                 'note' => $note,

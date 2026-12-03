@@ -75,46 +75,38 @@ class ExpenseService {
     }
 
     /**
-     * @throws ValidationException Kategorie mit Belegpflicht, aber kein Beleg hinterlegt
+     * @throws ValidationException weder Entwurf noch abgelehnt, oder Kategorie mit Belegpflicht ohne Beleg
      */
     public function submitForApproval(Expense $expense): Expense {
-        if ($expense->status === ExpenseStatus::Draft || $expense->status === ExpenseStatus::Rejected) {
-            $this->assertReceiptPresent($expense, 'expenses.error.receipt_required');
-        }
+        DB::transaction(function () use ($expense): void {
+            // Zeilensperre: Zwei Klicks reichen dieselbe Spese sonst zweimal ein.
+            $locked = Expense::query()->lockForUpdate()->findOrFail($expense->id);
+            $this->assertValidatedTransition($locked->status, ExpenseStatus::Pending, 'expenses.error.not_submittable');
+            $this->assertReceiptPresent($locked, 'expenses.error.receipt_required');
 
-        $wasSubmitted = false;
-
-        $expense = DB::transaction(function () use ($expense, &$wasSubmitted): Expense {
-            if ($expense->status === ExpenseStatus::Draft || $expense->status === ExpenseStatus::Rejected) {
-                $expense->status = ExpenseStatus::Pending;
-                $expense->reject_reason = null;
-                $expense->decided_at = null;
-                $expense->decided_by = null;
-                $expense->save();
-                $wasSubmitted = true;
-            }
-
-            return $expense->refresh();
+            $locked->status = ExpenseStatus::Pending;
+            $locked->reject_reason = null;
+            $locked->decided_at = null;
+            $locked->decided_by = null;
+            $locked->save();
         });
 
-        if ($wasSubmitted) {
-            $expense->loadMissing('user');
-            // Automation-Hook: eine aktive Regel kann direkt approve/route. Vor der Approver-Notification,
-            // damit auto-approve eine Entscheidungs- statt Anfrage-Benachrichtigung auslöst.
-            try {
-                app(\App\Automation\RuleEngine::class)->dispatch(\App\Services\Expense\Automation\ExpenseSubmittedTrigger::KEY, $expense);
-                $expense->refresh();
-            } catch (\Throwable $e) {
-                \Illuminate\Support\Facades\Log::warning('automation: expense.submitted dispatch failed', [
-                    'expense_id' => $expense->id, 'error' => $e->getMessage(),
-                ]);
-            }
+        $expense->refresh()->loadMissing('user');
+        // Automation-Hook: eine aktive Regel kann direkt approve/route. Vor der Approver-Notification,
+        // damit auto-approve eine Entscheidungs- statt Anfrage-Benachrichtigung auslöst.
+        try {
+            app(\App\Automation\RuleEngine::class)->dispatch(\App\Services\Expense\Automation\ExpenseSubmittedTrigger::KEY, $expense);
+            $expense->refresh();
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('automation: expense.submitted dispatch failed', [
+                'expense_id' => $expense->id, 'error' => $e->getMessage(),
+            ]);
+        }
 
-            if ($expense->status === ExpenseStatus::Pending) {
-                $approvers = $this->approverResolver->approversFor($expense);
-                if ($approvers->isNotEmpty()) {
-                    Notification::send($approvers, new ExpenseSubmittedNotification($expense));
-                }
+        if ($expense->status === ExpenseStatus::Pending) {
+            $approvers = $this->approverResolver->approversFor($expense);
+            if ($approvers->isNotEmpty()) {
+                Notification::send($approvers, new ExpenseSubmittedNotification($expense));
             }
         }
 

@@ -112,7 +112,7 @@ class ProtocolSuggestionTest extends TestCase {
 
         // QUEUE_CONNECTION=sync in Tests: Jobs laufen sofort durch den Handler.
         $this->actingAs($this->user)->post(route('ai.suggestions.protocol-all', $protocol))->assertRedirect()
-            ->assertSessionHas('success', __('ai.flash.suggestions_queued', ['count' => 2]));
+            ->assertSessionHas('success', trans_choice('ai.flash.suggestions_queued', 2));
 
         $texts = AiTextSuggestion::query()->where('capability', ProtocolTextSuggestionService::CAPABILITY_TEXT)->where('status', AiTextSuggestionStatus::Proposed)->get();
         $this->assertEqualsCanonicalizing([$first->id, $defect->id], $texts->pluck('subject_id')->all());

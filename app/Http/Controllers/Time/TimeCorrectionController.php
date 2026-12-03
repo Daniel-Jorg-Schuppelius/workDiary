@@ -20,6 +20,7 @@ use App\Models\Time\{Attendance, TimeCorrectionRequest, TimeEntry};
 use App\Services\TimeApproval\{TimeCorrectionService, TimeCorrectionWorkflowException};
 use App\Support\{CarbonFmt, Formats, MorphMap, Sqid};
 use App\Support\Query\DateRange;
+use App\Support\Tz;
 use Carbon\{CarbonImmutable, CarbonInterface};
 use CommonToolkit\Helper\Data\{JsonHelper, StringHelper};
 use Illuminate\Http\{JsonResponse, RedirectResponse, Request};
@@ -85,7 +86,7 @@ class TimeCorrectionController extends Controller {
         /** @var User $user */
         $user = Auth::user();
 
-        $scopeDate = $this->resolveDateParam($request, 'date', static fn (): CarbonImmutable => CarbonImmutable::now()->subDay());
+        $scopeDate = $this->resolveDateParam($request, 'date', static fn (): CarbonImmutable => Tz::today()->subDay());
 
         // Personalverwaltung/Teamleitung dürfen im Namen von Mitarbeitenden nachtragen.
         $canCreateForOthers = $user->can(Permission::CorrectionCreateForOthers->value);
@@ -121,7 +122,7 @@ class TimeCorrectionController extends Controller {
         Gate::authorize('create', TimeCorrectionRequest::class);
         /** @var User $user */
         $user = Auth::user();
-        $date = CarbonImmutable::parse($this->resolveDateParam($request, 'date', static fn (): CarbonImmutable => CarbonImmutable::now()->subDay())->toDateString());
+        $date = CarbonImmutable::parse($this->resolveDateParam($request, 'date', static fn (): CarbonImmutable => Tz::today()->subDay())->toDateString());
 
         $owner = $user;
         $ownerId = $request->filled('user') ? Sqid::decodeOrNumeric(User::class, (string) $request->input('user')) : null;

@@ -30,6 +30,9 @@ final class ReportWarningScan extends AbstractDeadlineScan {
     public function run(NotificationDispatcher $dispatcher, DeadlineScanOptions $options): int {
         $sent = 0;
         foreach (Organization::query()->orderBy('id')->cursor() as $organization) {
+            if (! $this->inZone($organization)) {
+                continue;
+            }
             foreach ($this->warnings->collect($organization) as $warning) {
                 if (! $warning->notify) {
                     continue;

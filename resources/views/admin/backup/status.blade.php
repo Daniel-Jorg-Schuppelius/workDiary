@@ -117,7 +117,7 @@
                 <x-status-badge :tone="$restore['overdue'] ? 'warning' : 'success'">
                     {{ __('backup.field.last_passed') }}: {{ $restore['last_passed_on']->translatedFormat('d.m.Y') }}
                     @if ($restore['days_since'] !== null)
-                        ({{ __('backup.value.days_ago', ['n' => $restore['days_since']]) }})
+                        ({{ trans_choice('backup.value.days_ago', $restore['days_since'], ['n' => $restore['days_since']]) }})
                     @endif
                 </x-status-badge>
             @else
@@ -187,7 +187,7 @@
     </x-card>
 
     <p class="text-xs text-muted">
-        {{ __('backup.generated_at', ['at' => ($status['generated_at'] ?? now())->translatedFormat('d.m.Y H:i:s')]) }}
+        {{ __('backup.generated_at', ['at' => ($status['generated_at'] ?? now())->orgTz()->translatedFormat('d.m.Y H:i:s')]) }}
     </p>
 </x-index-page>
 @endsection

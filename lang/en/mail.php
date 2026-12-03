@@ -160,6 +160,7 @@ return [
         'note_graph_limit' => 'Microsoft 365 returns at most 5,000 mails per pass.',
     ],
     'error' => [
+        'transport_switched_off' => 'The plugin for the retrieval method “:transport” is switched off. Switch it on; the next retrieval catches up on the messages.',
         'folder_missing' => 'The folder “:folder” was not found in the mailbox.',
     ],
     'reference' => [

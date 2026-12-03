@@ -14,6 +14,7 @@ namespace App\Plugins\Todoist\Observers;
 
 use App\Models\Integration\ExternalReference;
 use App\Models\Project\Task;
+use App\Plugins\Support\PluginTenantGate;
 use App\Plugins\Todoist\Enums\TodoistProjectLinkStatus;
 use App\Plugins\Todoist\Models\{TodoistConnection, TodoistProjectLink};
 use App\Plugins\Todoist\Services\{TodoistImportService, TodoistOutboxDispatcher};
@@ -56,7 +57,7 @@ class TodoistTaskObserver {
         $connection = TodoistConnection::query()->withoutGlobalScopes()
             ->where('organization_id', $task->organization_id)
             ->first();
-        if ($connection === null || ! $connection->isActive()) {
+        if ($connection === null || ! $connection->isActive() || PluginTenantGate::switchedOff(TodoistPlugin::ID, (int) $task->organization_id)) {
             return;
         }
 
@@ -105,7 +106,7 @@ class TodoistTaskObserver {
         $connection = TodoistConnection::query()->withoutGlobalScopes()
             ->where('organization_id', $task->organization_id)
             ->first();
-        if ($connection === null || ! $connection->isActive()) {
+        if ($connection === null || ! $connection->isActive() || PluginTenantGate::switchedOff(TodoistPlugin::ID, (int) $task->organization_id)) {
             return;
         }
 

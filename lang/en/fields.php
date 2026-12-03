@@ -33,6 +33,7 @@ return [
         'clear_signature' => 'Clear signature',
     ],
     'custom' => [
+        'retired' => ':label (field no longer in use)',
         'listed' => 'Show in list',
         'title' => 'Custom fields',
         'legend' => 'Additional fields',

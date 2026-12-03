@@ -62,7 +62,7 @@ class CustomerIntakeService {
                     'organization_id' => (int) $portalUser->organization_id,
                     'customer_id' => (int) $portalUser->customer_id,
                     'submitted_by_user_id' => (int) $portalUser->id,
-                    'number' => $this->numbers->next((int) $portalUser->organization_id, NumberScope::CustomerIntake, now()),
+                    'number' => $this->numbers->next((int) $portalUser->organization_id, NumberScope::CustomerIntake),
                     'kind' => $kind,
                     'status' => IntakeStatus::Submitted,
                     'subject' => trim($data['subject']),

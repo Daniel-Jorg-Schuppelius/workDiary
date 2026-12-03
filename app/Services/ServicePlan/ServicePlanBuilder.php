@@ -27,6 +27,7 @@ use App\Services\Customer\Deadlines\CustomerDeadlineRuleSets;
 use App\Services\Fields\{FieldDefinition, FieldValues};
 use App\Services\ServicePlan\Dto\{ServiceKey, ServicePlanCell, ServicePlanQuery, ServicePlanResult, ServicePlanRow};
 use App\Support\Period\PeriodKey;
+use App\Support\Tz;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
@@ -65,7 +66,7 @@ final class ServicePlanBuilder {
     public function build(Organization $organization, ServicePlanQuery $query): ServicePlanResult {
         $orgId = (int) $organization->id;
         $kinds = $query->isYearView() ? [PeriodKind::Year] : self::PERIOD_KINDS;
-        $yearStart = CarbonImmutable::create($query->year, 1, 1, 0, 0, 0) ?? CarbonImmutable::today()->startOfYear();
+        $yearStart = CarbonImmutable::create($query->year, 1, 1, 0, 0, 0) ?? Tz::today()->startOfYear();
         $yearEnd = $yearStart->endOfYear()->startOfDay();
 
         $allServices = CustomerService::query()->withoutGlobalScope(OrganizationScope::class)

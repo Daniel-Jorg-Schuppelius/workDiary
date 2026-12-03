@@ -20,7 +20,7 @@ use App\Plugins\Lexoffice\Models\LexofficeVoucher;
 use App\Services\Billing\Contracts\ExpenseLinkProvider;
 use App\Services\Billing\ExpenseVoucherRef;
 use App\Support\Query\DateRange;
-use App\Support\Sqid;
+use App\Support\{Sqid, Tz};
 use CommonToolkit\Helper\FileSystem\File;
 use Illuminate\Support\{Carbon, Collection};
 use Illuminate\Support\Facades\Storage;
@@ -250,7 +250,7 @@ class LexofficeExpenseLinkProvider implements ExpenseLinkProvider {
             'external_id' => $result['external_id'],
             'voucher_type' => 'purchasecreditnote',
             'voucher_status' => 'open',
-            'voucher_date' => Carbon::today(),
+            'voucher_date' => Tz::today($expense->organization),
             'total_amount' => $expense->amount_gross?->getAmount(),
             'currency' => $expense->currency->value,
             'synced_at' => Carbon::now(),

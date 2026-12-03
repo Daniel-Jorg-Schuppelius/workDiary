@@ -18,7 +18,6 @@ use App\Services\Notification\DeadlineScans\{AbstractDeadlineScan, DeadlineScanO
 use App\Services\Notification\NotificationDispatcher;
 use App\Services\ServiceTicket\SlaQuotaService;
 use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Support\Carbon;
 
 /**
  * SLA-Inklusivzeit-Kontingente (Feature 010 → Rang 44): erreicht der
@@ -36,11 +35,10 @@ class SlaQuotaScan extends AbstractDeadlineScan {
     }
 
     public function run(NotificationDispatcher $dispatcher, DeadlineScanOptions $options): int {
-        $now = Carbon::now();
         $sent = 0;
 
         SlaContractQuota::query()->withoutGlobalScopes()
-            ->chunkById(200, function (Collection $rows) use ($dispatcher, $now, &$sent): void {
+            ->chunkById(200, function (Collection $rows) use ($dispatcher, &$sent): void {
                 /** @var Collection<int, SlaContractQuota> $rows */
                 foreach ($rows as $quota) {
                     if (! $this->moduleActiveFor($quota->organization_id)) {
@@ -51,7 +49,7 @@ class SlaQuotaScan extends AbstractDeadlineScan {
                         continue;
                     }
 
-                    $usage = $this->quotas->usage($contract, $quota, $now);
+                    $usage = $this->quotas->usage($contract, $quota);
                     if (! $usage['threshold_reached'] || $quota->last_warned_period === $usage['period_key']) {
                         continue; // Schwelle nicht erreicht oder in dieser Periode bereits gewarnt
                     }

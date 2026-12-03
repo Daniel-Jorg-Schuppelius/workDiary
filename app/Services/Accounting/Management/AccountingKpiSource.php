@@ -18,6 +18,7 @@ use App\Services\Accounting\Reports\{BwaBuilder, LiquidityForecastBuilder};
 use App\Services\Licensing\FeatureFlagResolver;
 use App\Services\Reporting\Contracts\ManagementKpiSource;
 use App\Services\Reporting\Dto\ManagementKpi;
+use App\Support\Tz;
 use Carbon\CarbonImmutable;
 use CommonToolkit\Helper\Data\NumberHelper;
 use Illuminate\Support\Facades\Gate;
@@ -55,7 +56,7 @@ final class AccountingKpiSource implements ManagementKpiSource {
             $kpis[] = new ManagementKpi(__('reporting.management.kpi.result'), $eur($result), tone: $result < 0 ? 'error' : 'success', url: route('reports.accounting.bwa', $range));
         }
 
-        $forecast = $this->liquidity->build($organization, CarbonImmutable::today());
+        $forecast = $this->liquidity->build($organization, Tz::today());
         if ($forecast['totals']['items'] > 0 || (float) $forecast['opening_balance'] !== 0.0) {
             $low = (float) $forecast['totals']['min_closing'];
             $kpis[] = new ManagementKpi(

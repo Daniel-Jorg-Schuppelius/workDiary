@@ -16,6 +16,7 @@ use App\Http\Controllers\Concerns\ResolvesCurrentOrganization;
 use App\Http\Controllers\Controller;
 use App\Models\Sustainability\{SustainabilityAssessment, SustainabilitySite};
 use App\Services\Sustainability\SiteBenchmarkService;
+use App\Support\Tz;
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Support\Facades\{Auth, Gate};
 use Illuminate\View\View;
@@ -26,7 +27,7 @@ class SustainabilitySiteController extends Controller {
 
     public function benchmark(Request $request, SiteBenchmarkService $benchmark, \App\Services\Sustainability\CustomerGroupBenchmarkService $groups): View {
         Gate::authorize('viewAny', SustainabilityAssessment::class);
-        $year = max(2000, min(2100, $request->integer('year', (int) now()->year)));
+        $year = max(2000, min(2100, $request->integer('year', Tz::today()->year)));
 
         return view('sustainability.benchmark', [
             'year' => $year,

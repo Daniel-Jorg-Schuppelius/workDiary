@@ -16,8 +16,7 @@ use App\Http\Resources\TimeEntryResource;
 use App\Models\Project\Project;
 use App\Models\Time\Timesheet;
 use App\Services\Timesheet\Stopwatch;
-use App\Support\Sqid;
-use Carbon\CarbonImmutable;
+use App\Support\{Sqid, Tz};
 use Illuminate\Http\{JsonResponse, Request};
 use Illuminate\Support\Facades\{Auth, DB, Gate};
 use OpenApi\Attributes as OA;
@@ -78,7 +77,7 @@ class StopwatchController extends Controller {
         ]);
 
         $project = Project::findOrFail((int) $data['project_id']);
-        $today = CarbonImmutable::today();
+        $today = Tz::today();
         $timesheet = isset($data['timesheet_id'])
             ? Timesheet::findOrFail((int) $data['timesheet_id'])
             : DB::transaction(function () use ($project, $today) {

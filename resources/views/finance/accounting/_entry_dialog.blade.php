@@ -22,7 +22,7 @@
     <div class="grid gap-3 sm:grid-cols-4">
         <x-input-field name="booked_on" type="date" required
                        :label="__('accounting.ledger.column.booked_on')"
-                       :value="old('booked_on', $entry?->booked_on?->toDateString() ?? now()->toDateString())" />
+                       :value="old('booked_on', $entry?->booked_on?->toDateString() ?? \App\Support\Tz::today()->toDateString())" />
         <x-input-field name="document_on" type="date"
                        :label="__('accounting.ledger.column.document_on')"
                        :value="old('document_on', $entry?->document_on?->toDateString() ?? '')" />

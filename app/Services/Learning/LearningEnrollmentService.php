@@ -16,6 +16,7 @@ use App\Enums\Learning\{LearningAccessKind, LearningCourseStatus, LearningEnroll
 use App\Models\Communication\ExternalParticipant;
 use App\Models\Learning\{LearningCourse, LearningEnrollment, LearningTimeSession, LearningUnit, LearningUnitProgress};
 use App\Models\Platform\User;
+use App\Support\Tz;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -213,7 +214,7 @@ class LearningEnrollmentService {
 
         throw ValidationException::withMessages([
             'unit' => match (true) {
-                $date !== null && $date->gt(($now ?? Carbon::now())->copy()->startOfDay()) => (string) __('learning.errors.unit_not_released', ['date' => $date->translatedFormat('d.m.Y')]),
+                $date !== null && $date->gt(Tz::day($now ?? Carbon::now())) => (string) __('learning.errors.unit_not_released', ['date' => $date->translatedFormat('d.m.Y')]),
                 $predecessor !== null => (string) __('learning.errors.unit_locked_by_predecessor', ['unit' => $predecessor->title]),
                 default => (string) __('learning.errors.unit_locked_by_sequence'),
             },
@@ -505,7 +506,7 @@ class LearningEnrollmentService {
         }
 
         return $course->access_days !== null
-            ? now()->addDays($course->access_days)->toDateString()
+            ? Tz::today($course->organization)->addDays($course->access_days)->toDateString()
             : null;
     }
 }

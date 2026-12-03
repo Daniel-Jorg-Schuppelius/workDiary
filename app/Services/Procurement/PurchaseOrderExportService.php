@@ -14,6 +14,7 @@ use App\Models\Procurement\{PurchaseOrder, PurchaseOrderLine};
 use App\Models\Supplier\Supplier;
 use App\Services\Billing\DocumentTotalsCalculator;
 use App\Services\Procurement\Contracts\PurchaseOrderGaebExporter;
+use App\Support\Tz;
 use CommonToolkit\Enums\CurrencyCode;
 use CommonToolkit\ValueObjects\Money;
 use DateTimeImmutable;
@@ -110,7 +111,7 @@ class PurchaseOrderExportService {
 
         $buyer = $this->buyerData($order);
         $currency = $order->currency ?? CurrencyCode::Euro;
-        $issueDate = ($order->ordered_at ?? $order->created_at ?? now())->toDateString();
+        $issueDate = Tz::day($order->ordered_at ?? $order->created_at ?? now(), $order->organization)->toDateString();
 
         $builder = OrderBuilder::create((string) $order->number)
             ->withProfile($profile)

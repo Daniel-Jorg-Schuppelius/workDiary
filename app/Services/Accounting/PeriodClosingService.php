@@ -59,7 +59,7 @@ class PeriodClosingService {
 
         $checks[] = $drafts === 0
             ? AccountingPreflightCheck::passed('drafts', (string) __('accounting.closing.check.no_drafts'))
-            : AccountingPreflightCheck::blocked('drafts', (string) __('accounting.closing.check.drafts', ['count' => $drafts]));
+            : AccountingPreflightCheck::blocked('drafts', (string) trans_choice('accounting.closing.check.drafts', $drafts));
 
         $unbalanced = 0;
         foreach (AccountingEntry::query()->where('accounting_period_id', $period->id)->with('lines')->get() as $entry) {
@@ -70,7 +70,7 @@ class PeriodClosingService {
 
         $checks[] = $unbalanced === 0
             ? AccountingPreflightCheck::passed('balanced', (string) __('accounting.closing.check.balanced'))
-            : AccountingPreflightCheck::blocked('balanced', (string) __('accounting.closing.check.unbalanced', ['count' => $unbalanced]));
+            : AccountingPreflightCheck::blocked('balanced', (string) trans_choice('accounting.closing.check.unbalanced', $unbalanced));
 
         // Eine Lücke davor ist kein Fehler, aber ein Hinweis wert: Perioden
         // schließt man üblicherweise der Reihe nach.
@@ -82,7 +82,7 @@ class PeriodClosingService {
 
         $checks[] = $earlierOpen === 0
             ? AccountingPreflightCheck::passed('sequence', (string) __('accounting.closing.check.sequence_ok'))
-            : AccountingPreflightCheck::warning('sequence', (string) __('accounting.closing.check.earlier_open', ['count' => $earlierOpen]));
+            : AccountingPreflightCheck::warning('sequence', (string) trans_choice('accounting.closing.check.earlier_open', $earlierOpen));
 
         // Letzte Periode des Jahres: Die Jahres-AfA gehört hinein (Feature 133).
         // Warnung statt Blocker — eine Organisation ohne Anlagen soll nicht
@@ -94,7 +94,7 @@ class PeriodClosingService {
             $unposted = count($this->fixedAssets->unpostedForYear($organization, $year));
             $checks[] = $unposted === 0
                 ? AccountingPreflightCheck::passed('depreciation', (string) __('accounting.closing.check.depreciation_ok'))
-                : AccountingPreflightCheck::warning('depreciation', (string) __('accounting.closing.check.depreciation_open', ['count' => $unposted]));
+                : AccountingPreflightCheck::warning('depreciation', (string) trans_choice('accounting.closing.check.depreciation_open', $unposted));
         }
 
         return new AccountingPreflightReport($checks);
@@ -189,7 +189,7 @@ class PeriodClosingService {
         $open = $year->periods()->where('status', '!=', AccountingPeriodStatus::Closed->value)->count();
         if ($open > 0) {
             throw ValidationException::withMessages([
-                'periods' => (string) __('accounting.closing.error.periods_open', ['count' => $open]),
+                'periods' => (string) trans_choice('accounting.closing.error.periods_open', $open),
             ]);
         }
 

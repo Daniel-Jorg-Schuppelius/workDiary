@@ -22,7 +22,7 @@ use App\Models\Sales\{Lead, LeadIntake};
 use App\Services\Customer\Deadlines\{CustomerDeadlineProfileService, CustomerDeadlineRuleSets, CustomerServiceManager};
 use App\Services\Fields\FieldValues;
 use App\Services\Sales\Contracts\LeadConversionCheck;
-use Carbon\CarbonImmutable;
+use App\Support\Tz;
 use CommonToolkit\Helper\Data\{NumberHelper, StringHelper};
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Validator;
@@ -102,7 +102,7 @@ final class LeadIntakeConversionCheck implements LeadConversionCheck {
         if (! is_array($slugs) || $slugs === []) {
             return;
         }
-        $present = $this->services->forCustomer($customer, CarbonImmutable::today())->pluck('entry_type_id')->all();
+        $present = $this->services->forCustomer($customer, Tz::today())->pluck('entry_type_id')->all();
         $entryTypes = EntryType::query()->withoutGlobalScopes()
             ->where('organization_id', $customer->organization_id)
             ->whereIn('slug', array_map('strval', $slugs))
@@ -113,7 +113,7 @@ final class LeadIntakeConversionCheck implements LeadConversionCheck {
             }
             $required = is_array($entryType->requires_period) ? ($entryType->requires_period[0] ?? null) : null;
             $kind = is_string($required) ? (PeriodKind::tryFrom($required) ?? PeriodKind::Year) : PeriodKind::Year;
-            $this->services->add($customer, $entryType, null, true, $kind, CarbonImmutable::today(), null, (string) __('lead_intake.transfer.service_note'), $actor);
+            $this->services->add($customer, $entryType, null, true, $kind, Tz::today(), null, (string) __('lead_intake.transfer.service_note'), $actor);
             $present[] = $entryType->id;
         }
     }
@@ -204,7 +204,7 @@ final class LeadIntakeConversionCheck implements LeadConversionCheck {
                 continue;
             }
             $responsible = $lead->responsible_user_id !== null ? User::query()->find($lead->responsible_user_id) : null;
-            $this->profiles->save($customer, $ruleSet, $input, CarbonImmutable::today(), $responsible instanceof User ? $responsible : $actor, $actor);
+            $this->profiles->save($customer, $ruleSet, $input, Tz::today(), $responsible instanceof User ? $responsible : $actor, $actor);
         }
 
         return $notices;

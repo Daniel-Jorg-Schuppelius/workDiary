@@ -27,6 +27,7 @@ use App\Plugins\Lexoffice\{LexofficeConfig, LexofficePlugin};
 use App\Services\Invoicing\QuoteService;
 use App\Services\Numbering\Contracts\DocumentIssuer;
 use App\Services\Numbering\Dto\IssuedDocument;
+use App\Support\Tz;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 use InvalidArgumentException;
@@ -117,7 +118,7 @@ final class LexofficeDocumentIssuer implements DocumentIssuer {
         $items = $quote->items->sortBy('position')->values();
 
         return array_filter([
-            'voucherDate' => now()->format('Y-m-d\TH:i:s.vP'),
+            'voucherDate' => Tz::now()->format('Y-m-d\TH:i:s.vP'),
             // Pflicht bei Lexware; ohne „gültig bis“ gilt die Bindefrist der Organisation.
             'expirationDate' => CarbonImmutable::instance($quote->valid_until ?? QuoteService::defaultValidUntil())->endOfDay()->format('Y-m-d\TH:i:s.vP'),
             'address' => ['contactId' => $this->contactId($quote->customer, $client)],
@@ -138,7 +139,7 @@ final class LexofficeDocumentIssuer implements DocumentIssuer {
         $items = $confirmation->items->sortBy('position')->values();
 
         return array_filter([
-            'voucherDate' => now()->format('Y-m-d\TH:i:s.vP'),
+            'voucherDate' => Tz::now()->format('Y-m-d\TH:i:s.vP'),
             'address' => ['contactId' => $this->contactId($confirmation->customer, $client)],
             'lineItems' => LexofficeLineItems::from($items),
             'totalPrice' => ['currency' => $confirmation->documentCurrency()->value, 'totalDiscountPercentage' => 0],
@@ -174,11 +175,11 @@ final class LexofficeDocumentIssuer implements DocumentIssuer {
         }
 
         return array_filter([
-            'voucherDate' => now()->format('Y-m-d\TH:i:s.vP'),
+            'voucherDate' => Tz::now()->format('Y-m-d\TH:i:s.vP'),
             'address' => ['contactId' => $this->contactId($note->customer, $client)],
             'lineItems' => $lineItems,
             'taxConditions' => ['taxType' => (string) ($defaults['default_tax_type'] ?? 'net')],
-            'shippingConditions' => ['shippingType' => 'delivery', 'shippingDate' => ($note->delivered_on ?? now())->copy()->startOfDay()->format('Y-m-d\TH:i:s.vP')],
+            'shippingConditions' => ['shippingType' => 'delivery', 'shippingDate' => ($note->delivered_on ?? Tz::today($note->organization))->copy()->startOfDay()->format('Y-m-d\TH:i:s.vP')],
             'title' => (string) __('manufacturing.delivery_note.title'),
             'remark' => filled($note->note) ? (string) $note->note : null,
         ], static fn ($value): bool => $value !== null);

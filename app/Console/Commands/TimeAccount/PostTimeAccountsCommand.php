@@ -13,7 +13,7 @@ namespace App\Console\Commands\TimeAccount;
 use App\Console\Concerns\IteratesOrganizations;
 use App\Models\Platform\Organization;
 use App\Services\TimeAccount\TimeAccountPostingService;
-use Carbon\CarbonImmutable;
+use App\Support\Tz;
 use Illuminate\Console\Command;
 
 /**
@@ -31,8 +31,6 @@ class PostTimeAccountsCommand extends Command {
 
     public function handle(TimeAccountPostingService $service): int {
         $days = max(1, (int) $this->option('days'));
-        $to = CarbonImmutable::now();
-        $from = $to->subDays($days)->startOfDay();
 
         $totals = ['posted' => 0, 'skipped' => 0, 'capped' => 0];
 
@@ -42,7 +40,9 @@ class PostTimeAccountsCommand extends Command {
             if ($organization === null) {
                 continue;
             }
-            $this->withOrganizationContext($organization, function (Organization $organization) use ($service, $from, $to, &$totals): void {
+            $this->withOrganizationContext($organization, function (Organization $organization) use ($service, $days, &$totals): void {
+                $to = Tz::today($organization);
+                $from = $to->subDays($days);
                 $stats = $service->postRange($organization, $from, $to);
                 foreach ($stats as $k => $v) {
                     $totals[$k] += $v;

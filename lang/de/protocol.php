@@ -227,7 +227,7 @@ return [
         'defect_category' => 'Kategorie',
         'defect_description' => 'Beschreibung des Mangels',
         'measurement_add' => 'Neuer Messwert für „:label“',
-        'measurement_count' => ':count Messwerte erfasst',
+        'measurement_count' => ':count Messwert erfasst|:count Messwerte erfasst',
     ],
     'mail' => [
         'subject' => 'Bitte unterschreiben: :title',

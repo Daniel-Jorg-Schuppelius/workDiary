@@ -18,6 +18,7 @@ return [
     'secret_hint' => 'Passwort und API-Schlüssel werden verschlüsselt abgelegt und nie wieder angezeigt. Beim Bearbeiten leer lassen, um die gespeicherten Werte zu behalten.',
     'connections_heading' => 'Bestehende Anbindungen',
     'no_connections' => 'Noch keine Carrier-Anbindung hinterlegt.',
+    'carrier_switched_off' => 'Das Plugin :carrier ist abgeschaltet. Schalten Sie es ein, bevor Sie Labels erzeugen oder Sendungen verfolgen.',
 
     'field' => [
         'carrier' => 'Carrier',

@@ -14,7 +14,7 @@ namespace App\Services\AssetCompliance\DeadlineScans;
 
 use App\Models\AssetCompliance\AssetComplianceAssignment;
 use App\Models\Platform\Organization;
-use App\Services\AssetCompliance\AssetComplianceService;
+use App\Services\AssetCompliance\{AssetComplianceService, InspectionOrderService};
 use App\Services\Notification\DeadlineScans\{AbstractDeadlineScan, DeadlineScanOptions};
 use App\Services\Notification\NotificationDispatcher;
 
@@ -24,7 +24,10 @@ use App\Services\Notification\NotificationDispatcher;
  * Logik im AssetComplianceService je Organisation.
  */
 class AssetInspectionScan extends AbstractDeadlineScan {
-    public function __construct(private readonly AssetComplianceService $service) {}
+    public function __construct(
+        private readonly AssetComplianceService $service,
+        private readonly InspectionOrderService $orders,
+    ) {}
 
     public function key(): string {
         return 'asset_inspections';
@@ -35,7 +38,12 @@ class AssetInspectionScan extends AbstractDeadlineScan {
             AssetComplianceAssignment::query()
                 ->withoutGlobalScopes()
                 ->where('is_active', true),
-            fn(Organization $organization): int => $this->service->scanAssignments($organization),
+            function (Organization $organization): int {
+                // Vor „Versäumt“: ein freigegebener Termin trägt den vereinbarten Tag nicht mehr.
+                $this->orders->releaseLeftovers($organization);
+
+                return $this->service->scanAssignments($organization);
+            },
         );
     }
 }

@@ -23,6 +23,7 @@ use App\Services\Concerns\AssertsStatusTransition;
 use App\Support\DecimalQty;
 use CommonToolkit\Helper\Data\NumberHelper;
 use Illuminate\Database\Eloquent\{Builder, Collection};
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
@@ -65,17 +66,22 @@ class SerialService {
             throw new RuntimeException('Seriennummer bereits vergeben: ' . $serialNo);
         }
 
-        return StockSerial::query()->create([
-            'organization_id' => $variant->organization_id,
-            'article_id' => $articleId,
-            'article_variant_id' => $variant->id,
-            'serial_no' => $serialNo,
-            'status' => ($warehouse !== null ? SerialStatus::InStock : SerialStatus::Created)->value,
-            'source' => $source->value,
-            'warehouse_id' => $warehouse?->id,
-            'manufacturing_order_id' => $order?->id,
-            'created_by' => $createdBy,
-        ]);
+        try {
+            return StockSerial::query()->create([
+                'organization_id' => $variant->organization_id,
+                'article_id' => $articleId,
+                'article_variant_id' => $variant->id,
+                'serial_no' => $serialNo,
+                'status' => ($warehouse !== null ? SerialStatus::InStock : SerialStatus::Created)->value,
+                'source' => $source->value,
+                'warehouse_id' => $warehouse?->id,
+                'manufacturing_order_id' => $order?->id,
+                'created_by' => $createdBy,
+            ]);
+        } catch (UniqueConstraintViolationException $e) {
+            // Ein anderer Vorgang hat dieselbe Nummer eben angelegt; der Lesestand oben kannte sie noch nicht.
+            throw new RuntimeException('Seriennummer bereits vergeben: ' . $serialNo, previous: $e);
+        }
     }
 
     /**
@@ -105,13 +111,15 @@ class SerialService {
     /**
      * Erfasst eine zugekaufte Seriennummer beim Wareneingang und prüft vorher die
      * Sperrliste: eine organisationsweit gesperrte Nummer (verloren/gestohlen/
-     * Rückruf) wird abgewiesen. Kommt ein Stück vom Lieferanten zurück, wird
-     * seine Nummer wieder eingelagert statt als Dublette abgewiesen.
+     * Rückruf) wird abgewiesen. Kommt ein Stück vom Lieferanten zurück oder wurde
+     * sein Eingang gegengebucht (MVP-1927), wird seine Nummer wieder eingelagert
+     * statt als Dublette abgewiesen.
      */
     public function captureForReceipt(ArticleVariant $variant, string $serialNo, ?Warehouse $warehouse = null, ?int $createdBy = null): StockSerial {
         $this->assertNotBlocklisted((int) $variant->organization_id, $serialNo);
         $known = $this->lockKnown($variant, $serialNo);
-        if ($warehouse instanceof Warehouse && $known?->status === SerialStatus::AtSupplier && (int) $known->article_variant_id === (int) $variant->id) {
+        $reenters = $known?->status === SerialStatus::AtSupplier || ($known?->status === SerialStatus::Created && $known->source === SerialSource::Purchased);
+        if ($warehouse instanceof Warehouse && $known instanceof StockSerial && $reenters && (int) $known->article_variant_id === (int) $variant->id) {
             return $this->moveTo($known, SerialStatus::InStock, ['warehouse_id' => $warehouse->id] + self::UNBOUND);
         }
 
@@ -136,7 +144,7 @@ class SerialService {
                 ->keyBy('serial_no');
             $physical = $this->ledger->balance($variant, $warehouse, StockState::Physical, OwnershipType::Own);
             if (NumberHelper::comparePrecise((string) count($serialNos), $physical, InventoryLedger::SCALE) > 0) {
-                throw new RuntimeException((string) __('inventory.serial.capture.error.exceeds_stock', ['count' => count($serialNos), 'stock' => $this->displayQty($physical), 'warehouse' => $warehouse->name]));
+                throw new RuntimeException(trans_choice('inventory.serial.capture.error.exceeds_stock', count($serialNos), ['stock' => $this->displayQty($physical), 'warehouse' => $warehouse->name]));
             }
 
             $captured = [];
@@ -209,12 +217,14 @@ class SerialService {
             throw new RuntimeException((string) __('inventory.serial.issue.error.whole_qty'));
         }
 
-        $serials = StockSerial::query()
-            ->where('organization_id', $variant->organization_id)
-            ->whereIn('id', $serialIds)
+        // Nur über den Schlüssel gesucht: die Organisation als Bedingung sperrte über ihren Index fremde Nummern mit (MVP-1944).
+        $serials = StockSerial::query()->withoutGlobalScopes()
+            ->whereKey($serialIds)
             ->orderBy('id')
             ->lockForUpdate()
-            ->get();
+            ->get()
+            ->where('organization_id', $variant->organization_id)
+            ->values();
         if ($serials->count() !== count($serialIds)) {
             throw new RuntimeException((string) __('inventory.serial.issue.error.unknown'));
         }
@@ -228,13 +238,13 @@ class SerialService {
         $count = (string) $serials->count();
         $surplus = NumberHelper::comparePrecise($count, $qty, InventoryLedger::SCALE);
         if ($surplus > 0) {
-            throw new RuntimeException((string) __('inventory.serial.issue.error.too_many', ['chosen' => $count, 'qty' => $this->displayQty($qty)]));
+            throw new RuntimeException(trans_choice('inventory.serial.issue.error.too_many', (int) $count, ['chosen' => $count, 'qty' => $this->displayQty($qty)]));
         }
         if ($required && $surplus < 0) {
             $available = $this->shippable($variant, $warehouse)->count();
             // Sind zu wenige Nummern erfasst, nennt die Meldung das Nacherfassen — sonst säße die Ware fest.
             $key = NumberHelper::comparePrecise((string) $available, $qty, InventoryLedger::SCALE) < 0 ? 'missing' : 'too_few';
-            throw new RuntimeException((string) __('inventory.serial.issue.error.' . $key, ['chosen' => $count, 'qty' => $this->displayQty($qty), 'available' => $available, 'warehouse' => $warehouse->name]));
+            throw new RuntimeException(trans_choice('inventory.serial.issue.error.' . $key, $key === 'missing' ? $available : (int) $count, ['chosen' => $count, 'qty' => $this->displayQty($qty), 'available' => $available, 'warehouse' => $warehouse->name]));
         }
 
         return $serials;
@@ -331,7 +341,7 @@ class SerialService {
      */
     public function lockAndRefresh(StockSerial $serial): StockSerial {
         $locked = $serial->newQueryWithoutScopes()->whereKey($serial->getKey())->lockForUpdate()->firstOrFail();
-        $serial->setRawAttributes($locked->getAttributes(), true);
+        $serial->setRawAttributes($locked->getAttributes())->syncOriginal();
 
         return $serial;
     }

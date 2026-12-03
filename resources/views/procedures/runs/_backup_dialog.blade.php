@@ -32,7 +32,7 @@
             @endforeach
         </x-select-field>
     @endif
-    <x-input-field name="taken_at" type="datetime-local" :label="__('procedure.backup.taken_at')" :value="old('taken_at', now()->format('Y-m-d\TH:i'))" required />
+    <x-input-field name="taken_at" type="datetime-local" :label="__('procedure.backup.taken_at')" :value="old('taken_at', \App\Support\Tz::now()->format('Y-m-d\TH:i'))" required />
 
     @if ($storage !== null)
         <x-input-field name="storage_target_label" :label="__('procedure.backup.storage')" :value="\App\Enums\Procedure\ProcedureBackupStorageTarget::from($storage)->label()" disabled />

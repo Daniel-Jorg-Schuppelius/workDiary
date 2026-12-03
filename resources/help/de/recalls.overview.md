@@ -38,6 +38,17 @@ Auslieferung (bei Seriennummern je Nummer) eine Position; auf Wunsch wird
 der noch nicht ausgelieferte Bestand der Eingrenzung gesperrt. Ein Abbruch
 hebt genau diese Sperren wieder auf.
 
+## Rückruf eines Bauteils
+
+Ein Rückruf kann auch einem Bauteil gelten. Ist das Bauteil mit
+Seriennummer in einem Fertigungsauftrag verbaut, nennt die Akte zusätzlich
+die Geräte aus diesem Auftrag: ausgelieferte Geräte werden Positionen,
+Geräte im Lager werden auf Wunsch gesperrt. Die Spalte „Betroffen, weil“
+sagt, welches Bauteil mit welcher Nummer der Grund ist. Machte ein Auftrag
+mehrere Geräte, gelten alle als betroffen, weil offen ist, in welchem das
+Bauteil steckt. Die Eingrenzung nach Seriennummern meint dann die Nummern
+der Bauteile. Verbaute Teile ohne Seriennummer findet der Rückruf nicht.
+
 ## Kunden informieren und Rücklauf
 
 „Kunden anschreiben" sendet jedem betroffenen Kunden eine E-Mail mit

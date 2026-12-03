@@ -21,6 +21,7 @@ use App\Plugins\SevDesk\{SevDeskConfig, SevDeskPlugin};
 use App\Services\Invoicing\OutgoingTaxCaseResolver;
 use App\Services\Numbering\Contracts\DocumentIssuer;
 use App\Services\Numbering\Dto\IssuedDocument;
+use App\Support\Tz;
 use Illuminate\Database\Eloquent\Model;
 use InvalidArgumentException;
 use RuntimeException;
@@ -114,8 +115,8 @@ final class SevDeskDocumentIssuer implements DocumentIssuer {
             'invoiceNumber' => $client->nextInvoiceNumber(),
             // Entwurf (100); `sendBy` stellt sie danach offen. Nie `enshrine` — sevDesk führt.
             'status' => 100,
-            'invoiceDate' => ($invoice->issued_on ?? now())->format('Y-m-d'),
-            'deliveryDate' => ($invoice->serviceDateTo() ?? $invoice->issued_on ?? now())->format('Y-m-d'),
+            'invoiceDate' => ($invoice->issued_on ?? Tz::today($invoice->organization))->format('Y-m-d'),
+            'deliveryDate' => ($invoice->serviceDateTo() ?? $invoice->issued_on ?? Tz::today($invoice->organization))->format('Y-m-d'),
             'timeToPay' => $invoice->effectivePaymentTermsDays(),
             'currency' => $invoice->currency->value,
             'discount' => 0,

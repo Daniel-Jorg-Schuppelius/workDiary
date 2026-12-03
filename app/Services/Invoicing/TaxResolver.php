@@ -18,6 +18,7 @@ use App\Models\Customer\Customer;
 use App\Models\Finance\TaxRule;
 use App\Models\Invoicing\Invoice;
 use App\Models\Platform\Organization;
+use App\Support\Tz;
 use CommonToolkit\Helper\Data\Validator;
 
 /**
@@ -55,7 +56,7 @@ class TaxResolver {
      * @return array{rate: string, reverse_charge: bool, note: ?string, category: string, rule: ?array{id: int, source: ?string, valid_from: string, org_override: bool}}
      */
     public function resolve(Organization $organization, Customer $customer, ?\DateTimeInterface $onDate = null, string $category = 'services', ?PlaceOfSupply $place = null): array {
-        $onDate ??= now();
+        $onDate ??= Tz::today($organization);
 
         // Kleinunternehmer § 19 UStG (Feature 066, MVP-163): kein
         // Steuerausweis — hat Vorrang vor Regelmatrix/Reverse Charge.
@@ -169,7 +170,7 @@ class TaxResolver {
         return $this->casesFor(
             $organization,
             $invoice->customer,
-            $onDate ?? $invoice->serviceDateTo() ?? now(),
+            $onDate ?? $invoice->serviceDateTo() ?? Tz::today($organization),
             $invoice->isMaterial() ? 'goods' : 'services',
             app(PlaceOfSupplyResolver::class)->forInvoice($invoice),
         );
@@ -203,7 +204,7 @@ class TaxResolver {
         }
         $organization = $invoice->organization ?? throw new \LogicException('Steuerfall ohne Organisation.');
 
-        return [$this->resolve($organization, $invoice->customer, $onDate ?? $invoice->serviceDateTo() ?? now(), $invoice->isMaterial() ? 'goods' : 'services')];
+        return [$this->resolve($organization, $invoice->customer, $onDate ?? $invoice->serviceDateTo() ?? Tz::today($organization), $invoice->isMaterial() ? 'goods' : 'services')];
     }
 
     /**

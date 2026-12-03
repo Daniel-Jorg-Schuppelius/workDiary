@@ -88,6 +88,10 @@ einreichen. Danach gilt:
 Im Entwurf und nach einer Ablehnung bleiben Belege löschbar.
 Verpflegungspauschalen brauchen keinen Beleg.
 
+Einreichen lassen sich nur Entwürfe und abgelehnte Spesen, auch für
+Administratoren. Die Sammelablehnung überspringt eigene Spesen und nennt den Grund;
+der Rest wird abgelehnt.
+
 ## Auslage einem Buchhaltungsbeleg zuordnen
 
 Steht dieselbe Ausgabe schon als Eingangsbeleg in der Buchhaltung, ordnen Sie

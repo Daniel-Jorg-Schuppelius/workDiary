@@ -19,7 +19,7 @@ use App\Models\Inventory\{StockLevelSetting, StockLot, StockMovement, StockReser
 use App\Models\Platform\Organization;
 use App\Rules\{NonNegativeDecimal, PositiveDecimal};
 use App\Services\Inventory\{CustomerStockAllocationService, EnteredQuantity, InventoryLedger, InventoryValuationManager, LotStockReader, ManualStockReceipt, NegativeStockApproval, ReceiptCosting, ReservationService, StockLevelService, StockOwner};
-use App\Support\{ErrorText, Sqid};
+use App\Support\{ErrorText, Sqid, Tz};
 use App\Support\MorphMap;
 use CommonToolkit\Enums\CurrencyCode;
 use CommonToolkit\Helper\Data\StringHelper;
@@ -168,7 +168,7 @@ class StockController extends Controller {
         $search = $request->string('q')->toString();
         $range = $this->globalDateRange();
         $movements = StockMovement::query()
-            ->with(['variant.article', 'warehouse', 'bin', 'lot', 'actor'])
+            ->with(['variant.article', 'warehouse', 'bin', 'lot', 'actor', 'serial', 'serials'])
             ->when($selected instanceof Warehouse, fn ($q) => $q->where('warehouse_id', $selected?->id))
             ->when($search !== '', fn ($q) => $q->whereHas('variant', fn ($v) => $v
                 ->whereLikeEscaped('sku', $search)
@@ -391,7 +391,7 @@ class StockController extends Controller {
                 // Eigenbestand bewertet nach dem Verfahren der Variante wie Auslieferung und Verbrauch (MVP-1692);
                 // Fremdbestand (Kunde, Kommission, Lieferant, Projekt) hat keinen eigenen Bewertungsstand.
                 'issue' => match (true) {
-                    $costCustomer instanceof Customer && $ownership === OwnershipType::Own => app(CustomerStockAllocationService::class)->issueForCustomer($costCustomer, $variant, $warehouse, $qty, actorUserId: $actor, lot: $lot, requireLot: $lotTracked, entered: $entered),
+                    $costCustomer instanceof Customer && $ownership === OwnershipType::Own => app(CustomerStockAllocationService::class)->issueForCustomer($costCustomer, $variant, $warehouse, $qty, allocatedOn: Tz::today($organization)->toDateString(), actorUserId: $actor, lot: $lot, requireLot: $lotTracked, entered: $entered),
                     $organization instanceof Organization && $ownership === OwnershipType::Own => $this->valuation->forVariant($variant, $organization)->issue($variant, $warehouse, $qty, allowNegative: $allowNegative, actorUserId: $actor, lot: $lot, requireLot: $lotTracked, entered: $entered, bin: $bin),
                     default => $this->ledger->issue($variant, $warehouse, $qty, $ownership, allowNegative: $allowNegative, actorUserId: $actor, bin: $bin, lot: $lot, requireLot: $lotTracked, entered: $entered, ownerRef: $ownerRef),
                 },

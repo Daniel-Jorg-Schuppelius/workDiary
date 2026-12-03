@@ -14,6 +14,7 @@ use App\Enums\DocumentDesign\RenderDocumentKind;
 use App\Models\Concerns\{BelongsToOrganization, HasSqid, Searchable};
 use App\Models\Customer\Customer;
 use App\Services\Invoicing\OnlinePayment\InvoicePaymentLinkService;
+use App\Support\Tz;
 use Illuminate\Database\Eloquent\{Builder, Model};
 use Illuminate\Database\Eloquent\Factories\{Factory, HasFactory};
 use Illuminate\Support\Carbon;
@@ -201,10 +202,10 @@ class InvoiceMailTemplate extends Model {
             'customer_name' => (string) ($invoice->customer->name ?? ''),
             'customer_email' => (string) ($invoice->customer->email ?? ''),
             'invoice_number' => (string) $invoice->number,
-            'invoice_date' => optional($invoice->issued_on ?? $invoice->created_at)->format('d.m.Y') ?? '',
+            'invoice_date' => optional($invoice->issued_on ?? Tz::toLocal($invoice->created_at))->format('d.m.Y') ?? '',
             // Aliasse des generischen Belegversands — Vorlagen können beide Schreibweisen nutzen.
             'document_number' => (string) $invoice->number,
-            'document_date' => optional($invoice->issued_on ?? $invoice->created_at)->format('d.m.Y') ?? '',
+            'document_date' => optional($invoice->issued_on ?? Tz::toLocal($invoice->created_at))->format('d.m.Y') ?? '',
             'due_date' => optional($invoice->due_on)->format('d.m.Y') ?? '',
             'total' => $invoice->total?->format(withSymbol: false) ?? '0,00',
             'currency' => $invoice->currency->value,

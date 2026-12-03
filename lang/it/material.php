@@ -16,7 +16,7 @@ return [
         'hint' => 'Tramite l\'articolo, il report fornitori assegna il consumo a un fornitore.',
         'link' => 'Assegna articoli',
         'link_hint' => 'Assegnare i materiali senza articolo tramite lo stesso SKU o numero articolo; le corrispondenze ambigue restano aperte.',
-        'linked' => ':count materiali assegnati a un articolo.',
+        'linked' => ':count materiale assegnato a un articolo.|:count materiali assegnati a un articolo.',
     ],
     'stock' => [
         'insufficient' => 'Nel magazzino «:warehouse» sono disponibili solo :available :unit. Per un prelievo in giacenza negativa selezioni «Consenti giacenza negativa».',

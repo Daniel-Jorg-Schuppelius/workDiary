@@ -160,6 +160,7 @@ return [
         'note_graph_limit' => 'Microsoft 365 liefert je Durchgang höchstens 5.000 Mails.',
     ],
     'error' => [
+        'transport_switched_off' => 'Das Plugin zum Abrufweg „:transport“ ist abgeschaltet. Schalten Sie es ein; der nächste Abruf holt die Nachrichten nach.',
         'folder_missing' => 'Der Ordner „:folder“ wurde im Postfach nicht gefunden.',
     ],
     'reference' => [

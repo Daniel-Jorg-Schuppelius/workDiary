@@ -14,6 +14,7 @@ use App\Events\Invoicing\{InvoicePaymentReceived, InvoicePaymentReverted};
 use App\Models\Finance\{CashDailyClosing, CashEntry, CashRegister};
 use App\Models\Invoicing\Invoice;
 use App\Services\Invoicing\InvoiceSettlement;
+use App\Support\Tz;
 use Carbon\{Carbon, CarbonInterface};
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -101,7 +102,7 @@ class CashBookService implements \App\Services\Passenger\Contracts\CashBookPosti
 
         /** @var CashRegister $register */
         $register = $original->register()->firstOrFail();
-        $bookedOn = Carbon::parse(($bookedOn ?? Carbon::today())->toDateString());
+        $bookedOn = Carbon::parse(($bookedOn ?? Tz::today())->toDateString());
 
         // Bewusst KEIN Negativsaldo-Guard: das Storno korrigiert eine
         // Fehlbuchung — es muss auch dann möglich sein, wenn der rechnerische

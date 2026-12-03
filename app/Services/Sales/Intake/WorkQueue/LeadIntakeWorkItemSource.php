@@ -21,6 +21,7 @@ use App\Models\Scopes\OrganizationScope;
 use App\Services\WorkQueue\Contracts\WorkItemSource;
 use App\Services\WorkQueue\Dto\WorkItem;
 use App\Support\Query\DateRange;
+use App\Support\Tz;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Gate;
 
@@ -81,7 +82,7 @@ final class LeadIntakeWorkItemSource implements WorkItemSource {
             }
         }
 
-        $until = CarbonImmutable::today()->addDays(self::REFRESH_HORIZON_DAYS);
+        $until = Tz::today()->addDays(self::REFRESH_HORIZON_DAYS);
         $refresh = LeadIntake::query()->withoutGlobalScope(OrganizationScope::class)
             ->where('organization_id', $organization->id)
             ->whereNull('superseded_at')

@@ -12,6 +12,7 @@ namespace App\Console\Commands;
 
 use App\Enums\Backup\RestoreTestResult;
 use App\Models\Platform\RestoreTest;
+use App\Support\Tz;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Command;
 use Throwable;
@@ -46,13 +47,13 @@ class BackupRecordRestoreTestCommand extends Command {
         try {
             $testedOn = $this->option('tested-on') !== null
                 ? CarbonImmutable::parse((string) $this->option('tested-on'))
-                : CarbonImmutable::today();
+                : Tz::today();
         } catch (Throwable) {
             $this->error('--tested-on ist kein gültiges Datum.');
 
             return self::INVALID;
         }
-        if ($testedOn->isFuture()) {
+        if ($testedOn->startOfDay()->greaterThan(Tz::today())) {
             $this->error('--tested-on darf nicht in der Zukunft liegen.');
 
             return self::INVALID;

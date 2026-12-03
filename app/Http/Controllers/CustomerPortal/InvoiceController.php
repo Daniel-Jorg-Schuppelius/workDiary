@@ -21,6 +21,7 @@ use App\Services\Billing\Dto\{ExternalInvoice, ExternalInvoiceFile, ExternalInvo
 use App\Services\Invoicing\EInvoice\XRechnungGenerator;
 use App\Services\Invoicing\InvoicePdfRenderer;
 use App\Services\Invoicing\OnlinePayment\InvoicePaymentLinkService;
+use App\Support\Tz;
 use ERechnungToolkit\Enums\ERechnungProfile;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -79,7 +80,7 @@ class InvoiceController extends Controller {
 
         // Jahr als Tabs, Status und Monat als Filter (Phase 154, MVP-1243) — Ziel der Drilldowns aus der Auswertung.
         // Belege ohne Datum zählen zum laufenden Jahr, damit sie nicht aus jeder Sicht fallen.
-        $rowYear = static fn (array $row): int => (int) ($row['date']->year ?? now()->year);
+        $rowYear = static fn (array $row): int => (int) ($row['date']->year ?? Tz::today()->year);
         $years = array_values(array_unique(array_map($rowYear, $rows)));
         rsort($years);
         $year = \App\Services\CustomerPortal\PortalInsights::pickYear((int) $request->query('year', 0), $years);

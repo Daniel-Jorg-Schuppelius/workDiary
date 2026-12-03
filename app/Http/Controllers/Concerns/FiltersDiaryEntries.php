@@ -14,6 +14,7 @@ use App\Enums\Diary\{LocationMode, Mode};
 use App\Models\Classification\{EntryType, Tag};
 use App\Models\Customer\Customer;
 use App\Models\Diary\DiaryEntry;
+use App\Models\Platform\User;
 use App\Models\Project\Project;
 use App\Support\Sqid;
 use Illuminate\Database\Eloquent\Builder;
@@ -91,6 +92,17 @@ trait FiltersDiaryEntries {
             $query->where('project_id', $projectId);
         }
 
+        // Sprung aus einer Auswertung (MVP-1934): Person und Ausblendung der Kunden wie dort.
+        $userId = Sqid::decodeOrNumeric(User::class, (string) $request->query('user', ''), 0);
+        if ($userId > 0) {
+            $query->where('user_id', $userId);
+        }
+        if ($request->boolean('without_excluded') && $customerId <= 0 && $projectId <= 0) {
+            // Aufträge ohne Kunden bleiben sichtbar; ein NOT IN allein verwürfe sie.
+            $query->where(static fn (Builder $q) => $q->whereNull('customer_id')
+                ->orWhereNotIn('customer_id', Customer::query()->where('exclude_from_reports', true)->select('id')));
+        }
+
         $modeFilter = (string) $request->query('mode', '');
         if ($modeFilter !== '' && in_array($modeFilter, Mode::values(), true)) {
             $query->where('mode', $modeFilter);
@@ -112,7 +124,7 @@ trait FiltersDiaryEntries {
             $query->where('period_key', $period->key());
         }
 
-        $filters = $request->only('status', 'mine', 'archived', 'tag', 'project', 'q', 'entry_type', 'mode', 'location', 'customer');
+        $filters = $request->only('status', 'mine', 'archived', 'tag', 'project', 'q', 'entry_type', 'mode', 'location', 'customer', 'user', 'without_excluded');
         $filters['period'] = $period?->key();
         $filters['from'] = $from;
         $filters['to'] = $to;

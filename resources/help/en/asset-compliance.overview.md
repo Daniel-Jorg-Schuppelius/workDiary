@@ -260,4 +260,6 @@ inspection profiles and duties**.
 
 ## Inspection order and appointment status
 
-When you accept an inspection provider's offer, the order's appointments show **In progress**, and the agreed day becomes the planned day. A cancelled order releases announced, running and missed appointments again; they then show **Planned**.
+When you accept an inspection provider's offer, the order's appointments show **In progress**, and the agreed day becomes the planned day. A cancelled order releases announced, running and missed appointments again; they then show **Planned**. The same applies after **Take over results**: dates for which the provider reported no result return to **Planned**, without the agreed day, and can be awarded again.
+
+You can ask several providers for the same inspection date and compare their offers. It can only be awarded once: after an offer has been accepted, the date cannot be selected in another order and no second offer for it can be accepted. To change provider, cancel the awarded order first.

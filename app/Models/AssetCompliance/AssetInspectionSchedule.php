@@ -12,7 +12,7 @@ declare(strict_types=1);
 
 namespace App\Models\AssetCompliance;
 
-use App\Enums\AssetCompliance\AssetInspectionScheduleStatus;
+use App\Enums\AssetCompliance\{AssetInspectionOrderStatus, AssetInspectionScheduleStatus};
 use App\Models\Asset\Asset;
 use App\Models\Concerns\{Auditable, BelongsToOrganization, HasAttachments, HasSqid};
 use App\Models\Contacts\ExternalContact;
@@ -69,6 +69,28 @@ class AssetInspectionSchedule extends Model implements PeriodicOccurrence {
             AssetInspectionScheduleStatus::Announced->value,
             AssetInspectionScheduleStatus::InProgress->value,
         ]);
+    }
+
+    /**
+     * Termine, die kein vergebener Prüfauftrag belegt (MVP-1935).
+     *
+     * @param Builder<self> $query
+     */
+    public function scopeFreeForOrder(Builder $query): void {
+        $query->whereNotIn($this->qualifyColumn('id'), self::heldBy(AssetInspectionOrderStatus::committedValues())->select('asset_inspection_schedule_id'));
+    }
+
+    /**
+     * Positionen mit Termin aus Prüfaufträgen in diesem Stand, ohne den genannten Auftrag.
+     *
+     * @param list<string> $orderStatuses
+     * @return Builder<AssetInspectionOrderItem>
+     */
+    public static function heldBy(array $orderStatuses, ?AssetInspectionOrder $except = null): Builder {
+        return AssetInspectionOrderItem::query()
+            ->whereNotNull('asset_inspection_schedule_id')
+            ->when($except !== null, static fn (Builder $q) => $q->where('asset_inspection_order_id', '!=', $except?->id))
+            ->whereHas('order', static fn (Builder $q) => $q->whereIn('status', $orderStatuses));
     }
 
     /** @return BelongsTo<AssetComplianceAssignment, $this> */

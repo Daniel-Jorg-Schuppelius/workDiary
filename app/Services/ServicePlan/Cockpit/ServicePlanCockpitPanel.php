@@ -19,7 +19,7 @@ use App\Services\Cockpit\Contracts\CockpitPanel;
 use App\Services\Delegation\ActsForResolver;
 use App\Services\ServicePlan\Dto\{ServicePlanCell, ServicePlanQuery};
 use App\Services\ServicePlan\ServicePlanBuilder;
-use Carbon\CarbonImmutable;
+use App\Support\Tz;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
@@ -56,7 +56,7 @@ final class ServicePlanCockpitPanel implements CockpitPanel {
         if (! $organization instanceof Organization || (int) $viewer->organization_id !== (int) $organization->id) {
             return null;
         }
-        $today = CarbonImmutable::today();
+        $today = Tz::today();
         $visibleTo = $gate->allows('viewAll', CustomerServiceWaiver::class) ? null : $this->actsFor->assigneeIds($viewer);
         $cells = [];
         $labels = [];

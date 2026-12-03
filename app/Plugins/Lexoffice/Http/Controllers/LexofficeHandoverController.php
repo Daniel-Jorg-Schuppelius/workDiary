@@ -20,7 +20,7 @@ use App\Models\Invoicing\Invoice;
 use App\Plugins\Lexoffice\Enums\LexofficeHandoverStatus;
 use App\Plugins\Lexoffice\Handover\LexofficeInvoiceHandoverService;
 use App\Plugins\Lexoffice\Tariff\LexwareTariffService;
-use App\Support\{ErrorText, Sqid};
+use App\Support\{ErrorText, Sqid, Tz};
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Support\Facades\Gate;
@@ -113,6 +113,6 @@ class LexofficeHandoverController extends Controller {
             return back()->withErrors(['invoices' => ErrorText::for($e)]);
         }
 
-        return ArticleExportController::buildZipResponse($files, 'lexware-uebergabe-' . now()->format('Y-m-d') . '.zip');
+        return ArticleExportController::buildZipResponse($files, 'lexware-uebergabe-' . Tz::today()->toDateString() . '.zip');
     }
 }

@@ -15,7 +15,7 @@ use App\Models\Invoicing\{Invoice, InvoiceItem};
 use App\Models\Platform\Organization;
 use App\Services\Billing\DocumentTotalsCalculator;
 use App\Services\Peppol\PeppolParticipantService;
-use App\Support\DocumentLocale;
+use App\Support\{DocumentLocale, Tz};
 use CommonToolkit\Enums\{CountryCode, CurrencyCode};
 use CommonToolkit\Helper\Data\NumberHelper;
 use CommonToolkit\ValueObjects\Money;
@@ -447,7 +447,7 @@ class XRechnungGenerator {
         $buyerVatId = trim($buyer['vat_id']);
         $buyerName = $buyer['company'] ?: $buyer['name'];
 
-        $issuedOn = $invoice->issued_on ?? now();
+        $issuedOn = $invoice->issued_on ?? Tz::today($invoice->organization);
         $dueOn = $invoice->due_on ?? $issuedOn->copy()->addDays($invoice->effectivePaymentTermsDays());
 
         $builder = ERechnungDocumentBuilder::create((string) $invoice->number)
@@ -726,7 +726,7 @@ class XRechnungGenerator {
             return null;
         }
         $resolvedOn = (string) data_get($invoice->tax_context, 'resolved_on', '');
-        $on = $resolvedOn !== '' ? Carbon::parse($resolvedOn) : ($invoice->serviceDateTo() ?? $invoice->issued_on ?? now());
+        $on = $resolvedOn !== '' ? Carbon::parse($resolvedOn) : ($invoice->serviceDateTo() ?? $invoice->issued_on ?? Tz::today($organization));
         $resolver = app(\App\Services\Invoicing\TaxResolver::class);
         $note = trim((string) $resolver->ruleFor((int) $organization->id, $resolver->sellerCountry($organization), $invoice->isMaterial() ? 'goods' : 'services', 'exempt', $on)?->note);
 

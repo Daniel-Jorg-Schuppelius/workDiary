@@ -20,6 +20,7 @@ use App\Models\Time\TimeEntry;
 use App\Services\Billing\{BillingModeResolver, DocumentTotalsCalculator};
 use App\Services\Numbering\{NumberAuthority, NumberSequenceService};
 use App\Support\Query\DateRange;
+use App\Support\Tz;
 use Carbon\CarbonInterface;
 use CommonToolkit\Helper\Data\NumberHelper;
 use Illuminate\Support\Carbon;
@@ -45,7 +46,7 @@ class InvoiceGenerator {
     public function nextNumber(?int $organizationId, ?CarbonInterface $when = null, string $prefixLetter = 'R'): string {
         if ($organizationId === null) {
             // Defensive: Nummern sind mandantengebunden, fallback bleibt stabil.
-            $when ??= Carbon::now();
+            $when ??= Tz::today();
 
             return sprintf('%s%d-%04d', $prefixLetter, (int) $when->format('Y'), 1);
         }
@@ -375,7 +376,7 @@ class InvoiceGenerator {
                 'organization_id' => $customer->organization_id,
                 'customer_id' => $customer->id,
                 'project_id' => $project?->id,
-                'number' => $this->numberSequence->next((int) $customer->organization_id, NumberScope::Proforma, now()),
+                'number' => $this->numberSequence->next((int) $customer->organization_id, NumberScope::Proforma),
                 'status' => InvoiceStatus::Draft,
                 'type' => Invoice::TYPE_PROFORMA,
                 'currency' => $customer->currency,
@@ -690,7 +691,7 @@ class InvoiceGenerator {
                 'organization_id' => $original->organization_id,
                 'customer_id' => $original->customer_id,
                 'project_id' => $original->project_id,
-                'number' => $this->numberSequence->next((int) $original->organization_id, \App\Enums\Numbering\NumberScope::Cancellation, now()),
+                'number' => $this->numberSequence->next((int) $original->organization_id, \App\Enums\Numbering\NumberScope::Cancellation),
                 'status' => InvoiceStatus::Draft,
                 'type' => Invoice::TYPE_CANCELLATION,
                 'category' => $original->category,
@@ -705,7 +706,7 @@ class InvoiceGenerator {
                 'discount_amount' => $original->discount_amount?->negated(),
                 'notes' => __('Stornorechnung zu Rechnung :nr vom :date', [
                     'nr' => $original->number,
-                    'date' => optional($original->issued_on ?? $original->created_at)->format('d.m.Y'),
+                    'date' => optional($original->issued_on ?? Tz::toLocal($original->created_at))->format('d.m.Y'),
                 ]),
                 'created_by' => $userId ?? Auth::id(),
             ]);
@@ -1022,7 +1023,7 @@ class InvoiceGenerator {
                 'discount_amount' => $original->discount_amount?->negated(),
                 'notes' => __('Korrekturrechnung zu Rechnung :nr vom :date', [
                     'nr' => $original->number,
-                    'date' => optional($original->issued_on ?? $original->created_at)->format('d.m.Y'),
+                    'date' => optional($original->issued_on ?? Tz::toLocal($original->created_at))->format('d.m.Y'),
                 ]),
                 'created_by' => $userId ?? Auth::id(),
             ]);

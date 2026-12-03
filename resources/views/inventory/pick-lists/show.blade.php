@@ -11,6 +11,10 @@
 @section('nav-title', __('inventory.pick_list.title'))
 @include('partials.page-fill')
 
+@php
+    $qty = static fn (string $value): string => \CommonToolkit\Helper\Data\NumberHelper::toGermanFormat($value, 4, withThousandsSeparator: true, trimTrailingZeros: true);
+@endphp
+
 @section('content')
 {{-- Erwartet: $list (PickList), $sourceSlug, $sourceSqid, $source (Model) --}}
 <x-index-page overflow="clip" :subtitle="__('inventory.pick_list.subtitle')" :badge="$list->sourceLabel()" badge-tone="ghost"
@@ -50,9 +54,9 @@
                     </td>
                     <td class="font-medium">{{ $line->label() }}</td>
                     <td class="font-mono text-sm">{{ $line->sku() !== '' ? $line->sku() : '—' }}</td>
-                    <td class="text-right tabular-nums font-medium">{{ $line->qty }}</td>
+                    <td class="text-right tabular-nums font-medium" data-sort-value="{{ $line->qty }}">{{ $qty($line->qty) }}</td>
                     <td>{{ $line->unit }}</td>
-                    <td class="text-right tabular-nums {{ $line->isShort() ? 'text-warning' : '' }}">{{ $line->available }}</td>
+                    <td class="text-right tabular-nums {{ $line->isShort() ? 'text-warning' : '' }}" data-sort-value="{{ $line->available }}">{{ $qty($line->available) }}</td>
                 </tr>
             @endforeach
         </x-table>

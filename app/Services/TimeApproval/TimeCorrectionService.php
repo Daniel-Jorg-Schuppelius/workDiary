@@ -15,7 +15,7 @@ use App\Enums\TimeApproval\TimeCorrectionStatus;
 use App\Models\Platform\User;
 use App\Models\Time\{Attendance, TimeCorrectionItem, TimeCorrectionRequest, TimeEntry};
 use App\Services\TimeApproval\Concerns\GuardsApprovalWorkflow;
-use App\Support\MorphMap;
+use App\Support\{MorphMap, Tz};
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\{Auth, DB};
 use Illuminate\Support\Str;
@@ -314,7 +314,7 @@ class TimeCorrectionService {
 
         $request = $this->createDraft(
             $user,
-            CarbonImmutable::parse($attendance->date?->toDateString() ?? $attendance->started_at?->toDateString() ?? 'today'),
+            CarbonImmutable::instance($attendance->date ?? ($attendance->started_at !== null ? Tz::day($attendance->started_at) : Tz::today())),
             $reason,
             [[
                 'target_type' => MorphMap::alias(Attendance::class),

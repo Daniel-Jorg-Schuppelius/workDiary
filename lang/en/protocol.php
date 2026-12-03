@@ -227,7 +227,7 @@ return [
         'defect_category' => 'Category',
         'defect_description' => 'Description of the defect',
         'measurement_add' => 'New reading for “:label”',
-        'measurement_count' => ':count readings recorded',
+        'measurement_count' => ':count reading recorded|:count readings recorded',
     ],
     'mail' => [
         'subject' => 'Please sign: :title',

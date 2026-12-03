@@ -21,6 +21,7 @@ use App\Services\Reporting\PlanIstReportBuilder;
 use App\Services\TimeApproval\Concerns\GuardsApprovalWorkflow;
 use App\Services\Timekeeping\BreakRuleEvaluator;
 use App\Support\Query\DateRange;
+use App\Support\Tz;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Collection;
@@ -107,7 +108,7 @@ class DayCloseService {
      * @return list<array{user: User, day: CarbonImmutable}>
      */
     public function openDays(int $organizationId, CarbonImmutable $from, CarbonImmutable $to): array {
-        $to = $to->min(CarbonImmutable::now()->subDay());
+        $to = $to->min(Tz::today()->subDay());
         if ($to->lessThan($from)) {
             return [];
         }

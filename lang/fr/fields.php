@@ -33,6 +33,7 @@ return [
         'clear_signature' => 'Effacer la signature',
     ],
     'custom' => [
+        'retired' => ':label (champ qui n’est plus tenu)',
         'listed' => 'Afficher dans la liste',
         'title' => 'Champs personnalisés',
         'legend' => 'Champs supplémentaires',

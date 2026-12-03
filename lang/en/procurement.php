@@ -12,6 +12,7 @@ return [
     'title' => 'Purchase orders',
     'subtitle' => 'Orders, goods receipt and reorder suggestions',
     'empty' => 'No purchase orders yet.',
+    'lines_empty' => 'This purchase order has no lines yet.',
 
     'action' => [
         'create' => 'New purchase order',
@@ -685,7 +686,7 @@ return [
         'import' => 'Import the supplier\'s price offer (GAEB X94)',
         'import_submit' => 'Import offer',
         'hint' => 'The offered unit prices are applied to the draft; lines are matched by the supplier’s article number. The matching price inquiry (GAEB X93) is in the toolbar above.',
-        'applied' => 'Price offer applied: :count unit prices set.',
+        'applied' => 'Price offer applied: :count unit price set.|Price offer applied: :count unit prices set.',
     ],
     'confirmation' => [
         'import' => 'Import supplier reply (openTRANS, GAEB X97/X94)',
@@ -698,8 +699,8 @@ return [
             'gaeb_phase' => 'The GAEB file is a :phase, not a reply from the supplier; an X97 (order confirmation) or X94 (price offer) is expected.',
         ],
         'flash' => [
-            'imported' => 'Order confirmation imported: :count lines.',
-            'deviations' => ':count lines differ from the order — please review.',
+            'imported' => 'Order confirmation imported: :count line.|Order confirmation imported: :count lines.',
+            'deviations' => ':count line differs from the order — please review.|:count lines differ from the order — please review.',
         ],
     ],
 ];

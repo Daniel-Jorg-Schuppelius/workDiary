@@ -18,6 +18,7 @@ use App\Models\Customer\Customer;
 use App\Models\Platform\{Organization, User};
 use App\Models\Privacy\{Incident, Measure};
 use App\Services\Numbering\NumberSequenceService;
+use App\Support\Tz;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\{DB, Storage};
 
@@ -202,7 +203,7 @@ class IncidentService {
                 return;
             }
             $locked->forceFill(['status' => IncidentStatus::Contained])->save();
-            $incident->setRawAttributes($locked->getAttributes(), true);
+            $incident->setRawAttributes($locked->getAttributes())->syncOriginal();
             $this->event($locked, 'contained', $actor);
         });
     }
@@ -231,6 +232,6 @@ class IncidentService {
     private function nextNumber(Organization $organization, Carbon $now): string {
         // W1.1: zentraler Nummernkreis (lockForUpdate, reset_per_year) statt
         // race-anfälligem count()+1 — Format bleibt DSV-<Jahr>-0001.
-        return $this->numbers->next($organization, NumberScope::PrivacyIncident, $now);
+        return $this->numbers->next($organization, NumberScope::PrivacyIncident, Tz::day($now, $organization));
     }
 }

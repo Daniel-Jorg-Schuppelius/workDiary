@@ -51,7 +51,7 @@ return [
     'deviation' => [
         'running_title' => 'Rundgang „:route“ weicht ab',
         'late_line' => '„:label“ außerhalb des Fensters (:delta min)',
-        'missed_line' => ':count fällige Kontrollpunkte ohne Scan',
+        'missed_line' => ':count fälliger Kontrollpunkt ohne Scan|:count fällige Kontrollpunkte ohne Scan',
         'overdue_title' => 'Rundgang „:route“ nicht beendet',
         'overdue_line' => 'Soll-Dauer von :minutes Minuten überschritten (Start :start).',
     ],

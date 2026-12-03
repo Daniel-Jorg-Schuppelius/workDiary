@@ -15,6 +15,7 @@ namespace App\Models\Migration;
 use App\Enums\Migration\{AccountingMigrationStatus, MigrationDataArea, MigrationProvider};
 use App\Models\Concerns\{Auditable, BelongsToOrganization, HasJournal, HasSqid};
 use App\Models\Platform\User;
+use App\Support\Tz;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -112,7 +113,7 @@ class AccountingMigrationRun extends Model {
             return false;
         }
 
-        return ($at ?? now())->startOfDay()->greaterThanOrEqualTo($this->cutover_on->startOfDay());
+        return ($at ?? Tz::today($this->organization))->startOfDay()->greaterThanOrEqualTo($this->cutover_on->startOfDay());
     }
 
     /** Checkpoint eines Datenbereichs (Wiederaufnahme ohne Dubletten). */

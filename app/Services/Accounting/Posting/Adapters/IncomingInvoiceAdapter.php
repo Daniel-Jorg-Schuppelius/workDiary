@@ -20,6 +20,7 @@ use App\Models\Platform\Organization;
 use App\Services\Accounting\Posting\{PostingProposal, PostingProposalLine, PostingRuleResolver};
 use App\Services\Invoicing\EInvoice\IncomingInvoiceTaxCaseResolver;
 use App\Services\Invoicing\TaxResolver;
+use App\Support\Tz;
 use Carbon\CarbonImmutable;
 use CommonToolkit\Enums\CurrencyCode;
 use CommonToolkit\Helper\Data\NumberHelper;
@@ -73,7 +74,7 @@ class IncomingInvoiceAdapter extends AbstractPostingAdapter {
     public function proposalFor(Organization $organization, Model $source): PostingProposal {
         assert($source instanceof IncomingEInvoice);
 
-        $issuedOn = CarbonImmutable::parse($source->issue_date ?? now())->startOfDay();
+        $issuedOn = CarbonImmutable::parse($source->issue_date ?? Tz::today($organization))->startOfDay();
         $blockers = [];
         $lines = [];
         $ruleVersions = [];

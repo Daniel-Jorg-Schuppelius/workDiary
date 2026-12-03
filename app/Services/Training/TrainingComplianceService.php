@@ -16,7 +16,7 @@ use App\Enums\Training\TrainingAssignmentState;
 use App\Enums\User\UserRole;
 use App\Models\Platform\User;
 use App\Models\Training\{TrainingAssignment, TrainingCourse};
-use App\Support\MorphMap;
+use App\Support\{MorphMap, Tz};
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -40,7 +40,7 @@ class TrainingComplianceService {
      * @return TrainingComplianceReport
      */
     public function build(Builder $query, ?Carbon $today = null): array {
-        $today = ($today ?? Carbon::today())->startOfDay();
+        $today = ($today ?? Carbon::instance(Tz::today()))->startOfDay();
 
         /** @var \Illuminate\Database\Eloquent\Collection<int, TrainingAssignment> $assignments */
         $assignments = $query

@@ -58,13 +58,15 @@ return [
     'flash' => [
         'sent' => 'Orden de inspección enviada a :email.',
         'decided' => 'Decisión guardada.',
-        'taken_over' => 'Se adoptaron :count registros de inspección.',
+        'taken_over' => 'Se adoptó :count registro de inspección.|Se adoptaron :count registros de inspección.',
+        'released' => ':count fecha de inspección sin resultado se puede volver a planificar.|:count fechas de inspección sin resultado se pueden volver a planificar.',
         'cancelled' => 'Orden anulada.',
         'offered' => 'Gracias, hemos recibido su oferta.',
         'reported' => 'Gracias, hemos recibido los resultados.',
     ],
     'error' => [
         'no_schedules' => 'Elija al menos una fecha de inspección abierta.',
+        'held' => 'La fecha de inspección de «:asset» ya figura en la orden de inspección adjudicada «:order». Cancele primero esa orden o desmarque la fecha.',
         'nothing_reported' => 'Indique al menos un resultado.',
         'transition' => 'La orden no puede pasar de «:from» a «:to».',
     ],

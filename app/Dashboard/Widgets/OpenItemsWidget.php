@@ -21,6 +21,7 @@ use App\Models\Platform\User;
 use App\Services\Billing\Contracts\{ExternalPurchases, ExternalRevenue};
 use App\Services\Billing\Dto\ExternalInvoiceQuery;
 use App\Services\Navigation\NavigationRegistry;
+use App\Support\Tz;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Gate;
 
@@ -68,7 +69,7 @@ class OpenItemsWidget extends Widget {
 
         $rows = AccountingOpenItem::query()
             ->whereIn('status', $open)
-            ->selectRaw('direction, SUM(open_amount) as total, SUM(CASE WHEN due_date < ? THEN open_amount ELSE 0 END) as overdue', [now()->toDateString()])
+            ->selectRaw('direction, SUM(open_amount) as total, SUM(CASE WHEN due_date < ? THEN open_amount ELSE 0 END) as overdue', [Tz::today()->toDateString()])
             ->groupBy('direction')
             ->get();
 
@@ -83,7 +84,7 @@ class OpenItemsWidget extends Widget {
      * Verbindlichkeiten aus dem Buchhaltungsprogramm, Link auf den Belegfluss.
      */
     private function renderExternal(int $organizationId): View {
-        $today = now()->toDateString();
+        $today = Tz::today()->toDateString();
         $receivable = ['open' => 0.0, 'overdue' => 0.0];
         foreach (app(ExternalRevenue::class)->invoices(new ExternalInvoiceQuery(withCreditNotes: false, openOnly: true, organizationId: $organizationId)) as $invoice) {
             $receivable['open'] += $invoice->open;

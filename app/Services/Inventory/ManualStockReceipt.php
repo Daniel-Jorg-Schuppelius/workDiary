@@ -17,9 +17,9 @@ use App\Enums\Inventory\OwnershipType;
 use App\Models\Article\ArticleVariant;
 use App\Models\Inventory\{StockMovement, Warehouse, WarehouseBin};
 use App\Models\Platform\Organization;
+use App\Support\Tz;
 use CommonToolkit\Enums\CurrencyCode;
 use CommonToolkit\ValueObjects\{Decimal, Money};
-use Illuminate\Support\Carbon;
 
 /**
  * Manueller Eingang im Lager und per Scan (Feature 048, MVP-1709): Eigenbestand
@@ -82,7 +82,7 @@ final class ManualStockReceipt {
     public function defaultUnitCost(InventoryValuationStrategy $strategy, ArticleVariant $variant, Warehouse $warehouse, Organization $organization): Money {
         $currency = $this->costing->bookCurrency($strategy, $variant, $warehouse, $organization);
         $purchase = $variant->effectivePurchasePrice();
-        $converted = $purchase instanceof Money ? $this->costing->convert($organization, $purchase, $currency, Carbon::now()) : null;
+        $converted = $purchase instanceof Money ? $this->costing->convert($organization, $purchase, $currency, Tz::today($organization)) : null;
 
         return $converted[0] ?? $this->averageIn($strategy, $variant, $warehouse, $currency) ?? Money::zero($currency, self::SCALE);
     }

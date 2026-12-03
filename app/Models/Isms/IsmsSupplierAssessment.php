@@ -15,6 +15,7 @@ use App\Models\Concerns\{Auditable, BelongsToOrganization, HasSqid};
 use App\Models\Platform\User;
 use App\Models\Privacy\ProcessingAgreement;
 use App\Models\Supplier\Supplier;
+use App\Support\Tz;
 use Database\Factories\Isms\IsmsSupplierAssessmentFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -150,7 +151,7 @@ class IsmsSupplierAssessment extends Model {
      */
     public function scopeReviewOverdue(Builder $query): Builder {
         return $query->whereNotNull('next_review_on')
-            ->whereDate('next_review_on', '<', now()->toDateString())
+            ->whereDate('next_review_on', '<', Tz::today()->toDateString())
             ->where('status', '!=', SupplierAssessmentStatus::Approved->value);
     }
 
@@ -158,6 +159,6 @@ class IsmsSupplierAssessment extends Model {
     public function isReviewOverdue(): bool {
         return $this->next_review_on !== null
             && ! $this->status->isApproved()
-            && $this->next_review_on->startOfDay()->lt(now()->startOfDay());
+            && Tz::isDayOver($this->next_review_on);
     }
 }

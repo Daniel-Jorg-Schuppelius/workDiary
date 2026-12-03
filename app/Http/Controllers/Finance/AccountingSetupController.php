@@ -21,7 +21,7 @@ use App\Models\Platform\Organization;
 use App\Services\Accounting\{AccountingProfileService, AccountingSovereigntyResolver, FiscalYearService, TaxationMethodResolver, VatFilingProfileResolver};
 use App\Services\Accounting\Filing\VatSpecialPrepaymentService;
 use App\Services\Accounting\Reports\VatPreviewBuilder;
-use App\Support\Sqid;
+use App\Support\{Sqid, Tz};
 use Carbon\CarbonImmutable;
 use CommonToolkit\Enums\CurrencyCode;
 use CommonToolkit\ValueObjects\Decimal;
@@ -85,7 +85,7 @@ class AccountingSetupController extends Controller {
                 ->where('organization_id', $organization->id)
                 ->orderByDesc('valid_from')
                 ->get(),
-            'filingExtension' => $this->filing->extensionFor($organization, (int) now()->year),
+            'filingExtension' => $this->filing->extensionFor($organization, Tz::today()->year),
             'filingSuggestion' => $this->filingSuggestion($organization),
         ]);
     }
@@ -108,7 +108,7 @@ class AccountingSetupController extends Controller {
         return view('finance.accounting._sovereignty_dialog', [
             'profile' => $this->profiles->profileFor($organization),
             'sovereigntyOptions' => AccountingSovereignty::cases(),
-            'suggestedFrom' => CarbonImmutable::now()->startOfMonth()->toDateString(),
+            'suggestedFrom' => Tz::today()->startOfMonth()->toDateString(),
         ]);
     }
 
@@ -122,7 +122,7 @@ class AccountingSetupController extends Controller {
      * @return array<string, mixed>
      */
     private function filingSuggestion(Organization $organization): array {
-        $year = (int) now()->year;
+        $year = Tz::today()->year;
         $priorFrom = CarbonImmutable::parse(sprintf('%04d-%02d-%02d', $year - 1, 1, 1));
         $priorTo = $priorFrom->endOfYear();
 
@@ -140,7 +140,7 @@ class AccountingSetupController extends Controller {
             'intervals' => VatFilingInterval::cases(),
             'current' => $this->filing->at($organization),
             'suggestion' => $this->filingSuggestion($organization),
-            'suggestedFrom' => CarbonImmutable::now()->addYear()->startOfYear()->toDateString(),
+            'suggestedFrom' => Tz::today()->addYear()->startOfYear()->toDateString(),
         ]);
     }
 
@@ -171,7 +171,7 @@ class AccountingSetupController extends Controller {
     public function extensionForm(): View {
         abort_unless(Gate::allows(Permission::AccountingLedgerConfigure->value), 403);
         $organization = $this->currentOrganizationOrAbort();
-        $year = (int) now()->year;
+        $year = Tz::today()->year;
 
         return view('finance.accounting._vat_extension_dialog', [
             'year' => $year,
@@ -219,7 +219,7 @@ class AccountingSetupController extends Controller {
             ->get();
 
         return view('finance.accounting._prepayment_dialog', [
-            'calculation' => $this->prepayments->calculate($organization, (int) now()->year),
+            'calculation' => $this->prepayments->calculate($organization, Tz::today()->year),
             'accounts' => $accounts,
             'moneyAccounts' => $accounts->filter(fn (AccountingAccount $account): bool => $account->is_bank || $account->is_cash)->values(),
         ]);
@@ -259,7 +259,7 @@ class AccountingSetupController extends Controller {
     public function taxationForm(): View {
         abort_unless(Gate::allows(Permission::AccountingLedgerConfigure->value), 403);
         $organization = $this->currentOrganizationOrAbort();
-        $from = CarbonImmutable::now()->addYear()->startOfYear();
+        $from = Tz::today()->addYear()->startOfYear();
 
         return view('finance.accounting._taxation_dialog', [
             'methods' => TaxationMethod::cases(),
@@ -368,7 +368,7 @@ class AccountingSetupController extends Controller {
 
         $month = $this->profiles->profileFor($organization)->fiscal_year_start_month;
 
-        return CarbonImmutable::now()->startOfYear()->addMonths(max(0, $month - 1));
+        return Tz::today()->startOfYear()->addMonths(max(0, $month - 1));
     }
 
     /** Führung ab Stichtag abgeben oder zurückholen. */

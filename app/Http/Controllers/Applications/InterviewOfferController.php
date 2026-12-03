@@ -53,6 +53,6 @@ class InterviewOfferController extends Controller {
             return back()->withInput()->with('error', ErrorText::for($e));
         }
 
-        return back()->with('success', __('recruiting.offer.flash.sent', ['count' => count($slots)]));
+        return back()->with('success', trans_choice('recruiting.offer.flash.sent', count($slots)));
     }
 }

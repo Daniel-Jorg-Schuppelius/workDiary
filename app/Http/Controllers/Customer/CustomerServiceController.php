@@ -20,7 +20,7 @@ use App\Models\Classification\EntryType;
 use App\Models\Customer\{Customer, CustomerDeadline, CustomerService};
 use App\Services\Classification\ClassificationResolver;
 use App\Services\Customer\Deadlines\CustomerServiceManager;
-use App\Support\Sqid;
+use App\Support\{Sqid, Tz};
 use Carbon\CarbonImmutable;
 use CommonToolkit\Helper\Data\StringHelper;
 use Illuminate\Http\{RedirectResponse, Request};
@@ -53,7 +53,7 @@ class CustomerServiceController extends Controller {
             'services' => $this->services->forCustomer($customer),
             'entryTypes' => EntryType::query()->where('organization_id', $organization->id)->where('is_active', true)->orderBy('sort')->orderBy('label')->get(['id', 'slug', 'label']),
             'productGroups' => $this->classifications->list((int) $organization->id, ClassificationDomain::ProductGroup),
-            'today' => CarbonImmutable::today(),
+            'today' => Tz::today(),
         ]);
     }
 

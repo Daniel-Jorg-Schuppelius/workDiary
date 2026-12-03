@@ -128,7 +128,7 @@ return [
     ],
     'dashboard' => [
         'time_tile' => 'Stunden :year',
-        'time_entries_hint' => ':count Einträge insgesamt',
+        'time_entries_hint' => ':count Eintrag insgesamt|:count Einträge insgesamt',
         'invoices_open_hint' => 'Davon :count offen',
         'invoices_settled_hint' => 'Alle beglichen',
         'time_summary_hint' => 'Summen je Monat und Projekt',

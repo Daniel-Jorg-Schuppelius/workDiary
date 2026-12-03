@@ -13,6 +13,7 @@ namespace App\Services\Sickness;
 use App\Models\Absence\SickLeave;
 use App\Models\Platform\User;
 use App\Support\Sickness\ContinuedPaymentStatus;
+use App\Support\Tz;
 use Carbon\{CarbonImmutable, CarbonInterface};
 use Illuminate\Database\Eloquent\Collection;
 
@@ -34,7 +35,7 @@ class ContinuedPaymentService {
     private const int NEW_ENTITLEMENT_AFTER_MONTHS = 12;
 
     public function statusFor(User $user, ?CarbonInterface $reference = null): ContinuedPaymentStatus {
-        $ref = CarbonImmutable::parse(($reference ?? CarbonImmutable::now())->toDateString());
+        $ref = CarbonImmutable::parse(($reference ?? Tz::today())->toDateString());
         $entitlement = (int) config('sickness.continued_pay_weeks', 6) * 7;
         $resetMonths = (int) config('sickness.chain_reset_after_months', 6);
 

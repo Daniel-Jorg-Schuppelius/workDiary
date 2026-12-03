@@ -21,7 +21,7 @@ use App\Models\Platform\{Organization, User};
 use App\Plugins\Contracts\PassengerDispatchProvider;
 use App\Plugins\PluginManager;
 use App\Services\Passenger\PassengerRideService;
-use App\Support\Sqid;
+use App\Support\{Sqid, Tz};
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
@@ -136,6 +136,11 @@ class PassengerRideController extends Controller {
             'passenger_contact' => ['nullable', 'string', 'max:200'],
             'order_receipt_reference' => ['nullable', 'string', 'max:120'],
         ]);
+
+        // Eingabe ist Ortszeit, gespeichert wird UTC (MVP-1950).
+        foreach (['window_start', 'window_end'] as $key) {
+            $validated[$key] = Tz::toUtcString($validated[$key] ?? null);
+        }
 
         $ride = $this->rides->accept($organization, $request->user() ?? abort(401), $validated);
 

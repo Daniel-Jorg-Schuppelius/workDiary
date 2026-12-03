@@ -17,8 +17,7 @@ use App\Enums\Dashboard\{WidgetGroup, WidgetWidth};
 use App\Models\Platform\{Organization, User};
 use App\Services\Dashboard\Contracts\FinanceMovementSource;
 use App\Services\Licensing\ModuleExtensions;
-use App\Support\OrganizationContext;
-use Carbon\CarbonImmutable;
+use App\Support\{OrganizationContext, Tz};
 use Illuminate\Contracts\View\View;
 use Throwable;
 
@@ -73,7 +72,7 @@ class FinanceMovementsWidget extends Widget {
         if (! $organization instanceof Organization) {
             return '';
         }
-        $since = CarbonImmutable::today()->subDays(self::DAYS);
+        $since = Tz::today()->subDays(self::DAYS);
         $rows = [];
         $latest = [];
         foreach ($this->sources($user) as $source) {

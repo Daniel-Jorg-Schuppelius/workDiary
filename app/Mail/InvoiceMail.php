@@ -14,11 +14,13 @@ use App\Enums\Invoicing\{InvoiceDeliveryFormat, InvoiceStatus};
 use App\Mail\Concerns\TracksDocumentDispatch;
 use App\Models\Invoicing\Invoice;
 use App\Services\Invoicing\InvoicePdfRenderer;
+use App\Support\Tz;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\{Attachment, Content, Envelope};
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Carbon;
 
 /**
  * Versendet eine Rechnung (oder Gutschrift) als E-Mail mit PDF-Anhang.
@@ -81,8 +83,9 @@ class InvoiceMail extends Mailable implements ShouldQueue {
             // und dieselben Datums-Fallbacks, ohne den Datensatz vorab zu ändern.
             $electronicInvoice = clone $this->invoice;
             $electronicInvoice->status = InvoiceStatus::Issued;
-            $electronicInvoice->issued_on ??= now();
-            $electronicInvoice->due_on ??= now()->addDays($electronicInvoice->effectivePaymentTermsDays());
+            $today = Carbon::instance(Tz::today($this->invoice->organization));
+            $electronicInvoice->issued_on ??= $today;
+            $electronicInvoice->due_on ??= $today->copy()->addDays($electronicInvoice->effectivePaymentTermsDays());
         }
 
         if (in_array($this->deliveryFormat, [InvoiceDeliveryFormat::Pdf, InvoiceDeliveryFormat::PdfAndXRechnung], true)) {

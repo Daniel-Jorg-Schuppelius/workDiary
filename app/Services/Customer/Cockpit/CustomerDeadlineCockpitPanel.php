@@ -16,7 +16,7 @@ use App\Models\Customer\{Customer, CustomerDeadline};
 use App\Models\Platform\{Organization, User};
 use App\Services\Cockpit\Contracts\CockpitPanel;
 use App\Services\Customer\Deadlines\{CustomerDeadlineOverview, CustomerDeadlineProfileService, CustomerDeadlineRuleSets};
-use Carbon\CarbonImmutable;
+use App\Support\Tz;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
@@ -67,7 +67,7 @@ final class CustomerDeadlineCockpitPanel implements CockpitPanel {
                 'derived' => $ruleSet->derivedTraits($subject),
             ];
         }
-        $today = CarbonImmutable::today();
+        $today = Tz::today();
         $warnDays = [];
         foreach (array_keys($this->ruleSets->available($organization)) as $key) {
             $warnDays[$key] = $this->ruleSets->warnDays($organization, $key);

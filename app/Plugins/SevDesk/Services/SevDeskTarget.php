@@ -22,6 +22,7 @@ use App\Services\Finance\BillingPositionBuilder;
 use App\Services\Finance\Targets\Concerns\{LoadsBillingSources, ProjectsContactReference, ReconcilesByMarker};
 use App\Services\Finance\Targets\{FacturationTarget, MapsTaxCases, TargetResult, TransferTaxCases};
 use App\Services\Invoicing\Dto\OutgoingTaxCase;
+use App\Support\Tz;
 use GuzzleHttp\Exception\ConnectException;
 use Illuminate\Support\Facades\Cache;
 use RuntimeException;
@@ -132,7 +133,7 @@ class SevDeskTarget implements FacturationTarget, MapsTaxCases {
             // Entwurf ist bei Rechnungen 100 (50 = deaktivierte Serienrechnung, nur bei Belegen Entwurf);
             // Update 2.0 legt Rechnungen nur als Entwurf an. sevDesk führt, nie `enshrine`.
             'status' => 100,
-            'invoiceDate' => now()->format('Y-m-d'),
+            'invoiceDate' => Tz::today($transfer->organization)->toDateString(),
             'currency' => $transfer->customer->currency->value,
             'discount' => 0,
             'contact' => ['id' => (int) $contactReference->external_id, 'objectName' => 'Contact'],

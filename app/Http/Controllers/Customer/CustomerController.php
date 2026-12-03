@@ -25,7 +25,7 @@ use App\Plugins\PluginManager;
 use App\Services\Customer\{CustomerDeletion, CustomerDetailAssembler};
 use App\Services\Numbering\NumberAuthority;
 use App\Services\Stammdaten\ContactMasterDataPusher;
-use App\Support\{CsvExport, Setting};
+use App\Support\{CsvExport, Setting, Tz};
 use App\Support\OrganizationContext;
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Support\Facades\{Auth, Gate};
@@ -234,7 +234,7 @@ class CustomerController extends Controller {
             })
             ->orderBy('name');
 
-        $filename = 'kunden-' . now()->format('Y-m-d-His') . '.csv';
+        $filename = 'kunden-' . Tz::now()->format('Y-m-d-His') . '.csv';
         // Eigene Felder der Organisation als Zusatzspalten (MVP-1615).
         $customFields = app(\App\Services\Fields\CustomFieldService::class);
         $customColumns = $customFields->exportColumns(Customer::class, (int) Auth::user()?->organization_id);

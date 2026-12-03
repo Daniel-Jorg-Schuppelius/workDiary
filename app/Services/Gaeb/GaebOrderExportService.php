@@ -15,6 +15,7 @@ namespace App\Services\Gaeb;
 use App\Models\Procurement\{PurchaseOrder, PurchaseOrderLine};
 use App\Services\Invoicing\EInvoice\XRechnungGenerator;
 use App\Services\Procurement\Contracts\PurchaseOrderGaebExporter;
+use App\Support\Tz;
 use CommonToolkit\Enums\CurrencyCode;
 use CommonToolkit\ValueObjects\Money;
 use ERechnungToolkit\Entities\Gaeb\{GaebBoq, GaebOrder, GaebOrderItem, GaebParty};
@@ -47,7 +48,7 @@ final class GaebOrderExportService implements PurchaseOrderGaebExporter {
             new GaebBoq,
             $phase,
             $currency->value,
-            $order->ordered_at?->format('Y-m-d'),
+            $order->ordered_at !== null ? Tz::day($order->ordered_at, $order->organization)->toDateString() : null,
             order: $this->document($order, $phase, $currency),
         );
 
@@ -65,8 +66,7 @@ final class GaebOrderExportService implements PurchaseOrderGaebExporter {
             // Ohne Liefertermin ist eine Bestellung unbestimmt; fehlt er, gilt
             // das Bestelldatum als Platzhalter, was der Preflight meldet.
             deliveryDate: $order->expected_at?->format('Y-m-d')
-                ?? $order->ordered_at?->format('Y-m-d')
-                ?? now()->format('Y-m-d'),
+                ?? Tz::day($order->ordered_at ?? now(), $order->organization)->toDateString(),
             items: array_values(array_map(
                 fn (PurchaseOrderLine $line): GaebOrderItem => $this->line($line, $order, $currency),
                 $order->lines->all()

@@ -17,6 +17,7 @@ use App\Models\Integration\ExternalReference;
 use App\Models\Platform\{User, UserBadge};
 use App\Models\Time\AttendanceTerminal;
 use App\Support\Query\DateRange;
+use App\Support\Tz;
 use Illuminate\Support\Carbon;
 use Throwable;
 
@@ -212,7 +213,7 @@ class TerminalStampService {
             return null;
         }
 
-        $today = Carbon::today();
+        $today = Tz::today();
         $badge = UserBadge::query()->withoutGlobalScopes()
             ->where('organization_id', $organizationId)
             ->where('badge_hash', UserBadge::hashBadge($badgeUid))

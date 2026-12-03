@@ -18,7 +18,7 @@ use App\Models\Absence\{SickLeave, Vacation};
 use App\Models\Platform\{Team, User};
 use App\Services\Absence\VacationBalanceService;
 use App\Services\Calendar\HolidayService;
-use App\Support\Sqid;
+use App\Support\{Sqid, Tz};
 use Carbon\CarbonImmutable;
 use CommonToolkit\Helper\Data\NumberHelper;
 use Illuminate\Http\{Request, Response};
@@ -58,7 +58,7 @@ class AbsenceCalendarReportController extends Controller {
         $seesTeam = $this->viewerHolds(Permission::VacationViewAny);
         $seesReasons = $this->viewerHolds(Permission::SickLeaveViewAny);
 
-        $year = (int) $request->input('year', CarbonImmutable::now()->year);
+        $year = (int) $request->input('year', Tz::today()->year);
         $year = max(2000, min(2100, $year));
         $yearStart = CarbonImmutable::parse(sprintf('%d-01-01', $year))->startOfDay();
         $yearEnd = $yearStart->endOfYear();

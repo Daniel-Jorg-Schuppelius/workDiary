@@ -15,6 +15,7 @@ namespace App\Services\Privacy;
 use App\Enums\Privacy\{ControllerRole, ProcessingActivityStatus};
 use App\Models\Platform\{Organization, User};
 use App\Models\Privacy\{ProcessingActivity, ProcessingActivityVersion};
+use App\Support\Tz;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -131,14 +132,14 @@ class ProcessingActivityService {
                 'payload' => $payload,
                 'approved_by' => $approver->id,
                 'approved_at' => $now,
-                'valid_from' => $now->toDateString(),
+                'valid_from' => Tz::day($now, $activity->organization)->toDateString(),
             ])->save();
 
             $cycle = (int) config('dataprotection.review_cycle_months', 12);
             $activity->forceFill([
                 'status' => ProcessingActivityStatus::Approved,
                 'current_version_id' => $version->id,
-                'review_due_at' => $now->copy()->addMonths($cycle)->toDateString(),
+                'review_due_at' => Tz::day($now, $activity->organization)->addMonths($cycle)->toDateString(),
             ])->save();
 
             return $activity;

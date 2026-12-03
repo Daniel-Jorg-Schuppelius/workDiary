@@ -13,8 +13,10 @@ declare(strict_types=1);
 namespace App\Support;
 
 use App\Http\Middleware\AssignRequestId;
+use Illuminate\Database\ConcurrencyErrorDetector;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
+use PDOException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Throwable;
 
@@ -31,6 +33,12 @@ final class ErrorText {
         }
 
         $previous = $e->getPrevious();
+        // Verklemmung, die auch die Wiederholung nicht löste (MVP-1926): kein Defekt, ein neuer Versuch hilft.
+        if (self::isBusy($e) || ($previous !== null && self::isBusy($previous))) {
+            Log::warning('Verklemmung in einer Nutzeraktion', ['exception' => $e]);
+
+            return (string) __('errors.busy');
+        }
         if (self::isOwn($e) && ($previous === null || self::isOwn($previous))) {
             return $e->getMessage();
         }
@@ -46,6 +54,10 @@ final class ErrorText {
         }
 
         return $hint;
+    }
+
+    private static function isBusy(Throwable $e): bool {
+        return $e instanceof PDOException && (new ConcurrencyErrorDetector())->causedByConcurrencyError($e);
     }
 
     private static function isOwn(Throwable $e): bool {

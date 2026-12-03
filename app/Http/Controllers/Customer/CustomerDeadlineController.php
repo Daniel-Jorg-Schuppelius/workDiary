@@ -19,6 +19,7 @@ use App\Models\Customer\{Customer, CustomerDeadline};
 use App\Models\Platform\User;
 use App\Services\Customer\Deadlines\{CustomerDeadlineOverview, CustomerDeadlineRuleSets, CustomerDeadlineService};
 use App\Support\{Formats, SortableQuery, Sqid};
+use App\Support\Tz;
 use Carbon\CarbonImmutable;
 use CommonToolkit\Helper\Data\StringHelper;
 use Illuminate\Http\{RedirectResponse, Request, Response};
@@ -54,7 +55,7 @@ class CustomerDeadlineController extends Controller {
         $organization = $this->currentOrganization();
         $viewer = $this->authUser();
         $filters = $this->filters($request);
-        $today = CarbonImmutable::today();
+        $today = Tz::today();
 
         $query = $this->overview->query($organization, $viewer, $filters, $today);
         [$sort, $dir] = SortableQuery::apply($query, $request, self::SORTS, 'due_on', 'asc');

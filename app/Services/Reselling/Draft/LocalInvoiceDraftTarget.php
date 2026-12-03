@@ -22,7 +22,6 @@ use App\Services\Article\Catalog\LocalArticleCatalogSource;
 use App\Services\Billing\BillingModeResolver;
 use App\Services\Invoicing\{InvoiceIssueService, TaxResolver};
 use App\Services\Numbering\NumberSequenceService;
-use App\Support\Tz;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\{DB, Route};
 
@@ -58,11 +57,10 @@ final class LocalInvoiceDraftTarget implements InvoiceDraftTarget {
     public function draft(Organization $organization, Customer $recipient, array $lines, ?User $user, CarbonImmutable $reference): DraftResult {
         return DB::transaction(function () use ($organization, $recipient, $lines, $user): DraftResult {
             $tax = $this->taxes->resolve($organization, $recipient);
-            $now = Tz::now();
             $invoice = Invoice::create([
                 'organization_id' => $organization->id,
                 'customer_id' => $recipient->id,
-                'number' => $this->numbers->next($organization->id, NumberScope::Invoice, $now),
+                'number' => $this->numbers->next($organization, NumberScope::Invoice),
                 'status' => InvoiceStatus::Draft,
                 'type' => Invoice::TYPE_INVOICE,
                 'category' => 'resale',

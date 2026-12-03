@@ -15,9 +15,11 @@ use App\Enums\User\Permission as P;
 use App\Http\Controllers\Concerns\ResolvesCurrentOrganization;
 use App\Http\Controllers\Controller;
 use App\Models\Integration\PendingExternalConflict;
+use App\Models\Inventory\StockMovement;
 use App\Plugins\PluginManager;
 use App\Services\Inventory\InventoryConflictResolver;
-use App\Support\ErrorText;
+use App\Support\{ErrorText, MorphMap};
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Support\Facades\{Auth, Gate};
 use Illuminate\View\View;
@@ -58,6 +60,7 @@ class InventoryConflictController extends Controller {
 
         return view('inventory.conflicts.index', [
             'conflicts' => $conflicts,
+            'movements' => $this->movementsOf($conflicts->getCollection()),
             // Anzeigename des meldenden Plugins statt seiner Kennung.
             'pluginLabels' => $conflicts->getCollection()->pluck('plugin_id')->unique()
                 ->mapWithKeys(fn (string $id): array => [$id => $this->plugins->find($id)?->name() ?? $id])
@@ -94,5 +97,19 @@ class InventoryConflictController extends Controller {
     private function authorizeResolve(PendingExternalConflict $conflict): void {
         Gate::authorize(P::InventoryExternalResolve->value);
         $this->assertSameOrganization($conflict, 403);
+    }
+
+    /**
+     * Bewegung je Konflikt: Artikel und Seriennummern für die Anzeige.
+     *
+     * @param  Collection<int, PendingExternalConflict>  $conflicts
+     * @return array<int, StockMovement>
+     */
+    private function movementsOf(Collection $conflicts): array {
+        $ids = $conflicts->filter(static fn (PendingExternalConflict $conflict): bool => MorphMap::is($conflict->referenceable_type, StockMovement::class))
+            ->pluck('referenceable_id', 'id');
+        $movements = StockMovement::query()->whereIn('id', $ids->unique()->values())->with(['variant.article', 'serial', 'serials'])->get()->keyBy('id');
+
+        return $ids->map(static fn ($id): ?StockMovement => $movements->get((int) $id))->filter()->all();
     }
 }

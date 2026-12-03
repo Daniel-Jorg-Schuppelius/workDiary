@@ -28,10 +28,10 @@
 
     @include('club.fees._tabs')
 
-    <x-filter-bar :action="route('club.fees.donations.index')" :reset="$year !== (int) now()->year ? route('club.fees.donations.index') : null">
+    <x-filter-bar :action="route('club.fees.donations.index')" :reset="$year !== (int) \App\Support\Tz::today()->year ? route('club.fees.donations.index') : null">
         <x-filter-field :label="__('club.donations.field.year')" for="don-year" inline>
             <select id="don-year" name="year" class="select select-sm select-bordered" data-autosubmit>
-                @for ($y = (int) now()->year + 1; $y >= (int) now()->year - 10; $y--)
+                @for ($y = (int) \App\Support\Tz::today()->year + 1; $y >= (int) \App\Support\Tz::today()->year - 10; $y--)
                     <option value="{{ $y }}" @selected($y === $year)>{{ $y }}</option>
                 @endfor
             </select>

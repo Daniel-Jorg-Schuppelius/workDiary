@@ -145,6 +145,7 @@ return [
         'title' => 'Fertigungsaufträge',
         'subtitle' => 'Fertigungs-/Montageaufträge planen, freigeben und rückmelden.',
         'empty' => 'Noch keine Fertigungsaufträge.',
+        'materials_empty' => 'Für diesen Auftrag ist kein Material geplant.',
         'action' => [
             'create' => 'Auftrag anlegen',
             'release' => 'Freigeben',
@@ -195,7 +196,7 @@ return [
             'resumed' => 'Auftrag wieder in Arbeit.',
             'deliver_needs_variant_warehouse' => 'Auslieferung benötigt Variante und Lagerort.',
             'consumed' => 'Verbrauch gebucht.',
-            'consumed_without_serials' => 'Verbrauch gebucht, aber nur :chosen von :qty Seriennummern genannt. Die übrigen Nummern stehen weiter „Auf Lager“.',
+            'consumed_without_serials' => 'Verbrauch gebucht, aber nicht zu jedem Stück eine Seriennummer genannt (:chosen von :qty). Nicht genannte Nummern stehen weiter „Auf Lager“.',
             'consume_not_allowed' => 'Verbrauch ist nur bei freigegebenen oder laufenden Aufträgen möglich.',
         ],
         'error' => [

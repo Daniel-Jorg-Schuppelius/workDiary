@@ -22,6 +22,7 @@ use App\Models\Schedule\ScheduledShift;
 use App\Models\Surcharge\TimeRuleResult;
 use App\Models\Time\{Attendance, ExternalWageItem, TimeAccount, TimeAccountEntry, TimeAccountRule};
 use App\Support\Query\DateRange;
+use App\Support\Tz;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Str;
 
@@ -273,7 +274,7 @@ final class TimeAccountPostingService {
 
             case TimeAccountSource::ShiftTypeCount:
                 // Nur geleistete (vergangene bzw. heutige) Dienste zählen.
-                $countTo = min($to->toDateString(), CarbonImmutable::now()->toDateString());
+                $countTo = min($to->toDateString(), Tz::today()->toDateString());
                 ScheduledShift::query()
                     ->withoutGlobalScopes()
                     ->where('organization_id', $orgId)
@@ -346,7 +347,7 @@ final class TimeAccountPostingService {
      */
     private function applyMonthlyCaps(Organization $organization, $accounts, CarbonImmutable $to, array &$touched): int {
         $capped = 0;
-        $lastClosedMonth = CarbonImmutable::now()->startOfMonth()->subDay(); // Ende des Vormonats
+        $lastClosedMonth = Tz::today()->startOfMonth()->subDay(); // Ende des Vormonats
 
         foreach ($accounts as $account) {
             if ($account->carryover_policy !== CarryoverPolicy::Cap || $account->cap_amount === null) {

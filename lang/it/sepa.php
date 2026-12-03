@@ -30,7 +30,7 @@ return [
     'run_cancelled' => 'Distinta di pagamento annullata.',
     'item_removed' => 'Posizione rimossa.',
     'item_adjusted' => 'Importo del pagamento adeguato.',
-    'confirm_release' => 'Approvare la distinta con :count posizioni?',
+    'confirm_release' => 'Approvare la distinta con :count posizione?|Approvare la distinta con :count posizioni?',
     'confirm_cancel' => 'Annullare la distinta? Le fatture tornano pagabili.',
     'released_by' => 'Approvata da',
     'file_hash' => 'Hash del file (SHA-256)',

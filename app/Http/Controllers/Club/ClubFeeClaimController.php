@@ -18,8 +18,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Club\{ClubFeeAccount, ClubFeeClaim};
 use App\Models\Platform\User;
 use App\Services\Club\{ClubFeeNoticePdfRenderer, ClubFeeRunService};
-use App\Support\Sqid;
-use Carbon\CarbonImmutable;
+use App\Support\{Sqid, Tz};
 use CommonToolkit\ValueObjects\Money;
 use Illuminate\Http\{RedirectResponse, Request, Response};
 use Illuminate\Support\Facades\{Auth, Gate};
@@ -42,7 +41,7 @@ class ClubFeeClaimController extends Controller {
         $status = (string) $request->query('status', 'open');
         $q = trim((string) $request->query('q', ''));
         $accountId = Sqid::decodeOrNumeric(ClubFeeAccount::class, (string) $request->query('account', ''));
-        $today = CarbonImmutable::today();
+        $today = Tz::today();
 
         $claims = ClubFeeClaim::query()
             ->with(['account:id,name', 'correctedClaim:id,number'])
@@ -79,7 +78,7 @@ class ClubFeeClaimController extends Controller {
             'payments' => \App\Models\Club\ClubFeePayment::query()->where('club_fee_claim_id', $claim->id)->with('createdBy:id,name')->orderByDesc('paid_on')->orderByDesc('id')->get(),
             'dunnings' => \App\Models\Club\ClubFeeDunning::query()->where('club_fee_claim_id', $claim->id)->with('createdBy:id,name')->orderByDesc('level')->get(),
             'canDun' => Gate::allows('create', ClubFeeAccount::class) && $claim->isOverdue() && ! $claim->isDunningBlocked() && $claim->dunning_level < \App\Services\Club\ClubFeePaymentService::MAX_DUNNING_LEVEL,
-            'today' => CarbonImmutable::today(),
+            'today' => Tz::today(),
             'canManage' => Gate::allows('create', ClubFeeAccount::class),
         ]);
     }

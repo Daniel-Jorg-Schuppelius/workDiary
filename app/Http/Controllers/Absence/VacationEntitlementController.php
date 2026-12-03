@@ -16,7 +16,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Absence\VacationEntitlement;
 use App\Models\Platform\{Organization, User};
 use App\Services\Absence\VacationBalanceService;
-use App\Support\{LookupCache, Sqid};
+use App\Support\{LookupCache, Sqid, Tz};
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Support\Facades\{Auth, Gate};
 use Illuminate\View\View;
@@ -179,13 +179,13 @@ class VacationEntitlementController extends Controller {
         }
 
         return redirect()->route('vacation-entitlements.index', ['year' => $year])
-            ->with('success', __(':count Urlaubsansprüche angelegt.', ['count' => $missingUsers->count()]));
+            ->with('success', trans_choice(':count Urlaubsanspruch angelegt.|:count Urlaubsansprüche angelegt.', $missingUsers->count()));
     }
 
     private function resolveYear(Request $request): int {
-        $year = (int) $request->query('year', (string) now()->year);
+        $year = (int) $request->query('year', (string) Tz::today()->year);
 
-        return ($year >= 2000 && $year <= 2100) ? $year : (int) now()->year;
+        return ($year >= 2000 && $year <= 2100) ? $year : Tz::today()->year;
     }
 
     /** @return array<string, mixed> */

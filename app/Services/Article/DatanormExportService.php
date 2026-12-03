@@ -15,11 +15,10 @@ namespace App\Services\Article;
 use App\Models\Article\{Article, ArticleVariant};
 use App\Models\B2b\{B2bCatalogAccess, B2bCatalogItem};
 use App\Models\Platform\Organization;
-use App\Support\UnitCodeMapper;
+use App\Support\{Tz, UnitCodeMapper};
 use CommonToolkit\Enums\CurrencyCode;
 use CommonToolkit\Helper\Data\{NumberHelper, StringHelper};
 use CommonToolkit\ValueObjects\Money;
-use DateTimeImmutable;
 use ERechnungToolkit\Entities\Datanorm\{DatanormArticle, DatanormCatalog, DatanormCustomer, DatanormPriceChange, DatanormTextBlock};
 use ERechnungToolkit\Enums\{DatanormDataMark, DatanormPriceIndicator, DatanormVersion};
 use ERechnungToolkit\Generators\DatanormGenerator;
@@ -73,7 +72,7 @@ class DatanormExportService {
         $catalog = new DatanormCatalog(
             version: $version,
             dataMark: DatanormDataMark::PriceChanges,
-            creationDate: new DateTimeImmutable('today'),
+            creationDate: Tz::today(),
             currency: CurrencyCode::Euro,
             description: mb_substr($organization->name . ' Preisdatei', 0, 40),
             copyright: 'Copyright ' . $organization->name,
@@ -239,7 +238,7 @@ class DatanormExportService {
         $catalog = new DatanormCatalog(
             version: $version,
             dataMark: DatanormDataMark::Articles,
-            creationDate: new DateTimeImmutable('today'),
+            creationDate: Tz::today(),
             currency: CurrencyCode::Euro,
             description: mb_substr($organization->name . ' Katalog', 0, 40),
             copyright: 'Copyright ' . $organization->name,
@@ -546,7 +545,7 @@ class DatanormExportService {
     private function dataInfo(Organization $organization, DatanormVersion $version, string $filename, int $articles, array $skipped): string {
         $lines = [
             'DATANORM-Export ' . $organization->name,
-            'Erstellt mit workDiary am ' . (new DateTimeImmutable('today'))->format('d.m.Y'),
+            'Erstellt mit workDiary am ' . Tz::today()->format('d.m.Y'),
             'Format: ' . $version->label() . ', Zeichensatz CP850',
             'Dateien: ' . $filename . ' (' . $articles . ' Artikel)',
             'Bitte ' . $filename . ' vollstaendig einlesen.',

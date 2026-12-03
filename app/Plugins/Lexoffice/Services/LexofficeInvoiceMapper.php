@@ -14,6 +14,8 @@ use App\Exceptions\UnmappableTaxCaseException;
 use App\Models\Customer\Customer;
 use App\Models\Invoicing\Invoice;
 use App\Services\Invoicing\OutgoingTaxCaseResolver;
+use App\Support\Tz;
+use Illuminate\Support\Carbon;
 
 /**
  * Übersetzt eine lokale workDiary-Invoice in den JSON-Payload, den
@@ -36,7 +38,7 @@ class LexofficeInvoiceMapper {
 
         $currency = $invoice->currency->value;
         // Übertragen wird beim Ausstellen (MVP-1166): Belegdatum ist heute, Fälligkeit nach dem Zahlungsziel der Rechnung.
-        $issuedOn = $invoice->issued_on ?? now();
+        $issuedOn = $invoice->issued_on ?? Carbon::instance(Tz::today($invoice->organization));
         $dueOn = $invoice->due_on ?? $issuedOn->copy()->addDays($invoice->effectivePaymentTermsDays());
         $items = $invoice->items->sortBy('position')->values();
         $taxConditions = $this->taxConditions($invoice, $items, $defaults, $externalContactId);
@@ -58,7 +60,7 @@ class LexofficeInvoiceMapper {
                 'shippingDate' => $issuedOn->format('Y-m-d') . 'T00:00:00.000+01:00',
                 'shippingType' => 'service',
             ],
-            'paymentConditions' => $this->paymentConditionsForInvoice($invoice, $dueOn),
+            'paymentConditions' => $this->paymentConditions($issuedOn, $dueOn),
             'title' => $invoice->isCreditNote() ? __('Gutschrift') : __('Rechnung'),
             'remark' => $remark,
         ], static fn($v) => $v !== null && $v !== '' && $v !== []);
@@ -145,10 +147,10 @@ class LexofficeInvoiceMapper {
     /**
      * @return array<string, mixed>|null
      */
-    private function paymentConditionsForInvoice(Invoice $invoice, \Carbon\Carbon $dueOn): ?array {
-        $issued = $invoice->issued_on ?? $invoice->created_at ?? now();
-        $days = max(0, $dueOn->diffInDays($issued));
-        if ($days === 0) {
+    private function paymentConditions(Carbon $issued, Carbon $dueOn): ?array {
+        // Vom Belegdatum zur Fälligkeit: andersherum ist der Abstand negativ, und die Frist ginge nie mit (MVP-1949).
+        $days = (int) $issued->copy()->startOfDay()->diffInDays($dueOn->copy()->startOfDay(), false);
+        if ($days <= 0) {
             return null;
         }
 

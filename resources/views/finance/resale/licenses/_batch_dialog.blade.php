@@ -25,7 +25,7 @@
             @endforeach
         </x-select-field>
         <x-input-field name="reference" :label="__('resale.license.field.reference')" :value="old('reference')" required maxlength="80" :hint="__('resale.license.hint.reference')" />
-        <x-input-field name="purchased_on" type="date" :label="__('resale.license.field.purchased_on')" :value="old('purchased_on', now()->toDateString())" required />
+        <x-input-field name="purchased_on" type="date" :label="__('resale.license.field.purchased_on')" :value="old('purchased_on', \App\Support\Tz::today()->toDateString())" required />
         <x-input-field name="quantity" type="number" min="1" :max="\App\Services\Reselling\License\LicenseStockService::MAX_BATCH_QUANTITY" :label="__('resale.license.field.quantity')" :value="old('quantity')" required :hint="__('resale.license.hint.quantity')" />
         <x-select-field name="supplier_id" :label="__('resale.license.field.supplier')">
             <option value="">—</option>

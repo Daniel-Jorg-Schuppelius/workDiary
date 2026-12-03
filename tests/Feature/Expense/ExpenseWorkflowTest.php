@@ -230,6 +230,67 @@ class ExpenseWorkflowTest extends TestCase {
         $this->assertSame(ExpenseStatus::Draft, $expense->status);
     }
 
+    /** MVP-1932: Einreichen nur aus Entwurf oder nach Ablehnung, auch für Admins. */
+    public function test_only_drafts_and_rejected_expenses_can_be_submitted(): void {
+        $make = fn (User $owner, ExpenseStatus $status): Expense => Expense::factory()->create([
+            'organization_id' => $this->organization->id,
+            'user_id' => $owner->id,
+            'expense_category_id' => $this->category->id,
+            'date' => now()->startOfDay(),
+            'status' => $status,
+        ]);
+
+        foreach ([$this->user, $this->admin] as $actor) {
+            foreach ([ExpenseStatus::Pending, ExpenseStatus::Approved, ExpenseStatus::Reimbursed, ExpenseStatus::Invoiced, ExpenseStatus::Cancelled] as $status) {
+                $expense = $make($actor, $status);
+                $this->actingAs($actor)->post(route('expenses.submit', $expense))->assertForbidden();
+                $this->actingAs($actor)->get(route('expenses.index'))->assertOk()
+                    ->assertDontSee(route('expenses.submit', $expense), false);
+                $this->assertSame($status, $expense->refresh()->status);
+            }
+
+            foreach ([ExpenseStatus::Draft, ExpenseStatus::Rejected] as $status) {
+                $expense = $make($actor, $status);
+                $this->actingAs($actor)->get(route('expenses.index'))->assertSee(route('expenses.submit', $expense), false);
+                $this->actingAs($actor)->post(route('expenses.submit', $expense))->assertSessionHas('success');
+                $this->assertSame(ExpenseStatus::Pending, $expense->refresh()->status);
+            }
+        }
+
+        $approved = $make($this->user, ExpenseStatus::Approved);
+        try {
+            app(ExpenseService::class)->submitForApproval($approved);
+            $this->fail('Eine genehmigte Spese darf nicht erneut eingereicht werden.');
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            $this->assertSame([(string) __('expenses.error.not_submittable', ['status' => $approved->status->label()])], $e->errors()['status'] ?? null);
+        }
+        $this->assertSame(ExpenseStatus::Approved, $approved->refresh()->status);
+    }
+
+    /** MVP-1932: Das Häkchen im Formular einer abgelehnten Spese reichte bisher nichts ein. */
+    public function test_saving_a_rejected_expense_with_the_checkbox_submits_it_again(): void {
+        $expense = Expense::factory()->create([
+            'organization_id' => $this->organization->id,
+            'user_id' => $this->user->id,
+            'expense_category_id' => $this->category->id,
+            'status' => ExpenseStatus::Rejected,
+            'reject_reason' => 'Beleg unleserlich',
+        ]);
+
+        $this->actingAs($this->user)->put(route('expenses.update', $expense), [
+            'date' => $expense->date->toDateString(),
+            'expense_category_id' => $this->category->sqid,
+            'description' => 'Parkhaus',
+            'payment_method' => \App\Enums\Expense\PaymentMethod::PrivatePaid->value,
+            'amount_gross' => '12.00',
+            'currency' => 'EUR',
+            'submit_after_save' => '1',
+        ])->assertSessionHas('success');
+
+        $expense->refresh();
+        $this->assertSame([ExpenseStatus::Pending, null], [$expense->status, $expense->reject_reason]);
+    }
+
     public function test_category_without_receipt_duty_submits_without_attachment(): void {
         $expense = Expense::factory()->create([
             'organization_id' => $this->organization->id,

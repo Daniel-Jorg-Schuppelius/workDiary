@@ -16,8 +16,8 @@ use App\Console\Concerns\IteratesModuleOrganizations;
 use App\Models\Supplier\{SupplierCatalogItem, SupplierCatalogSource};
 use App\Modules\Attributes\BelongsToModule;
 use App\Services\Procurement\{CatalogItemUpserter, DatanormImportService};
+use App\Support\Tz;
 use Illuminate\Console\Command;
-use Illuminate\Support\Carbon;
 
 /**
  * Wendet vorgemerkte zukünftige DATANORM-Preisstände an (Feature 107,
@@ -35,7 +35,6 @@ class ApplyPendingCatalogPricesCommand extends Command {
     protected $description = 'Aktiviert fällige, vorgemerkte DATANORM-Preisstände (Feature 107).';
 
     public function handle(CatalogItemUpserter $upserter): int {
-        $today = Carbon::now()->toDateString();
         $applied = 0;
 
         $pending = $this->whereModuleActive(SupplierCatalogItem::query()->withoutGlobalScopes(), withoutOrganization: true)
@@ -51,6 +50,7 @@ class ApplyPendingCatalogPricesCommand extends Command {
                 continue;
             }
 
+            $today = Tz::today($source->organization)->toDateString();
             $records = [];
             foreach ($items as $item) {
                 $extra = (array) ($item->extra_attributes ?? []);

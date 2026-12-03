@@ -20,6 +20,7 @@ use App\Models\Sales\{CommissionAgent, CommissionRule, InvoiceCommission};
 use App\Services\Sales\Commission\CommissionDocuments;
 use App\Services\Sales\Contracts\CommissionDocument;
 use App\Support\Query\DateRange;
+use App\Support\Tz;
 use CommonToolkit\Enums\CurrencyCode;
 use CommonToolkit\ValueObjects\{Decimal, Money, Percentage};
 use Illuminate\Database\Eloquent\{Builder, Collection};
@@ -96,7 +97,7 @@ class CommissionAccrualService {
         // Stichtag ist der Storno, NICHT der urspruengliche Zahltag: sonst
         // fiele die Rueckrechnung in eine womoeglich laengst geschlossene
         // Periode und taeuchte in keinem Lauf mehr auf.
-        $on = $document->cancelledOn() ?? Carbon::today();
+        $on = $document->cancelledOn() ?? Carbon::instance(Tz::today());
 
         return $this->reverse($document, null, $on, (string) __('commission.note.cancelled'), CommissionReversalKind::Cancellation);
     }
@@ -136,7 +137,7 @@ class CommissionAccrualService {
             $excess = $accrued->minus($target);
 
             return $excess->isPositive()
-                ? $this->reverse($document, $excess, Carbon::today(), (string) __('commission.note.payment_reverted'), CommissionReversalKind::Payment)
+                ? $this->reverse($document, $excess, Carbon::instance(Tz::today()), (string) __('commission.note.payment_reverted'), CommissionReversalKind::Payment)
                 : [];
         });
     }
@@ -160,7 +161,7 @@ class CommissionAccrualService {
             return null;
         }
 
-        $earnedOn = $document->status() === InvoiceStatus::Paid ? $document->earnedOn() : Carbon::today();
+        $earnedOn = $document->status() === InvoiceStatus::Paid ? $document->earnedOn() : Carbon::instance(Tz::today());
         $rule = $this->resolver->ruleFor($document, $assignment, $earnedOn);
         if ($rule === null) {
             return null;
@@ -326,7 +327,7 @@ class CommissionAccrualService {
         $written = $this->reverse(
             $document,
             null,
-            Carbon::today(),
+            Carbon::instance(Tz::today()),
             (string) __('commission.note.reassigned'),
             CommissionReversalKind::Reassignment,
             keep: $user !== null || $agent !== null ? new CommissionAssignment($user, CommissionAssignmentSource::Manual, null, $agent) : null,

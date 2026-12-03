@@ -14,6 +14,7 @@ namespace App\Services\Mail;
 
 use App\Exceptions\MailboxUnavailableException;
 use App\Models\Mail\EmailConnection;
+use App\Plugins\Support\PluginTenantGate;
 use Generator;
 
 /**
@@ -48,7 +49,12 @@ class TransportSelectingMailboxGateway implements MailboxGateway {
             return $this->imap;
         }
 
-        return $this->transports->get((string) $connection->transport)?->gateway()
+        $transport = $this->transports->get((string) $connection->transport)
             ?? throw new MailboxUnavailableException('Postfach-Transport „' . $connection->transport . '“ ist nicht verfügbar.');
+        if (PluginTenantGate::switchedOff($transport->pluginId(), (int) $connection->organization_id)) {
+            throw new MailboxUnavailableException((string) __('mail.error.transport_switched_off', ['transport' => $transport->label()]));
+        }
+
+        return $transport->gateway();
     }
 }

@@ -20,6 +20,8 @@ use App\Services\Learning\LearningAccessService;
 use App\Services\Notification\DeadlineScans\{AbstractDeadlineScan, DeadlineScanOptions};
 use App\Services\Notification\NotificationDispatcher;
 use App\Support\Query\DateRange;
+use App\Support\Tz;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 
@@ -40,7 +42,7 @@ class LearningDueScan extends AbstractDeadlineScan {
     }
 
     public function run(NotificationDispatcher $dispatcher, DeadlineScanOptions $options): int {
-        $today = Carbon::today();
+        $today = Tz::today();
         $horizon = $today->copy()->addDays($options->dueDays)->toDateString();
 
         return $this->remindExternals($today, $horizon) + $this->runScan($dispatcher, [
@@ -63,7 +65,7 @@ class LearningDueScan extends AbstractDeadlineScan {
     }
 
     /** Erst die letzte Stufe, damit eine kurze Frist nicht zwei Mails am selben Tag auslöst. */
-    private function remindExternals(Carbon $today, string $horizon): int {
+    private function remindExternals(CarbonImmutable $today, string $horizon): int {
         $access = app(LearningAccessService::class);
         $sent = 0;
         $external = fn (): Builder => LearningEnrollment::query()
@@ -72,7 +74,7 @@ class LearningDueScan extends AbstractDeadlineScan {
             ->whereNotNull('external_participant_id')
             ->whereIn('status', [LearningEnrollmentStatus::Assigned->value, LearningEnrollmentStatus::InProgress->value]);
 
-        $tomorrow = $today->copy()->addDay();
+        $tomorrow = $today->addDay();
         foreach ($external()->whereNull('final_reminded_at')->whereBetween('due_at', DateRange::days($tomorrow, $tomorrow))->lazyById(200) as $enrollment) {
             if ($this->moduleActiveFor($enrollment->organization_id) && $access->deliver($enrollment, null, null, null, $enrollment->due_at, true)) {
                 $enrollment->forceFill(['final_reminded_at' => Carbon::now(), 'reminded_at' => $enrollment->reminded_at ?? Carbon::now()])->save();

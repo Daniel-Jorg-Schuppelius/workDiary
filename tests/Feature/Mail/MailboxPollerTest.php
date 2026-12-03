@@ -68,7 +68,7 @@ final class MailboxPollerTest extends TestCase {
     }
 
     private function poller(MailboxGateway $gateway): MailboxPoller {
-        return new MailboxPoller($gateway, app(MailIntakeService::class));
+        return new MailboxPoller($gateway, app(MailIntakeService::class), app(\App\Services\Mail\MailboxTransports::class));
     }
 
     public function test_messages_are_processed_in_batches_along_the_cursor(): void {

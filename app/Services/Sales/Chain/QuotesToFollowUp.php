@@ -17,7 +17,7 @@ use App\Models\Platform\{Organization, User};
 use App\Models\Sales\Quote;
 use App\Services\Billing\Contracts\DocumentChainSource;
 use App\Services\Billing\Dto\DocumentChainItem;
-use App\Support\CarbonFmt;
+use App\Support\{CarbonFmt, Tz};
 use App\Support\Query\DateRange;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -62,7 +62,7 @@ final class QuotesToFollowUp implements DocumentChainSource {
 
     /** @return Builder<Quote> */
     private function query(Organization $organization): Builder {
-        $today = now()->toDateString();
+        $today = Tz::today()->toDateString();
 
         return Quote::query()
             ->where('organization_id', $organization->id)

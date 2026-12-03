@@ -23,7 +23,7 @@ use App\Models\Platform\User;
 use App\Models\Project\{Project, Task};
 use App\Services\Reporting\ReportFilters;
 use App\Support\Query\DateRange;
-use App\Support\Sqid;
+use App\Support\{Sqid, Tz};
 use Carbon\{Carbon, CarbonImmutable};
 use CommonToolkit\Helper\Data\NumberHelper;
 use Illuminate\Database\Eloquent\Collection;
@@ -232,7 +232,7 @@ class OperationsReportController extends Controller {
         /** @var array<string, int> $byPriority */
         $byPriority = array_fill_keys(TaskPriority::values(), 0);
         $overdue = 0;
-        $today = Carbon::today();
+        $today = Tz::today();
         foreach ($rows as $r) {
             $statusValue = $r->status->value;
             $priorityValue = $r->priority->value;

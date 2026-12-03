@@ -98,7 +98,7 @@
                                     </div>
                                 @endif
                             @elseif ($r['used_days'] > 0)
-                                <x-status-badge :tone="$tone">{{ __(':n Tage frei', ['n' => $r['remaining_days']]) }}</x-status-badge>
+                                <x-status-badge :tone="$tone">{{ trans_choice(':n Tag frei|:n Tage frei', $r['remaining_days'], ['n' => $r['remaining_days']]) }}</x-status-badge>
                             @else
                                 <x-status-badge tone="ghost">{{ __('OK') }}</x-status-badge>
                             @endif

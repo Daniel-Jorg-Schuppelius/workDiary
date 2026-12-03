@@ -20,7 +20,7 @@ use App\Models\Platform\{Team, User};
 use App\Models\Project\{Project, RecurrenceRule, Task};
 use App\Services\Reporting\EconomicsReportBuilder;
 use App\Support\Query\DateRange;
-use App\Support\SortableQuery;
+use App\Support\{SortableQuery, Tz};
 use Carbon\CarbonImmutable;
 use Illuminate\Http\{JsonResponse, RedirectResponse, Request};
 use Illuminate\Support\Collection;
@@ -429,7 +429,7 @@ class ProjectController extends Controller {
         $project->starts_on && $dates->push(CarbonImmutable::parse($project->starts_on));
         $project->ends_on && $dates->push(CarbonImmutable::parse($project->ends_on));
 
-        $from = ($dates->min() ? CarbonImmutable::parse($dates->min()) : CarbonImmutable::now())->startOfWeek();
+        $from = ($dates->min() ? CarbonImmutable::parse($dates->min()) : Tz::today())->startOfWeek();
         $to = ($dates->max() ? CarbonImmutable::parse($dates->max()) : $from->addWeeks(8))->endOfWeek();
         if ($to->lessThanOrEqualTo($from)) {
             $to = $from->addWeeks(8);
@@ -446,7 +446,7 @@ class ProjectController extends Controller {
             $weeks[] = ['label' => $cursor->isoFormat('DD.MM.'), 'offsetPct' => $pct($cursor)];
         }
 
-        $today = CarbonImmutable::today();
+        $today = Tz::today();
 
         $rowFor = function (Task $t) use ($pct, $daysFromStart): array {
             $start = $t->start_date ? CarbonImmutable::parse($t->start_date) : ($t->due_date ? CarbonImmutable::parse($t->due_date) : null);

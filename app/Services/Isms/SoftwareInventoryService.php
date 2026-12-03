@@ -13,6 +13,7 @@ namespace App\Services\Isms;
 use App\Enums\Isms\SupportStatus;
 use App\Models\Isms\{IsmsSoftwareInstallation, IsmsSoftwareProduct};
 use App\Models\Platform\User;
+use App\Support\Tz;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -154,7 +155,7 @@ class SoftwareInventoryService {
             default => null,
         };
 
-        if ($eol !== null && $eol->startOfDay()->lt(now()->startOfDay())) {
+        if ($eol !== null && Tz::isDayOver($eol)) {
             return SupportStatus::EndOfLife->value;
         }
 

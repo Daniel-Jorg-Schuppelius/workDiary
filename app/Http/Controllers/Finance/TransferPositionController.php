@@ -238,7 +238,7 @@ class TransferPositionController extends Controller {
                 : $lastError);
         }
 
-        return back()->with('success', __('ai.flash.suggestions_queued', ['count' => $count]));
+        return back()->with('success', trans_choice('ai.flash.suggestions_queued', $count));
     }
 
     private function authorizePosition(BillingTransfer $transfer, BillingTransferPosition $position): void {

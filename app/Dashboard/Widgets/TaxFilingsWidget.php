@@ -18,6 +18,7 @@ use App\Enums\User\Permission;
 use App\Models\Accounting\AccountingFilingObligation;
 use App\Models\Platform\User;
 use App\Support\Query\DateRange;
+use App\Support\Tz;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Gate;
 
@@ -61,7 +62,7 @@ class TaxFilingsWidget extends Widget {
         $obligations = AccountingFilingObligation::query()
             ->whereNull('submitted_at')
             ->whereNotNull('due_on')
-            ->where('due_on', '<', DateRange::dayAfter(now()->addDays(self::WINDOW_DAYS)))
+            ->where('due_on', '<', DateRange::dayAfter(Tz::today()->addDays(self::WINDOW_DAYS)))
             ->orderBy('due_on')
             ->limit(5)
             ->get();

@@ -17,6 +17,7 @@ use App\Models\Platform\{Organization, User};
 use App\Models\Time\{AttendanceTerminal, FlexBalance};
 use App\Services\Absence\VacationBalanceService;
 use App\Services\Attendance\TerminalStampService;
+use App\Support\Tz;
 use Illuminate\Http\{JsonResponse, Request};
 use OpenApi\Attributes as OA;
 
@@ -152,7 +153,7 @@ class TerminalIngestController extends Controller {
             }
         }
 
-        $balance = app(VacationBalanceService::class)->balanceFor((int) $user->id, (int) now()->year);
+        $balance = app(VacationBalanceService::class)->balanceFor((int) $user->id, Tz::today()->year);
         if ($balance->hasEntitlement) {
             $info['vacation_days_remaining'] = $balance->remainingDays();
         }

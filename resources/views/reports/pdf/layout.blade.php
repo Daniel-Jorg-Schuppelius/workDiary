@@ -101,7 +101,7 @@
     @if (($pdfCfg['show_footer'] ?? true))
         <p class="footer">
             @if (!empty($legal['footer_text'])){{ $legal['footer_text'] }} · @endif
-            {{ __('Generiert von :app am :date', ['app' => $appName, 'date' => now()->format('Y-m-d H:i')]) }}
+            {{ __('Generiert von :app am :date', ['app' => $appName, 'date' => \App\Support\Tz::now()->format('Y-m-d H:i')]) }}
         </p>
     @endif
 </body>

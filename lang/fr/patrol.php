@@ -51,7 +51,7 @@ return [
     'deviation' => [
         'running_title' => 'La ronde « :route » présente un écart',
         'late_line' => '« :label » hors de la fenêtre (:delta min)',
-        'missed_line' => ':count points de contrôle échus sans scan',
+        'missed_line' => ':count point de contrôle échu sans scan|:count points de contrôle échus sans scan',
         'overdue_title' => 'Ronde « :route » non terminée',
         'overdue_line' => 'Durée prévue de :minutes minutes dépassée (début :start).',
     ],

@@ -27,11 +27,12 @@ enum WorkItemUrgency: string implements HasLabel {
     /** Tage ab heute, in denen ein Vorgang als „bald fällig“ gilt. */
     public const int SOON_DAYS = 3;
 
+    /** Es zählt der Kalendertag: `$dueAt` ist ein Datum oder ein Zeitpunkt in Ortszeit, `$now` die Ortszeit. */
     public static function for(?CarbonImmutable $dueAt, CarbonImmutable $now): self {
         return match (true) {
             $dueAt === null => self::Open,
-            $dueAt->lt($now->startOfDay()) => self::Overdue,
-            $dueAt->lte($now->addDays(self::SOON_DAYS)->endOfDay()) => self::DueSoon,
+            $dueAt->toDateString() < $now->toDateString() => self::Overdue,
+            $dueAt->toDateString() <= $now->addDays(self::SOON_DAYS)->toDateString() => self::DueSoon,
             default => self::Open,
         };
     }

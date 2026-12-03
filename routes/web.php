@@ -1669,6 +1669,8 @@ Route::middleware('auth')->group(function () {
         Route::post('customers/{customer}/material-costs', [\App\Http\Controllers\Inventory\MaterialCostAllocationController::class, 'store'])->name('customers.material-costs.store');
         Route::get('customers/{customer}/material-costs/stock/create', [\App\Http\Controllers\Inventory\MaterialCostAllocationController::class, 'createStock'])->name('customers.material-costs.stock.create');
         Route::post('customers/{customer}/material-costs/stock', [\App\Http\Controllers\Inventory\MaterialCostAllocationController::class, 'storeStock'])->name('customers.material-costs.stock.store');
+        Route::get('customers/{customer}/material-costs/{allocation}/return', [\App\Http\Controllers\Inventory\MaterialCostAllocationController::class, 'returnForm'])->name('customers.material-costs.return.form');
+        Route::post('customers/{customer}/material-costs/{allocation}/return', [\App\Http\Controllers\Inventory\MaterialCostAllocationController::class, 'returnStock'])->name('customers.material-costs.return');
         Route::delete('customers/{customer}/material-costs/{allocation}', [\App\Http\Controllers\Inventory\MaterialCostAllocationController::class, 'destroy'])->name('customers.material-costs.destroy');
 
         // ── Fremdkunden (Endkunden einer Firma) ──────────────────────────────────

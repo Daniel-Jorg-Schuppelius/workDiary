@@ -56,6 +56,7 @@ final class InventoryManifest extends Manifest {
             'stock_deliveries',
             'stock_level_settings',
             'stock_lots',
+            'stock_movement_serials',
             'stock_movements',
             'stock_reservations',
             'stock_serials',
@@ -143,6 +144,9 @@ final class InventoryManifest extends Manifest {
         return [
             \App\Services\Demo\Contracts\DemoBlock::class => [
                 \App\Services\Inventory\Demo\InventoryDemoBlock::class,
+            ],
+            \App\Services\Integration\Contracts\StalledOutbox::class => [
+                \App\Services\Inventory\InventoryStalledOutbox::class,
             ],
             \App\Services\CustomerPortal\Contracts\PortalNoticeSource::class => [
                 \App\Services\Inventory\RecallPortalNotices::class,

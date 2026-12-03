@@ -143,7 +143,7 @@ class QueueBoardController extends Controller {
         }
 
         return redirect()->toList('helpdesk.board.index')
-            ->with('success', $this->bulkMessage(__(':n Tickets zugewiesen.', ['n' => $assigned]), $skipped));
+            ->with('success', $this->bulkMessage(trans_choice(':n Ticket zugewiesen.|:n Tickets zugewiesen.', $assigned, ['n' => $assigned]), $skipped));
     }
 
     /**
@@ -193,7 +193,7 @@ class QueueBoardController extends Controller {
         }
 
         return redirect()->toList('helpdesk.board.index')
-            ->with('success', $this->bulkMessage(__(':n Tickets verschoben.', ['n' => $moved]), $skipped));
+            ->with('success', $this->bulkMessage(trans_choice(':n Ticket verschoben.|:n Tickets verschoben.', $moved, ['n' => $moved]), $skipped));
     }
 
     /**

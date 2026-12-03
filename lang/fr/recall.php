@@ -42,6 +42,8 @@ return [
         'customer' => 'Client',
         'quantity' => 'Quantité',
         'serial' => 'Numéro de série',
+        'device' => 'Article ou appareil',
+        'cause' => 'Concerné car',
         'actions' => 'Actions',
         'claim' => 'Réclamation',
         'sent_at' => 'Envoyé le',
@@ -61,8 +63,9 @@ return [
         'dispatches' => 'Justificatifs d\'envoi',
     ],
     'preview' => [
-        'summary' => ':deliveries livraisons concernées, :stock numéros de série en stock',
+        'summary' => 'Livraisons concernées : :deliveries · Numéros de série en stock : :stock',
         'none' => 'Aucune livraison dans ce périmètre.',
+        'in_stock' => 'En stock (:place)',
     ],
     'action' => [
         'create' => 'Créer un rappel',
@@ -118,7 +121,7 @@ return [
         'saved' => 'Rappel enregistré.',
         'status' => 'Statut : :status.',
         'item' => 'État enregistré.',
-        'notified' => ':count clients informés.',
+        'notified' => ':count client informé.|:count clients informés.',
         'without_email' => 'Sans e-mail valide, veuillez informer autrement : :customers',
         'claim' => 'Réclamation :number ouverte pour le retour.',
     ],
@@ -136,6 +139,13 @@ return [
         'body' => "Bonjour :name,\n\nnous rappelons le produit suivant : :product.\n\n:message",
         'default_message' => 'Veuillez cesser d\'utiliser le produit et nous contacter ; nous organiserons le retour ou l\'échange.',
         'serials' => 'Numéros de série concernés : :serials',
+        'component' => 'La raison est la pièce intégrée :part.',
+    ],
+    // Verbaute Bauteile (MVP-1928).
+    'component' => [
+        'itself' => 'Cet article lui-même',
+        'certain' => 'Contient la pièce :part, numéro :serials (ordre :order).',
+        'possible' => 'Issu de l’ordre :order, dans lequel la pièce :part, numéro :serials, est montée.',
     ],
     'claim' => [
         'title' => 'Rappel :number : :title',

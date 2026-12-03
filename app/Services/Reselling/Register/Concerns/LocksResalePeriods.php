@@ -23,7 +23,7 @@ use App\Models\Reselling\ResalePeriod;
 trait LocksResalePeriods {
     protected function lockAndRefresh(ResalePeriod $period): ResalePeriod {
         $fresh = ResalePeriod::query()->withoutGlobalScopes()->whereKey($period->getKey())->lockForUpdate()->firstOrFail();
-        $period->setRawAttributes($fresh->getAttributes(), true);
+        $period->setRawAttributes($fresh->getAttributes())->syncOriginal();
 
         return $period;
     }

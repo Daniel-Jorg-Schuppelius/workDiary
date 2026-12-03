@@ -20,10 +20,9 @@ use App\Models\Project\Project;
 use App\Models\Travel\{Expense, ExpenseCategory};
 use App\Services\Billing\ExpenseLinkProviderResolver;
 use App\Services\Expense\ExpenseService;
-use App\Support\{CsvExport, SortableQuery};
+use App\Support\{CsvExport, SortableQuery, Tz};
 use App\Support\ErrorText;
 use App\Support\Query\DateRange;
-use Carbon\CarbonImmutable;
 use CommonToolkit\Helper\Data\NumberHelper;
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Support\Facades\{Auth, Gate};
@@ -86,7 +85,7 @@ class ExpenseController extends Controller {
                 ->sum('amount_gross'),
             'current_month' => (float) Expense::query()
                 ->where('user_id', Auth::id())
-                ->whereBetween('date', DateRange::days(CarbonImmutable::today()->startOfMonth(), CarbonImmutable::today()->endOfMonth()))
+                ->whereBetween('date', DateRange::days(Tz::today()->startOfMonth(), Tz::today()->endOfMonth()))
                 ->sum('amount_gross'),
         ];
 
@@ -132,7 +131,7 @@ class ExpenseController extends Controller {
 
         return view('expenses._form_dialog', [
             'expense' => null,
-            'date' => $request->date('date')?->toDateString() ?? CarbonImmutable::today()->toDateString(),
+            'date' => $request->date('date')?->toDateString() ?? Tz::today()->toDateString(),
         ] + $this->formData());
     }
 
@@ -151,7 +150,7 @@ class ExpenseController extends Controller {
             try {
                 $this->service->submitForApproval($expense);
             } catch (ValidationException $e) {
-                return $this->receiptMissing($expense, $e);
+                return $this->rejectedChange($expense, $e);
             }
 
             return redirect()->toList('expenses.index')
@@ -293,14 +292,14 @@ class ExpenseController extends Controller {
         try {
             $this->service->update($expense, $request->validated());
         } catch (ValidationException $e) {
-            return $this->receiptMissing($expense, $e);
+            return $this->rejectedChange($expense, $e);
         }
 
-        if ($request->boolean('submit_after_save') && $expense->fresh()?->status === ExpenseStatus::Draft) {
+        if ($request->boolean('submit_after_save') && $expense->fresh()?->isSubmittable() === true) {
             try {
                 $this->service->submitForApproval($expense);
             } catch (ValidationException $e) {
-                return $this->receiptMissing($expense, $e);
+                return $this->rejectedChange($expense, $e);
             }
 
             return redirect()->toList('expenses.index')
@@ -326,18 +325,21 @@ class ExpenseController extends Controller {
         try {
             $this->service->submitForApproval($expense);
         } catch (ValidationException $e) {
-            return $this->receiptMissing($expense, $e);
+            return $this->rejectedChange($expense, $e);
         }
 
         return redirect()->toList('expenses.index')
             ->with('success', __('Spese zur Genehmigung eingereicht.'));
     }
 
-    /** Pflichtbeleg fehlt (Einreichen, Kategoriewechsel): der Belegdialog öffnet sich zum Hochladen. */
-    private function receiptMissing(Expense $expense, ValidationException $e): RedirectResponse {
-        return redirect()->toList('expenses.index')
-            ->with('warning', (string) collect($e->errors())->flatten()->first())
-            ->with('open_dialog', route('expenses.receipt', $expense));
+    /** Einreichen oder Ändern abgewiesen; fehlt der Pflichtbeleg, öffnet sich der Belegdialog zum Hochladen. */
+    private function rejectedChange(Expense $expense, ValidationException $e): RedirectResponse {
+        $redirect = redirect()->toList('expenses.index')
+            ->with('warning', (string) collect($e->errors())->flatten()->first());
+
+        return array_key_exists('receipt', $e->errors())
+            ? $redirect->with('open_dialog', route('expenses.receipt', $expense))
+            : $redirect;
     }
 
     public function cancel(Expense $expense): RedirectResponse {

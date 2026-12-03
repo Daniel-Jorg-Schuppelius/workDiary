@@ -39,6 +39,17 @@ activar se crea una posición por entrega (por número en el caso de números
 de serie); si lo desea, se bloquea el stock aún no entregado del ámbito.
 Una cancelación levanta exactamente esos bloqueos.
 
+## Retirada de una pieza
+
+Una retirada también puede afectar a una pieza. Si la pieza se montó con su
+número de serie en una orden de fabricación, el expediente nombra además los
+aparatos de esa orden: los aparatos entregados pasan a ser posiciones y los
+que están en almacén se bloquean si se desea. La columna «Afectado porque»
+indica qué pieza y qué número son el motivo. Si una orden fabricó varios
+aparatos, todos cuentan como afectados, porque no se sabe cuál contiene la
+pieza. La delimitación por números de serie se refiere entonces a los números
+de las piezas. La retirada no encuentra piezas montadas sin número de serie.
+
 ## Informar a los clientes y devoluciones
 
 «Informar a los clientes» envía a cada cliente afectado un correo con el

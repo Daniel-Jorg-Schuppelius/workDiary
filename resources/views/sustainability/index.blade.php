@@ -105,7 +105,7 @@
                     <x-slot:head>
                         <tr>
                             <th>{{ __('Ziel') }}</th>
-                            <th class="text-right">{{ __('Soll (Pfad :year)', ['year' => now()->format('Y')]) }}</th>
+                            <th class="text-right">{{ __('Soll (Pfad :year)', ['year' => \App\Support\Tz::today()->format('Y')]) }}</th>
                             <th class="text-right">{{ __('Ist (Zeitraum)') }}</th>
                         </tr>
                     </x-slot:head>
@@ -282,7 +282,7 @@
                 <div class="sm:col-span-2">
                     <x-date-range layout="join" from-name="period_start" to-name="period_end" type="date" required
                                   :label="__('Zeitraum')"
-                                  :from="now()->startOfMonth()->toDateString()" :to="now()->toDateString()" />
+                                  :from="\App\Support\Tz::today()->startOfMonth()->toDateString()" :to="\App\Support\Tz::today()->toDateString()" />
                 </div>
                 <label class="block sm:col-span-2">
                     <span class="mb-1 block text-xs font-medium text-base-content/70">{{ __('Quelle (Zähler/Rechnung/Schätzung)') }}</span>
@@ -343,7 +343,7 @@
                 </label>
                 <label class="block">
                     <span class="mb-1 block text-xs font-medium text-base-content/70">{{ __('Basisjahr') }}</span>
-                    <input name="baseline_year" type="number" required value="{{ now()->format('Y') }}" class="input input-bordered input-sm w-full">
+                    <input name="baseline_year" type="number" required value="{{ \App\Support\Tz::today()->format('Y') }}" class="input input-bordered input-sm w-full">
                 </label>
                 <label class="block">
                     <span class="mb-1 block text-xs font-medium text-base-content/70">{{ __('Zielwert') }}</span>
@@ -351,7 +351,7 @@
                 </label>
                 <label class="block">
                     <span class="mb-1 block text-xs font-medium text-base-content/70">{{ __('Zieljahr') }}</span>
-                    <input name="target_year" type="number" required value="{{ (int) now()->format('Y') + 4 }}" class="input input-bordered input-sm w-full">
+                    <input name="target_year" type="number" required value="{{ (int) \App\Support\Tz::today()->format('Y') + 4 }}" class="input input-bordered input-sm w-full">
                 </label>
             </div>
         </x-modal>
@@ -461,7 +461,7 @@
                 </label>
                 <label class="block">
                     <span class="mb-1 block text-xs font-medium text-base-content/70">{{ __('Gültig ab') }}</span>
-                    <input name="valid_from" type="date" required value="{{ now()->toDateString() }}" class="input input-bordered input-sm w-full">
+                    <input name="valid_from" type="date" required value="{{ \App\Support\Tz::today()->toDateString() }}" class="input input-bordered input-sm w-full">
                 </label>
                 <label class="block sm:col-span-2">
                     <span class="mb-1 block text-xs font-medium text-base-content/70">{{ __('Quelle') }}</span>

@@ -18,7 +18,7 @@ use App\Models\Finance\{CashEntry, PaymentAllocation};
 use App\Models\Gaeb\BillOfQuantity;
 use App\Models\Invoicing\Invoice;
 use App\Services\Invoicing\{DunningService, InvoiceGenerator};
-use App\Support\MorphMap;
+use App\Support\{MorphMap, Tz};
 use CommonToolkit\Helper\Data\NumberHelper;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
@@ -87,7 +87,7 @@ final class BoqBillingService {
                 $boq->project,
                 (string) __('gaeb.billing.line', ['no' => $count + 1, 'boq' => $boq->name, 'percent' => (int) round($proposal['progress'] * 100)]),
                 NumberHelper::toUSFormat($amount, 2),
-                now(),
+                Tz::today($boq->organization),
             );
             $invoice->forceFill(['bill_of_quantity_id' => $boq->id])->save();
 

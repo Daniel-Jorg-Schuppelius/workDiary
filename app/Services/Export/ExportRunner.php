@@ -17,7 +17,7 @@ use App\Models\Integration\ExportRun;
 use App\Models\Platform\{Organization, User};
 use App\Services\Import\ColumnAccess;
 use App\Services\Import\Contracts\GuardsColumns;
-use App\Support\{CsvExport, XlsxExport};
+use App\Support\{CsvExport, Tz, XlsxExport};
 use Carbon\CarbonImmutable;
 use CommonToolkit\Helper\Data\CSV\StringHelper;
 use CommonToolkit\Helper\FileSystem\File;
@@ -141,7 +141,7 @@ final class ExportRunner {
         return sprintf(
             '%s_%s.%s',
             $spec->entity()->value,
-            CarbonImmutable::now()->format('Ymd_His'),
+            Tz::now()->format('Ymd_His'),
             $format->extension(),
         );
     }

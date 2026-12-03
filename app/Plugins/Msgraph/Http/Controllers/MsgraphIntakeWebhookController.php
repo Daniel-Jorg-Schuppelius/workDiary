@@ -59,7 +59,7 @@ class MsgraphIntakeWebhookController extends Controller {
             if (! WebhookSignature::tokenValid((string) ($connection->webhook_secret ?? ''), $clientState)) {
                 continue; // falsches clientState ⇒ still ignorieren, kein Oracle
             }
-            if (\App\Plugins\Support\PluginTenantGate::blocks((int) $connection->organization_id)) {
+            if (\App\Plugins\Support\PluginTenantGate::stopped(CloudIntakeProvider::Microsoft->pluginId(), (int) $connection->organization_id)) {
                 continue;
             }
 

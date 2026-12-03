@@ -15,6 +15,7 @@ namespace App\Services\Inventory;
 use App\Enums\Claims\ClaimSource;
 use App\Enums\Document\DocumentDispatchStatus;
 use App\Enums\Inventory\{RecallItemStatus, RecallStatus, SerialStatus};
+use App\Enums\Manufacturing\DeliveryStockStatus;
 use App\Enums\Numbering\NumberScope;
 use App\Mail\RecallNoticeMail;
 use App\Models\Article\ArticleVariant;
@@ -25,6 +26,7 @@ use App\Models\Platform\{Organization, User};
 use App\Services\Claims\Contracts\ClaimIntake;
 use App\Services\Concerns\AssertsStatusTransition;
 use App\Services\Numbering\NumberSequenceService;
+use App\Support\Database\DeadlockRetry;
 use App\Support\Tz;
 use CommonToolkit\Helper\Data\EmailHelper;
 use Illuminate\Database\Eloquent\{Builder, Collection};
@@ -34,7 +36,8 @@ use RuntimeException;
 
 /**
  * Rückrufaktionen (MVP-921): Eingrenzung, Ermittlung der betroffenen
- * Auslieferungen und Kunden, Sperre der noch im Lager liegenden
+ * Auslieferungen und Kunden — auch der Geräte, in denen die Variante verbaut
+ * ist ({@see RecallComponents}) —, Sperre der noch im Lager liegenden
  * Seriennummern und Stand je Auslieferung. Einzige Schreibstelle.
  */
 final class RecallService {
@@ -46,10 +49,14 @@ final class RecallService {
         'serial_numbers', 'is_blocking_stock',
     ];
 
+    /** Stand von Seriennummern, die noch nicht beim Kunden sind. */
+    public const array HELD_STATUSES = [SerialStatus::Created, SerialStatus::InStock, SerialStatus::Returned, SerialStatus::AtSupplier];
+
     public function __construct(
         private readonly NumberSequenceService $numbers,
         private readonly SerialService $serials,
         private readonly ClaimIntake $claims,
+        private readonly RecallComponents $components,
     ) {}
 
     /** @param  array<string, mixed>  $data */
@@ -86,6 +93,7 @@ final class RecallService {
         return StockDelivery::query()
             ->where('organization_id', $recall->organization_id)
             ->where('article_variant_id', $recall->article_variant_id)
+            ->where('stock_status', DeliveryStockStatus::Delivered)
             ->when($orders !== [], fn (Builder $q) => $q->whereIn('manufacturing_order_id', $orders))
             // Lieferzeitraum als Ortstage der Organisation, gespeichert ist UTC.
             ->when($recall->delivered_from, fn (Builder $q, Carbon $from) => $q->where('delivered_at', '>=', Tz::parse($from->format('Y-m-d'))))
@@ -106,7 +114,7 @@ final class RecallService {
         return StockSerial::query()
             ->where('organization_id', $recall->organization_id)
             ->where('article_variant_id', $recall->article_variant_id)
-            ->whereIn('status', [SerialStatus::Created->value, SerialStatus::InStock->value, SerialStatus::Returned->value, SerialStatus::AtSupplier->value])
+            ->whereIn('status', self::HELD_STATUSES)
             ->when($orders !== [], fn (Builder $q) => $q->whereIn('manufacturing_order_id', $orders))
             ->when($serials !== [], fn (Builder $q) => $q->whereIn('serial_no', $serials))
             ->orderBy('id')
@@ -117,7 +125,7 @@ final class RecallService {
     public function activate(Recall $recall, User $actor): Recall {
         return DB::transaction(function () use ($recall, $actor): Recall {
             // Rückruf vor den Seriennummern sperren: zwei Aufrufe sperrten oder entsperrten sonst doppelt.
-            $recall->setRawAttributes($recall->newQueryWithoutScopes()->whereKey($recall->getKey())->lockForUpdate()->firstOrFail()->getAttributes(), true);
+            $recall->setRawAttributes($recall->newQueryWithoutScopes()->whereKey($recall->getKey())->lockForUpdate()->firstOrFail()->getAttributes())->syncOriginal();
             $this->assertStatusTransition($recall->status, RecallStatus::Active);
             $serialFilter = array_values(array_filter((array) $recall->serial_numbers));
             foreach ($this->affectedDeliveries($recall)->get() as $delivery) {
@@ -133,15 +141,20 @@ final class RecallService {
                     $this->item($recall, $delivery, $serial, '1');
                 }
             }
+            // Ein Bauteil: auch die Geräte, in denen es verbaut ist (MVP-1928).
+            $causes = $this->components->causes($recall);
+            foreach ($this->components->deliveredDevices($recall, $causes) as $device) {
+                $this->item($recall, $device['delivery'], $device['serial'], $device['quantity'], $device['causes']);
+            }
             if ($recall->is_blocking_stock) {
-                foreach ($this->stockSerials($recall) as $serial) {
+                foreach ($this->stockSerials($recall)->merge($this->components->stockDevices($recall, $causes))->sortBy('id') as $serial) {
                     $this->serials->block($serial, $this->blockReason($recall));
                 }
             }
             $recall->forceFill(['status' => RecallStatus::Active->value, 'activated_at' => now(), 'updated_by' => $actor->id])->save();
 
             return $recall;
-        });
+        }, DeadlockRetry::ATTEMPTS);
     }
 
     public function complete(Recall $recall, User $actor): Recall {
@@ -154,7 +167,7 @@ final class RecallService {
     /** Abbrechen hebt die Sperren dieses Rückrufs auf und stellt den Status davor her; andere Sperren bleiben. */
     public function cancel(Recall $recall, User $actor): Recall {
         return DB::transaction(function () use ($recall, $actor): Recall {
-            $recall->setRawAttributes($recall->newQueryWithoutScopes()->whereKey($recall->getKey())->lockForUpdate()->firstOrFail()->getAttributes(), true);
+            $recall->setRawAttributes($recall->newQueryWithoutScopes()->whereKey($recall->getKey())->lockForUpdate()->firstOrFail()->getAttributes())->syncOriginal();
             $this->assertStatusTransition($recall->status, RecallStatus::Cancelled);
             StockSerial::query()
                 ->where('organization_id', $recall->organization_id)
@@ -167,7 +180,7 @@ final class RecallService {
             $recall->forceFill(['status' => RecallStatus::Cancelled->value, 'completed_at' => now(), 'updated_by' => $actor->id])->save();
 
             return $recall;
-        });
+        }, DeadlockRetry::ATTEMPTS);
     }
 
     public function setItemStatus(RecallItem $item, RecallItemStatus $to, User $actor, ?string $note = null): RecallItem {
@@ -259,13 +272,15 @@ final class RecallService {
         return $claim;
     }
 
-    private function item(Recall $recall, StockDelivery $delivery, ?StockSerial $serial, ?string $quantity): RecallItem {
+    /** @param list<array{part: string, serials: list<string>, order: string, certain: bool}>|null $components */
+    private function item(Recall $recall, StockDelivery $delivery, ?StockSerial $serial, ?string $quantity, ?array $components = null): RecallItem {
         return RecallItem::query()->firstOrCreate(
             ['recall_id' => $recall->id, 'stock_delivery_id' => $delivery->id, 'stock_serial_id' => $serial?->id],
             [
                 'organization_id' => $recall->organization_id,
                 'customer_id' => $serial->customer_id ?? $delivery->customer_id,
                 'quantity' => $quantity,
+                'components' => $components,
                 'status' => RecallItemStatus::Open->value,
             ],
         );

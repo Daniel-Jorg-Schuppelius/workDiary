@@ -15,4 +15,7 @@ namespace App\Enums\Manufacturing;
 /** Lagerstand einer Auslieferung (Feature 047, MVP-074), getrennt vom Fakturastand. */
 enum DeliveryStockStatus: string {
     case Delivered = 'delivered';
+
+    /** Ganz zurückgebucht (MVP-1937): die Ware ist nicht mehr beim Kunden. */
+    case Returned = 'returned';
 }

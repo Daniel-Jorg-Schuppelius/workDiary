@@ -16,7 +16,7 @@ use App\Models\Article\ArticleVariant;
 use App\Models\Concerns\{AppendOnly, BelongsToOrganization};
 use Illuminate\Database\Eloquent\Factories\{Factory, HasFactory};
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\{BelongsTo, MorphTo};
+use Illuminate\Database\Eloquent\Relations\{BelongsTo, BelongsToMany, MorphTo};
 
 /**
  * Eine Zeile im append-only Lagerjournal (Feature 048, MVP-067). Bestätigte
@@ -113,6 +113,31 @@ class StockMovement extends Model {
     /** @return BelongsTo<StockLot, $this> */
     public function lot(): BelongsTo {
         return $this->belongsTo(StockLot::class, 'stock_lot_id');
+    }
+
+    /** @return BelongsTo<StockSerial, $this> */
+    public function serial(): BelongsTo {
+        return $this->belongsTo(StockSerial::class, 'stock_serial_id');
+    }
+
+    /**
+     * Nummern einer Bewegung über mehrere Stücke (MVP-1927); ein einzelnes Stück steht in `stock_serial_id`.
+     *
+     * @return BelongsToMany<StockSerial, $this>
+     */
+    public function serials(): BelongsToMany {
+        return $this->belongsToMany(StockSerial::class, 'stock_movement_serials')->withTimestamps();
+    }
+
+    /**
+     * Seriennummern der Bewegung für die Anzeige.
+     *
+     * @return list<string>
+     */
+    public function serialNumbers(): array {
+        $numbers = $this->serials->pluck('serial_no');
+
+        return array_values(($this->serial !== null ? $numbers->push($this->serial->serial_no) : $numbers)->unique()->all());
     }
 
     /** @return BelongsTo<\App\Models\Platform\User, $this> */

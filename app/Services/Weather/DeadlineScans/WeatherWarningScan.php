@@ -24,6 +24,7 @@ use App\Services\Notification\NotificationDispatcher;
 use App\Services\Weather\WeatherService;
 use App\Support\{OrganizationContext, Setting};
 use App\Support\Query\DateRange;
+use App\Support\Tz;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
@@ -68,7 +69,7 @@ class WeatherWarningScan extends AbstractDeadlineScan {
      * @return Builder<DiaryEntry>
      */
     private function candidates(): Builder {
-        $from = CarbonImmutable::today();
+        $from = Tz::today();
         $to = $from->addDays(self::HORIZON_DAYS - 1);
 
         return DiaryEntry::query()
@@ -151,7 +152,7 @@ class WeatherWarningScan extends AbstractDeadlineScan {
             return Carbon::parse((string) $entry->scheduled_for)->toDateString();
         }
         if ($entry->start_at !== null) {
-            return Carbon::parse((string) $entry->start_at)->toDateString();
+            return Tz::day($entry->start_at)->toDateString();
         }
 
         return null;

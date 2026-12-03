@@ -24,6 +24,15 @@ use App\Models\Platform\User;
  */
 interface MaterialStockBooking {
     /**
+     * Sperrt den Bestand, den die Verbräuche berühren, vor der ersten Änderung, die protokolliert wird: sonst hielte
+     * deren Audit-Zeile die Audit-Kette, während die Buchung noch auf den Bestand wartet (MVP-1926). Auch für noch nicht
+     * gespeicherte Verbräuche; nur in einer Transaktion sinnvoll.
+     *
+     * @param iterable<MaterialUsage> $usages
+     */
+    public function lock(iterable $usages): void;
+
+    /**
      * Bringt den Bestand auf den Stand des Verbrauchs: Abgang beim ersten
      * Mal, Differenz nach einer Änderung, Rückbuchung, wenn der Verbrauch
      * nicht mehr lagergeführt ist. Wiederholt bucht es nichts doppelt.

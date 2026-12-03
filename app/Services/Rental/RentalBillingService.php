@@ -297,7 +297,7 @@ class RentalBillingService {
             foreach ($charges as $charge) {
                 $invoice->items()->create([
                     'rental_charge_id' => $charge->id,
-                    'service_date' => ($case->actual_return_at ?? $case->ends_at)->toDateString(),
+                    'service_date' => Tz::day($case->actual_return_at ?? $case->ends_at, $case->organization)->toDateString(),
                     'description' => sprintf('%s — %s (%s)', $charge->label, $case->number, $charge->kind->label()),
                     'quantity' => (string) $charge->quantity,
                     'unit' => $charge->unit,

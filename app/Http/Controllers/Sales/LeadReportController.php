@@ -17,7 +17,7 @@ use App\Http\Controllers\Concerns\ResolvesGlobalDateRange;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Reporting\Concerns\WritesReportCsv;
 use App\Services\Sales\LeadReport;
-use Carbon\CarbonImmutable;
+use App\Support\Tz;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
@@ -32,8 +32,8 @@ final class LeadReportController extends Controller {
         Gate::authorize(Permission::CustomerViewAny->value);
 
         [$from, $to] = $this->resolveRangeWithDefault($request, static fn (): array => [
-            CarbonImmutable::now()->subMonths(12)->startOfMonth(),
-            CarbonImmutable::now()->endOfDay(),
+            Tz::today()->subMonths(12)->startOfMonth(),
+            Tz::today()->endOfDay(),
         ]);
         $data = $report->build((int) $this->currentOrganization()->id, $from, $to);
 

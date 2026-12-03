@@ -20,7 +20,7 @@ use App\Models\Safety\{HazardAssessment, MedicalCheckup, SafetyInstruction, Safe
 use App\Models\Training\{TrainingCourse, TrainingCourseVersion};
 use App\Rules\ExistsInCurrentOrganization;
 use App\Services\Safety\{SafetyEvidencePdfRenderer, SafetyInstructionService};
-use App\Support\Sqid;
+use App\Support\{Sqid, Tz};
 use Illuminate\Http\{RedirectResponse, Request, Response};
 use Illuminate\Support\Facades\{Auth, Gate};
 use Illuminate\View\View;
@@ -58,7 +58,7 @@ class SafetyInstructionController extends Controller {
             'onlyOpen' => $request->query('open') === '1',
             'dueCount' => SafetyInstructionParticipant::query()
                 ->whereNotNull('next_due_on')
-                ->whereDate('next_due_on', '<=', now()->toDateString())
+                ->whereDate('next_due_on', '<=', Tz::today()->toDateString())
                 ->count(),
             'canManage' => Gate::allows('create', SafetyInstruction::class),
         ]);

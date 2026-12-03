@@ -37,7 +37,7 @@
 
 @if ($invoice->isCancelled())
     <div class="banner banner-cancelled">
-        {{ __('STORNIERT') }}@if ($invoice->cancelled_at) – {{ $invoice->cancelled_at->fdate() }}@endif
+        {{ __('STORNIERT') }}@if ($invoice->cancelled_at) – {{ $invoice->cancelled_at->orgTz()->fdate() }}@endif
         @if ($invoice->cancel_reason)<br><span style="font-weight:normal">{{ $invoice->cancel_reason }}</span>@endif
     </div>
 @endif
@@ -46,7 +46,7 @@
     <div class="banner banner-credit">
         {{ __('GUTSCHRIFT / KORREKTURRECHNUNG zu Rechnung :nr vom :date', [
             'nr' => $invoice->parent->number,
-            'date' => optional($invoice->parent->issued_on ?? $invoice->parent->created_at)->fdate(),
+            'date' => optional($invoice->parent->issued_on ?? $invoice->parent->created_at?->orgTz())->fdate(),
         ]) }}
     </div>
 @endif
@@ -72,7 +72,7 @@
     <div class="right">
         <h1>{{ $invoice->documentLabel() }}</h1>
         <strong>{{ $invoice->number }}</strong><br>
-        {{ __('Datum') }}: {{ optional($invoice->issued_on ?? $invoice->created_at)->fdate() }}<br>
+        {{ __('Datum') }}: {{ optional($invoice->issued_on ?? $invoice->created_at?->orgTz())->fdate() }}<br>
         @if ($invoice->due_on) {{ __('Fällig') }}: {{ $invoice->due_on->fdate() }}<br> @endif
         @if ($invoice->hasServicePeriod())
             {{ $invoice->dateLabelPeriod() }}: {{ $invoice->serviceDateFrom()->fdate() }} – {{ $invoice->serviceDateTo()->fdate() }}<br>

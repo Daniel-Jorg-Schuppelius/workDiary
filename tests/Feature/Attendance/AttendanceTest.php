@@ -17,6 +17,7 @@ use App\Models\Platform\User;
 use App\Models\Project\Project;
 use App\Models\Time\{Attendance, TimeEntry};
 use App\Services\Attendance\AttendanceClockService;
+use App\Support\Tz;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -255,7 +256,7 @@ class AttendanceTest extends TestCase {
         $this->withSession($this->dateRangeMonth(2026, 6))
             ->get(route('today.show'))
             ->assertOk()
-            ->assertViewHas('day', fn ($day) => $day->isToday());
+            ->assertViewHas('day', fn ($day) => $day->isSameDay(Tz::today()));
 
         // Explizites ?date= überstimmt den Einzeltag-Header.
         $this->withSession($this->dateRangeSession('2026-07-15', '2026-07-15'))

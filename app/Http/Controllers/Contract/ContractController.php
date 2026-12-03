@@ -31,6 +31,7 @@ use App\Services\Document\{ContractTextAnalyzer, DocumentTextExtractor};
 use App\Services\Licensing\FeatureFlagResolver;
 use App\Services\WorkQueue\WorkQueue;
 use App\Support\{ErrorText, Sqid};
+use App\Support\Tz;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Support\Facades\{DB, Gate};
@@ -65,7 +66,7 @@ class ContractController extends Controller {
             ->when(in_array($show, ['open', 'ending_soon'], true), fn ($q) => $q->open())
             // Auch beendete Verträge: ihre Altpflichten bleiben sonst für immer offen.
             ->when($show === CounsellingVisitObligationNoticeSource::LIST_FILTER, fn ($q) => $q->whereIn('id', (clone $legacy)->select('contract_id')))
-            ->when($show === 'ending_soon', fn ($q) => $q->whereNotNull('ends_on')->where('ends_on', '<', \App\Support\Query\DateRange::dayAfter(now()->addMonths(3))))
+            ->when($show === 'ending_soon', fn ($q) => $q->whereNotNull('ends_on')->where('ends_on', '<', \App\Support\Query\DateRange::dayAfter(Tz::today()->addMonths(3))))
             ->orderByDesc('id')
             ->paginate(25)
             ->withQueryString();
@@ -81,7 +82,7 @@ class ContractController extends Controller {
             'openCount' => Contract::query()->open()->count(),
             'endingSoonCount' => Contract::query()->open()
                 ->whereNotNull('ends_on')
-                ->whereDate('ends_on', '<=', now()->addMonths(3)->toDateString())
+                ->whereDate('ends_on', '<=', Tz::today()->addMonths(3)->toDateString())
                 ->count(),
         ]);
     }

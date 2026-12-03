@@ -82,11 +82,17 @@
                     <td class="text-sm text-base-content/70">{{ $allocation->project?->name ?? '—' }}</td>
                     <td class="text-right tabular-nums">{{ $fmt($allocation->allocated_amount?->toFloat() ?? 0.0) }}</td>
                     <td class="text-right">
+                        <div class="flex justify-end gap-1">
+                        @if ($allocation->hasSerials())
+                            <x-icon-btn icon="undo" tone="ghost" size="xs" data-entry-modal-trigger
+                                        :href="route('customers.material-costs.return.form', [$customer, $allocation])" :label="__('customer-material.return_title')" />
+                        @endif
                         <x-action-form :action="route('customers.material-costs.destroy', [$customer, $allocation])" method="DELETE"
-                                       :confirm="__('customer-material.confirm_delete')"
+                                       :confirm="$allocation->hasSerials() ? __('customer-material.confirm_delete_serials') : __('customer-material.confirm_delete')"
                                        confirm-icon="delete" confirm-tone="error" :confirm-label="__('customer-material.delete')">
                             <x-icon-btn icon="delete" type="submit" tone="error" size="xs" :label="__('customer-material.delete')" />
                         </x-action-form>
+                        </div>
                     </td>
                 </tr>
             @endforeach

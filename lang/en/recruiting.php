@@ -52,7 +52,7 @@ return [
         'confirmed_title' => 'Slot confirmed',
         'confirmed_text' => 'We look forward to meeting you on :when at :org. A confirmation with calendar entry is on its way.',
         'flash' => [
-            'sent' => 'Invitation with :count slots sent.',
+            'sent' => 'Invitation with :count slot sent.|Invitation with :count slots sent.',
         ],
         'error' => [
             'no_email' => 'This application has no valid email address.',

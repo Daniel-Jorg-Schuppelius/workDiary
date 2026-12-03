@@ -25,6 +25,7 @@ use App\Models\Project\Project;
 use App\Models\Supplier\Supplier;
 use App\Services\Guarantee\GuaranteeService;
 use App\Support\{ErrorText, Sqid};
+use App\Support\Tz;
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\View\View;
 use RuntimeException;
@@ -60,7 +61,7 @@ class GuaranteeController extends Controller {
             $query->where('status', $filters['status']);
         }
         if ($filters['show'] === 'expiring') {
-            $query->whereNotNull('expires_on')->where('expires_on', '<', \App\Support\Query\DateRange::dayAfter(now()->addDays(90)));
+            $query->whereNotNull('expires_on')->where('expires_on', '<', \App\Support\Query\DateRange::dayAfter(Tz::today()->addDays(90)));
         } elseif ($filters['show'] === 'return_due') {
             $query->returnDue();
         }
@@ -78,7 +79,7 @@ class GuaranteeController extends Controller {
             'activeIssued' => (clone $active)->where('direction', GuaranteeDirection::Issued->value)->count(),
             'activeReceived' => (clone $active)->where('direction', GuaranteeDirection::Received->value)->count(),
             'expiringSoon' => (clone $active)->whereNotNull('expires_on')
-                ->whereDate('expires_on', '<=', now()->addDays(90)->toDateString())->count(),
+                ->whereDate('expires_on', '<=', Tz::today()->addDays(90)->toDateString())->count(),
             'returnDue' => Guarantee::query()->returnDue()->count(),
         ]);
     }

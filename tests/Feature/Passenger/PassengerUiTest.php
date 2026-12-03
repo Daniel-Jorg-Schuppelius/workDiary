@@ -135,9 +135,12 @@ class PassengerUiTest extends TestCase {
             'pickup_address' => 'Alexanderplatz 1, Berlin',
             'destination_open' => '1',
             'passenger_count' => 2,
+            'window_start' => '2026-07-10T14:30',
         ]);
         $ride = PassengerRide::query()->latest('id')->firstOrFail();
         $response->assertRedirect(route('passenger-rides.show', $ride));
+        // MVP-1950: Eingabe ist Ortszeit (Sommer: zwei Stunden vor UTC).
+        $this->assertSame('2026-07-10 12:30:00', $ride->window_start?->format('Y-m-d H:i:s'));
         $this->assertSame(RideStatus::Accepted, $ride->status);
 
         // Disposition mit Sqids.

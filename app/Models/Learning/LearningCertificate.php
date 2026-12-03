@@ -13,6 +13,7 @@ namespace App\Models\Learning;
 use App\Models\Communication\ExternalParticipant;
 use App\Models\Concerns\{Auditable, BelongsToOrganization, HasSqid};
 use App\Models\Platform\User;
+use App\Support\Tz;
 use Illuminate\Database\Eloquent\Factories\{Factory, HasFactory};
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -107,7 +108,7 @@ class LearningCertificate extends Model {
     }
 
     public function isExpired(?Carbon $on = null): bool {
-        $on ??= Carbon::today();
+        $on ??= Tz::today();
 
         return $this->valid_until !== null && $this->valid_until->lessThan($on);
     }

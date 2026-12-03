@@ -17,6 +17,7 @@ use App\Models\Platform\User;
 use App\Models\Time\WorkSchedule;
 use App\Services\Flextime\WorkScheduleResolver;
 use App\Support\Query\DateRange;
+use App\Support\Tz;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\{Auth, Gate};
 use Illuminate\View\View;
@@ -30,7 +31,7 @@ class WorkScheduleController extends Controller {
 
         $schedule = $user->workSchedule() ?? new WorkSchedule(WorkScheduleResolver::defaultsFor($user) + [
             'user_id' => $user->id,
-            'valid_from' => now()->startOfMonth(),
+            'valid_from' => Tz::today()->startOfMonth(),
         ]);
 
         return view('work-schedules._form_dialog', compact('user', 'schedule'));
@@ -68,7 +69,7 @@ class WorkScheduleController extends Controller {
         $defaults = WorkScheduleResolver::defaultsFor($user);
         $schedule = $user->workSchedule() ?? new WorkSchedule($defaults + [
             'user_id' => $user->id,
-            'valid_from' => now()->startOfMonth(),
+            'valid_from' => Tz::today()->startOfMonth(),
         ]);
 
         return view('work-schedules._self_dialog', [

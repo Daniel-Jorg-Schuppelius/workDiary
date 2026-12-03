@@ -38,6 +38,7 @@
                     <option value="{{ $value }}" @selected($filters['case'] === $value)>{{ $label }}</option>
                 @endforeach
                 <option value="ownership" @selected($filters['case'] === 'ownership')>{{ __('integration.ownership.badge') }}</option>
+                <option value="outbox" @selected($filters['case'] === 'outbox')>{{ __('integration.outbox.badge') }}</option>
             </select>
             {{-- Quelle wird über die Tabs unter dem Kopf gewählt; der aktive
                  Tab bleibt beim Umschalten der übrigen Filter erhalten. --}}
@@ -441,6 +442,8 @@
                         @php $ownership = $item->ownershipMarker(); @endphp
                         @if ($ownership !== null)
                             <x-status-badge tone="warning" icon="lock">{{ __('integration.ownership.badge') }}</x-status-badge>
+                        @elseif ($item->isOutboxFailure())
+                            <x-status-badge tone="error" icon="sync_problem">{{ __('integration.outbox.badge') }}</x-status-badge>
                         @else
                             <x-status-badge :tone="$caseTone">{{ $caseLabels[$item->case_type] ?? $item->case_type }}</x-status-badge>
                         @endif

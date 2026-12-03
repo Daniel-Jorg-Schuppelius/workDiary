@@ -19,7 +19,7 @@ use App\Http\Requests\Club\{ChangeClubMembershipKindRequest, LeaveClubMemberRequ
 use App\Models\Club\{ClubGroup, ClubMember};
 use App\Models\Platform\User;
 use App\Services\Club\ClubMemberService;
-use App\Support\Sqid;
+use App\Support\{Sqid, Tz};
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\{RedirectResponse, Request};
@@ -81,7 +81,7 @@ class ClubMemberController extends Controller {
             'filters' => ['q' => $q, 'kind' => $kind, 'status' => $status === 'left' || $status === 'all' ? $status : 'current', 'group' => $groupSqid],
             'groups' => ClubGroup::query()->where('is_active', true)->orderBy('name')->get(['id', 'name']),
             'canManage' => Gate::allows('create', ClubMember::class),
-            'today' => CarbonImmutable::today(),
+            'today' => Tz::today(),
         ]);
     }
 
@@ -119,7 +119,7 @@ class ClubMemberController extends Controller {
         return view('club.members.show', [
             'member' => $member,
             'canManage' => Gate::allows('update', $member),
-            'today' => CarbonImmutable::today(),
+            'today' => Tz::today(),
             // Graduierung (MVP-846): gültige Grade je Ordnung, Details auf eigener Seite.
             'gradingEnabled' => $gradingEnabled,
             // Beitrag (MVP-849): aktuelle Zuordnung, nur für Beitragsverwaltung/Register — Gruppenleitung sieht keine Beitragsdaten.
@@ -155,7 +155,7 @@ class ClubMemberController extends Controller {
     public function kindDialog(ClubMember $member): View {
         Gate::authorize('manageMembership', $member);
 
-        return view('club.members._kind_dialog', ['member' => $member, 'today' => CarbonImmutable::today()]);
+        return view('club.members._kind_dialog', ['member' => $member, 'today' => Tz::today()]);
     }
 
     public function changeKind(ChangeClubMembershipKindRequest $request, ClubMember $member): RedirectResponse {
@@ -180,7 +180,7 @@ class ClubMemberController extends Controller {
     public function leaveDialog(ClubMember $member): View {
         Gate::authorize('manageMembership', $member);
 
-        return view('club.members._leave_dialog', ['member' => $member, 'today' => CarbonImmutable::today()]);
+        return view('club.members._leave_dialog', ['member' => $member, 'today' => Tz::today()]);
     }
 
     public function leave(LeaveClubMemberRequest $request, ClubMember $member): RedirectResponse {

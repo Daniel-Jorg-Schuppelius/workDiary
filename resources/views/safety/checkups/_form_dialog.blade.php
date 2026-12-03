@@ -47,7 +47,7 @@
             @endforeach
         </x-select-field>
         <x-input-field name="occasion" :label="__('safety.register.field.occasion')" maxlength="180" :value="old('occasion', $checkup?->occasion)" />
-        <x-input-field name="performed_on" type="date" :label="__('safety.register.field.performed_on')" required :value="old('performed_on', $checkup?->performed_on?->toDateString() ?? now()->toDateString())" />
+        <x-input-field name="performed_on" type="date" :label="__('safety.register.field.performed_on')" required :value="old('performed_on', $checkup?->performed_on?->toDateString() ?? \App\Support\Tz::today()->toDateString())" />
         <x-input-field name="next_due_on" type="date" :label="__('safety.register.field.next_due_on')" :value="old('next_due_on', $checkup?->next_due_on?->toDateString())" />
         <x-checkbox-field name="certificate_on_file" :label="__('safety.register.field.certificate_on_file')" :checked="(bool) old('certificate_on_file', $checkup?->certificate_on_file ?? false)" span="2" />
     </x-form-group>

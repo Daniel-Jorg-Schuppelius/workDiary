@@ -18,6 +18,7 @@ use App\Models\Scopes\OrganizationScope;
 use App\Services\Reporting\Contracts\EarlyWarningSource;
 use App\Services\Reporting\Dto\EarlyWarning;
 use App\Support\Query\DateRange;
+use App\Support\Tz;
 use Carbon\CarbonImmutable;
 
 /**
@@ -38,7 +39,7 @@ final class OverdueCustomerDeadlineWarningSource implements EarlyWarningSource {
         $rows = CustomerDeadline::query()->withoutGlobalScope(OrganizationScope::class)
             ->where('organization_id', $organization->id)
             ->open()
-            ->where('due_on', '<', DateRange::day(CarbonImmutable::today()))
+            ->where('due_on', '<', DateRange::day(Tz::today()))
             ->selectRaw('customer_id, count(*) as overdue, min(due_on) as oldest')
             ->groupBy('customer_id')
             ->get();

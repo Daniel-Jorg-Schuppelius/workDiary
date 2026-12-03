@@ -17,7 +17,7 @@ use App\Models\Accounting\{AccountingFilingObligation, AccountingProfile};
 use App\Models\Platform\{Organization, User};
 use App\Services\Accounting\VatFilingProfileResolver;
 use App\Services\Calendar\Filing\FilingDeadlineCalculator;
-use App\Support\Setting;
+use App\Support\{Setting, Tz};
 use Carbon\CarbonImmutable;
 use CommonToolkit\Helper\Data\NumberHelper;
 use Illuminate\Support\Collection;
@@ -193,7 +193,7 @@ class FilingObligationService {
      * @return Collection<int, AccountingFilingObligation>
      */
     public function overdue(Organization $organization, ?CarbonImmutable $asOf = null): Collection {
-        $day = ($asOf ?? CarbonImmutable::now())->startOfDay();
+        $day = ($asOf ?? Tz::today())->startOfDay();
 
         return AccountingFilingObligation::query()
             ->where('organization_id', $organization->id)

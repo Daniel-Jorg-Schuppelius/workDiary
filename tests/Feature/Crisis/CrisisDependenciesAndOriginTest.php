@@ -56,9 +56,11 @@ final class CrisisDependenciesAndOriginTest extends TestCase {
 
     public function test_action_waits_for_its_predecessor(): void {
         $case = $this->crisis();
-        $this->actingAs($this->admin)->post(route('crisis.actions.store', $case), ['title' => 'Strom abschalten', 'priority' => 'high'])
+        $this->actingAs($this->admin)->post(route('crisis.actions.store', $case), ['title' => 'Strom abschalten', 'priority' => 'high', 'due_at' => '2026-07-10T14:30'])
             ->assertSessionHasNoErrors();
         $first = CrisisAction::query()->sole();
+        // MVP-1950: Eingabe ist Ortszeit (Sommer: zwei Stunden vor UTC).
+        $this->assertSame('2026-07-10 12:30:00', $first->due_at?->format('Y-m-d H:i:s'));
 
         $this->actingAs($this->admin)->post(route('crisis.actions.store', $case), [
             'title' => 'Wasser abpumpen',

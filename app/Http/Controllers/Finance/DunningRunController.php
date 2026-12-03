@@ -15,7 +15,7 @@ use App\Http\Controllers\Concerns\AuthorizesOrganizationManagement;
 use App\Http\Controllers\Controller;
 use App\Models\Invoicing\Invoice;
 use App\Services\Invoicing\{DunningException, DunningService};
-use App\Support\Sqid;
+use App\Support\{Sqid, Tz};
 use Carbon\CarbonImmutable;
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\View\View;
@@ -123,7 +123,7 @@ class DunningRunController extends Controller {
      * @return array{0: list<array<string, mixed>>, 1: list<array<string, mixed>>, 2: list<array<string, mixed>>}
      */
     private function partition(): array {
-        $today = CarbonImmutable::today();
+        $today = Tz::today();
         $invoices = Invoice::query()
             ->whereIn('status', [InvoiceStatus::Issued, InvoiceStatus::PartiallyPaid])
             ->whereNotNull('due_on')

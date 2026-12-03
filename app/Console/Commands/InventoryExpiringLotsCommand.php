@@ -18,6 +18,7 @@ use App\Models\Platform\Organization;
 use App\Modules\Attributes\BelongsToModule;
 use App\Services\Inventory\LotService;
 use App\Services\Notification\NotificationDispatcher;
+use App\Support\Tz;
 use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
 
@@ -38,13 +39,12 @@ class InventoryExpiringLotsCommand extends Command {
 
     public function handle(NotificationDispatcher $dispatcher, LotService $lots): int {
         $days = max(1, (int) $this->option('days'));
-        $until = Carbon::now()->addDays($days);
         $sent = 0;
 
         foreach ($this->organizationsToProcess() as $organization) {
-            $sent += (int) $this->withOrganizationContext($organization, function (Organization $organization) use ($dispatcher, $lots, $until, $days): int {
+            $sent += (int) $this->withOrganizationContext($organization, function (Organization $organization) use ($dispatcher, $lots, $days): int {
                 $count = 0;
-                foreach ($lots->expiringUntil($until) as ['lot' => $lot, 'qty' => $qty]) {
+                foreach ($lots->expiringUntil(Carbon::instance(Tz::today($organization))->addDays($days)) as ['lot' => $lot, 'qty' => $qty]) {
                     if ((int) $lot->organization_id !== (int) $organization->id) {
                         continue;
                     }

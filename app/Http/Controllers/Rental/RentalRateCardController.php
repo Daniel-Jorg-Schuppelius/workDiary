@@ -16,6 +16,7 @@ use App\Enums\Rental\{RentalChargeKind, RentalRateCardStatus, RentalRateRuleKind
 use App\Http\Controllers\Concerns\ResolvesCurrentOrganization;
 use App\Http\Controllers\Controller;
 use App\Models\Rental\{RentalRateCard, RentalRateItem, RentalRateRule};
+use App\Support\Tz;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Support\Facades\Gate;
@@ -102,12 +103,12 @@ class RentalRateCardController extends Controller {
             ->get()
             ->each(fn (RentalRateCard $old) => $old->forceFill([
                 'status' => RentalRateCardStatus::Retired->value,
-                'valid_to' => now()->toDateString(),
+                'valid_to' => Tz::today()->toDateString(),
             ])->save());
 
         $rateCard->forceFill([
             'status' => RentalRateCardStatus::Active->value,
-            'valid_from' => $rateCard->valid_from ?? now()->toDateString(),
+            'valid_from' => $rateCard->valid_from ?? Tz::today()->toDateString(),
         ])->save();
 
         return back()->with('status', __('Preisliste aktiviert.'));

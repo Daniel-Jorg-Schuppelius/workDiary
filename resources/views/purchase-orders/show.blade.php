@@ -188,7 +188,7 @@
                 </tr>
             @empty
                 <x-table.empty :colspan="$canManage && in_array($status, ['ordered', 'partially_received'], true) ? 4 : 3"
-                               icon="local_shipping" :title="__('article.no_options')" />
+                               icon="local_shipping" :title="__('procurement.lines_empty')" />
             @endforelse
         </x-table>
     </x-card>

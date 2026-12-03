@@ -80,7 +80,7 @@
         @foreach ($points as $point)
             <tr>
                 <td>{{ $point['x'] }}</td>
-                @foreach ($bands as $band)<td class="text-right tabular-nums">{{ $point[$band['key']] ?? 0 }}</td>@endforeach
+                @foreach ($bands as $band)<td class="text-right tabular-nums">{{ \App\Support\ChartBucket::number($point[$band['key']] ?? 0) }}</td>@endforeach
             </tr>
         @endforeach
     </x-slot:rows>

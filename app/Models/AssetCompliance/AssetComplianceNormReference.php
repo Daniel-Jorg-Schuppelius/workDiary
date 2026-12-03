@@ -14,6 +14,7 @@ namespace App\Models\AssetCompliance;
 
 use App\Enums\AssetCompliance\AssetInspectionKind;
 use App\Models\Concerns\HasSqid;
+use App\Support\Tz;
 use Illuminate\Database\Eloquent\{Builder, Model};
 
 /**
@@ -49,7 +50,7 @@ class AssetComplianceNormReference extends Model {
      * @param Builder<self> $query
      */
     public function scopeForOrganization(Builder $query, int $organizationId, ?\DateTimeInterface $onDate = null): void {
-        $onDate ??= now();
+        $onDate ??= Tz::today();
 
         $query->where(function (Builder $q) use ($organizationId): void {
             $q->whereNull('organization_id')->orWhere('organization_id', $organizationId);

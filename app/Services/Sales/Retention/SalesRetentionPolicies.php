@@ -14,6 +14,7 @@ namespace App\Services\Sales\Retention;
 
 use App\Services\Retention\Contracts\RetentionPolicyProvider;
 use App\Services\Retention\RetentionPolicy;
+use App\Support\Tz;
 
 /** Löschbereiche des Moduls (Aufbewahrung, Feature 130) — gemeldet über das Manifest (MVP-863). */
 final class SalesRetentionPolicies implements RetentionPolicyProvider {
@@ -52,7 +53,7 @@ final class SalesRetentionPolicies implements RetentionPolicyProvider {
                         ->withoutGlobalScopes()
                         ->where('organization_id', $organization->id)
                         ->whereNotNull('retention_until')
-                        ->where('retention_until', '<', \App\Support\Query\DateRange::day(\Carbon\CarbonImmutable::today()));
+                        ->where('retention_until', '<', \App\Support\Query\DateRange::day(Tz::today($organization)));
                 },
                 purge: function (\App\Models\Sales\LeadIntake $subject): void {
                     app(\App\Services\Sales\Intake\LeadIntakeRetention::class)->purge($subject);

@@ -81,7 +81,7 @@
         @if ($result['grade'] !== null) · {{ __('learning.field.grade') }}: {{ $result['grade'] }} @endif
     </p>
 
-    <p class="note">{{ __('learning.pdf.report_card_note') }} · {{ now()->translatedFormat('d.m.Y') }}</p>
+    <p class="note">{{ __('learning.pdf.report_card_note') }} · {{ \App\Support\Tz::today()->translatedFormat('d.m.Y') }}</p>
     {{-- Aussteller nach Blockzustand des Designs (MVP-1624). --}}
     @include('pdf._design_issuer')
 </div>

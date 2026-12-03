@@ -12,11 +12,11 @@ namespace App\Services\Billing;
 
 use App\Models\Invoicing\Invoice;
 use App\Services\Billing\Feed\{DocumentFeedSourceRegistry, FeedProjection};
+use App\Support\Tz;
 use CommonToolkit\Enums\CountryCode;
 use CommonToolkit\Helper\Data\NumberHelper;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -69,7 +69,7 @@ class DocumentFeedQuery {
             return $this->aggregate;
         }
 
-        $today = Carbon::today()->toDateString();
+        $today = Tz::today()->toDateString();
         $expense = "source_type = 'expense'";
 
         $rows = $this->filtered(ignoreKindAndDirection: true)
@@ -284,7 +284,7 @@ class DocumentFeedQuery {
         if ($f->onlyOverdue) {
             $query->where('state', 'open')
                 ->whereNotNull('due_on')
-                ->where('due_on', '<', Carbon::today()->toDateString());
+                ->where('due_on', '<', Tz::today()->toDateString());
         }
 
         if ($f->search !== '') {

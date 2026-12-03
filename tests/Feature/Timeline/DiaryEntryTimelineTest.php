@@ -326,6 +326,24 @@ class DiaryEntryTimelineTest extends TestCase {
             ->assertSee('id="customer-timeline"', false);
     }
 
+    /** MVP-1948: ein reines Datum (Rechnungsdatum) trägt im Verlauf keine Uhrzeit. */
+    public function test_the_customer_timeline_shows_an_invoice_date_without_a_time(): void {
+        $admin = User::factory()->admin()->create();
+        $customer = \App\Models\Customer\Customer::factory()->create(['organization_id' => $admin->organization_id]);
+        $this->actingAsWithContext($admin);
+        \App\Models\Invoicing\Invoice::query()->create([
+            'organization_id' => $admin->organization_id, 'customer_id' => $customer->id, 'number' => 'RE-DATUM-1',
+            'status' => \App\Enums\Invoicing\InvoiceStatus::Issued, 'issued_on' => '2026-02-20', 'currency' => 'EUR', 'subtotal' => '1', 'tax_amount' => '0', 'total' => '1',
+        ]);
+
+        $item = collect($this->service()->forCustomer($customer, $admin)['items'])->firstWhere('summary', 'RE-DATUM-1');
+
+        $this->assertInstanceOf(\App\Services\Timeline\TimelineItem::class, $item);
+        $this->assertSame('20.02.2026', $item->displayedAt());
+        $this->actingAs($admin)->get(route('customers.show', $customer))->assertOk()
+            ->assertSee('20.02.2026')->assertDontSee('20.02.2026 01:00')->assertDontSee('20.02.2026 00:00');
+    }
+
     public function test_procedure_run_appears_in_order_timeline(): void {
         $user = User::factory()->user()->create();
         $entry = DiaryEntry::factory()->for($user)->create();

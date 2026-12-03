@@ -269,7 +269,7 @@ return [
             'unblocked' => 'Numéro de série débloqué.',
             'scrapped' => 'Numéro de série mis au rebut.',
             'scrapped_in_stock' => 'Numéro de série mis au rebut. Le stock ne change pas : sortez la pièce du stock, par exemple par l’inventaire.',
-            'captured' => ':count numéros de série saisis dans l’entrepôt :warehouse.',
+            'captured' => ':count numéro de série saisi dans l’entrepôt :warehouse.|:count numéros de série saisis dans l’entrepôt :warehouse.',
         ],
         'error' => [
             'not_blocked' => 'Le numéro de série :serial n’est pas bloqué (statut : :status).',
@@ -284,16 +284,16 @@ return [
             'numbers_hint' => 'Un numéro par ligne, en plus de la sélection.',
             'none' => 'Aucun numéro de série de cette variante n’est « En stock » dans cet entrepôt.',
             'more' => ':shown numéros sur :total sont affichés. Saisissez les autres ci-dessous.',
-            'surplus' => 'Attention : :serials numéros sont en stock, mais le stock n’est que de :stock. Certains numéros appartiennent à des livraisons antérieures. Comparez le numéro sur l’appareil.',
+            'surplus' => 'Attention : :serials numéro est en stock, mais le stock n’est que de :stock. Il appartient peut-être à une livraison antérieure. Comparez le numéro sur l’appareil.|Attention : :serials numéros sont en stock, mais le stock n’est que de :stock. Certains numéros appartiennent à des livraisons antérieures. Comparez le numéro sur l’appareil.',
             'error' => [
                 'whole_qty' => 'Les articles à numéro de série obligatoire ne sortent qu’en unités entières.',
                 'unknown' => 'Au moins un numéro de série choisi est inconnu. Veuillez rouvrir la fenêtre et choisir à nouveau.',
                 'unknown_numbers' => 'Non saisis pour cette variante : :numbers. Vérifiez l’orthographe ou saisissez les numéros avec « Saisir des numéros de série ».',
                 'not_here' => 'Le numéro de série :serial ne se trouve pas comme cette variante dans l’entrepôt :warehouse.',
                 'status' => 'Le numéro de série :serial ne peut pas être livré (statut : :status).',
-                'too_many' => ':chosen numéros de série sont choisis, mais la quantité n’est que de :qty.',
-                'too_few' => ':chosen numéros de série sont choisis, il en faut :qty. S’il manque un numéro dans la liste, saisissez-le avec « Saisir des numéros de série ».',
-                'missing' => 'L’entrepôt :warehouse ne compte que :available numéros de série livrables, il en faut :qty. Saisissez les numéros manquants avec « Saisir des numéros de série », puis livrez.',
+                'too_many' => ':chosen numéro de série est choisi, mais la quantité n’est que de :qty.|:chosen numéros de série sont choisis, mais la quantité n’est que de :qty.',
+                'too_few' => ':chosen numéro de série est choisi, il en faut :qty. S’il manque un numéro dans la liste, saisissez-le avec « Saisir des numéros de série ».|:chosen numéros de série sont choisis, il en faut :qty. S’il manque un numéro dans la liste, saisissez-le avec « Saisir des numéros de série ».',
+                'missing' => 'L’entrepôt :warehouse ne compte que :available numéro de série livrable, il en faut :qty. Saisissez les numéros manquants avec « Saisir des numéros de série », puis livrez.|L’entrepôt :warehouse ne compte que :available numéros de série livrables, il en faut :qty. Saisissez les numéros manquants avec « Saisir des numéros de série », puis livrez.',
             ],
         ],
         'capture' => [
@@ -301,7 +301,7 @@ return [
             'numbers' => 'Numéros de série',
             'numbers_hint' => 'Un numéro par ligne. Un numéro déjà connu est déplacé dans cet entrepôt.',
             'error' => [
-                'exceeds_stock' => 'Vous saisissez :count numéros, mais l’entrepôt :warehouse ne contient que :stock unités de cette variante.',
+                'exceeds_stock' => 'Vous saisissez :count numéro, mais le stock de cette variante dans l’entrepôt :warehouse n’est que de :stock.|Vous saisissez :count numéros, mais le stock de cette variante dans l’entrepôt :warehouse n’est que de :stock.',
                 'other_variant' => 'Le numéro de série :serial appartient à une autre variante de cet article.',
                 'status' => 'Le numéro de série :serial ne peut pas être saisi ici (statut : :status). Les pièces livrées reviennent par un retour, les pièces bloquées doivent d’abord être débloquées.',
             ],
@@ -374,10 +374,17 @@ return [
             'kept_local' => 'Conflit clôturé — stock local conservé.',
             'compensated' => 'Conflit compensé — contre-écriture enregistrée.',
         ],
+        // Schlüssel sind die Werte von IntegrationInboxItem::OUTBOX_* (MVP-1929).
+        'outcome' => [
+            'not_executed' => 'N’est certainement pas arrivé dans le système tiers.',
+            'unclear' => 'On ne sait pas si le transfert est arrivé. Veuillez vérifier dans le système tiers avant une contre-écriture.',
+        ],
         'error' => [
             'wrong_type' => 'Cette action n\'existe pas pour ce type de conflit.',
             'already_resolved' => 'Le conflit est déjà résolu.',
             'serial_in_stock' => 'Le numéro de série :serial est de nouveau entré en stock depuis cette écriture. Une contre-écriture le placerait deux fois en stock. Veuillez conserver l’état local ou corriger le stock manuellement.',
+            'serial_gone' => 'Le numéro de série :serial n’est plus dans cet entrepôt (état : :status). Une contre-écriture sortirait la pièce une deuxième fois. Veuillez conserver l’état local ou corriger le stock manuellement.',
+            'serial_delivered_again' => 'Le numéro de série :serial est entre-temps parti chez un client avec une autre livraison. Une contre-écriture ajouterait une pièce qui n’est pas dans l’entrepôt. Veuillez conserver l’état local ou corriger le stock manuellement.',
         ],
     ],
 

@@ -15,7 +15,7 @@ use App\Models\Accounting\{AccountingFiscalYear, AccountingPeriod, AccountingPro
 use App\Models\Platform\Organization;
 use App\Services\Accounting\DepreciationCalculator;
 use App\Services\Accounting\Posting\{PostingProposal, PostingProposalLine, PostingRuleResolver};
-use App\Support\CarbonFmt;
+use App\Support\{CarbonFmt, Tz};
 use App\Support\Query\DateRange;
 use Carbon\CarbonImmutable;
 use CommonToolkit\ValueObjects\Money;
@@ -61,7 +61,7 @@ class AssetDisposalAdapter extends AbstractPostingAdapter {
 
     public function proposalFor(Organization $organization, Model $source): PostingProposal {
         assert($source instanceof FixedAsset);
-        $bookedOn = $source->disposedOn() ?? CarbonImmutable::today();
+        $bookedOn = $source->disposedOn() ?? Tz::today();
         $residual = $this->residualValue($source, $organization);
         $proceeds = $source->disposal_proceeds_amount ?? Money::zero($source->currency);
         $role = $proceeds->greaterThanOrEqual($residual) && ! $proceeds->isZero() ? PostingAccountRole::DisposalGain : PostingAccountRole::DisposalLoss;

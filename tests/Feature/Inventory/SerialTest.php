@@ -68,6 +68,25 @@ final class SerialTest extends TestCase {
         $this->serials->register($this->variant, 'ABC-1', SerialSource::Purchased, $this->warehouse);
     }
 
+    /** MVP-1944: legt ein anderer Vorgang dieselbe Nummer eben an, kommt die Meldung und kein Datenbankfehler. */
+    public function test_a_number_taken_in_the_same_moment_is_rejected_with_a_readable_message(): void {
+        $raced = false;
+        StockSerial::creating(function (StockSerial $serial) use (&$raced): void {
+            if (! $raced) {
+                $raced = true;
+                StockSerial::withoutEvents(fn (): StockSerial => StockSerial::query()->forceCreate($serial->getAttributes()));
+            }
+        });
+
+        try {
+            $this->serials->register($this->variant, 'SN-RACE', SerialSource::Purchased, $this->warehouse);
+            $this->fail('Die Nummer ist doppelt angelegt.');
+        } catch (RuntimeException $e) {
+            $this->assertSame('Seriennummer bereits vergeben: SN-RACE', $e->getMessage());
+        }
+        $this->assertSame(1, StockSerial::query()->where('serial_no', 'SN-RACE')->count());
+    }
+
     public function test_ship_binds_customer_and_delivery(): void {
         $serial = $this->serials->register($this->variant, 'SHIP-1', SerialSource::Manufactured, $this->warehouse);
         $customer = Customer::factory()->create(['organization_id' => $this->organization->id]);

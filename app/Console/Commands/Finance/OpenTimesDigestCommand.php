@@ -16,6 +16,7 @@ use App\Models\Platform\{Organization, User};
 use App\Models\Time\TimeEntry;
 use App\Notifications\Finance\OpenTimesDigestNotification;
 use App\Services\Invoicing\LateTimeEntryDetector;
+use App\Support\Tz;
 use Illuminate\Console\Command;
 
 /**
@@ -47,7 +48,7 @@ class OpenTimesDigestCommand extends Command {
 
             $lateCount = $detector->countLateInQuery(clone $open);
             $staleCount = (clone $open)
-                ->whereDate('date', '<', now()->subDays(OpenTimesController::STALE_AFTER_DAYS)->toDateString())
+                ->whereDate('date', '<', Tz::today()->subDays(OpenTimesController::STALE_AFTER_DAYS)->toDateString())
                 ->count();
 
             if ($lateCount === 0 && $staleCount === 0) {

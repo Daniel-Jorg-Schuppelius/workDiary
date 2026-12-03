@@ -16,6 +16,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Procedure\{ProcedureBackupProof, ProcedureRun, ProcedureStepRun};
 use App\Services\Attachments\FileAttacher;
 use App\Services\Procedure\BackupProofService;
+use App\Support\Tz;
 use CommonToolkit\Enums\HashAlgorithm;
 use CommonToolkit\Helper\FileSystem\File;
 use Illuminate\Http\{RedirectResponse, Request, UploadedFile};
@@ -74,7 +75,7 @@ class ProcedureBackupController extends Controller {
         $payload = [
             'backup_scope' => $data['backup_scope'],
             'source_label' => $data['source_label'],
-            'taken_at' => $data['taken_at'],
+            'taken_at' => Tz::parse((string) $data['taken_at']),
             'size_bytes' => $attached ? (int) $file->getSize() : (int) ($data['size_kb'] ?? 0) * 1024,
             'checksum_algo' => $algorithm->value,
             'checksum_value' => $data['checksum_value'] ?? null,

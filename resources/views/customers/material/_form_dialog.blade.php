@@ -53,7 +53,7 @@
                        :value="old('allocated_amount')" />
         <x-input-field name="allocated_on" type="date" required
                        :label="__('customer-material.date')"
-                       :value="old('allocated_on', now()->toDateString())" />
+                       :value="old('allocated_on', \App\Support\Tz::today()->toDateString())" />
         <x-project-select :label="__('customer-material.project')" :hint="__('customer-material.project_hint')"
             :placeholder="__('customer-material.no_project')" :group="false"
             :projects="$projects" :selected="(string) old('project_id')" />

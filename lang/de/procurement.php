@@ -12,6 +12,7 @@ return [
     'title' => 'Bestellungen',
     'subtitle' => 'Bestellungen, Wareneingang und Bestellvorschläge',
     'empty' => 'Keine Bestellungen vorhanden.',
+    'lines_empty' => 'Diese Bestellung hat noch keine Positionen.',
 
     'action' => [
         'create' => 'Bestellung anlegen',
@@ -685,7 +686,7 @@ return [
         'import' => 'Preisangebot des Händlers einlesen (GAEB X94)',
         'import_submit' => 'Angebot einlesen',
         'hint' => 'Die angebotenen Einzelpreise werden in den Entwurf übernommen; zugeordnet wird über die Artikelnummer des Lieferanten. Die Preisanfrage dazu (GAEB X93) steht oben in der Leiste.',
-        'applied' => 'Preisangebot übernommen: :count Einzelpreise gesetzt.',
+        'applied' => 'Preisangebot übernommen: :count Einzelpreis gesetzt.|Preisangebot übernommen: :count Einzelpreise gesetzt.',
     ],
     'confirmation' => [
         'import' => 'Antwort des Lieferanten einlesen (openTRANS, GAEB X97/X94)',
@@ -698,8 +699,8 @@ return [
             'gaeb_phase' => 'Die GAEB-Datei ist eine :phase und keine Antwort des Lieferanten; erwartet wird eine X97 (Auftragsbestätigung) oder X94 (Preisangebot).',
         ],
         'flash' => [
-            'imported' => 'Auftragsbestätigung eingelesen: :count Positionen.',
-            'deviations' => ':count Positionen weichen von der Bestellung ab — bitte prüfen.',
+            'imported' => 'Auftragsbestätigung eingelesen: :count Position.|Auftragsbestätigung eingelesen: :count Positionen.',
+            'deviations' => ':count Position weicht von der Bestellung ab — bitte prüfen.|:count Positionen weichen von der Bestellung ab — bitte prüfen.',
         ],
     ],
 ];

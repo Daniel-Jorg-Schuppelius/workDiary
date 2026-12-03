@@ -18,6 +18,8 @@ use App\Models\Platform\{Organization, User};
 use App\Modules\ModuleRegistry;
 use App\Services\Licensing\ModuleStatusResolver;
 use App\Services\Mcp\GuardedTool;
+use App\Support\Tz;
+use Carbon\CarbonImmutable;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Support\Carbon;
 use Laravel\Mcp\{Request, Response, ResponseFactory};
@@ -54,14 +56,16 @@ final class ScheduleTool extends GuardedTool {
             'mine' => ['nullable', 'boolean'],
             'limit' => ['nullable', 'integer', 'min:1', 'max:50'],
         ]);
-        $from = isset($data['from']) ? Carbon::parse($data['from'])->startOfDay() : Carbon::today();
-        $to = isset($data['to']) ? Carbon::parse($data['to'])->endOfDay() : $from->copy()->addDays(6)->endOfDay();
+        // Termine stehen in UTC, die Tage meint der Nutzer in seiner Zeitzone (MVP-1941).
+        $from = isset($data['from']) ? CarbonImmutable::parse($data['from'], Tz::current()) : Tz::startOfDay();
+        $to = (isset($data['to']) ? CarbonImmutable::parse($data['to'], Tz::current()) : $from->addDays(6))->endOfDay();
+        $range = [Carbon::instance($from->utc()), Carbon::instance($to->utc())];
         $limit = $this->limit($request, 50);
 
         $orders = DiaryEntry::query()->where('organization_id', $organization->id)->visibleInBulkTo($user)
             ->where('is_archived', false)
             ->whereNotNull('start_at')
-            ->whereBetween('start_at', [$from, $to])
+            ->whereBetween('start_at', $range)
             ->when($data['mine'] ?? false, static fn ($q) => $q->where('user_id', $user->id))
             ->with(['user:id,name', 'customer:id,name'])
             ->orderBy('start_at')
@@ -80,7 +84,7 @@ final class ScheduleTool extends GuardedTool {
         $calendarModule = app(ModuleRegistry::class)->moduleForRoute('calendar.index');
         $events = $calendarModule !== null && ! app(ModuleStatusResolver::class)->isActiveFor($organization, $calendarModule)
             ? []
-            : Event::query()->where('organization_id', $organization->id)->forUser($user)->inRange($from, $to)
+            : Event::query()->where('organization_id', $organization->id)->forUser($user)->inRange(...$range)
                 ->whereNull('cancelled_at')
                 ->orderBy('started_at')
                 ->limit($limit)

@@ -19,7 +19,7 @@
         <x-slot:actions>
             @if ($run->isDraft() && $canRelease)
                 <x-action-form :action="route('finance.payment-runs.release', $run)"
-                               :confirm="__('sepa.confirm_release', ['count' => $run->items->count()])">
+                               :confirm="trans_choice('sepa.confirm_release', $run->items->count())">
                     <x-icon-btn icon="task_alt" tone="primary" size="sm" type="submit"
                                 show-label>{{ __('sepa.action.release') }}</x-icon-btn>
                 </x-action-form>

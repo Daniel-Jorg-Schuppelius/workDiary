@@ -100,14 +100,14 @@ class MonthClosureService implements MonthLockProbe {
         if ($counts['days_open'] > 0) {
             throw new MonthClosureWorkflowException(
                 'daysOpen',
-                __('Der Monat enthält noch :count offene Tage und kann nicht eingereicht werden.', ['count' => $counts['days_open']]),
+                trans_choice('Der Monat enthält noch :count offenen Tag und kann nicht eingereicht werden.|Der Monat enthält noch :count offene Tage und kann nicht eingereicht werden.', $counts['days_open']),
                 ['days_open' => $counts['days_open']],
             );
         }
         if ($snapshot['warnings']['blocking'] > 0) {
             throw new MonthClosureWorkflowException(
                 'blockingWarnings',
-                __('Der Monat hat :count blockierende Warnungen und kann nicht eingereicht werden.', ['count' => $snapshot['warnings']['blocking']]),
+                trans_choice('Der Monat hat :count blockierende Warnung und kann nicht eingereicht werden.|Der Monat hat :count blockierende Warnungen und kann nicht eingereicht werden.', $snapshot['warnings']['blocking']),
                 ['blocking' => $snapshot['warnings']['blocking']],
             );
         }

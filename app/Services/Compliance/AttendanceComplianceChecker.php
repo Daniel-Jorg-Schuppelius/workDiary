@@ -14,6 +14,7 @@ namespace App\Services\Compliance;
 
 use App\Models\Platform\Organization;
 use App\Services\Timekeeping\BreakRuleEvaluator;
+use App\Support\Tz;
 use Carbon\CarbonImmutable;
 
 /**
@@ -519,7 +520,7 @@ final class AttendanceComplianceChecker {
      * @return list<AttendanceComplianceFinding>
      */
     private function checkSubstituteRestDays(int $userId, array $days, array $holidaySet, CarbonImmutable $now): array {
-        $today = $now->toDateString();
+        $today = Tz::day($now)->toDateString();
 
         $findings = [];
         foreach (array_keys($days) as $date) {

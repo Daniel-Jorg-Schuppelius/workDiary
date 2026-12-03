@@ -129,6 +129,16 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/)
   Zahlen formatiert.
 - GAEB (`MVP-1918`): Eine Katalogausgabe lässt sich erstmals zuordnen, wenn die
   Datei keine nennt.
+- Seriennummern (`MVP-1927`): Wareneingang, Fertigmeldung, Auslieferung und
+  Verbrauch halten fest, welche Stücke es waren. Eine Gegenbuchung bucht kein
+  Stück zweimal ein oder aus.
+- Rückruf (`MVP-1928`): Der Rückruf eines Bauteils nennt auch die Geräte, in
+  denen es verbaut ist, mit Begründung; Geräte im Lager lassen sich sperren.
+- Lager (`MVP-1929`): Hängende oder nicht zustellbare Bestandsübertragungen
+  erscheinen als Konflikt.
+- Kundenmaterial (`MVP-1937`): Die Entnahme serienpflichtiger Ware für einen
+  Kunden verlangt die Seriennummern; fehlende lassen sich im selben Schritt
+  nacherfassen. Beim Zurückbuchen wählen Sie, welche Nummern zurückkommen.
 ### Geändert
 
 - Externe Rechnungen (`MVP-1843`): easybill, sevDesk und orgaMAX lesen die
@@ -180,6 +190,11 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/)
   Nachweise gelten auch in der API und für Admins.
 - Urlaub (`MVP-1916`): Nach der ersten von zwei Freigaben lässt sich der Antrag
   nicht mehr ändern; bei Bedarf stornieren und neu beantragen.
+- Plugins (`MVP-1931`): Ein abgeschaltetes Plugin holt und sendet auch über
+  Cloud-Dokumenteingang, Microsoft-365-Postfach, Versandlabel,
+  Sendungsverfolgung und wartende Übertragungen nichts mehr. Nach dem
+  Einschalten geht es am alten Stand weiter. Der Mailversand über Microsoft
+  bleibt möglich.
 ### Behoben
 
 - Zeit-Importe (`MVP-1841`): Verschiebt jemand eine importierte Zeit in
@@ -373,6 +388,58 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/)
   Lieferungen vom letzten Tag fehlten.
 - Belege und Audit-Bericht (`MVP-1925`): Was kurz nach Mitternacht angelegt
   wurde, zählte zum Vortag.
+- Lager (`MVP-1926`): Kommen sich zwei Buchungen in die Quere, versucht die App
+  es noch zweimal; hilft das nicht, kommt eine verständliche Meldung statt der
+  Fehlerseite.
+- Fristen (`MVP-1930`): Fristen wechseln um Mitternacht Ortszeit statt ein bis
+  zwei Stunden später. Löschvorschläge, Rückgabe von Bürgschaften und
+  Freigabe von Einbehalten lagen um einen Tag daneben.
+- Spesen (`MVP-1932`): Die Sammelablehnung brach an einer eigenen Spese ab.
+  Einreichen lassen sich nur Entwürfe und abgelehnte Spesen, auch für Admins.
+- Integrations-Eingang (`MVP-1933`): Gescheiterte Übertragungen heißen nicht
+  mehr „Feld-Konflikt“ und haben einen eigenen Filter.
+- Anzeige (`MVP-1934`): Einzahl und Mehrzahl bei Seriennummern, leerer
+  Materialblock, Menüpunkt „Zahlungsabgleich“, Mengen auf dem Pickzettel.
+- Prüfaufträge (`MVP-1935`): Ein Prüftermin lässt sich nur einmal vergeben;
+  mehrere Angebote einzuholen bleibt möglich. Ein Storno gibt nur frei, was
+  kein anderer offener Auftrag führt.
+- Buchhaltung (`MVP-1936`): Ausgangsrechnungen prüfen, ob das Steuerkennzeichen
+  zum Steuersatz passt. Bei gemischten Sätzen bekam bisher jede Zeile das
+  Kennzeichen der ersten Regel.
+- Eigene Felder (`MVP-1938`): Wird ein einzelnes Feld entfernt, bleibt sein Wert
+  gespeichert und kommt mit dem Feld zurück. Die Auskunft nennt ihn, die
+  Anonymisierung löscht ihn.
+- Beträge (`MVP-1939`): Wurde ein Datensatz unter Sperre neu geladen, konnte ein
+  schon gelesener Betrag stehen bleiben, etwa bei den Ist-Kosten der Fertigung.
+- Anzeige und Bedienung (`MVP-1940`): Sammelgenehmigung und Sammelablehnung von
+  Spesen gingen in der Oberfläche nicht. Bei abgeschaltetem Plugin nennen
+  Cloud-Vorschau und Postfach-Abruf den Grund. Der Pickzettel wertet die eigene
+  Reservierung nicht mehr als Fehlmenge. Konfliktseite und Lagerjournal zeigen
+  Artikel und Seriennummer, die Gegenbuchung fragt nach. Das Dashboard zeigt
+  die Ortszeit.
+- Datum und Uhrzeit (`MVP-1941`, `MVP-1942`): „Heute“, vorbelegte Daten,
+  geschriebene Tagesdaten und Dateinamen nehmen den Ortstag. Belegnummer und
+  Belegdatum nehmen denselben Tag. Läufe über mehrere Organisationen rechnen
+  mit der Zeitzone der jeweiligen Organisation. Uhrzeiten an Protokoll,
+  Datenträger-Behandlung und Sicherung wurden um ein bis zwei Stunden
+  verschoben angezeigt.
+- Wareneingang (`MVP-1943`): Der Umrechnungskurs folgt dem Ortstag.
+- Lager (`MVP-1944`): Buchungen verschiedener Artikel konnten sich gegenseitig
+  blockieren. Gingen zwei Zeilen einer Bestellung zugleich ein, blieb sie auf
+  „Teilweise geliefert“. Mit bis zu drei gleichzeitigen Buchungen gemessen.
+- Lagerbewertung (`MVP-1945`): Wer beim Wechsel des Verfahrens gerade buchte,
+  schrieb ins alte Bewertungsbuch.
+- Prüfaufträge (`MVP-1946`): Ein Termin ohne gemeldetes Ergebnis lässt sich nach
+  „Prüfung übernehmen“ wieder planen.
+- Texte (`MVP-1947`): 78 Texte haben eine richtige Einzahl, in allen Sprachen.
+- Anzeige (`MVP-1948`): Versandformular auf schmalen Bildschirmen, lesbare Quelle
+  und Regel in der Buchhaltung, überfällige Vertragspflichten markiert.
+- Lexware (`MVP-1949`): Die Zahlungsfrist einer Rechnung wurde nie übertragen.
+- Uhrzeiten (`MVP-1950`): Prüfzeitpunkt, Zeitfenster einer Fahrt und Frist einer
+  Krisenmaßnahme wurden um ein bis zwei Stunden verschoben gespeichert. Meldet
+  ein Prüfdienstleister nur den Tag, steht keine erfundene Uhrzeit mehr dabei.
+  Tabellen unter Diagrammen zeigen Zahlen mit Komma; der Fertigungsauftrag
+  lässt sich am Handy nicht mehr seitlich schieben.
 ### Hinweise zum Update
 
 - Neuer täglicher Lauf `incoming-invoices:cleanup` (03:55). Wer Mailtexte
@@ -435,6 +502,24 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/)
 - Offene Punkte: Buchhaltung, Personal, Callcenter und Support sehen fremde
   Punkte ab Werk nur noch an eigenen Aufträgen. Wer alle sehen soll, braucht
   das Recht „Alle offenen Punkte sehen“ (`openIssue.viewAny`).
+
+- Migrationen `2027_05_10_100000` (Seriennummern je Lagerbewegung) und
+  `2027_05_10_100100` (Rückruf: betroffene Bauteile). Vor dem ersten Lauf
+  `integration:report-stalled-outbox --dry-run` ansehen; er meldet jetzt auch
+  hängende Bestandsübertragungen.
+- Buchhaltung: Bleibt eine Ausgangsrechnung wegen des Steuerkennzeichens
+  liegen, in den Buchungsregeln ein Kennzeichen mit passendem Satz wählen.
+  Ältere Buchungen mit gemischten Steuersätzen prüfen; sie bleiben unverändert.
+- Kundenmaterial: Serienpflichtige Ware lässt sich nur noch mit Seriennummern
+  entnehmen. Alte Entnahmen ohne Nummern bleiben rückbuchbar.
+- Datenschutz: Löschvorschläge für Personalakte und Bewerbung erscheinen einen
+  Tag später, weil der Tag „Aufbewahrung bis“ noch zählt.
+- Lexware: Übertragene Rechnungen nennen ab jetzt die Frist der Rechnung
+  („Zahlbar innerhalb … Tagen“). Bisher galt die Vorgabe in Lexware.
+- Bestellungen: Wer Bestellungen hat, die trotz vollständiger Lieferung auf
+  „Teilweise geliefert“ stehen, stellt sie von Hand um.
+- Lagerbewertung: Nach einem früheren Wechsel des Verfahrens einmal
+  `inventory:valuation-check` laufen lassen.
 
 ## [1.5.0] - 2026-11-29
 

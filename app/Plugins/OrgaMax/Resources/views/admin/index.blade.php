@@ -274,7 +274,7 @@
                                            :label="__('orgamax::orgamax.invoice.payment_amount')"
                                            :value="is_numeric($p['outstanding_amount'] ?? null) ? (string) $p['outstanding_amount'] : null" />
                             <x-input-field name="date" id="orgamax-payment-date-{{ $loop->index }}" type="date" required
-                                           :label="__('orgamax::orgamax.invoice.payment_date')" :value="now()->toDateString()" />
+                                           :label="__('orgamax::orgamax.invoice.payment_date')" :value="\App\Support\Tz::today()->toDateString()" />
                             <x-input-field name="note" id="orgamax-payment-note-{{ $loop->index }}"
                                            :label="__('orgamax::orgamax.invoice.payment_note')" />
                         </x-modal>

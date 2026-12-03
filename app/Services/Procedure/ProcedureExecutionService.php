@@ -18,6 +18,7 @@ use App\Models\Diary\DiaryEntry;
 use App\Models\Platform\User;
 use App\Models\Procedure\{ProcedureBackupProof, ProcedureRun, ProcedureRunEvent, ProcedureStepDef, ProcedureStepRun, ProcedureTemplate, ProcedureTemplateVersion};
 use App\Services\Asset\AssetUsageGuard;
+use App\Support\Tz;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -64,7 +65,7 @@ class ProcedureExecutionService {
             throw new \RuntimeException(sprintf(
                 'Procedure template #%d has no published version at %s.',
                 $template->id,
-                Carbon::today()->toDateString(),
+                Tz::today()->toDateString(),
             ));
         }
 

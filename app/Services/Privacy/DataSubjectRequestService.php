@@ -19,6 +19,7 @@ use App\Models\Platform\{Organization, User};
 use App\Models\Privacy\DataSubjectRequest;
 use App\Services\Concerns\AssertsValidatedTransition;
 use App\Services\Numbering\NumberSequenceService;
+use App\Support\Tz;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\{DB, Log, Mail, Storage};
@@ -239,6 +240,6 @@ class DataSubjectRequestService {
     private function nextNumber(Organization $organization, Carbon $now): string {
         // W1.1: zentraler Nummernkreis (lockForUpdate, reset_per_year) statt
         // race-anfälligem count()+1 — Format bleibt DSR-<Jahr>-0001.
-        return $this->numbers->next($organization, NumberScope::DataSubjectRequest, $now);
+        return $this->numbers->next($organization, NumberScope::DataSubjectRequest, Tz::day($now, $organization));
     }
 }

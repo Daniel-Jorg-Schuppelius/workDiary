@@ -84,6 +84,9 @@ After that:
 Receipts stay deletable in a draft and after a rejection. Meal allowances need
 no receipt.
 
+Only drafts and rejected expenses can be submitted, also by administrators. The
+bulk rejection skips your own expenses and names the reason; the rest is rejected.
+
 ## Linking an expense to an accounting document
 
 If the same expense is already recorded as an incoming document in

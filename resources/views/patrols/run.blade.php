@@ -91,7 +91,7 @@
     @if ($run->status === \App\Enums\Patrol\PatrolRunStatus::Running)
         <x-card :title="__('Abschließen')">
             @if ($missed->isNotEmpty())
-                <p class="mb-2 text-sm text-warning">{{ __(':count Kontrollpunkte sind noch offen — der Abschluss braucht dann eine Begründung.', ['count' => $missed->count()]) }}</p>
+                <p class="mb-2 text-sm text-warning">{{ trans_choice(':count Kontrollpunkt ist noch offen — der Abschluss braucht dann eine Begründung.|:count Kontrollpunkte sind noch offen — der Abschluss braucht dann eine Begründung.', $missed->count()) }}</p>
             @endif
             <form method="POST" action="{{ route('patrols.runs.complete', $run) }}" class="space-y-3">
                 @csrf

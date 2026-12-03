@@ -25,7 +25,7 @@ use App\Models\Facility\Site;
 use App\Models\Platform\User;
 use App\Services\Classification\ClassificationResolver;
 use App\Services\Disposal\{DisposalJobService, DisposalRecordPdfRenderer};
-use App\Support\{ErrorText, Sqid};
+use App\Support\{ErrorText, Sqid, Tz};
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\{RedirectResponse, Request, Response};
 use Illuminate\Support\Facades\Gate;
@@ -62,7 +62,7 @@ class DisposalJobController extends Controller {
                 ->withCount('items')
                 ->when($statusFilter !== null, fn($q) => $q->where('status', $statusFilter))
                 ->when($show === 'open', fn($q) => $q->open())
-                ->when($show === 'completed_year', fn($q) => $q->where('status', DisposalJobStatus::Completed->value)->whereBetween('completed_at', [now()->startOfYear(), now()->endOfYear()]))
+                ->when($show === 'completed_year', fn($q) => $q->where('status', DisposalJobStatus::Completed->value)->whereBetween('completed_at', [Tz::now()->startOfYear()->utc(), Tz::now()->endOfYear()->utc()]))
                 ->when($customerId !== null, fn($q) => $q->where('customer_id', $customerId))
                 ->when($request->boolean('hazardous'), fn($q) => $q->whereHas('items', fn($i) => $i->where('is_hazardous', true)))
                 ->orderByDesc('id')
@@ -74,7 +74,7 @@ class DisposalJobController extends Controller {
                 ->whereHas('items', fn($q) => $q->where('is_hazardous', true))->count(),
             'completedCount' => DisposalJob::query()
                 ->where('status', DisposalJobStatus::Completed->value)
-                ->whereBetween('completed_at', [now()->startOfYear(), now()->endOfYear()])
+                ->whereBetween('completed_at', [Tz::now()->startOfYear()->utc(), Tz::now()->endOfYear()->utc()])
                 ->count(),
             'customers' => Customer::query()->orderBy('name')->get(['id', 'name']),
         ]);

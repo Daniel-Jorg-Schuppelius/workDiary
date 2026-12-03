@@ -16,7 +16,7 @@
     /** @var \App\Models\Auth\OrganizationLoginPolicy|null $policy */
     $locked = $policy?->isLockedDown() === true;
     $hours = $policy?->hoursByWeekday() ?? [];
-    $monday = \Carbon\CarbonImmutable::now()->startOfWeek(\Carbon\CarbonInterface::MONDAY);
+    $monday = \App\Support\Tz::today()->startOfWeek(\Carbon\CarbonInterface::MONDAY);
     $modeTone = static fn (?\App\Enums\Auth\LoginPolicyMode $mode): string => match ($mode) {
         \App\Enums\Auth\LoginPolicyMode::Enforce => 'success',
         \App\Enums\Auth\LoginPolicyMode::Log => 'warning',

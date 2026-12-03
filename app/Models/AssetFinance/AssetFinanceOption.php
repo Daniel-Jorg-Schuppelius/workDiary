@@ -14,6 +14,7 @@ namespace App\Models\AssetFinance;
 
 use App\Models\Concerns\{Auditable, BelongsToOrganization, HasSqid};
 use App\Models\Platform\User;
+use App\Support\Tz;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -55,7 +56,7 @@ class AssetFinanceOption extends Model {
             return false;
         }
 
-        $today = now()->startOfDay();
+        $today = Tz::today();
 
         return ($this->exercisable_from === null || $this->exercisable_from <= $today)
             && ($this->exercisable_until === null || $this->exercisable_until->endOfDay() >= $today);

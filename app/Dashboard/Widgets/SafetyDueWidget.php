@@ -19,6 +19,7 @@ use App\Enums\User\Permission;
 use App\Models\Platform\User;
 use App\Models\Safety\{HazardAssessment, MedicalCheckup};
 use App\Support\Query\DateRange;
+use App\Support\Tz;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Gate;
 
@@ -65,7 +66,7 @@ class SafetyDueWidget extends Widget {
     }
 
     public function render(User $user): View|string {
-        $horizon = now()->addDays(self::WINDOW_DAYS);
+        $horizon = Tz::today()->addDays(self::WINDOW_DAYS);
 
         $assessments = HazardAssessment::query()
             ->where('status', HazardAssessmentStatus::Approved)
@@ -78,9 +79,9 @@ class SafetyDueWidget extends Widget {
 
         return view('dashboard.widgets.safety-due', [
             'assessmentsDue' => (clone $assessments)->count(),
-            'assessmentsOverdue' => (clone $assessments)->where('review_due_on', '<', DateRange::day(now()))->count(),
+            'assessmentsOverdue' => (clone $assessments)->where('review_due_on', '<', DateRange::day(Tz::today()))->count(),
             'checkupsDue' => (clone $checkups)->count(),
-            'checkupsOverdue' => (clone $checkups)->where('next_due_on', '<', DateRange::day(now()))->count(),
+            'checkupsOverdue' => (clone $checkups)->where('next_due_on', '<', DateRange::day(Tz::today()))->count(),
         ]);
     }
 }

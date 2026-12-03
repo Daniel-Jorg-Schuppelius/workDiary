@@ -60,7 +60,7 @@ final class TenderSubmissionPreflight {
             ->whereNotIn('status', ApplicationRequirementStatus::settled())
             ->count();
         if ($openRequired > 0) {
-            $findings[] = $this->blocker('requirements_open', __(':count Pflicht-Unterlagen sind noch offen.', ['count' => $openRequired]));
+            $findings[] = $this->blocker('requirements_open', trans_choice(':count Pflicht-Unterlage ist noch offen.|:count Pflicht-Unterlagen sind noch offen.', $openRequired));
         }
 
         $findings = array_merge($findings, $this->deadlineFindings($opportunity));

@@ -24,6 +24,7 @@ use App\Services\Numbering\NumberSequenceService;
 use App\Services\Safety\SafetyInstructionService;
 use App\Services\Training\TrainingAssignmentService;
 use App\Support\Query\DateRange;
+use App\Support\Tz;
 use Illuminate\Support\{Carbon, Str};
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -178,6 +179,8 @@ class LearningCompletionService {
         }
 
         $validityMonths = $course->validity_months ?? $course?->trainingCourse?->validity_months;
+        // Nummer und Ausstellungsdatum tragen denselben Ortstag.
+        $day = Tz::day($now, $enrollment->organization);
 
         $certificate = LearningCertificate::query()->create([
             'organization_id' => $enrollment->organization_id,
@@ -186,14 +189,14 @@ class LearningCompletionService {
             'learning_course_version_id' => $enrollment->learning_course_version_id,
             'user_id' => $enrollment->user_id,
             'external_participant_id' => $enrollment->external_participant_id,
-            'number' => $this->numbers->next($enrollment->organization_id, NumberScope::Certificate, $now),
+            'number' => $this->numbers->next($enrollment->organization_id, NumberScope::Certificate, $day),
             // 32 Zeichen aus dem sicheren Zufall — nicht ableitbar aus Nummer
             // oder Person, sonst wäre die Prüfseite eine Aufzählung.
             'verification_code' => Str::lower(Str::random(32)),
             'holder_name' => $enrollment->learnerName(),
-            'issued_on' => $now->toDateString(),
+            'issued_on' => $day->toDateString(),
             'valid_until' => $validityMonths !== null
-                ? $now->copy()->addMonths($validityMonths)->toDateString()
+                ? $day->addMonths($validityMonths)->toDateString()
                 : null,
             'score_percent' => $enrollment->score_percent,
         ]);
@@ -223,8 +226,10 @@ class LearningCompletionService {
             throw ValidationException::withMessages(['certificate' => (string) __('learning.errors.certificate_already_revoked')]);
         }
         $now ??= Carbon::now();
+        // Der Nachweis endet am Ortstag des Widerrufs.
+        $day = $now->copy()->setTimezone(Tz::current());
 
-        DB::transaction(function () use ($certificate, $reason, $actorUserId, $now): void {
+        DB::transaction(function () use ($certificate, $reason, $actorUserId, $now, $day): void {
             $certificate->update([
                 'revoked_at' => $now,
                 'revoked_reason' => $reason,
@@ -239,10 +244,10 @@ class LearningCompletionService {
                     ->where('organization_id', $certificate->organization_id)
                     ->where('code', self::SUPPLIER_CREDENTIAL_CODE)
                     ->select('id'))
-                ->where(fn ($query) => $query->whereNull('valid_until')->orWhere('valid_until', '>=', DateRange::dayAfter($now)))
+                ->where(fn ($query) => $query->whereNull('valid_until')->orWhere('valid_until', '>=', DateRange::dayAfter($day)))
                 ->get()
                 ->each(fn (SupplierCredential $credential) => $credential->update([
-                    'valid_until' => $now->toDateString(),
+                    'valid_until' => $day->toDateString(),
                     'note' => trim($credential->note . ' ' . __('learning.proof.supplier_credential_revoked', ['reason' => $reason])),
                 ]));
         });
@@ -266,6 +271,7 @@ class LearningCompletionService {
         }
 
         $version = $enrollment->courseVersion;
+        $day = $now->copy()->setTimezone(Tz::current());
         $instruction = SafetyInstruction::query()
             ->where('organization_id', $enrollment->organization_id)
             ->where('training_course_id', $course->training_course_id)
@@ -275,7 +281,7 @@ class LearningCompletionService {
             ->where('asset_id', $course->asset_id)
             // Tagesbereich statt whereDate() (Index) und statt `=` gegen
             // `Y-m-d` (SQLite speichert den date-Cast mit Zeitanteil).
-            ->whereBetween('held_on', DateRange::days($now, $now))
+            ->whereBetween('held_on', DateRange::days($day, $day))
             ->first();
 
         $creator = $course->owner ?? $user;
@@ -291,7 +297,7 @@ class LearningCompletionService {
                 $creator,
                 [
                     'topic' => $course->title,
-                    'held_on' => $now->toDateString(),
+                    'held_on' => $day->toDateString(),
                     'instructor_user_id' => $course->owner_user_id,
                     'training_course_id' => $course->training_course_id,
                     'training_course_version_id' => $version?->training_course_version_id,
@@ -341,8 +347,9 @@ class LearningCompletionService {
             return null;
         }
 
+        $day = Tz::day($now, $enrollment->organization);
         $validUntil = $course->validity_months !== null
-            ? $now->copy()->addMonths($course->validity_months)->toDateString()
+            ? $day->addMonths($course->validity_months)->toDateString()
             : null;
 
         $existing = UserQualification::query()
@@ -354,7 +361,7 @@ class LearningCompletionService {
             return UserQualification::query()->create([
                 'user_id' => $user->id,
                 'qualification_id' => $course->qualification_id,
-                'valid_from' => $now->toDateString(),
+                'valid_from' => $day->toDateString(),
                 'valid_until' => $validUntil,
             ]);
         }
@@ -364,7 +371,7 @@ class LearningCompletionService {
             && $existing->valid_until->greaterThan(Carbon::parse($validUntil));
 
         $existing->update([
-            'valid_from' => $existing->valid_from ?? $now->toDateString(),
+            'valid_from' => $existing->valid_from ?? $day->toDateString(),
             'valid_until' => $keepLonger ? $existing->valid_until->toDateString() : $validUntil,
         ]);
 

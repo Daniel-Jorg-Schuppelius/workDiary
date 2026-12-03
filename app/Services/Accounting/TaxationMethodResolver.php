@@ -16,6 +16,7 @@ use App\Enums\Finance\{OpenItemDirection, TaxationMethod};
 use App\Models\Accounting\{AccountingOpenItem, AccountingTaxationPeriod};
 use App\Models\Platform\{Organization, User};
 use App\Support\Query\DateRange;
+use App\Support\Tz;
 use Carbon\{CarbonImmutable, CarbonInterface};
 use CommonToolkit\Enums\CurrencyCode;
 use CommonToolkit\ValueObjects\Money;
@@ -41,7 +42,7 @@ class TaxationMethodResolver {
     }
 
     public function periodAt(Organization $organization, ?CarbonInterface $date = null): ?AccountingTaxationPeriod {
-        $day = CarbonImmutable::parse($date ?? now())->startOfDay();
+        $day = CarbonImmutable::parse($date ?? Tz::today())->startOfDay();
 
         return AccountingTaxationPeriod::query()
             ->where('organization_id', $organization->id)

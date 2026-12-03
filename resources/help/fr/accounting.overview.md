@@ -157,3 +157,5 @@ organisation tient ou a tenu la comptabilité locale.
 **Autorisation :** consulter avec **Consulter la comptabilité** ; modèle,
 import et toute modification des comptes et codes de taxe avec **Configurer la
 comptabilité**.
+
+**Taux et code de taxe :** pour une facture de vente avec taxe, le code doit correspondre au taux de la pièce. Si le code de la règle de produit ne convient pas, la boîte de saisie prend celui de la règle de taxe. Si aucun ne convient, la facture reste en attente avec le motif ; choisissez alors un code adapté à ce taux dans les règles d’écriture. Les factures sans taxe (autoliquidation, exportation, franchise) ne sont pas concernées.

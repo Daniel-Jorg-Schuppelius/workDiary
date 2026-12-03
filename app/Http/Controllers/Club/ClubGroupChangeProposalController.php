@@ -18,6 +18,7 @@ use App\Http\Requests\Club\DecideClubProposalRequest;
 use App\Models\Club\{ClubGroup, ClubGroupChangeProposal, ClubMember};
 use App\Models\Platform\User;
 use App\Services\Club\ClubGroupService;
+use App\Support\Tz;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Support\Facades\{Auth, Gate};
@@ -56,7 +57,7 @@ class ClubGroupChangeProposalController extends Controller {
         return view('club.proposals.index', [
             'proposals' => $query->paginate(30)->withQueryString(),
             'status' => $status,
-            'today' => CarbonImmutable::today(),
+            'today' => Tz::today(),
             'canRefresh' => Gate::allows('create', ClubGroup::class),
         ]);
     }
@@ -74,7 +75,7 @@ class ClubGroupChangeProposalController extends Controller {
         return view('club.proposals._decide_dialog', [
             'proposal' => $proposal,
             'targets' => $targets,
-            'today' => CarbonImmutable::today(),
+            'today' => Tz::today(),
             'canOverride' => Gate::allows('override', $proposal->group),
         ]);
     }

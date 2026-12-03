@@ -56,4 +56,15 @@ return [
     'flash_stock_issued' => 'Lagerentnahme gebucht und als Materialkosten zugeordnet.',
     'book_to_customer' => 'Materialkosten Kunde',
     'no_customer' => '— Kein Kunde —',
+    // Entnahme mit Seriennummern (MVP-1937)
+    'serial_stock' => 'Ware mit Seriennummern',
+    'serial_stock_hint' => 'Wählen Sie die Ware, um die Seriennummern der entnommenen Stücke anzugeben.',
+    'return_title' => 'Zurückbuchen',
+    'return_legend' => 'Welche Nummern kommen zurück?',
+    'return_hint' => 'Nur die angekreuzten Stücke gehen zurück ins Lager. Die Materialkosten sinken entsprechend.',
+    'return_none' => 'Von dieser Entnahme ist keine Nummer mehr beim Kunden.',
+    'confirm_delete_serials' => 'Zuordnung entfernen? Alle Nummern, die noch beim Kunden sind, gehen zurück ins Lager.',
+    'flash_returned' => 'Eine Seriennummer zurückgebucht.|:count Seriennummern zurückgebucht.',
+    'error_serial_not_returnable' => 'Diese Nummer gehört nicht zu dieser Entnahme oder ist nicht mehr beim Kunden. Bitte laden Sie den Dialog neu.',
+    'error_return_lots' => 'Diese Entnahme kam aus mehreren Chargen und lässt sich nur im Ganzen zurückbuchen.',
 ];

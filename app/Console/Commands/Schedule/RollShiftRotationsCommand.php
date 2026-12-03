@@ -13,7 +13,7 @@ namespace App\Console\Commands\Schedule;
 use App\Console\Concerns\IteratesModuleOrganizations;
 use App\Models\Platform\Organization;
 use App\Services\Schedule\ShiftRotationRoller;
-use Carbon\CarbonImmutable;
+use App\Support\Tz;
 use Illuminate\Console\Command;
 
 /**
@@ -30,7 +30,6 @@ class RollShiftRotationsCommand extends Command {
 
     public function handle(ShiftRotationRoller $roller): int {
         $weeks = max(1, (int) $this->option('weeks'));
-        $from = CarbonImmutable::now()->startOfDay();
 
         $totals = ['created' => 0, 'skipped' => 0];
 
@@ -40,8 +39,8 @@ class RollShiftRotationsCommand extends Command {
             if ($organization === null || ! $this->moduleActiveFor($organization)) {
                 continue;
             }
-            $this->withOrganizationContext($organization, function (Organization $organization) use ($roller, $from, $weeks, &$totals): void {
-                $stats = $roller->rollForward($organization, $from, $weeks);
+            $this->withOrganizationContext($organization, function (Organization $organization) use ($roller, $weeks, &$totals): void {
+                $stats = $roller->rollForward($organization, Tz::today($organization), $weeks);
                 $totals['created'] += $stats['created'];
                 $totals['skipped'] += $stats['skipped'];
             });

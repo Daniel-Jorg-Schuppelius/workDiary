@@ -19,7 +19,7 @@ use App\Http\Controllers\Reporting\Concerns\{RendersReportPdf, WritesReportCsv};
 use App\Models\Platform\User;
 use App\Models\Sustainability\{SustainabilityActivityRecord, SustainabilityAssessment, SustainabilityCriterion, SustainabilityFactorSet, SustainabilityFrameMapping, SustainabilityMeasure, SustainabilityReportSnapshot, SustainabilitySite, SustainabilityTarget};
 use App\Services\Sustainability\{EmissionCalculationService, SustainabilityAssessmentService, SustainabilitySubjects};
-use App\Support\{ErrorText, SortableQuery};
+use App\Support\{ErrorText, SortableQuery, Tz};
 use CommonToolkit\Helper\Data\NumberHelper;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\{RedirectResponse, Request, Response};
@@ -53,8 +53,8 @@ class SustainabilityController extends Controller {
         Gate::authorize('viewAny', SustainabilityAssessment::class);
         $orgId = $this->currentOrganization()->id;
 
-        $from = (string) $request->query('from', now()->startOfYear()->toDateString());
-        $to = (string) $request->query('to', now()->toDateString());
+        $from = (string) $request->query('from', Tz::today()->startOfYear()->toDateString());
+        $to = (string) $request->query('to', Tz::today()->toDateString());
         $aggregate = $this->emissions->aggregate($orgId, $from, $to);
 
         $critical = SustainabilityAssessment::query()->where('rating', 'red')->where('status', SustainabilityAssessmentStatus::Final)->count();
@@ -77,7 +77,7 @@ class SustainabilityController extends Controller {
 
             return [
                 'target' => $target,
-                'expected' => $target->expectedFor((int) now()->format('Y')),
+                'expected' => $target->expectedFor(Tz::today()->year),
                 'actual' => $actual,
             ];
         });
@@ -202,7 +202,7 @@ class SustainabilityController extends Controller {
         // Org-Override-Set (P1): je Org+Jahr genau eines, wird bei Bedarf angelegt.
         $set = SustainabilityFactorSet::query()->firstOrCreate([
             'organization_id' => $orgId,
-            'year' => (int) now()->format('Y'),
+            'year' => Tz::today()->year,
             'name' => (string) __('Org-Override'),
         ], ['source' => (string) __('Eigene Faktoren'), 'region' => 'DE', 'active' => true]);
 
@@ -456,8 +456,8 @@ class SustainabilityController extends Controller {
     public function storeSnapshot(Request $request): RedirectResponse {
         Gate::authorize('create', SustainabilityAssessment::class);
         $orgId = $this->currentOrganization()->id;
-        $from = (string) $request->input('from', now()->startOfYear()->toDateString());
-        $to = (string) $request->input('to', now()->toDateString());
+        $from = (string) $request->input('from', Tz::today()->startOfYear()->toDateString());
+        $to = (string) $request->input('to', Tz::today()->toDateString());
 
         $aggregate = $this->emissions->aggregate($orgId, $from, $to);
         SustainabilityReportSnapshot::query()->create([

@@ -15,7 +15,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Fleet\DriverLicenseCheck;
 use App\Models\Platform\User;
 use App\Services\Fleet\DriverLicenseCheckService;
-use App\Support\{LookupCache, Sqid};
+use App\Support\{LookupCache, Sqid, Tz};
 use Carbon\Carbon;
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Support\Facades\{Auth, Gate};
@@ -74,7 +74,7 @@ class DriverLicenseCheckController extends Controller {
         $request->merge(['user_id' => Sqid::decodeOrNumeric(User::class, $request->input('user_id'))]);
         $data = $request->validate([
             'user_id' => ['required', new \App\Rules\ExistsInCurrentOrganization()],
-            'checked_at' => ['required', 'date', 'before_or_equal:today'],
+            'checked_at' => ['required', 'date', 'before_or_equal:' . Tz::today()->toDateString()],
             'license_classes' => ['nullable', 'string', 'max:60'],
             'license_valid_until' => ['nullable', 'date'],
             'note' => ['nullable', 'string', 'max:1000'],

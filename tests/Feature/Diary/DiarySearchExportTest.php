@@ -31,9 +31,9 @@ class DiarySearchExportTest extends TestCase {
         $user = User::factory()->user()->create();
         $this->actingAs($user);
 
-        DiaryEntry::factory()->for($user)->create(['content' => 'Server gestürzt im Rechenzentrum']);
-        DiaryEntry::factory()->for($user)->create(['content' => 'Kaffee gekocht', 'response' => 'Server läuft wieder']);
-        DiaryEntry::factory()->for($user)->create(['content' => 'Belanglos', 'response' => 'Nichts']);
+        DiaryEntry::factory()->for($user)->create(['start_at' => now(), 'end_at' => now()->addHour(), 'content' => 'Server gestürzt im Rechenzentrum']);
+        DiaryEntry::factory()->for($user)->create(['start_at' => now(), 'end_at' => now()->addHour(), 'content' => 'Kaffee gekocht', 'response' => 'Server läuft wieder']);
+        DiaryEntry::factory()->for($user)->create(['start_at' => now(), 'end_at' => now()->addHour(), 'content' => 'Belanglos', 'response' => 'Nichts']);
 
         $response = $this->get(route('diary.index', ['q' => 'server']));
         $response->assertOk();
@@ -46,8 +46,8 @@ class DiarySearchExportTest extends TestCase {
         $user = User::factory()->user()->create();
         $this->actingAs($user);
 
-        DiaryEntry::factory()->for($user)->create(['content' => 'Eintrag Alpha']);
-        DiaryEntry::factory()->for($user)->create(['content' => 'Eintrag Beta']);
+        DiaryEntry::factory()->for($user)->create(['start_at' => now(), 'end_at' => now()->addHour(), 'content' => 'Eintrag Alpha']);
+        DiaryEntry::factory()->for($user)->create(['start_at' => now(), 'end_at' => now()->addHour(), 'content' => 'Eintrag Beta']);
 
         $response = $this->get(route('diary.export.csv', ['q' => 'Alpha']));
         $response->assertOk();
@@ -62,7 +62,7 @@ class DiarySearchExportTest extends TestCase {
         $user = User::factory()->user()->create();
         $this->actingAs($user);
 
-        DiaryEntry::factory()->for($user)->create(['content' => 'Druckbarer Eintrag']);
+        DiaryEntry::factory()->for($user)->create(['start_at' => now(), 'end_at' => now()->addHour(), 'content' => 'Druckbarer Eintrag']);
 
         $response = $this->get(route('diary.export.pdf'));
         $response->assertOk();
@@ -74,8 +74,8 @@ class DiarySearchExportTest extends TestCase {
     public function test_exports_and_api_list_only_own_entries_without_view_any(): void {
         $user = User::factory()->user()->create();
         $colleague = User::factory()->user()->create(['organization_id' => $user->organization_id]);
-        DiaryEntry::factory()->for($user)->create(['organization_id' => $user->organization_id, 'content' => 'Eigener Auftrag']);
-        DiaryEntry::factory()->for($colleague)->create(['organization_id' => $user->organization_id, 'content' => 'Fremder Auftrag Geheimnis']);
+        DiaryEntry::factory()->for($user)->create(['start_at' => now(), 'end_at' => now()->addHour(), 'organization_id' => $user->organization_id, 'content' => 'Eigener Auftrag']);
+        DiaryEntry::factory()->for($colleague)->create(['start_at' => now(), 'end_at' => now()->addHour(), 'organization_id' => $user->organization_id, 'content' => 'Fremder Auftrag Geheimnis']);
 
         $this->actingAs($user);
         $csv = $this->get(route('diary.export.csv'))->assertOk()->streamedContent();

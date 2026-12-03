@@ -125,7 +125,7 @@ class PluginHttpFactory {
                 Log::warning('Plugin-Abruf ohne Adressbindung: der Host löst gerade nicht auf.', ['host' => $host]);
             }
             if ($pin === null) {
-                throw new PluginApiException('Das Ziel der Verbindung zeigt auf eine interne Adresse — Abruf unterlassen.', 0, $host);
+                throw new PluginTargetBlockedException('Das Ziel der Verbindung zeigt auf eine interne Adresse — Abruf unterlassen.', 0, $host);
             }
             if ($pin !== []) {
                 $config['curl'] = [CURLOPT_RESOLVE => $pin];

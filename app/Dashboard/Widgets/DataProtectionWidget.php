@@ -15,6 +15,7 @@ use App\Enums\Dashboard\WidgetGroup;
 use App\Enums\Privacy\DataSubjectRequestStatus;
 use App\Models\Platform\User;
 use App\Models\Privacy\{DataSubjectRequest, ProcessingActivity};
+use App\Support\Tz;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Gate;
 
@@ -70,7 +71,7 @@ class DataProtectionWidget extends Widget {
 
         $overdueReviews = ProcessingActivity::query()
             ->whereNotNull('review_due_at')
-            ->whereDate('review_due_at', '<', now())
+            ->whereDate('review_due_at', '<', Tz::today())
             ->count();
 
         $openRequests = DataSubjectRequest::query()->whereIn('status', $openStatuses)->count();

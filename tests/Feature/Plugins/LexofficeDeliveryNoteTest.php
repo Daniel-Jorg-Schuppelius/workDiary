@@ -17,6 +17,7 @@ use App\Models\Integration\ExternalReference;
 use App\Models\Inventory\{StockDelivery, Warehouse};
 use App\Plugins\Lexoffice\LexofficePlugin;
 use App\Plugins\Lexoffice\Services\LexofficeDeliveryNoteService;
+use App\Support\Tz;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Psr\Http\Message\RequestInterface;
@@ -124,7 +125,7 @@ final class LexofficeDeliveryNoteTest extends TestCase {
         $this->assertEquals($reference->payload['_request'], $body);
         $this->assertArrayNotHasKey('deliveryConditions', $body);
         $this->assertEquals(
-            ['shippingType' => 'delivery', 'shippingDate' => Carbon::parse('2026-06-26 10:00:00')->format('Y-m-d\TH:i:s.vP')],
+            ['shippingType' => 'delivery', 'shippingDate' => Carbon::parse('2026-06-26 10:00:00')->setTimezone(Tz::current())->format('Y-m-d\TH:i:s.vP')],
             $body['shippingConditions'],
         );
     }

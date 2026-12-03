@@ -79,3 +79,10 @@ Rischi: un plugin disattivato interrompe la propria sincronizzazione –
 importazioni/esportazioni e controlli di salute restano sospesi finché
 non viene riattivato. Dopo ogni modifica della configurazione verifichi
 lo stato di salute.
+
+Un plugin disattivato non recupera né invia più nulla, neanche su chiamata esterna:
+la ricezione di documenti cloud e la casella Microsoft 365 aspettano, le spedizioni
+non vengono seguite, le modifiche non partono. Dopo l'attivazione l'esecuzione
+successiva recupera documenti ed e-mail dallo stato precedente. Se un trasferimento
+era già in coda, compare come **Trasferimento non riuscito** nell'inbox di
+riconciliazione, da dove può inviarlo di nuovo.

@@ -17,7 +17,7 @@ use App\Models\Integration\ExternalReference;
 use App\Models\Knowledge\{ContentCollectionItem, ContentReference, KnowledgeGuideStep, KnowledgePage, KnowledgePageVersion, KnowledgeSection, KnowledgeSpace};
 use App\Models\Platform\User;
 use App\Services\Concerns\AssertsValidatedTransition;
-use App\Support\CarbonFmt;
+use App\Support\{CarbonFmt, Tz};
 use Carbon\CarbonImmutable;
 use CommonToolkit\Helper\Data\StringHelper;
 use Illuminate\Support\Facades\DB;
@@ -194,7 +194,7 @@ final class KnowledgePageService {
     public function expire(KnowledgePage $page): bool {
         return DB::transaction(function () use ($page): bool {
             $locked = KnowledgePage::query()->withoutGlobalScopes()->whereKey($page->id)->lockForUpdate()->first();
-            if ($locked === null || $locked->valid_until === null || ! $locked->valid_until->lt(CarbonImmutable::today())
+            if ($locked === null || $locked->valid_until === null || ! $locked->valid_until->lt(Tz::today())
                 || ! $locked->status->canTransitionTo(KnowledgePageStatus::Outdated)) {
                 return false;
             }
@@ -445,7 +445,7 @@ final class KnowledgePageService {
     }
 
     private function assertStillValid(KnowledgePage $page): void {
-        if ($page->valid_until !== null && $page->valid_until->lt(CarbonImmutable::today())) {
+        if ($page->valid_until !== null && $page->valid_until->lt(Tz::today())) {
             throw ValidationException::withMessages(['valid_until' => (string) __('knowledge_pages.error.expired', ['date' => CarbonFmt::fdate($page->valid_until)])]);
         }
     }

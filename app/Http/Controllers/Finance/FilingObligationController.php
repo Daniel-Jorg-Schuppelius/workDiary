@@ -19,6 +19,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Accounting\AccountingFilingObligation;
 use App\Services\Accounting\Filing\FilingObligationService;
 use App\Services\Accounting\VatFilingProfileResolver;
+use App\Support\Tz;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Support\Facades\Gate;
@@ -44,7 +45,7 @@ class FilingObligationController extends Controller {
         abort_unless(Gate::allows(Permission::AccountingLedgerView->value), 403);
         $organization = $this->currentOrganizationOrAbort();
 
-        $year = (int) $request->query('year', (string) now()->year);
+        $year = (int) $request->query('year', (string) Tz::today()->year);
         // Beim Aufruf abgleichen: Termine folgen dem Profil, nicht einem
         // eingefrorenen Kalender.
         if (Gate::allows(Permission::AccountingLedgerPost->value)) {
@@ -55,7 +56,7 @@ class FilingObligationController extends Controller {
 
         return view('finance.accounting.filings', [
             'year' => $year,
-            'years' => range((int) now()->year + 1, (int) now()->year - 3),
+            'years' => range(Tz::today()->year + 1, Tz::today()->year - 3),
             'obligations' => $this->obligations->inRange($organization, $from, $from->endOfYear()->addMonths(8)),
             'overdue' => $this->obligations->overdue($organization),
             'interval' => $this->profile->at($organization),

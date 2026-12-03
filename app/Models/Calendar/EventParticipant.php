@@ -13,6 +13,7 @@ namespace App\Models\Calendar;
 use App\Enums\Event\{ParticipantRole, ParticipantStatus};
 use App\Models\Concerns\BelongsToOrganization;
 use App\Models\Platform\User;
+use App\Support\Tz;
 use Illuminate\Database\Eloquent\Relations\{BelongsTo, Pivot};
 use Illuminate\Support\Carbon;
 
@@ -111,6 +112,6 @@ class EventParticipant extends Pivot {
             return true;
         }
 
-        return ($on ?? now())->lessThanOrEqualTo($this->certificate_expires_at);
+        return ($on ?? Tz::today())->toDateString() <= $this->certificate_expires_at->toDateString();
     }
 }

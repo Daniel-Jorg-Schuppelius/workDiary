@@ -28,7 +28,7 @@ return [
             'day' => 'Suggestion : aujourd\'hui « :title »',
             'recent' => 'Suggestion : dernière imputation',
         ],
-        'book_all' => 'Imputer les :count suggestions',
-        'booked' => ':count blocs de temps imputés.',
+        'book_all' => 'Imputer :count suggestion|Imputer les :count suggestions',
+        'booked' => ':count bloc de temps imputé.|:count blocs de temps imputés.',
     ],
 ];

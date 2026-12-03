@@ -56,4 +56,15 @@ return [
     'flash_stock_issued' => 'Stock issued and booked as material cost.',
     'book_to_customer' => 'Material cost customer',
     'no_customer' => '— No customer —',
+    // Entnahme mit Seriennummern (MVP-1937)
+    'serial_stock' => 'Goods with serial numbers',
+    'serial_stock_hint' => 'Choose the goods to name the serial numbers of the items taken.',
+    'return_title' => 'Return to stock',
+    'return_legend' => 'Which numbers come back?',
+    'return_hint' => 'Only the ticked items go back into stock. The material costs go down accordingly.',
+    'return_none' => 'No number of this withdrawal is with the customer any more.',
+    'confirm_delete_serials' => 'Remove the allocation? All numbers still with the customer go back into stock.',
+    'flash_returned' => 'One serial number returned to stock.|:count serial numbers returned to stock.',
+    'error_serial_not_returnable' => 'This number does not belong to this withdrawal or is no longer with the customer. Please reload the dialog.',
+    'error_return_lots' => 'This withdrawal came from several batches and can only be returned as a whole.',
 ];

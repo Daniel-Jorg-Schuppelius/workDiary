@@ -8,7 +8,7 @@
 --}}
 @extends('reports.pdf.layout')
 
-@section('pdf-title', __('Qualifikationsmatrix') . ' – ' . now()->fdate())
+@section('pdf-title', __('Qualifikationsmatrix') . ' – ' . \App\Support\Tz::today()->fdate())
 @section('pdf-heading', __('Qualifikationsmatrix'))
 
 @push('pdf-styles')

@@ -28,7 +28,7 @@ return [
     'any' => 'Alle',
     'form_hint' => 'Die Runde übernimmt alle aktiven Prüfpflichten, die bis zum Datum fällig sind. Später fällige kommen nicht hinzu.',
     'empty' => 'Für diese Auswahl ist bis zum Datum keine Prüfung fällig.',
-    'opened' => 'Runde mit :count Prüfungen angelegt.',
+    'opened' => 'Runde mit :count Prüfung angelegt.|Runde mit :count Prüfungen angelegt.',
     'scan' => 'Objekt scannen',
     'scan_submit' => 'Öffnen',
     'scan_unknown' => 'Unbekannter Objekt-Code.',

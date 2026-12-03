@@ -17,7 +17,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Club\{ClubFeeAccount, ClubFeeRun, ClubMember};
 use App\Models\Platform\User;
 use App\Services\Club\ClubFeeRunService;
-use App\Support\CsvExport;
+use App\Support\{CsvExport, Tz};
 use Carbon\CarbonImmutable;
 use CommonToolkit\ValueObjects\Money;
 use Illuminate\Http\{RedirectResponse, Request};
@@ -49,7 +49,7 @@ class ClubFeeRunController extends Controller {
     public function create(): View {
         Gate::authorize('create', ClubFeeAccount::class);
 
-        return view('club.fees.runs._run_dialog', ['month' => CarbonImmutable::today()->startOfMonth()]);
+        return view('club.fees.runs._run_dialog', ['month' => Tz::today()->startOfMonth()]);
     }
 
     public function store(Request $request): RedirectResponse {
@@ -96,7 +96,7 @@ class ClubFeeRunController extends Controller {
         $actor = Auth::user();
         $claims = $this->runs->release($run, $actor);
 
-        return redirect()->route('club.fees.runs.show', $run)->with('success', __('club.fees.flash.run_released', ['count' => $claims->count()]));
+        return redirect()->route('club.fees.runs.show', $run)->with('success', trans_choice('club.fees.flash.run_released', $claims->count()));
     }
 
     public function cancel(ClubFeeRun $run): RedirectResponse {

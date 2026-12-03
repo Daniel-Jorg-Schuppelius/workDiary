@@ -16,6 +16,7 @@ use App\Enums\Access\AccessMediumStatus;
 use App\Models\Access\{AccessMedium, AccessMediumHandover};
 use App\Models\Platform\User;
 use App\Models\Project\Task;
+use App\Support\Tz;
 use Illuminate\Support\Carbon;
 use RuntimeException;
 
@@ -110,7 +111,7 @@ class AccessMediumService {
             'description' => trim(((string) __('Verlustmeldung durch :name.', ['name' => $actor->name])) . ' ' . (string) $note),
             'assigned_to' => $actor->id,
             'created_by' => $actor->id,
-            'due_date' => Carbon::now()->addDays(2)->toDateString(),
+            'due_date' => Tz::today($medium->organization)->addDays(2)->toDateString(),
         ]);
 
         $medium->forceFill([

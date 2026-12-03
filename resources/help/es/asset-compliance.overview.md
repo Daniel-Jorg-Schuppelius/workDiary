@@ -276,4 +276,6 @@ obligaciones de inspección**.
 
 ## Orden de inspección y estado de las citas
 
-Cuando acepta la oferta de un proveedor de inspecciones, las citas de la orden muestran **En curso** y el día acordado pasa a ser el día planificado. Una orden cancelada vuelve a liberar las citas anunciadas, en curso e incumplidas; entonces muestran **Planificado**.
+Cuando acepta la oferta de un proveedor de inspecciones, las citas de la orden muestran **En curso** y el día acordado pasa a ser el día planificado. Una orden cancelada vuelve a liberar las citas anunciadas, en curso e incumplidas; entonces muestran **Planificado**. Lo mismo ocurre después de **Adoptar resultados**: las citas para las que el proveedor no comunicó ningún resultado vuelven a **Planificado**, sin el día acordado, y se pueden adjudicar de nuevo.
+
+Puede consultar a varios proveedores para una misma fecha de inspección y comparar sus ofertas. Solo se puede adjudicar una vez: después de aceptar una oferta, la fecha no se puede elegir en otra orden ni se puede aceptar una segunda oferta. Para cambiar de proveedor, cancele primero la orden adjudicada.

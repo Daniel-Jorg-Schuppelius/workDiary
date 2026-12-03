@@ -16,6 +16,7 @@ use App\Enums\User\Permission;
 use App\Http\Controllers\Controller;
 use App\Models\Investments\{InvestmentCase, InvestmentLink};
 use App\Services\Investments\Contracts\AssetCapitalizer;
+use App\Support\Tz;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Support\Facades\{DB, Gate};
@@ -34,7 +35,7 @@ class InvestmentCapitalizeController extends Controller {
                 'name' => $option !== null ? $option->title : $case->title,
                 'acquisition_cost' => $option !== null ? (string) $option->one_time_cost : (string) ($case->approvedBudget()->amount ?? ''),
                 'useful_life_months' => $option?->useful_life_years !== null ? $option->useful_life_years * 12 : null,
-                'acquired_on' => now()->toDateString(),
+                'acquired_on' => Tz::today()->toDateString(),
             ],
         ]);
     }

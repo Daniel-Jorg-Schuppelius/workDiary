@@ -15,6 +15,8 @@ namespace App\Services\Org;
 use App\Models\Platform\User;
 use App\Modules\ModuleRegistry;
 use App\Services\Org\Contracts\{OffboardingHandover, OffboardingStep};
+use App\Support\Query\DateRange;
+use App\Support\Tz;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -141,7 +143,7 @@ class UserOffboardingService {
             'by_user_id' => $actor->id,
         ]);
 
-        if (! $leftAt->isFuture()) {
+        if ($leftAt->toDateString() <= Tz::today($member->organization)->toDateString()) {
             $this->execute($member, $actor);
         }
     }
@@ -157,7 +159,7 @@ class UserOffboardingService {
 
         $member->forceFill([
             'deactivated_at' => now(),
-            'left_at' => $member->left_at ?? now()->toDateString(),
+            'left_at' => $member->left_at ?? Tz::today($member->organization)->toDateString(),
             'remember_token' => Str::random(60),
             // Kalender-Abo und Gerätetoken sind Zugänge ohne Sitzung: sie liefen
             // nach dem Austritt weiter (Sicherheitsaudit 2026-09-17, offboard-1).
@@ -194,8 +196,10 @@ class UserOffboardingService {
         $due = User::withoutGlobalScopes()
             ->whereNull('deactivated_at')
             ->whereNotNull('left_at')
-            ->whereDate('left_at', '<=', now()->toDateString())
-            ->get();
+            ->where('left_at', '<', DateRange::dayAfter(Tz::latestToday()))
+            ->with('organization')
+            ->get()
+            ->filter(static fn (User $member): bool => $member->left_at !== null && $member->left_at->toDateString() <= Tz::today($member->organization)->toDateString());
 
         foreach ($due as $member) {
             $this->execute($member);

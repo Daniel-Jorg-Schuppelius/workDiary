@@ -16,7 +16,7 @@ return [
         'hint' => 'Via l\'article, le rapport fournisseurs attribue la consommation à un fournisseur.',
         'link' => 'Attribuer les articles',
         'link_hint' => 'Attribuer les matériaux sans article via le même SKU ou numéro d\'article ; les correspondances ambiguës restent ouvertes.',
-        'linked' => ':count matériaux attribués à un article.',
+        'linked' => ':count matériau attribué à un article.|:count matériaux attribués à un article.',
     ],
     'stock' => [
         'insufficient' => 'Seulement :available :unit disponibles dans l\'entrepôt « :warehouse ». Pour une sortie en stock négatif, cochez « Autoriser le stock négatif ».',

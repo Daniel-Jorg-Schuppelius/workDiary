@@ -19,7 +19,7 @@ use App\Models\Contract\{Contract, ContractSignatureEvidence, ContractSignatureL
 use App\Models\Document\DocumentVersion;
 use App\Models\Platform\User;
 use App\Services\Contract\ContractSigningService;
-use App\Support\{ErrorText, Sqid};
+use App\Support\{ErrorText, Sqid, Tz};
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\{RedirectResponse, Request, UploadedFile};
@@ -310,7 +310,7 @@ class ContractSigningController extends Controller {
         $data = $request->validate([
             'evidence_file' => ['required', 'file', 'mimes:pdf', 'max:20480'],
             'signer_name' => ['required', 'string', 'min:2', 'max:120'],
-            'stated_signed_on' => ['nullable', 'date', 'before_or_equal:today'],
+            'stated_signed_on' => ['nullable', 'date', 'before_or_equal:' . Tz::today()->toDateString()],
         ]);
 
         return [

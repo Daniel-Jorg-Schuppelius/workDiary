@@ -15,7 +15,7 @@ namespace App\Http\Requests\Protocol;
 use App\Enums\Protocol\{ProtocolType, ProtocolVisibility};
 use App\Http\Controllers\Protocol\ProtocolController;
 use App\Http\Requests\BaseFormRequest;
-use App\Http\Requests\Concerns\DecodesSqidOrNumericInputs;
+use App\Http\Requests\Concerns\{DecodesSqidOrNumericInputs, ParsesOrgLocalDateTimes};
 use App\Models\Protocol\ProtocolTemplate;
 
 /**
@@ -26,6 +26,7 @@ use App\Models\Protocol\ProtocolTemplate;
  */
 class StoreProtocolRequest extends BaseFormRequest {
     use DecodesSqidOrNumericInputs;
+    use ParsesOrgLocalDateTimes;
 
     /**
      * Der Anlegedialog (MVP-883) schickt den Bezug als Sqid, die API als ID.
@@ -36,6 +37,10 @@ class StoreProtocolRequest extends BaseFormRequest {
         $class = ProtocolController::SUBJECT_MAP[(string) $this->input('subject_kind')] ?? null;
 
         return ['template_id' => ProtocolTemplate::class] + ($class !== null ? ['subject_id' => $class] : []);
+    }
+
+    protected function prepareForValidation(): void {
+        $this->mergeOrgLocalToUtc(['occurred_at']);
     }
 
     /** @return array<string, mixed> */

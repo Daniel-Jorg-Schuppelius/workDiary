@@ -13,10 +13,13 @@ declare(strict_types=1);
 namespace App\Services\Inventory;
 
 use App\Contracts\OutboxTransitionService;
+use App\Enums\Integration\ExternalConflictStatus;
 use App\Enums\Inventory\OutboxStatus;
 use App\Jobs\Inventory\InventoryOutboxDeliveryJob;
+use App\Models\Integration\{IntegrationInboxItem, PendingExternalConflict};
 use App\Models\Inventory\{InventoryOutboxEntry, StockMovement};
 use App\Services\Concerns\ManagesOutboxTransitions;
+use App\Services\Integration\OutboxFailureCases;
 
 /**
  * Persistierte Outbox für die externe Bestandsführung (Feature 048, MVP-072).
@@ -73,6 +76,33 @@ class InventoryOutboxService implements OutboxTransitionService {
             $key,
             $movement->id,
         );
+    }
+
+    /**
+     * Sichtbarer Konflikt statt stillem Verlust: die lokale Bewegung gilt, der Fremdbestand ist veraltet. Je Bewegung
+     * gibt es höchstens einen offenen.
+     */
+    public function openConflict(InventoryOutboxEntry $entry, string $reason, bool $notExecuted): ?PendingExternalConflict {
+        if ($entry->stock_movement_id === null) {
+            return null;
+        }
+
+        return PendingExternalConflict::query()->withoutGlobalScopes()->firstOrCreate([
+            'organization_id' => $entry->organization_id,
+            'conflict_type' => PendingExternalConflict::TYPE_INVENTORY_OUTBOX,
+            'referenceable_type' => (new StockMovement())->getMorphClass(),
+            'referenceable_id' => $entry->stock_movement_id,
+            'status' => ExternalConflictStatus::Open,
+        ], [
+            'plugin_id' => $entry->plugin_id ?? 'inventory',
+            'external_id' => null,
+            'local_snapshot' => $entry->payload,
+            'remote_snapshot' => [
+                IntegrationInboxItem::SNAPSHOT_OUTBOX_OUTCOME => OutboxFailureCases::outcome($entry, $notExecuted),
+                'reason' => mb_substr($reason, 0, 190),
+            ],
+            'diff_fields' => null,
+        ]);
     }
 
     protected function outboxStatusEnum(): string {

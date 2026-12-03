@@ -45,6 +45,7 @@ class InspectionOrderController extends Controller {
             'suppliers' => Supplier::query()->orderBy('name')->get(['id', 'name', 'email']),
             'schedules' => AssetInspectionSchedule::query()
                 ->whereIn('status', AssetInspectionScheduleStatus::orderableValues())
+                ->freeForOrder()
                 ->with('asset:id,name,asset_no')
                 ->orderBy('due_on')
                 ->limit(200)
@@ -96,12 +97,17 @@ class InspectionOrderController extends Controller {
     public function takeOver(AssetInspectionOrder $order): RedirectResponse {
         Gate::authorize('inspect', AssetComplianceProfile::class);
         try {
-            $count = $this->orders->takeOver($order, $this->authUser());
+            $taken = $this->orders->takeOver($order, $this->authUser());
         } catch (\InvalidArgumentException $e) {
             return back()->with('error', ErrorText::for($e));
         }
 
-        return back()->with('success', __('inspection_order.flash.taken_over', ['count' => $count]));
+        $message = trans_choice('inspection_order.flash.taken_over', $taken['events'], ['count' => $taken['events']]);
+        if ($taken['released'] > 0) {
+            $message .= ' ' . trans_choice('inspection_order.flash.released', $taken['released'], ['count' => $taken['released']]);
+        }
+
+        return back()->with('success', $message);
     }
 
     public function cancel(AssetInspectionOrder $order): RedirectResponse {

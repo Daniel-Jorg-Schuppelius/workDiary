@@ -16,10 +16,9 @@ use App\Models\Customer\{Customer, ForeignCustomer};
 use App\Models\Domain\{DomainProjection, DomainProviderConnection};
 use App\Services\Domain\{DomainActionException, DomainCustomerMappingService, DomainInvoiceService, DomainSyncService};
 use App\Support\Query\DateRange;
-use App\Support\Sqid;
+use App\Support\{Sqid, Tz};
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\{RedirectResponse, Request};
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Gate;
 
 /**
@@ -51,7 +50,7 @@ class DomainController extends Controller {
             $query->whereLikeEscaped('external_domain', '.' . ltrim($tld, '.'));
         }
         if (($days = (int) $request->query('expiry_within', 0)) > 0) {
-            $query->whereNotNull('expiration_at')->where('expiration_at', '<=', Carbon::now()->addDays($days));
+            $query->whereNotNull('expiration_at')->where('expiration_at', '<=', Tz::today()->addDays($days));
         }
         // Kachelfilter (ux-pattern-katalog §4): dieselben Mengen wie metrics(); die Kachelwerte bleiben stehen.
         $show = (string) $request->query('show', '');
@@ -205,7 +204,7 @@ class DomainController extends Controller {
         $base = fn() => DomainProjection::query();
 
         return [
-            'expiring_90' => $base()->whereNotNull('expiration_at')->whereBetween('expiration_at', DateRange::days(Carbon::now(), Carbon::now()->addDays(90)))->count(),
+            'expiring_90' => $base()->whereNotNull('expiration_at')->whereBetween('expiration_at', DateRange::days(Tz::today(), Tz::today()->addDays(90)))->count(),
             'risky' => $base()->whereIn('renewal_mode', [DomainRenewalMode::Autoexpire->value, DomainRenewalMode::Autodelete->value])->count(),
             // Wie DomainReportService::unmapped(): Eigenbestand und Domains,
             // deren Reseller-Account bereits einem Kunden zugeordnet ist,

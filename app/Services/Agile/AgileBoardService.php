@@ -148,7 +148,7 @@ class AgileBoardService {
                     ->count();
                 if ($openCriteria > 0) {
                     if (! $mayOverride || trim((string) $overrideReason) === '') {
-                        throw new AgileFlowException('criteria', (string) __(':count Akzeptanzkriterien sind noch offen.', ['count' => $openCriteria]));
+                        throw new AgileFlowException('criteria', (string) trans_choice(':count Akzeptanzkriterium ist noch offen.|:count Akzeptanzkriterien sind noch offen.', $openCriteria));
                     }
                     $overrides['override.criteria'] = [];
                 }
@@ -156,7 +156,7 @@ class AgileBoardService {
                 $unconfirmed = $fromColumn?->category === AgileColumnCategory::Done ? [] : $this->unconfirmedDod($board, $confirmedDod);
                 if ($unconfirmed !== []) {
                     if (! $mayOverride || trim((string) $overrideReason) === '') {
-                        throw new AgileFlowException('dod', (string) __(':count Punkte der Definition of Done sind nicht bestätigt.', ['count' => count($unconfirmed)]));
+                        throw new AgileFlowException('dod', (string) trans_choice(':count Punkt der Definition of Done ist nicht bestätigt.|:count Punkte der Definition of Done sind nicht bestätigt.', count($unconfirmed)));
                     }
                     $overrides['override.dod'] = ['unconfirmed' => $unconfirmed];
                 }

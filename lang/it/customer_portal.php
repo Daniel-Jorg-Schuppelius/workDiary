@@ -128,7 +128,7 @@ return [
     ],
     'dashboard' => [
         'time_tile' => 'Ore :year',
-        'time_entries_hint' => ':count voci in totale',
+        'time_entries_hint' => ':count voce in totale|:count voci in totale',
         'invoices_open_hint' => ':count aperte',
         'invoices_settled_hint' => 'Tutte saldate',
         'time_summary_hint' => 'Totali per mese e progetto',

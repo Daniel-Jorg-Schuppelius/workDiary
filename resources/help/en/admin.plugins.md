@@ -72,3 +72,10 @@ an organization context.
 Risks: a disabled plugin stops its synchronization – imports/exports
 and health checks pause until it is reactivated. Check the health
 status after every configuration change.
+
+A plugin that is switched off neither fetches nor sends anything, not even when
+prompted from outside: the cloud document intake and the Microsoft 365 mailbox
+wait, shipments are not tracked, changes are not sent. After switching it on,
+the next run catches up on documents and mails from the old position. If a
+transfer was already queued, it appears as **Failed transfer** in the mapping
+inbox, where you can send it again.

@@ -22,7 +22,6 @@ use App\Services\Notification\NotificationDispatcher;
 use App\Support\Query\DateRange;
 use App\Support\Tz;
 use Carbon\{CarbonImmutable, CarbonInterface};
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Notification;
 use Throwable;
 
@@ -116,7 +115,7 @@ class ClubMemberNotifier {
 
         $add($member->user_id !== null ? $member->user : null, $member->email);
 
-        $today = Carbon::today();
+        $today = Tz::today();
         $guardians = $member->guardians()
             ->whereNull('revoked_at')
             ->where(fn($query) => $query->whereNull('valid_from')->orWhere('valid_from', '<', DateRange::dayAfter($today)))

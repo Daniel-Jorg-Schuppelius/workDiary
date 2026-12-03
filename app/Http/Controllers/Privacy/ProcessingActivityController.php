@@ -17,7 +17,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Audit\AuditLog;
 use App\Models\Privacy\{ProcessingActivity, ProcessingActivityVersion};
 use App\Services\Privacy\{PrivacyExportService, ProcessingActivityService};
-use App\Support\{CsvExport, MorphMap};
+use App\Support\{CsvExport, MorphMap, Tz};
 use CommonToolkit\Enums\Common\CSV\QuotingStyle;
 use CommonToolkit\Helper\Data\CSV\StringHelper;
 use CommonToolkit\Helper\Data\JsonHelper;
@@ -148,7 +148,7 @@ class ProcessingActivityController extends Controller {
             'user_agent' => substr((string) $request->userAgent(), 0, 255),
         ]);
 
-        $date = now()->toDateString();
+        $date = Tz::today()->toDateString();
         return match ((string) $request->query('format', 'json')) {
             'csv' => response($this->toCsv($this->exporter->ropaCsvRows($snapshot)), 200, [
                 'Content-Type' => 'text/csv; charset=UTF-8',

@@ -18,8 +18,7 @@ use App\Http\Controllers\Concerns\ResolvesCurrentOrganization;
 use App\Http\Controllers\Controller;
 use App\Services\WorkQueue\Dto\WorkItem;
 use App\Services\WorkQueue\WorkQueue;
-use App\Support\SortableQuery;
-use Carbon\CarbonImmutable;
+use App\Support\{SortableQuery, Tz};
 use Illuminate\Http\Request;
 use Illuminate\Pagination\{LengthAwarePaginator, Paginator};
 use Illuminate\Support\Facades\Gate;
@@ -41,7 +40,7 @@ class WorkQueueController extends Controller {
 
     public function __invoke(Request $request, WorkQueue $queue): View {
         $viewer = $this->authUser();
-        $now = CarbonImmutable::now();
+        $now = Tz::now();
         $sources = $queue->sourcesFor($viewer);
 
         $category = WorkItemCategory::tryFrom($request->string('category')->toString());

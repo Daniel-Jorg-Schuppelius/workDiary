@@ -17,6 +17,7 @@ use App\Models\Invoicing\Invoice;
 use App\Models\Platform\{Organization, User};
 use App\Services\Invoicing\DunningService;
 use App\Services\Mcp\GuardedTool;
+use App\Support\Tz;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\{Request, Response, ResponseFactory};
 use Laravel\Mcp\Server\Attributes\{Description, Name};
@@ -57,7 +58,7 @@ final class DunningProposalTool extends GuardedTool {
             ->whereNotIn('type', [Invoice::TYPE_PROFORMA, Invoice::TYPE_CANCELLATION, Invoice::TYPE_CREDIT_NOTE])
             ->whereNull('dunning_blocked_at')
             ->whereNotNull('due_on')
-            ->where('due_on', '<', now()->toDateString())
+            ->where('due_on', '<', Tz::today()->toDateString())
             ->with('customer:id,name')
             ->orderBy('due_on')
             ->get();

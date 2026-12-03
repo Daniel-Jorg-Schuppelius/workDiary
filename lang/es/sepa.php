@@ -30,7 +30,7 @@ return [
     'run_cancelled' => 'Remesa anulada.',
     'item_removed' => 'Posición eliminada.',
     'item_adjusted' => 'Importe de pago ajustado.',
-    'confirm_release' => '¿Aprobar la remesa con :count posiciones?',
+    'confirm_release' => '¿Aprobar la remesa con :count posición?|¿Aprobar la remesa con :count posiciones?',
     'confirm_cancel' => '¿Anular la remesa? Las facturas vuelven a ser pagaderas.',
     'released_by' => 'Aprobada por',
     'file_hash' => 'Hash del fichero (SHA-256)',

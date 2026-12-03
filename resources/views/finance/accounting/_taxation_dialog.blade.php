@@ -40,7 +40,7 @@
         <div class="alert bg-warning/10 border-warning/30 text-sm text-base-content" role="note">
             <x-icon name="warning" />
             <div>
-                <div class="font-medium">{{ __('accounting.taxation.changeover.headline', ['count' => $changeover['count'], 'amount' => $changeover['open_amount']]) }}</div>
+                <div class="font-medium">{{ trans_choice('accounting.taxation.changeover.headline', $changeover['count'], ['amount' => $changeover['open_amount']]) }}</div>
                 <p class="text-xs">{{ __('accounting.taxation.changeover.hint') }}</p>
             </div>
         </div>

@@ -16,6 +16,7 @@ use App\Models\Attachments\Attachment;
 use App\Models\Integration\ExternalReference;
 use App\Models\Shipping\{CarrierConnection, Shipment};
 use App\Plugins\Contracts\ShippingProvider;
+use App\Plugins\Support\PluginTenantGate;
 use App\Services\Notification\NotificationDispatcher;
 use DateInterval;
 use Illuminate\Database\Eloquent\Builder;
@@ -215,6 +216,9 @@ class ShipmentService {
         $provider = $this->registry->for($shipment->carrier);
         if ($provider === null) {
             throw new RuntimeException("No shipping provider registered for '{$shipment->carrier}'.");
+        }
+        if (PluginTenantGate::switchedOff($shipment->carrier, (int) $shipment->organization_id)) {
+            throw new RuntimeException((string) __('shipping.carrier_switched_off', ['carrier' => strtoupper($shipment->carrier)]));
         }
 
         return $provider;

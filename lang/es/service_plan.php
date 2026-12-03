@@ -213,7 +213,7 @@ return [
         'rows_valid' => 'Filas importables',
         'rows_invalid' => 'Filas con errores (no se importan)',
         'trait_columns' => 'Columnas de características',
-        'apply' => 'Importar :count filas',
+        'apply' => 'Importar :count fila|Importar :count filas',
         'line' => 'Fila',
         'messages' => 'Mensajes',
         'row_ok' => 'Correcto',

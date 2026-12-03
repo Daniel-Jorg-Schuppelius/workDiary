@@ -19,6 +19,7 @@ use App\Http\Requests\Club\{RecognizeGradeRequest, SaveMemberProofRequest};
 use App\Models\Club\{ClubExamCandidate, ClubGrade, ClubGradingSystem, ClubMember, ClubMemberGrade, ClubMemberProof};
 use App\Models\Platform\User;
 use App\Services\Club\{ClubEligibilityService, ClubGradeCertificatePdfRenderer, ClubGradingService};
+use App\Support\Tz;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\{RedirectResponse, Request, Response};
 use Illuminate\Support\Facades\{Auth, Gate};
@@ -39,7 +40,7 @@ class ClubMemberGradeController extends Controller {
 
     public function show(ClubMember $member): View {
         Gate::authorize('view', $member);
-        $today = CarbonImmutable::today();
+        $today = Tz::today();
         $systems = ClubGradingSystem::query()->where('is_active', true)->with('grades')->orderBy('name')->get();
 
         $overview = $systems->map(function (ClubGradingSystem $system) use ($member, $today): array {
@@ -85,7 +86,7 @@ class ClubMemberGradeController extends Controller {
         return view('club.members._grade_dialog', [
             'member' => $member,
             'systems' => ClubGradingSystem::query()->where('is_active', true)->with('grades')->orderBy('name')->get(),
-            'today' => CarbonImmutable::today(),
+            'today' => Tz::today(),
         ]);
     }
 
@@ -122,7 +123,7 @@ class ClubMemberGradeController extends Controller {
     public function createProof(ClubMember $member): View {
         Gate::authorize('manageMembers', ClubGradingSystem::class);
 
-        return view('club.members._proof_dialog', ['member' => $member, 'proof' => null, 'kinds' => ClubProofKind::cases(), 'today' => CarbonImmutable::today()]);
+        return view('club.members._proof_dialog', ['member' => $member, 'proof' => null, 'kinds' => ClubProofKind::cases(), 'today' => Tz::today()]);
     }
 
     public function storeProof(SaveMemberProofRequest $request, ClubMember $member): RedirectResponse {
@@ -138,7 +139,7 @@ class ClubMemberGradeController extends Controller {
         Gate::authorize('manageMembers', ClubGradingSystem::class);
         abort_unless($proof->club_member_id === $member->id, 404);
 
-        return view('club.members._proof_dialog', ['member' => $member, 'proof' => $proof, 'kinds' => ClubProofKind::cases(), 'today' => CarbonImmutable::today()]);
+        return view('club.members._proof_dialog', ['member' => $member, 'proof' => $proof, 'kinds' => ClubProofKind::cases(), 'today' => Tz::today()]);
     }
 
     public function updateProof(SaveMemberProofRequest $request, ClubMember $member, ClubMemberProof $proof): RedirectResponse {

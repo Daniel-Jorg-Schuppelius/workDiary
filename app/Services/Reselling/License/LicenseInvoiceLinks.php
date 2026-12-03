@@ -16,6 +16,7 @@ use App\Models\Platform\Organization;
 use App\Models\Reselling\{ResaleLicenseAssignment, ResaleLicenseProduct};
 use App\Services\Reselling\Mirror\{InvoiceMirror, MirrorLine};
 use App\Support\Query\DateRange;
+use App\Support\Tz;
 use Carbon\CarbonImmutable;
 use CommonToolkit\Helper\Data\NumberHelper;
 use Illuminate\Database\Eloquent\Builder;
@@ -118,7 +119,7 @@ final class LicenseInvoiceLinks {
      * @return Builder<ResaleLicenseAssignment>
      */
     public function unbilledQuery(Organization $organization, ?CarbonImmutable $reference = null, ?int $customerId = null): Builder {
-        $reference ??= CarbonImmutable::today();
+        $reference ??= Tz::today();
 
         return ResaleLicenseAssignment::query()->withoutGlobalScopes()
             ->where('organization_id', $organization->id)
@@ -143,7 +144,7 @@ final class LicenseInvoiceLinks {
 
     /** Zeile älter als die Frist und ohne Rechnungsbezug — für die Markierung in Listen. */
     public static function isOverdue(ResaleLicenseAssignment $assignment, ?CarbonImmutable $reference = null): bool {
-        $reference ??= CarbonImmutable::today();
+        $reference ??= Tz::today();
 
         return $assignment->ended_at === null && ! $assignment->hasInvoice() && $assignment->sold_on->addDays(self::UNBILLED_DAYS)->lessThan($reference);
     }

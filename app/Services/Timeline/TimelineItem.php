@@ -10,6 +10,7 @@
 
 namespace App\Services\Timeline;
 
+use App\Support\CarbonFmt;
 use Carbon\CarbonInterface;
 use Illuminate\Contracts\Support\Arrayable;
 
@@ -46,7 +47,13 @@ final class TimelineItem implements Arrayable {
         public readonly string $badgeTone = 'ghost',
         /** Nutzer-ID des Auslösers für den Personenfilter; null bei System, Kunde oder Quelle ohne Person. */
         public readonly ?int $actorId = null,
+        /** `occurredAt` ist ein reines Datum (Rechnungsdatum) und hat keine Uhrzeit. */
+        public readonly bool $dateOnly = false,
     ) {}
+
+    public function displayedAt(): string {
+        return $this->occurredAt === null ? '—' : ($this->dateOnly ? CarbonFmt::fdate($this->occurredAt) : CarbonFmt::fdatetime($this->occurredAt));
+    }
 
     /** @return array<string, mixed> */
     public function toArray(): array {

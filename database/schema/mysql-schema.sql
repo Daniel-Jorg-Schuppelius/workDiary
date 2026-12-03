@@ -21874,6 +21874,7 @@ CREATE TABLE `recall_items` (
   `stock_serial_id` bigint(20) unsigned DEFAULT NULL,
   `claim_case_id` bigint(20) unsigned DEFAULT NULL,
   `quantity` decimal(14,4) DEFAULT NULL,
+  `components` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`components`)),
   `status` varchar(24) NOT NULL,
   `notified_at` datetime DEFAULT NULL,
   `returned_at` datetime DEFAULT NULL,
@@ -24922,6 +24923,25 @@ CREATE TABLE `stock_lots` (
   CONSTRAINT `stock_lots_blocked_by_user_id_foreign` FOREIGN KEY (`blocked_by_user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL,
   CONSTRAINT `stock_lots_merged_into_lot_id_foreign` FOREIGN KEY (`merged_into_lot_id`) REFERENCES `stock_lots` (`id`) ON DELETE SET NULL,
   CONSTRAINT `stock_lots_organization_id_foreign` FOREIGN KEY (`organization_id`) REFERENCES `organizations` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `stock_movement_serials`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `stock_movement_serials` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `organization_id` bigint(20) unsigned NOT NULL,
+  `stock_movement_id` bigint(20) unsigned NOT NULL,
+  `stock_serial_id` bigint(20) unsigned NOT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `stock_movement_serials_uniq` (`stock_movement_id`,`stock_serial_id`),
+  KEY `stock_movement_serials_organization_id_foreign` (`organization_id`),
+  KEY `stock_movement_serials_stock_serial_id_foreign` (`stock_serial_id`),
+  CONSTRAINT `stock_movement_serials_organization_id_foreign` FOREIGN KEY (`organization_id`) REFERENCES `organizations` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `stock_movement_serials_stock_movement_id_foreign` FOREIGN KEY (`stock_movement_id`) REFERENCES `stock_movements` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `stock_movement_serials_stock_serial_id_foreign` FOREIGN KEY (`stock_serial_id`) REFERENCES `stock_serials` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `stock_movements`;
@@ -29914,3 +29934,5 @@ INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1154,'2027_05_06_1
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1155,'2027_05_07_100000_add_conversion_and_difference_to_stock_movements',12);
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1156,'2027_05_08_100000_add_lot_bin_owner_to_stock_count_lines',13);
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1157,'2027_05_09_100000_add_blocked_from_and_installed_order_to_stock_serials',14);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1158,'2027_05_10_100000_create_stock_movement_serials_table',15);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1159,'2027_05_10_100100_add_components_to_recall_items',15);

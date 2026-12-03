@@ -85,6 +85,10 @@ celui-ci. Ensuite :
 Dans un brouillon et après un refus, les justificatifs restent supprimables. Les
 forfaits repas n'ont pas besoin de justificatif.
 
+Seuls les brouillons et les frais refusés peuvent être soumis, y compris par les
+administrateurs. Le refus groupé ignore vos propres frais et en indique la raison ;
+les autres sont refusés.
+
 ## Associer un frais à une pièce comptable
 
 Si la même dépense figure déjà comme pièce entrante en comptabilité, associez

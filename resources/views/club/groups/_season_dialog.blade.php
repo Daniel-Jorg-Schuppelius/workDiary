@@ -8,7 +8,7 @@
 --}}
 {{-- Saison anlegen (in #entry-modal geladen). Variablen: $latest (ClubSeason|null) als Vorschlag für die nächste Saison. --}}
 @php
-    $suggestStart = $latest ? $latest->ends_on->addDay() : \Carbon\CarbonImmutable::today()->month(7)->day(1);
+    $suggestStart = $latest ? $latest->ends_on->addDay() : \App\Support\Tz::today()->month(7)->day(1);
     $suggestEnd = $suggestStart->addYear()->subDay();
     $suggestName = $suggestStart->format('Y') . '/' . $suggestEnd->format('y');
 @endphp

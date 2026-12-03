@@ -27,6 +27,7 @@ use App\Rules\ExistsInCurrentOrganization;
 use App\Services\AssetFinance\AssetFinanceService;
 use App\Services\Document\{ContractTextAnalyzer, DocumentTextExtractor};
 use App\Support\{ErrorText, Sqid};
+use App\Support\Tz;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Support\Facades\Gate;
@@ -58,14 +59,14 @@ class AssetFinanceContractController extends Controller {
                 ->when($statusFilter !== null, fn($q) => $q->where('status', $statusFilter))
                 ->when($kindFilter !== null, fn($q) => $q->where('kind', $kindFilter))
                 ->when($show !== '', fn($q) => $q->open())
-                ->when($show === 'ending_soon', fn($q) => $q->whereNotNull('ends_on')->where('ends_on', '<', \App\Support\Query\DateRange::dayAfter(now()->addMonths(6))))
+                ->when($show === 'ending_soon', fn($q) => $q->whereNotNull('ends_on')->where('ends_on', '<', \App\Support\Query\DateRange::dayAfter(Tz::today()->addMonths(6))))
                 ->orderByDesc('id')
                 ->paginate(25)
                 ->withQueryString(),
             'openCount' => AssetFinanceContract::query()->open()->count(),
             'endingSoonCount' => AssetFinanceContract::query()->open()
                 ->whereNotNull('ends_on')
-                ->whereDate('ends_on', '<=', now()->addMonths(6)->toDateString())
+                ->whereDate('ends_on', '<=', Tz::today()->addMonths(6)->toDateString())
                 ->count(),
         ]);
     }

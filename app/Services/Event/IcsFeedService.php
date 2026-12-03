@@ -18,6 +18,7 @@ use App\Models\Calendar\{AppointmentRequest, Event};
 use App\Models\Platform\{Organization, User};
 use App\Models\Schedule\ScheduledShift;
 use App\Services\Calendar\CalendarEventService;
+use App\Support\Tz;
 use Carbon\CarbonImmutable;
 use DateTimeZone;
 use Spatie\IcalendarGenerator\Components\{Calendar, Event as IcsEvent};
@@ -89,7 +90,7 @@ class IcsFeedService {
         $vacations = Vacation::query()
             ->where('user_id', $user->id)
             ->where('status', VacationStatus::Approved->value)
-            ->where('end_date', '>=', CarbonImmutable::now()->subYear()->toDateString())
+            ->where('end_date', '>=', Tz::today()->subYear()->toDateString())
             ->orderBy('start_date')
             ->get();
 
@@ -107,7 +108,7 @@ class IcsFeedService {
         $shifts = ScheduledShift::query()
             ->with('shiftType')
             ->where('user_id', $user->id)
-            ->where('date', '>=', CarbonImmutable::now()->subMonths(2)->toDateString())
+            ->where('date', '>=', Tz::today()->subMonths(2)->toDateString())
             ->orderBy('date')
             ->get();
 

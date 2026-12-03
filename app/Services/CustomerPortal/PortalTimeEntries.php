@@ -15,6 +15,7 @@ namespace App\Services\CustomerPortal;
 use App\Models\Customer\Customer;
 use App\Models\Time\TimeEntry;
 use App\Support\Query\DateRange;
+use App\Support\Tz;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
@@ -64,7 +65,7 @@ final class PortalTimeEntries {
             return null;
         }
 
-        return CarbonImmutable::now()->startOfYear()->subYears($years - 1);
+        return Tz::today()->startOfYear()->subYears($years - 1);
     }
 
     /**

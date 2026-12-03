@@ -18,7 +18,7 @@ use App\Models\Knowledge\KnowledgePage;
 use App\Models\Platform\{Organization, User};
 use App\Services\WorkQueue\Contracts\WorkItemSource;
 use App\Services\WorkQueue\Dto\WorkItem;
-use App\Support\CarbonFmt;
+use App\Support\{CarbonFmt, Tz};
 use App\Support\Query\DateRange;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -54,7 +54,7 @@ final class KnowledgeReviewWorkItemSource implements WorkItemSource {
     }
 
     public function items(User $viewer, Organization $organization): iterable {
-        $today = CarbonImmutable::today();
+        $today = Tz::today();
         $pages = KnowledgePage::query()
             ->where('organization_id', $organization->id)
             ->where('owner_user_id', $viewer->id)

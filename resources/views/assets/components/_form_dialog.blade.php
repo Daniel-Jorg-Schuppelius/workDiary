@@ -58,7 +58,7 @@
                        :hint="__('asset.components.serial_no_hint')" />
         <x-input-field name="installed_on" type="date"
                        :label="__('asset.components.column.installed_on')"
-                       :value="old('installed_on', now()->toDateString())" />
+                       :value="old('installed_on', \App\Support\Tz::today()->toDateString())" />
         <x-input-field name="replace_interval_months" type="number" min="1" max="600"
                        :label="__('asset.components.column.interval')"
                        :value="old('replace_interval_months', '')"

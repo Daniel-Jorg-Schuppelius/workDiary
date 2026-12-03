@@ -246,7 +246,7 @@ return [
     ],
     'flash' => [
         'suggestion_created' => 'Suggerimento IA creato — verifichi e applichi o scarti.',
-        'suggestions_queued' => ':count suggerimenti vengono creati in background e appariranno qui al termine.',
+        'suggestions_queued' => ':count suggerimento viene creato in background e apparirà qui al termine.|:count suggerimenti vengono creati in background e appariranno qui al termine.',
         'suggestions_aborted' => ':count suggerimenti creati, poi interrotto: :error',
         'suggestion_accepted' => 'Suggerimento applicato.',
         'suggestion_rejected' => 'Suggerimento scartato.',

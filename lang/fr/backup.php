@@ -52,7 +52,7 @@ return [
     'value' => [
         'hours' => ':n h',
         'minutes' => ':n min',
-        'days_ago' => 'il y a :n jours',
+        'days_ago' => 'il y a :n jour|il y a :n jours',
     ],
 
     'action' => [

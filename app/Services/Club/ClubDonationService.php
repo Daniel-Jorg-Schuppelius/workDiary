@@ -16,6 +16,7 @@ use App\Enums\Club\{ClubDonationKind, ClubDonationReceiptKind};
 use App\Models\Club\{ClubDonation, ClubDonationReceipt, ClubMember};
 use App\Models\Platform\{Organization, User};
 use App\Services\Concerns\AssignsSequentialNo;
+use App\Support\Tz;
 use CommonToolkit\Enums\CurrencyCode;
 use CommonToolkit\Helper\Data\{NumberHelper, StringHelper};
 use CommonToolkit\ValueObjects\Money;
@@ -160,7 +161,7 @@ class ClubDonationService {
                 'exemption_snapshot' => $exemption,
                 'total_amount' => Money::sum($locked->map(static fn (ClubDonation $donation): Money => $donation->amount)->all(), CurrencyCode::Euro),
                 'currency' => CurrencyCode::Euro,
-                'issued_on' => now()->toDateString(),
+                'issued_on' => Tz::today()->toDateString(),
                 'created_by' => $actor->id,
             ]);
             foreach ($locked as $donation) {

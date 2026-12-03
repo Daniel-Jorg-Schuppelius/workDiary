@@ -98,6 +98,22 @@ final class ManufacturingStaleModelTest extends TestCase {
         $this->assertSame(['30.0000', '0.0000'], [$this->balance(StockState::Physical), $this->balance(StockState::Reserved)]);
     }
 
+    /** MVP-1926: ein schon gelesenes Wertobjekt (Ist-Kosten) überlebte das gesperrte Neulesen. */
+    public function test_a_cost_that_was_already_read_does_not_survive_the_locked_reread(): void {
+        app(ValuationService::class)->receipt($this->materialVariant, $this->warehouse, '40', '3.00');
+        $order = $this->releasedOrder();
+        $this->link->consume($order->materials()->firstOrFail(), '2');
+        $stale = $order->materials()->firstOrFail();
+        $this->assertSame('6.0000', $stale->actual_cost?->getAmount());
+        $this->link->consume($order->materials()->firstOrFail(), '2');
+
+        $this->link->consume($stale, '2');
+
+        // 6 × 3,00 = 18,00; vorher 12,00.
+        $fresh = ManufacturingOrderMaterial::query()->findOrFail($stale->id);
+        $this->assertSame(['6.0000', '18.0000'], [$fresh->consumed_qty, $fresh->actual_cost?->getAmount()]);
+    }
+
     public function test_stale_material_does_not_fulfil_a_linked_reservation_twice(): void {
         // Freigabe ohne Bestand: der Auftrag hat danach keine eigene Reservierung.
         $order = $this->releasedOrder();

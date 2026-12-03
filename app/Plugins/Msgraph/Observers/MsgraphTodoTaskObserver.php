@@ -17,6 +17,7 @@ use App\Models\Project\Task;
 use App\Plugins\Msgraph\Models\{MsgraphTaskConnection, MsgraphTaskListLink};
 use App\Plugins\Msgraph\MsgraphPlugin;
 use App\Plugins\Msgraph\Services\{MsgraphOutboxDispatcher, MsgraphTodoSyncService};
+use App\Plugins\Support\PluginTenantGate;
 use App\Services\Integration\IntegrationOutboxService;
 
 /**
@@ -111,7 +112,8 @@ class MsgraphTodoTaskObserver {
             ->where('organization_id', $task->organization_id)
             ->first();
 
-        return $connection instanceof MsgraphTaskConnection && $connection->isActive();
+        return $connection instanceof MsgraphTaskConnection && $connection->isActive()
+            && ! PluginTenantGate::switchedOff(MsgraphPlugin::ID, (int) $task->organization_id);
     }
 
     /** Aktive, exportierende Listen-Zuordnung der Aufgabe, sonst null. */

@@ -111,6 +111,7 @@ return [
         'pcvisit_id' => 'pcvisit computer ID',
     ],
     'outbox' => [
+        'badge' => 'Failed transfer',
         'status' => [
             'pending' => 'Pending',
             'processing' => 'Processing',
@@ -375,7 +376,7 @@ return [
             'subtitle' => ':source_project → :project',
             'hint' => 'The preview shows the open tasks from :provider and what the first sync would do with them. Nothing is saved until you confirm the import.',
             'confirm' => 'Confirm import',
-            'confirm_question' => 'Confirm import? The sync creates :count open tasks and keeps them up to date afterwards.',
+            'confirm_question' => 'Confirm import? The sync creates :count open task and keeps it up to date afterwards.|Confirm import? The sync creates :count open tasks and keeps them up to date afterwards.',
             'col' => [
                 'remote' => ':provider task',
                 'action' => 'On sync',
@@ -431,7 +432,7 @@ return [
             'inventory_link' => 'Switch stock management',
             'open_conflicts' => ':count open',
             'changed' => 'Data ownership updated.',
-            'changed_conflicts' => 'Data ownership updated. :count open conflicts remain in the integration inbox.',
+            'changed_conflicts' => 'Data ownership updated. :count open conflict remains in the integration inbox.|Data ownership updated. :count open conflicts remain in the integration inbox.',
             'invalid_owner' => 'This system cannot write this area.',
             'hint_conflicts' => 'When you switch, open conflicts stay in the integration inbox. If the new lead allows the write path, the next sync closes them itself; otherwise take them over or discard them there.',
         ],

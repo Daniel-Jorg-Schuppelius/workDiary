@@ -226,7 +226,7 @@ class ExpiryScanner {
                 params: [
                     'kind' => 'API-Token',
                     'name' => (string) $row->name,
-                    'date' => CarbonImmutable::parse((string) $row->expires_at)->toDateString(),
+                    'date' => Tz::day(CarbonImmutable::parse((string) $row->expires_at))->toDateString(),
                 ],
                 organizationId: (int) $row->organization_id,
             ))

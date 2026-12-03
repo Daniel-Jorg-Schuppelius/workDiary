@@ -21,6 +21,7 @@ use App\Services\Delegation\Contracts\DelegableWork;
 use App\Services\WorkQueue\Contracts\WorkItemSource;
 use App\Services\WorkQueue\Dto\WorkItem;
 use App\Support\Query\DateRange;
+use App\Support\Tz;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Gate;
@@ -52,7 +53,7 @@ final class CustomerDeadlineWorkItemSource implements DelegableWork, WorkItemSou
 
     public function items(User $viewer, Organization $organization): iterable {
         $gate = Gate::forUser($viewer);
-        $until = CarbonImmutable::today()->endOfWeek(CarbonImmutable::SUNDAY);
+        $until = Tz::today()->endOfWeek(CarbonImmutable::SUNDAY);
         $deadlines = $this->assigned($viewer, (int) $organization->id)
             ->where('due_on', '<', DateRange::dayAfter($until))
             ->with('customer:id,name')

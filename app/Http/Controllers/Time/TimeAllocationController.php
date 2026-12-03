@@ -13,7 +13,7 @@ namespace App\Http\Controllers\Time;
 use App\Http\Controllers\Controller;
 use App\Models\Time\{TimeAllocation, TimeEntry};
 use App\Services\Timekeeping\TimeAllocationService;
-use App\Support\Sqid;
+use App\Support\{Sqid, Tz};
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
@@ -109,7 +109,7 @@ class TimeAllocationController extends Controller {
         }
 
         // P2: freie Mandanten-Dimensionen — je aktiviertem Typ eine Gruppe.
-        $today = now();
+        $today = Tz::today();
         $types = \App\Models\Time\TimeDimensionType::query()
             ->where('enabled', true)
             ->with('values')

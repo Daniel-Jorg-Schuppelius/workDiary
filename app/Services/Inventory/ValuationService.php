@@ -15,7 +15,8 @@ namespace App\Services\Inventory;
 use App\Contracts\Inventory\InventoryValuationStrategy;
 use App\Enums\Inventory\{OwnershipType, StockMovementType, StockState, ValuationMethod};
 use App\Models\Article\ArticleVariant;
-use App\Models\Inventory\{StockLot, StockMovement, StockValuation, Warehouse, WarehouseBin};
+use App\Models\Inventory\{StockLot, StockMovement, StockSerial, StockValuation, Warehouse, WarehouseBin};
+use App\Support\Database\DeadlockRetry;
 use App\Support\DecimalQty;
 use CommonToolkit\Enums\{CurrencyCode, RoundingMode};
 use CommonToolkit\Helper\Data\NumberHelper;
@@ -65,11 +66,11 @@ class ValuationService implements InventoryValuationStrategy {
     }
 
     /** Wareneingang mit Einzelkosten: aktualisiert den gleitenden Durchschnitt; die Charge steht nur an der Bewegung. */
-    public function receipt(ArticleVariant $variant, Warehouse $warehouse, string $qty, string $unitCost, string $currency = 'EUR', ?int $actorUserId = null, ?Model $source = null, ?EnteredQuantity $entered = null, ?WarehouseBin $bin = null, StockMovementType $type = StockMovementType::Receipt, ?StockLot $lot = null, ?ReceiptConversion $conversion = null): StockMovement {
+    public function receipt(ArticleVariant $variant, Warehouse $warehouse, string $qty, string $unitCost, string $currency = 'EUR', ?int $actorUserId = null, ?Model $source = null, ?EnteredQuantity $entered = null, ?WarehouseBin $bin = null, StockMovementType $type = StockMovementType::Receipt, ?StockLot $lot = null, ?ReceiptConversion $conversion = null, ?StockSerial $serial = null): StockMovement {
         $qty = DecimalQty::positive($qty);
         $unitCost = DecimalQty::positive($unitCost);
 
-        return DB::transaction(function () use ($variant, $warehouse, $qty, $unitCost, $currency, $actorUserId, $source, $entered, $bin, $type, $lot, $conversion): StockMovement {
+        return DB::transaction(function () use ($variant, $warehouse, $qty, $unitCost, $currency, $actorUserId, $source, $entered, $bin, $type, $lot, $conversion, $serial): StockMovement {
             // Bestand vor Buch wie bei der Entnahme (MVP-1738), sonst verklemmen sich Eingang und Abgang.
             $this->ledger->availableForUpdate($variant, $warehouse);
             $addValue = NumberHelper::multiplyPrecise($qty, $unitCost, self::SCALE, RoundingMode::HalfUp);
@@ -90,11 +91,12 @@ class ValuationService implements InventoryValuationStrategy {
                 costTotal: $addValue,
                 currency: $currency,
                 stockLotId: $lot?->id,
+                stockSerialId: $serial?->id,
                 bin: $bin,
                 conversion: $conversion,
                 valuationDifference: $difference,
             ));
-        });
+        }, DeadlockRetry::ATTEMPTS);
     }
 
     public function bookCurrency(ArticleVariant $variant, Warehouse $warehouse): ?CurrencyCode {
@@ -147,10 +149,14 @@ class ValuationService implements InventoryValuationStrategy {
             if ($earlier instanceof StockMovement) {
                 return $earlier;
             }
-            $difference = $this->addToBook($variant, $warehouse, $qty, $addValue, $unitCost, $currency);
 
-            return $this->lots->holdArrival($lot, fn (): StockMovement => $this->ledger->post($posting->withValuationDifference($difference)));
-        });
+            // Sperrfolge Bestand → Charge → Buch (MVP-1926).
+            return $this->lots->holdArrival($lot, function () use ($variant, $warehouse, $qty, $addValue, $unitCost, $currency, $posting): StockMovement {
+                $difference = $this->addToBook($variant, $warehouse, $qty, $addValue, $unitCost, $currency);
+
+                return $this->ledger->post($posting->withValuationDifference($difference));
+            });
+        }, DeadlockRetry::ATTEMPTS);
     }
 
     /**
@@ -205,7 +211,7 @@ class ValuationService implements InventoryValuationStrategy {
             }
 
             return $leaving;
-        });
+        }, DeadlockRetry::ATTEMPTS);
     }
 
     /**
@@ -216,14 +222,13 @@ class ValuationService implements InventoryValuationStrategy {
         $posting->assertValuedStock();
 
         return DB::transaction(function () use ($posting, $unitCost): StockMovement {
+            $variant = $posting->variant;
+            $warehouse = $posting->warehouse;
+            $this->ledger->availableForUpdate($variant, $warehouse);
             $earlier = $this->ledger->posted($posting);
             if ($earlier instanceof StockMovement) {
                 return $earlier;
             }
-
-            $variant = $posting->variant;
-            $warehouse = $posting->warehouse;
-            $this->ledger->availableForUpdate($variant, $warehouse);
             $qty = DecimalQty::positive($posting->signedQty);
             if (NumberHelper::isPositivePrecise($posting->signedQty, self::SCALE)) {
                 $unit = $unitCost?->withScale(self::SCALE)->getAmount() ?? '0';
@@ -237,7 +242,7 @@ class ValuationService implements InventoryValuationStrategy {
             $cost = $this->takeFromBook($variant, $warehouse, $qty);
 
             return $this->ledger->post($posting->withCost($cost['unit'], $cost['total'], $cost['currency']));
-        });
+        }, DeadlockRetry::ATTEMPTS);
     }
 
     /** Fehlende Menge geht zum Stückwert ins Buch wie ein Eingang, nur ohne Bewegung (MVP-1736). */

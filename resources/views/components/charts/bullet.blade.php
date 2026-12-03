@@ -124,8 +124,8 @@
                         {{ $point['x'] }}
                     @endif
                 </td>
-                <td class="text-right tabular-nums">{{ $point['y'] }}</td>
-                <td class="text-right tabular-nums">{{ $target ?? '—' }}</td>
+                <td class="text-right tabular-nums">{{ \App\Support\ChartBucket::number($point['y']) }}</td>
+                <td class="text-right tabular-nums">{{ \App\Support\ChartBucket::number($target ?? '—') }}</td>
                 <td class="text-right tabular-nums">{{ $target ? round((float) $point['y'] / (float) $target * 100) . '%' : '—' }}</td>
             </tr>
         @endforeach

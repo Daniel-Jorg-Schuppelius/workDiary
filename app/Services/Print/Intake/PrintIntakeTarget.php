@@ -24,7 +24,7 @@ use App\Services\Customer\Dto\IntakeStage;
 use App\Services\Licensing\FeatureFlagResolver;
 use App\Services\Print\Contracts\ProductionOrderFactory;
 use App\Services\Print\PrintOrderService;
-use App\Support\Sqid;
+use App\Support\{Sqid, Tz};
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
@@ -85,7 +85,7 @@ class PrintIntakeTarget implements IntakeHandoverTarget {
             'unit' => ['required', 'string', 'max:16'],
             'due_at' => ['nullable', 'date'],
             'output_kind' => ['required', 'string', 'in:' . implode(',', PrintOutputKind::values())],
-            'files_retain_until' => ['nullable', 'date', 'after:today'],
+            'files_retain_until' => ['nullable', 'date', 'after:' . Tz::today()->toDateString()],
             'production_file' => ['nullable', 'string', 'max:64'],
         ];
     }

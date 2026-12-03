@@ -17,6 +17,7 @@ use App\Models\Platform\User;
 use App\Services\Finance\{BankImportException, BankImportService};
 use App\Services\Finance\Ebics\Contracts\EbicsGateway;
 use App\Services\Finance\Ebics\Exceptions\EbicsException;
+use App\Support\Tz;
 use Carbon\CarbonImmutable;
 use Throwable;
 
@@ -39,7 +40,7 @@ class EbicsStatementService {
         if (! $connection->isActive()) {
             throw new EbicsException('not_active');
         }
-        $today = CarbonImmutable::today();
+        $today = Tz::today($connection->organization);
         $from = $connection->statements_until !== null
             ? CarbonImmutable::parse($connection->statements_until)->addDay()
             : $today->subDays(self::MAX_DAYS_BACK);

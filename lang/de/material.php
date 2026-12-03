@@ -16,7 +16,7 @@ return [
         'hint' => 'Über den Artikel ordnet die Lieferantenauswertung den Verbrauch einem Lieferanten zu.',
         'link' => 'Artikel zuordnen',
         'link_hint' => 'Materialien ohne Artikel über gleiche SKU bzw. Artikelnummer zuordnen; mehrdeutige Treffer bleiben offen.',
-        'linked' => ':count Materialien einem Artikel zugeordnet.',
+        'linked' => ':count Material einem Artikel zugeordnet.|:count Materialien einem Artikel zugeordnet.',
     ],
     'stock' => [
         'insufficient' => 'Im Lager „:warehouse“ sind nur :available :unit verfügbar. Für einen Abgang in den Negativbestand „Negativen Bestand zulassen“ wählen.',

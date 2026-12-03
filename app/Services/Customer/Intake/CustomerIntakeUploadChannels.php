@@ -19,6 +19,7 @@ use App\Modules\ModuleRegistry;
 use App\Services\Attachments\FileAttacher;
 use App\Services\Customer\Contracts\IntakeUploadChannel;
 use App\Services\Customer\Dto\IntakeRemoteFile;
+use App\Support\Tz;
 use Carbon\CarbonImmutable;
 use CommonToolkit\Helper\FileSystem\File;
 use CommonToolkit\ValueObjects\ByteSize;
@@ -85,7 +86,7 @@ class CustomerIntakeUploadChannels {
 
         $organization = Organization::query()->withoutGlobalScopes()->findOrFail($intake->organization_id);
         $password = Str::password(16, symbols: false);
-        $expiresAt = CarbonImmutable::now()->addDays(max(1, $channel->linkLifetimeDays($organization)))->endOfDay();
+        $expiresAt = CarbonImmutable::now(Tz::ofOrganization($organization))->addDays(max(1, $channel->linkLifetimeDays($organization)))->endOfDay()->utc();
         try {
             $data = $channel->createLink($intake, $password, $expiresAt);
         } catch (Throwable $e) {

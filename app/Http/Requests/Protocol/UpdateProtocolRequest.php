@@ -14,12 +14,19 @@ namespace App\Http\Requests\Protocol;
 
 use App\Enums\Protocol\{ProtocolType, ProtocolVisibility};
 use App\Http\Requests\BaseFormRequest;
+use App\Http\Requests\Concerns\ParsesOrgLocalDateTimes;
 
 /**
  * Validierung für die Teil-Aktualisierung eines Protokolls (alle Felder
  * `sometimes`). Berechtigung trägt der Controller (ProtocolPolicy).
  */
 class UpdateProtocolRequest extends BaseFormRequest {
+    use ParsesOrgLocalDateTimes;
+
+    protected function prepareForValidation(): void {
+        $this->mergeOrgLocalToUtc(['occurred_at']);
+    }
+
     /** @return array<string, mixed> */
     public function rules(): array {
         return [

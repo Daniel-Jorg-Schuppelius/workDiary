@@ -68,7 +68,7 @@
     <div class="right">
         <h1>{{ $level <= 1 ? __('Zahlungserinnerung') : __(':level. Mahnung', ['level' => $level]) }}</h1>
         {{ __('zur Rechnung :nr', ['nr' => $invoice->number]) }}<br>
-        {{ __('Datum') }}: {{ now()->fdate() }}<br>
+        {{ __('Datum') }}: {{ \App\Support\Tz::today($invoice->organization)->fdate() }}<br>
         @if ($payUntil !== null)
             <strong>{{ __('Zahlbar bis') }}: {{ $payUntil->fdate() }}</strong><br>
         @endif
@@ -95,7 +95,7 @@
     <tbody>
         <tr>
             <td>{{ $invoice->number }}</td>
-            <td>{{ optional($invoice->issued_on ?? $invoice->created_at)->fdate() }}</td>
+            <td>{{ optional($invoice->issued_on ?? $invoice->created_at?->orgTz())->fdate() }}</td>
             <td>{{ optional($invoice->due_on)->fdate() ?? '—' }}</td>
             <td class="num">{{ $fmt($openAmount) }} {{ $invoice->currency->value }}</td>
         </tr>

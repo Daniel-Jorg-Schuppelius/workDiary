@@ -18,6 +18,7 @@ return [
     'secret_hint' => 'Password and API key are stored encrypted and never shown again. Leave them blank when editing to keep the stored values.',
     'connections_heading' => 'Existing connections',
     'no_connections' => 'No carrier connection configured yet.',
+    'carrier_switched_off' => 'The plugin :carrier is switched off. Switch it on before creating labels or tracking shipments.',
 
     'field' => [
         'carrier' => 'Carrier',

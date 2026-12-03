@@ -68,7 +68,7 @@
                     <td>
                         {{ $item->due_date?->fdate() ?? '—' }}
                         @if (($item->ageInDays() ?? 0) > 0)
-                            <x-status-badge tone="error" size="xs" class="ml-1">{{ __('accounting.open_items.overdue_days', ['days' => $item->ageInDays()]) }}</x-status-badge>
+                            <x-status-badge tone="error" size="xs" class="ml-1">{{ trans_choice('accounting.open_items.overdue_days', $item->ageInDays(), ['days' => $item->ageInDays()]) }}</x-status-badge>
                         @endif
                     </td>
                     <td class="text-right font-mono">{{ $item->original_amount?->format() }}</td>

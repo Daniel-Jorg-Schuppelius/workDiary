@@ -246,7 +246,7 @@ return [
     ],
     'flash' => [
         'suggestion_created' => 'AI suggestion created — please review and apply or discard.',
-        'suggestions_queued' => ':count suggestions are being created in the background and will appear here when done.',
+        'suggestions_queued' => ':count suggestion is being created in the background and will appear here when done.|:count suggestions are being created in the background and will appear here when done.',
         'suggestions_aborted' => ':count suggestions created, then stopped: :error',
         'suggestion_accepted' => 'Suggestion applied.',
         'suggestion_rejected' => 'Suggestion discarded.',

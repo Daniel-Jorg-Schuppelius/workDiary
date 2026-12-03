@@ -79,3 +79,10 @@ Riesgos: un plugin desactivado detiene su sincronización: las
 importaciones/exportaciones y las comprobaciones de salud quedan en
 pausa hasta que se reactive. Compruebe el estado de salud después de
 cada cambio de configuración.
+
+Un complemento desactivado no recoge ni envía nada, tampoco cuando lo avisan desde
+fuera: la entrada de documentos en la nube y el buzón de Microsoft 365 esperan, los
+envíos no se siguen y los cambios no salen. Tras activarlo, la siguiente ejecución
+recupera documentos y correos desde el estado anterior. Si una transferencia ya
+estaba en cola, aparece como **Transferencia fallida** en la bandeja de
+conciliación; allí puede enviarla de nuevo.

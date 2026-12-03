@@ -14,6 +14,7 @@ use App\Exceptions\{ProcedureSecondPersonException, ProcedureStepBlockedExceptio
 use App\Models\Hr\{Qualification, UserQualification};
 use App\Models\Platform\User;
 use App\Services\Procedure\{ProcedureExecutionService, SecondPersonGate};
+use App\Support\Tz;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Procedure\Concerns\BuildsProcedureRuns;
 use Tests\TestCase;
@@ -31,13 +32,13 @@ class ProcedureQualificationTest extends TestCase {
 
         $this->assertSame(ProcedureStepBlockedException::REASON_MISSING_QUALIFICATION, $execution->blockReasonFor($step, $lead));
 
-        $held = $this->grant($lead, 'efk', now()->subYear(), now()->subDay());
+        $held = $this->grant($lead, 'efk', Tz::today()->subYear(), Tz::today()->subDay());
         $this->assertSame(ProcedureStepBlockedException::REASON_MISSING_QUALIFICATION, $execution->blockReasonFor($step, $lead), 'abgelaufen');
 
-        $held->update(['valid_from' => now()->addDay(), 'valid_until' => null]);
+        $held->update(['valid_from' => Tz::today()->addDay(), 'valid_until' => null]);
         $this->assertSame(ProcedureStepBlockedException::REASON_MISSING_QUALIFICATION, $execution->blockReasonFor($step, $lead), 'noch nicht gültig');
 
-        $held->update(['valid_from' => now()->subDay(), 'valid_until' => now()->addMonth()]);
+        $held->update(['valid_from' => Tz::today()->subDay(), 'valid_until' => Tz::today()->addMonth()]);
         $this->assertNull($execution->blockReasonFor($step, $lead));
 
         // Die Qualifikation einer anderen Organisation mit demselben Kürzel zählt nicht.

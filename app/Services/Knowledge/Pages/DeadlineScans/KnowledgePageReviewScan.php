@@ -20,7 +20,7 @@ use App\Models\Scopes\OrganizationScope;
 use App\Services\Knowledge\Pages\KnowledgePageService;
 use App\Services\Notification\DeadlineScans\{AbstractDeadlineScan, DeadlineScanOptions};
 use App\Services\Notification\NotificationDispatcher;
-use App\Support\OrganizationContext;
+use App\Support\{OrganizationContext, Tz};
 use App\Support\Query\DateRange;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -50,7 +50,7 @@ final class KnowledgePageReviewScan extends AbstractDeadlineScan {
     public function run(NotificationDispatcher $dispatcher, DeadlineScanOptions $options): int {
         $this->expire();
 
-        $today = CarbonImmutable::today();
+        $today = Tz::today();
         $organizationIds = $this->due($today)->distinct()->pluck('organization_id');
         $sent = 0;
         foreach (Organization::query()->whereIn('id', $organizationIds)->orderBy('id')->get() as $organization) {
@@ -67,7 +67,7 @@ final class KnowledgePageReviewScan extends AbstractDeadlineScan {
         KnowledgePage::query()->withoutGlobalScope(OrganizationScope::class)
             ->where('status', KnowledgePageStatus::Valid->value)
             ->whereNotNull('valid_until')
-            ->where('valid_until', '<', DateRange::day(CarbonImmutable::today()->toDateString()))
+            ->where('valid_until', '<', DateRange::day(Tz::today()->toDateString()))
             ->orderBy('id')
             ->each(function (KnowledgePage $page): void {
                 if ($this->moduleActiveFor((int) $page->organization_id)) {

@@ -28,7 +28,7 @@ return [
     'any' => 'Tous',
     'form_hint' => 'La tournée reprend toutes les obligations de contrôle actives échues à cette date. Les échéances ultérieures ne sont pas ajoutées.',
     'empty' => 'Aucun contrôle n\'est dû à cette date pour cette sélection.',
-    'opened' => 'Tournée créée avec :count contrôles.',
+    'opened' => 'Tournée créée avec :count contrôle.|Tournée créée avec :count contrôles.',
     'scan' => 'Scanner l\'objet',
     'scan_submit' => 'Ouvrir',
     'scan_unknown' => 'Code d\'objet inconnu.',

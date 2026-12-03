@@ -20,8 +20,9 @@ use App\Models\Inventory\{StockDelivery, Warehouse};
 use App\Models\Manufacturing\ManufacturingOrder;
 use App\Models\Platform\Organization;
 use App\Services\Billing\{BillingModeResolver, DeliveryNoteService};
-use App\Services\Inventory\{ExternalStockMirror, InventoryLedger, InventoryValuationManager, SerialService};
+use App\Services\Inventory\{ExternalStockMirror, InventoryLedger, InventoryValuationManager, SerialMovements, SerialService};
 use App\Services\Numbering\NumberSequenceService;
+use App\Support\Database\DeadlockRetry;
 use App\Support\DecimalQty;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -123,12 +124,13 @@ class DeliveryService {
                 }
             }
 
+            app(SerialMovements::class)->assign($issue, $serials);
             foreach ($serials as $serial) {
                 $serialService->ship($serial, $delivery, $customer);
             }
 
             return $delivery;
-        });
+        }, DeadlockRetry::ATTEMPTS);
     }
 
     /** Setzt das Faktura-Ergebnis – unabhängig vom (bereits erfolgten) Lagerstatus. */

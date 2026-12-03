@@ -16,6 +16,7 @@ use App\Enums\Warranty\{WarrantyBasis, WarrantySide, WarrantyStatus};
 use App\Models\Platform\User;
 use App\Models\Protocol\Protocol;
 use App\Models\Warranty\WarrantyPeriod;
+use App\Support\Tz;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -46,7 +47,7 @@ class WarrantyService {
     ): WarrantyPeriod {
         // occurred_at ist am Protokoll gesetzt; der Abnahmetag ist der
         // Fristbeginn — nicht Rechnung oder Fertigstellung.
-        $start = CarbonImmutable::parse($protocol->occurred_at->toDateString());
+        $start = Tz::day($protocol->occurred_at, $protocol->organization);
 
         return $this->create($side, $basis, $start->toDateString(), $endsOn, $overrideReason, $actor, $attributes + [
             'protocol_id' => $protocol->id,
@@ -179,7 +180,7 @@ class WarrantyService {
             }
         }
 
-        $threshold = CarbonImmutable::today()->addDays($leadDays)->toDateString();
+        $threshold = Tz::today()->addDays($leadDays)->toDateString();
 
         return $open
             ->where('side', WarrantySide::Claimable)

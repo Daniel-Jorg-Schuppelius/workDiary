@@ -33,9 +33,10 @@ export const initSubmitBusy = () => {
             return;
         }
         const submitter = event.submitter instanceof HTMLElement ? event.submitter : null;
+        // Attribut statt `form.method`: ein Feld namens „method“ verdeckt die Eigenschaft.
         // Erst nach allen anderen Handlern entscheiden: fängt einer das Absenden ab, bleibt die Schaltfläche frei.
         window.setTimeout(() => {
-            if (event.defaultPrevented || form.method.toLowerCase() === "get" || form.hasAttribute("data-no-busy")) return;
+            if (event.defaultPrevented || (form.getAttribute("method") ?? "get").toLowerCase() === "get" || form.hasAttribute("data-no-busy")) return;
             if (form.target !== "" && form.target !== "_self") return;
             form.dataset.submitting = "1";
             const button = submitter ?? form.querySelector('button[type="submit"]');

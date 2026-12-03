@@ -16,6 +16,7 @@ use App\Enums\Invoicing\InvoiceStatus;
 use App\Plugins\Lexoffice\LexofficePlugin;
 use App\Plugins\Lexoffice\Models\{LexofficeVoucher, LexofficeVoucherLine};
 use App\Services\Sales\Contracts\CommissionDocument;
+use App\Support\Tz;
 use CommonToolkit\Enums\CurrencyCode;
 use CommonToolkit\ValueObjects\{Decimal, Money};
 use Illuminate\Support\Carbon;
@@ -120,11 +121,11 @@ final class LexofficeCommissionDocument implements CommissionDocument {
     public function earnedOn(): Carbon {
         // Ohne Zahldatum aus der Payments-Anreicherung zählt der Tag, an dem
         // der Sync den Wechsel sieht — nie das alte Belegdatum (geschlossene Perioden).
-        return $this->voucher->paid_date !== null ? $this->voucher->paid_date->copy()->startOfDay() : Carbon::today();
+        return $this->voucher->paid_date !== null ? $this->voucher->paid_date->copy()->startOfDay() : Carbon::instance(Tz::today($this->voucher->organization));
     }
 
     public function cancelledOn(): ?Carbon {
-        return $this->voucher->voucher_status === 'voided' ? Carbon::today() : null;
+        return $this->voucher->voucher_status === 'voided' ? Carbon::instance(Tz::today($this->voucher->organization)) : null;
     }
 
     public function isReducing(): bool {

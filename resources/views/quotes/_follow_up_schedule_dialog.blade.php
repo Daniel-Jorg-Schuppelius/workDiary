@@ -20,9 +20,9 @@
     <p class="text-sm text-base-content/70">{{ __('quotes.follow_up.schedule_hint') }}</p>
 
     {{-- Ein überfälliger Termin wird nicht vorbelegt: Die Prüfung verlangt heute oder später. --}}
-    <x-input-field name="follow_up_at" type="date" required :min="today()->toDateString()"
+    <x-input-field name="follow_up_at" type="date" required :min="\App\Support\Tz::today()->toDateString()"
                    :label="__('quotes.follow_up.column.follow_up_at')"
-                   :value="old('follow_up_at', $quote->follow_up_at?->gte(today()) ? $quote->follow_up_at->toDateString() : '')" />
+                   :value="old('follow_up_at', $quote->follow_up_at?->gte(\App\Support\Tz::today()) ? $quote->follow_up_at->toDateString() : '')" />
     @php($owner = (int) ($quote->follow_up_user_id ?? $quote->created_by ?? 0))
     <x-select-field name="follow_up_user_id" :label="__('quotes.follow_up.owner_field')" :hint="__('quotes.follow_up.owner_hint')">
         @foreach ($followUpUsers as $followUpUser)

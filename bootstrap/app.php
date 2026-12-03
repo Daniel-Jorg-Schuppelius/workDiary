@@ -400,6 +400,19 @@ return Application::configure(basePath: dirname(__DIR__))
             return back()->withInput()->withErrors([$column => $message])->with('error', $message);
         });
 
+        // Verklemmung zweier Vorgänge, die auch die Wiederholung nicht löste (MVP-1926): nichts ist gespeichert, ein
+        // neuer Versuch hilft — Meldung statt 500. Gemeldet wird weiter.
+        $exceptions->render(function (PDOException $e, Request $request) {
+            if ($request->isMethodSafe() || ! (new \Illuminate\Database\ConcurrencyErrorDetector())->causedByConcurrencyError($e)) {
+                return null;
+            }
+            $message = (string) __('errors.busy');
+
+            return $request->expectsJson()
+                ? response()->json(['message' => $message], 503, ['Retry-After' => '1'])
+                : back()->withInput()->with('error', $message);
+        });
+
         // Datenbank nicht erreichbar (Connection refused / timeout / Auth-Fehler):
         // Zeige eine schlanke, layout-freie Fehlerseite, statt einen
         // generischen Whoops/500-Stack auszuwerfen. Wichtig: die Antwort

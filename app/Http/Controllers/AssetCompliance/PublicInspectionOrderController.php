@@ -19,7 +19,7 @@ use App\Models\AssetCompliance\AssetInspectionOrder;
 use App\Models\Platform\Organization;
 use App\Services\AssetCompliance\InspectionOrderService;
 use App\Services\Attachments\FileAttacher;
-use App\Support\OrganizationContext;
+use App\Support\{OrganizationContext, Tz};
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -45,7 +45,7 @@ class PublicInspectionOrderController extends Controller {
         $order = $this->order($token);
         $data = $request->validate([
             'offer_amount' => ['required', 'numeric', 'min:0', 'max:9999999'],
-            'offer_planned_on' => ['required', 'date', 'after_or_equal:today'],
+            'offer_planned_on' => ['required', 'date', 'after_or_equal:' . Tz::today($order->organization)->toDateString()],
             'offer_note' => ['nullable', 'string', 'max:2000'],
         ]);
         OrganizationContext::run($this->organization($order), fn () => $this->orders->offer($order, $data));
@@ -59,7 +59,7 @@ class PublicInspectionOrderController extends Controller {
         $data = $request->validate([
             'items' => ['required', 'array'],
             'items.*.result' => ['nullable', Rule::enum(AssetInspectionResult::class)],
-            'items.*.performed_on' => ['nullable', 'date', 'before_or_equal:today'],
+            'items.*.performed_on' => ['nullable', 'date', 'before_or_equal:' . Tz::today($order->organization)->toDateString()],
             'items.*.valid_until' => ['nullable', 'date'],
             'items.*.certificate_no' => ['nullable', 'string', 'max:120'],
             'items.*.note' => ['nullable', 'string', 'max:1000'],

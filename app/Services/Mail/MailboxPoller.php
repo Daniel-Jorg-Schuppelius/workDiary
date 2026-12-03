@@ -15,6 +15,7 @@ namespace App\Services\Mail;
 use App\Exceptions\MailboxFolderMissingException;
 use App\Models\Mail\EmailConnection;
 use App\Models\Platform\Organization;
+use App\Plugins\Support\PluginTenantGate;
 use CommonToolkit\Helper\FileSystem\File;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
@@ -33,10 +34,17 @@ final class MailboxPoller {
     public function __construct(
         private readonly MailboxGateway $gateway,
         private readonly MailIntakeService $intake,
+        private readonly MailboxTransports $transports,
     ) {}
 
-    /** @return array{status: 'ok'|'locked'|'failed', processed: int, created: int, error: ?string} */
+    /** @return array{status: 'ok'|'locked'|'failed'|'switched_off', processed: int, created: int, error: ?string} */
     public function poll(Organization $organization, EmailConnection $connection): array {
+        // Abgeschaltetes Plugin ist keine Störung: nichts holen, der Stand bleibt, der nächste Abruf holt nach (MVP-1931).
+        $transport = $connection->usesImap() ? null : $this->transports->get((string) $connection->transport);
+        if ($transport !== null && PluginTenantGate::switchedOff($transport->pluginId(), (int) $organization->id)) {
+            return ['status' => 'switched_off', 'processed' => 0, 'created' => 0, 'error' => null];
+        }
+
         $lock = Cache::lock('mail-poll:' . $connection->id, max(60, (int) config('mail_intake.poll.lock_seconds', 600)));
         if (! $lock->get()) {
             return ['status' => 'locked', 'processed' => 0, 'created' => 0, 'error' => null];

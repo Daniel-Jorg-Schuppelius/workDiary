@@ -18,6 +18,7 @@ use App\Http\Requests\Concerns\{ContactSatelliteFields, DecodesSqidInputs};
 use App\Models\Club\ClubMember;
 use App\Models\Platform\{Organization, User};
 use App\Rules\ExistsInCurrentOrganization;
+use App\Support\Tz;
 use Illuminate\Validation\Rule;
 
 /**
@@ -54,7 +55,7 @@ class SaveClubMemberRequest extends BaseFormRequest {
             'last_name' => ['required', 'string', 'max:120'],
             'email' => ['nullable', 'email', 'max:190'],
             'phone' => ['nullable', 'string', 'max:60'],
-            'birth_date' => ['nullable', 'date', 'before_or_equal:today'],
+            'birth_date' => ['nullable', 'date', 'before_or_equal:' . Tz::today()->toDateString()],
             'kind' => $isCreate ? ['required', 'string', Rule::enum(ClubMembershipKind::class)] : ['prohibited'],
             'joined_on' => $isCreate ? ['required', 'date'] : ['prohibited'],
             'user_id' => ['nullable', 'integer', new ExistsInCurrentOrganization('users')],

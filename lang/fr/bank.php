@@ -87,7 +87,7 @@ return [
         'file' => 'Fichier',
         'account_optional' => 'Compte bancaire (facultatif, sinon rapprochement automatique via IBAN)',
         'flash' => [
-            'imported' => ':count opérations importées.',
+            'imported' => ':count opération importée.|:count opérations importées.',
         ],
         'error' => [
             'empty' => 'Le relevé ne contient aucune opération.',

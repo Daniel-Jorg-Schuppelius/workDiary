@@ -58,13 +58,15 @@ return [
     'flash' => [
         'sent' => 'Ordine di verifica inviato a :email.',
         'decided' => 'Decisione salvata.',
-        'taken_over' => ':count registrazioni acquisite.',
+        'taken_over' => ':count registrazione acquisita.|:count registrazioni acquisite.',
+        'released' => ':count scadenza di verifica senza esito può essere pianificata di nuovo.|:count scadenze di verifica senza esito possono essere pianificate di nuovo.',
         'cancelled' => 'Ordine annullato.',
         'offered' => 'Grazie, la sua offerta è stata ricevuta.',
         'reported' => 'Grazie, i risultati sono stati ricevuti.',
     ],
     'error' => [
         'no_schedules' => 'Scelga almeno una scadenza aperta.',
+        'held' => 'La scadenza di «:asset» è già nell’ordine di verifica assegnato «:order». Annulli prima quell’ordine oppure deselezioni la scadenza.',
         'nothing_reported' => 'Indichi almeno un risultato.',
         'transition' => 'L\'ordine non può passare da «:from» a «:to».',
     ],

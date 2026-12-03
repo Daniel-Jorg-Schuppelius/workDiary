@@ -40,7 +40,7 @@
             <x-input-field name="fee" type="number" step="0.01" min="0" :label="__('Mahngebühr (optional)')"
                            :value="old('fee', $defaultFee ?? null)" placeholder="0,00" />
             <x-input-field name="pay_until" type="date" :label="__('Zahlbar bis (optional)')"
-                           :value="old('pay_until', $defaultPayUntil ?? now()->addDays(14)->toDateString())" />
+                           :value="old('pay_until', $defaultPayUntil ?? \App\Support\Tz::today()->addDays(14)->toDateString())" />
         </div>
 
         @if (($interest ?? null) !== null)

@@ -246,7 +246,7 @@ return [
     ],
     'flash' => [
         'suggestion_created' => 'Sugerencia de IA creada — revísela y aplíquela o descártela.',
-        'suggestions_queued' => ':count sugerencias se están creando en segundo plano y aparecerán aquí al terminar.',
+        'suggestions_queued' => ':count sugerencia se está creando en segundo plano y aparecerá aquí al terminar.|:count sugerencias se están creando en segundo plano y aparecerán aquí al terminar.',
         'suggestions_aborted' => ':count sugerencias creadas, luego interrumpido: :error',
         'suggestion_accepted' => 'Sugerencia aplicada.',
         'suggestion_rejected' => 'Sugerencia descartada.',

@@ -84,6 +84,9 @@ class AppServiceProvider extends ServiceProvider {
         // Warten auf die Sperre (Befund 2026-10-19, siehe MariaDbSnapshotIsolation).
         $this->app->bind('db.connector.mysql', \App\Support\Database\MySqlConnector::class);
         $this->app->bind('db.connector.mariadb', \App\Support\Database\MariaDbConnector::class);
+        // Verklemmte Transaktionen warten kurz, bevor Laravel sie wiederholt (MVP-1944).
+        \Illuminate\Database\Connection::resolverFor('mysql', static fn ($pdo, string $database, string $prefix, array $config): \App\Support\Database\MySqlConnection => new \App\Support\Database\MySqlConnection($pdo, $database, $prefix, $config));
+        \Illuminate\Database\Connection::resolverFor('mariadb', static fn ($pdo, string $database, string $prefix, array $config): \App\Support\Database\MariaDbConnection => new \App\Support\Database\MariaDbConnection($pdo, $database, $prefix, $config));
         $this->app->singleton(\App\Support\Database\DeferredObservers::class);
 
         // Wortboxen und Seitenbilder (Phase 151): Toolkit im Betrieb, Fälschung in Tests.
@@ -1203,7 +1206,7 @@ class AppServiceProvider extends ServiceProvider {
                 $range = app(DateRangeContext::class)->current();
             } catch (\Throwable $e) {
                 report($e);
-                $now = CarbonImmutable::now();
+                $now = \App\Support\Tz::today();
                 $range = [
                     'from' => $now->startOfMonth(),
                     'to' => $now->endOfMonth(),

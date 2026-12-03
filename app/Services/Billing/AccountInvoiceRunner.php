@@ -45,17 +45,18 @@ class AccountInvoiceRunner {
 
     /** @return array{created: int, skipped: int, failed: int} */
     public function runDue(?CarbonInterface $now = null): array {
-        $now = $now !== null ? Carbon::instance(Carbon::parse($now)) : Carbon::now(Tz::current());
-        $previous = $now->copy()->setTimezone(Tz::current())->startOfMonth()->subMonthNoOverflow();
+        $now = $now !== null ? Carbon::instance(Carbon::parse($now)) : Carbon::now();
 
         $result = ['created' => 0, 'skipped' => 0, 'failed' => 0];
 
         $agreements = CustomerBillingAgreement::query()
             ->where('active', true)
             ->where('mode', BillingAgreementMode::Invoice->value)
+            ->with('organization')
             ->get();
 
         foreach ($agreements as $agreement) {
+            $previous = Tz::day($now, $agreement->organization)->startOfMonth()->subMonthNoOverflow();
             try {
                 $invoice = $this->runFor($agreement, $previous->year, $previous->month);
                 $invoice !== null ? $result['created']++ : $result['skipped']++;

@@ -13,6 +13,7 @@ namespace Tests\Feature\Procurement;
 use App\Models\Platform\User;
 use App\Models\Supplier\{Supplier, SupplierCatalogItem, SupplierCatalogSource};
 use App\Services\Procurement\DatanormImportService;
+use App\Support\Tz;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Spatie\Permission\PermissionRegistrar;
@@ -276,7 +277,7 @@ final class CatalogDatanormImportTest extends TestCase {
     public function test_future_dated_prices_are_parked_and_applied_by_command(): void {
         app(DatanormImportService::class)->import($this->source, $this->datanormV4());
 
-        $validFrom = now()->addDay()->format('Ymd');
+        $validFrom = Tz::today()->addDay()->format('Ymd');
         $summary = app(DatanormImportService::class)->import($this->source, implode("\r\n", [
             'V;050;P;20260816;EUR;Preisdatei;;TESTCO;;;;;;;;',
             "P;100123;2;100;20950;;;;;;;;{$validFrom};",

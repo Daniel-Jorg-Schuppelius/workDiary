@@ -22,6 +22,7 @@ use App\Models\Platform\User;
 use App\Models\Sales\{OrderConfirmation, OrderConfirmationItem};
 use App\Services\DocumentDesign\DocumentDesignRenderer;
 use App\Services\Numbering\{DocumentIssuers, NumberSequenceService};
+use App\Support\Tz;
 use CommonToolkit\ValueObjects\Decimal;
 use Illuminate\Support\Facades\{Cache, DB};
 use RuntimeException;
@@ -76,9 +77,9 @@ final class DeliveryNoteService {
                 'customer_id' => $confirmation->customer_id,
                 'project_id' => $confirmation->project_id,
                 'order_confirmation_id' => $confirmation->id,
-                'number' => $this->numbers->next((int) $confirmation->organization_id, NumberScope::DeliveryNote, now()),
+                'number' => $this->numbers->next((int) $confirmation->organization_id, NumberScope::DeliveryNote),
                 'status' => DeliveryNoteStatus::Draft,
-                'delivered_on' => now()->toDateString(),
+                'delivered_on' => Tz::today($confirmation->organization)->toDateString(),
                 'created_by' => $actor->id,
             ]);
             $position = 0;
@@ -123,9 +124,9 @@ final class DeliveryNoteService {
                 'manufacturing_order_id' => $delivery->manufacturing_order_id,
                 'number' => $issued
                     ? 'LS-' . str_pad((string) $delivery->id, 6, '0', STR_PAD_LEFT)
-                    : $this->numbers->next($organizationId, NumberScope::DeliveryNote, now()),
+                    : $this->numbers->next($organizationId, NumberScope::DeliveryNote),
                 'status' => $issued ? DeliveryNoteStatus::Delivered : DeliveryNoteStatus::Draft,
-                'delivered_on' => ($delivery->delivered_at ?? now())->toDateString(),
+                'delivered_on' => Tz::day($delivery->delivered_at ?? now(), $delivery->organization)->toDateString(),
                 'created_by' => $createdBy ?? $delivery->getAttribute('created_by'),
             ]);
             $note->items()->create([
@@ -200,7 +201,7 @@ final class DeliveryNoteService {
         }
 
         $number = $this->issuers->numberOnIssue($note, NumberScope::DeliveryNote);
-        $note->update(['status' => DeliveryNoteStatus::Delivered, 'delivered_on' => $note->delivered_on ?? now()->toDateString()]
+        $note->update(['status' => DeliveryNoteStatus::Delivered, 'delivered_on' => $note->delivered_on ?? Tz::today($note->organization)->toDateString()]
             + ($number !== null ? ['number' => $number] : []));
         $note->audit('delivery_note.delivered', ['by' => $actor?->id, 'number' => $note->number]);
 

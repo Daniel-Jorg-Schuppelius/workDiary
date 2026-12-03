@@ -28,7 +28,7 @@ return [
             'day' => 'Suggerimento: oggi «:title»',
             'recent' => 'Suggerimento: ultima registrazione',
         ],
-        'book_all' => 'Registra tutti i :count suggerimenti',
-        'booked' => ':count blocchi di tempo registrati.',
+        'book_all' => 'Registra :count suggerimento|Registra tutti i :count suggerimenti',
+        'booked' => ':count blocco di tempo registrato.|:count blocchi di tempo registrati.',
     ],
 ];

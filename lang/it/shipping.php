@@ -18,6 +18,7 @@ return [
     'secret_hint' => 'La password e la chiave API vengono memorizzate cifrate e non vengono più mostrate. Le lasci vuote durante la modifica per mantenere i valori salvati.',
     'connections_heading' => 'Connessioni esistenti',
     'no_connections' => 'Nessuna connessione corriere ancora configurata.',
+    'carrier_switched_off' => 'Il plugin :carrier è disattivato. Lo attivi prima di creare etichette o seguire spedizioni.',
 
     'field' => [
         'carrier' => 'Corriere',

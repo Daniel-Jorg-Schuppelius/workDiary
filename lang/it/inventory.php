@@ -269,7 +269,7 @@ return [
             'unblocked' => 'Numero di serie sbloccato.',
             'scrapped' => 'Numero di serie rottamato.',
             'scrapped_in_stock' => 'Numero di serie rottamato. La giacenza non cambia: scarichi il pezzo, ad esempio con l’inventario.',
-            'captured' => ':count numeri di serie registrati nel magazzino :warehouse.',
+            'captured' => ':count numero di serie registrato nel magazzino :warehouse.|:count numeri di serie registrati nel magazzino :warehouse.',
         ],
         'error' => [
             'not_blocked' => 'Il numero di serie :serial non è bloccato (stato: :status).',
@@ -284,16 +284,16 @@ return [
             'numbers_hint' => 'Un numero per riga, in aggiunta alla selezione.',
             'none' => 'In questo magazzino nessun numero di serie di questa variante è «In magazzino».',
             'more' => 'Sono mostrati :shown numeri su :total. Inserisca gli altri qui sotto.',
-            'surplus' => 'Attenzione: :serials numeri sono in magazzino, ma la giacenza è solo :stock. Alcuni numeri appartengono a consegne precedenti. Confronti il numero sul dispositivo.',
+            'surplus' => 'Attenzione: :serials numero è in magazzino, ma la giacenza è solo :stock. Forse appartiene a una consegna precedente. Confronti il numero sul dispositivo.|Attenzione: :serials numeri sono in magazzino, ma la giacenza è solo :stock. Alcuni numeri appartengono a consegne precedenti. Confronti il numero sul dispositivo.',
             'error' => [
                 'whole_qty' => 'Gli articoli con numero di serie obbligatorio escono solo in pezzi interi.',
                 'unknown' => 'Almeno un numero di serie scelto non è noto. Riapra la finestra e scelga di nuovo.',
                 'unknown_numbers' => 'Non registrati per questa variante: :numbers. Controlli la scrittura o registri i numeri con «Registra numeri di serie».',
                 'not_here' => 'Il numero di serie :serial non si trova come questa variante nel magazzino :warehouse.',
                 'status' => 'Il numero di serie :serial non è consegnabile (stato: :status).',
-                'too_many' => 'Sono scelti :chosen numeri di serie, ma la quantità è solo :qty.',
-                'too_few' => 'Sono scelti :chosen numeri di serie, ne servono :qty. Se nell’elenco manca un numero, lo registri con «Registra numeri di serie».',
-                'missing' => 'Nel magazzino :warehouse sono registrati solo :available numeri di serie consegnabili, ne servono :qty. Registri i numeri mancanti con «Registra numeri di serie» e poi consegni.',
+                'too_many' => 'È scelto :chosen numero di serie, ma la quantità è solo :qty.|Sono scelti :chosen numeri di serie, ma la quantità è solo :qty.',
+                'too_few' => 'È scelto :chosen numero di serie, ne servono :qty. Se nell’elenco manca un numero, lo registri con «Registra numeri di serie».|Sono scelti :chosen numeri di serie, ne servono :qty. Se nell’elenco manca un numero, lo registri con «Registra numeri di serie».',
+                'missing' => 'Nel magazzino :warehouse è registrato solo :available numero di serie consegnabile, ne servono :qty. Registri i numeri mancanti con «Registra numeri di serie» e poi consegni.|Nel magazzino :warehouse sono registrati solo :available numeri di serie consegnabili, ne servono :qty. Registri i numeri mancanti con «Registra numeri di serie» e poi consegni.',
             ],
         ],
         'capture' => [
@@ -301,7 +301,7 @@ return [
             'numbers' => 'Numeri di serie',
             'numbers_hint' => 'Un numero per riga. Un numero già noto passa in questo magazzino.',
             'error' => [
-                'exceeds_stock' => 'Registra :count numeri, ma nel magazzino :warehouse ci sono solo :stock pezzi di questa variante.',
+                'exceeds_stock' => 'Registra :count numero, ma la giacenza di questa variante nel magazzino :warehouse è solo :stock.|Registra :count numeri, ma la giacenza di questa variante nel magazzino :warehouse è solo :stock.',
                 'other_variant' => 'Il numero di serie :serial appartiene a un’altra variante di questo articolo.',
                 'status' => 'Il numero di serie :serial non può essere registrato qui (stato: :status). I pezzi consegnati tornano con un reso, quelli bloccati vanno prima sbloccati.',
             ],
@@ -374,10 +374,17 @@ return [
             'kept_local' => 'Conflitto chiuso — giacenza locale mantenuta.',
             'compensated' => 'Conflitto compensato — contromovimento registrato.',
         ],
+        // Schlüssel sind die Werte von IntegrationInboxItem::OUTBOX_* (MVP-1929).
+        'outcome' => [
+            'not_executed' => 'Sicuramente non arrivato al sistema esterno.',
+            'unclear' => 'Non è chiaro se il trasferimento sia arrivato. Verifichi nel sistema esterno prima di uno storno.',
+        ],
         'error' => [
             'wrong_type' => 'Questa azione non esiste per questo tipo di conflitto.',
             'already_resolved' => 'Il conflitto è già risolto.',
             'serial_in_stock' => 'Il numero di serie :serial è rientrato a magazzino dopo questa registrazione. Una registrazione di storno lo porterebbe due volte in giacenza. Mantenga lo stato locale oppure corregga la giacenza manualmente.',
+            'serial_gone' => 'Il numero di serie :serial non è più in questo magazzino (stato: :status). Una registrazione di storno scaricherebbe il pezzo una seconda volta. Mantenga lo stato locale oppure corregga la giacenza manualmente.',
+            'serial_delivered_again' => 'Il numero di serie :serial è nel frattempo presso un cliente con un’altra consegna. Una registrazione di storno caricherebbe un pezzo che non è in magazzino. Mantenga lo stato locale oppure corregga la giacenza manualmente.',
         ],
     ],
 

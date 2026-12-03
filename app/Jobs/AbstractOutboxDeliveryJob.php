@@ -15,7 +15,7 @@ namespace App\Jobs;
 use App\Contracts\{OutboxTransitionService, PluginDispatcher};
 use App\Models\Integration\IntegrationOutboxEntry;
 use App\Models\Inventory\InventoryOutboxEntry;
-use App\Services\Integration\AbstractPluginDispatcherResolver;
+use App\Services\Integration\{AbstractPluginDispatcherResolver, OutboxFailureCases};
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Database\Eloquent\{Builder, Model};
@@ -54,6 +54,9 @@ abstract class AbstractOutboxDeliveryJob implements ShouldQueue {
 
     /** @var list<int> */
     public array $backoff = [10, 60, 300];
+
+    /** Der letzte Versuch hat das Fremdsystem sicher nicht erreicht oder wurde abgelehnt (MVP-1892). */
+    protected bool $notExecuted = false;
 
     public function __construct(public readonly int $entryId) {}
 
@@ -113,7 +116,9 @@ abstract class AbstractOutboxDeliveryJob implements ShouldQueue {
         }
 
         try {
+            $this->notExecuted = false;
             if ($this->dispatchEntry($dispatcher, $entry)) {
+                OutboxFailureCases::forgetUnclearAttempt($entry);
                 $outbox->markConfirmed($entry);
 
                 return;
@@ -121,6 +126,10 @@ abstract class AbstractOutboxDeliveryJob implements ShouldQueue {
 
             throw new RuntimeException('extern nicht bestätigt');
         } catch (Throwable $e) {
+            $this->notExecuted = OutboxFailureCases::notExecuted($e);
+            if (! $this->notExecuted) {
+                OutboxFailureCases::rememberUnclearAttempt($entry);
+            }
             // QUEUE_CONNECTION=sync kennt keine Wiederholung: der Wurf landete
             // als 500 in der auslösenden Nutzeraktion — gleich kompensieren.
             if ($this->attempts() < $this->tries && ! $this->job instanceof SyncJob) {
@@ -134,13 +143,14 @@ abstract class AbstractOutboxDeliveryJob implements ShouldQueue {
     }
 
     /**
-     * Kein Plugin registriert: nicht endlos wiederholen, die Zustellung erfolgt mit dem Plugin.
+     * Ohne Dispatcher bliebe der Eintrag unsichtbar liegen: melden, gesendet wurde nichts.
      *
      * @param TEntry $entry
      * @param OutboxTransitionService<TEntry> $outbox
      */
-    protected function undeliverable(Model $entry, OutboxTransitionService $outbox, string $reason): void {
-        $outbox->markFailed($entry, $reason);
+    private function undeliverable(Model $entry, OutboxTransitionService $outbox, string $reason): void {
+        $this->notExecuted = true;
+        $this->compensate($entry, $outbox, $reason);
     }
 
     /** Sicherheitsnetz der Queue nach Aufbrauchen aller Versuche. */
@@ -149,6 +159,8 @@ abstract class AbstractOutboxDeliveryJob implements ShouldQueue {
         if ($entry === null) {
             return;
         }
+        // Abbruch durch die Queue (Zeitüberschreitung, Worker beendet): der Aufruf kann draußen angekommen sein.
+        $this->notExecuted = $e !== null && OutboxFailureCases::notExecuted($e);
 
         // Die Queue-Ausnahmen nennen nur den Job-Klassennamen („… has timed out.")
         // — der Grund landet als Untertitel in der Inbox.

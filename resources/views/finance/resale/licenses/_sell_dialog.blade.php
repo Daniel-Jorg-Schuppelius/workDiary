@@ -47,7 +47,7 @@
                     </optgroup>
                 @endforeach
             </x-select-field>
-            <x-input-field name="sold_on" type="date" :label="__('resale.license.field.sold_on')" :value="old('sold_on', now()->toDateString())" required />
+            <x-input-field name="sold_on" type="date" :label="__('resale.license.field.sold_on')" :value="old('sold_on', \App\Support\Tz::today()->toDateString())" required />
         </x-form-group>
         <x-form-group :legend="__('resale.license.field.holder')" icon="person" cols="1">
             <div class="grid grid-cols-1 gap-3 md:grid-cols-2"

@@ -27,6 +27,7 @@ use App\Plugins\Support\Concerns\ResolvesPluginOrgContext;
 use App\Plugins\Support\{ConnectionOAuthController, PluginOAuthGrant};
 use App\Services\Invoicing\EInvoice\IncomingInvoiceTransferService;
 use App\Support\Query\DateRange;
+use App\Support\Tz;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\{Builder, Model};
 use Illuminate\Http\{RedirectResponse, Request};
@@ -116,7 +117,7 @@ class DatevOnlineAdminController extends ConnectionOAuthController {
         ]);
         $connection->forceFill([
             'is_documents_enabled' => (bool) ($data['is_documents_enabled'] ?? false),
-            'documents_since' => isset($data['documents_since']) ? DateRange::day($data['documents_since']) : ($connection->documents_since ?? now()->toDateString()),
+            'documents_since' => isset($data['documents_since']) ? DateRange::day($data['documents_since']) : ($connection->documents_since ?? Tz::today()->toDateString()),
         ])->save();
 
         return back()->with('success', __('datev-online::datev.flash.documents_saved'));
@@ -201,7 +202,7 @@ class DatevOnlineAdminController extends ConnectionOAuthController {
     protected function afterConnected(Model $connection, User $admin): void {
         if ($connection instanceof DatevOnlineConnection && $connection->documents_since === null) {
             // Belegbilder erst ab dem Verbinden — kein ungefragter Altbestand.
-            $connection->forceFill(['documents_since' => now()->toDateString()])->save();
+            $connection->forceFill(['documents_since' => Tz::today()->toDateString()])->save();
         }
     }
 }

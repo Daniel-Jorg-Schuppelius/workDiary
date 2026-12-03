@@ -17,6 +17,7 @@ use App\Models\Customer\Customer;
 use App\Models\Platform\{Organization, User};
 use App\Models\Sales\Quote;
 use App\Services\Invoicing\QuoteService;
+use App\Support\Tz;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\WithOrganization;
 use Tests\TestCase;
@@ -97,7 +98,7 @@ final class QuoteFollowUpOwnerTest extends TestCase {
             'number' => 'A-OWNER-1',
             'status' => QuoteStatus::Sent,
             'created_by' => $this->admin->id,
-            'follow_up_at' => now()->subDay()->toDateString(),
+            'follow_up_at' => Tz::today()->subDay()->toDateString(),
         ]);
 
         $this->get(route('quotes.follow-ups.schedule-dialog', $quote))
@@ -106,7 +107,7 @@ final class QuoteFollowUpOwnerTest extends TestCase {
             ->assertSee('<option value="' . $this->admin->sqid . '" selected', false);
 
         $this->post(route('quotes.follow-ups.schedule', $quote), [
-            'follow_up_at' => now()->toDateString(),
+            'follow_up_at' => Tz::today()->toDateString(),
             'follow_up_user_id' => $this->colleague->sqid,
         ])->assertSessionHasNoErrors();
         $this->assertSame((int) $this->colleague->id, (int) $quote->refresh()->follow_up_user_id);

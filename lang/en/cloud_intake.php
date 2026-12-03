@@ -47,6 +47,7 @@ return [
     ],
     'flash' => [
         'not_configured' => 'This provider is not configured (installation app keys missing).',
+        'switched_off' => 'The plugin “:plugin” is switched off. Switch it on; the next run will fetch the documents.',
         'state_invalid' => 'The sign-in flow expired or is invalid — please start again.',
         'oauth_denied' => 'Authorisation was cancelled.',
         'oauth_failed' => 'Sign-in failed (:class).',

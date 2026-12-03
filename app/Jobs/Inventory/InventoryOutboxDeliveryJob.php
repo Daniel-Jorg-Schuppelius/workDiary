@@ -14,11 +14,10 @@ namespace App\Jobs\Inventory;
 
 use App\Contracts\Inventory\ExternalInventoryDispatcher;
 use App\Contracts\PluginDispatcher;
-use App\Enums\Integration\ExternalConflictStatus;
 use App\Jobs\AbstractOutboxDeliveryJob;
 use App\Jobs\Contracts\ModuleJob;
 use App\Models\Integration\PendingExternalConflict;
-use App\Models\Inventory\{InventoryOutboxEntry, StockMovement};
+use App\Models\Inventory\InventoryOutboxEntry;
 use App\Services\Inventory\{ExternalInventoryDispatcherResolver, InventoryOutboxService};
 use Illuminate\Database\Eloquent\{Builder, Model};
 
@@ -60,21 +59,6 @@ class InventoryOutboxDeliveryJob extends AbstractOutboxDeliveryJob implements Mo
 
     /** @param InventoryOutboxEntry $entry */
     protected function compensateEntry(Model $entry, string $reason): void {
-        if ($entry->stock_movement_id === null) {
-            return;
-        }
-
-        PendingExternalConflict::query()->withoutGlobalScopes()->create([
-            'organization_id' => $entry->organization_id,
-            'plugin_id' => $entry->plugin_id ?? 'inventory',
-            'conflict_type' => PendingExternalConflict::TYPE_INVENTORY_OUTBOX,
-            'referenceable_type' => (new StockMovement())->getMorphClass(),
-            'referenceable_id' => $entry->stock_movement_id,
-            'external_id' => null,
-            'local_snapshot' => $entry->payload,
-            'remote_snapshot' => [],
-            'diff_fields' => null,
-            'status' => ExternalConflictStatus::Open,
-        ]);
+        $this->outboxService()->openConflict($entry, $reason, $this->notExecuted);
     }
 }

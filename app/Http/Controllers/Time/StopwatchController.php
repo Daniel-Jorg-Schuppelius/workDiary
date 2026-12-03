@@ -15,7 +15,7 @@ use App\Http\Requests\Time\StartStopwatchRequest;
 use App\Models\Project\Project;
 use App\Models\Time\Timesheet;
 use App\Services\Timesheet\{Stopwatch, StopwatchAlreadyRunningException, TimesheetResolver};
-use Carbon\CarbonImmutable;
+use App\Support\Tz;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\{Auth, Gate};
 
@@ -35,7 +35,7 @@ class StopwatchController extends Controller {
         // Tag und die gestoppten Zeiten landen im falschen.
         $timesheet = isset($data['timesheet_id'])
             ? Timesheet::findOrFail((int) $data['timesheet_id'])
-            : $this->resolver->openOrCreate($project, (int) Auth::id(), CarbonImmutable::today())[0];
+            : $this->resolver->openOrCreate($project, (int) Auth::id(), Tz::today())[0];
 
         Gate::authorize('update', $timesheet);
 

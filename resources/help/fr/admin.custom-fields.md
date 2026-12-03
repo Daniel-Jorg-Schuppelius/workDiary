@@ -34,8 +34,14 @@ Remarques :
 - **Désactiver plutôt que supprimer** : dès que des valeurs existent,
   désactivez la liste — les valeurs enregistrées sont conservées et peuvent
   être réaffichées, même si la fiche est enregistrée entre-temps.
-- **Supprimer un seul champ** : sa valeur disparaît au prochain enregistrement
-  de la fiche concernée.
+- **Supprimer un seul champ** : ses valeurs restent enregistrées, mais ne sont
+  plus affichées nulle part – ni dans le formulaire, ni dans la recherche, ni
+  dans l’export. Si vous recréez le champ avec le même libellé, elles
+  réapparaissent. Si une valeur ne convient pas au nouveau type, le champ reste
+  vide jusqu’à ce que vous en saisissiez une nouvelle. Un autre champ n’affiche
+  jamais les anciennes valeurs. L’information au titre de l’art. 15 RGPD les
+  mentionne encore comme « champ qui n’est plus tenu » ; l’anonymisation les
+  supprime aussi.
 - **Les clés dérivent du libellé** et restent stables même si vous renommez
   le libellé.
 - **Les profils métier** apportent des champs adaptés ; vos propres champs

@@ -13,7 +13,7 @@
 <x-pdf-layout pdf-type="report" :pdf-title="__('patrol.report.title')">
     <x-slot:documentMeta>
         {{ __('patrol.report.title') }} · {{ $from->format('d.m.Y') }}–{{ $to->format('d.m.Y') }}
-        · {{ __('Erzeugt am :date', ['date' => now()->format('d.m.Y')]) }}
+        · {{ __('Erzeugt am :date', ['date' => \App\Support\Tz::today()->format('d.m.Y')]) }}
     </x-slot:documentMeta>
 
     <h1 style="font-size:14pt;margin:0 0 2mm 0">{{ __('patrol.report.title') }}</h1>

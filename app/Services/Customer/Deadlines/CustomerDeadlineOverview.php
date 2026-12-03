@@ -17,6 +17,7 @@ use App\Models\Customer\CustomerDeadline;
 use App\Models\Platform\{Organization, User};
 use App\Services\Delegation\ActsForResolver;
 use App\Support\Query\DateRange;
+use App\Support\Tz;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -42,7 +43,7 @@ final class CustomerDeadlineOverview {
      * @return Builder<CustomerDeadline>
      */
     public function query(Organization $organization, User $viewer, array $filters, ?CarbonImmutable $today = null): Builder {
-        $today ??= CarbonImmutable::today();
+        $today ??= Tz::today();
         $query = CustomerDeadline::query()->where('customer_deadlines.organization_id', $organization->id);
 
         if ($filters['rule_set'] !== null) {
@@ -88,7 +89,7 @@ final class CustomerDeadlineOverview {
      * @return array{overdue: int, due_soon: int, open: int}
      */
     public function counts(Organization $organization, User $viewer, array $filters, ?CarbonImmutable $today = null): array {
-        $today ??= CarbonImmutable::today();
+        $today ??= Tz::today();
         $base = ['status' => 'open'] + $filters;
         $open = $this->query($organization, $viewer, $base, $today)->get(['id', 'rule_set', 'due_on']);
         $overdue = 0;

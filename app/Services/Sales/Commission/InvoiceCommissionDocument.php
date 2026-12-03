@@ -16,6 +16,7 @@ use App\Enums\Invoicing\InvoiceStatus;
 use App\Models\Invoicing\Invoice;
 use App\Services\Invoicing\DunningService;
 use App\Services\Sales\Contracts\CommissionDocument;
+use App\Support\Tz;
 use CommonToolkit\Enums\CurrencyCode;
 use CommonToolkit\ValueObjects\{Decimal, Money};
 use Illuminate\Support\Carbon;
@@ -95,11 +96,11 @@ final class InvoiceCommissionDocument implements CommissionDocument {
     public function earnedOn(): Carbon {
         $date = $this->invoice->paid_on ?? $this->invoice->issued_on;
 
-        return $date instanceof Carbon ? $date->copy()->startOfDay() : Carbon::today();
+        return $date instanceof Carbon ? $date->copy()->startOfDay() : Carbon::instance(Tz::today($this->invoice->organization));
     }
 
     public function cancelledOn(): ?Carbon {
-        return $this->invoice->cancelled_at instanceof Carbon ? $this->invoice->cancelled_at->copy()->startOfDay() : null;
+        return $this->invoice->cancelled_at instanceof Carbon ? Carbon::instance(Tz::day($this->invoice->cancelled_at, $this->invoice->organization)) : null;
     }
 
     public function isReducing(): bool {

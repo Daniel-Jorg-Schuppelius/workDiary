@@ -155,3 +155,5 @@ organización lleva o ha llevado la contabilidad local.
 **Permiso:** ver con **Consultar la contabilidad**; plantilla, importación y
 todos los cambios en cuentas y códigos de IVA con **Configurar la
 contabilidad**.
+
+**Tipo y código de impuesto:** en una factura emitida con impuesto, el código debe coincidir con el tipo del documento. Si el código de la regla de ingresos no coincide, la bandeja de contabilización usa el de la regla de impuesto. Si ninguno coincide, la factura queda pendiente con el motivo; elija entonces en las reglas contables un código adecuado para este tipo. Las facturas sin impuesto (inversión del sujeto pasivo, exportación, pequeña empresa) no se ven afectadas.

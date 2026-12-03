@@ -32,10 +32,18 @@ use Illuminate\Support\Facades\Auth;
 final class Tz {
     public const string FALLBACK = 'Europe/Berlin';
 
+    private const string ZONE_BINDING = 'tz.zone';
+
     /**
      * Liefert die aktuell gültige Anzeige-Zeitzone als IANA-Bezeichner.
      */
     public static function current(): string {
+        // Durchgang eines Laufs über alle Organisationen: Es zählt deren Zeitzone, nicht die des Auslösers.
+        $zone = self::zone();
+        if ($zone !== null) {
+            return $zone;
+        }
+
         // 1) User-Override
         $user = Auth::user();
         if ($user instanceof User) {
@@ -54,9 +62,45 @@ final class Tz {
         }
 
         // 3)/4) Konfig-Fallback
+        return self::installation();
+    }
+
+    /** Anzeige-Zeitzone der Installation. */
+    public static function installation(): string {
         $configured = (string) config('app.display_timezone', self::FALLBACK);
 
         return self::isValid($configured) ? $configured : self::FALLBACK;
+    }
+
+    /**
+     * Führt $fn in einer bestimmten Zeitzone aus — ein Durchgang je Zeitzone für Läufe, die Organisationen in einer
+     * Abfrage sehen (MVP-1942). Welche Organisationen dazugehören, prüft der Lauf selbst ({@see zone()}).
+     *
+     * @template TReturn
+     *
+     * @param  callable(): TReturn  $fn
+     * @return TReturn
+     */
+    public static function within(string $zone, callable $fn): mixed {
+        $previous = self::zone();
+        app()->instance(self::ZONE_BINDING, $zone);
+
+        try {
+            return $fn();
+        } finally {
+            if ($previous !== null) {
+                app()->instance(self::ZONE_BINDING, $previous);
+            } else {
+                app()->forgetInstance(self::ZONE_BINDING);
+            }
+        }
+    }
+
+    /** Zeitzone des laufenden Durchgangs, sonst null. */
+    public static function zone(): ?string {
+        $zone = app()->bound(self::ZONE_BINDING) ? app(self::ZONE_BINDING) : null;
+
+        return is_string($zone) ? $zone : null;
     }
 
     /** Zeitzone einer bestimmten Organisation — für Jobs/Importe ohne gebundene currentOrganization. */
@@ -64,9 +108,8 @@ final class Tz {
         if (self::isValid($organization->timezone)) {
             return (string) $organization->timezone;
         }
-        $configured = (string) config('app.display_timezone', self::FALLBACK);
 
-        return self::isValid($configured) ? $configured : self::FALLBACK;
+        return self::installation();
     }
 
     /**
@@ -85,17 +128,39 @@ final class Tz {
     }
 
     /**
+     * Heute als Kalenderdatum — Ortstag der Organisation, sonst der aktiven Zeitzone. Der Wert steht auf Mitternacht
+     * UTC wie der Cast `date`; so passt er in Vergleiche mit DATE-Spalten, in SQL wie in PHP (MVP-1930). `today()` und
+     * `now()` liefern den UTC-Tag: zwischen 0 und 2 Uhr Ortszeit ist der noch gestern.
+     */
+    public static function today(?Organization $organization = null): CarbonImmutable {
+        return self::day(CarbonImmutable::now(), $organization);
+    }
+
+    /**
+     * Ortstag eines gespeicherten Zeitpunkts als Kalenderdatum, in derselben Form wie {@see today()} (MVP-1941).
+     * Nicht für DATE-Spalten: Die sind schon ein Tag und verschöben sich westlich von UTC.
+     */
+    public static function day(CarbonInterface $at, ?Organization $organization = null): CarbonImmutable {
+        $zone = $organization !== null ? self::ofOrganization($organization) : self::current();
+
+        return CarbonImmutable::parse($at->copy()->setTimezone($zone)->toDateString(), 'UTC');
+    }
+
+    /**
+     * Der Kalendertag, der irgendwo auf der Welt schon begonnen hat. Vorauswahl für Läufe über alle Organisationen,
+     * die danach je Datensatz mit today($organization) entscheiden (MVP-1942).
+     */
+    public static function latestToday(): CarbonImmutable {
+        return CarbonImmutable::parse(CarbonImmutable::now('Pacific/Kiritimati')->toDateString(), 'UTC');
+    }
+
+    /**
      * Liegt der Tag eines reinen Datums (Cast `date`) schon zurück? Am Tag selbst
      * noch nicht — `isPast()` auf einem Datum ohne Uhrzeit gilt ab Mitternacht als
-     * vergangen. Heute ist der Ortstag der Organisation, sonst der aktiven Zeitzone.
+     * vergangen. Heute ist {@see today()}.
      */
     public static function isDayOver(?CarbonInterface $date, ?Organization $organization = null): bool {
-        if ($date === null) {
-            return false;
-        }
-        $today = $organization !== null ? CarbonImmutable::now(self::ofOrganization($organization)) : self::now();
-
-        return $date->toDateString() < $today->toDateString();
+        return $date !== null && $date->toDateString() < self::today($organization)->toDateString();
     }
 
     /**

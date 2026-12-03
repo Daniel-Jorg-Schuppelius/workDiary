@@ -206,7 +206,8 @@ Welle 4 leer; ein neuer Verstoß wird gelöst, nicht eingetragen.
   `cockpit._list`), `ManagementKpiSource` (Kennzahl der Leitungssicht und des
   Leitungsberichts, Feature 184; rechnet mit dem Builder der Fachauswertung und liefert
   nichts ohne deren Recht), `FinanceMovementSource` (Kachel „Finanzbewegungen“, zählt
-  nur Bewegungen ohne Zuordnung, MVP-1617), `OwnershipConflictReplay` (spielt einen
+  nur Bewegungen ohne Zuordnung, MVP-1617), `StalledOutbox` (hängende Einträge
+  einer Outbox melden, MVP-1929), `OwnershipConflictReplay` (spielt einen
   Führerschaftskonflikt beim Übernehmen ab, siehe „Datenführerschaft“). Änderungsverlauf je Objekt über `<x-activity-feed :subject>`
   (Audit + Journal, nur lesend, Feature 183). Neue Scans, Specs, Quellen,
   Demo-Blöcke, Löschbereiche usw. **nie** in eine feste Liste, sondern ins
@@ -428,6 +429,13 @@ Datumslogik zusätzlich auf SQLite prüfen:
 schon ab Mitternacht des Fälligkeitstags). Ortstag eines Zeitstempels in SQL über
 `DateParts::localDay()`, Grenzen über `Tz::parse('Y-m-d')` — ohne `startOfDay()`
 dahinter, das fiele auf den Vortag (MVP-1924/1925).
+„Heute“ für Fristen ist `Tz::today()` (Ortstag auf Mitternacht UTC, passt zum Cast
+`date`); `today()` und `now()` sind bis zwei Uhr nachts noch gestern (MVP-1930).
+Ortstag eines Zeitpunkts ist `Tz::day($at, $organization)`. Läufe über alle
+Organisationen: Vorauswahl mit `Tz::latestToday()`, Entscheidung je Datensatz mit
+`Tz::today($organization)`, oder ein Durchgang je Zeitzone mit `Tz::within()`. Prüfregeln
+gegen „heute“ nehmen `Tz::today()`, nie `today` als Text (Gate `LocalDayRuleTest`,
+MVP-1941/1942). `diffInDays()` ist vorzeichenbehaftet: immer früher → später.
 
 ## Lager: Bewertung, Quarantäne, Merkmale (Phasen 192–195)
 
@@ -453,6 +461,17 @@ dahinter, das fiele auf den Vortag (MVP-1924/1925).
   Seriennummer) → Bestand → Buch; der Träger wird in der Transaktion gesperrt
   neu gelesen, Prüfungen folgen danach. Zuteilen und Picken lesen
   `LotStockReader::issuableBalances()`, Inventur und Anzeige `balances()`.
+  Vollständig: Träger → Bestand → Charge → Buch → Audit-Kette, mehrere Töpfe über
+  `InventoryLedger::lockPots()`; Buchungen laufen mit `DeadlockRetry::ATTEMPTS` und
+  müssen einen zweiten Durchlauf vertragen (MVP-1926).
+  Sperrende Abfragen suchen nur über den Index, der gesperrt werden soll (Variante
+  und Lager), und filtern in PHP (`InventoryLedger::movementsForUpdate()`) — weitere
+  Bedingungen sperrten fremde Artikel mit (MVP-1944). Wareneingang: Avis → Bestellung
+  → Zeilen → Bestand. Das Verfahren einer Variante nur über
+  `InventoryValuationManager::forVariant()`; die Buchung fragt es unter der Sperre neu ab.
+- **Neu füllen unter Sperre:** `setRawAttributes($neu)->syncOriginal()`, nie mit
+  `true` — sonst überschreibt ein schon gelesener Betrag den frischen Wert (Gate
+  `LockedRefreshRuleTest`, MVP-1939).
 - **Serienstatus** nur über `SerialService` (Übergänge in
   `SerialStatus::allowedTransitions()`); Auslieferung serienpflichtiger Ware
   nennt die Nummern.

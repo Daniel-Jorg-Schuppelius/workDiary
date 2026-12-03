@@ -18,6 +18,7 @@ use App\Mail\SurveyInvitationMail;
 use App\Models\Customer\Customer;
 use App\Models\Survey\{Survey, SurveyAnswer, SurveyInvitation, SurveyResponse};
 use App\Services\Fields\{FieldSchema, FieldValidator};
+use App\Support\Tz;
 use CommonToolkit\Helper\Data\{CryptoHelper, EmailHelper};
 use Illuminate\Support\{Carbon, Str};
 use Illuminate\Support\Facades\{DB, Log, Mail, Validator};
@@ -268,18 +269,18 @@ class SurveyService {
      */
     public function npsByMonth(Survey $survey, int $months = 12): array {
         $question = $survey->questions()->where('type', 'nps')->first();
-        $start = Carbon::now()->startOfMonth()->subMonths($months - 1);
+        $start = Tz::now()->startOfMonth()->subMonths($months - 1);
         $values = $question === null ? collect() : SurveyAnswer::query()
             ->where('survey_question_id', $question->id)
             ->whereNotNull('value_int')
             ->whereBetween('value_int', [0, 10])
-            ->where('created_at', '>=', $start)
+            ->where('created_at', '>=', $start->utc())
             ->get(['value_int', 'created_at'])
-            ->groupBy(fn (SurveyAnswer $answer): string => $answer->created_at?->format('Y-m') ?? '');
+            ->groupBy(fn (SurveyAnswer $answer): string => Tz::toLocal($answer->created_at)?->format('Y-m') ?? '');
 
         $rows = [];
         for ($i = 0; $i < $months; $i++) {
-            $month = $start->copy()->addMonths($i)->format('Y-m');
+            $month = $start->addMonths($i)->format('Y-m');
             $scores = $values->get($month, collect())->pluck('value_int');
             $count = $scores->count();
             $rows[] = [

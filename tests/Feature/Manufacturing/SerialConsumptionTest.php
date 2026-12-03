@@ -115,7 +115,7 @@ final class SerialConsumptionTest extends TestCase {
         app(SerialService::class)->block($b, 'defekt');
 
         $this->consume(['quantity' => '1', 'serials' => [$a->sqid, $this->serial('SP-003')->sqid]])
-            ->assertSessionHasErrors(['quantity' => __('inventory.serial.issue.error.too_many', ['chosen' => 2, 'qty' => '1'])]);
+            ->assertSessionHasErrors(['quantity' => trans_choice('inventory.serial.issue.error.too_many', 2, ['chosen' => 2, 'qty' => '1'])]);
         $this->consume(['quantity' => '2', 'serials' => [$a->sqid, $b->sqid]])
             ->assertSessionHasErrors(['quantity' => __('inventory.serial.issue.error.status', ['serial' => 'SP-002', 'status' => SerialStatus::Blocked->label()])]);
         $this->consume(['quantity' => '1', 'serial_numbers' => 'SP-999'])->assertSessionHasErrors('serial_numbers');

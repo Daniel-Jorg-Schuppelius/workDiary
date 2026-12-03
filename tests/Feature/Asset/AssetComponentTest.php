@@ -17,6 +17,7 @@ use App\Models\Material\{Material, MaterialUsage};
 use App\Models\Platform\{Organization, User};
 use App\Models\Time\Timesheet;
 use App\Services\Asset\AssetComponentService;
+use App\Support\Tz;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -110,7 +111,7 @@ class AssetComponentTest extends TestCase {
 
         $old->refresh();
         $this->assertSame(AssetComponentStatus::Replaced, $old->status);
-        $this->assertSame(now()->toDateString(), $old->removed_on?->toDateString());
+        $this->assertSame(Tz::today()->toDateString(), $old->removed_on?->toDateString());
         $this->assertSame($new->id, $old->replaced_by_id);
         // Die Liste zeigt nur das neue Teil, die Historie beide.
         $this->assertCount(1, app(AssetComponentService::class)->installed($this->asset));

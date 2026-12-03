@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Manufacturing;
 
+use App\Enums\Manufacturing\DeliveryStockStatus;
 use App\Http\Controllers\Concerns\ResolvesGlobalDateRange;
 use App\Http\Controllers\Controller;
 use App\Models\Inventory\StockDelivery;
@@ -34,6 +35,7 @@ class DeliveryListController extends Controller {
 
         $deliveries = StockDelivery::query()
             ->with(['customer:id,name,company,country', 'order:id,number', 'shipment', 'deliveryNoteItem.deliveryNote'])
+            ->where('stock_status', DeliveryStockStatus::Delivered)
             ->whereBetween('delivered_at', [$range['from']->startOfDay(), $range['to']->endOfDay()])
             ->when($shipping === 'open', fn ($query) => $query->whereDoesntHave('shipment'))
             ->when($shipping === 'shipped', fn ($query) => $query->whereHas('shipment'))

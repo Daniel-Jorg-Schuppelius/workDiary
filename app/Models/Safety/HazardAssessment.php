@@ -13,6 +13,7 @@ namespace App\Models\Safety;
 use App\Enums\Safety\HazardAssessmentStatus;
 use App\Models\Concerns\{Auditable, BelongsToOrganization, HasAttachments, HasSqid};
 use App\Models\Platform\User;
+use App\Support\Tz;
 use Database\Factories\Safety\HazardAssessmentFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\{Collection, Model, SoftDeletes};
@@ -117,7 +118,7 @@ class HazardAssessment extends Model {
     }
 
     public function isReviewOverdue(): bool {
-        return $this->review_due_on !== null && $this->review_due_on->isPast() && ! $this->review_due_on->isToday();
+        return Tz::isDayOver($this->review_due_on);
     }
 
     /**
@@ -192,6 +193,6 @@ class HazardAssessment extends Model {
     public function scopeReviewDue(Builder $query): Builder {
         return $query->approved()
             ->whereNotNull('review_due_on')
-            ->whereDate('review_due_on', '<=', now()->toDateString());
+            ->whereDate('review_due_on', '<=', Tz::today()->toDateString());
     }
 }

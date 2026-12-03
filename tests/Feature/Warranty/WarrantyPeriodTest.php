@@ -19,6 +19,7 @@ use App\Models\Project\Project;
 use App\Models\Supplier\Supplier;
 use App\Models\Warranty\WarrantyPeriod;
 use App\Services\Warranty\WarrantyService;
+use App\Support\Tz;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -342,7 +343,7 @@ class WarrantyPeriodTest extends TestCase {
             ->assertOk()
             ->assertSee('data-prefill-date="2026-03-10"', false)
             ->assertSee('data-prefill-from="protocol_id"', false)
-            ->assertSee('data-prefill-default="' . now()->toDateString() . '"', false);
+            ->assertSee('data-prefill-default="' . Tz::today()->toDateString() . '"', false);
 
         $this->actingAs($this->admin)->post(route('warranties.store'), [
             'side' => WarrantySide::Owed->value,

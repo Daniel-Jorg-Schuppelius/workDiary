@@ -47,6 +47,7 @@ return [
     ],
     'flash' => [
         'not_configured' => 'El proveedor no está configurado (faltan las claves de la aplicación).',
+        'switched_off' => 'El plugin «:plugin» está desactivado. Actívelo; la próxima consulta recuperará los documentos.',
         'state_invalid' => 'El proceso de inicio de sesión caducó o no es válido — inténtelo de nuevo.',
         'oauth_denied' => 'La autorización fue cancelada.',
         'oauth_failed' => 'El inicio de sesión falló (:class).',

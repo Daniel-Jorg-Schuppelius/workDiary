@@ -7,10 +7,13 @@
   License Uri  : https://www.gnu.org/licenses/agpl-3.0.html
 --}}
 {{-- Erwartet: $list (PickList), $organization, $number --}}
+@php
+    $qty = static fn (string $value): string => \CommonToolkit\Helper\Data\NumberHelper::toGermanFormat($value, 4, withThousandsSeparator: true, trimTrailingZeros: true);
+@endphp
 <x-pdf-layout pdf-type="report" :pdf-title="__('inventory.pick_list.title') . ' ' . $number">
     <h1>{{ __('inventory.pick_list.title') }} {{ $number }}</h1>
     <div class="meta">
-        {{ now()->format('d.m.Y H:i') }}
+        {{ \App\Support\Tz::now()->format('d.m.Y H:i') }}
         @if ($list->sourceLabel())
             · {{ __('inventory.pick_list.source') }}: <strong>{{ $list->sourceLabel() }}</strong>
         @endif
@@ -41,9 +44,9 @@
                     <td>{{ $line->lot?->lot_no ?? '—' }}@if ($line->lot?->best_before) ({{ $line->lot->best_before->format('d.m.Y') }})@endif</td>
                     <td>{{ $line->sku() !== '' ? $line->sku() : '—' }}</td>
                     <td>{{ $line->label() }}</td>
-                    <td style="text-align: right;">{{ rtrim(rtrim($line->qty, '0'), '.') }}</td>
+                    <td style="text-align: right;">{{ $qty($line->qty) }}</td>
                     <td>{{ $line->unit }}</td>
-                    <td style="text-align: right;">{{ rtrim(rtrim($line->available, '0'), '.') }}</td>
+                    <td style="text-align: right;">{{ $qty($line->available) }}</td>
                     <td style="width: 24pt; border: 1px solid #999;"></td>
                 </tr>
             @empty

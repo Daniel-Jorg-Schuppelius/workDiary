@@ -108,6 +108,7 @@ class ProjectTimelineService {
                 actor: null,
                 title: (string) __('Meilenstein: :title', ['title' => (string) $milestone->title]),
                 summary: $milestone->is_completed ? (string) __('abgeschlossen') : (string) __('offen'),
+                dateOnly: true,
             );
         }
 

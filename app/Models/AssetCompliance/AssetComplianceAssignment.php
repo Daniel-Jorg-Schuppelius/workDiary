@@ -18,6 +18,7 @@ use App\Models\Concerns\{Auditable, BelongsToOrganization, HasSqid};
 use App\Models\Contacts\ExternalContact;
 use App\Models\Platform\User;
 use App\Support\Period\PeriodKey;
+use App\Support\Tz;
 use DateTimeInterface;
 use Illuminate\Database\Eloquent\{Builder, Model};
 use Illuminate\Database\Eloquent\Relations\{BelongsTo, HasMany};
@@ -71,7 +72,7 @@ class AssetComplianceAssignment extends Model {
 
         $tolerance = (int) ($this->profile->tolerance_days ?? 0);
 
-        return $this->next_due_on->copy()->addDays($tolerance)->endOfDay()->isPast();
+        return Tz::isDayOver($this->next_due_on->copy()->addDays($tolerance));
     }
 
     public function isDueSoon(): bool {
@@ -81,7 +82,7 @@ class AssetComplianceAssignment extends Model {
 
         $warn = (int) ($this->profile->warn_days_before ?? 30);
 
-        return $this->next_due_on->copy()->subDays($warn)->startOfDay()->isPast();
+        return $this->next_due_on->copy()->subDays($warn)->lessThanOrEqualTo(Tz::today());
     }
 
     /**
@@ -95,7 +96,7 @@ class AssetComplianceAssignment extends Model {
         $tolerance = (int) ($this->profile->tolerance_days ?? 0);
         $grace = (int) ($this->profile->grace_days ?? 0);
 
-        return $this->next_due_on->copy()->addDays($tolerance + $grace)->endOfDay()->isPast();
+        return Tz::isDayOver($this->next_due_on->copy()->addDays($tolerance + $grace));
     }
 
     /** @return BelongsTo<AssetComplianceProfile, $this> */

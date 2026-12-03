@@ -17,6 +17,7 @@ use App\Models\Club\{ClubGrade, ClubGradingSystem, ClubGroup, ClubGroupChangePro
 use App\Models\Platform\{Organization, User};
 use App\Services\Concerns\AssertsStatusTransition;
 use App\Support\Query\DateRange;
+use App\Support\Tz;
 use Carbon\{CarbonImmutable, CarbonInterface};
 use CommonToolkit\Helper\Data\{NumberHelper, StringHelper};
 use Illuminate\Database\Eloquent\Builder;
@@ -159,7 +160,7 @@ class ClubGroupService {
             $group = $this->lockGroup($membership->club_group_id);
             $this->assertStatusTransition($membership->status, ClubGroupMembershipStatus::Active);
 
-            $day = $membership->valid_from->greaterThan(CarbonImmutable::today()) ? CarbonImmutable::instance($membership->valid_from) : CarbonImmutable::today();
+            $day = $membership->valid_from->greaterThan(Tz::today()) ? CarbonImmutable::instance($membership->valid_from) : Tz::today();
             /** @var ClubMember $member */
             $member = $membership->member;
             if ($member->hasLeftOn($day)) {
@@ -230,7 +231,7 @@ class ClubGroupService {
      * @return int neu angelegte Vorschläge
      */
     public function refreshProposals(Organization $organization, ?CarbonInterface $today = null, ?ClubMember $only = null): int {
-        $day = CarbonImmutable::instance($today ?? CarbonImmutable::today())->startOfDay();
+        $day = CarbonImmutable::instance($today ?? Tz::today())->startOfDay();
         $created = 0;
 
         $memberships = ClubGroupMembership::query()

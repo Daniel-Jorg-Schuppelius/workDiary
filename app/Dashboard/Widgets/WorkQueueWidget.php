@@ -16,8 +16,7 @@ use App\Dashboard\Widget;
 use App\Enums\Dashboard\{WidgetGroup, WidgetWidth};
 use App\Models\Platform\User;
 use App\Services\WorkQueue\WorkQueue;
-use App\Support\OrganizationContext;
-use Carbon\CarbonImmutable;
+use App\Support\{OrganizationContext, Tz};
 use Illuminate\Contracts\View\View;
 
 /** Die dringendsten Vorgänge des Arbeitsvorrats (Feature 179, MVP-1363). */
@@ -56,7 +55,7 @@ class WorkQueueWidget extends Widget {
 
     public function render(User $user): View|string {
         $organization = OrganizationContext::current();
-        $now = CarbonImmutable::now();
+        $now = Tz::now();
         $sources = $this->queue->sourcesFor($user);
         $items = $organization !== null ? $this->queue->itemsFor($user, $organization, $sources, $now) : [];
 

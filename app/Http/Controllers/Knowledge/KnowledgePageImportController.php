@@ -76,6 +76,6 @@ class KnowledgePageImportController extends Controller {
         });
 
         return redirect()->route('knowledge.pages.index', array_filter(['space' => $space->sqid, 'section' => $section?->sqid]))
-            ->with('success', __('knowledge_pages.flash.imported', ['count' => $created]));
+            ->with('success', trans_choice('knowledge_pages.flash.imported', $created));
     }
 }

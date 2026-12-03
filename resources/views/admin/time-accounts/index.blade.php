@@ -134,7 +134,7 @@
                     <div class="fieldset">
                         <label for="ta-{{ $account->sqid }}-booking_date" class="fieldset-label">{{ __('Datum') }}</label>
                         <input id="ta-{{ $account->sqid }}-booking_date" type="date" name="booking_date" class="input input-sm input-bordered" required
-                               value="{{ now()->toDateString() }}">
+                               value="{{ \App\Support\Tz::today()->toDateString() }}">
                     </div>
                     <div class="fieldset">
                         <label for="ta-{{ $account->sqid }}-quantity" class="fieldset-label">{{ __('Menge (:unit, ± möglich)', ['unit' => $account->unit->label()]) }}</label>

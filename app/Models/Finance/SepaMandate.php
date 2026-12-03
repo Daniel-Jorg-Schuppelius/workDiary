@@ -17,6 +17,7 @@ use App\Enums\Finance\{MandateKind, MandateStatus};
 use App\Models\Concerns\{Auditable, BelongsToOrganization, HasSqid};
 use App\Models\Customer\Customer;
 use App\Support\Crypto\BlindIndex;
+use App\Support\Tz;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -92,7 +93,7 @@ class SepaMandate extends Model {
             return true;
         }
 
-        return $anchor->addMonths(self::DORMANT_MONTHS)->greaterThanOrEqualTo($on ?? CarbonImmutable::now());
+        return $anchor->addMonths(self::DORMANT_MONTHS)->greaterThanOrEqualTo($on ?? Tz::today());
     }
 
     /** Beginn der 36-Monats-Frist: letzter Einzug, sonst Unterschrift; ohne beides läuft keine Frist. */

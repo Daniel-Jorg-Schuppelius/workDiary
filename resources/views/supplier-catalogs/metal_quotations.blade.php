@@ -27,7 +27,7 @@
                     @endforeach
                 </x-select-field>
                 <x-input-field name="price_per_kg" type="number" step="0.0001" min="0" :label="__('procurement.metal.col.price')" required />
-                <x-input-field name="quoted_at" type="date" :label="__('procurement.metal.col.date')" required :value="now()->toDateString()" max="{{ now()->toDateString() }}" />
+                <x-input-field name="quoted_at" type="date" :label="__('procurement.metal.col.date')" required :value="\App\Support\Tz::today()->toDateString()" max="{{ \App\Support\Tz::today()->toDateString() }}" />
                 <div class="flex items-end">
                     <x-button type="submit">{{ __('procurement.metal.action.save') }}</x-button>
                 </div>

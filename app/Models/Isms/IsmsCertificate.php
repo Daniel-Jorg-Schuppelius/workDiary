@@ -12,6 +12,7 @@ namespace App\Models\Isms;
 
 use App\Models\Concerns\{Auditable, BelongsToOrganization, HasSqid};
 use App\Models\Document\Document;
+use App\Support\Tz;
 use Database\Factories\Isms\IsmsCertificateFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\{Model, SoftDeletes};
@@ -97,7 +98,7 @@ class IsmsCertificate extends Model {
 
     /** Nächster anstehender Überwachungstermin (heute oder später). */
     public function nextSurveillanceOn(): ?Carbon {
-        $today = Carbon::today();
+        $today = Tz::today();
 
         return collect([$this->surveillance_audit_1_on, $this->surveillance_audit_2_on])
             ->filter(fn(?Carbon $on): bool => $on !== null && $on->startOfDay()->gte($today))
@@ -109,6 +110,6 @@ class IsmsCertificate extends Model {
     public function surveillanceSoon(int $days = 60): bool {
         $next = $this->nextSurveillanceOn();
 
-        return $next !== null && $next->startOfDay()->lte(Carbon::today()->addDays($days));
+        return $next !== null && $next->startOfDay()->lte(Tz::today()->addDays($days));
     }
 }

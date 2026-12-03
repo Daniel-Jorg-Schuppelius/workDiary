@@ -117,6 +117,16 @@ final class ShipmentFromDeliveryTest extends TestCase {
         $this->assertNotNull($shipment->attachmentByMeta(Shipment::LABEL_META));
     }
 
+    /** MVP-1948: das Versandformular bricht bei schmalem Fenster um, statt die Seite zu verbreitern. */
+    public function test_the_shipment_form_may_wrap(): void {
+        [$order, $delivery] = $this->orderWithDelivery($this->customer());
+
+        $html = (string) $this->get(route('manufacturing-orders.show', $order))->assertOk()->getContent();
+        $action = preg_quote(route('manufacturing-orders.deliveries.shipment', [$order, $delivery]), '/');
+        $this->assertSame(1, preg_match('/<form[^>]*action="' . $action . '"[^>]*class="([^"]*)"/', $html, $match));
+        $this->assertStringContainsString('flex-wrap', $match[1]);
+    }
+
     public function test_second_shipment_for_same_delivery_is_rejected(): void {
         $customer = $this->customer();
         [$order, $delivery] = $this->orderWithDelivery($customer);

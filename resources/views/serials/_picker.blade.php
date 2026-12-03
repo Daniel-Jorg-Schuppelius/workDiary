@@ -16,7 +16,7 @@
     <p class="text-sm text-muted">{{ $required ? __('inventory.serial.issue.hint_required') : __('inventory.serial.issue.hint_optional') }}</p>
     <div data-entry-refresh="serial-picker">
         @if ($options['surplus'])
-            <div class="alert alert-warning text-sm" role="status"><x-icon name="warning" /><span>{{ __('inventory.serial.issue.surplus', ['serials' => $options['total'], 'stock' => \CommonToolkit\Helper\Data\NumberHelper::toGermanFormat($options['stock'], 4, trimTrailingZeros: true)]) }}</span></div>
+            <div class="alert alert-warning text-sm" role="status"><x-icon name="warning" /><span>{{ trans_choice('inventory.serial.issue.surplus', $options['total'], ['serials' => $options['total'], 'stock' => \CommonToolkit\Helper\Data\NumberHelper::toGermanFormat($options['stock'], 4, trimTrailingZeros: true)]) }}</span></div>
         @endif
         @if ($options['serials']->isEmpty())
             <x-empty-state compact icon="qr_code_2" :title="__('inventory.serial.issue.none')" />

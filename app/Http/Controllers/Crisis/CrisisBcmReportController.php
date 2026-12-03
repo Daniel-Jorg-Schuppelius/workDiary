@@ -18,6 +18,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Crisis\CrisisCase;
 use App\Services\Crisis\CrisisBcmReportBuilder;
 use App\Services\DocumentDesign\DocumentDesignRenderer;
+use App\Support\Tz;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
@@ -37,6 +38,6 @@ class CrisisBcmReportController extends Controller {
         $organization = $this->currentOrganization();
         $pdf = $renderer->renderPdf(RenderDocumentKind::Report, 'pdf.crisis-bcm-report', ['report' => $builder->build(), 'organization' => $organization], $organization);
 
-        return response($pdf, 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'attachment; filename="BCM-Bericht_' . now()->format('Y-m-d') . '.pdf"']);
+        return response($pdf, 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'attachment; filename="BCM-Bericht_' . Tz::today()->toDateString() . '.pdf"']);
     }
 }

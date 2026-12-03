@@ -16,6 +16,7 @@ use App\Enums\User\Permission as P;
 use App\Http\Controllers\Concerns\ResolvesCurrentOrganization;
 use App\Http\Controllers\Controller;
 use App\Models\Article\MetalQuotation;
+use App\Support\Tz;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Support\Facades\{Auth, Gate};
@@ -46,7 +47,7 @@ class MetalQuotationController extends Controller {
         $data = $request->validate([
             'metal' => ['required', 'string', 'in:' . implode(',', self::METALS)],
             'price_per_kg' => ['required', 'numeric', 'min:0', 'max:999999'],
-            'quoted_at' => ['required', 'date', 'before_or_equal:today'],
+            'quoted_at' => ['required', 'date', 'before_or_equal:' . Tz::today()->toDateString()],
         ]);
 
         MetalQuotation::query()->updateOrCreate(

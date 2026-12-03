@@ -98,7 +98,7 @@
 
         @php
             $hoursByDay = collect((array) ($queue->business_hours ?? []))->keyBy(fn ($row, $key) => (int) ($row['weekday'] ?? $key));
-            $monday = now()->startOfWeek(\Carbon\CarbonInterface::MONDAY);
+            $monday = \App\Support\Tz::today()->startOfWeek(\Carbon\CarbonInterface::MONDAY);
         @endphp
         <div class="fieldset">
             <span class="fieldset-label">{{ __('helpdesk.queue.hours') }}</span>

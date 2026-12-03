@@ -14,6 +14,7 @@ return [
         'receipt_required' => 'La catégorie « :category » exige un justificatif. La note de frais est enregistrée mais pas soumise — téléversez le justificatif, puis soumettez-la.',
         'receipt_required_change' => 'La catégorie « :category » exige un justificatif. La modification n’est pas enregistrée — téléversez d’abord le justificatif, puis changez la catégorie.',
         'receipt_required_approve' => 'La catégorie « :category » exige un justificatif, mais la note de frais n’en a pas. Faites ajouter le justificatif ou refusez la note de frais.',
+        'not_submittable' => 'Seuls les brouillons et les frais refusés peuvent être soumis. Cette note de frais a le statut « :status ».',
         'invalid_transition' => 'L’action :action n’est pas possible dans l’état :status.',
     ],
     'receipt' => [

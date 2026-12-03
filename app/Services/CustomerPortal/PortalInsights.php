@@ -23,7 +23,7 @@ use App\Services\Billing\Contracts\ExternalRevenue;
 use App\Services\Billing\Dto\{ExternalInvoice, ExternalInvoiceQuery};
 use App\Services\Invoicing\DunningService;
 use App\Support\Query\DateRange;
-use App\Support\Sqid;
+use App\Support\{Sqid, Tz};
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
@@ -99,7 +99,7 @@ final class PortalInsights {
         if (in_array($requested, $years, true)) {
             return $requested;
         }
-        $current = (int) now()->year;
+        $current = Tz::today()->year;
 
         return in_array($current, $years, true) ? $current : ($years[0] ?? $current);
     }
@@ -229,7 +229,7 @@ final class PortalInsights {
             return null;
         }
         $rows = $this->invoiceRows($customer);
-        $today = CarbonImmutable::today();
+        $today = Tz::today();
         $currencies = [];
         $currencyCodes = [];
         foreach ($rows as $row) {

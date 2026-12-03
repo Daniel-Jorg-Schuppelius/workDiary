@@ -17,7 +17,7 @@ use App\Http\Requests\Time\SaveAdminTimeEntryRequest;
 use App\Models\Classification\ActivityCategory;
 use App\Models\Platform\User;
 use App\Models\Time\{Attendance, TimeEntry};
-use Carbon\CarbonImmutable;
+use App\Support\Tz;
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Support\Facades\{Auth, Gate};
 use Illuminate\View\View;
@@ -34,7 +34,7 @@ class AdminTimeEntryController extends Controller {
     public function create(Request $request): View {
         Gate::authorize('create', TimeEntry::class);
 
-        $date = $request->date('date')?->toDateString() ?? CarbonImmutable::today()->toDateString();
+        $date = $request->date('date')?->toDateString() ?? Tz::today()->toDateString();
         $categories = ActivityCategory::query()->active()->orderBy('sort_order')->orderBy('label')->get();
         $openAttendance = Attendance::query()
             ->where('user_id', Auth::id())

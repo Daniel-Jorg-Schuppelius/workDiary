@@ -16,9 +16,10 @@ use App\Models\Platform\Organization;
 use App\Services\Integration\LifecycleWebhookPublisher;
 use App\Services\Invoicing\EInvoice\EInvoiceValidationService;
 use App\Services\Numbering\{DocumentIssuers, NumberAuthority, NumberSequenceService};
-use App\Support\ErrorText;
+use App\Support\{ErrorText, Tz};
 use CommonToolkit\ValueObjects\Percentage;
 use ERechnungToolkit\Enums\TaxCategory;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 
 /**
@@ -51,8 +52,9 @@ final class InvoiceIssueService {
         $probe = clone $invoice;
         if ($this->wouldIssue($invoice)) {
             $probe->status = InvoiceStatus::Issued;
-            $probe->issued_on ??= now();
-            $probe->due_on ??= now()->addDays($probe->effectivePaymentTermsDays());
+            $today = Carbon::instance(Tz::today($invoice->organization));
+            $probe->issued_on ??= $today;
+            $probe->due_on ??= $today->copy()->addDays($probe->effectivePaymentTermsDays());
         }
 
         return $probe;
@@ -144,7 +146,8 @@ final class InvoiceIssueService {
             throw new InvoiceIssueException(InvoiceIssueException::REASON_EMPTY, (string) __('invoicing.free.error.empty'));
         }
         $organization = $invoice->organization;
-        $resolvedOn = $invoice->serviceDateTo() ?? now();
+        $today = Carbon::instance(Tz::today($organization));
+        $resolvedOn = $invoice->serviceDateTo() ?? $today;
         $taxResolution = $organization !== null ? $this->taxResolver->casesToFreeze($invoice, $resolvedOn)[0] : null;
 
         $fromFile = $invoice->number_source === 'file_import';
@@ -166,10 +169,10 @@ final class InvoiceIssueService {
             'payment_terms_days' => $paymentTermsDays,
             // § 35a-Ausweis festschreiben: Organisationsregel und Kundenart dürfen den Nachdruck nicht ändern (MVP-1624).
             'is_labour_cost_disclosed' => $invoice->is_labour_cost_disclosed ?? $invoice->disclosesLabourCosts(),
-            'issued_on' => $fromFile && $invoice->issued_on !== null ? $invoice->issued_on : ($invoice->issued_on ?? now()),
+            'issued_on' => $fromFile && $invoice->issued_on !== null ? $invoice->issued_on : ($invoice->issued_on ?? $today),
             'due_on' => $fromFile && $invoice->due_on !== null
                 ? $invoice->due_on
-                : ($invoice->due_on ?? now()->addDays($paymentTermsDays)),
+                : ($invoice->due_on ?? $today->copy()->addDays($paymentTermsDays)),
             'tax_context' => [
                 'resolved_on' => $resolvedOn->toDateString(),
                 'rate' => $invoice->tax_rate?->getNumericValue() ?? '',
@@ -189,7 +192,7 @@ final class InvoiceIssueService {
 
         // Eine dem Entwurf zugeordnete Vorauszahlung (MVP-1515) deckt die Rechnung ab der Ausstellung.
         if (OnlinePayment::settledSumFor($invoice) > 0) {
-            app(InvoiceSettlement::class)->sync($invoice, now()->startOfDay());
+            app(InvoiceSettlement::class)->sync($invoice, $today);
         }
 
         // Lifecycle-Webhook (MVP-718): invoice.issued an der Service-Schreibstelle.

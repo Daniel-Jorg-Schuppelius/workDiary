@@ -19,7 +19,8 @@ use App\Models\ServiceTicket\{SlaContract, SlaContractQuota};
 use App\Models\Time\TimeEntry;
 use App\Services\Billing\DocumentTotalsCalculator;
 use App\Support\Query\DateRange;
-use Carbon\{CarbonImmutable, CarbonInterface};
+use App\Support\Tz;
+use Carbon\CarbonInterface;
 use CommonToolkit\Enums\CurrencyCode;
 use CommonToolkit\ValueObjects\Money;
 
@@ -48,7 +49,7 @@ class SlaQuotaService {
      * @return array{period_key: string, start: string, end: string, included_minutes: int, consumed_minutes: int, remaining_minutes: int, over_minutes: int, percentage: int, threshold_reached: bool, flat_fee: ?Money, overage_rate: ?Money, overage_amount: ?Money}
      */
     public function usage(SlaContract $contract, SlaContractQuota $quota, ?CarbonInterface $reference = null): array {
-        $reference ??= CarbonImmutable::now();
+        $reference ??= Tz::today($contract->organization);
         [$start, $end] = $quota->period_kind->window($reference);
 
         $included = (int) $quota->included_minutes;

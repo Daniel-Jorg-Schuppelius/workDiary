@@ -78,7 +78,7 @@ class AssetInspectionRoundController extends Controller {
         $actor = $request->user() ?? abort(401);
         $round = $this->rounds->open($this->currentOrganization(), $actor, $data);
 
-        return redirect()->route('asset-compliance.rounds.show', $round)->with('success', __('inspection_round.opened', ['count' => $round->items()->count()]));
+        return redirect()->route('asset-compliance.rounds.show', $round)->with('success', trans_choice('inspection_round.opened', $round->items()->count()));
     }
 
     public function show(Request $request, AssetInspectionRound $round): View {

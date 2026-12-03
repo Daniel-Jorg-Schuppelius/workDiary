@@ -23,7 +23,7 @@ use App\Services\Finance\Datev\DatevBookingConfig;
 use App\Services\Finance\Datev\TaxCheck\DatevTaxCheckService;
 use App\Services\Finance\{DatevBatchReportPdfRenderer, DatevBookingException, DatevBookingService};
 use App\Settings\SettingsTree;
-use App\Support\Sqid;
+use App\Support\{Sqid, Tz};
 use Illuminate\Http\{RedirectResponse, Request, Response};
 use Illuminate\Support\Facades\{Gate, Storage};
 use Illuminate\Validation\{Rule, ValidationException};
@@ -61,7 +61,7 @@ class DatevBookingController extends Controller {
 
         // Kennzahl: buchungsreife, noch nicht exportierte Belege im laufenden Monat.
         $org = $this->currentOrganizationOrUserOrganization();
-        $period = ['from' => now()->startOfMonth()->toDateString(), 'to' => now()->endOfMonth()->toDateString()];
+        $period = ['from' => Tz::today()->startOfMonth()->toDateString(), 'to' => Tz::today()->endOfMonth()->toDateString()];
         $openCount = $org !== null
             ? $this->service->collectBookingReady($org, $period)->count()
             : 0;
@@ -71,7 +71,7 @@ class DatevBookingController extends Controller {
         $exportedCount = DatevBookingBatch::query()->where('status', DatevBatchStatus::Exported)->count();
         $exportedTotalYear = (float) DatevBookingBatch::query()
             ->where('status', DatevBatchStatus::Exported)
-            ->whereYear('finalized_at', now()->year)
+            ->where('finalized_at', '>=', Tz::now()->startOfYear()->utc())
             ->sum('total_amount');
 
         return view('finance.datev.index', [
@@ -93,8 +93,8 @@ class DatevBookingController extends Controller {
         Gate::authorize('create', DatevBookingBatch::class);
 
         return view('finance.datev._form_dialog', [
-            'defaultFrom' => now()->startOfMonth()->toDateString(),
-            'defaultTo' => now()->endOfMonth()->toDateString(),
+            'defaultFrom' => Tz::today()->startOfMonth()->toDateString(),
+            'defaultTo' => Tz::today()->endOfMonth()->toDateString(),
         ]);
     }
 
@@ -505,7 +505,7 @@ class DatevBookingController extends Controller {
 
         $org->audit('finance.datev.debtors_exported', ['count' => $result['count']]);
 
-        $name = 'EXTF_Debitoren_' . now()->format('Ymd_His') . '.csv';
+        $name = 'EXTF_Debitoren_' . Tz::now()->format('Ymd_His') . '.csv';
 
         return response($result['csv'], 200, [
             'Content-Type' => 'text/csv; charset=windows-1252',
@@ -534,7 +534,7 @@ class DatevBookingController extends Controller {
 
         $org->audit('finance.datev.gl_accounts_exported', ['count' => $result['count']]);
 
-        $name = 'EXTF_Sachkonten_' . now()->format('Ymd_His') . '.csv';
+        $name = 'EXTF_Sachkonten_' . Tz::now()->format('Ymd_His') . '.csv';
 
         return response($result['csv'], 200, [
             'Content-Type' => 'text/csv; charset=windows-1252',

@@ -17,6 +17,7 @@ use App\Models\Platform\Organization;
 use App\Plugins\Calendly\CalendlyPlugin;
 use App\Plugins\Calendly\Models\CalendlyWebhookDelivery;
 use App\Plugins\Calendly\Services\CalendlyIngestService;
+use App\Plugins\Support\PluginTenantGate;
 use App\Support\OrganizationContext;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -50,7 +51,7 @@ class CalendlyIngestJob implements ShouldQueue {
 
     public function handle(CalendlyIngestService $ingest): void {
         $org = Organization::query()->find($this->organizationId);
-        if (! $org instanceof Organization) {
+        if (! $org instanceof Organization || PluginTenantGate::stopped(CalendlyPlugin::ID, $this->organizationId)) {
             return;
         }
 

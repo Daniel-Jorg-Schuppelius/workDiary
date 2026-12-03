@@ -28,7 +28,7 @@ return [
     'any' => 'All',
     'form_hint' => 'The round takes all active inspection duties due by the date. Duties falling due later are not added.',
     'empty' => 'No inspection is due by the date for this selection.',
-    'opened' => 'Round created with :count inspections.',
+    'opened' => 'Round created with :count inspection.|Round created with :count inspections.',
     'scan' => 'Scan object',
     'scan_submit' => 'Open',
     'scan_unknown' => 'Unknown object code.',

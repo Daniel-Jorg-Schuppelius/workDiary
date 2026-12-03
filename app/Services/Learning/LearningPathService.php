@@ -15,6 +15,7 @@ namespace App\Services\Learning;
 use App\Enums\Learning\{LearningCourseStatus, LearningEnrollmentSource};
 use App\Models\Learning\{LearningEnrollment, LearningPath, LearningPathItem};
 use App\Models\Platform\{Organization, User};
+use App\Support\Tz;
 use Illuminate\Support\{Carbon, Collection};
 use Illuminate\Support\Facades\DB;
 
@@ -45,7 +46,7 @@ class LearningPathService {
      * @return list<LearningEnrollment>
      */
     public function assign(LearningPath $path, User $user, ?Carbon $from = null): array {
-        $from ??= Carbon::today();
+        $from ??= Carbon::instance(Tz::today());
 
         return DB::transaction(function () use ($path, $user, $from): array {
             $created = [];

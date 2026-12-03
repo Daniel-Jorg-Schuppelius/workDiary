@@ -19,7 +19,7 @@ use App\Models\Platform\User;
 use App\Services\Attendance\{AttendanceClockService, EmergencyAttendanceService};
 use App\Services\TimeApproval\{DayCloseService, DayCloseWorkflowException};
 use App\Services\Users\TeamScope;
-use App\Support\Sqid;
+use App\Support\{Sqid, Tz};
 use Carbon\CarbonImmutable;
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Support\Facades\{Auth, Gate};
@@ -88,8 +88,8 @@ class DayCloseController extends Controller {
             'planIst' => $context['planIst'],
             'validator' => $validator,
             'openAttendance' => $openAttendance,
-            'isToday' => $day->isSameDay(CarbonImmutable::now()),
-            'isFuture' => $day->startOfDay()->greaterThan(CarbonImmutable::now()->endOfDay()),
+            'isToday' => $day->isSameDay(Tz::today()),
+            'isFuture' => $day->startOfDay()->greaterThan(Tz::today()),
             'correctionRequests' => $closure->exists ? $closure->correctionRequests()->with(['requestedBy', 'decidedBy'])->get() : collect(),
         ]);
     }
@@ -105,7 +105,7 @@ class DayCloseController extends Controller {
         $viewer = Auth::user();
         $organizationId = (int) $viewer->organization_id;
 
-        $to = $this->resolveDateParam($request, 'to', static fn (): CarbonImmutable => CarbonImmutable::now()->subDay())->startOfDay();
+        $to = $this->resolveDateParam($request, 'to', static fn (): CarbonImmutable => Tz::today()->subDay())->startOfDay();
         $from = $this->resolveDateParam($request, 'from', static fn (): CarbonImmutable => $to->subDays(13))->startOfDay();
 
         // Team-Recht ohne Organisationsrecht zeigt nur das eigene Team (Entscheidung 2026-10-23).
@@ -255,7 +255,7 @@ class DayCloseController extends Controller {
             }
         }
 
-        return CarbonImmutable::now()->startOfDay();
+        return Tz::today();
     }
 
     /**

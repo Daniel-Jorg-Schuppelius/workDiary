@@ -15,6 +15,7 @@ namespace App\Models\Asset;
 use App\Enums\Asset\AssetBlockReason;
 use App\Models\Concerns\{Auditable, BelongsToOrganization, HasSqid};
 use App\Models\Platform\User;
+use App\Support\Tz;
 use Illuminate\Database\Eloquent\{Builder, Model};
 use Illuminate\Database\Eloquent\Relations\{BelongsTo, HasMany, MorphTo};
 
@@ -57,7 +58,7 @@ class AssetBlock extends Model {
     public function scopeActive(Builder $query): void {
         $query->whereNull('released_at')
             ->where(function (Builder $q): void {
-                $q->whereNull('blocked_until')->orWhereDate('blocked_until', '>=', now()->toDateString());
+                $q->whereNull('blocked_until')->orWhereDate('blocked_until', '>=', Tz::today()->toDateString());
             });
     }
 

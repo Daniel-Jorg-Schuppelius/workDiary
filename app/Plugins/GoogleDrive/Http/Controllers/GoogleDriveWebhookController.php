@@ -43,7 +43,7 @@ class GoogleDriveWebhookController extends Controller {
             abort(403);
         }
 
-        if (! \App\Plugins\Support\PluginTenantGate::blocks((int) $connection->organization_id)) {
+        if (! \App\Plugins\Support\PluginTenantGate::stopped(CloudIntakeProvider::Google->pluginId(), (int) $connection->organization_id)) {
             $wake->signal((int) $connection->id);
         }
 

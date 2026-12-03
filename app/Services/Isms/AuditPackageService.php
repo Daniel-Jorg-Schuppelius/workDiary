@@ -14,6 +14,7 @@ use App\Enums\Isms\{AssessmentStatus, AuditPackageStatus, ReviewStatus};
 use App\Models\Isms\{IsmsApplicabilityStatement, IsmsAudit, IsmsAuditFinding, IsmsAuditPackage, IsmsAuditPackageToken, IsmsCertificate, IsmsControl, IsmsCorrectiveAction, IsmsManagementReview, IsmsNormStatus, IsmsRequirement, IsmsRisk, IsmsRiskAssessment, IsmsScope, IsmsSoftwareProduct};
 use App\Models\Platform\User;
 use App\Services\Concerns\AssignsSequentialNo;
+use App\Support\Tz;
 use CommonToolkit\Helper\Data\{CryptoHelper, JsonHelper};
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\{DB, Storage};
@@ -145,7 +146,7 @@ class AuditPackageService {
             (int) $package->organization_id,
             (int) $package->package_no,
             $package->as_of_date->format('Y-m-d'),
-            Carbon::now()->format('Ymd_His'),
+            Tz::now()->format('Ymd_His'),
         );
 
         if (! Storage::disk(self::DISK)->put($relativePath, $json)) {

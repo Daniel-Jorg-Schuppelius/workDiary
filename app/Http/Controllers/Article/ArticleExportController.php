@@ -16,6 +16,7 @@ use App\Http\Controllers\Concerns\ResolvesCurrentOrganization;
 use App\Http\Controllers\Controller;
 use App\Models\Article\Article;
 use App\Services\Article\DatanormExportService;
+use App\Support\Tz;
 use CommonToolkit\Helper\FileSystem\FileTypes\ZipFile;
 use ERechnungToolkit\Enums\{DatanormPriceIndicator, DatanormVersion};
 use Illuminate\Http\{RedirectResponse, Request, Response};
@@ -38,7 +39,7 @@ class ArticleExportController extends Controller {
             'prices' => ['nullable', 'in:list,net'],
             'type' => ['nullable', 'in:catalog,prices'],
             'since_days' => ['nullable', 'integer', 'min:1', 'max:365'],
-            'since' => ['nullable', 'date', 'before_or_equal:today'],
+            'since' => ['nullable', 'date', 'before_or_equal:' . Tz::today()->toDateString()],
         ]);
 
         $version = $request->input('version') === '4' ? DatanormVersion::V4 : DatanormVersion::V5;

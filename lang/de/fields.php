@@ -33,6 +33,7 @@ return [
         'clear_signature' => 'Unterschrift löschen',
     ],
     'custom' => [
+        'retired' => ':label (nicht mehr geführtes Feld)',
         'listed' => 'In der Liste zeigen',
         'title' => 'Eigene Felder',
         'legend' => 'Weitere Felder',

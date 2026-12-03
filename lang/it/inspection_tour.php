@@ -23,7 +23,7 @@ return [
     'none_selected' => 'Selezioni almeno un\'ispezione aperta.',
     'unavailable' => 'La pianificazione dei giri non è attiva per la sua organizzazione; i giri di ispezione richiedono il modulo Pianificazione.',
     'plan' => 'Pianifica giro',
-    'planned' => ':count ispezioni pianificate come giro.',
+    'planned' => ':count ispezione pianificata come giro.|:count ispezioni pianificate come giro.',
     'entry_title' => 'Ispezione :profile – :asset',
     'entry_content' => 'Ispezione dal giro di ispezione, in scadenza il :due.',
 ];

@@ -20,6 +20,7 @@ use App\Models\Customer\Customer;
 use App\Models\Metering\{MeterBillingAgreement, MeterBillingRun};
 use App\Models\Project\Project;
 use App\Services\Metering\MeterBillingService;
+use App\Support\Tz;
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\View\View;
 
@@ -49,7 +50,7 @@ class MeterBillingController extends Controller {
             'skipped' => MeterBillingRun::query()
                 ->with(['agreement.customer:id,name,company', 'agreement.asset:id,name'])
                 ->whereNotNull('skipped_reason')
-                ->whereDate('period_end', '>=', now()->subYear()->toDateString())
+                ->whereDate('period_end', '>=', Tz::today()->subYear()->toDateString())
                 ->orderByDesc('period_end')
                 ->limit(50)
                 ->get(),

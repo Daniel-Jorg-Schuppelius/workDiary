@@ -127,6 +127,54 @@ final class ValuationSwitchLockTest extends TestCase {
         $this->assertSame('10.0000', bcadd((string) StockValuation::query()->sole()->qty_on_hand, '0', 4));
     }
 
+    /** MVP-1945: Wer vor dem Wechsel gewählt und am Bestand gewartet hat, bucht nach dem neuen Verfahren. */
+    public function test_a_strategy_chosen_before_the_switch_books_into_the_new_book(): void {
+        $stale = app(InventoryValuationManager::class)->forVariant($this->variant->fresh(), $this->organization->refresh());
+        $this->assertSame(ValuationMethod::MovingAverage, $stale->method());
+        app(ValuationMethodSwitch::class)->switchOrganization($this->organization->refresh(), ValuationMethod::Fifo);
+
+        $stale->receipt($this->variant, $this->warehouse, '5', '3.00');
+        $stale->issue($this->variant, $this->warehouse, '4');
+
+        // 10 + 5 − 4: die älteste Schicht trägt den Abgang, das Durchschnittsbuch steht still.
+        $this->assertSame(['6.0000', '5.0000'], $this->openLayers());
+        $this->assertSame('10.0000', bcadd((string) StockValuation::query()->sole()->qty_on_hand, '0', 4));
+    }
+
+    public function test_the_same_holds_for_an_article_that_goes_back_to_the_average(): void {
+        $article = Article::factory()->create(['organization_id' => $this->organization->id, 'valuation_method' => 'fifo']);
+        $variant = ArticleVariant::factory()->create(['organization_id' => $this->organization->id, 'article_id' => $article->id, 'is_default' => true, 'option_signature' => 'default']);
+        $stale = app(InventoryValuationManager::class)->forVariant($variant->fresh(), $this->organization);
+        $this->assertSame(ValuationMethod::Fifo, $stale->method());
+        $this->saveMethod($article, null);
+
+        $stale->receipt($variant, $this->warehouse, '3', '2.00');
+        $stale->transfer($variant, $this->warehouse, Warehouse::factory()->create(['organization_id' => $this->organization->id]), '1');
+
+        $books = StockValuation::query()->where('article_variant_id', $variant->id)->orderBy('id')->pluck('qty_on_hand')->map(static fn ($qty): string => bcadd((string) $qty, '0', 4))->all();
+        $this->assertSame(['2.0000', '1.0000'], $books);
+        $this->assertSame(0, \App\Models\Inventory\StockValuationLayer::query()->where('article_variant_id', $variant->id)->count());
+    }
+
+    /** Ein wiederholter Durchlauf liest den Träger neu: sonst gälte er als schon gespeichert. */
+    public function test_a_repeated_switch_saves_the_method_again(): void {
+        $runs = 0;
+        $article = $this->article->refresh();
+        $save = static function () use ($article, &$runs): void {
+            $runs++;
+            $article->update(['valuation_method' => 'fifo']);
+        };
+        // Der erste Durchlauf speichert und wird zurückgerollt; das Modell hielte den Wert für gespeichert.
+        $article->valuation_method = 'fifo';
+        $article->syncOriginal();
+
+        app(ValuationMethodSwitch::class)->saveArticle($article, ['valuation_method' => 'fifo'], $this->organization, $save);
+
+        $this->assertSame(1, $runs);
+        $this->assertSame('fifo', $this->article->fresh()?->valuation_method);
+        $this->assertSame(['10.0000'], $this->openLayers());
+    }
+
     private function saveMethod(Article $article, ?string $method): void {
         app(ValuationMethodSwitch::class)->saveArticle($article, ['valuation_method' => $method], $this->organization, static function () use ($article, $method): void {
             $article->forceFill(['valuation_method' => $method])->save();

@@ -17,6 +17,7 @@ use App\Models\Customer\Customer;
 use App\Models\Platform\Organization;
 use App\Models\Sales\{Lead, LeadIntake};
 use App\Services\Sales\Intake\Dto\IntakeRetentionRule;
+use App\Support\Tz;
 use Carbon\{CarbonImmutable, CarbonInterface};
 
 /**
@@ -90,7 +91,7 @@ final class LeadIntakeRetention {
      * @return int Anzahl geänderter Fristen
      */
     public function refreshOrganization(Organization $organization): int {
-        $today = CarbonImmutable::today()->toDateString();
+        $today = Tz::today($organization)->toDateString();
         $changed = 0;
         $intakes = LeadIntake::query()->withoutGlobalScopes()
             ->where('organization_id', $organization->id)
@@ -123,7 +124,7 @@ final class LeadIntakeRetention {
      * lit. c DSGVO in Verbindung mit der Regel des Pakets).
      */
     public function onLeadAnonymized(Lead $lead): void {
-        $today = CarbonImmutable::today();
+        $today = Tz::today();
         $intakes = LeadIntake::query()->withoutGlobalScopes()->where('lead_id', $lead->id)->orderByDesc('revision')->get();
         foreach ($intakes as $intake) {
             $this->refresh($intake);

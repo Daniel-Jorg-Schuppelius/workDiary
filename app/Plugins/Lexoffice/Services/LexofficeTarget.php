@@ -22,6 +22,7 @@ use App\Services\Finance\BillingPositionBuilder;
 use App\Services\Finance\Targets\Concerns\{LoadsBillingSources, ReconcilesByMarker};
 use App\Services\Finance\Targets\{FacturationTarget, MapsTaxCases, TargetResult, TransferTaxCases};
 use App\Services\Invoicing\Dto\OutgoingTaxCase;
+use App\Support\Tz;
 use Carbon\CarbonImmutable;
 use GuzzleHttp\Exception\ConnectException;
 use InvalidArgumentException;
@@ -226,7 +227,7 @@ class LexofficeTarget implements FacturationTarget, MapsTaxCases {
         $to = $transfer->period_to?->toDateString();
 
         $payload = [
-            'voucherDate' => now()->format('Y-m-d\TH:i:s.vP'),
+            'voucherDate' => Tz::now()->format('Y-m-d\TH:i:s.vP'),
             'address' => ['contactId' => $contactId],
             'lineItems' => $lineItems,
             'totalPrice' => ['currency' => $currency],

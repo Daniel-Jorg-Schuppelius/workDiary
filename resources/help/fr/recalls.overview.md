@@ -38,6 +38,18 @@ L'activation crée une position par livraison (par numéro pour les numéros
 de série) ; sur demande, le stock non encore livré du périmètre est
 bloqué. Une annulation lève exactement ces blocages.
 
+## Rappel d’une pièce
+
+Un rappel peut aussi concerner une pièce. Si la pièce a été montée avec son
+numéro de série dans un ordre de fabrication, le dossier nomme aussi les
+appareils de cet ordre : les appareils livrés deviennent des positions, les
+appareils en stock sont bloqués sur demande. La colonne « Concerné car »
+indique quelle pièce, avec quel numéro, en est la raison. Si un ordre a
+produit plusieurs appareils, tous sont considérés comme concernés, car on ne
+sait pas lequel contient la pièce. La délimitation par numéros de série vise
+alors les numéros des pièces. Le rappel ne trouve pas les pièces montées sans
+numéro de série.
+
 ## Informer les clients et retours
 
 « Informer les clients » envoie à chaque client concerné un e-mail avec le

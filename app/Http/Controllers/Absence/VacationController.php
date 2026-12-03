@@ -18,7 +18,7 @@ use App\Models\Platform\User;
 use App\Services\Absence\VacationBalanceService;
 use App\Services\Approval\ApprovalFlowService;
 use App\Services\Notification\NotificationDispatcher;
-use App\Support\LookupCache;
+use App\Support\{LookupCache, Tz};
 use Carbon\Carbon;
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Support\Facades\{Auth, DB, Gate};
@@ -356,13 +356,13 @@ class VacationController extends Controller {
     /** Jahr eines Datums-Strings, Fallback: aktuelles Jahr. */
     private function yearOf(string $date): int {
         if ($date === '') {
-            return (int) now()->year;
+            return Tz::today()->year;
         }
 
         try {
             return (int) Carbon::parse($date)->year;
         } catch (\Throwable) {
-            return (int) now()->year;
+            return Tz::today()->year;
         }
     }
 

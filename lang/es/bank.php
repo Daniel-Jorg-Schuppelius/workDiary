@@ -87,7 +87,7 @@ return [
         'file' => 'Archivo',
         'account_optional' => 'Cuenta bancaria (opcional, de lo contrario asignación automática por IBAN)',
         'flash' => [
-            'imported' => ':count movimientos importados.',
+            'imported' => ':count movimiento importado.|:count movimientos importados.',
         ],
         'error' => [
             'empty' => 'El extracto no contiene movimientos.',

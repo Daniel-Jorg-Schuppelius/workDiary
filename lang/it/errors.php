@@ -24,6 +24,8 @@ return [
     ],
 
     // Pagine di errore HTTP (041-P0, MVP-053)
+    'busy' => "Questi dati sono in corso di modifica da parte di un'altra operazione. Riprovi tra un momento.",
+
     'request_id' => 'ID richiesta',
     'report_problem' => 'Segnala un problema',
     '404' => [

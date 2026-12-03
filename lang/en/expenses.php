@@ -14,6 +14,7 @@ return [
         'receipt_required' => 'The category ":category" requires a receipt. The expense is saved but not submitted — upload the receipt and then submit it.',
         'receipt_required_change' => 'The category ":category" requires a receipt. The change was not saved — upload the receipt first, then switch the category.',
         'receipt_required_approve' => 'The category ":category" requires a receipt, but the expense has none. Have the receipt added or reject the expense.',
+        'not_submittable' => 'Only drafts and rejected expenses can be submitted. This expense has the status “:status”.',
         'invalid_transition' => 'The action :action is not possible in status :status.',
     ],
     'receipt' => [

@@ -18,7 +18,7 @@ use App\Models\Platform\Organization;
 use App\Services\Club\{ClubFeeService, ClubGroupService, ClubMemberService};
 use App\Services\Notification\DeadlineScans\{AbstractDeadlineScan, DeadlineScanOptions};
 use App\Services\Notification\NotificationDispatcher;
-use Carbon\CarbonImmutable;
+use App\Support\Tz;
 
 /**
  * Vereinsgruppen (Feature 159, MVP-842): täglicher Abgleich der Alters-
@@ -40,7 +40,7 @@ class ClubGroupCriteriaScan extends AbstractDeadlineScan {
 
     public function run(NotificationDispatcher $dispatcher, DeadlineScanOptions $options): int {
         unset($dispatcher);
-        $today = CarbonImmutable::today();
+        $today = Tz::today();
         $created = 0;
 
         $organizationIds = ClubGroupMembership::query()

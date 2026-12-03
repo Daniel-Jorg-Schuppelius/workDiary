@@ -13,7 +13,7 @@
 
 @section('content')
     @php
-        $year = (int) now()->year;
+        $year = (int) \App\Support\Tz::today()->year;
         $hours = fn (int $minutes): string => \App\Support\Formats::duration($minutes, 'clock');
     @endphp
     <x-page-toolbar :title="__('Willkommen') . ', ' . $user->name" :subtitle="$customer?->name" class="mb-4" />
@@ -36,7 +36,7 @@
                 @endisset
                 @isset($stats['time_minutes'])
                     <x-kpi-tile :label="__('customer_portal.dashboard.time_tile', ['year' => $year])" :value="$hours($stats['time_minutes'])" format="text" tone="info"
-                                :hint="$stats['time_entries'] > 0 ? __('customer_portal.dashboard.time_entries_hint', ['count' => $stats['time_entries']]) : null"
+                                :hint="$stats['time_entries'] > 0 ? trans_choice('customer_portal.dashboard.time_entries_hint', $stats['time_entries']) : null"
                                 :href="route('customer.time-entries.index')" />
                 @endisset
                 @isset($stats['invoices'])

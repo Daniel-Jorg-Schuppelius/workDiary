@@ -20,6 +20,7 @@ use App\Models\Platform\User;
 use App\Models\Supplier\Supplier;
 use App\Services\Invoicing\EInvoice\{IncomingEInvoiceService, IncomingInvoiceMatcher, SelfBillingXmlGenerator};
 use App\Services\Numbering\NumberSequenceService;
+use App\Support\Tz;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -82,7 +83,7 @@ class SelfBillingService {
             if (! $locked->status->canTransitionTo(SelfBillingStatus::Issued)) {
                 throw ValidationException::withMessages(['self_billing' => (string) __('invoicing.self_billing.errors.locked')]);
             }
-            $issuedOn = $on ?? Carbon::today();
+            $issuedOn = $on ?? Tz::today($locked->organization);
             $totals = $locked->documentTotals();
             $locked->update([
                 'number' => $this->numbers->next((int) $locked->organization_id, NumberScope::SelfBilling, $issuedOn),

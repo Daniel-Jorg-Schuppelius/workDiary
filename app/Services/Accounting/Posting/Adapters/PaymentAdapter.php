@@ -20,7 +20,7 @@ use App\Models\Platform\Organization;
 use App\Models\Travel\Expense;
 use App\Services\Accounting\DiscountTaxSplit;
 use App\Services\Accounting\Posting\{PostingProposal, PostingProposalLine};
-use App\Support\MorphMap;
+use App\Support\{MorphMap, Tz};
 use Carbon\CarbonImmutable;
 use CommonToolkit\Helper\Data\NumberHelper;
 use Illuminate\Database\Eloquent\Model;
@@ -65,7 +65,7 @@ class PaymentAdapter extends AbstractPostingAdapter {
 
         $transaction = $source->transaction;
         $bookedOn = CarbonImmutable::parse(
-            $transaction instanceof BankTransaction ? $transaction->booking_date : now(),
+            $transaction instanceof BankTransaction ? $transaction->booking_date : Tz::today($organization),
         )->startOfDay();
         $blockers = [];
         $lines = [];

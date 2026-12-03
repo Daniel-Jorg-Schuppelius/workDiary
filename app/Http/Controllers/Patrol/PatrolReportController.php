@@ -19,8 +19,7 @@ use App\Http\Controllers\Reporting\Concerns\{RendersReportPdf, WritesReportCsv};
 use App\Models\Facility\Site;
 use App\Models\Patrol\PatrolRoute;
 use App\Services\Patrol\PatrolReport;
-use App\Support\Sqid;
-use Carbon\CarbonImmutable;
+use App\Support\{Sqid, Tz};
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
@@ -39,8 +38,8 @@ final class PatrolReportController extends Controller {
         Gate::authorize(Permission::DispatchViewAny->value);
 
         [$from, $to] = $this->resolveRangeWithDefault($request, static fn (): array => [
-            CarbonImmutable::now()->subDays(30)->startOfDay(),
-            CarbonImmutable::now()->endOfDay(),
+            Tz::today()->subDays(30),
+            Tz::today()->endOfDay(),
         ]);
         $routeId = Sqid::decode(PatrolRoute::class, $request->string('route')->toString());
         $siteId = Sqid::decode(Site::class, $request->string('site')->toString());

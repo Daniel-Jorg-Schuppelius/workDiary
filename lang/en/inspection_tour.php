@@ -23,7 +23,7 @@ return [
     'none_selected' => 'Please select at least one open inspection.',
     'unavailable' => 'Tour planning is not active for your organisation; inspector tours require the planning module.',
     'plan' => 'Plan tour',
-    'planned' => ':count inspections planned as a tour.',
+    'planned' => ':count inspection planned as a tour.|:count inspections planned as a tour.',
     'entry_title' => 'Inspection :profile – :asset',
     'entry_content' => 'Inspection from the inspector tour, due on :due.',
 ];

@@ -12,6 +12,7 @@ namespace App\Services\Isms;
 
 use App\Models\Isms\{IsmsApplicabilityStatement, IsmsControl, IsmsRequirement, IsmsRisk, IsmsRiskAssessment, IsmsScope};
 use App\Models\Platform\User;
+use App\Support\Tz;
 use CommonToolkit\Helper\Data\JsonHelper;
 use Illuminate\Support\Carbon;
 
@@ -230,7 +231,7 @@ class RegisterExportService {
 
     /** Download-Dateiname, z. B. isms-risks-20260612_101500.csv. */
     public function filename(string $registerKey, string $format): string {
-        return sprintf('isms-%s-%s.%s', $registerKey, Carbon::now()->format('Ymd_His'), $format);
+        return sprintf('isms-%s-%s.%s', $registerKey, Tz::now()->format('Ymd_His'), $format);
     }
 
     /**

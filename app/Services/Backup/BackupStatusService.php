@@ -12,6 +12,7 @@ namespace App\Services\Backup;
 
 use App\Enums\Backup\RestoreTestResult;
 use App\Models\Platform\{BackupHeartbeat, RestoreTest};
+use App\Support\Tz;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Throwable;
@@ -127,7 +128,7 @@ class BackupStatusService {
 
             if ($lastPassed !== null) {
                 $lastPassedOn = $lastPassed->tested_on;
-                $daysSince = (int) $lastPassedOn->startOfDay()->diffInDays(CarbonImmutable::now()->startOfDay());
+                $daysSince = (int) $lastPassedOn->startOfDay()->diffInDays(Tz::today());
             }
         }
 

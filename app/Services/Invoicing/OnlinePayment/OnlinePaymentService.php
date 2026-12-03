@@ -20,7 +20,7 @@ use App\Plugins\Contracts\OnlinePaymentProvider;
 use App\Plugins\Support\Payments\{OnlinePaymentRequest, OnlinePaymentSnapshot};
 use App\Services\Invoicing\{DunningService, InvoiceSettlement};
 use App\Services\Invoicing\OnlinePayment\Exceptions\OnlinePaymentException;
-use App\Support\{CanonicalUrl, OrganizationContext};
+use App\Support\{CanonicalUrl, OrganizationContext, Tz};
 use CommonToolkit\ValueObjects\Money;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
@@ -284,7 +284,7 @@ class OnlinePaymentService {
 
     /** Zahlstatus über die gemeinsame Stelle fortschreiben: bezahlt, teilbezahlt oder zurück auf offen; nie an Entwurf oder Storno. */
     private function syncInvoice(Invoice $invoice, OnlinePayment $payment): void {
-        $result = $this->settlement->sync($invoice, $payment->paid_at?->copy()->startOfDay());
+        $result = $this->settlement->sync($invoice, $payment->paid_at !== null ? Tz::day($payment->paid_at, $invoice->organization) : null);
 
         if ($result->lowered()) {
             InvoicePaymentReverted::dispatch($invoice);

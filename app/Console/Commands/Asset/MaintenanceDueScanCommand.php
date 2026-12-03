@@ -13,9 +13,9 @@ namespace App\Console\Commands\Asset;
 use App\Models\Asset\MaintenancePlan;
 use App\Services\Asset\MaintenanceDueService;
 use App\Support\Query\DateRange;
+use App\Support\Tz;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Support\Carbon;
 
 class MaintenanceDueScanCommand extends Command {
     protected $signature = 'maintenance:scan-due {--lookahead=0 : Zusätzliche Tage Vorlauf, die ebenfalls als fällig markiert werden}';
@@ -24,17 +24,18 @@ class MaintenanceDueScanCommand extends Command {
 
     public function handle(MaintenanceDueService $dueService): int {
         $lookahead = max(0, (int) $this->option('lookahead'));
-        $reference = Carbon::now()->addDays($lookahead);
 
         $due = 0;
         $created = 0;
         MaintenancePlan::query()
             ->where('is_active', true)
             ->whereNotNull('next_due_on')
-            ->where('next_due_on', '<', DateRange::dayAfter($reference))
-            ->chunkById(200, function (Collection $plans) use (&$due, &$created, $reference, $dueService): void {
+            ->where('next_due_on', '<', DateRange::dayAfter(Tz::latestToday()->addDays($lookahead)))
+            ->with('organization')
+            ->chunkById(200, function (Collection $plans) use (&$due, &$created, $lookahead, $dueService): void {
                 /** @var Collection<int, MaintenancePlan> $plans */
                 foreach ($plans as $plan) {
+                    $reference = Tz::today($plan->organization)->addDays($lookahead);
                     if (! $plan->isDue($reference)) {
                         continue;
                     }
@@ -52,10 +53,10 @@ class MaintenanceDueScanCommand extends Command {
             });
 
         $this->info(sprintf(
-            '%d fällige Wartungsplan-Einträge erkannt, %d Vorgänge erzeugt (Referenz: %s).',
+            '%d fällige Wartungsplan-Einträge erkannt, %d Vorgänge erzeugt (Vorlauf: %d Tage).',
             $due,
             $created,
-            $reference->toDateString(),
+            $lookahead,
         ));
 
         return self::SUCCESS;

@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace App\Services\Manufacturing;
 
 use App\Models\Manufacturing\{ManufacturingOrder, ManufacturingOrderReport};
+use App\Support\Database\DeadlockRetry;
 use App\Support\DecimalQty;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -41,6 +42,9 @@ class ManufacturingReportService {
         $scrap = DecimalQty::positive($scrapQty);
 
         return DB::transaction(function () use ($order, $producedQty, $good, $scrap, $reworkQty, $reportedBy, $note, $receiveGood): ManufacturingOrderReport {
+            // Vor der Rückmeldung: ihr Fremdschlüssel hielte den Auftrag schon geteilt, und zwei Rückmeldungen warteten
+            // beim Einlagern gegenseitig auf seine Sperre (MVP-1926).
+            $order->newQueryWithoutScopes()->whereKey($order->getKey())->lockForUpdate()->firstOrFail();
             /** @var ManufacturingOrderReport $report */
             $report = $order->reports()->create([
                 'produced_qty' => DecimalQty::positive($producedQty),
@@ -62,6 +66,6 @@ class ManufacturingReportService {
             }
 
             return $report;
-        });
+        }, DeadlockRetry::ATTEMPTS);
     }
 }

@@ -15,8 +15,10 @@ namespace App\Models\Material;
 use App\Casts\MoneyCast;
 use App\Models\Concerns\{Auditable, BelongsToOrganization, HasSqid};
 use App\Models\Customer\Customer;
+use App\Models\Inventory\{StockDelivery, StockMovement};
 use App\Models\Platform\User;
 use App\Models\Project\Project;
+use App\Support\MorphMap;
 use CommonToolkit\Enums\CurrencyCode;
 use CommonToolkit\ValueObjects\Money;
 use Database\Factories\Material\MaterialCostAllocationFactory;
@@ -74,6 +76,13 @@ class MaterialCostAllocation extends Model {
     /** @return MorphTo<Model, $this> */
     public function source(): MorphTo {
         return $this->morphTo();
+    }
+
+    /** Lagerentnahme mit Seriennummern (MVP-1937): ihr Abgang ist die Auslieferung, an der die Nummern hängen. */
+    public function hasSerials(): bool {
+        $source = $this->source;
+
+        return $source instanceof StockMovement && $source->source_type !== null && MorphMap::is($source->source_type, StockDelivery::class);
     }
 
     /** @return BelongsTo<Customer, $this> */

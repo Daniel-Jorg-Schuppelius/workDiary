@@ -15,6 +15,7 @@ namespace App\Models\AssetFinance;
 use App\Enums\AssetFinance\{AssetFinanceDeadlineKind, AssetFinanceDeadlineStatus};
 use App\Models\Concerns\{Auditable, BelongsToOrganization, HasSqid};
 use App\Models\Platform\User;
+use App\Support\Tz;
 use Illuminate\Database\Eloquent\{Builder, Model};
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -57,7 +58,7 @@ class AssetFinanceDeadline extends Model {
 
     public function isDueForWarning(): bool {
         return $this->status === AssetFinanceDeadlineStatus::Open
-            && $this->due_on->copy()->subDays($this->warn_days_before)->startOfDay()->isPast();
+            && $this->due_on->copy()->subDays($this->warn_days_before)->lessThanOrEqualTo(Tz::today());
     }
 
     /** @return BelongsTo<AssetFinanceContract, $this> */

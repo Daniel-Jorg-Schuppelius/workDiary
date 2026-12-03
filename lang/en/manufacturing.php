@@ -145,6 +145,7 @@ return [
         'title' => 'Manufacturing orders',
         'subtitle' => 'Plan, release and report manufacturing/assembly orders.',
         'empty' => 'No manufacturing orders yet.',
+        'materials_empty' => 'No material is planned for this order.',
         'action' => [
             'create' => 'Create order',
             'release' => 'Release',
@@ -195,7 +196,7 @@ return [
             'resumed' => 'Order back in progress.',
             'deliver_needs_variant_warehouse' => 'Delivery requires a variant and a warehouse.',
             'consumed' => 'Consumption posted.',
-            'consumed_without_serials' => 'Consumption posted, but only :chosen of :qty serial numbers were given. The other numbers remain “In stock”.',
+            'consumed_without_serials' => 'Consumption posted, but not every piece was given a serial number (:chosen of :qty). Numbers not given remain “In stock”.',
             'consume_not_allowed' => 'Consumption is only possible for released or running orders.',
         ],
         'error' => [

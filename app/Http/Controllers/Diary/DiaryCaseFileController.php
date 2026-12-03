@@ -20,6 +20,7 @@ use App\Models\Protocol\Protocol;
 use App\Models\Time\TimeEntry;
 use App\Services\Licensing\FeatureFlagResolver;
 use App\Services\Timeline\DiaryEntryTimelineService;
+use App\Support\Tz;
 use Illuminate\Support\Facades\{Auth, Gate};
 use Illuminate\View\View;
 
@@ -64,7 +65,7 @@ class DiaryCaseFileController extends Controller {
             (int) $diary->organization_id,
         );
 
-        $filename = sprintf('fallakte-%s-%s.pdf', $diary->getRouteKey(), now()->format('Y-m-d'));
+        $filename = sprintf('fallakte-%s-%s.pdf', $diary->getRouteKey(), Tz::today()->toDateString());
 
         return response($bytes, 200, [
             'Content-Type' => 'application/pdf',

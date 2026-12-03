@@ -244,7 +244,7 @@
                     <option value="other">{{ __('values.other') }}</option>
                 </select>
                 <input aria-label="{{ __('Bekannt seit') }}" title="{{ __('Bekannt seit') }}" name="recorded_on" type="date" class="input input-sm input-bordered w-40"
-                       value="{{ now()->toDateString() }}">
+                       value="{{ \App\Support\Tz::today()->toDateString() }}">
                 <input aria-label="{{ __('Notiz') }}" name="note" maxlength="500" class="input input-sm input-bordered flex-1 min-w-48"
                        placeholder="{{ __('Notiz') }}">
                 <label class="label cursor-pointer gap-1 text-xs">

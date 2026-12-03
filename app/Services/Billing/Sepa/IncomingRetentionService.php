@@ -16,6 +16,7 @@ use App\Enums\Invoicing\{RetentionKind, RetentionStatus};
 use App\Models\Finance\IncomingInvoiceRetention;
 use App\Models\Invoicing\IncomingEInvoice;
 use App\Models\Platform\User;
+use App\Support\Tz;
 use Carbon\CarbonImmutable;
 use CommonToolkit\Helper\Data\NumberHelper;
 use Illuminate\Support\Collection;
@@ -81,7 +82,7 @@ class IncomingRetentionService {
         }
         $retention->forceFill([
             'status' => RetentionStatus::Released,
-            'released_on' => ($releasedOn ?? CarbonImmutable::today())->toDateString(),
+            'released_on' => ($releasedOn ?? Tz::today($retention->organization))->toDateString(),
             'releaser_user_id' => $actor->id,
         ])->save();
         $retention->audit('incomingRetention.released', ['amount' => (string) $retention->amount]);

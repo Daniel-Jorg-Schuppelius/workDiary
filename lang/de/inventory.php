@@ -269,7 +269,7 @@ return [
             'unblocked' => 'Seriennummer entsperrt.',
             'scrapped' => 'Seriennummer verschrottet.',
             'scrapped_in_stock' => 'Seriennummer verschrottet. Der Lagerbestand ändert sich dadurch nicht – buchen Sie das Stück zum Beispiel über die Inventur aus.',
-            'captured' => ':count Seriennummern im Lager :warehouse erfasst.',
+            'captured' => ':count Seriennummer im Lager :warehouse erfasst.|:count Seriennummern im Lager :warehouse erfasst.',
         ],
         'error' => [
             'not_blocked' => 'Die Seriennummer :serial ist nicht gesperrt (Status: :status).',
@@ -284,16 +284,16 @@ return [
             'numbers_hint' => 'Eine Nummer je Zeile, zusätzlich zur Auswahl.',
             'none' => 'In diesem Lager ist für diese Variante keine Seriennummer „Auf Lager“.',
             'more' => 'Es werden :shown von :total Nummern gezeigt. Geben Sie weitere Nummern unten ein.',
-            'surplus' => 'Achtung: :serials Nummern stehen auf Lager, der Bestand beträgt nur :stock. Einige Nummern gehören zu früheren Auslieferungen. Vergleichen Sie die Nummer am Gerät.',
+            'surplus' => 'Achtung: :serials Nummer steht auf Lager, der Bestand beträgt nur :stock. Sie gehört vielleicht zu einer früheren Auslieferung. Vergleichen Sie die Nummer am Gerät.|Achtung: :serials Nummern stehen auf Lager, der Bestand beträgt nur :stock. Einige Nummern gehören zu früheren Auslieferungen. Vergleichen Sie die Nummer am Gerät.',
             'error' => [
                 'whole_qty' => 'Serienpflichtige Artikel gehen nur in ganzen Stück ab.',
                 'unknown' => 'Mindestens eine gewählte Seriennummer ist nicht bekannt. Bitte öffnen Sie den Dialog neu und wählen Sie noch einmal.',
                 'unknown_numbers' => 'Für diese Variante nicht erfasst: :numbers. Prüfen Sie die Schreibweise oder erfassen Sie die Nummern über „Seriennummern nacherfassen“.',
                 'not_here' => 'Die Seriennummer :serial liegt nicht als diese Variante im Lager :warehouse.',
                 'status' => 'Die Seriennummer :serial ist nicht auslieferbar (Status: :status).',
-                'too_many' => 'Es sind :chosen Seriennummern gewählt, die Menge beträgt aber nur :qty.',
-                'too_few' => 'Es sind :chosen Seriennummern gewählt, nötig sind :qty. Fehlt eine Nummer in der Liste, erfassen Sie sie über „Seriennummern nacherfassen“.',
-                'missing' => 'Im Lager :warehouse sind nur :available auslieferbare Seriennummern erfasst, nötig sind :qty. Erfassen Sie die fehlenden Nummern über „Seriennummern nacherfassen“ und liefern Sie dann aus.',
+                'too_many' => 'Es ist :chosen Seriennummer gewählt, die Menge beträgt aber nur :qty.|Es sind :chosen Seriennummern gewählt, die Menge beträgt aber nur :qty.',
+                'too_few' => 'Es ist :chosen Seriennummer gewählt, nötig sind :qty. Fehlt eine Nummer in der Liste, erfassen Sie sie über „Seriennummern nacherfassen“.|Es sind :chosen Seriennummern gewählt, nötig sind :qty. Fehlt eine Nummer in der Liste, erfassen Sie sie über „Seriennummern nacherfassen“.',
+                'missing' => 'Im Lager :warehouse ist nur :available auslieferbare Seriennummer erfasst, nötig sind :qty. Erfassen Sie die fehlenden Nummern über „Seriennummern nacherfassen“ und liefern Sie dann aus.|Im Lager :warehouse sind nur :available auslieferbare Seriennummern erfasst, nötig sind :qty. Erfassen Sie die fehlenden Nummern über „Seriennummern nacherfassen“ und liefern Sie dann aus.',
             ],
         ],
         'capture' => [
@@ -301,7 +301,7 @@ return [
             'numbers' => 'Seriennummern',
             'numbers_hint' => 'Eine Nummer je Zeile. Eine schon bekannte Nummer zieht in dieses Lager um.',
             'error' => [
-                'exceeds_stock' => 'Sie erfassen :count Nummern, im Lager :warehouse liegen aber nur :stock Stück dieser Variante.',
+                'exceeds_stock' => 'Sie erfassen :count Nummer, im Lager :warehouse beträgt der Bestand dieser Variante aber nur :stock.|Sie erfassen :count Nummern, im Lager :warehouse beträgt der Bestand dieser Variante aber nur :stock.',
                 'other_variant' => 'Die Seriennummer :serial gehört zu einer anderen Variante dieses Artikels.',
                 'status' => 'Die Seriennummer :serial lässt sich hier nicht erfassen (Status: :status). Ausgelieferte Stücke kommen über eine Rücksendung zurück, gesperrte müssen zuerst entsperrt werden.',
             ],
@@ -374,10 +374,17 @@ return [
             'kept_local' => 'Konflikt geschlossen — lokaler Bestand beibehalten.',
             'compensated' => 'Konflikt kompensiert — Gegenbuchung gebucht.',
         ],
+        // Schlüssel sind die Werte von IntegrationInboxItem::OUTBOX_* (MVP-1929).
+        'outcome' => [
+            'not_executed' => 'Beim Fremdsystem sicher nicht angekommen.',
+            'unclear' => 'Unklar, ob die Übertragung ankam. Bitte vor einer Gegenbuchung im Fremdsystem nachsehen.',
+        ],
         'error' => [
             'wrong_type' => 'Diese Aktion gibt es für diese Art von Konflikt nicht.',
             'already_resolved' => 'Der Konflikt ist bereits aufgelöst.',
             'serial_in_stock' => 'Die Seriennummer :serial ist seit dieser Buchung wieder eingegangen. Eine Gegenbuchung würde sie doppelt in den Bestand stellen. Bitte belassen Sie den lokalen Stand oder korrigieren Sie den Bestand von Hand.',
+            'serial_gone' => 'Die Seriennummer :serial liegt nicht mehr in diesem Lager (Stand: :status). Eine Gegenbuchung würde das Stück ein zweites Mal ausbuchen. Bitte belassen Sie den lokalen Stand oder korrigieren Sie den Bestand von Hand.',
+            'serial_delivered_again' => 'Die Seriennummer :serial ist inzwischen mit einer anderen Auslieferung beim Kunden. Eine Gegenbuchung würde ein Stück einbuchen, das nicht im Lager liegt. Bitte belassen Sie den lokalen Stand oder korrigieren Sie den Bestand von Hand.',
         ],
     ],
 

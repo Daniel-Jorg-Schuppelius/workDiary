@@ -19,7 +19,7 @@ use App\Http\Requests\Club\{AdmitClubGroupMemberRequest, DecideGroupMembershipRe
 use App\Models\Club\{ClubDepartment, ClubGroup, ClubGroupMembership, ClubMember, ClubSeason, ClubSportProfile};
 use App\Models\Platform\User;
 use App\Services\Club\{ClubGroupService, ClubTeamService};
-use App\Support\Sqid;
+use App\Support\{Sqid, Tz};
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\{RedirectResponse, Request};
@@ -72,7 +72,7 @@ class ClubGroupController extends Controller {
             'filters' => ['q' => $q, 'department' => $departmentSqid, 'active' => $activeOnly],
             'departments' => ClubDepartment::query()->where('is_active', true)->orderBy('sort_order')->orderBy('name')->get(['id', 'name']),
             'canManage' => Gate::allows('create', ClubGroup::class),
-            'today' => CarbonImmutable::today(),
+            'today' => Tz::today(),
         ]);
     }
 
@@ -95,7 +95,7 @@ class ClubGroupController extends Controller {
     public function show(ClubGroup $group): View {
         Gate::authorize('view', $group);
 
-        $today = CarbonImmutable::today();
+        $today = Tz::today();
         $group->load(['department:id,name', 'leader:id,name']);
 
         $active = $group->activeMemberships()
@@ -163,7 +163,7 @@ class ClubGroupController extends Controller {
         return view('club.groups._admit_dialog', [
             'group' => $group,
             'candidates' => $candidates,
-            'today' => CarbonImmutable::today(),
+            'today' => Tz::today(),
             'canOverride' => Gate::allows('override', $group),
             // Antrag mit Freigabe: direkte Aufnahme wird nicht angeboten (MVP-1616).
             'requestOnly' => $group->admission_mode === \App\Enums\Club\ClubAdmissionMode::Application,
@@ -196,7 +196,7 @@ class ClubGroupController extends Controller {
         Gate::authorize('decide', $group);
         abort_unless($membership->club_group_id === $group->id, 404);
         $membership->load('member');
-        $today = CarbonImmutable::today();
+        $today = Tz::today();
         $day = $membership->valid_from->greaterThan($today) ? CarbonImmutable::instance($membership->valid_from) : $today;
         /** @var ClubMember $member */
         $member = $membership->member;
@@ -237,7 +237,7 @@ class ClubGroupController extends Controller {
         Gate::authorize('decide', $group);
         abort_unless($membership->club_group_id === $group->id, 404);
 
-        return view('club.groups._end_dialog', ['group' => $group, 'membership' => $membership->load('member'), 'today' => CarbonImmutable::today()]);
+        return view('club.groups._end_dialog', ['group' => $group, 'membership' => $membership->load('member'), 'today' => Tz::today()]);
     }
 
     public function end(EndGroupMembershipRequest $request, ClubGroup $group, ClubGroupMembership $membership): RedirectResponse {

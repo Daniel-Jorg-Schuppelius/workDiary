@@ -23,6 +23,6 @@
     <div class="draft">{{ __('ENTWURF – nicht automatisch versendet') }}</div>
     <h1>{{ $title }}</h1>
     <div class="content">{{ $body }}</div>
-    <div class="footer">{{ $incident->incident_number }} · {{ now()->format('d.m.Y H:i') }}</div>
+    <div class="footer">{{ $incident->incident_number }} · {{ \App\Support\Tz::now()->format('d.m.Y H:i') }}</div>
 </body>
 </html>

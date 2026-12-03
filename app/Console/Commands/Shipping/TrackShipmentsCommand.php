@@ -14,6 +14,7 @@ namespace App\Console\Commands\Shipping;
 
 use App\Console\Concerns\IteratesModuleOrganizations;
 use App\Models\Shipping\Shipment;
+use App\Plugins\Support\PluginTenantGate;
 use App\Services\Shipping\ShipmentService;
 use DateInterval;
 use Illuminate\Console\Command;
@@ -39,6 +40,10 @@ class TrackShipmentsCommand extends Command {
         $due = $this->whereModuleActive($shipping->dueForTracking(new DateInterval('PT' . max(1, (int) $this->option('stale')) . 'H')));
         foreach ($due->orderBy('id')->cursor() as $shipment) {
             /** @var Shipment $shipment */
+            // Abgeschaltetes Carrier-Plugin ist keine Störung; der nächste Lauf nach dem Einschalten holt nach.
+            if (PluginTenantGate::switchedOff($shipment->carrier, (int) $shipment->organization_id)) {
+                continue;
+            }
             try {
                 $shipping->refreshTracking($shipment);
                 $tracked++;

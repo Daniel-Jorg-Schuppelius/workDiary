@@ -6,7 +6,7 @@
   License      : AGPL-3.0-or-later
   License Uri  : https://www.gnu.org/licenses/agpl-3.0.html
 --}}
-{{-- Rückrufaktion (MVP-921/922). Erwartet: $recall, $items, $stats, $dispatches, $previewDeliveries, $previewStock --}}
+{{-- Rückrufaktion (MVP-921/922). Erwartet: $recall, $items, $stats, $dispatches, $previewDeliveries, $previewStock, $previewDevices, $previewStockDevices, $previewCauses --}}
 @extends('layouts.app')
 
 @section('title', (string) $recall->number)
@@ -72,24 +72,47 @@
     </div>
 
     @if ($recall->status === \App\Enums\Inventory\RecallStatus::Draft)
-        <x-card :title="__('recall.section.preview')" icon="preview" :subtitle="__('recall.preview.summary', ['deliveries' => $previewDeliveries->count(), 'stock' => (int) $previewStock])" padding="p-0">
+        <x-card :title="__('recall.section.preview')" icon="preview" :subtitle="__('recall.preview.summary', ['deliveries' => $previewDeliveries->count() + count($previewDevices), 'stock' => (int) $previewStock + $previewStockDevices->count()])" padding="p-0">
             <x-table bare>
                 <x-slot:head>
                     <tr>
                         <th>{{ __('recall.field.delivered_at') }}</th>
                         <th>{{ __('recall.field.customer') }}</th>
+                        <th>{{ __('recall.field.device') }}</th>
                         <th class="text-right">{{ __('recall.field.quantity') }}</th>
+                        <th>{{ __('recall.field.cause') }}</th>
                     </tr>
                 </x-slot:head>
-                @forelse ($previewDeliveries as $delivery)
+                @foreach ($previewDeliveries as $delivery)
                     <tr>
                         <td>{{ $delivery->delivered_at?->fdatetime() ?? '—' }}</td>
                         <td>{{ $delivery->customer?->name ?? '—' }}</td>
+                        <td>{{ $delivery->name_snapshot }}</td>
                         <td class="text-right tabular-nums">{{ $delivery->quantity?->format() ?? '—' }}</td>
+                        <td>{{ __('recall.component.itself') }}</td>
                     </tr>
-                @empty
-                    <x-table.empty icon="campaign" :colspan="3" :title="__('recall.preview.none')" compact />
-                @endforelse
+                @endforeach
+                @foreach ($previewDevices as $device)
+                    <tr>
+                        <td>{{ $device['delivery']->delivered_at?->fdatetime() ?? '—' }}</td>
+                        <td>{{ ($device['serial']?->customer ?? $device['delivery']->customer)?->name ?? '—' }}</td>
+                        <td>{{ $device['delivery']->name_snapshot }}@if ($device['serial'] !== null) <span class="font-mono">{{ $device['serial']->serial_no }}</span>@endif</td>
+                        <td class="text-right tabular-nums">{{ $device['quantity'] !== null ? \CommonToolkit\Helper\Data\NumberHelper::toGermanFormat($device['quantity'], 4, trimTrailingZeros: true) : '—' }}</td>
+                        <td>{{ implode(' ', \App\Models\Inventory\RecallItem::describeComponents($device['causes'])) }}</td>
+                    </tr>
+                @endforeach
+                @foreach ($previewStockDevices as $serial)
+                    <tr>
+                        <td>{{ __('recall.preview.in_stock', ['place' => $serial->warehouse?->name ?? $serial->status->label()]) }}</td>
+                        <td>—</td>
+                        <td>{{ $serial->article?->name }} <span class="font-mono">{{ $serial->serial_no }}</span></td>
+                        <td class="text-right tabular-nums">1</td>
+                        <td>{{ implode(' ', \App\Models\Inventory\RecallItem::describeComponents($previewCauses[$serial->manufacturing_order_id] ?? [])) }}</td>
+                    </tr>
+                @endforeach
+                @if ($previewDeliveries->isEmpty() && $previewDevices === [] && $previewStockDevices->isEmpty())
+                    <x-table.empty icon="campaign" :colspan="5" :title="__('recall.preview.none')" compact />
+                @endif
             </x-table>
         </x-card>
     @else
@@ -109,6 +132,7 @@
                         <th>{{ __('recall.field.delivered_at') }}</th>
                         <th>{{ __('recall.field.serial') }}</th>
                         <th class="text-right">{{ __('recall.field.quantity') }}</th>
+                        <th>{{ __('recall.field.cause') }}</th>
                         <th>{{ __('recall.field.status') }}</th>
                         <th>{{ __('recall.field.claim') }}</th>
                         <th class="text-right">{{ __('recall.field.actions') }}</th>
@@ -120,6 +144,7 @@
                         <td>{{ $item->delivery?->delivered_at?->fdatetime() ?? '—' }}</td>
                         <td class="font-mono">{{ $item->serial?->serial_no ?? '—' }}</td>
                         <td class="text-right tabular-nums">{{ $item->quantity !== null ? \CommonToolkit\Helper\Data\NumberHelper::toGermanFormat($item->quantity, 4, trimTrailingZeros: true) : '—' }}</td>
+                        <td>{{ $item->components !== null ? trim($item->deviceName() . ': ' . implode(' ', \App\Models\Inventory\RecallItem::describeComponents($item->components)), ': ') : __('recall.component.itself') }}</td>
                         <td><x-status-badge size="sm" outline :tone="$item->status->tone()">{{ $item->status->label() }}</x-status-badge></td>
                         <td>
                             @if ($item->claimCase !== null)
@@ -149,7 +174,7 @@
                         </td>
                     </tr>
                 @empty
-                    <x-table.empty icon="campaign" :colspan="7" :title="__('recall.items_none')" compact />
+                    <x-table.empty icon="campaign" :colspan="8" :title="__('recall.items_none')" compact />
                 @endforelse
             </x-table>
         </x-card>

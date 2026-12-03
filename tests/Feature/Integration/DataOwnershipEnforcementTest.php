@@ -259,7 +259,7 @@ final class DataOwnershipEnforcementTest extends TestCase {
             ->assertSessionHas('error', __('integration.ownership.inventory_locked'));
 
         $this->actingAs($admin)->post(route('admin.data-ownership.update'), ['domain' => 'calendar', 'owner' => 'native'])
-            ->assertSessionHas('success', __('integration.ownership.matrix.changed_conflicts', ['count' => 1]));
+            ->assertSessionHas('success', trans_choice('integration.ownership.matrix.changed_conflicts', 1));
         $audit = AuditLog::query()->where('event', 'integration.data_ownership_changed')->latest('id')->firstOrFail();
         $this->assertSame('msgraph', ($audit->changes ?? [])['from'] ?? null);
         $this->assertSame(1, ($audit->changes ?? [])['open_conflicts'] ?? null);

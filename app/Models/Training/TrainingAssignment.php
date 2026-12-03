@@ -14,6 +14,7 @@ use App\Enums\Training\TrainingAssignmentState;
 use App\Models\Concerns\{Auditable, BelongsToOrganization, HasSqid};
 use App\Models\Platform\User;
 use App\Models\Safety\{SafetyInstruction, SafetyInstructionParticipant};
+use App\Support\Tz;
 use Database\Factories\Training\TrainingAssignmentFactory;
 use Illuminate\Database\Eloquent\{Builder, Model};
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -74,7 +75,7 @@ class TrainingAssignment extends Model {
      * erfüllt (Nachweis vorhanden) > geplant.
      */
     public function state(?Carbon $today = null): TrainingAssignmentState {
-        $today = ($today ?? Carbon::today())->startOfDay();
+        $today = ($today ?? Tz::today())->startOfDay();
 
         if ($this->due_at === null) {
             return TrainingAssignmentState::Fulfilled;
@@ -136,6 +137,6 @@ class TrainingAssignment extends Model {
      * @return Builder<self>
      */
     public function scopeOverdue(Builder $query): Builder {
-        return $query->whereNotNull('due_at')->where('due_at', '<', Carbon::today()->toDateString());
+        return $query->whereNotNull('due_at')->where('due_at', '<', Tz::today()->toDateString());
     }
 }

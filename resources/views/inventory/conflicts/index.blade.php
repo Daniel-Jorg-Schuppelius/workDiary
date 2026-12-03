@@ -46,23 +46,34 @@
                             <div class="text-xs opacity-60">{{ $pluginLabels[$conflict->plugin_id] ?? $conflict->plugin_id }}</div>
                         </td>
                         <td>
-                            <div class="font-mono text-xs">#{{ $conflict->referenceable_id }}</div>
+                            @php($movement = $movements[$conflict->id] ?? null)
+                            <div>{{ $movement?->variant?->article?->name ?? '—' }}</div>
+                            <div class="font-mono text-xs text-muted">{{ $movement?->variant?->sku }} <span title="{{ __('inventory.conflict.col.id') }}">#{{ $conflict->referenceable_id }}</span></div>
+                            @if ($movement !== null && $movement->serialNumbers() !== [])
+                                <div class="text-xs text-muted">{{ __('inventory.serial.field.serial_no') }}: {{ implode(', ', $movement->serialNumbers()) }}</div>
+                            @endif
                         </td>
                         <td>
-                            <div>{{ $snap['movement_type'] ?? $snap['operation'] ?? '—' }}</div>
-                            <div class="text-xs opacity-60">{{ $snap['stock_state'] ?? '' }}</div>
+                            <div>{{ \App\Enums\Inventory\StockMovementType::tryFrom((string) ($snap['movement_type'] ?? ''))?->label() ?? $snap['operation'] ?? '—' }}</div>
+                            <div class="text-xs opacity-60">{{ \App\Enums\Inventory\StockState::tryFrom((string) ($snap['stock_state'] ?? ''))?->label() ?? '' }}</div>
                         </td>
-                        <td class="text-right font-mono">{{ $snap['qty_base'] ?? '—' }}</td>
+                        <td class="text-right tabular-nums">{{ is_numeric($snap['qty_base'] ?? null) ? \CommonToolkit\Helper\Data\NumberHelper::toGermanFormat((string) $snap['qty_base'], 4, withThousandsSeparator: true, trimTrailingZeros: true) : '—' }}</td>
                         <td>
                             <x-status-badge :tone="$conflict->status->tone()">{{ $conflict->status->label() }}</x-status-badge>
+                            @php($outcome = $conflict->remote_snapshot[\App\Models\Integration\IntegrationInboxItem::SNAPSHOT_OUTBOX_OUTCOME] ?? null)
+                            @if ($outcome !== null)
+                                <div class="text-xs opacity-60">{{ __('inventory.conflict.outcome.' . $outcome) }}</div>
+                            @endif
+                            @if (! empty($conflict->remote_snapshot['reason']))
+                                <div class="text-xs opacity-60">{{ $conflict->remote_snapshot['reason'] }}</div>
+                            @endif
                         </td>
                         <td class="text-right">
                             @if ($canResolveStock && $conflict->isOpen())
                                 <div class="flex justify-end gap-1">
-                                    <form method="POST" action="{{ route('inventory.conflicts.compensate', $conflict) }}">
-                                        @csrf
+                                    <x-action-form :action="route('inventory.conflicts.compensate', $conflict)" :confirm="__('inventory.conflict.action.compensate') . '?'">
                                         <x-icon-btn icon="undo" size="xs" tone="warning" type="submit" :title="__('inventory.conflict.action.compensate')" />
-                                    </form>
+                                    </x-action-form>
                                     <form method="POST" action="{{ route('inventory.conflicts.keep-local', $conflict) }}">
                                         @csrf
                                         <x-icon-btn icon="check" size="xs" type="submit" :title="__('inventory.conflict.action.keep_local')" />

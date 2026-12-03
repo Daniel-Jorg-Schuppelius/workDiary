@@ -26,11 +26,7 @@ final class AccessMediaOffboardingStep implements OffboardingStep {
             return [];
         }
 
-        return [(string) __(':name hält noch :count Zutrittsmedien (:list) — erst zurücknehmen, dann entfernen.', [
-            'name' => $member->name,
-            'count' => $open->count(),
-            'list' => $open->map(fn ($medium) => ($medium->label ?: __('Medium')) . ' …' . $medium->number_suffix)->implode(', '),
-        ])];
+        return [(string) trans_choice(':name hält noch :count Zutrittsmedium (:list) — erst zurücknehmen, dann entfernen.|:name hält noch :count Zutrittsmedien (:list) — erst zurücknehmen, dann entfernen.', $open->count(), ['name' => $member->name, 'list' => $open->map(fn ($medium) => ($medium->label ?: __('Medium')) . ' …' . $medium->number_suffix)->implode(', ')])];
     }
 
     public function onExit(User $member): void {}

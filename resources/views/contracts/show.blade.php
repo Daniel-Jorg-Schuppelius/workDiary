@@ -104,9 +104,9 @@
                     @if ($noticeDeadline !== null)
                         <div class="mt-1 text-sm text-base-content/70">
                             {{ __('Kündigung muss bis :date eingehen.', ['date' => $noticeDeadline->fdate()]) }}
-                            @if ($noticeDeadline->isToday() || $noticeDeadline->isPast())
+                            @if ($noticeDeadline->lte(\App\Support\Tz::today()))
                                 <x-status-badge tone="error">{{ __('Frist erreicht') }}</x-status-badge>
-                            @elseif ($noticeDeadline->lte(now()->addDays(30)))
+                            @elseif ($noticeDeadline->lte(\App\Support\Tz::today()->addDays(30)))
                                 <x-status-badge tone="warning">{{ __('Frist bald') }}</x-status-badge>
                             @endif
                         </div>
@@ -143,7 +143,16 @@
                     <td>{{ $obligation->title }} @if ($obligation->recurring) <x-status-badge>{{ __('wiederkehrend') }}</x-status-badge> @endif
                         @if ($obligation->note)<div class="text-xs text-muted">{{ $obligation->note }}</div>@endif
                     </td>
-                    <td>{{ $obligation->due_on->fdate() }}</td>
+                    <td>
+                        @if (! $obligation->status->isSettled() && \App\Support\Tz::isDayOver($obligation->due_on))
+                            <span class="text-error">{{ $obligation->due_on->fdate() }}</span>
+                            @if ($obligation->status === \App\Enums\Contract\ContractObligationStatus::Open)
+                                <x-status-badge tone="error">{{ __('Überfällig') }}</x-status-badge>
+                            @endif
+                        @else
+                            {{ $obligation->due_on->fdate() }}
+                        @endif
+                    </td>
                     <td>{{ $obligation->warn_days_before }} {{ __('Tage') }}</td>
                     <td>
                         <x-status-badge :tone="$obligation->status->tone()" :outline="$obligation->status === \App\Enums\Contract\ContractObligationStatus::Open">{{ $obligation->status->label() }}</x-status-badge>

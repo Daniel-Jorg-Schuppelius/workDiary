@@ -15,7 +15,7 @@ namespace App\Services\Supplier;
 use App\Enums\Supplier\CredentialStatus;
 use App\Models\Supplier\Supplier;
 use App\Models\Supplier\{SupplierCredential, SupplierCredentialType};
-use App\Support\Setting;
+use App\Support\{Setting, Tz};
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
@@ -34,7 +34,7 @@ class SupplierCredentialService {
      * @return Collection<int, array{type: SupplierCredentialType, credential: SupplierCredential|null, status: CredentialStatus}>
      */
     public function statusFor(Supplier $supplier): Collection {
-        $today = CarbonImmutable::today();
+        $today = Tz::today();
         $organizationId = (int) $supplier->organization_id;
 
         $types = SupplierCredentialType::query()

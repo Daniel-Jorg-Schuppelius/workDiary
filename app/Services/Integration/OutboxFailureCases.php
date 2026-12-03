@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace App\Services\Integration;
 
 use APIToolkit\Exceptions\ApiException;
+use App\Contracts\Integration\NothingSent;
 use App\Enums\Integration\{IntegrationInboxStatus, IntegrationOutboxStatus};
 use App\Models\Audit\AuditLog;
 use App\Models\Integration\{IntegrationInboxItem, IntegrationOutboxEntry};
@@ -21,6 +22,7 @@ use App\Plugins\Contracts\InboxConflictActions;
 use App\Plugins\PluginManager;
 use App\Support\MorphMap;
 use App\Support\Ui\UiAction;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\{Cache, DB, Request};
 use InvalidArgumentException;
 use Throwable;
@@ -40,20 +42,29 @@ class OutboxFailureCases {
     /** Das Fremdsystem hat den Aufruf sicher nicht ausgeführt: nichts gesendet oder mit 4xx abgelehnt. */
     public static function notExecuted(Throwable $e): bool {
         return $e instanceof InvalidArgumentException
+            // Ziel von der Adressprüfung abgewiesen, auch in der Hülle des Plugins (MVP-1933).
+            || $e instanceof NothingSent
+            || $e->getPrevious() instanceof NothingSent
             || ($e instanceof ApiException && $e->getCode() >= 400 && $e->getCode() < 500 && $e->getCode() !== 408);
     }
 
     /** Ein früherer Versuch derselben Zustellung kann angekommen sein, auch wenn der letzte abgelehnt wird. */
-    public static function rememberUnclearAttempt(IntegrationOutboxEntry $entry): void {
+    public static function rememberUnclearAttempt(Model $entry): void {
         Cache::put(self::unclearKey($entry), true, now()->addDays(7));
     }
 
-    public static function forgetUnclearAttempt(IntegrationOutboxEntry $entry): void {
+    public static function forgetUnclearAttempt(Model $entry): void {
         Cache::forget(self::unclearKey($entry));
     }
 
-    private static function unclearKey(IntegrationOutboxEntry $entry): string {
-        return 'integration-outbox-unclear:' . $entry->getKey();
+    /** Ausgang der gescheiterten Zustellung: sicher nicht ausgeführt nur, wenn auch kein früherer Versuch unklar war. */
+    public static function outcome(Model $entry, bool $notExecuted): string {
+        return $notExecuted && Cache::get(self::unclearKey($entry)) !== true ? IntegrationInboxItem::OUTBOX_NOT_EXECUTED : IntegrationInboxItem::OUTBOX_UNCLEAR;
+    }
+
+    /** Je Outbox ein eigener Schlüsselraum: `integration-outbox-unclear:`, `inventory-outbox-unclear:`. */
+    private static function unclearKey(Model $entry): string {
+        return str_replace('_', '-', $entry->getTable()) . '-unclear:' . $entry->getKey();
     }
 
     /**
@@ -61,8 +72,7 @@ class OutboxFailureCases {
      * unklarem Ausgang bleibt unklar, auch wenn ein späterer Versuch abgelehnt wird.
      */
     public function report(IntegrationOutboxEntry $entry, string $reason, bool $notExecuted): IntegrationInboxItem {
-        $certain = $notExecuted && Cache::get(self::unclearKey($entry)) !== true;
-        $outcome = [IntegrationInboxItem::SNAPSHOT_OUTBOX_OUTCOME => $certain ? IntegrationInboxItem::OUTBOX_NOT_EXECUTED : IntegrationInboxItem::OUTBOX_UNCLEAR];
+        $outcome = [IntegrationInboxItem::SNAPSHOT_OUTBOX_OUTCOME => self::outcome($entry, $notExecuted)];
 
         $case = IntegrationInboxItem::query()->withoutGlobalScopes()->firstOrCreate([
             'organization_id' => $entry->organization_id,

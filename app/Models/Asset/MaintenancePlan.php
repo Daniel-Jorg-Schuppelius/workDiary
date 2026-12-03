@@ -14,7 +14,8 @@ use App\Enums\Asset\{MaintenanceDueAction, MaintenanceIntervalKind};
 use App\Models\Concerns\{Auditable, BelongsToOrganization, HasSqid};
 use App\Models\Facility\Room;
 use App\Models\ServiceTicket\SlaContract;
-use App\Support\MorphMap;
+use App\Support\{MorphMap, Tz};
+use Carbon\CarbonInterface;
 use Database\Factories\Asset\MaintenancePlanFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -104,13 +105,12 @@ class MaintenancePlan extends Model {
         return MorphMap::is($this->subject_type, Room::class);
     }
 
-    public function isDue(?Carbon $reference = null): bool {
+    /** Am Fälligkeitstag (samt Toleranz) ist der Plan fällig; heute ist der Ortstag. */
+    public function isDue(?CarbonInterface $reference = null): bool {
         if (! $this->is_active || $this->next_due_on === null) {
             return false;
         }
-        $ref = $reference ?? Carbon::now();
-        $threshold = $this->next_due_on->copy()->addDays($this->tolerance_days);
 
-        return $ref->startOfDay()->greaterThanOrEqualTo($threshold->startOfDay());
+        return $this->next_due_on->copy()->addDays($this->tolerance_days)->toDateString() <= ($reference ?? Tz::today())->toDateString();
     }
 }

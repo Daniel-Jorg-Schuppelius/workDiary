@@ -47,6 +47,11 @@ final class PluginTenantGate {
             ->exists();
     }
 
+    /** Läufe und Zustellungen stehen: Mandant gesperrt oder Plugin ausdrücklich abgeschaltet (MVP-1931). */
+    public static function stopped(string $pluginId, int $organizationId): bool {
+        return self::blocks($organizationId) || self::switchedOff($pluginId, $organizationId);
+    }
+
     /** Antwort eines Webhooks für einen gesperrten Mandanten — 423 wie an den Ingest-Endpunkten. */
     public static function refusal(): JsonResponse {
         return response()->json(['status' => 'tenant_blocked'], 423, ['Retry-After' => '3600']);

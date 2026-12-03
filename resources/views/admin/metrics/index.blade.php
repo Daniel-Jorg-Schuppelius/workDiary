@@ -200,7 +200,7 @@
     </x-card>
 
     <p class="text-xs text-muted">
-        {{ __('metrics.generated_at', ['at' => ($metrics['generated_at'] ?? now())->translatedFormat('d.m.Y H:i:s')]) }}
+        {{ __('metrics.generated_at', ['at' => ($metrics['generated_at'] ?? now())->orgTz()->translatedFormat('d.m.Y H:i:s')]) }}
         · {{ __('metrics.field.version') }}: {{ $metrics['version'] ?? '—' }}
     </p>
 </x-index-page>

@@ -27,6 +27,8 @@ use App\Services\Asset\Contracts\AssetComplianceStatusProvider;
 use App\Services\Concerns\AssertsValidatedTransition;
 use App\Services\Document\DocumentService;
 use App\Services\Print\Preflight\{BasicPreflightProvider, PreflightProvider, PreflightReport};
+use App\Support\Query\DateRange;
+use App\Support\Tz;
 use Illuminate\Support\Facades\{DB, Storage};
 use Illuminate\Validation\ValidationException;
 
@@ -522,14 +524,17 @@ class PrintOrderService {
             ->whereNotNull('files_retain_until')
             ->whereNull('files_purged_at')
             ->whereNotNull('document_id')
-            ->whereDate('files_retain_until', '<', now()->toDateString());
+            ->where('files_retain_until', '<', DateRange::day(Tz::latestToday()));
         if ($organization !== null) {
             $query->where('organization_id', $organization->id);
         }
 
         $purged = 0;
-        foreach ($query->with('document')->get() as $order) {
+        foreach ($query->with(['document', 'organization'])->get() as $order) {
             /** @var PrintOrder $order */
+            if (! Tz::isDayOver($order->files_retain_until, $order->organization)) {
+                continue;
+            }
             $document = $order->document()->withoutGlobalScopes()->first();
             if ($document !== null) {
                 foreach ($document->versions()->get() as $version) {

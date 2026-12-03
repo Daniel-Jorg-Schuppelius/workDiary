@@ -23,7 +23,7 @@ use App\Plugins\Lexoffice\Services\{LexofficeLineItems, LexofficeQuotationServic
 use App\Services\Invoicing\QuoteService;
 use App\Services\Numbering\{NumberAuthority, NumberSequenceService};
 use App\Settings\SettingScope;
-use App\Support\Setting;
+use App\Support\{Setting, Tz};
 use GuzzleHttp\Psr7\Response as Psr7Response;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -102,7 +102,7 @@ final class QuoteTransferTest extends TestCase {
         );
         $quote->refresh();
         $this->assertEquals([
-            'voucherDate' => now()->format('Y-m-d\TH:i:s.vP'),
+            'voucherDate' => Tz::now()->format('Y-m-d\TH:i:s.vP'),
             'expirationDate' => $quote->valid_until?->copy()->endOfDay()->format('Y-m-d\TH:i:s.vP'),
             'address' => ['contactId' => self::LEXOFFICE_CONTACT],
             'lineItems' => LexofficeLineItems::from($quote->items->sortBy('position')->values(), withOptional: true),

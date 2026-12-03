@@ -17,7 +17,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Sales\CreateCommissionRunRequest;
 use App\Models\Sales\CommissionSettlementRun;
 use App\Services\Sales\CommissionSettlementService;
-use App\Support\ErrorText;
+use App\Support\{ErrorText, Tz};
 use CommonToolkit\Enums\CurrencyCode;
 use Illuminate\Http\{RedirectResponse, Response};
 use Illuminate\Support\Carbon;
@@ -56,7 +56,7 @@ class CommissionRunController extends Controller {
     public function create(): View {
         Gate::authorize('create', CommissionSettlementRun::class);
 
-        $lastMonth = Carbon::today()->subMonthNoOverflow();
+        $lastMonth = Tz::today()->subMonthNoOverflow();
 
         return view('sales.commission-runs._form_dialog', [
             'defaultStart' => $lastMonth->copy()->startOfMonth(),

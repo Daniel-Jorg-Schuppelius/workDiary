@@ -71,6 +71,40 @@ final class PickListTest extends TestCase {
         $this->assertStringContainsString($order->number, (string) $list->sourceLabel());
     }
 
+    /** MVP-1940: Was für den Auftrag reserviert ist, fehlt ihm nicht — ohne Platz wie am festen Platz. */
+    public function test_the_own_reservation_is_not_a_shortfall(): void {
+        $bin = $this->makeBin('A', 1);
+        $free = $this->makeVariant('FREI');
+        $placed = $this->makeVariant('PLATZ');
+        app(InventoryLedger::class)->receipt($free, $this->warehouse, '10');
+        app(InventoryLedger::class)->receipt($placed, $this->warehouse, '10', bin: $bin);
+        $order = $this->makeOrder();
+        app(ReservationService::class)->reserve($free, $this->warehouse, '8', source: $order);
+        app(ReservationService::class)->reserve($placed, $this->warehouse, '8', source: $order, bin: $bin);
+
+        foreach (app(PickListBuilder::class)->forSource($order)->lines as $line) {
+            $this->assertSame(['10.0000', false], [$line->available, $line->isShort()], $line->sku());
+        }
+    }
+
+    /** MVP-1934: Mengen mit Komma, auf der Seite wie im PDF. */
+    public function test_quantities_are_shown_with_a_decimal_comma(): void {
+        $variant = $this->makeVariant('KOMMA');
+        app(InventoryLedger::class)->receipt($variant, $this->warehouse, '1500.5');
+        $order = $this->makeOrder();
+        app(ReservationService::class)->reserve($variant, $this->warehouse, '1250.25', source: $order);
+
+        $this->actingAs($this->admin)->get(route('inventory.pick-lists.show', ['source' => 'manufacturing-order', 'sqid' => $order->sqid]))
+            ->assertOk()
+            ->assertSee('1.250,25')
+            ->assertDontSee('>1250.2500<', false);
+
+        $list = app(PickListBuilder::class)->forSource($order);
+        $pdf = view('pdf.pick-list', ['list' => $list, 'organization' => $this->organization, 'number' => $list->number()])->render();
+        $this->assertStringContainsString('1.250,25', $pdf);
+        $this->assertStringNotContainsString('1250.25', $pdf);
+    }
+
     public function test_pick_list_splits_lots_fefo(): void {
         $ledger = app(InventoryLedger::class);
         $variant = $this->makeVariant('LOT-ART');

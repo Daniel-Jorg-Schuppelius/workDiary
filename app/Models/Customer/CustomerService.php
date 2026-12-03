@@ -18,6 +18,7 @@ use App\Models\Concerns\{Auditable, BelongsToOrganization, HasSqid};
 use App\Models\Platform\User;
 use App\Support\Period\PeriodKey;
 use App\Support\Query\DateRange;
+use App\Support\Tz;
 use Carbon\CarbonInterface;
 use Database\Factories\Customer\CustomerServiceFactory;
 use Illuminate\Database\Eloquent\{Builder, Model};
@@ -112,7 +113,7 @@ class CustomerService extends Model {
 
     /** Läuft die Leistung am Tag (Vorgabe: heute)? */
     public function isActiveOn(?CarbonInterface $day = null): bool {
-        $date = ($day ?? Carbon::today())->toDateString();
+        $date = ($day ?? Tz::today())->toDateString();
 
         return $this->valid_from->toDateString() <= $date && ($this->valid_until === null || $this->valid_until->toDateString() >= $date);
     }

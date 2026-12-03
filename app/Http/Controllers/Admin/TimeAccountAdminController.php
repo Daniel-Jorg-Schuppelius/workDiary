@@ -17,7 +17,7 @@ use App\Models\Platform\{Organization, User};
 use App\Models\Schedule\ShiftType;
 use App\Models\Time\{TimeAccount, TimeAccountRule};
 use App\Services\TimeAccount\TimeAccountPostingService;
-use App\Support\Sqid;
+use App\Support\{Sqid, Tz};
 use Carbon\CarbonImmutable;
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Support\Facades\Auth;
@@ -181,7 +181,7 @@ class TimeAccountAdminController extends Controller {
             abort(404);
         }
 
-        $stats = $service->postRange($org, CarbonImmutable::now()->subDays($days), CarbonImmutable::now());
+        $stats = $service->postRange($org, Tz::today()->subDays($days), Tz::today());
 
         return back()->with('status', __(':posted Buchungen, :skipped übersprungen, :capped Kappungen.', [
             'posted' => $stats['posted'],

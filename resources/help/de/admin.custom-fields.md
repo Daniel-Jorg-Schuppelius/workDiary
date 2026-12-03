@@ -38,8 +38,13 @@ Hinweise:
   die Feldliste ab — die gespeicherten Werte bleiben erhalten und können
   später wieder eingeblendet werden. Das gilt auch, wenn der Datensatz
   in der Zwischenzeit gespeichert wird.
-- **Ein einzelnes Feld entfernen**: Sein Wert entfällt, sobald der jeweilige
-  Datensatz das nächste Mal gespeichert wird.
+- **Ein einzelnes Feld entfernen**: Seine Werte bleiben gespeichert, sind aber
+  nirgends mehr zu sehen – nicht im Formular, nicht in der Suche, nicht im
+  Export. Legen Sie das Feld mit derselben Bezeichnung wieder an, sind sie
+  wieder da. Passt ein Wert nicht zum neuen Typ, bleibt das Feld leer, bis Sie
+  einen neuen eintragen. Ein anderes Feld zeigt die alten Werte nie. Die
+  Auskunft nach Art. 15 DSGVO nennt sie weiter als „nicht mehr geführtes
+  Feld“; die Anonymisierung löscht sie mit.
 - **Schlüssel entstehen aus der Bezeichnung** und bleiben stabil, auch wenn
   Sie die Bezeichnung später ändern.
 - **Branchenprofile** bringen passende Felder mit; eigene Felder werden

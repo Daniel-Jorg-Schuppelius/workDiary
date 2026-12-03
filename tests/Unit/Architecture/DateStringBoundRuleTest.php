@@ -45,6 +45,13 @@ use Tests\Unit\Architecture\Concerns\ScansSourceTree;
  * Suchschlüssel in Attributlisten ({@see test_date_lookups_in_attribute_lists_carry_no_time()}):
  * `firstOrCreate(['date' => now()])` findet auf MariaDB nie eine Zeile.
  *
+ * Ortstag (MVP-1930): `now()`, `today()` und `Carbon::today()` nennen den
+ * UTC-Tag. Zwischen 0 und 2 Uhr Ortszeit ist der noch gestern: „überfällig“
+ * kippt zu spät, „gültig bis“ hält einen Tag zu lang. Als Grenze an einer
+ * DATE-Spalte zählt deshalb nur `Tz::today()`
+ * ({@see test_date_column_bounds_use_the_local_day()}), direkt im Aufruf und in
+ * einer Variablen derselben Methode.
+ *
  * Erkennungsgrenze: DATE-Spalten sind die Namen, die im Schema-Dump DATE und
  * nirgends DATETIME/TIMESTAMP/VARCHAR sind (darunter `expected_at`,
  * `expiration_at`, `follow_up_at`), dazu Namen auf `date`/`_date`/`_on` und
@@ -93,6 +100,25 @@ class DateStringBoundRuleTest extends TestCase {
 
     /** Bloßes „jetzt“ ohne weitere Rechnung: als Tagesgrenze trägt es die Uhrzeit des Aufrufs. */
     private const string BARE_NOW = '/^(?:now\\(\\)|\\\\?(?:Illuminate\\\\Support\\\\|Carbon\\\\)?Carbon(?:Immutable)?::now\\(\\))$/';
+
+    /** Heute als UTC-Tag; Aufrufe an einer Klasse oder Instanz (`Tz::today()`, `$this->today()`) zählen nicht. */
+    private const string UTC_TODAY = '/(?<![\w:>$])(?:now|today)\(\)|\bCarbon(?:Immutable)?::(?:now|today|tomorrow|yesterday)\(\)/';
+
+    /**
+     * Grenze aus dem UTC-Tag bewusst: Pfad → Begründung.
+     *
+     * @var array<string, string>
+     */
+    private const array UTC_DAY_ALLOW_LIST = [
+        'app/Console/Commands/Billing/SeedQueryLoadCommand.php' => 'Messdaten: der Zeitraum ist beliebig.',
+        'app/Console/Commands/Finance/SeedAccountingLoadCommand.php' => 'Messdaten: der Zeitraum ist beliebig.',
+        'app/Console/Commands/Reselling/ResaleImportIncomingCommand.php' => 'Rückblick über ein Jahr; der Tag an der Grenze entscheidet nichts.',
+        'app/Http/Controllers/Reporting/' => 'Rückfall von Carbon::create(), das bei gültigem Jahr und Monat nie null liefert.',
+        'app/Plugins/DatevOnline/Services/DatevDocumentUploader.php' => 'Rückfall ohne Verbindungszeitpunkt; sonst zählt der gespeicherte Zeitstempel.',
+        'app/Plugins/RemoteSupport/Console/MergeSessionsCommand.php' => 'Rückblick über Tage; der Tag an der Grenze entscheidet nichts.',
+        'app/Services/Metrics/OperationsMetricsService.php' => 'Zähler je UTC-Tag: geschrieben und gelesen wird derselbe Tag, ohne Bezug zu einer Frist.',
+        'app/Services/Tenders/TenderNoticeImporter.php' => 'Aufräumgrenze über Monate, gemeinsam mit einer DATETIME-Spalte.',
+    ];
 
     /** „Jetzt“ irgendwo im Ausdruck, ohne dass er auf einen Tag gebracht wird. */
     private const string TIMED_NOW = '/\\bnow\\(/';
@@ -187,6 +213,88 @@ class DateStringBoundRuleTest extends TestCase {
             . "  Tagesgleichheit→ ->whereBetween(\$spalte, DateRange::days(\$tag, \$tag))\n"
             . "DATETIME-Spalte mit einem Namen aus MIXED_DATE_COLUMNS → DATETIME_ALLOW_LIST mit Grund.\n\n"
             . implode("\n", $violations));
+    }
+
+    public function test_date_column_bounds_use_the_local_day(): void {
+        $columns = $this->dateColumns();
+        $violations = [];
+        $checked = 0;
+
+        foreach ($this->phpFiles('app') as $file) {
+            $relative = $this->relativePath($file);
+            if ($this->isAllowListed($relative, self::ALLOW_LIST) || $this->isAllowListed($relative, self::DATETIME_ALLOW_LIST) || $this->isAllowListed($relative, self::UTC_DAY_ALLOW_LIST)) {
+                continue;
+            }
+
+            $source = $this->sourceKeepingLines($file);
+            if (preg_match_all('/(?:->|::)(?:or)?[wW]here(?:Not|Date)?(?:Between)?\s*\(/', $source, $calls, PREG_OFFSET_CAPTURE) === 0) {
+                continue;
+            }
+            foreach ($calls[0] as [$match, $offset]) {
+                $arguments = $this->callArguments($source, $offset + strlen($match));
+                if (count($arguments) < 2 || ! $this->isDateColumn($arguments[0], $columns)) {
+                    continue;
+                }
+                $checked++;
+                $bound = implode(', ', array_slice($arguments, 1));
+                if (preg_match('/^(?:static\s+)?(?:fn|function)\b/', $bound) !== 1 && $this->usesUtcDay($bound, $source, $offset)) {
+                    $violations[] = sprintf('%s:%d — %s gegen %s', $relative, $this->lineOf($source, $offset), $arguments[0], $bound);
+                }
+            }
+        }
+
+        sort($violations);
+
+        $this->assertGreaterThan(300, $checked, 'Der Scan findet kaum noch Vergleiche — Muster umgebaut?');
+        $this->assertSame([], $violations, "Grenze aus dem UTC-Tag an einer DATE-Spalte gefunden.\n"
+            . "Zwischen 0 und 2 Uhr Ortszeit ist der UTC-Tag noch gestern. Stattdessen Tz::today(), im\n"
+            . "Lauf über eine genannte Organisation Tz::today(\$organization):\n"
+            . "  überfällig   → ->where(\$spalte, '<', DateRange::day(Tz::today()))\n"
+            . "  gültig bis   → ->where(\$spalte, '>=', DateRange::day(Tz::today()))\n"
+            . "  in n Tagen   → ->whereBetween(\$spalte, DateRange::days(Tz::today(), Tz::today()->addDays(\$n)))\n\n"
+            . implode("\n", $violations));
+    }
+
+    /** Der UTC-Tag im Ausdruck selbst oder in einer Variablen, die dieselbe Methode zuletzt so belegt hat. */
+    private function usesUtcDay(string $expression, string $source, int $offset, int $depth = 0): bool {
+        // Über Tz bezogen oder umgerechnet (`$now->copy()->setTimezone(Tz::current())`): Ortstag.
+        if (str_contains($expression, 'Tz::')) {
+            return false;
+        }
+        if (preg_match(self::UTC_TODAY, $expression) === 1) {
+            return true;
+        }
+        if ($depth > 2 || preg_match_all('/\$(\w+)/', $expression, $variables) === 0) {
+            return false;
+        }
+
+        $before = substr($source, 0, $offset);
+        $method = preg_match_all('/\bfunction\s+\w+\s*\(/', $before, $starts, PREG_OFFSET_CAPTURE) > 0 ? end($starts[0])[1] : 0;
+        foreach (array_unique($variables[1]) as $variable) {
+            if ($variable === 'this' || preg_match_all('/\$' . $variable . '\s*(?:\?\?)?=(?![=>])([^;{]*);/', substr($before, $method), $assignments, PREG_OFFSET_CAPTURE) === 0) {
+                continue;
+            }
+            [$value, $position] = end($assignments[1]);
+            if ($this->usesUtcDay($value, $source, $method + $position, $depth + 1)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** Gegenprobe: Die Erkennung sieht beide Formen und hält Tz, Objektmethoden und spätere Zuweisungen auseinander. */
+    public function test_the_local_day_check_sees_both_forms(): void {
+        $found = fn (string $body): bool => $this->usesUtcDay('DateRange::day($day)', $body, strlen($body));
+
+        $this->assertTrue($this->usesUtcDay("'<', DateRange::day(now())", '', 0));
+        $this->assertTrue($this->usesUtcDay("'<', \\Carbon\\CarbonImmutable::today()->addDays(3)", '', 0));
+        $this->assertFalse($this->usesUtcDay("'<', Tz::today()->addDays(3)", '', 0));
+        $this->assertFalse($this->usesUtcDay("'<', \$this->today()", '', 0));
+        $this->assertTrue($found('function a() { $day = now()->toDateString(); '));
+        $this->assertTrue($found('function a() { $today = Carbon::today(); $day = $today->addDays(2); '));
+        $this->assertFalse($found('function a() { $day = now(); } function b() { $day = Tz::today(); '));
+        $this->assertFalse($found('function a() { $day = now(); } function b($day) { '));
     }
 
     public function test_date_lookups_in_attribute_lists_carry_no_time(): void {

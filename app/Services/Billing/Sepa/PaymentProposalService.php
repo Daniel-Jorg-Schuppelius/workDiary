@@ -19,6 +19,7 @@ use App\Models\Supplier\Supplier;
 use App\Services\Invoicing\GiroCode\GiroCodeCheck;
 use App\Services\Invoicing\Split\IncomingInvoiceSplitter;
 use App\Support\Crypto\BlindIndex;
+use App\Support\Tz;
 use Carbon\CarbonImmutable;
 use CommonToolkit\Helper\Data\{BankHelper, NumberHelper};
 use Illuminate\Support\Collection;
@@ -42,7 +43,7 @@ class PaymentProposalService {
      * @return Collection<int, array{invoice: IncomingEInvoice, supplier: Supplier|null, iban: string|null, bic: string|null, amount: float, gross: float, retained: float, discount_percent: float|null, execute_on: CarbonImmutable, uses_discount: bool, blocked: string|null}>
      */
     public function proposals(?CarbonImmutable $today = null): Collection {
-        $today = $today ?? CarbonImmutable::today();
+        $today = $today ?? Tz::today();
 
         return IncomingEInvoice::query()
             ->purchases()
@@ -58,7 +59,7 @@ class PaymentProposalService {
      * @return array{invoice: IncomingEInvoice, supplier: Supplier|null, iban: string|null, bic: string|null, amount: float, gross: float, retained: float, discount_percent: float|null, execute_on: CarbonImmutable, uses_discount: bool, blocked: string|null}
      */
     public function proposalFor(IncomingEInvoice $invoice, ?CarbonImmutable $today = null): array {
-        $today = $today ?? CarbonImmutable::today();
+        $today = $today ?? Tz::today();
         $supplier = $this->supplierFor($invoice);
         [$iban, $bic] = $this->bankDetails($invoice, $supplier);
 

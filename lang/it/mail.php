@@ -160,6 +160,7 @@ return [
         'note_graph_limit' => 'Microsoft 365 fornisce al massimo 5.000 e-mail per passaggio.',
     ],
     'error' => [
+        'transport_switched_off' => 'Il plugin del metodo di ricezione «:transport» è disattivato. Lo attivi; la prossima ricezione recupera i messaggi.',
         'folder_missing' => 'La cartella «:folder» non è stata trovata nella casella di posta.',
     ],
     'reference' => [

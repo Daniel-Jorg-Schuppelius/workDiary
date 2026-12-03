@@ -16,6 +16,7 @@ use App\Models\Platform\{Organization, User};
 use App\Models\Travel\Expense;
 use App\Services\Attachments\FileAttacher;
 use App\Services\Invoicing\InvoicePdfImportService;
+use App\Support\Tz;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Str;
 
@@ -61,7 +62,7 @@ class ExpenseScanService {
         $expense = $this->expenses->create([
             'organization_id' => $organization->id,
             'user_id' => $actor->id,
-            'date' => $extracted['issued_on'] ?? now()->toDateString(),
+            'date' => $extracted['issued_on'] ?? Tz::today()->toDateString(),
             // Die Text-Heuristik kennt keinen Absendernamen - nur der
             // strukturierte Weg liefert ihn; sonst füllt ihn der Mensch.
             'vendor' => is_array($extracted['seller'] ?? null) ? ($extracted['seller']['name'] ?? null) : null,

@@ -21,7 +21,7 @@ use App\Models\ServicePlan\CustomerServiceWaiver;
 use App\Services\Delegation\ActsForResolver;
 use App\Services\ServicePlan\Dto\ServicePlanCell;
 use App\Services\ServicePlan\{ServicePlanAssignments, ServicePlanCatalog};
-use Carbon\CarbonImmutable;
+use App\Support\Tz;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Gate;
 
@@ -77,7 +77,7 @@ class MyPeriodsWidget extends Widget {
         $organizationId = \App\Support\OrganizationContext::currentId() ?? (int) $user->organization_id;
         $organization = Organization::query()->find($organizationId);
         $cells = $organization instanceof Organization
-            ? $this->assignments->pendingCells($organization, $this->actsFor->assigneeIds($user), CarbonImmutable::today())
+            ? $this->assignments->pendingCells($organization, $this->actsFor->assigneeIds($user), Tz::today())
             : [];
         $shown = array_slice($cells, 0, self::LIMIT);
         $customers = Customer::query()->withoutGlobalScope(OrganizationScope::class)

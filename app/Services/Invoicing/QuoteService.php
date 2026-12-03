@@ -22,7 +22,7 @@ use App\Models\Project\Project;
 use App\Models\Sales\Quote;
 use App\Services\Billing\BillingModeResolver;
 use App\Services\Numbering\{DocumentIssuers, NumberAuthority, NumberSequenceService};
-use App\Support\Setting;
+use App\Support\{Setting, Tz};
 use Carbon\{CarbonImmutable, CarbonInterface};
 use CommonToolkit\Helper\Data\CryptoHelper;
 use Illuminate\Support\Facades\{Cache, DB};
@@ -39,7 +39,7 @@ class QuoteService {
     public static function defaultValidUntil(?CarbonInterface $from = null): CarbonImmutable {
         $days = max(1, (int) Setting::get('invoicing.quote_validity_days', config('invoicing.quote_validity_days', 30)));
 
-        return CarbonImmutable::instance($from ?? now())->addDays($days);
+        return CarbonImmutable::instance($from ?? Tz::today())->addDays($days);
     }
 
     public function __construct(private readonly NumberSequenceService $numbers) {}
@@ -53,7 +53,7 @@ class QuoteService {
             $quote = Quote::query()->create([
                 ...$attributes,
                 'organization_id' => (int) $actor->organization_id,
-                'number' => $this->numbers->next((int) $actor->organization_id, NumberScope::Quote, now()),
+                'number' => $this->numbers->next((int) $actor->organization_id, NumberScope::Quote),
                 'created_by' => $actor->id,
             ]);
 
@@ -86,7 +86,7 @@ class QuoteService {
             $next->previous_version_id = (int) $quote->id;
             // Vergibt ein Programm, ist jede Version dort ein eigenes Angebot mit eigener Nummer (MVP-1161).
             if (app(NumberAuthority::class)->isExternal((int) $quote->organization_id, NumberScope::Quote)) {
-                $next->number = $this->numbers->next((int) $quote->organization_id, NumberScope::Quote, now());
+                $next->number = $this->numbers->next((int) $quote->organization_id, NumberScope::Quote);
             }
             $next->status = QuoteStatus::Draft;
             $next->created_by = (int) $actor->id;
@@ -156,7 +156,7 @@ class QuoteService {
         // die Maske loszuwerden. Ein bereits gesetzter Termin bleibt.
         $leadDays = (int) Setting::get('invoicing.quote_follow_up_days', config('invoicing.quote_follow_up_days', 7));
         if ($quote->follow_up_at === null && $leadDays > 0) {
-            $attributes['follow_up_at'] = CarbonImmutable::now()->addWeekdays($leadDays)->toDateString();
+            $attributes['follow_up_at'] = Tz::today($quote->organization)->addWeekdays($leadDays)->toDateString();
             $attributes['follow_up_user_id'] = $quote->follow_up_user_id ?? $quote->created_by ?? $actor->id;
         }
 
@@ -349,7 +349,7 @@ class QuoteService {
                 'customer_id' => $quote->customer_id,
                 'project_id' => $quote->project_id,
                 'quote_id' => $quote->id,
-                'number' => $this->numbers->next((int) $quote->organization_id, NumberScope::Invoice, now()),
+                'number' => $this->numbers->next((int) $quote->organization_id, NumberScope::Invoice),
                 'status' => InvoiceStatus::Draft,
                 'type' => Invoice::TYPE_INVOICE,
                 'tax_rate' => $tax['rate'],
@@ -417,7 +417,7 @@ class QuoteService {
                 'customer_id' => $proforma->customer_id,
                 'project_id' => $proforma->project_id,
                 'parent_invoice_id' => $proforma->id,
-                'number' => $this->numbers->next((int) $proforma->organization_id, NumberScope::Invoice, now()),
+                'number' => $this->numbers->next((int) $proforma->organization_id, NumberScope::Invoice),
                 'status' => InvoiceStatus::Draft,
                 'type' => Invoice::TYPE_INVOICE,
                 'tax_rate' => $proforma->tax_rate,

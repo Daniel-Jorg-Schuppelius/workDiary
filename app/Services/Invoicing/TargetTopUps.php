@@ -223,7 +223,7 @@ final class TargetTopUps {
                     return false;
                 }
                 $locked->forceFill(['billed_minutes' => $line->minutes, 'billed_at' => now(), 'external_reference_id' => (int) $voucher->id])->saveQuietly();
-                $line->shortfall->setRawAttributes($locked->getAttributes(), true);
+                $line->shortfall->setRawAttributes($locked->getAttributes())->syncOriginal();
 
                 return true;
             });
@@ -252,7 +252,7 @@ final class TargetTopUps {
                 }
                 $this->assertStatusTransition($locked->status, ShortfallStatus::Open);
                 $locked->update(['status' => ShortfallStatus::Open, 'resolved_at' => null, 'invoice_item_id' => null, 'billing_transfer_position_id' => null, 'external_reference_id' => null]);
-                $shortfall->setRawAttributes($locked->getAttributes(), true);
+                $shortfall->setRawAttributes($locked->getAttributes())->syncOriginal();
 
                 return true;
             });
@@ -298,7 +298,7 @@ final class TargetTopUps {
                 }
                 $this->assertStatusTransition($locked->status, ShortfallStatus::Resolved);
                 $locked->update(['status' => ShortfallStatus::Resolved, 'resolved_at' => now(), $reference => (int) $carrier]);
-                $shortfall->setRawAttributes($locked->getAttributes(), true);
+                $shortfall->setRawAttributes($locked->getAttributes())->syncOriginal();
 
                 return true;
             });

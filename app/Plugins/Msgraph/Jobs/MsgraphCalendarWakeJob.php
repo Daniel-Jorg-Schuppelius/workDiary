@@ -17,6 +17,7 @@ use App\Models\Platform\Organization;
 use App\Plugins\Msgraph\Models\MsgraphConnection;
 use App\Plugins\Msgraph\MsgraphPlugin;
 use App\Plugins\Msgraph\Services\MsgraphCalendarImportService;
+use App\Plugins\Support\PluginTenantGate;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -45,7 +46,7 @@ class MsgraphCalendarWakeJob implements ShouldQueue {
 
     public function handle(MsgraphCalendarImportService $imports): void {
         $org = Organization::query()->find($this->organizationId);
-        if (! $org instanceof Organization) {
+        if (! $org instanceof Organization || PluginTenantGate::stopped(MsgraphPlugin::ID, $this->organizationId)) {
             return;
         }
 

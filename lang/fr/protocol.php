@@ -227,7 +227,7 @@ return [
         'defect_category' => 'Catégorie',
         'defect_description' => 'Description du défaut',
         'measurement_add' => 'Nouvelle mesure pour « :label »',
-        'measurement_count' => ':count mesures enregistrées',
+        'measurement_count' => ':count mesure enregistrée|:count mesures enregistrées',
     ],
     'mail' => [
         'subject' => 'À signer : :title',

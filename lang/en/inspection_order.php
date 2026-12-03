@@ -58,13 +58,15 @@ return [
     'flash' => [
         'sent' => 'Inspection order sent to :email.',
         'decided' => 'Decision saved.',
-        'taken_over' => ':count inspection records taken over.',
+        'taken_over' => ':count inspection record taken over.|:count inspection records taken over.',
+        'released' => ':count inspection date without a result can be planned again.|:count inspection dates without a result can be planned again.',
         'cancelled' => 'Order cancelled.',
         'offered' => 'Thank you, your offer has been received.',
         'reported' => 'Thank you, the results have been received.',
     ],
     'error' => [
         'no_schedules' => 'Please select at least one open inspection date.',
+        'held' => 'The inspection date of “:asset” is already part of the awarded inspection order “:order”. Cancel that order first or deselect the date.',
         'nothing_reported' => 'Please enter at least one result.',
         'transition' => 'The order cannot change from “:from” to “:to”.',
     ],

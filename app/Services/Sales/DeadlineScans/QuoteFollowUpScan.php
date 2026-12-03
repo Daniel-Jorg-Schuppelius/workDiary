@@ -18,6 +18,7 @@ use App\Models\Platform\User;
 use App\Models\Sales\Quote;
 use App\Services\Notification\DeadlineScans\{AbstractDeadlineScan, DeadlineScanOptions};
 use App\Services\Notification\NotificationDispatcher;
+use App\Support\Tz;
 use Illuminate\Support\Carbon;
 
 /**
@@ -38,7 +39,7 @@ class QuoteFollowUpScan extends AbstractDeadlineScan {
     }
 
     public function run(NotificationDispatcher $dispatcher, DeadlineScanOptions $options): int {
-        $now = Carbon::now();
+        $today = Tz::today();
         $expiringDays = $options->expiringDays;
         $open = static fn () => Quote::query()->whereIn('status', QuoteStatus::pending());
 
@@ -50,15 +51,15 @@ class QuoteFollowUpScan extends AbstractDeadlineScan {
                 'query' => fn () => $open()
                     ->whereNotNull('follow_up_at')
                     ->whereNull('followed_up_at')
-                    ->whereDate('follow_up_at', '<=', $now->toDateString()),
+                    ->whereDate('follow_up_at', '<=', $today->toDateString()),
                 'event' => NotificationEvent::QuoteFollowUpDue,
                 'payload' => fn (Quote $quote): array => $this->quotePayload($quote, 'quote_follow_up_due', $quote->follow_up_at),
             ],
             'overdue' => [
                 'query' => fn () => $open()
                     ->whereNotNull('valid_until')
-                    ->whereDate('valid_until', '>=', $now->toDateString())
-                    ->whereDate('valid_until', '<=', $now->copy()->addDays($expiringDays)->toDateString()),
+                    ->whereDate('valid_until', '>=', $today->toDateString())
+                    ->whereDate('valid_until', '<=', $today->addDays($expiringDays)->toDateString()),
                 'event' => NotificationEvent::QuoteExpiringWithoutReaction,
                 'payload' => fn (Quote $quote): array => $this->quotePayload($quote, 'quote_expiring_without_reaction', $quote->valid_until),
             ],

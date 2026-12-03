@@ -128,7 +128,7 @@ class SerialController extends Controller {
             return back()->withInput()->withErrors(['serial_numbers' => ErrorText::for($e)]);
         }
 
-        return redirect()->toList('serials.index')->with('success', __('inventory.serial.flash.captured', ['count' => count($captured), 'warehouse' => $warehouse->name]));
+        return redirect()->toList('serials.index')->with('success', trans_choice('inventory.serial.flash.captured', count($captured), ['warehouse' => $warehouse->name]));
     }
 
     public function block(Request $request, StockSerial $serial): RedirectResponse {

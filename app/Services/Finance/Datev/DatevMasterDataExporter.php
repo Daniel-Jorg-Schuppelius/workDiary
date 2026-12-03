@@ -16,6 +16,7 @@ use App\Models\Customer\Customer;
 use App\Models\Platform\Organization;
 use App\Models\Travel\ExpenseCategory;
 use App\Services\Billing\FinancialFormatsSupport;
+use App\Support\Tz;
 use CommonToolkit\Entities\CSV\DataLine;
 use CommonToolkit\FinancialFormats\Builders\DATEV\V700\{DebitorsCreditorsDocumentBuilder, GLAccountDescriptionDocumentBuilder};
 use CommonToolkit\FinancialFormats\Entities\DATEV\Header\DebitorsCreditorsHeaderLine;
@@ -57,7 +58,7 @@ final class DatevMasterDataExporter {
         $metaHeader->set(MetaField::Formatkategorie, 16);
         $metaHeader->set(MetaField::Formatname, 'Debitoren/Kreditoren');
         $metaHeader->set(MetaField::Formatversion, 5);
-        $metaHeader->set(MetaField::ErzeugtAm, now()->format('YmdHis') . '000');
+        $metaHeader->set(MetaField::ErzeugtAm, Tz::now()->format('YmdHis') . '000');
         $builder->setMetaHeader($metaHeader);
         $builder->setFieldHeader($fieldHeader);
         $builder->setClient($config->advisorNumber, $config->clientNumber);
@@ -126,7 +127,7 @@ final class DatevMasterDataExporter {
         $metaHeader->set(MetaField::Formatkategorie, 20);
         $metaHeader->set(MetaField::Formatname, 'Kontenbeschriftungen');
         $metaHeader->set(MetaField::Formatversion, 3);
-        $metaHeader->set(MetaField::ErzeugtAm, now()->format('YmdHis') . '000');
+        $metaHeader->set(MetaField::ErzeugtAm, Tz::now()->format('YmdHis') . '000');
         $builder->setMetaHeader($metaHeader);
         $builder->setFieldHeader();
         $builder->setClient($config->advisorNumber, $config->clientNumber);

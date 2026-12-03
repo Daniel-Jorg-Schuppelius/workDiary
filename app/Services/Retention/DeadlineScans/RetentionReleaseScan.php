@@ -17,7 +17,7 @@ use App\Enums\Notification\NotificationEvent;
 use App\Models\Invoicing\InvoiceRetention;
 use App\Services\Notification\DeadlineScans\{AbstractDeadlineScan, DeadlineScanOptions};
 use App\Services\Notification\NotificationDispatcher;
-use Illuminate\Support\Carbon;
+use App\Support\Tz;
 
 /**
  * Freigabe fälliger Sicherheitseinbehalte (Feature 113, MVP-602).
@@ -32,7 +32,7 @@ class RetentionReleaseScan extends AbstractDeadlineScan {
     }
 
     public function run(NotificationDispatcher $dispatcher, DeadlineScanOptions $options): int {
-        $today = Carbon::today();
+        $today = Tz::today();
         $expiringDays = $options->expiringDays;
         $open = static fn () => InvoiceRetention::query()
             ->where('status', RetentionStatus::Open->value)
@@ -41,13 +41,13 @@ class RetentionReleaseScan extends AbstractDeadlineScan {
         return $this->runScan($dispatcher, [
             'due' => [
                 'query' => fn () => $open()
-                    ->whereDate('due_on', '>', $today->toDateString())
+                    ->whereDate('due_on', '>=', $today->toDateString())
                     ->whereDate('due_on', '<=', $today->copy()->addDays($expiringDays)->toDateString()),
                 'event' => NotificationEvent::RetentionReleaseDue,
                 'payload' => fn (InvoiceRetention $retention): array => $this->retentionPayload($retention, 'retention_release_due'),
             ],
             'overdue' => [
-                'query' => fn () => $open()->whereDate('due_on', '<=', $today->toDateString()),
+                'query' => fn () => $open()->whereDate('due_on', '<', $today->toDateString()),
                 'event' => NotificationEvent::RetentionReleaseDue,
                 'payload' => fn (InvoiceRetention $retention): array => $this->retentionPayload($retention, 'retention_release_overdue'),
             ],

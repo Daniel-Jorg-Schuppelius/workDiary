@@ -22,7 +22,7 @@ use App\Models\Invoicing\{IncomingEInvoice, Invoice};
 use App\Models\Platform\User;
 use App\Services\Billing\FinancialFormatsSupport;
 use App\Services\Document\DocumentService;
-use App\Support\Setting;
+use App\Support\{Setting, Tz};
 use Carbon\CarbonImmutable;
 use CommonToolkit\Helper\Data\CryptoHelper;
 use Illuminate\Support\Facades\DB;
@@ -68,7 +68,7 @@ class PaymentRunService {
                 'kind' => PaymentRunKind::CreditTransfer->value,
                 'status' => PaymentRunStatus::Draft->value,
                 'label' => $label,
-                'execution_date' => $executionDate ?? CarbonImmutable::today(),
+                'execution_date' => $executionDate ?? Tz::today(),
                 'created_by' => $actor->id,
             ]);
 
@@ -171,7 +171,7 @@ class PaymentRunService {
      * Bewusst konservativ — eine zu früh datierte Datei weist die Bank zurück.
      */
     public function earliestCollection(SepaMandate $mandate, ?CarbonImmutable $today = null): CarbonImmutable {
-        $today = $today ?? CarbonImmutable::today();
+        $today = $today ?? Tz::today();
 
         return $today->addWeekdays($mandate->isFirstCollection() ? 5 : 2);
     }

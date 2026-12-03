@@ -36,7 +36,7 @@
     <div class="grid gap-3 sm:grid-cols-2">
         <x-input-field name="signed_on" type="date" required
                        :label="__('sepa.mandate.column.signed_on')"
-                       :value="old('signed_on', now()->toDateString())" />
+                       :value="old('signed_on', \App\Support\Tz::today()->toDateString())" />
         <x-input-field name="account_holder" type="text" maxlength="191"
                        :label="__('sepa.mandate.column.account_holder')"
                        :value="old('account_holder', '')" />

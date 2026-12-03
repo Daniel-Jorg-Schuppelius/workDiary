@@ -30,7 +30,7 @@
             @endforeach
         </x-select-field>
         <x-input-field name="amount" type="number" step="0.01" min="0.01" required :label="__('club.donations.field.amount')" :value="old('amount', $donation?->amount?->getAmount())" />
-        <x-input-field name="received_on" type="date" required :label="__('club.donations.field.received_on')" :value="old('received_on', $donation?->received_on?->toDateString() ?? now()->toDateString())" />
+        <x-input-field name="received_on" type="date" required :label="__('club.donations.field.received_on')" :value="old('received_on', $donation?->received_on?->toDateString() ?? \App\Support\Tz::today()->toDateString())" />
         <x-checkbox-field name="is_expense_waiver" :label="__('club.donations.field.expense_waiver')" :hint="__('club.donations.hint.expense_waiver')" :checked="(bool) old('is_expense_waiver', $donation?->is_expense_waiver ?? false)" />
         <x-textarea-field name="note" :label="__('club.donations.field.note')" rows="2" maxlength="2000" span="2" :value="old('note', $donation?->note)" />
     </x-form-group>

@@ -18,6 +18,7 @@ use App\Models\Time\TimeEntry;
 use App\Services\Billing\DocumentTotalsCalculator;
 use App\Services\Invoicing\Dto\{OutgoingTaxCase, TargetTopUpLine};
 use App\Services\Stammdaten\ContactPersons;
+use App\Support\Tz;
 use Carbon\CarbonImmutable;
 use CommonToolkit\Enums\CurrencyCode;
 use CommonToolkit\Helper\Data\PersonNameHelper;
@@ -464,7 +465,7 @@ class LexofficeMapper {
     public function expenseToCounterVoucherPayload(\App\Models\Travel\Expense $expense, string $categoryId, string $originalReference, string $reason): array {
         $payload = $this->expenseToVoucherPayload($expense, $categoryId);
         $payload['type'] = 'purchasecreditnote';
-        $payload['voucherDate'] = now()->format('Y-m-d') . 'T00:00:00.000+01:00';
+        $payload['voucherDate'] = Tz::today($expense->organization)->toDateString() . 'T00:00:00.000+01:00';
         $payload['remark'] = mb_substr(trim(sprintf('Gegenbeleg zu %s: %s', $originalReference, $reason)), 0, 255);
 
         return $payload;

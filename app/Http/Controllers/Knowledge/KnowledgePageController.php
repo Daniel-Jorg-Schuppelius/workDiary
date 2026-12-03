@@ -21,7 +21,7 @@ use App\Services\Attachments\FileAttacher;
 use App\Services\Collections\ContentCollectionService;
 use App\Services\Knowledge\Pages\{KnowledgePageAccess, KnowledgePageContent, KnowledgePageDiff, KnowledgePageLinks, KnowledgePagePdfRenderer, KnowledgePageSearch, KnowledgePageService, KnowledgePageVisits, KnowledgeReadingService};
 use App\Support\{CarbonFmt, Sqid};
-use Carbon\CarbonImmutable;
+use App\Support\Tz;
 use CommonToolkit\Helper\Data\StringHelper;
 use Illuminate\Database\Eloquent\{Builder, Collection};
 use Illuminate\Http\{RedirectResponse, Request, Response};
@@ -439,7 +439,7 @@ class KnowledgePageController extends Controller {
 
     /** @param  Builder<KnowledgePage>  $query */
     private function applyFilter(Builder $query, string $filter, User $user): void {
-        $today = CarbonImmutable::today();
+        $today = Tz::today();
         $shownColumn = $this->access->canEdit($user) ? 'knowledge_pages.version' : 'knowledge_pages.approved_version';
         match ($filter) {
             'mine' => $query->where('owner_user_id', $user->id),

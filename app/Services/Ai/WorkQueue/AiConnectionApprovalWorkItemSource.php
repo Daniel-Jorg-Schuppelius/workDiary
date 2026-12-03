@@ -21,6 +21,7 @@ use App\Services\Ai\AiConnectionPrivacy;
 use App\Services\Licensing\FeatureFlagResolver;
 use App\Services\WorkQueue\Contracts\WorkItemSource;
 use App\Services\WorkQueue\Dto\WorkItem;
+use App\Support\Tz;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Gate;
 
@@ -70,7 +71,7 @@ final class AiConnectionApprovalWorkItemSource implements WorkItemSource {
             if ($state === AiApprovalState::Approved) {
                 continue;
             }
-            $expiresAt = $this->privacy->expiresAt($connection, $organization);
+            $expiresAt = $this->privacy->expiresAt($connection, $organization)?->setTimezone(Tz::current());
 
             yield new WorkItem(
                 source: $this->key(),

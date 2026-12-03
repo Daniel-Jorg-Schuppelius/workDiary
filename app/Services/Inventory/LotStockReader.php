@@ -37,19 +37,34 @@ final class LotStockReader {
      * @return array<int, array<int, array{0: StockLot, 1: Decimal}>> bin_id|0 → Charge → [Charge, Saldo]
      */
     public function balances(ArticleVariant $variant, Warehouse $warehouse, ?WarehouseBin $bin = null, bool $forUpdate = false, ?OwnershipType $ownership = null, ?string $ownerRef = null): array {
-        $query = StockMovement::query()
-            ->where('article_variant_id', $variant->id)
-            ->where('warehouse_id', $warehouse->id)
-            ->where('stock_state', StockState::Physical->value)
-            ->whereNotNull('stock_lot_id')
-            ->when($bin !== null, fn ($q) => $q->where('bin_id', $bin?->id))
-            ->when($ownership !== null, fn ($q) => $q->where('ownership_type', $ownership?->value))
-            ->when($ownerRef !== null, fn ($q) => $q->where('owner_ref', $ownerRef));
         if ($forUpdate) {
-            $query->lockForUpdate();
+            // Nur Variante und Lager als Bedingung: die Charge als Bedingung sperrte über ihren Index die
+            // Chargenbewegungen aller Varianten mit (MVP-1944).
+            $rows = StockMovement::query()->withoutGlobalScopes()
+                ->where('article_variant_id', $variant->id)
+                ->where('warehouse_id', $warehouse->id)
+                ->lockForUpdate()
+                ->toBase()
+                ->get(['bin_id', 'stock_lot_id', 'stock_state', 'ownership_type', 'owner_ref', 'qty_base'])
+                ->filter(static fn (\stdClass $row): bool => $row->stock_lot_id !== null
+                    && $row->stock_state === StockState::Physical->value
+                    && ($bin === null || (int) $row->bin_id === (int) $bin->id)
+                    && ($ownership === null || $row->ownership_type === $ownership->value)
+                    && ($ownerRef === null || $row->owner_ref === $ownerRef));
+        } else {
+            $rows = StockMovement::query()
+                ->where('article_variant_id', $variant->id)
+                ->where('warehouse_id', $warehouse->id)
+                ->where('stock_state', StockState::Physical->value)
+                ->whereNotNull('stock_lot_id')
+                ->when($bin !== null, fn ($q) => $q->where('bin_id', $bin?->id))
+                ->when($ownership !== null, fn ($q) => $q->where('ownership_type', $ownership?->value))
+                ->when($ownerRef !== null, fn ($q) => $q->where('owner_ref', $ownerRef))
+                ->toBase()
+                ->get(['bin_id', 'stock_lot_id', 'qty_base']);
         }
 
-        return $this->sumByPlaceAndLot($query->toBase()->get(['bin_id', 'stock_lot_id', 'qty_base']));
+        return $this->sumByPlaceAndLot($rows, $forUpdate);
     }
 
     /**
@@ -73,7 +88,7 @@ final class LotStockReader {
                 ->when($ownerRef !== null, fn ($q) => $q->where('owner_ref', $ownerRef)),
             $forUpdate,
         );
-        foreach ($this->sumByPlaceAndLot($held) as $binKey => $lots) {
+        foreach ($this->sumByPlaceAndLot($held, $forUpdate) as $binKey => $lots) {
             foreach ($lots as $lotId => [, $qty]) {
                 if (isset($stock[$binKey][$lotId])) {
                     $stock[$binKey][$lotId][1] = $stock[$binKey][$lotId][1]->minus($qty);
@@ -124,7 +139,7 @@ final class LotStockReader {
      * Folge — Lager, Platz (ohne Platz zuerst), Eigentumsart, Eigentümer
      * aufsteigend; in sie zusammengeführte Altchargen zählen mit. Ihre Summe
      * ist der Buchsaldo ({@see balancesOf()}). `$forUpdate` sperrt die
-     * Bewegungen — erst nach der Chargenzeile, wie beim Zusammenführen.
+     * Bewegungen — der Aufrufer hält schon den Bestand der Variante und die Charge.
      *
      * @return list<array{warehouse: Warehouse, bin: WarehouseBin|null, ownership: OwnershipType, ownerRef: string|null, qty: Decimal}>
      */
@@ -319,11 +334,11 @@ final class LotStockReader {
     }
 
     /**
-     * Gewählte Charge frisch lesen: sie muss zur Variante gehören und aktiv sein. Ohne Zeilensperre —
-     * Zusammenführen sperrt erst Chargen, dann Bewegungen; hier ist die Folge umgekehrt (Deadlock).
+     * Gewählte Charge sperrend lesen: sie muss zur Variante gehören und aktiv sein. Der Bestand ist schon gesperrt,
+     * die Charge folgt (MVP-1926) — eine eben gesperrte Charge geht so nicht mehr ab.
      */
     private function issuableLot(ArticleVariant $variant, StockLot $explicit): StockLot {
-        $lot = StockLot::query()->find($explicit->id);
+        $lot = StockLot::query()->whereKey($explicit->id)->sharedLock()->first();
         if (! $lot instanceof StockLot
             || (int) $lot->article_variant_id !== (int) $variant->id
             || (int) $lot->organization_id !== (int) $variant->organization_id) {
@@ -364,17 +379,18 @@ final class LotStockReader {
     }
 
     /**
-     * Bewegungen je Platz (0 = ohne Platz) und heutiger Charge summiert.
+     * Bewegungen je Platz (0 = ohne Platz) und heutiger Charge summiert. Mit `$locked` sind die Chargen sperrend
+     * gelesen, in ID-Folge: ihr Status ist der jüngste.
      *
      * @param  \Illuminate\Support\Collection<int, \stdClass>  $rows  mit `bin_id`, `stock_lot_id`, `qty_base`
      * @return array<int, array<int, array{0: StockLot, 1: Decimal}>>
      */
-    private function sumByPlaceAndLot(\Illuminate\Support\Collection $rows): array {
+    private function sumByPlaceAndLot(\Illuminate\Support\Collection $rows, bool $locked = false): array {
         if ($rows->isEmpty()) {
             return [];
         }
 
-        $lots = StockLot::query()->whereIn('id', $rows->pluck('stock_lot_id')->unique()->all())->get()->keyBy('id');
+        $lots = StockLot::query()->whereIn('id', $rows->pluck('stock_lot_id')->unique()->all())->when($locked, static fn ($query) => $query->orderBy('id')->sharedLock())->get()->keyBy('id');
         $stock = [];
         foreach ($rows as $row) {
             $lot = $this->currentLot($lots, (int) $row->stock_lot_id);
@@ -407,12 +423,19 @@ final class LotStockReader {
         if ($returnIds === []) {
             return new \Illuminate\Support\Collection();
         }
-        $query = $returns()->whereIn('source_id', $returnIds)->whereIn('stock_state', [StockState::Quality->value, StockState::Blocked->value]);
-        if ($forUpdate) {
-            $query->lockForUpdate();
+        $states = [StockState::Quality->value, StockState::Blocked->value];
+        if (! $forUpdate) {
+            return $returns()->whereIn('source_id', $returnIds)->whereIn('stock_state', $states)->toBase()->get(['bin_id', 'stock_lot_id', 'qty_base']);
         }
 
-        return $query->toBase()->get(['bin_id', 'stock_lot_id', 'qty_base']);
+        // Gesperrt nur über die Rücksendungen, wie in balances().
+        return $scope(StockMovement::query()->withoutGlobalScopes())
+            ->where('source_type', $type)
+            ->whereIn('source_id', $returnIds)
+            ->lockForUpdate()
+            ->toBase()
+            ->get(['bin_id', 'stock_lot_id', 'stock_state', 'qty_base'])
+            ->filter(static fn (\stdClass $row): bool => $row->stock_lot_id !== null && in_array($row->stock_state, $states, true));
     }
 
     /**
@@ -423,7 +446,8 @@ final class LotStockReader {
      */
     private function sumPots(Builder $query, bool $forUpdate): array {
         if ($forUpdate) {
-            $query->lockForUpdate();
+            // Die Charge gehört genau einer Organisation; deren Index als Bedingung sperrte fremde Töpfe mit (MVP-1944).
+            $query->withoutGlobalScopes()->lockForUpdate();
         }
         $sums = [];
         foreach ($query->toBase()->get(['warehouse_id', 'bin_id', 'ownership_type', 'owner_ref', 'qty_base']) as $row) {

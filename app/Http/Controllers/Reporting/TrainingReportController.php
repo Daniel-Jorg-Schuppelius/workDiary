@@ -17,6 +17,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Controllers\Reporting\Concerns\{RendersReportPdf, ResolvesStandardReportFilters, WritesReportCsv};
 use App\Models\Training\TrainingAssignment;
 use App\Services\Training\TrainingComplianceService;
+use App\Support\Tz;
 use Illuminate\Http\{Request, Response};
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Gate;
@@ -46,7 +47,7 @@ class TrainingReportController extends Controller {
     public function index(Request $request): View|SymfonyResponse {
         Gate::authorize('viewAny', TrainingAssignment::class);
 
-        $today = Carbon::today();
+        $today = Carbon::instance(Tz::today());
         // Stichtagsreport — der Zeitraum liefert nur den Filterkontext.
         [$rangeFrom, $rangeTo] = $this->resolveRange($request);
         $filters = $this->standardFilters($request, ['user', 'team'], $rangeFrom, $rangeTo);
@@ -110,7 +111,7 @@ class TrainingReportController extends Controller {
 
         return $this->csvWithMetadata(
             $rows,
-            'schulungen_' . Carbon::today()->toDateString() . '.csv',
+            'schulungen_' . Tz::today()->toDateString() . '.csv',
             'training_compliance',
             $exportFilters,
             $request,
@@ -132,6 +133,6 @@ class TrainingReportController extends Controller {
                 'yLabel' => '%',
                 'series' => $this->rateSeries($report['byTeam']),
             ],
-        ], 'schulungen_' . Carbon::today()->toDateString() . '.pdf', 'portrait', $request, 'training_compliance', $exportFilters);
+        ], 'schulungen_' . Tz::today()->toDateString() . '.pdf', 'portrait', $request, 'training_compliance', $exportFilters);
     }
 }

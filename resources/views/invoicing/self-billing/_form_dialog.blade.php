@@ -29,8 +29,8 @@
                 @endforeach
             </x-select-field>
             <x-date-range layout="split" form-control from-name="service_from" to-name="service_until"
-                          :from="old('service_from', now()->subMonthNoOverflow()->startOfMonth()->toDateString())"
-                          :to="old('service_until', now()->subMonthNoOverflow()->endOfMonth()->toDateString())"
+                          :from="old('service_from', \App\Support\Tz::today()->subMonthNoOverflow()->startOfMonth()->toDateString())"
+                          :to="old('service_until', \App\Support\Tz::today()->subMonthNoOverflow()->endOfMonth()->toDateString())"
                           :from-label="__('invoicing.self_billing.field.service_from')" :to-label="__('invoicing.self_billing.field.service_until')" />
             <x-textarea-field name="note" :label="__('invoicing.self_billing.field.note')" rows="2" maxlength="2000" :value="old('note')" />
         </x-form-group>

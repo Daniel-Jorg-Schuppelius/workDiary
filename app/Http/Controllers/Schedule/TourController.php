@@ -89,7 +89,7 @@ class TourController extends Controller {
 
         return view('tours._form_dialog', [
             'tour' => null,
-            'date' => $request->date('date')?->toDateString() ?? CarbonImmutable::today()->toDateString(),
+            'date' => $request->date('date')?->toDateString() ?? Tz::today()->toDateString(),
             'users' => $this->loadSelectableUsers(),
             'vehicles' => $this->loadVehicles(),
             'statuses' => TourStatus::options(),
@@ -160,7 +160,7 @@ class TourController extends Controller {
             'diaryEntries.customer:id,name,address_lat,address_lng',
         ]);
 
-        $tourDate = $tour->tour_date?->toDateString() ?? CarbonImmutable::today()->toDateString();
+        $tourDate = $tour->tour_date?->toDateString() ?? Tz::today()->toDateString();
 
         // Fix terminierte Aufträge für diesen Tag (heutiges Verhalten).
         $available = DiaryEntry::query()
@@ -316,7 +316,7 @@ class TourController extends Controller {
         }
 
         return redirect()->route('tours.show', $tour)
-            ->with('success', __(':count Fahrten erzeugt.', ['count' => count($logs)]));
+            ->with('success', trans_choice(':count Fahrt erzeugt.|:count Fahrten erzeugt.', count($logs)));
     }
 
     /**

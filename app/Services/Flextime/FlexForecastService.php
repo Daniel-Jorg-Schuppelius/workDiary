@@ -17,6 +17,7 @@ use App\Models\Platform\User;
 use App\Models\Schedule\ScheduledShift;
 use App\Models\Time\FlexBalance;
 use App\Support\Query\DateRange;
+use App\Support\Tz;
 use Carbon\CarbonImmutable;
 use CommonToolkit\ValueObjects\Duration;
 use InvalidArgumentException;
@@ -42,7 +43,7 @@ final class FlexForecastService {
      */
     public function forecast(User $user, int $months = 6, ?CarbonImmutable $from = null): array {
         $months = max(1, min(12, $months));
-        $from ??= CarbonImmutable::now();
+        $from ??= Tz::today();
 
         // Kumulierter Ausgangssaldo: jüngste FlexBalance-Zeile (gleiche
         // Lesart wie Urlaub-&-Flex-Auswertung und Terminal-Statusantwort).

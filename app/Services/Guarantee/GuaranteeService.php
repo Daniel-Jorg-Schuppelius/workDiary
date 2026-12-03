@@ -17,7 +17,7 @@ use App\Enums\Invoicing\RetentionStatus;
 use App\Models\Guarantee\Guarantee;
 use App\Models\Invoicing\InvoiceRetention;
 use App\Models\Platform\User;
-use Carbon\CarbonImmutable;
+use App\Support\Tz;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
@@ -56,7 +56,7 @@ class GuaranteeService {
         return DB::transaction(function () use ($guarantee, $retention, $actor): Guarantee {
             $retention->forceFill([
                 'status' => RetentionStatus::Secured->value,
-                'released_on' => CarbonImmutable::today()->toDateString(),
+                'released_on' => Tz::today($guarantee->organization)->toDateString(),
             ])->save();
 
             $guarantee->forceFill(['invoice_retention_id' => $retention->id])->save();
@@ -89,7 +89,7 @@ class GuaranteeService {
 
             $guarantee->forceFill([
                 'status' => GuaranteeStatus::Returned->value,
-                'returned_on' => CarbonImmutable::today()->toDateString(),
+                'returned_on' => Tz::today($guarantee->organization)->toDateString(),
                 'returned_note' => $note,
             ])->save();
 
@@ -140,7 +140,7 @@ class GuaranteeService {
     /** Nachgetragene Verlängerung: Eine verfallene Bürgschaft mit offener Befristung läuft wieder. */
     public function reactivateIfExtended(Guarantee $guarantee, ?User $actor = null): Guarantee {
         if ($guarantee->status !== GuaranteeStatus::Expired
-            || ($guarantee->expires_on !== null && $guarantee->expires_on->lt(CarbonImmutable::today()))) {
+            || ($guarantee->expires_on !== null && $guarantee->expires_on->lt(Tz::today()))) {
             return $guarantee;
         }
 

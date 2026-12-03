@@ -14,13 +14,14 @@ namespace App\Services\Inventory;
 
 use App\Enums\Inventory\{OwnershipType, StockMovementType, StockState};
 use App\Models\Article\ArticleVariant;
-use App\Models\Inventory\{StockLot, StockMovement, Warehouse, WarehouseBin};
+use App\Models\Inventory\{StockLot, StockMovement, StockSerial, Warehouse, WarehouseBin};
+use App\Support\Database\DeadlockRetry;
 use App\Support\DecimalQty;
 use Closure;
 use CommonToolkit\Helper\Data\NumberHelper;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\QueryException;
-use Illuminate\Support\{Carbon, Str};
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\{Carbon, Collection, Str};
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
@@ -58,10 +59,11 @@ class InventoryLedger {
         $this->assertPlaceUsable($posting);
 
         return DB::transaction(function () use ($posting, $orgId): StockMovement {
-            // Idempotenzprüfung in derselben Transaktion wie der Insert; parallele Aufrufe
-            // fängt der Unique-Index ab (catch unten), kein TOCTOU-Fenster.
-            if ($posting->idempotencyKey !== null && $orgId !== null) {
-                $existing = $this->findByIdempotencyKey($orgId, $posting->idempotencyKey, lock: true);
+            // Ungesperrt: eine Sperre auf einen Schlüssel, den es noch nicht gibt, hielte fremde Buchungen mit
+            // benachbarten Schlüsseln auf. Parallele Aufrufe fängt der Unique-Index ab (catch unten).
+            $key = $posting->idempotencyKey;
+            if ($key !== null && $orgId !== null) {
+                $existing = $this->findByIdempotencyKey($orgId, $key);
                 if ($existing !== null) {
                     return $existing; // Doppelbuchung verhindert
                 }
@@ -95,23 +97,26 @@ class InventoryLedger {
                     'exchange_rate' => $posting->conversion?->rate,
                     'valuation_difference_amount' => $posting->valuationDifference,
                 ]);
-
-                // Zentraler Spiegel (Feature 078): jedes physische Delta wandert bei externer
-                // Bestandsführung in die Outbox. Lazy (Provider-Resolver-Zyklus); Replays spiegeln nicht erneut.
-                app(ExternalStockMirror::class)->mirrorMovement($movement);
-
-                return $movement;
-            } catch (QueryException $e) {
-                // Rennen um den Unique-Index verloren: bestehende Buchung idempotent zurückgeben statt 500.
-                if ($posting->idempotencyKey !== null && $orgId !== null) {
-                    $existing = $this->findByIdempotencyKey($orgId, $posting->idempotencyKey, lock: false);
-                    if ($existing !== null) {
-                        return $existing;
-                    }
+            } catch (UniqueConstraintViolationException $e) {
+                // Rennen um den Schlüssel verloren: die Buchung des anderen gilt. Jeder andere Datenbankfehler geht
+                // weiter — nach einer Verklemmung ist die Transaktion schon zurückgerollt (MVP-1926).
+                $existing = $key !== null && $orgId !== null ? $this->findByIdempotencyKey($orgId, $key, lock: true) : null;
+                // In einem anderen Topf gebucht: das Buch dieses Topfs hätte sich ohne Bewegung verändert.
+                if ($existing === null
+                    || (int) $existing->article_variant_id !== (int) $posting->variant->id
+                    || (int) $existing->warehouse_id !== (int) $posting->warehouse->id) {
+                    throw $e;
                 }
-                throw $e;
+
+                return $existing;
             }
-        });
+
+            // Zentraler Spiegel (Feature 078): jedes physische Delta wandert bei externer
+            // Bestandsführung in die Outbox. Lazy (Provider-Resolver-Zyklus); Replays spiegeln nicht erneut.
+            app(ExternalStockMirror::class)->mirrorMovement($movement);
+
+            return $movement;
+        }, DeadlockRetry::ATTEMPTS);
     }
 
     /**
@@ -165,16 +170,34 @@ class InventoryLedger {
     }
 
     /**
-     * Die unter dem Schlüssel der Buchung schon gebuchte Bewegung, gesperrt gelesen — eine Bewertung fragt vor dem
-     * Rechnen, damit eine Wiederholung das Buch nicht zweimal bewegt. Ohne Schlüssel oder Organisation null.
+     * Die unter dem Schlüssel der Buchung schon gebuchte Bewegung — eine Bewertung fragt vor dem Rechnen, damit eine
+     * Wiederholung das Buch nicht zweimal bewegt. Der Bestand muss gesperrt sein. Ohne Schlüssel oder Organisation null.
      */
     public function posted(StockPosting $posting): ?StockMovement {
-        $orgId = $posting->variant->organization_id;
-
-        return $posting->idempotencyKey !== null && $orgId !== null ? $this->findByIdempotencyKey($orgId, $posting->idempotencyKey, lock: true) : null;
+        return $this->earlier($posting->variant, $posting->warehouse, $posting->idempotencyKey);
     }
 
-    private function findByIdempotencyKey(int $orgId, string $key, bool $lock): ?StockMovement {
+    /**
+     * Frühere Buchung zu einem Schlüssel: im gesperrten Topf der jüngste Stand, sonst ungesperrt in der Organisation.
+     * Eine Sperre über den Schlüssel selbst verklemmte gleichzeitige Buchungen verschiedener Töpfe, wenn es ihn noch
+     * nicht gibt.
+     */
+    private function earlier(ArticleVariant $variant, Warehouse $warehouse, ?string $key): ?StockMovement {
+        $orgId = $variant->organization_id;
+        if ($key === null || $orgId === null) {
+            return null;
+        }
+        $inPot = StockMovement::query()->withoutGlobalScopes()
+            ->where('article_variant_id', $variant->id)
+            ->where('warehouse_id', $warehouse->id)
+            ->where('idempotency_key', $key)
+            ->lockForUpdate()
+            ->first();
+
+        return $inPot instanceof StockMovement ? $inPot : $this->findByIdempotencyKey($orgId, $key);
+    }
+
+    private function findByIdempotencyKey(int $orgId, string $key, bool $lock = false): ?StockMovement {
         $query = StockMovement::query()
             ->where('organization_id', $orgId)
             ->where('idempotency_key', $key);
@@ -193,26 +216,44 @@ class InventoryLedger {
      * @return numeric-string
      */
     public function balance(ArticleVariant $variant, Warehouse $warehouse, StockState $state, ?OwnershipType $ownership = null, ?WarehouseBin $bin = null, bool $forUpdate = false): string {
-        $query = StockMovement::query()
-            ->where('article_variant_id', $variant->id)
-            ->where('warehouse_id', $warehouse->id)
-            ->where('stock_state', $state->value);
-        if ($ownership !== null) {
-            $query->where('ownership_type', $ownership->value);
-        }
-        if ($bin !== null) {
-            $query->where('bin_id', $bin->id);
-        }
         if ($forUpdate) {
-            $query->lockForUpdate();
+            $values = $this->movementsForUpdate($variant, $warehouse)
+                ->filter(static fn (\stdClass $row): bool => $row->stock_state === $state->value
+                    && ($ownership === null || $row->ownership_type === $ownership->value)
+                    && ($bin === null || (int) $row->bin_id === (int) $bin->id))
+                ->pluck('qty_base');
+        } else {
+            $values = StockMovement::query()
+                ->where('article_variant_id', $variant->id)
+                ->where('warehouse_id', $warehouse->id)
+                ->where('stock_state', $state->value)
+                ->when($ownership !== null, fn ($q) => $q->where('ownership_type', $ownership?->value))
+                ->when($bin !== null, fn ($q) => $q->where('bin_id', $bin?->id))
+                ->pluck('qty_base');
         }
 
         $sum = '0';
-        foreach ($query->pluck('qty_base') as $value) {
+        foreach ($values as $value) {
             $sum = bcadd($sum, NumberHelper::normalizeDecimalString((string) $value), self::SCALE);
         }
 
         return bcadd($sum, '0', self::SCALE);
+    }
+
+    /**
+     * Bewegungen des Topfs (Variante, Lager), gesperrt gelesen. Gesucht wird nur über diese beiden Spalten: mit
+     * Organisation, Zustand, Platz oder Charge als Bedingung nähme MariaDB weitere Indizes dazu und sperrte fremde
+     * Töpfe mit, bis zu allen Bewegungen der Organisation (MVP-1944) — der Aufrufer filtert selbst.
+     *
+     * @return Collection<int, \stdClass>
+     */
+    public function movementsForUpdate(ArticleVariant $variant, Warehouse $warehouse): Collection {
+        return StockMovement::query()->withoutGlobalScopes()
+            ->where('article_variant_id', $variant->id)
+            ->where('warehouse_id', $warehouse->id)
+            ->lockForUpdate()
+            ->toBase()
+            ->get(['bin_id', 'stock_lot_id', 'stock_state', 'ownership_type', 'owner_ref', 'qty_base']);
     }
 
     /**
@@ -386,6 +427,39 @@ class InventoryLedger {
     }
 
     /**
+     * Sperrt mehrere Töpfe vorab in fester Folge (Variante, dann Lager), je Topf einmal. Wege über mehrere Positionen
+     * rufen das vor der ersten Buchung: sonst hielte einer den ersten Topf und wartete auf den zweiten, ein anderer
+     * umgekehrt — oder er hielte nach der ersten Position schon die Audit-Kette (MVP-1926).
+     *
+     * @param  iterable<array{0: ArticleVariant, 1: Warehouse}>  $pots
+     */
+    public function lockPots(iterable $pots): void {
+        $ordered = [];
+        foreach ($pots as [$variant, $warehouse]) {
+            $ordered[sprintf('%020d:%020d', $variant->id, $warehouse->id)] = [$variant, $warehouse];
+        }
+        ksort($ordered);
+        foreach ($ordered as [$variant, $warehouse]) {
+            $this->availableForUpdate($variant, $warehouse);
+        }
+    }
+
+    /**
+     * Sperrt den Bestand einer Variante in allen Lagern, aufsteigend über den Topf-Index. Wege, die eine Charge
+     * ändern, sperren so den Bestand vor der Charge: welche Lager sie hat, ist vorher nicht bekannt (MVP-1926).
+     */
+    public function lockVariant(int $variantId): void {
+        // Ohne Organisations-Scope: die Variante gehört genau einer, und der Topf-Index soll die Sperrfolge bestimmen.
+        StockMovement::query()->withoutGlobalScopes()
+            ->where('article_variant_id', $variantId)
+            ->orderBy('warehouse_id')
+            ->orderBy('stock_state')
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->pluck('id');
+    }
+
+    /**
      * Wie {@see available()}, sperrt aber die zugrunde liegenden Bewegungszeilen
      * des Buckets (`SELECT … FOR UPDATE`). Nur innerhalb einer Transaktion sinnvoll:
      * konkurrierende Abgänge/Reservierungen serialisieren so über denselben Bestand
@@ -396,26 +470,16 @@ class InventoryLedger {
      * @return numeric-string
      */
     public function availableForUpdate(ArticleVariant $variant, Warehouse $warehouse, ?WarehouseBin $bin = null, ?OwnershipType $ownership = null, ?string $ownerRef = null): string {
-        $rows = StockMovement::query()
-            ->where('article_variant_id', $variant->id)
-            ->where('warehouse_id', $warehouse->id)
-            ->when($bin !== null, fn ($q) => $q->where('bin_id', $bin?->id))
-            ->whereIn('stock_state', [
-                StockState::Physical->value,
-                StockState::Reserved->value,
-                StockState::Blocked->value,
-                StockState::Quality->value,
-            ])
-            ->lockForUpdate()
-            ->get(['stock_state', 'ownership_type', 'owner_ref', 'qty_base']);
-
         $result = '0';
-        foreach ($rows as $row) {
-            if (($ownership !== null && $row->ownership_type !== $ownership) || ($ownerRef !== null && $row->owner_ref !== $ownerRef)) {
+        foreach ($this->movementsForUpdate($variant, $warehouse) as $row) {
+            if (! in_array($row->stock_state, [StockState::Physical->value, StockState::Reserved->value, StockState::Blocked->value, StockState::Quality->value], true)
+                || ($bin !== null && (int) $row->bin_id !== (int) $bin->id)
+                || ($ownership !== null && $row->ownership_type !== $ownership->value)
+                || ($ownerRef !== null && $row->owner_ref !== $ownerRef)) {
                 continue;
             }
             $qty = NumberHelper::normalizeDecimalString((string) $row->qty_base);
-            $result = $row->stock_state === StockState::Physical
+            $result = $row->stock_state === StockState::Physical->value
                 ? bcadd($result, $qty, self::SCALE)
                 : bcsub($result, $qty, self::SCALE);
         }
@@ -428,8 +492,8 @@ class InventoryLedger {
     // `$qty` ist immer die Menge in Basiseinheit. `$ownerRef` nennt den Eigentümer von Fremdbestand
     // ({@see StockOwner}, MVP-1877): Abgang und Reservierung prüfen dann dessen Ware, ohne ihn die Eigentumsart.
 
-    public function receipt(ArticleVariant $variant, Warehouse $warehouse, string $qty, OwnershipType $ownership = OwnershipType::Own, ?string $idempotencyKey = null, ?int $actorUserId = null, ?WarehouseBin $bin = null, ?EnteredQuantity $entered = null, ?Model $source = null, ?string $ownerRef = null): StockMovement {
-        return $this->post(new StockPosting($variant, $warehouse, StockState::Physical, DecimalQty::positive($qty), StockMovementType::Receipt, $ownership, ownerRef: $ownerRef, idempotencyKey: $idempotencyKey, originalQty: $entered?->originalQty, originalUnit: $entered?->originalUnit, actorUserId: $actorUserId, source: $source, bin: $bin));
+    public function receipt(ArticleVariant $variant, Warehouse $warehouse, string $qty, OwnershipType $ownership = OwnershipType::Own, ?string $idempotencyKey = null, ?int $actorUserId = null, ?WarehouseBin $bin = null, ?EnteredQuantity $entered = null, ?Model $source = null, ?string $ownerRef = null, ?StockSerial $serial = null): StockMovement {
+        return $this->post(new StockPosting($variant, $warehouse, StockState::Physical, DecimalQty::positive($qty), StockMovementType::Receipt, $ownership, ownerRef: $ownerRef, idempotencyKey: $idempotencyKey, originalQty: $entered?->originalQty, originalUnit: $entered?->originalUnit, actorUserId: $actorUserId, source: $source, stockSerialId: $serial?->id, bin: $bin));
     }
 
     /**
@@ -448,12 +512,13 @@ class InventoryLedger {
     public function issue(ArticleVariant $variant, Warehouse $warehouse, string $qty, OwnershipType $ownership = OwnershipType::Own, bool $allowNegative = false, ?string $idempotencyKey = null, ?int $actorUserId = null, ?WarehouseBin $bin = null, ?StockLot $lot = null, ?Closure $costing = null, bool $requireLot = false, ?EnteredQuantity $entered = null, ?Model $source = null, StockMovementType $type = StockMovementType::Issue, ?string $ownerRef = null): StockIssue {
         $qty = DecimalQty::positive($qty);
 
-        // Prüfung, Zuteilung und Buchung in einer Transaktion: availableForUpdate() und die Zuteilung sperren den Bestand gegen parallele Abgänge.
+        // Prüfung, Zuteilung und Buchung in einer Transaktion; der Bestand ist auch ohne Bestandsprüfung zuerst gesperrt,
+        // sonst stünde bei freigegebenem Negativbestand die Buchsperre davor (Folge Bestand → Charge → Buch).
         return DB::transaction(function () use ($variant, $warehouse, $qty, $ownership, $allowNegative, $idempotencyKey, $actorUserId, $bin, $lot, $costing, $requireLot, $entered, $source, $type, $ownerRef): StockIssue {
-            $orgId = $variant->organization_id;
-            if ($idempotencyKey !== null && $orgId !== null) {
-                $earlier = $this->findByIdempotencyKey($orgId, $idempotencyKey, lock: true);
-                $parts = $earlier !== null ? [$earlier] : $this->issueParts($orgId, $idempotencyKey);
+            $this->availableForUpdate($variant, $warehouse);
+            if ($idempotencyKey !== null && $variant->organization_id !== null) {
+                $earlier = $this->earlier($variant, $warehouse, $idempotencyKey);
+                $parts = $earlier !== null ? [$earlier] : $this->issueParts(fn (string $key): ?StockMovement => $this->earlier($variant, $warehouse, $key), $idempotencyKey);
                 if ($parts !== []) {
                     return new StockIssue($parts);
                 }
@@ -489,14 +554,15 @@ class InventoryLedger {
             }
 
             return new StockIssue($movements);
-        });
+        }, DeadlockRetry::ATTEMPTS);
     }
 
     /** Alle Bewegungen des Abgangs, zu dem eine Abgangsbewegung gehört (z. B. für eine Rückbuchung je Charge). */
     public function issueOf(StockMovement $movement): StockIssue {
         $orgId = $movement->organization_id;
         if ($orgId !== null && preg_match('/^(.+)#\d+$/', (string) $movement->idempotency_key, $match) === 1) {
-            $parts = $this->issueParts($orgId, $match[1]);
+            // Gebuchte Teile ändern sich nicht mehr — ungesperrt lesen.
+            $parts = $this->issueParts(fn (string $key): ?StockMovement => $this->findByIdempotencyKey($orgId, $key), $match[1]);
             foreach ($parts as $part) {
                 if ($part->id === $movement->id) {
                     return new StockIssue($parts);
@@ -510,11 +576,12 @@ class InventoryLedger {
     /**
      * Teile eines mehrteiligen Abgangs: `<schlüssel>#1`, `#2` … lückenlos.
      *
+     * @param  Closure(string): (StockMovement|null)  $find
      * @return list<StockMovement>
      */
-    private function issueParts(int $orgId, string $key): array {
+    private function issueParts(Closure $find, string $key): array {
         $parts = [];
-        while (($part = $this->findByIdempotencyKey($orgId, $key . '#' . (count($parts) + 1), lock: true)) !== null) {
+        while (($part = $find($key . '#' . (count($parts) + 1))) !== null) {
             $parts[] = $part;
         }
 
@@ -526,7 +593,7 @@ class InventoryLedger {
             $this->guardSufficient($variant, $warehouse, $qty, false, $bin, $ownership, $ownerRef);
 
             return $this->post(new StockPosting($variant, $warehouse, StockState::Reserved, DecimalQty::positive($qty), StockMovementType::Reserve, $ownership, ownerRef: $ownerRef, idempotencyKey: $idempotencyKey, originalQty: $entered?->originalQty, originalUnit: $entered?->originalUnit, actorUserId: $actorUserId, bin: $bin));
-        });
+        }, DeadlockRetry::ATTEMPTS);
     }
 
     public function releaseReservation(ArticleVariant $variant, Warehouse $warehouse, string $qty, OwnershipType $ownership = OwnershipType::Own, ?string $idempotencyKey = null, ?int $actorUserId = null, ?WarehouseBin $bin = null, ?EnteredQuantity $entered = null, ?string $ownerRef = null): StockMovement {

@@ -16,6 +16,7 @@ use App\Http\Requests\BaseFormRequest;
 use App\Http\Requests\Concerns\DecodesSqidInputs;
 use App\Models\Club\ClubMember;
 use App\Rules\ExistsInCurrentOrganization;
+use App\Support\Tz;
 
 /** Kaderzuordnung: vorhandenes Mitglied oder neuer Gastspieler mit Herkunftsverein. */
 class SaveSquadMemberRequest extends BaseFormRequest {
@@ -32,7 +33,7 @@ class SaveSquadMemberRequest extends BaseFormRequest {
             'club_member_id' => [$isEdit ? 'prohibited' : 'nullable', 'integer', new ExistsInCurrentOrganization('club_members')],
             'guest_first_name' => [$isEdit ? 'prohibited' : 'required_without:club_member_id', 'nullable', 'string', 'max:120'],
             'guest_last_name' => [$isEdit ? 'prohibited' : 'required_without:club_member_id', 'nullable', 'string', 'max:120'],
-            'guest_birth_date' => ['nullable', 'date', 'before_or_equal:today'],
+            'guest_birth_date' => ['nullable', 'date', 'before_or_equal:' . Tz::today()->toDateString()],
             'guest_origin' => ['nullable', 'string', 'max:120'],
             'valid_from' => [$isEdit ? 'prohibited' : 'nullable', 'date'],
             'valid_to' => ['nullable', 'date'],

@@ -23,7 +23,7 @@ use App\Models\Invoicing\IncomingEInvoice;
 use App\Models\Platform\Organization;
 use App\Models\Travel\Expense;
 use App\Services\Accounting\{DepreciationCalculator, FixedAssetService};
-use App\Support\Sqid;
+use App\Support\{Sqid, Tz};
 use Carbon\CarbonImmutable;
 use CommonToolkit\Enums\CurrencyCode;
 use CommonToolkit\Helper\Data\NumberHelper;
@@ -69,7 +69,7 @@ class FixedAssetController extends Controller {
 
         $assets = $query->get();
         $startMonth = $this->fiscalYearStartMonth($organization);
-        $currentYear = $this->calculator->fiscalYearStartFor(CarbonImmutable::now(), $startMonth)->year;
+        $currentYear = $this->calculator->fiscalYearStartFor(Tz::today(), $startMonth)->year;
 
         $bookValues = [];
         foreach ($assets as $asset) {
@@ -264,7 +264,7 @@ class FixedAssetController extends Controller {
         if ($source instanceof IncomingEInvoice) {
             return [
                 'name' => trim(implode(' · ', array_filter([$source->seller_name, $source->invoice_number]))),
-                'acquired_on' => ($source->issue_date ?? $source->received_at)->toDateString(),
+                'acquired_on' => ($source->issue_date ?? Tz::day($source->received_at, $organization))->toDateString(),
                 'acquisition_cost' => ($source->amount_net ?? $source->amount_gross)?->getAmount(),
                 'source_kind' => $kind, 'source_ref' => $source->sqid,
                 'label' => (string) __('accounting.fixed_assets.source.incoming', ['number' => $source->invoice_number ?? $source->sqid]),

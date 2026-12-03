@@ -13,6 +13,7 @@ namespace App\Models\Isms;
 use App\Enums\Isms\{RiskCategory, RiskStatus, RiskTreatment};
 use App\Models\Concerns\{Auditable, BelongsToOrganization, HasSqid};
 use App\Models\Platform\User;
+use App\Support\Tz;
 use Database\Factories\Isms\IsmsRiskFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -155,7 +156,7 @@ class IsmsRisk extends Model {
     public function scopeReviewDue(Builder $query): Builder {
         return $query->open()
             ->whereNotNull('review_due_on')
-            ->whereDate('review_due_on', '<=', now()->toDateString());
+            ->whereDate('review_due_on', '<=', Tz::today()->toDateString());
     }
 
     /**

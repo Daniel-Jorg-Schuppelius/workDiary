@@ -16,7 +16,7 @@ return [
         'hint' => 'Via the article, the supplier report assigns consumption to a supplier.',
         'link' => 'Assign articles',
         'link_hint' => 'Assign materials without an article via the same SKU or article number; ambiguous matches remain open.',
-        'linked' => ':count materials assigned to an article.',
+        'linked' => ':count material assigned to an article.|:count materials assigned to an article.',
     ],
     'stock' => [
         'insufficient' => 'Only :available :unit are available in warehouse “:warehouse”. To issue into negative stock, select “Allow negative stock”.',

@@ -17,7 +17,7 @@ use App\Models\Platform\User;
 use App\Models\Scopes\OrganizationScope;
 use App\Services\Org\Contracts\OffboardingHandover;
 use App\Support\Query\DateRange;
-use Carbon\CarbonImmutable;
+use App\Support\Tz;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
@@ -77,7 +77,7 @@ final class CustomerDeadlineOffboardingHandover implements OffboardingHandover {
         return CustomerDeadlineProfile::query()->withoutGlobalScope(OrganizationScope::class)
             ->where('organization_id', $member->organization_id)
             ->where('responsible_user_id', $member->id)
-            ->where(static fn (Builder $q) => $q->whereNull('valid_until')->orWhere('valid_until', '>=', DateRange::day(CarbonImmutable::today())));
+            ->where(static fn (Builder $q) => $q->whereNull('valid_until')->orWhere('valid_until', '>=', DateRange::day(Tz::today())));
     }
 
     /** @return Builder<CustomerDeadline> */

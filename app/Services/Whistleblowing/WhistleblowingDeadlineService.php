@@ -14,6 +14,7 @@ namespace App\Services\Whistleblowing;
 
 use App\Models\Whistleblowing\WhistleblowingCase;
 use App\Support\Query\DateRange;
+use App\Support\Tz;
 use Carbon\CarbonInterface;
 use Illuminate\Support\{Carbon, Collection};
 
@@ -79,8 +80,10 @@ class WhistleblowingDeadlineService {
         $legalHold = WhistleblowingCase::withoutGlobalScopes()
             ->where('status', 'legal_hold')
             ->whereNotNull('legal_hold_review_at')
-            ->where('legal_hold_review_at', '<', DateRange::dayAfter($now))
+            ->where('legal_hold_review_at', '<', DateRange::dayAfter(Tz::day($now)->addDays(2)))
+            ->with('organization')
             ->get()
+            ->filter(static fn (WhistleblowingCase $c): bool => $c->legal_hold_review_at !== null && $c->legal_hold_review_at->toDateString() <= Tz::day($now, $c->organization)->toDateString())
             ->map(fn (WhistleblowingCase $c) => ['case' => $c, 'kind' => self::LEGAL_HOLD_REVIEW]);
 
         return $acknowledge->concat($feedback)->concat($legalHold)->values();

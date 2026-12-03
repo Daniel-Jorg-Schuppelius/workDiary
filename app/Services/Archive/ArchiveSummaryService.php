@@ -17,6 +17,7 @@ use App\Models\Absence\Vacation;
 use App\Models\Diary\{DiaryEntry, EmergencyAssignment, OnCallShift};
 use App\Models\Platform\User;
 use App\Support\{Setting, SortableQuery, Sqid};
+use App\Support\Tz;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 
@@ -196,7 +197,7 @@ class ArchiveSummaryService {
                 $q->whereIn('status', [VacationStatus::Rejected->value, VacationStatus::Cancelled->value])
                     ->orWhere(function ($q2) {
                         $q2->where('status', VacationStatus::Approved->value)
-                            ->where('end_date', '<', now()->toDateString());
+                            ->where('end_date', '<', Tz::today()->toDateString());
                     });
             })
             ->orderByDesc('end_date');
@@ -226,7 +227,7 @@ class ArchiveSummaryService {
                 'rejected' => (clone $vacationQuery)->where('status', VacationStatus::Rejected->value)->count(),
                 'cancelled' => (clone $vacationQuery)->where('status', VacationStatus::Cancelled->value)->count(),
                 'expired' => (clone $vacationQuery)->where('status', VacationStatus::Approved->value)
-                    ->where('end_date', '<', now()->toDateString())->count(),
+                    ->where('end_date', '<', Tz::today()->toDateString())->count(),
             ],
             'diary' => [
                 'total' => $counts['diary'],

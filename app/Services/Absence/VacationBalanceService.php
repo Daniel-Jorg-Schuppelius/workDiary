@@ -13,6 +13,7 @@ namespace App\Services\Absence;
 use App\Enums\Vacation\VacationStatus;
 use App\Models\Absence\{Vacation, VacationEntitlement};
 use App\Services\Calendar\HolidayService;
+use App\Support\Tz;
 use Carbon\{Carbon, CarbonInterface};
 use Illuminate\Database\Eloquent\Collection;
 
@@ -26,7 +27,7 @@ class VacationBalanceService {
     public function __construct(private readonly HolidayService $holidayService) {}
 
     public function balanceFor(int $userId, int $year, ?CarbonInterface $today = null): VacationBalance {
-        $today ??= Carbon::today();
+        $today ??= Tz::today();
 
         $entitlement = VacationEntitlement::query()
             ->where('user_id', $userId)

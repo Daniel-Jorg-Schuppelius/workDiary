@@ -52,7 +52,7 @@ return [
         'confirmed_title' => 'Termin bestätigt',
         'confirmed_text' => 'Wir freuen uns auf das Gespräch am :when mit :org. Eine Bestätigung mit Kalendereintrag ist unterwegs.',
         'flash' => [
-            'sent' => 'Einladung mit :count Terminen versendet.',
+            'sent' => 'Einladung mit :count Termin versendet.|Einladung mit :count Terminen versendet.',
         ],
         'error' => [
             'no_email' => 'Für diese Bewerbung ist keine gültige E-Mail-Adresse hinterlegt.',

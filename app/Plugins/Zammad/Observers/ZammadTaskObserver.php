@@ -15,6 +15,7 @@ namespace App\Plugins\Zammad\Observers;
 use App\Enums\Task\TaskStatus;
 use App\Models\Integration\ExternalReference;
 use App\Models\Project\Task;
+use App\Plugins\Support\PluginTenantGate;
 use App\Plugins\Zammad\Models\ZammadConnection;
 use App\Plugins\Zammad\Services\ZammadOutboxDispatcher;
 use App\Plugins\Zammad\ZammadPlugin;
@@ -53,7 +54,7 @@ class ZammadTaskObserver {
             ->where('organization_id', $task->organization_id)
             ->get()
             ->first(static fn (ZammadConnection $c): bool => $c->pushesResolution());
-        if (! $connection instanceof ZammadConnection) {
+        if (! $connection instanceof ZammadConnection || PluginTenantGate::switchedOff(ZammadPlugin::ID, (int) $task->organization_id)) {
             return;
         }
 

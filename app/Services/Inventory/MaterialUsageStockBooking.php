@@ -23,11 +23,13 @@ use App\Models\Material\{Material, MaterialUsage};
 use App\Models\Platform\{Organization, User};
 use App\Services\Licensing\ModuleStatusResolver;
 use App\Services\Material\Contracts\MaterialStockBooking;
+use App\Support\Database\DeadlockRetry;
 use App\Support\{DecimalQty, ErrorText, MorphMap};
 use CommonToolkit\Enums\RoundingMode;
 use CommonToolkit\Helper\Data\NumberHelper;
 use ERechnungToolkit\Enums\UnitCode;
 use Illuminate\Support\Facades\{DB, Gate};
+use PDOException;
 use RuntimeException;
 
 /**
@@ -55,6 +57,26 @@ final class MaterialUsageStockBooking implements MaterialStockBooking {
         private readonly ModuleStatusResolver $modules,
     ) {}
 
+    public function lock(iterable $usages): void {
+        $pots = [];
+        foreach ($usages as $usage) {
+            $organization = $this->organizationOf($usage);
+            if ($organization === null || $this->providers->modeFor($organization) === InventoryMode::ReadOnly) {
+                continue;
+            }
+            $booked = $usage->exists ? $this->bookedParts($usage) : [];
+            foreach ($booked as $part) {
+                $pots[] = [$part['variant'], $part['warehouse']];
+            }
+            $variant = $this->stockVariant($usage);
+            $warehouse = $variant instanceof ArticleVariant ? $this->bookedWarehouse($booked, $variant) ?? $this->defaultWarehouse($organization) : null;
+            if ($variant instanceof ArticleVariant && $warehouse instanceof Warehouse) {
+                $pots[] = [$variant, $warehouse];
+            }
+        }
+        $this->ledger->lockPots($pots);
+    }
+
     public function sync(MaterialUsage $usage, User $actor, bool $allowNegative = false): void {
         if (! $usage->wasRecentlyCreated) {
             // Text oder Preis berühren den Bestand nicht; ein offener oder abgelehnter Antrag bleibt stehen.
@@ -74,9 +96,10 @@ final class MaterialUsageStockBooking implements MaterialStockBooking {
             if ($organization === null) {
                 return;
             }
+            $this->lock([$locked]);
             $this->withdrawOpenRequests($locked, $actor);
             $this->apply($locked, $organization, $actor, $allowNegative, null);
-        });
+        }, DeadlockRetry::ATTEMPTS);
     }
 
     public function release(MaterialUsage $usage, ?User $actor): void {
@@ -85,13 +108,14 @@ final class MaterialUsageStockBooking implements MaterialStockBooking {
             if (! $locked instanceof MaterialUsage) {
                 return;
             }
+            $this->lock([$locked]);
             $this->withdrawOpenRequests($locked, $actor);
             $organization = $this->organizationOf($locked);
             if ($organization === null || $this->providers->modeFor($organization) === InventoryMode::ReadOnly) {
                 return;
             }
             $this->returnParts($locked, $organization, $this->bookedParts($locked), null, $actor);
-        });
+        }, DeadlockRetry::ATTEMPTS);
     }
 
     /** Freigegebener Vier-Augen-Antrag eines Verbrauchs: bucht den offenen Abgang in den Negativbestand. */
@@ -221,6 +245,9 @@ final class MaterialUsageStockBooking implements MaterialStockBooking {
                 idempotencyKey: $approved !== null ? 'negative_stock_request:' . $approved->id : $this->nextKey($usage),
                 source: $usage,
             );
+        } catch (PDOException $e) {
+            // Eine Verklemmung ist kein Eingabefehler: die äußere Transaktion wiederholt den ganzen Vorgang.
+            throw $e;
         } catch (RuntimeException $e) {
             throw MaterialStockException::on('quantity', (string) __('material.stock.booking_failed', ['reason' => ErrorText::for($e)]));
         }
@@ -248,6 +275,8 @@ final class MaterialUsageStockBooking implements MaterialStockBooking {
                     $part['variant'], $part['warehouse'], $take, $part['unit_cost'], $part['currency'],
                     $actor?->id, $usage, $part['lot'], $this->nextKey($usage),
                 );
+            } catch (PDOException $e) {
+                throw $e;
             } catch (RuntimeException $e) {
                 throw MaterialStockException::on('quantity', (string) __('material.stock.return_failed', ['reason' => ErrorText::for($e)]));
             }

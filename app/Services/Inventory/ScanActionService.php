@@ -16,6 +16,7 @@ use App\Enums\Inventory\{OwnershipType, ScanAction, StockMovementType};
 use App\Models\Article\ArticleVariant;
 use App\Models\Inventory\{StockLot, StockMovement, StockSerial, Warehouse};
 use App\Models\Platform\Organization;
+use App\Support\Database\DeadlockRetry;
 use CommonToolkit\Helper\Data\NumberHelper;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
@@ -111,6 +112,6 @@ class ScanActionService {
             }
 
             return $leaving;
-        });
+        }, DeadlockRetry::ATTEMPTS);
     }
 }

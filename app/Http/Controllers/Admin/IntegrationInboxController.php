@@ -59,7 +59,12 @@ class IntegrationInboxController extends Controller {
             ->whereNull('group_key')
             ->when($status !== 'all', fn($q) => $q->where('status', $status))
             ->when($caseType === 'ownership', fn($q) => $q->whereLikeEscaped('dedupe_key', DataOwnershipGuard::DEDUPE_PREFIX, 'prefix'))
-            ->when(! in_array($caseType, ['all', 'ownership'], true), fn($q) => $q->where('case_type', $caseType))
+            ->when($caseType === 'outbox', fn($q) => $q->whereLikeEscaped('dedupe_key', IntegrationInboxItem::DEDUPE_OUTBOX_FAILED, 'prefix'))
+            ->when(! in_array($caseType, ['all', 'ownership', 'outbox'], true), fn($q) => $q->where('case_type', $caseType))
+            // Führerschaftskonflikte und gescheiterte Übertragungen tragen ein eigenes Etikett und haben einen eigenen Filter.
+            ->when($caseType === IntegrationInboxItem::CASE_CONFLICT, fn($q) => $q->whereNot(fn($own) => $own
+                ->whereLikeEscaped('dedupe_key', DataOwnershipGuard::DEDUPE_PREFIX, 'prefix')
+                ->orWhereLikeEscaped('dedupe_key', IntegrationInboxItem::DEDUPE_OUTBOX_FAILED, 'prefix')))
             ->when($plugin !== 'all', fn($q) => $q->where('plugin_id', $plugin))
             ->when($target !== 'all', fn($q) => $q->where('target_type', $target))
             // Zeiteintrag-Kontext (Datum/Zeit/Projekt/Kunde) wird je Item

@@ -26,7 +26,7 @@
         <x-input-field name="reference" :label="__('club.competitions.field.reference')" maxlength="120" :value="old('reference')" />
         <x-date-range class="md:col-span-2" layout="split" form-control from-name="valid_from" to-name="valid_to"
                       :from-label="__('club.field.valid_from')" :to-label="__('club.field.valid_to')"
-                      :from="old('valid_from', now()->toDateString())" :to="old('valid_to')" />
+                      :from="old('valid_from', \App\Support\Tz::today()->toDateString())" :to="old('valid_to')" />
         <x-input-field name="note" :label="__('club.field.notes')" maxlength="255" span="2" :value="old('note')" />
     </x-form-group>
 </x-modal>

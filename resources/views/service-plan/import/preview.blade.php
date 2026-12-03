@@ -49,7 +49,7 @@
         @if ($analysis['errors'] === [] && $valid > 0)
             <form method="POST" action="{{ route('service-plan.import.store') }}" class="mt-4 flex justify-end">
                 @csrf
-                <x-icon-btn icon="done_all" tone="primary" type="submit" show-label>{{ __('service_plan.import.apply', ['count' => $valid]) }}</x-icon-btn>
+                <x-icon-btn icon="done_all" tone="primary" type="submit" show-label>{{ trans_choice('service_plan.import.apply', $valid) }}</x-icon-btn>
             </form>
         @endif
     </x-card>

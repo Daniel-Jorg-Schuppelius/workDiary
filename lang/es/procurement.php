@@ -12,6 +12,7 @@ return [
     'title' => 'Pedidos de compra',
     'subtitle' => 'Pedidos, entrada de mercancía y sugerencias de reposición',
     'empty' => 'No hay pedidos de compra.',
+    'lines_empty' => 'Este pedido aún no tiene posiciones.',
 
     'action' => [
         'create' => 'Nuevo pedido',
@@ -685,7 +686,7 @@ return [
         'import' => 'Importar la oferta de precios del proveedor (GAEB X94)',
         'import_submit' => 'Importar oferta',
         'hint' => 'Los precios unitarios ofertados se aplican al borrador; las líneas se asignan por el número de artículo del proveedor. La solicitud de precios correspondiente (GAEB X93) está en la barra superior.',
-        'applied' => 'Oferta de precios aplicada: :count precios unitarios establecidos.',
+        'applied' => 'Oferta de precios aplicada: :count precio unitario establecido.|Oferta de precios aplicada: :count precios unitarios establecidos.',
     ],
     'confirmation' => [
         'import' => 'Importar respuesta del proveedor (openTRANS, GAEB X97/X94)',
@@ -698,8 +699,8 @@ return [
             'gaeb_phase' => 'El archivo GAEB es un :phase y no una respuesta del proveedor; se espera un X97 (confirmación de pedido) o un X94 (oferta de precios).',
         ],
         'flash' => [
-            'imported' => 'Confirmación importada: :count líneas.',
-            'deviations' => ':count líneas difieren del pedido; revíselas.',
+            'imported' => 'Confirmación importada: :count línea.|Confirmación importada: :count líneas.',
+            'deviations' => ':count línea difiere del pedido; revísela.|:count líneas difieren del pedido; revíselas.',
         ],
     ],
 ];

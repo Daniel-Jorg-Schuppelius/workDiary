@@ -237,6 +237,7 @@ final class AssetComplianceEditingTest extends TestCase {
     }
 
     public function test_deadline_scan_marks_passed_dates_as_missed(): void {
+        $this->travelTo('2027-03-10 09:00:00');
         $assignment = $this->assign();
         $passed = $this->schedule($assignment, now()->subDays(3)->toDateString());
         $movedOut = $this->schedule($assignment, now()->subDays(3)->toDateString(), now()->addDays(2)->toDateString());

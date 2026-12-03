@@ -16,6 +16,7 @@ use App\Enums\Sales\QuoteStatus;
 use App\Models\Platform\User;
 use App\Models\Sales\Quote;
 use App\Support\Query\DateRange;
+use App\Support\Tz;
 use Carbon\CarbonImmutable;
 use CommonToolkit\Enums\CurrencyCode;
 use CommonToolkit\ValueObjects\{Decimal, Money, Percentage};
@@ -42,7 +43,7 @@ final class QuoteWinRateReport {
      * }
      */
     public function build(int $organizationId, CarbonImmutable $from, CarbonImmutable $to, string $groupBy = 'customer'): array {
-        $today = CarbonImmutable::today();
+        $today = Tz::today();
         $quotes = $this->latest($organizationId)
             ->with('customer:id,name,company')
             ->where(function (Builder $query) use ($from, $to, $today): void {

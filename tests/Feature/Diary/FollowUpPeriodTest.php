@@ -152,7 +152,7 @@ final class FollowUpPeriodTest extends TestCase {
 
         $this->actingAs($this->lead)->get(route('diary.follow-up.index', ['entry_type' => $this->taxReturn->sqid, 'period_key' => '2025']))
             ->assertOk()
-            ->assertSee(__('diary.follow_up.bulk.submit', ['count' => 30]));
+            ->assertSee(trans_choice('diary.follow_up.bulk.submit', 30));
         $this->actingAs($this->lead)->post(route('diary.follow-up.bulk'), ['entry_type' => $this->taxReturn->sqid, 'period_key' => '2025'])
             ->assertRedirect();
 

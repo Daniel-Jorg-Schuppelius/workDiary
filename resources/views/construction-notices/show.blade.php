@@ -107,7 +107,7 @@
                         </x-input-field>
                         <x-input-field name="delivered_at" type="date" required
                                        :label="__('construction.delivery.delivered_at')"
-                                       :value="now()->toDateString()" />
+                                       :value="\App\Support\Tz::today()->toDateString()" />
                         <x-input-field name="recipient" type="text" maxlength="200" required
                                        :label="__('construction.delivery.recipient')"
                                        :value="$notice->recipient_name ?? ''" />

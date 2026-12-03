@@ -115,8 +115,8 @@
                     <x-date-range layout="split" from-name="from" to-name="to"
                                   :from-label="__('accounting.ledger.column.from')"
                                   :to-label="__('accounting.ledger.column.to')"
-                                  :from="now()->startOfYear()->toDateString()"
-                                  :to="now()->toDateString()" />
+                                  :from="\App\Support\Tz::today()->startOfYear()->toDateString()"
+                                  :to="\App\Support\Tz::today()->toDateString()" />
                     <x-button type="submit">{{ __('accounting.datev.action.check') }}</x-button>
                 </form>
                 <p class="mt-2 text-xs text-muted">{{ __('accounting.datev.hint') }}</p>

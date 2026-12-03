@@ -187,7 +187,7 @@ class LicenseStockController extends Controller {
         }
 
         return redirect()->route('finance.resale.licenses.batches.show', $batch)
-            ->with('success', __('resale.license.flash.batch_created', ['count' => $batch->quantity]));
+            ->with('success', trans_choice('resale.license.flash.batch_created', $batch->quantity));
     }
 
     public function batchShow(Request $request, ResaleLicenseBatch $batch): View {

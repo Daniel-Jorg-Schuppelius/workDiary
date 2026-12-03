@@ -304,14 +304,18 @@ class ManufacturingOrderController extends Controller {
             'rework_qty' => ['nullable', 'numeric', 'min:0'],
         ]);
 
-        $this->reports->report(
-            $order,
-            (string) $data['produced_qty'],
-            (string) $data['good_qty'],
-            (string) ($data['scrap_qty'] ?? '0'),
-            (string) ($data['rework_qty'] ?? '0'),
-            Auth::id() !== null ? (int) Auth::id() : null,
-        );
+        try {
+            $this->reports->report(
+                $order,
+                (string) $data['produced_qty'],
+                (string) $data['good_qty'],
+                (string) ($data['scrap_qty'] ?? '0'),
+                (string) ($data['rework_qty'] ?? '0'),
+                Auth::id() !== null ? (int) Auth::id() : null,
+            );
+        } catch (RuntimeException $e) {
+            return back()->withInput()->with('error', ErrorText::for($e));
+        }
 
         return back()->with('success', __('manufacturing.order.flash.reported'));
     }

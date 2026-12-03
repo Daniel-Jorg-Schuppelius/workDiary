@@ -19,7 +19,7 @@ use App\Models\Asset\Asset;
 use App\Models\Customer\Customer;
 use App\Rules\ExistsInCurrentOrganization;
 use App\Services\Asset\{AssetLifecycleService, AssetService};
-use App\Support\Sqid;
+use App\Support\{Sqid, Tz};
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
@@ -45,7 +45,7 @@ class AssetLifecycleController extends Controller {
         Gate::authorize('decommission', $asset);
 
         $data = $request->validate([
-            'decommissioned_on' => ['required', 'date', 'before_or_equal:today'],
+            'decommissioned_on' => ['required', 'date', 'before_or_equal:' . Tz::today()->toDateString()],
             'decommission_reason' => ['required', 'string', 'min:3', 'max:500'],
         ]);
 

@@ -13,7 +13,8 @@ namespace App\Services\Invoicing;
 use App\Models\Platform\Organization;
 use App\Models\Project\Project;
 use App\Models\Time\TimeEntry;
-use Illuminate\Support\Collection;
+use App\Support\{OrganizationContext, Tz};
+use Illuminate\Support\{Carbon, Collection};
 
 /**
  * Wendet die projektspezifische Abrechnungs-Taktung (Aufrundung) und die
@@ -164,8 +165,8 @@ class BillableTimeAggregator {
             rawMinutes: $workedMinutes + $travelMinutes,
             billedMinutes: $workedMinutes + $travelMinutes,
             revenue: round((float) $order->sum(fn(TimeEntry $e): float => $e->rate?->toFloat() ?? 0.0), 2),
-            firstStart: ($first->started_at ?? $first->date)?->copy(),
-            lastEnd: ($last->ended_at ?? $last->date)?->copy(),
+            firstStart: $this->day($first->started_at) ?? $first->date?->copy(),
+            lastEnd: $this->day($last->ended_at) ?? $last->date?->copy(),
             description: $description !== '' ? $description : null,
             travelMinutes: $travelMinutes,
             ticketNo: $first->serviceTicket?->ticket_no,
@@ -173,6 +174,11 @@ class BillableTimeAggregator {
             orderTitle: $title !== '' ? $title : null,
             orderId: $first->diary_entry_id !== null ? (int) $first->diary_entry_id : null,
         );
+    }
+
+    /** Leistungstag: Der Beleg nennt den Ortstag der Buchung, nicht den UTC-Tag des Zeitstempels (MVP-1941). */
+    private function day(?Carbon $at): ?Carbon {
+        return $at !== null ? Carbon::instance(Tz::day($at, OrganizationContext::current())) : null;
     }
 
     /**
@@ -189,8 +195,8 @@ class BillableTimeAggregator {
         $bridgedGaps = 0;
         if ($bridged) {
             $ordered = $chunk->sortBy(fn(TimeEntry $e): int => $e->started_at?->getTimestamp() ?? 0)->values();
-            $firstStart = $ordered->first()?->started_at?->copy();
-            $lastEnd = $ordered->last()?->ended_at?->copy();
+            $firstStart = $this->day($ordered->first()?->started_at);
+            $lastEnd = $this->day($ordered->last()?->ended_at);
 
             $prev = null;
             foreach ($ordered as $e) {

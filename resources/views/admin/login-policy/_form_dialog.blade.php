@@ -14,7 +14,7 @@
     $hours = $policy->hoursByWeekday();
     $selectedHourRoles = (array) old('hours_roles', $policy->hourRoleNames());
     $selectedPasskeyRoles = (array) old('passkey_roles', $policy->passkeyRoleNames());
-    $monday = \Carbon\CarbonImmutable::now()->startOfWeek(\Carbon\CarbonInterface::MONDAY);
+    $monday = \App\Support\Tz::today()->startOfWeek(\Carbon\CarbonInterface::MONDAY);
 @endphp
 <x-modal
     :title="__('login_policy.title.edit')"

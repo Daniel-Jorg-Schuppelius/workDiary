@@ -78,7 +78,7 @@
                 <x-input-field name="standard" :label="__('sustainability.offset.field.standard')" :hint="__('sustainability.offset.hint.standard')" />
                 <x-input-field name="project_name" :label="__('sustainability.offset.field.project_name')" />
                 <x-input-field name="quantity_t" type="number" step="0.001" min="0.001" :label="__('sustainability.offset.field.quantity_t')" required />
-                <x-input-field name="claim_year" type="number" min="2000" max="2100" :label="__('sustainability.offset.field.claim_year')" :value="now()->year" required />
+                <x-input-field name="claim_year" type="number" min="2000" max="2100" :label="__('sustainability.offset.field.claim_year')" :value="\App\Support\Tz::today()->year" required />
                 <x-input-field name="vintage_year" type="number" min="2000" max="2100" :label="__('sustainability.offset.field.vintage_year')" />
                 <x-input-field name="retired_on" type="date" :label="__('sustainability.offset.field.retired_on')" />
                 <x-input-field name="registry_reference" :label="__('sustainability.offset.field.registry_reference')" />

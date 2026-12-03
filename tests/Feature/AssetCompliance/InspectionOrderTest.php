@@ -20,6 +20,9 @@ use App\Models\AssetCompliance\{AssetCalibrationCertificate, AssetComplianceProf
 use App\Models\Platform\User;
 use App\Models\Supplier\Supplier;
 use App\Services\AssetCompliance\{AssetComplianceService, InspectionOrderService};
+use App\Services\AssetCompliance\DeadlineScans\AssetInspectionScan;
+use App\Services\Notification\DeadlineScans\DeadlineScanOptions;
+use App\Services\Notification\NotificationDispatcher;
 use Database\Seeders\AssetComplianceCatalogSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -77,7 +80,9 @@ final class InspectionOrderTest extends TestCase {
         });
         $this->logout();
 
-        $this->get(route('inspection-order.public', $token))->assertOk()->assertSee('Messschieber');
+        $this->get(route('inspection-order.public', $token))->assertOk()->assertSee('Messschieber')
+            // `wd-badge` ist eine Fläche, kein Etikett: ohne `badge` fehlt der Innenabstand (MVP-1948).
+            ->assertSee('class="badge badge-sm badge-ghost"', false);
         $this->post(route('inspection-order.public.report', $token), ['items' => []])->assertNotFound();
         $this->post(route('inspection-order.public.offer', $token), ['offer_amount' => '180', 'offer_planned_on' => now()->addDays(5)->toDateString()])->assertRedirect();
         $this->assertSame(AssetInspectionOrderStatus::Offered, $order->fresh()?->status);
@@ -219,6 +224,56 @@ final class InspectionOrderTest extends TestCase {
         $this->assertSame(AssetInspectionScheduleStatus::Announced, $this->schedule->fresh()?->status);
     }
 
+    /** MVP-1935: Angebote lassen sich vergleichen, vergeben wird ein Termin nur einmal. */
+    public function test_a_schedule_can_be_offered_twice_but_awarded_only_once(): void {
+        $this->travelTo('2027-03-01 09:00:00');
+        $this->schedule->update(['due_on' => '2027-03-10']);
+        $first = $this->offeredOrder('2027-03-20', accept: false);
+        $service = app(InspectionOrderService::class);
+        $second = $service->create($this->organization, $this->provider, 'Zweiter', 'b@kalib.test', [$this->schedule->id], $this->admin);
+        $second->forceFill(['status' => \App\Enums\AssetCompliance\AssetInspectionOrderStatus::Offered, 'offer_planned_on' => '2027-03-25'])->save();
+
+        $service->decide($first->refresh(), true, $this->admin);
+        $message = __('inspection_order.error.held', ['asset' => 'Messschieber', 'order' => 'x']);
+
+        // Zweite Annahme und neuer Auftrag: beides gesperrt, solange der erste vergeben ist.
+        $this->actingAs($this->admin)->post(route('asset-compliance.orders.store'), ['title' => 'Dritter', 'supplier_id' => $this->provider->sqid, 'recipient_email' => 'c@kalib.test', 'schedule_ids' => [$this->schedule->sqid]])
+            ->assertSessionHasErrors('schedule_ids');
+        try {
+            $service->decide($second->refresh(), true, $this->admin);
+            $this->fail('Der Termin ist schon vergeben.');
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            $this->assertSame([$message], $e->errors()['schedule_ids']);
+        }
+        $this->assertSame('2027-03-20', $this->schedule->fresh()?->planned_on?->toDateString());
+
+        // Nach dem Storno bleibt der Termin beim zweiten angefragt und lässt sich dort vergeben.
+        $service->cancel($first->refresh(), $this->admin);
+        $this->assertSame(AssetInspectionScheduleStatus::Announced, $this->schedule->fresh()?->status);
+        $service->decide($second->refresh(), true, $this->admin);
+        $this->assertSame('2027-03-25', $this->schedule->fresh()?->planned_on?->toDateString());
+    }
+
+    /** Altbestand: Der Termin steht in zwei offenen Aufträgen; das Storno des einen gibt ihn nicht frei. */
+    public function test_cancelling_one_of_two_open_orders_keeps_the_schedule_for_the_other(): void {
+        $this->travelTo('2027-03-01 09:00:00');
+        $this->schedule->update(['due_on' => '2027-03-10']);
+        $first = $this->offeredOrder('2027-03-20');
+        $other = $first->replicate();
+        $other->forceFill(['token_hash' => str_repeat('b', 64), 'title' => 'Zweiter', 'offer_planned_on' => '2027-03-25'])->save();
+        $other->items()->create($first->items()->sole()->only(['organization_id', 'asset_inspection_schedule_id', 'asset_compliance_assignment_id', 'asset_id']));
+
+        app(InspectionOrderService::class)->cancel($first, $this->admin);
+
+        $schedule = $this->schedule->fresh();
+        $this->assertSame(AssetInspectionScheduleStatus::InProgress, $schedule?->status);
+        $this->assertSame('2027-03-25', $schedule->planned_on?->toDateString(), 'Es gilt der Tag des verbleibenden Auftrags.');
+
+        app(InspectionOrderService::class)->cancel($other, $this->admin);
+        $this->assertSame(AssetInspectionScheduleStatus::Planned, $this->schedule->fresh()?->status);
+        $this->assertNull($this->schedule->fresh()?->planned_on);
+    }
+
     /** Ein von Hand geplanter Tag bleibt beim Storno eines nicht angenommenen Auftrags stehen. */
     public function test_cancel_before_acceptance_keeps_the_planned_day(): void {
         $this->travelTo('2027-03-01 09:00:00');
@@ -231,6 +286,83 @@ final class InspectionOrderTest extends TestCase {
     }
 
     /** Sicherheitsaudit 2026-10-04, pub-3: der Link endet mit der Mandantensperre. */
+    /** Zweiter Prüftermin, für den der Dienstleister nichts meldet. */
+    private function secondSchedule(): AssetInspectionSchedule {
+        $asset = Asset::factory()->create(['organization_id' => $this->organization->id, 'name' => 'Bügelmessschraube', 'asset_no' => 'M-2']);
+        $profile = AssetComplianceProfile::query()->whereNull('organization_id')->where('code', 'uvv_general')->firstOrFail();
+        $assignment = app(AssetComplianceService::class)->assign($profile, $asset, $this->admin);
+
+        return AssetInspectionSchedule::query()->create([
+            'organization_id' => $this->organization->id, 'asset_compliance_assignment_id' => $assignment->id, 'asset_id' => $asset->id,
+            'due_on' => '2027-04-30', 'status' => AssetInspectionScheduleStatus::Planned->value,
+        ]);
+    }
+
+    /** Auftrag über beide Termine, angenommen für den 20.03.2027, Ergebnis nur für den ersten. */
+    private function reportedOrderWithGap(AssetInspectionSchedule $second): AssetInspectionOrder {
+        $orders = app(InspectionOrderService::class);
+        $order = $orders->create($this->organization, $this->provider, 'Kalibrierung', 'labor@kalib.test', [$this->schedule->id, $second->id], $this->admin);
+        $orders->offer($order, ['offer_amount' => '100', 'offer_planned_on' => '2027-03-20']);
+        $orders->decide($order, true, $this->admin);
+        $item = $order->items()->where('asset_inspection_schedule_id', $this->schedule->id)->sole();
+
+        return $orders->report($order, [$item->sqid => ['result' => 'passed', 'performed_on' => '2027-03-20']], []);
+    }
+
+    /** MVP-1946: ohne gemeldetes Ergebnis ist nicht geprüft — der Termin lässt sich neu vergeben. */
+    public function test_take_over_releases_schedules_without_a_result(): void {
+        $this->travelTo('2027-03-01 09:00:00');
+        $second = $this->secondSchedule();
+        $order = $this->reportedOrderWithGap($second);
+        $this->assertSame(AssetInspectionScheduleStatus::InProgress, $second->fresh()?->status);
+
+        $this->travelTo('2027-03-20 15:00:00');
+        $this->actingAs($this->admin)->post(route('asset-compliance.orders.take-over', $order))
+            ->assertSessionHas('success', '1 Prüfnachweis übernommen. 1 Prüftermin ohne Ergebnis ist wieder planbar.');
+
+        $this->assertSame(AssetInspectionScheduleStatus::Done, $this->schedule->fresh()?->status);
+        $this->assertSame(AssetInspectionScheduleStatus::Planned, $second->fresh()?->status);
+        $this->assertNull($second->fresh()?->planned_on, 'Der mit diesem Dienstleister vereinbarte Tag gilt nicht mehr.');
+        $this->get(route('asset-compliance.orders.create'))->assertOk()->assertSee('Bügelmessschraube')->assertDontSee('Messschieber');
+        // Vor der Fälligkeit (30.04.) bleibt er geplant, danach gilt er als versäumt.
+        app(AssetComplianceService::class)->markMissedSchedules($this->organization);
+        $this->assertSame(AssetInspectionScheduleStatus::Planned, $second->fresh()?->status);
+    }
+
+    public function test_take_over_keeps_the_request_of_a_second_provider(): void {
+        $this->travelTo('2027-03-01 09:00:00');
+        $second = $this->secondSchedule();
+        $order = $this->reportedOrderWithGap($second);
+        $other = AssetInspectionOrder::query()->create([
+            'organization_id' => $this->organization->id, 'supplier_id' => $this->provider->id, 'title' => 'Zweite Anfrage', 'status' => AssetInspectionOrderStatus::Requested,
+            'token_hash' => str_repeat('a', 64), 'recipient_email' => 'zwei@kalib.test', 'expires_at' => '2027-06-01 00:00:00',
+        ]);
+        $other->items()->create([
+            'organization_id' => $this->organization->id, 'asset_inspection_schedule_id' => $second->id,
+            'asset_compliance_assignment_id' => $second->asset_compliance_assignment_id, 'asset_id' => $second->asset_id,
+        ]);
+
+        app(InspectionOrderService::class)->takeOver($order, $this->admin);
+
+        $this->assertSame(AssetInspectionScheduleStatus::Announced, $second->fresh()?->status);
+    }
+
+    /** Altbestand: der Auftrag ist abgeschlossen, sein Termin steht noch in Durchführung. */
+    public function test_the_deadline_run_releases_schedules_left_in_progress(): void {
+        $this->travelTo('2027-03-01 09:00:00');
+        $second = $this->secondSchedule();
+        $order = $this->reportedOrderWithGap($second);
+        app(InspectionOrderService::class)->takeOver($order, $this->admin);
+        $second->refresh()->forceFill(['status' => AssetInspectionScheduleStatus::InProgress->value, 'planned_on' => '2027-03-20'])->save();
+
+        $this->travelTo('2027-03-25 02:00:00');
+        app()->forgetInstance('currentOrganization');
+        app(AssetInspectionScan::class)->run(app(NotificationDispatcher::class), new DeadlineScanOptions(14, 14));
+
+        $this->assertSame(AssetInspectionScheduleStatus::Planned, $second->fresh()?->status, 'Der vereinbarte Tag macht ihn nicht zum versäumten Termin.');
+        $this->assertNull($second->fresh()?->planned_on);
+    }
+
     public function test_order_link_is_locked_for_a_suspended_tenant(): void {
         $this->actingAs($this->admin)->post(route('asset-compliance.orders.store'), [
             'title' => 'Kalibrierung 2026', 'supplier_id' => $this->provider->sqid, 'recipient_email' => 'labor@kalib.test', 'schedule_ids' => [$this->schedule->sqid],

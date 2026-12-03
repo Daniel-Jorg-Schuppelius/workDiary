@@ -15,6 +15,7 @@ namespace App\Models\Accounting;
 use App\Casts\MoneyCast;
 use App\Enums\Finance\{OpenItemDirection, OpenItemStatus};
 use App\Models\Concerns\{Auditable, BelongsToOrganization, HasSqid};
+use App\Support\Tz;
 use CommonToolkit\Enums\CurrencyCode;
 use CommonToolkit\ValueObjects\Money;
 use Illuminate\Database\Eloquent\{Builder, Model};
@@ -134,7 +135,7 @@ class AccountingOpenItem extends Model {
             return null;
         }
 
-        return (int) $this->due_date->startOfDay()->diffInDays(now()->startOfDay(), false);
+        return (int) $this->due_date->startOfDay()->diffInDays(Tz::today(), false);
     }
 
     /** Altersband der Fälligkeitsanalyse (0/30/60/90 — {@see \App\Support\Billing\AgingBuckets::accounting()}). */

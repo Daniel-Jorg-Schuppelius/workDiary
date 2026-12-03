@@ -42,6 +42,8 @@ return [
         'customer' => 'Customer',
         'quantity' => 'Quantity',
         'serial' => 'Serial number',
+        'device' => 'Article or device',
+        'cause' => 'Affected because',
         'actions' => 'Actions',
         'claim' => 'Claim',
         'sent_at' => 'Sent on',
@@ -61,8 +63,9 @@ return [
         'dispatches' => 'Delivery records',
     ],
     'preview' => [
-        'summary' => ':deliveries deliveries affected, :stock serial numbers in stock',
+        'summary' => 'Affected deliveries: :deliveries · Serial numbers in stock: :stock',
         'none' => 'No delivery within this scope.',
+        'in_stock' => 'In stock (:place)',
     ],
     'action' => [
         'create' => 'Create recall',
@@ -118,7 +121,7 @@ return [
         'saved' => 'Recall saved.',
         'status' => 'Status: :status.',
         'item' => 'Status saved.',
-        'notified' => ':count customers notified.',
+        'notified' => ':count customer notified.|:count customers notified.',
         'without_email' => 'No valid email, please inform otherwise: :customers',
         'claim' => 'Claim :number opened for the return.',
     ],
@@ -136,6 +139,13 @@ return [
         'body' => "Dear :name,\n\nwe are recalling the following product: :product.\n\n:message",
         'default_message' => 'Please stop using the product and contact us; we will arrange a return or replacement.',
         'serials' => 'Affected serial numbers: :serials',
+        'component' => 'The reason is the built-in part :part.',
+    ],
+    // Verbaute Bauteile (MVP-1928).
+    'component' => [
+        'itself' => 'This article itself',
+        'certain' => 'Contains part :part, number :serials (order :order).',
+        'possible' => 'Made in order :order, in which part :part, number :serials, was installed.',
     ],
     'claim' => [
         'title' => 'Recall :number: :title',

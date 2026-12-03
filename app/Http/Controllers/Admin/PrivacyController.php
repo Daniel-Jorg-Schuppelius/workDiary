@@ -16,7 +16,7 @@ use App\Models\Audit\AuditLog;
 use App\Models\Platform\User;
 use App\Services\Privacy\PrivacyOverviewService;
 use App\Services\Security\SessionManagementService;
-use App\Support\{MorphMap, Sqid};
+use App\Support\{MorphMap, Sqid, Tz};
 use CommonToolkit\Helper\Data\JsonHelper;
 use Illuminate\Http\{RedirectResponse, Request, Response as HttpResponse};
 use Illuminate\Support\Facades\{DB, Gate};
@@ -114,7 +114,7 @@ class PrivacyController extends Controller {
             ],
         ]);
 
-        $filename = sprintf('datenschutzbericht-%d-%s.pdf', $organization->id, now()->format('Y-m-d'));
+        $filename = sprintf('datenschutzbericht-%d-%s.pdf', $organization->id, Tz::today()->toDateString());
 
         return new HttpResponse($bytes, Response::HTTP_OK, [
             'Content-Type' => 'application/pdf',
@@ -156,7 +156,7 @@ class PrivacyController extends Controller {
             ],
         ]);
 
-        $stamp = now()->format('Ymd-His');
+        $stamp = Tz::now()->format('Ymd-His');
         $base = sprintf('privacy-overview-%d-%s', $organization->id, $stamp);
 
         if ($format === 'json') {

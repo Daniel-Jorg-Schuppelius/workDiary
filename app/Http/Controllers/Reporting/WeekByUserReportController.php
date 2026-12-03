@@ -17,7 +17,7 @@ use App\Http\Controllers\Reporting\Concerns\{BuildsUserPeriodMatrix, RendersRepo
 use App\Models\Platform\User;
 use App\Models\Time\TimeEntry;
 use App\Support\Query\DateRange;
-use App\Support\XlsxExport;
+use App\Support\{Tz, XlsxExport};
 use Carbon\{Carbon, CarbonImmutable};
 use CommonToolkit\Helper\Data\NumberHelper;
 use CommonToolkit\ValueObjects\Duration;
@@ -69,7 +69,7 @@ class WeekByUserReportController extends Controller {
         $active = $weekMeta[$activeKey] ?? null;
         if ($active === null) {
             // Leerer Range → Default auf aktuelle Woche.
-            $now = Carbon::now();
+            $now = Carbon::instance(Tz::today());
             $active = [
                 'key' => sprintf('%04d-W%02d', $now->isoWeekYear, $now->isoWeek),
                 'year' => (int) $now->isoWeekYear,
@@ -300,7 +300,7 @@ class WeekByUserReportController extends Controller {
         $cursor = $from->startOfWeek()->startOfDay();
         $end = $to->endOfDay();
         if ($end->lt($cursor)) {
-            $cursor = CarbonImmutable::today()->startOfWeek()->startOfDay();
+            $cursor = Tz::today()->startOfWeek();
             $end = $cursor->endOfWeek();
         }
 

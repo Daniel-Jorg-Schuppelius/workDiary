@@ -18,6 +18,7 @@ use App\Models\Document\DocumentDispatch;
 use App\Models\Invoicing\Invoice;
 use App\Models\Platform\{Organization, User};
 use App\Services\Invoicing\DunningService;
+use App\Support\Tz;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
@@ -129,7 +130,7 @@ final class DunningRunTest extends TestCase {
         }
 
         // Stufen-Defaults der Org-Konfiguration: Gebühr 5,50 €, Frist +12 Tage.
-        $expectedPayUntil = CarbonImmutable::today()->addDays(12)->toDateString();
+        $expectedPayUntil = Tz::today()->addDays(12)->toDateString();
         Mail::assertQueued(DunningMail::class, 2);
         Mail::assertQueued(DunningMail::class, function (DunningMail $mail) use ($expectedPayUntil): bool {
             return $mail->level === 1

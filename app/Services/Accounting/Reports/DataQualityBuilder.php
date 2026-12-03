@@ -76,25 +76,25 @@ class DataQualityBuilder extends AbstractAccountingReportBuilder {
 
         $findings = [];
         if ($drafts > 0) {
-            $findings[] = (string) __('accounting.reports.quality.drafts', ['count' => $drafts]);
+            $findings[] = (string) trans_choice('accounting.reports.quality.drafts', $drafts);
         }
         if ($unbalanced > 0) {
-            $findings[] = (string) __('accounting.reports.quality.unbalanced', ['count' => $unbalanced]);
+            $findings[] = (string) trans_choice('accounting.reports.quality.unbalanced', $unbalanced);
         }
         if ($blockedRuns > 0) {
-            $findings[] = (string) __('accounting.reports.quality.blocked_runs', ['count' => $blockedRuns]);
+            $findings[] = (string) trans_choice('accounting.reports.quality.blocked_runs', $blockedRuns);
         }
         if ($openExpectations > 0) {
-            $findings[] = (string) __('accounting.reports.quality.open_expectations', ['count' => $openExpectations]);
+            $findings[] = (string) trans_choice('accounting.reports.quality.open_expectations', $openExpectations);
         }
         if ($tenDayCases > 0) {
             $findings[] = (string) __('accounting.reports.quality.ten_day_rule', ['count' => $tenDayCases]);
         }
         if ($openClearing > 0) {
-            $findings[] = (string) __('accounting.reports.quality.open_clearing', ['count' => $openClearing]);
+            $findings[] = (string) trans_choice('accounting.reports.quality.open_clearing', $openClearing);
         }
         if ($overdueFilings > 0) {
-            $findings[] = (string) __('accounting.reports.quality.overdue_filings', ['count' => $overdueFilings]);
+            $findings[] = (string) trans_choice('accounting.reports.quality.overdue_filings', $overdueFilings);
         }
 
         if ($unbooked->isNotEmpty()) {

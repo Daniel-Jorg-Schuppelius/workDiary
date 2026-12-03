@@ -88,7 +88,7 @@
                         {{ $point['label'] ?? $point['x'] }}
                     @endif
                 </td>
-                <td class="text-right tabular-nums">{{ $point['y'] }}</td>
+                <td class="text-right tabular-nums">{{ \App\Support\ChartBucket::number($point['y']) }}</td>
             </tr>
         @endforeach
     </x-slot:rows>

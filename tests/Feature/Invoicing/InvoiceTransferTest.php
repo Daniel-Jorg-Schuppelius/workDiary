@@ -102,6 +102,18 @@ final class InvoiceTransferTest extends TestCase {
         return static fn (): Psr7Response => FakePluginHttp::response($body, $status);
     }
 
+    /** MVP-1949: Die Frist geht mit — der Abstand war andersherum gerechnet und damit immer negativ. */
+    public function test_lexoffice_invoice_carries_the_payment_term(): void {
+        $invoice = $this->draft(['issued_on' => '2026-12-01', 'due_on' => '2026-12-15']);
+        $this->assertSame(
+            ['paymentTermLabel' => 'Zahlbar innerhalb 14 Tagen.', 'paymentTermDuration' => 14],
+            (new LexofficeInvoiceMapper)->toPayload($invoice, null)['paymentConditions'],
+        );
+
+        $immediately = $this->draft(['issued_on' => '2026-12-01', 'due_on' => '2026-12-01']);
+        $this->assertArrayNotHasKey('paymentConditions', (new LexofficeInvoiceMapper)->toPayload($immediately, null));
+    }
+
     public function test_lexoffice_invoice_follows_the_order_confirmation(): void {
         $this->program(LexofficePlugin::ID, contactId: self::LEXOFFICE_CONTACT);
         $quote = Quote::factory()->create(['organization_id' => $this->org->id, 'customer_id' => $this->customer->id]);

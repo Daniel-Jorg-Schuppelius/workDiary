@@ -16,6 +16,7 @@ use App\Enums\Reselling\SubscriptionProvider;
 use App\Http\Requests\BaseFormRequest;
 use App\Models\Platform\Organization;
 use App\Services\Billing\Purchase\{PurchaseDocument, PurchaseDocuments};
+use App\Support\Tz;
 use Carbon\CarbonImmutable;
 use Illuminate\Validation\{Rule, Validator};
 
@@ -85,7 +86,7 @@ class ResalePurchaseStoreRequest extends BaseFormRequest {
 
     /** Erster Tag des Leistungsmonats. */
     public function month(): CarbonImmutable {
-        return CarbonImmutable::createFromFormat('!Y-m', (string) $this->validated('month')) ?: CarbonImmutable::now()->startOfMonth();
+        return CarbonImmutable::createFromFormat('!Y-m', (string) $this->validated('month')) ?: Tz::today()->startOfMonth();
     }
 
     /** Die Quelle, deren Schlüssel es ist, liefert den Beleg; null wenn unbekannt, nicht zuteilbar oder nicht aus der aktiven Organisation. */

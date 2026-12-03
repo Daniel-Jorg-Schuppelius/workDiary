@@ -24,7 +24,7 @@ use App\Services\Onboarding\OnboardingChecklistResolver;
 use App\Services\WorkQueue\Contracts\WorkItemSource;
 use App\Services\WorkQueue\WorkQueue;
 use App\Support\MorphMap;
-use App\Support\{OrganizationContext, Setting};
+use App\Support\{OrganizationContext, Setting, Tz};
 use App\Support\Query\DateRange;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
@@ -88,6 +88,11 @@ class DashboardService {
         }
 
         return $this->now ??= CarbonImmutable::now();
+    }
+
+    /** Beginn des heutigen Ortstags zum gemeinsamen „jetzt“ der Kacheln (MVP-1941). */
+    private function dayStart(): CarbonImmutable {
+        return Tz::startOfDay($this->now());
     }
 
     /**
@@ -189,7 +194,7 @@ class DashboardService {
         return $this->remember('todayShifts', $user, fn (): Collection => OnCallShift::query()
             ->where('user_id', $user->id)
             ->where('is_archived', false)
-            ->overlapping($this->now()->startOfDay()->toDateTime(), $this->now()->endOfDay()->toDateTime())
+            ->overlapping($this->dayStart()->utc(), $this->dayStart()->endOfDay()->utc())
             ->orderBy('start_at')
             ->get());
     }
@@ -198,7 +203,7 @@ class DashboardService {
     public function scheduledShifts(User $user): Collection {
         return $this->remember('scheduledShifts', $user, fn (): Collection => ScheduledShift::query()
             ->where('user_id', $user->id)
-            ->forDateRange($this->now()->toDateString(), $this->now()->addDays(7)->toDateString())
+            ->forDateRange($this->dayStart()->toDateString(), $this->dayStart()->addDays(7)->toDateString())
             ->visible()
             ->with('shiftType:id,name,abbreviation,color')
             ->orderBy('date')
@@ -281,7 +286,7 @@ class DashboardService {
                 'progress_entries' => (int) $entryCounts?->progress_cnt,
                 'archived_today' => DiaryEntry::query()
                     ->where('is_archived', true)
-                    ->whereBetween('archived_at', [$this->now()->startOfDay(), $this->now()->endOfDay()])
+                    ->whereBetween('archived_at', [$this->dayStart()->utc(), $this->dayStart()->endOfDay()->utc()])
                     ->count(),
                 'user_count' => User::inCurrentOrganization()->count(),
             ];
@@ -307,7 +312,7 @@ class DashboardService {
      */
     public function finance(User $user): array {
         return $this->remember('finance', $user, function () use ($user): array {
-            $now = $this->now();
+            $now = $this->dayStart();
             $orgId = OrganizationContext::currentId() ?? $user->organization_id;
             $monthStart = $now->startOfMonth();
             $monthEnd = $now->endOfMonth();
@@ -427,7 +432,7 @@ class DashboardService {
                 ->where('user_id', $user->id)
                 ->where('organization_id', $orgId)
                 ->where('status', VacationStatus::Approved)
-                ->whereYear('start_date', $this->now()->year)
+                ->whereYear('start_date', $this->dayStart()->year)
                 ->get(['start_date', 'end_date'])
                 ->sum(fn(Vacation $v) => $v->start_date->diffInDays($v->end_date) + 1);
 

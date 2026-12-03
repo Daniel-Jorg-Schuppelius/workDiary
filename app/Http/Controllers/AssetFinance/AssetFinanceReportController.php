@@ -17,6 +17,7 @@ use App\Http\Controllers\Concerns\{FreezesReportSnapshot, ResolvesCurrentOrganiz
 use App\Http\Controllers\Controller;
 use App\Models\AssetFinance\{AssetFinanceContract, AssetFinanceCostSnapshot, AssetFinanceDeadline, AssetFinanceRateSchedule, AssetFinanceReportSnapshot, AssetFinanceUsageLimit};
 use App\Services\AssetFinance\AssetFinanceService;
+use App\Support\Tz;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Support\Facades\Gate;
@@ -45,7 +46,7 @@ class AssetFinanceReportController extends Controller {
 
         $actor = $request->user() ?? abort(401);
 
-        return $this->freezeReportSnapshot(AssetFinanceReportSnapshot::class, now()->startOfMonth(), now(), $this->aggregate(), (int) $actor->id);
+        return $this->freezeReportSnapshot(AssetFinanceReportSnapshot::class, Tz::today()->startOfMonth(), Tz::today(), $this->aggregate(), (int) $actor->id);
     }
 
     /** Soll-/Ist-Snapshot je Vertrag (MVP-277, finance-Recht). */
@@ -58,7 +59,7 @@ class AssetFinanceReportController extends Controller {
             'organization_id' => $contract->organization_id,
             'asset_finance_contract_id' => $contract->id,
             'period_start' => $contract->starts_on->toDateString(),
-            'period_end' => now()->toDateString(),
+            'period_end' => Tz::today()->toDateString(),
             'payload' => array_merge($this->service->projection($contract), [
                 'source' => 'workdiary.asset_finance',
                 'disclaimer' => (string) __('Referenzwerte ohne bilanzielle oder steuerliche Aussage.'),
@@ -75,7 +76,7 @@ class AssetFinanceReportController extends Controller {
         $open = $contracts->filter(fn (AssetFinanceContract $c) => $c->status->isOpen());
 
         $endingSoon = $open->filter(
-            fn (AssetFinanceContract $c) => $c->ends_on !== null && $c->ends_on <= now()->addMonths(6),
+            fn (AssetFinanceContract $c) => $c->ends_on !== null && $c->ends_on <= Tz::today()->addMonths(6),
         );
 
         $overruns = $contracts->flatMap(
@@ -107,7 +108,7 @@ class AssetFinanceReportController extends Controller {
             'openTotal' => round($plannedTotal - $referencedTotal, 2),
             'overruns' => $overruns->all(),
             'byStatus' => $contracts->groupBy(fn (AssetFinanceContract $c) => $c->status->value)->map->count()->all(),
-            'disclaimer' => (string) __('Datenstand :date — operative Referenzwerte, keine Bilanzierung (HGB/IFRS 16) und keine steuerliche Zurechnung.', ['date' => now()->format('d.m.Y H:i')]),
+            'disclaimer' => (string) __('Datenstand :date — operative Referenzwerte, keine Bilanzierung (HGB/IFRS 16) und keine steuerliche Zurechnung.', ['date' => Tz::now()->format('d.m.Y H:i')]),
         ];
     }
 }

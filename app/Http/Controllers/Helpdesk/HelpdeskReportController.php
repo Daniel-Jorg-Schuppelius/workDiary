@@ -17,6 +17,7 @@ use App\Http\Controllers\Concerns\ResolvesGlobalDateRange;
 use App\Http\Controllers\Controller;
 use App\Models\ServiceTicket\SlaClockSegment;
 use App\Services\ServiceTicket\HelpdeskMetricsService;
+use App\Support\Tz;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\{Gate, URL};
@@ -45,8 +46,8 @@ class HelpdeskReportController extends Controller {
 
         // W2.1: einheitlicher Parameter-Guard, fachlicher 8-Wochen-Default bleibt.
         [$rangeFrom, $rangeTo] = $this->resolveRangeWithDefault($request, static fn (): array => [
-            \Carbon\CarbonImmutable::now()->subWeeks(8)->startOfWeek(),
-            \Carbon\CarbonImmutable::now(),
+            Tz::today()->subWeeks(8)->startOfWeek(),
+            Tz::today()->endOfDay(),
         ]);
         $from = Carbon::instance($rangeFrom->toDateTime());
         $to = Carbon::instance($rangeTo->toDateTime());

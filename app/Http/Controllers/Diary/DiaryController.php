@@ -143,7 +143,7 @@ class DiaryController extends Controller {
             $issue = OpenIssue::query()->with('subject')->findOrFail($openIssueId);
             Gate::authorize('update', $issue);
             $prefill = array_merge($prefill, app(FollowUpOrderService::class)->prefillForOpenIssue($issue), ['openIssueSqid' => $issue->sqid]);
-            $prefillDate ??= CarbonImmutable::now()->format('Y-m-d\TH:i');
+            $prefillDate ??= Tz::now()->format('Y-m-d\TH:i');
         }
 
         return view('diary._form_dialog', [
@@ -498,7 +498,7 @@ class DiaryController extends Controller {
      * @return list<array{key: string, label: string}>
      */
     private function periodSuggestions(EntryType $type): array {
-        $now = CarbonImmutable::now();
+        $now = Tz::today();
         $rows = [];
         foreach ($type->requiredPeriodKinds() as $kind) {
             $current = \App\Support\Period\PeriodKey::containing($kind, $now);

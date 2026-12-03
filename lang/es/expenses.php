@@ -14,6 +14,7 @@ return [
         'receipt_required' => 'La categoría «:category» exige un recibo. El gasto está guardado, pero no enviado: suba el recibo y envíelo después.',
         'receipt_required_change' => 'La categoría «:category» exige un recibo. El cambio no se ha guardado: suba primero el recibo y cambie después la categoría.',
         'receipt_required_approve' => 'La categoría «:category» exige un recibo, pero el gasto no tiene ninguno. Pida que se añada el recibo o rechace el gasto.',
+        'not_submittable' => 'Solo se pueden presentar borradores y gastos rechazados. Este gasto tiene el estado «:status».',
         'invalid_transition' => 'La acción :action no es posible en el estado :status.',
     ],
     'receipt' => [

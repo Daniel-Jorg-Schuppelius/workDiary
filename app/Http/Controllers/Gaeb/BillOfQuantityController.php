@@ -567,7 +567,7 @@ class BillOfQuantityController extends Controller {
             return back()->with('error', ErrorText::for($e));
         }
 
-        return back()->with('success', __(':count Positionen zugeordnet.', ['count' => $count]));
+        return back()->with('success', trans_choice(':count Position zugeordnet.|:count Positionen zugeordnet.', $count));
     }
 
     /**

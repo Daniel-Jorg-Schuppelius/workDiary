@@ -15,6 +15,7 @@ namespace App\Models\Passenger;
 use App\Enums\Passenger\RideOperationMode;
 use App\Models\Concerns\{Auditable, BelongsToOrganization, HasSqid};
 use App\Support\Query\DateRange;
+use App\Support\Tz;
 use CommonToolkit\Enums\CurrencyCode;
 use CommonToolkit\Helper\Data\NumberHelper;
 use Illuminate\Database\Eloquent\{Builder, Model};
@@ -90,7 +91,7 @@ class PassengerFareTariff extends Model {
 
     /** @param Builder<PassengerFareTariff> $query */
     public function scopeValidFor(Builder $query, RideOperationMode $mode, ?\DateTimeInterface $date = null): void {
-        $day = Carbon::instance($date instanceof \DateTimeInterface ? $date : now())->startOfDay()->toDateString();
+        $day = Carbon::instance($date instanceof \DateTimeInterface ? $date : Tz::today())->startOfDay()->toDateString();
 
         $query->where('active', true)
             ->where('operation_mode', $mode->value)

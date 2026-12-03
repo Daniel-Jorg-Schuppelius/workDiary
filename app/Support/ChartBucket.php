@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace App\Support;
 
 use Carbon\CarbonImmutable;
+use CommonToolkit\Helper\Data\NumberHelper;
 
 /**
  * Zeitreihen-Granularität aus dem globalen Header-Zeitraum
@@ -66,5 +67,10 @@ final class ChartBucket {
             'quarter' => [$day->format('Y') . 'Q' . $day->quarter, 'Q' . $day->quarter . ' ' . $day->format('Y')],
             default => [$day->toDateString(), $day->format('d.m.')],
         };
+    }
+
+    /** Zahl in der Tabelle unter einem Diagramm; Text („—“) bleibt, wie er ist. */
+    public static function number(mixed $value): string {
+        return is_numeric($value) ? NumberHelper::toGermanFormat((string) $value, 4, withThousandsSeparator: true, trimTrailingZeros: true) : (string) $value;
     }
 }

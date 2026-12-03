@@ -42,6 +42,8 @@ return [
         'customer' => 'Cliente',
         'quantity' => 'Cantidad',
         'serial' => 'Número de serie',
+        'device' => 'Artículo o aparato',
+        'cause' => 'Afectado porque',
         'actions' => 'Acciones',
         'claim' => 'Reclamación',
         'sent_at' => 'Enviado el',
@@ -61,8 +63,9 @@ return [
         'dispatches' => 'Justificantes de envío',
     ],
     'preview' => [
-        'summary' => ':deliveries entregas afectadas, :stock números de serie en almacén',
+        'summary' => 'Entregas afectadas: :deliveries · Números de serie en almacén: :stock',
         'none' => 'Ninguna entrega en este alcance.',
+        'in_stock' => 'En almacén (:place)',
     ],
     'action' => [
         'create' => 'Crear retirada',
@@ -118,7 +121,7 @@ return [
         'saved' => 'Retirada guardada.',
         'status' => 'Estado: :status.',
         'item' => 'Estado guardado.',
-        'notified' => ':count clientes informados.',
+        'notified' => ':count cliente informado.|:count clientes informados.',
         'without_email' => 'Sin correo válido, informe por otra vía: :customers',
         'claim' => 'Reclamación :number abierta para la devolución.',
     ],
@@ -136,6 +139,13 @@ return [
         'body' => "Estimado/a :name:\n\nretiramos el siguiente producto: :product.\n\n:message",
         'default_message' => 'Deje de utilizar el producto y póngase en contacto con nosotros; acordaremos la devolución o el cambio.',
         'serials' => 'Números de serie afectados: :serials',
+        'component' => 'El motivo es la pieza integrada :part.',
+    ],
+    // Verbaute Bauteile (MVP-1928).
+    'component' => [
+        'itself' => 'Este mismo artículo',
+        'certain' => 'Contiene la pieza :part, número :serials (orden :order).',
+        'possible' => 'Procede de la orden :order, en la que está montada la pieza :part, número :serials.',
     ],
     'claim' => [
         'title' => 'Retirada :number: :title',

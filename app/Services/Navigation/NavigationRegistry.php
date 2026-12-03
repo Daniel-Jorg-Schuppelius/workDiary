@@ -21,7 +21,7 @@ use App\Plugins\Contracts\NavigationContributor;
 use App\Plugins\PluginManager;
 use App\Services\Licensing\FeatureFlagResolver;
 use App\Services\Navigation\Contracts\NavigationCondition;
-use App\Support\OrganizationContext;
+use App\Support\{OrganizationContext, Tz};
 use Illuminate\Support\Facades\{Auth, Cache, Gate, Route};
 
 /**
@@ -703,7 +703,8 @@ class NavigationRegistry {
                     'label' => __('Zahlungsverkehr'),
                     'icon' => 'account_balance',
                     'items' => [
-                        ['route' => 'finance.transfers.index', 'label' => __('finance.title.menu'), 'icon' => 'outbox', 'modal' => false, 'matches' => ['finance.transfers.*', 'finance.reconciliation.*', 'finance.bank-accounts.*']],
+                        ['route' => 'finance.transfers.index', 'label' => __('finance.title.menu'), 'icon' => 'outbox', 'modal' => false, 'matches' => ['finance.transfers.*']],
+                        ['route' => 'finance.reconciliation.index', 'label' => __('bank.title.menu'), 'icon' => 'account_balance', 'modal' => false, 'matches' => ['finance.reconciliation.*', 'finance.bank-accounts.*']],
                         ['route' => 'finance.payment-runs.index', 'label' => __('sepa.title'), 'icon' => 'account_balance', 'modal' => false, 'matches' => ['finance.payment-runs.*']],
                         ['route' => 'finance.mandates.index', 'label' => __('sepa.mandate.title'), 'icon' => 'assignment_turned_in', 'modal' => false, 'matches' => ['finance.mandates.*']],
                         // Kassenbuch (MVP-414): Bargeschäfte gehören zum Geldverkehr; hing an keinem Menü.
@@ -1841,7 +1842,7 @@ class NavigationRegistry {
                 ->whereIn('status', \App\Enums\Sales\QuoteStatus::pending())
                 ->whereNotNull('follow_up_at')
                 ->whereNull('followed_up_at')
-                ->where('follow_up_at', '<', \Illuminate\Support\Carbon::tomorrow()->startOfDay())
+                ->where('follow_up_at', '<', Tz::today()->addDay())
                 ->count(),
         );
     }
@@ -1864,7 +1865,7 @@ class NavigationRegistry {
     }
 
     private function countOverdueDocuments(int $organizationId): int {
-        $today = \Illuminate\Support\Carbon::today()->toDateString();
+        $today = Tz::today()->toDateString();
 
         $invoices = \App\Models\Invoicing\Invoice::query()
             ->whereIn('status', [\App\Enums\Invoicing\InvoiceStatus::Issued, \App\Enums\Invoicing\InvoiceStatus::PartiallyPaid])

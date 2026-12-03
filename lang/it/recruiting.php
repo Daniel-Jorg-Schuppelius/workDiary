@@ -52,7 +52,7 @@ return [
         'confirmed_title' => 'Data confermata',
         'confirmed_text' => 'Attendiamo il colloquio del :when con :org. È in arrivo una conferma con l\'evento di calendario.',
         'flash' => [
-            'sent' => 'Invito con :count date inviato.',
+            'sent' => 'Invito con :count data inviato.|Invito con :count date inviato.',
         ],
         'error' => [
             'no_email' => 'Questa candidatura non ha un indirizzo e-mail valido.',

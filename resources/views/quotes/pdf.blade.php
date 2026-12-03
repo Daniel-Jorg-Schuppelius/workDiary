@@ -47,7 +47,7 @@
     <div class="right">
         <h1>{{ __('Angebot') }}</h1>
         <strong>{{ $quote->number }}</strong> · V{{ $quote->version }}<br>
-        {{ __('Datum') }}: {{ optional($quote->created_at)->fdate() }}<br>
+        {{ __('Datum') }}: {{ $quote->created_at?->orgTz()->fdate() }}<br>
         @if ($quote->valid_until)
             {{ __('Gültig bis') }}: {{ $quote->valid_until->fdate() }}<br>
         @endif

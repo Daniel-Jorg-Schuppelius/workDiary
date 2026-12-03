@@ -10,6 +10,7 @@
 
 namespace App\Services\UI;
 
+use App\Support\Tz;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Session\Session;
 
@@ -75,9 +76,9 @@ class DateRangeContext {
 
         if ($preset === self::PRESET_CUSTOM) {
             $from = $this->parseDate((string) $this->session->get(self::KEY_FROM, ''))
-                ?? CarbonImmutable::now()->startOfMonth();
+                ?? Tz::today()->startOfMonth();
             $to = $this->parseDate((string) $this->session->get(self::KEY_TO, ''))
-                ?? CarbonImmutable::now()->endOfMonth();
+                ?? Tz::today()->endOfMonth();
         } else {
             [$from, $to] = $this->resolvePreset($preset);
         }
@@ -234,7 +235,7 @@ class DateRangeContext {
         $this->session->put(self::KEY_PRESET, $preset);
 
         if ($preset === self::PRESET_CUSTOM) {
-            $f = $this->parseDate((string) $from) ?? CarbonImmutable::now()->startOfMonth();
+            $f = $this->parseDate((string) $from) ?? Tz::today()->startOfMonth();
             $t = $this->parseDate((string) $to) ?? $f->endOfMonth();
             if ($t->lessThan($f)) {
                 $t = $f;
@@ -250,7 +251,7 @@ class DateRangeContext {
      * @return array{0: CarbonImmutable, 1: CarbonImmutable}
      */
     private function resolvePreset(string $preset): array {
-        $now = CarbonImmutable::now();
+        $now = Tz::today();
 
         return match ($preset) {
             self::PRESET_TODAY => [$now->startOfDay(), $now->endOfDay()],
@@ -301,7 +302,7 @@ class DateRangeContext {
 
     private function customLabel(CarbonImmutable $from, CarbonImmutable $to): string {
         if ($from->isSameDay($to)) {
-            $today = CarbonImmutable::today();
+            $today = Tz::today();
             if ($from->isSameDay($today)) {
                 return __('Heute');
             }

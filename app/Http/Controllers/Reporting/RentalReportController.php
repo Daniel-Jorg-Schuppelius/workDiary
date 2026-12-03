@@ -17,6 +17,7 @@ use App\Http\Controllers\Concerns\FreezesReportSnapshot;
 use App\Http\Controllers\Concerns\{ResolvesCurrentOrganization, ResolvesGlobalDateRange};
 use App\Http\Controllers\Controller;
 use App\Models\Rental\{RentalCase, RentalCharge, RentalProfile, RentalReportSnapshot, RentalReturnReport};
+use App\Support\Tz;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Support\Carbon;
@@ -56,8 +57,8 @@ class RentalReportController extends Controller {
     private function period(Request $request): array {
         // W2.1: einheitlicher Parameter-Guard, fachlicher Monats-Default bleibt.
         [$rangeFrom, $rangeTo] = $this->resolveRangeWithDefault($request, static fn (): array => [
-            \Carbon\CarbonImmutable::now()->startOfMonth(),
-            \Carbon\CarbonImmutable::now()->endOfMonth(),
+            Tz::today()->startOfMonth(),
+            Tz::today()->endOfMonth(),
         ]);
         $from = Carbon::instance($rangeFrom->toDateTime());
         $to = Carbon::instance($rangeTo->toDateTime());

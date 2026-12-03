@@ -15,8 +15,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Controllers\Reporting\Concerns\WritesReportCsv;
 use App\Models\Platform\User;
 use App\Services\Surcharge\SurchargeForecastService;
-use App\Support\Sqid;
-use Carbon\CarbonImmutable;
+use App\Support\{Sqid, Tz};
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
@@ -40,7 +39,7 @@ class SurchargeForecastReportController extends Controller {
         $months = max(1, min(12, $months));
         $userId = Sqid::decodeOrNumeric(User::class, (string) $request->query('user'));
 
-        $forecast = $service->forecast((int) $viewer->organization_id, CarbonImmutable::now(), $months, $userId);
+        $forecast = $service->forecast((int) $viewer->organization_id, Tz::today(), $months, $userId);
         $filters = ['months' => $months, 'user' => $userId];
 
         if (in_array($request->query('export'), ['csv', 'xlsx'], true)) {

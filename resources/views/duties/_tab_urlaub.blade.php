@@ -12,7 +12,7 @@
 
     $p = array_merge($filters ?? [], ['tab' => 'urlaub']);
     // Vertretung aus genehmigtem Urlaub (Feature 202): eigener Urlaub immer, fremder mit Leitungsrecht.
-    $wdToday = now()->startOfDay();
+    $wdToday = \App\Support\Tz::today()->startOfDay();
     $wdForOthers = auth()->user()?->can('manage', \App\Models\Delegation\WorkDelegation::class) ?? false;
 @endphp
 <x-table scroll="flex" :pinRows="true" :zebra="true" size="sm"

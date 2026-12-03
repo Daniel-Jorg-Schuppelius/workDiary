@@ -22,6 +22,7 @@ use App\Models\Material\MaterialUsage;
 use App\Models\Platform\{Organization, User};
 use App\Services\Approval\ApprovalService;
 use App\Settings\SettingsRegistry;
+use App\Support\Database\DeadlockRetry;
 use App\Support\MorphMap;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
@@ -87,10 +88,21 @@ final class NegativeStockApproval {
             }
         }
 
-        DB::transaction(function () use ($approval, $actor, $decision, $reason, $delegateUserId): void {
+        // Beleg vor der Transaktion gelesen (er ändert sich nicht): so beginnt ihr Lesestand erst unter den Sperren.
+        $source = NegativeStockRequest::query()->findOrFail($approval->approvable_id);
+
+        DB::transaction(function () use ($approval, $actor, $decision, $reason, $delegateUserId, $source): void {
+            // Sperrfolge Verbrauch → Antrag → Bestand → Audit-Kette; der Verbrauch zieht seine Anträge in derselben Folge zurück.
+            if ($this->fromMaterialUsage($source)) {
+                MaterialUsage::query()->withoutGlobalScopes()->whereKey((int) $source->source_id)->lockForUpdate()->first();
+            }
             $request = NegativeStockRequest::query()->whereKey($approval->approvable_id)->lockForUpdate()->firstOrFail();
             if (! $request->status->canTransitionTo(NegativeStockRequestStatus::Approved)) {
                 throw new RuntimeException((string) __('inventory.negative.not_open'));
+            }
+            $approval->refresh();
+            if ($decision === 'approved') {
+                $this->lockStock($request);
             }
 
             $result = $this->approvals->decide($approval, $actor, $decision, $reason, $request->requested_by !== null ? (int) $request->requested_by : null, $delegateUserId);
@@ -105,7 +117,18 @@ final class NegativeStockApproval {
                     app(MaterialUsageStockBooking::class)->rejected($request);
                 }
             }
-        });
+        }, DeadlockRetry::ATTEMPTS);
+    }
+
+    /** Bestand, den die Freigabe bucht — vor der ersten Audit-Zeile der Entscheidung. */
+    private function lockStock(NegativeStockRequest $request): void {
+        $usage = $this->fromMaterialUsage($request) ? MaterialUsage::query()->withoutGlobalScopes()->find((int) $request->source_id) : null;
+        if ($usage instanceof MaterialUsage) {
+            app(MaterialUsageStockBooking::class)->lock([$usage]);
+
+            return;
+        }
+        $this->ledger->availableForUpdate($request->variant, $request->warehouse);
     }
 
     /**

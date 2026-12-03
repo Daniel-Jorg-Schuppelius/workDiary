@@ -15,6 +15,7 @@ namespace App\Services\Privacy;
 use App\Enums\Privacy\{ImplementationStatus, MeasureCategory, ProtectionLevel, ReviewResult};
 use App\Models\Platform\{Organization, User};
 use App\Models\Privacy\{MeasureAssignment, MeasureReview, ProcessingActivity, ProcessingAgreement, TechnicalMeasure, TechnicalMeasureVersion};
+use App\Support\Tz;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -79,7 +80,7 @@ class TechnicalMeasureService {
             $version->forceFill([
                 'approved_by' => $approver->id,
                 'approved_at' => $now,
-                'valid_from' => $now->toDateString(),
+                'valid_from' => Tz::day($now, $measure->organization)->toDateString(),
             ])->save();
             $measure->forceFill(['current_version_id' => $version->id])->save();
 
@@ -118,7 +119,7 @@ class TechnicalMeasureService {
         ]);
         // Naechsten Wirksamkeitsreview terminieren (Fälligkeit der Folgemassnahme bzw. +1 Jahr).
         $measure->forceFill([
-            'next_review_at' => ($dueAt ?? Carbon::now()->addYear())->toDateString(),
+            'next_review_at' => ($dueAt ?? Tz::today($measure->organization)->addYear())->toDateString(),
         ])->save();
 
         return $review;

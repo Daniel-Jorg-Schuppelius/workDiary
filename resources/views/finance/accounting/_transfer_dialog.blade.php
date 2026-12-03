@@ -36,7 +36,7 @@
                        :label="__('accounting.ledger.column.amount')" />
         <x-input-field name="booked_on" type="date" required
                        :label="__('accounting.ledger.column.booked_on')"
-                       :value="old('booked_on', now()->toDateString())" />
+                       :value="old('booked_on', \App\Support\Tz::today()->toDateString())" />
     </div>
 
     <x-input-field name="note" type="text" required minlength="3" maxlength="500"

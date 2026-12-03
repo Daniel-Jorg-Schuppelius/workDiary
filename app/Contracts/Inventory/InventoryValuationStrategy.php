@@ -14,7 +14,7 @@ namespace App\Contracts\Inventory;
 
 use App\Enums\Inventory\{StockMovementType, ValuationMethod};
 use App\Models\Article\ArticleVariant;
-use App\Models\Inventory\{StockLot, StockMovement, Warehouse, WarehouseBin};
+use App\Models\Inventory\{StockLot, StockMovement, StockSerial, Warehouse, WarehouseBin};
 use App\Services\Inventory\{EnteredQuantity, ReceiptConversion, StockIssue, StockPosting};
 use CommonToolkit\Enums\CurrencyCode;
 use CommonToolkit\ValueObjects\Money;
@@ -34,9 +34,10 @@ interface InventoryValuationStrategy {
      * `$lot` geht der Eingang in die Charge (MVP-1735): die Bewegung trägt sie, FIFO/FEFO legen die Schicht mit Charge
      * und MHD an, der Durchschnitt bucht ins Durchschnittsbuch. Prüfungen der Charge macht der Aufrufer. Einstand und
      * Währung sind die des Buchs; `$conversion` hält den Einstand in Belegwährung und den Kurs an der Bewegung fest
-     * (MVP-1874, {@see \App\Services\Inventory\ReceiptCosting}).
+     * (MVP-1874, {@see \App\Services\Inventory\ReceiptCosting}). `$serial` ist die Seriennummer des einen gebuchten
+     * Stücks (MVP-1927); mehrere Nummern einer Bewegung führt {@see \App\Services\Inventory\SerialMovements}.
      */
-    public function receipt(ArticleVariant $variant, Warehouse $warehouse, string $qty, string $unitCost, string $currency = 'EUR', ?int $actorUserId = null, ?Model $source = null, ?EnteredQuantity $entered = null, ?WarehouseBin $bin = null, StockMovementType $type = StockMovementType::Receipt, ?StockLot $lot = null, ?ReceiptConversion $conversion = null): StockMovement;
+    public function receipt(ArticleVariant $variant, Warehouse $warehouse, string $qty, string $unitCost, string $currency = 'EUR', ?int $actorUserId = null, ?Model $source = null, ?EnteredQuantity $entered = null, ?WarehouseBin $bin = null, StockMovementType $type = StockMovementType::Receipt, ?StockLot $lot = null, ?ReceiptConversion $conversion = null, ?StockSerial $serial = null): StockMovement;
 
     /** Währung, die das Buch bindet, solange Bestand darin steht (MVP-1869); null bei leerem Buch. */
     public function bookCurrency(ArticleVariant $variant, Warehouse $warehouse): ?CurrencyCode;

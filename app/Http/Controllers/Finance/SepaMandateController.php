@@ -19,7 +19,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Finance\SaveSepaMandateRequest;
 use App\Models\Customer\Customer;
 use App\Models\Finance\SepaMandate;
-use Carbon\CarbonImmutable;
+use App\Support\Tz;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
@@ -76,7 +76,7 @@ class SepaMandateController extends Controller {
 
         $mandate->forceFill([
             'status' => MandateStatus::Revoked->value,
-            'revoked_on' => CarbonImmutable::today(),
+            'revoked_on' => Tz::today(),
         ])->save();
 
         $mandate->audit('sepaMandate.revoked', ['reference' => $mandate->reference]);

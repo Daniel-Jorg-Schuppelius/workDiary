@@ -13,6 +13,7 @@ namespace App\Models\Isms;
 use App\Enums\Isms\CorrectiveActionStatus;
 use App\Models\Concerns\{Auditable, BelongsToOrganization, HasSqid};
 use App\Models\Platform\User;
+use App\Support\Tz;
 use Database\Factories\Isms\IsmsCorrectiveActionFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -93,6 +94,6 @@ class IsmsCorrectiveAction extends Model {
                 CorrectiveActionStatus::InProgress->value,
             ])
             ->whereNotNull('due_on')
-            ->whereDate('due_on', '<', Carbon::today());
+            ->whereDate('due_on', '<', Tz::today());
     }
 }

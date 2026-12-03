@@ -14,6 +14,7 @@ namespace App\Services\Learning;
 
 use App\Models\Learning\{Competency, CompetencyRequirement, LearningEnrollment, UserCompetency};
 use App\Models\Platform\{Organization, User};
+use App\Support\Tz;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -56,7 +57,7 @@ class LearningCompetencyService {
             $now,
             enrollment: $enrollment,
             validUntil: $course->validity_months !== null
-                ? $now->copy()->addMonths($course->validity_months)->toDateString()
+                ? Tz::day($now, $competency->organization)->addMonths($course->validity_months)->toDateString()
                 : null,
         );
     }
@@ -83,7 +84,7 @@ class LearningCompetencyService {
      * @return list<array{competency: Competency, required: int, actual: int, gap: int}>
      */
     public function gapsFor(User $user, array $roles, ?int $teamId = null, ?Carbon $on = null): array {
-        $on ??= Carbon::today();
+        $on ??= Carbon::instance(Tz::today());
 
         $subjects = array_map(static fn (string $role): array => ['role', $role], $roles);
         if ($teamId !== null) {
@@ -194,7 +195,7 @@ class LearningCompetencyService {
                     'source' => $source,
                     'learning_enrollment_id' => $enrollment?->id,
                     'assessed_by_user_id' => $assessor?->id,
-                    'assessed_on' => $now->toDateString(),
+                    'assessed_on' => Tz::day($now, $competency->organization)->toDateString(),
                     'valid_until' => $validUntil,
                     'note' => $note,
                 ]);
@@ -208,7 +209,7 @@ class LearningCompetencyService {
                 'source' => $source,
                 'learning_enrollment_id' => $enrollment->id ?? $existing->learning_enrollment_id,
                 'assessed_by_user_id' => $assessor->id ?? $existing->assessed_by_user_id,
-                'assessed_on' => $now->toDateString(),
+                'assessed_on' => Tz::day($now, $competency->organization)->toDateString(),
                 'valid_until' => $validUntil ?? $existing->valid_until?->toDateString(),
                 'note' => $note ?? $existing->note,
             ]);

@@ -17,6 +17,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Diary\DiaryEntry;
 use App\Models\Platform\User;
 use App\Services\Dispatch\GapFillSuggester;
+use App\Support\Tz;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\{RedirectResponse, Request};
@@ -44,7 +45,7 @@ class DispatchSuggestionController extends Controller {
         $selected = isset($data['user_id'])
             ? $users->firstWhere('id', (int) $data['user_id'])
             : null;
-        $date = CarbonImmutable::parse((string) ($data['date'] ?? now()->toDateString()));
+        $date = CarbonImmutable::parse((string) ($data['date'] ?? Tz::today()->toDateString()));
 
         return view('dispatch.suggestions', [
             'users' => $users,

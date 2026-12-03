@@ -22,7 +22,7 @@ use App\Plugins\Firefly\Models\{FireflyConnection, FireflyTransaction};
 use App\Plugins\Firefly\Services\FireflySyncService;
 use App\Plugins\Support\OAuthConnectionStatus;
 use App\Plugins\Support\TaskSync\SelfHostedInstance;
-use Carbon\CarbonImmutable;
+use App\Support\Tz;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Psr\Http\Message\RequestInterface;
 use Tests\Concerns\{WithOrganization, WithPluginSecrets};
@@ -75,7 +75,7 @@ class FireflySyncTest extends TestCase {
         return ['type' => 'transactions', 'id' => (string) $groupId, 'attributes' => ['transactions' => [[
             'transaction_journal_id' => (string) $journalId,
             'type' => $type,
-            'date' => CarbonImmutable::today()->subDays(2)->toIso8601String(),
+            'date' => Tz::today()->subDays(2)->toIso8601String(),
             'amount' => $amount,
             'currency_code' => 'EUR',
             'description' => $description,
@@ -168,7 +168,7 @@ class FireflySyncTest extends TestCase {
         $http->assertSent(static function (RequestInterface $r): bool {
             parse_str($r->getUri()->getQuery(), $q);
 
-            return str_ends_with($r->getUri()->getPath(), '/transactions') && ($q['start'] ?? null) === CarbonImmutable::today()->subDays(30)->toDateString() && ($q['page'] ?? null) === '2';
+            return str_ends_with($r->getUri()->getPath(), '/transactions') && ($q['start'] ?? null) === Tz::today()->subDays(30)->toDateString() && ($q['page'] ?? null) === '2';
         });
         $http->assertNotSent(static fn (RequestInterface $r): bool => $r->getMethod() !== 'GET');
     }
@@ -204,8 +204,8 @@ class FireflySyncTest extends TestCase {
         // Seiten zu je zwei Buchungen: 106/107 | 101/102 | 103/104 | 105 — Gruppe 6 auf einer Seite, Gruppe 4 geteilt.
         $this->groups = [$splitGroup(6, 106), ...$this->groups, $splitGroup(4, 104)];
         $connection = $this->connect();
-        $outside = FireflyTransaction::query()->forceCreate(['organization_id' => $this->organization->id, 'remote_journal_id' => '990', 'kind' => FireflyTransactionKind::Deposit, 'booked_on' => CarbonImmutable::today()->addDay()->toDateString(), 'booked_amount' => '5.00', 'currency' => 'EUR', 'match_status' => FireflyMatchStatus::Unmatched]);
-        $gone = FireflyTransaction::query()->forceCreate(['organization_id' => $this->organization->id, 'remote_journal_id' => '991', 'kind' => FireflyTransactionKind::Deposit, 'booked_on' => CarbonImmutable::today()->subDay()->toDateString(), 'booked_amount' => '5.00', 'currency' => 'EUR', 'match_status' => FireflyMatchStatus::Unmatched]);
+        $outside = FireflyTransaction::query()->forceCreate(['organization_id' => $this->organization->id, 'remote_journal_id' => '990', 'kind' => FireflyTransactionKind::Deposit, 'booked_on' => Tz::today()->addDay()->toDateString(), 'booked_amount' => '5.00', 'currency' => 'EUR', 'match_status' => FireflyMatchStatus::Unmatched]);
+        $gone = FireflyTransaction::query()->forceCreate(['organization_id' => $this->organization->id, 'remote_journal_id' => '991', 'kind' => FireflyTransactionKind::Deposit, 'booked_on' => Tz::today()->subDay()->toDateString(), 'booked_amount' => '5.00', 'currency' => 'EUR', 'match_status' => FireflyMatchStatus::Unmatched]);
         $this->serve();
 
         $counters = app(FireflySyncService::class)->run($this->organization);

@@ -19,7 +19,7 @@ use App\Models\Club\{ClubFeeAccount, ClubFeeClaim, ClubFeeClaimItem, ClubFeeRun}
 use App\Models\Document\DocumentDispatch;
 use App\Models\Platform\{Organization, User};
 use App\Services\Concerns\{AssertsStatusTransition, AssignsSequentialNo};
-use Carbon\CarbonImmutable;
+use App\Support\Tz;
 use CommonToolkit\Enums\CurrencyCode;
 use CommonToolkit\Helper\Data\EmailHelper;
 use CommonToolkit\ValueObjects\Money;
@@ -123,7 +123,7 @@ class ClubFeeRunService {
             $accounts = ClubFeeAccount::query()->whereIn('id', $fresh->pluck('account_id')->unique())->with('customer')->get()->keyBy('id');
 
             $claims = collect();
-            $issuedOn = CarbonImmutable::today();
+            $issuedOn = Tz::today();
             foreach ($fresh->groupBy('account_id') as $accountId => $rows) {
                 /** @var ClubFeeAccount|null $account */
                 $account = $accounts->get((int) $accountId);
@@ -225,7 +225,7 @@ class ClubFeeRunService {
             }
             $sequence = $this->nextNo(ClubFeeClaim::class, 'sequence', 'organization_id', (int) $claim->organization_id);
             $account = $claim->account()->with('customer')->firstOrFail();
-            $today = CarbonImmutable::today();
+            $today = Tz::today();
             $correction = ClubFeeClaim::query()->create([
                 'organization_id' => $claim->organization_id,
                 'club_fee_run_id' => null,

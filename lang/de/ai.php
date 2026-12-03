@@ -246,7 +246,7 @@ return [
     ],
     'flash' => [
         'suggestion_created' => 'KI-Vorschlag erstellt — bitte prüfen und übernehmen oder verwerfen.',
-        'suggestions_queued' => ':count Vorschläge werden im Hintergrund erstellt und erscheinen hier nach Abschluss.',
+        'suggestions_queued' => ':count Vorschlag wird im Hintergrund erstellt und erscheint hier nach Abschluss.|:count Vorschläge werden im Hintergrund erstellt und erscheinen hier nach Abschluss.',
         'suggestions_aborted' => ':count Vorschläge erstellt, dann abgebrochen: :error',
         'suggestion_accepted' => 'Vorschlag übernommen.',
         'suggestion_rejected' => 'Vorschlag verworfen.',
