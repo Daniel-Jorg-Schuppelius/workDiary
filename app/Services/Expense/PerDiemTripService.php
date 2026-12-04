@@ -28,6 +28,7 @@ use Illuminate\Validation\ValidationException;
 class PerDiemTripService {
     public function __construct(
         private readonly PerDiemCalculator $calculator,
+        private readonly ExpenseService $expenses,
     ) {}
 
     /**
@@ -108,6 +109,12 @@ class PerDiemTripService {
         });
     }
 
+    /** Gesperrt neu gelesen; die Beziehungen des alten Stands gelten danach nicht mehr. */
+    private function lockAndRefresh(PerDiemTrip $trip): void {
+        $trip->setRawAttributes(PerDiemTrip::query()->withoutGlobalScopes()->whereKey($trip->getKey())->lockForUpdate()->firstOrFail()->getAttributes())->syncOriginal();
+        $trip->unsetRelation('expense')->unsetRelation('days');
+    }
+
     /** Bleibt die Reise an einem Tag, gibt es nichts anzugeben; ein alter Wert gälte sonst still nach einer Verlängerung. */
     private function dropUnusedOvernightAnswer(PerDiemTrip $trip): void {
         if ($trip->is_overnight !== null && ! $trip->crossesMidnight()) {
@@ -149,11 +156,14 @@ class PerDiemTripService {
      */
     public function convertToExpense(PerDiemTrip $trip): Expense {
         return DB::transaction(function () use ($trip): Expense {
+            // Gesperrt neu gelesen: Ein zweiter Klick legte sonst eine zweite Auslage an.
+            $this->lockAndRefresh($trip);
             if ($trip->expense_id !== null && $trip->expense) {
                 return $trip->expense;
             }
-            $trip->loadMissing('days');
-            if (! $trip->days->contains(static fn (PerDiemDay $day): bool => $day->kind->isPaid())) {
+            $this->assertDraft($trip);
+            $paid = $trip->days()->orderBy('date')->get()->first(static fn (PerDiemDay $day): bool => $day->kind->isPaid());
+            if (! $paid instanceof PerDiemDay) {
                 throw ValidationException::withMessages(['status' => (string) __('expenses.per_diem.nothing_due')]);
             }
 
@@ -170,7 +180,8 @@ class PerDiemTripService {
                 'expense_category_id' => $category?->id,
                 'project_id' => $trip->project_id,
                 'customer_id' => $trip->customer_id,
-                'date' => $trip->startDay()->toDateString(),
+                // Der Tag des ersten Satzes: Eine Nacht an Silvester ohne Übernachtung gehört ins neue Jahr (MVP-1971).
+                'date' => $paid->date->toDateString(),
                 'description' => sprintf('Verpflegungsmehraufwand %s (%s)', $trip->purpose, $trip->location),
                 'payment_method' => PaymentMethod::PrivatePaid->value,
                 'currency' => optional($trip->days->first())->currency ?? 'EUR',
@@ -190,8 +201,23 @@ class PerDiemTripService {
         });
     }
 
+    /**
+     * Storniert die Reise samt ihrer offenen Auslage — sonst würde sie ausgezahlt und dieselbe Reise noch einmal eingereicht
+     * (MVP-1972). Ist die Auslage genehmigt, erstattet, abgerechnet oder per Gegenbeleg korrigiert, bleibt die Reise.
+     */
     public function cancel(PerDiemTrip $trip): PerDiemTrip {
         return DB::transaction(function () use ($trip): PerDiemTrip {
+            $this->lockAndRefresh($trip);
+            $expense = $trip->expense_id !== null ? Expense::query()->whereKey($trip->expense_id)->lockForUpdate()->first() : null;
+            if ($expense instanceof Expense) {
+                if (in_array($expense->status, [ExpenseStatus::Approved, ExpenseStatus::Reimbursed, ExpenseStatus::Invoiced], true)
+                    || $expense->corrections()->where('status', '!=', ExpenseStatus::Cancelled->value)->exists()) {
+                    throw ValidationException::withMessages(['status' => (string) __('expenses.per_diem.cancel_blocked')]);
+                }
+                if ($expense->status->canTransitionTo(ExpenseStatus::Cancelled)) {
+                    $this->expenses->cancel($expense);
+                }
+            }
             $trip->status = PerDiemTripStatus::Cancelled;
             $trip->save();
 

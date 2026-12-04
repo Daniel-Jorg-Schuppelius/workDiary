@@ -31,6 +31,10 @@ class AttendanceObserver {
             // Gesetzliche Mindestpausen (ArbZG §4) in break_minutes_auto ergänzen, bevor die Netto-Dauer folgt.
             $eval = app(BreakRuleEvaluator::class);
             if ($eval->autoApplyEnabled()) {
+                // Neue Zeiten oder eine eingetragene Pause: die automatische Pause neu bemessen, sonst bliebe sie stehen und zählte doppelt.
+                if ($a->exists && $a->isDirty(['started_at', 'ended_at', 'break_minutes_manual']) && ! $a->isDirty('break_minutes_auto')) {
+                    $a->break_minutes_auto = 0;
+                }
                 $eval->applyMissingBreak($a);
             }
 

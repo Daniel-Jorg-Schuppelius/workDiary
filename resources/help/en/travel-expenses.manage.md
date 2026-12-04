@@ -1,7 +1,7 @@
 ---
 title: "Travel logs, expenses & allowances"
 topic: travel-expenses.manage
-version: 8
+version: 9
 keywords:
     - travel expenses
     - expense report
@@ -94,6 +94,21 @@ Older trips without this answer are calculated as with an overnight stay. If one
 them is still a draft, the form asks the next time you edit it. Submitted trips stay as
 they are. A trip created from a logbook entry has no answer at first either: add it in
 the dialog that opens.
+
+## Three-month limit
+
+For the same place of work, the tax-free allowance is available for three months only. The
+tile **3-month rule** names the last day.
+
+- The limit only starts in a week in which you were there on at least three days. With two
+  days a week at most, it does not run.
+- Four full weeks without a day there restart it, whatever the reason for the break.
+- WorkDiary warns you if days of the trip are after the end. Nothing is blocked.
+
+## Cancelling a trip
+
+If you cancel a submitted trip, its open expense is cancelled too. If the expense has
+already been approved, reimbursed, invoiced or corrected, the trip remains.
 
 ## Receipt requirement
 

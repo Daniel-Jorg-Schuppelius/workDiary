@@ -90,15 +90,7 @@ class SaveAdminTimeEntryRequest extends BaseFormRequest {
             // Abgeschlossener Tag oder freigegebener Monat: nur über den Korrekturantrag (MVP-1551).
             'date' => ['required', 'date', new \App\Rules\NotInLockedMonth($entry instanceof \App\Models\Time\TimeEntry ? $entry->user : null)],
             'minutes' => ['required', 'integer', 'min:1', 'max:1440'],
-            'activity_type' => ['required', 'string', Rule::in([
-                TimeEntryActivityType::Admin->value,
-                TimeEntryActivityType::Travel->value,
-                TimeEntryActivityType::Training->value,
-                TimeEntryActivityType::Meeting->value,
-                TimeEntryActivityType::Internal->value,
-                TimeEntryActivityType::Break_->value,
-                TimeEntryActivityType::Other->value,
-            ])],
+            'activity_type' => ['required', 'string', Rule::enum(TimeEntryActivityType::class)->only(TimeEntryActivityType::withoutProject())],
             'activity_category_id' => ['nullable', 'integer', new \App\Rules\ExistsInCurrentOrganization('activity_categories')],
             'attendance_id' => ['nullable', 'integer', new \App\Rules\ExistsInCurrentOrganization('attendances')],
             'start_time' => ['nullable', 'date_format:H:i'],

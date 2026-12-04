@@ -169,7 +169,7 @@ class DutyController extends Controller {
         /** @var EloquentBuilder<DiaryEntry> $diaryQuery */
         $diaryQuery = DiaryEntry::query()
             ->select($this->diaryListColumns())
-            ->with(['user:id,name', 'tags:id,name,color,slug'])
+            ->with(['user:id,name', 'customer:id,name', 'tags:id,name,color,slug'])
             ->orderByDesc('start_at');
 
         // Gemeinsame Filterlogik mit /diary (Concern), damit beide Listen nicht auseinanderlaufen.

@@ -1,7 +1,7 @@
 ---
 title: "Rappels de produits"
 topic: recalls.overview
-version: 1
+version: 2
 keywords:
     - campagne de rappel
     - lancer un rappel
@@ -36,7 +36,8 @@ critères renseignés s'appliquent ensemble, les critères vides ne limitent
 pas. En brouillon, le dossier affiche un aperçu des livraisons concernées.
 L'activation crée une position par livraison (par numéro pour les numéros
 de série) ; sur demande, le stock non encore livré du périmètre est
-bloqué. Une annulation lève exactement ces blocages.
+bloqué. Une annulation lève exactement ces blocages. Si un autre rappel
+concerne la même pièce, elle reste bloquée pour lui.
 
 ## Rappel d’une pièce
 

@@ -12,6 +12,7 @@ namespace Tests\Feature\Reporting;
 
 use App\Models\Audit\AuditLog;
 use App\Models\Platform\User;
+use App\Support\Tz;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
 use Tests\Concerns\{WithGlobalDateRange, WithOrganization};
@@ -39,7 +40,7 @@ class AuditActivityReportTest extends TestCase {
      */
     private function getWithRange(array $params = []): TestResponse {
         return $this->actingAs($this->admin)
-            ->withSession($this->dateRangeSession(now()->subDays(30)->toDateString(), now()->toDateString()))
+            ->withSession($this->dateRangeSession(Tz::today()->subDays(30)->toDateString(), Tz::today()->toDateString()))
             ->get(route('reports.audit-activity', $params));
     }
 
@@ -51,7 +52,7 @@ class AuditActivityReportTest extends TestCase {
         $plain = User::factory()->user()->create(['organization_id' => $this->organization->id]);
 
         $this->actingAs($plain)
-            ->withSession($this->dateRangeSession(now()->subDays(30)->toDateString(), now()->toDateString()))
+            ->withSession($this->dateRangeSession(Tz::today()->subDays(30)->toDateString(), Tz::today()->toDateString()))
             ->get(route('reports.audit-activity'))
             ->assertForbidden();
     }

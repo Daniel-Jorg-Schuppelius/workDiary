@@ -15,6 +15,7 @@ use App\Models\Customer\Customer;
 use App\Models\Invoicing\Invoice;
 use App\Models\Platform\{Organization, User};
 use App\Services\Invoicing\TaxResolver;
+use App\Support\Tz;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -228,7 +229,7 @@ final class InvoiceWorkflowTest extends TestCase {
         $this->actingAs($this->user)->post(route('invoices.issue', $invoice));
 
         $this->assertSame(
-            now()->addDays(30)->toDateString(),
+            Tz::today()->addDays(30)->toDateString(),
             $invoice->fresh()->due_on->toDateString(),
         );
     }

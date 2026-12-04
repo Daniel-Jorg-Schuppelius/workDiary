@@ -1,7 +1,7 @@
 ---
 title: "Viajes, gastos y dietas"
 topic: travel-expenses.manage
-version: 8
+version: 9
 keywords:
     - nota de gastos
     - gastos de viaje
@@ -91,6 +91,22 @@ Los viajes antiguos sin este dato se calculan como con pernoctación. Si alguno 
 siendo un borrador, el formulario pregunta la próxima vez que lo edite. Los viajes
 enviados quedan como están. Un viaje creado a partir de un trayecto tampoco tiene el
 dato al principio: complételo en el diálogo que se abre.
+
+## Plazo de tres meses
+
+Para el mismo lugar de trabajo, la dieta exenta solo corresponde durante tres meses. La
+casilla **Regla de 3 meses** indica el último día.
+
+- El plazo empieza solo en una semana en la que estuvo allí al menos tres días. Con un máximo
+  de dos días por semana no corre.
+- Cuatro semanas completas sin ningún día allí lo reinician, sea cual sea el motivo de la
+  pausa.
+- WorkDiary le avisa si hay días del viaje posteriores al final. No se bloquea nada.
+
+## Anular un viaje
+
+Si anula un viaje enviado, también se anula su gasto abierto. Si el gasto ya está aprobado,
+reembolsado, facturado o corregido, el viaje se mantiene.
 
 ## Recibo obligatorio
 

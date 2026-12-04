@@ -19,7 +19,6 @@
         <x-icon name="warning" />
         <div class="flex-1 text-sm">
             {{ $eligibility['reason'] }}
-            ({{ $eligibility['used_days'] }} / {{ $eligibility['limit_days'] }} {{ __('Tage') }})
         </div>
     </div>
 @endif

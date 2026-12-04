@@ -15,6 +15,7 @@ namespace App\Services\Compliance;
 use App\Models\Platform\Organization;
 use App\Models\Schedule\ScheduledShift;
 use App\Services\Compliance\Rules\{ConsecutiveDaysRule, HolidayDoubleBookRule, MaxDailyHoursRule, MaxWeeklyHoursRule, OverlapRule, QualificationMatchRule, RestPeriodRule, VacationConflictRule};
+use App\Support\Tz;
 
 /**
  * Aggregiert die Compliance-Regeln und prüft eine geplante Schicht.
@@ -50,17 +51,20 @@ final class ShiftComplianceService {
             return new ComplianceReport([]);
         }
 
-        $violations = [];
-        foreach ($this->rules as $rule) {
-            $key = $rule->key();
-            if (! ($settings['rules'][$key] ?? true)) {
-                continue;
+        // Schichten führen Ortszeit der Organisation; echte Dauern gibt es nur in deren Zeitzone (MVP-1967).
+        return Tz::within($organization !== null ? Tz::ofOrganization($organization) : Tz::current(), function () use ($shift, $settings): ComplianceReport {
+            $violations = [];
+            foreach ($this->rules as $rule) {
+                $key = $rule->key();
+                if (! ($settings['rules'][$key] ?? true)) {
+                    continue;
+                }
+                foreach ($rule->check($shift, $settings) as $v) {
+                    $violations[] = $v;
+                }
             }
-            foreach ($rule->check($shift, $settings) as $v) {
-                $violations[] = $v;
-            }
-        }
 
-        return new ComplianceReport($violations);
+            return new ComplianceReport($violations);
+        });
     }
 }

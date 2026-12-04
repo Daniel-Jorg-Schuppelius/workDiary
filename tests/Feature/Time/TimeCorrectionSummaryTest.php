@@ -14,8 +14,8 @@ namespace Tests\Feature\Time;
 
 use App\Models\Platform\User;
 use App\Models\Project\Project;
-use App\Models\Time\{Attendance, TimeEntry};
-use App\Services\TimeApproval\TimeCorrectionService;
+use App\Models\Time\{Attendance, TimeCorrectionItem, TimeEntry};
+use App\Services\TimeApproval\{TimeCorrectionItemRows, TimeCorrectionService};
 use App\Support\MorphMap;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -56,5 +56,27 @@ final class TimeCorrectionSummaryTest extends TestCase {
             $this->assertMatchesRegularExpression('~Minuten:</span><span[^>]*>60<.*Minuten:</span><span[^>]*font-semibold[^>]*>90<~s', (string) $html);
             $this->assertSame(2, substr_count((string) $html, 'Abrechenbar:'));
         }
+    }
+
+    /** Die Minuten unter „Nachher“ folgen aus Beginn, Ende und Pause, wie beim Anwenden (MVP-1973). */
+    public function test_minutes_follow_from_the_new_times(): void {
+        $this->setUpOrganization(['timezone' => 'Europe/Berlin']);
+        $minutes = function (string $action, ?array $before, array $after): ?string {
+            $item = new TimeCorrectionItem(['target_type' => MorphMap::alias(TimeEntry::class), 'action' => $action, 'before' => $before, 'after' => $after]);
+
+            return array_column(app(TimeCorrectionItemRows::class)->for($item), 'after', 'label')['Minuten'] ?? null;
+        };
+        $before = ['started_at' => '2027-07-12 06:00:00', 'ended_at' => '2027-07-12 08:00:00', 'break_minutes' => 0, 'minutes' => 120];
+
+        $this->assertSame('150', $minutes('update', $before, ['ended_at' => '2027-07-12 08:30:00']));
+        $this->assertSame('105', $minutes('update', $before, ['break_minutes' => 15]));
+        $this->assertSame('120', $minutes('update', $before, ['description' => 'neu']));
+        // Eine genannte Dauer wirkt neben Beginn und Ende nicht.
+        $this->assertSame('120', $minutes('update', $before, ['minutes' => 90]));
+        $this->assertSame('90', $minutes('update', ['minutes' => 60], ['minutes' => 90]));
+        $this->assertSame('240', $minutes('create', null, ['date' => '2027-07-12', 'started_at' => '2027-07-12 06:00:00', 'ended_at' => '2027-07-12 10:30:00', 'break_minutes' => 30]));
+        // Umstellungsnacht: gespeichert ist UTC, es zählen echte Stunden.
+        $this->assertSame('420', $minutes('create', null, ['started_at' => '2027-03-27 21:00:00', 'ended_at' => '2027-03-28 04:00:00']));
+        $this->assertSame('kaputt', array_column(app(TimeCorrectionItemRows::class)->for(new TimeCorrectionItem(['target_type' => MorphMap::alias(TimeEntry::class), 'action' => 'create', 'after' => ['started_at' => 'kaputt', 'ended_at' => '2027-03-28 04:00:00']])), 'after', 'label')['Beginn']);
     }
 }

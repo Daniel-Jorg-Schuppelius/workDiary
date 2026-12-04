@@ -16,6 +16,7 @@ use App\Models\Absence\Vacation;
 use App\Models\Hr\Qualification;
 use App\Models\Platform\{Holiday, User};
 use App\Models\Schedule\{CoverageRequirement, DutyPlan, ScheduledShift, ShiftType};
+use App\Services\Compliance\ShiftComplianceService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\WithOrganization;
 use Tests\TestCase;
@@ -23,6 +24,8 @@ use Tests\TestCase;
 class ComplianceTest extends TestCase {
     use RefreshDatabase;
     use WithOrganization;
+
+    private User $restUser;
 
     protected function setUp(): void {
         parent::setUp();
@@ -179,6 +182,51 @@ class ComplianceTest extends TestCase {
         $this->actingAs($admin)
             ->postJson(route('schedule.shifts.store'), $this->payload($u))
             ->assertStatus(422);
+    }
+
+    /** In der Nacht der Zeitumstellung zählen echte Stunden, nicht die Uhr (MVP-1967). */
+    public function test_rest_period_and_hours_count_real_hours_when_the_clock_changes(): void {
+        $this->organization->forceFill(['timezone' => 'Europe/Berlin'])->save();
+        $this->setMode('block');
+        $service = app(ShiftComplianceService::class);
+        $codes = function (string $date, string $start, string $end) use ($service): array {
+            $shift = new ScheduledShift;
+            $shift->forceFill(['organization_id' => $this->organization->id, 'user_id' => $this->restUser->id, 'date' => $date, 'start_time' => $start, 'end_time' => $end]);
+
+            return array_column($service->check($shift, $this->organization->fresh())->violations, 'code');
+        };
+        $this->restUser = $this->orgUser();
+        foreach (['2027-03-27' => '21:00', '2027-10-30' => '21:30', '2027-06-12' => '21:00'] as $date => $end) {
+            ScheduledShift::factory()->create(['organization_id' => $this->organization->id, 'user_id' => $this->restUser->id, 'date' => $date, 'start_time' => '13:00', 'end_time' => $end]);
+        }
+
+        // 28.03.2027: 21 bis 8 Uhr sind 10 Stunden. 31.10.2027: 21:30 bis 8 Uhr sind 11,5. Im Juni sind 21 bis 8 Uhr 11.
+        $this->assertContains('rest_period', $codes('2027-03-28', '08:00', '12:00'));
+        $this->assertNotContains('rest_period', $codes('2027-03-28', '09:00', '12:00'));
+        $this->assertNotContains('rest_period', $codes('2027-10-31', '08:00', '12:00'));
+        $this->assertNotContains('rest_period', $codes('2027-06-13', '08:00', '12:00'));
+
+        // Nachtschicht 21 bis 7:30 Uhr: im Frühjahr 9,5 Stunden, im Herbst 11,5, sonst 10,5 (Grenze 10).
+        $this->restUser = $this->orgUser();
+        $this->assertNotContains('max_daily_hours', $codes('2027-03-27', '21:00', '07:30'));
+        $this->assertContains('max_daily_hours', $codes('2027-10-30', '21:00', '07:30'));
+        $this->assertContains('max_daily_hours', $codes('2027-10-30', '22:00', '07:15'));
+        $this->assertNotContains('max_daily_hours', $codes('2027-06-12', '22:00', '07:15'));
+    }
+
+    /** Es zählt die Zeitzone der Organisation, nicht die der Person, die plant. */
+    public function test_the_zone_of_the_organization_counts(): void {
+        $this->organization->forceFill(['timezone' => 'Europe/Berlin'])->save();
+        $this->setMode('block');
+        $this->restUser = $this->orgUser();
+        $planner = $this->orgAdmin();
+        $planner->setPreference('timezone', 'America/New_York');
+        $this->actingAs($planner);
+        ScheduledShift::factory()->create(['organization_id' => $this->organization->id, 'user_id' => $this->restUser->id, 'date' => '2027-03-27', 'start_time' => '13:00', 'end_time' => '21:00']);
+        $shift = new ScheduledShift;
+        $shift->forceFill(['organization_id' => $this->organization->id, 'user_id' => $this->restUser->id, 'date' => '2027-03-28', 'start_time' => '08:00', 'end_time' => '12:00']);
+
+        $this->assertContains('rest_period', array_column(app(ShiftComplianceService::class)->check($shift, $this->organization->fresh())->violations, 'code'));
     }
 
     public function test_max_daily_hours_rule_detects_overload(): void {

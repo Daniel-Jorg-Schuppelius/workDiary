@@ -43,14 +43,9 @@
             @endif
             <span class="text-sm text-base-content/70">{{ $entry->user?->name ?? '—' }}</span>
         </div>
-        <p class="text-base leading-relaxed text-base-content wrap-break-word">
-            @php($snippet = \CommonToolkit\Helper\Data\StringHelper::truncate($entry->content, 240))
-            @if ($needle !== '')
-                {!! preg_replace('/(' . preg_quote($needle, '/') . ')/i', '<mark class="bg-warning/40 px-0.5 rounded">$1</mark>', e($snippet)) !!}
-            @else
-                {{ $snippet }}
-            @endif
-        </p>
+        {{-- Titel und Text sieht jeder in der Liste; den Kunden nur, wer den Auftrag öffnen darf (MVP-1968). --}}
+        <h3 class="text-base font-semibold text-base-content wrap-break-word"><span class="font-normal text-muted tabular-nums">#{{ $entry->id }}</span> <x-highlight :text="$entry->title" :needle="$needle" /></h3>
+        <p class="text-base leading-relaxed text-base-content wrap-break-word"><x-highlight :text="\CommonToolkit\Helper\Data\StringHelper::truncate((string) $entry->content, 240)" :needle="$needle" /></p>
         @if ($entry->tags->isNotEmpty())
             <div class="mt-2 flex flex-wrap gap-1">
                 @foreach ($entry->tags as $tag)
@@ -59,6 +54,9 @@
             </div>
         @endif
         <div class="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm text-base-content/65">
+            @if ($entry->customer !== null && Gate::allows('view', $entry))
+                <span class="inline-flex min-w-0 items-center gap-1"><x-icon name="apartment" class="text-sm" /><span class="min-w-0 wrap-break-word"><x-highlight :text="$entry->customer->name" :needle="$needle" /></span></span>
+            @endif
             @switch($entry->mode)
                 @case(\App\Enums\Diary\Mode::Deadline)
                     @if ($entry->due_date)<span>{{ __('Fällig bis') }} {{ $entry->due_date->fdate() }}</span>@endif

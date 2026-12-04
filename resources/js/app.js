@@ -30,6 +30,7 @@ import { initSubmitBusy } from "./submit-busy.js";
 import { __ } from "./i18n.js";
 import { clearHtml, html, setHtml, safeUrl, sameOriginPath, trustedServerHtml } from "./lib/html.js";
 import { postJson, request } from "./lib/http.js";
+import { shiftedEnd } from "./lib/range-shift.js";
 import { toMinutes } from "./lib/time.js";
 import {
     DRAG_MEDIA_QUERY,
@@ -820,10 +821,9 @@ document.addEventListener("click", (event) => {
         });
     };
 
-    // Date-Range Linking: "Bis" darf nicht vor "Von" liegen. Wirkt sowohl
-    // auf native Inputs (min/max-Constraint) als auch auf Flatpickr-
-    // Instanzen (minDate/maxDate). Beim Setzen von "Von" wird "Bis" auch
-    // korrigiert, falls es jetzt davor liegen würde.
+    // Date-Range Linking: "Bis" darf nicht vor "Von" liegen (native Inputs
+    // und Flatpickr). "Von" ist frei: Überholt es "Bis", wandert "Bis" um
+    // dieselbe Dauer mit (MVP-1970).
     /** @param {ParentNode} root */
     const bindRangeLinks = (root) => {
         if (!root) return;
@@ -834,41 +834,31 @@ document.addEventListener("click", (event) => {
             const toInput = /** @type {HTMLInputElement | null} */ (wrap.querySelector("[data-range-to]"));
             if (!fromInput || !toInput) return;
 
+            let previousFrom = fromInput.value;
             const syncFromChanged = () => {
                 const v = fromInput.value;
+                const end = shiftedEnd(previousFrom, v, toInput.value);
+                if (v) previousFrom = v;
                 if (toInput._flatpickr) {
                     toInput._flatpickr.set("minDate", v || null);
                 }
                 if (v) toInput.setAttribute("min", v);
                 else toInput.removeAttribute("min");
-                if (v && toInput.value && toInput.value < v) {
+                if (end !== toInput.value) {
                     if (toInput._flatpickr) {
-                        toInput._flatpickr.setDate(v, true);
+                        toInput._flatpickr.setDate(end, true);
                     } else {
-                        toInput.value = v;
+                        toInput.value = end;
                     }
                 }
-            };
-            const syncToChanged = () => {
-                const v = toInput.value;
-                if (fromInput._flatpickr) {
-                    fromInput._flatpickr.set("maxDate", v || null);
-                }
-                if (v) fromInput.setAttribute("max", v);
-                else fromInput.removeAttribute("max");
             };
 
             fromInput.addEventListener("change", syncFromChanged);
             fromInput.addEventListener("input", syncFromChanged);
-            toInput.addEventListener("change", syncToChanged);
-            toInput.addEventListener("input", syncToChanged);
 
             // Initial sync, falls bereits Werte vorhanden sind oder
             // Flatpickr nach diesem Handler initialisiert wird.
-            queueMicrotask(() => {
-                syncFromChanged();
-                syncToChanged();
-            });
+            queueMicrotask(syncFromChanged);
         });
     };
     if (document.readyState === "loading") {

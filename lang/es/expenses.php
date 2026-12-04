@@ -26,6 +26,12 @@ return [
         'without_overnight' => 'Sin pernoctación',
         'without_overnight_note' => 'Sin pernoctación se aplica el cálculo más favorable: cada día por separado o los dos días juntos (§ 9 ap. 4a frase 3 EStG, circular BMF del 25.11.2020, n.º 47). Si solo uno de los dos días tiene tarifa, las comidas de ambos días la reducen.',
         'not_stated' => 'Sin indicar',
+        'limit' => [
+            'until' => 'hasta el :date',
+            'not_running' => 'no corre',
+            'late' => '{1} El plazo de tres meses para «:location» duró del :from al :until. Un día de este viaje es posterior; para él ya no hay dieta exenta de impuestos.|[2,*] El plazo de tres meses para «:location» duró del :from al :until. :count días de este viaje son posteriores; para ellos ya no hay dieta exenta de impuestos.',
+        ],
+        'cancel_blocked' => 'El gasto de este viaje ya está aprobado, reembolsado, facturado o corregido. Por eso el viaje ya no se puede anular.',
         'nothing_due' => 'Este viaje no da derecho a dieta. No se puede enviar como gasto.',
     ],
     'receipt' => [

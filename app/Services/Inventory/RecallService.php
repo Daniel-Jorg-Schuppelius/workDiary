@@ -190,11 +190,21 @@ final class RecallService {
         }, DeadlockRetry::ATTEMPTS);
     }
 
-    /** Abbrechen hebt die Sperren dieses Rückrufs auf und stellt den Status davor her; andere Sperren bleiben. */
+    /** Abbrechen hebt die Sperren dieses Rückrufs auf und stellt den Status davor her; hält ein anderer Rückruf das Stück, geht die Sperre an ihn über (MVP-1966). */
     public function cancel(Recall $recall, User $actor): Recall {
         return DB::transaction(function () use ($recall, $actor): Recall {
             $this->lockAndRefresh($recall);
             $this->assertStatusTransition($recall->status, RecallStatus::Cancelled);
+            // Lesend gesperrt: Wird der andere gerade auch abgebrochen, bliebe das Stück sonst an ihm gesperrt.
+            $others = Recall::query()
+                ->where('organization_id', $recall->organization_id)
+                ->whereKeyNot($recall->id)
+                ->where('is_blocking_stock', true)
+                ->whereIn('status', [RecallStatus::Active->value, RecallStatus::Completed->value])
+                ->orderBy('id')
+                ->sharedLock()
+                ->get();
+            $causes = [];
             StockSerial::query()
                 ->where('organization_id', $recall->organization_id)
                 ->where('status', SerialStatus::Blocked->value)
@@ -202,11 +212,34 @@ final class RecallService {
                 ->orderBy('id')
                 ->lockForUpdate()
                 ->get()
-                ->each(fn (StockSerial $serial) => $this->serials->unblock($serial));
+                ->each(function (StockSerial $serial) use ($others, &$causes): void {
+                    $holder = $others->first(function (Recall $other) use ($serial, &$causes): bool {
+                        $causes[$other->id] ??= $this->components->causes($other);
+
+                        return $this->holds($other, $serial, $causes[$other->id]);
+                    });
+                    $holder instanceof Recall ? $this->serials->changeBlockReason($serial, $this->blockReason($holder)) : $this->serials->unblock($serial);
+                });
             $recall->forceFill(['status' => RecallStatus::Cancelled->value, 'completed_at' => now(), 'updated_by' => $actor->id])->save();
 
             return $recall;
         }, DeadlockRetry::ATTEMPTS);
+    }
+
+    /**
+     * Fällt das Stück in die Eingrenzung des Rückrufs, selbst oder über ein verbautes Bauteil?
+     *
+     * @param array<int, list<array{part: string, serials: list<string>, order: string, certain: bool}>> $causes
+     */
+    private function holds(Recall $recall, StockSerial $serial, array $causes): bool {
+        if ((int) $serial->article_variant_id !== (int) $recall->article_variant_id) {
+            return isset($causes[(int) $serial->manufacturing_order_id]);
+        }
+        $orders = array_map(intval(...), array_values(array_filter((array) $recall->manufacturing_order_ids)));
+        $serials = array_map(strval(...), array_values(array_filter((array) $recall->serial_numbers)));
+
+        return ($orders === [] || in_array((int) $serial->manufacturing_order_id, $orders, true))
+            && ($serials === [] || in_array((string) $serial->serial_no, $serials, true));
     }
 
     public function setItemStatus(RecallItem $item, RecallItemStatus $to, User $actor, ?string $note = null): RecallItem {

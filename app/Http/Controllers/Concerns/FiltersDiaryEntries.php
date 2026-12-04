@@ -140,9 +140,9 @@ trait FiltersDiaryEntries {
      * @return array<int,string>
      */
     protected function diaryListColumns(): array {
-        // user_id und assigned_user_id braucht die Karte für can('view').
+        // organization_id, user_id, assigned_user_id und reviewer_user_id braucht die Karte für can('view').
         // period_key: Spalte „Periode“ (Feature 198).
-        return ['id', 'user_id', 'assigned_user_id', 'content', 'status', 'is_archived', 'start_at', 'end_at', 'created_at',
+        return ['id', 'organization_id', 'user_id', 'assigned_user_id', 'reviewer_user_id', 'customer_id', 'title', 'content', 'status', 'is_archived', 'start_at', 'end_at', 'created_at',
             'mode', 'due_date', 'window_start_date', 'window_end_date', 'location_mode', 'period_key'];
     }
 }

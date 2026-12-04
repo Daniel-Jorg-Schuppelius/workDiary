@@ -1,7 +1,7 @@
 ---
 title: "Fahrten, Spesen & Pauschalen"
 topic: travel-expenses.manage
-version: 8
+version: 9
 keywords:
     - Reisekostenabrechnung
     - Spesenabrechnung
@@ -97,6 +97,21 @@ Satz. Beim Umstellen bleiben die Mahlzeiten erhalten.
 noch ein Entwurf, fragt das Formular beim nächsten Bearbeiten. Eingereichte Reisen
 bleiben, wie sie sind. Auch eine Reise, die aus einer Fahrt entsteht, hat zuerst keine
 Angabe: Ergänzen Sie sie im Dialog, der sich dann öffnet.
+
+## Dreimonatsfrist
+
+Für dieselbe Tätigkeitsstätte gibt es die steuerfreie Pauschale nur drei Monate lang.
+Die Kachel **3-Monats-Regel** nennt den letzten Tag.
+
+- Die Frist beginnt erst in einer Woche, in der Sie an mindestens drei Tagen dort waren.
+  Bei höchstens zwei Tagen je Woche läuft sie nicht.
+- Vier volle Wochen ohne einen Tag dort beginnen sie neu. Der Grund der Pause ist egal.
+- WorkDiary warnt, wenn Tage der Reise nach dem Ende liegen. Gesperrt wird nichts.
+
+## Reise stornieren
+
+Stornieren Sie eine eingereichte Reise, wird ihre offene Spese mit storniert. Ist die
+Spese schon genehmigt, erstattet, abgerechnet oder korrigiert, bleibt die Reise bestehen.
 
 ## Belegpflicht
 

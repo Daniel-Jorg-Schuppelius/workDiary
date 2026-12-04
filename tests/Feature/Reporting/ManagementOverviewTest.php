@@ -20,7 +20,7 @@ use App\Models\Sales\Lead;
 use App\Models\Survey\{Survey, SurveyAnswer, SurveyQuestion, SurveyResponse};
 use App\Services\Reporting\ManagementOverviewService;
 use App\Services\Sales\LeadReport;
-use Carbon\CarbonImmutable;
+use App\Support\Tz;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 use Spatie\Permission\PermissionRegistrar;
@@ -50,7 +50,7 @@ class ManagementOverviewTest extends TestCase {
     /** @return array<string, list<array{label: string, value: string}>> */
     private function overview(User $viewer): array {
         app(PermissionRegistrar::class)->setPermissionsTeamId($this->organization->id);
-        $now = CarbonImmutable::now();
+        $now = Tz::today();
         $groups = app(ManagementOverviewService::class)->build($viewer, $this->organization, $now->startOfMonth(), $now);
 
         return array_map(static fn (array $kpis): array => array_map(static fn ($k): array => ['label' => $k->label, 'value' => $k->value], $kpis), $groups);
@@ -65,7 +65,7 @@ class ManagementOverviewTest extends TestCase {
             $response = SurveyResponse::query()->create(['organization_id' => $this->organization->id, 'survey_id' => $survey->id, 'context_kind' => 'manual']);
             SurveyAnswer::query()->create(['organization_id' => $this->organization->id, 'survey_response_id' => $response->id, 'survey_question_id' => $question->id, 'value_int' => $score]);
         }
-        $now = CarbonImmutable::now();
+        $now = Tz::today();
 
         $groups = $this->overview($this->admin);
 

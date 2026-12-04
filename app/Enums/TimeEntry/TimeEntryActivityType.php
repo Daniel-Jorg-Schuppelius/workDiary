@@ -30,4 +30,13 @@ enum TimeEntryActivityType: string implements HasLabel {
     public function label(): string {
         return (string) __('time_entry.activity_type.' . $this->value);
     }
+
+    /**
+     * Tätigkeitstypen, die eine Buchung ohne Projekt annimmt (Verwaltungszeit, Zeitkorrektur).
+     *
+     * @return list<self>
+     */
+    public static function withoutProject(): array {
+        return [self::Admin, self::Meeting, self::Training, self::Internal, self::Travel, self::Break_, self::Other];
+    }
 }

@@ -20,7 +20,7 @@ use App\Models\Platform\{Organization, User};
 use App\Models\Supplier\Supplier;
 use App\Models\Time\MonthClosure;
 use App\Services\Timeline\ActivityFeedService;
-use Carbon\CarbonImmutable;
+use App\Support\Tz;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Tests\Concerns\WithOrganization;
@@ -98,7 +98,7 @@ class ActivityFeedTest extends TestCase {
         Supplier::factory()->create(['organization_id' => $this->organization->id]);
         $foreign = Organization::factory()->create();
         Customer::factory()->create(['organization_id' => $foreign->id]);
-        $now = CarbonImmutable::now();
+        $now = Tz::today();
 
         $all = app(ActivityFeedService::class)->global((int) $this->organization->id, $now->subDay(), $now);
         $customers = app(ActivityFeedService::class)->global((int) $this->organization->id, $now->subDay(), $now, Customer::class);
@@ -115,7 +115,7 @@ class ActivityFeedTest extends TestCase {
     public function test_global_feed_filters_by_event_and_business_events(): void {
         $customer = Customer::factory()->create(['organization_id' => $this->organization->id, 'name' => 'Zephyr Ereignis']);
         $customer->audit('customer.zephyrChecked', ['by' => 'test']);
-        $now = CarbonImmutable::now();
+        $now = Tz::today();
         $feed = app(ActivityFeedService::class);
 
         $created = $feed->global((int) $this->organization->id, $now->subDay(), $now, Customer::class, event: 'created')['items'];

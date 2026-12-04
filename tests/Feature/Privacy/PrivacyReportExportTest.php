@@ -12,6 +12,7 @@ namespace Tests\Feature\Privacy;
 
 use App\Models\Audit\AuditLog;
 use App\Models\Platform\User;
+use App\Support\Tz;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -46,7 +47,7 @@ class PrivacyReportExportTest extends TestCase {
 
         $disposition = (string) $response->headers->get('Content-Disposition');
         $this->assertStringContainsString(
-            sprintf('datenschutzbericht-%d-%s.pdf', $admin->organization_id, now()->format('Y-m-d')),
+            sprintf('datenschutzbericht-%d-%s.pdf', $admin->organization_id, Tz::today()->format('Y-m-d')),
             $disposition,
         );
     }

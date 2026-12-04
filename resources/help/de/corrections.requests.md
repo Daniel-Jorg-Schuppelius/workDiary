@@ -1,7 +1,7 @@
 ---
 title: "Zeitkorrekturen"
 topic: corrections.requests
-version: 3
+version: 4
 keywords:
     - Korrekturantrag
     - Stempelung nachtragen
@@ -37,11 +37,20 @@ Korrekturen werden stets als manuelle Erfassung gekennzeichnet, damit
 Änderung und Begründung nachvollziehbar bleiben. Entwürfe und eingereichte
 Anträge lassen sich zurückziehen.
 
-**Auftrag ändern:** Wählen Sie im Antrag unter **Betroffener Eintrag** eine
-Zeitbuchung mit Projekt, erscheint das Feld **Auftrag ändern** mit den
-Aufträgen dieses Projekts. Damit hängen Sie die Buchung an einen anderen
-Auftrag oder lösen sie mit **— ohne Auftrag —**; nach dem Anwenden steht die
-Zeit am neuen Auftrag.
+## Antrag ausfüllen
+
+1. Wählen Sie das **Bezugsdatum** und schreiben Sie eine kurze Begründung.
+2. Wählen Sie die Aktion: **Anlegen**, **Ändern** oder **Löschen** — und ob es um eine Zeitbuchung oder eine Anwesenheit geht.
+3. Bei **Ändern** und **Löschen** wählen Sie unter **Betroffener Eintrag** den Eintrag des Tages. Beim Ändern stehen seine aktuellen Werte schon in den Feldern. Gespeichert wird nur, was Sie ändern.
+4. Mit **Änderung hinzufügen** nehmen Sie weitere Einträge in denselben Antrag auf.
+
+**Uhrzeiten** geben Sie so ein, wie sie auf der Uhr standen. Ist das Ende kleiner als der Beginn, zählt der Folgetag. Stellen Sie den Antrag für eine Person in einer anderen Zeitzone, gilt deren Ortszeit; der Dialog weist darauf hin.
+
+**Zeitbuchung:** Geben Sie Beginn und Ende an oder lassen Sie beide leer und tragen Sie die Dauer ein. Zur Wahl stehen aktive Projekte mit ihren offenen Aufgaben. Das Feld **Auftrag** zeigt die Aufträge des Projekts; mit **— ohne Auftrag —** lösen Sie die Buchung davon.
+
+**Anwesenheit:** Beim Anlegen brauchen Sie Beginn und Ende. Die Dauer und die gesetzliche Mindestpause rechnet das Programm beim Anwenden neu.
+
+Passt eine Angabe nicht, steht der Grund am Feld. Ihre Eingaben bleiben stehen.
 
 ## Angepasste Stempelungen
 

@@ -14,8 +14,8 @@ namespace Tests\Feature\Expense;
 
 use App\Enums\Expense\{PerDiemDayKind, PerDiemTripStatus};
 use App\Models\Platform\User;
-use App\Models\Travel\{PerDiemDay, PerDiemTrip, TravelLog};
-use App\Services\Expense\{PerDiemEligibilityChecker, PerDiemTripService};
+use App\Models\Travel\{Expense, PerDiemDay, PerDiemTrip, TravelLog};
+use App\Services\Expense\PerDiemTripService;
 use Carbon\CarbonImmutable;
 use Database\Seeders\PerDiemRateSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -231,11 +231,35 @@ final class PerDiemOvernightTest extends TestCase {
         $service = app(PerDiemTripService::class);
         $expense = $service->convertToExpense($this->trip('2027-07-12 20:00', '2027-07-13 06:00', false));
         $this->assertSame('14.00', $expense->amount_gross->getAmount());
-        $this->assertSame('2027-07-12', $expense->date->toDateString());
+        $this->assertSame('2027-07-13', $expense->date->toDateString(), 'der Tag mit dem Satz');
+        $this->assertSame('2028-01-01', $service->convertToExpense($this->trip('2027-12-31 23:00', '2028-01-01 09:00', false))->date->toDateString());
+        $this->assertSame('2027-07-12', $service->convertToExpense($this->trip('2027-07-12 20:00', '2027-07-13 06:00', true))->date->toDateString());
 
         $short = $this->trip('2027-07-12 22:00', '2027-07-13 05:00', false);
         $this->actingAs($this->user)->post(route('per-diem-trips.convert', $short))->assertSessionHasErrors('status');
         $this->assertSame(PerDiemTripStatus::Draft, $short->fresh()->status);
+    }
+
+    /** Ein zweiter Klick mit altem Stand legt keine zweite Auslage an; eine stornierte Reise lässt sich nicht einreichen. */
+    public function test_a_stale_window_creates_no_second_expense(): void {
+        $service = app(PerDiemTripService::class);
+        $trip = $this->trip('2027-07-12 20:00', '2027-07-13 06:00', false);
+        $stale = $trip->fresh();
+        $first = $service->convertToExpense($trip);
+
+        $this->assertSame($first->id, $service->convertToExpense($stale)->id);
+        $this->assertSame(1, Expense::query()->count());
+
+        $cancelled = $this->trip('2027-07-14 08:00', '2027-07-14 18:00', null);
+        $stale = $cancelled->fresh();
+        $service->cancel($cancelled);
+        try {
+            $service->convertToExpense($stale);
+            $this->fail('Die stornierte Reise hätte abgewiesen werden müssen.');
+        } catch (ValidationException $e) {
+            $this->assertArrayHasKey('status', $e->errors());
+        }
+        $this->assertSame(1, Expense::query()->count());
     }
 
     /** Eingereichte Reisen ohne Angabe bleiben, wie sie sind. */
@@ -253,15 +277,6 @@ final class PerDiemOvernightTest extends TestCase {
         $this->assertNull($trip->fresh()->is_overnight);
         $this->assertSame([14.0, 14.0], $this->amounts($trip->fresh()));
         $this->actingAs($this->user)->get(route('per-diem-trips.show', $trip->fresh()))->assertOk()->assertDontSee(__('expenses.per_diem.overnight_open'));
-    }
-
-    /** Dreimonatsfrist: eine Nacht ohne Übernachtung ist ein Tag, eine ohne Satz keiner. */
-    public function test_the_three_month_limit_counts_paid_days(): void {
-        $this->trip('2027-06-07 20:00', '2027-06-08 06:00', false);
-        $this->trip('2027-06-09 22:00', '2027-06-10 05:00', false);
-        $this->trip('2027-06-14 20:00', '2027-06-15 06:00', true);
-
-        $this->assertSame(3, app(PerDiemEligibilityChecker::class)->check($this->trip('2027-06-21 08:00', '2027-06-21 18:00', null))['used_days']);
     }
 
     /** @return list<float> */

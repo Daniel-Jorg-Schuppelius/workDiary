@@ -17,6 +17,7 @@ use App\Models\Platform\{Organization, User};
 use App\Models\Whistleblowing\{Attachment, CaseAssignment, CaseEvent, Portal, WhistleblowingCase};
 use App\Notifications\Whistleblowing\WhistleblowingDeadlineNotification;
 use App\Services\Whistleblowing\{ReporterCredentialService, WhistleblowingCaseWorkflowService, WhistleblowingPermissions};
+use App\Support\Tz;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\{Notification, Storage};
@@ -319,7 +320,7 @@ class CaseWorkCompletionTest extends TestCase {
         $this->actingAs($handler)->get(route('whistleblowing.internal.index', ['deadline' => 'overdue']))
             ->assertOk()->assertSee($overdue->case_number)->assertDontSee($mine->case_number);
 
-        $this->actingAs($handler)->get(route('whistleblowing.internal.index', ['from' => now()->addDay()->toDateString()]))
+        $this->actingAs($handler)->get(route('whistleblowing.internal.index', ['from' => Tz::today()->addDay()->toDateString()]))
             ->assertOk()->assertDontSee($mine->case_number);
     }
 

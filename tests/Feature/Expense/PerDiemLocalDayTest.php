@@ -166,22 +166,20 @@ final class PerDiemLocalDayTest extends TestCase {
         $this->assertSame('2027-07-14 16:00:00', $trip->fresh()->ended_at->format('Y-m-d H:i:s'));
     }
 
-    /** Dreimonatsfrist: Unterbrechung und Vorreisen nach Kalendertagen der Person. */
+    /** Dreimonatsfrist: Unterbrechung nach Kalendertagen der Person. */
     public function test_the_interruption_counts_local_days(): void {
-        $check = function (string $from, string $to): int {
+        $check = function (string $from, string $to): ?string {
             $trip = $this->trip($from, $to);
-            $days = app(PerDiemEligibilityChecker::class)->check($trip)['used_days'];
+            $start = app(PerDiemEligibilityChecker::class)->check($trip)['starts_on']?->toDateString();
             $trip->delete();
 
-            return $days;
+            return $start;
         };
-        $first = $this->trip('2027-05-31 08:00', '2027-06-02 00:30');
-        app(PerDiemTripService::class)->rebuildDays($first);
-        $this->assertCount(3, $first->fresh()->days);
+        $this->trip('2027-05-31 08:00', '2027-06-02 00:30');
 
-        // Ende am 02.06. um 00:30 Uhr (in UTC noch der 01.06.): bis zum 29.06. sind es 27 Tage, bis zum 30.06. sind es 28.
-        $this->assertSame(3, $check('2027-06-29 00:30', '2027-06-29 10:00'));
-        $this->assertSame(0, $check('2027-06-30 00:30', '2027-06-30 10:00'));
+        // Ende am 02.06. um 00:30 Uhr (in UTC noch der 01.06.): bis zum 30.06. liegen 27 Tage dazwischen, bis zum 01.07. sind es 28.
+        $this->assertSame('2027-05-31', $check('2027-06-30 00:30', '2027-06-30 10:00'));
+        $this->assertNull($check('2027-07-01 00:30', '2027-07-01 10:00'));
     }
 
     private function fromLog(string $day, ?string $from, ?string $to): PerDiemTrip {

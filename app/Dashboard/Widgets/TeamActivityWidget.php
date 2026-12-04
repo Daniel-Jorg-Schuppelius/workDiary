@@ -17,8 +17,7 @@ use App\Enums\Dashboard\{WidgetGroup, WidgetWidth};
 use App\Models\Audit\AuditLog;
 use App\Models\Platform\User;
 use App\Services\Timeline\ActivityFeedService;
-use App\Support\OrganizationContext;
-use Carbon\CarbonImmutable;
+use App\Support\{OrganizationContext, Tz};
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Gate;
 
@@ -64,10 +63,10 @@ class TeamActivityWidget extends Widget {
     }
 
     public function render(User $user): View|string {
-        $now = CarbonImmutable::now();
+        $today = Tz::today(); // Tage der Organisation: Mit dem UTC-Tag fehlte nachts alles seit Mitternacht (MVP-1974).
 
         return view('dashboard.widgets.team-activity', [
-            'items' => $this->feed->global((int) (OrganizationContext::currentId() ?? $user->organization_id), $now->subDays(self::DAYS), $now, limit: 8)['items'],
+            'items' => $this->feed->global((int) (OrganizationContext::currentId() ?? $user->organization_id), $today->subDays(self::DAYS), $today, limit: 8)['items'],
         ]);
     }
 }

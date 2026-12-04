@@ -16,6 +16,7 @@ use App\Models\Customer\Customer;
 use App\Models\Learning\{LearningAssignment, LearningCourse, LearningCourseCategory, LearningEnrollment, LearningSubmission, LearningUnit};
 use App\Models\Platform\User;
 use App\Services\Learning\{LearningAccessService, LearningAssignmentService, LearningCoursePortabilityService, LearningCourseService, LearningEnrollmentService};
+use App\Support\Tz;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\{Carbon, Str};
@@ -92,7 +93,7 @@ class LearningCourseOptionsTest extends TestCase {
         $this->actingAs($learner)
             ->get(route('learning.my.show', $enrollment))
             ->assertOk()
-            ->assertSee(__('learning.badge.available_from', ['date' => now()->addDays(3)->translatedFormat('d.m.Y')]))
+            ->assertSee(__('learning.badge.available_from', ['date' => Tz::today()->addDays(3)->translatedFormat('d.m.Y')]))
             ->assertDontSee('Feuer braucht Sauerstoff.');
 
         $this->actingAs($learner)
@@ -108,7 +109,7 @@ class LearningCourseOptionsTest extends TestCase {
     }
 
     public function test_freischaltplan_mit_datum_sperrt_auch_den_offline_sync(): void {
-        [$course, $unit] = $this->course([], ['release_rule' => ['at' => now()->addDay()->toDateString()]]);
+        [$course, $unit] = $this->course([], ['release_rule' => ['at' => Tz::today()->addDay()->toDateString()]]);
         $learner = $this->learner();
         $enrollment = app(LearningEnrollmentService::class)->enroll($course, $learner);
 

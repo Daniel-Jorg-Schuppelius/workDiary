@@ -303,6 +303,19 @@ class SerialService {
         });
     }
 
+    /** Die Sperre bleibt, ihr Grund wechselt (ein anderer Rückruf hält das Stück). */
+    public function changeBlockReason(StockSerial $serial, string $reason): StockSerial {
+        return DB::transaction(function () use ($serial, $reason): StockSerial {
+            $this->lockAndRefresh($serial);
+            if ($serial->status !== SerialStatus::Blocked) {
+                throw new RuntimeException((string) __('inventory.serial.error.not_blocked', ['serial' => $serial->serial_no, 'status' => $serial->status->label()]));
+            }
+            $serial->forceFill(['blocked_reason' => $reason])->save();
+
+            return $serial;
+        });
+    }
+
     /** Hebt die Sperre auf und stellt den Status her, der dahinter steht (MVP-1903). */
     public function unblock(StockSerial $serial): StockSerial {
         return DB::transaction(function () use ($serial): StockSerial {

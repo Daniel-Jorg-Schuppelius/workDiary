@@ -58,7 +58,7 @@
                         :value="\CommonToolkit\Helper\Data\NumberHelper::toGermanFormat((float) $trip->totalAmount(), 2, withThousandsSeparator: true) . ' €'" tone="success" />
             <x-kpi-tile :label="__('Land')" :value="$trip->country" />
             <x-kpi-tile :label="__('3-Monats-Regel')"
-                        :value="$eligibility['used_days'] . ' / ' . $eligibility['limit_days']"
+                        :value="$eligibility['ends_on'] !== null ? __('expenses.per_diem.limit.until', ['date' => $eligibility['ends_on']->fdate()]) : __('expenses.per_diem.limit.not_running')"
                         :tone="$eligibility['eligible'] ? 'success' : 'error'" />
         </div>
 

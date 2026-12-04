@@ -9,17 +9,45 @@
  */
 
 return [
-    // Auftrag einer Zeitbuchung per Korrekturantrag ändern (MVP-1552).
+    // Auftrag einer Zeitbuchung im Korrekturantrag (MVP-1552).
     'order' => [
-        'label' => 'Auftrag ändern',
-        'unchanged' => '— unverändert —',
         'none' => '— ohne Auftrag —',
         'current' => 'aktuell',
     ],
     // Feldnamen der Ansicht, wo der allgemeine Feldname etwas anderes sagt.
     'field' => [
+        'activity_type' => 'Tätigkeitstyp',
         'diary_entry_id' => 'Auftrag',
         'source' => 'Herkunft',
+    ],
+    // Änderungen des Antrags als Formularfelder (MVP-1973).
+    'items' => [
+        'title' => 'Änderungen',
+        'count' => 'Änderungen (:n)',
+        'add' => 'Änderung hinzufügen',
+        'remove' => 'Änderung entfernen',
+        'intro' => 'Wählen Sie, was zu korrigieren ist. Beim Ändern stehen die aktuellen Werte schon in den Feldern; gespeichert wird nur, was Sie ändern.',
+        'kind' => 'Art des Eintrags',
+        'no_targets' => 'An diesem Tag gibt es keinen Eintrag.',
+        'end_date' => 'Ende am',
+        'duration' => 'Dauer in Minuten (ohne Uhrzeiten)',
+        'no_project' => '— ohne Projekt —',
+        'billable_default' => 'Vorgabe des Projekts',
+        'zone_note' => 'Uhrzeiten in der Ortszeit von :name (:zone).',
+    ],
+    'error' => [
+        'no_items' => 'Ein Korrekturantrag braucht mindestens eine Änderung.',
+        'no_change' => 'Sie haben nichts geändert.',
+        'target_required' => 'Bitte wählen Sie den Eintrag.',
+        'target_missing' => 'Diesen Eintrag gibt es für die gewählte Person nicht.',
+        'times_or_duration' => 'Geben Sie Beginn und Ende oder eine Dauer an.',
+        'no_such_time' => 'Diese Uhrzeit gibt es an dem Tag nicht (Zeitumstellung).',
+        'not_available' => 'Diese Auswahl ist bei „:field“ nicht möglich.',
+        'foreign_owner' => 'Korrekturen gelten nur für die betroffene Person.',
+        'foreign_reference' => '„:field“ verweist auf einen unbekannten Datensatz.',
+        'field_not_allowed' => 'Das Feld „:field“ lässt sich per Korrektur nicht ändern.',
+        'field_missing' => 'Das Feld „:field“ fehlt.',
+        'invalid_action' => 'Ungültige Aktion „:action“.',
     ],
     // Eigene Stempelung korrigieren, auch offline (MVP-1595).
     'attendance' => [

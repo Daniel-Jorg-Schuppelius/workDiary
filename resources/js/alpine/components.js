@@ -9,6 +9,7 @@ import { clearHtml, setHtml, trustedServerHtml } from "../lib/html.js";
 import { getJson, patchJson, postForm, postJson, request } from "../lib/http.js";
 import { __ } from "../i18n.js";
 import { ADDRESS_FIELDS, ADDRESS_INPUT_NAMES, customerAddressFromDataset, mergePrefill } from "../lib/option-prefill.js";
+import { adoptTargets, candidateFor, errorFor, errorKey, fillFields, projectSwitched, showsFields } from "../lib/correction-items.js";
 import { SaveQueue, isAnswered, isVisible, parseFieldName, progressText, sectionProgress } from "../lib/field-form.js";
 
 /**
@@ -2089,89 +2090,184 @@ export function registerAlpineComponents(Alpine) {
         },
     }));
 
-    // Zeitkorrektur-Antrag: Positionen wie „repeater“, das Ziel wählt man aus den
-    // Buchungen/Anwesenheiten des Bezugstags statt über eine interne ID. Lädt neu,
-    // wenn Bezugsdatum oder Mitarbeiter:in im Dialog wechseln.
-    /**
-     * Zeile aus time-approval/correction/_form_dialog ($itemTemplate).
-     * @typedef {Object} CorrectionItem
-     * @property {string} target_type Morph-Alias, Schlüssel in candidates
-     * @property {string} target_id
-     * @property {string} action
-     * @property {string} before
-     * @property {string} after
-     * @property {string} [diary_entry] Sqid des neuen Auftrags, "-" = ohne Auftrag, leer = unverändert
-     */
-    /**
-     * @typedef {Object} CorrectionCandidate
-     * @property {string} id
-     * @property {string} label
-     * @property {string} [order] Sqid des aktuellen Auftrags
-     * @property {Array<{id: string, label: string}>} [orders] Aufträge des Projekts
-     */
+    // Zeitkorrektur-Antrag (MVP-1973): Der Eintrag kommt aus den Buchungen/Anwesenheiten
+    // des Bezugstags, seine heutigen Werte füllen die Felder. Lädt neu, wenn Bezugsdatum
+    // oder Mitarbeiter:in im Dialog wechseln. Entscheidungslogik: lib/correction-items.js.
+    /** @typedef {import("../lib/correction-items.js").CorrectionItem} CorrectionItem */
+    /** @typedef {import("../lib/correction-items.js").CorrectionCandidate} CorrectionCandidate */
+    /** @typedef {import("../lib/correction-items.js").CorrectionOption} CorrectionOption */
+    /** @typedef {{tasks: CorrectionOption[], orders: CorrectionOption[]}} CorrectionChoices */
     Alpine.data("correctionItems", () => ({
         /** @type {CorrectionItem[]} */
         items: [],
         prefix: "items",
-        /** @type {Partial<CorrectionItem>} */
-        template: {},
-        /** @type {Record<string, CorrectionCandidate[]>} Morph-Alias → Buchungen */
+        template: /** @type {CorrectionItem} */ ({}),
+        /** @type {Record<string, CorrectionCandidate[]>} Morph-Alias → Einträge */
         candidates: {},
+        /** @type {Record<string, CorrectionChoices>} Projekt → Aufgaben und Aufträge */
+        choices: {},
+        /** @type {Record<string, string[]>} Fehler je Feld */
+        errors: {},
+        zoneNote: "",
+        timeType: "",
+        optionsUrl: "",
         currentOrderSuffix: "",
         init() {
             const d = this.$el.dataset;
             this.items = JSON.parse(d.items || "[]");
             this.prefix = d.prefix || "items";
             this.template = JSON.parse(d.template || "{}");
+            this.errors = JSON.parse(d.errors || "{}");
+            this.timeType = d.timeType || "";
+            this.optionsUrl = d.optionsUrl || "";
             this.currentOrderSuffix = d.currentOrderSuffix || "";
+            this.items.forEach((it) => this.loadChoices(it.project));
+            this.$el.addEventListener("input", (e) => this.clearError(e));
             const form = this.$el.closest("form");
             if (form) {
-                form.addEventListener("change", (e) => {
+                form.addEventListener("entry-form:invalid", (event) => {
+                    this.errors = /** @type {CustomEvent<{errors?: Record<string, string[]>}>} */ (event).detail?.errors || {};
+                });
+                form.addEventListener("change", async (e) => {
                     const name = e.target && /** @type {Element} */ (e.target).getAttribute("name");
                     if (name === "scope_date" || name === "user_id") {
-                        this.load(form, d.targetsUrl);
+                        const previous = this.template.date;
+                        await this.load(form, d.targetsUrl);
+                        this.template.date = this.scopeDate(form) || previous;
+                        adoptTargets(this.items, this.candidates, this.template, previous);
                     }
                 });
                 this.load(form, d.targetsUrl);
             }
+        },
+        /** @param {HTMLFormElement} form */
+        scopeDate(form) {
+            const date = /** @type {HTMLInputElement | null} */ (form.querySelector('[name="scope_date"]'));
+            return date ? date.value : "";
         },
         /** @param {HTMLFormElement} form @param {string | undefined} url */
         async load(form, url) {
             if (!url) {
                 return;
             }
-            const date = /** @type {HTMLInputElement | null} */ (form.querySelector('[name="scope_date"]'));
             const user = /** @type {FormControl | null} */ (form.querySelector('[name="user_id"]'));
-            const params = new URLSearchParams({ date: date ? date.value : "" });
+            const params = new URLSearchParams({ date: this.scopeDate(form) });
             if (user && user.value) {
                 params.set("user", user.value);
             }
+            this.candidates = {};
+            this.zoneNote = "";
             try {
-                const res = /** @type {import("../lib/http.js").JsonResult<Record<string, CorrectionCandidate[]>>} */ (
+                const res = /** @type {import("../lib/http.js").JsonResult<Record<string, CorrectionCandidate[]> & {zone_note?: string}>} */ (
                     await getJson(url + "?" + params.toString())
                 );
-                this.candidates = res.ok && res.data ? res.data : {};
+                if (res.ok && res.data) {
+                    const { zone_note: note, ...candidates } = res.data;
+                    this.candidates = candidates;
+                    this.zoneNote = note || "";
+                }
             } catch {
-                this.candidates = {};
+                // Ohne Verbindung bleibt die Auswahl leer.
+            }
+        },
+        /** @param {string} project */
+        async loadChoices(project) {
+            if (!project || !this.optionsUrl || this.choices[project]) {
+                return;
+            }
+            try {
+                const res = /** @type {import("../lib/http.js").JsonResult<CorrectionChoices>} */ (
+                    await getJson(this.optionsUrl + "?" + new URLSearchParams({ project }).toString())
+                );
+                if (res.ok && res.data) {
+                    this.choices[project] = res.data;
+                }
+            } catch {
+                // Ohne Verbindung gibt es keine Aufgaben und Aufträge zur Wahl.
             }
         },
         /** @param {CorrectionItem} it */
         optionsFor(it) {
             return this.candidates[it.target_type] || [];
         },
-        /** Aufträge des Projekts der gewählten Buchung; leer bei Anlegen, Löschen und Anwesenheit. @param {CorrectionItem} it */
-        ordersFor(it) {
-            const { action, target_id: targetId } = it;
-            if (!targetId || action === "delete") {
-                return [];
-            }
-            const candidate = this.optionsFor(it).find((c) => c.id === targetId);
-            return (candidate && candidate.orders) || [];
+        /** @param {CorrectionItem} it */
+        needsTarget(it) {
+            return !this.isNew(it);
         },
-        /** @param {CorrectionItem} it @param {{id: string, label: string}} order */
+        /** @param {CorrectionItem} it */
+        showsFields(it) {
+            return showsFields(it);
+        },
+        /** @param {CorrectionItem} it */
+        isBooking(it) {
+            return it.target_type === this.timeType;
+        },
+        /** @param {CorrectionItem} it */
+        isNew(it) {
+            const { action } = it;
+            return action === "create";
+        },
+        /** @param {CorrectionItem} it */
+        hasNoTimes(it) {
+            return !it.start && !it.end;
+        },
+        /** @param {CorrectionItem} it */
+        isLong(it) {
+            const candidate = candidateFor(this.candidates, it);
+            return Boolean(it.end_date || (candidate && candidate.values.end_date));
+        },
+        /** @param {CorrectionItem} it */
+        hasNoProject(it) {
+            return !it.project;
+        },
+        /** Aufgaben und Aufträge: die der gewählten Buchung, sonst die des gewählten Projekts. @param {CorrectionItem} it */
+        choicesFor(it) {
+            const candidate = candidateFor(this.candidates, it);
+            if (candidate && candidate.values.project === it.project) {
+                return { tasks: candidate.tasks || [], orders: candidate.orders || [] };
+            }
+            return this.choices[it.project] || { tasks: [], orders: [] };
+        },
+        /** @param {CorrectionItem} it */
+        tasksFor(it) {
+            return this.choicesFor(it).tasks;
+        },
+        /** @param {CorrectionItem} it */
+        ordersFor(it) {
+            return this.choicesFor(it).orders;
+        },
+        /** @param {CorrectionItem} it @param {CorrectionOption} order */
         orderLabel(it, order) {
-            const candidate = this.optionsFor(it).find((c) => c.id === it.target_id);
+            const candidate = candidateFor(this.candidates, it);
             return candidate && candidate.order === order.id ? order.label + this.currentOrderSuffix : order.label;
+        },
+        /** Heutiger Wert, den die feste Auswahl nicht kennt (stillgelegtes Projekt, alte Kategorie). @param {CorrectionItem} it @param {string} field */
+        currentOption(it, field) {
+            const candidate = candidateFor(this.candidates, it);
+            const label = candidate && candidate.current ? candidate.current[field] : "";
+            return candidate && label ? [{ id: candidate.values[field], label }] : [];
+        },
+        /** @param {CorrectionItem} it */
+        actionChanged(it) {
+            if (this.isNew(it)) {
+                it.target_id = "";
+            }
+            this.targetChanged(it);
+        },
+        /** @param {CorrectionItem} it */
+        typeChanged(it) {
+            it.target_id = "";
+            this.targetChanged(it);
+        },
+        /** @param {CorrectionItem} it */
+        targetChanged(it) {
+            fillFields(it, this.template, candidateFor(this.candidates, it));
+            this.errors = {};
+        },
+        /** @param {CorrectionItem} it */
+        projectChanged(it) {
+            projectSwitched(it, this.template);
+            this.loadChoices(it.project);
         },
         add() {
             this.items.push(JSON.parse(JSON.stringify(this.template)));
@@ -2179,10 +2275,26 @@ export function registerAlpineComponents(Alpine) {
         /** @param {number} i */
         remove(i) {
             this.items.splice(i, 1);
+            this.errors = {};
         },
         /** @param {number} i @param {string} field */
         fieldName(i, field) {
             return this.prefix + "[" + i + "][" + field + "]";
+        },
+        /** @param {number} i @param {string} field */
+        errorId(i, field) {
+            return this.fieldName(i, field) + "-error";
+        },
+        /** @param {number} i @param {string} field */
+        errorFor(i, field) {
+            return errorFor(this.errors, this.prefix, i, field);
+        },
+        /** @param {Event} event */
+        clearError(event) {
+            const name = event.target && /** @type {Element} */ (event.target).getAttribute("name");
+            if (name) {
+                delete this.errors[errorKey(name)];
+            }
         },
     }));
 

@@ -131,6 +131,25 @@ final class RecallComponentTest extends TestCase {
         $this->assertSame(SerialStatus::InStock, $inStock->fresh()?->status);
     }
 
+    /** MVP-1966: Auch über das Bauteil gesperrte Geräte gehen an den Rückruf über, der sie weiter hält. */
+    public function test_a_device_stays_blocked_while_another_recall_of_its_part_is_open(): void {
+        $order = $this->order('FA-12');
+        $this->installed('NT-120', $order);
+        $device = $this->serial($this->device, 'MG-120', SerialStatus::InStock, ['manufacturing_order_id' => $order->id]);
+        $service = app(RecallService::class);
+        $first = $service->activate($this->recall(['serial_numbers' => ['NT-120']]), $this->admin);
+        $other = $service->activate($this->recall(['serial_numbers' => ['NT-999']]), $this->admin);
+        $second = $service->activate($this->recall(['serial_numbers' => ['NT-120']]), $this->admin);
+        $this->assertSame($first->number, $device->fresh()?->blocked_reason);
+
+        $service->cancel($first->fresh(), $this->admin);
+        $this->assertSame($second->number, $device->fresh()?->blocked_reason);
+
+        $service->cancel($other->fresh(), $this->admin);
+        $service->cancel($second->fresh(), $this->admin);
+        $this->assertSame(SerialStatus::InStock, $device->fresh()?->status);
+    }
+
     public function test_an_order_with_one_device_says_that_the_device_contains_the_part(): void {
         $order = $this->order('FA-20');
         $this->installed('NT-200', $order);

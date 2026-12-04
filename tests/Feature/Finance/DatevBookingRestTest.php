@@ -18,6 +18,7 @@ use App\Models\Travel\{Expense, ExpenseCategory};
 use App\Services\Billing\FinancialFormatsSupport;
 use App\Services\Finance\Datev\{DatevBookingConfig, DatevMasterDataExporter};
 use App\Services\Finance\{DatevBookingException, DatevBookingService};
+use App\Support\Tz;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\WithOrganization;
 use Tests\TestCase;
@@ -200,7 +201,7 @@ class DatevBookingRestTest extends TestCase {
 
         // Mit Storno-Option wird der Beleg als Generalumkehr nachgereicht
         // (Zeitraum-Anker = Stornodatum).
-        $reversalPeriod = ['from' => '2026-05-01', 'to' => now()->toDateString()];
+        $reversalPeriod = ['from' => '2026-05-01', 'to' => Tz::today()->toDateString()];
         $reversals = $this->service()->collectBookingReady($this->organization, $reversalPeriod, includeReversals: true);
         $this->assertSame(['RE-STORNO'], $reversals->pluck('number')->all());
 

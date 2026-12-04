@@ -1,7 +1,7 @@
 ---
 title: "Corrections de temps"
 topic: corrections.requests
-version: 3
+version: 4
 keywords:
     - demande de correction
     - oubli de pointage
@@ -30,11 +30,20 @@ corrections appliquées sont toujours marquées comme saisie manuelle et
 restent traçables. Les brouillons et demandes soumises peuvent être
 retirés.
 
-**Changer de commande :** si vous choisissez sous **Entrée concernée** une
-saisie de temps avec projet, le champ **Changer de commande** apparaît avec
-les commandes de ce projet. Vous rattachez ainsi la saisie à une autre
-commande ou la détachez avec **— sans commande —** ; après application, le
-temps figure sur la nouvelle commande.
+## Remplir la demande
+
+1. Choisissez la **date de référence** et rédigez une courte justification.
+2. Choisissez l’action : **Créer**, **Modifier** ou **Supprimer**, puis s’il s’agit d’une saisie de temps ou d’une présence.
+3. Pour **Modifier** et **Supprimer**, choisissez l’entrée du jour sous **Entrée concernée**. Lors d’une modification, ses valeurs actuelles figurent déjà dans les champs. Seul ce que vous changez est enregistré.
+4. **Ajouter une modification** permet d’inclure d’autres entrées dans la même demande.
+
+Saisissez les **heures** telles qu’elles étaient à l’horloge. Si la fin est plus petite que le début, c’est le lendemain qui compte. Si vous déposez la demande pour une personne dans un autre fuseau horaire, son heure locale s’applique ; la boîte de dialogue vous l’indique.
+
+**Saisie de temps :** indiquez un début et une fin, ou laissez les deux vides et saisissez la durée. Vous pouvez choisir les projets actifs et leurs tâches ouvertes. Le champ **Commande** montre les commandes du projet ; **— sans commande —** détache la saisie.
+
+**Présence :** une nouvelle présence demande un début et une fin. À l’application, la durée et la pause minimale légale sont recalculées.
+
+Si une indication ne convient pas, la raison figure près du champ. Vos saisies sont conservées.
 
 ## Pointages ajustés
 

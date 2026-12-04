@@ -1,7 +1,7 @@
 ---
 title: "Retiradas de productos"
 topic: recalls.overview
-version: 1
+version: 2
 keywords:
     - campaña de retirada
     - iniciar una retirada
@@ -37,7 +37,8 @@ criterios indicados se aplican juntos, los vacíos no limitan. En borrador,
 el expediente muestra una vista previa de las entregas afectadas. Al
 activar se crea una posición por entrega (por número en el caso de números
 de serie); si lo desea, se bloquea el stock aún no entregado del ámbito.
-Una cancelación levanta exactamente esos bloqueos.
+Una cancelación levanta exactamente esos bloqueos. Si otra retirada afecta a
+la misma unidad, esta sigue bloqueada para ella.
 
 ## Retirada de una pieza
 

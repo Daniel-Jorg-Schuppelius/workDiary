@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace App\Services\Compliance;
 
 use App\Models\Schedule\ScheduledShift;
+use App\Support\Tz;
 use Carbon\CarbonImmutable;
 
 /**
@@ -29,7 +30,7 @@ trait ResolvesShiftTiming {
     }
 
     /**
-     * Liefert [startUtc, endUtc] als CarbonImmutable. Behandelt Über-Mitternacht.
+     * Liefert [Beginn, Ende] als CarbonImmutable in Ortszeit. Behandelt Über-Mitternacht.
      * Gibt null zurück, falls keine Zeit auflösbar ist.
      *
      * @return array{0: CarbonImmutable, 1: CarbonImmutable}|null
@@ -41,9 +42,10 @@ trait ResolvesShiftTiming {
             return null;
         }
 
-        $date = CarbonImmutable::parse($shift->date->format('Y-m-d'));
-        $s = CarbonImmutable::parse($date->format('Y-m-d') . ' ' . $start);
-        $e = CarbonImmutable::parse($date->format('Y-m-d') . ' ' . $end);
+        // In der Zeitzone des Durchgangs: In der Nacht der Zeitumstellung ist eine Schicht eine Stunde kürzer oder länger.
+        $day = $shift->date->format('Y-m-d');
+        $s = CarbonImmutable::parse($day . ' ' . $start, Tz::current());
+        $e = CarbonImmutable::parse($day . ' ' . $end, Tz::current());
         if ($e->lessThanOrEqualTo($s)) {
             $e = $e->addDay();
         }

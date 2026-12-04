@@ -20,12 +20,12 @@ use App\Models\Communication\ExternalParticipant;
 use App\Models\Learning\{LearningAccessToken, LearningCertificate, LearningCourse, LearningEnrollment, LearningQuiz, LearningUnitProgress};
 use App\Models\Platform\User;
 use App\Services\Learning\{LearningAccessService, LearningCompletionService, LearningEnrollmentService, LearningQuizService, LearningVersionMigrationService};
-use App\Support\Sqid;
+use App\Support\{Sqid, Tz};
 use CommonToolkit\Helper\Data\CryptoHelper;
 use Illuminate\Contracts\Database\Eloquent\Builder;
 use Illuminate\Http\{RedirectResponse, Request};
-use Illuminate\Support\{Carbon, Str};
 use Illuminate\Support\Facades\{Gate, Storage};
+use Illuminate\Support\Str;
 use Illuminate\Validation\{Rule, ValidationException};
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
@@ -448,7 +448,7 @@ class LearningEnrollmentController extends Controller {
                     'token_hash' => CryptoHelper::hash(Str::random(64)),
                     'abilities' => [],
                     'expires_at' => ! empty($data['access_until'])
-                        ? Carbon::parse((string) $data['access_until'])->endOfDay()
+                        ? Tz::dayBounds((string) $data['access_until'], (string) $data['access_until'])[1]
                         : now()->addYear(),
                     'invited_by_user_id' => $this->authUser()->id,
                     'created_at' => now(),

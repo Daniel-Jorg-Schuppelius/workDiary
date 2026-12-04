@@ -5586,6 +5586,8 @@ Route::middleware('auth')->group(function () {
             ->name('corrections.create');
         Route::get('corrections/targets', [\App\Http\Controllers\Time\TimeCorrectionController::class, 'targets'])
             ->name('corrections.targets');
+        Route::get('corrections/options', [\App\Http\Controllers\Time\TimeCorrectionController::class, 'options'])
+            ->name('corrections.options');
         Route::post('corrections', [\App\Http\Controllers\Time\TimeCorrectionController::class, 'store'])
             ->name('corrections.store');
         Route::get('corrections/{correction}', [\App\Http\Controllers\Time\TimeCorrectionController::class, 'show'])

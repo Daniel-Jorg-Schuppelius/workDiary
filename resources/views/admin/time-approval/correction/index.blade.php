@@ -41,7 +41,7 @@
                         <th>{{ __('Mitarbeiter:in') }}</th>
                         <th>{{ __('Antragsteller:in') }}</th>
                         <x-table.th sort="status">{{ __('Status') }}</x-table.th>
-                        <th class="text-right">{{ __('Items') }}</th>
+                        <th class="text-right">{{ __('time-correction.items.title') }}</th>
                         <th class="text-right">{{ __('Aktion') }}</th>
                     </tr>
                 </x-slot:head>

@@ -26,6 +26,12 @@ return [
         'without_overnight' => 'Without overnight stay',
         'without_overnight_note' => 'Without an overnight stay, the better calculation applies: each day on its own or both days together (section 9 (4a) sentence 3 EStG, BMF letter of 25 November 2020, para. 47). If only one of two days has a rate, the meals of both days reduce it.',
         'not_stated' => 'Not stated',
+        'limit' => [
+            'until' => 'until :date',
+            'not_running' => 'not running',
+            'late' => '{1} The three-month limit for “:location” ran from :from to :until. One day of this trip is later; there is no tax-free allowance for it any more.|[2,*] The three-month limit for “:location” ran from :from to :until. :count days of this trip are later; there is no tax-free allowance for them any more.',
+        ],
+        'cancel_blocked' => 'The expense for this trip has already been approved, reimbursed, invoiced or corrected. The trip can therefore no longer be cancelled.',
         'nothing_due' => 'No per-diem allowance is due for this trip. It cannot be submitted as an expense.',
     ],
     'receipt' => [

@@ -8,6 +8,55 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/)
 
 ## [Unreleased]
 
+### Geändert
+
+- Zeitkorrektur (`MVP-1973`): Der Antrag hat normale Felder in Ortszeit statt
+  JSON. „Ändern“ füllt die aktuellen Werte vor, gespeichert wird nur, was Sie
+  ändern. Fehler stehen am Feld, der Dialog bleibt offen. Nicht mehr möglich:
+  „Ändern“ ohne Änderung, „Ändern“ oder „Löschen“ ohne eigenen Eintrag und
+  „Anlegen“ ohne Werte. JSON von Fremdprogrammen wird weiter angenommen.
+- Von-Bis-Felder (`MVP-1970`): Legen Sie den Beginn hinter das Ende, wandert das
+  Ende um dieselbe Dauer mit. Bisher war der Beginn auf Tage vor dem Ende
+  begrenzt.
+- Auftragsbuch (`MVP-1968`): Die Karte nennt Nummer und Titel und, wenn Sie den
+  Auftrag öffnen dürfen, den Kunden. Benannte Prüfer kommen jetzt auch aus der
+  Liste zum Auftrag. Suchtreffer werden auch im Titel markiert.
+
+### Behoben
+
+- Reisen (`MVP-1965`): Die Dreimonatsfrist der Verpflegungspauschale zählte 90
+  bezahlte Tage. Sie ist jetzt ein Zeitraum von drei Monaten, der in einer Woche
+  mit mindestens drei Tagen am selben Ort beginnt und nach vier vollen Wochen
+  Pause neu anfängt (§ 9 Abs. 4a EStG, BMF-Schreiben vom 25.11.2020, Rz. 53 bis
+  55). Die Reise nennt den letzten Tag und warnt, wenn Tage danach liegen.
+- Rückruf (`MVP-1966`): Wird einer von zwei Rückrufen abgebrochen, bleibt das
+  Stück für den anderen gesperrt. Bisher wurde es frei.
+- Zeitkorrektur (`MVP-1973`): Die Monatssperre prüft den Ortstag; am Monatsersten
+  kurz nach Mitternacht galt bisher der falsche Monat. Der Tag folgt einem neuen
+  Beginn. Werden Zeiten oder Pause einer Anwesenheit geändert, wird die
+  automatische Pause neu bemessen statt doppelt gezählt; das gilt auch für
+  Importe.
+- Kurz nach Mitternacht (`MVP-1974`): Die Kachel „Teamaktivität“ zeigte nichts,
+  was seit Mitternacht geschah. Ein Terminal-Ausweis wurde auf SQLite an seinem
+  letzten gültigen Tag abgewiesen. Der Zugang externer Lernender endete ein bis
+  zwei Stunden zu spät.
+- Schichtplan (`MVP-1967`): Ruhezeit und Arbeitsstunden zählen in der Nacht der
+  Zeitumstellung echte Stunden.
+- Reise aus Fahrt (`MVP-1969`): Sie kommen auf die neue Reise statt auf die Liste
+  des laufenden Monats, in der eine ältere fehlte.
+- Reisen (`MVP-1971`): Die Spese trägt den Tag des ersten Satzes. Eine Nacht an
+  Silvester ohne Übernachtung gehört damit ins neue Jahr. Ein Doppelklick auf
+  „Als Spese einreichen“ legt keine zweite Spese an.
+- Reisen (`MVP-1972`): Wird eine eingereichte Reise storniert, wird ihre offene
+  Spese mit storniert. Bisher wurde sie weiter ausgezahlt. Ist sie schon
+  genehmigt, erstattet, abgerechnet oder korrigiert, bleibt die Reise bestehen.
+
+### Hinweise zum Update
+
+- Reisen: Stornierte Reisen prüfen, deren Spese noch offen, genehmigt oder
+  erstattet ist. Reisen an denselben Ort über mehr als drei Monate prüfen; die
+  Warnung fehlte bisher meist.
+
 ## [1.6.0] - 2026-12-03
 
 Phasen 190 bis 198 seit 1.5.0 (MVP-1831–1964).

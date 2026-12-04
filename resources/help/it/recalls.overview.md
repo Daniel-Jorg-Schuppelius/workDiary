@@ -1,7 +1,7 @@
 ---
 title: "Richiami di prodotti"
 topic: recalls.overview
-version: 1
+version: 2
 keywords:
     - campagna di richiamo
     - avviare un richiamo
@@ -36,7 +36,8 @@ valgono insieme, quelli vuoti non limitano. In bozza la pratica mostra
 un'anteprima delle consegne interessate. L'attivazione crea una posizione
 per consegna (per numero nel caso dei numeri di serie); su richiesta viene
 bloccata la giacenza non ancora consegnata dell'ambito. Un annullamento
-rimuove esattamente questi blocchi.
+rimuove esattamente questi blocchi. Se un altro richiamo riguarda lo stesso
+pezzo, questo resta bloccato per quel richiamo.
 
 ## Richiamo di un componente
 

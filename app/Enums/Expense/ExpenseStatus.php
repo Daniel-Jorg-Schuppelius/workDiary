@@ -58,8 +58,8 @@ enum ExpenseStatus: string implements HasStatusTransitions {
             self::Draft => [self::Pending, self::Cancelled],
             self::Pending => [self::Approved, self::Rejected, self::Cancelled],
             self::Approved => [self::Reimbursed, self::Invoiced, self::Cancelled],
-            // Abgelehnt lässt sich nach Korrektur neu einreichen.
-            self::Rejected => [self::Pending],
+            // Abgelehnt lässt sich nach Korrektur neu einreichen; mit der Reise wird sie storniert.
+            self::Rejected => [self::Pending, self::Cancelled],
             // Die Rechnungsposition wird wieder freigegeben.
             self::Invoiced => [self::Approved],
             self::Reimbursed, self::Cancelled => [],

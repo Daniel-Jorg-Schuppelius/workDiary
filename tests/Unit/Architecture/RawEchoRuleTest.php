@@ -41,7 +41,6 @@ class RawEchoRuleTest extends TestCase {
         'resources/views/pdf/timesheet.blade.php' => 'nl2br(e(...)) — escapt und danach nur Zeilenumbrüche.',
         'resources/views/suppliers/show.blade.php' => 'e(...) mit anschließendem Zeilenumbruch-Markup; Plugin-Slot.',
         'resources/views/protocols/pdf.blade.php' => 'Bild-Tag mit e(...) auf dem Pfad.',
-        'resources/views/diary/_entry_card.blade.php' => 'Trefferhervorhebung auf bereits escaptem Text.',
         'resources/views/reports/cohort-comparison.blade.php' => 'Zellen-Markup aus einer Closure derselben Ansicht.',
         // Bewusst sanierte bzw. maschinell erzeugte Inhalte
         'resources/views/chat/_message.blade.php' => 'ChatText::render() saniert den Text (SafeHtml-Grenze).',

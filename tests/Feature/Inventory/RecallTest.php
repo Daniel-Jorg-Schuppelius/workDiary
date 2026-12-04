@@ -219,6 +219,37 @@ final class RecallTest extends TestCase {
     }
 
     /** MVP-1957: Wurde eine Nummer inzwischen von Hand gesperrt, gilt der Rückruf trotzdem; die fremde Sperre bleibt beim Abbruch. */
+    /** MVP-1966: Wird einer von zwei Rückrufen abgebrochen, hält der andere das Stück weiter. */
+    public function test_cancelling_one_recall_hands_the_block_over_to_another_one(): void {
+        $service = app(\App\Services\Inventory\RecallService::class);
+        $first = $service->activate($this->create(), $this->admin);
+        $second = $service->activate($this->create(['title' => 'Kabelbruch']), $this->admin);
+        // Nicht betroffen: anderer Auftrag, nur eine andere Nummer, Entwurf, ohne Sperre.
+        $service->activate($this->create(['manufacturing_orders' => 'FA-200']), $this->admin);
+        $service->activate($this->create(['manufacturing_orders' => '', 'serial_numbers' => 'SN-3']), $this->admin);
+        $this->create();
+        $service->activate($this->create(['is_blocking_stock' => '0']), $this->admin);
+        $this->assertSame((string) $first->number, $this->inStock->fresh()->blocked_reason);
+
+        $service->cancel($first->fresh(), $this->admin);
+        $serial = $this->inStock->fresh();
+        $this->assertSame([SerialStatus::Blocked, (string) $second->number, SerialStatus::InStock], [$serial->status, $serial->blocked_reason, $serial->blocked_from_status]);
+
+        $service->cancel($second->fresh(), $this->admin);
+        $serial = $this->inStock->fresh();
+        $this->assertSame([SerialStatus::InStock, null, null], [$serial->status, $serial->blocked_reason, $serial->blocked_from_status]);
+    }
+
+    /** Ein abgeschlossener Rückruf lässt seine Stücke gesperrt, also auch die übernommenen. */
+    public function test_a_completed_recall_keeps_holding_the_serial(): void {
+        $service = app(\App\Services\Inventory\RecallService::class);
+        $first = $service->activate($this->create(), $this->admin);
+        $second = $service->complete($service->activate($this->create(), $this->admin), $this->admin);
+
+        $service->cancel($first->fresh(), $this->admin);
+        $this->assertSame((string) $second->number, $this->inStock->fresh()->blocked_reason);
+    }
+
     public function test_a_serial_blocked_by_hand_meanwhile_does_not_stop_the_activation(): void {
         $recall = $this->create();
         $done = false;

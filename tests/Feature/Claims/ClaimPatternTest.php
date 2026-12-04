@@ -18,6 +18,7 @@ use App\Models\Inventory\StockLot;
 use App\Models\Platform\User;
 use App\Models\Supplier\Supplier;
 use App\Services\Claims\{ClaimCaseService, ClaimPatternDetector};
+use App\Support\Tz;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Spatie\Permission\PermissionRegistrar;
@@ -78,7 +79,7 @@ class ClaimPatternTest extends TestCase {
         }
 
         $this->actingAs($this->admin)
-            ->get(route('claims.reports.index', ['from' => now()->subDay()->toDateString(), 'to' => now()->toDateString()]))
+            ->get(route('claims.reports.index', ['from' => Tz::today()->subDay()->toDateString(), 'to' => Tz::today()->toDateString()]))
             ->assertOk()
             ->assertSee(__('claims.pattern.title'))
             ->assertSee('Ventil AG × Undicht');

@@ -14,15 +14,16 @@ namespace App\Services\TimeApproval;
 
 use App\Models\Classification\ActivityCategory;
 use App\Models\Diary\DiaryEntry;
+use App\Models\Platform\User;
 use App\Models\Project\{Project, Task};
-use App\Models\Time\TimeCorrectionItem;
-use App\Support\{CarbonFmt, Trans};
+use App\Models\Time\{TimeCorrectionItem, TimeEntry};
+use App\Support\{CarbonFmt, Trans, Tz};
 use BackedEnum;
 use Carbon\CarbonImmutable;
 use CommonToolkit\Helper\Data\{JsonHelper, StringHelper};
 use Illuminate\Database\Eloquent\Model;
 
-/** Vorher- und Nachher-Werte einer Korrekturposition als lesbare Zeilen, Uhrzeiten in Ortszeit (MVP-1960). */
+/** Vorher- und Nachher-Werte einer Korrekturposition als lesbare Zeilen, Uhrzeiten in der Ortszeit der betroffenen Person (MVP-1960). */
 final class TimeCorrectionItemRows {
     private const string EMPTY = '—';
 
@@ -35,10 +36,19 @@ final class TimeCorrectionItemRows {
     ];
 
     /** @return list<array{label: string, before: string, after: string, changed: bool}> */
-    public function for(TimeCorrectionItem $item): array {
+    public function for(TimeCorrectionItem $item, ?User $owner = null): array {
+        // Dieselbe Ortszeit, in der das Formular die Eingaben liest ({@see TimeCorrectionItemInput}).
+        return Tz::within($owner !== null ? Tz::ofUser($owner) : Tz::current(), fn (): array => $this->rows($item));
+    }
+
+    /** @return list<array{label: string, before: string, after: string, changed: bool}> */
+    private function rows(TimeCorrectionItem $item): array {
         $before = $item->before ?? [];
         $after = $item->after ?? [];
         $class = TimeCorrectionService::targetClass((string) $item->target_type);
+        if ($class === TimeEntry::class && $item->action !== 'delete') {
+            $after = $this->withMinutes($before, $after);
+        }
         $casts = $class !== null ? (new $class)->getCasts() : [];
 
         $rows = [];
@@ -52,14 +62,36 @@ final class TimeCorrectionItemRows {
                 $item->action === 'update' => $old,
                 default => self::EMPTY,
             };
-            $rows[] = ['label' => $this->label($field), 'before' => $old, 'after' => $new, 'changed' => $old !== $new];
+            $rows[] = ['label' => self::label($field), 'before' => $old, 'after' => $new, 'changed' => $old !== $new];
         }
 
         return $rows;
     }
 
-    private function label(string $field): string {
+    public static function label(string $field): string {
         return Trans::or('time-correction.field.' . $field, Trans::or('validation.attributes.' . $field, $field));
+    }
+
+    /**
+     * Aus Beginn und Ende rechnet der Beobachter die Minuten; die Ansicht zeigt dem Prüfer dieselbe Zahl.
+     *
+     * @param  array<string, mixed>  $before
+     * @param  array<string, mixed>  $after
+     * @return array<string, mixed>
+     */
+    private function withMinutes(array $before, array $after): array {
+        $new = $after + $before;
+        if (array_intersect_key($after, array_flip(['started_at', 'ended_at', 'break_minutes', 'minutes'])) === []
+            || ! is_string($new['started_at'] ?? null) || ! is_string($new['ended_at'] ?? null)) {
+            return $after;
+        }
+        try {
+            $gross = (int) CarbonImmutable::parse($new['started_at'], 'UTC')->diffInMinutes(CarbonImmutable::parse($new['ended_at'], 'UTC'), false);
+        } catch (\Throwable) {
+            return $after; // Unlesbare Altwerte zeigt die Zeile, wie sie sind.
+        }
+
+        return ['minutes' => max(0, $gross - (int) ($new['break_minutes'] ?? 0))] + $after;
     }
 
     private function value(string $field, mixed $value, string $cast): string {

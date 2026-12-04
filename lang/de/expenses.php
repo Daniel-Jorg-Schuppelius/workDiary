@@ -26,6 +26,12 @@ return [
         'without_overnight' => 'Ohne Übernachtung',
         'without_overnight_note' => 'Ohne Übernachtung gilt die günstigere Rechnung: jeder Tag für sich oder beide Tage zusammen (§ 9 Abs. 4a Satz 3 EStG, BMF-Schreiben vom 25.11.2020, Rz. 47). Steht bei zwei Tagen nur einem ein Satz zu, kürzen ihn die Mahlzeiten beider Tage.',
         'not_stated' => 'Nicht angegeben',
+        'limit' => [
+            'until' => 'bis :date',
+            'not_running' => 'läuft nicht',
+            'late' => '{1} Die Dreimonatsfrist für „:location“ lief vom :from bis :until. Ein Tag dieser Reise liegt danach; für ihn gibt es keine steuerfreie Pauschale mehr.|[2,*] Die Dreimonatsfrist für „:location“ lief vom :from bis :until. :count Tage dieser Reise liegen danach; für sie gibt es keine steuerfreie Pauschale mehr.',
+        ],
+        'cancel_blocked' => 'Die Spese zu dieser Reise ist schon genehmigt, erstattet, abgerechnet oder korrigiert. Die Reise lässt sich deshalb nicht mehr stornieren.',
         'nothing_due' => 'Für diese Reise fällt keine Verpflegungspauschale an. Sie lässt sich nicht als Spese einreichen.',
     ],
     'receipt' => [

@@ -139,6 +139,37 @@ class PerDiemTripControllerTest extends TestCase {
         $this->assertSame(PerDiemTripStatus::Cancelled, $trip->fresh()?->status);
     }
 
+    /** MVP-1972: Mit der Reise fällt ihre offene Spese weg; eine genehmigte sperrt das Storno. */
+    public function test_cancelling_a_submitted_trip_cancels_its_open_expense(): void {
+        $convert = function (string $location): PerDiemTrip {
+            $this->postAsUser('per-diem-trips.store', ['country' => 'DE', 'location' => $location, 'purpose' => 'Kundentermin', 'started_at' => '2025-03-12T08:00', 'ended_at' => '2025-03-12T18:00']);
+            $trip = PerDiemTrip::query()->where('location', $location)->firstOrFail();
+            $this->postAsUser('per-diem-trips.convert', [], $trip);
+
+            return $trip->fresh();
+        };
+        foreach ([ExpenseStatus::Pending, ExpenseStatus::Rejected] as $status) {
+            $trip = $convert('Ort ' . $status->value);
+            $trip->expense?->forceFill(['status' => $status])->save();
+            $this->postAsUser('per-diem-trips.cancel', [], $trip)->assertSessionHasNoErrors();
+            $this->assertSame([PerDiemTripStatus::Cancelled, ExpenseStatus::Cancelled], [$trip->fresh()?->status, $trip->fresh()?->expense?->status]);
+        }
+        foreach ([ExpenseStatus::Approved, ExpenseStatus::Reimbursed, ExpenseStatus::Invoiced] as $status) {
+            $trip = $convert('Ort ' . $status->value);
+            $trip->expense?->forceFill(['status' => $status])->save();
+            $this->postAsUser('per-diem-trips.cancel', [], $trip)->assertSessionHasErrors('status');
+            $this->assertSame([PerDiemTripStatus::Converted, $status], [$trip->fresh()?->status, $trip->fresh()?->expense?->status]);
+        }
+        // Per Gegenbeleg korrigiert: Das Original ist storniert, die Korrektur läuft weiter.
+        $corrected = $convert('Ort korrigiert');
+        $corrected->expense?->forceFill(['status' => ExpenseStatus::Cancelled])->save();
+        $copy = $corrected->expense?->replicate()->forceFill(['status' => ExpenseStatus::Draft, 'corrects_expense_id' => $corrected->expense_id]);
+        $copy?->save();
+        $this->postAsUser('per-diem-trips.cancel', [], $corrected)->assertSessionHasErrors('status');
+        $copy?->forceFill(['status' => ExpenseStatus::Cancelled])->save();
+        $this->postAsUser('per-diem-trips.cancel', [], $corrected)->assertSessionHasNoErrors();
+    }
+
     /** Der Rücksprung zeigte das nackte Bearbeiten-Fragment (#106) — jetzt die Liste mit offenem Dialog. */
     public function test_trip_from_travel_log_opens_the_edit_dialog_on_the_list(): void {
         $log = TravelLog::factory()->create([
@@ -150,9 +181,9 @@ class PerDiemTripControllerTest extends TestCase {
             'to_address' => 'Frankfurt',
         ]);
 
-        $this->postAsUser('travel-logs.per-diem.generate', [], $log)
-            ->assertRedirect(route('per-diem-trips.index'))
-            ->assertSessionHas('open_dialog', route('per-diem-trips.edit', PerDiemTrip::query()->where('travel_log_id', $log->id)->firstOrFail()));
+        $response = $this->postAsUser('travel-logs.per-diem.generate', [], $log);
+        $trip = PerDiemTrip::query()->where('travel_log_id', $log->id)->firstOrFail();
+        $response->assertRedirect(route('per-diem-trips.show', $trip))->assertSessionHas('open_dialog', route('per-diem-trips.edit', $trip));
     }
 
     public function test_destroy_only_for_draft(): void {

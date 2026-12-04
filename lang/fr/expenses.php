@@ -26,6 +26,12 @@ return [
         'without_overnight' => 'Sans nuitée',
         'without_overnight_note' => 'Sans nuitée, le calcul le plus favorable s’applique : chaque jour séparément ou les deux jours ensemble (§ 9, al. 4a, phrase 3 EStG, circulaire BMF du 25.11.2020, n° 47). Si un seul des deux jours donne droit à un taux, les repas des deux jours le réduisent.',
         'not_stated' => 'Non indiqué',
+        'limit' => [
+            'until' => 'jusqu’au :date',
+            'not_running' => 'ne court pas',
+            'late' => '{1} Le délai de trois mois pour « :location » a couru du :from au :until. Un jour de ce voyage est postérieur ; il n’ouvre plus droit à une indemnité exonérée.|[2,*] Le délai de trois mois pour « :location » a couru du :from au :until. :count jours de ce voyage sont postérieurs ; ils n’ouvrent plus droit à une indemnité exonérée.',
+        ],
+        'cancel_blocked' => 'Le frais de ce voyage est déjà approuvé, remboursé, facturé ou corrigé. Le voyage ne peut donc plus être annulé.',
         'nothing_due' => 'Aucune indemnité de repas n’est due pour ce voyage. Il ne peut pas être soumis comme frais.',
     ],
     'receipt' => [

@@ -13,6 +13,7 @@ namespace Tests\Feature\Terminal;
 use App\Models\Absence\VacationEntitlement;
 use App\Models\Platform\{User, UserBadge};
 use App\Models\Time\{AttendanceTerminal, FlexBalance, FlexEligibility};
+use App\Support\Tz;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
 use Tests\Concerns\WithOrganization;
@@ -70,11 +71,22 @@ final class TerminalExtensionTest extends TestCase {
 
     public function test_badge_within_validity_window_clocks_in(): void {
         $this->badge([
-            'valid_from' => now()->subDay()->toDateString(),
-            'valid_until' => now()->addDay()->toDateString(),
+            'valid_from' => Tz::today()->toDateString(),
+            'valid_until' => Tz::today()->toDateString(),
         ]);
 
+        // Der erste und der letzte Tag zählen mit.
         $this->scan()->assertOk()->assertJson(['status' => 'clocked_in']);
+    }
+
+    public function test_the_validity_window_follows_the_local_day(): void {
+        $this->travelTo('2027-07-11 22:30:00'); // 00:30 Uhr am 12.07. in Berlin
+        $badge = $this->badge(['valid_until' => '2027-07-12']);
+        $this->scan()->assertOk()->assertJson(['status' => 'clocked_in']);
+
+        $badge->update(['valid_until' => '2027-07-11']);
+        $this->travel(2)->minutes();
+        $this->scan()->assertOk()->assertJson(['status' => 'unknown_badge']);
     }
 
     public function test_status_response_requires_opt_in(): void {
@@ -96,8 +108,8 @@ final class TerminalExtensionTest extends TestCase {
         FlexBalance::create([
             'organization_id' => $this->organization->id,
             'user_id' => $this->user->id,
-            'year' => (int) now()->year,
-            'month' => (int) now()->month,
+            'year' => (int) Tz::today()->year,
+            'month' => (int) Tz::today()->month,
             'target_minutes' => 9600,
             'actual_minutes' => 9927,
             'balance_minutes' => 327,
@@ -106,7 +118,7 @@ final class TerminalExtensionTest extends TestCase {
         VacationEntitlement::create([
             'organization_id' => $this->organization->id,
             'user_id' => $this->user->id,
-            'year' => (int) now()->year,
+            'year' => (int) Tz::today()->year,
             'entitled_days' => 30,
             'carryover_days' => 0,
         ]);

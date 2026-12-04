@@ -13,6 +13,7 @@ namespace Tests\Feature\Learning;
 use App\Models\Learning\{Competency, CompetencyRequirement, LearningCourse, UserCompetency};
 use App\Models\Platform\User;
 use App\Services\Learning\{LearningCompetencyService, LearningCourseService, LearningEnrollmentService};
+use App\Support\Tz;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Tests\Concerns\WithOrganization;
@@ -81,7 +82,7 @@ class LearningCompetencyTest extends TestCase {
         $granted = UserCompetency::query()->where('user_id', $user->id)->firstOrFail();
         $this->assertSame(3, $granted->level);
         $this->assertSame('course', $granted->source);
-        $this->assertSame(Carbon::today()->addMonths(24)->toDateString(), $granted->valid_until?->toDateString());
+        $this->assertSame(Tz::today()->addMonths(24)->toDateString(), $granted->valid_until?->toDateString());
     }
 
     public function test_stufe_wird_auf_das_maximum_begrenzt(): void {

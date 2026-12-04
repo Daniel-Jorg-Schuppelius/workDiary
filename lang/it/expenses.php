@@ -26,6 +26,12 @@ return [
         'without_overnight' => 'Senza pernottamento',
         'without_overnight_note' => 'Senza pernottamento vale il calcolo più favorevole: ogni giorno da solo o i due giorni insieme (§ 9 comma 4a frase 3 EStG, circolare BMF del 25.11.2020, n. 47). Se solo uno dei due giorni dà diritto a una tariffa, i pasti di entrambi i giorni la riducono.',
         'not_stated' => 'Non indicato',
+        'limit' => [
+            'until' => 'fino al :date',
+            'not_running' => 'non decorre',
+            'late' => '{1} Il termine di tre mesi per «:location» è durato dal :from al :until. Un giorno di questa trasferta è successivo; per esso non spetta più una diaria esente.|[2,*] Il termine di tre mesi per «:location» è durato dal :from al :until. :count giorni di questa trasferta sono successivi; per essi non spetta più una diaria esente.',
+        ],
+        'cancel_blocked' => 'La spesa di questa trasferta è già approvata, rimborsata, fatturata o corretta. La trasferta non può quindi più essere annullata.',
         'nothing_due' => 'Per questa trasferta non spetta alcuna diaria. Non può essere inviata come spesa.',
     ],
     'receipt' => [

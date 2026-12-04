@@ -1,7 +1,7 @@
 ---
 title: "Correzioni orarie"
 topic: corrections.requests
-version: 3
+version: 4
 keywords:
     - richiesta di correzione
     - timbratura dimenticata
@@ -27,11 +27,20 @@ altri. Le richieste inviate passano per l'approvazione oppure vengono
 applicate direttamente come autocorrezione, sempre contrassegnate come
 registrazione manuale; bozze e richieste inviate possono essere ritirate.
 
-**Cambiare l’ordine:** se in **Voce interessata** sceglie una registrazione
-di tempo con progetto, compare il campo **Cambiare l’ordine** con gli ordini
-di quel progetto. In questo modo collega la registrazione a un altro ordine
-o la scollega con **— senza ordine —**; dopo l’applicazione il tempo risulta
-sul nuovo ordine.
+## Compilare la richiesta
+
+1. Scelga la **data di riferimento** e scriva una breve motivazione.
+2. Scelga l’azione: **Crea**, **Modifica** o **Elimina**, e se si tratta di un’imputazione di tempo o di una presenza.
+3. Per **Modifica** ed **Elimina** scelga la voce del giorno in **Voce interessata**. Quando modifica, i campi mostrano già i valori attuali. Viene salvato solo ciò che Lei cambia.
+4. Con **Aggiungi modifica** include altre voci nella stessa richiesta.
+
+Inserisca gli **orari** come erano sull’orologio. Se la fine è minore dell’inizio, conta il giorno seguente. Se presenta la richiesta per una persona in un altro fuso orario, vale la sua ora locale; la finestra lo indica.
+
+**Imputazione di tempo:** indichi inizio e fine, oppure lasci entrambi vuoti e inserisca la durata. Può scegliere i progetti attivi con le loro attività aperte. Il campo **Ordine** mostra gli ordini del progetto; con **— senza ordine —** scollega l’imputazione.
+
+**Presenza:** una nuova richiede inizio e fine. Quando la richiesta viene applicata, la durata e la pausa minima di legge vengono ricalcolate.
+
+Se un dato non va bene, il motivo è indicato accanto al campo. I Suoi dati restano inseriti.
 
 ## Timbrature rettificate
 

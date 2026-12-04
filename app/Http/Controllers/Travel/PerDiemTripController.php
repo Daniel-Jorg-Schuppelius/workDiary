@@ -215,7 +215,8 @@ class PerDiemTripController extends Controller {
 
         $trip = $this->service->createFromTravelLog($travelLog);
 
-        return redirect()->toList('per-diem-trips.index')
+        // Auf die Reise, nicht auf die Liste: Die zeigt den laufenden Monat, eine ältere Fahrt stünde dort nicht (MVP-1969).
+        return redirect()->route('per-diem-trips.show', $trip)
             ->with('success', __('Verpflegungspauschale aus Fahrt erzeugt – bitte Mahlzeiten prüfen.'))
             ->with('open_dialog', route('per-diem-trips.edit', $trip));
     }

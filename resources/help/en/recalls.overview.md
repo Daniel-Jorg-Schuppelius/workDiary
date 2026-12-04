@@ -1,7 +1,7 @@
 ---
 title: "Product recalls"
 topic: recalls.overview
-version: 1
+version: 2
 keywords:
     - recall campaign
     - start recall
@@ -35,7 +35,8 @@ orders, a delivery period and serial numbers; the given criteria apply
 together, empty ones do not restrict. In draft, the record previews the
 affected deliveries. Activating creates one item per delivery (per number
 for serial numbers); optionally, stock within the scope that has not yet
-been delivered is blocked. Cancelling lifts exactly these blocks again.
+been delivered is blocked. Cancelling lifts exactly these blocks again. If
+another recall concerns the same item, it stays blocked for that recall.
 
 ## Recalling a part
 

@@ -21,6 +21,7 @@ use App\Models\Notification\{NotificationDispatchLog, NotificationRule};
 use App\Models\Platform\{Organization, User};
 use App\Services\Guarantee\GuaranteeService;
 use App\Services\Invoicing\RetentionService;
+use App\Support\Tz;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -127,7 +128,7 @@ class GuaranteeTest extends TestCase {
 
         $guarantee->refresh();
         $this->assertSame(GuaranteeStatus::Returned, $guarantee->status);
-        $this->assertSame(now()->toDateString(), $guarantee->returned_on?->toDateString());
+        $this->assertSame(Tz::today()->toDateString(), $guarantee->returned_on?->toDateString());
         $this->assertSame('Original per Bote abgeholt.', $guarantee->returned_note);
     }
 

@@ -45,13 +45,13 @@
     </div>
 </div>
 
-<h3 class="text-base font-semibold mt-4">{{ __('Items (:n)', ['n' => $request->items->count()]) }}</h3>
+<h3 class="text-base font-semibold mt-4">{{ __('time-correction.items.count', ['n' => $request->items->count()]) }}</h3>
 @foreach ($request->items as $item)
     <div class="border border-base-300 rounded-md p-3 mb-2">
         <div class="text-xs text-muted">
             {{ \App\Support\EntityType::label($item->target_type) }} #{{ $item->target_id ?? '—' }} · {{ \App\Support\Trans::or('attendance.correction.action.' . $item->action, $item->action) }}
         </div>
-        @php($rows = app(\App\Services\TimeApproval\TimeCorrectionItemRows::class)->for($item))
+        @php($rows = app(\App\Services\TimeApproval\TimeCorrectionItemRows::class)->for($item, $request->user))
         <div class="grid md:grid-cols-2 gap-3 mt-2">
             <div>
                 <div class="text-xs uppercase text-error">{{ __('Vorher') }}</div>

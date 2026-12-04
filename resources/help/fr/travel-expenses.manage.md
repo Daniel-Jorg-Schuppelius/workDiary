@@ -1,7 +1,7 @@
 ---
 title: "Trajets, frais & indemnités forfaitaires"
 topic: travel-expenses.manage
-version: 8
+version: 9
 keywords:
     - notes de frais
     - frais de déplacement
@@ -93,6 +93,22 @@ Les anciens voyages sans cette indication sont calculés comme avec nuitée. Si 
 d’eux est encore un brouillon, le formulaire pose la question à la prochaine
 modification. Les voyages soumis restent inchangés. Un voyage créé à partir d’un trajet
 n’a pas non plus d’indication au départ : complétez-la dans la fenêtre qui s’ouvre.
+
+## Délai de trois mois
+
+Pour un même lieu d’activité, l’indemnité exonérée n’est due que pendant trois mois. La
+tuile **Règle des 3 mois** indique le dernier jour.
+
+- Le délai ne commence que la semaine où vous y étiez au moins trois jours. Avec deux jours
+  par semaine au plus, il ne court pas.
+- Quatre semaines complètes sans y passer un jour le font repartir, quelle que soit la
+  raison de la pause.
+- WorkDiary vous avertit si des jours du voyage sont postérieurs à la fin. Rien n’est bloqué.
+
+## Annuler un voyage
+
+Si vous annulez un voyage soumis, son frais encore ouvert est annulé aussi. Si le frais est
+déjà approuvé, remboursé, facturé ou corrigé, le voyage reste.
 
 ## Justificatif obligatoire
 

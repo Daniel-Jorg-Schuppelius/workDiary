@@ -104,7 +104,7 @@ class DiaryController extends Controller {
     private function buildIndexQuery(Request $request): array {
         $query = DiaryEntry::query()
             ->select($this->diaryListColumns())
-            ->with(['user:id,name', 'tags:id,name,color,slug'])
+            ->with(['user:id,name', 'customer:id,name', 'tags:id,name,color,slug'])
             ->orderByDesc('start_at');
 
         $range = $this->globalDateRange();

@@ -213,7 +213,8 @@ class TerminalStampService {
             return null;
         }
 
-        $today = Tz::today();
+        // Als Text: Die Spalten halten „Y-m-d“; gegen „Y-m-d 00:00:00“ fiele auf SQLite der letzte gültige Tag weg (MVP-1974).
+        $today = Tz::today()->toDateString();
         $badge = UserBadge::query()->withoutGlobalScopes()
             ->where('organization_id', $organizationId)
             ->where('badge_hash', UserBadge::hashBadge($badgeUid))

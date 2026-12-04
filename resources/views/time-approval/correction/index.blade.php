@@ -47,7 +47,7 @@
                         <x-table.th sort="scope_date">{{ __('Bezug') }}</x-table.th>
                         <th>{{ __('Mitarbeiter:in') }}</th>
                         <x-table.th sort="status">{{ __('Status') }}</x-table.th>
-                        <th class="text-right">{{ __('Items') }}</th>
+                        <th class="text-right">{{ __('time-correction.items.title') }}</th>
                         <th class="text-right">{{ __('Aktion') }}</th>
                     </tr>
                 </x-slot:head>

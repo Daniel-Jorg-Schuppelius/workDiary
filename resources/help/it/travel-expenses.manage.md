@@ -1,7 +1,7 @@
 ---
 title: "Viaggi, spese e diarie"
 topic: travel-expenses.manage
-version: 8
+version: 9
 keywords:
     - nota spese
     - rimborso spese
@@ -91,6 +91,23 @@ I viaggi più vecchi senza questa indicazione vengono calcolati come con pernott
 Se uno è ancora una bozza, il modulo chiede alla prossima modifica. I viaggi inviati
 restano come sono. Anche un viaggio creato da un tragitto all’inizio non ha
 l’indicazione: la completi nella finestra che si apre.
+
+## Termine di tre mesi
+
+Per lo stesso luogo di attività la diaria esente spetta solo per tre mesi. Il riquadro
+**Regola dei 3 mesi** indica l’ultimo giorno.
+
+- Il termine decorre solo da una settimana in cui è stato lì almeno tre giorni. Con al
+  massimo due giorni a settimana non decorre.
+- Quattro settimane intere senza un giorno lì lo fanno ripartire, qualunque sia il motivo
+  della pausa.
+- WorkDiary avvisa se alcuni giorni della trasferta sono successivi alla fine. Nulla viene
+  bloccato.
+
+## Annullare una trasferta
+
+Se annulla una trasferta inviata, viene annullata anche la sua spesa ancora aperta. Se la
+spesa è già approvata, rimborsata, fatturata o corretta, la trasferta resta.
 
 ## Ricevuta obbligatoria
 

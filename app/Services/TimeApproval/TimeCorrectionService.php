@@ -16,7 +16,7 @@ use App\Models\Platform\User;
 use App\Models\Time\{Attendance, TimeCorrectionItem, TimeCorrectionRequest, TimeEntry};
 use App\Services\TimeApproval\Concerns\GuardsApprovalWorkflow;
 use App\Support\{MorphMap, Tz};
-use Carbon\CarbonImmutable;
+use Carbon\{CarbonImmutable, CarbonInterface};
 use Illuminate\Support\Facades\{Auth, DB};
 use Illuminate\Support\Str;
 
@@ -79,7 +79,7 @@ class TimeCorrectionService {
         if ($items === []) {
             throw new TimeCorrectionWorkflowException(
                 'noItems',
-                __('Ein Korrekturantrag benötigt mindestens ein Änderungs-Item.'),
+                __('time-correction.error.no_items'),
             );
         }
         foreach ($items as $i => $item) {
@@ -437,9 +437,6 @@ class TimeCorrectionService {
 
         // Auch Altanträge von vor der Allowlist laufen hier durch.
         $after = $this->normalizeAfter($targetType, $item->after, $owner, (int) $item->id) ?? [];
-        if (in_array($item->action, ['create', 'update'], true)) {
-            $this->assertDayUnlocked($owner, $after['date'] ?? $after['started_at'] ?? null);
-        }
 
         // Jede aus einer Korrektur geschriebene Stempelung ist per Definition
         // manuell (kein echter Stempel) → Quelle erzwingen (Nachvollziehbarkeit).
@@ -448,7 +445,7 @@ class TimeCorrectionService {
         }
 
         match ($item->action) {
-            'create' => $this->applyCreate($targetType, [...$after, 'organization_id' => $owner->organization_id, 'user_id' => $owner->id], $item),
+            'create' => $this->applyCreate($targetType, [...$after, 'organization_id' => $owner->organization_id, 'user_id' => $owner->id], $item, $owner),
             'update' => $this->applyUpdate($targetType, (int) $item->target_id, $after, $item, $owner),
             'delete' => $this->applyDelete($targetType, (int) $item->target_id, $item, $owner),
             default => throw new TimeCorrectionWorkflowException(
@@ -480,8 +477,10 @@ class TimeCorrectionService {
      * @param  class-string<\Illuminate\Database\Eloquent\Model>  $modelClass
      * @param  array<string, mixed>  $attrs
      */
-    private function applyCreate(string $modelClass, array $attrs, TimeCorrectionItem $item): void {
-        $model = $modelClass::query()->create($attrs);
+    private function applyCreate(string $modelClass, array $attrs, TimeCorrectionItem $item, User $owner): void {
+        $model = new $modelClass($attrs);
+        $this->settleDay($model, $attrs, $owner);
+        $model->save();
         $this->auditApplied($model, $item);
     }
 
@@ -500,6 +499,7 @@ class TimeCorrectionService {
         }
         $this->assertDayUnlocked($owner, $model->getAttribute('date'));
         $model->fill($attrs);
+        $this->settleDay($model, $attrs, $owner);
         // Eine korrigierte, abgeschlossene Stempelung heißt „angepasst“ (MVP-1620); eine laufende bleibt offen zum Ausstempeln.
         if ($model instanceof Attendance && $model->ended_at !== null && $model->status !== AttendanceStatus::Cancelled) {
             $model->status = AttendanceStatus::Adjusted;
@@ -534,7 +534,7 @@ class TimeCorrectionService {
      * @param  class-string<TModel>  $modelClass
      * @return TModel|null
      */
-    private function ownedTarget(string $modelClass, int $id, User $owner): ?\Illuminate\Database\Eloquent\Model {
+    public function ownedTarget(string $modelClass, int $id, User $owner): ?\Illuminate\Database\Eloquent\Model {
         return $modelClass::query()
             ->where('organization_id', $owner->organization_id)
             ->where('user_id', $owner->id)
@@ -559,7 +559,7 @@ class TimeCorrectionService {
                 if ((int) $after[$key] !== $expected) {
                     throw new TimeCorrectionWorkflowException(
                         'itemForeignOwner',
-                        __('Item :i: Korrekturen gelten nur für die betroffene Person.', ['i' => $index]),
+                        __('time-correction.error.foreign_owner'),
                         ['index' => $index, 'field' => $key],
                     );
                 }
@@ -571,7 +571,7 @@ class TimeCorrectionService {
         if ($disallowed !== []) {
             throw new TimeCorrectionWorkflowException(
                 'itemFieldNotAllowed',
-                __('Item :i: Feld :field lässt sich per Korrektur nicht ändern.', ['i' => $index, 'field' => implode(', ', $disallowed)]),
+                __('time-correction.error.field_not_allowed', ['field' => implode(', ', $disallowed)]),
                 ['index' => $index, 'fields' => $disallowed],
             );
         }
@@ -580,13 +580,31 @@ class TimeCorrectionService {
             if (isset($after[$field]) && ! DB::table($table)->where('id', (int) $after[$field])->where('organization_id', $owner->organization_id)->exists()) {
                 throw new TimeCorrectionWorkflowException(
                     'itemForeignReference',
-                    __('Item :i: Feld :field verweist auf einen unbekannten Datensatz.', ['i' => $index, 'field' => $field]),
+                    __('time-correction.error.foreign_reference', ['field' => TimeCorrectionItemRows::label($field)]),
                     ['index' => $index, 'field' => $field],
                 );
             }
         }
 
         return $after;
+    }
+
+    /**
+     * Ein neuer Beginn legt den Tag fest: Ortstag der betroffenen Person, nicht der UTC-Tag und nicht der Tag des Prüfers.
+     * Ein im Antrag genannter Tag bleibt; gesperrt sein darf keiner von beiden.
+     *
+     * @param  array<string, mixed>  $attrs
+     */
+    private function settleDay(\Illuminate\Database\Eloquent\Model $model, array $attrs, User $owner): void {
+        $start = $model->isDirty('started_at') ? $model->getAttribute('started_at') : null;
+        if ($start instanceof CarbonInterface) {
+            $day = Tz::within(Tz::ofUser($owner), static fn (): CarbonImmutable => Tz::day($start));
+            $this->assertDayUnlocked($owner, $day);
+            if (($attrs['date'] ?? null) === null) {
+                $model->setAttribute('date', $day);
+            }
+        }
+        $this->assertDayUnlocked($owner, $model->getAttribute('date'));
     }
 
     /** Die Monatssperre gilt auch für den Tag des Ziels, nicht nur für den Antragstag. */
@@ -622,7 +640,7 @@ class TimeCorrectionService {
             if (! isset($item[$required]) || ! is_string($item[$required]) || $item[$required] === '') {
                 throw new TimeCorrectionWorkflowException(
                     'itemShape',
-                    __('Item :i: Feld :field fehlt.', ['i' => $index, 'field' => $required]),
+                    __('time-correction.error.field_missing', ['field' => $required]),
                     ['index' => $index, 'field' => $required],
                 );
             }
@@ -630,7 +648,7 @@ class TimeCorrectionService {
         if (! in_array($item['action'], ['create', 'update', 'delete'], true)) {
             throw new TimeCorrectionWorkflowException(
                 'itemShape',
-                __('Item :i: ungültige Aktion :action.', ['i' => $index, 'action' => $item['action']]),
+                __('time-correction.error.invalid_action', ['action' => $item['action']]),
                 ['index' => $index, 'action' => $item['action']],
             );
         }

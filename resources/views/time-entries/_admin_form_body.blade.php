@@ -10,15 +10,6 @@
 
 @php
     /** @var \App\Models\Time\TimeEntry|null $entry */
-    $activityTypes = [
-        \App\Enums\TimeEntry\TimeEntryActivityType::Admin->value     => \App\Enums\TimeEntry\TimeEntryActivityType::Admin->label(),
-        \App\Enums\TimeEntry\TimeEntryActivityType::Meeting->value   => \App\Enums\TimeEntry\TimeEntryActivityType::Meeting->label(),
-        \App\Enums\TimeEntry\TimeEntryActivityType::Training->value  => \App\Enums\TimeEntry\TimeEntryActivityType::Training->label(),
-        \App\Enums\TimeEntry\TimeEntryActivityType::Internal->value  => \App\Enums\TimeEntry\TimeEntryActivityType::Internal->label(),
-        \App\Enums\TimeEntry\TimeEntryActivityType::Travel->value    => \App\Enums\TimeEntry\TimeEntryActivityType::Travel->label(),
-        \App\Enums\TimeEntry\TimeEntryActivityType::Break_->value    => \App\Enums\TimeEntry\TimeEntryActivityType::Break_->label(),
-        \App\Enums\TimeEntry\TimeEntryActivityType::Other->value     => \App\Enums\TimeEntry\TimeEntryActivityType::Other->label(),
-    ];
 @endphp
 
 <x-form-group :legend="__('Eckdaten')" icon="access_time" tone="primary" cols="2">
@@ -35,8 +26,8 @@
                    min="1"
                    max="1440" />
     <x-select-field span="2" name="activity_type" :label="__('Tätigkeitstyp')" required>
-        @foreach ($activityTypes as $key => $label)
-            <option value="{{ $key }}" @selected(old('activity_type', $entry?->activity_type?->value ?? 'admin') === $key)>{{ $label }}</option>
+        @foreach (\App\Enums\TimeEntry\TimeEntryActivityType::withoutProject() as $type)
+            <option value="{{ $type->value }}" @selected(old('activity_type', $entry?->activity_type?->value ?? 'admin') === $type->value)>{{ $type->label() }}</option>
         @endforeach
     </x-select-field>
     <x-select-field span="2" name="activity_category_id" :label="__('Kategorie (optional)')">

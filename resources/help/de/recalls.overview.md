@@ -1,7 +1,7 @@
 ---
 title: "Rückrufaktionen"
 topic: recalls.overview
-version: 1
+version: 2
 keywords:
     - Produktrückruf
     - Rückruf starten
@@ -36,7 +36,8 @@ Angaben gelten zusammen, leere grenzen nicht ein. Im Entwurf zeigt die Akte
 die betroffenen Auslieferungen als Vorschau. Beim Aktivieren entsteht je
 Auslieferung (bei Seriennummern je Nummer) eine Position; auf Wunsch wird
 der noch nicht ausgelieferte Bestand der Eingrenzung gesperrt. Ein Abbruch
-hebt genau diese Sperren wieder auf.
+hebt genau diese Sperren wieder auf. Betrifft ein anderer Rückruf dasselbe
+Stück, bleibt es für ihn gesperrt.
 
 ## Rückruf eines Bauteils
 
