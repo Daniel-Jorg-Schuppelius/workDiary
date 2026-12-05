@@ -35,6 +35,7 @@ return [
         'billable_default' => 'Valeur par défaut du projet',
         'zone_note' => 'Heures dans le fuseau de :name (:zone).',
     ],
+    'locked_days' => 'Mois verrouillé : :days. La demande ne peut être appliquée qu’après la réouverture du mois.',
     'error' => [
         'no_items' => 'Une demande de correction nécessite au moins une modification.',
         'no_change' => 'Vous n’avez rien modifié.',

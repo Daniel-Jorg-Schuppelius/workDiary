@@ -15,14 +15,14 @@ namespace Tests\Feature\Time;
 use App\Enums\Attendance\AttendanceStatus;
 use App\Enums\Project\ProjectStatus;
 use App\Enums\Task\TaskStatus;
-use App\Enums\TimeApproval\TimeCorrectionStatus;
+use App\Enums\TimeApproval\{MonthClosureStatus, TimeCorrectionStatus};
 use App\Enums\TimeEntry\TimeEntryActivityType;
 use App\Models\Classification\ActivityCategory;
 use App\Models\Diary\DiaryEntry;
 use App\Models\Platform\{Organization, User};
 use App\Models\Project\{Project, Task};
-use App\Models\Time\{Attendance, TimeCorrectionItem, TimeCorrectionRequest, TimeEntry};
-use App\Services\TimeApproval\TimeCorrectionService;
+use App\Models\Time\{Attendance, MonthClosure, TimeCorrectionItem, TimeCorrectionRequest, TimeEntry};
+use App\Services\TimeApproval\{ClosureLockMemo, TimeCorrectionService};
 use App\Support\MorphMap;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
@@ -395,6 +395,35 @@ final class TimeCorrectionFormTest extends TestCase {
         $this->assertSame(['ended_at' => '2027-07-06 02:30:00'], $this->lastItem()->after);
         // Die Ansicht zeigt, was eingegeben wurde — nicht die Uhrzeit des Betrachters.
         $this->actingAs($hr)->get(route('corrections.show', $request))->assertOk()->assertSeeText('22:30')->assertDontSeeText('04:30');
+    }
+
+    public function test_a_transferred_booking_is_refused_at_once(): void {
+        $entry = $this->entry('2027-07-05 06:00:00', '2027-07-05 08:00:00', ['exported' => true]);
+
+        foreach (['update' => ['description' => 'Neuer Text'], 'delete' => []] as $action => $fields) {
+            $this->store(['target_id' => $entry->sqid, 'action' => $action] + $fields)
+                ->assertSessionHasErrors(['items.0.target_id' => __('finance.error.entry_already_transferred')]);
+        }
+        $this->assertSame(0, TimeCorrectionRequest::query()->count());
+    }
+
+    public function test_the_request_names_days_in_a_locked_month(): void {
+        $entry = $this->entry('2027-07-05 06:00:00', '2027-07-05 08:00:00');
+        $this->store(['target_id' => $entry->sqid, 'action' => 'update', 'date' => '2027-08-02', 'start' => '08:00', 'end' => '10:00'])->assertSessionHasNoErrors();
+        $request = TimeCorrectionRequest::query()->latest('id')->firstOrFail();
+        $show = fn (): TestResponse => $this->actingAs($this->user)->get(route('corrections.show', $request));
+
+        $show()->assertOk()->assertDontSeeText('05.07.2027.');
+        MonthClosure::query()->create([
+            'organization_id' => $this->organization->id, 'user_id' => $this->user->id,
+            'period_year' => 2027, 'period_month' => 8, 'status' => MonthClosureStatus::Locked,
+            'days_total' => 31, 'days_with_attendance' => 0, 'days_closed' => 0, 'days_open' => 0, 'warnings_count' => 0,
+            'locked_at' => now(),
+        ]);
+        app(ClosureLockMemo::class)->flush();
+
+        $this->assertSame(['2027-08-02'], app(TimeCorrectionService::class)->lockedDays($request->refresh()));
+        $show()->assertOk()->assertSeeText(__('time-correction.locked_days', ['days' => '02.08.2027']));
     }
 
     public function test_json_of_older_clients_is_still_accepted(): void {

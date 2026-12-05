@@ -35,6 +35,7 @@ return [
         'billable_default' => 'Project default',
         'zone_note' => 'Times in the local time of :name (:zone).',
     ],
+    'locked_days' => 'Locked month: :days. The request can only be applied once the month has been reopened.',
     'error' => [
         'no_items' => 'A correction request needs at least one change.',
         'no_change' => 'You have not changed anything.',

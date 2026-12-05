@@ -35,6 +35,7 @@ return [
         'billable_default' => 'Valor predeterminado del proyecto',
         'zone_note' => 'Horas en la hora local de :name (:zone).',
     ],
+    'locked_days' => 'Mes bloqueado: :days. La solicitud solo se puede aplicar cuando el mes se haya reabierto.',
     'error' => [
         'no_items' => 'Una solicitud de corrección necesita al menos un cambio.',
         'no_change' => 'No ha cambiado nada.',

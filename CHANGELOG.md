@@ -21,6 +21,11 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/)
 - Auftragsbuch (`MVP-1968`): Die Karte nennt Nummer und Titel und, wenn Sie den
   Auftrag öffnen dürfen, den Kunden. Benannte Prüfer kommen jetzt auch aus der
   Liste zum Auftrag. Suchtreffer werden auch im Titel markiert.
+- Zeitkorrektur (`MVP-1976`): Eine Buchung, die schon an die Fakturierung
+  übergeben ist, wird beim Anlegen des Antrags abgewiesen, nicht erst beim
+  Anwenden. Liegt ein Tag des Antrags in einem gesperrten Monat, nennt der
+  Antrag ihn. Stellen lässt er sich weiter; angewendet wird er, wenn der Monat
+  wieder geöffnet ist.
 
 ### Behoben
 

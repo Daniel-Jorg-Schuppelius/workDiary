@@ -190,6 +190,12 @@ class TimeCorrectionController extends Controller {
 
                     continue;
                 }
+                // Übergebene Buchungen lassen sich nie anwenden; das soll nicht erst der Prüfer merken.
+                if ($target instanceof TimeEntry && $target->exported) {
+                    $errors["items.$i.target_id"] = __('finance.error.entry_already_transferred');
+
+                    continue;
+                }
             }
 
             // Alt-Clients nennen die Werte als JSON-Text, der Dialog als Felder.
@@ -281,6 +287,7 @@ class TimeCorrectionController extends Controller {
 
         return view('time-approval.correction.show', [
             'request' => $correction->load(['items', 'user', 'requestedBy', 'decidedBy']),
+            'lockedDays' => $correction->status->isTerminal() ? [] : $this->service->lockedDays($correction),
         ]);
     }
 

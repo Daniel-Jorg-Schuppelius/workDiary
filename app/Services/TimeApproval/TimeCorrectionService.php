@@ -607,6 +607,38 @@ class TimeCorrectionService {
         $this->assertDayUnlocked($owner, $model->getAttribute('date'));
     }
 
+    /**
+     * Tage des Antrags, die heute in einem gesperrten Monat liegen: Antragstag, Tag des Eintrags und neuer Tag.
+     * Der Antrag darf trotzdem gestellt werden; anwenden lässt er sich erst nach dem Öffnen des Monats.
+     *
+     * @return list<string>
+     */
+    public function lockedDays(TimeCorrectionRequest $request): array {
+        $owner = $request->user;
+        if (! $owner instanceof User) {
+            return [];
+        }
+        $days = [$request->scope_date->toDateString()];
+        foreach ($request->items as $item) {
+            $class = self::targetClass((string) $item->target_type);
+            if ($class !== null && $item->target_id !== null) {
+                $date = $this->ownedTarget($class, (int) $item->target_id, $owner)?->getAttribute('date');
+                $days[] = $date instanceof CarbonInterface ? $date->toDateString() : null;
+            }
+            $after = (array) $item->after;
+            if (is_string($after['date'] ?? null)) {
+                $days[] = substr($after['date'], 0, 10);
+            } elseif (is_string($after['started_at'] ?? null)) {
+                $start = CarbonImmutable::parse($after['started_at']);
+                $days[] = Tz::within(Tz::ofUser($owner), static fn (): string => Tz::day($start)->toDateString());
+            }
+        }
+        $days = array_values(array_unique(array_filter($days)));
+        sort($days);
+
+        return array_values(array_filter($days, fn (string $day): bool => $this->monthClosures->isPeriodLockedForUser($owner, CarbonImmutable::parse($day))));
+    }
+
     /** Die Monatssperre gilt auch für den Tag des Ziels, nicht nur für den Antragstag. */
     private function assertDayUnlocked(User $owner, mixed $day): void {
         if ($day === null || $day === '') {

@@ -35,6 +35,7 @@ return [
         'billable_default' => 'Vorgabe des Projekts',
         'zone_note' => 'Uhrzeiten in der Ortszeit von :name (:zone).',
     ],
+    'locked_days' => 'Gesperrter Monat: :days. Anwenden lässt sich der Antrag erst, wenn der Monat wieder geöffnet ist.',
     'error' => [
         'no_items' => 'Ein Korrekturantrag braucht mindestens eine Änderung.',
         'no_change' => 'Sie haben nichts geändert.',

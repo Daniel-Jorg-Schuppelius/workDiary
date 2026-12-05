@@ -23,8 +23,9 @@ class EventFactory extends Factory {
 
     public function definition(): array {
         // Nicht weiter zurück als 29 Tage: der öffentliche Feed zeigt Termine ab heute minus 30 Tagen (IcsFeedService).
-        $start = fake()->dateTimeBetween('-29 days', '+3 months');
-        $end = (clone $start)->modify('+' . fake()->numberBetween(1, 8) . ' hours');
+        // Von now() aus, nicht von der echten Uhr: Faker kennt eine im Test gestellte Zeit nicht.
+        $start = now()->addMinutes(fake()->numberBetween(-29 * 1440, 90 * 1440));
+        $end = $start->copy()->addHours(fake()->numberBetween(1, 8));
 
         return [
             'organization_id' => Organization::factory(),

@@ -15,6 +15,12 @@
     <x-index-page :subtitle="$request->user?->name . ' · ' . optional($request->scope_date)->fdate()"
                   back-route="corrections.index" :back-label="__('Zurück')">
 
+        @if ($lockedDays !== [])
+            <div role="alert" class="alert alert-warning text-sm mb-4">
+                {{ __('time-correction.locked_days', ['days' => implode(', ', array_map(static fn (string $day): string => \Carbon\CarbonImmutable::parse($day)->fdate(), $lockedDays))]) }}
+            </div>
+        @endif
+
         @include('time-approval.correction._summary')
 
         <div class="flex gap-2 mt-4">
