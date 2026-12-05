@@ -16,6 +16,7 @@ use App\Models\Diary\{DiaryEntry, EmergencyAssignment, OnCallShift};
 use App\Models\Platform\User;
 use App\Services\Archive\ArchiveService;
 use App\Services\UI\DateRangeContext;
+use App\Support\Tz;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -126,8 +127,8 @@ class ArchiveTest extends TestCase {
 
     public function test_index_excludes_archived_by_default_and_includes_with_filter(): void {
         $user = User::factory()->user()->create();
-        DiaryEntry::factory()->for($user)->create(['start_at' => now(), 'is_archived' => false, 'content' => 'Sichtbar Eintrag']);
-        DiaryEntry::factory()->for($user)->create(['start_at' => now(), 'is_archived' => true, 'archived_at' => now(), 'content' => 'Archiviert Eintrag']);
+        DiaryEntry::factory()->for($user)->create(['start_at' => now(), 'end_at' => now()->addHour(), 'is_archived' => false, 'content' => 'Sichtbar Eintrag']);
+        DiaryEntry::factory()->for($user)->create(['start_at' => now(), 'end_at' => now()->addHour(), 'is_archived' => true, 'archived_at' => now(), 'content' => 'Archiviert Eintrag']);
 
         $this->actingAs($user)
             ->get(route('diary.index'))
@@ -170,8 +171,8 @@ class ArchiveTest extends TestCase {
         Vacation::create([
             'organization_id' => $user->organization_id,
             'user_id' => $user->id,
-            'start_date' => now()->toDateString(),
-            'end_date' => now()->toDateString(),
+            'start_date' => Tz::today()->toDateString(),
+            'end_date' => Tz::today()->toDateString(),
             'type' => VacationType::Vacation->value,
             'status' => VacationStatus::Rejected->value,
             'note' => 'Archiv-Render-Check',
@@ -192,8 +193,8 @@ class ArchiveTest extends TestCase {
             Vacation::create([
                 'organization_id' => $user->organization_id,
                 'user_id' => $user->id,
-                'start_date' => now()->toDateString(),
-                'end_date' => now()->toDateString(),
+                'start_date' => Tz::today()->toDateString(),
+                'end_date' => Tz::today()->toDateString(),
                 'type' => VacationType::Vacation->value,
                 'status' => VacationStatus::Rejected->value,
                 'note' => $note,

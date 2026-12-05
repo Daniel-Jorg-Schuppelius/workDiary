@@ -18,6 +18,7 @@ use App\Models\Supplier\Supplier;
 use App\Plugins\Lexoffice\LexofficePlugin;
 use App\Plugins\Lexoffice\Models\LexofficeVoucher;
 use App\Services\Stammdaten\Contracts\ContactPushTarget;
+use App\Support\Tz;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\{WithOrganization, WithPluginSecrets};
 use Tests\TestCase;
@@ -44,7 +45,7 @@ class PartyPluginPanelsTest extends TestCase {
         LexofficeVoucher::query()->create([
             'organization_id' => $this->organization->id, 'external_id' => 'voucher-1',
             'customer_id' => $this->customer->id, 'voucher_type' => 'salesinvoice', 'voucher_status' => 'overdue',
-            'voucher_number' => 'RE-LEX-1', 'voucher_date' => now()->toDateString(),
+            'voucher_number' => 'RE-LEX-1', 'voucher_date' => Tz::today()->toDateString(),
             'total_amount' => '100.00', 'currency' => 'EUR', 'archived' => false,
         ]);
     }

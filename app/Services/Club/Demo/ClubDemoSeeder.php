@@ -565,7 +565,7 @@ class ClubDemoSeeder implements DemoBlock {
         ]);
         foreach (['Sarah Böhm' => ['13.42', '5.21', 2], 'Philipp Jung' => ['12.08', '6.02', 1]] as $name => [$sprint, $jump, $placement]) {
             $athlete = $this->member($name);
-            $this->competitions->grantStartRight($athlete, ['club_sport_profile_id' => $athletics->id, 'reference' => 'Startpass LA-' . $today->format('Y') . '-' . (400 + $placement) . ' (fiktiv)', 'valid_from' => $today->startOfYear()->toDateString()], $actor);
+            $this->competitions->grantStartRight($athlete, ['club_sport_profile_id' => $athletics->id, 'reference' => 'Startpass LA-' . $today->format('Y') . '-' . (400 + $placement) . ' (fiktiv)', 'valid_from' => $day->startOfYear()->toDateString()], $actor);
             $this->competitions->enter($meet, $athlete, ['100m', 'weit'], $actor, ClubParticipationSource::Leader, true);
             foreach (['100m' => $sprint, 'weit' => $jump] as $code => $value) {
                 $this->competitions->recordPerformance($athlete, ['club_sport_profile_id' => $athletics->id, 'discipline_code' => $code, 'value' => $value, 'performed_on' => $day->toDateString(), 'event_id' => $meet->id, 'placement' => $placement, 'confirm' => true], $actor);

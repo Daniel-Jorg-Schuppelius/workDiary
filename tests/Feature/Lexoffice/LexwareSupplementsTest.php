@@ -24,7 +24,7 @@ use App\Plugins\Lexoffice\Models\LexofficeInvoiceHandover;
 use App\Plugins\Lexoffice\Services\LexofficeInvoiceService;
 use App\Plugins\Lexoffice\Tariff\{FeatureAvailability, LexwareFeatureResolver, LexwarePlanMatrix};
 use App\Settings\SettingScope;
-use App\Support\Setting;
+use App\Support\{Setting, Tz};
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Spatie\Permission\PermissionRegistrar;
 use Tests\Concerns\WithOrganization;
@@ -125,7 +125,7 @@ final class LexwareSupplementsTest extends TestCase {
 
         // Abgelaufener Testzugang: der bestätigte Folgetarif gilt.
         Setting::set('lexware.plan', 'xl', SettingScope::Organization, $this->organization, $this->admin->id);
-        Setting::set('lexware.trial_ends_on', now()->subDay()->toDateString(), SettingScope::Organization, $this->organization, $this->admin->id);
+        Setting::set('lexware.trial_ends_on', Tz::today()->subDay()->toDateString(), SettingScope::Organization, $this->organization, $this->admin->id);
         Setting::set('lexware.trial_successor_plan', 's', SettingScope::Organization, $this->organization, $this->admin->id);
         app()->instance('currentOrganization', $this->organization->fresh());
         $this->assertSame(LexwarePlan::S, app(\App\Plugins\Lexoffice\Tariff\LexwareTariffService::class)->profile()->effectivePlan());
@@ -190,15 +190,15 @@ final class LexwareSupplementsTest extends TestCase {
             'interval_unit' => 'month',
             'interval_count' => 1,
             'billing_period_mode' => 'previous',
-            'next_run_on' => now()->addMonth()->toDateString(),
+            'next_run_on' => Tz::today()->addMonth()->toDateString(),
             'status' => InvoiceScheduleStatus::Active,
             'created_by' => $this->admin->id,
         ]);
         \App\Models\Invoicing\InvoiceScheduleRun::query()->create([
             'organization_id' => $this->organization->id,
             'invoice_schedule_id' => $schedule->id,
-            'period_start' => now()->startOfMonth()->toDateString(),
-            'period_end' => now()->endOfMonth()->toDateString(),
+            'period_start' => Tz::today()->startOfMonth()->toDateString(),
+            'period_end' => Tz::today()->endOfMonth()->toDateString(),
             'invoice_id' => $issued->id,
         ]);
         $this->actingAs($this->admin)->get(route('invoice-schedules.index'))->assertOk()->assertSee((string) __('lexoffice::lexware.handover.title'));
@@ -237,15 +237,15 @@ final class LexwareSupplementsTest extends TestCase {
             'customer_id' => $this->customer->id,
             'number' => $number,
             'status' => $status,
-            'issued_on' => $status === InvoiceStatus::Draft ? null : now()->toDateString(),
-            'due_on' => $status === InvoiceStatus::Draft ? null : now()->addDays(14)->toDateString(),
+            'issued_on' => $status === InvoiceStatus::Draft ? null : Tz::today()->toDateString(),
+            'due_on' => $status === InvoiceStatus::Draft ? null : Tz::today()->addDays(14)->toDateString(),
             'currency' => 'EUR',
             'tax_rate' => '19.00',
             'created_by' => $this->admin->id,
         ]);
         $invoice->items()->create([
             'organization_id' => $this->organization->id,
-            'service_date' => now()->toDateString(),
+            'service_date' => Tz::today()->toDateString(),
             'description' => 'Wartung',
             'quantity' => '1',
             'unit' => 'Std.',

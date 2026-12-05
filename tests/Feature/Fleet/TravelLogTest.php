@@ -16,6 +16,7 @@ use App\Models\Platform\User;
 use App\Models\Time\TimeEntry;
 use App\Models\Travel\TravelLog;
 use App\Services\Travel\{MileageRateResolver, TravelLogService};
+use App\Support\Tz;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\{Config, Session};
@@ -40,7 +41,7 @@ class TravelLogTest extends TestCase {
     }
 
     public function test_store_creates_travel_log_and_paired_time_entry(): void {
-        $start = CarbonImmutable::today()->setTime(8, 0);
+        $start = Tz::today()->setTime(8, 0);
         $end = $start->addHour();
 
         $this->postAsUser('travel-logs.store', [
@@ -93,7 +94,7 @@ class TravelLogTest extends TestCase {
 
     public function test_store_without_timestamps_does_not_create_time_entry(): void {
         $this->postAsUser('travel-logs.store', [
-            'date' => CarbonImmutable::today()->toDateString(),
+            'date' => Tz::today()->toDateString(),
             'distance_km' => 10,
             'vehicle' => TravelLogVehicle::Private_->value,
             'purpose' => 'Botengang',
@@ -106,7 +107,7 @@ class TravelLogTest extends TestCase {
     public function test_destroy_removes_paired_entry(): void {
         $service = app(TravelLogService::class);
 
-        $start = CarbonImmutable::today()->setTime(9, 0);
+        $start = Tz::today()->setTime(9, 0);
         $log = $service->create([
             'organization_id' => $this->organization->id,
             'user_id' => $this->user->id,
@@ -147,7 +148,7 @@ class TravelLogTest extends TestCase {
         TravelLog::factory()->create([
             'organization_id' => $this->organization->id,
             'user_id' => $this->user->id,
-            'date' => CarbonImmutable::today(),
+            'date' => Tz::today(),
             'distance_km' => 12.5,
             'vehicle' => TravelLogVehicle::Private_->value,
             'rate_per_km' => '0.3000',

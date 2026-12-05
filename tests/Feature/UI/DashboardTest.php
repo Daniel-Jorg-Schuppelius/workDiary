@@ -17,7 +17,7 @@ use App\Models\Diary\{DiaryEntry, EmergencyAssignment, OnCallShift, OpenIssue};
 use App\Models\Platform\User;
 use App\Models\Travel\{Expense, PerDiemTrip};
 use App\Services\Dashboard\DashboardService;
-use App\Support\MorphMap;
+use App\Support\{MorphMap, Tz};
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -105,7 +105,7 @@ class DashboardTest extends TestCase {
 
     public function test_dashboard_shows_finance_and_travel_kpis(): void {
         $user = User::factory()->user()->create();
-        $now = CarbonImmutable::now();
+        $now = Tz::today(); // Die Kacheln rechnen mit dem Ortsmonat.
 
         Expense::factory()->for($user)->create([
             'organization_id' => $user->organization_id,

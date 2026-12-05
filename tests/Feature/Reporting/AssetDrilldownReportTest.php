@@ -19,7 +19,7 @@ use App\Models\Platform\User;
 use App\Models\Project\Project;
 use App\Models\Protocol\Protocol;
 use App\Services\Asset\RecurringDefectService;
-use App\Support\MorphMap;
+use App\Support\{MorphMap, Tz};
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Tests\Concerns\{WithGlobalDateRange, WithOrganization};
@@ -131,7 +131,7 @@ class AssetDrilldownReportTest extends TestCase {
         ]);
 
         $response = $this->actingAs($this->user)
-            ->withSession($this->dateRangeSession(now()->subMonth()->startOfMonth(), now()->endOfMonth()))
+            ->withSession($this->dateRangeSession(Tz::today()->subMonth()->startOfMonth(), Tz::today()->endOfMonth()))
             ->get(route('reports.assets.drilldown.protocols', [
                 'asset_id' => $this->asset->id,
             ]));

@@ -17,7 +17,7 @@ use App\Models\Audit\AuditLog;
 use App\Models\Customer\Customer;
 use App\Models\Platform\{Organization, User};
 use App\Services\Asset\AssetService;
-use App\Support\MorphMap;
+use App\Support\{MorphMap, Tz};
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -50,7 +50,7 @@ class AssetServiceTest extends TestCase {
             'status' => AssetStatus::Active->value,
         ]);
 
-        $this->assertStringStartsWith('AS-' . now()->format('Y') . '-', $asset->asset_no);
+        $this->assertStringStartsWith('AS-' . Tz::today()->format('Y') . '-', $asset->asset_no);
 
         $this->assertDatabaseHas('audit_logs', [
             'event' => 'asset.created',
@@ -101,7 +101,7 @@ class AssetServiceTest extends TestCase {
             'status' => AssetStatus::Active->value,
         ]);
 
-        $result = $this->service->decommission($asset, $this->actor, now()->toDateString());
+        $result = $this->service->decommission($asset, $this->actor, Tz::today()->toDateString());
 
         $this->assertSame(AssetStatus::Decommissioned, $result->status);
         $this->assertNotNull($result->decommissioned_on);

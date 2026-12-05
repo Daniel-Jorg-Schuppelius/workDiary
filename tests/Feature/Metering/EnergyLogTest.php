@@ -14,7 +14,7 @@ use App\Models\Asset\EnergyLog;
 use App\Models\Fleet\Vehicle;
 use App\Models\Platform\User;
 use App\Services\Fleet\EnergyLogService;
-use Carbon\CarbonImmutable;
+use App\Support\Tz;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
 use Tests\Concerns\WithOrganization;
@@ -43,7 +43,7 @@ class EnergyLogTest extends TestCase {
     }
 
     public function test_store_creates_fuel_entry(): void {
-        $start = CarbonImmutable::today()->setTime(10, 0);
+        $start = Tz::today()->setTime(10, 0);
 
         $this->postAsUser('energy-logs.store', [
             'vehicle_id' => $this->vehicle->id,
@@ -62,7 +62,7 @@ class EnergyLogTest extends TestCase {
     }
 
     public function test_electric_entry_forces_kwh_unit_and_clears_fuel_kind(): void {
-        $start = CarbonImmutable::today()->setTime(11, 0);
+        $start = Tz::today()->setTime(11, 0);
 
         $this->postAsUser('energy-logs.store', [
             'vehicle_id' => $this->vehicle->id,
@@ -84,7 +84,7 @@ class EnergyLogTest extends TestCase {
 
     public function test_distance_since_last_computed_from_previous_odometer(): void {
         $service = app(EnergyLogService::class);
-        $start = CarbonImmutable::today()->setTime(9, 0);
+        $start = Tz::today()->setTime(9, 0);
 
         $service->create([
             'organization_id' => $this->organization->id,
@@ -133,8 +133,8 @@ class EnergyLogTest extends TestCase {
             'organization_id' => $this->organization->id,
             'vehicle_id' => $this->vehicle->id,
             'user_id' => $other->id,
-            'started_at' => CarbonImmutable::today(),
-            'ended_at' => CarbonImmutable::today()->addMinutes(5),
+            'started_at' => Tz::today(),
+            'ended_at' => Tz::today()->addMinutes(5),
         ]);
 
         $this->getAsAdmin('energy-logs.index', ['user' => 'all'])->assertOk();
@@ -146,8 +146,8 @@ class EnergyLogTest extends TestCase {
             'organization_id' => $this->organization->id,
             'vehicle_id' => $this->vehicle->id,
             'user_id' => $other->id,
-            'started_at' => CarbonImmutable::today(),
-            'ended_at' => CarbonImmutable::today()->addMinutes(5),
+            'started_at' => Tz::today(),
+            'ended_at' => Tz::today()->addMinutes(5),
         ]);
 
         $this->getAsAdmin('energy-logs.index', ['user' => (string) $other->id])
@@ -162,15 +162,15 @@ class EnergyLogTest extends TestCase {
             'organization_id' => $this->organization->id,
             'vehicle_id' => $this->vehicle->id,
             'user_id' => $this->admin->id,
-            'started_at' => CarbonImmutable::today(),
-            'ended_at' => CarbonImmutable::today()->addMinutes(5),
+            'started_at' => Tz::today(),
+            'ended_at' => Tz::today()->addMinutes(5),
         ]);
         EnergyLog::factory()->create([
             'organization_id' => $this->organization->id,
             'vehicle_id' => $otherVehicle->id,
             'user_id' => $this->admin->id,
-            'started_at' => CarbonImmutable::today(),
-            'ended_at' => CarbonImmutable::today()->addMinutes(5),
+            'started_at' => Tz::today(),
+            'ended_at' => Tz::today()->addMinutes(5),
         ]);
 
         $this->getAsAdmin('energy-logs.index', ['vehicle' => (string) $otherVehicle->id])

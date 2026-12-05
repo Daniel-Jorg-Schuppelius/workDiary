@@ -17,7 +17,7 @@ use App\Models\Diary\DiaryEntry;
 use App\Models\Platform\User;
 use App\Models\Project\Project;
 use App\Services\Timeline\DiaryEntryTimelineService;
-use App\Support\MorphMap;
+use App\Support\{MorphMap, Tz};
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\{BuildsPolicyActors, WithGlobalDateRange, WithOrganization};
 use Tests\TestCase;
@@ -97,7 +97,7 @@ class OrderVisibilityInListsTest extends TestCase {
 
     public function test_project_page_has_no_link_to_foreign_orders(): void {
         // Reiter und Timeline folgen dem Header-Zeitraum — weit genug für die Factory-Daten.
-        $range = $this->dateRangeSession(now()->subYear()->toDateString(), now()->addYear()->toDateString());
+        $range = $this->dateRangeSession(Tz::today()->subYear()->toDateString(), Tz::today()->addYear()->toDateString());
 
         $this->actingAs($this->worker)->withSession($range)->get(route('projects.show', $this->project))
             ->assertOk()
@@ -139,7 +139,7 @@ class OrderVisibilityInListsTest extends TestCase {
      * Aufträge stehen da, aber ohne Link — der endete im 403.
      */
     public function test_team_views_show_foreign_orders_without_a_link(): void {
-        $today = ['start_at' => now()->startOfDay()->addHours(9), 'end_at' => now()->startOfDay()->addHours(10), 'is_archived' => false];
+        $today = ['start_at' => Tz::today()->addHours(9), 'end_at' => Tz::today()->addHours(10), 'is_archived' => false];
         $mine = DiaryEntry::factory()->for($this->worker)->create(['organization_id' => $this->organization->id, 'content' => 'Team-eigener-Inhalt'] + $today);
         $theirs = DiaryEntry::factory()->for($this->viewAll)->create(['organization_id' => $this->organization->id, 'content' => 'Team-fremder-Inhalt'] + $today);
         $this->actingAs($this->worker)->get(route('diary.show', $theirs))->assertForbidden();

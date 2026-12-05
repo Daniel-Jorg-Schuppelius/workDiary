@@ -20,7 +20,6 @@ use App\Models\Project\Project;
 use App\Models\Time\{TimeEntry, Timesheet};
 use App\Services\Notification\NotificationDispatcher;
 use App\Support\{Sqid, Tz};
-use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\{Exceptions, Mail, Storage};
 use Tests\Concerns\WithOrganization;
@@ -359,7 +358,7 @@ class TimesheetTest extends TestCase {
     }
 
     public function test_index_accepts_numeric_project_filter_fallback(): void {
-        $today = CarbonImmutable::today()->toDateString();
+        $today = Tz::today()->toDateString();
 
         $otherProject = Project::create([
             'organization_id' => $this->organization->id,
@@ -431,7 +430,7 @@ class TimesheetTest extends TestCase {
             'organization_id' => $this->organization->id,
             'project_id' => $this->project->id,
             'user_id' => $this->user->id,
-            'work_date' => now()->subDay()->toDateString(),
+            'work_date' => Tz::today()->subDay()->toDateString(),
             'status' => TimesheetStatus::Draft->value,
         ]);
 
@@ -444,7 +443,7 @@ class TimesheetTest extends TestCase {
         $this->actingAs($colleague)->get(route('projects.timesheets.show', [$this->project, $sheet]))->assertForbidden();
 
         // Die Übersicht bietet die Team-Sicht derselben Gruppe an.
-        $range = ['ui.daterange.preset' => 'custom', 'ui.daterange.from' => now()->subWeek()->toDateString(), 'ui.daterange.to' => now()->toDateString()];
+        $range = ['ui.daterange.preset' => 'custom', 'ui.daterange.from' => Tz::today()->subWeek()->toDateString(), 'ui.daterange.to' => Tz::today()->toDateString()];
         $this->actingAs($accounting)->withSession($range)->get(route('timesheets.index', ['scope' => 'team']))
             ->assertOk()
             ->assertViewHas('seesTeam', true)

@@ -20,6 +20,7 @@ use App\Models\Customer\Customer;
 use App\Models\Disposal\{DisposalItem, DisposalJob};
 use App\Models\Platform\User;
 use App\Services\Disposal\DisposalJobService;
+use App\Support\Tz;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
@@ -107,7 +108,7 @@ final class DisposalLifecycleTest extends TestCase {
             'external_contact_id' => $disposer->id,
             'proof_type' => DisposalProofType::TransferNote->value,
             'document_number' => 'UES-1',
-            'handed_over_on' => now()->toDateString(),
+            'handed_over_on' => Tz::today()->toDateString(),
         ]);
 
         return [$job->refresh(), $item->refresh()];
@@ -116,7 +117,7 @@ final class DisposalLifecycleTest extends TestCase {
     public function test_open_assigns_number_and_logs_created_event(): void {
         $job = $this->openJob();
 
-        $this->assertStringStartsWith('ENT-' . now()->format('Y') . '-', $job->number);
+        $this->assertStringStartsWith('ENT-' . Tz::today()->format('Y') . '-', $job->number);
         $this->assertSame(DisposalJobStatus::Draft, $job->status);
 
         $events = $job->journal()->get();

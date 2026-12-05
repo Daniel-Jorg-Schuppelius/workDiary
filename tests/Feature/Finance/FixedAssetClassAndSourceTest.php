@@ -21,6 +21,7 @@ use App\Models\Invoicing\IncomingEInvoice;
 use App\Models\Platform\{Organization, User};
 use App\Models\Travel\Expense;
 use App\Services\Accounting\{AccountingProfileService, ChartOfAccountsService, FiscalYearService};
+use App\Support\Tz;
 use Carbon\CarbonImmutable;
 use CommonToolkit\Enums\CurrencyCode;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -100,7 +101,7 @@ final class FixedAssetClassAndSourceTest extends TestCase {
             ->assertSee(__('accounting.fixed_assets.source.incoming', ['number' => 'ER-4711']));
 
         $expense = Expense::factory()->create(['organization_id' => $this->org->id, 'user_id' => $this->admin->id, 'status' => ExpenseStatus::Approved,
-            'vendor' => 'Elektromarkt', 'description' => 'Notebook', 'amount_net' => '1500.00', 'date' => now()->toDateString()]);
+            'vendor' => 'Elektromarkt', 'description' => 'Notebook', 'amount_net' => '1500.00', 'date' => Tz::today()->toDateString()]);
         $this->actingAs($this->admin)->get(route('finance.accounting.fixed-assets.create', ['source_kind' => 'expense', 'source_ref' => $expense->sqid]))
             ->assertOk()->assertSee('Elektromarkt · Notebook')->assertSee('1500.00');
         $this->actingAs($this->admin)->get(route('expenses.index'))->assertOk()

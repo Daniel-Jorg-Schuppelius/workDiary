@@ -15,6 +15,7 @@ use App\Models\Platform\User;
 use App\Models\Travel\{Expense, ExpenseCategory};
 use App\Notifications\Expense\{ExpenseDecidedNotification, ExpenseSubmittedNotification};
 use App\Services\Expense\ExpenseService;
+use App\Support\Tz;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Tests\Concerns\WithOrganization;
@@ -53,7 +54,7 @@ class ExpenseWorkflowTest extends TestCase {
             'organization_id' => $this->organization->id,
             'user_id' => $this->user->id,
             'expense_category_id' => $this->category->id,
-            'date' => now()->toDateString(),
+            'date' => Tz::today()->toDateString(),
             'vendor' => 'Restaurant Müller',
             'description' => 'Geschäftsessen',
             'payment_method' => \App\Enums\Expense\PaymentMethod::PrivatePaid->value,
@@ -79,7 +80,7 @@ class ExpenseWorkflowTest extends TestCase {
             'organization_id' => $this->organization->id,
             'user_id' => $this->user->id,
             'expense_category_id' => $this->category->id,
-            'date' => now()->toDateString(),
+            'date' => Tz::today()->toDateString(),
             'vendor' => 'Buchhandlung',
             'description' => 'Fachbuch',
             'payment_method' => \App\Enums\Expense\PaymentMethod::PrivatePaid->value,
@@ -111,7 +112,7 @@ class ExpenseWorkflowTest extends TestCase {
             'organization_id' => $this->organization->id,
             'user_id' => $this->user->id,
             'expense_category_id' => $this->category->id,
-            'date' => now()->startOfDay(),
+            'date' => Tz::today(),
         ]);
         app(ExpenseService::class)->submitForApproval($expense);
         $this->actingAs($this->user)->get(route('expenses.index'))->assertOk()
@@ -217,7 +218,7 @@ class ExpenseWorkflowTest extends TestCase {
         $category = ExpenseCategory::factory()->create(['organization_id' => $this->organization->id, 'requires_receipt' => true]);
 
         $this->actingAs($this->user)->post(route('expenses.store'), [
-            'date' => now()->toDateString(),
+            'date' => Tz::today()->toDateString(),
             'expense_category_id' => $category->sqid,
             'description' => 'Parkhaus',
             'payment_method' => \App\Enums\Expense\PaymentMethod::PrivatePaid->value,
@@ -236,7 +237,7 @@ class ExpenseWorkflowTest extends TestCase {
             'organization_id' => $this->organization->id,
             'user_id' => $owner->id,
             'expense_category_id' => $this->category->id,
-            'date' => now()->startOfDay(),
+            'date' => Tz::today(),
             'status' => $status,
         ]);
 

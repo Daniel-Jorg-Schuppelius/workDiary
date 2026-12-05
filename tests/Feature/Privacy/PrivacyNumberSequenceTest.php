@@ -13,8 +13,8 @@ namespace Tests\Feature\Privacy;
 use App\Enums\Privacy\{DataSubjectRequestType, IncidentType};
 use App\Models\Platform\Organization;
 use App\Services\Privacy\{DataSubjectRequestService, IncidentService};
+use App\Support\Tz;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
@@ -34,7 +34,7 @@ class PrivacyNumberSequenceTest extends TestCase {
     public function test_incident_numbers_use_central_sequence(): void {
         $org = Organization::factory()->create();
         $service = app(IncidentService::class);
-        $year = Carbon::now()->year;
+        $year = Tz::today()->year;
 
         $first = $service->open($org, IncidentType::Loss, 'Vorfall A');
         $second = $service->open($org, IncidentType::Loss, 'Vorfall B');
@@ -45,7 +45,7 @@ class PrivacyNumberSequenceTest extends TestCase {
 
     public function test_incident_numbers_continue_after_seeded_sequence(): void {
         $org = Organization::factory()->create();
-        $year = Carbon::now()->year;
+        $year = Tz::today()->year;
 
         // Bestand: Sequenz steht (z. B. durch die Seed-Migration) auf 7.
         DB::table('number_sequences')->insert([
@@ -65,7 +65,7 @@ class PrivacyNumberSequenceTest extends TestCase {
     public function test_data_subject_request_numbers_use_central_sequence(): void {
         $org = Organization::factory()->create();
         $service = app(DataSubjectRequestService::class);
-        $year = Carbon::now()->year;
+        $year = Tz::today()->year;
 
         $first = $service->open($org, DataSubjectRequestType::Access, 'Auskunft A', 'Inhalt A');
         $second = $service->open($org, DataSubjectRequestType::Access, 'Auskunft B', 'Inhalt B');
@@ -78,7 +78,7 @@ class PrivacyNumberSequenceTest extends TestCase {
         $orgA = Organization::factory()->create();
         $orgB = Organization::factory()->create();
         $service = app(IncidentService::class);
-        $year = Carbon::now()->year;
+        $year = Tz::today()->year;
 
         $service->open($orgA, IncidentType::Loss, 'A1');
         $b = $service->open($orgB, IncidentType::Loss, 'B1');

@@ -13,7 +13,7 @@ namespace Tests\Feature\Absence;
 use App\Enums\Vacation\{VacationStatus, VacationType};
 use App\Models\Absence\Vacation;
 use App\Models\Platform\User;
-use App\Support\Sqid;
+use App\Support\{Sqid, Tz};
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\WithOrganization;
 use Tests\TestCase;
@@ -72,8 +72,8 @@ class VacationOwnerGuardTest extends TestCase {
         $vacation = Vacation::create([
             'organization_id' => $this->organization->id,
             'user_id' => $owner->id,
-            'start_date' => now()->toDateString(),
-            'end_date' => now()->toDateString(),
+            'start_date' => Tz::today()->toDateString(),
+            'end_date' => Tz::today()->toDateString(),
             'type' => VacationType::Vacation->value,
             'status' => VacationStatus::Pending->value,
         ]);

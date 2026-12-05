@@ -16,6 +16,7 @@ use App\Models\Inventory\{StockDelivery, Warehouse};
 use App\Models\Platform\User;
 use App\Services\Inventory\InventoryLedger;
 use App\Services\Manufacturing\{DeliveryService, ManufacturingOrderService};
+use App\Support\Tz;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Spatie\Permission\PermissionRegistrar;
 use Tests\Concerns\WithOrganization;
@@ -68,7 +69,7 @@ final class DeliveryNotePdfTest extends TestCase {
     public function test_delivery_note_pdf_is_streamed(): void {
         $delivery = $this->deliveryForOrder();
         $note = $delivery->deliveryNoteItem()->firstOrFail()->deliveryNote()->firstOrFail();
-        $this->assertSame('LS-' . now()->format('Y') . '-0001', $note->number, 'Nummer aus dem Kreis „Lieferschein“ (MVP-1163).');
+        $this->assertSame('LS-' . Tz::today()->format('Y') . '-0001', $note->number, 'Nummer aus dem Kreis „Lieferschein“ (MVP-1163).');
 
         $this->actingAs($this->admin)
             ->get(route('manufacturing-orders.deliveries.pdf', [$delivery->order, $delivery]))

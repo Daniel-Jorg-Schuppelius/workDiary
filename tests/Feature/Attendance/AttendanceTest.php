@@ -102,7 +102,7 @@ class AttendanceTest extends TestCase {
             'organization_id' => $this->organization->id,
             'user_id' => $this->user->id,
             'started_at' => now()->subHour(),
-            'date' => now()->startOfDay(),
+            'date' => Tz::today(),
         ]);
 
         $this->expectException(QueryException::class);
@@ -110,7 +110,7 @@ class AttendanceTest extends TestCase {
             'organization_id' => $this->organization->id,
             'user_id' => $this->user->id,
             'started_at' => now(),
-            'date' => now()->startOfDay(),
+            'date' => Tz::today(),
         ]);
     }
 
@@ -164,7 +164,7 @@ class AttendanceTest extends TestCase {
         $entry = TimeEntry::create([
             'organization_id' => $this->organization->id,
             'user_id' => $this->user->id,
-            'date' => now()->toDateString(),
+            'date' => Tz::today()->toDateString(),
             'minutes' => 30,
             'kind' => TimeEntryKind::Work->value,
             'activity_type' => TimeEntryActivityType::Admin->value,
@@ -180,7 +180,7 @@ class AttendanceTest extends TestCase {
         TimeEntry::create([
             'organization_id' => $this->organization->id,
             'user_id' => $this->user->id,
-            'date' => now()->toDateString(),
+            'date' => Tz::today()->toDateString(),
             'minutes' => 30,
             'activity_type' => TimeEntryActivityType::Project->value,
         ]);
@@ -194,7 +194,7 @@ class AttendanceTest extends TestCase {
             'user_id' => $this->user->id,
             'started_at' => now()->subHours(3),
             'ended_at' => now()->subHour(),
-            'date' => now()->startOfDay(),
+            'date' => Tz::today(),
             'status' => AttendanceStatus::Closed->value,
         ]);
 
@@ -271,9 +271,9 @@ class AttendanceTest extends TestCase {
         Attendance::create([
             'organization_id' => $this->organization->id,
             'user_id' => $this->user->id,
-            'started_at' => now()->startOfDay()->addHours(8),
-            'ended_at' => now()->startOfDay()->addHours(12),
-            'date' => now()->startOfDay(),
+            'started_at' => Tz::today()->addHours(8),
+            'ended_at' => Tz::today()->addHours(12),
+            'date' => Tz::today(),
         ]);
 
         $this->get(route('today.show'))
@@ -299,7 +299,7 @@ class AttendanceTest extends TestCase {
             'status' => ProjectStatus::Active->value,
             'created_by' => $this->user->id,
         ]);
-        $today = CarbonImmutable::today();
+        $today = Tz::today();
         TimeEntry::create([
             'organization_id' => $this->organization->id,
             'user_id' => $this->user->id,

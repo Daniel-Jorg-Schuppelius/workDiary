@@ -13,6 +13,7 @@ namespace Tests\Feature\Schedule;
 use App\Enums\Shift\ScheduledShiftStatus;
 use App\Models\Platform\User;
 use App\Models\Schedule\{ScheduledShift, ShiftType};
+use App\Support\Tz;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -96,7 +97,7 @@ class ScheduleTest extends TestCase {
         $this->actingAs($user)
             ->postJson(route('schedule.shifts.store'), [
                 'user_id' => $target->sqid,
-                'date' => now()->toDateString(),
+                'date' => Tz::today()->toDateString(),
             ])
             ->assertForbidden();
     }
@@ -108,7 +109,7 @@ class ScheduleTest extends TestCase {
         $this->actingAs($admin)
             ->postJson(route('schedule.shifts.store'), [
                 'user_id' => $target->sqid,
-                'date' => now()->toDateString(),
+                'date' => Tz::today()->toDateString(),
                 'status' => 'draft',
             ])
             ->assertCreated()
@@ -125,10 +126,10 @@ class ScheduleTest extends TestCase {
 
         $this->actingAs($admin)
             ->putJson(route('schedule.shifts.update', $shift), [
-                'date' => now()->addDay()->toDateString(),
+                'date' => Tz::today()->addDay()->toDateString(),
             ])
             ->assertOk()
-            ->assertJsonPath('date', now()->addDay()->toDateString());
+            ->assertJsonPath('date', Tz::today()->addDay()->toDateString());
     }
 
     /**
@@ -168,7 +169,7 @@ class ScheduleTest extends TestCase {
             'organization_id' => $admin->organization_id,
             'user_id' => $user->id,
             'created_by' => $admin->id,
-            'date' => now()->toDateString(),
+            'date' => Tz::today()->toDateString(),
         ]);
 
         foreach (['week', 'month'] as $view) {

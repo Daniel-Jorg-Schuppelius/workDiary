@@ -40,6 +40,9 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/)
   was seit Mitternacht geschah. Ein Terminal-Ausweis wurde auf SQLite an seinem
   letzten gültigen Tag abgewiesen. Der Zugang externer Lernender endete ein bis
   zwei Stunden zu spät.
+- Vereins-Demo (`MVP-1975`): In den ersten Januartagen zeigte die Demo fünf
+  statt einer ungeklärten Meldung. Das Startrecht galt erst ab dem neuen Jahr,
+  die Meldungen lagen davor.
 - Schichtplan (`MVP-1967`): Ruhezeit und Arbeitsstunden zählen in der Nacht der
   Zeitumstellung echte Stunden.
 - Reise aus Fahrt (`MVP-1969`): Sie kommen auf die neue Reise statt auf die Liste

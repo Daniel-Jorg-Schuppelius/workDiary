@@ -53,6 +53,8 @@ class AccountingDirectBookingFourEyesTest extends TestCase {
 
     protected function setUp(): void {
         parent::setUp();
+        // Das Geschäftsjahr unten ist 2026; gebucht wird auf den heutigen Ortstag.
+        $this->travelTo('2026-06-15 10:00:00');
         $this->org = Organization::factory()->create();
         app()->instance('currentOrganization', $this->org);
         $this->admin = User::factory()->admin()->create(['organization_id' => $this->org->id]);

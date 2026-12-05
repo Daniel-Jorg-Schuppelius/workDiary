@@ -19,7 +19,7 @@ use App\Models\Finance\PaymentRun;
 use App\Models\Platform\{Organization, User};
 use App\Services\Club\{ClubCompetitionService, ClubGradingService, ClubStarterPackService};
 use App\Services\Demo\DemoSeederService;
-use Carbon\CarbonImmutable;
+use App\Support\Tz;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
 use Tests\Concerns\WithOrganization;
@@ -151,7 +151,7 @@ final class ClubDemoTest extends TestCase {
         $this->assertSame(12, $requirement->period_months);
 
         $service = app(ClubCompetitionService::class);
-        $report = $service->complianceReport($requirement, CarbonImmutable::today());
+        $report = $service->complianceReport($requirement, Tz::today());
         $this->assertSame(4, $report->count(), 'Nachweisliste zeigt die Mitglieder der Gruppe „Schützen Aktive“.');
 
         // Der Verein ändert die Zahlen frei — kein fester Wert im Code.
