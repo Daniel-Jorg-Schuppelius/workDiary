@@ -27,4 +27,26 @@ touch "$DB_DATABASE"
 # die frische E2E-DB braucht denselben Schritt, sonst ist /hilfe leer.
 "$PHP_BIN" artisan help:reindex
 
-exec "$PHP_BIN" artisan serve --host=127.0.0.1 --port="${E2E_PORT:-8010}"
+PORT="${E2E_PORT:-8010}"
+LOG="storage/logs/e2e-server.log"
+
+# Seit Laravel 13.46 laufen die Worker von `php -S` in eigener Prozessgruppe.
+# Überlebt einer das Ende von artisan, hält er die Ausgabe-Pipe offen und
+# Playwright wartet endlos: Ausgabe deshalb in eine Datei, Reste hart beenden.
+"$PHP_BIN" artisan serve --host=127.0.0.1 --port="$PORT" >"$LOG" 2>&1 &
+SERVE_PID=$!
+
+stop_server() {
+    trap - TERM INT EXIT
+    kill -TERM "$SERVE_PID" 2>/dev/null || true
+    for _ in $(seq 1 50); do
+        kill -0 "$SERVE_PID" 2>/dev/null || break
+        sleep 0.2
+    done
+    kill -KILL "$SERVE_PID" 2>/dev/null || true
+    pkill -KILL -f -- "-S 127.0.0.1:${PORT}( |$)" 2>/dev/null || true
+    exit 0
+}
+trap stop_server TERM INT EXIT
+
+wait "$SERVE_PID"
