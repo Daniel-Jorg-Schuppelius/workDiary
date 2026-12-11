@@ -1,7 +1,7 @@
 ---
 title: "Interfaccia e visualizzazione"
 topic: navigation.interface
-version: 2
+version: 3
 keywords:
     - modalità scura
     - dark mode
@@ -77,7 +77,7 @@ italiano e spagnolo.
   L'ingranaggio compare non appena può aprire almeno una voce.
 - **Menu utente** (il Suo nome): tra l'altro profilo, modello orario di lavoro,
   abbonamento al calendario, filtri salvati, autenticazione a due fattori,
-  token API, centro assistenza e disconnessione. Qui si trovano anche
+  token API e disconnessione. Il centro assistenza si apre dalla guida espansa. Qui si trovano anche
   **Segnalibro** (le pagine salvate; qui può anche salvare la pagina attuale),
   **Desiderio sull’app**, **Schema colori**, **Lingua** e, a seconda dei
   permessi, il cambio dell'organizzazione attiva.
@@ -105,6 +105,24 @@ spesa** nelle spese.
 - **Personalizza menu** (in basso): nasconde aree e voci solo per Lei.
 - **Comprimi** (in basso): riduce la barra alle sue icone. Sugli schermi
   piccoli la barra si apre con l'icona del menu a sinistra nell'intestazione.
+
+## Panoramiche e percorsi {#uebersichten}
+
+- **Percorso nell'intestazione**: accanto al titolo della pagina compaiono
+  l'area e il gruppo della pagina, ad esempio **Vendite e fatturazione /
+  Fatturazione**. Un clic apre la relativa panoramica.
+- **Pagina d'area**: mostra le pagine di un gruppo come riquadri con una
+  breve descrizione e, sotto, gli altri gruppi dell'area. Un numero sul
+  riquadro indica le pratiche aperte che La attendono lì.
+- **Campo di ricerca della panoramica**: `/` porta nel campo, `Invio` apre il
+  primo risultato, `Esc` svuota la ricerca. La ricerca considera anche le
+  descrizioni.
+- **Segnalibri**: il pulsante a destra di un riquadro salva la pagina come
+  segnalibro. I Suoi segnalibri compaiono in alto in ogni pagina d'area e nel
+  menu utente.
+- **Visitate di recente**: accanto si trovano le pagine aperte dall'accesso.
+- **Elenchi vuoti**: un elenco senza voci propone il passo successivo:
+  **Reimposta** se è attivo un filtro, altrimenti la creazione.
 
 ## Funzione non trovata? {#funktion-finden}
 

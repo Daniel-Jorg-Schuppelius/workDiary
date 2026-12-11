@@ -2554,6 +2554,7 @@ return [
         'root_folder_id' => 'Stammordner',
         'root_folder_path' => 'Stammordner',
         'round_trip' => 'Hin- und Rückfahrt',
+        'route' => 'Seite',
         'rounding' => 'Rundung',
         'rows' => 'Tabelle',
         'rpo_hours' => 'RPO (Std.)',

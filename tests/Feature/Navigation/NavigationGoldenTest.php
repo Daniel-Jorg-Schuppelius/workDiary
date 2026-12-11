@@ -157,10 +157,10 @@ class NavigationGoldenTest extends TestCase {
             // lange Bereiche auf Bereichsseiten und in der Berichtsübersicht.
             $settings = $this->get(route('settings.hub'));
             $snapshot[$name]['settings'] = $settings->status() === 200
-                ? $this->hrefs($this->between((string) $settings->getContent(), 'data-settings-hub', '</main>'))
+                ? $this->hrefs($this->between((string) $settings->getContent(), 'data-nav-directory', '</main>'))
                 : [];
             $snapshot[$name]['reports'] = $this->hrefs($this->between((string) $this->get(route('reports.index'))->getContent(), '<main', '</main>'));
-            foreach (['sales-crm', 'sales-inventory', 'sales-procurement', 'sales-manufacturing', 'sales-billing', 'sales-payments', 'sales-accounting'] as $area) {
+            foreach (['sales-crm', 'sales-inventory', 'sales-procurement', 'sales-manufacturing', 'sales-billing', 'sales-payments', 'sales-accounting', 'isms-governance', 'isms-operations', 'isms-audit', 'plan'] as $area) {
                 $areaResponse = $this->get(route('nav.area', $area));
                 $snapshot[$name]['area_' . $area] = $areaResponse->status() === 200
                     ? $this->hrefs($this->between((string) $areaResponse->getContent(), '<main', '</main>'))

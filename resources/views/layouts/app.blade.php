@@ -202,9 +202,26 @@
                         @else
                             <span class="font-['Space_Grotesk'] text-xs uppercase tracking-[0.35em] text-primary transition group-hover:opacity-80 shrink-0">{{ $_brandName }}</span>
                         @endif
-                        <span class="text-muted">/</span>
-                        <span class="font-['Space_Grotesk'] font-semibold text-base-content truncate">@yield('nav-title', __('Auftragsbuch'))</span>
                     </a>
+                    @php
+                        // Pfad der Seite (Phase 201): Bereich und Gruppe führen auf ihre Übersichten.
+                        $_navTrail = (auth()->check() && ! $isLegacyMode)
+                            ? app(\App\Services\Navigation\NavigationDirectory::class)->trail()
+                            : ['route' => null, 'crumbs' => []];
+                        app(\App\Services\Navigation\NavigationDirectory::class)->remember($_navTrail['route']);
+                    @endphp
+                    <nav class="ml-2 flex min-w-0 items-center gap-2" aria-label="{{ __('scope.area.breadcrumb') }}">
+                        @foreach ($_navTrail['crumbs'] as $_crumb)
+                            <span class="hidden text-muted xl:inline" aria-hidden="true">/</span>
+                            @if ($_crumb['url'] !== null)
+                                <a href="{{ $_crumb['url'] }}" class="hidden max-w-48 truncate text-sm text-muted hover:text-base-content hover:underline xl:inline">{{ $_crumb['label'] }}</a>
+                            @else
+                                <span class="hidden max-w-48 truncate text-sm text-muted xl:inline">{{ $_crumb['label'] }}</span>
+                            @endif
+                        @endforeach
+                        <span class="text-muted" aria-hidden="true">/</span>
+                        <span class="font-['Space_Grotesk'] font-semibold text-base-content truncate" aria-current="page">@yield('nav-title', __('Auftragsbuch'))</span>
+                    </nav>
                 </div>
                 @if ($_useGrid)
                     <div class="header-center">

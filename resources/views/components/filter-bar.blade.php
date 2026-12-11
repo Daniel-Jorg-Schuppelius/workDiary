@@ -93,7 +93,7 @@
                         show-label>{{ $submitLabel ?? __('Filtern') }}</x-icon-btn>
             @if ($reset)
                 <x-icon-btn icon="restart_alt" size="sm"
-                            :href="$resetHref"
+                            :href="$resetHref" data-filter-reset
                             show-label>{{ __('Zurücksetzen') }}</x-icon-btn>
             @endif
         </div>

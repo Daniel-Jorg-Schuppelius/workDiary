@@ -23,6 +23,11 @@
     <x-slot:toolbar>
         <x-page-toolbar :subtitle="__('Kennzahlen im gewählten Zeitraum und Einstieg in alle Auswertungen.')">
             <x-slot:actions>
+                <label class="input input-sm input-bordered flex w-64 max-w-full items-center gap-2" data-toolbar-placement="bar">
+                    <x-icon name="search" class="text-base opacity-60" />
+                    <input type="search" class="grow" data-nav-filter autocomplete="off"
+                           placeholder="{{ __('scope.area.search') }}" aria-label="{{ __('scope.area.search') }}">
+                </label>
                 <x-help-button topic="reports.overview" />
             </x-slot:actions>
         </x-page-toolbar>
@@ -40,24 +45,25 @@
         <x-charts.bar-h :title="__('Top-Projekte nach Stunden')" unit="h" :series="$topProjects" :x-label="__('Projekt')" :y-label="__('Stunden')" />
     </div>
 
-    <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-        @foreach ($groups as $group)
-            @php($items = array_values(array_filter((array) ($group['items'] ?? []), 'is_array')))
-            @if ($items !== [])
-                <x-card :title="$group['label']" :icon="$group['icon'] ?? null">
-                    <ul class="menu w-full p-0">
-                        @foreach ($items as $item)
-                            <li>
-                                <a href="{{ route($item['route']) }}" class="flex items-center gap-2">
-                                    <x-icon name="{{ $item['icon'] ?? 'insights' }}" class="text-base text-muted" />
-                                    {{ $item['label'] }}
-                                </a>
-                            </li>
-                        @endforeach
-                    </ul>
-                </x-card>
-            @endif
-        @endforeach
+    <div class="flex flex-col gap-3" data-nav-directory data-favorite-url="{{ route('me.navigation.favorite') }}">
+        <div class="grid items-start gap-3 md:grid-cols-2 xl:grid-cols-3">
+            @foreach ($groups as $group)
+                @php($items = array_values(array_filter((array) ($group['items'] ?? []), 'is_array')))
+                @if ($items !== [])
+                    <section data-nav-group="{{ $group['key'] ?? $loop->index }}">
+                        <x-card :title="$group['label']" :icon="$group['icon'] ?? null" :count="count($items)">
+                            <div class="grid gap-0.5">
+                                @foreach ($items as $item)
+                                    <x-nav-tile dense :item="['icon' => $item['icon'] ?? 'insights'] + $item"
+                                                :tone="['primary', 'secondary', 'accent', 'info'][$loop->parent->index % 4]" :context="$group['label']" />
+                                @endforeach
+                            </div>
+                        </x-card>
+                    </section>
+                @endif
+            @endforeach
+        </div>
+        <x-empty-state icon="search_off" :title="__('scope.area.empty')" data-nav-empty hidden />
     </div>
 </x-page-shell>
 @endsection

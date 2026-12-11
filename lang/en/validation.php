@@ -2588,6 +2588,7 @@ return [
         'root_folder_id' => 'Root folder',
         'root_folder_path' => 'Root folder',
         'round_trip' => 'Round trip',
+        'route' => 'page',
         'rounding' => 'Rounding',
         'rows' => 'Table',
         'rpo_hours' => 'RPO (h)',

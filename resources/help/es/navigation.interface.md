@@ -1,7 +1,7 @@
 ---
 title: "Interfaz y apariencia"
 topic: navigation.interface
-version: 2
+version: 3
 keywords:
     - modo oscuro
     - dark mode
@@ -75,7 +75,7 @@ italiano y español.
   nombre. El engranaje aparece en cuanto puede abrir al menos una entrada.
 - **Menú de usuario** (su nombre): entre otros perfil, modelo de horario,
   suscripción al calendario, filtros guardados, autenticación de dos factores,
-  tokens de API, centro de ayuda y cerrar sesión. Aquí están también
+  tokens de API y cerrar sesión. El centro de ayuda se abre desde la ayuda desplegada. Aquí están también
   **Marcador** (sus páginas guardadas; aquí también puede guardar la página
   actual), **Deseo sobre la aplicación**, **Esquema de color**, **Idioma** y,
   según sus permisos, el cambio de la organización activa.
@@ -104,6 +104,25 @@ y **Datos maestros: Categorías de gastos** en los gastos.
 - **Personalizar menú** (abajo): oculta áreas y entradas solo para usted.
 - **Contraer** (abajo): reduce la barra a sus iconos. En pantallas pequeñas,
   la barra se abre con el icono de menú a la izquierda de la cabecera.
+
+## Vistas generales y rutas {#uebersichten}
+
+- **Ruta en la cabecera**: junto al título de la página aparecen el área y
+  el grupo de la página, por ejemplo **Ventas y facturación / Facturación**.
+  Un clic abre la vista general correspondiente.
+- **Página de área**: muestra las páginas de un grupo como mosaicos con una
+  breve descripción y, debajo, los demás grupos del área. Un número en el
+  mosaico indica los asuntos pendientes que le esperan allí.
+- **Campo de búsqueda de la vista general**: `/` salta al campo, `Enter` abre
+  el primer resultado, `Esc` vacía la búsqueda. También se busca en las
+  descripciones.
+- **Marcadores**: el botón a la derecha de un mosaico guarda la página como
+  marcador. Sus marcadores aparecen arriba en cada página de área y en el
+  menú de usuario.
+- **Visitado recientemente**: al lado están las páginas que ha abierto desde
+  que inició sesión.
+- **Listas vacías**: una lista sin entradas ofrece el siguiente paso:
+  **Restablecer** si hay un filtro activo; en caso contrario, crear.
 
 ## ¿No encuentra una función? {#funktion-finden}
 

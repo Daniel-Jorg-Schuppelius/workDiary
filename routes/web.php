@@ -482,6 +482,8 @@ Route::middleware('auth')->group(function () {
     Route::get('bereich/{group}', [\App\Http\Controllers\Me\NavigationAreaController::class, 'show'])
         ->where('group', '[a-z0-9-]+')
         ->name('nav.area');
+    Route::post('me/navigation/favorite', [\App\Http\Controllers\Me\NavigationAreaController::class, 'favorite'])
+        ->name('me.navigation.favorite');
 
     // Arbeitsbereiche — schaltbare Fokus-Ansichten (Feature 082, MVP-378).
     Route::post('me/focus/{focus}', [\App\Http\Controllers\Me\FocusController::class, 'switch'])

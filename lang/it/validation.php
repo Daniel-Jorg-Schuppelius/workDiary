@@ -2554,6 +2554,7 @@ return [
         'root_folder_id' => 'Cartella radice',
         'root_folder_path' => 'Cartella radice',
         'round_trip' => 'Andata e ritorno',
+        'route' => 'pagina',
         'rounding' => 'Arrotondamento',
         'rows' => 'Tabella',
         'rpo_hours' => 'RPO (h)',

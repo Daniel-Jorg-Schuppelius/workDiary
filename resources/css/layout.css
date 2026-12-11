@@ -52,6 +52,10 @@ body.sidebar-collapsed {
                Inhalt (Phase 200). Die schmale Rail (--help-rail-w) steht nur noch
                mit Neuigkeiten (body.help-rail). */
 @media (min-width: 1024px) {
+    /* Ohne Hilfe derselbe Randabstand wie links von der Menü-Sidebar. */
+    .with-help-pad {
+        padding-right: var(--sidebar-gap) !important;
+    }
     /* Nur mit Neuigkeiten bleibt die schmale Rail stehen — sie trägt den Ticker. */
     body.help-rail .with-help-pad {
         padding-right: calc(

@@ -2554,6 +2554,7 @@ return [
         'root_folder_id' => 'Dossier racine',
         'root_folder_path' => 'Dossier racine',
         'round_trip' => 'Aller-retour',
+        'route' => 'page',
         'rounding' => 'Arrondi',
         'rows' => 'Tableau',
         'rpo_hours' => 'RPO (h)',

@@ -95,11 +95,16 @@ class ShortSidebarTest extends TestCase {
         $this->actingAs($admin)->get(route('nav.area', 'sales-crm'))
             ->assertOk()
             ->assertSee(route('customers.index'), false)
-            ->assertSee(route('nav.area', 'sales-billing'), false);
+            ->assertSee(route('nav.area', 'sales-billing'), false)
+            // Die übrigen Gruppen des Bereichs stehen darunter, das Suchfeld filtert alle.
+            ->assertSee(route('finance.dunning.index'), false)
+            ->assertSee('data-nav-filter', false)
+            ->assertSee('data-nav-group="sales-billing"', false);
 
         $this->get(route('nav.area', 'gibt-es-nicht'))->assertNotFound();
-        // Gruppen ohne Bereichsseite (Tagesgeschäft) bleiben in der Sidebar.
-        $this->get(route('nav.area', 'work-capture'))->assertNotFound();
+        // Jede Gruppe und jeder Bereich hat eine Übersicht (Phase 201), auch ohne Link in der Sidebar.
+        $this->get(route('nav.area', 'work-capture'))->assertOk();
+        $this->get(route('nav.area', 'plan'))->assertOk()->assertSee(route('duty-plans.index'), false);
 
         $admin->setPreference(NavigationRegistry::PREFERENCE_HIDDEN, [NavigationRegistry::KEY_GROUP . 'sales-crm']);
         $admin->save();
@@ -112,7 +117,7 @@ class ShortSidebarTest extends TestCase {
             ->assertOk()
             ->assertSee(route('admin.branding.edit'), false)
             ->assertSee(route('holidays.index'), false)
-            ->assertSee('data-settings-filter', false);
+            ->assertSee('data-nav-filter', false);
 
         $user = User::factory()->user()->create(['organization_id' => $admin->organization_id]);
         $response = $this->actingAs($user)->get(route('settings.hub'));

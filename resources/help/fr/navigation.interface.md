@@ -1,7 +1,7 @@
 ---
 title: "Interface et affichage"
 topic: navigation.interface
-version: 2
+version: 3
 keywords:
     - mode sombre
     - dark mode
@@ -80,7 +80,7 @@ et l'espagnol sont disponibles.
   pouvez ouvrir au moins une entrée.
 - **Menu utilisateur** (votre nom) : entre autres profil, modèle de temps de
   travail, abonnement calendrier, filtres enregistrés, authentification à deux
-  facteurs, jetons API, centre d'aide et déconnexion. Vous y trouvez aussi les
+  facteurs, jetons API et déconnexion. Le centre d'aide s'ouvre depuis l'aide dépliée. Vous y trouvez aussi les
   **Favoris** (vos pages enregistrées ; c'est aussi là que vous ajoutez la
   page actuelle), **Souhait concernant l’application**, **Jeu de couleurs**,
   **Langue** et, selon vos droits, le changement d'organisation active.
@@ -111,6 +111,25 @@ menu **⋯** en haut de la page contient alors une entrée **Données de base :
   vous seul.
 - **Replier** (en bas) : réduit la barre à ses icônes. Sur les petits écrans,
   vous ouvrez la barre avec l'icône de menu à gauche de l'en-tête.
+
+## Vues d'ensemble et chemins {#uebersichten}
+
+- **Chemin dans l'en-tête** : à côté du titre de la page figurent la rubrique
+  et le groupe de la page, par exemple **Ventes et facturation /
+  Facturation**. Un clic ouvre la vue d'ensemble correspondante.
+- **Page de rubrique** : affiche les pages d'un groupe sous forme de tuiles
+  avec une courte description, puis les autres groupes de la rubrique. Un
+  nombre sur la tuile indique les dossiers en cours qui vous y attendent.
+- **Champ de recherche de la vue d'ensemble** : `/` y place le curseur,
+  `Entrée` ouvre le premier résultat, `Échap` vide la recherche. La recherche
+  porte aussi sur les descriptions.
+- **Favoris** : le bouton à droite d'une tuile ajoute la page aux favoris.
+  Vos favoris figurent en haut de chaque page de rubrique et dans le menu
+  utilisateur.
+- **Consultées récemment** : à côté figurent les pages que vous avez ouvertes
+  depuis votre connexion.
+- **Listes vides** : une liste sans entrée propose l'étape suivante :
+  **Réinitialiser** si un filtre est actif, sinon la création.
 
 ## Fonction introuvable ? {#funktion-finden}
 

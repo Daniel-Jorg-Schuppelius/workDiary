@@ -1,7 +1,7 @@
 ---
 title: "Bedienoberfläche und Darstellung"
 topic: navigation.interface
-version: 2
+version: 3
 keywords:
     - Darkmode
     - Dark Mode
@@ -73,8 +73,8 @@ Französisch, Italienisch und Spanisch.
   **Plugins**; das Suchfeld der Seite findet einen Eintrag nach seinem Namen.
   Das Zahnrad erscheint, sobald Sie mindestens einen Eintrag öffnen dürfen.
 - **Benutzermenü** (Ihr Name): unter anderem Profil, Arbeitszeit-Modell, Kalender-Abo,
-  gespeicherte Filter, Zwei-Faktor-Authentifizierung, API-Tokens, Hilfecenter
-  und Abmelden. Hier stehen auch **Lesezeichen** (Ihre gemerkten Seiten; dort
+  gespeicherte Filter, Zwei-Faktor-Authentifizierung, API-Tokens und
+  Abmelden. Das Hilfecenter öffnen Sie aus der aufgeklappten Hilfe. Hier stehen auch **Lesezeichen** (Ihre gemerkten Seiten; dort
   merken Sie auch die aktuelle Seite), **Wunsch an die App**, **Farbschema**,
   **Sprache** und, je nach Recht, der Wechsel der aktiven Organisation.
 
@@ -104,6 +104,24 @@ Spesenkategorien**.
 - **Einklappen** (unten): verkleinert die Leiste auf ihre Symbole. Auf kleinen
   Bildschirmen öffnen Sie die Leiste über das Menüsymbol links in der
   Kopfzeile.
+
+## Übersichten und Wege {#uebersichten}
+
+- **Pfad in der Kopfzeile**: Neben dem Seitentitel stehen Bereich und Gruppe
+  der Seite, etwa **Vertrieb & Abrechnung / Abrechnung**. Ein Klick öffnet
+  die jeweilige Übersicht.
+- **Bereichsseite**: zeigt die Seiten einer Gruppe als Kacheln mit einer
+  Kurzbeschreibung und darunter die übrigen Gruppen des Bereichs. Eine Zahl
+  an der Kachel nennt die offenen Vorgänge, die dort auf Sie warten.
+- **Suchfeld der Übersicht**: `/` springt hinein, `Enter` öffnet den ersten
+  Treffer, `Esc` leert die Suche. Gefunden wird auch über die Beschreibung.
+- **Lesezeichen**: Der Knopf rechts an einer Kachel merkt die Seite als
+  Lesezeichen. Ihre Lesezeichen stehen oben auf jeder Bereichsseite und im
+  Benutzermenü.
+- **Zuletzt besucht**: Daneben stehen die Seiten, die Sie seit der Anmeldung
+  geöffnet haben.
+- **Leere Listen**: Eine Liste ohne Einträge bietet den nächsten Schritt an:
+  **Zurücksetzen**, wenn ein Filter gesetzt ist, sonst das Anlegen.
 
 ## Funktion nicht gefunden? {#funktion-finden}
 

@@ -88,6 +88,10 @@
         <div class="mt-2">
             {{ $action }}
         </div>
+    @elseif (! $compact)
+        {{-- Nächster Schritt (Phase 201): empty-next.js setzt hier „Filter zurücksetzen“
+             oder die Anlegen-Aktion der Seiten-Toolbar ein. --}}
+        <div class="mt-2" data-empty-next hidden></div>
     @endisset
 
     {{ $slot }}

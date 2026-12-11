@@ -153,7 +153,7 @@ class NavigationRegistry {
         $permissionVersion = app(\Spatie\Permission\PermissionRegistrar::class)->version();
 
         return implode(':', [
-            'nav-menu', 1, (int) $user->id, (int) (OrganizationContext::currentId() ?? 0), $isLegacyMode ? 'legacy' : 'new',
+            'nav-menu', 2, (int) $user->id, (int) (OrganizationContext::currentId() ?? 0), $isLegacyMode ? 'legacy' : 'new',
             $indexRoute, $focusKey ?? '-', app()->getLocale(), $permissionVersion,
             substr((string) \CommonToolkit\Helper\Data\CryptoHelper::hash(\CommonToolkit\Helper\Data\JsonHelper::encode($this->features->all())), 0, 16),
             self::stamp('user:' . $user->id), self::stamp('global'),
@@ -1164,6 +1164,7 @@ class NavigationRegistry {
                 'key' => 'isms',
                 'label' => __('isms.title.section'),
                 'collapsible' => true,
+                'areas' => true,
                 'groups' => [
                     [
                         'key' => 'isms-governance',
@@ -1533,18 +1534,24 @@ class NavigationRegistry {
     }
 
     /**
-     * Gruppe einer Bereichsseite aus der gefilterten Sidebar des Nutzers —
-     * `null`, wenn er sie nicht sieht.
+     * Bereich oder Gruppe einer Bereichsseite aus der gefilterten Sidebar des
+     * Nutzers: der Schlüssel einer Gruppe zeigt sie mit ihren Nachbarn, der
+     * Schlüssel eines Bereichs alle seine Gruppen. `null`, wenn er sie nicht sieht.
      *
      * @param  list<array<string, mixed>>  $sections
-     * @return array{section: array<string, mixed>, group: array<string, mixed>}|null
+     * @return array{section: array<string, mixed>, group: array<string, mixed>|null}|null
      */
-    public function areaGroup(array $sections, string $key): ?array {
+    public function area(array $sections, string $key): ?array {
         foreach ($sections as $section) {
             foreach ((array) ($section['groups'] ?? []) as $group) {
-                if (! empty($section['areas']) && (string) ($group['key'] ?? '') === $key) {
+                if ((string) ($group['key'] ?? '') === $key && ($group['items'] ?? []) !== []) {
                     return ['section' => $section, 'group' => $group];
                 }
+            }
+        }
+        foreach ($sections as $section) {
+            if ((string) ($section['key'] ?? '') === $key) {
+                return ['section' => $section, 'group' => null];
             }
         }
 
@@ -2420,12 +2427,6 @@ class NavigationRegistry {
                 ['route' => 'profile.api-tokens.index', 'label' => __('API-Tokens'), 'modal' => false],
             ],
         ];
-        // Hilfecenter (Feature 039, MVP-752): globaler Hilfe-Einstieg ohne
-        // Seitenkontext — die kontextbezogene Hilfe bleibt der ?-Shortcut.
-        if (! $isLegacyMode) {
-            $userNavItems[] = ['route' => 'help.center.index', 'label' => __('Hilfecenter'), 'icon' => 'menu_book', 'modal' => false, 'matches' => ['help.center.*']];
-        }
-
         return $userNavItems;
     }
 

@@ -8,6 +8,39 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/)
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-11
+
+### Hinzugefügt
+
+- Jeder Eintrag der Navigation trägt eine Kurzbeschreibung in fünf Sprachen;
+  die Übersichten zeigen sie an der Kachel und suchen auch darin (MVP-1990).
+- Der Knopf an einer Kachel merkt die Seite als Lesezeichen. Bereichsseiten
+  zeigen oben die Lesezeichen und die zuletzt besuchten Seiten (MVP-1991).
+- Kacheln nennen die offenen Vorgänge aus dem Arbeitsvorrat (MVP-1992).
+- Im Suchfeld einer Übersicht springt `/` hinein, Enter öffnet den ersten
+  Treffer, Esc leert die Suche (MVP-1993).
+- Jeder Bereich und jede Gruppe der Seitenleiste hat eine Übersicht; die
+  Kopfzeile zeigt den Pfad der Seite mit Link dorthin. Das ISMS zeigt in der
+  Seitenleiste je Gruppe einen Eintrag (MVP-1994).
+- Eine leere Liste bietet den nächsten Schritt an: Filter zurücksetzen oder
+  anlegen (MVP-1995).
+
+### Geändert
+
+- Bereichsseiten, Einstellungsseite und Berichtsübersicht zeigen ihre Einträge
+  einheitlich als Kacheln mit Anzahl je Gruppe und einem Suchfeld. Die
+  Bereichsseite listet unter der gewählten Gruppe auch die übrigen Gruppen des
+  Bereichs (MVP-1988).
+- Ohne aufgeklappte Hilfe reicht der Inhalt rechts bis an den Rand, mit
+  demselben Abstand wie links. Das Hilfecenter steht nicht mehr im
+  Benutzermenü; es öffnet sich aus der aufgeklappten Hilfe und über die
+  Befehlspalette (MVP-1989).
+
+### Behoben
+
+- Der E2E-Testserver endet unter Laravel 13.46 sauber; die CI lief sonst ins
+  Zeitlimit (MVP-1996).
+
 ## [1.7.1] - 2026-12-11
 
 ### Sicherheit

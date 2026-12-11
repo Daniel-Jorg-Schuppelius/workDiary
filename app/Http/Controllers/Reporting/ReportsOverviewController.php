@@ -32,6 +32,7 @@ class ReportsOverviewController extends Controller {
     public function __construct(
         private readonly NavigationRegistry $registry,
         private readonly ReportsOverviewService $overview,
+        private readonly \App\Services\Navigation\NavigationDirectory $directory,
     ) {}
 
     public function index(Request $request): View {
@@ -49,6 +50,11 @@ class ReportsOverviewController extends Controller {
             // Die Übersichtsgruppe verlinkt diese Seite selbst — hier ausblenden.
             fn(array $group): bool => ($group['key'] ?? '') !== 'reports-overview',
         ));
+
+        $organization = $user->organization;
+        foreach ($groups as $index => $group) {
+            $groups[$index]['items'] = $this->directory->decorate(array_values(array_filter((array) ($group['items'] ?? []), 'is_array')), $user, $organization);
+        }
 
         return view('reports.index', [
             'from' => $from,

@@ -192,6 +192,7 @@ class AppServiceProvider extends ServiceProvider {
         $this->app->scoped(\App\Services\Users\TeamScope::class);
         // Eigene Arbeitsbereiche je Request einmal (Leistungsanalyse 2026-11-02, perfc-10).
         $this->app->scoped(\App\Services\Navigation\NavFocusService::class);
+        $this->app->scoped(\App\Services\Navigation\NavigationDirectory::class);
 
         // Tätigkeitsrecherche (Feature 153): Kontext-, Wort- und Synonym-Memos
         // leben pro Request/Job; der Indexer bündelt Änderungen bis zum Commit.

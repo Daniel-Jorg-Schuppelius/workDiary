@@ -1,7 +1,7 @@
 ---
 title: "User interface and appearance"
 topic: navigation.interface
-version: 2
+version: 3
 keywords:
     - dark mode
     - darkmode
@@ -69,8 +69,8 @@ in your profile. German, English, French, Italian and Spanish are available.
   search field of the page finds an entry by its name. The gear appears as
   soon as you may open at least one entry.
 - **User menu** (your name): among other things profile, working time model,
-  calendar subscription, saved filters, two-factor authentication, API tokens,
-  help center and sign out. It also contains **Bookmarks** (your saved pages;
+  calendar subscription, saved filters, two-factor authentication, API tokens
+  and sign out. You open the help center from the expanded help. It also contains **Bookmarks** (your saved pages;
   this is also where you bookmark the current page), **Wish for the app**,
   **Color scheme**, **Language** and, depending on your permissions, switching
   the active organization.
@@ -97,6 +97,23 @@ categories** on the expenses.
 - **Customize menu** (bottom): hides areas and entries for you only.
 - **Collapse** (bottom): shrinks the sidebar to its icons. On small screens you
   open the sidebar with the menu icon on the left of the header.
+
+## Overviews and paths {#uebersichten}
+
+- **Path in the header**: next to the page title you see the area and group
+  of the page, for example **Sales & billing / Billing**. A click opens the
+  respective overview.
+- **Area page**: shows the pages of a group as tiles with a short
+  description, followed by the other groups of the area. A number on a tile
+  tells you how many open items are waiting for you there.
+- **Search field of the overview**: `/` jumps into it, `Enter` opens the
+  first match, `Esc` clears the search. Descriptions are searched as well.
+- **Bookmarks**: the button on the right of a tile bookmarks the page. Your
+  bookmarks appear at the top of every area page and in the user menu.
+- **Recently visited**: next to them you find the pages you have opened
+  since signing in.
+- **Empty lists**: a list without entries offers the next step: **Reset** if
+  a filter is set, otherwise creating an entry.
 
 ## Can't find a feature? {#funktion-finden}
 

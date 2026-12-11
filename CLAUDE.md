@@ -691,6 +691,15 @@ auf der Einstellungsseite (`settings.hub`): Eintrag in
 Stammdaten einer Liste nennt `SettingsDirectory::RELATED` — die Seitenleiste
 der Liste bietet sie dann im ⋯-Menü an. Der Golden-Snapshot friert Sidebar,
 Kopfzeile, Einstellungsseite, Berichtsübersicht und Bereichsseiten ein.
+Verzeichnisseiten (Phase 201) rendern Einträge über `<x-nav-tile>` und reichen
+sie vorher durch `NavigationDirectory::decorate()` (Kurzbeschreibung, Zähler aus
+dem Arbeitsvorrat, Lesezeichen). **Ein neuer Eintrag im Bauplan braucht seine
+Kurzbeschreibung in `lang/*/nav_hints.php` ×5** (Schlüssel = Routenname, Gate
+`NavigationHintRuleTest`). Gemerkte Seiten sind `UserBookmark` — keine zweite
+Merkliste. Jeder Bereich und jede Gruppe hat eine Übersicht (`nav.area`,
+`NavigationRegistry::area()`); der Pfad der Kopfzeile kommt aus
+`NavigationDirectory::trail()`. `<x-empty-state>` ohne eigene Aktion bietet
+über `empty-next.js` „Zurücksetzen“ oder die Anlegen-Aktion der Toolbar an.
 Die Zeitraumwahl der Kopfzeile erscheint nur, wenn die Seite den Zeitraum über
 `DateRangeContext::current()` (bzw. `ResolvesGlobalDateRange`) liest; Composer
 und andere Mitleser nehmen `peek()` (MVP-1987).

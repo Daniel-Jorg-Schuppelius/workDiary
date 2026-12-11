@@ -2554,6 +2554,7 @@ return [
         'root_folder_id' => 'Carpeta raíz',
         'root_folder_path' => 'Carpeta raíz',
         'round_trip' => 'Ida y vuelta',
+        'route' => 'página',
         'rounding' => 'Redondeo',
         'rows' => 'Tabla',
         'rpo_hours' => 'RPO (h)',

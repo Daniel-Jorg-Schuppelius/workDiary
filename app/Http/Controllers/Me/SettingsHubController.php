@@ -10,8 +10,9 @@
 
 namespace App\Http\Controllers\Me;
 
+use App\Http\Controllers\Concerns\ResolvesCurrentOrganization;
 use App\Http\Controllers\Controller;
-use App\Services\Navigation\SettingsDirectory;
+use App\Services\Navigation\{NavigationDirectory, SettingsDirectory};
 use Illuminate\View\View;
 
 /**
@@ -19,11 +20,22 @@ use Illuminate\View\View;
  * Zeigt nur, was Plan und Recht dem Nutzer öffnen; ohne Eintrag 403.
  */
 class SettingsHubController extends Controller {
-    public function __construct(private readonly SettingsDirectory $directory) {}
+    use ResolvesCurrentOrganization;
+
+    public function __construct(
+        private readonly SettingsDirectory $directory,
+        private readonly NavigationDirectory $navigation,
+    ) {}
 
     public function index(): View {
-        $groups = $this->directory->groups($this->authUser());
+        $user = $this->authUser();
+        $groups = $this->directory->groups($user);
         abort_if($groups === [], 403);
+
+        $organization = $this->currentOrganizationOrNull();
+        foreach ($groups as $index => $group) {
+            $groups[$index]['items'] = $this->navigation->decorate($group['items'], $user, $organization);
+        }
 
         return view('me.settings-hub', ['groups' => $groups]);
     }
