@@ -106,6 +106,7 @@ class SupplierQuestionnaireController extends Controller {
 
     /** @return array{name: string, description?: ?string, validity_months: int, is_active?: bool, fields: array<int|string, mixed>} */
     private function validated(Request $request): array {
+        /** @var array{name: string, description?: ?string, validity_months: int|string, is_active?: bool, fields: array<int|string, mixed>} $data */
         $data = $request->validate([
             'name' => ['required', 'string', 'max:200'],
             'description' => ['nullable', 'string', 'max:2000'],

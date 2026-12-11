@@ -35,7 +35,7 @@ function seedCustomers(): void {
             'address_street' => null, 'address_zip' => null, 'address_city' => null, 'address_lat' => null, 'address_lng' => null]);
         echo 'OK';
     `;
-    const out = execFileSync(process.env.PHP_BIN || "php", ["artisan", "tinker", `--execute=${code}`], {
+    const out = execFileSync("bash", ["scripts/artisan.sh", "tinker", `--execute=${code}`], {
         cwd: ROOT,
         env: {
             ...process.env,

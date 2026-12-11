@@ -43,7 +43,7 @@ function seedJiraConnection(): void {
         ]);
         echo 'OK';
     `;
-    const out = execFileSync(process.env.PHP_BIN || "php", ["artisan", "tinker", `--execute=${code}`], {
+    const out = execFileSync("bash", ["scripts/artisan.sh", "tinker", `--execute=${code}`], {
         cwd: ROOT,
         env: {
             ...process.env,

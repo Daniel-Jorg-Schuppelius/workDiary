@@ -152,7 +152,7 @@ final class ServicePlanListImporter {
         }
 
         $kind = $periods !== [] ? self::KIND_PERIODS : self::KIND_YEAR;
-        $periodKind = $kind === self::KIND_YEAR ? PeriodKind::Year : ($periodKind ?? PeriodKind::Month);
+        $periodKind = $kind === self::KIND_YEAR ? PeriodKind::Year : $periodKind;
         $current = $this->currentPeriod($periodKind, $year, $today);
 
         $customers = $this->customersByNumber($orgId, $table['rows'], $columns['customer_number'] ?? null);

@@ -43,6 +43,7 @@ class PublicInspectionOrderController extends Controller {
 
     public function offer(Request $request, string $token): RedirectResponse {
         $order = $this->order($token);
+        /** @var array{offer_amount: string, offer_planned_on: string, offer_note?: ?string} $data */
         $data = $request->validate([
             'offer_amount' => ['required', 'numeric', 'min:0', 'max:9999999'],
             'offer_planned_on' => ['required', 'date', 'after_or_equal:' . Tz::today($order->organization)->toDateString()],

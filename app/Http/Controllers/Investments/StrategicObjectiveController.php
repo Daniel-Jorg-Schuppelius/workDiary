@@ -82,6 +82,7 @@ class StrategicObjectiveController extends Controller {
         if ($request->filled('owner_user_id')) {
             $request->merge(['owner_user_id' => Sqid::decodeOrNumeric(User::class, $request->string('owner_user_id')->toString())]);
         }
+        /** @var array{title: string, description?: ?string, owner_user_id?: ?int, valid_from?: ?string, valid_until?: ?string, is_active?: bool, key_results?: array<int|string, mixed>} $data */
         $data = $request->validate([
             'title' => ['required', 'string', 'max:200'],
             'description' => ['nullable', 'string', 'max:5000'],

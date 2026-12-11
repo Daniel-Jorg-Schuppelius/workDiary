@@ -94,6 +94,7 @@ class SelfBillingCreditController extends Controller {
 
     public function storeLine(Request $request, SelfBillingCredit $selfBillingCredit): RedirectResponse {
         Gate::authorize(Permission::InvoiceCreate->value);
+        /** @var array{description: string, quantity: float|int|string, unit?: ?string, unit_price: float|int|string, tax_rate?: float|int|string|null} $data */
         $data = $request->validate([
             'description' => ['required', 'string', 'max:500'],
             'quantity' => ['required', 'numeric', 'min:0.0001', 'max:9999999'],

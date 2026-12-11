@@ -246,7 +246,7 @@ class CashRegisterController extends Controller {
 
         $message = ($closing->difference?->toFloat() ?? 0.0) === 0.0
             ? __('Tagesabschluss erfasst — Kassensturz ohne Differenz.')
-            : __('Tagesabschluss erfasst — Differenz :diff.', ['diff' => $closing->difference?->format(withSymbol: false) ?? '0,00']);
+            : __('Tagesabschluss erfasst — Differenz :diff.', ['diff' => $closing->difference->format(withSymbol: false)]);
 
         return redirect()->route('cash-registers.show', $cashRegister)->with('status', $message);
     }

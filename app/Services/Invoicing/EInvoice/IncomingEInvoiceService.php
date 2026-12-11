@@ -137,7 +137,10 @@ class IncomingEInvoiceService {
         if (File::mimeTypeFromContent($contents) === 'application/pdf') {
             return 'pdf';
         }
-        if (str_starts_with(ltrim(StringHelper::stripBom($contents), " \t\r\n"), '<')) {
+        // UTF-16 und UTF-32 setzen Nullbytes vor oder hinter jedes Zeichen;
+        // Big Endian begann deshalb nie mit der Klammer und galt nicht als XML.
+        $head = str_replace("\0", '', substr(StringHelper::stripBom($contents), 0, 256));
+        if (str_starts_with(ltrim($head, " \t\r\n"), '<')) {
             return 'xml';
         }
 

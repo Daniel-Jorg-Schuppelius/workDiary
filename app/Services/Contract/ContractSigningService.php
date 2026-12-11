@@ -664,13 +664,14 @@ class ContractSigningService {
 
     /** Review-Wiedervorlage über die Vertragsobligationen (Feature 079). */
     private function scheduleReview(ContractSigningRevision $revision, Contract $contract): void {
-        if ($revision->review_on === null) {
+        $reviewOn = $revision->review_on;
+        if ($reviewOn === null) {
             return;
         }
         $exists = $contract->obligations()
             ->where('kind', ContractObligationKind::Review->value)
             ->where('status', ContractObligationStatus::Open)
-            ->whereBetween('due_on', DateRange::days($revision->review_on, $revision->review_on))
+            ->whereBetween('due_on', DateRange::days($reviewOn, $reviewOn))
             ->exists();
         if ($exists) {
             return;
@@ -678,7 +679,7 @@ class ContractSigningService {
         DocumentLocale::within(null, $contract->organization, fn () => app(ContractService::class)->addObligation($contract, [
             'kind' => ContractObligationKind::Review->value,
             'title' => (string) __('contract-signing.obligation.review_title', ['no' => $revision->revision_no]),
-            'due_on' => $revision->review_on->toDateString(),
+            'due_on' => $reviewOn->toDateString(),
             'warn_days_before' => 30,
             'responsible_user_id' => $contract->responsible_user_id,
         ]));

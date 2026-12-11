@@ -69,7 +69,7 @@ final class BoqProgressToBill implements DocumentChainSource {
             ->orderBy('name')
             ->get()
             ->map(fn (BillOfQuantity $bill): array => ['bill' => $bill, 'proposal' => $this->billing->proposal($bill)])
-            ->filter(fn (array $row): bool => $row['proposal']['amount'] > 0.005)
+            ->filter(fn (array $row): bool => $row['proposal']['amount'] - 0.005 > 0)
             ->values();
     }
 }

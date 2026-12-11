@@ -153,7 +153,7 @@ class XRechnungGenerator {
                 }
             }
         }
-        if ($alignedOnIssue && $caseRate !== null) {
+        if ($alignedOnIssue) {
             $warnings[] = (string) __('invoicing.einvoice.warning.standard_zero_rate_draft', ['rate' => NumberHelper::toGermanFormat($caseRate, 2)]);
         }
         $buyerVatId = trim($buyer['vat_id']);

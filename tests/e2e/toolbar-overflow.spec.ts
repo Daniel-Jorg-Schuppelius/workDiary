@@ -30,7 +30,7 @@ function createDraftInvoice(): string {
         \\App\\Models\\Invoicing\\InvoiceItem::factory()->create(['organization_id' => $org, 'invoice_id' => $invoice->id]);
         echo 'PATH=' . parse_url(route('invoices.show', $invoice), PHP_URL_PATH);
     `;
-    const out = execFileSync("php", ["artisan", "tinker", `--execute=${code}`], {
+    const out = execFileSync("bash", ["scripts/artisan.sh", "tinker", `--execute=${code}`], {
         cwd: ROOT,
         env: {
             ...process.env,

@@ -55,6 +55,7 @@ class EmploymentContractController extends Controller {
     }
 
     private function store(Request $request, User|JobApplication $person): RedirectResponse {
+        /** @var array{title: string, starts_on: string, email: string, declaration_text: string} $data */
         $data = $request->validate([
             'title' => ['required', 'string', 'max:255'],
             'starts_on' => ['required', 'date'],

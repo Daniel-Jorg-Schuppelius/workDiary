@@ -208,9 +208,6 @@ class SeedAccountingLoadCommand extends Command {
             for ($i = 0; $i < $batch; $i++) {
                 $index = $offset + $i;
                 $period = $periods[$index % $periods->count()];
-                if (! $period instanceof AccountingPeriod) {
-                    continue;
-                }
 
                 $bookedOn = CarbonImmutable::parse($period->starts_on)->addDays($index % 27);
                 $amount = NumberHelper::toUSFormat(50 + ($index % 950) + (($index % 7) / 10), 2);

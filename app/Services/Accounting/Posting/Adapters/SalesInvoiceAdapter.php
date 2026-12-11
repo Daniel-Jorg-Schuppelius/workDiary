@@ -76,7 +76,7 @@ class SalesInvoiceAdapter extends AbstractPostingAdapter {
         }
 
         $gross = static fn (array $credits): array => array_map(
-            static fn (mixed $credit): string => is_array($credit) && is_numeric($credit['gross'] ?? null) ? (int) ($credit['id'] ?? 0) . ':' . NumberHelper::roundPrecise((string) $credit['gross'], 2) : '',
+            static fn (mixed $credit): string => is_array($credit) && is_numeric($credit['gross'] ?? null) && ! (is_float($credit['gross']) && ! is_finite($credit['gross'])) ? (int) ($credit['id'] ?? 0) . ':' . NumberHelper::roundPrecise((string) $credit['gross'], 2) : '',
             array_values($credits),
         );
 
@@ -176,7 +176,7 @@ class SalesInvoiceAdapter extends AbstractPostingAdapter {
 
         foreach ($breakdown as $group) {
             // Die Aufschlüsselung trägt den Satz als Zahl (19), die Regeln als Zeichenkette (19.00).
-            $rate = is_numeric($group['rate'] ?? null) ? NumberHelper::roundPrecise((string) $group['rate'], 2) : '0.00';
+            $rate = is_numeric($group['rate'] ?? null) && ! (is_float($group['rate']) && ! is_finite($group['rate'])) ? NumberHelper::roundPrecise((string) $group['rate'], 2) : '0.00';
             // Die Aufschlüsselung liegt als JSON vor; Money normalisiert die
             // Rohwerte ohne Float-Zwischenschritt (Vollscan 2026-08-23, C1).
             $net = Money::of((string) ($group['net'] ?? '0'), $source->documentCurrency())->getAmount();

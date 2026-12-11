@@ -58,6 +58,7 @@ class BoqCallOffController extends Controller {
 
     public function store(Request $request, BillOfQuantity $billOfQuantity): RedirectResponse {
         $this->authorizeBill($billOfQuantity, P::ProjectUpdate);
+        /** @var array{title: string, ordered_on?: ?string, due_on?: ?string, note?: ?string, quantities: array<int|string, mixed>} $data */
         $data = $request->validate([
             'title' => ['required', 'string', 'max:200'],
             'ordered_on' => ['nullable', 'date'],

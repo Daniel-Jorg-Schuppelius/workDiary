@@ -68,7 +68,7 @@ class ReporterCredentialService {
      * (moeglichst konstante Zeit, Abschnitt 19/25).
      */
     public function performDummyVerify(): void {
-        password_verify('x', '$argon2id$v=19$m=65536,t=4,p=1$'
+        $ignored = password_verify('x', '$argon2id$v=19$m=65536,t=4,p=1$'
             . 'YWFhYWFhYWFhYWFhYWFhYQ$' // konstantes Salt – nur Zeitverbrauch
             . 'k1pVd0d0b0o5b0o5b0o5b0o5b0o5b0o5b0o5b0o5b0o');
     }

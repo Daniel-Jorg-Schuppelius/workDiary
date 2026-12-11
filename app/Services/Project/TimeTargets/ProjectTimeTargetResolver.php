@@ -98,7 +98,7 @@ final class ProjectTimeTargetResolver {
                 continue;
             }
             $rank = ($row->specific_date !== null ? 2 : 0) + ($row->user_id !== null ? 1 : 0);
-            if ($rank > $bestRank || ($rank === $bestRank && $best !== null && $row->id > $best->id)) {
+            if ($rank > $bestRank || ($rank === $bestRank && $row->id > $best->id)) {
                 $best = $row;
                 $bestRank = $rank;
             }

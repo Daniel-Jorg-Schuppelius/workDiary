@@ -30,10 +30,12 @@ class PublicInterviewOfferController extends Controller {
     public function show(string $token): View {
         $offer = $this->offer($token);
 
-        return OrganizationContext::run($offer->organization ?? abort(404), fn (): View => view('public.interview-offer', [
+        $organization = $offer->organization ?? abort(404);
+
+        return OrganizationContext::run($organization, fn (): View => view('public.interview-offer', [
             'offer' => $offer,
             'token' => $token,
-            'orgName' => (string) $offer->organization->name,
+            'orgName' => (string) $organization->name,
             'title' => (string) JobApplication::query()->withoutGlobalScopes()->with('requisition')->find($offer->job_application_id)?->requisition?->title,
         ]));
     }
@@ -42,15 +44,17 @@ class PublicInterviewOfferController extends Controller {
         $offer = $this->offer($token);
         $data = $request->validate(['slot' => ['required', 'integer', 'min:0', 'max:4']]);
 
+        $organization = $offer->organization ?? abort(404);
+
         try {
-            $interview = OrganizationContext::run($offer->organization ?? abort(404), fn () => $this->offers->choose($offer, (int) $data['slot']));
+            $interview = OrganizationContext::run($organization, fn () => $this->offers->choose($offer, (int) $data['slot']));
         } catch (RuntimeException $e) {
             return back()->with('error', ErrorText::for($e));
         }
 
-        return OrganizationContext::run($offer->organization, fn (): View => view('public.interview-offer-confirmed', [
+        return OrganizationContext::run($organization, fn (): View => view('public.interview-offer-confirmed', [
             'interview' => $interview,
-            'orgName' => (string) $offer->organization->name,
+            'orgName' => (string) $organization->name,
         ]));
     }
 

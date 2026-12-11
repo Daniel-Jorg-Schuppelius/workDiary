@@ -192,7 +192,8 @@ final class PrepaymentAdvance {
         $credits = [];
         foreach (is_array($stored) ? $stored : [] as $credit) {
             if (! is_array($credit) || ! is_numeric($credit['id'] ?? null) || ! is_numeric($credit['customer_id'] ?? null) || ! is_string($credit['paid_on'] ?? null)
-                || ! is_numeric($credit['rate'] ?? null) || ! is_numeric($credit['gross'] ?? null) || ! is_numeric($credit['net'] ?? null) || ! is_numeric($credit['tax'] ?? null)) {
+                || ! is_numeric($credit['rate'] ?? null) || ! is_numeric($credit['gross'] ?? null) || ! is_numeric($credit['net'] ?? null) || ! is_numeric($credit['tax'] ?? null)
+                || (is_float($credit['rate']) && ! is_finite($credit['rate'])) || (is_float($credit['gross']) && ! is_finite($credit['gross'])) || (is_float($credit['net']) && ! is_finite($credit['net'])) || (is_float($credit['tax']) && ! is_finite($credit['tax']))) {
                 continue;
             }
             $credits[] = [

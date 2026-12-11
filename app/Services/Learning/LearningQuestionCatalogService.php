@@ -125,9 +125,9 @@ class LearningQuestionCatalogService {
                     break;
                 }
             }
-            $target = $index === null ? null : $index + ($direction < 0 ? -1 : 1);
+            $target = $index === null ? -1 : $index + ($direction < 0 ? -1 : 1);
 
-            if ($index === null || $target === null || $target < 0 || $target >= count($rows)) {
+            if ($index === null || $target < 0 || $target >= count($rows)) {
                 throw ValidationException::withMessages([
                     'question' => (string) __('learning.errors.neighbour_missing'),
                 ]);

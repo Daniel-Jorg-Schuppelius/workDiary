@@ -107,7 +107,7 @@ final class ComplianceScanService {
         $result = [];
         foreach ($spansByUserDate as $uid => $byDate) {
             // Jugendarbeitsschutz (MVP-1001) nur mit Geburtsdatum.
-            $birthDate = $users[$uid]?->date_of_birth;
+            $birthDate = ($users[$uid] ?? null)?->date_of_birth;
             $findings = $checker->checkUser($uid, $byDate, holidays: $holidays, birthDate: $birthDate === null ? null : CarbonImmutable::parse($birthDate->toDateString()));
 
             // Verstöße ausserhalb des angefragten Zeitraums (Vorlauf-Fenster

@@ -83,6 +83,7 @@ class ProcedureTemplateController extends Controller {
     public function store(Request $request): RedirectResponse {
         Gate::authorize('create', ProcedureTemplate::class);
 
+        /** @var array{code: string, name: string, name_i18n?: ?array<string, string>, description?: ?string, domain?: ?string} $data */
         $data = $request->validate([
             'code' => ['required', 'string', 'max:60', 'regex:/^[A-Za-z0-9_.\-]+$/'],
             'name' => ['required', 'string', 'min:3', 'max:180'],

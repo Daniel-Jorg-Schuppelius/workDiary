@@ -150,7 +150,7 @@ class RepairImportedTimeDatesCommand extends Command {
             DB::transaction(function () use ($entry, $day): void {
                 $locked = TimeEntry::query()->withoutGlobalScopes()->whereKey($entry->getKey())->lockForUpdate()->first();
                 // Zwischen Lesen und Sperre geändert: der nächste Lauf entscheidet neu.
-                if ($locked instanceof TimeEntry && $locked->started_at?->equalTo($entry->started_at) && ! $locked->exported && $locked->timesheet_id === null) {
+                if ($locked instanceof TimeEntry && $entry->started_at !== null && $locked->started_at?->equalTo($entry->started_at) && ! $locked->exported && $locked->timesheet_id === null) {
                     $locked->forceFill(['date' => $day->toDateString()])->save();
                 }
             });

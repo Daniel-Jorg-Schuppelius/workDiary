@@ -348,10 +348,11 @@ final class SevDeskIncomingInvoiceTarget implements IncomingInvoiceTransferTarge
                     return (string) __('sevdesk::incoming.tax_case');
                 }
                 $rate = self::knownRate($subtotal['percent'] ?? null);
-                if ($rate === null || ! is_numeric($subtotal['net'] ?? null) || ! is_numeric($subtotal['tax'] ?? null)) {
+                if ($rate === null || ! is_numeric($subtotal['net'] ?? null) || ! is_numeric($subtotal['tax'] ?? null)
+                    || (is_float($subtotal['net']) && ! is_finite($subtotal['net'])) || (is_float($subtotal['tax']) && ! is_finite($subtotal['tax']))) {
                     return (string) __('sevdesk::incoming.rates');
                 }
-                $gross = NumberHelper::addPrecise(ltrim((string) $subtotal['net'], '-'), ltrim((string) $subtotal['tax'], '-'), 2);
+                $gross = NumberHelper::addPrecise(NumberHelper::absPrecise((string) $subtotal['net']), NumberHelper::absPrecise((string) $subtotal['tax']), 2);
                 $grossByRate[$rate] = NumberHelper::addPrecise($grossByRate[$rate] ?? '0', $gross, 2);
             }
 

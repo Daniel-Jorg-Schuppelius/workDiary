@@ -60,6 +60,6 @@ final class FinancingComparison {
 
     /** @return numeric-string */
     private static function amount(mixed $value, int $scale = 2): string {
-        return NumberHelper::roundPrecise(is_numeric($value) ? (string) $value : '0', $scale);
+        return NumberHelper::roundPrecise(is_numeric($value) && ! (is_float($value) && ! is_finite($value)) ? (string) $value : '0', $scale);
     }
 }

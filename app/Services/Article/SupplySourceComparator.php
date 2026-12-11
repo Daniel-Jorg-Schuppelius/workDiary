@@ -43,7 +43,7 @@ class SupplySourceComparator {
         if ($aHasPrice !== $bHasPrice) {
             return $aHasPrice ? -1 : 1;
         }
-        if ($aHasPrice && $bHasPrice) {
+        if ($a->purchase_price !== null && $b->purchase_price !== null) {
             $cmp = bccomp($a->purchase_price->getAmount(), $b->purchase_price->getAmount(), 4);
             if ($cmp !== 0) {
                 return $cmp;

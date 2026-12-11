@@ -217,7 +217,8 @@ class FormSubmissionController extends Controller {
 
         // Ein Entwurf trägt Vorlage, Bezug und eingefrorene Felder selbst — er
         // lässt sich auch absenden, wenn die Vorlage inzwischen archiviert ist.
-        $draft = filled($data['draft'] ?? null) ? $this->findOwnDraft((string) $data['draft']) : null;
+        $draftId = trim((string) ($data['draft'] ?? ''));
+        $draft = $draftId !== '' ? $this->findOwnDraft($draftId) : null;
         if ($draft !== null && ! $draft->isDraft()) {
             // Doppelt abgeschickt: der Entwurf ist schon abgesendet — nichts zweimal anlegen.
             return redirect()->back()->with('success', __('form.flash.submitted'))->withFragment('form-submission-' . $draft->id);
@@ -246,7 +247,7 @@ class FormSubmissionController extends Controller {
         try {
             $submission = $draft !== null
                 ? $this->service->submitDraft($draft, (array) ($data['values'] ?? []), $user, $files, $signatures, notes: $notes, expectedVersion: isset($data['draft_version']) ? (int) $data['draft_version'] : null)
-                : $this->service->submit($template ?? abort(404), $subject, (array) ($data['values'] ?? []), $user, $files, $signatures, notes: $notes);
+                : $this->service->submit($template, $subject, (array) ($data['values'] ?? []), $user, $files, $signatures, notes: $notes);
         } catch (FieldDocumentConflictException $e) {
             if ($request->expectsJson()) {
                 return response()->json($e->toArray(), 409);

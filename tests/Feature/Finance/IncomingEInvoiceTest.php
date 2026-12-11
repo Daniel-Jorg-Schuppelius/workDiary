@@ -322,6 +322,32 @@ final class IncomingEInvoiceTest extends TestCase {
         $this->assertSame(1, $summary['lines']);
     }
 
+    /** @return array<string, array{string, string, bool}> */
+    public static function utf16Variants(): array {
+        return [
+            'UTF-16LE mit BOM' => ['UTF-16LE', 'UTF-16', true],
+            'UTF-16LE ohne BOM' => ['UTF-16LE', 'UTF-16LE', false],
+            'UTF-16BE mit BOM' => ['UTF-16BE', 'UTF-16', true],
+            'UTF-16BE ohne BOM' => ['UTF-16BE', 'UTF-16BE', false],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('utf16Variants')]
+    public function test_utf16_invoice_is_recognised_and_parsed(string $encoding, string $declared, bool $bom): void {
+        $service = app(IncomingEInvoiceService::class);
+        $xml = preg_replace('/encoding="[^"]+"/', 'encoding="' . $declared . '"', $this->sampleXml(), 1);
+        $bytes = mb_convert_encoding((string) $xml, $encoding, 'UTF-8');
+        if ($bom) {
+            $bytes = \CommonToolkit\Helper\Data\StringHelper::prependBom($bytes, $encoding);
+        }
+
+        $parsed = $service->parse($bytes, 'application/xml');
+        $this->assertNotNull($parsed, 'UTF-16 is read as XML, whatever the byte order');
+        $this->assertSame('ER-2026-0042', $service->summary($parsed)['number']);
+        $this->assertSame($bytes, $service->extractXml($bytes, 'application/xml'), 'The original bytes stay untouched');
+        $this->assertSame([], $service->validateXml($bytes, $parsed->getProfile())['schema_errors']);
+    }
+
     public function test_parse_rejects_non_invoice_content(): void {
         $service = app(IncomingEInvoiceService::class);
 

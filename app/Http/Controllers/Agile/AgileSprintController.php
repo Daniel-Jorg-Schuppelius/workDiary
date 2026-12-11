@@ -60,6 +60,7 @@ class AgileSprintController extends Controller {
     public function store(Request $request, Project $project): RedirectResponse {
         $board = $this->authorizeManage($project);
 
+        /** @var array{name: string, goal?: ?string, starts_on?: ?string, ends_on?: ?string} $data */
         $data = $request->validate([
             'name' => ['required', 'string', 'min:2', 'max:120'],
             'goal' => ['nullable', 'string', 'max:500'],

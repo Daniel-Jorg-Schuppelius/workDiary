@@ -297,7 +297,7 @@ class JtlAdminController extends Controller {
 
         // Wechsel zurück auf lokal: JTL-Bestände als Eröffnungs-Korrekturen
         // übernehmen (idempotent je Tag; nie zurückgespiegelt).
-        if ($targetMode === InventoryMode::Local && $currentMode !== InventoryMode::Local) {
+        if ($targetMode === InventoryMode::Local) {
             try {
                 $result = $takeover->importOpeningStock($organization, $user->id);
 

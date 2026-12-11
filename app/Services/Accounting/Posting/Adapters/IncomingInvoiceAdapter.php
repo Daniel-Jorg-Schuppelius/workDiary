@@ -169,7 +169,8 @@ class IncomingInvoiceAdapter extends AbstractPostingAdapter {
     private function rateGroups(IncomingEInvoice $source, string $gross, string $net, string $tax): array {
         $groups = [];
         foreach ($source->taxBreakdown() as $row) {
-            if (! is_numeric($row['net'] ?? null) || ! is_numeric($row['tax'] ?? null) || ! is_numeric($row['percent'] ?? null)) {
+            if (! is_numeric($row['net'] ?? null) || ! is_numeric($row['tax'] ?? null) || ! is_numeric($row['percent'] ?? null)
+                || (is_float($row['net']) && ! is_finite($row['net'])) || (is_float($row['tax']) && ! is_finite($row['tax'])) || (is_float($row['percent']) && ! is_finite($row['percent']))) {
                 $groups = [];
 
                 break;

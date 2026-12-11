@@ -253,7 +253,9 @@ class IntegrationInboxController extends Controller {
      * @return array{0: array<string, array<string, string>>, 1: array<string, bool>, 2: \Illuminate\Database\Eloquent\Collection<int, \App\Models\Project\Project>|null}
      */
     private function buildAssignTargets(User $user, MatchProfileRegistry $registry, string $search = ''): array {
+        /** @var array<string, array<string, string>> $out */
         $out = [];
+        /** @var array<string, bool> $truncated */
         $truncated = [];
         // Projekt-Zeilen zusätzlich als Collection: das Assign-Dropdown rendert
         // Projekte über x-project-options (Kundengruppierung) statt der flachen
@@ -291,7 +293,7 @@ class IntegrationInboxController extends Controller {
             }
             $out[$type] = $options;
             if (MorphMap::is($type, \App\Models\Project\Project::class)) {
-                $projectRows = $rows;
+                $projectRows = $rows->whereInstanceOf(\App\Models\Project\Project::class)->values();
             }
         }
 

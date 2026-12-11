@@ -73,6 +73,7 @@ class AgileBoardService {
      * @param array{name?: string, description?: ?string, dod_items?: array<int, string>, method?: string} $attributes
      *
      * @throws AgileConflictException bei lock_version-Konflikt
+     * @throws RuntimeException bei Methodenwechsel mit aktivem Sprint
      */
     public function updateSettings(AgileBoard $board, array $attributes, int $expectedLockVersion, ?User $actor = null): AgileBoard {
         if (

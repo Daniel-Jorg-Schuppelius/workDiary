@@ -565,12 +565,12 @@ class FifoValuationService implements InventoryValuationStrategy {
     }
 
     public function onHand(ArticleVariant $variant, Warehouse $warehouse): string {
-        $sum = (string) StockValuationLayer::query()
+        $sum = StockValuationLayer::query()
             ->where('article_variant_id', $variant->id)
             ->where('warehouse_id', $warehouse->id)
             ->sum('qty_remaining');
 
-        return bcadd($sum, '0', self::SCALE);
+        return bcadd(is_float($sum) && ! is_finite($sum) ? '0' : (string) $sum, '0', self::SCALE);
     }
 
     /**

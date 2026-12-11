@@ -246,7 +246,7 @@ class LicenseSaleController extends Controller {
         $customer = Customer::query()->find(Sqid::decodeOrNumeric(Customer::class, (string) $data['customer_id']) ?? 0)
             ?? throw ValidationException::withMessages(['customer_id' => __('resale.license.error.customer_foreign')]);
         $foreign = null;
-        if (($data['foreign_customer_id'] ?? '') !== '' && $data['foreign_customer_id'] !== null) {
+        if (($data['foreign_customer_id'] ?? '') !== '') {
             $foreign = ForeignCustomer::query()->find(Sqid::decodeOrNumeric(ForeignCustomer::class, (string) $data['foreign_customer_id']) ?? 0)
                 ?? throw ValidationException::withMessages(['foreign_customer_id' => __('resale.license.error.holder_mismatch')]);
         }

@@ -40,6 +40,7 @@ class EbicsConnectionController extends Controller {
 
     public function update(Request $request, BankAccount $bankAccount, EbicsConnectionService $service): RedirectResponse {
         Gate::authorize(P::FinanceConfig->value);
+        /** @var array{host_url: string, ebics_host: string, ebics_partner: string, ebics_user: string} $data */
         $data = $request->validate([
             'host_url' => ['required', 'string', 'url:https', 'max:255', static function (string $attribute, mixed $value, \Closure $fail): void {
                 if (is_string($value) && ! UrlSafety::isAcceptableExternalHttpUrl($value)) {

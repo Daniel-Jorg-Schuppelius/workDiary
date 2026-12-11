@@ -65,6 +65,7 @@ class AssetInspectionRoundController extends Controller {
             'asset_compliance_profile_id' => Sqid::decodeOrNumeric(AssetComplianceProfile::class, $request->input('asset_compliance_profile_id')),
             'customer_id' => Sqid::decodeOrNumeric(Customer::class, $request->input('customer_id')),
         ]);
+        /** @var array{name: string, due_until: string, location_text?: ?string, category_code?: ?string, asset_compliance_profile_id?: ?int, customer_id?: ?int} $data */
         $data = $request->validate([
             'name' => ['required', 'string', 'max:180'],
             'due_until' => ['required', 'date'],
@@ -125,6 +126,7 @@ class AssetInspectionRoundController extends Controller {
         Gate::authorize('inspect', AssetComplianceProfile::class);
         abort_unless($item->asset_inspection_round_id === $round->id, 404);
 
+        /** @var array{result: string, note?: ?string, signature_name?: ?string} $data */
         $data = $request->validate([
             'result' => ['required', Rule::enum(AssetInspectionResult::class)],
             'note' => ['nullable', 'string', 'max:4000'],

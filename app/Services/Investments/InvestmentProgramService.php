@@ -32,7 +32,7 @@ final class InvestmentProgramService {
         DB::transaction(function () use ($program, $amounts): void {
             foreach ($program->years() as $year) {
                 $raw = $amounts[$year] ?? null;
-                if (! is_numeric($raw)) {
+                if (! is_numeric($raw) || (is_float($raw) && ! is_finite($raw))) {
                     $program->budgets()->where('year', $year)->delete();
 
                     continue;

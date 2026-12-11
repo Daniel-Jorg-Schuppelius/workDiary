@@ -99,6 +99,7 @@ class AgileBacklogController extends Controller {
         $board = $this->boardFor($project);
         Gate::authorize('manage', $board);
 
+        /** @var array{title: string, description?: ?string, item_type?: string, story_points?: ?int} $data */
         $data = $request->validate([
             'title' => ['required', 'string', 'min:2', 'max:255'],
             'description' => ['nullable', 'string', 'max:5000'],

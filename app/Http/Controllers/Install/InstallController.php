@@ -166,6 +166,7 @@ class InstallController extends Controller {
     }
 
     public function storeAdmin(Request $request): RedirectResponse {
+        /** @var array{org_name: string, name: string, email: string, password: string} $data */
         $data = $request->validate([
             'org_name' => ['required', 'string', 'max:255'],
             'name' => ['required', 'string', 'max:255'],

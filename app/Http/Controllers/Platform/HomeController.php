@@ -106,6 +106,8 @@ class HomeController extends Controller {
             ['icon' => 'extension', 'title' => __('Weitere Anbindungen'), 'modules' => [], 'plugins' => [], 'items' => []],
         ];
         $fallback = array_key_last($groups);
+        /** @var array<int, list<string>> $added */
+        $added = [];
 
         foreach ($plugins->all() as $id => $plugin) {
             $module = $modules->byPlugin($id)?->code();
@@ -116,12 +118,12 @@ class HomeController extends Controller {
                     break;
                 }
             }
-            array_push($groups[$target]['items'], ...(self::PRODUCT_NAMES[$id] ?? [$plugin->name()]));
+            $added[$target] = [...($added[$target] ?? []), ...(self::PRODUCT_NAMES[$id] ?? [$plugin->name()])];
         }
 
         $result = [];
-        foreach ($groups as $group) {
-            $items = array_values(array_unique($group['items']));
+        foreach ($groups as $index => $group) {
+            $items = array_values(array_unique([...$group['items'], ...($added[$index] ?? [])]));
             if ($items === []) {
                 continue;
             }

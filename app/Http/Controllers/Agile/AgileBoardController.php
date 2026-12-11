@@ -219,6 +219,7 @@ class AgileBoardController extends Controller {
             abort_unless((int) $column->board_id === (int) $board->id, 404);
         }
 
+        /** @var array{name: string, category: string, wip_limit?: ?int, position?: ?int, report_role?: ?string} $data */
         $data = $request->validate([
             'name' => ['required', 'string', 'min:2', 'max:80'],
             'category' => ['required', 'in:open,in_progress,done'],

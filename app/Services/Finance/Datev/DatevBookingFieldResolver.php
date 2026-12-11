@@ -62,7 +62,7 @@ final class DatevBookingFieldResolver {
             $percent = (float) ($source->discount_percent ?? 0);
             $gross = $source->amount_gross;
             if ($percent > 0 && (int) ($source->discount_days ?? 0) > 0 && $gross !== null) {
-                $discount = $gross->percentage((string) $percent)->getAmount();
+                $discount = $gross->percentage($percent)->getAmount();
             }
 
             return [

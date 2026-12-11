@@ -463,11 +463,11 @@ class LicenseService {
         }
 
         $events = [];
-        if ($newStatus === LicenseStatus::GracePeriod && $previousStatus !== LicenseStatus::GracePeriod) {
+        if ($newStatus === LicenseStatus::GracePeriod) {
             $events[] = 'license.expired';
             $events[] = 'license.gracePeriodEntered';
         }
-        if ($newStatus === LicenseStatus::Expired && $previousStatus !== LicenseStatus::Expired) {
+        if ($newStatus === LicenseStatus::Expired) {
             if ($previousStatus !== LicenseStatus::GracePeriod) {
                 $events[] = 'license.expired';
             }

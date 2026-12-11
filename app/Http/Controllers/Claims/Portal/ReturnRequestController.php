@@ -59,6 +59,7 @@ class ReturnRequestController extends Controller {
                 $request->merge([$field => Sqid::decodeOrNumeric($class, $request->string($field)->toString())]);
             }
         }
+        /** @var array{delivery_id?: ?int, asset_id?: ?int, serial_no?: ?string, quantity?: ?string, title: string, description: string} $data */
         $data = $request->validate([
             'delivery_id' => ['nullable', 'integer', 'required_without:asset_id'],
             'asset_id' => ['nullable', 'integer'],

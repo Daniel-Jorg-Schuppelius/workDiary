@@ -73,7 +73,7 @@ function seedResale(): { workspace: string; invoice: string } {
         $invoice($standard, 'RE/' . $today->year . '/9002', $today->subDays(40), null);
         echo 'OK ' . route('finance.resale.reconcile.show', $customer) . ' ' . $number;
     `;
-    const out = execFileSync(process.env.PHP_BIN || "php", ["artisan", "tinker", `--execute=${code}`], {
+    const out = execFileSync("bash", ["scripts/artisan.sh", "tinker", `--execute=${code}`], {
         cwd: ROOT,
         env: {
             ...process.env,
