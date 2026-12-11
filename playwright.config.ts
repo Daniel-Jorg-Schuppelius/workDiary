@@ -50,6 +50,10 @@ export default defineConfig({
         command: "bash tests/e2e/server.sh",
         url: `${BASE_URL}/login`,
         reuseExistingServer: !process.env.CI,
+        // Laravel ≥ 13.46 führt die Server-Worker in eigener Prozessgruppe: nur
+        // nach SIGTERM räumt artisan sie ab, ein hartes Ende ließe sie verwaist
+        // zurück und der Lauf endete nie.
+        gracefulShutdown: { signal: "SIGTERM", timeout: 15_000 },
         // migrate:fresh --seed läuft mit im Kommando.
         timeout: 300_000,
         env: {
