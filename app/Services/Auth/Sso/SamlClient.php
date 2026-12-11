@@ -22,8 +22,8 @@ use OneLogin\Saml2\{AuthnRequest, Response, Settings, Utils};
 
 /**
  * SAML-2.0-Service-Provider für den SSO-Login (Feature 057, MVP-121) auf
- * onelogin/php-saml ≥ 4.3.2 (xmlseclibs ≥ 3.1.5 gepinnt — Signature-Wrapping-
- * CVEs). Pflicht-Settings laut Anbindungs-Recherche: strict,
+ * onelogin/php-saml ≥ 4.6.0 (xmlseclibs ≥ 4.0.2 gepinnt — Signature-Wrapping-
+ * und Schlüsselverwechslungs-Lücken der Reihe 3). Pflicht-Settings laut Anbindungs-Recherche: strict,
  * wantAssertionsSigned (Response-Signatur allein schützt nicht gegen
  * Assertion-Austausch), AudienceRestriction, InResponseTo (unsolicited/
  * IdP-initiated wird abgelehnt), eigener Replay-Cache für Assertion-IDs,

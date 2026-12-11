@@ -8,6 +8,17 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/)
 
 ## [Unreleased]
 
+## [1.7.1] - 2026-12-11
+
+### Sicherheit
+
+- Laravel 13.46.0 schließt sechs am 09.12.2026 gemeldete Lücken (unter anderem
+  im Umgang mit `X-Forwarded-Prefix`, in `whereRelation()` und bei
+  Weiterleitungen).
+- SAML-Anmeldung: `robrichards/xmlseclibs` 4.0.2 und `onelogin/php-saml` 4.6.0
+  schließen sieben Lücken der Reihe 3 der Signaturbibliothek (darunter eine
+  kritische Schlüsselverwechslung bei der Signaturprüfung).
+
 ## [1.7.0] - 2026-12-11
 
 Phasen 199 und 200 seit 1.6.0 (MVP-1965–1987): Dreimonatsfrist und
