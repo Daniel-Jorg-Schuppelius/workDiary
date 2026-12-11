@@ -54,7 +54,7 @@ class OrganizationAccessControlTest extends TestCase {
         $own = Organization::query()->findOrFail($admin->organization_id);
 
         $this->actingAs($admin)
-            ->get(route('dashboard'))
+            ->get(route('settings.hub'))
             ->assertOk()
             ->assertSee(route('admin.organizations.edit', $own), false)
             ->assertDontSee('/admin/organizations/' . $own->id . '/edit', false);

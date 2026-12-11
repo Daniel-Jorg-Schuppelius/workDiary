@@ -97,8 +97,8 @@ class DataQualityReportTest extends TestCase {
         $link = 'href="' . route('reports.data-quality') . '"';
         $plain = User::factory()->user()->create(['organization_id' => $this->organization->id]);
 
-        $this->actingAs($this->admin)->get(route('reports.my-month'))->assertOk()->assertSee($link, false);
-        $this->actingAs($plain)->get(route('reports.my-month'))->assertOk()->assertDontSee($link, false);
+        $this->actingAs($this->admin)->get(route('reports.index'))->assertOk()->assertSee($link, false);
+        $this->actingAs($plain)->get(route('reports.index'))->assertOk()->assertDontSee($link, false);
     }
 
     public function test_report_requires_report_view_permission(): void {

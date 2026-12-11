@@ -1,7 +1,7 @@
 ---
 title: "Organización y configuración"
 topic: admin.organization-settings
-version: 11
+version: 12
 keywords:
     - configuración de la empresa
     - ajustes del inquilino
@@ -35,12 +35,11 @@ related:
 En el diálogo **Editar organización** usted gestiona los datos maestros de su
 organización y todos los ajustes que se aplican a sus miembros: reglas de
 jornada y etapas de aprobación, valores predeterminados para facturas y
-reclamaciones de pago, servicios de mapas y de clima, la región de festivos y
-el modo de mantenimiento. Lo abre desde el menú del sistema (el icono de
-engranaje **Sistema** de la cabecera) en **Organización** → **Organización**.
-La entrada está disponible para los administradores y abre siempre la propia
-organización; la operación de la plataforma accede al mismo diálogo desde la
-lista **Organizaciones**.
+reclamaciones de pago, servicios de mapas y de clima, la región de festivos y el
+modo de mantenimiento. Lo abre en **Ajustes** (el engranaje de la cabecera), en
+el grupo **Organización** → **Organización**. La entrada está disponible para
+los administradores y abre siempre la propia organización; la operación de la
+plataforma accede al mismo diálogo desde la lista **Organizaciones**.
 
 ## Cómo funcionan los ajustes
 

@@ -1,7 +1,7 @@
 ---
 title: "Formularvorlagen pflegen"
 topic: forms.templates
-version: 4
+version: 5
 keywords:
     - Formular erstellen
     - Formulardesigner
@@ -27,10 +27,10 @@ related:
     - glossary.core
 ---
 
-Formularvorlagen definieren Checklisten und Erfassungen ohne Code –
-per Felddefinition. Sie finden sie unter **System** → **Regeln &
-Prozesse** → **Formularvorlagen** oder über die Schaltfläche
-**Formularvorlagen** in der Übersicht **Formulare**.
+Formularvorlagen definieren Checklisten und Erfassungen ohne Code – per
+Felddefinition. Sie finden sie unter **Einstellungen** → **Regeln & Prozesse** →
+**Formularvorlagen** oder über die Schaltfläche **Formularvorlagen** in der
+Übersicht **Formulare**.
 
 Typischer Ablauf:
 

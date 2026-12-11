@@ -1,7 +1,7 @@
 ---
 title: "WooCommerce-Bestellimport"
 topic: admin.woocommerce
-version: 1
+version: 2
 keywords:
     - WooCommerce
     - WordPress
@@ -24,9 +24,9 @@ related:
 Die Seite **WooCommerce** liest die Bestellungen Ihres WooCommerce-Shops und
 zeigt sie in WorkDiary: Nummer, Datum, Käufer, Status und Betrag. Käufer werden
 vorhandenen Kunden zugeordnet, sodass deren Bestellungen auch am Kunden
-erscheinen. In den Shop schreibt WorkDiary nichts. Sie finden die Seite im
-Systemmenü (Zahnrad **System**) unter **Plugins** → **WooCommerce**, sobald das
-Plugin aktiv ist.
+erscheinen. In den Shop schreibt WorkDiary nichts. Sie finden die Seite unter
+**Einstellungen** (Zahnrad in der Kopfzeile) in der Gruppe **Plugins** →
+**WooCommerce**, sobald das Plugin aktiv ist.
 
 ## Zugang einrichten
 

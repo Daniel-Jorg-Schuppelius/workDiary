@@ -1,7 +1,7 @@
 ---
 title: "Organizaciones e inquilinos"
 topic: admin.tenants
-version: 4
+version: 5
 keywords:
     - gestión de inquilinos
     - multi-tenant
@@ -45,19 +45,18 @@ personal. La aprobación desde el expediente no se ve afectada.
 ## Lista de organizaciones y su propia organización
 
 La lista **Organizaciones** con todos los inquilinos está reservada a la
-operación de la plataforma: en el menú del sistema (el icono de engranaje
-**Sistema** de la cabecera) en **Organización** → **Organizaciones**. Los
-operadores de la plataforma sin organización propia encuentran además en el
-menú de administración (icono **Administración** de la cabecera), en
-**Personal**, la entrada **Empleados**, que también lleva a la lista de
-organizaciones. Cuando un administrador así abre la lista, WorkDiary asigna su
-cuenta a la primera organización creada; a partir de entonces, **Empleados**
-lleva a la gestión de miembros de esa organización.
+operación de la plataforma: en **Ajustes** (el engranaje de la cabecera), en el
+grupo **Organización** → **Organizaciones**. Los operadores de la plataforma sin
+organización propia encuentran además en **Ajustes**, en el grupo **Personal**,
+la entrada **Empleados**, que también lleva a la lista de organizaciones. Cuando
+un administrador así abre la lista, WorkDiary asigna su cuenta a la primera
+organización creada; a partir de entonces, **Empleados** lleva a la gestión de
+miembros de esa organización.
 
-Los administradores de una organización editan su propia organización en el
-menú del sistema en **Organización** → **Organización** (diálogo **Editar
-organización**; detalles en el tema «Organización y configuración»). El
-**Plan** y el estado activo solo los fija la operación de la plataforma: los
+Los administradores de una organización editan su propia organización en
+**Ajustes**, en el grupo **Organización** → **Organización** (diálogo **Editar
+organización**; detalles en el tema «Organización y configuración»). El **Plan**
+y el estado activo solo los fija la operación de la plataforma: los
 administradores de la organización ven el plan en la sección **Plan y estado**
 solo a título informativo («El plan sigue la licencia y lo gestiona el
 operador.») y no tienen interruptor para el estado activo.

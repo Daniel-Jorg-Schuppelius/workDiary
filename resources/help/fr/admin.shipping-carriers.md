@@ -1,7 +1,7 @@
 ---
 title: "Connexions d'expédition DHL, UPS et FedEx"
 topic: admin.shipping-carriers
-version: 2
+version: 3
 keywords:
     - expédition
     - DHL
@@ -40,9 +40,9 @@ passe et les clés sont enregistrés chiffrés.
 ## Prérequis
 
 - Votre licence comprend le module Expédition et logistique.
-- Le plugin du transporteur est activé sous **Plugins** : **DHL Paket**,
-  **UPS** ou **FedEx**. L'entrée **Expédition** apparaît ensuite dans le menu
-  système (icône d'engrenage **Système**), dans le groupe **Plugins**.
+- Le plugin du transporteur est activé sous **Plugins** : **DHL Paket**, **UPS**
+  ou **FedEx**. L'entrée **Expédition** apparaît ensuite sous **Paramètres** (la
+  roue dentée dans l’en-tête), dans le groupe **Plugins**.
 - Vous disposez d'un accès client professionnel auprès du transporteur :
   - **DHL :** utilisateur et mot de passe du portail clients professionnels
     DHL, une clé API activée par DHL (dhl-api-key) et le numéro de

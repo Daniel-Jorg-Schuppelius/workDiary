@@ -1,7 +1,7 @@
 ---
 title: "Collegare una rubrica CardDAV"
 topic: admin.carddav
-version: 2
+version: 3
 keywords:
     - CardDAV
     - collegare una rubrica
@@ -32,8 +32,8 @@ clienti. Non Le serve un account Microsoft o Google.
 ## Prerequisiti
 
 - Il plugin **CardDAV** è attivato per la Sua organizzazione in **Plugin**.
-  Successivamente compare la voce **CardDAV** nel menu di sistema (icona a
-  ingranaggio **Sistema**), nel gruppo **Plugin**.
+  Successivamente compare la voce **CardDAV** in **Impostazioni** (l’ingranaggio
+  nell’intestazione), nel gruppo **Plugin**.
 - Conosce l'indirizzo del server CardDAV, un nome utente e una password. Se sul
   server è attivo l'accesso in due passaggi (frequente con Nextcloud), Le serve
   una password per app, che crea nel Suo account sul server.

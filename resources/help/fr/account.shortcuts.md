@@ -1,7 +1,7 @@
 ---
 title: "Raccourcis clavier"
 topic: account.shortcuts
-version: 2
+version: 3
 keywords:
     - touches de raccourci
     - raccourcis
@@ -35,7 +35,8 @@ Raccourcis globaux :
   avec `↑`/`↓` et ouvrez-le avec `↵`.
 - `Échap` ferme la recherche ou le dialogue ouvert.
 - `?` affiche l'aperçu de tous les raccourcis.
-- `F1` ouvre l'aide contextuelle de la page actuelle (barre d'aide de droite).
+- `F1` ouvre l'aide contextuelle de la page actuelle (comme le point
+  d'interrogation dans l'en-tête).
 
 Les raccourcis de navigation sont de courtes séquences : d'abord `g` (pour
 « aller à »), puis la touche cible dans la seconde qui suit.

@@ -1,7 +1,7 @@
 ---
 title: "Organizzazione e impostazioni"
 topic: admin.organization-settings
-version: 11
+version: 12
 keywords:
     - impostazioni aziendali
     - impostazioni del tenant
@@ -35,12 +35,12 @@ related:
 Nella finestra di dialogo **Modifica organizzazione** Lei gestisce i dati
 anagrafici della Sua organizzazione e tutte le impostazioni che valgono per i
 suoi membri: regole sull'orario di lavoro e livelli di approvazione, valori
-predefiniti per fatture e solleciti, servizi di mappe e meteo, la regione
-delle festività e la modalità manutenzione. La apre dal menu di sistema
-(l'icona a ingranaggio **Sistema** nell'intestazione) sotto
-**Organizzazione** → **Organizzazione**. La voce è disponibile per gli
-amministratori e apre sempre la propria organizzazione; la gestione della
-piattaforma raggiunge la stessa finestra dall'elenco **Organizzazioni**.
+predefiniti per fatture e solleciti, servizi di mappe e meteo, la regione delle
+festività e la modalità manutenzione. La apre in **Impostazioni** (l’ingranaggio
+nell’intestazione) nel gruppo **Organizzazione** → **Organizzazione**. La voce è
+disponibile per gli amministratori e apre sempre la propria organizzazione; la
+gestione della piattaforma raggiunge la stessa finestra dall'elenco
+**Organizzazioni**.
 
 ## Come agiscono le impostazioni
 

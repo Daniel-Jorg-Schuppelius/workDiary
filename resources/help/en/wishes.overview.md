@@ -1,7 +1,7 @@
 ---
 title: "Wishes for the app"
 topic: wishes.overview
-version: 1
+version: 2
 keywords:
     - wish
     - suggestion
@@ -16,10 +16,10 @@ related:
     - admin.wishes
 ---
 
-Use the **light bulb** in the header to make a **wish**, report a **bug** or
-ask a **question** about the app. The dialog includes the page you are on, so
-it is clear what it is about. The same button opens your organization’s list
-**Wishes for the app**.
+Use **Wish for the app** in the user menu (click your name in the header) to
+make a **wish**, report a **bug** or ask a **question** about the app. The
+dialog includes the page you are on, so it is clear what it is about. The same
+entry opens your organization’s list **Wishes for the app**.
 
 ## Voting and answers
 

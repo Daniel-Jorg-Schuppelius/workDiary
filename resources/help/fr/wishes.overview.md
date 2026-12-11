@@ -1,7 +1,7 @@
 ---
 title: "Souhaits concernant l’application"
 topic: wishes.overview
-version: 1
+version: 2
 keywords:
     - souhait
     - proposition d’amélioration
@@ -16,11 +16,12 @@ related:
     - admin.wishes
 ---
 
-L’**ampoule** dans la barre supérieure vous permet de formuler un **souhait**,
-de signaler une **erreur** ou de poser une **question** sur l’application. La
-boîte de dialogue joint la page où vous vous trouvez, afin que le sujet soit
-clair. Le même bouton ouvre la liste **Souhaits concernant l’application** de
-votre organisation.
+L’entrée **Souhait concernant l’application** du menu utilisateur (clic sur
+votre nom dans l’en-tête) vous permet de formuler un **souhait**, de signaler
+une **erreur** ou de poser une **question** sur l’application. La boîte de
+dialogue joint la page où vous vous trouvez, afin que le sujet soit clair. La
+même entrée ouvre la liste **Souhaits concernant l’application** de votre
+organisation.
 
 ## Voter et réponse
 

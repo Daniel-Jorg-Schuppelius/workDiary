@@ -1,7 +1,7 @@
 ---
 title: "Calendrier CalDAV"
 topic: admin.caldav
-version: 4
+version: 5
 keywords:
     - CalDAV
     - calendrier Nextcloud
@@ -27,19 +27,18 @@ related:
     - admin.notification-rules
 ---
 
-La page **CalDAV** publie les rendez-vous de WorkDiary dans un calendrier
-CalDAV externe, par exemple dans Nextcloud ou ownCloud – sans compte
-Microsoft ni Google. Si vous le souhaitez, les plannings et congés s’y
-ajoutent, et les modifications faites dans le calendrier peuvent revenir sous
-forme de propositions. WorkDiary reste le système de référence : les
-rendez-vous annulés et supprimés y disparaissent, et les exécutions répétées ne créent
-jamais de doublons. Vous trouvez la page dans le menu système (la roue dentée
-**Système** dans l’en-tête) sous **Plugins** → **CalDAV**, dès que le plugin
-est actif.
+La page **CalDAV** publie les rendez-vous de WorkDiary dans un calendrier CalDAV
+externe, par exemple dans Nextcloud ou ownCloud – sans compte Microsoft ni
+Google. Si vous le souhaitez, les plannings et congés s’y ajoutent, et les
+modifications faites dans le calendrier peuvent revenir sous forme de
+propositions. WorkDiary reste le système de référence : les rendez-vous annulés
+et supprimés y disparaissent, et les exécutions répétées ne créent jamais de
+doublons. Vous trouvez la page sous **Paramètres** (la roue dentée dans
+l’en-tête) dans le groupe **Plugins** → **CalDAV**, dès que le plugin est actif.
 
 ## Prérequis
 
-- Le plugin est activé pour votre organisation : **Système** → **Plugins** →
+- Le plugin est activé pour votre organisation : **Paramètres** → **Plugins** →
   **Plugins**, puis **Activer** sur l’entrée CalDAV. Vous configurez la
   connexion elle-même sur la page **CalDAV**, pas dans la boîte de dialogue du
   plugin.

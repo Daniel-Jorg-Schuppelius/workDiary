@@ -1,7 +1,7 @@
 ---
 title: "Import Kimai"
 topic: admin.kimai
-version: 3
+version: 4
 keywords:
     - Kimai
     - importare tempi
@@ -30,16 +30,16 @@ related:
 ---
 
 La pagina **Import Kimai** porta in WorkDiary le registrazioni di tempo dello
-strumento Kimai – come export CSV caricato oppure direttamente tramite l’API
-di Kimai. Se lo desidera, riscrive inoltre in Kimai come timesheet i tempi
+strumento Kimai – come export CSV caricato oppure direttamente tramite l’API di
+Kimai. Se lo desidera, riscrive inoltre in Kimai come timesheet i tempi
 registrati in WorkDiary e rimanda a Kimai le correzioni ai tempi importati.
-Trova la pagina nel menu di sistema (l’ingranaggio **Sistema** nella barra in
-alto) sotto **Plugin** → **Import Kimai**, non appena il plugin è attivo.
+Trova la pagina in **Impostazioni** (l’ingranaggio nell’intestazione) nel gruppo
+**Plugin** → **Import Kimai**, non appena il plugin è attivo.
 
 ## Prerequisiti
 
-- Il plugin è attivato per la Sua organizzazione: **Sistema** → **Plugin** →
-  **Plugin**, poi **Attiva** sulla voce Kimai. Attivazione e impostazioni
+- Il plugin è attivato per la Sua organizzazione: **Impostazioni** → **Plugin**
+  → **Plugin**, poi **Attiva** sulla voce Kimai. Attivazione e impostazioni
   valgono solo per l’organizzazione corrente.
 - La pagina e le impostazioni sono riservate agli amministratori.
   L’**Inbox di riconciliazione**, in cui risolve i casi aperti, è accessibile

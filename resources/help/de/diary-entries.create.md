@@ -1,7 +1,7 @@
 ---
 title: "Auftrag anlegen"
 topic: diary-entries.create
-version: 5
+version: 6
 keywords:
     - neuer Auftrag
     - Auftrag erfassen
@@ -42,8 +42,8 @@ nachvollziehbar ab.
 
 ## Empfohlener Ablauf
 
-1. Öffnen Sie **„Neuer Eintrag"** in der Topbar oder die Schnellaktion auf
-   dem Dashboard.
+1. Öffnen Sie **Neu …** → **Auftrag** in der Seitenleiste oder die
+   Schnellaktion auf dem Dashboard.
 2. Erfassen Sie **Kunde** (Pflicht) und ggf. **Projekt**.
 3. Wählen Sie den **Eintragstyp** und beschreiben Sie den **Inhalt** in ein bis
    zwei Sätzen.

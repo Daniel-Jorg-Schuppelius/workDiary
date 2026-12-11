@@ -1,7 +1,7 @@
 ---
 title: "Profile & Account"
 topic: account.profile
-version: 4
+version: 5
 keywords:
     - user settings
     - change password
@@ -33,8 +33,9 @@ quiet hours are managed here as well.
 Only pages you may open are offered. Without your own choice, the start page
 your organization set for your role applies.
 
-The quickest way to switch to dark mode is **Settings** in the header.
-Details are in the topic **User interface and appearance**.
+The quickest way to switch to dark mode is **Color scheme** in the user menu
+(click your name in the header). Details are in the topic **User interface and
+appearance**.
 
 Changing your password happens in a separate dialog. For a regular
 change you must confirm your current password; if the password is being

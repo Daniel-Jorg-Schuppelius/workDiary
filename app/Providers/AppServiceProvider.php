@@ -1203,7 +1203,7 @@ class AppServiceProvider extends ServiceProvider {
     private function registerDateRangeViewComposer(): void {
         View::composer(['layouts.app', 'components.header-date-range'], function ($view): void {
             try {
-                $range = app(DateRangeContext::class)->current();
+                $range = app(DateRangeContext::class)->peek();
             } catch (\Throwable $e) {
                 report($e);
                 $now = \App\Support\Tz::today();

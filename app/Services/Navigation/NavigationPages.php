@@ -66,11 +66,25 @@ final class NavigationPages {
         foreach ($menus['mainNavItems'] as $item) {
             $add($item, (string) __('Hauptnavigation'));
         }
-        foreach ($menus['manageNavItems'] as $item) {
-            $add($item, (string) __('Verwaltung'));
+        // Verwaltung und System stehen auf der Einstellungsseite (Phase 200).
+        $settings = (string) __('scope.settings.title');
+        if ($menus['manageNavItems'] !== [] || $menus['adminNavItems'] !== []) {
+            $add(['route' => 'settings.hub', 'label' => $settings, 'icon' => 'settings'], $settings);
         }
-        foreach ($menus['adminNavItems'] as $item) {
-            $add($item, (string) __('System'));
+        foreach ([...$menus['manageNavItems'], ...$menus['adminNavItems']] as $item) {
+            $add($item, $settings);
+        }
+        // „Neu …“ als Aktionen der Befehlspalette: dieselben Dialoge wie im Menü der Sidebar.
+        foreach ($this->registry->filterCreateGroups($this->registry->createGroupsBlueprint()) as $group) {
+            foreach ((array) ($group['items'] ?? []) as $item) {
+                if (is_array($item)) {
+                    $add([
+                        'label' => (string) __('scope.create.entry', ['name' => (string) ($item['label'] ?? '')]),
+                        'icon' => (string) ($item['icon'] ?? 'add'),
+                        'modal' => true,
+                    ] + $item, (string) __('Neu …'));
+                }
+            }
         }
         foreach ($menus['userNavItems'] as $item) {
             if (! empty($item['children']) && is_array($item['children'])) {

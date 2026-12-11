@@ -85,6 +85,25 @@ return [
     'title' => [
         'index' => 'Feature scope',
     ],
+    'area' => [
+        'subtitle' => 'All pages of this group in the “:section” area.',
+    ],
+    'settings' => [
+        'title' => 'Settings',
+        'subtitle' => 'Administration, master data and system of the organisation in one place.',
+        'search' => 'Search settings …',
+        'outline' => 'Settings outline',
+        'empty' => 'No setting matches your search.',
+        'more' => 'More',
+        'related' => 'Master data: :name',
+    ],
+    'bell' => [
+        'work_queue' => 'Open work queue',
+    ],
+    'create' => [
+        'entry' => 'New: :name',
+        'recent' => 'Recently used',
+    ],
     'nav' => [
         'customize' => 'Customize menu',
         'functions' => 'All functions',

@@ -1,7 +1,7 @@
 ---
 title: "Avviare la registrazione dei tempi"
 topic: time-entries.start
-version: 3
+version: 4
 keywords:
     - cronometro
     - avviare il timer
@@ -40,8 +40,8 @@ timbratura, registrazioni e correzioni tracciabili.
 
 ## Procedura consigliata
 
-1. Avvii con **«Nuova voce»** nella barra superiore o con il
-   **cronometro** (anche come riquadro in dashboard).
+1. Avvii con **Nuovo …** → **Registrazione ore** nella barra laterale o
+   con il **cronometro** (anche come riquadro in dashboard).
 2. Assegni il tempo in corso a cliente, progetto o commessa —
    l'assegnazione si può cambiare dopo.
 3. Allo stop nasce la registrazione; la controlli nella vista

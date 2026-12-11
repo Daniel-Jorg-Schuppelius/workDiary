@@ -1,7 +1,7 @@
 ---
 title: "Conectar Microsoft 365"
 topic: admin.msgraph
-version: 3
+version: 4
 keywords:
     - Microsoft 365
     - buzón compartido
@@ -42,8 +42,8 @@ que da su consentimiento al iniciar sesión.
 ## Requisitos previos
 
 - El plugin **Microsoft 365** está activado en **Plugins**. A continuación
-  aparece la entrada **Microsoft 365** en el menú del sistema (icono de
-  engranaje **Sistema**), dentro del grupo **Plugins**.
+  aparece la entrada **Microsoft 365** en **Ajustes** (el engranaje de la
+  cabecera), dentro del grupo **Plugins**.
 - Existe un registro de aplicación en Microsoft Entra ID. O bien el operador ha
   guardado una aplicación para toda la instalación, o bien su organización usa
   una propia: en **Plugins**, abra el diálogo **Configurar** de **Microsoft

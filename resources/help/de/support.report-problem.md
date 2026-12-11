@@ -1,7 +1,7 @@
 ---
 title: "Problem melden"
 topic: support.report-problem
-version: 2
+version: 3
 keywords:
     - Fehler melden
     - Bug melden
@@ -26,8 +26,8 @@ Screenshots per E-Mail zusammenzustellen.
 
 **So funktioniert es:**
 
-1. Öffnen Sie die Hilfe-Seitenleiste und klicken Sie auf *Problem melden*
-   (auch auf Fehlerseiten verfügbar).
+1. Öffnen Sie die Hilfe (Fragezeichen in der Kopfzeile oder `F1`) und klicken
+   Sie auf *Problem melden* (auch auf Fehlerseiten verfügbar).
 2. Beschreiben Sie kurz, was Sie erwartet haben und was stattdessen
    passiert ist. Optional können Sie Screenshots anhängen.
 3. Prüfen Sie den Abschnitt *Übertragene Angaben*: Dort sehen Sie exakt,

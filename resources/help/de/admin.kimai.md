@@ -1,7 +1,7 @@
 ---
 title: "Kimai-Import"
 topic: admin.kimai
-version: 3
+version: 4
 keywords:
     - Kimai
     - Zeiten importieren
@@ -29,17 +29,17 @@ related:
     - admin.scheduler
 ---
 
-Die Seite **Kimai-Import** übernimmt Zeiteinträge aus der Zeiterfassung Kimai
-in WorkDiary – als hochgeladenen CSV-Export oder direkt über die Kimai-API.
-Auf Wunsch bucht sie in WorkDiary erfasste Zeiten als Kimai-Timesheets zurück
-und schreibt Korrekturen an importierten Zeiten nach Kimai zurück. Sie finden
-die Seite im Systemmenü (Zahnrad **System** in der Kopfzeile) unter
+Die Seite **Kimai-Import** übernimmt Zeiteinträge aus der Zeiterfassung Kimai in
+WorkDiary – als hochgeladenen CSV-Export oder direkt über die Kimai-API. Auf
+Wunsch bucht sie in WorkDiary erfasste Zeiten als Kimai-Timesheets zurück und
+schreibt Korrekturen an importierten Zeiten nach Kimai zurück. Sie finden die
+Seite unter **Einstellungen** (Zahnrad in der Kopfzeile) in der Gruppe
 **Plugins** → **Kimai-Import**, sobald das Plugin aktiv ist.
 
 ## Voraussetzungen
 
-- Das Plugin ist für Ihre Organisation aktiviert: **System** → **Plugins** →
-  **Plugins**, beim Eintrag Kimai **Aktivieren**. Aktivierung und
+- Das Plugin ist für Ihre Organisation aktiviert: **Einstellungen** →
+  **Plugins** → **Plugins**, beim Eintrag Kimai **Aktivieren**. Aktivierung und
   Einstellungen gelten nur für die aktuelle Organisation.
 - Seite und Einstellungen stehen Administratoren offen. Die
   **Zuordnungs-Inbox**, in der Sie offene Fälle lösen, steht zusätzlich der

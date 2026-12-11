@@ -1,7 +1,7 @@
 ---
 title: "Wünsche an die App"
 topic: wishes.overview
-version: 1
+version: 2
 keywords:
     - Wunsch
     - Verbesserungsvorschlag
@@ -16,10 +16,11 @@ related:
     - admin.wishes
 ---
 
-Über die **Glühbirne** in der Kopfleiste äußern Sie einen **Wunsch**, melden
-einen **Fehler** oder stellen eine **Frage** zur App. Der Dialog nimmt die Seite
-mit, auf der Sie gerade sind – so ist klar, worum es geht. Über denselben Knopf
-öffnen Sie die Liste **Wünsche an die App** Ihrer Organisation.
+Über **Wunsch an die App** im Benutzermenü (Klick auf Ihren Namen in der
+Kopfzeile) äußern Sie einen **Wunsch**, melden einen **Fehler** oder stellen
+eine **Frage** zur App. Der Dialog nimmt die Seite mit, auf der Sie gerade sind
+– so ist klar, worum es geht. Über denselben Eintrag öffnen Sie die Liste
+**Wünsche an die App** Ihrer Organisation.
 
 ## Abstimmen und Antwort
 

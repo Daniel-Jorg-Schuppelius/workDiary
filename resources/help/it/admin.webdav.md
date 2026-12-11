@@ -1,7 +1,7 @@
 ---
 title: "Archivio WebDAV"
 topic: admin.webdav
-version: 4
+version: 5
 keywords:
     - WebDAV
     - Nextcloud
@@ -26,20 +26,20 @@ related:
     - backup-targets.overview
 ---
 
-La pagina **WebDAV** (titolo della pagina **Archivio WebDAV**) copia come file
-i documenti approvati e, se lo desidera, le fatture emesse e i verbali firmati
-in un archivio WebDAV esterno, per esempio Nextcloud o ownCloud. Per ogni file
+La pagina **WebDAV** (titolo della pagina **Archivio WebDAV**) copia come file i
+documenti approvati e, se lo desidera, le fatture emesse e i verbali firmati in
+un archivio WebDAV esterno, per esempio Nextcloud o ownCloud. Per ogni file
 WorkDiary conserva una prova di trasferimento (checksum, ora, destinazione).
-WorkDiary resta il sistema di riferimento: non esiste un canale di ritorno, e
-le modifiche ai file copiati nell’archivio appaiono come conflitto invece di
-essere riprese in silenzio. Trova la pagina nel menu di sistema
-(l’ingranaggio **Sistema** nella barra in alto) sotto **Plugin** → **WebDAV**,
-non appena il plugin è attivo.
+WorkDiary resta il sistema di riferimento: non esiste un canale di ritorno, e le
+modifiche ai file copiati nell’archivio appaiono come conflitto invece di essere
+riprese in silenzio. Trova la pagina in **Impostazioni** (l’ingranaggio nella
+barra in alto) nel gruppo **Plugin** → **WebDAV**, non appena il plugin è
+attivo.
 
 ## Prerequisiti
 
-- Il plugin è attivato per la Sua organizzazione: **Sistema** → **Plugin** →
-  **Plugin**, poi **Attiva** sulla voce WebDAV. L’archivio vero e proprio si
+- Il plugin è attivato per la Sua organizzazione: **Impostazioni** → **Plugin**
+  → **Plugin**, poi **Attiva** sulla voce WebDAV. L’archivio vero e proprio si
   configura nella pagina **WebDAV**, non nella finestra del plugin.
 - La pagina è riservata agli amministratori.
 - Servono un account nell’archivio con diritto di scrittura sulla cartella di

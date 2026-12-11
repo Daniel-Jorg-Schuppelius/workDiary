@@ -85,6 +85,25 @@ return [
     'title' => [
         'index' => 'Alcance funcional',
     ],
+    'area' => [
+        'subtitle' => 'Todas las páginas de este grupo en el área «:section».',
+    ],
+    'settings' => [
+        'title' => 'Ajustes',
+        'subtitle' => 'Administración, datos maestros y sistema de la organización en un solo lugar.',
+        'search' => 'Buscar ajuste …',
+        'outline' => 'Índice de los ajustes',
+        'empty' => 'Ningún ajuste coincide con la búsqueda.',
+        'more' => 'Otros',
+        'related' => 'Datos maestros: :name',
+    ],
+    'bell' => [
+        'work_queue' => 'Abrir la cola de trabajo',
+    ],
+    'create' => [
+        'entry' => 'Nuevo: :name',
+        'recent' => 'Usados recientemente',
+    ],
     'nav' => [
         'customize' => 'Personalizar menú',
         'functions' => 'Todas las funciones',

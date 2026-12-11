@@ -1,7 +1,7 @@
 ---
 title: "Centre d'aide"
 topic: help.center
-version: 2
+version: 3
 keywords:
     - aide
     - manuel
@@ -22,9 +22,9 @@ related:
 ---
 
 Le centre d'aide est l'aide détaillée de WorkDiary. Contrairement à l'aide
-contextuelle affichée sur le bord droit, il n'explique pas seulement la
-page ouverte : il permet de rechercher dans tous les sujets d'aide et de
-les parcourir par domaine.
+contextuelle, que vous ouvrez avec le point d'interrogation dans l'en-tête ou
+avec `F1`, il n'explique pas seulement la page ouverte : il permet de rechercher
+dans tous les sujets d'aide et de les parcourir par domaine.
 
 Le champ de recherche trouve les articles par titre, mot-clé ou contenu.
 Les domaines regroupent les articles apparentés — des premiers pas à
@@ -40,8 +40,8 @@ l'icône de livre dans l'en-tête de l'aide ouvre cette vue d'ensemble et le
 champ de recherche situé en dessous lance votre recherche directement ici.
 « Ouvrir l'aide détaillée » mène à la page du sujet actuellement affiché.
 
-« Consultés récemment » dans la vue d'ensemble liste les sujets que vous
-avez ouverts en dernier dans le centre d'aide ou dans l'aide latérale. La
-liste est enregistrée uniquement dans votre navigateur. Les pages d'erreur
-renvoient via « Qu'est-ce que cela signifie ? » directement à la section
-correspondante de l'aide sur les messages d'erreur.
+« Consultés récemment » dans la vue d'ensemble liste les sujets que vous avez
+ouverts en dernier dans le centre d'aide ou dans l'aide contextuelle. La liste
+est enregistrée uniquement dans votre navigateur. Les pages d'erreur renvoient
+via « Qu'est-ce que cela signifie ? » directement à la section correspondante de
+l'aide sur les messages d'erreur.

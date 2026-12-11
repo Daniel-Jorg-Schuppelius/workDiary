@@ -1,7 +1,7 @@
 ---
 title: "Profilo e account"
 topic: account.profile
-version: 4
+version: 5
 keywords:
     - impostazioni
     - cambiare password
@@ -36,9 +36,9 @@ feed ICS, il cui link può rigenerare o revocare in qualsiasi momento.
 Sono proposte solo le pagine che può aprire. Senza una sua scelta vale la
 pagina iniziale impostata dalla sua organizzazione per il suo ruolo.
 
-Il modo più rapido per passare alla modalità scura è **Impostazioni**
-nell'intestazione. I dettagli sono nell'argomento **Interfaccia e
-visualizzazione**.
+Il modo più rapido per passare alla modalità scura è **Schema colori** nel menu
+utente (clic sul Suo nome nell'intestazione). I dettagli sono nell'argomento
+**Interfaccia e visualizzazione**.
 
 ## Firma e-mail
 

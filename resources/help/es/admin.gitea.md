@@ -1,7 +1,7 @@
 ---
 title: "Importación de tareas de Gitea/Forgejo"
 topic: admin.gitea
-version: 1
+version: 2
 keywords:
     - Gitea
     - Forgejo
@@ -25,7 +25,7 @@ La página **Gitea/Forgejo** importa incidencias de repositorios seleccionados d
 su instancia autoalojada de Gitea o Forgejo como tareas en sus proyectos de
 WorkDiary. Así registra tiempos sobre el trabajo planificado allí. La
 importación solo lee: WorkDiary no escribe nada en la instancia. Encontrará la
-página en el menú del sistema (el engranaje **Sistema**) en **Plugins** →
+página en **Ajustes** (el engranaje de la cabecera), en el grupo **Plugins** →
 **Gitea/Forgejo**, en cuanto el plugin esté activo.
 
 ## Configurar el acceso

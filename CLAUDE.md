@@ -676,6 +676,25 @@ aufbauen (`InvoiceMirror::morphIndex()`). Dienste, die sich etwas „je Request�
 merken, sind `scoped`, nicht `singleton` — im Queue-Worker bliebe der Stand des
 ersten Auftrags stehen (`BrandingService`, `ThemeService`).
 
+## Navigation: kurze Sidebar, Einstellungsseite (Phase 200)
+
+Die Sidebar zeigt nicht jeden Eintrag: `NavigationRegistry::presentSidebar()`
+macht aus einem Bereich mit `landing` ab `SIDEBAR_COLLAPSE_FROM` Einträgen einen
+Link auf seine Übersicht (Auswertungen), aus den Gruppen eines Bereichs mit
+`areas` Links auf Bereichsseiten (`nav.area`, Vertrieb & Abrechnung) und aus
+einem Bereich mit einem Eintrag diesen Eintrag. Neue Einträge kommen weiter in
+den Bauplan der Registry; wer einen langen Bereich mit Gruppen anlegt, setzt
+`areas`, statt die Sidebar zu verlängern. Verwaltungs- und Systemseiten stehen
+auf der Einstellungsseite (`settings.hub`): Eintrag in
+`NavigationRegistry::headerMenus()`, Gruppe in `SettingsDirectory::blueprint()`
+(Plugins nennen `folder`); in die Kopfzeile kommt kein weiteres Menü.
+Stammdaten einer Liste nennt `SettingsDirectory::RELATED` — die Seitenleiste
+der Liste bietet sie dann im ⋯-Menü an. Der Golden-Snapshot friert Sidebar,
+Kopfzeile, Einstellungsseite, Berichtsübersicht und Bereichsseiten ein.
+Die Zeitraumwahl der Kopfzeile erscheint nur, wenn die Seite den Zeitraum über
+`DateRangeContext::current()` (bzw. `ResolvesGlobalDateRange`) liest; Composer
+und andere Mitleser nehmen `peek()` (MVP-1987).
+
 ## Controller-Bausteine statt Helfer-Kopien (Phase 161)
 
 Angemeldeter Nutzer: `$this->authUser()` (Basis-Controller); Portal-Nutzer:

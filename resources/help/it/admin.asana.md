@@ -1,7 +1,7 @@
 ---
 title: "Importazione di attività da Asana"
 topic: admin.asana
-version: 1
+version: 2
 keywords:
     - Asana
     - importare attività
@@ -23,13 +23,14 @@ related:
 La pagina **Asana** importa le attività di progetti Asana selezionati nei Suoi
 progetti WorkDiary. Così registra i tempi sul lavoro pianificato in Asana e lo
 fattura come di consueto. L’importazione legge soltanto: WorkDiary non scrive
-nulla in Asana. Trova la pagina nel menu di sistema (l’ingranaggio
-**Sistema**) sotto **Plugin** → **Asana**, non appena il plugin è attivo.
+nulla in Asana. Trova la pagina in **Impostazioni** (l’ingranaggio
+nell’intestazione) nel gruppo **Plugin** → **Asana**, non appena il plugin è
+attivo.
 
 ## Prerequisiti
 
-- Il plugin è attivato per la Sua organizzazione: **Sistema** → **Plugin** →
-  **Plugin**, poi **Attiva** sulla voce Asana.
+- Il plugin è attivato per la Sua organizzazione: **Impostazioni** → **Plugin**
+  → **Plugin**, poi **Attiva** sulla voce Asana.
 - Il modulo Kanban è concesso in licenza; la pagina è aperta agli
   amministratori.
 - Il gestore della Sua installazione ha configurato l’app Asana dell’editore.

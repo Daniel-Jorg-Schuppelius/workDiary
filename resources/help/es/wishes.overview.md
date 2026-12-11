@@ -1,7 +1,7 @@
 ---
 title: "Deseos sobre la aplicación"
 topic: wishes.overview
-version: 1
+version: 2
 keywords:
     - deseo
     - propuesta de mejora
@@ -16,10 +16,11 @@ related:
     - admin.wishes
 ---
 
-Con la **bombilla** de la barra superior expresa un **deseo**, notifica un
-**error** o hace una **pregunta** sobre la aplicación. El diálogo incluye la
-página en la que se encuentra, para que quede claro de qué se trata. El mismo
-botón abre la lista **Deseos sobre la aplicación** de su organización.
+Con **Deseo sobre la aplicación** en el menú de usuario (clic en su nombre en la
+cabecera) expresa un **deseo**, notifica un **error** o hace una **pregunta**
+sobre la aplicación. El diálogo incluye la página en la que se encuentra, para
+que quede claro de qué se trata. La misma entrada abre la lista **Deseos sobre
+la aplicación** de su organización.
 
 ## Votar y respuesta
 

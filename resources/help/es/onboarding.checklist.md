@@ -1,7 +1,7 @@
 ---
 title: "Lista de puesta en marcha"
 topic: onboarding.checklist
-version: 3
+version: 4
 keywords:
     - configuración inicial
     - asistente de configuración
@@ -47,5 +47,7 @@ seguridad correcta en las últimas 26 horas).
 Puede omitir los pasos recomendados con un **Motivo de la omisión** y
 **Omitir**; el motivo se guarda en el **Registro de auditoría** y se
 muestra junto al paso. Con **Descartar widget** oculta el widget del
-panel para toda la organización; después ya no aparece y la lista de
-comprobación no tiene una entrada de menú propia.
+panel para toda la organización; también desaparece por sí solo en cuanto
+están completados todos los pasos obligatorios. La lista de comprobación
+sigue disponible en **Ajustes** (rueda dentada de la cabecera), grupo
+**Organización**, entrada **Onboarding**.

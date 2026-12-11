@@ -1,7 +1,7 @@
 ---
 title: "Importing the FRITZ!Box call list"
 topic: admin.fritzbox
-version: 3
+version: 4
 keywords:
     - FRITZ!Box
     - call list
@@ -39,9 +39,9 @@ any credentials for the box.
 
 ## Prerequisites
 
-- The **FRITZ!Box call list** plugin is activated under **Plugins**. After
-  that, the **FRITZ!Box import** entry appears in the system menu (gear icon
-  **System**) in the **Plugins** group.
+- The **FRITZ!Box call list** plugin is activated under **Plugins**. After that,
+  the **FRITZ!Box import** entry appears under **Settings** (the gear in the
+  header) in the **Plugins** group.
 - The phone numbers of your customers and end customers are stored in their
   master data (phone or mobile). This is how WorkDiary recognizes the caller.
 - The page is open to administrators of your organization; the **Mapping

@@ -1,7 +1,7 @@
 ---
 title: "Import des commandes WooCommerce"
 topic: admin.woocommerce
-version: 1
+version: 2
 keywords:
     - WooCommerce
     - WordPress
@@ -22,11 +22,11 @@ related:
 ---
 
 La page **WooCommerce** lit les commandes de votre boutique WooCommerce et les
-affiche dans WorkDiary : numéro, date, acheteur, statut et montant. Les acheteurs
-sont rattachés à des clients existants, si bien que leurs commandes apparaissent
-aussi sur la fiche client. WorkDiary n’écrit rien dans la boutique. Vous trouvez
-la page dans le menu système (la roue dentée **Système**) sous **Plugins** →
-**WooCommerce**, dès que le plugin est actif.
+affiche dans WorkDiary : numéro, date, acheteur, statut et montant. Les
+acheteurs sont rattachés à des clients existants, si bien que leurs commandes
+apparaissent aussi sur la fiche client. WorkDiary n’écrit rien dans la boutique.
+Vous trouvez la page sous **Paramètres** (la roue dentée dans l’en-tête) dans le
+groupe **Plugins** → **WooCommerce**, dès que le plugin est actif.
 
 ## Configurer l’accès
 

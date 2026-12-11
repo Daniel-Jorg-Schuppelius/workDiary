@@ -1,7 +1,7 @@
 ---
 title: "Importazione degli ordini Shopware"
 topic: admin.shopware
-version: 1
+version: 2
 keywords:
     - Shopware
     - Shopware 6
@@ -21,12 +21,12 @@ related:
     - admin.scheduler
 ---
 
-La pagina **Shopware** legge gli ordini del Suo negozio Shopware 6 e li
-mostra in WorkDiary: numero, data, acquirente, stato e importo. Gli acquirenti
-vengono assegnati a clienti esistenti, così i loro ordini compaiono anche sul
-cliente. WorkDiary non scrive nulla nel negozio. Trova la pagina nel menu di
-sistema (l’ingranaggio **Sistema**) sotto **Plugin** → **Shopware**, non appena
-il plugin è attivo.
+La pagina **Shopware** legge gli ordini del Suo negozio Shopware 6 e li mostra
+in WorkDiary: numero, data, acquirente, stato e importo. Gli acquirenti vengono
+assegnati a clienti esistenti, così i loro ordini compaiono anche sul cliente.
+WorkDiary non scrive nulla nel negozio. Trova la pagina in **Impostazioni**
+(l’ingranaggio nell’intestazione) nel gruppo **Plugin** → **Shopware**, non
+appena il plugin è attivo.
 
 ## Configurare l’accesso
 

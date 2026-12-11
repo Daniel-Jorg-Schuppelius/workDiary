@@ -32,7 +32,7 @@ class AccountingLedgerNavVisibilityTest extends TestCase {
         $org = Organization::factory()->create();
         $admin = User::factory()->admin()->create(['organization_id' => $org->id]);
 
-        $html = (string) $this->actingAs($admin)->get(route('dashboard'))->assertOk()->getContent();
+        $html = $this->navigationHtml($admin);
 
         $this->assertStringNotContainsString('/finanzen/buchhaltung/inbox', $html);
         $this->assertStringNotContainsString('/reports/buchhaltung', $html);
@@ -60,7 +60,7 @@ class AccountingLedgerNavVisibilityTest extends TestCase {
         app(FiscalYearService::class)->create($org, $startsOn);
         app(AccountingProfileService::class)->activateLocal($org, $admin);
 
-        $html = (string) $this->actingAs($admin)->get(route('dashboard'))->assertOk()->getContent();
+        $html = $this->navigationHtml($admin);
 
         $this->assertStringContainsString('/finanzen/buchhaltung/inbox', $html);
         $this->assertStringContainsString('/reports/buchhaltung', $html);
@@ -68,5 +68,13 @@ class AccountingLedgerNavVisibilityTest extends TestCase {
         $this->get(route('finance.accounting.inbox.index'))
             ->assertOk()
             ->assertDontSee(__('accounting.ledger.sovereignty_note.preaccounting'));
+    }
+
+    /** Die Buchhaltung steht auf ihrer Bereichsseite, ihre Auswertungen in der Übersicht (Phase 200). */
+    private function navigationHtml(User $admin): string {
+        $this->actingAs($admin);
+
+        return $this->get(route('nav.area', 'sales-accounting'))->assertOk()->getContent()
+            . $this->get(route('reports.index'))->assertOk()->getContent();
     }
 }

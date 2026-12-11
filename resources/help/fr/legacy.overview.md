@@ -1,7 +1,7 @@
 ---
 title: "Ancien système (legacy)"
 topic: legacy.overview
-version: 11
+version: 12
 keywords:
     - affichage classique
     - ancienne application
@@ -40,9 +40,9 @@ tableau de bord de migration pour reprendre les données.
 
 ## Bureau central et Employé
 
-En **Mode hérité** – activable sous **Paramètres** dans l'en-tête si vous avez
-accès aux deux espaces – la navigation principale affiche **Vue
-hebdomadaire**, **Liste de travail** et **Bureau central**.
+En **Mode hérité** – activable dans le menu utilisateur (clic sur votre nom dans
+l'en-tête) si vous avez accès aux deux espaces – la navigation principale
+affiche **Vue hebdomadaire**, **Liste de travail** et **Bureau central**.
 
 **Bureau central** donne la vue d'ensemble de l'ancien système :
 
@@ -67,9 +67,9 @@ administrateurs de l'ancien système créent des entrées pour d'autres personne
 L'archivage, le service d'urgence et l'astreinte sont gérés par les
 administrateurs de l'ancien système et l'exploitation de la plateforme.
 
-**Employés** se trouve dans le menu d'administration (icône **Administration**
-dans l'en-tête) sous **Personnel** et liste les utilisateurs de l'ancien
-système avec **Nom** et **E-mail** :
+En mode hérité, vous ouvrez **Employés** avec l'icône du même nom dans l'en-tête
+; la page liste les utilisateurs de l'ancien système avec **Nom** et **E-mail**
+:
 
 - **Nouvel employé** crée une personne avec **Nom**, **E-mail** et **Mot de
   passe** ; en modification, le mot de passe reste inchangé si le champ reste
@@ -106,9 +106,10 @@ système :
   commandes au statut **Archivé** datées d'avant un jour de référence. Les
   clients ne les voient plus ensuite.
 
-**Clients du portail** dans le menu de gestion gère les accès des clients avec
-**Entreprise**, **Nom d'utilisateur** et **Mot de passe** (4 à 10 caractères).
-Les clients ayant des commandes en cours ne peuvent pas être supprimés.
+**Clients du portail** (également une icône dans l'en-tête) gère les accès des
+clients avec **Entreprise**, **Nom d'utilisateur** et **Mot de passe** (4 à 10
+caractères). Les clients ayant des commandes en cours ne peuvent pas être
+supprimés.
 
 L'adresse de connexion de vos clients figure en haut de la page **Clients du
 portail** ; **Copier** la place dans le presse-papiers.

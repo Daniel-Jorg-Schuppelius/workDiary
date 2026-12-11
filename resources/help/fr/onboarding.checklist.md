@@ -1,7 +1,7 @@
 ---
 title: "Check-list d'intégration"
 topic: onboarding.checklist
-version: 3
+version: 4
 keywords:
     - configuration initiale
     - assistant de configuration
@@ -46,5 +46,7 @@ réussie au cours des dernières 26 heures).
 Vous pouvez laisser de côté les étapes recommandées avec une **Raison de
 l'omission** et **Ignorer** ; la raison est consignée dans le **Journal
 d’audit** et affichée à côté de l’étape. **Masquer le widget** masque le
-widget du tableau de bord pour toute l’organisation ; il n’apparaît plus
-ensuite, et la liste de contrôle n’a pas d’entrée de menu propre.
+widget du tableau de bord pour toute l’organisation ; il disparaît aussi
+de lui-même dès que toutes les étapes requises sont terminées. La liste de
+contrôle reste accessible sous **Paramètres** (roue dentée dans l’en-tête),
+groupe **Organisation**, entrée **Onboarding**.

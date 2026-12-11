@@ -1,7 +1,7 @@
 ---
 title: "Integrazioni Lexware: tariffa, matrice delle funzioni e consegna"
 topic: lexware.supplements
-version: 3
+version: 4
 keywords:
     - Lexoffice
     - Lexware Office
@@ -21,7 +21,7 @@ related:
     - articles.lexoffice
 ---
 
-Nel menu di sistema, sotto **Finanze e retribuzioni → Integrazioni Lexware**, registra la tariffa Lexware Office sottoscritta (S, M, L, XL oppure «Sconosciuta / contratto speciale») con fonte, data di conferma e — per gli accessi di prova — data di scadenza e tariffa successiva confermata. La pagina funziona senza connessione API.
+In **Impostazioni** (l'ingranaggio nell'intestazione), nel gruppo **Finanze e retribuzioni → Integrazioni Lexware**, registra la tariffa Lexware Office sottoscritta (S, M, L, XL oppure «Sconosciuta / contratto speciale») con fonte, data di conferma e — per gli accessi di prova — data di scadenza e tariffa successiva confermata. La pagina funziona senza connessione API.
 
 **Matrice delle funzioni:** Per ogni funzione vede se nella Sua tariffa è **inclusa in Lexware**, se workDiary la offre come **integrazione** o se è **pianificata** (estensione). Con una tariffa sconosciuta non c'è alcuna indicazione certa su Lexware; le funzioni locali restano utilizzabili secondo i propri requisiti. Nel primo pacchetto workDiary integra per S fatture standard/elettroniche, preventivi e solleciti dall'esistente e per S/M/L le **fatture ricorrenti** tramite i piani di fatturazione.
 
@@ -31,7 +31,7 @@ Nel menu di sistema, sotto **Finanze e retribuzioni → Integrazioni Lexware**, 
 
 **Consegna automatica:** Il canale «automatico» richiede una chiave API propria (tariffa XL) e un canale di consegna verificato; fino ad allora l'esportazione manuale resta la via standard. Le consegne aperte restano visibili in caso di cambio tariffa.
 
-**Diritti:** Le pagine sono visibili a chi ha «Elencare le fatture»; solo «Configurazione finanziaria» modifica il profilo tariffario; esportazione e conferma richiedono «Esportare le fatture». Nel menu di sistema il profilo tariffario compare solo con «Configurazione finanziaria»; dall'elenco di consegna resta consultabile per chi ha «Elencare le fatture».
+**Diritti:** Le pagine sono visibili a chi ha «Elencare le fatture»; solo «Configurazione finanziaria» modifica il profilo tariffario; esportazione e conferma richiedono «Esportare le fatture». In **Impostazioni** il profilo tariffario compare solo con «Configurazione finanziaria»; dall'elenco di consegna resta consultabile per chi ha «Elencare le fatture».
 
 ## Filtro dell'elenco di consegna
 

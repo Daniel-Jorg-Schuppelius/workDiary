@@ -8,8 +8,43 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/)
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-11
+
+Phasen 199 und 200 seit 1.6.0 (MVP-1965–1987): Dreimonatsfrist und
+Zeitkorrektur mit Feldern, danach das Bedienkonzept mit kurzer Seitenleiste,
+der Seite „Einstellungen“ und ruhiger Kopfzeile. Abhängigkeiten aktualisiert
+(Toolkits, Guzzle, AWS-SDK; PHPStan 2.4, Larastan 3.16).
+
+Beim Update: Frontend neu bauen (`npm run build`) und `php artisan help:reindex`
+ausführen. Keine Migration, kein neues Recht.
+
 ### Geändert
 
+- Bedienung (Phase 200, `MVP-1977–1986`): Die Seitenleiste ist kürzer.
+  „Auswertungen“ ist ein Eintrag und führt auf die Übersicht aller
+  Auswertungen. In „Vertrieb & Abrechnung“ steht je Gruppe ein Eintrag, der eine
+  Bereichsseite mit allen Seiten der Gruppe öffnet; die Gruppe, in der Sie
+  gerade arbeiten, zeigt ihre Seiten weiter direkt. Bereiche mit nur einer Seite
+  sind ein Link.
+- Einstellungen (`MVP-1979`, `MVP-1980`): Die Kopfmenüs „Verwaltung“ und
+  „System“ sind eine Seite **Einstellungen** (Zahnrad in der Kopfzeile) mit
+  Gliederung und Suchfeld. Listen, die Stammdaten verwenden, bieten sie im
+  ⋯-Menü an („Stammdaten: Eintragstypen“).
+- Kopfzeile (`MVP-1981–1983`): Die Suche ist ein sichtbares Feld.
+  Benachrichtigungen und Erinnerungen teilen sich eine Glocke. Lesezeichen,
+  Wünsche, Farbschema, Sprache und der Wechsel der Organisation stehen im
+  Benutzermenü. Die Hilfe öffnet über das Fragezeichen; die Leiste am rechten
+  Rand steht nur noch, wenn Neuigkeiten eingerichtet sind.
+- Suche (`MVP-1984`): `Strg` + `K` legt auch an („Neu: Auftrag“). Im Menü
+  „Neu …“ stehen die zuletzt genutzten Einträge oben.
+- Arbeitsbereiche (`MVP-1985`): Ein vorgegebener Arbeitsbereich, dessen
+  namensgebenden Bereich Sie nicht sehen dürfen, wird Ihnen nicht mehr
+  zugewiesen; es gilt die volle Ansicht.
+- Dashboard (`MVP-1986`): Die Onboarding-Kachel verschwindet, sobald alle
+  Pflichtschritte erledigt sind. Die Checkliste steht unter Einstellungen →
+  Organisation → Onboarding.
+- Kopfzeile (`MVP-1987`): Die Zeitraumwahl erscheint nur noch auf Seiten, deren
+  Inhalt vom Zeitraum abhängt (Listen, Auswertungen), nicht mehr auf jeder Seite.
 - Zeitkorrektur (`MVP-1973`): Der Antrag hat normale Felder in Ortszeit statt
   JSON. „Ändern“ füllt die aktuellen Werte vor, gespeichert wird nur, was Sie
   ändern. Fehler stehen am Feld, der Dialog bleibt offen. Nicht mehr möglich:
@@ -29,6 +64,8 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/)
 
 ### Behoben
 
+- Rechnungseingang: E-Rechnungen in UTF-16 (auch Big Endian, mit und ohne
+  BOM) werden als XML erkannt und gelesen. Bisher galten sie nicht als XML.
 - Reisen (`MVP-1965`): Die Dreimonatsfrist der Verpflegungspauschale zählte 90
   bezahlte Tage. Sie ist jetzt ein Zeitraum von drei Monaten, der in einer Woche
   mit mindestens drei Tagen am selben Ort beginnt und nach vier vollen Wochen

@@ -1,7 +1,7 @@
 ---
 title: "Compléments Lexware : tarif, matrice des fonctions et remise"
 topic: lexware.supplements
-version: 3
+version: 4
 keywords:
     - Lexoffice
     - Lexware Office
@@ -21,7 +21,7 @@ related:
     - articles.lexoffice
 ---
 
-Dans le menu système, sous **Finances et paie → Compléments Lexware**, vous enregistrez le tarif Lexware Office souscrit (S, M, L, XL ou « Inconnu / contrat spécial ») avec sa source, la date de confirmation et — pour les accès d'essai — la date de fin et le tarif suivant confirmé. La page fonctionne sans connexion API.
+Sous **Paramètres** (la roue dentée dans l'en-tête), dans le groupe **Finances et paie → Compléments Lexware**, vous enregistrez le tarif Lexware Office souscrit (S, M, L, XL ou « Inconnu / contrat spécial ») avec sa source, la date de confirmation et — pour les accès d'essai — la date de fin et le tarif suivant confirmé. La page fonctionne sans connexion API.
 
 **Matrice des fonctions :** Pour chaque fonction, vous voyez si elle est **incluse dans Lexware** dans votre tarif, si workDiary la propose comme **complément** ou si elle est **prévue** (extension). Avec un tarif inconnu, aucune certitude sur Lexware ; les fonctions locales restent utilisables selon leurs propres prérequis. Dans le premier paquet, workDiary complète pour S les factures standard/électroniques, les devis et les relances à partir de l'existant, et pour S/M/L les **factures récurrentes** via les plans de facturation.
 
@@ -31,7 +31,7 @@ Dans le menu système, sous **Finances et paie → Compléments Lexware**, vous 
 
 **Remise automatique :** Le canal « automatique » nécessite une clé API propre (tarif XL) et un canal de remise validé ; d'ici là, l'export manuel reste la voie standard. Les remises ouvertes restent visibles lors d'un changement de tarif.
 
-**Droits :** Toute personne ayant « Lister les factures » voit les pages ; seul « Configuration financière » modifie le profil tarifaire ; l'export et la confirmation nécessitent « Exporter les factures ». Dans le menu système, le profil tarifaire n'apparaît qu'avec « Configuration financière » ; depuis la liste de remise, il reste consultable pour toute personne ayant « Lister les factures ».
+**Droits :** Toute personne ayant « Lister les factures » voit les pages ; seul « Configuration financière » modifie le profil tarifaire ; l'export et la confirmation nécessitent « Exporter les factures ». Sous **Paramètres**, le profil tarifaire n'apparaît qu'avec « Configuration financière » ; depuis la liste de remise, il reste consultable pour toute personne ayant « Lister les factures ».
 
 ## Filtre de la liste de transmission
 

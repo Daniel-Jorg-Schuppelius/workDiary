@@ -1,7 +1,7 @@
 ---
 title: "Perfil y cuenta"
 topic: account.profile
-version: 4
+version: 5
 keywords:
     - ajustes
     - cambiar contraseña
@@ -36,8 +36,9 @@ feed ICS cuyo enlace puede regenerar o revocar en cualquier momento.
 Solo se ofrecen páginas que puede abrir. Sin elección propia se aplica la
 página de inicio que su organización ha fijado para su rol.
 
-La forma más rápida de activar el modo oscuro es **Configuración** en la
-cabecera. Los detalles están en el tema **Interfaz y apariencia**.
+La forma más rápida de activar el modo oscuro es **Esquema de color** en el menú
+de usuario (clic en su nombre en la cabecera). Los detalles están en el tema
+**Interfaz y apariencia**.
 
 ## Firma de correo
 

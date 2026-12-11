@@ -1,7 +1,7 @@
 ---
 title: "Import de tâches Jira"
 topic: admin.jira
-version: 2
+version: 3
 keywords:
     - Jira
     - Jira Cloud
@@ -23,15 +23,15 @@ related:
 ---
 
 La page **Jira** importe les tickets de projets Jira Cloud sélectionnés comme
-tâches dans vos projets WorkDiary. Vous saisissez ainsi des temps sur le
-travail planifié dans Jira et le facturez comme d’habitude. L’import ne fait
-que lire : WorkDiary n’écrit rien dans Jira. Vous trouvez la page dans le menu
-système (la roue dentée **Système**) sous **Plugins** → **Jira**, dès que le
+tâches dans vos projets WorkDiary. Vous saisissez ainsi des temps sur le travail
+planifié dans Jira et le facturez comme d’habitude. L’import ne fait que lire :
+WorkDiary n’écrit rien dans Jira. Vous trouvez la page sous **Paramètres** (la
+roue dentée dans l’en-tête) dans le groupe **Plugins** → **Jira**, dès que le
 plugin est actif.
 
 ## Prérequis
 
-- Le plugin est activé pour votre organisation : **Système** → **Plugins** →
+- Le plugin est activé pour votre organisation : **Paramètres** → **Plugins** →
   **Plugins**, puis **Activer** sur l’entrée Jira.
 - Le module Kanban est sous licence ; la page est ouverte aux administrateurs.
 - L’exploitant de votre installation a configuré l’application Jira de

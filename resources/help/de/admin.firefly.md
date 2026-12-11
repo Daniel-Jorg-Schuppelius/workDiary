@@ -1,7 +1,7 @@
 ---
 title: "Firefly III als Abgleichquelle"
 topic: admin.firefly
-version: 3
+version: 4
 keywords:
     - Firefly III
     - Kontobewegungen
@@ -17,11 +17,12 @@ related:
     - admin.scheduler
 ---
 
-Die Seite **Firefly III** liest die Ein- und Ausgänge Ihrer Firefly-III-Installation
-und zeigt, zu welcher Rechnung oder Eingangsrechnung eine Bewegung gehört. Sie
-finden die Seite im Systemmenü (Zahnrad **System**) unter **Plugins** →
-**Firefly III**, sobald das Plugin aktiv ist. WorkDiary schreibt nichts nach
-Firefly III und bucht aus den Bewegungen keine Zahlungen.
+Die Seite **Firefly III** liest die Ein- und Ausgänge Ihrer
+Firefly-III-Installation und zeigt, zu welcher Rechnung oder Eingangsrechnung
+eine Bewegung gehört. Sie finden die Seite unter **Einstellungen** (Zahnrad in
+der Kopfzeile) in der Gruppe **Plugins** → **Firefly III**, sobald das Plugin
+aktiv ist. WorkDiary schreibt nichts nach Firefly III und bucht aus den
+Bewegungen keine Zahlungen.
 
 ## Zugang einrichten
 

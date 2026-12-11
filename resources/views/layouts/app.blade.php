@@ -109,6 +109,9 @@
                 }
             }
         }
+        // Die Hilfe-Rail steht nur mit Neuigkeiten (Phase 200); sonst öffnet der Knopf in der Kopfzeile.
+        $_helpRail = Auth::check() && $_bodyMode !== 'legacy'
+            && app(\App\Services\UI\SidebarNewsFeedService::class)->items() !== [];
         // Als fertiger Attribut-String: Blade-Direktiven direkt hinter @endif
         // (ohne Trennzeichen) werden nicht kompiliert.
         $_shortcutAttrs = implode('', array_map(
@@ -117,7 +120,7 @@
             $_shortcutTargets,
         ));
     @endphp
-    <body class="min-h-screen text-base-content {{ $_bodyMode === 'legacy' ? 'bg-base-200' : 'bg-linear-to-b from-base-200 to-base-300' }}" data-mode="{{ $_bodyMode }}"@if ($_helpContextTopic) data-help-context="{{ $_helpContextTopic }}"@endif{!! $_shortcutAttrs !!}>
+    <body class="min-h-screen text-base-content {{ $_bodyMode === 'legacy' ? 'bg-base-200' : 'bg-linear-to-b from-base-200 to-base-300' }}{{ $_helpRail ? ' help-rail' : '' }}" data-mode="{{ $_bodyMode }}"@if ($_helpContextTopic) data-help-context="{{ $_helpContextTopic }}"@endif{!! $_shortcutAttrs !!}>
         {{-- Gemerkte Sidebar-Zustände vor dem ersten Rendern setzen: aus den
              Modulskripten kämen sie zu spät, und die Breiten-Transition liefe bei
              jedem Seitenwechsel sichtbar ab. Schreiber: layout.js, help-drawer.js. --}}
@@ -207,7 +210,8 @@
                     <div class="header-center">
                         @hasSection('nav-center')
                             @yield('nav-center')
-                        @else
+                        @elseif (app(\App\Services\UI\DateRangeContext::class)->consulted())
+                            {{-- Nur auf Seiten, die den Zeitraum lesen (Phase 200). --}}
                             <x-header-date-range align="center" />
                         @endif
                     </div>
@@ -336,171 +340,6 @@
                                 <x-icon name="menu" class="text-[1.25rem]" />
                             </button>
 
-
-                            @if (! empty($manageNavItems))
-                                <div class="dropdown dropdown-end">
-                                    <label tabindex="0"
-                                           class="btn btn-sm btn-square {{ $isManageActive ? 'btn-primary' : 'btn-ghost' }}"
-                                           title="{{ __('Verwaltung') }}"
-                                           aria-label="{{ __('Verwaltung') }}">
-                                        <x-icon name="manage_accounts" class="text-[1.1rem]" />
-                                    </label>
-                                    <div tabindex="0" class="dropdown-content header-dropdown-panel z-50 w-[min(22rem,calc(100vw-1rem))]! rounded-box border border-base-300 bg-base-100 p-2 shadow">
-                                        <ul class="header-menu-list menu w-full p-0">
-                                        @php
-                                            // Gruppierung der Verwaltungs-Einträge in aufklappbare Ordner.
-                                            $manageGroups = [
-                                                ['label' => __('Personal'), 'icon' => 'group', 'routes' => ['org.members.index', 'admin.organizations.index', 'legacy.users.index', 'teams.index', 'payroll.index', 'qualifications.index']],
-                                                ['label' => __('Planung'), 'icon' => 'event', 'routes' => ['holidays.index', 'shift-types.index', 'event-categories.index']],
-                                                ['label' => __('Kataloge'), 'icon' => 'category', 'routes' => ['materials.index', 'tags.index', 'activity-categories.index']],
-                                            ];
-                                            $manageByRoute = collect($manageNavItems)->keyBy('route');
-                                            $manageGrouped = collect();
-                                            foreach ($manageGroups as $g) {
-                                                $items = collect($g['routes'])->map(fn ($r) => $manageByRoute->get($r))->filter()->values();
-                                                if ($items->isNotEmpty()) {
-                                                    $manageGrouped->push(['label' => $g['label'], 'icon' => $g['icon'], 'items' => $items]);
-                                                }
-                                            }
-                                            $manageGroupedRoutes = $manageGrouped->flatMap(fn ($g) => $g['items']->pluck('route'))->all();
-                                            $manageUngrouped = collect($manageNavItems)->reject(fn ($i) => in_array($i['route'], $manageGroupedRoutes, true))->values();
-                                        @endphp
-                                        @foreach ($manageGrouped as $group)
-                                            @php $groupActive = $group['items']->contains(fn ($i) => request()->routeIs($i['route'])); @endphp
-                                            <li class="w-full">
-                                                <details @if ($groupActive) open @endif>
-                                                    <summary class="flex! w-full items-center gap-3 {{ $groupActive ? 'menu-active' : '' }}">
-                                                        <x-icon :name="$group['icon']" class="text-[1.1rem] shrink-0" />
-                                                        <span class="min-w-0 flex-1 truncate">{{ $group['label'] }}</span>
-                                                    </summary>
-                                                    <ul>
-                                                        @foreach ($group['items'] as $item)
-                                                            @php $active = request()->routeIs($item['route']); @endphp
-                                                            <li class="w-full">
-                                                                <a href="{{ route($item['route'], $item['route_params'] ?? []) }}" class="flex! w-full items-center gap-3 {{ $active ? 'menu-active' : '' }}" @if ($active) aria-current="page" @endif>
-                                                                    <x-icon :name="$item['icon'] ?? 'tune'" class="text-[1.1rem] shrink-0" />
-                                                                    <span class="min-w-0 flex-1 truncate">{{ $item['label'] }}</span>
-                                                                </a>
-                                                            </li>
-                                                        @endforeach
-                                                    </ul>
-                                                </details>
-                                            </li>
-                                        @endforeach
-                                        @foreach ($manageUngrouped as $item)
-                                            @php $active = request()->routeIs($item['route']); @endphp
-                                            <li class="w-full">
-                                                <a href="{{ route($item['route'], $item['route_params'] ?? []) }}" class="flex! w-full items-center gap-3 {{ $active ? 'menu-active' : '' }}" @if ($active) aria-current="page" @endif>
-                                                    <x-icon :name="$item['icon'] ?? 'tune'" class="text-[1.1rem] shrink-0" />
-                                                    <span class="min-w-0 flex-1 truncate">{{ $item['label'] }}</span>
-                                                </a>
-                                            </li>
-                                        @endforeach
-                                        </ul>
-                                    </div>
-                                </div>
-                            @endif
-
-                            @if (! empty($adminNavItems))
-                                <div class="dropdown dropdown-end">
-                                    <label tabindex="0"
-                                           class="btn btn-sm btn-square {{ $isAdminActive ? 'btn-primary' : 'btn-ghost' }}"
-                                           title="{{ __('System') }}"
-                                           aria-label="{{ __('System') }}">
-                                        <x-icon name="settings" class="text-[1.1rem]" />
-                                    </label>
-                                    <div tabindex="0" class="dropdown-content header-dropdown-panel z-50 w-[min(22rem,calc(100vw-1rem))]! rounded-box border border-base-300 bg-base-100 p-2 shadow">
-                                        <ul class="header-menu-list menu w-full p-0">
-                                        @php
-                                            // Gruppierung der System-Einträge in aufklappbare Ordner.
-                                            $adminGroups = [
-                                                ['label' => __('Organisation'), 'icon' => 'corporate_fare', 'routes' => ['admin.organizations.index', 'admin.organizations.edit', 'admin.branding.edit', 'admin.custom-fields.index', 'admin.search-synonyms.index', 'admin.themes.index', 'admin.access.index', 'admin.sso.index', 'admin.privacy.index', 'admin.scope.index', 'admin.workspaces.index', 'admin.demo.index']],
-                                                ['label' => __('Stammdaten'), 'icon' => 'inventory_2', 'routes' => ['admin.entry-types.index', 'admin.classifications.index', 'admin.classification-requirements.index', 'admin.branch-profiles.index', 'admin.expense-categories.index', 'admin.per-diem-rates.index']],
-                                                ['label' => __('Zeitwirtschaft'), 'icon' => 'hourglass_top', 'routes' => ['admin.time-accounts.index', 'admin.time-dimensions.index', 'admin.shift-rotations.index', 'admin.terminals.index']],
-                                                ['label' => __('Regeln & Prozesse'), 'icon' => 'account_tree', 'routes' => ['admin.automations.index', 'admin.notification-rules.index', 'admin.webhooks.index', 'form-templates.index', 'procedures.index', 'admin.report-targets.index', 'whistleblowing.portal.edit']],
-                                                ['key' => 'finance', 'label' => __('Finanzen & Lohn'), 'icon' => 'payments', 'routes' => ['finance.bank-accounts.index', 'finance.tax-rules.index', 'admin.surcharge-rules.index', 'admin.cost-center-rules.index', 'admin.wage-type-mappings.index', 'admin.text-corrections.index']],
-                                                ['key' => 'data', 'label' => __('Daten & Schnittstellen'), 'icon' => 'sync_alt', 'routes' => ['admin.data.index', 'admin.integration.inbox', 'admin.mail.index', 'admin.chat.index', 'admin.cti.index', 'admin.cloud-intake.index', 'admin.domain-provider.index', 'admin.ai.index', 'admin.data-ownership.index', 'admin.support.grants.index', 'admin.legacy-migration.index']],
-                                                ['label' => __('Systembetrieb'), 'icon' => 'monitor_heart', 'routes' => ['audit.index', 'admin.audit-diff.index', 'admin.license.index', 'admin.billing-profile.show', 'admin.ui-patterns.index', 'admin.metrics.index', 'admin.diagnostics.index', 'admin.components.index', 'admin.security.index', 'admin.sessions.index', 'admin.login-policy.index', 'admin.integrity.index', 'admin.security-events.index', 'admin.backup.status', 'admin.backup-targets.index', 'admin.scheduler.index', 'admin.problem-reports.index', 'admin.wishes.index', 'admin.operations.index', 'admin.maintenance-windows.index', 'admin.settings.index', 'admin.support.report.index']],
-                                                ['label' => __('Plugins'), 'icon' => 'extension', 'routes' => ['admin.plugins.index', 'admin.plugin-errors.index']],
-                                            ];
-                                            $adminByRoute = collect($adminNavItems)->keyBy('route');
-                                            $adminGrouped = collect();
-                                            foreach ($adminGroups as $g) {
-                                                // Plugin-Beiträge nennen ihren Ordner selbst (MVP-1037).
-                                                $items = collect($g['routes'])->map(fn ($r) => $adminByRoute->get($r))->filter()
-                                                    ->merge(collect($adminNavItems)->where('folder', $g['key'] ?? null)->whereNotNull('folder'))
-                                                    ->values();
-                                                if ($items->isNotEmpty()) {
-                                                    $adminGrouped->push(['label' => $g['label'], 'icon' => $g['icon'], 'items' => $items]);
-                                                }
-                                            }
-                                            // Plugin-Panels an die Verwaltungsgruppe anhängen. Die Items werden
-                                            // direkt verwendet, da mehrere Plugins dieselbe Route nutzen können.
-                                            if (! empty($pluginPanelItems)) {
-                                                $pluginGroupIndex = $adminGrouped->search(fn ($g) => $g['label'] === __('Plugins'));
-                                                if ($pluginGroupIndex !== false) {
-                                                    $pluginGroup = $adminGrouped->get($pluginGroupIndex);
-                                                    $pluginGroup['items'] = $pluginGroup['items']->concat($pluginPanelItems)->values();
-                                                    $adminGrouped->put($pluginGroupIndex, $pluginGroup);
-                                                } else {
-                                                    $adminGrouped->push(['label' => __('Plugins'), 'icon' => 'extension', 'items' => collect($pluginPanelItems)]);
-                                                }
-                                            }
-                                            $groupedRoutes = $adminGrouped->flatMap(fn ($g) => $g['items']->pluck('route'))->all();
-                                            $groupedRoutes = array_merge($groupedRoutes, $pluginPanelRoutes);
-                                            $adminUngrouped = collect($adminNavItems)->reject(fn ($i) => in_array($i['route'], $groupedRoutes, true))->values();
-                                        @endphp
-                                        @foreach ($adminGrouped as $group)
-                                            @php
-                                                $groupActive = $group['items']->contains(fn ($i) => request()->routeIs($i['route']));
-                                                $groupBadge = $group['items']->sum(fn ($i) => $i['badge'] ?? 0);
-                                            @endphp
-                                            <li class="w-full">
-                                                <details @if ($groupActive) open @endif>
-                                                    <summary class="flex! w-full items-center gap-3 {{ $groupActive ? 'menu-active' : '' }}">
-                                                        <x-icon :name="$group['icon']" class="text-[1.1rem] shrink-0" />
-                                                        <span class="min-w-0 flex-1 truncate">{{ $group['label'] }}</span>
-                                                        @if ($groupBadge > 0)
-                                                            <span class="badge badge-sm badge-warning shrink-0">{{ $groupBadge > 99 ? '99+' : $groupBadge }}</span>
-                                                        @endif
-                                                    </summary>
-                                                    <ul>
-                                                        @foreach ($group['items'] as $item)
-                                                            @php $active = request()->routeIs($item['route']); @endphp
-                                                            <li class="w-full">
-                                                                <a href="{{ route($item['route'], $item['route_params'] ?? []) }}"
-                                                                   @if (! empty($item['modal'])) data-entry-modal-trigger @endif
-                                                                   class="flex! w-full items-center gap-3 {{ $active ? 'menu-active' : '' }}" @if ($active) aria-current="page" @endif>
-                                                                    <x-icon :name="$item['icon'] ?? 'tune'" class="text-[1.1rem] shrink-0" />
-                                                                    <span class="min-w-0 flex-1 truncate">{{ $item['label'] }}</span>
-                                                                    @if (! empty($item['badge']))
-                                                                        <span class="badge badge-sm badge-warning shrink-0">{{ $item['badge'] > 99 ? '99+' : $item['badge'] }}</span>
-                                                                    @endif
-                                                                </a>
-                                                            </li>
-                                                        @endforeach
-                                                    </ul>
-                                                </details>
-                                            </li>
-                                        @endforeach
-                                        @foreach ($adminUngrouped as $item)
-                                            @php $active = request()->routeIs($item['route']); @endphp
-                                            <li class="w-full">
-                                                <a href="{{ route($item['route'], $item['route_params'] ?? []) }}"
-                                                   @if (! empty($item['modal'])) data-entry-modal-trigger @endif
-                                                   class="flex! w-full items-center gap-3 {{ $active ? 'menu-active' : '' }}" @if ($active) aria-current="page" @endif>
-                                                    <x-icon :name="$item['icon'] ?? 'tune'" class="text-[1.1rem] shrink-0" />
-                                                    <span class="min-w-0 flex-1 truncate">{{ $item['label'] }}</span>
-                                                    @if (! empty($item['badge']))
-                                                        <span class="badge badge-sm badge-warning shrink-0">{{ $item['badge'] > 99 ? '99+' : $item['badge'] }}</span>
-                                                    @endif
-                                                </a>
-                                            </li>
-                                        @endforeach
-                                        </ul>
-                                    </div>
-                                </div>
-                            @endif
                         @endif
 
                         @isset($stopwatchEntry)
@@ -566,15 +405,12 @@
                         @endif
 
                         <div class="flex items-center gap-2 rounded-box border border-base-300 bg-base-200/70 p-1.5 shadow-xs">
-                            {{-- Kontext-Hilfe (Feature 039): Nur auf Mobil/Tablet (<lg)
-                                 sichtbar. Ab lg übernimmt die permanente, minimierte
-                                 Hilfe-Rail rechts den Zugang, daher lg:hidden. Mit
-                                 Kontext-Topic öffnet er die Seitenhilfe, ohne öffnet er
-                                 das Fallback-Panel mit Suche (Trigger ohne data-help-topic).
-                                 Im Legacy-Modus gibt es keine In-App-Hilfe. --}}
+                            {{-- Kontext-Hilfe (Feature 039): mit Kontext-Topic öffnet der Knopf die
+                                 Seitenhilfe, ohne das Fallback-Panel mit Suche. Die ständige Rail
+                                 rechts gibt es nicht mehr (Phase 200). Im Legacy-Modus keine In-App-Hilfe. --}}
                             @unless ($isLegacyMode)
                             <button type="button"
-                                    class="btn btn-sm btn-ghost btn-square lg:hidden"
+                                    class="btn btn-sm btn-ghost btn-square"
                                     data-help-trigger
                                     @if (! empty($_helpContextTopic)) data-help-topic="{{ $_helpContextTopic }}" @endif
                                     title="{{ ! empty($_helpContextTopic) ? __('Hilfe zu dieser Seite') : __('Hilfe') }}"
@@ -604,92 +440,60 @@
                                       class="badge badge-primary badge-xs absolute -right-1 -top-1 tabular-nums {{ $chatUnread > 0 ? '' : 'hidden' }}">{{ $chatUnread > 99 ? '99+' : $chatUnread }}</span>
                             </a>
                             @endif
-                            {{-- Wünsche an die App (Feature 206, MVP-1658): Wunsch zu dieser Seite (nimmt den Routennamen mit) und Liste der Organisation. --}}
-                            <div class="dropdown dropdown-end">
-                                <label tabindex="0"
-                                       class="btn btn-sm btn-ghost btn-square {{ request()->routeIs('wishes.*') ? 'btn-active' : '' }}"
-                                       title="{{ __('wishes.header.button') }}"
-                                       aria-label="{{ __('wishes.header.button') }}">
-                                    <x-icon name="lightbulb" class="text-base" />
-                                </label>
-                                <div tabindex="0" class="dropdown-content header-dropdown-panel z-50 mt-2 w-[min(20rem,calc(100vw-1rem))] rounded-box border border-base-300 bg-base-100 p-2 shadow-lg">
-                                    <x-button :href="route('wishes.create', array_filter(['route' => \Illuminate\Support\Facades\Route::currentRouteName()]))"
-                                              data-entry-modal-trigger
-                                              tone="ghost" size="sm" icon="add_comment" class="w-full justify-start"
-                                              title="{{ __('wishes.header.hint') }}">{{ __('wishes.create') }}</x-button>
-                                    <x-button :href="route('wishes.index')" tone="ghost" size="sm" icon="lightbulb" class="w-full justify-start">{{ __('wishes.title') }}</x-button>
-                                </div>
-                            </div>
-                            <div class="dropdown dropdown-end">
-                                <label tabindex="0"
-                                       class="btn btn-sm btn-ghost btn-square"
-                                       title="{{ __('Lesezeichen') }}"
-                                       aria-label="{{ __('Lesezeichen') }}">
-                                    <x-icon name="bookmarks" class="text-base" />
-                                </label>
-                                <div tabindex="0" class="dropdown-content header-dropdown-panel z-50 mt-2 w-[min(20rem,calc(100vw-1rem))] rounded-box border border-base-300 bg-base-100 p-0 shadow-lg overflow-hidden">
-                                    <div class="px-4 py-2 border-b border-base-200 flex items-center justify-between gap-2">
-                                        <span class="text-xs uppercase tracking-wider opacity-60">{{ __('Lesezeichen') }}</span>
-                                        <x-button :href="route('bookmarks.create', ['url' => request()->fullUrl()])"
-                                           data-entry-modal-trigger
-                                           tone="ghost" size="xs"
-                                           title="{{ __('Diese Seite merken') }}">
-                                            <x-icon name="add" class="text-sm" />
-                                            <span>{{ __('Merken') }}</span>
-                                        </x-button>
-                                    </div>
-                                    <div class="max-h-96 overflow-y-auto">
-                                        @forelse ($_bookmarks as $_bm)
-                                            <a href="{{ $_bm->url }}"
-                                               class="flex items-start gap-3 px-4 py-3 hover:bg-base-200 border-b border-base-200 last:border-b-0">
-                                                <x-icon name="{{ $_bm->icon ?: 'bookmark' }}" class="text-base" />
-                                                <span class="flex-1 min-w-0 text-sm font-medium truncate">{{ $_bm->label }}</span>
-                                            </a>
-                                        @empty
-                                            <div class="px-4 py-6 text-center text-sm opacity-60">
-                                                <x-icon name="bookmark_border" class="text-2xl block mb-1 mx-auto" />
-                                                {{ __('Noch keine Lesezeichen.') }}
-                                            </div>
-                                        @endforelse
-                                    </div>
-                                    <div class="px-4 py-2 border-t border-base-200 text-right">
-                                        <a href="{{ route('bookmarks.index') }}" class="text-xs link link-hover opacity-70">{{ __('Verwalten') }} →</a>
-                                    </div>
-                                </div>
-                            </div>
                             @endif
                             @if (! $isLegacyMode)
+                                {{-- Suche als sichtbares Feld (Phase 200): der Hauptweg zu Seiten, Datensätzen und Aktionen. --}}
+                                <button type="button" data-global-search-open
+                                        class="header-search btn btn-sm gap-2 border border-base-300 bg-base-100 font-normal text-muted hover:border-primary"
+                                        title="{{ __('Globale Suche (Strg+K / Cmd+K)') }}"
+                                        aria-label="{{ __('Globale Suche öffnen') }}">
+                                    <x-icon name="search" class="text-base" />
+                                    <span class="hidden xl:inline">{{ __('Suchen …') }}</span>
+                                    <kbd class="kbd kbd-xs hidden 2xl:inline-flex">{{ __('Strg K') }}</kbd>
+                                </button>
                             @php
                                 /* Notification-Center (MVP-018): persistente Database-Notifications. */
                                 $_notifUser = auth()->user();
                                 $_notifUnread = $_notifUser ? $_notifUser->unreadNotifications()->count() : 0;
                                 $_notifLatest = $_notifUser ? $_notifUser->notifications()->limit(8)->get() : collect();
+                                $_bellTotal = $_notifUnread + $_reminderTotal;
+                                $_bellTab = $_reminderTotal > 0 && $_notifUnread === 0 ? 'reminders' : 'notifications';
+                                $_workQueueUrl = \Illuminate\Support\Facades\Route::has('work-queue.index') && app(\App\Services\Navigation\NavGate::class)->allows('work-queue.index') ? route('work-queue.index') : null;
+                                $_settingsUser = $_authUser instanceof \App\Models\Platform\User ? $_authUser : null;
+                                $_hasSettings = $_settingsUser !== null && ! app(\App\Services\Navigation\SettingsDirectory::class)->isEmpty($_settingsUser);
                             @endphp
+                            {{-- Eine Glocke für Benachrichtigungen und Erinnerungen (Phase 200). --}}
                             <div class="dropdown dropdown-end">
                                 <label tabindex="0"
                                        class="btn btn-sm btn-ghost btn-square relative"
                                        title="{{ __('notification.title.center') }}"
                                        aria-label="{{ __('notification.title.center') }}">
-                                    <x-icon name="inbox" class="text-base" />
-                                    @if ($_notifUnread > 0)
-                                        <span class="absolute -top-0.5 -right-0.5 badge badge-xs badge-primary text-[0.6rem] font-semibold tabular-nums">
-                                            {{ $_notifUnread > 99 ? '99+' : $_notifUnread }}
+                                    <x-icon name="notifications" class="text-base" />
+                                    @if ($_bellTotal > 0)
+                                        <span data-bell-badge class="absolute -top-0.5 -right-0.5 badge badge-xs {{ $_reminderHasError ? 'badge-error' : ($_reminderTotal > 0 ? 'badge-warning' : 'badge-primary') }} text-[0.6rem] font-semibold tabular-nums">
+                                            {{ $_bellTotal > 99 ? '99+' : $_bellTotal }}
                                         </span>
                                     @endif
                                 </label>
-                                <div tabindex="0" class="dropdown-content header-dropdown-panel z-50 mt-2 w-[min(22rem,calc(100vw-1rem))] rounded-box border border-base-300 bg-base-100 p-0 shadow-lg overflow-hidden">
-                                    <div class="px-4 py-2 border-b border-base-200 flex items-center justify-between gap-2">
-                                        <span class="text-xs uppercase tracking-wider opacity-60">{{ __('notification.title.center') }}</span>
-                                        @if ($_notifUnread > 0)
-                                            <form method="POST" action="{{ route('notifications.readAll') }}">
-                                                @csrf
-                                                {{-- Icon-only: der volle Text sprengt den schmalen Dropdown-Kopf (DE bricht um). --}}
-                                                <x-icon-btn icon="done_all"
-                                                            type="submit"
-                                                            :label="__('notification.action.mark_all_read')" />
-                                            </form>
-                                        @endif
-                                    </div>
+                                <div tabindex="0" class="dropdown-content header-dropdown-panel z-50 mt-2 w-[min(24rem,calc(100vw-1rem))] rounded-box border border-base-300 bg-base-100 p-0 shadow-lg overflow-hidden">
+                                    @if ($_workQueueUrl !== null)
+                                        <a href="{{ $_workQueueUrl }}" class="flex items-center gap-2 border-b border-base-200 px-4 py-2 text-sm font-medium hover:bg-base-200">
+                                            <x-icon name="task_alt" class="text-base text-primary" />
+                                            <span class="flex-1">{{ __('scope.bell.work_queue') }}</span>
+                                            <x-icon name="chevron_right" class="text-base opacity-50" />
+                                        </a>
+                                    @endif
+                                    <div class="tabs tabs-border" data-bell-tabs>
+                                        <input type="radio" name="header-bell-tab" class="tab" aria-label="{{ __('notification.title.center') }}{{ $_notifUnread > 0 ? ' (' . $_notifUnread . ')' : '' }}" @checked($_bellTab === 'notifications')>
+                                        <div class="tab-content border-t border-base-200">
+                                            @if ($_notifUnread > 0)
+                                                <form method="POST" action="{{ route('notifications.readAll') }}" class="flex justify-end border-b border-base-200 px-2 py-1">
+                                                    @csrf
+                                                    <x-icon-btn icon="done_all"
+                                                                type="submit"
+                                                                :label="__('notification.action.mark_all_read')" />
+                                                </form>
+                                            @endif
                                     <div class="max-h-96 overflow-y-auto">
                                         @forelse ($_notifLatest as $_notif)
                                             @php
@@ -716,30 +520,12 @@
                                             </div>
                                         @endforelse
                                     </div>
-                                    <div class="px-4 py-2 border-t border-base-200 text-right">
-                                        <a href="{{ route('notifications.index') }}" class="text-xs link link-hover opacity-70">{{ __('notification.action.show_all') }} →</a>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="dropdown dropdown-end">
-                                <label tabindex="0"
-                                       class="btn btn-sm btn-ghost btn-square relative"
-                                       title="{{ __('Erinnerungen') }}"
-                                       aria-label="{{ __('Erinnerungen') }}">
-                                    <x-icon name="notifications" class="text-base" />
-                                    @if ($_reminderTotal > 0)
-                                        <span class="absolute -top-0.5 -right-0.5 badge badge-xs {{ $_reminderHasError ? 'badge-error' : 'badge-warning' }} text-[0.6rem] font-semibold">
-                                            {{ $_reminderTotal > 99 ? '99+' : $_reminderTotal }}
-                                        </span>
-                                    @endif
-                                </label>
-                                <div tabindex="0" class="dropdown-content header-dropdown-panel z-50 mt-2 w-[min(22rem,calc(100vw-1rem))] rounded-box border border-base-300 bg-base-100 p-0 shadow-lg overflow-hidden">
-                                    <div class="px-4 py-2 border-b border-base-200 flex items-center justify-between">
-                                        <span class="text-xs uppercase tracking-wider opacity-60">{{ __('Erinnerungen') }}</span>
-                                        @if (count($_reminders) > 0)
-                                            <span class="text-[0.65rem] opacity-50">{{ count($_reminders) }} {{ __('offen') }}</span>
-                                        @endif
-                                    </div>
+                                            <div class="px-4 py-2 border-t border-base-200 text-right">
+                                                <a href="{{ route('notifications.index') }}" class="text-xs link link-hover opacity-70">{{ __('notification.action.show_all') }} →</a>
+                                            </div>
+                                        </div>
+                                        <input type="radio" name="header-bell-tab" class="tab" aria-label="{{ __('Erinnerungen') }}{{ $_reminderTotal > 0 ? ' (' . $_reminderTotal . ')' : '' }}" @checked($_bellTab === 'reminders')>
+                                        <div class="tab-content border-t border-base-200">
                                     <div class="max-h-96 overflow-y-auto">
                                         @forelse ($_reminders as $_r)
                                             <a href="{{ $_r['url'] }}"
@@ -764,30 +550,100 @@
                                             </div>
                                         @endforelse
                                     </div>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
+                            @if ($_hasSettings)
+                                {{-- Ein Knopf für Verwaltung, Stammdaten und System (Phase 200). --}}
+                                @php $_settingsActive = request()->routeIs('settings.hub') || $isAdminActive || $isManageActive; @endphp
+                                <a href="{{ route('settings.hub') }}"
+                                   class="btn btn-sm btn-square {{ $_settingsActive ? 'btn-primary' : 'btn-ghost' }}"
+                                   title="{{ __('scope.settings.title') }}"
+                                   aria-label="{{ __('scope.settings.title') }}" @if (request()->routeIs('settings.hub')) aria-current="page" @endif>
+                                    <x-icon name="settings" class="text-[1.1rem]" />
+                                </a>
                             @endif
-                            @if (! $isLegacyMode)
-                                <button type="button" data-global-search-open
-                                        class="btn btn-sm btn-ghost btn-square"
-                                        title="{{ __('Globale Suche (Strg+K / Cmd+K)') }}"
-                                        aria-label="{{ __('Globale Suche öffnen') }}">
-                                    <x-icon name="search" class="text-base" />
-                                </button>
                             @endif
-                            {{-- Einstellungen-Dropdown: bündelt Theme-Toggle, Sprache,
-                                 Modus-Switch (Legacy) und Org-Switch in einem einzigen
-                                 Top-Level-Element. Reduziert sichtbare Header-Items von
-                                 ~8 auf 5 — verhindert Überschneidung mit dem zentrierten
-                                 Zeitraum-Element auf mittleren Viewports. --}}
+                            {{-- Benutzermenü: trägt auch Lesezeichen, Wünsche, Farbschema, Sprache, Modus und Organisation. --}}
                             <div class="dropdown dropdown-end">
                                 <label tabindex="0"
-                                       class="btn btn-sm btn-ghost btn-square"
-                                       title="{{ __('Einstellungen') }}"
-                                       aria-label="{{ __('Einstellungen') }}">
-                                    <x-icon name="tune" class="text-base" />
+                                       class="btn btn-sm gap-1.5 {{ $isUserActive ? 'btn-primary' : 'btn-ghost' }}"
+                                       title="{{ Auth::user()->name }}"
+                                       aria-label="{{ __('Benutzermenü') }}">
+                                    <x-icon name="account_circle" class="text-[1.65rem] shrink-0" />
+                                    <span class="header-username truncate">{{ Auth::user()->name }}</span>
                                 </label>
-                                <div tabindex="0" class="dropdown-content header-dropdown-panel z-50 mt-2 w-[min(20rem,calc(100vw-1rem))] rounded-box border border-base-300 bg-base-100 p-0 shadow-lg overflow-hidden">
+                                <div tabindex="0" class="dropdown-content header-dropdown-panel z-50 max-h-[calc(100vh-5rem)] w-[min(19rem,calc(100vw-1rem))] overflow-y-auto rounded-box border border-base-300 bg-base-100 p-0 shadow">
+                                <ul class="header-menu-list menu menu-sm w-full p-2">
+                                    @foreach ($userNavItems as $item)
+                                        @if (! empty($item['children']))
+                                            @php $childActive = collect($item['children'])->contains(fn ($c) => request()->routeIs($c['route'])); @endphp
+                                            <li>
+                                                <details @if ($childActive) open @endif>
+                                                    <summary class="{{ $childActive ? 'active' : '' }}">{{ $item['label'] }}</summary>
+                                                    <ul>
+                                                        @foreach ($item['children'] as $child)
+                                                            <li>
+                                                                <a href="{{ route($child['route'], $child['route_params'] ?? []) }}"
+                                                                   @if ($child['modal']) data-entry-modal-trigger @endif
+                                                                   class="{{ request()->routeIs($child['route']) ? 'active' : '' }}">
+                                                                    {{ $child['label'] }}
+                                                                </a>
+                                                            </li>
+                                                        @endforeach
+                                                    </ul>
+                                                </details>
+                                            </li>
+                                        @else
+                                            @php $active = request()->routeIs($item['route']); @endphp
+                                            <li>
+                                                <a href="{{ route($item['route'], $item['route_params'] ?? []) }}"
+                                                   @if ($item['modal']) data-entry-modal-trigger @endif
+                                                   class="{{ $active ? 'active' : '' }}">
+                                                    {{ $item['label'] }}
+                                                </a>
+                                            </li>
+                                        @endif
+                                    @endforeach
+                                    @if (! $isLegacyMode)
+                                        <li>
+                                            <details>
+                                                <summary>{{ __('Lesezeichen') }}</summary>
+                                                <ul>
+                                                    <li>
+                                                        <a href="{{ route('bookmarks.create', ['url' => request()->fullUrl()]) }}" data-entry-modal-trigger>
+                                                            <x-icon name="add" class="text-sm" />{{ __('Diese Seite merken') }}
+                                                        </a>
+                                                    </li>
+                                                    @foreach ($_bookmarks as $_bm)
+                                                        <li>
+                                                            <a href="{{ $_bm->url }}">
+                                                                <x-icon name="{{ $_bm->icon ?: 'bookmark' }}" class="text-sm" />
+                                                                <span class="truncate">{{ $_bm->label }}</span>
+                                                            </a>
+                                                        </li>
+                                                    @endforeach
+                                                    <li><a href="{{ route('bookmarks.index') }}">{{ __('Verwalten') }}</a></li>
+                                                </ul>
+                                            </details>
+                                        </li>
+                                        {{-- Wünsche an die App (Feature 206, MVP-1658): Wunsch zu dieser Seite (nimmt den Routennamen mit) und Liste der Organisation. --}}
+                                        <li>
+                                            <details @if (request()->routeIs('wishes.*')) open @endif>
+                                                <summary>{{ __('wishes.header.button') }}</summary>
+                                                <ul>
+                                                    <li>
+                                                        <a href="{{ route('wishes.create', array_filter(['route' => \Illuminate\Support\Facades\Route::currentRouteName()])) }}"
+                                                           data-entry-modal-trigger title="{{ __('wishes.header.hint') }}">{{ __('wishes.create') }}</a>
+                                                    </li>
+                                                    <li><a href="{{ route('wishes.index') }}" class="{{ request()->routeIs('wishes.index') ? 'active' : '' }}">{{ __('wishes.title') }}</a></li>
+                                                </ul>
+                                            </details>
+                                        </li>
+                                    @endif
+                                </ul>
+                                <div class="border-t border-base-200">
                                     {{-- Farbschema --}}
                                     <div class="flex items-center justify-between gap-3 px-4 py-3 border-b border-base-200">
                                         <span class="text-sm font-medium">{{ __('Farbschema') }}</span>
@@ -863,46 +719,7 @@
                                         </form>
                                     @endif
                                 </div>
-                            </div>
-                            <div class="dropdown dropdown-end">
-                                <label tabindex="0"
-                                       class="btn btn-sm gap-1.5 {{ $isUserActive ? 'btn-primary' : 'btn-ghost' }}"
-                                       title="{{ Auth::user()->name }}"
-                                       aria-label="{{ __('Benutzermenü') }}">
-                                    <x-icon name="account_circle" class="text-[1.65rem] shrink-0" />
-                                    <span class="header-username truncate">{{ Auth::user()->name }}</span>
-                                </label>
-                                <ul tabindex="0" class="dropdown-content header-dropdown-panel header-menu-list menu z-50 w-[min(14rem,calc(100vw-1rem))] rounded-box border border-base-300 bg-base-100 p-2 shadow">
-                                    @foreach ($userNavItems as $item)
-                                        @if (! empty($item['children']))
-                                            @php $childActive = collect($item['children'])->contains(fn ($c) => request()->routeIs($c['route'])); @endphp
-                                            <li>
-                                                <details @if ($childActive) open @endif>
-                                                    <summary class="{{ $childActive ? 'active' : '' }}">{{ $item['label'] }}</summary>
-                                                    <ul>
-                                                        @foreach ($item['children'] as $child)
-                                                            <li>
-                                                                <a href="{{ route($child['route'], $child['route_params'] ?? []) }}"
-                                                                   @if ($child['modal']) data-entry-modal-trigger @endif
-                                                                   class="{{ request()->routeIs($child['route']) ? 'active' : '' }}">
-                                                                    {{ $child['label'] }}
-                                                                </a>
-                                                            </li>
-                                                        @endforeach
-                                                    </ul>
-                                                </details>
-                                            </li>
-                                        @else
-                                            @php $active = request()->routeIs($item['route']); @endphp
-                                            <li>
-                                                <a href="{{ route($item['route'], $item['route_params'] ?? []) }}"
-                                                   @if ($item['modal']) data-entry-modal-trigger @endif
-                                                   class="{{ $active ? 'active' : '' }}">
-                                                    {{ $item['label'] }}
-                                                </a>
-                                            </li>
-                                        @endif
-                                    @endforeach
+                                <ul class="menu w-full border-t border-base-200 p-2">
                                     <li>
                                         <x-action-form :action="route('logout')" class="w-full">
                                             <button type="submit" class="flex w-full items-center gap-2 text-error">
@@ -911,6 +728,7 @@
                                         </x-action-form>
                                     </li>
                                 </ul>
+                                </div>
                             </div>
                         </div>
                     @else
@@ -984,6 +802,10 @@
                         </div>
                         <ul tabindex="0"
                             class="sidebar-cta-menu dropdown-content menu menu-sm z-50 mt-2 w-64 max-h-[70vh] overflow-y-auto rounded-box border border-base-300 bg-base-100 p-2 shadow-lg">
+                            {{-- Zuletzt genutzte Einträge setzt create-recent.js hier ein. --}}
+                            <li class="menu-title" data-create-recent hidden>
+                                <span class="text-[0.65rem] font-semibold uppercase tracking-[0.18em] text-base-content/55">{{ __('scope.create.recent') }}</span>
+                            </li>
                             @foreach ($createGroups as $gi => $group)
                                 @if ($gi > 0)
                                     <li class="sidebar-cta-divider"><div class="divider my-1"></div></li>
@@ -1017,8 +839,25 @@
                                     : ($section['items'] ?? []);
                                 $sectionActive = collect($sectionItems)->contains(
                                     fn ($i) => collect($i['matches'] ?? [$i['route']])->contains(fn ($m) => request()->routeIs($m))
-                                );
+                                ) || collect($sectionGroups ?? [])->contains(fn ($g) => ! empty($g['area']) && ! empty($g['active']));
                             @endphp
+                            {{-- Kurze Sidebar (Phase 200): die Registry entscheidet, ob ein Bereich
+                                 ein Link ist ({@see NavigationRegistry::presentSidebar()}). --}}
+                            @if (! empty($section['link']))
+                                @php $_link = $section['link']; @endphp
+                                <ul class="menu menu-sm w-full gap-0.5 p-0" data-sidebar-section-key="{{ $section['key'] }}">
+                                    <li>
+                                        <a href="{{ route($_link['route'], $_link['route_params']) }}"
+                                           @if ($_link['modal']) data-entry-modal-trigger @endif
+                                           class="menu-link sidebar-section-link flex items-center gap-3 {{ $_link['active'] ? 'menu-active' : '' }}" @if ($_link['active']) aria-current="page" @endif
+                                           title="{{ $section['label'] }}">
+                                            <x-icon :name="$_link['icon']" />
+                                            <span data-sidebar-label class="truncate transition-opacity duration-150">{{ $section['label'] }}</span>
+                                        </a>
+                                    </li>
+                                </ul>
+                                @continue
+                            @endif
                             <details class="sidebar-section sidebar-section-collapsible"
                                      data-sidebar-section-key="{{ $section['key'] }}"
                                      @if ($sectionActive) open @endif>
@@ -1027,7 +866,40 @@
                                     <span data-sidebar-label class="flex-1 truncate">{{ $section['label'] }}</span>
                                     <x-icon name="expand_more" class="sidebar-section-chevron" />
                                 </summary>
-                                @if ($sectionGroups)
+                                @if ($sectionGroups && ! empty($sectionGroups[0]['area']))
+                                    {{-- Je Gruppe ein Link auf die Bereichsseite; nur die aktive Gruppe zeigt ihre Einträge. --}}
+                                    <ul class="menu menu-sm w-full gap-0.5 p-0 pt-1">
+                                        @foreach ($sectionGroups as $group)
+                                            @php $groupActive = $group['active'] ?? false; @endphp
+                                            <li>
+                                                <a href="{{ route('nav.area', $group['key']) }}"
+                                                   class="menu-link sidebar-area-link flex items-center gap-3 {{ $groupActive && request()->routeIs('nav.area') ? 'menu-active' : '' }}"
+                                                   @if ($groupActive && request()->routeIs('nav.area')) aria-current="page" @endif
+                                                   title="{{ $group['label'] }}">
+                                                    <x-icon :name="$group['icon'] ?? 'label'" />
+                                                    <span data-sidebar-label class="truncate flex-1 transition-opacity duration-150">{{ $group['label'] }}</span>
+                                                    <x-icon name="chevron_right" data-sidebar-label class="text-[1rem] opacity-50" />
+                                                </a>
+                                                @if ($groupActive)
+                                                    <ul>
+                                                        @foreach (($group['items'] ?? []) as $item)
+                                                            @php $active = $item['active'] ?? false; @endphp
+                                                            <li>
+                                                                <a href="{{ route($item['route'], $item['route_params'] ?? []) }}"
+                                                                   @if (! empty($item['modal'])) data-entry-modal-trigger @endif
+                                                                   class="menu-link flex items-center gap-3 {{ $active ? 'menu-active' : '' }}" @if ($active) aria-current="page" @endif
+                                                                   title="{{ $item['label'] }}">
+                                                                    <x-icon :name="$item['icon'] ?? 'circle'" />
+                                                                    <span data-sidebar-label class="truncate transition-opacity duration-150">{{ $item['label'] }}</span>
+                                                                </a>
+                                                            </li>
+                                                        @endforeach
+                                                    </ul>
+                                                @endif
+                                            </li>
+                                        @endforeach
+                                    </ul>
+                                @elseif ($sectionGroups)
                                     <div class="flex flex-col gap-1 pt-1">
                                         @foreach ($sectionGroups as $group)
                                             @php

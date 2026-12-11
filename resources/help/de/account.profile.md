@@ -1,7 +1,7 @@
 ---
 title: "Profil & Konto"
 topic: account.profile
-version: 4
+version: 5
 keywords:
     - Benutzerkonto
     - Einstellungen
@@ -33,9 +33,9 @@ der Mailversand und Ruhezeiten werden hier verwaltet.
 Zur Auswahl stehen nur Seiten, die Sie öffnen dürfen. Ohne eigene Wahl gilt die
 Startseite, die Ihre Organisation für Ihre Rolle festgelegt hat.
 
-Den dunklen Modus (Darkmode) schalten Sie am schnellsten in der Kopfzeile
-unter **Einstellungen** um. Einzelheiten stehen im Thema **Bedienoberfläche
-und Darstellung**.
+Den dunklen Modus (Darkmode) schalten Sie am schnellsten im Benutzermenü (Klick
+auf Ihren Namen in der Kopfzeile) unter **Farbschema** um. Einzelheiten stehen
+im Thema **Bedienoberfläche und Darstellung**.
 
 Die Passwortänderung erfolgt in einem eigenen Dialog. Für eine
 reguläre Änderung müssen Sie Ihr aktuelles Passwort bestätigen; muss das

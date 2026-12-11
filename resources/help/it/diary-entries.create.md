@@ -1,7 +1,7 @@
 ---
 title: "Creare una commessa"
 topic: diary-entries.create
-version: 5
+version: 6
 keywords:
     - nuova commessa
     - nuovo incarico
@@ -40,8 +40,8 @@ i suoi passaggi di stato tracciano il ciclo di vita della commessa.
 
 ## Procedura consigliata
 
-1. Apra **«Nuova voce»** nella barra superiore o l'azione rapida in
-   dashboard.
+1. Apra **Nuovo …** → **Ordine** nella barra laterale o l'azione rapida
+   in dashboard.
 2. Registri il **cliente** (obbligatorio) ed eventualmente il
    **progetto**.
 3. Scelga il **tipo di voce** e descriva il **contenuto** in una o due

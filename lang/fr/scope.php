@@ -85,6 +85,25 @@ return [
     'title' => [
         'index' => 'Périmètre fonctionnel',
     ],
+    'area' => [
+        'subtitle' => 'Toutes les pages de ce groupe dans la rubrique « :section ».',
+    ],
+    'settings' => [
+        'title' => 'Paramètres',
+        'subtitle' => 'Administration, données de base et système de l’organisation en un seul endroit.',
+        'search' => 'Rechercher un paramètre …',
+        'outline' => 'Plan des paramètres',
+        'empty' => 'Aucun paramètre ne correspond à la recherche.',
+        'more' => 'Autres',
+        'related' => 'Données de base : :name',
+    ],
+    'bell' => [
+        'work_queue' => 'Ouvrir la file de travail',
+    ],
+    'create' => [
+        'entry' => 'Nouveau : :name',
+        'recent' => 'Utilisés récemment',
+    ],
     'nav' => [
         'customize' => 'Personnaliser le menu',
         'functions' => 'Toutes les fonctions',

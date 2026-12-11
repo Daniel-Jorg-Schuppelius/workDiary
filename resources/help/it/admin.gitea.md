@@ -1,7 +1,7 @@
 ---
 title: "Importazione di attività da Gitea/Forgejo"
 topic: admin.gitea
-version: 1
+version: 2
 keywords:
     - Gitea
     - Forgejo
@@ -21,12 +21,12 @@ related:
     - admin.scheduler
 ---
 
-La pagina **Gitea/Forgejo** importa i ticket di repository selezionati della
-Sua istanza Gitea o Forgejo self-hosted come attività nei progetti WorkDiary.
-Così registra i tempi sul lavoro pianificato lì. L’importazione legge soltanto:
-WorkDiary non scrive nulla nell’istanza. Trova la pagina nel menu di sistema
-(l’ingranaggio **Sistema**) sotto **Plugin** → **Gitea/Forgejo**, non appena il
-plugin è attivo.
+La pagina **Gitea/Forgejo** importa i ticket di repository selezionati della Sua
+istanza Gitea o Forgejo self-hosted come attività nei progetti WorkDiary. Così
+registra i tempi sul lavoro pianificato lì. L’importazione legge soltanto:
+WorkDiary non scrive nulla nell’istanza. Trova la pagina in **Impostazioni**
+(l’ingranaggio nell’intestazione) nel gruppo **Plugin** → **Gitea/Forgejo**, non
+appena il plugin è attivo.
 
 ## Configurare l’accesso
 

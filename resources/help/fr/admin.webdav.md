@@ -1,7 +1,7 @@
 ---
 title: "Stockage WebDAV"
 topic: admin.webdav
-version: 4
+version: 5
 keywords:
     - WebDAV
     - Nextcloud
@@ -27,22 +27,20 @@ related:
 ---
 
 La page **WebDAV** (titre de page **Stockage WebDAV**) copie sous forme de
-fichiers les documents validés et, si vous le souhaitez, les factures émises
-et les comptes rendus signés dans un stockage WebDAV externe tel que
-Nextcloud ou ownCloud. Pour chaque fichier, WorkDiary conserve une preuve de
-transfert (empreinte, heure, cible). WorkDiary reste le système de
-référence : il n’y a pas de canal retour, et les modifications des fichiers
-copiés dans le stockage apparaissent comme un conflit au lieu d’être reprises
-en silence. Vous trouvez la page dans le menu système (la roue dentée
-**Système** dans l’en-tête) sous **Plugins** → **WebDAV**, dès que le plugin
-est actif.
+fichiers les documents validés et, si vous le souhaitez, les factures émises et
+les comptes rendus signés dans un stockage WebDAV externe tel que Nextcloud ou
+ownCloud. Pour chaque fichier, WorkDiary conserve une preuve de transfert
+(empreinte, heure, cible). WorkDiary reste le système de référence : il n’y a
+pas de canal retour, et les modifications des fichiers copiés dans le stockage
+apparaissent comme un conflit au lieu d’être reprises en silence. Vous trouvez
+la page sous **Paramètres** (la roue dentée dans l’en-tête) dans le groupe
+**Plugins** → **WebDAV**, dès que le plugin est actif.
 
 ## Prérequis
 
-- Le plugin est activé pour votre organisation : **Système** → **Plugins** →
-  **Plugins**, puis **Activer** sur l’entrée WebDAV. Vous configurez le
-  stockage lui-même sur la page **WebDAV**, pas dans la boîte de dialogue du
-  plugin.
+- Le plugin est activé pour votre organisation : **Paramètres** → **Plugins** →
+  **Plugins**, puis **Activer** sur l’entrée WebDAV. Vous configurez le stockage
+  lui-même sur la page **WebDAV**, pas dans la boîte de dialogue du plugin.
 - La page est réservée aux administrateurs.
 - Il vous faut un compte dans le stockage avec droit d’écriture sur le
   dossier cible et un mot de passe d’application (Nextcloud : Paramètres →

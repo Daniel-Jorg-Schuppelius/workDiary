@@ -1,7 +1,7 @@
 ---
 title: "Import des commandes PrestaShop"
 topic: admin.prestashop
-version: 1
+version: 2
 keywords:
     - PrestaShop
     - boutique
@@ -21,11 +21,11 @@ related:
 ---
 
 La page **PrestaShop** lit les commandes de votre boutique PrestaShop et les
-affiche dans WorkDiary : numéro, date, acheteur, statut et montant. Les acheteurs
-sont rattachés à des clients existants, si bien que leurs commandes apparaissent
-aussi sur la fiche client. WorkDiary n’écrit rien dans la boutique. Vous trouvez
-la page dans le menu système (la roue dentée **Système**) sous **Plugins** →
-**PrestaShop**, dès que le plugin est actif.
+affiche dans WorkDiary : numéro, date, acheteur, statut et montant. Les
+acheteurs sont rattachés à des clients existants, si bien que leurs commandes
+apparaissent aussi sur la fiche client. WorkDiary n’écrit rien dans la boutique.
+Vous trouvez la page sous **Paramètres** (la roue dentée dans l’en-tête) dans le
+groupe **Plugins** → **PrestaShop**, dès que le plugin est actif.
 
 ## Configurer l’accès
 

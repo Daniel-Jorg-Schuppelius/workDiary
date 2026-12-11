@@ -1,7 +1,7 @@
 ---
 title: "Imports de tâches depuis des outils open source"
 topic: admin.oss-task-imports
-version: 2
+version: 3
 keywords:
     - Vikunja
     - Kanboard
@@ -30,9 +30,10 @@ dans des projets WorkDiary : **Vikunja**, **Kanboard**, **Plane**, **Taiga** et
 **Leantime** pour la planification de projets, **FreeScout** et **GLPI** pour le
 support et les tickets. Vous saisissez ainsi du temps sur le travail planifié ou
 demandé là-bas. Chaque import ne fait que lire : WorkDiary n’écrit rien dans le
-système source. Vous trouvez les pages dans le menu système (l’engrenage
-**Système**) sous **Plugins**, dès que le plugin concerné est actif. Les sept
-fonctionnent de la même manière ; ce texte indique les différences par système.
+système source. Vous trouvez les pages sous **Paramètres** (la roue dentée dans
+l’en-tête) dans le groupe **Plugins**, dès que le plugin concerné est actif. Les
+sept fonctionnent de la même manière ; ce texte indique les différences par
+système.
 
 ## Configurer l’accès
 

@@ -1,7 +1,7 @@
 ---
 title: "Help center"
 topic: help.center
-version: 2
+version: 3
 keywords:
     - help
     - manual
@@ -22,9 +22,10 @@ related:
     - search.overview
 ---
 
-The help center is WorkDiary's in-depth help. Unlike the contextual help
-on the right-hand side it does not only explain the page you are on — it
-lets you search all help topics and browse them by subject area.
+The help center is WorkDiary's in-depth help. Unlike the contextual help, which
+you open with the question mark in the header or `F1`, it does not only explain
+the page you are on — it lets you search all help topics and browse them by
+subject area.
 
 Use the search field to find articles by title, keyword or content. The
 subject areas bundle related articles — from getting started via time
@@ -39,7 +40,7 @@ book icon in the help header opens this overview, and the search field
 below it starts your search right here. "Open detailed help" takes you
 straight to the topic page of the topic currently shown.
 
-"Recently viewed" on the overview lists the topics you last opened in the
-help center or in the side help. The list is stored only in your browser.
-Error pages link via "What does this mean?" straight to the matching
-section of the help on error messages.
+"Recently viewed" on the overview lists the topics you last opened in the help
+center or in the contextual help. The list is stored only in your browser. Error
+pages link via "What does this mean?" straight to the matching section of the
+help on error messages.

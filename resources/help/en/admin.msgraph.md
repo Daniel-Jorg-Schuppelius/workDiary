@@ -1,7 +1,7 @@
 ---
 title: "Connecting Microsoft 365"
 topic: admin.msgraph
-version: 3
+version: 4
 keywords:
     - Microsoft 365
     - shared mailbox
@@ -42,7 +42,7 @@ sign-in.
 ## Prerequisites
 
 - The **Microsoft 365** plugin is activated under **Plugins**. After that, the
-  **Microsoft 365** entry appears in the system menu (gear icon **System**) in
+  **Microsoft 365** entry appears under **Settings** (the gear in the header) in
   the **Plugins** group.
 - There is an app registration in Microsoft Entra ID. Either the operator has
   stored an app for the whole installation, or your organization uses its own:

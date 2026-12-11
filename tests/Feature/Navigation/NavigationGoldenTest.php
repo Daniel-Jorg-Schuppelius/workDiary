@@ -113,6 +113,11 @@ use Tests\TestCase;
  * `/finanzen/zahlungsabgleich` in `enterprise_admin/sidebar` — auf den Seiten
  * „Bankauszug“ und „Bankkonten“ leuchtete „Faktura-Übergabe“, weil der
  * Zahlungsabgleich keinen eigenen Eintrag hatte.
+ * Neu aufgenommen 2026-12-10 (Phase 200, kurze Sidebar): lange Bereiche
+ * zeigen in der Sidebar Links statt aller Einträge; „Verwaltung“ und „System“
+ * verlassen die Kopfzeile. Damit kein Eintrag aus dem Blick gerät, friert der
+ * Snapshot zusätzlich die Einstellungsseite (`settings`), die Berichtsübersicht
+ * (`reports`) und jede Bereichsseite (`area_*`) ein.
  */
 class NavigationGoldenTest extends TestCase {
     use RefreshDatabase;
@@ -147,6 +152,20 @@ class NavigationGoldenTest extends TestCase {
                 'header' => $this->hrefs($this->between($html, '<header id="app-header"', '</header>')),
                 'sections_focus_finance' => $this->sectionKeys($this->between($focusHtml, '<aside id="app-sidebar"', '</aside>')),
             ];
+
+            // Phase 200: Verwaltung und System stehen auf der Einstellungsseite,
+            // lange Bereiche auf Bereichsseiten und in der Berichtsübersicht.
+            $settings = $this->get(route('settings.hub'));
+            $snapshot[$name]['settings'] = $settings->status() === 200
+                ? $this->hrefs($this->between((string) $settings->getContent(), 'data-settings-hub', '</main>'))
+                : [];
+            $snapshot[$name]['reports'] = $this->hrefs($this->between((string) $this->get(route('reports.index'))->getContent(), '<main', '</main>'));
+            foreach (['sales-crm', 'sales-inventory', 'sales-procurement', 'sales-manufacturing', 'sales-billing', 'sales-payments', 'sales-accounting'] as $area) {
+                $areaResponse = $this->get(route('nav.area', $area));
+                $snapshot[$name]['area_' . $area] = $areaResponse->status() === 200
+                    ? $this->hrefs($this->between((string) $areaResponse->getContent(), '<main', '</main>'))
+                    : [];
+            }
 
             // Feature 165: kompakte Personas frieren zusätzlich jeden kompakten
             // Arbeitsbereich ein (Sidebar-Links inklusive „Neu …"-Menü).

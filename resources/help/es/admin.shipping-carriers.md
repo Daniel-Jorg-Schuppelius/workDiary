@@ -1,7 +1,7 @@
 ---
 title: "Conexiones de envío DHL, UPS y FedEx"
 topic: admin.shipping-carriers
-version: 2
+version: 3
 keywords:
     - envío
     - DHL
@@ -43,8 +43,7 @@ cifradas.
 - Su licencia incluye el módulo Envío y logística.
 - El plugin de la empresa de paquetería está activado en **Plugins**: **DHL
   Paket**, **UPS** o **FedEx**. A continuación aparece la entrada **Envío** en
-  el menú del sistema (icono de engranaje **Sistema**), dentro del grupo
-  **Plugins**.
+  **Ajustes** (el engranaje de la cabecera), dentro del grupo **Plugins**.
 - Dispone de un acceso de cliente empresa con la empresa de paquetería:
   - **DHL:** usuario y contraseña del portal de clientes empresa de DHL, una
     clave API habilitada por DHL (dhl-api-key) y el número de facturación.

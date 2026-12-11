@@ -1,7 +1,7 @@
 ---
 title: "Créer une commande"
 topic: diary-entries.create
-version: 5
+version: 6
 keywords:
     - nouvelle commande
     - nouvelle intervention
@@ -41,7 +41,7 @@ statut tracent le cycle de vie de la commande.
 
 ## Déroulement recommandé
 
-1. Ouvrez **« Nouvelle entrée »** dans la barre supérieure ou l'action
+1. Ouvrez **Nouveau …** → **Commande** dans la barre latérale ou l'action
    rapide du tableau de bord.
 2. Saisissez le **client** (obligatoire) et le **projet** le cas
    échéant.

@@ -1,7 +1,7 @@
 ---
 title: "Tastenkürzel"
 topic: account.shortcuts
-version: 2
+version: 3
 keywords:
     - Hotkeys
     - Shortcuts
@@ -35,7 +35,8 @@ Globale Kürzel:
   und öffnen ihn mit `↵`.
 - `Esc` schließt die Suche oder den gerade offenen Dialog.
 - `?` zeigt die Übersicht aller Kürzel.
-- `F1` öffnet die Kontexthilfe zur aktuellen Seite (rechte Hilfe-Sidebar).
+- `F1` öffnet die Kontexthilfe zur aktuellen Seite (wie das Fragezeichen in der
+  Kopfzeile).
 
 Navigations-Kürzel sind kurze Tastenfolgen: Erst `g` (für „gehe zu"),
 dann innerhalb einer Sekunde die Zieltaste.

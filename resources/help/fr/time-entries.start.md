@@ -1,7 +1,7 @@
 ---
 title: "Démarrer la saisie des temps"
 topic: time-entries.start
-version: 3
+version: 4
 keywords:
     - chronomètre
     - lancer le chrono
@@ -41,8 +41,8 @@ traçables.
 
 ## Déroulement recommandé
 
-1. Démarrez via **« Nouvelle entrée »** dans la barre supérieure ou
-   via le **chronomètre** (aussi en tuile du tableau de bord).
+1. Démarrez via **Nouveau …** → **Saisie de temps** dans la barre latérale
+   ou via le **chronomètre** (aussi en tuile du tableau de bord).
 2. Affectez le temps en cours à un client, un projet ou une commande —
    l'affectation peut être modifiée ensuite.
 3. À l'arrêt, la saisie est créée ; vérifiez-la dans la vue semaine et

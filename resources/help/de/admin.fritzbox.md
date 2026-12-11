@@ -1,7 +1,7 @@
 ---
 title: "FRITZ!Box-Anrufliste importieren"
 topic: admin.fritzbox
-version: 3
+version: 4
 keywords:
     - FRITZ!Box
     - Anrufliste
@@ -41,7 +41,7 @@ E-Mail. Zugangsdaten zur Box brauchen Sie nicht.
 ## Voraussetzungen
 
 - Das Plugin **FRITZ!Box-Anrufliste** ist unter **Plugins** aktiviert. Danach
-  erscheint im Systemmenü (Zahnrad-Symbol **System**) in der Gruppe
+  erscheint unter **Einstellungen** (Zahnrad in der Kopfzeile) in der Gruppe
   **Plugins** der Eintrag **FRITZ!Box-Import**.
 - Die Rufnummern Ihrer Kunden und Endkunden sind in deren Stammdaten
   hinterlegt (Telefon oder Mobil). Darüber erkennt WorkDiary den Anrufer.

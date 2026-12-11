@@ -1,7 +1,7 @@
 ---
 title: "Import de tâches Asana"
 topic: admin.asana
-version: 1
+version: 2
 keywords:
     - Asana
     - importer des tâches
@@ -23,12 +23,13 @@ related:
 La page **Asana** importe les tâches de projets Asana sélectionnés dans vos
 projets WorkDiary. Vous saisissez ainsi des temps sur le travail planifié dans
 Asana et le facturez comme d’habitude. L’import ne fait que lire : WorkDiary
-n’écrit rien dans Asana. Vous trouvez la page dans le menu système (la roue
-dentée **Système**) sous **Plugins** → **Asana**, dès que le plugin est actif.
+n’écrit rien dans Asana. Vous trouvez la page sous **Paramètres** (la roue
+dentée dans l’en-tête) dans le groupe **Plugins** → **Asana**, dès que le plugin
+est actif.
 
 ## Prérequis
 
-- Le plugin est activé pour votre organisation : **Système** → **Plugins** →
+- Le plugin est activé pour votre organisation : **Paramètres** → **Plugins** →
   **Plugins**, puis **Activer** sur l’entrée Asana.
 - Le module Kanban est sous licence ; la page est ouverte aux administrateurs.
 - L’exploitant de votre installation a configuré l’application Asana de

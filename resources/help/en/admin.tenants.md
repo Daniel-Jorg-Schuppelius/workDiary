@@ -1,7 +1,7 @@
 ---
 title: "Organizations & tenants"
 topic: admin.tenants
-version: 4
+version: 5
 keywords:
     - tenant management
     - create organization
@@ -60,17 +60,15 @@ not affected.
 ## Organization list and your own organization
 
 The **Organisations** list with all tenants is available to platform operations
-only: in the system menu (the **System** gear icon in the header) under
-**Organization** → **Organisations**. Platform operators without an
-organization of their own also find the **Employees** item in the
-administration menu (the **Administration** icon in the header) under
-**Personnel**; it leads to the organization list as well. When such an
-administrator opens the list, WorkDiary assigns their account to the
-organization created first – after that, **Employees** leads to the member
-management of that organization.
+only: under **Settings** (the gear in the header) in the group **Organization**
+→ **Organisations**. Platform operators without an organization of their own
+also find the **Employees** item under **Settings** in the group **Personnel**;
+it leads to the organization list as well. When such an administrator opens the
+list, WorkDiary assigns their account to the organization created first – after
+that, **Employees** leads to the member management of that organization.
 
-Administrators of an organization edit their own organization in the system
-menu under **Organization** → **Organization** (dialog **Edit organisation**;
+Administrators of an organization edit their own organization under **Settings**
+in the group **Organization** → **Organization** (dialog **Edit organisation**;
 details in the “Organization and settings” topic). **Plan** and active status
 are set by platform operations only: organization admins see the plan in the
 **Plan & status** section for information only (“The plan follows the license

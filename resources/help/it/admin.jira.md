@@ -1,7 +1,7 @@
 ---
 title: "Importazione di attività da Jira"
 topic: admin.jira
-version: 2
+version: 3
 keywords:
     - Jira
     - Jira Cloud
@@ -25,14 +25,14 @@ related:
 La pagina **Jira** importa i ticket di progetti Jira Cloud selezionati come
 attività nei Suoi progetti WorkDiary. Così registra i tempi sul lavoro
 pianificato in Jira e lo fattura come di consueto. L’importazione legge
-soltanto: WorkDiary non scrive nulla in Jira. Trova la pagina nel menu di
-sistema (l’ingranaggio **Sistema**) sotto **Plugin** → **Jira**, non appena il
-plugin è attivo.
+soltanto: WorkDiary non scrive nulla in Jira. Trova la pagina in
+**Impostazioni** (l’ingranaggio nell’intestazione) nel gruppo **Plugin** →
+**Jira**, non appena il plugin è attivo.
 
 ## Prerequisiti
 
-- Il plugin è attivato per la Sua organizzazione: **Sistema** → **Plugin** →
-  **Plugin**, poi **Attiva** sulla voce Jira.
+- Il plugin è attivato per la Sua organizzazione: **Impostazioni** → **Plugin**
+  → **Plugin**, poi **Attiva** sulla voce Jira.
 - Il modulo Kanban è concesso in licenza; la pagina è aperta agli
   amministratori.
 - Il gestore della Sua installazione ha configurato l’app Jira dell’editore. Se

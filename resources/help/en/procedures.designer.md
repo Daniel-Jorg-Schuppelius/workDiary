@@ -1,7 +1,7 @@
 ---
 title: "Procedure designer"
 topic: procedures.designer
-version: 4
+version: 5
 keywords:
     - work instruction
     - create checklist
@@ -20,8 +20,8 @@ related:
 
 The **Procedure designer** lets you define mandatory workflows (work
 instructions, checklists) that are later executed on orders. You find the
-templates under **System** → **Rules & processes** → **Procedure
-templates**; **Edit** opens a template's designer.
+templates under **Settings** → **Rules & processes** → **Procedure templates**;
+**Edit** opens a template's designer.
 
 ## Template and versions
 

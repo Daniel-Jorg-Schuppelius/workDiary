@@ -55,6 +55,9 @@ class NavigationRegistry {
      */
     public const int BADGE_TTL = 60;
 
+    /** Ab so vielen Einträgen fällt ein Bereich in der Sidebar zusammen (Phase 200). */
+    public const int SIDEBAR_COLLAPSE_FROM = 9;
+
     /** Menü je Nutzer (perf-13); Rechte-, Modul- und Ausblende-Änderungen wechseln den Schlüssel sofort. */
     public const int MENU_TTL = 60;
 
@@ -110,10 +113,34 @@ class NavigationRegistry {
             fn (): array => $this->buildUncached($user, $isLegacyMode, $indexRoute, $focusKey),
         );
         if (! $isLegacyMode) {
-            $data['sidebarSections'] = $this->markActiveItem($data['sidebarSections']);
+            $data['sidebarSections'] = $this->presentSidebar($this->markActiveItem($data['sidebarSections']));
         }
 
         return $data;
+    }
+
+    /**
+     * Einträge der Einstellungsseite (frühere Kopfmenüs „Verwaltung“ und „System“)
+     * ohne Arbeitsbereich-Filter, nach Plan und Recht gefiltert.
+     *
+     * @return array{manage: list<array<string, mixed>>, admin: list<array<string, mixed>>, pluginPanels: list<array<string, mixed>>, pluginPanelRoutes: list<string>}
+     */
+    public function settingsNav(User $user): array {
+        return Cache::remember(
+            $this->menuCacheKey($user, false, 'settings', null),
+            self::MENU_TTL,
+            function () use ($user): array {
+                [$admin, $manage, $panels, $panelRoutes] = $this->headerMenus($user, false);
+                $allowed = fn(array $it): bool => $this->gate->allows(isset($it['route']) ? (string) $it['route'] : null);
+
+                return [
+                    'manage' => array_values(array_filter($manage, $allowed)),
+                    'admin' => array_values(array_filter($admin, $allowed)),
+                    'pluginPanels' => array_values(array_filter($panels, $allowed)),
+                    'pluginPanelRoutes' => $panelRoutes,
+                ];
+            },
+        );
     }
 
     /**
@@ -224,7 +251,8 @@ class NavigationRegistry {
 
     /**
      * Fokus-Schlüssel mit Positivliste, die auf der bereits modul-, rechte- und
-     * ausblende-gefilterten Sidebar kein einziges Ziel mehr treffen (Feature 165).
+     * ausblende-gefilterten Sidebar kein einziges Ziel mehr treffen (Feature 165)
+     * oder deren namensgebender Bereich dem Nutzer fehlt (Phase 200).
      *
      * @param  list<array<string, mixed>>  $sidebar
      * @return list<string>
@@ -233,7 +261,8 @@ class NavigationRegistry {
         $empty = [];
         foreach (array_keys($this->focus->all()) as $key) {
             $keep = $this->focus->keepKeys((string) $key);
-            if ($keep !== null && $this->applyFocus($sidebar, $keep) === []) {
+            $anchor = $this->focus->anchor((string) $key);
+            if ($keep !== null && ($this->applyFocus($sidebar, $keep) === [] || ($anchor !== null && $this->applyFocus($sidebar, [$anchor]) === []))) {
                 $empty[] = (string) $key;
             }
         }
@@ -578,6 +607,7 @@ class NavigationRegistry {
             'key' => 'sales',
             'label' => __('Vertrieb & Abrechnung'),
             'collapsible' => true,
+            'areas' => true,
             'groups' => [
                 [
                     'key' => 'sales-crm',
@@ -1182,6 +1212,8 @@ class NavigationRegistry {
             'key' => 'reports',
             'label' => __('Auswertungen'),
             'collapsible' => true,
+            'icon' => 'bar_chart',
+            'landing' => 'reports.index',
             'groups' => [
                 [
                     // Landing (Feature 002): KPIs + gruppierter Einstieg; speist auch reports.index selbst.
@@ -1448,6 +1480,75 @@ class NavigationRegistry {
         }
 
         return $sections;
+    }
+
+    /**
+     * Kurze Sidebar (Phase 200): ein langer Bereich mit `landing` wird ein Link
+     * auf seine Übersicht, einer mit `areas` zeigt je Gruppe einen Link auf die
+     * Bereichsseite, ein Bereich mit genau einem Eintrag wird dieser Eintrag.
+     * Reine Darstellung — Einträge, Schlüssel und Filter bleiben unberührt.
+     *
+     * @param  list<array<string, mixed>>  $sections
+     * @return list<array<string, mixed>>
+     */
+    public function presentSidebar(array $sections): array {
+        $areaKey = request()->routeIs('nav.area') ? (string) request()->route('group') : null;
+
+        foreach ($sections as $si => $section) {
+            /** @var list<array<string, mixed>> $groups */
+            $groups = \is_array($section['groups'] ?? null) ? $section['groups'] : [];
+            /** @var list<array<string, mixed>> $items */
+            $items = $groups !== []
+                ? array_merge(...array_map(static fn(array $g): array => array_values((array) ($g['items'] ?? [])), $groups))
+                : array_values((array) ($section['items'] ?? []));
+            $long = \count($items) >= self::SIDEBAR_COLLAPSE_FROM;
+            $hasActive = array_any($items, static fn(array $it): bool => (bool) ($it['active'] ?? false));
+
+            if (\count($items) === 1) {
+                $sections[$si]['link'] = [
+                    'route' => (string) $items[0]['route'],
+                    'route_params' => $items[0]['route_params'] ?? [],
+                    'icon' => (string) ($items[0]['icon'] ?? 'circle'),
+                    'modal' => (bool) ($items[0]['modal'] ?? false),
+                    'active' => $hasActive,
+                ];
+            } elseif ($long && isset($section['landing']) && $this->gate->allows((string) $section['landing'])) {
+                $sections[$si]['link'] = [
+                    'route' => (string) $section['landing'],
+                    'route_params' => [],
+                    'icon' => (string) ($section['icon'] ?? 'folder'),
+                    'modal' => false,
+                    'active' => $hasActive,
+                ];
+            } elseif ($long && ! empty($section['areas'])) {
+                foreach ($groups as $gi => $group) {
+                    $sections[$si]['groups'][$gi]['area'] = true;
+                    $sections[$si]['groups'][$gi]['active'] = $areaKey === (string) ($group['key'] ?? '')
+                        || array_any((array) ($group['items'] ?? []), static fn(array $it): bool => (bool) ($it['active'] ?? false));
+                }
+            }
+        }
+
+        return $sections;
+    }
+
+    /**
+     * Gruppe einer Bereichsseite aus der gefilterten Sidebar des Nutzers —
+     * `null`, wenn er sie nicht sieht.
+     *
+     * @param  list<array<string, mixed>>  $sections
+     * @return array{section: array<string, mixed>, group: array<string, mixed>}|null
+     */
+    public function areaGroup(array $sections, string $key): ?array {
+        foreach ($sections as $section) {
+            foreach ((array) ($section['groups'] ?? []) as $group) {
+                if (! empty($section['areas']) && (string) ($group['key'] ?? '') === $key) {
+                    return ['section' => $section, 'group' => $group];
+                }
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -1996,6 +2097,10 @@ class NavigationRegistry {
                     $adminNavItems[] = ['route' => 'admin.organizations.edit', 'route_params' => [$user->organization->sqid], 'label' => __('Organisation'), 'icon' => 'corporate_fare', 'modal' => true];
                 }
                 $adminNavItems[] = ['route' => 'admin.branding.edit', 'label' => __('Branding'), 'icon' => 'palette', 'modal' => false];
+                // Die Kachel verschwindet nach den Pflichtschritten (Phase 200); die Checkliste bleibt hier erreichbar.
+                if ($user->organization !== null && Gate::allows(Permission::OrgOnboardingView->value)) {
+                    $adminNavItems[] = ['route' => 'onboarding.index', 'label' => __('Onboarding'), 'icon' => 'rocket_launch', 'modal' => false, 'matches' => ['onboarding.*']];
+                }
                 // Datenschutz-Cockpit (MVP-005), SSO (Feature 057) und Demo-Mandant: waren nur per Direkt-URL erreichbar.
                 if ($user->organization !== null && Gate::allows(Permission::PrivacyView->value)) {
                     $adminNavItems[] = ['route' => 'admin.privacy.index', 'label' => __('Datenschutz'), 'icon' => 'privacy_tip', 'modal' => false, 'matches' => ['admin.privacy.*']];

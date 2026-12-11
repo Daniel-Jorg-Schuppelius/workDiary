@@ -1,7 +1,7 @@
 ---
 title: "Conectar una libreta de direcciones CardDAV"
 topic: admin.carddav
-version: 2
+version: 3
 keywords:
     - CardDAV
     - conectar libreta de direcciones
@@ -32,8 +32,8 @@ ni crea clientes. No necesita una cuenta de Microsoft ni de Google.
 ## Requisitos previos
 
 - El plugin **CardDAV** está activado para su organización en **Plugins**. A
-  continuación aparece la entrada **CardDAV** en el menú del sistema (icono de
-  engranaje **Sistema**), dentro del grupo **Plugins**.
+  continuación aparece la entrada **CardDAV** en **Ajustes** (el engranaje de la
+  cabecera), dentro del grupo **Plugins**.
 - Conoce la dirección del servidor CardDAV, un nombre de usuario y una
   contraseña. Si el servidor tiene activo el inicio de sesión en dos pasos
   (habitual en Nextcloud), necesita una contraseña de aplicación, que crea en su

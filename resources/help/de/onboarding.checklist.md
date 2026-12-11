@@ -1,7 +1,7 @@
 ---
 title: "Onboarding-Checkliste"
 topic: onboarding.checklist
-version: 3
+version: 4
 keywords:
     - Einrichtung
     - Ersteinrichtung
@@ -49,5 +49,7 @@ Empfohlene Schritte können Sie mit einer **Begründung für
 Überspringen** und **Überspringen** auslassen; die Begründung wird im
 **Audit-Log** abgelegt und neben dem Schritt angezeigt. Mit **Widget
 ausblenden** blenden Sie das Widget auf dem Dashboard für die ganze
-Organisation aus; danach erscheint es nicht mehr, und einen eigenen
-Menüeintrag hat die Checkliste nicht.
+Organisation aus; es verschwindet auch von selbst, sobald alle
+Pflichtschritte erledigt sind. Die Checkliste bleibt unter **Einstellungen**
+(Zahnrad in der Kopfzeile) in der Gruppe **Organisation** als **Onboarding**
+erreichbar.

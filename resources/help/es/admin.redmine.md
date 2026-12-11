@@ -1,7 +1,7 @@
 ---
 title: "Importación de tareas y tiempos de Redmine"
 topic: admin.redmine
-version: 1
+version: 2
 keywords:
     - Redmine
     - importar incidencias
@@ -24,8 +24,8 @@ related:
 La página **Redmine** importa incidencias de proyectos de Redmine seleccionados
 como tareas en proyectos de WorkDiary y, si se desea, los registros de tiempo
 anotados allí como tiempos registrados. La importación solo lee: WorkDiary no
-escribe nada en Redmine. Encontrará la página en el menú del sistema (el
-engranaje **Sistema**) en **Plugins** → **Redmine**, en cuanto el plugin esté
+escribe nada en Redmine. Encontrará la página en **Ajustes** (el engranaje de la
+cabecera), en el grupo **Plugins** → **Redmine**, en cuanto el plugin esté
 activo.
 
 ## Configurar el acceso

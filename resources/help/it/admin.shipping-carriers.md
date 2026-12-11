@@ -1,7 +1,7 @@
 ---
 title: "Connessioni di spedizione DHL, UPS e FedEx"
 topic: admin.shipping-carriers
-version: 2
+version: 3
 keywords:
     - spedizione
     - DHL
@@ -40,8 +40,8 @@ corriere e per organizzazione; password e chiavi vengono salvate cifrate.
 
 - La Sua licenza comprende il modulo Spedizione e logistica.
 - Il plugin del corriere è attivato in **Plugin**: **DHL Paket**, **UPS** o
-  **FedEx**. Successivamente compare la voce **Spedizione** nel menu di sistema
-  (icona a ingranaggio **Sistema**), nel gruppo **Plugin**.
+  **FedEx**. Successivamente compare la voce **Spedizione** in **Impostazioni**
+  (l'ingranaggio nell'intestazione), nel gruppo **Plugin**.
 - Dispone di un accesso clienti business presso il corriere:
   - **DHL:** utente e password del portale clienti business DHL, una chiave API
     abilitata da DHL (dhl-api-key) e il numero di fatturazione. Per le

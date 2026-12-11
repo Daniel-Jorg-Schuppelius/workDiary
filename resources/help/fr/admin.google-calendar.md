@@ -1,7 +1,7 @@
 ---
 title: "Connecter Google Agenda"
 topic: admin.google-calendar
-version: 3
+version: 4
 keywords:
     - Google Agenda
     - Google Calendar
@@ -36,8 +36,8 @@ propositions à vérifier.
 ## Prérequis
 
 - Le plugin **Google Agenda** est activé sous **Plugins**. L'entrée **Google
-  Agenda** apparaît ensuite dans le menu système (icône d'engrenage
-  **Système**), dans le groupe **Plugins**.
+  Agenda** apparaît ensuite sous **Paramètres** (la roue dentée dans l'en-tête),
+  dans le groupe **Plugins**.
 - Il existe un client OAuth dans la Google Cloud Console. Soit l'exploitant en
   a enregistré un pour toute l'installation, soit votre organisation utilise le
   sien : sous **Plugins**, ouvrez la boîte de dialogue **Configurer** de

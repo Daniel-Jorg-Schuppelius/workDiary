@@ -1,7 +1,7 @@
 ---
 title: "Redmine-Aufgaben- und Zeitimport"
 topic: admin.redmine
-version: 1
+version: 2
 keywords:
     - Redmine
     - Issues importieren
@@ -24,8 +24,8 @@ related:
 Die Seite **Redmine** übernimmt Issues ausgewählter Redmine-Projekte als
 Aufgaben in WorkDiary-Projekte und auf Wunsch die dort erfassten Zeiteinträge
 als Zeitbuchungen. Der Import liest nur: nach Redmine schreibt WorkDiary nichts.
-Sie finden die Seite im Systemmenü (Zahnrad **System**) unter **Plugins** →
-**Redmine**, sobald das Plugin aktiv ist.
+Sie finden die Seite unter **Einstellungen** (Zahnrad in der Kopfzeile) in der
+Gruppe **Plugins** → **Redmine**, sobald das Plugin aktiv ist.
 
 ## Zugang einrichten
 

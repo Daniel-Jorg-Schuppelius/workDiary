@@ -1,7 +1,7 @@
 ---
 title: "Onboarding checklist"
 topic: onboarding.checklist
-version: 3
+version: 4
 keywords:
     - setup
     - initial setup
@@ -46,5 +46,6 @@ backup within the last 26 hours).
 You can leave out recommended steps with a **Reason for skipping** and
 **Skip**; the reason is stored in the **Audit log** and shown next to the
 step. **Dismiss widget** hides the widget on the dashboard for the whole
-organisation; it no longer appears afterwards, and the checklist has no
-menu entry of its own.
+organisation; it also disappears on its own once all required steps are
+done. The checklist stays available under **Settings** (cog in the header)
+in the **Organization** group as **Onboarding**.

@@ -1,7 +1,7 @@
 ---
 title: "WebDAV storage"
 topic: admin.webdav
-version: 4
+version: 5
 keywords:
     - WebDAV
     - Nextcloud
@@ -26,18 +26,18 @@ related:
     - backup-targets.overview
 ---
 
-The **WebDAV** page (page title **WebDAV storage**) mirrors released
-documents and, if you wish, issued invoices and signed protocols as files into
-an external WebDAV storage such as Nextcloud or ownCloud. For every file
-WorkDiary keeps a transfer record (checksum, time, target). WorkDiary remains
-the leading system: there is no return channel, and changes to mirrored files
-in the storage surface as a conflict instead of being taken over silently.
-You find the page in the system menu (the **System** gear in the header)
-under **Plugins** → **WebDAV** once the plugin is active.
+The **WebDAV** page (page title **WebDAV storage**) mirrors released documents
+and, if you wish, issued invoices and signed protocols as files into an external
+WebDAV storage such as Nextcloud or ownCloud. For every file WorkDiary keeps a
+transfer record (checksum, time, target). WorkDiary remains the leading system:
+there is no return channel, and changes to mirrored files in the storage surface
+as a conflict instead of being taken over silently. You find the page under
+**Settings** (the gear in the header) in the group **Plugins** → **WebDAV** once
+the plugin is active.
 
 ## Prerequisites
 
-- The plugin is activated for your organization: **System** → **Plugins** →
+- The plugin is activated for your organization: **Settings** → **Plugins** →
   **Plugins**, then **Activate** on the WebDAV entry. You set up the storage
   itself on the **WebDAV** page, not in the plugin dialog.
 - The page is open to administrators.

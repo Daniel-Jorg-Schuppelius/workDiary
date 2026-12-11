@@ -1,7 +1,7 @@
 ---
 title: "Importare l'elenco chiamate FRITZ!Box"
 topic: admin.fritzbox
-version: 3
+version: 4
 keywords:
     - FRITZ!Box
     - elenco chiamate
@@ -40,9 +40,9 @@ servono credenziali di accesso alla box.
 
 ## Prerequisiti
 
-- Il plugin **Elenco chiamate FRITZ!Box** è attivato in **Plugin**. Successivamente
-  compare la voce **Importazione FRITZ!Box** nel menu di sistema (icona a
-  ingranaggio **Sistema**), nel gruppo **Plugin**.
+- Il plugin **Elenco chiamate FRITZ!Box** è attivato in **Plugin**.
+  Successivamente compare la voce **Importazione FRITZ!Box** in **Impostazioni**
+  (l'ingranaggio nell'intestazione), nel gruppo **Plugin**.
 - I numeri di telefono dei Suoi clienti e clienti finali sono registrati nei
   loro dati anagrafici (telefono o cellulare). È così che WorkDiary riconosce
   chi chiama.

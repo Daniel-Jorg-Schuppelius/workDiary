@@ -1,7 +1,7 @@
 ---
 title: "Zammad connection"
 topic: admin.zammad
-version: 4
+version: 5
 keywords:
     - Zammad
     - helpdesk
@@ -30,19 +30,18 @@ related:
     - projects.manage
 ---
 
-The **Zammad** page brings tickets from the Zammad ticket system into
-WorkDiary as tasks, so that you can record time, keep records and bill there.
-Zammad remains the leading system; importing again never creates duplicates.
-Optionally WorkDiary reports completed tasks back to the ticket and books
-recorded times to the ticket. You find the
-page in the system menu (the **System** gear in the header) under **Plugins**
-→ **Zammad** once the plugin is active.
+The **Zammad** page brings tickets from the Zammad ticket system into WorkDiary
+as tasks, so that you can record time, keep records and bill there. Zammad
+remains the leading system; importing again never creates duplicates. Optionally
+WorkDiary reports completed tasks back to the ticket and books recorded times to
+the ticket. You find the page under **Settings** (the gear in the header) in the
+group **Plugins** → **Zammad** once the plugin is active.
 
 ## Prerequisites
 
-- The plugin is activated for your organization: **System** → **Plugins** →
-  **Plugins**, then **Activate** on the Zammad entry. You set up the
-  connection itself on the **Zammad** page, not in the plugin dialog.
+- The plugin is activated for your organization: **Settings** → **Plugins** →
+  **Plugins**, then **Activate** on the Zammad entry. You set up the connection
+  itself on the **Zammad** page, not in the plugin dialog.
 - The page is open to administrators.
 - You need the address of your Zammad instance and an API token (in Zammad
   under Profile → Token Access). The token must be able to read the tickets

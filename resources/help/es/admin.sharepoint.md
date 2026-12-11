@@ -1,7 +1,7 @@
 ---
 title: "Almacenamiento SharePoint"
 topic: admin.sharepoint
-version: 3
+version: 4
 keywords:
     - SharePoint
     - SharePoint Online
@@ -40,8 +40,8 @@ función: la **Entrada de documentos en la nube**.
 ## Requisitos previos
 
 - El plugin **SharePoint** está activado en **Plugins**. A continuación aparece
-  la entrada **Almacenamiento SharePoint** en el menú del sistema (icono de
-  engranaje **Sistema**), dentro del grupo **Plugins**.
+  la entrada **Almacenamiento SharePoint** en **Ajustes** (el engranaje de la
+  cabecera), dentro del grupo **Plugins**.
 - Existe un registro de aplicación en Microsoft Entra ID con ID de cliente y
   secreto de cliente. O bien el operador ha guardado una aplicación para toda
   la instalación, o bien su organización usa su propia aplicación desde los

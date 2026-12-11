@@ -1,7 +1,7 @@
 ---
 title: "Maintaining form templates"
 topic: forms.templates
-version: 4
+version: 5
 keywords:
     - create form
     - form builder
@@ -28,9 +28,8 @@ related:
 ---
 
 Form templates define checklists and records without code – via field
-definitions. You find them under **System** → **Rules & processes** →
-**Form templates** or via the **Form templates** button in the **Forms**
-overview.
+definitions. You find them under **Settings** → **Rules & processes** → **Form
+templates** or via the **Form templates** button in the **Forms** overview.
 
 Typical workflow:
 

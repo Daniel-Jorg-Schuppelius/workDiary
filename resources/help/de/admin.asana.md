@@ -1,7 +1,7 @@
 ---
 title: "Asana-Aufgabenimport"
 topic: admin.asana
-version: 1
+version: 2
 keywords:
     - Asana
     - Aufgaben importieren
@@ -22,14 +22,14 @@ related:
 
 Die Seite **Asana** übernimmt Aufgaben ausgewählter Asana-Projekte in Ihre
 WorkDiary-Projekte. So buchen Sie Zeiten auf die Arbeit, die in Asana geplant
-wird, und rechnen sie wie gewohnt ab. Der Import liest nur: nach Asana
-schreibt WorkDiary nichts. Sie finden die Seite im Systemmenü (Zahnrad
-**System**) unter **Plugins** → **Asana**, sobald das Plugin aktiv ist.
+wird, und rechnen sie wie gewohnt ab. Der Import liest nur: nach Asana schreibt
+WorkDiary nichts. Sie finden die Seite unter **Einstellungen** (Zahnrad in der
+Kopfzeile) in der Gruppe **Plugins** → **Asana**, sobald das Plugin aktiv ist.
 
 ## Voraussetzungen
 
-- Das Plugin ist für Ihre Organisation aktiviert: **System** → **Plugins** →
-  **Plugins**, beim Eintrag Asana **Aktivieren**.
+- Das Plugin ist für Ihre Organisation aktiviert: **Einstellungen** →
+  **Plugins** → **Plugins**, beim Eintrag Asana **Aktivieren**.
 - Das Modul Kanban ist lizenziert; die Seite steht Administratoren offen.
 - Der Betreiber Ihrer Installation hat die Asana-App des Herausgebers
   hinterlegt. Fehlt sie, zeigt die Seite einen Hinweis; ein persönliches

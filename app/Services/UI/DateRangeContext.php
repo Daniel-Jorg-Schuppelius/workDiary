@@ -63,12 +63,29 @@ class DateRangeContext {
 
     private const string KEY_TO = 'ui.daterange.to';
 
+    private const string KEY_CONSULTED = 'ui.daterange.consulted';
+
     public function __construct(private readonly Session $session) {}
+
+    /**
+     * Zeitraum für eine Seite; merkt an der Anfrage, dass sie ihn verwendet — nur dann zeigt die Kopfzeile die Zeitraumwahl.
+     *
+     * @return array{from: CarbonImmutable, to: CarbonImmutable, preset: string, effectivePreset: string, label: string, unit: string, isoWeekLabel: ?string}
+     */
+    public function current(): array {
+        request()->attributes->set(self::KEY_CONSULTED, true);
+
+        return $this->peek();
+    }
+
+    public function consulted(): bool {
+        return (bool) request()->attributes->get(self::KEY_CONSULTED, false);
+    }
 
     /**
      * @return array{from: CarbonImmutable, to: CarbonImmutable, preset: string, effectivePreset: string, label: string, unit: string, isoWeekLabel: ?string}
      */
-    public function current(): array {
+    public function peek(): array {
         $preset = (string) $this->session->get(self::KEY_PRESET, self::PRESET_THIS_MONTH);
         if (! in_array($preset, self::PRESETS, true)) {
             $preset = self::PRESET_THIS_MONTH;
@@ -232,6 +249,7 @@ class DateRangeContext {
             $preset = self::PRESET_THIS_MONTH;
         }
 
+        request()->attributes->set(self::KEY_CONSULTED, true);
         $this->session->put(self::KEY_PRESET, $preset);
 
         if ($preset === self::PRESET_CUSTOM) {

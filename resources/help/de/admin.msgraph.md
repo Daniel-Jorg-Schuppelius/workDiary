@@ -1,7 +1,7 @@
 ---
 title: "Microsoft 365 anbinden"
 topic: admin.msgraph
-version: 3
+version: 4
 keywords:
     - Microsoft 365
     - freigegebenes Postfach abrufen
@@ -41,9 +41,9 @@ Microsoft-Konto, das bei der Anmeldung zustimmt.
 
 ## Voraussetzungen
 
-- Das Plugin **Microsoft 365** ist unter **Plugins** aktiviert. Danach
-  erscheint im Systemmenü (Zahnrad-Symbol **System**) in der Gruppe
-  **Plugins** der Eintrag **Microsoft 365**.
+- Das Plugin **Microsoft 365** ist unter **Plugins** aktiviert. Danach erscheint
+  unter **Einstellungen** (Zahnrad in der Kopfzeile) in der Gruppe **Plugins**
+  der Eintrag **Microsoft 365**.
 - Es gibt eine App-Registrierung in Microsoft Entra ID. Entweder hat der
   Betreiber eine App für die gesamte Installation hinterlegt, oder Ihre
   Organisation nutzt eine eigene: Öffnen Sie dazu unter **Plugins** bei

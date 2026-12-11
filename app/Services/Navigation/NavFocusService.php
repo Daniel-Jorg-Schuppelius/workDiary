@@ -139,6 +139,13 @@ class NavFocusService {
         return is_array($keys) ? array_values(array_map('strval', $keys)) : null;
     }
 
+    /** Namensgebender Schlüssel des Fokus (Phase 200) — fehlt er dem Nutzer, passt der Bereich nicht. */
+    public function anchor(string $key): ?string {
+        $anchor = $this->all()[$key]['anchor'] ?? null;
+
+        return is_string($anchor) && $anchor !== '' ? $anchor : null;
+    }
+
     /**
      * Sichtbar bleibende Verwaltungsmenü-Routen (MVP-380); `null` = unverändert.
      *

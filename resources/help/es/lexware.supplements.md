@@ -1,7 +1,7 @@
 ---
 title: "Complementos Lexware: tarifa, matriz de funciones y entrega"
 topic: lexware.supplements
-version: 3
+version: 4
 keywords:
     - Lexoffice
     - Lexware Office
@@ -21,7 +21,7 @@ related:
     - articles.lexoffice
 ---
 
-En el menú del sistema, en **Finanzas y nómina → Complementos Lexware**, registra la tarifa contratada de Lexware Office (S, M, L, XL o «Desconocida / contrato especial») con origen, fecha de confirmación y —en accesos de prueba— fecha de fin y tarifa siguiente confirmada. La página funciona sin conexión API.
+En **Ajustes** (el engranaje de la cabecera), en el grupo **Finanzas y nómina → Complementos Lexware**, registra la tarifa contratada de Lexware Office (S, M, L, XL o «Desconocida / contrato especial») con origen, fecha de confirmación y —en accesos de prueba— fecha de fin y tarifa siguiente confirmada. La página funciona sin conexión API.
 
 **Matriz de funciones:** Por cada función ve si está **incluida en Lexware** en su tarifa, si workDiary la ofrece como **complemento** o si está **planificada** (ampliación). Con una tarifa desconocida no hay afirmación segura sobre Lexware; las funciones locales siguen utilizables según sus propios requisitos. En el primer paquete, workDiary complementa para S las facturas estándar/electrónicas, presupuestos y reclamaciones a partir de lo existente, y para S/M/L las **facturas periódicas** mediante planes de facturación.
 
@@ -31,7 +31,7 @@ En el menú del sistema, en **Finanzas y nómina → Complementos Lexware**, reg
 
 **Entrega automática:** La vía «automática» requiere una clave API propia (tarifa XL) y una vía de entrega comprobada; hasta entonces la exportación manual sigue siendo la vía estándar. Las entregas abiertas permanecen visibles al cambiar de tarifa.
 
-**Permisos:** Ven las páginas todas las personas con «Listar facturas»; solo «Configuración financiera» cambia el perfil de tarifa; la exportación y la confirmación requieren «Exportar facturas». En el menú del sistema, el perfil de tarifa solo aparece con «Configuración financiera»; desde la lista de entrega sigue siendo legible para todas las personas con «Listar facturas».
+**Permisos:** Ven las páginas todas las personas con «Listar facturas»; solo «Configuración financiera» cambia el perfil de tarifa; la exportación y la confirmación requieren «Exportar facturas». En **Ajustes**, el perfil de tarifa solo aparece con «Configuración financiera»; desde la lista de entrega sigue siendo legible para todas las personas con «Listar facturas».
 
 ## Filtro de la lista de entrega
 

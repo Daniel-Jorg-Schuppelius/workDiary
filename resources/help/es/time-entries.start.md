@@ -1,7 +1,7 @@
 ---
 title: "Iniciar el registro de tiempos"
 topic: time-entries.start
-version: 3
+version: 4
 keywords:
     - cronómetro
     - iniciar temporizador
@@ -40,8 +40,8 @@ fichaje, registros y correcciones trazables.
 
 ## Procedimiento recomendado
 
-1. Empiece con **«Nueva entrada»** en la barra superior o con el
-   **cronómetro** (también como mosaico del panel).
+1. Empiece con **Nuevo …** → **Registro de tiempo** en la barra lateral o
+   con el **cronómetro** (también como mosaico del panel).
 2. Asigne el tiempo en curso a un cliente, proyecto u orden — la
    asignación se puede cambiar después.
 3. Al parar se crea el registro; revíselo en la vista semanal y

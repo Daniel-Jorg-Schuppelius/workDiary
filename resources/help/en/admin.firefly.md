@@ -1,7 +1,7 @@
 ---
 title: "Firefly III as a reconciliation source"
 topic: admin.firefly
-version: 3
+version: 4
 keywords:
     - Firefly III
     - account movements
@@ -19,9 +19,9 @@ related:
 
 The **Firefly III** page reads the deposits and withdrawals of your Firefly III
 installation and shows which invoice or incoming invoice a movement belongs to.
-You find the page in the system menu (gear **System**) under **Plugins** →
-**Firefly III** once the plugin is active. WorkDiary writes nothing to Firefly III
-and books no payments from the movements.
+You find the page under **Settings** (the gear in the header) in the group
+**Plugins** → **Firefly III** once the plugin is active. WorkDiary writes
+nothing to Firefly III and books no payments from the movements.
 
 ## Set up access
 

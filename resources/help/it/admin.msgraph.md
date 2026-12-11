@@ -1,7 +1,7 @@
 ---
 title: "Collegare Microsoft 365"
 topic: admin.msgraph
-version: 3
+version: 4
 keywords:
     - Microsoft 365
     - casella condivisa
@@ -41,9 +41,9 @@ che concede il consenso durante l'accesso.
 
 ## Prerequisiti
 
-- Il plugin **Microsoft 365** è attivato in **Plugin**. Successivamente
-  compare la voce **Microsoft 365** nel menu di sistema (icona a ingranaggio
-  **Sistema**), nel gruppo **Plugin**.
+- Il plugin **Microsoft 365** è attivato in **Plugin**. Successivamente compare
+  la voce **Microsoft 365** in **Impostazioni** (l’ingranaggio
+  nell’intestazione), nel gruppo **Plugin**.
 - Esiste una registrazione app in Microsoft Entra ID. O il gestore ha inserito
   un'app per l'intera installazione, oppure la Sua organizzazione ne usa una
   propria: in **Plugin** apra la finestra **Configura** di **Microsoft 365** e

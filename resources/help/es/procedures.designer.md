@@ -1,7 +1,7 @@
 ---
 title: "Diseñador de procedimientos"
 topic: procedures.designer
-version: 4
+version: 5
 keywords:
     - instrucción de trabajo
     - crear checklist
@@ -19,10 +19,9 @@ related:
 ---
 
 En el **Diseñador de procedimientos** usted define procesos obligatorios
-(instrucciones de trabajo, listas de control) que después se ejecutan en
-los pedidos. Las plantillas se encuentran en **Sistema** → **Reglas y
-procesos** → **Plantillas de procedimiento**; **Editar** abre el
-diseñador de una plantilla.
+(instrucciones de trabajo, listas de control) que después se ejecutan en los
+pedidos. Las plantillas se encuentran en **Ajustes** → **Reglas y procesos** →
+**Plantillas de procedimiento**; **Editar** abre el diseñador de una plantilla.
 
 ## Plantilla y versiones
 

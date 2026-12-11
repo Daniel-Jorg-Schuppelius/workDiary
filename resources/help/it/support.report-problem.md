@@ -1,7 +1,7 @@
 ---
 title: "Segnala un problema"
 topic: support.report-problem
-version: 2
+version: 3
 keywords:
     - segnalare un bug
     - segnalazione errore
@@ -24,8 +24,8 @@ raccogliere screenshot via e-mail.
 
 **Come funziona:**
 
-1. Apra la barra laterale della guida e faccia clic su *Segnala un
-   problema* (disponibile anche nelle pagine di errore).
+1. Apra l’aiuto (punto interrogativo nell’intestazione o `F1`) e faccia clic su
+   *Segnala un problema* (disponibile anche nelle pagine di errore).
 2. Descriva brevemente cosa si aspettava e cosa è successo invece.
    Facoltativamente può allegare screenshot.
 3. Controlli la sezione *Dati trasmessi*: lì vede esattamente quali

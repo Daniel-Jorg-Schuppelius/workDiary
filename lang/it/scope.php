@@ -85,6 +85,25 @@ return [
     'title' => [
         'index' => 'Ambito funzionale',
     ],
+    'area' => [
+        'subtitle' => 'Tutte le pagine di questo gruppo nell’area «:section».',
+    ],
+    'settings' => [
+        'title' => 'Impostazioni',
+        'subtitle' => 'Amministrazione, dati di base e sistema dell’organizzazione in un unico posto.',
+        'search' => 'Cerca impostazione …',
+        'outline' => 'Indice delle impostazioni',
+        'empty' => 'Nessuna impostazione corrisponde alla ricerca.',
+        'more' => 'Altro',
+        'related' => 'Dati di base: :name',
+    ],
+    'bell' => [
+        'work_queue' => 'Apri la coda di lavoro',
+    ],
+    'create' => [
+        'entry' => 'Nuovo: :name',
+        'recent' => 'Usati di recente',
+    ],
     'nav' => [
         'customize' => 'Personalizza menu',
         'functions' => 'Tutte le funzioni',

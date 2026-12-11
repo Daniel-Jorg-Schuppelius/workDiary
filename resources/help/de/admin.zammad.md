@@ -1,7 +1,7 @@
 ---
 title: "Zammad-Anbindung"
 topic: admin.zammad
-version: 4
+version: 5
 keywords:
     - Zammad
     - Helpdesk
@@ -30,19 +30,19 @@ related:
     - projects.manage
 ---
 
-Die Seite **Zammad** holt Tickets aus dem Ticketsystem Zammad als Aufgaben
-nach WorkDiary, damit Sie dort Zeiten erfassen, Nachweise führen und
-abrechnen. Zammad bleibt führend; ein erneuter Import erzeugt keine Dubletten.
-Optional meldet WorkDiary erledigte Aufgaben an das Ticket zurück und bucht
-erfasste Zeiten ins Ticket. Sie finden
-die Seite im Systemmenü (Zahnrad **System** in der Kopfzeile) unter
-**Plugins** → **Zammad**, sobald das Plugin aktiv ist.
+Die Seite **Zammad** holt Tickets aus dem Ticketsystem Zammad als Aufgaben nach
+WorkDiary, damit Sie dort Zeiten erfassen, Nachweise führen und abrechnen.
+Zammad bleibt führend; ein erneuter Import erzeugt keine Dubletten. Optional
+meldet WorkDiary erledigte Aufgaben an das Ticket zurück und bucht erfasste
+Zeiten ins Ticket. Sie finden die Seite unter **Einstellungen** (Zahnrad in der
+Kopfzeile) in der Gruppe **Plugins** → **Zammad**, sobald das Plugin aktiv ist.
 
 ## Voraussetzungen
 
-- Das Plugin ist für Ihre Organisation aktiviert: **System** → **Plugins** →
-  **Plugins**, beim Eintrag Zammad **Aktivieren**. Die Anbindung selbst
-  richten Sie nicht im Plugin-Dialog ein, sondern auf der Seite **Zammad**.
+- Das Plugin ist für Ihre Organisation aktiviert: **Einstellungen** →
+  **Plugins** → **Plugins**, beim Eintrag Zammad **Aktivieren**. Die Anbindung
+  selbst richten Sie nicht im Plugin-Dialog ein, sondern auf der Seite
+  **Zammad**.
 - Die Seite steht Administratoren offen.
 - Sie brauchen die Adresse Ihrer Zammad-Instanz und ein API-Token (in Zammad
   unter Profil → Token-Zugriff). Das Token muss die Tickets lesen dürfen und,

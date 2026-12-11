@@ -1,7 +1,7 @@
 ---
 title: "Almacenamiento WebDAV"
 topic: admin.webdav
-version: 4
+version: 5
 keywords:
     - WebDAV
     - Nextcloud
@@ -33,14 +33,14 @@ ownCloud. Para cada archivo, WorkDiary guarda un comprobante de transferencia
 (suma de verificación, hora, destino). WorkDiary sigue siendo el sistema de
 referencia: no hay canal de retorno, y los cambios en los archivos copiados
 dentro del almacenamiento aparecen como conflicto en lugar de adoptarse sin
-aviso. Encontrará la página en el menú del sistema (el engranaje **Sistema**
-en la cabecera) en **Plugins** → **WebDAV**, en cuanto el plugin esté activo.
+aviso. Encontrará la página en **Ajustes** (el engranaje de la cabecera), en el
+grupo **Plugins** → **WebDAV**, en cuanto el plugin esté activo.
 
 ## Requisitos
 
-- El plugin está activado para su organización: **Sistema** → **Plugins** →
-  **Plugins** y luego **Activar** en la entrada WebDAV. El almacenamiento en
-  sí se configura en la página **WebDAV**, no en el diálogo del plugin.
+- El plugin está activado para su organización: **Ajustes** → **Plugins** →
+  **Plugins** y luego **Activar** en la entrada WebDAV. El almacenamiento en sí
+  se configura en la página **WebDAV**, no en el diálogo del plugin.
 - La página está reservada a los administradores.
 - Necesita una cuenta en el almacenamiento con permiso de escritura en la
   carpeta de destino y una contraseña de aplicación (Nextcloud: Ajustes →

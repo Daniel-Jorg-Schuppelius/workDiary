@@ -1,7 +1,7 @@
 ---
 title: "Informar de un problema"
 topic: support.report-problem
-version: 2
+version: 3
 keywords:
     - informar de un error
     - reportar un bug
@@ -24,8 +24,8 @@ ni reunir capturas de pantalla por correo electrónico.
 
 **Así funciona:**
 
-1. Abra la barra lateral de ayuda y haga clic en *Informar de un
-   problema* (también disponible en las páginas de error).
+1. Abra la ayuda (signo de interrogación de la cabecera o `F1`) y haga clic en
+   *Informar de un problema* (también disponible en las páginas de error).
 2. Describa brevemente lo que esperaba y lo que ocurrió en su lugar.
    Opcionalmente, puede adjuntar capturas de pantalla.
 3. Revise la sección *Datos transmitidos*: allí ve exactamente qué

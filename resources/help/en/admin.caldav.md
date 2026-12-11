@@ -1,7 +1,7 @@
 ---
 title: "CalDAV calendar"
 topic: admin.caldav
-version: 4
+version: 5
 keywords:
     - CalDAV
     - Nextcloud calendar
@@ -27,19 +27,19 @@ related:
     - admin.notification-rules
 ---
 
-The **CalDAV** page publishes appointments from WorkDiary to an external
-CalDAV calendar, for example in Nextcloud or ownCloud – without a Microsoft or
-Google account. If you wish, rosters and leave are added, and changes from the
-calendar can be brought back as proposals. WorkDiary remains the leading
-system: cancelled and deleted appointments disappear there, and repeated runs never create
-duplicates. You find the page in the system menu (the **System** gear in the
-header) under **Plugins** → **CalDAV** once the plugin is active.
+The **CalDAV** page publishes appointments from WorkDiary to an external CalDAV
+calendar, for example in Nextcloud or ownCloud – without a Microsoft or Google
+account. If you wish, rosters and leave are added, and changes from the calendar
+can be brought back as proposals. WorkDiary remains the leading system:
+cancelled and deleted appointments disappear there, and repeated runs never
+create duplicates. You find the page under **Settings** (the gear in the header)
+in the group **Plugins** → **CalDAV** once the plugin is active.
 
 ## Prerequisites
 
-- The plugin is activated for your organization: **System** → **Plugins** →
-  **Plugins**, then **Activate** on the CalDAV entry. You set up the
-  connection itself on the **CalDAV** page, not in the plugin dialog.
+- The plugin is activated for your organization: **Settings** → **Plugins** →
+  **Plugins**, then **Activate** on the CalDAV entry. You set up the connection
+  itself on the **CalDAV** page, not in the plugin dialog.
 - The page is open to administrators.
 - You need a calendar on the CalDAV server, an account with write access to
   it and an app password (Nextcloud: Settings → Security → App password).

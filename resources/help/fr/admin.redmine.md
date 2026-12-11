@@ -1,7 +1,7 @@
 ---
 title: "Import de tâches et de temps Redmine"
 topic: admin.redmine
-version: 1
+version: 2
 keywords:
     - Redmine
     - importer des tickets
@@ -22,10 +22,11 @@ related:
 ---
 
 La page **Redmine** importe les tickets de projets Redmine sélectionnés comme
-tâches dans des projets WorkDiary et, si souhaité, les saisies de temps qui y sont
-enregistrées comme temps réservés. L’import ne fait que lire : WorkDiary n’écrit
-rien dans Redmine. Vous trouvez la page dans le menu système (la roue dentée
-**Système**) sous **Plugins** → **Redmine**, dès que le plugin est actif.
+tâches dans des projets WorkDiary et, si souhaité, les saisies de temps qui y
+sont enregistrées comme temps réservés. L’import ne fait que lire : WorkDiary
+n’écrit rien dans Redmine. Vous trouvez la page sous **Paramètres** (la roue
+dentée dans l’en-tête) dans le groupe **Plugins** → **Redmine**, dès que le
+plugin est actif.
 
 ## Configurer l’accès
 

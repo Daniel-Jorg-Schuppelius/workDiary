@@ -1,7 +1,7 @@
 ---
 title: "Aufgabenimporte aus Open-Source-Werkzeugen"
 topic: admin.oss-task-imports
-version: 2
+version: 3
 keywords:
     - Vikunja
     - Kanboard
@@ -30,9 +30,9 @@ Aufgaben in WorkDiary-Projekte: **Vikunja**, **Kanboard**, **Plane**, **Taiga**
 und **Leantime** für Projektplanung, **FreeScout** und **GLPI** für Support und
 Tickets. So buchen Sie Zeiten auf die Arbeit, die dort geplant oder angefragt
 wird. Jeder Import liest nur: in das Quellsystem schreibt WorkDiary nichts. Sie
-finden die Seiten im Systemmenü (Zahnrad **System**) unter **Plugins**, sobald
-das jeweilige Plugin aktiv ist. Alle sieben arbeiten gleich; dieser Text nennt
-die Unterschiede je System.
+finden die Seiten unter **Einstellungen** (Zahnrad in der Kopfzeile) in der
+Gruppe **Plugins**, sobald das jeweilige Plugin aktiv ist. Alle sieben arbeiten
+gleich; dieser Text nennt die Unterschiede je System.
 
 ## Zugang einrichten
 

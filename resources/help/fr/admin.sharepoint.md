@@ -1,7 +1,7 @@
 ---
 title: "Stockage SharePoint"
 topic: admin.sharepoint
-version: 3
+version: 4
 keywords:
     - SharePoint
     - SharePoint Online
@@ -39,8 +39,8 @@ d'une autre fonction : l'**Entrée de documents cloud**.
 ## Prérequis
 
 - Le plugin **SharePoint** est activé sous **Plugins**. L'entrée **Stockage
-  SharePoint** apparaît ensuite dans le menu système (icône d'engrenage
-  **Système**), dans le groupe **Plugins**.
+  SharePoint** apparaît ensuite sous **Paramètres** (la roue dentée dans
+  l’en-tête), dans le groupe **Plugins**.
 - Il existe un enregistrement d'application dans Microsoft Entra ID avec un ID
   client et un secret client. Soit l'exploitant a enregistré une application
   pour toute l'installation, soit votre organisation utilise sa propre

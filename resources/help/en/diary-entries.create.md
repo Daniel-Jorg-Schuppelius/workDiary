@@ -1,7 +1,7 @@
 ---
 title: "Creating an order"
 topic: diary-entries.create
-version: 5
+version: 6
 keywords:
     - new order
     - new job
@@ -41,7 +41,7 @@ transitions map the order lifecycle traceably.
 
 ## Recommended workflow
 
-1. Open **"New entry"** in the top bar or the quick action on the
+1. Open **New …** → **Order** in the sidebar or the quick action on the
    dashboard.
 2. Record the **customer** (required) and a **project** if
    applicable.

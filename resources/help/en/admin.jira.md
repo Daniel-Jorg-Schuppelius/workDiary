@@ -1,7 +1,7 @@
 ---
 title: "Jira task import"
 topic: admin.jira
-version: 2
+version: 3
 keywords:
     - Jira
     - Jira Cloud
@@ -25,12 +25,12 @@ related:
 The **Jira** page imports issues of selected Jira Cloud projects as tasks into
 your WorkDiary projects. You book time on the work planned in Jira and bill it
 as usual. The import only reads: WorkDiary writes nothing to Jira. You find the
-page in the system menu (the **System** gear) under **Plugins** → **Jira** once
-the plugin is active.
+page under **Settings** (the gear in the header) in the group **Plugins** →
+**Jira** once the plugin is active.
 
 ## Prerequisites
 
-- The plugin is activated for your organization: **System** → **Plugins** →
+- The plugin is activated for your organization: **Settings** → **Plugins** →
   **Plugins**, then **Activate** on the Jira entry.
 - The Kanban module is licensed; the page is open to administrators.
 - The operator of your installation has set up the publisher’s Jira app. If it

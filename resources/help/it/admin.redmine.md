@@ -1,7 +1,7 @@
 ---
 title: "Importazione di attività e tempi da Redmine"
 topic: admin.redmine
-version: 1
+version: 2
 keywords:
     - Redmine
     - importare ticket
@@ -24,8 +24,9 @@ related:
 La pagina **Redmine** importa i ticket di progetti Redmine selezionati come
 attività in progetti WorkDiary e, se desiderato, le registrazioni di tempo
 inserite lì come tempi registrati. L’importazione legge soltanto: WorkDiary non
-scrive nulla in Redmine. Trova la pagina nel menu di sistema (l’ingranaggio
-**Sistema**) sotto **Plugin** → **Redmine**, non appena il plugin è attivo.
+scrive nulla in Redmine. Trova la pagina in **Impostazioni** (l’ingranaggio
+nell’intestazione) nel gruppo **Plugin** → **Redmine**, non appena il plugin è
+attivo.
 
 ## Configurare l’accesso
 

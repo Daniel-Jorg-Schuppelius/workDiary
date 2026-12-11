@@ -54,7 +54,8 @@ test("Leere Suche zeigt Leerzustand mit Zurücksetzen und Drawer-Absprung", asyn
 
     // Absprung zur kontextbezogenen Hilfe: öffnet den Drawer mit dem
     // Seitenkontext des Hilfecenters (Meta-Topic help.center).
-    await page.getByRole("button", { name: "Hilfe öffnen" }).filter({ visible: true }).first().click();
+    // Fragezeichen in der Kopfzeile (Phase 200: keine ständige Leiste mehr am rechten Rand).
+    await page.locator("#app-header [data-help-trigger]").click();
     await expect(page.locator("[data-help-title]")).toContainText("Hilfecenter");
     await page.keyboard.press("Escape");
 

@@ -1,7 +1,7 @@
 ---
 title: "SharePoint-Ablage"
 topic: admin.sharepoint
-version: 3
+version: 4
 keywords:
     - SharePoint
     - SharePoint Online
@@ -39,8 +39,8 @@ Funktion: der **Cloud-Dokumenteingang**.
 ## Voraussetzungen
 
 - Das Plugin **SharePoint** ist unter **Plugins** aktiviert. Danach erscheint
-  im Systemmenü (Zahnrad-Symbol **System**) in der Gruppe **Plugins** der
-  Eintrag **SharePoint-Ablage**.
+  unter **Einstellungen** (Zahnrad in der Kopfzeile) in der Gruppe **Plugins**
+  der Eintrag **SharePoint-Ablage**.
 - Es gibt eine App-Registrierung in Microsoft Entra ID mit Client-ID und
   Client-Secret. Entweder hat der Betreiber eine App für die gesamte
   Installation hinterlegt, oder Ihre Organisation nutzt ihre eigene App aus den

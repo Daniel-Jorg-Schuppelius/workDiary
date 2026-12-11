@@ -1,7 +1,7 @@
 ---
 title: "Jira-Aufgabenimport"
 topic: admin.jira
-version: 2
+version: 3
 keywords:
     - Jira
     - Jira Cloud
@@ -23,15 +23,16 @@ related:
 ---
 
 Die Seite **Jira** übernimmt Vorgänge ausgewählter Jira-Cloud-Projekte als
-Aufgaben in Ihre WorkDiary-Projekte. So buchen Sie Zeiten auf die Arbeit, die
-in Jira geplant wird, und rechnen sie wie gewohnt ab. Der Import liest nur:
-nach Jira schreibt WorkDiary nichts. Sie finden die Seite im Systemmenü
-(Zahnrad **System**) unter **Plugins** → **Jira**, sobald das Plugin aktiv ist.
+Aufgaben in Ihre WorkDiary-Projekte. So buchen Sie Zeiten auf die Arbeit, die in
+Jira geplant wird, und rechnen sie wie gewohnt ab. Der Import liest nur: nach
+Jira schreibt WorkDiary nichts. Sie finden die Seite unter **Einstellungen**
+(Zahnrad in der Kopfzeile) in der Gruppe **Plugins** → **Jira**, sobald das
+Plugin aktiv ist.
 
 ## Voraussetzungen
 
-- Das Plugin ist für Ihre Organisation aktiviert: **System** → **Plugins** →
-  **Plugins**, beim Eintrag Jira **Aktivieren**.
+- Das Plugin ist für Ihre Organisation aktiviert: **Einstellungen** →
+  **Plugins** → **Plugins**, beim Eintrag Jira **Aktivieren**.
 - Das Modul Kanban ist lizenziert; die Seite steht Administratoren offen.
 - Der Betreiber Ihrer Installation hat die Jira-App des Herausgebers
   hinterlegt. Fehlt sie, zeigt die Seite einen Hinweis; eine eigene App oder

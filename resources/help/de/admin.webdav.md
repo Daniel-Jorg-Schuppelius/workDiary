@@ -1,7 +1,7 @@
 ---
 title: "WebDAV-Ablage"
 topic: admin.webdav
-version: 4
+version: 5
 keywords:
     - WebDAV
     - Nextcloud
@@ -27,19 +27,20 @@ related:
 ---
 
 Die Seite **WebDAV** (Seitentitel **WebDAV-Ablage**) spiegelt freigegebene
-Dokumente und auf Wunsch gestellte Rechnungen und unterschriebene Protokolle
-als Dateien in eine externe WebDAV-Ablage, etwa Nextcloud oder ownCloud. Zu
-jeder Datei hält WorkDiary einen Übergabenachweis (Prüfsumme, Zeitpunkt,
-Ziel) fest. WorkDiary bleibt führend: Es gibt keinen Rückkanal, und Änderungen
-an gespiegelten Dateien in der Ablage werden als Konflikt sichtbar statt still
-übernommen. Sie finden die Seite im Systemmenü (Zahnrad **System** in der
-Kopfzeile) unter **Plugins** → **WebDAV**, sobald das Plugin aktiv ist.
+Dokumente und auf Wunsch gestellte Rechnungen und unterschriebene Protokolle als
+Dateien in eine externe WebDAV-Ablage, etwa Nextcloud oder ownCloud. Zu jeder
+Datei hält WorkDiary einen Übergabenachweis (Prüfsumme, Zeitpunkt, Ziel) fest.
+WorkDiary bleibt führend: Es gibt keinen Rückkanal, und Änderungen an
+gespiegelten Dateien in der Ablage werden als Konflikt sichtbar statt still
+übernommen. Sie finden die Seite unter **Einstellungen** (Zahnrad in der
+Kopfzeile) in der Gruppe **Plugins** → **WebDAV**, sobald das Plugin aktiv ist.
 
 ## Voraussetzungen
 
-- Das Plugin ist für Ihre Organisation aktiviert: **System** → **Plugins** →
-  **Plugins**, beim Eintrag WebDAV **Aktivieren**. Die Ablage selbst richten
-  Sie nicht im Plugin-Dialog ein, sondern auf der Seite **WebDAV**.
+- Das Plugin ist für Ihre Organisation aktiviert: **Einstellungen** →
+  **Plugins** → **Plugins**, beim Eintrag WebDAV **Aktivieren**. Die Ablage
+  selbst richten Sie nicht im Plugin-Dialog ein, sondern auf der Seite
+  **WebDAV**.
 - Die Seite steht Administratoren offen.
 - Sie brauchen ein Konto in der Ablage mit Schreibrecht auf den Zielordner
   und ein App-Passwort (Nextcloud: Einstellungen → Sicherheit →

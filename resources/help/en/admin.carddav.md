@@ -1,7 +1,7 @@
 ---
 title: "Connecting a CardDAV address book"
 topic: admin.carddav
-version: 2
+version: 3
 keywords:
     - CardDAV
     - connect address book
@@ -31,9 +31,9 @@ creates customers. You do not need a Microsoft or Google account for this.
 
 ## Prerequisites
 
-- The **CardDAV** plugin is activated for your organization under
-  **Plugins**. After that, the **CardDAV** entry appears in the system menu
-  (gear icon **System**) in the **Plugins** group.
+- The **CardDAV** plugin is activated for your organization under **Plugins**.
+  After that, the **CardDAV** entry appears under **Settings** (the gear in the
+  header) in the **Plugins** group.
 - You know the address of the CardDAV server, a username and a password. If
   two-step sign-in is enabled on the server (common with Nextcloud), you need
   an app password, which you create in your account on the server.

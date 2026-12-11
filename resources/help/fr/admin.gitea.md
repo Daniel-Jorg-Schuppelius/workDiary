@@ -1,7 +1,7 @@
 ---
 title: "Import de tâches Gitea/Forgejo"
 topic: admin.gitea
-version: 1
+version: 2
 keywords:
     - Gitea
     - Forgejo
@@ -24,9 +24,9 @@ related:
 La page **Gitea/Forgejo** importe les tickets de dépôts sélectionnés de votre
 instance Gitea ou Forgejo auto-hébergée comme tâches dans vos projets WorkDiary.
 Vous saisissez ainsi des temps sur le travail qui y est planifié. L’import ne
-fait que lire : WorkDiary n’écrit rien dans l’instance. Vous trouvez la page dans
-le menu système (la roue dentée **Système**) sous **Plugins** → **Gitea/Forgejo**,
-dès que le plugin est actif.
+fait que lire : WorkDiary n’écrit rien dans l’instance. Vous trouvez la page
+sous **Paramètres** (la roue dentée dans l’en-tête) dans le groupe **Plugins** →
+**Gitea/Forgejo**, dès que le plugin est actif.
 
 ## Configurer l’accès
 

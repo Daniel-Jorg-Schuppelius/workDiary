@@ -1,7 +1,7 @@
 ---
 title: "Importar la lista de llamadas de FRITZ!Box"
 topic: admin.fritzbox
-version: 3
+version: 4
 keywords:
     - FRITZ!Box
     - lista de llamadas
@@ -41,8 +41,8 @@ necesita credenciales del router.
 ## Requisitos previos
 
 - El plugin **Lista de llamadas de FRITZ!Box** está activado en **Plugins**. A
-  continuación aparece la entrada **Importación FRITZ!Box** en el menú del
-  sistema (icono de engranaje **Sistema**), dentro del grupo **Plugins**.
+  continuación aparece la entrada **Importación FRITZ!Box** en **Ajustes** (el
+  engranaje de la cabecera), dentro del grupo **Plugins**.
 - Los números de teléfono de sus clientes y clientes finales están guardados en
   sus datos maestros (teléfono o móvil). Así reconoce WorkDiary a quien llama.
 - La página está reservada a los administradores de su organización; la

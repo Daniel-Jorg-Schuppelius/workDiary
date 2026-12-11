@@ -1,7 +1,7 @@
 ---
 title: "Firefly III come fonte di riconciliazione"
 topic: admin.firefly
-version: 3
+version: 4
 keywords:
     - Firefly III
     - movimenti di conto
@@ -18,10 +18,11 @@ related:
 ---
 
 La pagina **Firefly III** legge le entrate e le uscite della Sua installazione
-Firefly III e mostra a quale fattura o fattura in entrata appartiene un movimento.
-Trova la pagina nel menu di sistema (l’ingranaggio **Sistema**) sotto **Plugin** →
-**Firefly III**, non appena il plugin è attivo. WorkDiary non scrive nulla in
-Firefly III e non registra pagamenti dai movimenti.
+Firefly III e mostra a quale fattura o fattura in entrata appartiene un
+movimento. Trova la pagina in **Impostazioni** (l’ingranaggio nell’intestazione)
+nel gruppo **Plugin** → **Firefly III**, non appena il plugin è attivo.
+WorkDiary non scrive nulla in Firefly III e non registra pagamenti dai
+movimenti.
 
 ## Configurare l’accesso
 

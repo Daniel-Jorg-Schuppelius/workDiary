@@ -1,7 +1,7 @@
 ---
 title: "Collegare Google Calendar"
 topic: admin.google-calendar
-version: 3
+version: 4
 keywords:
     - Google Calendar
     - calendario Google
@@ -36,8 +36,8 @@ da verificare.
 ## Prerequisiti
 
 - Il plugin **Google Calendar** è attivato in **Plugin**. Successivamente
-  compare la voce **Google Calendar** nel menu di sistema (icona a ingranaggio
-  **Sistema**), nel gruppo **Plugin**.
+  compare la voce **Google Calendar** in **Impostazioni** (l’ingranaggio
+  nell’intestazione), nel gruppo **Plugin**.
 - Esiste un client OAuth nella Google Cloud Console. O il gestore ne ha
   inserito uno per l'intera installazione, oppure la Sua organizzazione ne usa
   uno proprio: in **Plugin** apra la finestra **Configura** di **Google

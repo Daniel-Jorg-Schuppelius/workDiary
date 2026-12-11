@@ -1,7 +1,7 @@
 ---
 title: "Gitea/Forgejo task import"
 topic: admin.gitea
-version: 1
+version: 2
 keywords:
     - Gitea
     - Forgejo
@@ -24,8 +24,8 @@ related:
 The **Gitea/Forgejo** page imports issues of selected repositories of your
 self-hosted Gitea or Forgejo instance as tasks into WorkDiary projects. You book
 time on the work planned there. The import only reads: WorkDiary writes nothing
-to the instance. You find the page in the system menu (the **System** gear)
-under **Plugins** → **Gitea/Forgejo** once the plugin is active.
+to the instance. You find the page under **Settings** (the gear in the header)
+in the group **Plugins** → **Gitea/Forgejo** once the plugin is active.
 
 ## Set up access
 

@@ -1,7 +1,7 @@
 ---
 title: "Importazione degli ordini WooCommerce"
 topic: admin.woocommerce
-version: 1
+version: 2
 keywords:
     - WooCommerce
     - WordPress
@@ -24,9 +24,9 @@ related:
 La pagina **WooCommerce** legge gli ordini del Suo negozio WooCommerce e li
 mostra in WorkDiary: numero, data, acquirente, stato e importo. Gli acquirenti
 vengono assegnati a clienti esistenti, così i loro ordini compaiono anche sul
-cliente. WorkDiary non scrive nulla nel negozio. Trova la pagina nel menu di
-sistema (l’ingranaggio **Sistema**) sotto **Plugin** → **WooCommerce**, non appena
-il plugin è attivo.
+cliente. WorkDiary non scrive nulla nel negozio. Trova la pagina in
+**Impostazioni** (l’ingranaggio nell’intestazione) nel gruppo **Plugin** →
+**WooCommerce**, non appena il plugin è attivo.
 
 ## Configurare l’accesso
 

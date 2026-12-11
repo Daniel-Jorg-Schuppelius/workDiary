@@ -1,7 +1,7 @@
 ---
 title: "Redmine task and time import"
 topic: admin.redmine
-version: 1
+version: 2
 keywords:
     - Redmine
     - import issues
@@ -24,7 +24,7 @@ related:
 The **Redmine** page imports issues of selected Redmine projects as tasks into
 WorkDiary projects and, if desired, the time entries recorded there as time
 bookings. The import only reads: WorkDiary writes nothing to Redmine. You find
-the page in the system menu (the **System** gear) under **Plugins** →
+the page under **Settings** (the gear in the header) in the group **Plugins** →
 **Redmine** once the plugin is active.
 
 ## Set up access

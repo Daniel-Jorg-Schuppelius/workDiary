@@ -1,7 +1,7 @@
 ---
 title: "Starting time tracking"
 topic: time-entries.start
-version: 3
+version: 4
 keywords:
     - stopwatch
     - start timer
@@ -41,8 +41,8 @@ time clock, time entries and traceable corrections.
 
 ## Recommended workflow
 
-1. Start via **"New entry"** in the top bar or via the **stopwatch**
-   (also available as a dashboard tile).
+1. Start via **New …** → **Time entry** in the sidebar or via the
+   **stopwatch** (also available as a dashboard tile).
 2. Assign the running time to a customer, project or order — the
    assignment can be changed later.
 3. Stopping creates the time entry; check it in the week view and

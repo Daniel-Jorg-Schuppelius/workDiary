@@ -1,7 +1,7 @@
 ---
 title: "Signaler un problème"
 topic: support.report-problem
-version: 2
+version: 3
 keywords:
     - signaler un bug
     - rapport de bug
@@ -24,8 +24,8 @@ journaux ni rassembler des captures d’écran par e-mail.
 
 **Comment cela fonctionne :**
 
-1. Ouvrez le panneau latéral d’aide et cliquez sur *Signaler un problème*
-   (également disponible sur les pages d’erreur).
+1. Ouvrez l’aide (point d’interrogation dans l’en-tête ou `F1`) et cliquez sur
+   *Signaler un problème* (également disponible sur les pages d’erreur).
 2. Décrivez brièvement ce que vous attendiez et ce qui s’est passé à la
    place. Vous pouvez joindre des captures d’écran si vous le souhaitez.
 3. Vérifiez la section *Informations transmises* : vous y voyez

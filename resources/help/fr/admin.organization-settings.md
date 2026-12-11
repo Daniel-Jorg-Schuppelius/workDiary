@@ -1,7 +1,7 @@
 ---
 title: "Organisation et paramètres"
 topic: admin.organization-settings
-version: 11
+version: 12
 keywords:
     - paramètres de l'entreprise
     - réglages du locataire
@@ -32,15 +32,15 @@ related:
     - tours.manage
 ---
 
-Dans la boîte de dialogue **Modifier l’organisation**, vous gérez les données
-de base de votre organisation et tous les réglages qui s'appliquent à ses
-membres : règles de temps de travail et niveaux d'approbation, valeurs par
-défaut des factures et des relances, services de cartographie et de météo,
-région des jours fériés et mode maintenance. Vous l'ouvrez depuis le menu
-système (icône d'engrenage **Système** dans l'en-tête) sous **Organisation** →
-**Organisation**. L'entrée est disponible pour les administrateurs et ouvre
-toujours votre propre organisation ; l'exploitation de la plateforme accède à
-la même boîte de dialogue depuis la liste **Organisations**.
+Dans la boîte de dialogue **Modifier l’organisation**, vous gérez les données de
+base de votre organisation et tous les réglages qui s'appliquent à ses membres :
+règles de temps de travail et niveaux d'approbation, valeurs par défaut des
+factures et des relances, services de cartographie et de météo, région des jours
+fériés et mode maintenance. Vous l'ouvrez sous **Paramètres** (la roue dentée
+dans l'en-tête) dans le groupe **Organisation** → **Organisation**. L'entrée est
+disponible pour les administrateurs et ouvre toujours votre propre organisation
+; l'exploitation de la plateforme accède à la même boîte de dialogue depuis la
+liste **Organisations**.
 
 ## Fonctionnement des réglages
 

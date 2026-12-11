@@ -11292,5 +11292,7 @@
     "Das Postfach hat diese E-Mail nicht mehr.": "The mailbox no longer has this email.",
     "Das Postfach ist gerade nicht erreichbar.": "The mailbox cannot be reached right now.",
     "Zu diesem Eingang lässt sich keine E-Mail nachladen.": "No email can be reloaded for this document.",
-    "E-Mail aus dem Postfach nachladen": "Reload email from mailbox"
+    "E-Mail aus dem Postfach nachladen": "Reload email from mailbox",
+    "Suchen …": "Search …",
+    "Strg K": "Ctrl K"
 }

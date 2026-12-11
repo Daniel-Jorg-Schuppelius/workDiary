@@ -1,7 +1,7 @@
 ---
 title: "Connexion Zammad"
 topic: admin.zammad
-version: 4
+version: 5
 keywords:
     - Zammad
     - helpdesk
@@ -30,17 +30,11 @@ related:
     - projects.manage
 ---
 
-La page **Zammad** importe dans WorkDiary, sous forme de tâches, les tickets du
-système de tickets Zammad, afin que vous puissiez y saisir des temps, tenir
-des justificatifs et facturer. Zammad reste le système de référence ; une
-réimportation ne crée jamais de doublons. En option, WorkDiary signale au
-ticket les tâches terminées et y impute les temps saisis. Vous trouvez la page dans le menu système (la
-roue dentée **Système** dans l’en-tête) sous **Plugins** → **Zammad**, dès que
-le plugin est actif.
+La page **Zammad** importe dans WorkDiary, sous forme de tâches, les tickets du système de tickets Zammad, afin que vous puissiez y saisir des temps, tenir des justificatifs et facturer. Zammad reste le système de référence ; une réimportation ne crée jamais de doublons. En option, WorkDiary signale au ticket les tâches terminées et y impute les temps saisis. Vous trouvez la page sous **Paramètres** (la roue dentée dans l’en-tête) dans le groupe **Plugins** → **Zammad**, dès que le plugin est actif.
 
 ## Prérequis
 
-- Le plugin est activé pour votre organisation : **Système** → **Plugins** →
+- Le plugin est activé pour votre organisation : **Paramètres** → **Plugins** →
   **Plugins**, puis **Activer** sur l’entrée Zammad. Vous configurez la
   connexion elle-même sur la page **Zammad**, pas dans la boîte de dialogue du
   plugin.

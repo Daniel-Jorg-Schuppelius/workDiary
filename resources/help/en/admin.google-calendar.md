@@ -1,7 +1,7 @@
 ---
 title: "Connecting Google Calendar"
 topic: admin.google-calendar
-version: 3
+version: 4
 keywords:
     - Google Calendar
     - Google calendar sync
@@ -34,9 +34,9 @@ presents external changes as proposals for review.
 
 ## Prerequisites
 
-- The **Google Calendar** plugin is activated under **Plugins**. After that,
-  the **Google Calendar** entry appears in the system menu (gear icon
-  **System**) in the **Plugins** group.
+- The **Google Calendar** plugin is activated under **Plugins**. After that, the
+  **Google Calendar** entry appears under **Settings** (the gear in the header)
+  in the **Plugins** group.
 - There is an OAuth client in the Google Cloud Console. Either the operator has
   stored one for the whole installation, or your organization uses its own:
   under **Plugins**, open the **Configure** dialog for **Google Calendar** and

@@ -1,7 +1,7 @@
 ---
 title: "Sistema heredado (Legacy)"
 topic: legacy.overview
-version: 11
+version: 12
 keywords:
     - vista clásica
     - sistema antiguo
@@ -40,9 +40,9 @@ los datos.
 
 ## Central y Empleados
 
-En el **Modo heredado** – que se activa en **Configuración** de la cabecera si
-usted tiene acceso a ambas áreas – la navegación principal muestra **Vista
-semanal**, **Lista de trabajo** y **Central**.
+En el **Modo heredado** – que se activa en el menú de usuario (clic en su nombre
+en la cabecera) si usted tiene acceso a ambas áreas – la navegación principal
+muestra **Vista semanal**, **Lista de trabajo** y **Central**.
 
 **Central** es el panorama de situación del sistema antiguo:
 
@@ -67,9 +67,9 @@ sistema antiguo crean entradas para otras personas. El archivo, el servicio de
 urgencia y las guardias los gestionan los administradores del sistema antiguo y
 la operación de la plataforma.
 
-**Empleados** está en el menú de administración (icono **Administración** de la
-cabecera) en **Personal** y lista los usuarios del sistema antiguo con
-**Nombre** y **Correo electrónico**:
+En el modo heredado, **Empleados** se abre con el icono del mismo nombre en la
+cabecera; la página lista los usuarios del sistema antiguo con **Nombre** y
+**Correo electrónico**:
 
 - **Nuevo empleado** crea una persona con **Nombre**, **Correo electrónico** y
   **Contraseña**; al editar, la contraseña no cambia si el campo queda vacío.
@@ -105,9 +105,9 @@ antiguo:
   con estado **Archivado** anteriores a un día de corte. Después los clientes
   ya no los ven.
 
-**Clientes del portal** en el menú de gestión administra los accesos de los
-clientes con **Empresa**, **Nombre de usuario** y **Contraseña** (de 4 a 10
-caracteres). Los clientes con pedidos en curso no se pueden eliminar.
+**Clientes del portal** (también un icono de la cabecera) administra los accesos
+de los clientes con **Empresa**, **Nombre de usuario** y **Contraseña** (de 4 a
+10 caracteres). Los clientes con pedidos en curso no se pueden eliminar.
 
 La dirección de inicio de sesión para sus clientes aparece arriba en la página
 **Clientes del portal**; **Copiar** la lleva al portapapeles.

@@ -68,9 +68,9 @@ class OperationsNavBadgeTest extends TestCase {
         // Badge nachweislich aus dem Cache statt frisch zu zählen.
         Cache::put($this->cacheKey(), 42, OperationsTask::NAV_BADGE_TTL);
 
-        $this->actingAs($this->admin)->get(route('admin.operations.index'))
-            ->assertOk()
-            ->assertSee('>42</span>', false);
+        $html = $this->actingAs($this->admin)->get(route('settings.hub'))->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('/badge-warning[^>]*>\s*42\s*</', $html);
     }
 
     public function test_task_writes_invalidate_the_cached_count(): void {

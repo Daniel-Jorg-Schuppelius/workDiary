@@ -47,11 +47,13 @@ body.sidebar-collapsed {
 .with-help-pad {
     transition: padding-right 200ms ease;
 }
-/* Ab lg ist die Hilfe IMMER präsent: standardmäßig als schmale Rail
-               (--help-rail-w), aufgeklappt als volle Sidebar (--help-sidebar-w).
-               Der Content reserviert rechts entsprechend Platz. */
+/* Ab lg öffnet die Hilfe auf Wunsch als Sidebar (--help-sidebar-w) und
+               reserviert nur dann rechts Platz; zugeklappt gehört die Breite dem
+               Inhalt (Phase 200). Die schmale Rail (--help-rail-w) steht nur noch
+               mit Neuigkeiten (body.help-rail). */
 @media (min-width: 1024px) {
-    .with-help-pad {
+    /* Nur mit Neuigkeiten bleibt die schmale Rail stehen — sie trägt den Ticker. */
+    body.help-rail .with-help-pad {
         padding-right: calc(
             var(--help-rail-w) + var(--sidebar-gap) * 2
         ) !important;
@@ -133,8 +135,9 @@ body.sidebar-collapsed {
         right: var(--sidebar-gap);
         border-radius: var(--panel-radius);
         border-left: 0;
-        width: var(--help-rail-w);
+        width: 0;
         max-width: var(--help-sidebar-w);
+        overflow: hidden;
         /* Mobile Slide-Klasse (.translate-x-full) neutralisieren. WICHTIG:
            zusätzlich die Utility-Variable nullen — Lightning CSS wirft ein
            nacktes `translate: none` beim Minifizieren weg, dann schiebt die
@@ -144,11 +147,22 @@ body.sidebar-collapsed {
         --tw-translate-y: 0px;
         translate: none;
         transform: none;
+        visibility: hidden;
+        transition:
+            width 200ms ease,
+            visibility 0s 200ms;
+    }
+    body.help-rail #help-drawer {
+        width: var(--help-rail-w);
         visibility: visible;
         transition: width 200ms ease;
     }
     body.help-sidebar-open #help-drawer {
         width: var(--help-sidebar-w);
+        visibility: visible;
+        transition:
+            width 200ms ease,
+            visibility 0s;
     }
     /* Hilfe-Inhalt: rechts verankert in voller Breite, damit der Text beim
                    Aufklappen nicht umbricht — die wachsende Panelkante gibt ihn von
@@ -174,13 +188,17 @@ body.sidebar-collapsed {
     /* Rail-Ansicht: sichtbar solange zugeklappt, blendet beim Aufklappen
                    gegen den Inhalt über (Crossfade statt hartem Wegspringen). */
     #help-drawer [data-help-railmode] {
+        display: none;
+    }
+    body.help-rail #help-drawer [data-help-railmode] {
+        display: flex;
         visibility: visible;
         opacity: 1;
         transition:
             opacity 150ms ease,
             visibility 0s;
     }
-    body.help-sidebar-open #help-drawer [data-help-railmode] {
+    body.help-rail.help-sidebar-open #help-drawer [data-help-railmode] {
         visibility: hidden;
         opacity: 0;
         pointer-events: none;

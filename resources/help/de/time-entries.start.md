@@ -1,7 +1,7 @@
 ---
 title: "Zeiterfassung starten"
 topic: time-entries.start
-version: 3
+version: 4
 keywords:
     - Stoppuhr
     - Timer starten
@@ -42,8 +42,8 @@ Korrekturen.
 
 ## Empfohlener Ablauf
 
-1. Starten Sie über **„Neuer Eintrag"** in der Topbar oder über die
-   **Stopuhr** (auch als Dashboard-Kachel).
+1. Starten Sie über **Neu …** → **Zeiteintrag** in der Seitenleiste oder
+   über die **Stopuhr** (auch als Dashboard-Kachel).
 2. Ordnen Sie die laufende Zeit einem Kunden, Projekt oder Auftrag zu — die
    Zuordnung lässt sich später ändern.
 3. Beim Stoppen entsteht die Zeitbuchung; prüfen Sie sie in der

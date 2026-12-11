@@ -91,11 +91,11 @@ final class TaxRuleMatrixTest extends TestCase {
         $resolver->assertNoOverlap($conflict);
     }
 
-    /** Die Seite gab es, aber keinen Link dorthin: Einstieg im Systemmenü, an das Recht der Seite gebunden. */
+    /** Die Seite gab es, aber keinen Link dorthin: Einstieg auf der Einstellungsseite, an das Recht der Seite gebunden. */
     public function test_tax_rule_matrix_is_linked_from_the_system_menu(): void {
         $admin = User::factory()->admin()->create(['organization_id' => $this->org->id]);
 
-        $this->actingAs($admin)->get(route('dashboard'))->assertOk()
+        $this->actingAs($admin)->get(route('settings.hub'))->assertOk()
             ->assertSee('href="' . route('finance.tax-rules.index') . '"', false);
         $this->actingAs($admin)->get(route('finance.tax-rules.index'))->assertOk()
             ->assertSee(route('finance.tax-rules.store'), false);

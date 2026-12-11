@@ -1,7 +1,7 @@
 ---
 title: "Connecter un carnet d'adresses CardDAV"
 topic: admin.carddav
-version: 2
+version: 3
 keywords:
     - CardDAV
     - connecter un carnet d'adresses
@@ -33,8 +33,8 @@ compte Microsoft ni d'un compte Google.
 ## Prérequis
 
 - Le plugin **CardDAV** est activé pour votre organisation sous **Plugins**.
-  L'entrée **CardDAV** apparaît ensuite dans le menu système (icône d'engrenage
-  **Système**), dans le groupe **Plugins**.
+  L'entrée **CardDAV** apparaît ensuite sous **Paramètres** (la roue dentée dans
+  l’en-tête), dans le groupe **Plugins**.
 - Vous connaissez l'adresse du serveur CardDAV, un nom d'utilisateur et un mot
   de passe. Si la connexion en deux étapes est active sur le serveur (courant
   avec Nextcloud), il vous faut un mot de passe d'application, que vous créez

@@ -1,7 +1,7 @@
 ---
 title: "Clockify-Import"
 topic: admin.clockify
-version: 3
+version: 4
 keywords:
     - Clockify
     - Zeiten importieren
@@ -26,19 +26,18 @@ related:
     - admin.organization-settings
 ---
 
-Die Seite **Clockify-Import** übernimmt Zeiteinträge aus Clockify in
-WorkDiary – als hochgeladenen Detailed Report (CSV) oder direkt über die
-Clockify-API. Auf Wunsch überträgt sie in WorkDiary erfasste Zeiten nach
-Clockify, etwa Fernwartungssitzungen, und schreibt Korrekturen an importierten
-Zeiten zurück. Sie finden die Seite im Systemmenü (Zahnrad **System** in der
-Kopfzeile) unter **Plugins** → **Clockify-Import**, sobald das Plugin aktiv
-ist.
+Die Seite **Clockify-Import** übernimmt Zeiteinträge aus Clockify in WorkDiary –
+als hochgeladenen Detailed Report (CSV) oder direkt über die Clockify-API. Auf
+Wunsch überträgt sie in WorkDiary erfasste Zeiten nach Clockify, etwa
+Fernwartungssitzungen, und schreibt Korrekturen an importierten Zeiten zurück.
+Sie finden die Seite unter **Einstellungen** (Zahnrad in der Kopfzeile) in der
+Gruppe **Plugins** → **Clockify-Import**, sobald das Plugin aktiv ist.
 
 ## Voraussetzungen
 
-- Das Plugin ist für Ihre Organisation aktiviert: **System** → **Plugins** →
-  **Plugins**, beim Eintrag Clockify **Aktivieren**. Aktivierung und
-  Einstellungen gelten nur für die aktuelle Organisation.
+- Das Plugin ist für Ihre Organisation aktiviert: **Einstellungen** →
+  **Plugins** → **Plugins**, beim Eintrag Clockify **Aktivieren**. Aktivierung
+  und Einstellungen gelten nur für die aktuelle Organisation.
 - Seite und Einstellungen stehen Administratoren offen. Die
   **Zuordnungs-Inbox**, in der Sie offene Fälle lösen, steht zusätzlich der
   Buchhaltung offen.

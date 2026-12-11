@@ -1,7 +1,7 @@
 ---
 title: "PrestaShop-Bestellimport"
 topic: admin.prestashop
-version: 1
+version: 2
 keywords:
     - PrestaShop
     - Shop
@@ -20,12 +20,12 @@ related:
     - admin.scheduler
 ---
 
-Die Seite **PrestaShop** liest die Bestellungen Ihres PrestaShop-Shops und
-zeigt sie in WorkDiary: Nummer, Datum, Käufer, Status und Betrag. Käufer werden
+Die Seite **PrestaShop** liest die Bestellungen Ihres PrestaShop-Shops und zeigt
+sie in WorkDiary: Nummer, Datum, Käufer, Status und Betrag. Käufer werden
 vorhandenen Kunden zugeordnet, sodass deren Bestellungen auch am Kunden
-erscheinen. In den Shop schreibt WorkDiary nichts. Sie finden die Seite im
-Systemmenü (Zahnrad **System**) unter **Plugins** → **PrestaShop**, sobald das
-Plugin aktiv ist.
+erscheinen. In den Shop schreibt WorkDiary nichts. Sie finden die Seite unter
+**Einstellungen** (Zahnrad in der Kopfzeile) in der Gruppe **Plugins** →
+**PrestaShop**, sobald das Plugin aktiv ist.
 
 ## Zugang einrichten
 

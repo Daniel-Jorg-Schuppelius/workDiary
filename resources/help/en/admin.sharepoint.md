@@ -1,7 +1,7 @@
 ---
 title: "SharePoint storage"
 topic: admin.sharepoint
-version: 3
+version: 4
 keywords:
     - SharePoint
     - SharePoint Online
@@ -38,8 +38,8 @@ feature: the **Cloud document intake**.
 ## Prerequisites
 
 - The **SharePoint** plugin is activated under **Plugins**. After that, the
-  **SharePoint storage** entry appears in the system menu (gear icon
-  **System**) in the **Plugins** group.
+  **SharePoint storage** entry appears under **Settings** (the gear in the
+  header) in the **Plugins** group.
 - There is an app registration in Microsoft Entra ID with a client ID and
   client secret. Either the operator has stored an app for the whole
   installation, or your organization uses its own app from the settings of the

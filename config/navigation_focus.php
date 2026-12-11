@@ -20,6 +20,8 @@
  *                          `section:`/`group:`/`item:`, wie nav_hidden). Gruppen-/
  *                          Item-Schlüssel zeigen nur den Ausschnitt, `null` = kein
  *                          Filter.
+ *  - anchor              : namensgebender Schlüssel; sieht ihn der Nutzer nicht, wird
+ *                          der Bereich nicht angeboten und gilt die volle Ansicht.
  *  - manage              : sichtbar bleibende Verwaltungsmenü-Routen; `null` =
  *                          unverändert (konservativer Default).
  * `all` = Voll-Umfang und Default für Bestandsnutzer (`keys = null`).
@@ -91,6 +93,7 @@ return [
             'label' => 'Service Desk',
             'description' => 'Tickets, Queues und SLAs für den Support.',
             'icon' => 'support_agent',
+            'anchor' => 'section:servicedesk',
             'keys' => [
                 'section:servicedesk',
                 'section:work',
@@ -107,6 +110,7 @@ return [
             'label' => 'Facility Management',
             'description' => 'Standorte, Gebäude, Wartung und Objekte.',
             'icon' => 'apartment',
+            'anchor' => 'section:facility',
             'keys' => [
                 'section:facility',
                 'section:fleet',

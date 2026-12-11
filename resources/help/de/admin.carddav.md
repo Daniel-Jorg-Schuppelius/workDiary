@@ -1,7 +1,7 @@
 ---
 title: "CardDAV-Adressbuch anbinden"
 topic: admin.carddav
-version: 2
+version: 3
 keywords:
     - CardDAV
     - Adressbuch anbinden
@@ -32,8 +32,8 @@ nicht.
 
 ## Voraussetzungen
 
-- Das Plugin **CardDAV** ist unter **Plugins** für Ihre Organisation
-  aktiviert. Danach erscheint im Systemmenü (Zahnrad-Symbol **System**) in der
+- Das Plugin **CardDAV** ist unter **Plugins** für Ihre Organisation aktiviert.
+  Danach erscheint unter **Einstellungen** (Zahnrad in der Kopfzeile) in der
   Gruppe **Plugins** der Eintrag **CardDAV**.
 - Sie kennen die Adresse des CardDAV-Servers, einen Benutzernamen und ein
   Passwort. Ist am Server die Anmeldung in zwei Schritten aktiv (bei Nextcloud

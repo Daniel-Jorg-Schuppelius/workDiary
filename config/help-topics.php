@@ -103,6 +103,9 @@ return [
         'me.workspaces.*' => 'workspaces.personal',
         'me.navigation.*' => 'navigation.customize',
         'me.functions' => 'navigation.customize',
+        // Bereichsseiten und Einstellungsseite (Phase 200)
+        'nav.area' => 'navigation.interface',
+        'settings.hub' => 'navigation.interface',
         // PDF-Dokumentdesign / Firmenbogen (Feature 076, Phase 28)
         'admin.document-design.*' => 'admin.document-design',
         'admin.accounting-migration.*' => 'admin.accounting-migration',

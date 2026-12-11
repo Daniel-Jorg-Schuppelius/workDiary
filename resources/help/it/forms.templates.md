@@ -1,7 +1,7 @@
 ---
 title: "Gestire i modelli di modulo"
 topic: forms.templates
-version: 4
+version: 5
 keywords:
     - creare modulo
     - editor di moduli
@@ -27,10 +27,10 @@ related:
     - glossary.core
 ---
 
-I modelli di modulo definiscono checklist e rilevazioni senza codice –
-tramite la definizione dei campi. Li trova in **Sistema** → **Regole e
-processi** → **Modelli di modulo** oppure tramite il pulsante **Modelli
-di modulo** nella panoramica **Moduli**.
+I modelli di modulo definiscono checklist e rilevazioni senza codice – tramite
+la definizione dei campi. Li trova in **Impostazioni** → **Regole e processi** →
+**Modelli di modulo** oppure tramite il pulsante **Modelli di modulo** nella
+panoramica **Moduli**.
 
 Procedura tipica:
 

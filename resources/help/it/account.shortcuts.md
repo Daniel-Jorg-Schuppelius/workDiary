@@ -1,7 +1,7 @@
 ---
 title: "Scorciatoie da tastiera"
 topic: account.shortcuts
-version: 2
+version: 3
 keywords:
     - tasti rapidi
     - shortcut
@@ -35,7 +35,8 @@ Scorciatoie globali:
   lo apra con `↵`.
 - `Esc` chiude la ricerca o la finestra attualmente aperta.
 - `?` mostra la panoramica di tutte le scorciatoie.
-- `F1` apre l'aiuto contestuale della pagina corrente (barra di aiuto a destra).
+- `F1` apre l'aiuto contestuale della pagina corrente (come il punto
+  interrogativo nell'intestazione).
 
 Le scorciatoie di navigazione sono brevi sequenze di tasti: prima `g` (per
 «vai a»), poi entro un secondo il tasto di destinazione.

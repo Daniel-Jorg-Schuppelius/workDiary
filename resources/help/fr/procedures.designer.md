@@ -1,7 +1,7 @@
 ---
 title: "Concepteur de procédures"
 topic: procedures.designer
-version: 4
+version: 5
 keywords:
     - instruction de travail
     - créer une check-list
@@ -19,10 +19,9 @@ related:
 ---
 
 Le **Concepteur de procédure** vous permet de définir des déroulements
-obligatoires (instructions de travail, check-lists) exécutés ensuite sur
-les ordres. Les modèles se trouvent sous **Système** → **Règles et
-processus** → **Modèles de procédure** ; **Modifier** ouvre le
-concepteur d’un modèle.
+obligatoires (instructions de travail, check-lists) exécutés ensuite sur les
+ordres. Les modèles se trouvent sous **Paramètres** → **Règles et processus** →
+**Modèles de procédure** ; **Modifier** ouvre le concepteur d’un modèle.
 
 ## Modèle et versions
 

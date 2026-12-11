@@ -1,7 +1,7 @@
 ---
 title: "Shipping connections DHL, UPS and FedEx"
 topic: admin.shipping-carriers
-version: 2
+version: 3
 keywords:
     - shipping
     - DHL
@@ -40,8 +40,8 @@ and organization; passwords and keys are stored encrypted.
 
 - Your license includes the Shipping & Logistics module.
 - The plugin of the parcel service is activated under **Plugins**: **DHL
-  Paket**, **UPS** or **FedEx**. After that, the **Shipping** entry appears in
-  the system menu (gear icon **System**) in the **Plugins** group.
+  Paket**, **UPS** or **FedEx**. After that, the **Shipping** entry appears
+  under **Settings** (the gear in the header) in the **Plugins** group.
 - You have a business customer account with the parcel service:
   - **DHL:** user and password of the DHL business customer portal, an API key
     activated by DHL (dhl-api-key) and the billing number. For return labels

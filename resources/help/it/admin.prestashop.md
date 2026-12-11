@@ -1,7 +1,7 @@
 ---
 title: "Importazione degli ordini PrestaShop"
 topic: admin.prestashop
-version: 1
+version: 2
 keywords:
     - PrestaShop
     - negozio
@@ -20,12 +20,12 @@ related:
     - admin.scheduler
 ---
 
-La pagina **PrestaShop** legge gli ordini del Suo negozio PrestaShop e li
-mostra in WorkDiary: numero, data, acquirente, stato e importo. Gli acquirenti
-vengono assegnati a clienti esistenti, così i loro ordini compaiono anche sul
-cliente. WorkDiary non scrive nulla nel negozio. Trova la pagina nel menu di
-sistema (l’ingranaggio **Sistema**) sotto **Plugin** → **PrestaShop**, non appena
-il plugin è attivo.
+La pagina **PrestaShop** legge gli ordini del Suo negozio PrestaShop e li mostra
+in WorkDiary: numero, data, acquirente, stato e importo. Gli acquirenti vengono
+assegnati a clienti esistenti, così i loro ordini compaiono anche sul cliente.
+WorkDiary non scrive nulla nel negozio. Trova la pagina in **Impostazioni**
+(l’ingranaggio nell’intestazione) nel gruppo **Plugin** → **PrestaShop**, non
+appena il plugin è attivo.
 
 ## Configurare l’accesso
 

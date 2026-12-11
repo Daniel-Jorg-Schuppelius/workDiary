@@ -1,7 +1,7 @@
 ---
 title: "Firefly III como fuente de conciliación"
 topic: admin.firefly
-version: 3
+version: 4
 keywords:
     - Firefly III
     - movimientos de cuenta
@@ -17,11 +17,11 @@ related:
     - admin.scheduler
 ---
 
-La página **Firefly III** lee las entradas y salidas de su instalación de Firefly
-III y muestra a qué factura o factura recibida pertenece un movimiento. Encontrará
-la página en el menú del sistema (el engranaje **Sistema**) en **Plugins** →
-**Firefly III**, en cuanto el plugin esté activo. WorkDiary no escribe nada en
-Firefly III ni contabiliza pagos a partir de los movimientos.
+La página **Firefly III** lee las entradas y salidas de su instalación de
+Firefly III y muestra a qué factura o factura recibida pertenece un movimiento.
+Encontrará la página en **Ajustes** (el engranaje de la cabecera), en el grupo
+**Plugins** → **Firefly III**, en cuanto el plugin esté activo. WorkDiary no
+escribe nada en Firefly III ni contabiliza pagos a partir de los movimientos.
 
 ## Configurar el acceso
 

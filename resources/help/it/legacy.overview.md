@@ -1,7 +1,7 @@
 ---
 title: "Sistema precedente (Legacy)"
 topic: legacy.overview
-version: 11
+version: 12
 keywords:
     - visualizzazione classica
     - vecchio sistema
@@ -38,9 +38,9 @@ dispongono inoltre di un cruscotto di migrazione per importare i dati.
 
 ## Centrale e Dipendente
 
-In **Modalità legacy** – attivabile in **Impostazioni** nell'intestazione se Lei
-ha accesso a entrambe le aree – la navigazione principale mostra **Vista
-settimanale**, **Lista di lavoro** e **Centrale**.
+In **Modalità legacy** – attivabile nel menu utente (clic sul Suo nome
+nell'intestazione) se Lei ha accesso a entrambe le aree – la navigazione
+principale mostra **Vista settimanale**, **Lista di lavoro** e **Centrale**.
 
 **Centrale** è il quadro della situazione del sistema precedente:
 
@@ -65,9 +65,8 @@ creano voci per altre persone. Archiviazione, servizio di emergenza e
 reperibilità sono gestiti dagli amministratori del sistema precedente e dalla
 gestione della piattaforma.
 
-**Dipendenti** si trova nel menu di amministrazione (icona **Amministrazione**
-nell'intestazione) sotto **Personale** ed elenca gli utenti del sistema
-precedente con **Nome** e **E-mail**:
+In modalità legacy **Dipendenti** si apre con l'icona omonima nell'intestazione;
+la pagina elenca gli utenti del sistema precedente con **Nome** e **E-mail**:
 
 - **Nuovo dipendente** crea una persona con **Nome**, **E-mail** e
   **Password**; in modifica la password resta invariata se il campo rimane
@@ -106,9 +105,9 @@ sistema:
   con stato **Archiviato** datati prima di un giorno di riferimento. In seguito
   i clienti non li vedono più.
 
-**Clienti del portale** nel menu di gestione amministra gli accessi dei clienti
-con **Azienda**, **Nome utente** e **Password** (da 4 a 10 caratteri). I clienti
-con ordini in corso non si possono eliminare.
+**Clienti del portale** (anch'essa un'icona nell'intestazione) amministra gli
+accessi dei clienti con **Azienda**, **Nome utente** e **Password** (da 4 a 10
+caratteri). I clienti con ordini in corso non si possono eliminare.
 
 L'indirizzo di accesso per i Suoi clienti è indicato in alto nella pagina
 **Clienti del portale**; **Copia** lo copia negli appunti.

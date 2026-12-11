@@ -1,7 +1,7 @@
 ---
 title: "Organizzazioni e tenant"
 topic: admin.tenants
-version: 4
+version: 5
 keywords:
     - gestione tenant
     - multi-tenant
@@ -43,17 +43,16 @@ L'approvazione dalla pratica non ne è influenzata.
 ## Elenco delle organizzazioni e propria organizzazione
 
 L'elenco **Organizzazioni** con tutti i tenant è riservato alla gestione della
-piattaforma: nel menu di sistema (l'icona a ingranaggio **Sistema**
-nell'intestazione) sotto **Organizzazione** → **Organizzazioni**. Gli operatori
-della piattaforma senza un'organizzazione propria trovano inoltre nel menu di
-amministrazione (icona **Amministrazione** nell'intestazione) sotto
-**Personale** la voce **Dipendenti**, che porta anch'essa all'elenco delle
+piattaforma: in **Impostazioni** (l'ingranaggio nell'intestazione) nel gruppo
+**Organizzazione** → **Organizzazioni**. Gli operatori della piattaforma senza
+un'organizzazione propria trovano inoltre in **Impostazioni**, nel gruppo
+**Personale**, la voce **Dipendenti**, che porta anch'essa all'elenco delle
 organizzazioni. Quando un tale amministratore apre l'elenco, WorkDiary assegna
-il suo account alla prima organizzazione creata – da quel momento
-**Dipendenti** porta alla gestione dei membri di quell'organizzazione.
+il suo account alla prima organizzazione creata – da quel momento **Dipendenti**
+porta alla gestione dei membri di quell'organizzazione.
 
-Gli amministratori di un'organizzazione modificano la propria organizzazione
-nel menu di sistema sotto **Organizzazione** → **Organizzazione** (finestra
+Gli amministratori di un'organizzazione modificano la propria organizzazione in
+**Impostazioni**, nel gruppo **Organizzazione** → **Organizzazione** (finestra
 **Modifica organizzazione**; dettagli nell'argomento «Organizzazione e
 impostazioni»). **Piano** e stato attivo li imposta solo la gestione della
 piattaforma: gli amministratori dell'organizzazione vedono il piano nella

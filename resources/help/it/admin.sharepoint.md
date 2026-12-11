@@ -1,7 +1,7 @@
 ---
 title: "Archiviazione SharePoint"
 topic: admin.sharepoint
-version: 3
+version: 4
 keywords:
     - SharePoint
     - SharePoint Online
@@ -39,8 +39,8 @@ funzione: l'**Ingresso documenti cloud**.
 ## Prerequisiti
 
 - Il plugin **SharePoint** è attivato in **Plugin**. Successivamente compare la
-  voce **Archiviazione SharePoint** nel menu di sistema (icona a ingranaggio
-  **Sistema**), nel gruppo **Plugin**.
+  voce **Archiviazione SharePoint** in **Impostazioni** (l’ingranaggio
+  nell’intestazione), nel gruppo **Plugin**.
 - Esiste una registrazione app in Microsoft Entra ID con ID client e segreto
   client. O il gestore ha inserito un'app per l'intera installazione, oppure la
   Sua organizzazione usa la propria app dalle impostazioni del plugin

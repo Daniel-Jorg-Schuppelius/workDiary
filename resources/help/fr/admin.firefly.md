@@ -1,7 +1,7 @@
 ---
 title: "Firefly III comme source de rapprochement"
 topic: admin.firefly
-version: 3
+version: 4
 keywords:
     - Firefly III
     - mouvements de compte
@@ -17,11 +17,12 @@ related:
     - admin.scheduler
 ---
 
-La page **Firefly III** lit les entrées et sorties de votre installation Firefly III
-et indique à quelle facture ou facture entrante un mouvement appartient. Vous trouvez
-la page dans le menu système (la roue dentée **Système**) sous **Plugins** →
-**Firefly III**, dès que le plugin est actif. WorkDiary n’écrit rien dans Firefly III
-et ne comptabilise aucun paiement à partir des mouvements.
+La page **Firefly III** lit les entrées et sorties de votre installation Firefly
+III et indique à quelle facture ou facture entrante un mouvement appartient.
+Vous trouvez la page sous **Paramètres** (la roue dentée dans l’en-tête) dans le
+groupe **Plugins** → **Firefly III**, dès que le plugin est actif. WorkDiary
+n’écrit rien dans Firefly III et ne comptabilise aucun paiement à partir des
+mouvements.
 
 ## Configurer l’accès
 

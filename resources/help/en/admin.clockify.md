@@ -1,7 +1,7 @@
 ---
 title: "Clockify import"
 topic: admin.clockify
-version: 3
+version: 4
 keywords:
     - Clockify
     - import time entries
@@ -26,18 +26,18 @@ related:
     - admin.organization-settings
 ---
 
-The **Clockify import** page brings time entries from Clockify into WorkDiary
-– as an uploaded detailed report (CSV) or directly through the Clockify API.
-If you wish, it also transfers times recorded in WorkDiary to Clockify, such
-as remote support sessions, and sends corrections to imported times back. You
-find the page in the system menu (the **System** gear in the header) under
-**Plugins** → **Clockify import** once the plugin is active.
+The **Clockify import** page brings time entries from Clockify into WorkDiary –
+as an uploaded detailed report (CSV) or directly through the Clockify API. If
+you wish, it also transfers times recorded in WorkDiary to Clockify, such as
+remote support sessions, and sends corrections to imported times back. You find
+the page under **Settings** (the gear in the header) in the group **Plugins** →
+**Clockify import** once the plugin is active.
 
 ## Prerequisites
 
-- The plugin is activated for your organization: **System** → **Plugins** →
-  **Plugins**, then **Activate** on the Clockify entry. Activation and
-  settings apply to the current organization only.
+- The plugin is activated for your organization: **Settings** → **Plugins** →
+  **Plugins**, then **Activate** on the Clockify entry. Activation and settings
+  apply to the current organization only.
 - The page and the settings are open to administrators. The **Mapping
   Inbox**, where you resolve open cases, is also open to accounting.
 - For the CSV route, a detailed report from Clockify is all you need.

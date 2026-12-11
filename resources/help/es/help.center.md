@@ -1,7 +1,7 @@
 ---
 title: "Centro de ayuda"
 topic: help.center
-version: 2
+version: 3
 keywords:
     - ayuda
     - manual
@@ -22,9 +22,10 @@ related:
     - search.overview
 ---
 
-El centro de ayuda es la ayuda detallada de WorkDiary. A diferencia de la
-ayuda contextual del borde derecho, no solo explica la página abierta:
-permite buscar en todos los temas de ayuda y explorarlos por áreas.
+El centro de ayuda es la ayuda detallada de WorkDiary. A diferencia de la ayuda
+contextual, que se abre con el signo de interrogación de la cabecera o con `F1`,
+no solo explica la página abierta: permite buscar en todos los temas de ayuda y
+explorarlos por áreas.
 
 Con el campo de búsqueda encuentra artículos por título, palabra clave o
 contenido. Las áreas temáticas agrupan artículos relacionados: desde los
@@ -42,7 +43,7 @@ directamente aquí. «Abrir la ayuda detallada» lleva a la página del tema
 mostrado en ese momento.
 
 «Vistos recientemente» en la vista general muestra los temas que abrió por
-última vez en el centro de ayuda o en la ayuda lateral. La lista se guarda
-solo en su navegador. Las páginas de error enlazan mediante «¿Qué
-significa esto?» directamente con la sección correspondiente de la ayuda
-sobre mensajes de error.
+última vez en el centro de ayuda o en la ayuda contextual. La lista se guarda
+solo en su navegador. Las páginas de error enlazan mediante «¿Qué significa
+esto?» directamente con la sección correspondiente de la ayuda sobre mensajes de
+error.

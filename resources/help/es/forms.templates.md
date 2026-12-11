@@ -1,7 +1,7 @@
 ---
 title: "Gestionar plantillas de formularios"
 topic: forms.templates
-version: 4
+version: 5
 keywords:
     - crear formulario
     - editor de formularios
@@ -27,10 +27,10 @@ related:
     - glossary.core
 ---
 
-Las plantillas de formulario definen listas de control y registros sin
-código, mediante la definición de campos. Las encontrará en **Sistema** →
-**Reglas y procesos** → **Plantillas de formulario** o mediante el botón
-**Plantillas de formulario** de la vista general **Formularios**.
+Las plantillas de formulario definen listas de control y registros sin código,
+mediante la definición de campos. Las encontrará en **Ajustes** → **Reglas y
+procesos** → **Plantillas de formulario** o mediante el botón **Plantillas de
+formulario** de la vista general **Formularios**.
 
 Proceso habitual:
 

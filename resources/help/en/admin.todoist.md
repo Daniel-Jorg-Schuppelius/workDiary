@@ -1,7 +1,7 @@
 ---
 title: "Todoist connection"
 topic: admin.todoist
-version: 3
+version: 4
 keywords:
     - Todoist
     - sync tasks
@@ -25,15 +25,14 @@ related:
 ---
 
 The **Todoist** page synchronises tasks between WorkDiary and Todoist. Only
-Todoist projects that you explicitly map to a WorkDiary project or to the
-global kanban are synchronised; conflicts go to the integration inbox, and
-nothing is overwritten or deleted silently. You find the page in the system
-menu (the **System** gear in the header) under **Plugins** → **Todoist** once
-the plugin is active.
+Todoist projects that you explicitly map to a WorkDiary project or to the global
+kanban are synchronised; conflicts go to the integration inbox, and nothing is
+overwritten or deleted silently. You find the page under **Settings** (the gear
+in the header) in the group **Plugins** → **Todoist** once the plugin is active.
 
 ## Prerequisites
 
-- The plugin is activated for your organization: **System** → **Plugins** →
+- The plugin is activated for your organization: **Settings** → **Plugins** →
   **Plugins**, then **Activate** on the Todoist entry.
 - The page is open to administrators.
 - A registered Todoist app is required. Either the operator of your

@@ -1,7 +1,7 @@
 ---
 title: "Checklist di onboarding"
 topic: onboarding.checklist
-version: 3
+version: 4
 keywords:
     - configurazione iniziale
     - procedura guidata
@@ -46,6 +46,7 @@ protocollo** e **Heartbeat di backup** (un backup riuscito nelle ultime
 I passaggi consigliati possono essere tralasciati con un **Motivo
 dell'omissione** e **Salta**; il motivo viene archiviato nel **Registro
 di audit** e mostrato accanto al passaggio. Con **Nascondi widget**
-nasconde il widget sulla dashboard per l’intera organizzazione; in
-seguito non compare più e la lista di controllo non ha una propria voce
-di menu.
+nasconde il widget sulla dashboard per l’intera organizzazione; scompare
+anche da solo non appena tutti i passaggi obbligatori sono completati. La
+lista di controllo resta raggiungibile in **Impostazioni** (ingranaggio
+nell’intestazione), gruppo **Organizzazione**, voce **Onboarding**.

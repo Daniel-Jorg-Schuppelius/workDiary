@@ -1,7 +1,7 @@
 ---
 title: "Desideri sull’app"
 topic: wishes.overview
-version: 1
+version: 2
 keywords:
     - desiderio
     - proposta di miglioramento
@@ -16,10 +16,11 @@ related:
     - admin.wishes
 ---
 
-Con la **lampadina** nella barra in alto esprime un **desiderio**, segnala un
-**errore** o pone una **domanda** sull’app. La finestra di dialogo allega la
-pagina in cui si trova, così è chiaro di cosa si tratta. Lo stesso pulsante
-apre l’elenco **Desideri sull’app** della sua organizzazione.
+Con **Desiderio sull’app** nel menu utente (clic sul Suo nome nell’intestazione)
+esprime un **desiderio**, segnala un **errore** o pone una **domanda** sull’app.
+La finestra di dialogo allega la pagina in cui si trova, così è chiaro di cosa
+si tratta. La stessa voce apre l’elenco **Desideri sull’app** della sua
+organizzazione.
 
 ## Votare e risposta
 

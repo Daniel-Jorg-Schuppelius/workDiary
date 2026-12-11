@@ -1,7 +1,7 @@
 ---
 title: "Prozedur-Designer"
 topic: procedures.designer
-version: 4
+version: 5
 keywords:
     - Arbeitsanweisung
     - Checkliste erstellen
@@ -20,8 +20,8 @@ related:
 ---
 
 Im **Prozedur-Designer** legen Sie verbindliche Abläufe (Arbeitsanweisungen,
-Checklisten) an, die später auf Aufträgen ausgeführt werden. Die Vorlagen
-finden Sie unter **System** → **Regeln & Prozesse** → **Prozedurvorlagen**;
+Checklisten) an, die später auf Aufträgen ausgeführt werden. Die Vorlagen finden
+Sie unter **Einstellungen** → **Regeln & Prozesse** → **Prozedurvorlagen**;
 **Bearbeiten** öffnet den Designer einer Vorlage.
 
 ## Vorlage und Versionen

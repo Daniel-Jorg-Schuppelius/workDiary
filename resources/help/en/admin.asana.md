@@ -1,7 +1,7 @@
 ---
 title: "Asana task import"
 topic: admin.asana
-version: 1
+version: 2
 keywords:
     - Asana
     - import tasks
@@ -22,13 +22,13 @@ related:
 
 The **Asana** page imports tasks of selected Asana projects into your WorkDiary
 projects. You book time on the work planned in Asana and bill it as usual. The
-import only reads: WorkDiary writes nothing to Asana. You find the page in the
-system menu (the **System** gear) under **Plugins** → **Asana** once the plugin
-is active.
+import only reads: WorkDiary writes nothing to Asana. You find the page under
+**Settings** (the gear in the header) in the group **Plugins** → **Asana** once
+the plugin is active.
 
 ## Prerequisites
 
-- The plugin is activated for your organization: **System** → **Plugins** →
+- The plugin is activated for your organization: **Settings** → **Plugins** →
   **Plugins**, then **Activate** on the Asana entry.
 - The Kanban module is licensed; the page is open to administrators.
 - The operator of your installation has set up the publisher’s Asana app. If it

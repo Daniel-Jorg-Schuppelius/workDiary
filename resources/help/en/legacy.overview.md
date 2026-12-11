@@ -1,7 +1,7 @@
 ---
 title: "Legacy system"
 topic: legacy.overview
-version: 11
+version: 12
 keywords:
     - classic view
     - old system
@@ -52,9 +52,9 @@ data from the legacy system.
 
 ## Office and Employee
 
-In **Legacy mode** – switchable under **Settings** in the header if you have
-access to both areas – the main navigation shows **Week view**, **Work list**
-and **Office**.
+In **Legacy mode** – switchable in the user menu (click your name in the header)
+if you have access to both areas – the main navigation shows **Week view**,
+**Work list** and **Office**.
 
 **Office** is the situation overview of the legacy system:
 
@@ -76,9 +76,9 @@ account in the legacy system; only legacy administrators create entries for
 other persons. Archiving, emergency and on-call duty are maintained by legacy
 administrators and platform operations.
 
-**Employees** is in the administration menu (the **Administration** icon in the
-header) under **Personnel** and lists the users of the legacy system with
-**Name** and **Email**:
+In legacy mode you reach **Employees** via the icon of the same name in the
+header; the page lists the users of the legacy system with **Name** and
+**Email**:
 
 - **New employee** creates a person with **Name**, **Email** and
   **Password**; when editing, the password stays unchanged if the field is left
@@ -114,9 +114,9 @@ customers placed in the customer portal of the legacy system:
   **Archived** dated before a cut-off day there. Customers no longer see them
   afterwards.
 
-**Portal customers** in the management menu maintains the customer accounts
-with **Company**, **Username** and **Password** (4 to 10 characters). Customers
-with open orders cannot be deleted.
+**Portal customers** (also an icon in the header) maintains the customer
+accounts with **Company**, **Username** and **Password** (4 to 10 characters).
+Customers with open orders cannot be deleted.
 
 The sign-in address for your customers is shown at the top of the **Portal
 customers** page; **Copy** puts it on the clipboard.

@@ -85,6 +85,25 @@ return [
     'title' => [
         'index' => 'Funktionsumfang',
     ],
+    'area' => [
+        'subtitle' => 'Alle Seiten dieser Gruppe im Bereich „:section“.',
+    ],
+    'settings' => [
+        'title' => 'Einstellungen',
+        'subtitle' => 'Verwaltung, Stammdaten und System der Organisation an einem Ort.',
+        'search' => 'Einstellung suchen …',
+        'outline' => 'Gliederung der Einstellungen',
+        'empty' => 'Keine Einstellung passt zur Suche.',
+        'more' => 'Weitere',
+        'related' => 'Stammdaten: :name',
+    ],
+    'bell' => [
+        'work_queue' => 'Arbeitsvorrat öffnen',
+    ],
+    'create' => [
+        'entry' => 'Neu: :name',
+        'recent' => 'Zuletzt genutzt',
+    ],
     'nav' => [
         'customize' => 'Menü anpassen',
         'functions' => 'Alle Funktionen',

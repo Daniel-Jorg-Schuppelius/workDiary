@@ -1,7 +1,7 @@
 ---
 title: "Atajos de teclado"
 topic: account.shortcuts
-version: 2
+version: 3
 keywords:
     - teclas rápidas
     - atajos
@@ -35,7 +35,8 @@ Atajos globales:
   y ábralo con `↵`.
 - `Esc` cierra la búsqueda o el diálogo abierto.
 - `?` muestra el resumen de todos los atajos.
-- `F1` abre la ayuda contextual de la página actual (barra de ayuda derecha).
+- `F1` abre la ayuda contextual de la página actual (igual que el signo de
+  interrogación de la cabecera).
 
 Los atajos de navegación son secuencias cortas de teclas: primero `g` (por
 «ir a») y, en el plazo de un segundo, la tecla de destino.

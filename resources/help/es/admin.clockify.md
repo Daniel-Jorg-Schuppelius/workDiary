@@ -1,7 +1,7 @@
 ---
 title: "Importación de Clockify"
 topic: admin.clockify
-version: 3
+version: 4
 keywords:
     - Clockify
     - importar tiempos
@@ -27,16 +27,16 @@ related:
 ---
 
 La página **Importación de Clockify** trae a WorkDiary los registros de tiempo
-de Clockify, ya sea como informe detallado (CSV) subido o directamente a
-través de la API de Clockify. Si lo desea, también transfiere a Clockify los
-tiempos registrados en WorkDiary, por ejemplo sesiones de asistencia remota, y
-devuelve las correcciones de los tiempos importados. Encontrará la página en
-el menú del sistema (el engranaje **Sistema** en la cabecera) en **Plugins** →
-**Importación de Clockify**, en cuanto el plugin esté activo.
+de Clockify, ya sea como informe detallado (CSV) subido o directamente a través
+de la API de Clockify. Si lo desea, también transfiere a Clockify los tiempos
+registrados en WorkDiary, por ejemplo sesiones de asistencia remota, y devuelve
+las correcciones de los tiempos importados. Encontrará la página en **Ajustes**
+(el engranaje de la cabecera), en el grupo **Plugins** → **Importación de
+Clockify**, en cuanto el plugin esté activo.
 
 ## Requisitos
 
-- El plugin está activado para su organización: **Sistema** → **Plugins** →
+- El plugin está activado para su organización: **Ajustes** → **Plugins** →
   **Plugins** y luego **Activar** en la entrada Clockify. La activación y los
   ajustes solo valen para la organización actual.
 - La página y los ajustes están reservados a los administradores. La

@@ -1,7 +1,7 @@
 ---
 title: "Importación de pedidos de Shopware"
 topic: admin.shopware
-version: 1
+version: 2
 keywords:
     - Shopware
     - Shopware 6
@@ -21,12 +21,12 @@ related:
     - admin.scheduler
 ---
 
-La página **Shopware** lee los pedidos de su tienda Shopware 6 y los muestra
-en WorkDiary: número, fecha, comprador, estado e importe. Los compradores se
+La página **Shopware** lee los pedidos de su tienda Shopware 6 y los muestra en
+WorkDiary: número, fecha, comprador, estado e importe. Los compradores se
 asignan a clientes existentes, de modo que sus pedidos también aparecen en el
-cliente. WorkDiary no escribe nada en la tienda. Encontrará la página en el menú
-del sistema (el engranaje **Sistema**) en **Plugins** → **Shopware**, en
-cuanto el plugin esté activo.
+cliente. WorkDiary no escribe nada en la tienda. Encontrará la página en
+**Ajustes** (el engranaje de la cabecera), en el grupo **Plugins** →
+**Shopware**, en cuanto el plugin esté activo.
 
 ## Configurar el acceso
 

@@ -1,7 +1,7 @@
 ---
 title: "Gérer les modèles de formulaires"
 topic: forms.templates
-version: 4
+version: 5
 keywords:
     - créer un formulaire
     - éditeur de formulaires
@@ -27,10 +27,10 @@ related:
     - glossary.core
 ---
 
-Les modèles de formulaire définissent des check-lists et des saisies sans
-code – par définition de champs. Vous les trouvez sous **Système** →
-**Règles et processus** → **Modèles de formulaire** ou via le bouton
-**Modèles de formulaire** dans la vue d’ensemble **Formulaires**.
+Les modèles de formulaire définissent des check-lists et des saisies sans code –
+par définition de champs. Vous les trouvez sous **Paramètres** → **Règles et
+processus** → **Modèles de formulaire** ou via le bouton **Modèles de
+formulaire** dans la vue d’ensemble **Formulaires**.
 
 Déroulement type :
 

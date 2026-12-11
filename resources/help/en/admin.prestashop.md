@@ -1,7 +1,7 @@
 ---
 title: "PrestaShop order import"
 topic: admin.prestashop
-version: 1
+version: 2
 keywords:
     - PrestaShop
     - shop
@@ -20,11 +20,11 @@ related:
     - admin.scheduler
 ---
 
-The **PrestaShop** page reads the orders of your PrestaShop shop and shows
-them in WorkDiary: number, date, buyer, status and amount. Buyers are assigned
-to existing customers, so their orders also appear on the customer. WorkDiary
-writes nothing to the shop. You find the page in the system menu (gear
-**System**) under **Plugins** → **PrestaShop** once the plugin is active.
+The **PrestaShop** page reads the orders of your PrestaShop shop and shows them
+in WorkDiary: number, date, buyer, status and amount. Buyers are assigned to
+existing customers, so their orders also appear on the customer. WorkDiary
+writes nothing to the shop. You find the page under **Settings** (the gear in
+the header) in the group **Plugins** → **PrestaShop** once the plugin is active.
 
 ## Set up access
 

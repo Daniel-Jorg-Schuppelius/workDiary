@@ -1,7 +1,7 @@
 ---
 title: "Importación de tareas de Jira"
 topic: admin.jira
-version: 2
+version: 3
 keywords:
     - Jira
     - Jira Cloud
@@ -22,16 +22,16 @@ related:
     - admin.scheduler
 ---
 
-La página **Jira** importa incidencias de proyectos de Jira Cloud
-seleccionados como tareas en sus proyectos de WorkDiary. Así registra tiempos
-sobre el trabajo planificado en Jira y lo factura como siempre. La importación
-solo lee: WorkDiary no escribe nada en Jira. Encontrará la página en el menú
-del sistema (el engranaje **Sistema**) en **Plugins** → **Jira**, en cuanto el
+La página **Jira** importa incidencias de proyectos de Jira Cloud seleccionados
+como tareas en sus proyectos de WorkDiary. Así registra tiempos sobre el trabajo
+planificado en Jira y lo factura como siempre. La importación solo lee:
+WorkDiary no escribe nada en Jira. Encontrará la página en **Ajustes** (el
+engranaje de la cabecera), en el grupo **Plugins** → **Jira**, en cuanto el
 plugin esté activo.
 
 ## Requisitos
 
-- El plugin está activado para su organización: **Sistema** → **Plugins** →
+- El plugin está activado para su organización: **Ajustes** → **Plugins** →
   **Plugins** y luego **Activar** en la entrada Jira.
 - El módulo Kanban tiene licencia; la página está abierta a los
   administradores.

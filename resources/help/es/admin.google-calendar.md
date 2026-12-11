@@ -1,7 +1,7 @@
 ---
 title: "Conectar Google Calendar"
 topic: admin.google-calendar
-version: 3
+version: 4
 keywords:
     - Google Calendar
     - calendario de Google
@@ -36,8 +36,8 @@ externos como propuestas para revisar.
 ## Requisitos previos
 
 - El plugin **Google Calendar** está activado en **Plugins**. A continuación
-  aparece la entrada **Google Calendar** en el menú del sistema (icono de
-  engranaje **Sistema**), dentro del grupo **Plugins**.
+  aparece la entrada **Google Calendar** en **Ajustes** (el engranaje de la
+  cabecera), dentro del grupo **Plugins**.
 - Existe un cliente OAuth en Google Cloud Console. O bien el operador ha
   guardado uno para toda la instalación, o bien su organización usa uno propio:
   en **Plugins**, abra el diálogo **Configurar** de **Google Calendar** e

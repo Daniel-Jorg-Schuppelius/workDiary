@@ -56,6 +56,10 @@
     $hasSlot = trim($slot) !== '';
     $hasTitleRow = $title || $badge || isset($badges);
     $hasHead = $backUrl !== null || $hasTitleRow || $subtitle || $hasSlot;
+    // Stammdaten der Liste stehen im ⋯-Menü statt in einem Kopfmenü (Phase 200).
+    $relatedSettings = auth()->user() instanceof \App\Models\Platform\User
+        ? app(\App\Services\Navigation\SettingsDirectory::class)->relatedTo(request()->route()?->getName(), auth()->user())
+        : [];
 @endphp
 
 <div {{ $attributes->class([
@@ -99,9 +103,13 @@
         </div>
     @endif
 
-    @isset($actions)
+    @if (isset($actions) || $relatedSettings !== [])
         <div class="ms-auto flex min-w-0 flex-wrap items-center gap-2 max-md:basis-full md:justify-end" data-toolbar-actions>
-            {{ $actions }}
+            {{ $actions ?? '' }}
+            @foreach ($relatedSettings as $relatedSetting)
+                <x-button :href="route($relatedSetting['route'], $relatedSetting['route_params'] ?? [])" tone="ghost" size="sm"
+                          :icon="$relatedSetting['icon'] ?? 'tune'" placement="menu">{{ __('scope.settings.related', ['name' => $relatedSetting['label']]) }}</x-button>
+            @endforeach
             {{-- max-md:ms-auto: in der vollbreiten Aktionszeile ans Ende, sonst klappt das
                  rechtsbündige Menü hinter einer kurzen Aktion links aus dem Bild. --}}
             <details class="dropdown dropdown-end max-md:ms-auto" data-toolbar-more data-menu hidden>
@@ -113,5 +121,5 @@
                 </div>
             </details>
         </div>
-    @endisset
+    @endif
 </div>

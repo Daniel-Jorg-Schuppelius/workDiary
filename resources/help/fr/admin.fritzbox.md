@@ -1,7 +1,7 @@
 ---
 title: "Importer la liste d'appels FRITZ!Box"
 topic: admin.fritzbox
-version: 3
+version: 4
 keywords:
     - FRITZ!Box
     - liste d'appels
@@ -42,8 +42,8 @@ par e-mail. Aucun identifiant de la box n'est nécessaire.
 ## Prérequis
 
 - Le plugin **Liste d'appels FRITZ!Box** est activé sous **Plugins**. L'entrée
-  **Import FRITZ!Box** apparaît ensuite dans le menu système (icône
-  d'engrenage **Système**), dans le groupe **Plugins**.
+  **Import FRITZ!Box** apparaît ensuite sous **Paramètres** (la roue dentée dans
+  l’en-tête), dans le groupe **Plugins**.
 - Les numéros de téléphone de vos clients et clients finaux figurent dans
   leurs données de base (téléphone ou mobile). C'est ainsi que WorkDiary
   reconnaît l'appelant.

@@ -1,7 +1,7 @@
 ---
 title: "Shopware-Bestellimport"
 topic: admin.shopware
-version: 1
+version: 2
 keywords:
     - Shopware
     - Shopware 6
@@ -21,12 +21,12 @@ related:
     - admin.scheduler
 ---
 
-Die Seite **Shopware** liest die Bestellungen Ihres Shopware-6-Shops und
-zeigt sie in WorkDiary: Nummer, Datum, Käufer, Status und Betrag. Käufer werden
+Die Seite **Shopware** liest die Bestellungen Ihres Shopware-6-Shops und zeigt
+sie in WorkDiary: Nummer, Datum, Käufer, Status und Betrag. Käufer werden
 vorhandenen Kunden zugeordnet, sodass deren Bestellungen auch am Kunden
-erscheinen. In den Shop schreibt WorkDiary nichts. Sie finden die Seite im
-Systemmenü (Zahnrad **System**) unter **Plugins** → **Shopware**, sobald das
-Plugin aktiv ist.
+erscheinen. In den Shop schreibt WorkDiary nichts. Sie finden die Seite unter
+**Einstellungen** (Zahnrad in der Kopfzeile) in der Gruppe **Plugins** →
+**Shopware**, sobald das Plugin aktiv ist.
 
 ## Zugang einrichten
 

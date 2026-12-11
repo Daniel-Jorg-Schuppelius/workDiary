@@ -1,7 +1,7 @@
 ---
 title: "Designer di procedure"
 topic: procedures.designer
-version: 4
+version: 5
 keywords:
     - istruzione operativa
     - creare checklist
@@ -18,10 +18,10 @@ related:
     - procedures.run
 ---
 
-Nel **Designer di procedure** Lei crea procedure vincolanti (istruzioni
-di lavoro, checklist) che vengono poi eseguite sulle commesse. I modelli
-si trovano in **Sistema** → **Regole e processi** → **Modelli di
-procedura**; **Modifica** apre il designer di un modello.
+Nel **Designer di procedure** Lei crea procedure vincolanti (istruzioni di
+lavoro, checklist) che vengono poi eseguite sulle commesse. I modelli si trovano
+in **Impostazioni** → **Regole e processi** → **Modelli di procedura**;
+**Modifica** apre il designer di un modello.
 
 ## Modello e versioni
 

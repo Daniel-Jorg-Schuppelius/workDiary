@@ -1,7 +1,7 @@
 ---
 title: "Profil & compte"
 topic: account.profile
-version: 4
+version: 5
 keywords:
     - paramètres
     - changer le mot de passe
@@ -37,8 +37,9 @@ d'accès peut être régénéré ou révoqué à tout moment.
 Seules les pages que vous pouvez ouvrir sont proposées. Sans choix personnel,
 la page d'accueil définie par votre organisation pour votre rôle s'applique.
 
-Le plus rapide pour passer en mode sombre est **Paramètres** dans
-l'en-tête. Les détails figurent dans la rubrique **Interface et affichage**.
+Le plus rapide pour passer en mode sombre est **Jeu de couleurs** dans le menu
+utilisateur (clic sur votre nom dans l'en-tête). Les détails figurent dans la
+rubrique **Interface et affichage**.
 
 ## Signature e-mail
 

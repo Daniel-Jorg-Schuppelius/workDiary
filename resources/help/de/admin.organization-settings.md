@@ -1,7 +1,7 @@
 ---
 title: "Organisation und Einstellungen"
 topic: admin.organization-settings
-version: 11
+version: 12
 keywords:
     - Firmeneinstellungen
     - Mandanteneinstellungen
@@ -34,12 +34,12 @@ related:
 
 Im Dialog **Organisation bearbeiten** pflegen Sie die Stammdaten Ihrer
 Organisation und alle Einstellungen, die für ihre Mitglieder gelten:
-Arbeitszeitregeln und Genehmigungsstufen, Vorgaben für Rechnungen und
-Mahnungen, Karten- und Wetterdienste, die Feiertagsregion und den
-Wartungsmodus. Sie öffnen ihn im Systemmenü (Zahnrad-Symbol **System** in der
-Kopfzeile) unter **Organisation** → **Organisation**. Der Eintrag steht
-Administratoren zur Verfügung und öffnet immer die eigene Organisation; der
-Plattformbetrieb erreicht denselben Dialog über die Liste **Organisationen**.
+Arbeitszeitregeln und Genehmigungsstufen, Vorgaben für Rechnungen und Mahnungen,
+Karten- und Wetterdienste, die Feiertagsregion und den Wartungsmodus. Sie öffnen
+ihn unter **Einstellungen** (Zahnrad in der Kopfzeile) in der Gruppe
+**Organisation** → **Organisation**. Der Eintrag steht Administratoren zur
+Verfügung und öffnet immer die eigene Organisation; der Plattformbetrieb
+erreicht denselben Dialog über die Liste **Organisationen**.
 
 ## So wirken die Einstellungen
 

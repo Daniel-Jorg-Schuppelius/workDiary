@@ -1,7 +1,7 @@
 ---
 title: "WooCommerce order import"
 topic: admin.woocommerce
-version: 1
+version: 2
 keywords:
     - WooCommerce
     - WordPress
@@ -24,8 +24,9 @@ related:
 The **WooCommerce** page reads the orders of your WooCommerce shop and shows
 them in WorkDiary: number, date, buyer, status and amount. Buyers are assigned
 to existing customers, so their orders also appear on the customer. WorkDiary
-writes nothing to the shop. You find the page in the system menu (gear
-**System**) under **Plugins** → **WooCommerce** once the plugin is active.
+writes nothing to the shop. You find the page under **Settings** (the gear in
+the header) in the group **Plugins** → **WooCommerce** once the plugin is
+active.
 
 ## Set up access
 

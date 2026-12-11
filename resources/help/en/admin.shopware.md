@@ -1,7 +1,7 @@
 ---
 title: "Shopware order import"
 topic: admin.shopware
-version: 1
+version: 2
 keywords:
     - Shopware
     - Shopware 6
@@ -21,11 +21,11 @@ related:
     - admin.scheduler
 ---
 
-The **Shopware** page reads the orders of your Shopware 6 shop and shows
-them in WorkDiary: number, date, buyer, status and amount. Buyers are assigned
-to existing customers, so their orders also appear on the customer. WorkDiary
-writes nothing to the shop. You find the page in the system menu (gear
-**System**) under **Plugins** → **Shopware** once the plugin is active.
+The **Shopware** page reads the orders of your Shopware 6 shop and shows them in
+WorkDiary: number, date, buyer, status and amount. Buyers are assigned to
+existing customers, so their orders also appear on the customer. WorkDiary
+writes nothing to the shop. You find the page under **Settings** (the gear in
+the header) in the group **Plugins** → **Shopware** once the plugin is active.
 
 ## Set up access
 

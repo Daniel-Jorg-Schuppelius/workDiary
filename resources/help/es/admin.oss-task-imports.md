@@ -1,7 +1,7 @@
 ---
 title: "Importaciones de tareas desde herramientas de código abierto"
 topic: admin.oss-task-imports
-version: 2
+version: 3
 keywords:
     - Vikunja
     - Kanboard
@@ -29,11 +29,11 @@ Siete plugins incorporan elementos de herramientas de código abierto muy
 extendidas como tareas en proyectos de WorkDiary: **Vikunja**, **Kanboard**,
 **Plane**, **Taiga** y **Leantime** para la planificación de proyectos,
 **FreeScout** y **GLPI** para soporte y tickets. Así registra tiempo sobre el
-trabajo que se planifica o se solicita allí. Cada importación solo lee: WorkDiary
-no escribe nada en el sistema de origen. Encontrará las páginas en el menú del
-sistema (el engranaje **Sistema**) en **Plugins**, en cuanto el plugin
-correspondiente esté activo. Los siete funcionan igual; este texto indica las
-diferencias de cada sistema.
+trabajo que se planifica o se solicita allí. Cada importación solo lee:
+WorkDiary no escribe nada en el sistema de origen. Encontrará las páginas en
+**Ajustes** (el engranaje de la cabecera), en el grupo **Plugins**, en cuanto el
+plugin correspondiente esté activo. Los siete funcionan igual; este texto indica
+las diferencias de cada sistema.
 
 ## Configurar el acceso
 

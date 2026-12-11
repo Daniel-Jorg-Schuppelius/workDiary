@@ -1,7 +1,7 @@
 ---
 title: "Altsystem (Legacy)"
 topic: legacy.overview
-version: 11
+version: 12
 keywords:
     - Klassische Ansicht
     - altes System
@@ -54,9 +54,9 @@ es zudem ein Migrations-Dashboard, um Daten aus dem Altsystem zu
 
 ## Zentrale und Mitarbeiter
 
-Im **Legacy-Modus** – umschaltbar unter **Einstellungen** in der Kopfzeile,
-sofern Sie Zugang zu beiden Bereichen haben – zeigt die Hauptnavigation
-**Wochenansicht**, **Arbeitsliste** und **Zentrale**.
+Im **Legacy-Modus** – umschaltbar im Benutzermenü (Klick auf Ihren Namen in der
+Kopfzeile), sofern Sie Zugang zu beiden Bereichen haben – zeigt die
+Hauptnavigation **Wochenansicht**, **Arbeitsliste** und **Zentrale**.
 
 **Zentrale** ist das Lagebild des Altsystems:
 
@@ -79,9 +79,9 @@ des Altsystems verknüpft ist; Einträge für andere Personen legen nur
 Altsystem-Administratoren an. Archivierung, Notdienst und Bereitschaft pflegen
 Altsystem-Administratoren und der Plattformbetrieb.
 
-**Mitarbeiter** steht im Verwaltungsmenü (Symbol **Verwaltung** in der
-Kopfzeile) unter **Personal** und listet die Benutzer des Altsystems mit
-**Name** und **E-Mail**:
+**Mitarbeiter** erreichen Sie im Legacy-Modus über das gleichnamige Symbol in
+der Kopfzeile; die Seite listet die Benutzer des Altsystems mit **Name** und
+**E-Mail**:
 
 - **Neuer Mitarbeiter** legt eine Person mit **Name**, **E-Mail** und
   **Passwort** an; beim Bearbeiten bleibt das Passwort unverändert, wenn das
@@ -119,9 +119,9 @@ die Kunden im Kundenportal des Altsystems erteilt haben:
   dem Status **Archiviert** vor einem Stichtag dorthin. Kunden sehen sie danach
   nicht mehr.
 
-**Portalkunden** im Verwaltungsmenü verwaltet die Zugänge der Kunden mit
-**Firma**, **Benutzername** und **Passwort** (4 bis 10 Zeichen). Kunden mit
-laufenden Aufträgen lassen sich nicht löschen.
+**Portalkunden** (ebenfalls ein Symbol in der Kopfzeile) verwaltet die Zugänge
+der Kunden mit **Firma**, **Benutzername** und **Passwort** (4 bis 10 Zeichen).
+Kunden mit laufenden Aufträgen lassen sich nicht löschen.
 
 Die Anmeldeadresse für die Kunden steht oben auf der Seite **Portalkunden**;
 **Kopieren** übernimmt sie in die Zwischenablage.

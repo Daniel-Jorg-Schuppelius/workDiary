@@ -1,7 +1,7 @@
 ---
 title: "Interfaccia e visualizzazione"
 topic: navigation.interface
-version: 1
+version: 2
 keywords:
     - modalità scura
     - dark mode
@@ -24,60 +24,84 @@ related:
     - help.center
 ---
 
-L'interfaccia è composta dall'intestazione in alto, dalla barra laterale a
-sinistra e dalla guida sul bordo destro. Questo articolo indica dove si trovano
-le impostazioni e le funzioni.
+L'interfaccia è composta dall'intestazione in alto e dalla barra laterale a
+sinistra. Questo articolo indica dove si trovano le impostazioni e le funzioni.
 
 ## Schema colori: chiaro o scuro {#farbschema}
 
-La modalità scura si attiva nell'intestazione: clicchi su **Impostazioni**
-(l'icona con i cursori) e poi su **Cambia** accanto a **Schema colori**. Un
-altro clic torna alla modalità chiara. La scelta viene salvata nel Suo profilo
-e vale su tutti i dispositivi.
+La modalità scura si attiva nel menu utente: clicchi sul Suo nome
+nell'intestazione e poi su **Cambia** accanto a **Schema colori**. Un altro
+clic torna alla modalità chiara. La scelta viene salvata nel Suo profilo e
+vale su tutti i dispositivi.
 
 Con la ricerca è più rapido: prema `Ctrl` + `K` (su Mac `⌘` + `K`), digiti
 «scuro» o «dark mode» e scelga **Cambia schema colori**.
 
 Nel profilo (menu utente → **Modifica profilo** → **Tema**) può invece scegliere
 un tema preciso oppure **Automatico – segue il sistema**: la visualizzazione
-segue allora l'impostazione del Suo sistema operativo. Il pulsante
-nell'intestazione sostituisce un tema scelto nel profilo con il tema chiaro o
-scuro predefinito della Sua organizzazione. L'amministrazione definisce questi
+segue allora l'impostazione del Suo sistema operativo. Il pulsante nel menu
+utente sostituisce un tema scelto nel profilo con il tema chiaro o scuro
+predefinito della Sua organizzazione. L'amministrazione definisce questi
 colori in **Temi**.
 
 ## Lingua {#sprache}
 
-Anche la lingua dell'interfaccia si cambia in **Impostazioni** nell'intestazione
-oppure nel profilo. Sono disponibili tedesco, inglese, francese, italiano e
-spagnolo.
+Anche la lingua dell'interfaccia si cambia nel menu utente, alla voce
+**Lingua**, oppure nel profilo. Sono disponibili tedesco, inglese, francese,
+italiano e spagnolo.
 
 ## L'intestazione {#kopfzeile}
 
-- **Ricerca** (lente, `Ctrl`/`⌘` + `K`): trova pagine, argomenti della guida e
-  azioni come il cambio dello schema colori, oltre a dati come clienti,
-  progetti e attività.
 - **Orologio marcatempo** e **cronometro in corso**: timbrare l'entrata, timbrare
   l'uscita e fermare direttamente dall'intestazione, se utilizza queste
   funzioni.
+- **Aiuto** (punto interrogativo, `F1`): apre l'aiuto della pagina corrente su
+  schermi di qualsiasi dimensione. Una barra sempre visibile sul bordo destro
+  esiste solo se la Sua organizzazione ha configurato le novità.
 - **Chat**: compare se la Sua organizzazione usa la chat.
-- **Segnalibro**: le pagine salvate; qui può anche salvare la pagina attuale.
-- **Notifiche** e **Promemoria**: gli ultimi messaggi e i promemoria in
-  scadenza, con contatore.
-- **Impostazioni** (cursori): schema colori e lingua e, a seconda dei permessi,
-  il cambio dell'organizzazione attiva.
+- **Periodo** (al centro): compare solo nelle pagine il cui contenuto
+  dipende dal periodo, per esempio elenchi e report. La scelta vale per
+  tutte queste pagine.
+- **Ricerca** (campo **Cerca …**, `Ctrl`/`⌘` + `K`): trova pagine, argomenti
+  della guida e azioni come il cambio dello schema colori, oltre a dati come
+  clienti, progetti e attività. Propone anche di creare voci, per esempio
+  **Nuovo: Ordine** o **Nuovo: Cliente**.
+- **Notifiche** e **Promemoria** (campanella): un'unica campanella con
+  contatore e due schede per gli ultimi messaggi e i promemoria in scadenza.
+  In alto nel riquadro, **Apri la coda di lavoro** porta a tutto ciò che La
+  attende.
+- **Impostazioni** (ingranaggio): apre la pagina **Impostazioni** con
+  amministrazione, dati di base e sistema della Sua organizzazione. Le voci vi
+  compaiono come riquadri in gruppi come **Personale**, **Organizzazione** o
+  **Plugin**; il campo di ricerca della pagina trova una voce in base al nome.
+  L'ingranaggio compare non appena può aprire almeno una voce.
 - **Menu utente** (il Suo nome): tra l'altro profilo, modello orario di lavoro,
   abbonamento al calendario, filtri salvati, autenticazione a due fattori,
-  token API, centro assistenza e disconnessione.
-- **Aiuto** (`F1`): il punto interrogativo nell'intestazione sugli schermi
-  piccoli, la barra della guida sul bordo destro sugli schermi grandi.
+  token API, centro assistenza e disconnessione. Qui si trovano anche
+  **Segnalibro** (le pagine salvate; qui può anche salvare la pagina attuale),
+  **Desiderio sull’app**, **Schema colori**, **Lingua** e, a seconda dei
+  permessi, il cambio dell'organizzazione attiva.
+
+I dati di base si raggiungono anche dall'elenco che li utilizza: il menu **⋯**
+in alto nella pagina contiene allora una voce **Dati di base: …**, per esempio
+**Dati di base: Tipi voce** nel diario e **Dati di base: Categorie di
+spesa** nelle spese.
 
 ## La barra laterale {#seitenleiste}
 
 - **Area di lavoro** (in alto): limita la barra alle aree che Le servono;
   **Mostra tutto** annulla la selezione.
-- **Nuovo …**: crea voci come ordini, clienti o appuntamenti. Fuori dai campi
-  di inserimento, il tasto `n` crea direttamente un nuovo ordine.
+- **Nuovo …**: crea voci come ordini, clienti o appuntamenti; le voci usate di
+  recente compaiono in alto. Fuori dai campi di inserimento, il tasto `n` crea
+  direttamente un nuovo ordine.
 - Sotto seguono le aree con le loro pagine; la pagina aperta è evidenziata.
+- Le aree lunghe sono riassunte: nell'area **Vendite e fatturazione** c'è una
+  voce per gruppo (per esempio **Vendite** o **Fatturazione**). Apre una
+  pagina di area che mostra tutte le pagine del gruppo come riquadri. Quando si
+  trova su una pagina del gruppo, la barra laterale ne mostra le voci subito
+  sotto. I gruppi con una sola pagina, come **Archivio** o **Contratti**,
+  portano direttamente a quella pagina.
+- **Report** è una voce unica e apre la panoramica di tutti i report.
 - **Personalizza menu** (in basso): nasconde aree e voci solo per Lei.
 - **Comprimi** (in basso): riduce la barra alle sue icone. Sugli schermi
   piccoli la barra si apre con l'icona del menu a sinistra nell'intestazione.
@@ -86,9 +110,11 @@ spagnolo.
 
 1. Prema `Ctrl` + `K` e digiti una parola chiave. La ricerca conosce anche
    termini comuni come «modalità scura».
-2. Cerchi nel centro assistenza. Molti risultati offrono **Vai alla pagina** e
+2. Per amministrazione, dati di base e funzioni di sistema usi il campo di
+   ricerca della pagina **Impostazioni** (l'ingranaggio nell'intestazione).
+3. Cerchi nel centro assistenza. Molti risultati offrono **Vai alla pagina** e
    portano direttamente alla funzione.
-3. **Tutte le funzioni** (tramite **Personalizza menu**) elenca ogni area con
+4. **Tutte le funzioni** (tramite **Personalizza menu**) elenca ogni area con
    il suo stato, comprese quelle nascoste o non attivate.
 
 Se una funzione manca anche lì, non rientra nei Suoi permessi o nel piano della

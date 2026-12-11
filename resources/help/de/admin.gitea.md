@@ -1,7 +1,7 @@
 ---
 title: "Gitea-/Forgejo-Aufgabenimport"
 topic: admin.gitea
-version: 1
+version: 2
 keywords:
     - Gitea
     - Forgejo
@@ -22,11 +22,11 @@ related:
 ---
 
 Die Seite **Gitea/Forgejo** übernimmt Issues ausgewählter Repositories Ihrer
-selbst gehosteten Gitea- oder Forgejo-Instanz als Aufgaben in WorkDiary-Projekte.
-So buchen Sie Zeiten auf die Arbeit, die dort geplant wird. Der Import liest nur:
-in die Instanz schreibt WorkDiary nichts. Sie finden die Seite im Systemmenü
-(Zahnrad **System**) unter **Plugins** → **Gitea/Forgejo**, sobald das Plugin
-aktiv ist.
+selbst gehosteten Gitea- oder Forgejo-Instanz als Aufgaben in
+WorkDiary-Projekte. So buchen Sie Zeiten auf die Arbeit, die dort geplant wird.
+Der Import liest nur: in die Instanz schreibt WorkDiary nichts. Sie finden die
+Seite unter **Einstellungen** (Zahnrad in der Kopfzeile) in der Gruppe
+**Plugins** → **Gitea/Forgejo**, sobald das Plugin aktiv ist.
 
 ## Zugang einrichten
 

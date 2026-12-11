@@ -1,7 +1,7 @@
 ---
 title: "Lexware-Ergänzungen: Tarif, Funktionsmatrix und Übergabe"
 topic: lexware.supplements
-version: 3
+version: 4
 keywords:
     - Lexoffice
     - Lexware Office
@@ -23,7 +23,7 @@ related:
     - articles.lexoffice
 ---
 
-Im Systemmenü unter **Finanzen & Lohn → Lexware-Ergänzungen** hinterlegen Sie den gebuchten Lexware-Office-Tarif (S, M, L, XL oder „Unbekannt / Sondervertrag“) mit Quelle, Bestätigungsdatum und — bei Testzugängen — Ablaufdatum samt bestätigtem Folgetarif. Die Seite funktioniert ohne API-Verbindung.
+Unter **Einstellungen** (Zahnrad in der Kopfzeile) in der Gruppe **Finanzen & Lohn → Lexware-Ergänzungen** hinterlegen Sie den gebuchten Lexware-Office-Tarif (S, M, L, XL oder „Unbekannt / Sondervertrag“) mit Quelle, Bestätigungsdatum und — bei Testzugängen — Ablaufdatum samt bestätigtem Folgetarif. Die Seite funktioniert ohne API-Verbindung.
 
 **Funktionsmatrix:** Je Funktion sehen Sie, ob sie in Ihrem Tarif **in Lexware enthalten** ist, ob workDiary sie als **Ergänzung** anbietet oder ob sie **geplant** (Ausbau) ist. Bei unbekanntem Tarif gibt es keine sichere Aussage zu Lexware; lokale Funktionen bleiben nach ihren eigenen Voraussetzungen nutzbar. Im ersten Paket ergänzt workDiary für S Standard-/E-Rechnungen, Angebote und Mahnungen aus dem Bestand, für S/M/L die **Serienrechnungen** über Abrechnungspläne.
 
@@ -33,7 +33,7 @@ Im Systemmenü unter **Finanzen & Lohn → Lexware-Ergänzungen** hinterlegen Si
 
 **Automatische Übergabe:** Der Übergabeweg „automatisch“ setzt einen eigenen API-Schlüssel (Tarif XL) und den nachgewiesenen Übergabeweg voraus; bis dahin bleibt der manuelle Export der Regelweg. Offene Übergaben bleiben bei einem Tarifwechsel sichtbar.
 
-**Rechte:** Die Seiten sehen alle mit „Rechnungen auflisten“; das Tarifprofil ändert nur, wer „Finanzkonfiguration“ hat; Export und Bestätigung brauchen „Rechnungen exportieren“. Im Systemmenü erscheint das Tarifprofil nur mit „Finanzkonfiguration“; von der Übergabeliste aus bleibt es für alle mit „Rechnungen auflisten“ lesbar.
+**Rechte:** Die Seiten sehen alle mit „Rechnungen auflisten“; das Tarifprofil ändert nur, wer „Finanzkonfiguration“ hat; Export und Bestätigung brauchen „Rechnungen exportieren“. Unter **Einstellungen** erscheint das Tarifprofil nur mit „Finanzkonfiguration“; von der Übergabeliste aus bleibt es für alle mit „Rechnungen auflisten“ lesbar.
 
 ## Filter der Übergabeliste
 

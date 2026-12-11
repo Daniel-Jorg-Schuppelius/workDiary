@@ -62,8 +62,10 @@ class OnboardingWidget extends Widget {
 
         $data = $this->service->onboarding($user);
 
+        // Sind die Pflichtschritte erledigt, verschwindet die Kachel ohne Abschlussmeldung (Phase 200).
         return $data !== null
             && $data['checklist'] !== []
+            && ! ($data['checklist']['all_required_done'] ?? false)
             && empty($data['widget_dismissed_at']);
     }
 

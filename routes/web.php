@@ -475,6 +475,13 @@ Route::middleware('auth')->group(function () {
     Route::post('me/einstieg/ausblenden', [\App\Http\Controllers\Me\PersonalOnboardingController::class, 'dismiss'])->name('me.onboarding.dismiss');
     Route::get('me/functions', [\App\Http\Controllers\Me\FunctionCatalogController::class, 'index'])
         ->name('me.functions');
+    // Einstellungsseite statt der Kopfmenüs „Verwaltung“ und „System“ (Phase 200).
+    Route::get('einstellungen', [\App\Http\Controllers\Me\SettingsHubController::class, 'index'])
+        ->name('settings.hub');
+    // Bereichsseite einer Sidebar-Gruppe (Phase 200).
+    Route::get('bereich/{group}', [\App\Http\Controllers\Me\NavigationAreaController::class, 'show'])
+        ->where('group', '[a-z0-9-]+')
+        ->name('nav.area');
 
     // Arbeitsbereiche — schaltbare Fokus-Ansichten (Feature 082, MVP-378).
     Route::post('me/focus/{focus}', [\App\Http\Controllers\Me\FocusController::class, 'switch'])

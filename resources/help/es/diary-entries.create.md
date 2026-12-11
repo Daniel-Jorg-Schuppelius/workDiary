@@ -1,7 +1,7 @@
 ---
 title: "Crear una orden"
 topic: diary-entries.create
-version: 5
+version: 6
 keywords:
     - nueva orden
     - nuevo trabajo
@@ -41,7 +41,7 @@ y estado. La entrada ancla actas, tiempos y la facturación posterior
 
 ## Procedimiento recomendado
 
-1. Abra **«Nueva entrada»** en la barra superior o la acción rápida
+1. Abra **Nuevo …** → **Orden** en la barra lateral o la acción rápida
    del panel.
 2. Registre el **cliente** (obligatorio) y, si procede, el
    **proyecto**.

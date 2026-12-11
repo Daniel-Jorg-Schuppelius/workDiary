@@ -1,7 +1,7 @@
 ---
 title: "Organization and settings"
 topic: admin.organization-settings
-version: 11
+version: 12
 keywords:
     - company settings
     - tenant settings
@@ -32,14 +32,13 @@ related:
     - tours.manage
 ---
 
-In the **Edit organisation** dialog you maintain your organization's master
-data and all settings that apply to its members: working time rules and
-approval stages, defaults for invoices and dunning, map and weather services,
-the holiday region and maintenance mode. You open it from the system menu (the
-**System** gear icon in the header) under **Organization** → **Organization**.
-The entry is available to administrators and always opens your own
-organization; platform operations reach the same dialog from the
-**Organisations** list.
+In the **Edit organisation** dialog you maintain your organization's master data
+and all settings that apply to its members: working time rules and approval
+stages, defaults for invoices and dunning, map and weather services, the holiday
+region and maintenance mode. You open it under **Settings** (the gear in the
+header) in the group **Organization** → **Organization**. The entry is available
+to administrators and always opens your own organization; platform operations
+reach the same dialog from the **Organisations** list.
 
 ## How the settings work
 

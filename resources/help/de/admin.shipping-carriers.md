@@ -1,7 +1,7 @@
 ---
 title: "Versandanbindungen DHL, UPS und FedEx"
 topic: admin.shipping-carriers
-version: 2
+version: 3
 keywords:
     - Versand
     - DHL
@@ -40,8 +40,8 @@ Organisation; Passwörter und Schlüssel werden verschlüsselt gespeichert.
 
 - Ihre Lizenz enthält das Modul Versand & Logistik.
 - Das Plugin des Paketdienstes ist unter **Plugins** aktiviert: **DHL Paket**,
-  **UPS** oder **FedEx**. Danach erscheint im Systemmenü (Zahnrad-Symbol
-  **System**) in der Gruppe **Plugins** der Eintrag **Versand**.
+  **UPS** oder **FedEx**. Danach erscheint unter **Einstellungen** (Zahnrad in
+  der Kopfzeile) in der Gruppe **Plugins** der Eintrag **Versand**.
 - Sie haben einen Geschäftskundenzugang beim Paketdienst:
   - **DHL:** Benutzer und Passwort des DHL-Geschäftskundenportals, einen bei
     DHL freigeschalteten API-Schlüssel (dhl-api-key) und die

@@ -1,7 +1,7 @@
 ---
 title: "Report a problem"
 topic: support.report-problem
-version: 2
+version: 3
 keywords:
     - report a bug
     - bug report
@@ -25,8 +25,8 @@ screenshots together by email.
 
 **How it works:**
 
-1. Open the help sidebar and click *Report a problem* (also available on
-   error pages).
+1. Open the help (the question mark in the header or `F1`) and click *Report a
+   problem* (also available on error pages).
 2. Briefly describe what you expected and what happened instead.
    Optionally, you can attach screenshots.
 3. Check the *Transmitted details* section: it shows exactly which

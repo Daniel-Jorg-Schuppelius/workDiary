@@ -1,7 +1,7 @@
 ---
 title: "Connecter Microsoft 365"
 topic: admin.msgraph
-version: 3
+version: 4
 keywords:
     - Microsoft 365
     - boîte partagée
@@ -41,9 +41,9 @@ agit avec le compte Microsoft qui donne son accord lors de la connexion.
 
 ## Prérequis
 
-- Le plugin **Microsoft 365** est activé sous **Plugins**. L'entrée
-  **Microsoft 365** apparaît ensuite dans le menu système (icône d'engrenage
-  **Système**), dans le groupe **Plugins**.
+- Le plugin **Microsoft 365** est activé sous **Plugins**. L'entrée **Microsoft
+  365** apparaît ensuite sous **Paramètres** (la roue dentée dans l'en-tête),
+  dans le groupe **Plugins**.
 - Il existe un enregistrement d'application dans Microsoft Entra ID. Soit
   l'exploitant a enregistré une application pour toute l'installation, soit
   votre organisation utilise la sienne : sous **Plugins**, ouvrez la boîte de

@@ -1,7 +1,7 @@
 ---
 title: "User interface and appearance"
 topic: navigation.interface
-version: 1
+version: 2
 keywords:
     - dark mode
     - darkmode
@@ -23,57 +23,77 @@ related:
     - help.center
 ---
 
-The interface consists of the header at the top, the sidebar on the left and
-the help on the right-hand edge. This article shows where to find each setting
-and feature.
+The interface consists of the header at the top and the sidebar on the left.
+This article shows where to find each setting and feature.
 
 ## Color scheme: light or dark {#farbschema}
 
-You switch to dark mode in the header: click **Settings** (the icon with the
-sliders) and then **Switch** next to **Color scheme**. Clicking again switches
-back to light. Your choice is saved in your profile and applies on all devices.
+You switch to dark mode in the user menu: click your name in the header and
+then **Switch** next to **Color scheme**. Clicking again switches back to
+light. Your choice is saved in your profile and applies on all devices.
 
 The search is faster: press `Ctrl` + `K` (on a Mac `⌘` + `K`), type “dark” or
 “dark mode” and choose **Toggle color scheme**.
 
 In your profile (user menu → **Edit profile** → **Theme**) you can instead
 choose a specific theme or **Automatic – follows system**: the appearance then
-follows the setting of your operating system. The switch in the header replaces
-a theme chosen in your profile with your organization's default light or dark
-theme. Administrators define these colors under **Themes**.
+follows the setting of your operating system. The switch in the user menu
+replaces a theme chosen in your profile with your organization's default light
+or dark theme. Administrators define these colors under **Themes**.
 
 ## Language {#sprache}
 
-You also change the interface language under **Settings** in the header, or in
-your profile. German, English, French, Italian and Spanish are available.
+You also change the interface language in the user menu under **Language**, or
+in your profile. German, English, French, Italian and Spanish are available.
 
 ## The header {#kopfzeile}
 
-- **Search** (magnifying glass, `Ctrl`/`⌘` + `K`): finds pages, help topics and
-  actions such as switching the color scheme, plus data like customers,
-  projects and activities.
 - **Time clock** and **running timer**: clock in, clock out and stop directly
   from the header if you use these features.
+- **Help** (question mark, `F1`): opens the help for the current page on every
+  screen size. A permanently visible rail on the right-hand edge exists only
+  if your organization has set up news.
 - **Chat**: appears if your organization uses the chat.
-- **Bookmarks**: your saved pages; this is also where you bookmark the current
-  page.
-- **Notifications** and **Reminders**: the latest messages and due reminders
-  with a counter.
-- **Settings** (sliders): color scheme and language, and, depending on your
-  permissions, switching the active organization.
+- **Period** (centre): appears only on pages whose content depends on the
+  period, such as lists and reports. The choice applies to all of them.
+- **Search** (the **Search …** field, `Ctrl`/`⌘` + `K`): finds pages, help
+  topics and actions such as switching the color scheme, plus data like
+  customers, projects and activities. It also offers to create entries, for
+  example **New: Order** or **New: Customer**.
+- **Notifications** and **Reminders** (bell): one bell with a counter and two
+  tabs for the latest messages and the due reminders. At the top of the panel,
+  **Open work queue** leads to everything that is waiting for you.
+- **Settings** (gear): opens the **Settings** page with the administration,
+  master data and system of your organization. The entries are shown there as
+  tiles in groups such as **Personnel**, **Organization** or **Plugins**; the
+  search field of the page finds an entry by its name. The gear appears as
+  soon as you may open at least one entry.
 - **User menu** (your name): among other things profile, working time model,
   calendar subscription, saved filters, two-factor authentication, API tokens,
-  help center and sign out.
-- **Help** (`F1`): the question mark in the header on small screens, the help
-  rail on the right-hand edge on large screens.
+  help center and sign out. It also contains **Bookmarks** (your saved pages;
+  this is also where you bookmark the current page), **Wish for the app**,
+  **Color scheme**, **Language** and, depending on your permissions, switching
+  the active organization.
+
+You also reach master data from the list that uses it: the **⋯** menu at the
+top of the page then contains an entry **Master data: …**, for example
+**Master data: Entry types** in the diary and **Master data: Expense
+categories** on the expenses.
 
 ## The sidebar {#seitenleiste}
 
 - **Workspace** (top): limits the sidebar to the areas you need right now;
   **Show everything** removes the selection.
-- **New …**: creates entries such as orders, customers or appointments. Outside
-  input fields, the `n` key creates a new order directly.
+- **New …**: creates entries such as orders, customers or appointments; the
+  entries you used most recently are at the top. Outside input fields, the `n`
+  key creates a new order directly.
 - Below are the areas with their pages; the open page is highlighted.
+- Long areas are condensed: in the **Sales & billing** area there is one entry
+  per group (for example **Sales** or **Billing**). It opens an area page that
+  shows all pages of the group as tiles. While you are on a page of the group,
+  the sidebar lists its entries directly below. Groups with a single page,
+  such as **Archive** or **Contracts**, lead straight to that page.
+- **Reports** is a single entry and opens the overview of all reports.
 - **Customize menu** (bottom): hides areas and entries for you only.
 - **Collapse** (bottom): shrinks the sidebar to its icons. On small screens you
   open the sidebar with the menu icon on the left of the header.
@@ -82,9 +102,11 @@ your profile. German, English, French, Italian and Spanish are available.
 
 1. Press `Ctrl` + `K` and type a keyword. The search also knows everyday terms
    such as “dark mode”.
-2. Search the help center. Many results offer **Go to page** and take you
+2. For administration, master data and system functions, use the search field
+   on the **Settings** page (the gear in the header).
+3. Search the help center. Many results offer **Go to page** and take you
    straight to the feature.
-3. **All functions** (via **Customize menu**) lists every area with its status,
+4. **All functions** (via **Customize menu**) lists every area with its status,
    including hidden ones and ones not enabled.
 
 If a feature is missing there too, it is not part of your permissions or of

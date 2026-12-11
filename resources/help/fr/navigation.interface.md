@@ -1,7 +1,7 @@
 ---
 title: "Interface et affichage"
 topic: navigation.interface
-version: 1
+version: 2
 keywords:
     - mode sombre
     - dark mode
@@ -24,16 +24,15 @@ related:
     - help.center
 ---
 
-L'interface se compose de l'en-tête en haut, de la barre latérale à gauche et
-de l'aide sur le bord droit. Cet article indique où trouver chaque réglage et
-chaque fonction.
+L'interface se compose de l'en-tête en haut et de la barre latérale à gauche.
+Cet article indique où trouver chaque réglage et chaque fonction.
 
 ## Jeu de couleurs : clair ou sombre {#farbschema}
 
-Vous activez le mode sombre dans l'en-tête : cliquez sur **Paramètres**
-(l'icône avec les curseurs), puis sur **Changer** à côté de **Jeu de couleurs**.
-Un nouveau clic revient au mode clair. Votre choix est enregistré dans votre
-profil et s'applique sur tous vos appareils.
+Vous activez le mode sombre dans le menu utilisateur : cliquez sur votre nom
+dans l'en-tête, puis sur **Changer** à côté de **Jeu de couleurs**. Un nouveau
+clic revient au mode clair. Votre choix est enregistré dans votre profil et
+s'applique sur tous vos appareils.
 
 La recherche est plus rapide : appuyez sur `Ctrl` + `K` (sur Mac `⌘` + `K`),
 tapez « sombre » ou « dark mode » et choisissez **Changer le thème de
@@ -41,47 +40,73 @@ couleurs**.
 
 Dans votre profil (menu utilisateur → **Modifier le profil** → **Theme**), vous
 pouvez à la place choisir un thème précis ou **Automatique – suit le système** :
-l'affichage suit alors le réglage de votre système d'exploitation. Le bouton de
-l'en-tête remplace un thème choisi dans le profil par le thème clair ou sombre
-par défaut de votre organisation. L'administration définit ces couleurs sous
-**Thèmes**.
+l'affichage suit alors le réglage de votre système d'exploitation. Le bouton du
+menu utilisateur remplace un thème choisi dans le profil par le thème clair ou
+sombre par défaut de votre organisation. L'administration définit ces couleurs
+sous **Thèmes**.
 
 ## Langue {#sprache}
 
-Vous changez la langue de l'interface également sous **Paramètres** dans
-l'en-tête, ou dans votre profil. L'allemand, l'anglais, le français, l'italien
+Vous changez la langue de l'interface également dans le menu utilisateur, sous
+**Langue**, ou dans votre profil. L'allemand, l'anglais, le français, l'italien
 et l'espagnol sont disponibles.
 
 ## L'en-tête {#kopfzeile}
 
-- **Recherche** (loupe, `Ctrl`/`⌘` + `K`) : trouve des pages, des rubriques
-  d'aide et des actions comme le changement du jeu de couleurs, ainsi que des
-  données telles que clients, projets et activités.
 - **Pointeuse** et **chronomètre en cours** : pointer l'entrée, pointer la
   sortie et arrêter directement depuis l'en-tête, si vous utilisez ces
   fonctions.
+- **Aide** (point d'interrogation, `F1`) : ouvre l'aide de la page actuelle
+  sur toutes les tailles d'écran. Une barre affichée en permanence sur le bord
+  droit n'existe que si votre organisation a configuré des actualités.
 - **Chat** : apparaît si votre organisation utilise le chat.
-- **Favoris** : vos pages enregistrées ; c'est aussi là que vous ajoutez la
-  page actuelle.
-- **Notifications** et **Rappels** : les derniers messages et les rappels
-  échus, avec un compteur.
-- **Paramètres** (curseurs) : jeu de couleurs et langue et, selon vos droits,
-  le changement d'organisation active.
+- **Période** (au centre) : n’apparaît que sur les pages dont le contenu
+  dépend de la période, par exemple les listes et les rapports. Le choix
+  vaut pour toutes ces pages.
+- **Recherche** (champ **Rechercher …**, `Ctrl`/`⌘` + `K`) : trouve des pages,
+  des rubriques d'aide et des actions comme le changement du jeu de couleurs,
+  ainsi que des données telles que clients, projets et activités. Elle propose
+  aussi de créer des entrées, par exemple **Nouveau : Commande** ou
+  **Nouveau : Client**.
+- **Notifications** et **Rappels** (cloche) : une seule cloche avec un
+  compteur et deux onglets pour les derniers messages et les rappels échus. En
+  haut du panneau, **Ouvrir la file de travail** mène à tout ce qui vous
+  attend.
+- **Paramètres** (roue dentée) : ouvre la page **Paramètres** avec
+  l'administration, les données de base et le système de votre organisation.
+  Les entrées y figurent sous forme de tuiles, dans des groupes comme
+  **Personnel**, **Organisation** ou **Plugins** ; le champ de recherche de la
+  page trouve une entrée par son nom. La roue dentée apparaît dès que vous
+  pouvez ouvrir au moins une entrée.
 - **Menu utilisateur** (votre nom) : entre autres profil, modèle de temps de
   travail, abonnement calendrier, filtres enregistrés, authentification à deux
-  facteurs, jetons API, centre d'aide et déconnexion.
-- **Aide** (`F1`) : le point d'interrogation dans l'en-tête sur les petits
-  écrans, la barre d'aide sur le bord droit sur les grands écrans.
+  facteurs, jetons API, centre d'aide et déconnexion. Vous y trouvez aussi les
+  **Favoris** (vos pages enregistrées ; c'est aussi là que vous ajoutez la
+  page actuelle), **Souhait concernant l’application**, **Jeu de couleurs**,
+  **Langue** et, selon vos droits, le changement d'organisation active.
+
+Vous accédez aussi aux données de base depuis la liste qui les utilise : le
+menu **⋯** en haut de la page contient alors une entrée **Données de base :
+…**, par exemple **Données de base : Types d’entrée** dans le journal et
+**Données de base : Catégories de frais** pour les notes de frais.
 
 ## La barre latérale {#seitenleiste}
 
 - **Espace de travail** (en haut) : limite la barre aux domaines dont vous avez
   besoin ; **Tout afficher** annule la sélection.
 - **Nouveau …** : crée des entrées, par exemple commandes, clients ou
-  rendez-vous. En dehors des champs de saisie, la touche `n` crée directement
-  une nouvelle commande.
+  rendez-vous ; les entrées utilisées récemment figurent en haut. En dehors
+  des champs de saisie, la touche `n` crée directement une nouvelle commande.
 - En dessous figurent les domaines et leurs pages ; la page ouverte est mise en
   évidence.
+- Les longs domaines sont regroupés : dans le domaine **Ventes et
+  facturation**, chaque groupe (par exemple **Ventes** ou **Facturation**) a
+  une entrée. Elle ouvre une page de domaine qui présente toutes les pages du
+  groupe sous forme de tuiles. Lorsque vous êtes sur une page du groupe, la
+  barre latérale affiche ses entrées juste en dessous. Les groupes qui n'ont
+  qu'une page, comme **Archive** ou **Contrats**, y mènent directement.
+- **Rapports** est une entrée unique et ouvre la vue d'ensemble de tous les
+  rapports.
 - **Personnaliser le menu** (en bas) : masque des domaines et des entrées pour
   vous seul.
 - **Replier** (en bas) : réduit la barre à ses icônes. Sur les petits écrans,
@@ -91,9 +116,12 @@ et l'espagnol sont disponibles.
 
 1. Appuyez sur `Ctrl` + `K` et tapez un mot-clé. La recherche connaît aussi
    les termes courants comme « mode sombre ».
-2. Cherchez dans le centre d'aide. De nombreux résultats proposent **Aller à
+2. Pour l'administration, les données de base et les fonctions système,
+   utilisez le champ de recherche de la page **Paramètres** (roue dentée dans
+   l'en-tête).
+3. Cherchez dans le centre d'aide. De nombreux résultats proposent **Aller à
    la page** et mènent directement à la fonction.
-3. **Toutes les fonctions** (via **Personnaliser le menu**) liste chaque
+4. **Toutes les fonctions** (via **Personnaliser le menu**) liste chaque
    domaine avec son état, y compris ceux masqués ou non activés.
 
 Si une fonction y manque aussi, elle ne fait pas partie de vos droits ou de

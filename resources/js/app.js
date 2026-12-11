@@ -68,6 +68,8 @@ import "./upload-form.js";
 import "./attachment-drop.js";
 import "./chunk-upload.js";
 import "./collapsible-section.js";
+import "./settings-hub.js";
+import "./create-recent.js";
 // facility-picker.js / tag-picker.js / work-schedule-form.js wurden in
 // alpine/components.js als Alpine.data-Komponenten überführt (CSP-konform).
 

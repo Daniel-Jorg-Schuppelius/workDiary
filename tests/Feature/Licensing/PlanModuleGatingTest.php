@@ -140,7 +140,8 @@ class PlanModuleGatingTest extends TestCase {
 
         $response->assertOk();
         $response->assertSee(route('kanban.index'), false);
-        $response->assertSee(route('reports.coverage'), false);
+        // Auswertungen stehen in der Übersicht, nicht mehr einzeln in der Sidebar (Phase 200).
+        $this->get(route('reports.index'))->assertOk()->assertSee(route('reports.coverage'), false);
     }
 
     /**
@@ -153,7 +154,7 @@ class PlanModuleGatingTest extends TestCase {
         $org = Organization::factory()->free()->create();
         $admin = User::factory()->admin()->create(['organization_id' => $org->id]);
 
-        $response = $this->actingAs($admin)->get(route('dashboard'))->assertOk();
+        $response = $this->actingAs($admin)->get(route('reports.index'))->assertOk();
         foreach (['reports.time-accounts', 'reports.utilization', 'reports.fleet', 'reports.safety', 'reports.management'] as $reachable) {
             $response->assertSee(route($reachable), false);
             $this->assertNotSame(423, $this->actingAs($admin)->get(route($reachable))->status(), $reachable);
@@ -184,10 +185,12 @@ class PlanModuleGatingTest extends TestCase {
         $response = $this->actingAs($admin)->get(route('dashboard'));
 
         $response->assertOk();
-        $response->assertSee(route('shift-types.index'), false);
-        $response->assertSee(route('event-categories.index'), false);
+        // Stammdaten stehen auf der Einstellungsseite (Phase 200).
+        $settings = $this->get(route('settings.hub'))->assertOk();
+        $settings->assertSee(route('shift-types.index'), false);
+        $settings->assertSee(route('event-categories.index'), false);
         $response->assertSee(route('rooms.index'), false);
-        $response->assertSee(route('materials.index'), false);
+        $settings->assertSee(route('materials.index'), false);
     }
 
     /**

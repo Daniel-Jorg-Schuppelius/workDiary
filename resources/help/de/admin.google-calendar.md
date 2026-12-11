@@ -1,7 +1,7 @@
 ---
 title: "Google Kalender anbinden"
 topic: admin.google-calendar
-version: 3
+version: 4
 keywords:
     - Google Kalender
     - Google Calendar
@@ -36,7 +36,7 @@ Prüfung vor.
 ## Voraussetzungen
 
 - Das Plugin **Google Kalender** ist unter **Plugins** aktiviert. Danach
-  erscheint im Systemmenü (Zahnrad-Symbol **System**) in der Gruppe
+  erscheint unter **Einstellungen** (Zahnrad in der Kopfzeile) in der Gruppe
   **Plugins** der Eintrag **Google Kalender**.
 - Es gibt einen OAuth-Client in der Google Cloud Console. Entweder hat der
   Betreiber einen für die gesamte Installation hinterlegt, oder Ihre
