@@ -101,6 +101,13 @@ return [
         'favorite_refused' => 'Esta página no se puede guardar como marcador.',
         'breadcrumb' => 'Ruta de la página',
     ],
+    'user_menu' => [
+        'account' => 'Cuenta',
+        'personal' => 'Mi trabajo',
+        'security' => 'Seguridad',
+        'pages' => 'Páginas y sugerencias',
+        'display' => 'Apariencia',
+    ],
     'settings' => [
         'title' => 'Ajustes',
         'subtitle' => 'Administración, datos maestros y sistema de la organización en un solo lugar.',

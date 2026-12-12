@@ -101,6 +101,13 @@ return [
         'favorite_refused' => 'Questa pagina non può essere salvata come segnalibro.',
         'breadcrumb' => 'Percorso della pagina',
     ],
+    'user_menu' => [
+        'account' => 'Account',
+        'personal' => 'Il mio lavoro',
+        'security' => 'Sicurezza',
+        'pages' => 'Pagine e suggerimenti',
+        'display' => 'Aspetto',
+    ],
     'settings' => [
         'title' => 'Impostazioni',
         'subtitle' => 'Amministrazione, dati di base e sistema dell’organizzazione in un unico posto.',

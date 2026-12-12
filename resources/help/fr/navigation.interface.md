@@ -1,7 +1,7 @@
 ---
 title: "Interface et affichage"
 topic: navigation.interface
-version: 3
+version: 4
 keywords:
     - mode sombre
     - dark mode
@@ -78,12 +78,15 @@ et l'espagnol sont disponibles.
   **Personnel**, **Organisation** ou **Plugins** ; le champ de recherche de la
   page trouve une entrée par son nom. La roue dentée apparaît dès que vous
   pouvez ouvrir au moins une entrée.
-- **Menu utilisateur** (votre nom) : entre autres profil, modèle de temps de
-  travail, abonnement calendrier, filtres enregistrés, authentification à deux
-  facteurs, jetons API et déconnexion. Le centre d'aide s'ouvre depuis l'aide dépliée. Vous y trouvez aussi les
-  **Favoris** (vos pages enregistrées ; c'est aussi là que vous ajoutez la
-  page actuelle), **Souhait concernant l’application**, **Jeu de couleurs**,
-  **Langue** et, selon vos droits, le changement d'organisation active.
+- **Menu utilisateur** (votre nom) : regroupé en **Compte** (profil, modèle de
+  temps de travail, dossier du personnel), **Mon travail** (abonnement
+  calendrier, filtres enregistrés, instructions de sécurité, démarrage
+  personnel), **Sécurité** (authentification à deux facteurs, jetons API),
+  **Pages et suggestions** avec les **Favoris** (vos pages enregistrées ;
+  c'est aussi là que vous ajoutez la page actuelle) et **Souhait concernant
+  l’application**, et **Affichage** avec **Jeu de couleurs** et **Langue**.
+  Suivent, selon vos droits, le changement d'organisation active et **Se
+  déconnecter**. Le centre d'aide s'ouvre depuis l'aide dépliée.
 
 Vous accédez aussi aux données de base depuis la liste qui les utilise : le
 menu **⋯** en haut de la page contient alors une entrée **Données de base :

@@ -153,7 +153,7 @@ class NavigationRegistry {
         $permissionVersion = app(\Spatie\Permission\PermissionRegistrar::class)->version();
 
         return implode(':', [
-            'nav-menu', 2, (int) $user->id, (int) (OrganizationContext::currentId() ?? 0), $isLegacyMode ? 'legacy' : 'new',
+            'nav-menu', 3, (int) $user->id, (int) (OrganizationContext::currentId() ?? 0), $isLegacyMode ? 'legacy' : 'new',
             $indexRoute, $focusKey ?? '-', app()->getLocale(), $permissionVersion,
             substr((string) \CommonToolkit\Helper\Data\CryptoHelper::hash(\CommonToolkit\Helper\Data\JsonHelper::encode($this->features->all())), 0, 16),
             self::stamp('user:' . $user->id), self::stamp('global'),
@@ -2394,39 +2394,34 @@ class NavigationRegistry {
     }
 
     /**
-     * Benutzermenü (Profil-Dropdown).
+     * Benutzermenü (Profil-Dropdown); `group` nennt die Überschrift (`scope.user_menu.<group>`).
      *
      * @return list<array<string, mixed>>
      */
     private function userNavItems(bool $isLegacyMode): array {
         $userNavItems = [];
         if (! $isLegacyMode) {
-            $userNavItems[] = ['route' => 'account.profile.edit', 'label' => __('Profil bearbeiten'), 'modal' => true];
-            $userNavItems[] = ['route' => 'account.work-schedule', 'label' => __('Arbeitszeit-Modell'), 'modal' => true];
-            $userNavItems[] = ['route' => 'account.calendar.show', 'label' => __('Kalender-Abo'), 'modal' => false];
-            // Gespeicherte Filter verwalten — die Seite war sonst nur per Adresse erreichbar.
-            $userNavItems[] = ['route' => 'filter-presets.index', 'label' => __('Gespeicherte Filter'), 'modal' => false];
+            $userNavItems[] = ['route' => 'account.profile.edit', 'label' => __('Profil bearbeiten'), 'icon' => 'person', 'group' => 'account', 'modal' => true];
+            $userNavItems[] = ['route' => 'account.work-schedule', 'label' => __('Arbeitszeit-Modell'), 'icon' => 'schedule', 'group' => 'account', 'modal' => true];
             // Eigenauskunft Personalakte (Feature 141): eigene Akte lesend.
-            $userNavItems[] = ['route' => 'account.personnel-file', 'label' => __('hr.personnel_file.nav'), 'modal' => false];
+            $userNavItems[] = ['route' => 'account.personnel-file', 'label' => __('hr.personnel_file.nav'), 'icon' => 'folder_shared', 'group' => 'account', 'modal' => false];
+            $userNavItems[] = ['route' => 'account.calendar.show', 'label' => __('Kalender-Abo'), 'icon' => 'calendar_month', 'group' => 'personal', 'modal' => false];
+            // Gespeicherte Filter verwalten — die Seite war sonst nur per Adresse erreichbar.
+            $userNavItems[] = ['route' => 'filter-presets.index', 'label' => __('Gespeicherte Filter'), 'icon' => 'filter_alt', 'group' => 'personal', 'modal' => false];
             // Eigene Unterweisungen mit Bestätigung und Vorsorgetermine (MVP-986).
-            $userNavItems[] = ['route' => 'safety.instructions.mine', 'label' => __('safety.register.nav.mine'), 'modal' => false];
+            $userNavItems[] = ['route' => 'safety.instructions.mine', 'label' => __('safety.register.nav.mine'), 'icon' => 'health_and_safety', 'group' => 'personal', 'modal' => false];
             // Persönlicher Einstieg (MVP-911), auch nach dem Ausblenden der Kachel erreichbar.
-            $userNavItems[] = ['route' => 'me.onboarding', 'label' => __('onboarding.personal.title'), 'modal' => false];
+            $userNavItems[] = ['route' => 'me.onboarding', 'label' => __('onboarding.personal.title'), 'icon' => 'flag', 'group' => 'personal', 'modal' => false];
             // Investition vorschlagen (MVP-936), auch ohne Zugriff auf die Investitionsliste.
             if (Auth::user()?->can(Permission::InvestmentPropose->value) ?? false) {
-                $userNavItems[] = ['route' => 'investments.proposals.create', 'label' => __('investment.proposal.nav'), 'modal' => true];
+                $userNavItems[] = ['route' => 'investments.proposals.create', 'label' => __('investment.proposal.nav'), 'icon' => 'lightbulb', 'group' => 'personal', 'modal' => true];
             }
         } else {
-            $userNavItems[] = ['route' => 'legacy.account.password.edit', 'label' => __('Passwort ändern'), 'modal' => true];
+            $userNavItems[] = ['route' => 'legacy.account.password.edit', 'label' => __('Passwort ändern'), 'icon' => 'password', 'group' => 'security', 'modal' => true];
         }
-        // Authentifizierungsbezogene Punkte in einem Untermenü bündeln.
-        $userNavItems[] = [
-            'label' => __('Authentifizierungen'),
-            'children' => [
-                ['route' => 'account.2fa.show', 'label' => __('Zwei-Faktor-Authentifizierung'), 'modal' => false],
-                ['route' => 'profile.api-tokens.index', 'label' => __('API-Tokens'), 'modal' => false],
-            ],
-        ];
+        $userNavItems[] = ['route' => 'account.2fa.show', 'label' => __('Zwei-Faktor-Authentifizierung'), 'icon' => 'verified_user', 'group' => 'security', 'modal' => false];
+        $userNavItems[] = ['route' => 'profile.api-tokens.index', 'label' => __('API-Tokens'), 'icon' => 'key', 'group' => 'security', 'modal' => false];
+
         return $userNavItems;
     }
 

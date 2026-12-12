@@ -101,6 +101,13 @@ return [
         'favorite_refused' => 'Cette page ne peut pas être ajoutée aux favoris.',
         'breadcrumb' => 'Chemin de la page',
     ],
+    'user_menu' => [
+        'account' => 'Compte',
+        'personal' => 'Mon travail',
+        'security' => 'Sécurité',
+        'pages' => 'Pages et suggestions',
+        'display' => 'Affichage',
+    ],
     'settings' => [
         'title' => 'Paramètres',
         'subtitle' => 'Administration, données de base et système de l’organisation en un seul endroit.',

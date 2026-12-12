@@ -1,7 +1,7 @@
 ---
 title: "Interfaz y apariencia"
 topic: navigation.interface
-version: 3
+version: 4
 keywords:
     - modo oscuro
     - dark mode
@@ -73,12 +73,15 @@ italiano y español.
   allí como mosaicos en grupos como **Personal**, **Organización** o
   **Plugins**; el campo de búsqueda de la página encuentra una entrada por su
   nombre. El engranaje aparece en cuanto puede abrir al menos una entrada.
-- **Menú de usuario** (su nombre): entre otros perfil, modelo de horario,
-  suscripción al calendario, filtros guardados, autenticación de dos factores,
-  tokens de API y cerrar sesión. El centro de ayuda se abre desde la ayuda desplegada. Aquí están también
-  **Marcador** (sus páginas guardadas; aquí también puede guardar la página
-  actual), **Deseo sobre la aplicación**, **Esquema de color**, **Idioma** y,
-  según sus permisos, el cambio de la organización activa.
+- **Menú de usuario** (su nombre): agrupado en **Cuenta** (perfil, modelo de
+  horario, expediente personal), **Mi trabajo** (suscripción al calendario,
+  filtros guardados, instrucciones de seguridad, inicio personal),
+  **Seguridad** (autenticación de dos factores, tokens de API), **Páginas y
+  sugerencias** con **Marcador** (sus páginas guardadas; aquí también puede
+  guardar la página actual) y **Deseo sobre la aplicación**, y **Apariencia**
+  con **Esquema de color** e **Idioma**. Debajo siguen, según sus permisos, el
+  cambio de la organización activa y **Cerrar sesión**. El centro de ayuda se
+  abre desde la ayuda desplegada.
 
 A los datos maestros también se llega desde la lista que los utiliza: el menú
 **⋯** de la parte superior de la página contiene entonces una entrada **Datos

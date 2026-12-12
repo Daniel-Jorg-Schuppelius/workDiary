@@ -101,6 +101,13 @@ return [
         'favorite_refused' => 'This page cannot be bookmarked.',
         'breadcrumb' => 'Page path',
     ],
+    'user_menu' => [
+        'account' => 'Account',
+        'personal' => 'My work',
+        'security' => 'Security',
+        'pages' => 'Pages & requests',
+        'display' => 'Appearance',
+    ],
     'settings' => [
         'title' => 'Settings',
         'subtitle' => 'Administration, master data and system of the organisation in one place.',

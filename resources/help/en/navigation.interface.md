@@ -1,7 +1,7 @@
 ---
 title: "User interface and appearance"
 topic: navigation.interface
-version: 3
+version: 4
 keywords:
     - dark mode
     - darkmode
@@ -68,12 +68,15 @@ in your profile. German, English, French, Italian and Spanish are available.
   tiles in groups such as **Personnel**, **Organization** or **Plugins**; the
   search field of the page finds an entry by its name. The gear appears as
   soon as you may open at least one entry.
-- **User menu** (your name): among other things profile, working time model,
-  calendar subscription, saved filters, two-factor authentication, API tokens
-  and sign out. You open the help center from the expanded help. It also contains **Bookmarks** (your saved pages;
-  this is also where you bookmark the current page), **Wish for the app**,
-  **Color scheme**, **Language** and, depending on your permissions, switching
-  the active organization.
+- **User menu** (your name): grouped into **Account** (profile, working time
+  model, personnel file), **My work** (calendar subscription, saved filters,
+  safety instructions, personal start), **Security** (two-factor
+  authentication, API tokens), **Pages & requests** with **Bookmarks** (your
+  saved pages; this is also where you bookmark the current page) and **Wish
+  for the app**, and **Appearance** with **Color scheme** and **Language**.
+  Below follow, depending on your permissions, switching the active
+  organization and **Sign out**. You open the help center from the expanded
+  help.
 
 You also reach master data from the list that uses it: the **⋯** menu at the
 top of the page then contains an entry **Master data: …**, for example

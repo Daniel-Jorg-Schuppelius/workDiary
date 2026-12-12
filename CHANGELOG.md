@@ -8,6 +8,19 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/)
 
 ## [Unreleased]
 
+## [1.8.1] - 2026-12-12
+
+### Geändert
+
+- Das Benutzermenü ist in Gruppen gegliedert: Konto, Meine Arbeit,
+  Sicherheit, Seiten & Wünsche und Darstellung. Jeder Eintrag trägt ein
+  Symbol; mit der Maus stehen die Zeilen dichter, und das Menü passt ohne
+  Blättern auf den Bildschirm. Die Befehlspalette nennt die Gruppe
+  (MVP-1997).
+- Karten nebeneinander enden auf einer Höhe: Lesezeichen und „Zuletzt
+  besucht“ auf den Bereichsseiten sowie die Gruppenkarten unter „Außerdem in
+  …“ und auf der Berichtsübersicht (MVP-1998).
+
 ## [1.8.0] - 2026-12-11
 
 ### Hinzugefügt

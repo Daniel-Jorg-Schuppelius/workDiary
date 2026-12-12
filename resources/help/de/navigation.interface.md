@@ -1,7 +1,7 @@
 ---
 title: "Bedienoberfläche und Darstellung"
 topic: navigation.interface
-version: 3
+version: 4
 keywords:
     - Darkmode
     - Dark Mode
@@ -72,11 +72,15 @@ Französisch, Italienisch und Spanisch.
   dort als Kacheln in Gruppen wie **Personal**, **Organisation** oder
   **Plugins**; das Suchfeld der Seite findet einen Eintrag nach seinem Namen.
   Das Zahnrad erscheint, sobald Sie mindestens einen Eintrag öffnen dürfen.
-- **Benutzermenü** (Ihr Name): unter anderem Profil, Arbeitszeit-Modell, Kalender-Abo,
-  gespeicherte Filter, Zwei-Faktor-Authentifizierung, API-Tokens und
-  Abmelden. Das Hilfecenter öffnen Sie aus der aufgeklappten Hilfe. Hier stehen auch **Lesezeichen** (Ihre gemerkten Seiten; dort
-  merken Sie auch die aktuelle Seite), **Wunsch an die App**, **Farbschema**,
-  **Sprache** und, je nach Recht, der Wechsel der aktiven Organisation.
+- **Benutzermenü** (Ihr Name): gegliedert in **Konto** (Profil, Arbeitszeit-Modell,
+  Personalakte), **Meine Arbeit** (Kalender-Abo, gespeicherte Filter,
+  Unterweisungen, persönlicher Einstieg), **Sicherheit**
+  (Zwei-Faktor-Authentifizierung, API-Tokens), **Seiten & Wünsche** mit den
+  **Lesezeichen** (Ihre gemerkten Seiten; dort merken Sie auch die aktuelle
+  Seite) und dem **Wunsch an die App** sowie **Darstellung** mit
+  **Farbschema** und **Sprache**. Darunter folgen, je nach Recht, der Wechsel
+  der aktiven Organisation und **Abmelden**. Das Hilfecenter öffnen Sie aus
+  der aufgeklappten Hilfe.
 
 Stammdaten erreichen Sie auch von der Liste aus, die sie verwendet: Im Menü
 **⋯** oben auf der Seite steht dann ein Eintrag **Stammdaten: …**, im

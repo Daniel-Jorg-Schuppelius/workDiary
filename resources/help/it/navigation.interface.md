@@ -1,7 +1,7 @@
 ---
 title: "Interfaccia e visualizzazione"
 topic: navigation.interface
-version: 3
+version: 4
 keywords:
     - modalità scura
     - dark mode
@@ -75,12 +75,15 @@ italiano e spagnolo.
   compaiono come riquadri in gruppi come **Personale**, **Organizzazione** o
   **Plugin**; il campo di ricerca della pagina trova una voce in base al nome.
   L'ingranaggio compare non appena può aprire almeno una voce.
-- **Menu utente** (il Suo nome): tra l'altro profilo, modello orario di lavoro,
-  abbonamento al calendario, filtri salvati, autenticazione a due fattori,
-  token API e disconnessione. Il centro assistenza si apre dalla guida espansa. Qui si trovano anche
-  **Segnalibro** (le pagine salvate; qui può anche salvare la pagina attuale),
-  **Desiderio sull’app**, **Schema colori**, **Lingua** e, a seconda dei
-  permessi, il cambio dell'organizzazione attiva.
+- **Menu utente** (il Suo nome): suddiviso in **Account** (profilo, modello
+  orario di lavoro, fascicolo personale), **Il mio lavoro** (abbonamento al
+  calendario, filtri salvati, istruzioni di sicurezza, avvio personale),
+  **Sicurezza** (autenticazione a due fattori, token API), **Pagine e
+  suggerimenti** con **Segnalibro** (le pagine salvate; qui può anche salvare
+  la pagina attuale) e **Desiderio sull’app**, e **Aspetto** con **Schema
+  colori** e **Lingua**. Seguono, a seconda dei permessi, il cambio
+  dell'organizzazione attiva e **Disconnetti**. Il centro assistenza si
+  apre dalla guida espansa.
 
 I dati di base si raggiungono anche dall'elenco che li utilizza: il menu **⋯**
 in alto nella pagina contiene allora una voce **Dati di base: …**, per esempio

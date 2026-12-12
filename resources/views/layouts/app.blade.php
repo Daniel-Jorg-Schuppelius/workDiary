@@ -260,12 +260,7 @@
 
                             $isAdminActive  = collect($adminNavItems)->contains(fn ($i) => request()->routeIs($i['route'])) || request()->routeIs('admin.access.*') || request()->routeIs('admin.imports.*') || request()->routeIs('admin.data.*') || request()->routeIs('admin.remote-support.*');
                             $isManageActive = collect($manageNavItems)->contains(fn ($i) => request()->routeIs($i['route']));
-                            $isUserActive = collect($userNavItems)->contains(function ($i) {
-                                if (! empty($i['children'])) {
-                                    return collect($i['children'])->contains(fn ($c) => request()->routeIs($c['route']));
-                                }
-                                return isset($i['route']) && request()->routeIs($i['route']);
-                            });
+                            $isUserActive = collect($userNavItems)->contains(fn ($i) => request()->routeIs($i['route']));
                         @endphp
 
                         @if ($_classicShell)
@@ -593,40 +588,24 @@
                                 </label>
                                 <div tabindex="0" class="dropdown-content header-dropdown-panel z-50 max-h-[calc(100vh-5rem)] w-[min(19rem,calc(100vw-1rem))] overflow-y-auto rounded-box border border-base-300 bg-base-100 p-0 shadow">
                                 <ul class="header-menu-list menu menu-sm w-full p-2">
-                                    @foreach ($userNavItems as $item)
-                                        @if (! empty($item['children']))
-                                            @php $childActive = collect($item['children'])->contains(fn ($c) => request()->routeIs($c['route'])); @endphp
-                                            <li>
-                                                <details @if ($childActive) open @endif>
-                                                    <summary class="{{ $childActive ? 'active' : '' }}">{{ $item['label'] }}</summary>
-                                                    <ul>
-                                                        @foreach ($item['children'] as $child)
-                                                            <li>
-                                                                <a href="{{ route($child['route'], $child['route_params'] ?? []) }}"
-                                                                   @if ($child['modal']) data-entry-modal-trigger @endif
-                                                                   class="{{ request()->routeIs($child['route']) ? 'active' : '' }}">
-                                                                    {{ $child['label'] }}
-                                                                </a>
-                                                            </li>
-                                                        @endforeach
-                                                    </ul>
-                                                </details>
-                                            </li>
-                                        @else
+                                    @foreach (collect($userNavItems)->groupBy('group') as $_group => $_items)
+                                        <li class="menu-title">{{ __('scope.user_menu.' . $_group) }}</li>
+                                        @foreach ($_items as $item)
                                             @php $active = request()->routeIs($item['route']); @endphp
                                             <li>
                                                 <a href="{{ route($item['route'], $item['route_params'] ?? []) }}"
                                                    @if ($item['modal']) data-entry-modal-trigger @endif
                                                    class="{{ $active ? 'active' : '' }}">
-                                                    {{ $item['label'] }}
+                                                    <x-icon name="{{ $item['icon'] }}" class="text-base opacity-70" />{{ $item['label'] }}
                                                 </a>
                                             </li>
-                                        @endif
+                                        @endforeach
                                     @endforeach
                                     @if (! $isLegacyMode)
+                                        <li class="menu-title">{{ __('scope.user_menu.pages') }}</li>
                                         <li>
                                             <details>
-                                                <summary>{{ __('Lesezeichen') }}</summary>
+                                                <summary><x-icon name="bookmarks" class="text-base opacity-70" />{{ __('Lesezeichen') }}</summary>
                                                 <ul>
                                                     <li>
                                                         <a href="{{ route('bookmarks.create', ['url' => request()->fullUrl()]) }}" data-entry-modal-trigger>
@@ -648,7 +627,7 @@
                                         {{-- Wünsche an die App (Feature 206, MVP-1658): Wunsch zu dieser Seite (nimmt den Routennamen mit) und Liste der Organisation. --}}
                                         <li>
                                             <details @if (request()->routeIs('wishes.*')) open @endif>
-                                                <summary>{{ __('wishes.header.button') }}</summary>
+                                                <summary><x-icon name="rate_review" class="text-base opacity-70" />{{ __('wishes.header.button') }}</summary>
                                                 <ul>
                                                     <li>
                                                         <a href="{{ route('wishes.create', array_filter(['route' => \Illuminate\Support\Facades\Route::currentRouteName()])) }}"
@@ -661,8 +640,8 @@
                                     @endif
                                 </ul>
                                 <div class="border-t border-base-200">
-                                    {{-- Farbschema --}}
-                                    <div class="flex items-center justify-between gap-3 px-4 py-3 border-b border-base-200">
+                                    <p class="header-menu-heading px-4! pt-3!">{{ __('scope.user_menu.display') }}</p>
+                                    <div class="flex items-center justify-between gap-3 px-4 py-2">
                                         <span class="text-sm font-medium">{{ __('Farbschema') }}</span>
                                         <button type="button"
                                                 data-theme-toggle
@@ -675,8 +654,8 @@
                                     </div>
 
                                     {{-- Sprache --}}
-                                    <div class="px-4 py-3 border-b border-base-200">
-                                        <p class="mb-2 text-xs uppercase tracking-wider opacity-60">{{ __('Sprache') }}</p>
+                                    <div class="px-4 pb-3 border-b border-base-200">
+                                        <p class="mb-2 text-sm font-medium">{{ __('Sprache') }}</p>
                                         <x-locale-switcher variant="inline" />
                                     </div>
 
@@ -716,7 +695,7 @@
                                               class="px-4 py-3">
                                             @csrf
                                             <label for="org-switch-select"
-                                                   class="block mb-1 text-xs uppercase tracking-wider opacity-60"
+                                                   class="header-menu-heading block mb-1 p-0!"
                                                    title="{{ __('Aktive Organisation') }}">
                                                 {{ __('Aktive Organisation') }}
                                             </label>
@@ -740,7 +719,7 @@
                                     <li>
                                         <x-action-form :action="route('logout')" class="w-full">
                                             <button type="submit" class="flex w-full items-center gap-2 text-error">
-                                                ⎋ <span>{{ __('Abmelden') }}</span>
+                                                <x-icon name="logout" class="text-base" /><span>{{ __('Abmelden') }}</span>
                                             </button>
                                         </x-action-form>
                                     </li>

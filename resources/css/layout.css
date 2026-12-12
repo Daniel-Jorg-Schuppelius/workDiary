@@ -372,6 +372,28 @@ body.sidebar-collapsed {
     min-height: 2.55rem;
     padding-block: 0.55rem;
 }
+.header-menu-list.menu > li.menu-title,
+.header-menu-heading {
+    padding: 0.6rem 0.75rem 0.15rem;
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: color-mix(in oklab, var(--color-base-content) 55%, transparent);
+}
+/* Mit Maus reichen kürzere Zeilen; die Touch-Höhe oben bleibt für Finger. */
+@media (hover: hover) and (pointer: fine) {
+    .header-menu-list.menu {
+        gap: 0.1rem;
+    }
+    .header-menu-list.menu :where(li) > a,
+    .header-menu-list.menu :where(li) > form > button,
+    .header-menu-list.menu :where(li) > details > summary,
+    .header-menu-list.menu :where(li) > details > ul :where(li) > a {
+        min-height: 2.15rem;
+        padding-block: 0.4rem;
+    }
+}
 /* Gestapeltes Header-Band: NUR wenn der Header tatsächlich schmal ist
                (Container < 600px). Vorher hing das zusätzlich an
                (hover:none)+(pointer:coarse) und griff dadurch auch auf breiten

@@ -46,11 +46,11 @@
     </div>
 
     <div class="flex flex-col gap-3" data-nav-directory data-favorite-url="{{ route('me.navigation.favorite') }}">
-        <div class="grid items-start gap-3 md:grid-cols-2 xl:grid-cols-3">
+        <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
             @foreach ($groups as $group)
                 @php($items = array_values(array_filter((array) ($group['items'] ?? []), 'is_array')))
                 @if ($items !== [])
-                    <section data-nav-group="{{ $group['key'] ?? $loop->index }}">
+                    <section class="grid" data-nav-group="{{ $group['key'] ?? $loop->index }}">
                         <x-card :title="$group['label']" :icon="$group['icon'] ?? null" :count="count($items)">
                             <div class="grid gap-0.5">
                                 @foreach ($items as $item)

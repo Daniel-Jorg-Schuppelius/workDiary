@@ -23,7 +23,7 @@
     $bookmarks = collect($bookmarks);
 @endphp
 
-<div class="grid items-start gap-3 lg:grid-cols-2" data-nav-quick>
+<div class="grid gap-3 lg:grid-cols-2" data-nav-quick>
     <x-card :title="__('Lesezeichen')" icon="bookmark" :count="$bookmarks->count() ?: null">
         <x-slot:actions>
             <x-button href="{{ route('bookmarks.index') }}" tone="ghost" size="xs" icon="tune">{{ __('Verwalten') }}</x-button>

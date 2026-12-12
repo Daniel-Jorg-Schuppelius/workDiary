@@ -71,9 +71,9 @@
             @if ($others !== [])
                 <div class="flex flex-col gap-3" data-nav-wrap>
                     <h2 class="px-1 text-xs font-semibold uppercase tracking-wider text-muted">{{ __('scope.area.more', ['section' => $section['label']]) }}</h2>
-                    <div class="grid items-start gap-3 md:grid-cols-2 xl:grid-cols-3">
+                    <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
                         @foreach ($others as $other)
-                            <section data-nav-group="{{ $other['key'] }}">
+                            <section class="grid" data-nav-group="{{ $other['key'] }}">
                                 <x-card :title="$other['label']" :icon="$other['icon'] ?? null" :count="count($other['items'])">
                                     <x-slot:actions>
                                         <x-button href="{{ route('nav.area', $other['key']) }}" tone="ghost" size="xs" icon="arrow_forward">{{ __('scope.area.open') }}</x-button>

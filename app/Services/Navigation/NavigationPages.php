@@ -89,13 +89,7 @@ final class NavigationPages {
         // Das Hilfecenter steht in der aufgeklappten Hilfe, nicht mehr im Benutzermenü.
         $add(['route' => 'help.center.index', 'label' => __('Hilfecenter'), 'icon' => 'menu_book'], (string) __('Hilfe'));
         foreach ($menus['userNavItems'] as $item) {
-            if (! empty($item['children']) && is_array($item['children'])) {
-                foreach ($item['children'] as $child) {
-                    $add($child, __('Benutzermenü') . ' › ' . (string) ($item['label'] ?? ''));
-                }
-                continue;
-            }
-            $add($item, (string) __('Benutzermenü'));
+            $add($item, __('Benutzermenü') . ' › ' . __('scope.user_menu.' . ($item['group'] ?? 'account')));
         }
 
         return array_values($pages);

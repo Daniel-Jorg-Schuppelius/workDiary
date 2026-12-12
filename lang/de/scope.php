@@ -101,6 +101,13 @@ return [
         'favorite_refused' => 'Für diese Seite lässt sich kein Lesezeichen setzen.',
         'breadcrumb' => 'Pfad der Seite',
     ],
+    'user_menu' => [
+        'account' => 'Konto',
+        'personal' => 'Meine Arbeit',
+        'security' => 'Sicherheit',
+        'pages' => 'Seiten & Wünsche',
+        'display' => 'Darstellung',
+    ],
     'settings' => [
         'title' => 'Einstellungen',
         'subtitle' => 'Verwaltung, Stammdaten und System der Organisation an einem Ort.',
