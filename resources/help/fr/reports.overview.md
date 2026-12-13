@@ -85,8 +85,8 @@ Le sujet de chaque rapport indique les exceptions, par exemple :
 
 - **Mon mois**, **Mon année** et **Mois par employé** affichent le mois ou
   l'année dans lequel la période commence.
-- **Plan/réel** a ses propres champs **De** et **Jusqu’à** ; sans indication,
-  le mois en cours s'applique.
+- **TVA** et **État récapitulatif** affichent un onglet
+  par période de déclaration touchée par la période choisie.
 - **Qualifications** et **Problèmes et formation** montrent la situation du
   jour.
 

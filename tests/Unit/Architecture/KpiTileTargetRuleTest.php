@@ -40,6 +40,7 @@ class KpiTileTargetRuleTest extends TestCase {
      */
     private const array ALLOW_LIST = [
         'resources/views/admin/ui-patterns.blade.php' => [4, 'Musterseite mit Beispielwerten.'],
+        'resources/views/agile/reports/flow.blade.php' => [1, 'Flow-Effizienz (Verhältnis).'],
         'resources/views/articles/calculation/scheme.blade.php' => [2, 'Kalkulationsparameter (Lohn, Stundensatz) ohne Zeilen.'],
         'resources/views/articles/calculation/show.blade.php' => [4, 'Kalkulationsergebnis (Kosten, Preis, Lohnanteil) ohne Zeilen.'],
         'resources/views/articles/costing.blade.php' => [5, 'Mess- und Durchschnittswerte der Nachkalkulation; die Aufträge verlinkt die erste Kachel.'],
@@ -69,8 +70,11 @@ class KpiTileTargetRuleTest extends TestCase {
         'resources/views/finance/resale/import_preview.blade.php' => [4, 'Importvorschau nach POST — keine adressierbare Liste.'],
         'resources/views/flex/index.blade.php' => [6, 'Zeitkonto-Messwerte (Soll, Ist, Saldo, Kontostand, Anwesenheitstage).'],
         'resources/views/floors/show.blade.php' => [2, 'Fläche und Kapazität (Messwerte).'],
+        'resources/views/helpdesk/reports/index.blade.php' => [5, 'SLA-Quoten, Erstlösung, Zufriedenheit und Rücklauf (Verhältnisse).'],
         'resources/views/inventory/recalls/show.blade.php' => [1, 'Rücklaufquote.'],
         'resources/views/investments/show.blade.php' => [4, 'Soll-Ist-Beträge der Investition.'],
+        'resources/views/leads/report.blade.php' => [1, 'Wandlungsquote (Verhältnis).'],
+        'resources/views/patrols/report.blade.php' => [1, 'Pünktlichkeit (Verhältnis).'],
         'resources/views/per-diem-trips/index.blade.php' => [1, 'Pauschalen-Summe (Betrag).'],
         'resources/views/per-diem-trips/show.blade.php' => [3, 'Pauschale, Land und 3-Monats-Regel der Reise (Werte ohne Zeilen).'],
         'resources/views/presence/board.blade.php' => [1, 'Nicht eingestempelte Personen haben keinen Abschnitt auf der Tafel.'],

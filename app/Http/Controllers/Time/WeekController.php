@@ -14,7 +14,6 @@ use App\Http\Controllers\Concerns\ResolvesGlobalDateRange;
 use App\Http\Controllers\Controller;
 use App\Models\Platform\User;
 use App\Services\Calendar\{HolidayService, WeekViewService};
-use App\Services\UI\DateRangeContext;
 use App\Support\Tz;
 use Carbon\{CarbonImmutable, CarbonInterface};
 use CommonToolkit\Enums\Weekday;
@@ -30,18 +29,16 @@ class WeekController extends Controller {
     private const int MAX_WEEKS = 12;
 
     public function __invoke(Request $request, WeekViewService $service, HolidayService $holidays): View|RedirectResponse {
-        // Backward-Compat: ?date=YYYY-MM-DD setzt den globalen Range auf die Woche und leitet auf die saubere URL um.
+        // Altes Lesezeichen ?date=JJJJ-MM-TT: die Woche dieses Tages, als Zeitraum in der Adresse.
         if ($request->filled('date')) {
             $date = $this->resolveDateParam($request, 'date', static fn (): CarbonImmutable => Tz::today());
             $weekStart = $date->startOfWeek(Weekday::MONDAY->value);
-            $weekEnd = $weekStart->endOfWeek(Weekday::SUNDAY->value);
-            app(DateRangeContext::class)->set(
-                DateRangeContext::PRESET_CUSTOM,
-                $weekStart->toDateString(),
-                $weekEnd->toDateString(),
-            );
 
-            return redirect()->route('week.index', $request->except('date'));
+            return redirect()->route('week.index', [
+                ...$request->except('date'),
+                'from' => $weekStart->toDateString(),
+                'to' => $weekStart->endOfWeek(Weekday::SUNDAY->value)->toDateString(),
+            ]);
         }
 
         $teamScope = $request->query('scope') === 'team';
@@ -113,7 +110,8 @@ class WeekController extends Controller {
                 'shortLabel' => $data['start']->isoFormat('DD.MM.') . '–' . $weekEndDay->isoFormat('DD.MM.'),
             ];
 
-            if ($activeKey === null && $today->betweenIncluded($data['start'], $weekEndDay)) {
+            // Als Datum vergleichen: `$today` ist Mitternacht UTC, die Woche beginnt um Mitternacht Ortszeit.
+            if ($activeKey === null && $today->toDateString() >= $data['start']->toDateString() && $today->toDateString() <= $weekEndDay->toDateString()) {
                 $activeKey = $key;
             }
         }

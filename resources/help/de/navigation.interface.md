@@ -58,8 +58,8 @@ Französisch, Italienisch und Spanisch.
   zur aktuellen Seite. Eine ständig sichtbare Leiste am rechten Rand gibt es
   nur, wenn Ihre Organisation Neuigkeiten eingerichtet hat.
 - **Chat**: erscheint, wenn Ihre Organisation den Chat nutzt.
-- **Zeitraum** (Mitte): erscheint nur auf Seiten, deren Inhalt vom Zeitraum
-  abhängt, etwa Listen und Auswertungen. Die Wahl gilt für alle diese Seiten.
+- **Zeitraum** (Mitte): steht auf jeder Seite und gilt, bis Sie ihn ändern.
+  Listen, Kalender und Auswertungen zeigen die Daten dieses Zeitraums.
 - **Suche** (Feld **Suchen …**, `Strg`/`⌘` + `K`): findet Seiten, Hilfethemen
   und Bedienaktionen wie den Farbschema-Wechsel, dazu Daten wie Kunden,
   Projekte und Tätigkeiten. Sie bietet auch das Anlegen an, etwa

@@ -32,7 +32,7 @@
 
         <div class="grid gap-3 sm:grid-cols-5">
             @foreach (['not_due', 'd30', 'd60', 'd90', 'd90plus'] as $bucket)
-                <x-kpi-tile :label="__('accounting.open_items.bucket.' . $bucket)" :value="$buckets[$bucket]" />
+                <x-kpi-tile :label="__('accounting.open_items.bucket.' . $bucket)" :value="$buckets[$bucket]" format="money" />
             @endforeach
         </div>
 

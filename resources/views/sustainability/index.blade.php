@@ -12,28 +12,23 @@
 @section('nav-title', __('Nachhaltigkeit'))
 
 @section('content')
-<x-page-shell>
-    <x-slot:toolbar>
-        <x-page-toolbar :subtitle="__('Zeitraum: :from – :to · erklärbare Kennzahlen, keine Konformitätszusage.', ['from' => $from, 'to' => $to])">
-            <x-slot:actions>
-                @if ($canManage)
-                    <x-icon-btn icon="public" size="sm" data-entry-modal-trigger :href="route('sustainability.excerpt.edit')" show-label>{{ __('sustainability.excerpt.title') }}</x-icon-btn>
-                @endif
-                <x-report-export :url="fn (string $format) => route('sustainability.index', ['export' => $format, 'from' => $from, 'to' => $to])" tone="ghost" />
-                @if ($canManage)
-                    <x-action-form :action="route('sustainability.snapshot.store')">
-                        <input type="hidden" name="from" value="{{ $from }}">
-                        <input type="hidden" name="to" value="{{ $to }}">
-                        <x-icon-btn icon="photo_camera" size="sm" type="submit" show-label
-                                    :title="__('Kennzahlen + Methodik als Managementbewertungs-Snapshot einfrieren')">{{ __('Snapshot') }}</x-icon-btn>
-                    </x-action-form>
-                @endif
-            </x-slot:actions>
-        </x-page-toolbar>
-    </x-slot:toolbar>
+<x-index-page :subtitle="__('Zeitraum: :from – :to · erklärbare Kennzahlen, keine Konformitätszusage.', ['from' => \Illuminate\Support\Carbon::parse($from)->fdate(), 'to' => \Illuminate\Support\Carbon::parse($to)->fdate()])">
+    <x-slot:actions>
+        @if ($canManage)
+            <x-icon-btn icon="public" size="sm" data-entry-modal-trigger :href="route('sustainability.excerpt.edit')" show-label>{{ __('sustainability.excerpt.title') }}</x-icon-btn>
+        @endif
+        <x-report-export :url="fn (string $format) => route('sustainability.index', ['export' => $format, 'from' => $from, 'to' => $to])" tone="ghost" />
+        @if ($canManage)
+            <x-action-form :action="route('sustainability.snapshot.store')">
+                <input type="hidden" name="from" value="{{ $from }}">
+                <input type="hidden" name="to" value="{{ $to }}">
+                <x-icon-btn icon="photo_camera" size="sm" type="submit" show-label
+                            :title="__('Kennzahlen + Methodik als Managementbewertungs-Snapshot einfrieren')">{{ __('Snapshot') }}</x-icon-btn>
+            </x-action-form>
+        @endif
+    </x-slot:actions>
 
     @include('sustainability._tabs')
-
 
     {{-- Kennzahlen --}}
     <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -105,8 +100,8 @@
                     <x-slot:head>
                         <tr>
                             <th>{{ __('Ziel') }}</th>
-                            <th class="text-right">{{ __('Soll (Pfad :year)', ['year' => \App\Support\Tz::today()->format('Y')]) }}</th>
-                            <th class="text-right">{{ __('Ist (Zeitraum)') }}</th>
+                            <th class="text-right">{{ __('Soll (Pfad :year)', ['year' => $targetYear]) }}</th>
+                            <th class="text-right">{{ __('Ist') }} {{ $targetYear }}</th>
                         </tr>
                     </x-slot:head>
                     @foreach ($targets as $row)
@@ -470,5 +465,5 @@
             </div>
         </x-modal>
     @endif
-</x-page-shell>
+</x-index-page>
 @endsection

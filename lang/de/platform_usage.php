@@ -37,7 +37,6 @@ return [
     'billing' => [
         'title' => 'Nutzungsabrechnung',
         'subtitle' => 'Monatsstand je Organisation, bewertet mit den Einheitspreisen aus den Systemeinstellungen (platform_billing.*). Es entsteht keine Rechnung.',
-        'month' => 'Monat',
         'plan' => 'Tarif',
         'amount' => 'Betrag',
         'empty' => 'Noch kein Monatsstand. Der Stand entsteht am Monatsersten (platform:usage-snapshot).',

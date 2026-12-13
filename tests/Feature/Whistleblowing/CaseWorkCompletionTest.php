@@ -320,8 +320,14 @@ class CaseWorkCompletionTest extends TestCase {
         $this->actingAs($handler)->get(route('whistleblowing.internal.index', ['deadline' => 'overdue']))
             ->assertOk()->assertSee($overdue->case_number)->assertDontSee($mine->case_number);
 
-        $this->actingAs($handler)->get(route('whistleblowing.internal.index', ['from' => Tz::today()->addDay()->toDateString()]))
-            ->assertOk()->assertDontSee($mine->case_number);
+        // Offene Fälle stehen in jedem Zeitraum, abgeschlossene nur in dem ihres Eingangs.
+        $closed = $this->makeCase($org, ['status' => 'closed_substantiated']);
+        $this->assignTo($closed, $handler);
+        $this->actingAs($handler)->get(route('whistleblowing.internal.index'))
+            ->assertOk()->assertSee($mine->case_number)->assertSee($closed->case_number);
+        $later = Tz::today()->addMonths(2)->toDateString();
+        $this->actingAs($handler)->get(route('whistleblowing.internal.index', ['from' => $later, 'to' => $later]))
+            ->assertOk()->assertSee($mine->case_number)->assertDontSee($closed->case_number);
     }
 
     public function test_portal_settings_carry_external_channels_and_languages_to_the_public_portal(): void {

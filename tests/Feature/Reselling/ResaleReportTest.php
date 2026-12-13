@@ -61,7 +61,7 @@ class ResaleReportTest extends TestCase {
         ]);
         $p2025->forceFill(['status' => PeriodStatus::Billed, 'decided_at' => now()])->save();
 
-        $this->actingAs($admin)->get(route('finance.resale.report.index'))
+        $this->actingAs($admin)->get(route('finance.resale.report.index', ['from' => '2025-08-01', 'to' => '2026-09-04']))
             ->assertOk()
             ->assertSee('Microsoft 365 Business Premium')
             ->assertSee('Badhaus Bäder GmbH')

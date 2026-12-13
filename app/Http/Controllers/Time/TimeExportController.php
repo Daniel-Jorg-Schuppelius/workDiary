@@ -15,10 +15,12 @@
 namespace App\Http\Controllers\Time;
 
 use App\Enums\TimeExport\TimeExportStatus;
+use App\Http\Controllers\Concerns\ResolvesGlobalDateRange;
 use App\Http\Controllers\Controller;
 use App\Models\Platform\User;
 use App\Models\Time\TimeExport;
 use App\Services\TimeExport\{TimeExportException, TimeExportService};
+use App\Support\Query\DateRange;
 use App\Support\{Sqid, Tz};
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Support\Facades\{Auth, Gate, Storage};
@@ -32,6 +34,8 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
  * Zeit-Exporten auf Basis genehmigter Monatsfreigaben.
  */
 class TimeExportController extends Controller {
+    use ResolvesGlobalDateRange;
+
     private const array ALLOWED_SORTS = ['period_year', 'profile', 'status', 'rows_count', 'created_at'];
 
     public function __construct(private readonly TimeExportService $service) {}
@@ -43,7 +47,6 @@ class TimeExportController extends Controller {
 
         $statusFilter = (string) $request->input('status', 'all');
         $profileFilter = (string) $request->input('profile', 'all');
-        $yearFilter = $request->filled('year') ? (int) $request->input('year') : null;
         // Whitelist-Auflösung zentral (C21; Vollaudit 2026-07, N26) — bei
         // ungültigem Key fallen Key UND Richtung auf die Defaults zurück.
         [$sort, $dir] = \App\Support\SortableQuery::resolve($request, self::ALLOWED_SORTS, 'created_at');
@@ -60,9 +63,11 @@ class TimeExportController extends Controller {
         if ($profileFilter !== '' && $profileFilter !== 'all') {
             $query->where('profile', $profileFilter);
         }
-        if ($yearFilter !== null) {
-            $query->where('period_year', $yearFilter);
-        }
+        // Noch nicht übermittelte Exporte stehen immer da, erledigte nur im Zeitraum.
+        [$from, $to] = $this->globalDateRangeBounds();
+        $query->where(fn ($q) => $q
+            ->whereIn('status', [TimeExportStatus::Preparing->value, TimeExportStatus::Ready->value])
+            ->orWhere(static fn ($done) => DateRange::whereMonthsBetween($done, $from, $to)));
 
         $exports = $query->paginate(25)->withQueryString();
 
@@ -73,7 +78,6 @@ class TimeExportController extends Controller {
             'filters' => [
                 'status' => $statusFilter,
                 'profile' => $profileFilter,
-                'year' => $yearFilter,
             ],
             'sort' => $sort,
             'dir' => $dir,

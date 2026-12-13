@@ -20,7 +20,8 @@ related:
 Il **conto ferie** gestisce diritto annuale, riporto e saldo residuo per
 collaboratore (MVP-413).
 
-- **Crea diritto** per collaboratore e anno; «Crea mancanti» completa tutti i
+- **Crea diritto** per collaboratore e anno; la pagina mostra l’anno in cui inizia
+  il periodo dell’intestazione. «Crea mancanti» completa tutti i
   collaboratori senza diritto con il valore predefinito.
 - **Riporto**: giorni residui dell'anno precedente con data di scadenza
   (di norma il 31/03). Dopo la scadenza conta solo la parte effettivamente goduta.

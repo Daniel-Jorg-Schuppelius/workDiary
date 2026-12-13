@@ -20,14 +20,6 @@
         <x-help-button topic="club.exams" />
     </x-slot:actions>
 
-    <x-filter-bar :action="route('club.exams.index')" :reset="route('club.exams.index')">
-        <div class="join" role="group" aria-label="{{ __('club.events.filter.period') }}">
-            @foreach (['upcoming', 'range', 'past'] as $option)
-                <x-button :href="route('club.exams.index', ['period' => $option])" :tone="$period === $option ? 'primary' : 'outline'" class="join-item">{{ __('club.events.filter.period_' . $option) }}</x-button>
-            @endforeach
-        </div>
-    </x-filter-bar>
-
     <x-table scroll="flex">
         <x-slot:head>
             <tr>

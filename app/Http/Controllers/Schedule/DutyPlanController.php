@@ -11,23 +11,34 @@
 namespace App\Http\Controllers\Schedule;
 
 use App\Enums\Shift\{DutyPlanPeriodType, DutyPlanStatus};
+use App\Http\Controllers\Concerns\ResolvesGlobalDateRange;
 use App\Http\Controllers\Controller;
 use App\Models\Schedule\DutyPlan;
+use App\Support\Query\DateRange;
 use App\Support\{Setting, SortableQuery};
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Support\Facades\{Auth, Gate};
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class DutyPlanController extends Controller {
+    use ResolvesGlobalDateRange;
+
     public function index(Request $request): View {
         Gate::authorize('viewAny', DutyPlan::class);
 
         $status = $request->query('status', '');
         $period = $request->query('period', '');
 
+        // Unveröffentlichte Pläne sind offene Arbeit und bleiben sichtbar, veröffentlichte stehen in ihrem Zeitraum.
+        [$from, $to] = $this->globalDateRangeBounds();
         $query = DutyPlan::query()
-            ->withCount('shifts');
+            ->withCount('shifts')
+            ->where(static fn (Builder $q) => $q->where('status', '!=', DutyPlanStatus::Published->value)
+                ->orWhere(static fn (Builder $inRange) => $inRange
+                    ->where('from_date', '<', DateRange::dayAfter($to))
+                    ->where('to_date', '>=', $from->toDateString())));
 
         if ($status && in_array($status, DutyPlanStatus::values(), true)) {
             $query->where('status', $status);

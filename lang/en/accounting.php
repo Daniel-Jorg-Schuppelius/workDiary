@@ -869,8 +869,6 @@ return [
         ],
         'fixed_asset_schedule' => [
             'subtitle' => 'Fiscal year :year (:from – :to)',
-            'year' => 'Fiscal year',
-            'show' => 'Show',
             'hint' => 'From the depreciation plan: values apply even if a year’s depreciation has not been posted yet. Disposals end the plan in the year of disposal.',
             'cost_start' => 'Cost at start',
             'additions' => 'Additions',

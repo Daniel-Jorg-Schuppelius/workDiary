@@ -11,10 +11,8 @@
 @section('nav-title', __('accounting_migration.title'))
 
 @section('content')
-<x-page-shell>
+<x-index-page :subtitle="__('accounting_migration.intro')">
     <div class="space-y-4">
-        <x-page-toolbar :subtitle="__('accounting_migration.intro')" />
-
         @if ($run === null)
             {{-- Planung: Datenbereiche + Stichtag --}}
             <x-card as="form" class="space-y-3" method="POST" action="{{ route('admin.accounting-migration.store') }}">
@@ -225,5 +223,5 @@
             </x-card>
         @endif
     </div>
-</x-page-shell>
+</x-index-page>
 @endsection

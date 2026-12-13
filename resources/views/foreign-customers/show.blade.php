@@ -11,52 +11,52 @@
 @section('nav-title', __('Fremdkunde'))
 
 @section('content')
-<x-page-shell>
+<x-index-page :title="$foreignCustomer->name"
+              :badge="$foreignCustomer->isArchived() ? __('archiviert') : null"
+              badge-tone="ghost">
+    <x-slot:note>
+        <span class="inline-flex items-center gap-2">
+            <span class="inline-block h-3 w-3 shrink-0 rounded-full" style="background:{{ $foreignCustomer->color ?: '#94a3b8' }}"></span>
+            {{ __('Endkunde von') }}
+            <a class="link" href="{{ route('customers.show', $foreignCustomer->customer) }}">{{ $foreignCustomer->customer->displayLabel() }}</a>
+        </span>
+    </x-slot:note>
+    <x-slot:actions>
+            @can('update', $foreignCustomer)
+                <x-icon-btn icon="edit" size="sm" data-entry-modal-trigger
+                            :href="route('foreign-customers.edit', $foreignCustomer)" show-label>{{ __('Bearbeiten') }}</x-icon-btn>
+            @endcan
+            @can('promote', $foreignCustomer)
+                <x-action-form :action="route('foreign-customers.promote', $foreignCustomer)"
+                      :confirm="__('Diesen Fremdkunden zu einem eigenständigen Kunden befördern? Alle zugeordneten Projekte werden auf den neuen Kunden umgehängt.')"
+                      :confirm-label="__('Befördern')">
+                    <x-icon-btn icon="upgrade" type="submit" size="sm" tone="primary" show-label>{{ __('Zu Kunde befördern') }}</x-icon-btn>
+                </x-action-form>
+            @endcan
+            @can('archive', $foreignCustomer)
+                @if ($foreignCustomer->isArchived())
+                    <form method="POST" action="{{ route('foreign-customers.restore', $foreignCustomer) }}">
+                        @csrf
+                        <x-icon-btn icon="unarchive" type="submit" size="sm" show-label>{{ __('Wiederherstellen') }}</x-icon-btn>
+                    </form>
+                @else
+                    <form method="POST" action="{{ route('foreign-customers.archive', $foreignCustomer) }}">
+                        @csrf
+                        <x-icon-btn icon="archive" type="submit" size="sm" show-label>{{ __('Archivieren') }}</x-icon-btn>
+                    </form>
+                @endif
+            @endcan
+            @can('delete', $foreignCustomer)
+                <x-action-form :action="route('foreign-customers.destroy', $foreignCustomer)" method="DELETE" :confirm="__('Fremdkunde wirklich löschen?')"
+                               confirm-icon="delete" confirm-tone="error" :confirm-label="__('Löschen')">
+                    <x-icon-btn placement="danger" icon="delete" tone="error" size="sm" type="submit" show-label>{{ __('Löschen') }}</x-icon-btn>
+                </x-action-form>
+            @endcan
+    </x-slot:actions>
+
     <div class="space-y-4">
         {{-- Kopf: Standard-Toolbar; Farbpunkt und Kunden-Link bleiben als
              Slot-Inhalt (die Farbe spiegelt die Zuordnung im Tagebuch). --}}
-        <x-page-toolbar :title="$foreignCustomer->name"
-                        :badge="$foreignCustomer->isArchived() ? __('archiviert') : null"
-                        badge-tone="ghost">
-            <span class="inline-flex items-center gap-2">
-                <span class="inline-block h-3 w-3 shrink-0 rounded-full" style="background:{{ $foreignCustomer->color ?: '#94a3b8' }}"></span>
-                {{ __('Endkunde von') }}
-                <a class="link" href="{{ route('customers.show', $foreignCustomer->customer) }}">{{ $foreignCustomer->customer->displayLabel() }}</a>
-            </span>
-            <x-slot:actions>
-                    @can('update', $foreignCustomer)
-                        <x-icon-btn icon="edit" size="sm" data-entry-modal-trigger
-                                    :href="route('foreign-customers.edit', $foreignCustomer)" show-label>{{ __('Bearbeiten') }}</x-icon-btn>
-                    @endcan
-                    @can('promote', $foreignCustomer)
-                        <x-action-form :action="route('foreign-customers.promote', $foreignCustomer)"
-                              :confirm="__('Diesen Fremdkunden zu einem eigenständigen Kunden befördern? Alle zugeordneten Projekte werden auf den neuen Kunden umgehängt.')"
-                              :confirm-label="__('Befördern')">
-                            <x-icon-btn icon="upgrade" type="submit" size="sm" tone="primary" show-label>{{ __('Zu Kunde befördern') }}</x-icon-btn>
-                        </x-action-form>
-                    @endcan
-                    @can('archive', $foreignCustomer)
-                        @if ($foreignCustomer->isArchived())
-                            <form method="POST" action="{{ route('foreign-customers.restore', $foreignCustomer) }}">
-                                @csrf
-                                <x-icon-btn icon="unarchive" type="submit" size="sm" show-label>{{ __('Wiederherstellen') }}</x-icon-btn>
-                            </form>
-                        @else
-                            <form method="POST" action="{{ route('foreign-customers.archive', $foreignCustomer) }}">
-                                @csrf
-                                <x-icon-btn icon="archive" type="submit" size="sm" show-label>{{ __('Archivieren') }}</x-icon-btn>
-                            </form>
-                        @endif
-                    @endcan
-                    @can('delete', $foreignCustomer)
-                        <x-action-form :action="route('foreign-customers.destroy', $foreignCustomer)" method="DELETE" :confirm="__('Fremdkunde wirklich löschen?')"
-                                       confirm-icon="delete" confirm-tone="error" :confirm-label="__('Löschen')">
-                            <x-icon-btn placement="danger" icon="delete" tone="error" size="sm" type="submit" show-label>{{ __('Löschen') }}</x-icon-btn>
-                        </x-action-form>
-                    @endcan
-            </x-slot:actions>
-        </x-page-toolbar>
-
         <x-card>
             <div class="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
                 @if ($foreignCustomer->company)<div><span class="text-muted">{{ __('Firma') }}:</span> {{ $foreignCustomer->company }}</div>@endif
@@ -91,5 +91,5 @@
         {{-- Änderungsverlauf: Audit und Journal des Endkunden (Feature 183). --}}
         <x-activity-feed :subject="$foreignCustomer" />
     </div>
-</x-page-shell>
+</x-index-page>
 @endsection

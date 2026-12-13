@@ -97,7 +97,7 @@ preuve de suppression sans contenu. C’est irréversible. Si une procédure
 ou une obligation de conservation s’y oppose, choisissez plutôt le
 statut « Suspension de suppression (legal hold) ».
 
-**Filtres de la liste** : la barre au-dessus de la liste filtre par **statut**, **catégorie**, **priorité**, personne attribuée, état des délais (« Délai dépassé », « Délai dans les 14 jours », « Retour d'information en attente ») et période de réception. Catégorie et priorité ne s'appliquent qu'aux dossiers qui vous sont attribués – sinon la liste des résultats révélerait les deux.
+**Filtres de la liste** : la barre au-dessus de la liste filtre par **statut**, **catégorie**, **priorité**, personne attribuée, état des délais (« Délai dépassé », « Délai dans les 14 jours », « Retour d'information en attente »). Les dossiers ouverts figurent toujours dans la liste, les dossiers clos seulement s'ils ont été reçus pendant la période de l'en-tête. Catégorie et priorité ne s'appliquent qu'aux dossiers qui vous sont attribués – sinon la liste des résultats révélerait les deux.
 
 **Délais et retour d'information** : si vous cochez **Il s'agit du retour d'information prévu à l'article 17 HinSchG** lors de l'envoi d'un message, WorkDiary enregistre la date au dossier ; une simple question complémentaire ne compte pas. Le rappel du délai de retour s'arrête alors. Les gestionnaires attribués reçoivent des rappels sans contenu : 48 heures avant l'échéance de l'accusé de réception, 14 jours et 48 heures avant le délai de retour (une fois chacun), puis chaque jour tant qu'un délai est dépassé. Passer un dossier directement de « Reçu » à « Examen » vaut accusé de réception.
 

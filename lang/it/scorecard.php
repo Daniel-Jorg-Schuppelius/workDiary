@@ -15,7 +15,6 @@
 return [
     'title' => 'Scorecard fornitori',
     'overview_subtitle' => 'Classifica per punteggio complessivo da acquisti, magazzino, reclami e ISMS (definizione v:version).',
-    'apply' => 'Mostra',
     'weights' => [
         'action' => 'Pesi',
         'title' => 'Ponderazione del punteggio complessivo',

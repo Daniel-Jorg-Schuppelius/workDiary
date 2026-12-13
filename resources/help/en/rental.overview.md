@@ -35,7 +35,8 @@ device group, buffer times, accessories and the default rate card.
 
 **Availability:** The calendar shows reservations, rental periods and
 maintenance/cleaning/transport windows. Double bookings and blocked or
-inspection-overdue devices are visibly prevented.
+inspection-overdue devices are visibly prevented. The period selected in the
+header applies, with one tab per month.
 
 **Rental file:** Each case gets its own number (VER-…), customer, period
 and responsibilities. The applied rate-card version is frozen as a

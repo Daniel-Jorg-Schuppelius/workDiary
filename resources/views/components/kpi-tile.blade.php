@@ -51,6 +51,8 @@
         $displayValue = \CommonToolkit\Helper\Data\NumberHelper::toGermanFormat((float) $value, 0, withThousandsSeparator: true);
     } elseif ($format === 'decimal' && is_numeric($value)) {
         $displayValue = \CommonToolkit\Helper\Data\NumberHelper::toGermanFormat((float) $value, 1, withThousandsSeparator: true);
+    } elseif ($format === 'money' && is_numeric($value)) {
+        $displayValue = \CommonToolkit\Helper\Data\NumberHelper::toGermanFormat((float) $value, 2, withThousandsSeparator: true);
     } else {
         $displayValue = (string) $value;
     }
@@ -63,7 +65,7 @@
 @endphp
 
 @if ($href)
-    <a href="{{ $href }}" {{ $attributes->class([$base]) }}>
+    <a href="{{ \App\Services\UI\DateRangeContext::keep($href) }}" {{ $attributes->class([$base]) }}>
         <p class="text-xs uppercase tracking-[0.18em] text-muted"><x-term :glossary="$term">{{ $label }}</x-term></p>
         <p class="mt-2 font-['Space_Grotesk'] {{ $valueSize }} font-semibold wrap-anywhere {{ $valueTone }}">{{ $displayValue }}</p>
         @if ($hint)

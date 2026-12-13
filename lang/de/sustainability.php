@@ -22,7 +22,6 @@ return [
         'field' => [
             'site' => 'Standort',
             'code' => 'Kürzel',
-            'year' => 'Jahr',
             'area_m2' => 'Fläche (m²)',
             'headcount' => 'Beschäftigte',
             'co2e_t' => 'CO₂e (t)',

@@ -44,11 +44,7 @@ class HelpdeskReportController extends Controller {
     public function index(Request $request, HelpdeskMetricsService $metrics): View {
         Gate::authorize(Permission::SlaViewAny->value);
 
-        // W2.1: einheitlicher Parameter-Guard, fachlicher 8-Wochen-Default bleibt.
-        [$rangeFrom, $rangeTo] = $this->resolveRangeWithDefault($request, static fn (): array => [
-            Tz::today()->subWeeks(8)->startOfWeek(),
-            Tz::today()->endOfDay(),
-        ]);
+        [$rangeFrom, $rangeTo] = $this->resolveRange($request);
         $from = Carbon::instance($rangeFrom->toDateTime());
         $to = Carbon::instance($rangeTo->toDateTime());
 

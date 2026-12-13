@@ -11,11 +11,9 @@
 @section('nav-title', __('article.title'))
 
 @section('content')
-<x-page-shell>
+<x-index-page :subtitle="__('article.discount_group.hint')">
     <div class="space-y-4">
         <x-validation-errors first />
-
-        <x-page-toolbar :subtitle="__('article.discount_group.hint')" />
 
         <x-card>
 
@@ -126,5 +124,5 @@
             </x-table>
         </x-card>
     </div>
-</x-page-shell>
+</x-index-page>
 @endsection

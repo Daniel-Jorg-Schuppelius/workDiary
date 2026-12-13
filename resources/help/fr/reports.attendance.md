@@ -84,10 +84,8 @@ plusieurs vues, que vous changez avec les onglets en haut de la page :
 **Présence**, **Équipe**, **Organisation**, **Services**, **Projets**, **Projet par personne** et
 **Sites**. Vous ne voyez que les onglets pour lesquels vous disposez des droits.
 
-Ici, la période n'est pas reprise de l'en-tête : réglez-la dans la barre de
-filtres avec **De** et **Jusqu’à**. Sans indication, le mois en cours
-s'applique ; la période est conservée quand vous changez d'onglet. Ces pages ne
-proposent pas d'export.
+La période choisie dans l'en-tête s'applique, aussi quand vous changez d'onglet.
+Ces pages ne proposent pas d'export.
 
 ### Onglet Présence
 

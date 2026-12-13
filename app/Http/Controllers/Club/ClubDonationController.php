@@ -13,12 +13,12 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Club;
 
 use App\Enums\Club\ClubDonationKind;
-use App\Http\Controllers\Concerns\ResolvesCurrentOrganization;
+use App\Http\Controllers\Concerns\{ResolvesCurrentOrganization, ResolvesGlobalDateRange};
 use App\Http\Controllers\Controller;
 use App\Models\Club\{ClubDonation, ClubDonationReceipt, ClubFeeAccount, ClubMember};
 use App\Models\Platform\User;
 use App\Services\Club\{ClubDonationReceiptPdfRenderer, ClubDonationService};
-use App\Support\{Sqid, Tz};
+use App\Support\Sqid;
 use CommonToolkit\ValueObjects\Decimal;
 use Illuminate\Http\{RedirectResponse, Request, Response};
 use Illuminate\Support\Facades\Gate;
@@ -28,14 +28,14 @@ use Illuminate\View\View;
 /** Spenden und Zuwendungsbestätigungen (Feature 159, MVP-1003); Rechte wie die Beitragsverwaltung. */
 class ClubDonationController extends Controller {
     use ResolvesCurrentOrganization;
+    use ResolvesGlobalDateRange;
 
     public function __construct(private readonly ClubDonationService $service) {}
 
     public function index(Request $request): View {
         Gate::authorize('viewAny', ClubFeeAccount::class);
         $organization = $this->currentOrganization();
-        $current = Tz::today()->year;
-        $year = max(2000, min($current + 1, $request->integer('year', $current)));
+        $year = $this->yearInRange($request);
 
         return view('club.fees.donations.index', [
             'year' => $year,

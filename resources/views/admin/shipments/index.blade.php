@@ -11,11 +11,9 @@
 @section('nav-title', __('shipping.title'))
 
 @section('content')
-<x-page-shell>
+<x-index-page :subtitle="__('shipping.intro')">
     <div class="space-y-4">
         <x-validation-errors first />
-
-        <x-page-toolbar :subtitle="__('shipping.intro')" />
 
         {{-- Anbindung anlegen bzw. im Bearbeiten-Modus ändern (je Carrier eine Anbindung) --}}
         <x-card as="form" method="POST" action="{{ route('admin.shipments.connections.store') }}">
@@ -134,5 +132,5 @@
             </x-table>
         </x-card>
     </div>
-</x-page-shell>
+</x-index-page>
 @endsection

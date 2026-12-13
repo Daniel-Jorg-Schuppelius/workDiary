@@ -161,7 +161,6 @@ return [
         'decisions' => 'Décisions',
         'follow_ups' => 'Actions de suivi',
         'approved_by' => 'Approuvé par',
-        'year' => 'Année',
         'assessment_kind' => 'Type d\'évaluation',
         'rationale' => 'Justification',
         'package_no' => 'N°',

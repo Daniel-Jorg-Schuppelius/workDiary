@@ -28,8 +28,8 @@ en su **alcance de servicios**.
 - **Vista anual:** las filas son clientes con un servicio anual, las columnas
   los servicios (p. ej. cierre anual, impuesto sobre la renta). Elija las
   columnas en **Servicios** de la barra de filtros; en **Filtros guardados**
-  conserva la selección como vista. «Año anterior» y «año en curso» se
-  actualizan en las vistas guardadas.
+  conserva la selección como vista. Se muestra el año en que
+  empieza el período de la cabecera.
 - **Vista por periodos:** las filas son cliente × servicio por mes, trimestre
   o semestre, las columnas los doce meses. Un trimestre abarca tres meses, un
   semestre seis. Delante figuran las características del conjunto de reglas

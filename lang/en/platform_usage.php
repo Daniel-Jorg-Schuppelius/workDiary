@@ -37,7 +37,6 @@ return [
     'billing' => [
         'title' => 'Usage billing',
         'subtitle' => 'Monthly usage per organisation, priced with the unit prices from the system settings (platform_billing.*). No invoice is created.',
-        'month' => 'Month',
         'plan' => 'Plan',
         'amount' => 'Amount',
         'empty' => 'No monthly usage yet. It is recorded on the first of each month (platform:usage-snapshot).',

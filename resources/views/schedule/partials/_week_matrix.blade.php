@@ -62,7 +62,7 @@
             <div class="flex min-w-32 flex-1 flex-col items-center border-r border-base-300 px-1 py-1.5 text-center text-xs font-medium {{ $headerStateClass }} {{ $headerHolidayClass }}">
                 <span>{{ $day['label'] }}</span>
                 @if ($day['isHoliday'])
-                    <span class="mt-0.5 max-w-full truncate text-[0.6rem] text-warning" title="{{ $day['holidayName'] }}">
+                    <span class="mt-0.5 max-w-full truncate text-[0.6rem] text-error" title="{{ $day['holidayName'] }}">
                         {{ \CommonToolkit\Helper\Data\StringHelper::truncate($day['holidayName'], 14) }}
                     </span>
                 @endif

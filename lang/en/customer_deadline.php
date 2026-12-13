@@ -145,7 +145,6 @@ return [
         'all_responsible' => 'All responsible persons',
         'mine' => 'My deadlines',
         'unassigned' => 'Unassigned',
-        'month' => 'Month of the deadline',
         'status' => 'Status',
         'status_open' => 'Open',
         'status_overdue' => 'Overdue',

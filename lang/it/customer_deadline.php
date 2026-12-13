@@ -145,7 +145,6 @@ return [
         'all_responsible' => 'Tutti i responsabili',
         'mine' => 'Le mie scadenze',
         'unassigned' => 'Senza responsabile',
-        'month' => 'Mese della scadenza',
         'status' => 'Stato',
         'status_open' => 'Aperte',
         'status_overdue' => 'Scadute',

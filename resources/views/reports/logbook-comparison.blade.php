@@ -14,18 +14,8 @@
 @section('nav-title', __('1-%-Vergleich'))
 @include('partials.page-fill')
 @section('content')
-<x-index-page overflow="clip" :subtitle="__('Geldwerter Vorteil je Fahrzeug: Fahrtenbuchmethode gegen 1-%-Regel. Vereinfachte Rechnung, keine Steuerberatung.')"
+<x-index-page overflow="clip" :subtitle="$year . ' · ' . __('Geldwerter Vorteil je Fahrzeug: Fahrtenbuchmethode gegen 1-%-Regel. Vereinfachte Rechnung, keine Steuerberatung.')"
               back-route="reports.logbook" :back-label="__('Fahrtenbuch-Nachweis')">
-    <x-filter-bar :action="route('reports.logbook-comparison')" :reset="route('reports.logbook-comparison')">
-        <x-filter-field :label="__('Jahr')" for="cmp-year">
-            <select id="cmp-year" name="year" class="select select-sm select-bordered" data-autosubmit>
-                @for ($y = \App\Support\Tz::today()->year; $y >= \App\Support\Tz::today()->year - 6; $y--)
-                    <option value="{{ $y }}" @selected($year === $y)>{{ $y }}</option>
-                @endfor
-            </select>
-        </x-filter-field>
-    </x-filter-bar>
-
     <x-table scroll="flex">
         <x-slot:head>
             <tr>

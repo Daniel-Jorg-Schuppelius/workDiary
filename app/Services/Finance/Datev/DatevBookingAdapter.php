@@ -164,11 +164,6 @@ final class DatevBookingAdapter {
         ];
     }
 
-    /** Menschenlesbare Formatkennung samt Version (UI-Anzeige, Kriterium „Formatversion sichtbar"). */
-    public function formatLabel(): string {
-        return 'DATEV-Buchungsstapel (EXTF V700)';
-    }
-
     /**
      * Baut eine DATEV-Buchungszeile (DataLine) mit allen relevanten Feldern —
      * inkl. BU-Schlüssel und Festschreibung, die die Builder-Convenience

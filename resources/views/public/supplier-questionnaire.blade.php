@@ -20,7 +20,7 @@
         <div role="status" class="alert alert-success">{{ __('supplier_questionnaire.public_thanks') }}</div>
     @else
         <x-card>
-            <form method="POST" action="{{ route('supplier-questionnaire.public.store', $token) }}" class="flex flex-col gap-3">
+            <form method="POST" action="{{ route('supplier-questionnaire.public.store', $token) }}" class="wd-question-form flex flex-col gap-3">
                 @csrf
                 @foreach ($request->schema_snapshot as $field)
                     <x-field-input :field="$field" :value="$request->answers->get($field->key)" />

@@ -28,18 +28,16 @@
 @section('nav-title', __('procedure.run.navTitle') . ' #' . $run->id)
 
 @section('content')
-    <x-page-shell>
-        <x-page-toolbar :title="$tpl?->displayName() ?? '—'"
-                        :badge="$run->status->label()"
-                        :badge-tone="$statusTone"
-                        :subtitle="__('Version :v', ['v' => $version?->version])"
-                        :back="$backUrl" :back-label="__('procedure.action.back')">
-            <x-slot:actions>
-                <x-help-button topic="procedures.run" :label="__('Hilfe zu Prozedur')" />
-                <x-icon-btn icon="print" tone="outline" size="sm" :href="route('procedure-runs.print', $run)"
-                            target="_blank" :label="__('procedure.action.print')" />
-            </x-slot:actions>
-        </x-page-toolbar>
+    <x-index-page :title="$tpl?->displayName() ?? '—'"
+                  :badge="$run->status->label()"
+                  :badge-tone="$statusTone"
+                  :subtitle="__('Version :v', ['v' => $version?->version])"
+                  :back="$backUrl" :back-label="__('procedure.action.back')">
+        <x-slot:actions>
+            <x-help-button topic="procedures.run" :label="__('Hilfe zu Prozedur')" />
+            <x-icon-btn icon="print" tone="outline" size="sm" :href="route('procedure-runs.print', $run)"
+                        target="_blank" :label="__('procedure.action.print')" />
+        </x-slot:actions>
 
         <x-card padding="p-4 md:p-6" class="min-h-0 flex-1 overflow-auto">
             <div class="mx-auto max-w-2xl space-y-4">
@@ -241,5 +239,5 @@
                 @endif
             </div>
         </x-card>
-    </x-page-shell>
+    </x-index-page>
 @endsection

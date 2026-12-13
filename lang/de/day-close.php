@@ -56,11 +56,6 @@ return [
     ],
 
     'action' => [
-        'prev_day' => 'Vorheriger Tag',
-        'next_day' => 'Nächster Tag',
-        'today' => 'Heute',
-        'pick_date' => 'Datum wählen',
-        'show_day' => 'Tag anzeigen',
         'clock_in' => 'Jetzt stempeln',
         'clock_out' => 'Jetzt ausstempeln',
         'book_time' => 'Zeit buchen',
@@ -174,7 +169,6 @@ return [
         'absent' => 'abwesend',
         'unaccounted' => 'Ohne Stempel',
         'open_days' => 'Offene Tagesabschlüsse',
-        'apply' => 'Zeitraum anwenden',
         'no_open_days' => 'Alle Tage im Zeitraum sind abgeschlossen.',
         'day' => 'Tag',
         'person' => 'Person',

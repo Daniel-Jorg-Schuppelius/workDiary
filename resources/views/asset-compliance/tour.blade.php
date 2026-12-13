@@ -22,9 +22,9 @@
                     <option value="{{ $user->sqid }}" @selected($inspector?->id === $user->id)>{{ $user->name }}</option>
                 @endforeach
             </select>
-            <input type="date" name="until" value="{{ $until->format('Y-m-d') }}" class="input input-sm input-bordered w-40 shrink-0"
-                   aria-label="{{ __('inspection_tour.due_until') }}" title="{{ __('inspection_tour.due_until') }}">
         </x-filter-bar>
+
+        <p class="text-sm text-muted">{{ __('inspection_tour.due_until') }} {{ $until->fdate() }}</p>
 
         @unless ($available)
             <div role="status" class="alert alert-info">

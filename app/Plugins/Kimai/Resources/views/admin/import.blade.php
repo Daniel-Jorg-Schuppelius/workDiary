@@ -18,7 +18,6 @@
 @include('plugins._time_import', [
     'routePrefix' => 'admin.kimai',
     'texts' => [
-        'title' => __('Kimai-Import'),
         'subtitle' => __('Zeiteinträge aus einem Kimai-Timesheet-CSV-Export übernehmen.'),
         'csv_hint' => __('Kimai → Zeiten → Export → CSV. Kunden/Projekte werden über Namen bzw. gemerkte Zuordnungen gematcht; nicht Zuordenbares landet in der Zuordnungs-Inbox.'),
         'api_title' => __('Direkt aus der Kimai-API importieren'),

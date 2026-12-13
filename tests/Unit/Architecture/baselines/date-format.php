@@ -24,7 +24,6 @@ return [
     'resources/views/club/my/attendance.blade.php',
     'resources/views/club/my/index.blade.php',
     'resources/views/club/proposals/index.blade.php',
-    'resources/views/club/requirements/index.blade.php',
     'resources/views/components/portal-notices.blade.php',
     'resources/views/crisis/_bcm_report_rows.blade.php',
     'resources/views/crisis/_status_page_dialog.blade.php',

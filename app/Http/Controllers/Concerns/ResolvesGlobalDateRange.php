@@ -10,15 +10,17 @@
 
 namespace App\Http\Controllers\Concerns;
 
+use App\Services\Calendar\CalendarPeriods;
 use App\Services\UI\DateRangeContext;
-use App\Support\ChartBucket;
+use App\Support\{ChartBucket, Tz};
 use Carbon\CarbonImmutable;
+use CommonToolkit\Helper\Data\DateHelper;
 use Illuminate\Http\Request;
 
 /**
- * Resolves date hints for report controllers: query parameters take
- * precedence (so bookmarked URLs still work), otherwise the globally
- * selected DateRangeContext (from the header widget) is used.
+ * Zeitraum einer Seite: der in der Kopfzeile gewählte ({@see DateRangeContext}).
+ * Seiten führen keine eigenen Von/Bis-, Monats- oder Jahresfelder; ein Zeitraum
+ * in der Adresse (Lesezeichen, Sprung) gilt für Kopfzeile und Daten zugleich.
  */
 trait ResolvesGlobalDateRange {
     /**
@@ -29,8 +31,8 @@ trait ResolvesGlobalDateRange {
     }
 
     /**
-     * Normalisierte [von, bis]-Grenzen des global gewählten Zeitraums:
-     * Von am Tagesanfang, Bis am Tagesende — ohne from/to-Query-Override.
+     * Normalisierte [von, bis]-Grenzen des Zeitraums der Kopfzeile:
+     * Von am Tagesanfang, Bis am Tagesende.
      *
      * @return array{0: CarbonImmutable, 1: CarbonImmutable}
      */
@@ -41,56 +43,70 @@ trait ResolvesGlobalDateRange {
     }
 
     /**
-     * Effektiver [von, bis]-Zeitraum eines Listen-Requests: explizite
-     * from/to-Query-Parameter haben Vorrang (Bookmarks), sonst der global
-     * gewählte Zeitraum aus dem Header-Widget. Von startet am Tagesanfang,
-     * Bis endet am Tagesende.
+     * Wie {@see globalDateRangeBounds()}, für den Zeitraum in der Adresse eines übergebenen Requests.
      *
      * @return array{0: CarbonImmutable, 1: CarbonImmutable}
      */
     protected function resolveRange(Request $request): array {
-        if ($request->filled('from') && $request->filled('to')) {
-            try {
-                $from = CarbonImmutable::parse((string) $request->query('from'))->startOfDay();
-                $to = CarbonImmutable::parse((string) $request->query('to'))->endOfDay();
-            } catch (\Carbon\Exceptions\InvalidFormatException) {
-                // Müll-Input (hand-editierte Bookmarks) → globaler Zeitraum statt 500.
-                return $this->globalDateRangeBounds();
-            }
+        $range = DateRangeContext::fromQuery($request);
 
-            if ($to->lessThan($from)) {
-                [$from, $to] = [$to->startOfDay(), $from->endOfDay()];
-            }
+        return $range === null ? $this->globalDateRangeBounds() : [$range[0], $range[1]->endOfDay()];
+    }
 
-            return [$from, $to];
+    /**
+     * Jahr einer Jahresauswertung: das Jahr des Zeitraums der Kopfzeile, bei einem
+     * Zeitraum über den Jahreswechsel das Jahr des Beginns. `?year=` (Lesezeichen,
+     * Export) geht vor und steht dann auch in der Kopfzeile. Mit `$startMonth`
+     * zählt das Geschäftsjahr, in das der Beginn fällt.
+     */
+    protected function yearInRange(Request $request, int $startMonth = 1): int {
+        $bookmarked = DateRangeContext::yearFromQuery($request, $startMonth);
+        if ($bookmarked !== null && DateRangeContext::fromQuery($request) === null) {
+            app(DateRangeContext::class)->show(...$bookmarked);
+        }
+        $from = $this->globalDateRange()['from'];
+
+        return $from->month >= $startMonth ? $from->year : $from->year - 1;
+    }
+
+    /** Monatserster einer Monatsauswertung: der Monat, in dem der Zeitraum beginnt; `?month=JJJJ-MM` geht vor. */
+    protected function monthInRange(Request $request): CarbonImmutable {
+        $bookmarked = DateRangeContext::monthFromQuery($request);
+        if ($bookmarked !== null && DateRangeContext::fromQuery($request) === null) {
+            app(DateRangeContext::class)->show(...$bookmarked);
         }
 
-        return $this->globalDateRangeBounds();
+        return $this->globalDateRange()['from']->startOfMonth();
+    }
+
+    /** Stichtag einer Auswertung: der letzte Tag des Zeitraums, höchstens heute. */
+    protected function asOfInRange(): CarbonImmutable {
+        return $this->globalDateRange()['to']->startOfDay()->min(Tz::today());
     }
 
     /**
-     * Wie {@see resolveRange()}, aber mit fachlichem Default statt des global
-     * gewählten Zeitraums (Audit 2026-08, Welle 2.1).
+     * Tagesansicht: je Tag des Zeitraums ein Reiter, `?<key>=JJJJ-MM-TT` wählt ihn. Ein Tag außerhalb des
+     * Zeitraums (Lesezeichen, Rücksprung) steht danach selbst in der Kopfzeile.
      *
-     * Hintergrund: Mehrere Reports haben bewusst eigene Vorgabe-Zeiträume
-     * (Notdienst: Monat, Helpdesk: 8 Wochen, Asset-Compliance: 3 Monate …).
-     * Sie brauchten trotzdem die Schutzlinien des Concerns — bis dahin warf
-     * hand-editiertes `?from=` dort eine ungefangene InvalidFormatException
-     * (HTTP 500), und verdrehte Grenzen blieben verdreht. Der fachliche
-     * Default bleibt unangetastet; nur die Parameter-Auswertung wird
-     * einheitlich.
-     *
-     * @param  callable(): array{0: CarbonImmutable, 1: CarbonImmutable}  $default
-     * @return array{0: CarbonImmutable, 1: CarbonImmutable}
+     * @return array{0: CarbonImmutable, 1: array{tabs: list<array{key: string, label: string, hint: string|null, start: string, end: string}>, active: array{key: string, label: string, hint: string|null, start: string, end: string}, total: int}}
      */
-    protected function resolveRangeWithDefault(Request $request, callable $default): array {
-        return $this->resolveNamedRangeWithDefault($request, 'from', 'to', $default);
+    protected function dayInRange(Request $request, string $key): array {
+        $raw = $request->query($key);
+        $day = is_string($raw) && DateHelper::isDateTime($raw, 'Y-m-d') ? CarbonImmutable::parse($raw) : null;
+        [$from, $to] = $this->globalDateRangeBounds();
+        if ($day !== null && ! $day->betweenIncluded($from, $to)) {
+            app(DateRangeContext::class)->show($day, $day);
+            [$from, $to] = $this->globalDateRangeBounds();
+        }
+        $periods = CalendarPeriods::split(CalendarPeriods::VIEW_DAY, $from, $to, $day?->toDateString() ?? '');
+
+        return [CarbonImmutable::parse($periods['active']['start']), $periods];
     }
 
     /**
-     * Wie {@see resolveRangeWithDefault()}, aber mit frei benannten
-     * Parametern (Vollscan 2026-08-23, B10 — Kalender-Clients senden
-     * `start`/`end`, FullCalendar-Konvention).
+     * Zeitraum aus frei benannten Parametern mit eigener Vorgabe, für Endpunkte
+     * und Eingabeformulare, deren Zeitraum nicht der einer Seite ist
+     * (Kalender-Feed mit `start`/`end`, Prüfungszeitraum der GoBD-Ausgabe).
      *
      * @param  callable(): array{0: CarbonImmutable, 1: CarbonImmutable}  $default
      * @return array{0: CarbonImmutable, 1: CarbonImmutable}

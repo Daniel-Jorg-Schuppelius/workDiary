@@ -13,7 +13,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Finance;
 
 use App\Enums\User\Permission;
-use App\Http\Controllers\Concerns\ResolvesCurrentOrganization;
+use App\Http\Controllers\Concerns\{ResolvesCurrentOrganization, ResolvesGlobalDateRange};
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Reporting\Concerns\WritesReportCsv;
 use App\Http\Requests\Accounting\SaveAccountingBudgetRequest;
@@ -21,7 +21,7 @@ use App\Models\Accounting\AccountingAccount;
 use App\Models\Finance\CostCenter;
 use App\Models\Platform\Organization;
 use App\Services\Accounting\{AccountingBudgetService, FiscalCalendar};
-use App\Support\{Sqid, Tz};
+use App\Support\Sqid;
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
@@ -37,6 +37,7 @@ use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
  */
 class AccountingBudgetController extends Controller {
     use ResolvesCurrentOrganization;
+    use ResolvesGlobalDateRange;
     use WritesReportCsv;
 
     public function __construct(
@@ -48,7 +49,6 @@ class AccountingBudgetController extends Controller {
         abort_unless(Gate::allows(Permission::AccountingLedgerView->value), 403);
         $organization = $this->currentOrganizationOrAbort();
 
-        $years = $this->budgets->fiscalYears($organization, Tz::now());
         $year = $this->year($request, $organization);
         $costCenters = $this->costCenters($organization);
         $costCenter = $this->costCenter($request, $costCenters);
@@ -81,7 +81,6 @@ class AccountingBudgetController extends Controller {
 
         return view('reports.accounting.budget', $data + [
             'year' => $year,
-            'years' => $years,
             'costCenters' => $costCenters,
             'costCenter' => $costCenter,
             'release' => $release,
@@ -193,12 +192,7 @@ class AccountingBudgetController extends Controller {
     }
 
     private function year(Request $request, Organization $organization): int {
-        $requested = (int) $request->input('year', 0);
-        if ($requested >= 2000 && $requested <= 2100) {
-            return $requested;
-        }
-
-        return $this->calendar->fiscalYearOf(Tz::now(), $this->calendar->startMonth($organization));
+        return $this->yearInRange($request, $this->calendar->startMonth($organization));
     }
 
     /** @return Collection<int, CostCenter> */

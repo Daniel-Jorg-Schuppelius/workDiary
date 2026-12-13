@@ -21,8 +21,9 @@ related:
 
 Le plan de congés affiche toutes les périodes d'absence approuvées d'une
 année sous forme de barres sur un axe annuel — les chevauchements au sein
-d'un service se voient d'un coup d'œil. Les filtres permettent de choisir
-l'**Année** et, si vous voyez toutes les personnes, une **Équipe**.
+d'un service se voient d'un coup d'œil. L'année affichée
+est celle où commence la période de l'en-tête. Si vous voyez toutes les
+personnes, le filtre permet de choisir une **Équipe**.
 
 Sans droit supplémentaire, vous ne voyez que votre propre ligne. Les
 administrateurs et les personnes disposant du droit **Voir toutes les demandes

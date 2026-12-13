@@ -293,10 +293,6 @@ return [
             'fee_amount' => 'Lehrgangsgebühr',
         ],
         'filter' => [
-            'period_upcoming' => 'Anstehend',
-            'period_range' => 'Zeitraum der Kopfzeile',
-            'period_past' => 'Vergangen',
-            'period' => 'Zeitraum',
             'all_kinds' => 'Alle Terminarten',
         ],
         'action' => [
@@ -1812,7 +1808,6 @@ Ihre Beitragsverwaltung',
             'delete' => 'Zuwendung löschen?',
         ],
         'field' => [
-            'year' => 'Jahr',
             'received_on' => 'Tag der Zuwendung',
             'donor' => 'Zuwendender',
             'member' => 'Mitglied',

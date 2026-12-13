@@ -11,6 +11,7 @@
 namespace App\Http\Controllers\Schedule;
 
 use App\Enums\User\Permission;
+use App\Http\Controllers\Concerns\ResolvesGlobalDateRange;
 use App\Http\Controllers\Controller;
 use App\Models\Diary\TourProposal;
 use App\Models\Platform\{Organization, User};
@@ -29,6 +30,8 @@ use RuntimeException;
  * in einem Lauf auf Touren verteilen; Übernahme legt die Touren an.
  */
 class DispatchDayPlanController extends Controller {
+    use ResolvesGlobalDateRange;
+
     public function __construct(
         private readonly TourProposalService $proposals,
         private readonly WorkWindowResolver $workWindows,
@@ -40,8 +43,8 @@ class DispatchDayPlanController extends Controller {
         $auth = Auth::user();
         $organization = app('currentOrganization');
         $tz = $organization instanceof Organization ? Tz::ofOrganization($organization) : Tz::current();
-        $data = $request->validate(['date' => ['nullable', 'date']]);
-        $date = CarbonImmutable::parse((string) ($data['date'] ?? CarbonImmutable::today($tz)->toDateString()), $tz);
+        [$day, $days] = $this->dayInRange($request, 'date');
+        $date = CarbonImmutable::parse($day->toDateString(), $tz);
 
         $users = User::inCurrentOrganization()->orderBy('name')->get(['id', 'name', 'home_lat', 'home_lng']);
         // Vorbelegt: Fahrer mit Zuhause-Koordinaten oder einer Schicht an diesem Tag.
@@ -53,6 +56,7 @@ class DispatchDayPlanController extends Controller {
 
         return view('dispatch.day-plan', [
             'date' => $date,
+            'days' => $days,
             'users' => $users,
             'preselected' => old('drivers', $preselected),
             'candidates' => $candidates,

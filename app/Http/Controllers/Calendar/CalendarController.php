@@ -13,8 +13,9 @@ namespace App\Http\Controllers\Calendar;
 use App\Http\Controllers\Concerns\ResolvesGlobalDateRange;
 use App\Http\Controllers\Controller;
 use App\Models\Platform\User;
-use App\Services\Calendar\CalendarEventService;
+use App\Services\Calendar\{CalendarEventService, CalendarPeriods, HolidayService};
 use App\Support\{Sqid, Tz};
+use Carbon\CarbonImmutable;
 use Illuminate\Http\{JsonResponse, Request};
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
@@ -22,8 +23,30 @@ use Illuminate\View\View;
 class CalendarController extends Controller {
     use ResolvesGlobalDateRange;
 
-    public function index(): View {
-        return view('calendar.index');
+    /** Zeitraum aus der Kopfzeile; die Reiter wählen darin Monat, Woche oder Tag. */
+    public function index(Request $request, HolidayService $holidays): View {
+        [$from, $to] = $this->globalDateRangeBounds();
+
+        $requestedView = (string) $request->query('view', '');
+        $view = in_array($requestedView, CalendarPeriods::VIEWS, true) ? $requestedView : CalendarPeriods::defaultView($from, $to);
+        $periods = CalendarPeriods::split($view, $from, $to, (string) $request->query('period', ''));
+
+        // Das Monatsraster zeigt auch die Randtage der Nachbarmonate.
+        $day = CarbonImmutable::parse($periods['active']['start'], 'UTC')->startOfWeek();
+        $last = CarbonImmutable::parse($periods['active']['end'], 'UTC')->addWeek();
+        $holidayNames = [];
+        for (; $day->lt($last); $day = $day->addDay()) {
+            if (($name = $holidays->nameFor($day)) !== null) {
+                $holidayNames[$day->toDateString()] = $name;
+            }
+        }
+
+        return view('calendar.index', [
+            'view' => $view,
+            'periods' => $periods,
+            'holidayNames' => $holidayNames,
+            'workHours' => (array) config('app.work_hours'),
+        ]);
     }
 
     public function events(Request $request, CalendarEventService $service): JsonResponse {
@@ -44,6 +67,14 @@ class CalendarController extends Controller {
 
         $events = $service->events($start, $end, $user, $teamScope, $filterUserId);
 
-        return response()->json($events);
+        // Der Kalender zeigt die Wanduhr der Anzeige-Zeitzone; ganztägige Termine tragen nur ein Datum.
+        $wallClock = static fn (?string $at): ?string => $at !== null && str_contains($at, 'T')
+            ? Tz::toLocal(CarbonImmutable::parse($at))?->format('Y-m-d\TH:i:s')
+            : $at;
+
+        return response()->json(array_map(
+            static fn (array $event): array => [...$event, 'start' => $wallClock($event['start']), 'end' => $wallClock($event['end'])],
+            $events,
+        ));
     }
 }

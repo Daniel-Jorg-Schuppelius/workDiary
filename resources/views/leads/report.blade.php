@@ -17,19 +17,13 @@
         <x-report-export :url="fn (string $format) => route('leads.report', ['from' => $from->toDateString(), 'to' => $to->toDateString(), 'export' => $format])" :formats="['csv', 'xlsx']" tone="ghost" />
     </x-slot:actions>
 
-    <x-filter-bar :action="route('leads.report')" :reset="route('leads.report')">
-        <x-date-range class="w-80 shrink-0" :label="false" from-name="from" to-name="to"
-                      :from="$from->toDateString()" :to="$to->toDateString()"
-                      :from-label="__('von')" :to-label="__('bis')" />
-    </x-filter-bar>
-
     <div class="grid grid-cols-2 gap-3 md:grid-cols-3">
-        <x-card><div class="text-xs text-muted">{{ __('lead.report.total') }}</div><div class="text-2xl font-semibold tabular-nums">{{ $totals['total'] }}</div></x-card>
-        <x-card><div class="text-xs text-muted">{{ __('lead.report.converted') }}</div><div class="text-2xl font-semibold tabular-nums">{{ $totals['converted'] }}</div></x-card>
-        <x-card><div class="text-xs text-muted">{{ __('lead.report.rate') }}</div><div class="text-2xl font-semibold tabular-nums">{{ $totals['rate'] !== null ? $totals['rate'] . ' %' : '—' }}</div></x-card>
+        <x-kpi-tile :label="__('lead.report.total')" :value="$totals['total']" href="#lead-sources" />
+        <x-kpi-tile :label="__('lead.report.converted')" :value="$totals['converted']" tone="success" href="#lead-sources" />
+        <x-kpi-tile :label="__('lead.report.rate')" :value="$totals['rate'] !== null ? $totals['rate'] . ' %' : '—'" />
     </div>
 
-    <x-table>
+    <x-table id="lead-sources">
         <x-slot:head>
             <th>{{ __('Quelle') }}</th>
             <th class="text-right">{{ __('lead.report.total') }}</th>

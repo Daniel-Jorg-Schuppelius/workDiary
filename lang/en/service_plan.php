@@ -40,8 +40,6 @@ return [
     ],
     'filter' => [
         'year' => 'Year',
-        'previous_year' => 'Previous year (:year)',
-        'current_year' => 'Current year (:year)',
         'responsible' => 'Responsible',
         'all_responsible' => 'Everyone responsible',
         'mine' => 'Mine (including as deputy)',

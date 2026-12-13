@@ -134,8 +134,9 @@ class AgileMetricsService {
     /**
      * Lead-/Cycle-Time in Stunden (P50/P85/P95). Lead: backlog.added →
      * erster done-Eintritt; Cycle: erster in_progress- → erster done-Eintritt.
+     * Mit Zeitraum zählen die darin erledigten Elemente.
      */
-    public function leadCycleTime(AgileBoard $board): MetricResult {
+    public function leadCycleTime(AgileBoard $board, ?CarbonInterface $from = null, ?CarbonInterface $to = null): MetricResult {
         $events = $this->boardEvents($board);
         $added = $this->firstEventAt($events, 'backlog.added');
         $inProgress = $this->firstCategoryEntries($board, AgileColumnCategory::InProgress, $events);
@@ -143,6 +144,7 @@ class AgileMetricsService {
 
         $lead = [];
         $cycle = [];
+        $done = $done->filter(fn(CarbonInterface $at): bool => $this->within($at, $board, $from, $to));
         foreach ($done as $itemId => $doneEntry) {
             $addedAt = $added->get($itemId);
             if ($addedAt !== null) {
@@ -154,7 +156,7 @@ class AgileMetricsService {
             }
         }
 
-        return $this->result('lead_cycle_time', 'hours', ['board_id' => $board->id], [
+        return $this->result('lead_cycle_time', 'hours', $this->rangeFilters($board, $from, $to), [
             'lead' => $this->percentiles($lead),
             'cycle' => $this->percentiles($cycle),
             'sample_size' => count($done),
@@ -162,14 +164,15 @@ class AgileMetricsService {
     }
 
     /** Durchsatz: erledigte Elemente je ISO-Woche (erster done-Eintritt). */
-    public function throughput(AgileBoard $board): MetricResult {
-        $done = $this->firstCategoryEntries($board, AgileColumnCategory::Done, $this->boardEvents($board));
+    public function throughput(AgileBoard $board, ?CarbonInterface $from = null, ?CarbonInterface $to = null): MetricResult {
+        $done = $this->firstCategoryEntries($board, AgileColumnCategory::Done, $this->boardEvents($board))
+            ->filter(fn(CarbonInterface $at): bool => $this->within($at, $board, $from, $to));
 
         $weeks = $done->groupBy(fn(\Carbon\Carbon $at): string => $this->week($at, $board))
             ->map(fn(Collection $group): int => $group->count())
             ->sortKeys();
 
-        return $this->result('throughput', 'items_per_week', ['board_id' => $board->id], [
+        return $this->result('throughput', 'items_per_week', $this->rangeFilters($board, $from, $to), [
             'weeks' => $weeks->all(),
             'total' => (int) $weeks->sum(),
         ]);
@@ -239,9 +242,10 @@ class AgileMetricsService {
     /**
      * Blockierdauer je Grund in Stunden — nur abgeschlossene Paare
      * item.blocked → item.unblocked (offene Blockierungen wären nicht
-     * reproduzierbar, sie hingen vom Abfragezeitpunkt ab).
+     * reproduzierbar, sie hingen vom Abfragezeitpunkt ab). Mit Zeitraum
+     * zählen die darin aufgelösten Blockierungen mit ihrer ganzen Dauer.
      */
-    public function blockedDurations(AgileBoard $board): MetricResult {
+    public function blockedDurations(AgileBoard $board, ?CarbonInterface $from = null, ?CarbonInterface $to = null): MetricResult {
         $open = [];
         $byReason = [];
         foreach ($this->boardEvents($board) as $event) {
@@ -253,15 +257,17 @@ class AgileMetricsService {
                 $open[$itemId] = ['at' => $event->created_at, 'reason' => (string) ($event->payload['reason'] ?? '')];
             }
             if ($event->event === 'item.unblocked' && isset($open[$itemId])) {
-                $reason = $open[$itemId]['reason'];
-                $byReason[$reason] ??= ['hours' => 0.0, 'count' => 0];
-                $byReason[$reason]['hours'] += round($open[$itemId]['at']->diffInMinutes($event->created_at) / 60, 2);
-                $byReason[$reason]['count']++;
+                if ($this->within($event->created_at, $board, $from, $to)) {
+                    $reason = $open[$itemId]['reason'];
+                    $byReason[$reason] ??= ['hours' => 0.0, 'count' => 0];
+                    $byReason[$reason]['hours'] += round($open[$itemId]['at']->diffInMinutes($event->created_at) / 60, 2);
+                    $byReason[$reason]['count']++;
+                }
                 unset($open[$itemId]);
             }
         }
 
-        return $this->result('blocked_durations', 'hours', ['board_id' => $board->id], [
+        return $this->result('blocked_durations', 'hours', $this->rangeFilters($board, $from, $to), [
             'reasons' => $byReason,
         ]);
     }
@@ -315,8 +321,9 @@ class AgileMetricsService {
      * Flow-Effizienz (P9): Arbeitszeit / (Arbeits- + Wartezeit) je erledigtem
      * Element — NUR wenn alle nicht-done-Spalten eine Berichtsrolle tragen;
      * sonst kommt ein Datenqualitäts-Hinweis statt eines Schätzwerts.
+     * Mit Zeitraum zählen die darin erledigten Elemente.
      */
-    public function flowEfficiency(AgileBoard $board): MetricResult {
+    public function flowEfficiency(AgileBoard $board, ?CarbonInterface $from = null, ?CarbonInterface $to = null): MetricResult {
         $columns = AgileBoardColumn::query()->where('board_id', $board->id)->get();
         $unclassified = $columns
             ->filter(fn(AgileBoardColumn $c): bool => $c->category !== AgileColumnCategory::Done && $c->report_role === null);
@@ -349,7 +356,7 @@ class AgileMetricsService {
             $reachedDone = false;
             foreach ($moves as $i => $move) {
                 if (($categories[$move['to']] ?? null) === AgileColumnCategory::Done->value) {
-                    $reachedDone = true;
+                    $reachedDone = $this->within($move['at'], $board, $from, $to);
                     break;
                 }
                 $next = $moves[$i + 1] ?? null;
@@ -368,7 +375,7 @@ class AgileMetricsService {
             }
         }
 
-        return $this->result('flow_efficiency', 'percent', ['board_id' => $board->id], [
+        return $this->result('flow_efficiency', 'percent', $this->rangeFilters($board, $from, $to), [
             'available' => true,
             'median' => round(NumberHelper::median($values), 1),
             'sample_size' => count($values),
@@ -410,13 +417,13 @@ class AgileMetricsService {
      * Backlog-Zu-/Abgang (P9) je ISO-Woche: neue Elemente (backlog.added),
      * entfernte (backlog.removed) und erledigte (erster done-Eintritt).
      */
-    public function backlogFlow(AgileBoard $board): MetricResult {
+    public function backlogFlow(AgileBoard $board, ?CarbonInterface $from = null, ?CarbonInterface $to = null): MetricResult {
         $events = $this->boardEvents($board);
         $done = $this->firstCategoryEntries($board, AgileColumnCategory::Done, $events);
 
         $weeks = [];
         foreach ($events as $event) {
-            if (! in_array($event->event, ['backlog.added', 'backlog.removed'], true)) {
+            if (! in_array($event->event, ['backlog.added', 'backlog.removed'], true) || ! $this->within($event->created_at, $board, $from, $to)) {
                 continue;
             }
             $week = $this->week($event->created_at, $board);
@@ -424,13 +431,16 @@ class AgileMetricsService {
             $weeks[$week][$event->event === 'backlog.added' ? 'added' : 'removed']++;
         }
         foreach ($done as $at) {
+            if (! $this->within($at, $board, $from, $to)) {
+                continue;
+            }
             $week = $this->week($at, $board);
             $weeks[$week] ??= ['added' => 0, 'removed' => 0, 'done' => 0];
             $weeks[$week]['done']++;
         }
         ksort($weeks);
 
-        return $this->result('backlog_flow', 'items_per_week', ['board_id' => $board->id], [
+        return $this->result('backlog_flow', 'items_per_week', $this->rangeFilters($board, $from, $to), [
             'weeks' => $weeks,
         ]);
     }
@@ -558,6 +568,18 @@ class AgileMetricsService {
     /** ISO-Woche eines Zeitpunkts nach Ortstag; der Drilldown teilt sie mit den Reihen. */
     public function week(CarbonInterface $at, AgileBoard $board): string {
         return Tz::day($at, $board->organization)->format('o-\WW');
+    }
+
+    /** Zeitpunkt liegt an einem der Ortstage von $from bis $to; ohne Grenzen immer. */
+    public function within(CarbonInterface $at, AgileBoard $board, ?CarbonInterface $from, ?CarbonInterface $to): bool {
+        $day = Tz::day($at, $board->organization)->toDateString();
+
+        return ($from === null || $day >= $from->toDateString()) && ($to === null || $day <= $to->toDateString());
+    }
+
+    /** @return array<string, int|string> */
+    private function rangeFilters(AgileBoard $board, ?CarbonInterface $from, ?CarbonInterface $to): array {
+        return array_filter(['board_id' => $board->id, 'from' => $from?->toDateString(), 'to' => $to?->toDateString()], static fn(int|string|null $value): bool => $value !== null);
     }
 
     private function board(AgileSprint $sprint): AgileBoard {

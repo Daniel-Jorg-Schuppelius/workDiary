@@ -23,11 +23,6 @@
         </x-page-toolbar>
     </x-slot:toolbar>
 
-    <x-filter-bar :action="route('reports.procedure-blocked')" :reset="route('reports.procedure-blocked')">
-        <x-date-range class="w-80 shrink-0" :label="false" from-name="from" to-name="to"
-                      :from="$from->toDateString()" :to="$to->toDateString()" />
-    </x-filter-bar>
-
     <x-card :title="__('procedure.blocked_report.current')" :count="count($current)">
         @if ($current === [])
             <p class="text-sm text-muted">{{ __('procedure.blocked_report.none_current') }}</p>

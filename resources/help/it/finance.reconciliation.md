@@ -51,6 +51,10 @@ data di pagamento) oppure contrassegna una nota spese come rimborsata.
    solo se questo movimento costituiva il pagamento. **Il movimento
    bancario stesso non viene mai modificato.**
 
+L’elenco mostra gli estratti nel periodo dell’intestazione; gli estratti con
+movimenti aperti restano sempre visibili. I riquadri **Aperto** e **Assegnato**
+filtrano gli estratti con tali movimenti.
+
 ## Casi pratici
 
 - **Cerca documento:** se nessun suggerimento è adatto, **Cerca documento**

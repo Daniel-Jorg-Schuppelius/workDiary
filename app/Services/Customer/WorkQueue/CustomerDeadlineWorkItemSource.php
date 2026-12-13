@@ -69,7 +69,7 @@ final class CustomerDeadlineWorkItemSource implements DelegableWork, WorkItemSou
                 source: $this->key(),
                 key: $deadline->getMorphClass() . ':' . $deadline->id,
                 title: $this->overview->kindLabel($organization, $deadline) . ' · ' . $deadline->period_key->label(),
-                url: route('customer-deadlines.index', ['customer' => $deadline->customer?->sqid, 'status' => 'open']),
+                url: route('customer-deadlines.index', ['customer' => $deadline->customer?->sqid, 'status' => 'open', ...CustomerDeadlineOverview::monthOf($deadline)]),
                 detail: $deadline->customer?->name,
                 dueAt: CarbonImmutable::instance($deadline->due_on)->startOfDay(),
                 personal: true,

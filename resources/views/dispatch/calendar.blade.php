@@ -15,69 +15,59 @@
 @extends('layouts.app')
 @section('title', __('Disposition — Kalender'))
 @section('nav-title', __('Disposition — Kalender'))
+@include('partials.page-fill')
 
 @section('content')
-<x-page-shell>
-    <x-slot:toolbar>
-        <x-page-toolbar>
-            <x-slot:subtitle>{{ $from->fdate() }} – {{ $to->fdate() }} · {{ $total }} {{ __('Aufträge') }}</x-slot:subtitle>
-            <x-slot:actions>
-                <x-icon-btn icon="view_column" tone="outline" size="sm" :href="route('dispatch.board')" show-label>{{ __('Zum Board') }}</x-icon-btn>
-            </x-slot:actions>
-        </x-page-toolbar>
-    </x-slot:toolbar>
+<x-index-page overflow="clip" :subtitle="__('Geplante Aufträge je Mitarbeiter und Tag.') . ' ' . trans_choice(':count Auftrag|:count Aufträge', $total, ['count' => $total])">
+    @include('dispatch._tabs')
 
-    @if ($capped)
-        <div role="status" class="alert alert-info alert-soft text-sm">{{ __('Zeitraum auf 14 Tage gekappt — für längere Zeiträume das Board nutzen.') }}</div>
-    @endif
+    <x-period-tabs :periods="$periods" route="dispatch.calendar" :params="request()->only(['from', 'to', 'user'])" />
 
-    <x-card>
-        <x-table bare>
-            <x-slot:head>
-                    <tr>
-                        <th class="wd-pin-col">{{ __('Mitarbeiter:in') }}</th>
-                        @foreach ($days as $day)
-                            <th class="min-w-32 text-center tabular-nums">{{ \Illuminate\Support\Carbon::parse($day)->isoFormat('dd DD.MM.') }}</th>
-                        @endforeach
-                    </tr>
-            </x-slot:head>
-                    @forelse ($rows as $row)
-                        <tr>
-                            <td class="wd-pin-col font-medium">{{ $row['name'] }}</td>
-                            @foreach ($days as $day)
-                                <td class="align-top">
-                                    <div class="flex flex-col gap-1">
-                                        @foreach ($row['byDay'][$day] ?? [] as $item)
-                                            @php
-                                                $entry = $item['entry'];
-                                                $tone = $item['dispatch']->tone();
-                                            @endphp
-                                            <x-order-link :entry="$entry"
-                                               :class="\Illuminate\Support\Arr::toCssClasses([
-                                                   'badge badge-sm w-full justify-start gap-1 truncate',
-                                                   'badge-success' => $tone === 'done',
-                                                   'badge-info' => $tone === 'progress',
-                                                   'badge-warning' => $tone === 'open',
-                                                   'badge-ghost' => $tone === 'neutral',
-                                               ])"
-                                               :title="$entry->title . ' — ' . $item['dispatch']->label()">
-                                                @if (in_array($item['sla']->value, ['atRisk', 'breached'], true))
-                                                    <x-icon name="warning" class="text-xs" aria-label="{{ __('SLA-Risiko') }}" />
-                                                @endif
-                                                @if ($item['hasHardConflict'])
-                                                    <x-icon name="block" class="text-xs" aria-label="{{ __('Konflikt') }}" />
-                                                @endif
-                                                <span class="truncate">{{ $entry->title }}</span>
-                                            </x-order-link>
-                                        @endforeach
-                                    </div>
-                                </td>
-                            @endforeach
-                        </tr>
-                    @empty
-                        <x-table.empty :colspan="count($days) + 1" icon="event_busy" :title="__('Keine terminierten Aufträge im Zeitraum.')" compact />
-                    @endforelse
-        </x-table>
-    </x-card>
-</x-page-shell>
+    <x-table scroll="flex">
+        <x-slot:head>
+            <tr>
+                <th class="wd-pin-col">{{ __('Mitarbeiter:in') }}</th>
+                @foreach ($days as $day)
+                    <th class="w-[12.5%] min-w-28 text-center tabular-nums">{{ \Illuminate\Support\Carbon::parse($day)->isoFormat('dd DD.MM.') }}</th>
+                @endforeach
+            </tr>
+        </x-slot:head>
+            @forelse ($rows as $row)
+                <tr>
+                    <td class="wd-pin-col font-medium">{{ $row['name'] }}</td>
+                    @foreach ($days as $day)
+                        <td class="max-w-0 align-top">
+                            <div class="flex flex-col gap-1">
+                                @foreach ($row['byDay'][$day] ?? [] as $item)
+                                    @php
+                                        $entry = $item['entry'];
+                                        $tone = $item['dispatch']->tone();
+                                    @endphp
+                                    <x-order-link :entry="$entry"
+                                       :class="\Illuminate\Support\Arr::toCssClasses([
+                                           'badge badge-sm w-full justify-start gap-1 truncate',
+                                           'badge-success' => $tone === 'done',
+                                           'badge-info' => $tone === 'progress',
+                                           'badge-warning' => $tone === 'open',
+                                           'badge-ghost' => $tone === 'neutral',
+                                       ])"
+                                       :title="$entry->title . ' — ' . $item['dispatch']->label()">
+                                        @if (in_array($item['sla']->value, ['atRisk', 'breached'], true))
+                                            <x-icon name="warning" class="text-xs" aria-label="{{ __('SLA-Risiko') }}" />
+                                        @endif
+                                        @if ($item['hasHardConflict'])
+                                            <x-icon name="block" class="text-xs" aria-label="{{ __('Konflikt') }}" />
+                                        @endif
+                                        <span class="truncate">{{ $entry->title }}</span>
+                                    </x-order-link>
+                                @endforeach
+                            </div>
+                        </td>
+                    @endforeach
+                </tr>
+            @empty
+                <x-table.empty :colspan="count($days) + 1" icon="event_busy" :title="__('Keine terminierten Aufträge im Zeitraum.')" compact />
+            @endforelse
+    </x-table>
+</x-index-page>
 @endsection

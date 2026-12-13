@@ -10,7 +10,7 @@
 --}}
 <x-card :title="__('service_plan.widget.title')" icon="view_week" :count="$total ?: null">
     <x-slot:actions>
-        <x-button href="{{ route('service-plan.periods.index', ['responsible' => 'mine', 'year' => 'current']) }}" tone="ghost" size="xs">{{ __('service_plan.widget.open') }}</x-button>
+        <x-button href="{{ route('service-plan.periods.index', ['responsible' => 'mine', 'year' => \App\Support\Tz::today()->year]) }}" tone="ghost" size="xs">{{ __('service_plan.widget.open') }}</x-button>
     </x-slot:actions>
 
     @if ($cells === [])

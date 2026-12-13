@@ -49,6 +49,10 @@ Spese als erstattet.
    wenn dieser Umsatz die Zahlung war. **Der Bankumsatz selbst wird nie
    verändert.**
 
+Die Liste zeigt die Auszüge im Zeitraum der Kopfzeile; Auszüge mit offenen
+Umsätzen bleiben immer sichtbar. Die Kacheln **Offen** und **Zugeordnet** filtern
+auf Auszüge mit solchen Umsätzen.
+
 ## Praxisfälle
 
 - **Beleg suchen:** Passt kein Vorschlag, öffnet **Beleg suchen** am offenen

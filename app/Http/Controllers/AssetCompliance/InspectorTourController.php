@@ -12,7 +12,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\AssetCompliance;
 
-use App\Http\Controllers\Concerns\ResolvesCurrentOrganization;
+use App\Http\Controllers\Concerns\{ResolvesCurrentOrganization, ResolvesGlobalDateRange};
 use App\Http\Controllers\Controller;
 use App\Models\AssetCompliance\{AssetComplianceProfile, AssetInspectionSchedule};
 use App\Models\Platform\User;
@@ -29,6 +29,7 @@ use RuntimeException;
 /** Prüfertouren (MVP-918): fällige Prüftermine eines Prüfers auswählen und als Tour planen. */
 class InspectorTourController extends Controller {
     use ResolvesCurrentOrganization;
+    use ResolvesGlobalDateRange;
 
     public function __construct(private readonly InspectorTourService $tours) {}
 
@@ -38,14 +39,14 @@ class InspectorTourController extends Controller {
         $users = User::inCurrentOrganization()->orderBy('name')->get(['id', 'name']);
         $inspectorId = Sqid::decodeOrNumeric(User::class, $request->string('inspector')->toString());
         $inspector = $users->firstWhere('id', $inspectorId) ?? $users->firstWhere('id', $request->user()?->id);
-        $until = $this->date($request->string('until')->toString()) ?? CarbonImmutable::parse(Tz::now()->addDays(14)->toDateString());
-        $date = $this->date($request->string('date')->toString()) ?? CarbonImmutable::parse(Tz::now()->addDay()->toDateString());
+        // Fällig bis zum Ende des Zeitraums der Kopfzeile, Überfälliges eingeschlossen.
+        $until = $this->globalDateRange()['to']->startOfDay();
 
         return view('asset-compliance.tour', [
             'users' => $users,
             'inspector' => $inspector,
             'until' => $until,
-            'date' => $date,
+            'date' => Tz::today()->addDay(),
             'schedules' => $inspector instanceof User ? $this->tours->dueFor($inspector, $until) : collect(),
             'available' => $planner->available($this->currentOrganization()),
         ]);
@@ -77,17 +78,5 @@ class InspectorTourController extends Controller {
         }
 
         return redirect()->route('tours.show', $tour)->with('success', trans_choice('inspection_tour.planned', count($data['schedule_ids'])));
-    }
-
-    /** Kalenderdatum ohne Zeitzone, wie das Tourdatum der Tourenplanung. */
-    private function date(string $raw): ?CarbonImmutable {
-        if ($raw === '') {
-            return null;
-        }
-        try {
-            return CarbonImmutable::parse($raw)->startOfDay();
-        } catch (\Carbon\Exceptions\InvalidFormatException) {
-            return null;
-        }
     }
 }

@@ -136,7 +136,6 @@ final class InvestmentOptionLifeAndFiltersTest extends TestCase {
         ]);
 
         $filters = [
-            ['from' => '2027-04-01', 'to' => '2027-04-30'],
             ['responsible' => $this->admin->sqid],
             ['cost_center' => $costCenter->sqid],
             ['budget' => 'in_approval'],
@@ -149,6 +148,13 @@ final class InvestmentOptionLifeAndFiltersTest extends TestCase {
                 ->assertSee('Trefferakte')
                 ->assertDontSee('Andere Akte');
         }
+
+        // Offene Akten stehen in jedem Zeitraum, abgeschlossene nur in ihrem geplanten.
+        $april = ['from' => '2027-04-01', 'to' => '2027-04-30'];
+        $this->actingAs($this->admin)->get(route('investments.index', $april))->assertOk()->assertSee('Trefferakte')->assertSee('Andere Akte');
+        InvestmentCase::query()->update(['status' => InvestmentCaseStatus::Completed]);
+        $this->actingAs($this->admin)->get(route('investments.index', $april))->assertOk()->assertSee('Trefferakte')->assertDontSee('Andere Akte');
+        InvestmentCase::query()->update(['status' => $match->status]);
 
         // Budgetstatus meint den jüngsten Antrag: der abgelehnte ältere zählt nicht.
         $this->actingAs($this->admin)->get(route('investments.index', ['budget' => 'rejected']))

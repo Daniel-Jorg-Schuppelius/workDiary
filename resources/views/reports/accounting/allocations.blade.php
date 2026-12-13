@@ -21,12 +21,6 @@
                             :href="route('reports.accounting.allocations.create', ['year' => $year])" :label="__('accounting.allocation.action.add')" />
             @endif
         </x-slot:actions>
-        <x-filter-bar :action="route('reports.accounting.allocations.index')" :reset="route('reports.accounting.allocations.index')">
-            <x-filter-field :label="__('accounting.budget.filter.year')" for="allocation-year">
-                <input id="allocation-year" type="number" name="year" min="2000" max="2100" value="{{ $year }}" class="input input-sm input-bordered w-28 shrink-0">
-            </x-filter-field>
-        </x-filter-bar>
-
         <p class="text-sm text-muted">{{ __('accounting.allocation.hint') }}</p>
 
         @forelse ($keys as $sourceId => $sourceKeys)

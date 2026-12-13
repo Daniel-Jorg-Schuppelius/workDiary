@@ -20,7 +20,10 @@ related:
     - work.overview
 ---
 
-Der Kalender zeigt Ihre Termine in einer Monatsansicht. Zusammengeführt
+Der Kalender zeigt Ihre Termine im Zeitraum der Kopfzeile. Über die Reiter
+wechseln Sie zwischen **Monat**, **Woche**, **Tag** und **Liste**; umfasst der
+Zeitraum mehrere Monate, Wochen oder Tage, wählt eine zweite Reiterzeile den
+Abschnitt. Zusammengeführt
 werden Bereitschaften, Notdienste und Auftragsbucheinträge mit
 hinterlegtem Zeitpunkt. Bei Auftragsbucheinträgen führt das Öffnen
 direkt zur jeweiligen Detailansicht.

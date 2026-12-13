@@ -28,8 +28,8 @@ liefern die Aufträge mit **Periode**; welche Leistungen ein Kunde hat, steht im
 - **Jahressicht:** Zeilen sind Kunden mit einer jährlichen Leistung, Spalten
   die Leistungen (etwa Jahresabschluss, Einkommensteuer). Über **Leistungen**
   in der Filterleiste wählen Sie die Spalten; unter **Gespeicherte Filter**
-  sichern Sie die Auswahl als Ansicht. „Vorjahr“ und „laufendes Jahr“
-  wandern in gespeicherten Ansichten mit.
+  sichern Sie die Auswahl als Ansicht. Gezeigt wird das Jahr, in dem der
+  Zeitraum der Kopfzeile beginnt.
 - **Periodensicht:** Zeilen sind Kunde × Leistung je Monat, Quartal oder
   Halbjahr, Spalten die zwölf Monate. Ein Quartal überspannt drei, ein
   Halbjahr sechs Monate. Davor stehen die Merkmale des Regelsatzes der

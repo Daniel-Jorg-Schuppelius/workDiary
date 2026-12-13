@@ -16,6 +16,7 @@ use App\Services\Calendar\WeekViewService;
 use App\Services\UI\DateRangeContext;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
 use Tests\TestCase;
 
 class WeekViewTest extends TestCase {
@@ -189,15 +190,17 @@ class WeekViewTest extends TestCase {
         $this->assertCount(1, $many[1]['assignments']);
     }
 
-    public function test_date_query_param_redirects_for_backward_compat(): void {
+    public function test_date_in_the_address_opens_its_week_and_leaves_the_header_choice(): void {
         $user = User::factory()->user()->create();
+        $chosen = app(DateRangeContext::class)->current();
+        $week = route('week.index', ['from' => '2026-04-27', 'to' => '2026-05-03']);
 
-        $response = $this->actingAs($user)->get(route('week.index', ['date' => '2026-04-29']));
+        $this->actingAs($user)->get(route('week.index', ['date' => '2026-04-29']))->assertRedirect($week);
+        $this->actingAs($user)->get($week)->assertOk();
 
-        $response->assertRedirect(route('week.index'));
-
-        $state = app(DateRangeContext::class)->current();
-        $this->assertSame('2026-04-27', $state['from']->toDateString());
-        $this->assertSame('2026-05-03', $state['to']->toDateString());
+        $shown = app(DateRangeContext::class)->current();
+        $this->assertSame(['2026-04-27', '2026-05-03'], [$shown['from']->toDateString(), $shown['to']->toDateString()]);
+        $this->app->instance('request', Request::create('/week'));
+        $this->assertSame($chosen['preset'], app(DateRangeContext::class)->current()['preset']);
     }
 }

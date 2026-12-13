@@ -29,15 +29,11 @@
         </x-slot:actions>
 
         <div class="grid gap-3 sm:grid-cols-2">
-            <x-card>
-                <div class="text-xs text-muted">{{ __('isms.incidents.kpi_open') }}</div>
-                <div class="text-2xl font-bold">{{ $openCount }}</div>
-            </x-card>
-            <x-card>
-                <div class="text-xs text-muted">{{ __('isms.incidents.kpi_open_critical') }}</div>
-                <div class="text-2xl font-bold {{ $openCriticalCount > 0 ? 'text-error' : '' }}">{{ $openCriticalCount }}</div>
-                <div class="text-xs text-muted">{{ __('isms.incidents.kpi_open_critical_hint') }}</div>
-            </x-card>
+            <x-kpi-tile :label="__('isms.incidents.kpi_open')" :value="$openCount"
+                        :href="route('isms.incidents.index', ['show' => 'open'])" :active="$filters['show'] === 'open'" />
+            <x-kpi-tile :label="__('isms.incidents.kpi_open_critical')" :value="$openCriticalCount" :tone="$openCriticalCount > 0 ? 'error' : 'neutral'"
+                        :hint="__('isms.incidents.kpi_open_critical_hint')"
+                        :href="route('isms.incidents.index', ['show' => 'critical'])" :active="$filters['show'] === 'critical'" />
         </div>
 
         <x-filter-bar :action="route('isms.incidents.index')"

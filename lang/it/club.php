@@ -293,10 +293,6 @@ return [
             'fee_amount' => 'Quota del corso',
         ],
         'filter' => [
-            'period_upcoming' => 'Prossimi',
-            'period_range' => 'Periodo dell\'intestazione',
-            'period_past' => 'Passati',
-            'period' => 'Periodo',
             'all_kinds' => 'Tutti i tipi',
         ],
         'action' => [
@@ -1812,7 +1808,6 @@ La gestione quote',
             'delete' => 'Eliminare la donazione?',
         ],
         'field' => [
-            'year' => 'Anno',
             'received_on' => 'Data della donazione',
             'donor' => 'Donatore',
             'member' => 'Socio',

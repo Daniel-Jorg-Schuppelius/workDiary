@@ -40,8 +40,6 @@ return [
     ],
     'filter' => [
         'year' => 'Anno',
-        'previous_year' => 'Anno precedente (:year)',
-        'current_year' => 'Anno in corso (:year)',
         'responsible' => 'Responsabile',
         'all_responsible' => 'Tutti i responsabili',
         'mine' => 'Miei (anche come sostituto)',

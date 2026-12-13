@@ -15,11 +15,7 @@
 @section('nav-title', __('FRITZ!Box-Import'))
 
 @section('content')
-<x-page-shell>
-    <x-page-toolbar>
-        <x-slot:title>{{ __('FRITZ!Box-Import') }}</x-slot:title>
-        <x-slot:subtitle>{{ __('Telefonate aus der FRITZ!Box-Anrufliste als Zeiteinträge übernehmen.') }}</x-slot:subtitle>
-    </x-page-toolbar>
+<x-index-page :subtitle="__('Telefonate aus der FRITZ!Box-Anrufliste als Zeiteinträge übernehmen.')">
 
     <x-validation-errors first />
 
@@ -109,5 +105,5 @@
             <x-icon-btn icon="add" tone="primary" size="sm" type="submit" show-label>{{ __('Zuordnen') }}</x-icon-btn>
         </form>
     </x-card>
-</x-page-shell>
+</x-index-page>
 @endsection

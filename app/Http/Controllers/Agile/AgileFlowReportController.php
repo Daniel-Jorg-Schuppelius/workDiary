@@ -19,8 +19,8 @@ use App\Models\Agile\{AgileBoard, AgileEvent};
 use App\Models\Project\Project;
 use App\Services\Agile\AgileMetricsService;
 use App\Support\Tz;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
@@ -41,18 +41,12 @@ class AgileFlowReportController extends Controller {
 
         $board = AgileBoard::query()->where('project_id', $project->id)->firstOrFail();
 
-        // Zeitraum: ?from/?to, Default letzte 6 Wochen bzw. ab erstem Event.
-        $firstEventAt = AgileEvent::query()->where('board_id', $board->id)->min('created_at');
-        $today = Tz::today($board->organization);
-        [$from, $to] = $this->resolveRangeWithDefault($request, static fn (): array => [
-            $firstEventAt !== null
-                ? $today->subWeeks(6)->max(Tz::day(Carbon::parse((string) $firstEventAt), $board->organization))
-                : $today->subWeeks(6),
-            $today,
-        ]);
+        // Die Tagesreihen enden heute: künftige Tage wiederholten nur den letzten Stand.
+        [$from, $to] = $this->resolveRange($request);
+        $until = $to->min(Tz::today($board->organization));
 
         // Drilldown-Links (P11): signiert + kurzlebig, expected = Punktwert.
-        $throughput = $this->metrics->throughput($board);
+        $throughput = $this->metrics->throughput($board, $from, $to);
         $throughputSeries = collect((array) $throughput->data['weeks'])->map(fn($count, $week): array => [
             'x' => $week,
             'y' => $count,
@@ -60,11 +54,13 @@ class AgileFlowReportController extends Controller {
                 'project' => $project,
                 'kind' => 'throughput_week',
                 'key' => $week,
+                'from' => $from->toDateString(),
+                'to' => $to->toDateString(),
                 'expected' => $count,
             ]),
         ])->values()->all();
 
-        $blocked = $this->metrics->blockedDurations($board);
+        $blocked = $this->metrics->blockedDurations($board, $from, $to);
         $blockedSeries = collect((array) $blocked->data['reasons'])->map(fn($row, $reason): array => [
             'x' => $reason,
             'y' => $row['hours'],
@@ -72,6 +68,8 @@ class AgileFlowReportController extends Controller {
                 'project' => $project,
                 'kind' => 'blocked_reason',
                 'key' => $reason,
+                'from' => $from->toDateString(),
+                'to' => $to->toDateString(),
                 'expected' => $row['count'],
             ]),
         ])->values()->all();
@@ -81,27 +79,27 @@ class AgileFlowReportController extends Controller {
             'board' => $board,
             'from' => $from,
             'to' => $to,
-            'cfd' => $this->metrics->cfd($board, $from, $to),
-            'wip' => $this->metrics->wipSeries($board, $from, $to),
+            'cfd' => $this->metrics->cfd($board, $from, $until),
+            'wip' => $this->metrics->wipSeries($board, $from, $until),
             'throughput' => $throughput,
             'throughputSeries' => $throughputSeries,
-            'leadCycle' => $this->metrics->leadCycleTime($board),
-            'cycleItems' => $this->cycleItems($board),
+            'leadCycle' => $this->metrics->leadCycleTime($board, $from, $to),
+            'cycleItems' => $this->cycleItems($board, $from, $to),
             'aging' => $this->metrics->agingWip($board),
             'blocked' => $blocked,
             'blockedSeries' => $blockedSeries,
-            'backlogFlow' => $this->metrics->backlogFlow($board),
-            'flowEfficiency' => $this->metrics->flowEfficiency($board),
+            'backlogFlow' => $this->metrics->backlogFlow($board, $from, $to),
+            'flowEfficiency' => $this->metrics->flowEfficiency($board, $from, $to),
         ]);
     }
 
     /**
-     * Control-Chart-Punkte: Cycle-Time je erledigtem Element in Stunden
+     * Control-Chart-Punkte: Cycle-Time je im Zeitraum erledigtem Element in Stunden
      * (erster in_progress- bis erster done-Eintritt), chronologisch.
      *
      * @return array<int, array{x: string, y: float, label: string|null}>
      */
-    private function cycleItems(AgileBoard $board): array {
+    private function cycleItems(AgileBoard $board, CarbonImmutable $from, CarbonImmutable $to): array {
         $events = AgileEvent::query()
             ->where('board_id', $board->id)
             ->where('event', 'column.moved')
@@ -136,6 +134,6 @@ class AgileFlowReportController extends Controller {
             }
         }
 
-        return array_values($rows);
+        return array_values(array_filter($rows, static fn (array $row): bool => $row['x'] >= $from->toDateString() && $row['x'] <= $to->toDateString()));
     }
 }

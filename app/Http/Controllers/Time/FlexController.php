@@ -16,7 +16,6 @@ use App\Http\Controllers\Controller;
 use App\Models\Platform\User;
 use App\Services\Calendar\WeekViewService;
 use App\Services\Flextime\{FlexCalculator, FlexForecastService, FlexTrafficLight, WorkScheduleResolver};
-use App\Services\UI\DateRangeContext;
 use App\Support\{Sqid, Tz};
 use Carbon\CarbonImmutable;
 use Illuminate\Http\{RedirectResponse, Request};
@@ -134,8 +133,7 @@ class FlexController extends Controller {
     }
 
     /**
-     * Backward-Compat: bestehende ?year=&month= Links in den globalen
-     * Zeitraum (custom, voller Monat) übersetzen.
+     * Altes Lesezeichen ?year=&month=: der volle Monat, als Zeitraum in der Adresse.
      */
     private function migrateLegacyYearMonth(Request $request, string $routeName): ?RedirectResponse {
         if (! $request->filled('year') && ! $request->filled('month')) {
@@ -148,14 +146,11 @@ class FlexController extends Controller {
         $month = max(1, min(12, $month));
 
         $start = (CarbonImmutable::create($year, $month, 1) ?: $now)->startOfMonth();
-        $end = $start->endOfMonth();
 
-        app(DateRangeContext::class)->set(
-            DateRangeContext::PRESET_CUSTOM,
-            $start->toDateString(),
-            $end->toDateString(),
-        );
-
-        return redirect()->route($routeName, $request->except(['year', 'month']));
+        return redirect()->route($routeName, [
+            ...$request->except(['year', 'month']),
+            'from' => $start->toDateString(),
+            'to' => $start->endOfMonth()->toDateString(),
+        ]);
     }
 }

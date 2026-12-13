@@ -46,7 +46,7 @@ class DayCloseController extends Controller {
     public function show(Request $request): View {
         /** @var User $viewer */
         $viewer = Auth::user();
-        $day = $this->resolveDay($request);
+        [$day, $days] = $this->dayInRange($request, 'date');
         $target = $this->resolveTargetUser($request, $viewer);
 
         // Erst autorisieren, dann anlegen: das `dayClose.opened`-Audit
@@ -76,6 +76,7 @@ class DayCloseController extends Controller {
         return view('time-approval.day.show', [
             'closure' => $closure,
             'day' => $day,
+            'days' => $days,
             'targetUser' => $target,
             'isOwnDay' => $viewer->id === $target->id,
             'effectiveStatus' => $this->service->effectiveStatus($closure, $context['monthLocked']),
@@ -96,7 +97,7 @@ class DayCloseController extends Controller {
 
     /**
      * Team heute (MVP-884): wer ist jetzt da, dazu die offenen
-     * Tagesabschlüsse im Zeitraum (Standard: die letzten 14 Tage). Abwesende
+     * Tagesabschlüsse im Zeitraum der Kopfzeile. Abwesende
      * ohne Grund — wie die Belegungstafel.
      */
     public function team(Request $request, EmergencyAttendanceService $attendance): View {
@@ -105,8 +106,7 @@ class DayCloseController extends Controller {
         $viewer = Auth::user();
         $organizationId = (int) $viewer->organization_id;
 
-        $to = $this->resolveDateParam($request, 'to', static fn (): CarbonImmutable => Tz::today()->subDay())->startOfDay();
-        $from = $this->resolveDateParam($request, 'from', static fn (): CarbonImmutable => $to->subDays(13))->startOfDay();
+        $range = $this->globalDateRange();
 
         // Team-Recht ohne Organisationsrecht zeigt nur das eigene Team (Entscheidung 2026-10-23).
         $scope = app(TeamScope::class)->userIds($viewer, Permission::DayCloseViewTeam, Permission::DayCloseViewOrganization);
@@ -118,9 +118,7 @@ class DayCloseController extends Controller {
 
         return view('time-approval.day.team', [
             'snapshot' => $snapshot,
-            'openDays' => array_values(array_filter($this->service->openDays($organizationId, $from->min($to), $to), $inScope)),
-            'from' => $from,
-            'to' => $to,
+            'openDays' => array_values(array_filter($this->service->openDays($organizationId, $range['from'], $range['to']), $inScope)),
         ]);
     }
 

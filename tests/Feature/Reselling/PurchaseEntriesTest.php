@@ -221,7 +221,7 @@ TXT;
         $this->assertSame($voucher->id, $entries[0]->document_id);
         $this->assertSame((string) \CommonToolkit\Helper\Data\CryptoHelper::hash($voucher->id . '|telekom_marketplace|2026-03|' . $entries[0]->period_id), $entries[0]->raw_hash, 'Hash-Basis der Lexoffice-Belege unverändert (Altbestand bleibt Dublette)');
 
-        $this->actingAs($admin)->get(route('finance.resale.purchases.index'))->assertOk()->assertSee('726 039 1495')->assertSee('300,00');
+        $this->actingAs($admin)->get(route('finance.resale.purchases.index', ['from' => '2026-01-01', 'to' => '2026-12-31']))->assertOk()->assertSee('726 039 1495')->assertSee('300,00');
         $this->actingAs($admin)->delete(route('finance.resale.purchases.destroy', $entries[0]->sqid))->assertRedirect();
         $this->assertSame(0, ResalePurchaseEntry::query()->count(), 'Zuteilung des Belegs als Ganzes gelöst');
 

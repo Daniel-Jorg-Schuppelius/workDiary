@@ -12,7 +12,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Club;
 
-use App\Http\Controllers\Concerns\ResolvesCurrentOrganization;
+use App\Http\Controllers\Concerns\{ResolvesCurrentOrganization, ResolvesGlobalDateRange};
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Club\SaveAttendanceRequirementRequest;
 use App\Models\Club\{ClubAttendanceRequirement, ClubDepartment, ClubGroup};
@@ -20,7 +20,6 @@ use App\Models\Club\ClubMember;
 use App\Models\Platform\User;
 use App\Services\Club\ClubCompetitionService;
 use App\Support\{CsvExport, Sqid};
-use App\Support\Tz;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Support\Facades\Gate;
@@ -30,6 +29,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 /** Nachweisliste (MVP-855): vom Verein konfigurierte Anwesenheitsanforderungen, Bericht und CSV-Export. */
 class ClubAttendanceRequirementController extends Controller {
     use ResolvesCurrentOrganization;
+    use ResolvesGlobalDateRange;
 
     public function __construct(
         private readonly ClubCompetitionService $competitions,
@@ -40,7 +40,7 @@ class ClubAttendanceRequirementController extends Controller {
         $requirements = ClubAttendanceRequirement::query()->with(['group:id,name', 'department:id,name'])->orderBy('name')->get();
         $selectedId = Sqid::decodeOrNumeric(ClubAttendanceRequirement::class, (string) $request->query('requirement', ''));
         $selected = $selectedId !== null ? $requirements->firstWhere('id', $selectedId) : $requirements->first();
-        $asOf = $this->asOf($request);
+        $asOf = $this->asOfInRange();
 
         return view('club.requirements.index', [
             'requirements' => $requirements,
@@ -107,13 +107,14 @@ class ClubAttendanceRequirementController extends Controller {
         ], $rows);
     }
 
+    /** Der Export nennt den Stichtag der angezeigten Liste. */
     private function asOf(Request $request): CarbonImmutable {
         $raw = trim((string) $request->query('as_of', ''));
         if ($raw !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $raw) === 1) {
             return CarbonImmutable::parse($raw)->startOfDay();
         }
 
-        return Tz::today();
+        return $this->asOfInRange();
     }
 
     /** @return array<string, mixed> */

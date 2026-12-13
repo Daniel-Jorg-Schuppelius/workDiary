@@ -11,15 +11,13 @@
 @section('nav-title', __('chat.title'))
 
 @section('content')
-<x-page-shell>
+<x-index-page :subtitle="__('chat.intro')">
+    <x-slot:actions>
+        <x-icon-btn icon="rule" tone="ghost" size="sm" :href="route('admin.notification-rules.index')" show-label>{{ __('chat.to_matrix') }}</x-icon-btn>
+    </x-slot:actions>
+
     <div class="space-y-4">
         <x-validation-errors first />
-
-        <x-page-toolbar :subtitle="__('chat.intro')">
-            <x-slot:actions>
-                <x-icon-btn icon="rule" tone="ghost" size="sm" :href="route('admin.notification-rules.index')" show-label>{{ __('chat.to_matrix') }}</x-icon-btn>
-            </x-slot:actions>
-        </x-page-toolbar>
 
         {{-- Vorhandene Kanäle --}}
         <x-card>
@@ -99,5 +97,5 @@
             </div>
         </x-card>
     </div>
-</x-page-shell>
+</x-index-page>
 @endsection

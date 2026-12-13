@@ -130,17 +130,18 @@ final class LocalDayFilterTest extends TestCase {
         $this->assertNotContains($log->id, $this->get(route('audit.index'))->assertOk()->viewData('logs')->pluck('id')->all());
     }
 
-    /** Admin-Listen mit eigenen Datumsfeldern; eine unlesbare Eingabe filtert nicht. */
-    public function test_admin_lists_with_their_own_date_fields(): void {
+    /** Admin-Listen mit dem Zeitraum in der Adresse; eine unlesbare Eingabe lässt den Zeitraum der Kopfzeile stehen. */
+    public function test_admin_lists_with_the_period_of_the_address(): void {
         $command = SyncCommand::query()->create(['organization_id' => $this->organization->id, 'user_id' => $this->admin->id, 'client_uuid' => (string) Str::uuid(), 'type' => 'night.probe', 'result_status' => SyncCommandStatus::Applied->value]);
         $command->forceFill(['created_at' => self::SUMMER])->save();
-        PluginError::query()->create(['plugin_id' => 'probe', 'organization_id' => $this->organization->id, 'phase' => PluginError::PHASE_RUNTIME, 'message' => 'Nachtfehler', 'occurred_at' => self::SUMMER]);
+        PluginError::query()->create(['plugin_id' => 'probe', 'organization_id' => $this->organization->id, 'phase' => PluginError::PHASE_RUNTIME, 'message' => 'Nachtfehler', 'occurred_at' => self::SUMMER, 'acknowledged_at' => self::SUMMER]);
 
-        foreach (['admin.offline-sync.index' => 'night.probe', 'admin.plugin-errors.index' => 'Nachtfehler'] as $route => $text) {
+        foreach (['admin.offline-sync.index' => ['night.probe', ''], 'admin.plugin-errors.index' => ['Nachtfehler', 'acknowledged']] as $route => [$text, $status]) {
             $this->actingAs($this->admin);
-            $list = fn (string $day): TestResponse => $this->get(route($route, ['from' => $day, 'to' => $day, 'status' => '']))->assertOk();
+            $list = fn (string $day): TestResponse => $this->get(route($route, ['from' => $day, 'to' => $day, 'status' => $status]))->assertOk();
             $this->assertStringContainsString($text, $this->rows($list('2027-07-11')), $route);
             $this->assertStringNotContainsString($text, $this->rows($list('2027-07-10')), $route);
+            app(DateRangeContext::class)->set(DateRangeContext::PRESET_CUSTOM, '2027-07-11', '2027-07-11');
             $this->assertStringContainsString($text, $this->rows($list('kein-datum')), $route);
         }
     }

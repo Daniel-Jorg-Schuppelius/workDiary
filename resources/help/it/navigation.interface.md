@@ -59,9 +59,9 @@ italiano e spagnolo.
   schermi di qualsiasi dimensione. Una barra sempre visibile sul bordo destro
   esiste solo se la Sua organizzazione ha configurato le novità.
 - **Chat**: compare se la Sua organizzazione usa la chat.
-- **Periodo** (al centro): compare solo nelle pagine il cui contenuto
-  dipende dal periodo, per esempio elenchi e report. La scelta vale per
-  tutte queste pagine.
+- **Periodo** (al centro): è presente in ogni pagina e resta valido finché
+  Lei non lo cambia. Elenchi, calendari e report mostrano i dati di questo
+  periodo.
 - **Ricerca** (campo **Cerca …**, `Ctrl`/`⌘` + `K`): trova pagine, argomenti
   della guida e azioni come il cambio dello schema colori, oltre a dati come
   clienti, progetti e attività. Propone anche di creare voci, per esempio

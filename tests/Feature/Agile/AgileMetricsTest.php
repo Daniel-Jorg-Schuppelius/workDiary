@@ -195,10 +195,11 @@ final class AgileMetricsTest extends TestCase {
             $this->assertSame(1, $cfd[$utcDay]['in_progress']);
             $this->assertSame(0, $cfd[$localDay]['in_progress']);
 
-            // Der Drilldown ordnet derselben Woche zu wie die Reihe, der Berichtszeitraum endet am Ortstag.
+            // Der Drilldown ordnet derselben Woche zu wie die Reihe; die Tagesreihe endet am Ortstag, nicht am Monatsende.
             $link = \Illuminate\Support\Facades\URL::temporarySignedRoute('agile.reports.drilldown', now()->addMinutes(30), ['project' => $this->project, 'kind' => 'throughput_week', 'key' => $week, 'expected' => 1]);
             $this->assertTrue($this->actingAs($this->lead)->get($link)->assertOk()->viewData('consistent'));
-            $this->assertSame($localDay, $this->actingAs($this->lead)->get(route('agile.reports.flow', $this->project))->assertOk()->viewData('to')->toDateString());
+            $series = $this->actingAs($this->lead)->get(route('agile.reports.flow', $this->project))->assertOk()->viewData('cfd')->data['series'];
+            $this->assertSame($localDay, end($series)['date']);
         }
     }
 

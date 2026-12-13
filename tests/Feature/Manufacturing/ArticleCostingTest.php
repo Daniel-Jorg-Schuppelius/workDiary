@@ -171,6 +171,6 @@ final class ArticleCostingTest extends TestCase {
         $this->assertSame(1, $groups['S1-ROT']['order_count']);
         $this->assertNotNull($a);
 
-        $this->actingAs($this->orgAdmin())->get(route('articles.costing', $this->product))->assertOk()->assertSeeText(__('article.costing.per_group'))->assertSeeText('S1-ROT');
+        $this->actingAs($this->orgAdmin())->get(route('articles.costing', ['article' => $this->product, 'from' => '2026-06-01', 'to' => '2026-06-30']))->assertOk()->assertSeeText(__('article.costing.per_group'))->assertSeeText('S1-ROT');
     }
 }

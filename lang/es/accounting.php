@@ -869,8 +869,6 @@ return [
         ],
         'fixed_asset_schedule' => [
             'subtitle' => 'Ejercicio :year (:from – :to)',
-            'year' => 'Ejercicio',
-            'show' => 'Mostrar',
             'hint' => 'Del plan de amortización: los valores se aplican aunque la amortización del año aún no esté contabilizada. Las bajas cierran el plan en el año de la baja.',
             'cost_start' => 'Coste inicio',
             'additions' => 'Altas',

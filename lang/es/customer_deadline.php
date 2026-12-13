@@ -145,7 +145,6 @@ return [
         'all_responsible' => 'Todos los responsables',
         'mine' => 'Mis plazos',
         'unassigned' => 'Sin responsable',
-        'month' => 'Mes del plazo',
         'status' => 'Estado',
         'status_open' => 'Abiertos',
         'status_overdue' => 'Vencidos',

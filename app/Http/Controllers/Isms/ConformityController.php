@@ -11,14 +11,14 @@
 namespace App\Http\Controllers\Isms;
 
 use App\Enums\Isms\NormConformityStatus;
+use App\Http\Controllers\Concerns\ResolvesGlobalDateRange;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Isms\Concerns\ResolvesIsmsScope;
 use App\Models\Document\Document;
 use App\Models\Isms\{IsmsNormStatus, IsmsRequirement, IsmsScope};
 use App\Models\Platform\User;
-use App\Services\Isms\{ConformityService, ScopeService};
-use App\Support\SqidEncoder;
-use CommonToolkit\Helper\Data\DateHelper;
+use App\Services\Isms\{AssessmentSnapshotService, ConformityService, ScopeService};
+use App\Support\{SqidEncoder, Tz};
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Support\Facades\{Auth, Gate};
 use Illuminate\Validation\Rule;
@@ -36,6 +36,7 @@ use Illuminate\View\View;
  * IsmsNormStatusPolicy (isms.viewAny/view/manage).
  */
 class ConformityController extends Controller {
+    use ResolvesGlobalDateRange;
     use ResolvesIsmsScope;
 
     public function __construct(
@@ -75,16 +76,12 @@ class ConformityController extends Controller {
             ->sort()
             ->values();
 
-        // Stichtags-Rekonstruktion (Nachtrag 046b): ?as_of=YYYY-MM-DD zeigt
-        // den Bewertungsstand zu Datum T aus den append-only Snapshots.
-        // parseDateTime statt strtotime: lehnt Relativausdrücke (tomorrow) ab.
-        $reconstruction = null;
-        $asOf = trim((string) $request->query('as_of', ''));
-        $asOfDate = $asOf !== '' && $scope !== null ? DateHelper::parseDateTime($asOf) : null;
-        if ($asOfDate !== null) {
-            $reconstruction = app(\App\Services\Isms\AssessmentSnapshotService::class)
-                ->stateAt($scope, \Carbon\CarbonImmutable::instance($asOfDate)->endOfDay());
-        }
+        // Stichtags-Rekonstruktion (Nachtrag 046b): Endet der Zeitraum der Kopfzeile in der Vergangenheit, zeigt
+        // die Seite den Bewertungsstand dieses Tages aus den append-only Snapshots.
+        $asOf = $this->asOfInRange();
+        $reconstruction = $scope !== null && $asOf->lt(Tz::today())
+            ? app(AssessmentSnapshotService::class)->stateAt($scope, $asOf->endOfDay())
+            : null;
 
         return view('isms.conformity.index', [
             'statuses' => $statuses,

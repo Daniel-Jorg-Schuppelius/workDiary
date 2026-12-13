@@ -33,7 +33,6 @@
                  :route="route('attendance.index')"
                  :current-sort="$sort ?? null"
                  :current-dir="$dir ?? 'desc'"
-                 :sort-params="['from' => $from->toDateString(), 'to' => $to->toDateString()]"
                  scroll="flex" :pinRows="true">
             <x-slot:head>
                 <tr>

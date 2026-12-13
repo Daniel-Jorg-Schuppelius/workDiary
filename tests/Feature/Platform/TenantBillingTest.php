@@ -55,7 +55,7 @@ final class TenantBillingTest extends TestCase {
         app(TenantBillingService::class)->snapshotAll(CarbonImmutable::parse('2026-08-15'));
         $this->assertSame(2, TenantUsageSnapshot::query()->count());
 
-        $this->actingAs($this->operator)->get(route('admin.organizations.billing'))->assertOk()->assertSeeText('Kunde Zwei GmbH')->assertSeeText('25,00');
+        $this->actingAs($this->operator)->get(route('admin.organizations.billing', ['month' => '2026-08']))->assertOk()->assertSeeText('Kunde Zwei GmbH')->assertSeeText('25,00');
         $csv = (string) $this->actingAs($this->operator)->get(route('admin.organizations.billing', ['month' => '2026-08', 'export' => 'csv']))->assertOk()->getContent();
         $this->assertStringContainsString('Kunde Zwei GmbH', $csv);
         $this->artisan('platform:usage-snapshot', ['--month' => '2026-07'])->expectsOutputToContain('2 Organisationen')->assertSuccessful();

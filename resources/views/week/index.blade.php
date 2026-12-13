@@ -50,32 +50,22 @@
                     <span class="text-sm text-base-content/70">{{ __('Auf Bildschirm') }}</span>
                     <input type="checkbox" id="wd-week-fit-btn" class="toggle toggle-sm toggle-primary">
                 </label>
-
-                <div class="join">
-                    <x-button tone="ghost" class="join-item {{ $teamScope ? 'btn-ghost' : 'btn-primary' }}" :href="route('week.index', ['scope' => 'mine'])">{{ __('Meine Woche') }}</x-button>
-                    <x-button tone="ghost" class="join-item {{ $teamScope ? 'btn-primary' : 'btn-ghost' }}" :href="route('week.index', ['scope' => 'team'])">{{ __('Team-Woche') }}</x-button>
-                </div>
             </x-slot:actions>
         </x-page-toolbar>
     </x-slot:toolbar>
 
-    {{-- Legend --}}
-    <x-card padding="px-4 py-2" class="flex flex-wrap items-center gap-4 text-xs text-base-content/70">
-        <span class="inline-flex items-center gap-2"><span class="wd-week-legend wd-week-band--core"></span>{{ __('Kernarbeitszeit') }}</span>
-        <span class="inline-flex items-center gap-2"><span class="wd-week-legend wd-week-band--extended"></span>{{ __('Erweiterte Arbeitszeit') }}</span>
-        <span class="inline-flex items-center gap-2"><span class="wd-week-legend wd-week-shift"></span>{{ __('Bereitschaft') }}</span>
-        <span class="inline-flex items-center gap-2"><span class="wd-week-legend wd-week-emergency"></span>{{ __('Notdienst') }}</span>
-        <span class="inline-flex items-center gap-2"><span class="wd-week-legend wd-week-entry--open"></span>{{ __('Offen') }}</span>
-        <span class="inline-flex items-center gap-2"><span class="wd-week-legend wd-week-entry--alert"></span>{{ __('Problem') }}</span>
-        <span class="inline-flex items-center gap-2"><span class="wd-week-legend wd-week-entry--progress"></span>{{ __('Bestätigt') }}</span>
-        <span class="inline-flex items-center gap-2"><span class="wd-week-legend wd-week-entry--done"></span>{{ __('Erledigt') }}</span>
-    </x-card>
+    <x-tab-nav :items="[
+        ['route' => 'week.index', 'params' => ['scope' => 'mine'], 'active' => ! $teamScope, 'icon' => 'person', 'label' => __('Meine Woche')],
+        ['route' => 'week.index', 'params' => ['scope' => 'team'], 'active' => $teamScope, 'icon' => 'groups', 'label' => __('Team-Woche')],
+    ]" />
+
+    @include('calendar._legend')
 
     {{-- User-Tabs (nur in Team-Sicht) --}}
     @if ($teamScope && $weekUsers->isNotEmpty())
         <div role="tablist" class="tabs tabs-box">
             <a role="tab"
-               href="{{ route('week.index', ['scope' => 'team']) }}"
+               href="{{ \App\Services\UI\DateRangeContext::keep(route('week.index', ['scope' => 'team'])) }}"
                class="tab {{ ! $filterUserId ? 'tab-active' : '' }}">
                 {{ __('Alle') }}
             </a>
@@ -87,7 +77,7 @@
                     $soft = "hsl({$hue} 70% 92%)";
                 @endphp
                 <a role="tab"
-                   href="{{ route('week.index', ['scope' => 'team', 'user' => $u->sqid]) }}"
+                   href="{{ \App\Services\UI\DateRangeContext::keep(route('week.index', ['scope' => 'team', 'user' => $u->sqid])) }}"
                    class="tab gap-2 {{ $isActive ? 'tab-active' : '' }}"
                    style="--tab-bg: {{ $soft }}; --tab-border-color: {{ $color }}; {{ $isActive ? 'color: ' . $color . ';' : '' }}">
                     <span class="inline-block h-2.5 w-2.5 rounded-full" style="background: {{ $color }};"></span>
@@ -101,7 +91,7 @@
     @if ($weeksTruncated)
         <div role="alert" class="alert alert-warning text-sm">
             <span>
-                {{ __('Der gewählte Zeitraum umfasst :total Wochen — es werden nur die ersten :shown angezeigt. Bitte engere die Auswahl im Header ein.', [
+                {{ __('Der gewählte Zeitraum umfasst :total Wochen — es werden nur die ersten :shown angezeigt. Bitte grenzen Sie den Zeitraum in der Kopfzeile ein.', [
                     'total' => $totalWeeks,
                     'shown' => $weekCount,
                 ]) }}

@@ -10,11 +10,11 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Http\Controllers\Concerns\ResolvesGlobalDateRange;
 use App\Http\Controllers\Controller;
 use App\Models\Platform\{PluginError, PluginState, User};
 use App\Plugins\{PluginErrorRecorder, PluginManager};
 use App\Support\Tz;
-use CommonToolkit\Helper\Data\DateHelper;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\View\View;
@@ -27,6 +27,8 @@ use Illuminate\View\View;
  * Autorisierung über das Route-Gate `manage-plugins`.
  */
 class PluginErrorController extends Controller {
+    use ResolvesGlobalDateRange;
+
     private const array ALLOWED_SORTS = ['occurred_at', 'plugin_id', 'phase', 'exception_class', 'message', 'acknowledged_at'];
 
     public function index(Request $request, PluginManager $manager): View {
@@ -44,8 +46,6 @@ class PluginErrorController extends Controller {
             'phase' => (string) $request->string('phase'),
             'status' => (string) $request->string('status'), // open|acknowledged|all
             'q' => (string) $request->string('q'),
-            'from' => (string) $request->string('from'),
-            'to' => (string) $request->string('to'),
         ];
 
         if ($filters['plugin'] !== '') {
@@ -59,18 +59,15 @@ class PluginErrorController extends Controller {
         } elseif ($filters['status'] === 'acknowledged') {
             $query->whereNotNull('acknowledged_at');
         }
-        // Triage-Einstieg (W4c): Volltext über Meldung/Exception + Zeitraum.
+        // Offene Fehler immer; bestätigte nur im Zeitraum der Kopfzeile.
+        $period = Tz::dayBounds(...$this->globalDateRangeBounds());
+        $query->where(fn (Builder $q) => $q->whereNull('acknowledged_at')->orWhereBetween('occurred_at', $period));
+        // Triage-Einstieg (W4c): Volltext über Meldung/Exception.
         if ($filters['q'] !== '') {
             $query->where(function (Builder $q) use ($filters): void {
                 $q->whereLikeEscaped('message', (string) $filters['q'])
                     ->orWhereLikeEscaped('exception_class', (string) $filters['q']);
             });
-        }
-        if (DateHelper::isDateTime($filters['from'], 'Y-m-d')) {
-            $query->where('occurred_at', '>=', Tz::dayBounds($filters['from'], $filters['from'])[0]);
-        }
-        if (DateHelper::isDateTime($filters['to'], 'Y-m-d')) {
-            $query->where('occurred_at', '<=', Tz::dayBounds($filters['to'], $filters['to'])[1]);
         }
 
         // Bewusst NICHT `errors` — das würde Laravels ViewErrorBag in der View

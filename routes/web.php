@@ -2785,6 +2785,7 @@ Route::middleware('auth')->group(function () {
             Route::get('neu', [\App\Http\Controllers\Rental\RentalCaseController::class, 'create'])->name('create');
             Route::post('/', [\App\Http\Controllers\Rental\RentalCaseController::class, 'store'])->name('store');
             Route::get('kalender', [\App\Http\Controllers\Rental\RentalCalendarController::class, 'index'])->name('calendar');
+            Route::get('kalender/fenster/neu', [\App\Http\Controllers\Rental\RentalCalendarController::class, 'create'])->name('reservations.create');
             Route::post('kalender/fenster', [\App\Http\Controllers\Rental\RentalCalendarController::class, 'store'])->name('reservations.store');
             Route::post('kalender/fenster/{reservation}/stornieren', [\App\Http\Controllers\Rental\RentalCalendarController::class, 'cancel'])->name('reservations.cancel');
             Route::post('kalender/fenster/{reservation}/reinigung-erledigt', [\App\Http\Controllers\Rental\RentalHandoverController::class, 'cleaningDone'])->name('cleaning.done');

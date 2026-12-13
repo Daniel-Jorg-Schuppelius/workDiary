@@ -80,18 +80,9 @@
     <x-card as="article" class="flex flex-col gap-3">
         <h2 class="font-['Space_Grotesk'] text-base font-semibold">{{ __('Status auf einen Blick') }}</h2>
         <div class="grid grid-cols-2 gap-3 md:grid-cols-4">
-            <div class="rounded-box border border-base-300 bg-base-200 p-3">
-                <p class="text-xs uppercase tracking-wider text-muted">{{ __('Aktive Nutzer') }}</p>
-                <p class="mt-1 font-['Space_Grotesk'] text-2xl font-bold">{{ $memberCount }}</p>
-            </div>
-            <div class="rounded-box border border-base-300 bg-base-200 p-3">
-                <p class="text-xs uppercase tracking-wider text-muted">{{ __('Aktive Sessions') }}</p>
-                <p class="mt-1 font-['Space_Grotesk'] text-2xl font-bold">{{ $sessions->count() }}</p>
-            </div>
-            <div class="rounded-box border border-base-300 bg-base-200 p-3">
-                <p class="text-xs uppercase tracking-wider text-muted">{{ __('API-Tokens') }}</p>
-                <p class="mt-1 font-['Space_Grotesk'] text-2xl font-bold">{{ $tokens->count() }}</p>
-            </div>
+            <x-kpi-tile :label="__('Aktive Nutzer')" :value="$memberCount" :href="Gate::check('manage-access') ? route('admin.access.members.index') : null" />
+            <x-kpi-tile :label="__('Aktive Sessions')" :value="$sessions->count()" href="#privacy-sessions" />
+            <x-kpi-tile :label="__('API-Tokens')" :value="$tokens->count()" href="#privacy-tokens" />
             <div class="rounded-box border border-base-300 bg-base-200 p-3">
                 <p class="text-xs uppercase tracking-wider text-muted">{{ __('AVV/DPA') }}</p>
                 <p class="mt-1 text-sm">
@@ -141,7 +132,7 @@
     </x-card>
 
     {{-- §3.3 Aktive Sessions --}}
-    <x-card as="article" class="flex flex-col gap-3">
+    <x-card as="article" id="privacy-sessions" class="flex scroll-mt-24 flex-col gap-3">
         <h2 class="font-['Space_Grotesk'] text-base font-semibold">{{ __('Aktive Sessions') }}</h2>
         @if ($sessions->isEmpty())
             <x-empty-state icon="devices" :title="__('Keine aktiven Sessions.')" compact />
@@ -189,7 +180,7 @@
     </x-card>
 
     {{-- §3.4 API-Tokens --}}
-    <x-card as="article" class="flex flex-col gap-3">
+    <x-card as="article" id="privacy-tokens" class="flex scroll-mt-24 flex-col gap-3">
         <h2 class="font-['Space_Grotesk'] text-base font-semibold">{{ __('API-Tokens') }}</h2>
         @if ($tokens->isEmpty())
             <x-empty-state icon="key" :title="__('Keine API-Tokens aktiv.')" compact />

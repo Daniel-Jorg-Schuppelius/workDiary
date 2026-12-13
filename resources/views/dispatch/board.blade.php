@@ -14,25 +14,7 @@
 
 @section('content')
     <x-index-page :subtitle="__('Offene und geplante Aufträge des Zeitraums kompakt nach Disposition.')">
-        <x-slot:actions>
-        <x-icon-btn icon="auto_fix_high" size="sm" :href="route('dispatch.suggestions')" show-label>{{ __('Leerzeit-Vorschläge') }}</x-icon-btn>
-            @can(\App\Enums\User\Permission::DispatchManage->value)
-                <x-icon-btn icon="auto_awesome" size="sm" :href="route('dispatch.day-plan')" show-label>{{ __('Tagesvorschlag') }}</x-icon-btn>
-            @endcan
-            <x-icon-btn icon="map" tone="ghost" size="sm"
-                        :href="route('dispatch.map', request()->only(['from', 'to', 'user']))"
-                        show-label>{{ __('Karte') }}</x-icon-btn>
-        </x-slot:actions>
-
-        {{-- Ansicht-Umschaltung: Status <-> Mitarbeiter --}}
-        @php $baseQuery = request()->only(['from', 'to', 'user', 'status', 'priority']); @endphp
-        <x-tab-nav :items="[
-            ['route' => 'dispatch.board', 'params' => array_merge($baseQuery, ['group' => 'status']),
-             'active' => $groupBy === 'status', 'icon' => 'view_column', 'label' => __('Nach Status')],
-            ['route' => 'dispatch.board', 'params' => array_merge($baseQuery, ['group' => 'employee']),
-             'active' => $groupBy === 'employee', 'icon' => 'groups', 'label' => __('Nach Mitarbeiter')],
-            ['route' => 'dispatch.calendar', 'params' => $baseQuery, 'icon' => 'calendar_month', 'label' => __('Kalender')],
-        ]" />
+        @include('dispatch._tabs')
 
         <x-filter-bar :action="route('dispatch.board')" :reset="route('dispatch.board')">
             <input type="hidden" name="group" value="{{ $groupBy }}" />

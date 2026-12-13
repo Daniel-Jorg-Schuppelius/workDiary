@@ -15,7 +15,6 @@
 return [
     'title' => 'Lieferanten-Scorecards',
     'overview_subtitle' => 'Ranking nach Gesamt-Score aus Einkauf, Lager, Reklamation und ISMS (Definition v:version).',
-    'apply' => 'Anzeigen',
     'weights' => [
         'action' => 'Gewichte',
         'title' => 'Gewichtung des Gesamt-Scores',

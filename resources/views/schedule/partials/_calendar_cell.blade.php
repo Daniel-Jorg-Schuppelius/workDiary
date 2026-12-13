@@ -68,7 +68,7 @@
         <span class="flex min-w-0 flex-col leading-tight">
             <span class="font-semibold {{ $dayNumberClass }}">{{ $day->day }}</span>
             @if ($isHoliday)
-                <span class="truncate text-[0.6rem] text-warning" title="{{ $holidayName }}">{{ $holidayName }}</span>
+                <span class="truncate text-[0.6rem] text-error" title="{{ $holidayName }}">{{ $holidayName }}</span>
             @endif
         </span>
         <span class="flex items-center gap-1">

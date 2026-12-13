@@ -62,20 +62,11 @@
             </div>
         @endif
 
-        {{-- Stichtags-Rekonstruktion (Nachtrag 046b). --}}
-        <x-card>
-            <form method="GET" class="flex flex-wrap items-end gap-2">
-                @if ($scope !== null)
-                    <input type="hidden" name="scope" value="{{ $scope->sqid }}">
-                @endif
-                <x-filter-field :label="__('Bewertungsstand zum Stichtag')" for="isms-conformity-as-of" show-label>
-                    <input type="date" id="isms-conformity-as-of" name="as_of" value="{{ request('as_of') }}" class="input input-sm input-bordered">
-                </x-filter-field>
-                <x-icon-btn icon="history" tone="outline" size="sm" type="submit" show-label>{{ __('Rekonstruieren') }}</x-icon-btn>
-            </form>
-            @if (($reconstruction ?? null) !== null)
-                <div class="mt-3 rounded-box border border-base-300 p-3 text-sm">
-                    <p class="font-medium">{{ __('Stand zum :date', ['date' => $reconstruction['as_of']]) }}</p>
+        {{-- Bewertungsstand am Ende eines vergangenen Zeitraums (Nachtrag 046b). --}}
+        @if ($reconstruction !== null)
+            <x-card :title="__('Bewertungsstand zum Stichtag')">
+                <div class="text-sm">
+                    <p class="font-medium">{{ __('Stand zum :date', ['date' => \Illuminate\Support\Carbon::parse($reconstruction['as_of'])->fdate()]) }}</p>
                     <p class="text-base-content/70">{{ __(':total SoA-Aussagen erfasst, davon :applicable anwendbar.', ['total' => $reconstruction['statements']['total'], 'applicable' => $reconstruction['statements']['applicable']]) }}</p>
                     @if ($reconstruction['norm_statuses'] !== [])
                         <ul class="mt-1 space-y-0.5 text-xs text-base-content/70">
@@ -85,8 +76,8 @@
                         </ul>
                     @endif
                 </div>
-            @endif
-        </x-card>
+            </x-card>
+        @endif
 
         <x-table scroll="flex">
             <x-slot:head>

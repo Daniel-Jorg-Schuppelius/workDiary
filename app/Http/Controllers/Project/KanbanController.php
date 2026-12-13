@@ -17,9 +17,8 @@ use App\Http\Controllers\Concerns\ResolvesGlobalDateRange;
 use App\Http\Controllers\Controller;
 use App\Models\Diary\DiaryEntry;
 use App\Models\Platform\User;
-use App\Services\UI\DateRangeContext;
 use App\Support\Query\DateRange;
-use Illuminate\Http\{RedirectResponse, Request};
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 
@@ -57,16 +56,7 @@ class KanbanController extends Controller {
         ];
     }
 
-    public function index(Request $request): View|RedirectResponse {
-        // Backward-Compat: alte URLs mit ?range=7|30|90|all|custom oder
-        // ?from=&to= einmalig in den globalen DateRangeContext übersetzen
-        // und auf die saubere URL umleiten. Der Header-Selektor übernimmt.
-        if ($request->has('range') || $request->filled('from') || $request->filled('to')) {
-            $this->migrateLegacyRange($request);
-
-            return redirect()->route('kanban.index', $request->except(['range', 'from', 'to']));
-        }
-
+    public function index(Request $request): View {
         /** @var User $auth */
         $auth = Auth::user();
         $teamScope = $request->query('scope') === 'team';
@@ -104,35 +94,4 @@ class KanbanController extends Controller {
             'isLimited' => $entries->count() === self::MAX_ENTRIES,
         ]);
     }
-
-    /**
-     * Übersetzt alte Query-Parameter (?range=7|30|90|all|custom, ?from=, ?to=)
-     * in den globalen DateRangeContext, damit bestehende Bookmarks weiter
-     * funktionieren.
-     */
-    private function migrateLegacyRange(Request $request): void {
-        $ctx = app(DateRangeContext::class);
-
-        if ($request->filled('from') || $request->filled('to')) {
-            $ctx->set(
-                DateRangeContext::PRESET_CUSTOM,
-                (string) $request->query('from', ''),
-                (string) $request->query('to', ''),
-            );
-
-            return;
-        }
-
-        $preset = match ((string) $request->query('range', '')) {
-            '7' => DateRangeContext::PRESET_LAST_7_DAYS,
-            '30' => DateRangeContext::PRESET_LAST_30_DAYS,
-            '90' => DateRangeContext::PRESET_LAST_90_DAYS,
-            'all' => DateRangeContext::PRESET_THIS_YEAR,
-            default => null,
-        };
-        if ($preset !== null) {
-            $ctx->set($preset);
-        }
-    }
-
 }

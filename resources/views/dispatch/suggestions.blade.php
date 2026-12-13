@@ -12,16 +12,8 @@
 @section('nav-title', __('Leerzeit-Vorschläge'))
 
 @section('content')
-<x-page-shell>
-
-    <x-slot:toolbar>
-        <x-page-toolbar>
-            <div class="text-sm text-base-content/70">{{ __('Freie Slots aus Schichten, Touren und Disposition — Übernahme bleibt eine bewusste Entscheidung. Keine Standortüberwachung: nur Planungsdaten.') }}</div>
-            <x-slot:actions>
-                <x-icon-btn icon="dashboard" size="sm" :href="route('dispatch.board')" show-label>{{ __('Dispo-Board') }}</x-icon-btn>
-            </x-slot:actions>
-        </x-page-toolbar>
-    </x-slot:toolbar>
+<x-index-page :subtitle="__('Freie Slots aus Schichten, Touren und Disposition — Übernahme bleibt eine bewusste Entscheidung. Keine Standortüberwachung: nur Planungsdaten.')">
+    @include('dispatch._tabs')
 
     <x-filter-bar :action="route('dispatch.suggestions')" :reset="route('dispatch.suggestions')">
         <select name="user_id" class="select select-sm select-bordered w-56 shrink-0" aria-label="{{ __('Mitarbeiter') }}">
@@ -30,8 +22,10 @@
                 <option value="{{ $user->sqid }}" @selected($selected !== null && $selected->id === $user->id)>{{ $user->name }}</option>
             @endforeach
         </select>
-        <input type="date" name="date" value="{{ $date->toDateString() }}" class="input input-sm input-bordered shrink-0" aria-label="{{ __('Datum') }}">
+        <input type="hidden" name="date" value="{{ $date->toDateString() }}">
     </x-filter-bar>
+
+    <x-period-tabs :periods="$days" route="dispatch.suggestions" :params="array_filter(['user_id' => $selected?->sqid])" param="date" />
 
     @if ($selected === null)
         <x-empty-state icon="person_search" :title="__('Mitarbeiter und Tag wählen, um freie Slots und Vorschläge zu sehen.')" />
@@ -93,5 +87,5 @@
             </div>
         @endif
     @endif
-</x-page-shell>
+</x-index-page>
 @endsection

@@ -94,13 +94,6 @@ class TenantBillingService {
             ->get();
     }
 
-    /** @return list<string> Monate mit Snapshots, neueste zuerst (Y-m) */
-    public function months(): array {
-        return array_values(array_unique(TenantUsageSnapshot::query()->orderByDesc('period_on')->pluck('period_on')
-            ->map(static fn ($day): string => CarbonImmutable::parse((string) $day)->format('Y-m'))
-            ->all()));
-    }
-
     /** @return numeric-string */
     private function decimal(string $key): string {
         return NumberHelper::normalizeDecimalString((string) ($this->setting($key, '0') ?? '0'));

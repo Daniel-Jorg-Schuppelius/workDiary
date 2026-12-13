@@ -77,6 +77,11 @@ final class DateRange {
         $query->whereBetween($column, Tz::dayBounds($from, $to, $organization));
     }
 
+    /** Monatsdatensätze (`period_year`/`period_month`), deren Monat von $from bis $to berührt wird. */
+    public static function whereMonthsBetween(Builder $query, CarbonInterface $from, CarbonInterface $to): void {
+        $query->whereRaw('(period_year * 12 + period_month) BETWEEN ? AND ?', [$from->year * 12 + $from->month, $to->year * 12 + $to->month]);
+    }
+
     /** Tagesdatum als `Y-m-d` — Vergleichswert für DATE-Spalten. */
     public static function day(DateTimeInterface|string $value): string {
         return self::carbon($value)->format('Y-m-d');

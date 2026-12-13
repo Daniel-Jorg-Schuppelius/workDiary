@@ -80,9 +80,7 @@ mehreren Sichten, die Sie über Reiter oben auf der Seite wechseln:
 **Anwesenheit**, **Team**, **Organisation**, **Schichten**, **Projekte**, **Projekt je Person** und
 **Standorte**. Sie sehen nur die Reiter, für die Sie berechtigt sind.
 
-Der Zeitraum wird hier nicht aus der Kopfzeile übernommen: Stellen Sie ihn in
-der Filterleiste mit **Von** und **Bis** ein. Ohne Angabe gilt der laufende
-Monat; beim Wechsel des Reiters bleibt der Zeitraum erhalten. Diese Seiten
+Es gilt der Zeitraum der Kopfzeile, auch beim Wechsel des Reiters. Diese Seiten
 bieten keinen Export.
 
 ### Reiter Anwesenheit

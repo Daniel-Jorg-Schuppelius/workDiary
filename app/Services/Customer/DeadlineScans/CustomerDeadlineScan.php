@@ -126,7 +126,7 @@ final class CustomerDeadlineScan extends AbstractDeadlineScan {
             'message' => (string) __('customer_deadline.notification.' . $group . '.message', $messageParams),
             'message_key' => 'customer_deadline.notification.' . $group . '.message',
             'message_params' => $messageParams,
-            'url' => route('customer-deadlines.index', ['responsible' => 'mine', 'status' => $group === 'overdue' ? 'overdue' : 'open']),
+            'url' => route('customer-deadlines.index', ['responsible' => 'mine', 'status' => $group]),
             'due_at' => $first->due_on,
         ];
     }

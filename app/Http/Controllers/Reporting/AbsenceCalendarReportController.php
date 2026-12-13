@@ -12,13 +12,14 @@ namespace App\Http\Controllers\Reporting;
 
 use App\Enums\User\Permission;
 use App\Enums\Vacation\{VacationStatus, VacationType};
+use App\Http\Controllers\Concerns\ResolvesGlobalDateRange;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Reporting\Concerns\{RendersReportPdf, ResolvesReportScope, WritesReportCsv};
 use App\Models\Absence\{SickLeave, Vacation};
 use App\Models\Platform\{Team, User};
 use App\Services\Absence\VacationBalanceService;
 use App\Services\Calendar\HolidayService;
-use App\Support\{Sqid, Tz};
+use App\Support\Sqid;
 use Carbon\CarbonImmutable;
 use CommonToolkit\Helper\Data\NumberHelper;
 use Illuminate\Http\{Request, Response};
@@ -39,6 +40,7 @@ use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
  */
 class AbsenceCalendarReportController extends Controller {
     use RendersReportPdf;
+    use ResolvesGlobalDateRange;
     use ResolvesReportScope;
     use WritesReportCsv;
 
@@ -58,8 +60,7 @@ class AbsenceCalendarReportController extends Controller {
         $seesTeam = $this->viewerHolds(Permission::VacationViewAny);
         $seesReasons = $this->viewerHolds(Permission::SickLeaveViewAny);
 
-        $year = (int) $request->input('year', Tz::today()->year);
-        $year = max(2000, min(2100, $year));
+        $year = $this->yearInRange($request);
         $yearStart = CarbonImmutable::parse(sprintf('%d-01-01', $year))->startOfDay();
         $yearEnd = $yearStart->endOfYear();
         $daysInYear = (int) $yearStart->diffInDays($yearEnd->addDay());

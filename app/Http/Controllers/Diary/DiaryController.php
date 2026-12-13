@@ -29,7 +29,6 @@ use App\Services\Classification\ClassificationRequirementValidator;
 use App\Services\Diary\FollowUpOrderService;
 use App\Services\OpenIssue\OpenIssueService;
 use App\Services\Timeline\{DiaryEntryTimelineService, TimelineFilter};
-use App\Services\UI\DateRangeContext;
 use App\Support\{LookupCache, Sqid, Tz};
 use App\Support\SqidEncoder;
 use Carbon\CarbonImmutable;
@@ -49,39 +48,28 @@ class DiaryController extends Controller {
         private readonly ClassificationRequirementValidator $requirements,
     ) {}
 
-    public function index(Request $request): View|RedirectResponse {
-        // Backward-Compat: alte Bookmarks mit ?from=&to= setzen den globalen
-        // Range einmalig auf Custom und leiten dann auf die saubere URL um.
-        if ($request->filled('from') || $request->filled('to')) {
-            app(DateRangeContext::class)->set(
-                DateRangeContext::PRESET_CUSTOM,
-                (string) $request->query('from', ''),
-                (string) $request->query('to', ''),
-            );
-
-            return redirect()->route('diary.index', $request->except(['from', 'to']));
-        }
-
+    public function index(Request $request): View {
         [$query, $filters] = $this->buildIndexQuery($request);
         $entries = $query->paginate(20)->withQueryString();
 
-        $row = DiaryEntry::query()->selectRaw(
-            'COUNT(CASE WHEN is_archived = 0 THEN 1 END) as cnt_all,' .
-                'COUNT(CASE WHEN is_archived = 0 AND status = 2 THEN 1 END) as cnt_planned,' .
+        // Die Kacheln zählen dieselbe Auswahl wie die Liste, nur ohne den Status, den sie selbst setzen.
+        $unfiltered = DiaryEntry::query();
+        $this->applyDiaryFilters($unfiltered, $request->duplicate($request->except('status')), (string) $filters['from'], (string) $filters['to']);
+        $row = $unfiltered->selectRaw(
+            'COUNT(*) as cnt_all,' .
+                'COUNT(CASE WHEN status = 2 THEN 1 END) as cnt_planned,' .
                 // 9–11: Prüfzustände (Feature 198) zählen zu „In Bearbeitung“.
-                'COUNT(CASE WHEN is_archived = 0 AND status IN (1,3,4,5,9,10,11) THEN 1 END) as cnt_active,' .
-                'COUNT(CASE WHEN is_archived = 0 AND status IN (-1,6,7) THEN 1 END) as cnt_done,' .
-                'COUNT(CASE WHEN is_archived = 0 AND status = 8 THEN 1 END) as cnt_cancelled,' .
-                'COUNT(CASE WHEN is_archived = 1 THEN 1 END) as cnt_archived'
-        )->first()?->getAttributes() ?? [];
+                'COUNT(CASE WHEN status IN (1,3,4,5,9,10,11) THEN 1 END) as cnt_active,' .
+                'COUNT(CASE WHEN status IN (-1,6,7) THEN 1 END) as cnt_done,' .
+                'COUNT(CASE WHEN status = 8 THEN 1 END) as cnt_cancelled'
+        )->toBase()->first();
 
         $counts = [
-            'all' => (int) ($row['cnt_all'] ?? 0),
-            'planned' => (int) ($row['cnt_planned'] ?? 0),
-            'active' => (int) ($row['cnt_active'] ?? 0),
-            'done' => (int) ($row['cnt_done'] ?? 0),
-            'cancelled' => (int) ($row['cnt_cancelled'] ?? 0),
-            'archived' => (int) ($row['cnt_archived'] ?? 0),
+            'all' => (int) ($row->cnt_all ?? 0),
+            'planned' => (int) ($row->cnt_planned ?? 0),
+            'active' => (int) ($row->cnt_active ?? 0),
+            'done' => (int) ($row->cnt_done ?? 0),
+            'cancelled' => (int) ($row->cnt_cancelled ?? 0),
         ];
 
         return view('diary.index', [

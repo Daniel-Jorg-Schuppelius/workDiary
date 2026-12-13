@@ -19,7 +19,7 @@
 @include('partials.page-fill')
 
 @section('content')
-    <x-index-page overflow="clip" :subtitle="__('accounting.filing.calendar.subtitle')">
+    <x-index-page overflow="clip" :subtitle="$year . ' · ' . __('accounting.filing.calendar.subtitle')">
         <x-accounting.sovereignty-note />
 
         <div class="alert bg-info/10 border-info/30 text-sm text-base-content" role="note">
@@ -57,14 +57,6 @@
                 </ul>
             </x-card>
         @endif
-
-        <x-filter-bar :action="route('finance.accounting.filings.index')" :reset="route('finance.accounting.filings.index')">
-            <select name="year" class="select select-sm select-bordered w-36 shrink-0" aria-label="{{ __('accounting.filing.field.year') }}">
-                @foreach ($years as $option)
-                    <option value="{{ $option }}" @selected($option === $year)>{{ $option }}</option>
-                @endforeach
-            </select>
-        </x-filter-bar>
 
         <x-table scroll="flex" :zebra="true">
             <x-slot:head>

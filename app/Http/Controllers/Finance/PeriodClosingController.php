@@ -13,7 +13,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Finance;
 
 use App\Enums\User\Permission;
-use App\Http\Controllers\Concerns\ResolvesCurrentOrganization;
+use App\Http\Controllers\Concerns\{ResolvesCurrentOrganization, ResolvesGlobalDateRange};
 use App\Http\Controllers\Controller;
 use App\Models\Accounting\{AccountingFiscalYear, AccountingPeriod};
 use App\Services\Accounting\{FixedAssetService, LedgerDatevExportService, OpeningBalanceImportService, PeriodClosingService};
@@ -31,6 +31,7 @@ use Illuminate\View\View;
  */
 class PeriodClosingController extends Controller {
     use ResolvesCurrentOrganization;
+    use ResolvesGlobalDateRange;
 
     public function __construct(
         private readonly PeriodClosingService $closing,
@@ -52,6 +53,7 @@ class PeriodClosingController extends Controller {
 
         return view('finance.accounting.closing', [
             'years' => $years,
+            'datevRange' => $this->globalDateRange(),
             'canClose' => Gate::allows(Permission::AccountingLedgerClose->value),
             'canReopen' => Gate::allows(Permission::AccountingLedgerReopen->value),
             'canPrepare' => Gate::allows(Permission::AccountingLedgerPrepare->value),
@@ -183,7 +185,8 @@ class PeriodClosingController extends Controller {
     public function datevCheck(Request $request): View {
         abort_unless(Gate::allows(Permission::AccountingLedgerClose->value), 403);
         $organization = $this->currentOrganizationOrAbort();
-        [$from, $to] = $this->datevPeriod($request);
+        [$from, $to] = $this->resolveRange($request);
+        $to = $to->startOfDay();
 
         return view('finance.accounting.datev_check', [
             'from' => $from,

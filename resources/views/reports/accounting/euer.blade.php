@@ -19,6 +19,9 @@
 @include('partials.page-fill')
 
 @section('content')
+    @php
+        $money = static fn (mixed $value): string => $value === null ? '' : \CommonToolkit\Helper\Data\NumberHelper::toGermanFormat((float) $value, 2, withThousandsSeparator: true);
+    @endphp
     <x-index-page overflow="clip" :subtitle="__('accounting.reports.period', ['from' => $from->fdate(), 'to' => $to->fdate()])">
         <x-slot:actions>
             <x-report-export :url="fn (string $format) => route('reports.accounting.euer', ['export' => $format])" tone="ghost" />
@@ -30,10 +33,10 @@
         </div>
 
         <div class="grid gap-3 sm:grid-cols-4">
-            <x-kpi-tile :label="__('accounting.reports.section.income')" :value="$income" />
-            <x-kpi-tile :label="__('accounting.reports.section.expense')" :value="$expense" />
-            <x-kpi-tile :label="__('accounting.reports.column.result')" :value="$result" />
-            <x-kpi-tile :label="__('accounting.reports.column.not_deductible')" :value="$not_deductible" />
+            <x-kpi-tile :label="__('accounting.reports.section.income')" :value="$income" format="money" />
+            <x-kpi-tile :label="__('accounting.reports.section.expense')" :value="$expense" format="money" />
+            <x-kpi-tile :label="__('accounting.reports.column.result')" :value="$result" format="money" />
+            <x-kpi-tile :label="__('accounting.reports.column.not_deductible')" :value="$not_deductible" format="money" />
         </div>
 
         <x-card :title="__('accounting.reports.unclear.title')" icon="help">
@@ -65,9 +68,9 @@
                             <span class="ml-2 text-xs text-muted">{{ __('accounting.reports.euer_manual_hint') }}</span>
                         @endif
                     </td>
-                    <td class="text-right font-mono">{{ $row['gross'] }}</td>
-                    <td class="text-right font-mono">{{ $row['deductible'] }}</td>
-                    <td class="text-right font-mono">{{ $row['not_deductible'] }}</td>
+                    <td class="text-right font-mono">{{ $money($row['gross']) }}</td>
+                    <td class="text-right font-mono">{{ $money($row['deductible']) }}</td>
+                    <td class="text-right font-mono">{{ $money($row['not_deductible']) }}</td>
                 </tr>
             @empty
                 <x-table.empty :colspan="4" icon="summarize" :title="__('accounting.reports.empty')" compact />

@@ -29,8 +29,8 @@
     @include('reports.plan-ist._dimensions')
 
     {{-- Gemeinsame Filterleiste statt freiem GET-Formular (Vollaudit 2026-07, N58). --}}
-    <x-filter-bar :action="url()->current()" :reset="url()->current()">
-        @if ($scope === 'team' && $teams->count() > 1)
+    @if ($scope === 'team' && $teams->count() > 1)
+        <x-filter-bar :action="url()->current()" :reset="url()->current()">
             <x-filter-field :label="__('Team')" for="plan-ist-team">
                 <select id="plan-ist-team" name="team" class="select select-sm select-bordered shrink-0">
                     @foreach ($teams as $t)
@@ -38,12 +38,8 @@
                     @endforeach
                 </select>
             </x-filter-field>
-        @endif
-        <x-date-range class="w-80 shrink-0" :label="false"
-                      from-name="from" to-name="to"
-                      :from="$from->toDateString()" :to="$to->toDateString()"
-                      :from-label="__('Von')" :to-label="__('Bis')" />
-    </x-filter-bar>
+        </x-filter-bar>
+    @endif
 
     <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <x-kpi-tile :label="__('Plan')" :value="$fmtH($summary['totals']['plan_minutes'])" tone="info" />

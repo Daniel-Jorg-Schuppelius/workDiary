@@ -58,8 +58,9 @@ italiano y español.
   en cualquier tamaño de pantalla. Una barra siempre visible en el borde
   derecho solo existe si su organización ha configurado novedades.
 - **Chat**: aparece si su organización utiliza el chat.
-- **Periodo** (centro): aparece solo en las páginas cuyo contenido depende
-  del periodo, como listas e informes. La elección vale para todas ellas.
+- **Periodo** (centro): está en todas las páginas y se mantiene hasta que
+  usted lo cambie. Las listas, los calendarios y los informes muestran los
+  datos de este periodo.
 - **Búsqueda** (campo **Buscar …**, `Ctrl`/`⌘` + `K`): encuentra páginas,
   temas de ayuda y acciones como el cambio de esquema de color, además de
   datos como clientes, proyectos y actividades. También ofrece crear entradas,

@@ -36,6 +36,8 @@
     <form method="POST" action="{{ route('ui.date-range.shift') }}" class="m-0 p-0">
         @csrf
         <input type="hidden" name="direction" value="prev">
+        <input type="hidden" name="from" value="{{ $fromIso }}">
+        <input type="hidden" name="to" value="{{ $toIso }}">
         <button type="submit"
                 class="btn btn-sm btn-ghost btn-square rounded-box border border-base-300 bg-base-200/70 shadow-xs"
                 title="{{ __('Vorige Periode') }}" aria-label="{{ __('Vorige Periode') }}">
@@ -359,6 +361,8 @@
     <form method="POST" action="{{ route('ui.date-range.shift') }}" class="m-0 p-0">
         @csrf
         <input type="hidden" name="direction" value="next">
+        <input type="hidden" name="from" value="{{ $fromIso }}">
+        <input type="hidden" name="to" value="{{ $toIso }}">
         <button type="submit"
                 class="btn btn-sm btn-ghost btn-square rounded-box border border-base-300 bg-base-200/70 shadow-xs"
                 title="{{ __('Nächste Periode') }}" aria-label="{{ __('Nächste Periode') }}">

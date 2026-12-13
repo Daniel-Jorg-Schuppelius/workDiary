@@ -11,11 +11,9 @@
 @section('nav-title', __('b2b_catalog.title'))
 
 @section('content')
-<x-page-shell>
+<x-index-page :subtitle="__('b2b_catalog.intro')">
     <div class="space-y-4">
         <x-validation-errors first />
-
-        <x-page-toolbar :subtitle="__('b2b_catalog.intro')" />
 
         {{-- Punchout-Endpunkt für die Beschaffungsseite --}}
         <x-card>
@@ -143,5 +141,5 @@
         </x-card>
         <x-pagination :paginator="$orders" standing />
     </div>
-</x-page-shell>
+</x-index-page>
 @endsection

@@ -12,11 +12,11 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Fleet;
 
+use App\Http\Controllers\Concerns\ResolvesGlobalDateRange;
 use App\Http\Controllers\Controller;
 use App\Models\Fleet\{Vehicle, VehicleAnnualCost};
 use App\Models\Platform\User;
 use App\Services\Fleet\PrivateUseComparison;
-use App\Support\Tz;
 use CommonToolkit\Enums\CurrencyCode;
 use CommonToolkit\ValueObjects\Money;
 use Illuminate\Http\{RedirectResponse, Request};
@@ -25,13 +25,15 @@ use Illuminate\View\View;
 
 /** 1-%-Vergleich je Fahrzeug im Fahrtenbuch-Modus (MVP-993); Sicht wie der Fahrtenbuch-Nachweis. */
 class LogbookComparisonController extends Controller {
+    use ResolvesGlobalDateRange;
+
     public function __construct(private readonly PrivateUseComparison $comparison) {}
 
     public function index(Request $request): View {
         Gate::authorize('viewAny', Vehicle::class);
         /** @var User $user */
         $user = Auth::user();
-        $year = max(2000, min(2100, (int) $request->query('year', (string) (Tz::today()->year - 1))));
+        $year = $this->yearInRange($request);
 
         $vehicles = Vehicle::query()
             ->where('logbook_mode', true)
@@ -47,7 +49,7 @@ class LogbookComparisonController extends Controller {
 
     public function costsForm(Request $request, Vehicle $vehicle): View {
         Gate::authorize('update', $vehicle);
-        $year = (int) $request->query('year', (string) (Tz::today()->year - 1));
+        $year = $this->yearInRange($request);
 
         return view('reports._vehicle_annual_cost_dialog', [
             'vehicle' => $vehicle,

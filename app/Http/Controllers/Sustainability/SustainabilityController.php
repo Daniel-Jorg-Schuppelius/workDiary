@@ -14,6 +14,7 @@ namespace App\Http\Controllers\Sustainability;
 
 use App\Enums\Sustainability\{SustainabilityAssessmentStatus, SustainabilityMeasureStatus};
 use App\Enums\User\Permission as P;
+use App\Http\Controllers\Concerns\ResolvesGlobalDateRange;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Reporting\Concerns\{RendersReportPdf, WritesReportCsv};
 use App\Models\Platform\User;
@@ -34,6 +35,7 @@ use Illuminate\Validation\Rule;
  */
 class SustainabilityController extends Controller {
     use RendersReportPdf;
+    use ResolvesGlobalDateRange;
     use WritesReportCsv;
 
     /** Dashboard-Karten zeigen die jüngsten Einträge; die ganze Menge steht in den Listen. */
@@ -53,9 +55,14 @@ class SustainabilityController extends Controller {
         Gate::authorize('viewAny', SustainabilityAssessment::class);
         $orgId = $this->currentOrganization()->id;
 
-        $from = (string) $request->query('from', Tz::today()->startOfYear()->toDateString());
-        $to = (string) $request->query('to', Tz::today()->toDateString());
+        [$rangeFrom, $rangeTo] = $this->resolveRange($request);
+        $from = $rangeFrom->toDateString();
+        $to = $rangeTo->toDateString();
         $aggregate = $this->emissions->aggregate($orgId, $from, $to);
+
+        // Zielpfade gelten je Kalenderjahr: Soll und Ist zeigen das Jahr, in dem der Zeitraum beginnt.
+        $targetYear = $rangeFrom->year;
+        $yearAggregate = $this->emissions->aggregate($orgId, $rangeFrom->startOfYear()->toDateString(), $rangeFrom->endOfYear()->toDateString());
 
         $critical = SustainabilityAssessment::query()->where('rating', 'red')->where('status', SustainabilityAssessmentStatus::Final)->count();
         $openMeasures = SustainabilityMeasure::query()->whereIn('status', SustainabilityMeasureStatus::open())->count();
@@ -63,21 +70,21 @@ class SustainabilityController extends Controller {
             ? round(($aggregate['quality_share']['estimated'] ?? 0) / array_sum($aggregate['quality_share']) * 100)
             : 0;
 
-        $targets = SustainabilityTarget::query()->get()->map(function (SustainabilityTarget $target) use ($aggregate): array {
+        $targets = SustainabilityTarget::query()->get()->map(function (SustainabilityTarget $target) use ($yearAggregate, $targetYear): array {
             $actual = null;
             if ($target->metric === 'co2e_total') {
-                $actual = $aggregate['co2e_total_kg'];
+                $actual = $yearAggregate['co2e_total_kg'];
             } elseif ($target->metric === 'energy_kwh') {
-                $actual = ($aggregate['activities']['electricity_kwh']['amount'] ?? 0)
-                    + ($aggregate['activities']['heat_kwh']['amount'] ?? 0)
-                    + ($aggregate['activities']['gas_kwh']['amount'] ?? 0);
+                $actual = ($yearAggregate['activities']['electricity_kwh']['amount'] ?? 0)
+                    + ($yearAggregate['activities']['heat_kwh']['amount'] ?? 0)
+                    + ($yearAggregate['activities']['gas_kwh']['amount'] ?? 0);
             } elseif ($target->metric === 'waste_kg') {
-                $actual = $aggregate['activities']['waste_kg']['amount'] ?? 0;
+                $actual = $yearAggregate['activities']['waste_kg']['amount'] ?? 0;
             }
 
             return [
                 'target' => $target,
-                'expected' => $target->expectedFor(Tz::today()->year),
+                'expected' => $target->expectedFor($targetYear),
                 'actual' => $actual,
             ];
         });
@@ -106,6 +113,7 @@ class SustainabilityController extends Controller {
             'openMeasures' => $openMeasures,
             'estimatedShare' => $estimatedShare,
             'targets' => $targets,
+            'targetYear' => $targetYear,
             'assessments' => SustainabilityAssessment::query()->orderByDesc('id')->limit(self::DASHBOARD_LIMIT)->get(),
             'assessmentOptions' => SustainabilityAssessment::query()->orderByDesc('id')->limit(100)->get(['id', 'subject_label', 'version']),
             'assessmentCount' => SustainabilityAssessment::query()->count(),

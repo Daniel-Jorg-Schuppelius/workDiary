@@ -17,8 +17,8 @@ use Tests\Unit\Architecture\Concerns\ScansSourceTree;
  * Architektur-Gate „kein Roh-Carbon::parse auf Request-Input im HTTP-Layer"
  * (Vollscan 2026-08-23, B10): Hand-editierte Bookmarks (`?from=Müll`) endeten
  * als ungefangene InvalidFormatException → HTTP 500. Der Weg ist
- * `ResolvesGlobalDateRange` (resolveRange/resolveRangeWithDefault/
- * resolveNamedRangeWithDefault/resolveDateParam), ein lokaler try/catch mit
+ * `ResolvesGlobalDateRange` (resolveRange/resolveNamedRangeWithDefault/
+ * resolveDateParam), ein lokaler try/catch mit
  * fachlichem Fallback oder eine `date`-Validierungsregel VOR dem Parse.
  */
 class RawRequestDateParseRuleTest extends TestCase {

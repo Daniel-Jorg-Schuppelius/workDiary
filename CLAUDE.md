@@ -700,9 +700,22 @@ Merkliste. Jeder Bereich und jede Gruppe hat eine Übersicht (`nav.area`,
 `NavigationRegistry::area()`); der Pfad der Kopfzeile kommt aus
 `NavigationDirectory::trail()`. `<x-empty-state>` ohne eigene Aktion bietet
 über `empty-next.js` „Zurücksetzen“ oder die Anlegen-Aktion der Toolbar an.
-Die Zeitraumwahl der Kopfzeile erscheint nur, wenn die Seite den Zeitraum über
-`DateRangeContext::current()` (bzw. `ResolvesGlobalDateRange`) liest; Composer
-und andere Mitleser nehmen `peek()` (MVP-1987).
+
+**Zeitraum (Phase 202, MVP-2000):** Die Zeitauswahl der Kopfzeile steht auf jeder
+Seite, und die Daten jeder Seite richten sich danach. Kein eigenes Datums-,
+Monats-, Jahres- oder Stichtagsfeld auf einer Seite (Gate `PeriodFieldRuleTest`,
+Ausnahmen mit Grund). Der Controller nutzt `ResolvesGlobalDateRange`:
+`globalDateRangeBounds()`/`resolveRange()`, `yearInRange()` (auch
+Geschäftsjahr), `monthInRange()`, `asOfInRange()` (letzter Tag, höchstens heute),
+`dayInRange()`. Abschnitte eines langen Zeitraums sind Reiter:
+`CalendarPeriods::split()` und `<x-period-tabs>`. Ein Zeitraum in der Adresse
+(`?from=&to=`, `?year=`, `?month=`) gilt für Kopfzeile und Daten zugleich;
+`DateRangeContext::show()` zeigt ihn, ohne die Wahl der Sitzung zu ändern, und
+`DateRangeContext::keep($href)` trägt ihn in Links auf dieselbe Seite weiter
+(Sortierkopf, Reiter, Kachel, Exportmenü und Filterleiste tun das schon).
+Arbeitslisten zeigen Offenes immer und Erledigtes nur im Zeitraum; die
+Kachelzahl ist die Trefferzahl der verlinkten Liste.
+Beträge in Kacheln: `<x-kpi-tile format="money">`.
 
 ## Controller-Bausteine statt Helfer-Kopien (Phase 161)
 

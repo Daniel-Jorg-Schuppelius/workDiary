@@ -15,8 +15,7 @@ use App\Http\Controllers\Concerns\ResolvesGlobalDateRange;
 use App\Http\Controllers\Controller;
 use App\Models\Platform\{Team, User};
 use App\Services\Reporting\PlanIstReportBuilder;
-use App\Support\{SqidEncoder, Tz};
-use Carbon\CarbonImmutable;
+use App\Support\SqidEncoder;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\{LengthAwarePaginator, Paginator};
 use Illuminate\Support\Facades\{Auth, Gate};
@@ -61,7 +60,7 @@ class PlanIstReportController extends Controller {
             }
         }
 
-        [$from, $to] = $this->range($request);
+        [$from, $to] = $this->resolveRange($request);
 
         $rows = $this->builder->presenceFor($user, $from, $to);
 
@@ -99,7 +98,7 @@ class PlanIstReportController extends Controller {
         }
         $team ??= $teams->first();
 
-        [$from, $to] = $this->range($request);
+        [$from, $to] = $this->resolveRange($request);
 
         // Ohne Team leerer Zustand statt 404: der Tab steht jedem mit Teamrecht offen.
         $users = $team?->members()->orderBy('name')->get() ?? collect();
@@ -121,7 +120,7 @@ class PlanIstReportController extends Controller {
         $viewer = Auth::user();
         Gate::authorize(Permission::ReportPresenceOrganization->value);
 
-        [$from, $to] = $this->range($request);
+        [$from, $to] = $this->resolveRange($request);
 
         // Mandantengrenze: "Org-Sicht" heißt EIGENE Organisation — ohne
         // expliziten Org-Filter erschienen User ALLER Organisationen
@@ -149,7 +148,7 @@ class PlanIstReportController extends Controller {
     public function shifts(Request $request): View {
         $this->authorizeExtendedDimensions();
 
-        [$from, $to] = $this->range($request);
+        [$from, $to] = $this->resolveRange($request);
         $group = (string) $request->query('group', 'day');
         if (! in_array($group, ['day', 'week'], true)) {
             $group = 'day';
@@ -169,7 +168,7 @@ class PlanIstReportController extends Controller {
     public function projects(Request $request): View {
         $this->authorizeExtendedDimensions();
 
-        [$from, $to] = $this->range($request);
+        [$from, $to] = $this->resolveRange($request);
         $report = $this->builder->projectTimeFor($from, $to);
 
         return view('reports.plan-ist.projects', [
@@ -185,7 +184,7 @@ class PlanIstReportController extends Controller {
     public function projectPersons(Request $request): View {
         $this->authorizeExtendedDimensions();
 
-        [$from, $to] = $this->range($request);
+        [$from, $to] = $this->resolveRange($request);
         $projectId = \App\Support\Sqid::decode(\App\Models\Project\Project::class, (string) $request->query('project', ''));
         $report = $this->builder->projectPersonsFor($from, $to, $projectId);
 
@@ -204,7 +203,7 @@ class PlanIstReportController extends Controller {
     public function sites(Request $request): View {
         $this->authorizeExtendedDimensions();
 
-        [$from, $to] = $this->range($request);
+        [$from, $to] = $this->resolveRange($request);
         $report = $this->builder->siteFor($from, $to);
 
         return view('reports.plan-ist.sites', [
@@ -257,23 +256,5 @@ class PlanIstReportController extends Controller {
         $viewerTeamIds = $viewer->teams()->pluck('teams.id');
 
         return $target->teams()->whereIn('teams.id', $viewerTeamIds)->exists();
-    }
-
-    /**
-     * Zeitraum des Requests; Default ist der laufende Monat.
-     *
-     * Auswertung über {@see ResolvesGlobalDateRange::resolveRangeWithDefault()}
-     * (Audit 2026-08, W2.1): einheitlicher Guard gegen hand-editierte
-     * Bookmarks (vorher HTTP 500) und verdrehte Grenzen — der fachliche
-     * Monats-Default bleibt.
-     *
-     * @return array{0: CarbonImmutable, 1: CarbonImmutable}
-     */
-    private function range(Request $request): array {
-        // Whitebox-Konvention: "heute" lokal über Tz::current bestimmen, nicht
-        // in Server-/UTC-Zeit (Monatsgrenzen kippen sonst je nach Zeitzone).
-        $now = CarbonImmutable::now(Tz::current());
-
-        return $this->resolveRangeWithDefault($request, static fn (): array => [$now->startOfMonth(), $now->endOfMonth()]);
     }
 }

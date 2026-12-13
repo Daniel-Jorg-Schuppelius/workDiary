@@ -83,8 +83,8 @@ L'argomento di ciascun report indica le eccezioni, ad esempio:
 
 - **Il mio mese**, **Il mio anno** e **Mese per dipendente** mostrano il mese o
   l'anno in cui inizia il periodo.
-- **Piano/effettivo** ha campi propri **Da** e **Fino a**; senza indicazione
-  vale il mese corrente.
+- **IVA** e **Elenco riepilogativo** mostrano una
+  scheda per ogni periodo di dichiarazione toccato dal periodo scelto.
 - **Qualifiche** e **Problemi e formazione** mostrano la situazione di oggi.
 
 Un link con date – ad esempio da una valutazione salvata – apre il report

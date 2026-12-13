@@ -54,8 +54,6 @@ class ResalePurchaseController extends Controller {
             'q' => trim((string) $request->query('q', '')),
             'provider' => (string) $request->query('provider', ''),
             'source' => (string) $request->query('source', ''),
-            'from' => trim((string) $request->query('from', '')),
-            'to' => trim((string) $request->query('to', '')),
             'unmatched' => $request->boolean('unmatched'),
         ];
         $query = ResalePurchaseEntry::query()
@@ -78,12 +76,10 @@ class ResalePurchaseController extends Controller {
         if ($filters['unmatched']) {
             $query->whereNull('subscription_id');
         }
-        // Zeitraum nur, wenn gesetzt — Vorgabe ist alles (halboffen: bis < Folgetag).
-        if ($filters['from'] !== '' || $filters['to'] !== '') {
-            [$from, $to] = $this->resolveRangeWithDefault($request, static fn(): array => [ResalePeriod::today()->subYears(10), ResalePeriod::today()]);
-            $filters['from'] = $from->toDateString();
-            $filters['to'] = $to->toDateString();
-            $query->where('entry_date', '>=', DateRange::day($from))->where('entry_date', '<', DateRange::dayAfter($to));
+        [$from, $to] = $this->globalDateRangeBounds();
+        // Einkäufe ohne Abo sind offene Arbeit und stehen über alle Zeiträume.
+        if (! $filters['unmatched']) {
+            $query->whereBetween('entry_date', DateRange::days($from, $to));
         }
         $entries = $query->paginate(self::PER_PAGE)->withQueryString();
         // Belege je Quelle in einer Abfrage an die Zeilen hängen (Kennung, Quelle, Permalink, Vorschau).
@@ -91,6 +87,7 @@ class ResalePurchaseController extends Controller {
         $byDocument = ResalePurchaseEntry::query()
             ->selectRaw('provider, document_number, currency, MIN(entry_date) AS entry_date, SUM(net_amount) AS net, COUNT(*) AS n')
             ->whereNotNull('document_number')
+            ->whereBetween('entry_date', DateRange::days($from, $to))
             ->groupBy('provider', 'document_number', 'currency')
             ->orderByDesc('entry_date')
             ->limit(24)

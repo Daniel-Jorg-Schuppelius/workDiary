@@ -229,6 +229,21 @@ class PassengerRide extends Model {
         return $this->belongsTo(self::class, 'follow_up_ride_id');
     }
 
+    /**
+     * Abfrage zu {@see awaitsReturnProof()}.
+     *
+     * @param Builder<PassengerRide> $query
+     */
+    public function scopeMissingReturnProof(Builder $query): void {
+        $query->whereIn('operation_mode', array_column(
+            array_filter(RideOperationMode::cases(), static fn (RideOperationMode $mode): bool => $mode->requiresReturnToBase()),
+            'value',
+        ))
+            ->where('status', RideStatus::Completed->value)
+            ->whereNull('returned_to_base_at')
+            ->whereNull('follow_up_ride_id');
+    }
+
     /** @param Builder<PassengerRide> $query */
     public function scopeOpen(Builder $query): void {
         $query->whereNotIn('status', [

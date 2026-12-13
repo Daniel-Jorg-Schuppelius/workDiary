@@ -248,7 +248,7 @@ class PurchaseDocumentSourceTest extends TestCase {
         $this->assertSame('AUS-' . $expense->id, $entry->documentLabel());
 
         $this->actingAs($admin)->get(route('finance.resale.purchases.create', ['q' => 'ER-' . $einvoice->id]))->assertOk()->assertSee('ER-' . $einvoice->id)->assertDontSee('AUS-' . $expense->id);
-        $this->actingAs($admin)->get(route('finance.resale.purchases.index'))->assertOk()->assertSee('AUS-' . $expense->id);
+        $this->actingAs($admin)->get(route('finance.resale.purchases.index', ['from' => '2026-01-01', 'to' => '2026-12-31']))->assertOk()->assertSee('AUS-' . $expense->id);
     }
 
     public function test_dialog_lists_all_sources_and_store_accepts_source_keys_and_rejects_unknown_ones(): void {
@@ -276,7 +276,7 @@ class PurchaseDocumentSourceTest extends TestCase {
         $this->assertSame('400.00', $entry->net_amount->getAmount());
 
         // Einkaufsliste zeigt Kennung und Quelle des Belegs.
-        $this->actingAs($admin)->get(route('finance.resale.purchases.index'))->assertOk()->assertSee('AUS-77')->assertSee((string) __('resale.purchase_document.source.expense'));
+        $this->actingAs($admin)->get(route('finance.resale.purchases.index', ['from' => '2026-01-01', 'to' => '2026-12-31']))->assertOk()->assertSee('AUS-77')->assertSee((string) __('resale.purchase_document.source.expense'));
 
         // Unbekannter Schlüssel und fehlender Beleg → 422 am Feld `document`, nichts gespeichert.
         $this->actingAs($admin)->postJson(route('finance.resale.purchases.store'), ['document' => 'kein-schluessel', 'provider' => 'telekom_marketplace', 'net_amount' => '1.00', 'month' => '2026-03'])

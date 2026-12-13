@@ -95,8 +95,10 @@ Monatsauftrag diese Frist: Erledigen Sie sie von Hand oder über einen Auftrag
 ## Übersicht, Erinnerung und Vertretung
 
 - **Kundenfristen** listet alle Fristen mit Ampel (überfällig, in der
-  Vorwarnzeit, im Plan), Filtern nach Regelsatz, Fristart, Zuständigkeit,
-  Monat und Status sowie Export als CSV oder Excel.
+  Vorwarnzeit, im Plan), Filtern nach Regelsatz, Fristart, Zuständigkeit
+  und Status sowie Export als CSV oder Excel. Gezeigt werden die Fristen im
+  Zeitraum der Kopfzeile; offene Fristen von davor bleiben stehen. Die Kacheln
+  **Überfällig** und **Bald fällig** zählen ab heute.
 - Die **zuständige Person** erhält eine gebündelte Erinnerung, sobald Fristen
   in die Vorwarnzeit rücken (Vorgabe 7 Tage, je Regelsatz einstellbar), und
   eine weitere bei Überfälligkeit. Fristen bis zum Wochenende und überfällige

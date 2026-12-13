@@ -15,7 +15,7 @@ namespace App\Http\Controllers\Club;
 use App\Enums\Club\{ClubAvailabilityStatus, ClubEventKind, ClubEventRoleKind, ClubLineupSlot};
 use App\Enums\Event\EventStatus;
 use App\Http\Controllers\Club\Concerns\ConvertsEventTimesToUtc;
-use App\Http\Controllers\Concerns\ResolvesCurrentOrganization;
+use App\Http\Controllers\Concerns\{ResolvesCurrentOrganization, ResolvesGlobalDateRange};
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Club\{SaveClubMatchRequest, SaveEventRoleRequest, SaveLineupRequest, SaveMatchResultRequest};
 use App\Models\Calendar\Event;
@@ -23,9 +23,7 @@ use App\Models\Club\{ClubEventDetails, ClubEventRole, ClubGroup, ClubMember, Clu
 use App\Models\Facility\Room;
 use App\Models\Platform\User;
 use App\Services\Club\{ClubMatchService, ClubTeamService};
-use App\Services\UI\DateRangeContext;
 use App\Support\{ErrorText, Sqid, Tz};
-use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Support\Facades\{Auth, Gate};
@@ -42,20 +40,19 @@ class ClubMatchController extends Controller {
     use ConvertsEventTimesToUtc;
 
     use ResolvesCurrentOrganization;
+    use ResolvesGlobalDateRange;
 
     public function __construct(
         private readonly ClubMatchService $matches,
         private readonly ClubTeamService $teams,
     ) {}
 
-    public function index(Request $request, DateRangeContext $range): View {
+    public function index(Request $request): View {
         Gate::authorize('viewAny', ClubEventDetails::class);
         /** @var User $user */
         $user = Auth::user();
-        $period = (string) $request->query('period', 'upcoming');
         $teamSqid = trim((string) $request->query('team', ''));
         $seasonSqid = trim((string) $request->query('season', ''));
-        $now = CarbonImmutable::now();
 
         $query = Event::query()
             ->whereHas('clubMatch')
@@ -72,20 +69,11 @@ class ClubMatchController extends Controller {
         if (! Gate::allows('viewRegister', ClubMember::class)) {
             $query->whereHas('clubGroups', fn(Builder $groups) => $groups->where('leader_user_id', $user->id));
         }
-        if ($period === 'past') {
-            $query->where('ended_at', '<', $now)->orderByDesc('started_at');
-        } elseif ($period === 'range') {
-            $current = $range->current();
-            $query->whereBetween('started_at', Tz::dayBounds($current['from'], $current['to']))
-                ->orderBy('started_at');
-        } else {
-            $period = 'upcoming';
-            $query->where('ended_at', '>=', $now)->orderBy('started_at');
-        }
+        $query->onDays(...$this->globalDateRangeBounds())->orderBy('started_at');
 
         return view('club.matches.index', [
             'events' => $query->paginate(30)->withQueryString(),
-            'filters' => ['period' => $period, 'team' => $teamSqid, 'season' => $seasonSqid],
+            'filters' => ['team' => $teamSqid, 'season' => $seasonSqid],
             'teams' => ClubGroup::query()->where('is_team', true)->where('is_active', true)->orderBy('name')->get(['id', 'name']),
             'seasons' => ClubSeason::query()->orderByDesc('starts_on')->get(['id', 'name']),
             'canManage' => Gate::allows('create', ClubEventDetails::class),

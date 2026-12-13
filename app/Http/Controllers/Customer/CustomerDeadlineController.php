@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Customer;
 
+use App\Http\Controllers\Concerns\ResolvesGlobalDateRange;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Reporting\Concerns\WritesReportCsv;
 use App\Http\Requests\Customer\UpdateCustomerDeadlineRequest;
@@ -23,6 +24,7 @@ use App\Support\Tz;
 use Carbon\CarbonImmutable;
 use CommonToolkit\Helper\Data\StringHelper;
 use Illuminate\Http\{RedirectResponse, Request, Response};
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
@@ -32,6 +34,7 @@ use Illuminate\View\View;
  * Schritten erledigt, verlängert, vorangefordert, entfällt, wieder öffnen.
  */
 class CustomerDeadlineController extends Controller {
+    use ResolvesGlobalDateRange;
     use WritesReportCsv;
 
     private const int PER_PAGE = 50;
@@ -168,23 +171,24 @@ class CustomerDeadlineController extends Controller {
             ];
         }
 
-        return $this->csvWithMetadata($rows, 'kundenfristen.csv', 'customer_deadlines', $filters, $request);
+        [$from, $to] = $filters['range'];
+
+        return $this->csvWithMetadata($rows, 'kundenfristen.csv', 'customer_deadlines', ['from' => $from->toDateString(), 'to' => $to->toDateString()] + Arr::except($filters, 'range'), $request);
     }
 
-    /** @return array{rule_set: string|null, kind: string|null, responsible: string|null, responsible_id: int|null, month: string|null, status: string, customer_id: int|null} */
+    /** @return array{rule_set: string|null, kind: string|null, responsible: string|null, responsible_id: int|null, range: array{0: CarbonImmutable, 1: CarbonImmutable}, status: string, customer_id: int|null} */
     private function filters(Request $request): array {
         $responsible = StringHelper::trimToNull($request->query('responsible'));
         $responsibleId = $responsible !== null && ! in_array($responsible, ['mine', 'none'], true) ? Sqid::decode(User::class, $responsible) : null;
         $status = $request->string('status')->toString();
         $customer = StringHelper::trimToNull($request->query('customer'));
-        $month = StringHelper::trimToNull($request->query('month'));
 
         return [
             'rule_set' => StringHelper::trimToNull($request->query('rule_set')),
             'kind' => StringHelper::trimToNull($request->query('kind')),
             'responsible' => $responsible !== null && in_array($responsible, ['mine', 'none'], true) ? $responsible : ($responsibleId !== null ? $responsible : null),
             'responsible_id' => $responsibleId,
-            'month' => $month !== null && preg_match('/^\d{4}-\d{2}$/', $month) === 1 ? $month : null,
+            'range' => $this->globalDateRangeBounds(),
             'status' => in_array($status, CustomerDeadlineOverview::STATUS_FILTERS, true) ? $status : 'open',
             'customer_id' => $customer !== null ? Sqid::decode(Customer::class, $customer) : null,
         ];

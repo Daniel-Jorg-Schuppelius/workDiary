@@ -82,7 +82,8 @@ final class BankProvisionalAndChainTest extends TestCase {
         $this->assertNotNull($intraday->fresh()->superseded_at);
         $this->assertNotNull($notification->fresh()->superseded_at);
         $this->assertSame($final->transactions()->count(), BankTransaction::query()->booked()->count());
-        $this->get(route('finance.reconciliation.index'))->assertOk()->assertSee(__('bank.statement.superseded'));
+        $day = $intraday->period_from?->toDateString();
+        $this->get(route('finance.reconciliation.index', ['from' => $day, 'to' => $day]))->assertOk()->assertSee(__('bank.statement.superseded'));
     }
 
     /** MT942 (Zwischenmeldung, MVP-1275): erkannt über den Toolkit-Parser, vorläufig bis zum Auszug. */

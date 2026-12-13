@@ -11,11 +11,9 @@
 @section('nav-title', __('procurement.catalog.title'))
 
 @section('content')
-<x-page-shell>
+<x-index-page :subtitle="__('procurement.metal.hint')">
     <div class="space-y-4">
         <x-validation-errors first />
-
-        <x-page-toolbar :subtitle="__('procurement.metal.hint')" />
 
         <x-card>
 
@@ -45,7 +43,7 @@
                         @forelse ($quotations as $quotation)
                             <tr class="hover">
                                 <td class="font-mono">{{ $quotation->metal }}</td>
-                                <td class="text-right">{{ $quotation->price_per_kg?->getAmount() }} €/kg</td>
+                                <td class="text-right tabular-nums">{{ $quotation->price_per_kg?->format() }}/kg</td>
                                 <td>{{ $quotation->quoted_at->fdate() }}</td>
                                 <td class="text-right">
                                     <form method="POST" action="{{ route('supplier-catalogs.metal-quotations.destroy', $quotation) }}">
@@ -60,5 +58,5 @@
             </x-table>
         </x-card>
     </div>
-</x-page-shell>
+</x-index-page>
 @endsection

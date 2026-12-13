@@ -32,8 +32,6 @@
         return sprintf('%s%d:%02d h', $sign, intdiv($m, 60), $m % 60);
     };
 
-    $prevDay = $day->subDay()->toDateString();
-    $nextDay = $day->addDay()->toDateString();
     $userParam = $isOwnDay ? [] : ['user' => \App\Support\Sqid::encode(\App\Models\Platform\User::class, $targetUser->id)];
 
     // Wird von den hier verbliebenen Inline-Sektionen A) Anwesenheit (Stempeln)
@@ -48,30 +46,12 @@
             : __('day-close.subtitle.other', ['name' => $targetUser->name])"
                   :badge="$effectiveStatus->label()" :badgeTone="$effectiveStatus->tone()">
         <x-slot:actions>
-            <div class="join">
-                <x-icon-btn icon="chevron_left" tone="ghost" size="sm" class="join-item"
-                            :href="route('day-close.show', array_merge(['date' => $prevDay], $userParam))"
-                            :label="__('day-close.action.prev_day')" />
-                <x-icon-btn icon="today" tone="ghost" size="sm" class="join-item"
-                            :href="route('day-close.show', $userParam)"
-                            show-label>{{ __('day-close.action.today') }}</x-icon-btn>
-                <x-icon-btn icon="chevron_right" tone="ghost" size="sm" class="join-item"
-                            :href="route('day-close.show', array_merge(['date' => $nextDay], $userParam))"
-                            :label="__('day-close.action.next_day')" />
-            </div>
-            <form method="GET" action="{{ route('day-close.show') }}" class="flex items-center gap-1">
-                @foreach ($userParam as $k => $v)
-                    <input type="hidden" name="{{ $k }}" value="{{ $v }}" />
-                @endforeach
-                <input type="date" name="date" value="{{ $day->toDateString() }}"
-                       class="input input-sm input-bordered" aria-label="{{ __('day-close.action.pick_date') }}" />
-                <x-icon-btn icon="search" tone="ghost" size="sm" type="submit"
-                            :label="__('day-close.action.show_day')" />
-            </form>
             @canany([\App\Enums\User\Permission::DayCloseViewTeam->value, \App\Enums\User\Permission::DayCloseViewOrganization->value])
                 <x-icon-btn icon="groups" size="sm" :href="route('day-close.team')" show-label>{{ __('day-close.team.title') }}</x-icon-btn>
             @endcanany
         </x-slot:actions>
+
+        <x-period-tabs :periods="$days" route="day-close.show" :params="$userParam" param="date" />
 
         <x-validation-errors first tone="warning" />
         @include('time-approval.day._plan_ist', ['planIst' => $planIst ?? null])

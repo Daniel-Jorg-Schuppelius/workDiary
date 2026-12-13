@@ -38,11 +38,7 @@ class ArticleCostingController extends Controller {
         Gate::authorize('view', $article);
         Gate::authorize('viewAny', ManufacturingOrder::class);
 
-        // Default: die letzten zwölf Monate — Nachkalkulation ist rückblickend.
-        [$from, $to] = $this->resolveRangeWithDefault($request, static fn(): array => [
-            Tz::today()->subYear()->addDay(),
-            Tz::today()->endOfDay(),
-        ]);
+        [$from, $to] = $this->resolveRange($request);
 
         $result = $this->costing->costingForArticle((int) $article->id, $from, $to);
 

@@ -22,7 +22,6 @@ return [
         'field' => [
             'site' => 'Sede',
             'code' => 'Código',
-            'year' => 'Año',
             'area_m2' => 'Superficie (m²)',
             'headcount' => 'Personas empleadas',
             'co2e_t' => 'CO₂e (t)',

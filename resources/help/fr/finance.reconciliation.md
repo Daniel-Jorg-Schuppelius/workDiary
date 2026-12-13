@@ -51,6 +51,10 @@ frais comme remboursée.
    cette opération constituait le paiement. **L'opération bancaire
    elle-même n'est jamais modifiée.**
 
+La liste affiche les relevés de la période de l’en-tête ; les relevés comportant
+des opérations ouvertes restent toujours visibles. Les tuiles **Ouvert** et
+**Affecté** filtrent les relevés contenant de telles opérations.
+
 ## Cas pratiques
 
 - **Rechercher une pièce :** si aucune suggestion ne convient, **Rechercher

@@ -13,7 +13,7 @@ declare(strict_types=1);
 namespace App\Services\Accounting;
 
 use App\Enums\Finance\{AccountType, BudgetReleaseStatus};
-use App\Models\Accounting\{AccountingAccount, AccountingBudget, AccountingBudgetRelease, AccountingEntry, AccountingFiscalYear};
+use App\Models\Accounting\{AccountingAccount, AccountingBudget, AccountingBudgetRelease, AccountingEntry};
 use App\Models\Finance\CostCenter;
 use App\Models\Platform\{Organization, User};
 use App\Services\Accounting\Reports\MonthlyActualsBuilder;
@@ -250,28 +250,6 @@ class AccountingBudgetService {
         });
 
         return $copied;
-    }
-
-    /**
-     * Wählbare Geschäftsjahre: die angelegten plus das laufende — Budgets
-     * werden vor dem Jahr gepflegt, nicht erst mit der ersten Buchung.
-     *
-     * @return list<int>
-     */
-    public function fiscalYears(Organization $organization, CarbonImmutable $now): array {
-        $startMonth = $this->calendar->startMonth($organization);
-        $years = AccountingFiscalYear::query()
-            ->where('organization_id', $organization->id)
-            ->get(['starts_on'])
-            ->map(fn (AccountingFiscalYear $y): int => $this->calendar->fiscalYearOf(CarbonImmutable::parse($y->starts_on), $startMonth))
-            ->all();
-        $current = $this->calendar->fiscalYearOf($now, $startMonth);
-        $years[] = $current;
-        $years[] = $current + 1;
-        $years = array_values(array_unique($years));
-        sort($years);
-
-        return $years;
     }
 
     /**

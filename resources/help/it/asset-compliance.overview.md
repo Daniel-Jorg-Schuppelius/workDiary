@@ -198,9 +198,8 @@ interno.
 ## Rapporto di audit
 
 Menu **Strumento di controllo** → **Rapporto di audit** (titolo della pagina
-**Rapporto di audit del sistema di controllo**). Il periodo si sceglie nella
-barra dei filtri della pagina; l'impostazione predefinita sono gli ultimi tre
-mesi.
+**Rapporto di audit del sistema di controllo**). Vale il periodo scelto
+nell'intestazione.
 
 - Stato attuale, indipendente dal periodo: **Obblighi di controllo** (obblighi
   attivi), **Scaduto** (scadenza più tolleranza superata), **In scadenza**

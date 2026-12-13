@@ -19,11 +19,6 @@
 
     @include('club.fees._tabs')
 
-    <x-filter-bar :action="route('club.fees.preview')" :reset="route('club.fees.preview')">
-        <label for="fee-preview-month" class="sr-only">{{ __('club.fees.field.month') }}</label>
-        <input id="fee-preview-month" type="month" name="month" value="{{ $month->format('Y-m') }}" class="input input-sm input-bordered w-44 shrink-0">
-    </x-filter-bar>
-
     @if ($issues !== [])
         <div class="alert alert-error mb-3 text-sm" role="alert">
             <x-icon name="error" />

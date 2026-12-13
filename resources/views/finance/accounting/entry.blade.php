@@ -16,7 +16,7 @@
 @section('nav-title', __('accounting.ledger.entry.title'))
 
 @section('content')
-    <x-page-toolbar :subtitle="$entry->memo">
+    <x-index-page :subtitle="$entry->memo">
         <x-slot:badges>
             <x-status-badge :tone="$entry->status->tone()">{{ $entry->status->label() }}</x-status-badge>
             @if ($directKind)
@@ -57,9 +57,8 @@
                             :label="__('accounting.ledger.action.reverse')" />
             @endif
         </x-slot:actions>
-    </x-page-toolbar>
 
-    <div class="mt-4 grid gap-4">
+    <div class="grid gap-4">
         <x-card :title="__('accounting.ledger.entry.head')" icon="receipt_long">
             <x-detail-grid layout="cells" :cols="3" small-labels>
                 <x-detail-grid.row :label="__('accounting.ledger.column.journal_no')" class="font-mono">{{ $entry->journal_no ?? '—' }}</x-detail-grid.row>
@@ -153,4 +152,5 @@
             </x-table>
         </x-card>
     </div>
+    </x-index-page>
 @endsection

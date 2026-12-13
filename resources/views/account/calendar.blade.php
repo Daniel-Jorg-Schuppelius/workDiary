@@ -12,18 +12,8 @@
 @section('nav-title', __('Kalender-Abo'))
 
 @section('content')
-<x-page-shell>
-    <div role="alert" class="alert alert-info alert-soft">
-        <x-icon name="calendar_month" />
-        <div>
-            <h3 class="font-semibold">{{ __('Persönlicher Kalender-Feed') }}</h3>
-            <div class="text-sm">
-                {{ __('Abonnieren Sie Ihre genehmigten Urlaube und geplanten Schichten in einem externen Kalender (Google, Outlook, Apple). Der Link enthält einen zufälligen Token; geben Sie ihn nicht weiter.') }}
-            </div>
-        </div>
-    </div>
-
-    <x-card class="flex flex-col gap-2 space-y-4">
+<x-index-page :subtitle="__('Abonnieren Sie Ihre genehmigten Urlaube und geplanten Schichten in einem externen Kalender (Google, Outlook, Apple). Der Link enthält einen zufälligen Token; geben Sie ihn nicht weiter.')">
+    <x-card :title="__('Persönlicher Kalender-Feed')" icon="calendar_month" class="flex flex-col gap-2 space-y-4">
         @if ($user->calendar_feed_token_hash)
             {{-- Der Klartext-Token wird nur als Hash gespeichert (S-44) und
                  ist deshalb ausschließlich direkt nach dem Rotieren
@@ -77,5 +67,5 @@
             <x-icon-btn icon="download" size="sm" :href="route('events.ics.public')" show-label>{{ __('Öffentliche Termine als ICS') }}</x-icon-btn>
         </div>
     </x-card>
-</x-page-shell>
+</x-index-page>
 @endsection

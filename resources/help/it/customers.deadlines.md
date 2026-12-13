@@ -97,7 +97,9 @@ prodotti imposta sui salari per il trimestre.
 ## Panoramica, promemoria e sostituzioni
 
 - **Scadenze dei clienti** elenca tutte le scadenze con semaforo, filtri per
-  set di regole, tipo, responsabile, mese e stato, ed esportazione CSV o Excel.
+  set di regole, tipo, responsabile e stato, ed esportazione CSV o Excel. Mostra
+  le scadenze del periodo dell’intestazione; quelle precedenti restano visibili
+  finché sono aperte.
 - La **persona responsabile** riceve un promemoria raggruppato quando le
   scadenze entrano nel preavviso (7 giorni predefiniti, regolabili per set) e
   un altro quando sono superate. Le scadenze fino al fine settimana e quelle

@@ -54,8 +54,8 @@ in your profile. German, English, French, Italian and Spanish are available.
   screen size. A permanently visible rail on the right-hand edge exists only
   if your organization has set up news.
 - **Chat**: appears if your organization uses the chat.
-- **Period** (centre): appears only on pages whose content depends on the
-  period, such as lists and reports. The choice applies to all of them.
+- **Period** (centre): is on every page and stays until you change it. Lists,
+  calendars and reports show the data of this period.
 - **Search** (the **Search …** field, `Ctrl`/`⌘` + `K`): finds pages, help
   topics and actions such as switching the color scheme, plus data like
   customers, projects and activities. It also offers to create entries, for

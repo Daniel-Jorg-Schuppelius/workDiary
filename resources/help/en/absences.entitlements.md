@@ -21,7 +21,8 @@ related:
 The **vacation account** manages annual entitlement, carryover and remaining
 balance per employee (MVP-413).
 
-- **Create entitlement** per employee and year; “Create missing” fills all
+- **Create entitlement** per employee and year; the page shows the year in which
+  the period in the header starts. “Create missing” fills all
   employees without an entitlement using the default value.
 - **Carryover**: remaining days from the previous year with an expiry date
   (commonly 31 March). After expiry only the part actually taken counts.

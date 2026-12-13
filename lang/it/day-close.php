@@ -56,11 +56,6 @@ return [
     ],
 
     'action' => [
-        'prev_day' => 'Giorno precedente',
-        'next_day' => 'Giorno successivo',
-        'today' => 'Oggi',
-        'pick_date' => 'Scegli una data',
-        'show_day' => 'Mostra giorno',
         'clock_in' => 'Timbra ora',
         'clock_out' => 'Timbra l\'uscita ora',
         'book_time' => 'Registra tempo',
@@ -174,7 +169,6 @@ return [
         'absent' => 'assente',
         'unaccounted' => 'Senza timbratura',
         'open_days' => 'Chiusure giornaliere aperte',
-        'apply' => 'Applica periodo',
         'no_open_days' => 'Tutte le giornate del periodo sono chiuse.',
         'day' => 'Giorno',
         'person' => 'Persona',

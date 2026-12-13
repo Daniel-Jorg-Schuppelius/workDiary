@@ -58,6 +58,10 @@
             @method($methodUpper)
         @endif
     @endif
+    {{-- Ein Zeitraum aus der Adresse übersteht das Filtern; eigene Felder im Slot folgen später und gehen vor. --}}
+    @foreach ($isGet ? \App\Services\UI\DateRangeContext::addressParameters(request()) : [] as $periodKey => $periodValue)
+        <input type="hidden" name="{{ $periodKey }}" value="{{ $periodValue }}">
+    @endforeach
     <div class="flex flex-wrap items-center gap-x-2 gap-y-3">
         {{ $slot }}
 

@@ -37,7 +37,9 @@ Standard-Preisliste. Das Asset bleibt im Asset-Modul führend.
 **Verfügbarkeit:** Der Kalender zeigt Reservierungen, Verleihzeiträume,
 Wartungs-, Reinigungs- und Transportfenster. Doppelbuchungen, gesperrte
 oder prüfüberfällige Geräte werden vor Reservierung und Übergabe sichtbar
-verhindert (gemeinsames Sperrmodell).
+verhindert (gemeinsames Sperrmodell). Es gilt der Zeitraum der Kopfzeile, mit
+einem Reiter je Monat; ein Belegungsfenster tragen Sie über **Belegungsfenster
+eintragen** ein.
 
 **Verleihakte:** Jeder Vorgang erhält eine eigene Nummer (VER-…), Kunde,
 Zeitraum, Übergabe-/Rückgabeort und Verantwortliche. Die angewendete

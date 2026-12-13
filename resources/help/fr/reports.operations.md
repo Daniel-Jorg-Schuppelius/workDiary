@@ -159,9 +159,8 @@ exécutions de procédure**.
 - **Blocages terminés sur la période** : par motif de blocage et procédure
   **Nombre**, **Heures moy.** et **Plus long (h)**.
 
-Ici, vous réglez la période dans le champ de début et de fin de la barre de
-filtres ; sans saisie propre, le sélecteur de période de l’en-tête
-s’applique. Export en CSV et Excel ; il contient les blocages terminés.
+La période choisie dans l’en-tête s’applique. Export en CSV et Excel ; il contient
+les blocages terminés.
 
 ## Matériels
 

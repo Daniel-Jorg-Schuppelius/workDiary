@@ -293,10 +293,6 @@ return [
             'fee_amount' => 'Frais de stage',
         ],
         'filter' => [
-            'period_upcoming' => 'À venir',
-            'period_range' => 'Période de l\'en-tête',
-            'period_past' => 'Passés',
-            'period' => 'Période',
             'all_kinds' => 'Tous les types',
         ],
         'action' => [
@@ -1812,7 +1808,6 @@ Votre gestion des cotisations',
             'delete' => 'Supprimer le don ?',
         ],
         'field' => [
-            'year' => 'Année',
             'received_on' => 'Date du don',
             'donor' => 'Donateur',
             'member' => 'Membre',

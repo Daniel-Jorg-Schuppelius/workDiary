@@ -279,7 +279,7 @@ class IcsFeedService {
      * Modultermin als ICS: Fristen (nur Datum) ganztägig, sonst ein Zeitpunkt.
      * DTSTAMP am Termin, damit der Feed bei unverändertem Stand gleich bleibt.
      *
-     * @param  array{id: string, title: string, start: string, end: string|null, color: string, url: string|null}  $event
+     * @param  array{id: string, title: string, start: string, end: string|null, tone: string, url: string|null}  $event
      */
     private function toIcsModuleEvent(array $event): IcsEvent {
         $start = CarbonImmutable::parse($event['start'])->toDateTimeImmutable();

@@ -57,11 +57,6 @@
         <x-tab-nav :items="$tabs" class="w-fit mb-4" />
 
         @if ($tab === 'margin')
-            <x-filter-bar :action="route('finance.resale.report.index')" :reset="route('finance.resale.report.index')">
-                <x-date-range class="w-80 shrink-0" :label="false" from-name="from" to-name="to" from-id="report-from" to-id="report-to"
-                              :from="$from->toDateString()" :to="$to->toDateString()" :from-label="__('resale.field.starts_on') . ' ' . __('Von')" :to-label="__('resale.field.starts_on') . ' ' . __('Bis')" />
-            </x-filter-bar>
-
             @if ($report['mixed'])
                 <div role="status" class="alert alert-info text-sm mb-4">
                     <span>{{ __('resale.margin.mixed_currencies', ['list' => implode(', ', array_map(static fn($c) => $c->value, $report['currencies']))]) }}</span>
@@ -111,10 +106,6 @@
                                 :active="$from->isSameDay($today) && $to->isSameDay($today->addDays($bucketDays))" />
                 @endforeach
             </div>
-            <x-filter-bar :action="route('finance.resale.report.renewals')" :reset="route('finance.resale.report.renewals')">
-                <x-date-range class="w-80 shrink-0" :label="false" from-name="from" to-name="to" from-id="renewals-from" to-id="renewals-to"
-                              :from="$from->toDateString()" :to="$to->toDateString()" />
-            </x-filter-bar>
             <p class="text-xs text-muted mb-2">{{ __('resale.renewals.hint') }}</p>
             <x-table :zebra="true" table-sort="client">
                 <x-slot:head>

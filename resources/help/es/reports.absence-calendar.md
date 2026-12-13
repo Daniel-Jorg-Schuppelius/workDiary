@@ -21,8 +21,9 @@ related:
 
 El plan de vacaciones muestra todos los periodos de ausencia aprobados de un
 año como barras sobre un eje anual: los solapamientos dentro de un
-departamento se ven de un vistazo. Con los filtros elige el **Año** y, si ve a
-todas las personas, un **Equipo**.
+departamento se ven de un vistazo. Se muestra el año en que
+empieza el período de la cabecera. Si ve a todas las personas, con el filtro elige
+un **Equipo**.
 
 Sin otro permiso solo ve su propia fila. Los administradores y las personas con
 el permiso **Ver todas las solicitudes de vacaciones** ven a todas las personas

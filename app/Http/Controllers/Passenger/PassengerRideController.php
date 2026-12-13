@@ -45,7 +45,7 @@ class PassengerRideController extends Controller {
 
         $statusFilter = RideStatus::tryFrom($request->string('status')->toString())?->value;
         $modeFilter = RideOperationMode::tryFrom($request->string('mode')->toString())?->value;
-        // Kachelfilter (ux-pattern-katalog §4): offen bzw. Rückgabenachweis fehlt; die Kachelwerte bleiben stehen.
+        // Kachelfilter: offen bzw. Rückgabenachweis fehlt; beides ist unerledigt und zählt unabhängig vom Zeitraum.
         $show = $request->string('show')->toString();
         if (! in_array($show, ['open', 'return_proof'], true)) {
             $show = '';
@@ -53,15 +53,16 @@ class PassengerRideController extends Controller {
 
         $rides = PassengerRide::query()
             ->with(['driver', 'vehicle', 'tariff'])
-            // Offene Fahrten immer zeigen; abgeschlossene nur im globalen Zeitraum.
+            // Unerledigte Fahrten immer zeigen; abgeschlossene nur im Zeitraum der Kopfzeile.
             ->where(function ($query) use ($from, $to): void {
-                $query->open()->orWhereBetween('requested_at', Tz::dayBounds($from, $to));
+                $query->open()
+                    ->orWhere(static fn ($missing) => $missing->missingReturnProof())
+                    ->orWhereBetween('requested_at', Tz::dayBounds($from, $to));
             })
             ->when($statusFilter !== null, fn($q) => $q->where('status', $statusFilter))
             ->when($modeFilter !== null, fn($q) => $q->where('operation_mode', $modeFilter))
             ->when($show === 'open', fn($q) => $q->open())
-            ->when($show === 'return_proof', fn($q) => $q->where('operation_mode', RideOperationMode::RentalCar->value)
-                ->where('status', RideStatus::Completed->value)->whereNull('returned_to_base_at'))
+            ->when($show === 'return_proof', fn($q) => $q->missingReturnProof())
             ->orderByDesc('id')
             ->paginate(25)
             ->withQueryString();
@@ -74,12 +75,7 @@ class PassengerRideController extends Controller {
             'statuses' => array_values(array_filter(RideStatus::cases(), static fn (RideStatus $status): bool => $dispatch || $status !== RideStatus::Requested)),
             'show' => $show,
             'openCount' => PassengerRide::query()->open()->count(),
-            'returnProofCount' => PassengerRide::query()
-                ->where('operation_mode', RideOperationMode::RentalCar->value)
-                ->where('status', RideStatus::Completed->value)
-                ->whereNull('returned_to_base_at')
-                ->whereNull('follow_up_ride_id')
-                ->count(),
+            'returnProofCount' => PassengerRide::query()->missingReturnProof()->count(),
         ]);
     }
 

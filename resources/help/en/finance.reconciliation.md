@@ -46,6 +46,10 @@ import alone changes no document** – only **confirmation** sets
    document effect (paid/reimbursed) is reverted only if this transaction was
    the payment. **The bank transaction itself is never modified.**
 
+The list shows the statements in the period of the header; statements with open
+transactions always stay visible. The **Open** and **Allocated** tiles filter for
+statements with such transactions.
+
 ## Practical cases
 
 - **Find document:** if no suggestion fits, **Find document** on the open

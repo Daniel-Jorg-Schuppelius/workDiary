@@ -11,11 +11,13 @@
 namespace App\Http\Controllers\Isms;
 
 use App\Enums\Isms\{AuditKind, AuditStatus, CorrectiveActionStatus, FindingKind, FindingStatus};
+use App\Http\Controllers\Concerns\ResolvesGlobalDateRange;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Isms\Concerns\ResolvesIsmsScope;
 use App\Models\Isms\{IsmsAudit, IsmsAuditFinding, IsmsCorrectiveAction, IsmsRequirement, IsmsScope};
 use App\Models\Platform\User;
 use App\Services\Isms\AuditService;
+use App\Support\Query\DateRange;
 use App\Support\Sqid;
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Support\Collection;
@@ -34,6 +36,7 @@ use Illuminate\View\View;
  * und Maßnahmen via manageFindings am Audit).
  */
 class AuditController extends Controller {
+    use ResolvesGlobalDateRange;
     use ResolvesIsmsScope;
 
     public function __construct(
@@ -49,7 +52,6 @@ class AuditController extends Controller {
             'scope' => (string) $request->query('scope', 'all'),
             'status' => (string) $request->query('status', 'all'),
             'kind' => (string) $request->query('kind', 'all'),
-            'year' => (string) $request->query('year', 'all'),
         ];
 
         $query = IsmsAudit::query()
@@ -75,28 +77,16 @@ class AuditController extends Controller {
         if (AuditKind::tryFrom($filters['kind']) !== null) {
             $query->where('kind', $filters['kind']);
         }
-        if (ctype_digit($filters['year'])) {
-            $year = (int) $filters['year'];
-            $query->where(function ($q) use ($year): void {
-                $q->whereYear('planned_on', $year)->orWhereYear('performed_from', $year);
-            });
-        }
-
-        // Jahresauswahl aus den vorhandenen Plan-/Durchführungsdaten.
-        $years = IsmsAudit::query()
-            ->get(['planned_on', 'performed_from'])
-            ->flatMap(fn(IsmsAudit $a): array => array_filter([
-                $a->planned_on?->year,
-                $a->performed_from?->year,
-            ]))
-            ->unique()
-            ->sortDesc()
-            ->values();
+        // Laufende Audits stehen immer da, abgeschlossene nur im Zeitraum.
+        [$from, $to] = $this->globalDateRangeBounds();
+        $query->where(fn ($q) => $q
+            ->where('status', '!=', AuditStatus::Closed->value)
+            ->orWhereBetween('planned_on', DateRange::days($from, $to))
+            ->orWhereBetween('performed_from', DateRange::days($from, $to)));
 
         return view('isms.audits.index', [
             'audits' => $query->orderByDesc('audit_no')->paginate(25)->withQueryString(),
             'filters' => $filters,
-            'years' => $years,
             'scopes' => $scopes,
             'canManage' => Gate::allows('create', IsmsAudit::class),
         ]);

@@ -83,9 +83,8 @@ página: **Asistencia**, **Equipo**, **Organización**, **Turnos**,
 **Proyectos**, **Proyecto por persona** y **Ubicaciones**. Solo ve las pestañas para las que tiene
 permiso.
 
-Aquí el período no se toma de la cabecera: ajústelo en la barra de filtros con
-**Desde** y **Hasta**. Sin indicación se aplica el mes en curso; el período se
-mantiene al cambiar de pestaña. Estas páginas no ofrecen exportación.
+Se aplica el período elegido en la cabecera, también al cambiar de pestaña. Estas
+páginas no ofrecen exportación.
 
 ### Pestaña Asistencia
 

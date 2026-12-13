@@ -10,8 +10,10 @@
 
 namespace App\Http\Controllers\Domain;
 
+use App\Http\Controllers\Concerns\ResolvesGlobalDateRange;
 use App\Http\Controllers\Controller;
 use App\Models\Domain\DomainAccountingEntry;
+use App\Support\Query\DateRange;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 
@@ -22,15 +24,13 @@ use Illuminate\Http\Request;
  * `can:domain.accounting.view` (Route-Middleware).
  */
 class DomainAccountingController extends Controller {
-    public function index(Request $request): View {
-        $query = DomainAccountingEntry::query()->with(['resellerAccount:id,external_user', 'customer:id,name']);
+    use ResolvesGlobalDateRange;
 
-        if (($from = $request->query('from')) !== null && $from !== '') {
-            $query->whereDate('entry_date', '>=', $from);
-        }
-        if (($to = $request->query('to')) !== null && $to !== '') {
-            $query->whereDate('entry_date', '<=', $to);
-        }
+    public function index(Request $request): View {
+        $query = DomainAccountingEntry::query()
+            ->with(['resellerAccount:id,external_user', 'customer:id,name'])
+            ->whereBetween('entry_date', DateRange::days(...$this->globalDateRangeBounds()));
+
         if (($type = trim((string) $request->query('type', ''))) !== '') {
             $query->whereLikeEscaped('type', $type);
         }
@@ -39,7 +39,7 @@ class DomainAccountingController extends Controller {
 
         return view('domain.accounting.index', [
             'entries' => $entries,
-            'filters' => $request->only(['from', 'to', 'type']),
+            'filters' => $request->only(['type']),
         ]);
     }
 }

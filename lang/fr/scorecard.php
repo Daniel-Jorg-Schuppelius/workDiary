@@ -15,7 +15,6 @@
 return [
     'title' => 'Scorecards fournisseurs',
     'overview_subtitle' => 'Classement par score global issu des achats, du stock, des réclamations et de l’ISMS (définition v:version).',
-    'apply' => 'Afficher',
     'weights' => [
         'action' => 'Pondérations',
         'title' => 'Pondération du score global',

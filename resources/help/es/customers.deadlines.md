@@ -99,8 +99,9 @@ sobre salarios para el trimestre.
 ## Resumen, avisos y sustituciones
 
 - **Plazos de clientes** muestra todos los plazos con semáforo, filtros por
-  conjunto de reglas, tipo, responsable, mes y estado, y exportación a CSV o
-  Excel.
+  conjunto de reglas, tipo, responsable y estado, y exportación a CSV o Excel. Se
+  ven los plazos del período de la cabecera; los anteriores siguen visibles
+  mientras estén abiertos.
 - La **persona responsable** recibe un aviso agrupado cuando los plazos entran
   en el preaviso (7 días por defecto, ajustable por conjunto) y otro al
   vencer. Los plazos hasta el fin de semana y los vencidos aparecen en su

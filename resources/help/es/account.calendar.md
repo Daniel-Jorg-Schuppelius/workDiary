@@ -18,7 +18,9 @@ related:
     - work.overview
 ---
 
-El calendario muestra sus citas en una vista mensual, combinando
+El calendario muestra sus citas del período elegido en la cabecera. Las pestañas
+cambian entre **Mes**, **Semana**, **Día** y **Lista**; si el período abarca varios
+meses, semanas o días, una segunda fila de pestañas elige el tramo. Combina
 guardias, servicios de emergencia y entradas del diario de trabajo con
 fecha asignada; al abrir una entrada del diario llega directamente a
 su vista de detalle. Por defecto solo ve sus propias entradas; con

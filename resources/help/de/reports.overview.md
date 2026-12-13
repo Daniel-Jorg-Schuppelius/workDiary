@@ -84,8 +84,8 @@ Ausnahmen nennt das jeweilige Fachthema, zum Beispiel:
 
 - **Mein Monat**, **Mein Jahr** und **Monat pro Mitarbeiter** zeigen den Monat
   bzw. das Jahr, in dem der Zeitraum beginnt.
-- **Plan/Ist** hat eigene Felder **Von** und **Bis**, ohne Angabe gilt der
-  laufende Monat.
+- **Umsatzsteuer** und **Zusammenfassende Meldung** zeigen je
+  Voranmeldungszeitraum, den der Zeitraum berührt, einen Reiter.
 - **Qualifikationen** und **Probleme & Schulung** zeigen den Stand von heute.
 
 Ein Link mit Datumsangaben – etwa aus einer gespeicherten Auswertung – öffnet

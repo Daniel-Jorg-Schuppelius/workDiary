@@ -24,12 +24,6 @@
 
     @include('asset-compliance._tabs')
 
-    <x-filter-bar :action="route('asset-compliance.reports.index')" :reset="route('asset-compliance.reports.index')">
-        <x-date-range class="w-80 shrink-0" :label="false" from-name="from" to-name="to"
-                      :from="$from->toDateString()" :to="$to->toDateString()" />
-    </x-filter-bar>
-
-
     <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <x-kpi-tile :label="__('Prüfpflichten')" :value="$assignmentCount" :href="route('asset-compliance.index')" />
         <x-kpi-tile :label="__('Überfällig')" :value="$overdueCount" :href="route('asset-compliance.index', ['show' => 'overdue'])" />

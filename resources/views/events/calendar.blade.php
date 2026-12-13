@@ -13,43 +13,21 @@
      ist Flex-Container — damit das Kalender-Grid die restliche Höhe nutzt. --}}
 @include('partials.page-fill')
 
-@php
-    use Carbon\CarbonImmutable;
-
-    /** @var CarbonImmutable $monthStart */
-    /** @var CarbonImmutable $monthEnd */
-    /** @var \Illuminate\Support\Collection $eventsByDay */ // key = Y-m-d
-    /** @var list<array{key:string,year:int,month:int,label:string,shortLabel:string}> $months */
-    /** @var string $activeMonthKey */
-@endphp
-
 @section('content')
-    <x-page-shell overflow="clip">
-        <x-slot:toolbar>
-            <x-page-toolbar>
-                <x-slot:actions>
-                    <x-icon-btn icon="list" tone="ghost" size="sm" :href="route('events.index')" show-label>{{ __('Liste') }}</x-icon-btn>
-                    @can('create', App\Models\Calendar\Event::class)
-                        <x-icon-btn icon="add" tone="primary" size="sm" data-entry-modal-trigger :href="route('events.create').'?dialog=1'" show-label>
-                            {{ __('Neue Veranstaltung') }}
-                        </x-icon-btn>
-                    @endcan
-                </x-slot:actions>
-            </x-page-toolbar>
-        </x-slot:toolbar>
+    <x-index-page overflow="clip" :subtitle="__('Veranstaltungen und Termine planen und verwalten.')">
+        <x-slot:actions>
+            @can('create', App\Models\Calendar\Event::class)
+                <x-icon-btn icon="add" tone="primary" size="sm" data-entry-modal-trigger :href="route('events.create').'?dialog=1'" show-label>
+                    {{ __('Neue Veranstaltung') }}
+                </x-icon-btn>
+            @endcan
+        </x-slot:actions>
+        <x-tab-nav :items="[
+            ['route' => 'events.index', 'routeIs' => 'events.index', 'icon' => 'list', 'label' => __('Liste')],
+            ['route' => 'events.calendar', 'routeIs' => 'events.calendar', 'icon' => 'calendar_month', 'label' => __('Kalender')],
+        ]" />
 
-        {{-- Monats-Tabs (nur wenn globaler Header-Zeitraum > 1 Monat umfasst) --}}
-        @if (count($months) > 1)
-            <div role="tablist" class="tabs tabs-box flex-nowrap overflow-x-auto">
-                @foreach ($months as $m)
-                    <a role="tab"
-                       href="{{ route('events.calendar', ['activeMonth' => $m['key']]) }}"
-                       class="tab whitespace-nowrap gap-1.5 {{ $m['key'] === $activeMonthKey ? 'tab-active' : '' }}">
-                        <span class="font-semibold">{{ $m['shortLabel'] }}</span>
-                    </a>
-                @endforeach
-            </div>
-        @endif
+        <x-period-tabs :periods="$periods" route="events.calendar" />
 
         <x-month-calendar
             :month="$monthStart"
@@ -57,5 +35,5 @@
             :holidays="$holidays"
             item-view="events.partials._calendar_cell"
             full-height />
-    </x-page-shell>
+    </x-index-page>
 @endsection

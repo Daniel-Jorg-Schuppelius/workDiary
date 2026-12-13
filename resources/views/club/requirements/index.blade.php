@@ -29,6 +29,7 @@
         <x-help-button topic="club.competitions" />
     </x-slot:actions>
 
+    @if ($requirements->isNotEmpty())
     <x-filter-bar :action="route('club.requirements.index')" :reset="route('club.requirements.index')">
         <x-filter-field :label="__('club.competitions.field.requirement')" for="flt-requirement">
             <select id="flt-requirement" name="requirement" class="select select-sm select-bordered w-64 shrink-0" data-autosubmit>
@@ -37,13 +38,11 @@
                 @endforeach
             </select>
         </x-filter-field>
-        <x-filter-field :label="__('club.competitions.field.as_of')" for="flt-asof">
-            <input id="flt-asof" type="date" name="as_of" value="{{ $asOf->toDateString() }}" class="input input-sm input-bordered w-40" data-autosubmit>
-        </x-filter-field>
     </x-filter-bar>
+    @endif
 
     @if ($selected)
-        <p class="mb-2 text-xs text-muted">{{ __('club.competitions.label.requirement_summary', ['required' => $selected->required_count, 'months' => $selected->period_months, 'scope' => $selected->group?->name ?? $selected->department?->name ?? __('club.competitions.label.all_members'), 'kind' => $selected->event_kind?->label() ?? __('club.competitions.label.all_kinds')]) }}</p>
+        <p class="text-xs text-muted">{{ __('club.competitions.field.as_of') }} {{ $asOf->fdate() }} · {{ __('club.competitions.label.requirement_summary', ['required' => $selected->required_count, 'months' => $selected->period_months, 'scope' => $selected->group?->name ?? $selected->department?->name ?? __('club.competitions.label.all_members'), 'kind' => $selected->event_kind?->label() ?? __('club.competitions.label.all_kinds')]) }}</p>
     @endif
 
     <x-table scroll="flex">
@@ -62,7 +61,7 @@
                 <td class="text-center text-sm tabular-nums">{{ $row['count'] }}</td>
                 <td class="text-center text-sm tabular-nums">{{ $row['required'] }}</td>
                 <td><x-status-badge :tone="$row['met'] ? 'success' : 'warning'" size="xs">{{ $row['met'] ? __('club.competitions.label.met') : __('club.competitions.label.not_met') }}</x-status-badge></td>
-                <td class="text-sm tabular-nums">{{ $row['last_on']?->format('d.m.Y') ?? '–' }}</td>
+                <td class="text-sm tabular-nums">{{ $row['last_on']?->fdate() ?? '–' }}</td>
             </tr>
         @empty
             <x-table.empty icon="fact_check" :colspan="5" :title="$selected ? __('club.competitions.empty.report') : __('club.competitions.empty.requirements')" :message="__('club.competitions.hint.requirements')" compact />

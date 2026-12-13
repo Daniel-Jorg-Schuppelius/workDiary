@@ -13,7 +13,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Club;
 
 use App\Enums\Club\ClubFeeExemptionKind;
-use App\Http\Controllers\Concerns\ResolvesCurrentOrganization;
+use App\Http\Controllers\Concerns\{ResolvesCurrentOrganization, ResolvesGlobalDateRange};
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Club\{SaveFeeAccountRequest, SaveFeeAssignmentRequest, SaveFeeExemptionRequest};
 use App\Models\Club\{ClubFeeAccount, ClubFeeAssignment, ClubFeeExemption, ClubFeeTariff, ClubMember};
@@ -32,6 +32,7 @@ use Illuminate\View\View;
  */
 class ClubFeeAccountController extends Controller {
     use ResolvesCurrentOrganization;
+    use ResolvesGlobalDateRange;
 
     public function __construct(
         private readonly ClubFeeService $fees,
@@ -233,8 +234,7 @@ class ClubFeeAccountController extends Controller {
     /** Berechnung eines Abrechnungsmonats (ohne Forderung); Fehler in Zuordnungen werden sichtbar, nicht ausgelassen. */
     public function preview(Request $request): View {
         Gate::authorize('viewAny', ClubFeeAccount::class);
-        $month = CarbonImmutable::createFromFormat('Y-m', (string) $request->query('month', Tz::today()->format('Y-m'))) ?: Tz::today();
-        $month = $month->startOfMonth();
+        $month = $this->monthInRange($request);
         $result = $this->calculator->calculateMonth($this->currentOrganization(), (int) $month->year, (int) $month->month);
         $accountIds = $result['positions']->pluck('accountId')->unique()->values();
         $memberIds = $result['positions']->pluck('memberId')->filter()->unique()->values();

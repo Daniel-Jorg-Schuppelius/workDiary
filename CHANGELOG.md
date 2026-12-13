@@ -8,6 +8,46 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/)
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-12-13
+
+### Geändert
+
+- Der Kalender sieht aus wie die übrigen Ansichten der App: Reiter für Monat,
+  Woche, Tag und Liste, Legende, Feiertage und Randtage, Anlegen im Dialog.
+  Er zeigt den Zeitraum der Kopfzeile; bei mehreren Monaten, Wochen oder Tagen
+  wählt eine zweite Reiterzeile den Abschnitt (MVP-1999).
+- Die Zeitauswahl der Kopfzeile steht auf jeder Seite, und die Daten aller
+  Seiten richten sich danach. Eigene Felder für Datum, Monat, Jahr oder
+  Stichtag entfallen; Lesezeichen mit Zeitraum gelten für Kopfzeile und Daten
+  zugleich (MVP-2000).
+- Leitstelle, Tagesplan, Lückenvorschläge, Räume, Verleihkalender,
+  Umsatzsteuer und Zusammenfassende Meldung teilen einen langen Zeitraum in
+  Reiter. Der Kalender der Leitstelle endet nicht mehr nach 14 Tagen
+  (MVP-2001).
+- Arbeitslisten zeigen Offenes immer und Erledigtes nur im Zeitraum der
+  Kopfzeile: Bankabgleich, Dienstpläne, Zeitexporte, Personenfahrten,
+  Kundenfristen, Hinweisgeberfälle, ISMS. Die Zahl einer Kachel entspricht den
+  Treffern hinter ihr (MVP-2002).
+- 25 Seiten in Verwaltung, Einkauf, Buchhaltung und Import haben jetzt
+  denselben Rahmen wie alle anderen: Werkzeugleiste oben, Inhalt darunter,
+  Anlegen im Dialog. Formulare beschriften ihre Felder einheitlich über dem
+  Feld (MVP-2003).
+- Berichte der Buchhaltung zeigen Beträge durchgehend mit Cent und
+  Tausenderpunkt, auch in den Kacheln (MVP-2004).
+- Die Hilfetexte zu Kalender, Leitstelle, Verleih, Fristen und Auswertungen
+  beschreiben den Zeitraum der Kopfzeile, in fünf Sprachen (MVP-2005).
+
+### Behoben
+
+- Der Monatskalender stauchte sich auf zwei Wochen, wenn darüber eine
+  Filterleiste stand; im Kalender der Leitstelle fehlten die letzten Tage der
+  Woche (MVP-2003).
+- Ein langer Seitenpfad lief in der Kopfzeile über das Logo, zweizeilige
+  Abzeichen liefen aus ihrem Rahmen (MVP-2003).
+- Der Kalender zeigte Termine in der Zeitzone des Browsers statt der
+  Organisation (MVP-1999).
+- Die Wochenansicht wählte sonntags nicht die laufende Woche vor (MVP-2000).
+
 ## [1.8.1] - 2026-12-12
 
 ### Geändert

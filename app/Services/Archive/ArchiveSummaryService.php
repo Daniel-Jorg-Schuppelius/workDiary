@@ -16,8 +16,8 @@ use App\Enums\Vacation\VacationStatus;
 use App\Models\Absence\Vacation;
 use App\Models\Diary\{DiaryEntry, EmergencyAssignment, OnCallShift};
 use App\Models\Platform\User;
-use App\Support\{Setting, SortableQuery, Sqid};
-use App\Support\Tz;
+use App\Support\Query\DateRange;
+use App\Support\{Setting, SortableQuery, Sqid, Tz};
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 
@@ -58,17 +58,10 @@ class ArchiveSummaryService {
         foreach ([$diaryQuery, $shiftQuery, $assignmentQuery] as $q) {
             $q->whereBetween('end_at', Tz::dayBounds($rangeFrom, $rangeTo));
         }
-        $vacationQuery->whereDate('end_date', '>=', $rangeFrom);
-        $vacationQuery->whereDate('end_date', '<=', $rangeTo);
+        $vacationQuery->whereBetween('end_date', DateRange::days($rangeFrom, $rangeTo));
 
         if ($request->filled('vtype')) {
             $vacationQuery->where('type', $request->vtype);
-        }
-        if ($request->filled('vstatus')) {
-            $vacationQuery->where('status', $request->vstatus);
-        }
-        if ($tab === 'diary' && $statusFilter !== 'all') {
-            $diaryQuery->where('status', (int) $statusFilter);
         }
 
         $counts = [
@@ -79,6 +72,14 @@ class ArchiveSummaryService {
         ];
 
         $tabKpis = $this->buildTabKpis($tab, $counts, $diaryQuery, $shiftQuery, $assignmentQuery, $vacationQuery);
+
+        // Der Statusfilter kommt nach den Kacheln: jede zählt, was ihr Klick zeigt.
+        if ($request->filled('vstatus')) {
+            $vacationQuery->where('status', $request->vstatus);
+        }
+        if ($tab === 'diary' && $statusFilter !== 'all') {
+            $diaryQuery->where('status', (int) $statusFilter);
+        }
 
         // Sortierung pro aktivem Tab.
         $sort = '';

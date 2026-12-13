@@ -17,13 +17,9 @@
 @endphp
 
 @section('content')
-<x-index-page :subtitle="__('sustainability.site.subtitle')">
+<x-index-page :subtitle="$year . ' · ' . __('sustainability.site.subtitle')">
 
     @include('sustainability._tabs')
-
-    <x-filter-bar :action="route('sustainability.sites.benchmark')" :reset="route('sustainability.sites.benchmark')">
-        <input type="number" name="year" min="2000" max="2100" value="{{ $year }}" class="input input-sm input-bordered w-28 shrink-0" aria-label="{{ __('sustainability.site.field.year') }}">
-    </x-filter-bar>
 
     <x-card padding="p-0">
         <x-table bare>

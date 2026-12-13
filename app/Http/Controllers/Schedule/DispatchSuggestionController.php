@@ -13,11 +13,11 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Schedule;
 
 use App\Enums\User\Permission;
+use App\Http\Controllers\Concerns\ResolvesGlobalDateRange;
 use App\Http\Controllers\Controller;
 use App\Models\Diary\DiaryEntry;
 use App\Models\Platform\User;
 use App\Services\Dispatch\GapFillSuggester;
-use App\Support\Tz;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\{RedirectResponse, Request};
@@ -30,6 +30,8 @@ use Illuminate\Support\Facades\{Auth, Gate};
  * landen im Auftragsverlauf.
  */
 class DispatchSuggestionController extends Controller {
+    use ResolvesGlobalDateRange;
+
     public function __construct(private readonly GapFillSuggester $suggester) {}
 
     public function index(Request $request): View {
@@ -38,19 +40,19 @@ class DispatchSuggestionController extends Controller {
         $request->merge(['user_id' => \App\Support\Sqid::decodeOrNumeric(User::class, $request->input('user_id'))]);
         $data = $request->validate([
             'user_id' => ['nullable', 'integer', new \App\Rules\ExistsInCurrentOrganization('users')],
-            'date' => ['nullable', 'date'],
         ]);
 
         $users = User::inCurrentOrganization()->orderBy('name')->get(['id', 'name']);
         $selected = isset($data['user_id'])
             ? $users->firstWhere('id', (int) $data['user_id'])
             : null;
-        $date = CarbonImmutable::parse((string) ($data['date'] ?? Tz::today()->toDateString()));
+        [$date, $days] = $this->dayInRange($request, 'date');
 
         return view('dispatch.suggestions', [
             'users' => $users,
             'selected' => $selected,
             'date' => $date,
+            'days' => $days,
             'slots' => $selected !== null ? $this->suggester->freeSlots($selected, $date) : [],
             'suggestions' => $selected !== null ? $this->suggester->suggestFor($selected, $date) : [],
         ]);

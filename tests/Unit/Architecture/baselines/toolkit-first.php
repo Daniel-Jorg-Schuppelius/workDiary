@@ -47,7 +47,6 @@ return [
         'app/Support/DecimalQty.php',
     ],
     'date-from-format' => [
-        'app/Http/Controllers/Club/ClubFeeAccountController.php',
         'app/Http/Controllers/Club/ClubFeeRunController.php',
         'app/Http/Controllers/Finance/ExchangeRateController.php',
         'app/Http/Controllers/Time/DayCloseController.php',

@@ -145,7 +145,6 @@ return [
         'all_responsible' => 'Alle Zuständigen',
         'mine' => 'Meine Fristen',
         'unassigned' => 'Ohne Zuständigkeit',
-        'month' => 'Monat der Frist',
         'status' => 'Status',
         'status_open' => 'Offen',
         'status_overdue' => 'Überfällig',

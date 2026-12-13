@@ -27,7 +27,7 @@
     $canDesign = app(\App\Services\Navigation\NavGate::class)->allows('admin.document-design.index');
 @endphp
 
-<x-page-shell>
+<x-index-page :subtitle="__('nav_hints.admin.branding.edit')">
     {{-- ── Logos (eigene Forms, deshalb außerhalb des Settings-Forms) ── --}}
     <x-card class="flex flex-col gap-2">
         <h2 class="card-title">
@@ -182,5 +182,5 @@
             <x-button type="submit" tone="primary" size="md" icon="save">{{ __('Speichern') }}</x-button>
         </div>
     </form>
-</x-page-shell>
+</x-index-page>
 @endsection

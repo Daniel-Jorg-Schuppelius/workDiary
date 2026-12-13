@@ -106,7 +106,7 @@
     // Layout-Klassen je nach fullHeight
     $wrapperClasses = $fullHeight
         ? 'flex min-h-0 flex-1 flex-col overflow-hidden rounded-box border border-base-300 bg-base-100 shadow-xs'
-        : 'flex flex-col overflow-hidden rounded-box border border-base-300 bg-base-100 shadow-xs';
+        : 'flex flex-none flex-col overflow-hidden rounded-box border border-base-300 bg-base-100 shadow-xs';
 
     $gridClasses = $fullHeight
         ? 'grid min-h-0 flex-1 overflow-auto'
@@ -183,7 +183,7 @@
                         <span class="flex min-w-0 flex-col leading-tight">
                             <span class="font-semibold {{ $dayNumberClass }}">{{ $day->day }}</span>
                             @if ($isHoliday)
-                                <span class="truncate text-[0.6rem] text-warning" title="{{ $holidayName }}">{{ $holidayName }}</span>
+                                <span class="truncate text-[0.6rem] text-error" title="{{ $holidayName }}">{{ $holidayName }}</span>
                             @endif
                         </span>
                         @if ($items->isNotEmpty())

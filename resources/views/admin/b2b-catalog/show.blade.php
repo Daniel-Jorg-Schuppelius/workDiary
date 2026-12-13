@@ -11,7 +11,16 @@
 @section('nav-title', __('b2b_catalog.title'))
 
 @section('content')
-<x-page-shell>
+<x-index-page :title="$access->label"
+              :badge="$access->isActive() ? __('b2b_catalog.status.active') : __('b2b_catalog.status.revoked')"
+              :badge-tone="$access->isActive() ? 'success' : 'ghost'">
+    @if ($access->isActive())
+        <x-slot:actions>
+            <x-icon-btn icon="download" tone="ghost" size="sm"
+                        :href="route('b2b-catalog.datanorm', $access)" show-label>{{ __('b2b_catalog.action.datanorm') }}</x-icon-btn>
+        </x-slot:actions>
+    @endif
+
     <div class="space-y-4">
         <x-validation-errors first />
 
@@ -23,17 +32,6 @@
                 <code class="block rounded bg-base-200 px-3 py-2 text-sm select-all">{{ $issuedSecret }}</code>
             </div>
         @endif
-
-        <x-page-toolbar :title="$access->label"
-                        :badge="$access->isActive() ? __('b2b_catalog.status.active') : __('b2b_catalog.status.revoked')"
-                        :badge-tone="$access->isActive() ? 'success' : 'ghost'">
-            @if ($access->isActive())
-                <x-slot:actions>
-                    <x-icon-btn icon="download" tone="ghost" size="sm"
-                                :href="route('b2b-catalog.datanorm', $access)" show-label>{{ __('b2b_catalog.action.datanorm') }}</x-icon-btn>
-                </x-slot:actions>
-            @endif
-        </x-page-toolbar>
 
         <x-card>
             <div class="mb-3 space-y-1 text-sm">
@@ -109,5 +107,5 @@
             </x-table>
         </x-card>
     </div>
-</x-page-shell>
+</x-index-page>
 @endsection

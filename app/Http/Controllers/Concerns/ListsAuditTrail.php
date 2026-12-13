@@ -15,7 +15,6 @@ namespace App\Http\Controllers\Concerns;
 use App\Models\Audit\AuditLog;
 use App\Models\Platform\{User, UserGroup};
 use App\Support\{MorphMap, SortableQuery, Tz};
-use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -27,6 +26,8 @@ use Symfony\Component\HttpFoundation\Response;
  * Rechteänderungen MVP-1302).
  */
 trait ListsAuditTrail {
+    use ResolvesGlobalDateRange;
+
     /**
      * @param  list<string>  $prefixes
      */
@@ -37,8 +38,6 @@ trait ListsAuditTrail {
         abort_if($organization === null, Response::HTTP_NOT_FOUND);
 
         $filters = [
-            'from' => (string) $request->query('from', ''),
-            'to' => (string) $request->query('to', ''),
             'event' => (string) $request->query('event', ''),
             'actor' => (string) $request->query('actor', ''),
         ];
@@ -54,13 +53,7 @@ trait ListsAuditTrail {
                 });
         };
 
-        $query = AuditLog::query()->where($scope);
-        if (($from = $this->trailDate($filters['from'])) !== null) {
-            $query->where('created_at', '>=', Tz::dayBounds($from, $from)[0]);
-        }
-        if (($to = $this->trailDate($filters['to'])) !== null) {
-            $query->where('created_at', '<=', Tz::dayBounds($to, $to)[1]);
-        }
+        $query = AuditLog::query()->where($scope)->whereBetween('created_at', Tz::dayBounds(...$this->globalDateRangeBounds()));
         if ($filters['event'] !== '' && array_any($prefixes, fn (string $p): bool => str_starts_with($filters['event'], $p))) {
             $query->where('event', $filters['event']);
         }
@@ -89,16 +82,5 @@ trait ListsAuditTrail {
             'title' => $title,
             'subtitle' => $subtitle,
         ]);
-    }
-
-    private function trailDate(string $value): ?CarbonImmutable {
-        if ($value === '') {
-            return null;
-        }
-        try {
-            return CarbonImmutable::parse($value);
-        } catch (\Throwable) {
-            return null;
-        }
     }
 }

@@ -56,11 +56,6 @@ return [
     ],
 
     'action' => [
-        'prev_day' => 'Día anterior',
-        'next_day' => 'Día siguiente',
-        'today' => 'Hoy',
-        'pick_date' => 'Elegir fecha',
-        'show_day' => 'Mostrar día',
         'clock_in' => 'Fichar ahora',
         'clock_out' => 'Fichar salida ahora',
         'book_time' => 'Registrar tiempo',
@@ -174,7 +169,6 @@ return [
         'absent' => 'ausente',
         'unaccounted' => 'Sin fichaje',
         'open_days' => 'Cierres diarios pendientes',
-        'apply' => 'Aplicar periodo',
         'no_open_days' => 'Todos los días del periodo están cerrados.',
         'day' => 'Día',
         'person' => 'Persona',

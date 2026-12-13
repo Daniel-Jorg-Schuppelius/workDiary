@@ -28,8 +28,8 @@ the customer's **scope of services**.
 - **Year view:** rows are customers with an annual service, columns are the
   services (e.g. annual accounts, income tax). Choose the columns via
   **Services** in the filter bar; under **Saved filters** you keep the
-  selection as a view. “Previous year” and “current year” move along in saved
-  views.
+  selection as a view. The year shown is the one in which the period in the header
+  starts.
 - **Period view:** rows are customer × service per month, quarter or
   half-year, columns are the twelve months. A quarter spans three months, a
   half-year six. In front of them you see the traits of the customer deadline

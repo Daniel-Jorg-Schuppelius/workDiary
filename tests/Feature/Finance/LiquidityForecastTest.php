@@ -354,7 +354,7 @@ class LiquidityForecastTest extends TestCase {
         $this->actingAs($this->admin)->get(route('reports.accounting.liquidity-forecast', ['scenario' => $scenario->sqid]))
             ->assertOk()
             ->assertSeeText('Umsatzrückgang')
-            ->assertSee('700.00');
+            ->assertSee('700,00');
 
         $member = User::factory()->create(['organization_id' => $this->org->id]);
         $this->actingAs($member)->get(route('reports.accounting.liquidity-scenarios.index'))->assertForbidden();

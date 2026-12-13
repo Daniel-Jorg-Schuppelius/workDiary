@@ -13,7 +13,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Platform;
 
 use App\Enums\Platform\TenantPlanRequestStatus;
-use App\Http\Controllers\Concerns\RequiresPlatformOperator;
+use App\Http\Controllers\Concerns\{RequiresPlatformOperator, ResolvesGlobalDateRange};
 use App\Http\Controllers\Controller;
 use App\Models\Platform\Organization;
 use App\Models\Platform\{TenantPlanRequest, TenantUsageSnapshot};
@@ -21,7 +21,6 @@ use App\Services\Licensing\ModuleStatusResolver;
 use App\Services\Metrics\OperationsMetricsService;
 use App\Services\Platform\TenantBillingService;
 use App\Support\{CsvExport, Sqid};
-use Carbon\CarbonImmutable;
 use Illuminate\Http\{RedirectResponse, Request, Response};
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -31,6 +30,7 @@ use Illuminate\View\View;
  */
 class TenantUsageController extends Controller {
     use RequiresPlatformOperator;
+    use ResolvesGlobalDateRange;
 
     public function index(OperationsMetricsService $metrics, ModuleStatusResolver $modules): View {
         $this->assertPlatformOperator();
@@ -57,21 +57,20 @@ class TenantUsageController extends Controller {
     /** Nutzungsabrechnung eines Monats (MVP-956), auch als CSV. */
     public function billing(Request $request, TenantBillingService $billing): View|Response {
         $this->assertPlatformOperator();
-        $months = $billing->months();
-        $month = $request->filled('month') && in_array($request->string('month')->toString(), $months, true) ? $request->string('month')->toString() : ($months[0] ?? null);
-        $snapshots = $month !== null ? $billing->forMonth(CarbonImmutable::parse($month . '-01')) : collect();
-        if ($month !== null && $request->query('export') === 'csv') {
+        $month = $this->monthInRange($request);
+        $snapshots = $billing->forMonth($month);
+        if ($request->query('export') === 'csv') {
             $rows = $snapshots->map(static fn (TenantUsageSnapshot $s): array => [
                 (string) ($s->organization->name ?? $s->organization_id), $s->plan, implode(' ', $s->addons ?? []), $s->users, $s->active_users ?? '', $s->storage_bytes, $s->modules, (string) $s->amount, $s->currency,
             ])->all();
 
             return response(CsvExport::toString(['Organisation', 'Tarif', 'Addons', 'Nutzer', 'AktiveNutzer', 'SpeicherBytes', 'Module', 'Betrag', 'Waehrung'], $rows), 200, [
                 'Content-Type' => 'text/csv; charset=UTF-8',
-                'Content-Disposition' => 'attachment; filename="nutzungsabrechnung_' . $month . '.csv"',
+                'Content-Disposition' => 'attachment; filename="nutzungsabrechnung_' . $month->format('Y-m') . '.csv"',
             ]);
         }
 
-        return view('admin.organizations.billing', ['snapshots' => $snapshots, 'months' => $months, 'month' => $month]);
+        return view('admin.organizations.billing', ['snapshots' => $snapshots, 'month' => $month]);
     }
 
     /** Tarifanfrage schließen (MVP-957); die Lizenz stellt der Betreiber über die Lizenzseite aus. */

@@ -134,7 +134,7 @@ final class ResaleOverview {
         $unmapped = array_values(array_filter($imports, static fn(array $i): bool => ! $i['retired'] && ! in_array($i['provider']->value, $mapped, true)));
         $this->task($tasks, 'anbieter', 'purchase_suppliers', 'warning', 'local_shipping', count($unmapped), $unmapped === [] ? null : (string) __('resale.overview.task.purchase_suppliers_detail', ['providers' => implode(', ', array_map(static fn(array $i): string => $i['provider']->label(), $unmapped))]), route('finance.resale.purchases.suppliers.create'), dialog: true, manage: true);
         $this->task($tasks, 'anbieter', 'provider_prices', 'warning', 'price_change', $counters['provider_prices'], (string) __('resale.overview.task.provider_prices_detail'), route('finance.resale.prices'));
-        $this->task($tasks, 'anbieter', 'renewals', 'neutral', 'autorenew', $counters['renewals'], (string) __('resale.overview.task.renewals_detail', ['days' => self::RENEWAL_DAYS]), route('finance.resale.report.renewals'));
+        $this->task($tasks, 'anbieter', 'renewals', 'neutral', 'autorenew', $counters['renewals'], (string) __('resale.overview.task.renewals_detail', ['days' => self::RENEWAL_DAYS]), route('finance.resale.report.renewals', ['from' => $reference->toDateString(), 'to' => $reference->addDays(self::RENEWAL_DAYS)->toDateString()]));
 
         return [
             'summary' => [

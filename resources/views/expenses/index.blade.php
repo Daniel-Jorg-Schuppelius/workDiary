@@ -16,7 +16,7 @@
     <x-index-page overflow="clip" :subtitle="__('Belege & Auslagen erfassen, prüfen und freigeben.')">
         <x-slot:actions>
             <x-icon-btn icon="download" tone="ghost" size="sm"
-                        :href="route('expenses.export', ['status' => $statusFilter])"
+                        :href="route('expenses.export', ['status' => $statusFilter, ...\App\Services\UI\DateRangeContext::addressParameters(request())])"
                         show-label>{{ __('CSV-Export') }}</x-icon-btn>
             {{-- Feature 088 P3: Beleg-Scan (PDF oder Foto) → Entwurfs-Auslage mit
                  Vorschlagswerten; der Mensch prüft im Formular. --}}

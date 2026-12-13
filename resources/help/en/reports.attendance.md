@@ -77,9 +77,8 @@ in several views that you switch between using the tabs at the top of the
 page: **Attendance**, **Team**, **Organization**, **Shifts**, **Projects**, **Project per person** and
 **Sites**. You only see the tabs you are authorised for.
 
-The period is not taken from the header here: set it in the filter bar with
-**From** and **To**. Without a selection the current month applies; the period
-is kept when you switch tabs. These pages offer no export.
+The period selected in the header applies, also when you switch tabs. These
+pages offer no export.
 
 ### Attendance tab
 

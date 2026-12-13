@@ -7,17 +7,13 @@
   License Uri  : https://www.gnu.org/licenses/agpl-3.0.html
 
   Importseite einer Zeiterfassung (CSV, API, Rückübertragung). Parameter:
-  $routePrefix (…import-csv, …import-api, …export-api), $texts (title,
+  $routePrefix (…import-csv, …import-api, …export-api), $texts (
   subtitle, csv_hint, api_title, api_hint, api_missing, export_title,
   export_hint, export_confirm, export_action, optional webhook_title und
   webhook_hint), optional $webhookUrl, dazu vom Controller $apiConfigured,
   $exportEnabled, $inboxOpenCount.
 --}}
-<x-page-shell>
-    <x-page-toolbar>
-        <x-slot:title>{{ $texts['title'] }}</x-slot:title>
-        <x-slot:subtitle>{{ $texts['subtitle'] }}</x-slot:subtitle>
-    </x-page-toolbar>
+<x-index-page :subtitle="$texts['subtitle']">
 
     <x-validation-errors first />
 
@@ -82,4 +78,4 @@
             <x-icon-btn icon="inbox" tone="outline" size="sm" :href="route('admin.integration.inbox')" show-label>{{ __('Zur Inbox') }}</x-icon-btn>
         </div>
     </x-card>
-</x-page-shell>
+</x-index-page>

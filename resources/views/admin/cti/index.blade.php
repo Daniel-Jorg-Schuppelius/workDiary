@@ -11,11 +11,9 @@
 @section('nav-title', __('cti.title'))
 
 @section('content')
-<x-page-shell>
+<x-index-page :subtitle="__('cti.intro')">
     <div class="space-y-4">
         <x-validation-errors first />
-
-        <x-page-toolbar :subtitle="__('cti.intro')" />
 
         {{-- Einmalige Webhook-URL nach Ausstellung --}}
         @if ($issuedUrl)
@@ -138,5 +136,5 @@
             @endif
         </x-card>
     </div>
-</x-page-shell>
+</x-index-page>
 @endsection

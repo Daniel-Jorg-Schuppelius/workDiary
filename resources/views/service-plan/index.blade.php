@@ -7,7 +7,7 @@
   License Uri  : https://www.gnu.org/licenses/agpl-3.0.html
 --}}
 
-{{-- Leistungsplan, Jahressicht (Feature 199, MVP-1638): Kunden × Leistungen eines Jahres. Variablen: $result, $rows (Paginator), $filters, $linkParams, $years, $members, $customerGroups, $viewAll, $canManage. --}}
+{{-- Leistungsplan, Jahressicht (Feature 199, MVP-1638): Kunden × Leistungen eines Jahres. Variablen: $result, $rows (Paginator), $filters, $linkParams, $members, $customerGroups, $viewAll, $canManage. --}}
 
 @extends('layouts.app')
 

@@ -17,7 +17,6 @@
 @include('plugins._time_import', [
     'routePrefix' => 'admin.clockify',
     'texts' => [
-        'title' => __('Clockify-Import'),
         'subtitle' => __('Zeiteinträge aus einem Clockify-Detailed-Report übernehmen.'),
         'csv_hint' => __('Clockify → Reports → Detailed → Export → CSV. Clients/Projekte werden über Namen bzw. gemerkte Zuordnungen gematcht; nicht Zuordenbares landet in der Zuordnungs-Inbox. Für Free-Konten (30 API-Requests/h) ist CSV der empfohlene Weg.'),
         'api_title' => __('Direkt aus der Clockify-API importieren'),

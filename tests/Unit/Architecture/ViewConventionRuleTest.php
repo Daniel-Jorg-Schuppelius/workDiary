@@ -62,7 +62,7 @@ class ViewConventionRuleTest extends TestCase {
     /** @var array<string, string> V1 */
     private const array DATE_RANGE_ALLOW = [
         'resources/views/whistleblowing/public/portal.blade.php' => 'Öffentliches Portal-Layout ohne App-Komponenten (bewusst).',
-        'resources/views/rental/calendar.blade.php' => 'Welle 4 (I6): starts_at/ends_at (datetime-local).',
+        'resources/views/rental/_window_dialog.blade.php' => 'starts_at/ends_at (datetime-local).',
     ];
 
     /** @var array<string, string> V2 */

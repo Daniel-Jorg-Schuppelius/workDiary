@@ -19,7 +19,9 @@ related:
     - work.overview
 ---
 
-The calendar shows your appointments in a monthly view. On-call shifts,
+The calendar shows your appointments in the period selected in the header. The
+tabs switch between **Month**, **Week**, **Day** and **List**; if the period covers
+several months, weeks or days, a second row of tabs selects the section. On-call shifts,
 emergency duties and work log entries that have a scheduled time are
 merged together. For work log entries, opening one takes you straight to
 its detail view.

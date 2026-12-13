@@ -23,8 +23,10 @@ related:
 ---
 
 La **Centrale operativa** mostra a colpo d'occhio gli ordini aperti e
-pianificati di un periodo — come **Bacheca** (colonne) oppure come
-**Mappa**. È una semplice panoramica: tutte le modifiche continuano a essere
+pianificati di un periodo — come **Bacheca** (colonne), come
+**Mappa** oppure come **Calendario** per collaboratore e giorno. Le schede cambiano
+vista; vale il periodo dell’intestazione, con una scheda per settimana nel
+calendario. È una semplice panoramica: tutte le modifiche continuano a essere
 eseguite nel rispettivo ordine.
 
 ## Bacheca

@@ -72,8 +72,6 @@
                     <option value="{{ $source }}" @selected($filters['source'] === $source)>{{ __('resale.purchase.source.' . $source) }}</option>
                 @endforeach
             </select>
-            <x-date-range class="w-72 shrink-0" :label="false" from-name="from" to-name="to" from-id="purchases-from" to-id="purchases-to"
-                          :from="$filters['from']" :to="$filters['to']" />
             <x-filter-toggle name="unmatched" :label="__('resale.purchase.unmatched.filter') . ($unmatchedCount > 0 ? ' (' . $unmatchedCount . ')' : '')" :checked="$filters['unmatched']" tone="warning" />
         </x-filter-bar>
 

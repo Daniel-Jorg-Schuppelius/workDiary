@@ -22,7 +22,6 @@ return [
         'field' => [
             'site' => 'Site',
             'code' => 'Code',
-            'year' => 'Year',
             'area_m2' => 'Area (m²)',
             'headcount' => 'Employees',
             'co2e_t' => 'CO₂e (t)',

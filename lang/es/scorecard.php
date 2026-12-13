@@ -15,7 +15,6 @@
 return [
     'title' => 'Scorecards de proveedores',
     'overview_subtitle' => 'Clasificación por puntuación global de compras, almacén, reclamaciones e ISMS (definición v:version).',
-    'apply' => 'Mostrar',
     'weights' => [
         'action' => 'Ponderaciones',
         'title' => 'Ponderación de la puntuación global',

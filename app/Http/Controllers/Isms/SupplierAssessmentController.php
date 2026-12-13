@@ -43,6 +43,8 @@ class SupplierAssessmentController extends Controller {
             'criticality' => (string) $request->query('criticality', 'all'),
             'risk' => (string) $request->query('risk', 'all'),
             'sort' => SortableQuery::resolve($request, ['criticality', 'review', 'risk'], 'criticality')[0],
+            // Kachelfilter: Überprüfung überfällig.
+            'show' => $request->query('show') === 'overdue' ? 'overdue' : '',
         ];
 
         $query = IsmsSupplierAssessment::query()->with(['owner', 'supplier', 'scope', 'processingAgreement']);
@@ -57,13 +59,17 @@ class SupplierAssessmentController extends Controller {
             $query->where('risk_rating', $filters['risk']);
         }
 
+        if ($filters['show'] === 'overdue') {
+            $query->reviewOverdue();
+        }
+
         match ($filters['sort']) {
             'review' => $query->orderByRaw('next_review_on is null')->orderBy('next_review_on'),
             'risk' => $query->orderByRaw('case risk_rating when ? then 0 when ? then 1 when ? then 2 when ? then 3 else 4 end', ['critical', 'high', 'medium', 'low'])->orderByDesc('assessment_no'),
             default => $query->orderByRaw('case criticality when ? then 0 when ? then 1 when ? then 2 when ? then 3 else 4 end', ['critical', 'high', 'medium', 'low'])->orderByDesc('assessment_no'),
         };
 
-        $hasActiveFilters = $filters['status'] !== 'all'
+        $hasActiveFilters = $filters['show'] !== '' || $filters['status'] !== 'all'
             || $filters['criticality'] !== 'all'
             || $filters['risk'] !== 'all'
             || $filters['sort'] !== 'criticality';

@@ -14,7 +14,7 @@ namespace App\Http\Controllers\Finance;
 
 use App\Enums\Finance\{FilingObligationStatus, VatFilingInterval};
 use App\Enums\User\Permission;
-use App\Http\Controllers\Concerns\ResolvesCurrentOrganization;
+use App\Http\Controllers\Concerns\{ResolvesCurrentOrganization, ResolvesGlobalDateRange};
 use App\Http\Controllers\Controller;
 use App\Models\Accounting\AccountingFilingObligation;
 use App\Services\Accounting\Filing\FilingObligationService;
@@ -35,6 +35,7 @@ use Illuminate\View\View;
  */
 class FilingObligationController extends Controller {
     use ResolvesCurrentOrganization;
+    use ResolvesGlobalDateRange;
 
     public function __construct(
         private readonly FilingObligationService $obligations,
@@ -45,10 +46,12 @@ class FilingObligationController extends Controller {
         abort_unless(Gate::allows(Permission::AccountingLedgerView->value), 403);
         $organization = $this->currentOrganizationOrAbort();
 
-        $year = (int) $request->query('year', (string) Tz::today()->year);
+        $year = $this->yearInRange($request);
         // Beim Aufruf abgleichen: Termine folgen dem Profil, nicht einem
-        // eingefrorenen Kalender.
-        if (Gate::allows(Permission::AccountingLedgerPost->value)) {
+        // eingefrorenen Kalender. Nur die Jahre um heute — das Blättern in alte
+        // Zeiträume legte sonst überfällige Termine an.
+        $current = Tz::today()->year;
+        if ($year >= $current - 3 && $year <= $current + 1 && Gate::allows(Permission::AccountingLedgerPost->value)) {
             $this->obligations->syncYear($organization, $year);
         }
 
@@ -56,7 +59,6 @@ class FilingObligationController extends Controller {
 
         return view('finance.accounting.filings', [
             'year' => $year,
-            'years' => range(Tz::today()->year + 1, Tz::today()->year - 3),
             'obligations' => $this->obligations->inRange($organization, $from, $from->endOfYear()->addMonths(8)),
             'overdue' => $this->obligations->overdue($organization),
             'interval' => $this->profile->at($organization),

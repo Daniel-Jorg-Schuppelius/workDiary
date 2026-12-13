@@ -34,7 +34,7 @@
         @php
             $tabActive = $item['active']
                 ?? (isset($item['routeIs']) && request()->routeIs(...(array) $item['routeIs']));
-            $tabHref = $item['href'] ?? route($item['route'], $item['params'] ?? []);
+            $tabHref = \App\Services\UI\DateRangeContext::keep($item['href'] ?? route($item['route'], $item['params'] ?? []));
         @endphp
         <a role="tab" href="{{ $tabHref }}"
            @class(['tab gap-1', 'tab-active' => $tabActive])

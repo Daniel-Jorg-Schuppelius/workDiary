@@ -74,7 +74,7 @@
                 @foreach ($users as $u)
                     @php
                         $isSelf = (int) $u->id === $selfId;
-                        $href = route('flex.index', $isSelf ? [] : ['user' => $u->sqid]);
+                        $href = \App\Services\UI\DateRangeContext::keep(route('flex.index', $isSelf ? [] : ['user' => $u->sqid]));
                         $isActive = (int) $user->id === (int) $u->id;
                     @endphp
                     <option value="{{ $href }}" {{ $isActive ? 'selected' : '' }}>
@@ -111,7 +111,7 @@
                     }
                 @endphp
                 <a role="tab"
-                   href="{{ route('flex.index', $params) }}"
+                   href="{{ \App\Services\UI\DateRangeContext::keep(route('flex.index', $params)) }}"
                    class="tab whitespace-nowrap gap-1.5 {{ $m['key'] === $activeKey ? 'tab-active' : '' }}">
                     <span class="font-semibold">{{ $m['shortLabel'] }}</span>
                 </a>

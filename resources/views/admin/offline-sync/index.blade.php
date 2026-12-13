@@ -24,10 +24,6 @@
 @section('content')
 <x-index-page overflow="clip" :subtitle="__('Jede Zeile ein Offline-Befehl der Geräte-Outbox mit seinem Ergebnis. Abgewiesene und Konflikt-Befehle sind nicht im Bestand gelandet — dort muss jemand nachfassen.')">
     <x-filter-bar :action="route('admin.offline-sync.index')" :reset="route('admin.offline-sync.index')">
-        <x-date-range class="w-80 shrink-0" :label="false"
-                      from-name="from" to-name="to"
-                      :from="$filters['from'] ?? ''" :to="$filters['to'] ?? ''"
-                      :from-label="__('von')" :to-label="__('bis')" />
         <select name="status" class="select select-sm select-bordered w-56 shrink-0" aria-label="{{ __('Ergebnis') }}">
             <option value="">{{ __('Alle Ergebnisse') }}</option>
             @foreach (SyncCommandStatus::cases() as $status)

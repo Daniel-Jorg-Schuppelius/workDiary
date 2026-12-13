@@ -27,13 +27,6 @@
     </x-slot:actions>
 
     <x-filter-bar :action="route('club.events.index')" :reset="route('club.events.index')">
-        <x-filter-field :label="__('club.events.field.period')" for="flt-period">
-            <select id="flt-period" name="period" class="select select-sm select-bordered w-48 shrink-0" data-autosubmit>
-                <option value="upcoming" @selected($filters['period'] === 'upcoming')>{{ __('club.events.filter.period_upcoming') }}</option>
-                <option value="range" @selected($filters['period'] === 'range')>{{ __('club.events.filter.period_range') }}</option>
-                <option value="past" @selected($filters['period'] === 'past')>{{ __('club.events.filter.period_past') }}</option>
-            </select>
-        </x-filter-field>
         <x-filter-field :label="__('club.events.field.kind')" for="flt-kind">
             <select id="flt-kind" name="kind" class="select select-sm select-bordered w-40 shrink-0" data-autosubmit>
                 <option value="">{{ __('club.events.filter.all_kinds') }}</option>

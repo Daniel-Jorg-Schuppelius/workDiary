@@ -869,8 +869,6 @@ return [
         ],
         'fixed_asset_schedule' => [
             'subtitle' => 'Exercice :year (:from – :to)',
-            'year' => 'Exercice',
-            'show' => 'Afficher',
             'hint' => 'Issu du plan d’amortissement : les valeurs s’appliquent même si l’amortissement de l’année n’est pas encore comptabilisé. Une cession clôt le plan l’année de la cession.',
             'cost_start' => 'Coût début',
             'additions' => 'Entrées',

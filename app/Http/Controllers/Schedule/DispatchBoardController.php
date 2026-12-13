@@ -16,6 +16,7 @@ use App\Http\Controllers\Concerns\{ResolvesCurrentOrganization, ResolvesGlobalDa
 use App\Http\Controllers\Controller;
 use App\Models\Customer\Customer;
 use App\Models\Platform\User;
+use App\Services\Calendar\CalendarPeriods;
 use App\Services\Compliance\DrivingTimeBudget;
 use App\Services\Dispatch\DispatchBoardService;
 use App\Support\{OrganizationContext, Sqid};
@@ -104,7 +105,7 @@ class DispatchBoardController extends Controller {
     /**
      * Kalender-/Tagesansicht (Rang 52): Zeilen = Mitarbeitende, Zellen =
      * geplante Aufträge mit Dispositions-Tone + SLA-Risiko-Marker; Klick
-     * öffnet den Auftrag. Fenster wird auf 14 Tage gekappt (Lesbarkeit).
+     * öffnet den Auftrag. Je Kalenderwoche des Zeitraums ein Reiter.
      */
     public function calendar(Request $request): View {
         $this->authorizeView();
@@ -114,11 +115,9 @@ class DispatchBoardController extends Controller {
         $target = $this->resolveTargetUser($request, $auth);
         [$from, $to] = $this->resolveRange($request);
 
-        $capped = false;
-        if ($from->diffInDays($to) > 13) {
-            $to = $from->addDays(13);
-            $capped = true;
-        }
+        $periods = CalendarPeriods::split(CalendarPeriods::VIEW_WEEK, $from, $to, (string) $request->query('period', ''));
+        $from = CarbonImmutable::parse($periods['active']['start'])->max($from);
+        $to = CarbonImmutable::parse($periods['active']['end'])->subDay()->endOfDay()->min($to);
 
         $entries = $this->board->entries($from, $to, $target?->id);
         $items = $this->board->items($entries);
@@ -127,7 +126,7 @@ class DispatchBoardController extends Controller {
         return view('dispatch.calendar', [
             'from' => $from,
             'to' => $to,
-            'capped' => $capped,
+            'periods' => $periods,
             'days' => $matrix['days'],
             'rows' => $matrix['rows'],
             'targetUser' => $target,

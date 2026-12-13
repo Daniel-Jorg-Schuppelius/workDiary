@@ -32,9 +32,6 @@
                     <option value="{{ $u->sqid }}" @selected($filters['user'] === $u->id)>{{ $u->name }}</option>
                 @endforeach
             </select>
-            <input type="number" name="year" min="2000" max="2999" value="{{ $filters['year'] }}"
-                   class="input input-sm input-bordered w-24 shrink-0" placeholder="{{ __('Jahr') }}"
-                   aria-label="{{ __('Jahr') }}" />
         </x-filter-bar>
 
         @if ($closures->isEmpty())

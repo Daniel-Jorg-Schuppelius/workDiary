@@ -22,8 +22,9 @@ related:
 ---
 
 The absence calendar shows all approved absence periods of a year as bars on
-a yearly axis — overlaps within a department are visible at a glance. Use
-the filters to pick the **Year** and, if you see all people, a **Team**.
+a yearly axis — overlaps within a department are visible at a glance. It
+shows the year in which the period in the header starts. If you see all people,
+pick a **Team** with the filter.
 
 Without a further right you only see your own row. Administrators and people
 with the right **See all vacation requests** see all people of the

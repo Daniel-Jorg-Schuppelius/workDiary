@@ -278,8 +278,8 @@
 .kp-fill {
     display: flex;
     flex-direction: column;
-    height: calc(100vh - var(--app-header-h) - var(--app-footer-h));
-    height: calc(100dvh - var(--app-header-h) - var(--app-footer-h));
+    height: calc(100vh - var(--app-header-h) - var(--app-banner-h) - var(--app-footer-h));
+    height: calc(100dvh - var(--app-header-h) - var(--app-banner-h) - var(--app-footer-h));
     overflow: clip;
 }
 

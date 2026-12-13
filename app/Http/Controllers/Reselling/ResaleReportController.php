@@ -54,7 +54,7 @@ class ResaleReportController extends Controller {
     /** Margenbericht je Produkt und je Rechnungsempfänger — fällige Perioden mit Beginn im Zeitraum. */
     public function index(Request $request, ResaleMarginReport $margins): View {
         $today = ResalePeriod::today();
-        [$from, $to] = $this->marginRange($request, $margins, $today);
+        [$from, $to] = $this->resolveRange($request);
         $report = $margins->build($from, $to);
 
         return view('finance.resale.report', [
@@ -69,7 +69,7 @@ class ResaleReportController extends Controller {
     /** Margenbericht als CSV, XLSX oder PDF (Report-Pipeline 002, ohne Diagramme). */
     public function marginExport(Request $request, string $format, ResaleMarginReport $margins): Response {
         $today = ResalePeriod::today();
-        [$from, $to] = $this->marginRange($request, $margins, $today);
+        [$from, $to] = $this->resolveRange($request);
         $report = $margins->build($from, $to);
         $filename = (string) __('resale.margin.file') . '-' . $from->toDateString() . '_' . $to->toDateString();
         if ($format === 'pdf') {
@@ -88,7 +88,7 @@ class ResaleReportController extends Controller {
     /** Verlängerungen: Abos, die sich im Zeitraum verlängern oder enden (Kacheln 30/60/90 Tage). */
     public function renewals(Request $request, ResaleRenewalReport $renewals): View {
         $today = ResalePeriod::today();
-        [$from, $to] = $this->renewalRange($request, $today);
+        [$from, $to] = $this->resolveRange($request);
         $result = $renewals->build($from, $to, $today);
 
         return view('finance.resale.report', [
@@ -103,7 +103,7 @@ class ResaleReportController extends Controller {
 
     public function renewalsExport(Request $request, string $format, ResaleRenewalReport $renewals): Response {
         $today = ResalePeriod::today();
-        [$from, $to] = $this->renewalRange($request, $today);
+        [$from, $to] = $this->resolveRange($request);
         $export = $renewals->exportRows($renewals->build($from, $to, $today)['rows']);
 
         return $this->tabular($request, 'resale.renewals', ['from' => $from->toDateString(), 'to' => $to->toDateString()], $format, (string) __('resale.renewals.file') . '-' . $from->toDateString() . '_' . $to->toDateString(), $export['header'], $export['rows']);
@@ -485,25 +485,6 @@ class ResaleReportController extends Controller {
         }
 
         return [$header, $rows, (string) __('resale.export_files.proposal') . '-' . $today->format('Y-m-d')];
-    }
-
-    /**
-     * Zeitraum des Margenberichts: Periodenbeginn von … bis; Vorgabe = alles
-     * bis heute (frühester Periodenbeginn der Organisation).
-     *
-     * @return array{0: CarbonImmutable, 1: CarbonImmutable}
-     */
-    private function marginRange(Request $request, ResaleMarginReport $margins, CarbonImmutable $today): array {
-        return $this->resolveRangeWithDefault($request, static fn(): array => [$margins->earliestStart($today->startOfYear()), $today]);
-    }
-
-    /**
-     * Zeitraum des Verlängerungsberichts: Vorgabe heute bis heute + 90 Tage.
-     *
-     * @return array{0: CarbonImmutable, 1: CarbonImmutable}
-     */
-    private function renewalRange(Request $request, CarbonImmutable $today): array {
-        return $this->resolveRangeWithDefault($request, static fn(): array => [$today, $today->addDays(max(ResaleRenewalReport::BUCKETS))]);
     }
 
     private function unbilledDays(Request $request): int {

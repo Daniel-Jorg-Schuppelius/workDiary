@@ -17,7 +17,6 @@ use App\Http\Controllers\Concerns\ResolvesGlobalDateRange;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Reporting\Concerns\WritesReportCsv;
 use App\Services\Sales\LeadReport;
-use App\Support\Tz;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
@@ -31,10 +30,7 @@ final class LeadReportController extends Controller {
     public function index(Request $request, LeadReport $report): View|Response {
         Gate::authorize(Permission::CustomerViewAny->value);
 
-        [$from, $to] = $this->resolveRangeWithDefault($request, static fn (): array => [
-            Tz::today()->subMonths(12)->startOfMonth(),
-            Tz::today()->endOfDay(),
-        ]);
+        [$from, $to] = $this->resolveRange($request);
         $data = $report->build((int) $this->currentOrganization()->id, $from, $to);
 
         if (in_array($request->string('export')->toString(), ['csv', 'xlsx'], true)) {

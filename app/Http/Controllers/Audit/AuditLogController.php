@@ -13,29 +13,17 @@ namespace App\Http\Controllers\Audit;
 use App\Http\Controllers\Concerns\ResolvesGlobalDateRange;
 use App\Http\Controllers\Controller;
 use App\Models\Audit\AuditLog;
-use App\Services\UI\DateRangeContext;
 use App\Support\{LookupCache, SortableQuery, Tz};
 use App\Support\MorphMap;
-use Illuminate\Http\{RedirectResponse, Request};
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
 class AuditLogController extends Controller {
     use ResolvesGlobalDateRange;
 
-    public function index(Request $request): View|RedirectResponse {
+    public function index(Request $request): View {
         Gate::authorize('viewAny', AuditLog::class);
-
-        // Backward-Compat: ?from=&to= einmalig in den globalen Context.
-        if ($request->filled('from') || $request->filled('to')) {
-            app(DateRangeContext::class)->set(
-                DateRangeContext::PRESET_CUSTOM,
-                (string) $request->query('from', ''),
-                (string) $request->query('to', ''),
-            );
-
-            return redirect()->route('audit.index', $request->except(['from', 'to']));
-        }
 
         // 'auditable' nie eager laden: auditable_type enthält auch Nicht-Model-
         // Klassen (Report-Exporte via WritesReportCsv), die MorphTo beim

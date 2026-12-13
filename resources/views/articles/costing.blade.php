@@ -34,11 +34,6 @@
 
     @include('articles._tabs', ['article' => $article])
 
-    <x-filter-bar :action="route('articles.costing', $article)" :reset="route('articles.costing', $article)">
-        <x-date-range class="w-80 shrink-0" :label="false" from-name="from" to-name="to"
-                      from-id="costing-from" to-id="costing-to" :from="$from->toDateString()" :to="$to->toDateString()" />
-    </x-filter-bar>
-
     <div class="grid gap-3 grid-cols-2 sm:grid-cols-3 xl:grid-cols-6">
         <x-kpi-tile :label="__('article.costing.kpi.orders')" :value="$result['order_count']" tone="primary" href="#costing-orders" />
         <x-kpi-tile :label="__('article.costing.kpi.unit_cost_avg')" :value="$eur($result['unit_cost_avg'], 4)" tone="info"

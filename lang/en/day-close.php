@@ -56,11 +56,6 @@ return [
     ],
 
     'action' => [
-        'prev_day' => 'Previous day',
-        'next_day' => 'Next day',
-        'today' => 'Today',
-        'pick_date' => 'Pick a date',
-        'show_day' => 'Show day',
         'clock_in' => 'Clock in now',
         'clock_out' => 'Clock out now',
         'book_time' => 'Book time',
@@ -174,7 +169,6 @@ return [
         'absent' => 'absent',
         'unaccounted' => 'Not clocked in',
         'open_days' => 'Open day closings',
-        'apply' => 'Apply period',
         'no_open_days' => 'All days in the period are closed.',
         'day' => 'Day',
         'person' => 'Person',

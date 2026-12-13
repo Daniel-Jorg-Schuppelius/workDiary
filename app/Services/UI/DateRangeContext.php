@@ -12,7 +12,11 @@ namespace App\Services\UI;
 
 use App\Support\Tz;
 use Carbon\CarbonImmutable;
+use Carbon\Exceptions\InvalidFormatException;
+use CommonToolkit\Helper\Data\NumberHelper;
 use Illuminate\Contracts\Session\Session;
+use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 
 /**
  * Holds the globally selected UI date range used by the new-area
@@ -63,35 +67,118 @@ class DateRangeContext {
 
     private const string KEY_TO = 'ui.daterange.to';
 
-    private const string KEY_CONSULTED = 'ui.daterange.consulted';
+    /** Zeitraum nur dieser Anfrage, siehe {@see show()}. */
+    private const string KEY_SHOWN = 'ui.daterange.shown';
 
     public function __construct(private readonly Session $session) {}
 
     /**
-     * Zeitraum für eine Seite; merkt an der Anfrage, dass sie ihn verwendet — nur dann zeigt die Kopfzeile die Zeitraumwahl.
+     * Zeitraum aus `?from=&to=` (Lesezeichen, Sprung aus einer Auswertung); null ohne zwei gültige Tage.
+     *
+     * @return array{0: CarbonImmutable, 1: CarbonImmutable}|null
+     */
+    public static function fromQuery(Request $request): ?array {
+        $days = [];
+        foreach (['from', 'to'] as $key) {
+            $raw = $request->query($key);
+            if (! is_string($raw) || preg_match('/^\d{4}-\d{2}-\d{2}/', $raw) !== 1) {
+                return null;
+            }
+            try {
+                $days[] = CarbonImmutable::parse($raw)->startOfDay();
+            } catch (InvalidFormatException) {
+                return null;
+            }
+        }
+
+        return $days[1]->lessThan($days[0]) ? [$days[1], $days[0]] : [$days[0], $days[1]];
+    }
+
+    /**
+     * Ganzes Jahr aus `?year=`, dem Lesezeichen einer Jahresauswertung; null ohne gültiges Jahr.
+     * Ein Geschäftsjahr heißt nach dem Kalenderjahr seines ersten Monats.
+     *
+     * @return array{0: CarbonImmutable, 1: CarbonImmutable}|null
+     */
+    public static function yearFromQuery(Request $request, int $startMonth = 1): ?array {
+        $year = NumberHelper::toIntOrNull($request->query('year'));
+        if ($year === null || $year < 2000 || $year > 2100) {
+            return null;
+        }
+        $start = CarbonImmutable::parse(sprintf('%04d-%02d-01', $year, $startMonth));
+
+        return [$start, $start->addMonthsNoOverflow(12)->subDay()];
+    }
+
+    /**
+     * Ganzer Monat aus `?month=JJJJ-MM`; null ohne gültigen Monat.
+     *
+     * @return array{0: CarbonImmutable, 1: CarbonImmutable}|null
+     */
+    public static function monthFromQuery(Request $request): ?array {
+        $raw = $request->query('month');
+        if (! is_string($raw) || preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $raw) !== 1) {
+            return null;
+        }
+        $start = CarbonImmutable::parse($raw . '-01');
+
+        return [$start, $start->endOfMonth()->startOfDay()];
+    }
+
+    /**
+     * Die Parameter, mit denen die Adresse einen Zeitraum nennt; leer ohne gültigen Zeitraum.
+     *
+     * @return array<string, string>
+     */
+    public static function addressParameters(Request $request): array {
+        $keys = match (true) {
+            self::fromQuery($request) !== null => ['from', 'to'],
+            self::yearFromQuery($request) !== null => ['year'],
+            self::monthFromQuery($request) !== null => ['month'],
+            default => [],
+        };
+
+        return array_map(strval(...), Arr::only($request->query(), $keys));
+    }
+
+    /** Ein Link auf dieselbe Seite (Sortierung, Kachel, Reiter) behält den Zeitraum der Adresse. */
+    public static function keep(string $href): string {
+        $request = request();
+        $kept = self::addressParameters($request);
+        $target = parse_url($href);
+        if ($kept === [] || ! is_array($target) || ($target['path'] ?? '') !== $request->getBaseUrl() . $request->getPathInfo()) {
+            return $href;
+        }
+        parse_str($target['query'] ?? '', $query);
+        if (array_intersect_key($query, array_flip(['from', 'to', 'year', 'month', 'signature'])) !== []) {
+            return $href;
+        }
+        $page = explode('#', $href, 2)[0];
+
+        return $page . (str_contains($page, '?') ? '&' : '?') . Arr::query($kept) . substr($href, strlen($page));
+    }
+
+    /** Diese Anfrage zeigt einen anderen Zeitraum als den gewählten; die Wahl der Sitzung bleibt. */
+    public function show(CarbonImmutable $from, CarbonImmutable $to): void {
+        request()->attributes->set(self::KEY_SHOWN, [$from, $to]);
+    }
+
+    /**
+     * Zeitraum der Kopfzeile: auf jeder Seite wählbar, die Seiten richten ihre Daten danach.
+     * Ein Zeitraum in der Adresse geht vor, damit Kopfzeile und Daten dasselbe zeigen.
      *
      * @return array{from: CarbonImmutable, to: CarbonImmutable, preset: string, effectivePreset: string, label: string, unit: string, isoWeekLabel: ?string}
      */
     public function current(): array {
-        request()->attributes->set(self::KEY_CONSULTED, true);
-
-        return $this->peek();
-    }
-
-    public function consulted(): bool {
-        return (bool) request()->attributes->get(self::KEY_CONSULTED, false);
-    }
-
-    /**
-     * @return array{from: CarbonImmutable, to: CarbonImmutable, preset: string, effectivePreset: string, label: string, unit: string, isoWeekLabel: ?string}
-     */
-    public function peek(): array {
-        $preset = (string) $this->session->get(self::KEY_PRESET, self::PRESET_THIS_MONTH);
+        $shown = request()->attributes->get(self::KEY_SHOWN) ?? self::fromQuery(request());
+        $preset = $shown !== null ? self::PRESET_CUSTOM : (string) $this->session->get(self::KEY_PRESET, self::PRESET_THIS_MONTH);
         if (! in_array($preset, self::PRESETS, true)) {
             $preset = self::PRESET_THIS_MONTH;
         }
 
-        if ($preset === self::PRESET_CUSTOM) {
+        if (is_array($shown)) {
+            [$from, $to] = $shown;
+        } elseif ($preset === self::PRESET_CUSTOM) {
             $from = $this->parseDate((string) $this->session->get(self::KEY_FROM, ''))
                 ?? Tz::today()->startOfMonth();
             $to = $this->parseDate((string) $this->session->get(self::KEY_TO, ''))
@@ -249,7 +336,6 @@ class DateRangeContext {
             $preset = self::PRESET_THIS_MONTH;
         }
 
-        request()->attributes->set(self::KEY_CONSULTED, true);
         $this->session->put(self::KEY_PRESET, $preset);
 
         if ($preset === self::PRESET_CUSTOM) {

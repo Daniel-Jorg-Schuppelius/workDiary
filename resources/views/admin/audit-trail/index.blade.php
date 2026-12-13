@@ -26,10 +26,6 @@
 @section('content')
 <x-index-page overflow="clip" :subtitle="$subtitle">
     <x-filter-bar :action="route($route)" :reset="route($route)">
-        <x-date-range class="w-80 shrink-0" :label="false"
-                      from-name="from" to-name="to"
-                      :from="$filters['from'] ?? ''" :to="$filters['to'] ?? ''"
-                      :from-label="__('von')" :to-label="__('bis')" />
         <select name="event" class="select select-sm select-bordered w-56 shrink-0" aria-label="{{ __('Ereignis') }}">
             <option value="">{{ __('Alle Ereignisse') }}</option>
             @foreach ($eventOptions as $opt)
@@ -47,7 +43,7 @@
     @else
         <x-table scroll="flex" :pinRows="true" table-sort="server"
                  :route="route($route)" :current-sort="$sort" :current-dir="$dir"
-                 :sort-params="array_filter(['from' => $filters['from'] ?: null, 'to' => $filters['to'] ?: null, 'event' => $filters['event'] ?: null, 'actor' => $filters['actor'] ?: null])">
+                 :sort-params="array_filter(['event' => $filters['event'] ?: null, 'actor' => $filters['actor'] ?: null])">
             <x-slot:head>
                 <x-table.th sort="created_at">{{ __('Zeitpunkt') }}</x-table.th>
                 <x-table.th sort="event">{{ __('Ereignis') }}</x-table.th>

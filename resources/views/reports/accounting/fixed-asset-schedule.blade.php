@@ -21,14 +21,6 @@
     @php $columns = \App\Services\Accounting\Reports\FixedAssetScheduleBuilder::COLUMNS; @endphp
     <x-index-page overflow="clip" :subtitle="__('accounting.reports.fixed_asset_schedule.subtitle', ['year' => $label, 'from' => $starts_on->fdate(), 'to' => $ends_on->fdate()])">
         <x-slot:actions>
-            <form method="GET" action="{{ route('reports.accounting.fixed-asset-schedule') }}" class="flex items-center gap-1">
-                <select name="year" class="select select-sm select-bordered" aria-label="{{ __('accounting.reports.fixed_asset_schedule.year') }}">
-                    @for ($y = $currentYear + 1; $y >= $currentYear - 10; $y--)
-                        <option value="{{ $y }}" @selected($y === $year)>{{ $y }}</option>
-                    @endfor
-                </select>
-                <x-icon-btn icon="search" tone="ghost" size="sm" type="submit" :label="__('accounting.reports.fixed_asset_schedule.show')" />
-            </form>
             <x-report-export :url="fn (string $format) => route('reports.accounting.fixed-asset-schedule', ['year' => $year, 'export' => $format])" tone="ghost" />
         </x-slot:actions>
 

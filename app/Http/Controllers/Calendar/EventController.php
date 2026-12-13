@@ -17,6 +17,7 @@ use App\Models\Calendar\{Event, EventCategory};
 use App\Models\Customer\Customer;
 use App\Models\Facility\Room;
 use App\Models\Platform\User;
+use App\Services\Calendar\{CalendarPeriods, HolidayService};
 use App\Services\Event\EventService;
 use App\Support\ErrorText;
 use App\Support\{LookupCache, Sqid, Tz};
@@ -56,14 +57,13 @@ class EventController extends Controller {
             'status' => $request->query('status'),
             'visibility' => $request->query('visibility'),
             'category_id' => $categoryId,
-            'from' => $request->query('from'),
-            'to' => $request->query('to'),
             'only_mandatory' => $request->boolean('only_mandatory'),
             // Kachelfilter (ux-pattern-katalog §4): anstehend bzw. heute, dieselben Mengen wie die Zähler.
             'show' => in_array($request->query('show'), ['upcoming', 'today'], true) ? (string) $request->query('show') : '',
         ];
 
-        $query = Event::query()
+        $range = $this->globalDateRangeBounds();
+        $query = Event::query()->onDays(...$range)
             ->with(['category', 'responsibleUser', 'customer', 'rooms'])
             // Teilnehmerzahl mitladen — die View fällt sonst je Zeile auf
             // participants()->count() zurück (Vollscan 2026-08-23, A11).
@@ -73,25 +73,19 @@ class EventController extends Controller {
             ->when($filters['status'], fn($q) => $q->where('status', $filters['status']))
             ->when($filters['visibility'], fn($q) => $q->where('visibility', $filters['visibility']))
             ->when($filters['category_id'], fn($q) => $q->where('category_id', $filters['category_id']))
-            // Filtertage sind lokale Kalendertage, die Zeiten UTC.
-            ->when($filters['from'], fn($q) => $q->where('ended_at', '>=', CarbonImmutable::parse((string) $filters['from'], Tz::current())->startOfDay()->utc()))
-            ->when($filters['to'], fn($q) => $q->where('started_at', '<=', CarbonImmutable::parse((string) $filters['to'], Tz::current())->endOfDay()->utc()))
             ->when($filters['only_mandatory'], fn($q) => $q->where('is_mandatory', true))
             ->when($filters['show'] === 'upcoming', fn($q) => $q->where('started_at', '>=', now())->whereNull('cancelled_at'))
-            ->when($filters['show'] === 'today', fn($q) => $q->whereBetween('started_at', [Tz::now()->startOfDay()->setTimezone('UTC'), Tz::now()->endOfDay()->setTimezone('UTC')]))
+            ->when($filters['show'] === 'today', fn($q) => $q->whereBetween('started_at', Tz::dayBounds(Tz::today(), Tz::today())))
             ->orderBy($sort, $dir);
 
         $events = $query->paginate(25)->withQueryString();
 
         $counts = [
-            'upcoming' => Event::query()->where('started_at', '>=', now())->whereNull('cancelled_at')->count(),
+            'upcoming' => Event::query()->onDays(...$range)->where('started_at', '>=', now())->whereNull('cancelled_at')->count(),
             // Lokaler Kalendertag als UTC-Bereich (started_at ist UTC).
-            'today' => Event::query()->whereBetween('started_at', [
-                \App\Support\Tz::now()->startOfDay()->setTimezone('UTC'),
-                \App\Support\Tz::now()->endOfDay()->setTimezone('UTC'),
-            ])->count(),
-            'mandatory' => Event::query()->where('is_mandatory', true)->where('started_at', '>=', now())->count(),
-            'total' => Event::query()->count(),
+            'today' => Event::query()->onDays(...$range)->whereBetween('started_at', Tz::dayBounds(Tz::today(), Tz::today()))->count(),
+            'mandatory' => Event::query()->onDays(...$range)->where('is_mandatory', true)->where('started_at', '>=', now())->whereNull('cancelled_at')->count(),
+            'total' => Event::query()->onDays(...$range)->count(),
         ];
 
         return view('events.index', [
@@ -109,43 +103,38 @@ class EventController extends Controller {
         ]);
     }
 
-    public function calendar(Request $request, \App\Services\Calendar\HolidayService $holidays): View {
+    public function calendar(Request $request, HolidayService $holidays): View {
         Gate::authorize('viewAny', Event::class);
 
-        // Globaler Header-Zeitraum (analog Schichtplan). Bei Mehrmonats-Range
-        // gibt es Monats-Tabs; aktive Monat per ?activeMonth=Y-m.
-        $range     = $this->globalDateRange();
-        $rangeFrom = $range['from'];
-        $rangeTo   = $range['to'];
+        [$from, $to] = $this->globalDateRangeBounds();
+        $periods = CalendarPeriods::split(CalendarPeriods::VIEW_MONTH, $from, $to, (string) $request->query('period', ''));
 
-        $months         = $this->buildMonthsInRange($rangeFrom, $rangeTo);
-        $activeMonthKey = (string) $request->query('activeMonth', '');
-        $activeMonth    = collect($months)->firstWhere('key', $activeMonthKey) ?? $months[0];
-        $activeMonthKey = $activeMonth['key'];
-
-        $monthStart = CarbonImmutable::create($activeMonth['year'], $activeMonth['month'], 1, 0, 0, 0, Tz::current())
-            ?->startOfMonth()
-            ?? Tz::now()->startOfMonth();
-        $monthEnd = $monthStart->endOfMonth();
-
+        // Das Raster zeigt auch die Randtage der Nachbarmonate.
+        $monthStart = CarbonImmutable::parse($periods['active']['start']);
         $gridStart = $monthStart->startOfWeek(CarbonImmutable::MONDAY);
-        $gridEnd   = $monthEnd->endOfWeek(CarbonImmutable::SUNDAY);
+        $gridEnd = $monthStart->endOfMonth()->endOfWeek(CarbonImmutable::SUNDAY)->startOfDay();
 
         $events = Event::query()
             ->with(['category', 'rooms'])
-            ->whereBetween('started_at', [$gridStart->utc(), $gridEnd->utc()])
+            ->onDays($gridStart, $gridEnd)
             ->orderBy('started_at')
             ->get();
 
-        $eventsByDay = $events->groupBy(fn(Event $e) => $e->started_at->copy()->setTimezone(Tz::current())->format('Y-m-d'));
+        // Mehrtägige Veranstaltungen stehen an jedem ihrer Tage.
+        $eventsByDay = [];
+        foreach ($events as $event) {
+            $first = Tz::day($event->started_at)->max($gridStart);
+            $last = Tz::day($event->ended_at->copy()->subSecond()->max($event->started_at))->min($gridEnd);
+            for ($day = $first; $day->lte($last); $day = $day->addDay()) {
+                $eventsByDay[$day->toDateString()][] = $event;
+            }
+        }
 
         return view('events.calendar', [
-            'monthStart'     => $monthStart,
-            'monthEnd'       => $monthEnd,
-            'eventsByDay'    => $eventsByDay,
-            'holidays'       => $holidays,
-            'months'         => $months,
-            'activeMonthKey' => $activeMonthKey,
+            'periods' => $periods,
+            'monthStart' => $monthStart,
+            'eventsByDay' => $eventsByDay,
+            'holidays' => $holidays,
         ]);
     }
 

@@ -13,17 +13,21 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Rental;
 
 use App\Enums\Rental\{RentalReservationKind, RentalReservationStatus};
+use App\Http\Controllers\Concerns\ResolvesGlobalDateRange;
 use App\Http\Controllers\Controller;
 use App\Models\Asset\Asset;
 use App\Models\Rental\{RentalCase, RentalProfile, RentalReservation};
 use App\Rules\ExistsInCurrentOrganization;
+use App\Services\Calendar\{CalendarPeriods, HolidayService};
 use App\Services\Rental\RentalAvailabilityService;
+use App\Services\UI\DateRangeContext;
 use App\Support\{ErrorText, Sqid, Tz};
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Validation\Rule;
+use Illuminate\Validation\{Rule, ValidationException};
 
 /**
  * Verfügbarkeitskalender (MVP-260): Monatssicht über Belegungsfenster
@@ -31,18 +35,20 @@ use Illuminate\Validation\Rule;
  * Gerätegruppe; manuelle Fenster (z. B. Wartung) werden hier gepflegt.
  */
 class RentalCalendarController extends Controller {
+    use ResolvesGlobalDateRange;
+
     public function __construct(private readonly RentalAvailabilityService $availability) {}
 
-    public function index(Request $request): View {
+    public function index(Request $request, HolidayService $holidays): View {
         Gate::authorize('viewAny', RentalCase::class);
 
-        try {
-            $month = $request->filled('month')
-                ? Carbon::parse($request->string('month')->toString() . '-01')->startOfMonth()
-                : Carbon::instance(Tz::today())->startOfMonth();
-        } catch (\Carbon\Exceptions\InvalidFormatException) {
-            $month = Carbon::instance(Tz::today())->startOfMonth(); // Müll-Input ⇒ aktueller Monat statt 500 (B10).
+        $bookmarked = DateRangeContext::monthFromQuery($request);
+        if ($bookmarked !== null) {
+            app(DateRangeContext::class)->show(...$bookmarked);
         }
+        [$from, $to] = $this->globalDateRangeBounds();
+        $periods = CalendarPeriods::split(CalendarPeriods::VIEW_MONTH, $from, $to, (string) $request->query('period', ''));
+        $month = Carbon::parse($periods['active']['start']);
 
         $groupCode = $request->string('group')->toString() ?: null;
         $assetId = $request->filled('asset_id')
@@ -80,17 +86,15 @@ class RentalCalendarController extends Controller {
         }
 
         return view('rental.calendar', [
+            'holidays' => $holidays,
             'month' => $month,
+            'periods' => $periods,
             'itemsByDay' => $itemsByDay,
             // Fenster ohne Akte enden nur hier (Storno); Aktenfenster steuert die Akte.
             'freeWindows' => $reservations
                 ->filter(fn (RentalReservation $reservation): bool => $reservation->rental_case_id === null && isset($shown[$reservation->id]))
                 ->values(),
-            'assets' => Asset::query()
-                ->inOperation()
-                ->whereHas('rentalProfile', fn($q) => $q->where('is_rentable', true))
-                ->orderBy('name')
-                ->get(['id', 'name']),
+            'assets' => $this->rentableAssets(),
             'groups' => RentalProfile::query()
                 ->whereNotNull('group_code')
                 ->distinct()
@@ -98,6 +102,20 @@ class RentalCalendarController extends Controller {
                 ->pluck('group_code'),
             'filterAsset' => $assetId,
             'filterGroup' => $groupCode,
+        ]);
+    }
+
+    /** Dialog „Belegungsfenster eintragen"; Beginn ist die volle Stunde, Dauer ein Tag. */
+    public function create(): View {
+        Gate::authorize('create', RentalCase::class);
+
+        return view('rental._window_dialog', [
+            'assets' => $this->rentableAssets(),
+            'kinds' => array_filter(
+                RentalReservationKind::cases(),
+                static fn (RentalReservationKind $kind): bool => ! in_array($kind, [RentalReservationKind::Rental, RentalReservationKind::Hard], true),
+            ),
+            'start' => Tz::now()->startOfHour(),
         ]);
     }
 
@@ -134,9 +152,9 @@ class RentalCalendarController extends Controller {
                 $request->user()?->id,
             );
         } catch (\InvalidArgumentException $e) {
-            return back()->withErrors(['kind' => ErrorText::for($e)]);
+            throw ValidationException::withMessages(['kind' => ErrorText::for($e)]);
         } catch (\App\Exceptions\RentalConflictException $e) {
-            return back()->withErrors(['starts_at' => $e->getMessage()]);
+            throw ValidationException::withMessages(['starts_at' => $e->getMessage()]);
         }
 
         return back()->with('status', __('Belegungsfenster eingetragen.'));
@@ -156,5 +174,14 @@ class RentalCalendarController extends Controller {
         $reservation->forceFill(['status' => RentalReservationStatus::Cancelled, 'cancelled_at' => now()])->save();
 
         return back()->with('status', __('Belegungsfenster storniert.'));
+    }
+
+    /** @return Collection<int, Asset> */
+    private function rentableAssets(): Collection {
+        return Asset::query()
+            ->inOperation()
+            ->whereHas('rentalProfile', fn ($q) => $q->where('is_rentable', true))
+            ->orderBy('name')
+            ->get(['id', 'name']);
     }
 }

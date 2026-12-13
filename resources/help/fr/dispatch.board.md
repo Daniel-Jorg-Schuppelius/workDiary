@@ -23,8 +23,10 @@ related:
 ---
 
 Le **Centre de contrôle** affiche en un coup d'œil les commandes ouvertes et
-planifiées d'une période — sous forme de **Tableau** (colonnes) ou de
-**Carte**. Il s'agit d'une simple vue d'ensemble : toutes les modifications
+planifiées d'une période — sous forme de **Tableau** (colonnes), de
+**Carte** ou de **Calendrier** par collaborateur et par jour. Les onglets
+changent de vue ; la période de l’en-tête s’applique, avec un onglet par semaine
+dans le calendrier. Il s'agit d'une simple vue d'ensemble : toutes les modifications
 continuent de se faire dans la commande concernée.
 
 ## Tableau

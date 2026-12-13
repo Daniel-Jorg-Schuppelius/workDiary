@@ -12,7 +12,7 @@
   Referenz, Statuskette und verschachtelten Korrekturmaßnahmen inkl.
   Wirksamkeitsprüfung (Pflicht-Notiz bei effective/ineffective — Regeln
   serverseitig im AuditService).
-  Variablen: $audits, $filters, $years, $scopes, $canManage
+  Variablen: $audits, $filters, $scopes, $canManage
 --}}
 
 @extends('layouts.app')
@@ -37,7 +37,7 @@
 
         @php
             $hasActiveFilters = $filters['scope'] !== 'all' || $filters['status'] !== 'all'
-                || $filters['kind'] !== 'all' || $filters['year'] !== 'all';
+                || $filters['kind'] !== 'all';
         @endphp
 
         <x-filter-bar :action="route('isms.audits.index')"
@@ -67,15 +67,6 @@
                     <option value="all">{{ __('isms.filter.all') }}</option>
                     @foreach (\App\Enums\Isms\AuditKind::cases() as $kind)
                         <option value="{{ $kind->value }}" @selected($filters['kind'] === $kind->value)>{{ $kind->label() }}</option>
-                    @endforeach
-                </select>
-            </x-filter-field>
-
-            <x-filter-field :label="__('isms.field.year')" for="isms-audit-year" class="min-w-32">
-                <select id="isms-audit-year" name="year" class="select select-sm select-bordered w-full">
-                    <option value="all">{{ __('isms.filter.all') }}</option>
-                    @foreach ($years as $year)
-                        <option value="{{ $year }}" @selected($filters['year'] === (string) $year)>{{ $year }}</option>
                     @endforeach
                 </select>
             </x-filter-field>

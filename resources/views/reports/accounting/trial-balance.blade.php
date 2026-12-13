@@ -18,6 +18,9 @@
 @include('partials.page-fill')
 
 @section('content')
+    @php
+        $money = static fn (mixed $value): string => $value === null ? '' : \CommonToolkit\Helper\Data\NumberHelper::toGermanFormat((float) $value, 2, withThousandsSeparator: true);
+    @endphp
     <x-index-page overflow="clip" :subtitle="__('accounting.reports.period', ['from' => $from->fdate(), 'to' => $to->fdate()])">
         <x-slot:actions>
             <x-report-export :url="fn (string $format) => route('reports.accounting.trial-balance', ['export' => $format])" tone="ghost" />
@@ -42,20 +45,20 @@
                         </a>
                     </td>
                     <td>{{ $row['account']->name }}</td>
-                    <td class="text-right font-mono">{{ $row['opening'] }}</td>
-                    <td class="text-right font-mono">{{ $row['debit'] }}</td>
-                    <td class="text-right font-mono">{{ $row['credit'] }}</td>
-                    <td class="text-right font-mono">{{ $row['balance'] }}</td>
+                    <td class="text-right font-mono">{{ $money($row['opening']) }}</td>
+                    <td class="text-right font-mono">{{ $money($row['debit']) }}</td>
+                    <td class="text-right font-mono">{{ $money($row['credit']) }}</td>
+                    <td class="text-right font-mono">{{ $money($row['balance']) }}</td>
                 </tr>
             @empty
                 <x-table.empty :colspan="6" icon="table_rows" :title="__('accounting.reports.empty')" compact />
             @endforelse
             <tr class="font-semibold">
                 <td colspan="2">{{ __('accounting.ledger.entry.total') }}</td>
-                <td class="text-right font-mono">{{ $totals['opening'] }}</td>
-                <td class="text-right font-mono">{{ $totals['debit'] }}</td>
-                <td class="text-right font-mono">{{ $totals['credit'] }}</td>
-                <td class="text-right font-mono">{{ $totals['balance'] }}</td>
+                <td class="text-right font-mono">{{ $money($totals['opening']) }}</td>
+                <td class="text-right font-mono">{{ $money($totals['debit']) }}</td>
+                <td class="text-right font-mono">{{ $money($totals['credit']) }}</td>
+                <td class="text-right font-mono">{{ $money($totals['balance']) }}</td>
             </tr>
         </x-table>
     </x-index-page>

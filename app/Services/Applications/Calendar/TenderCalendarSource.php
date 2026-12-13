@@ -26,7 +26,7 @@ use Illuminate\Database\Eloquent\Builder;
  * die, für die man verantwortlich ist, in der Teamansicht alle.
  */
 class TenderCalendarSource implements CalendarEventSource {
-    private const string COLOR = '#7c3aed';
+    private const string TONE = 'accent';
 
     public function __construct(private readonly FeatureFlagResolver $features) {}
 
@@ -69,7 +69,7 @@ class TenderCalendarSource implements CalendarEventSource {
                     // Nur der Eröffnungstermin hat eine Uhrzeit; die Fristen sind ganztägig.
                     'start' => $column === 'opening_at' ? $date->toIso8601String() : $date->toDateString(),
                     'end' => null,
-                    'color' => self::COLOR,
+                    'tone' => self::TONE,
                     'url' => route('tenders.show', $tender),
                 ];
             }

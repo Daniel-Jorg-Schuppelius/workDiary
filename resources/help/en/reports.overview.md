@@ -80,8 +80,8 @@ The topic of each report names any exceptions, for example:
 
 - **My month**, **My year** and **Month per employee** show the month or year in
   which the period starts.
-- **Plan/actual** has its own fields **From** and **To**; without a selection
-  the current month applies.
+- **VAT** and **Recapitulative statement** show one tab per return
+  period touched by the selected period.
 - **Qualifications** and **Problems & training** show today's status.
 
 A link containing dates – for example from a saved report – opens the report

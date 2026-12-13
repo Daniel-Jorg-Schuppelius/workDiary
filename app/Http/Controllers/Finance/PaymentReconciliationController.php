@@ -12,7 +12,7 @@ namespace App\Http\Controllers\Finance;
 
 use App\Enums\Finance\{AllocationKind, MatchStatus, StatementChainCheck};
 use App\Enums\Invoicing\InvoiceStatus;
-use App\Http\Controllers\Concerns\ResolvesCurrentOrganization;
+use App\Http\Controllers\Concerns\{ResolvesCurrentOrganization, ResolvesGlobalDateRange};
 use App\Http\Controllers\Controller;
 use App\Models\Finance\{BankAccount, BankStatement, BankTransaction, PaymentAllocation};
 use App\Models\Invoicing\Invoice;
@@ -21,7 +21,9 @@ use App\Services\Accounting\AccountingSovereigntyResolver;
 use App\Services\Accounting\Posting\PostingInboxService;
 use App\Services\Billing\FinancialFormatsSupport;
 use App\Services\Finance\{BankImportException, BankImportService, MatchingService, ReconciliationService};
-use App\Support\Sqid;
+use App\Support\Query\DateRange;
+use App\Support\{Sqid, Tz};
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Support\Facades\{Gate, Storage};
 use Illuminate\Validation\Rule;
@@ -35,6 +37,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 class PaymentReconciliationController extends Controller {
     use ResolvesCurrentOrganization;
+    use ResolvesGlobalDateRange;
 
     private const string STORAGE_DISK = 'local';
 
@@ -46,27 +49,40 @@ class PaymentReconciliationController extends Controller {
         private readonly AccountingSovereigntyResolver $sovereignty,
     ) {}
 
-    public function index(): View {
+    public function index(Request $request): View {
         Gate::authorize('viewAny', BankStatement::class);
 
+        [$from, $to] = $this->globalDateRangeBounds();
+        $show = in_array($request->query('show'), ['open', 'matched'], true) ? (string) $request->query('show') : '';
+        $open = [MatchStatus::Unmatched->value, MatchStatus::Suggested->value];
+        $inRange = static fn(Builder $q): Builder => $q
+            ->where(fn(Builder $p) => $p->where('period_from', '<', DateRange::dayAfter($to))->where('period_to', '>=', DateRange::day($from)))
+            ->orWhere(fn(Builder $p) => $p->whereNull('period_from')->whereBetween('created_at', Tz::dayBounds($from, $to)));
+
+        // Auszüge mit offenen Umsätzen stehen immer da, erledigte im Zeitraum.
         $statements = BankStatement::query()
+            ->when($show === 'open', fn(Builder $q) => $q->whereHas('transactions', fn(Builder $t) => $t->booked()->whereIn('match_status', $open)))
+            ->when($show === 'matched', fn(Builder $q) => $q->where($inRange)->whereHas('transactions', fn(Builder $t) => $t->booked()->where('match_status', MatchStatus::Matched->value)))
+            ->when($show === '', fn(Builder $q) => $q->where(fn(Builder $w) => $w->where($inRange)
+                ->orWhereHas('transactions', fn(Builder $t) => $t->booked()->whereIn('match_status', $open))))
             ->with('bankAccount')
             ->withCount([
                 'transactions',
-                'transactions as open_count' => fn($q) => $q->whereIn('match_status', [MatchStatus::Unmatched->value, MatchStatus::Suggested->value]),
+                'transactions as open_count' => fn($q) => $q->whereIn('match_status', $open),
                 'transactions as matched_count' => fn($q) => $q->where('match_status', MatchStatus::Matched->value),
             ])
             ->latest()
-            ->paginate(25);
+            ->paginate(25)
+            ->withQueryString();
 
         $totals = [
-            'open' => BankTransaction::query()->booked()->whereIn('match_status', [MatchStatus::Unmatched->value, MatchStatus::Suggested->value])->count(),
-            'matched' => BankTransaction::query()->booked()->where('match_status', MatchStatus::Matched->value)->count(),
+            'open' => BankTransaction::query()->booked()->whereIn('match_status', $open)->count(),
+            'matched' => BankTransaction::query()->booked()->where('match_status', MatchStatus::Matched->value)->whereHas('statement', $inRange)->count(),
         ];
 
         $importAvailable = FinancialFormatsSupport::isAvailable();
 
-        return view('finance.reconciliation.index', compact('statements', 'totals', 'importAvailable'));
+        return view('finance.reconciliation.index', compact('statements', 'totals', 'importAvailable', 'show'));
     }
 
     public function create(): View {

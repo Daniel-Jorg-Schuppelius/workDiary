@@ -13,9 +13,11 @@
 @foreach ($items as $event)
     <a href="{{ route('events.show', $event) }}"
        class="block truncate rounded px-1 py-0.5 text-xs text-white"
-       style="background:{{ $event->category?->color ?? '#3b82f6' }}"
-       title="{{ $event->title }} – {{ $event->started_at?->orgTz()->isoFormat('HH:mm') }}">
-        <strong>{{ $event->started_at?->orgTz()->format('H:i') }}</strong>
+       style="background:{{ $event->category?->color ?? 'var(--color-primary)' }}"
+       title="{{ $event->title }} – {{ $event->started_at->fdatetime() }}">
+        @if (\App\Support\Tz::day($event->started_at)->isSameDay($day))
+            <strong>{{ $event->started_at->orgTz()->format('H:i') }}</strong>
+        @endif
         {{ $event->title }}
     </a>
 @endforeach

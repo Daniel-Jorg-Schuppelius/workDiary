@@ -23,6 +23,7 @@ use App\Models\Supplier\Supplier;
 use App\Plugins\Lexoffice\Models\{LexofficeVoucher, LexofficeVoucherLine};
 use App\Services\Reselling\Marketplace\{ProviderInvoice, QualityHostingInvoiceReader};
 use App\Services\Reselling\Register\{LicenseArticleClassifier, PeriodPlanner, ProviderInvoiceImport, PurchaseAllocator};
+use App\Services\UI\DateRangeContext;
 use App\Support\{Sqid, XlsxExport};
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -150,7 +151,8 @@ TXT;
         $chf = Customer::factory()->create(['organization_id' => $this->organization->id, 'name' => 'Helvetia AG']);
         $this->subscription(['customer_id' => $chf->id, 'currency' => 'CHF', 'label' => 'Backup CHF', 'starts_on' => '2026-02-01', 'sale_unit_price' => '300.00', 'purchase_unit_price' => '200.00']);
 
-        $page = $this->actingAs($admin)->get(route('finance.resale.report.index'))->assertOk();
+        $all = ['from' => '2024-01-01', 'to' => '2026-09-04'];
+        $page = $this->actingAs($admin)->get(route('finance.resale.report.index', $all))->assertOk();
         $page->assertSee('Gross GmbH')->assertSee('Klein GmbH')->assertSee('Helvetia AG')->assertSee(__('resale.holder.unassigned'))->assertDontSee('Eigenbestand-Zeile');
         $page->assertSee('CHF');
         $page->assertSee(e(__('resale.margin.mixed_currencies', ['list' => 'CHF, EUR'])), false);
@@ -162,11 +164,11 @@ TXT;
             ->assertOk()->assertSee('Gross GmbH')->assertDontSee('Klein GmbH')->assertDontSee('Helvetia AG');
 
         // Export: Währungsspalte, je Währung eigene Zeile, kein Summenmix.
-        $rows = $this->sheetRows($this->actingAs($admin)->get(route('finance.resale.report.margin.export', ['format' => 'xlsx'])));
+        $rows = $this->sheetRows($this->actingAs($admin)->get(route('finance.resale.report.margin.export', ['format' => 'xlsx', ...$all])));
         $currencies = array_unique(array_map(static fn(array $r): string => (string) $r[2], array_slice($rows, 1)));
         sort($currencies);
         $this->assertSame(['CHF', 'EUR'], $currencies);
-        $csv = $this->actingAs($admin)->get(route('finance.resale.report.margin.export', ['format' => 'csv']));
+        $csv = $this->actingAs($admin)->get(route('finance.resale.report.margin.export', ['format' => 'csv', ...$all]));
         $csv->assertOk()->assertHeader('content-type', 'text/csv; charset=UTF-8');
         $this->assertStringContainsString('Helvetia AG;CHF', $csv->streamedContent());
         $this->actingAs($admin)->get(route('finance.resale.report.margin.export', ['format' => 'pdf']))
@@ -183,7 +185,7 @@ TXT;
         $this->subscription(['customer_id' => $customer->id, 'label' => 'Spät', 'starts_on' => '2026-01-15']);                    // verlängert 15.01.2027 (+133)
         $this->subscription(['customer_id' => $customer->id, 'label' => 'Vorbei', 'starts_on' => '2024-01-01', 'renewal' => 'cancel', 'ends_on' => '2026-08-01', 'status' => 'ended']);
 
-        $page = $this->actingAs($admin)->get(route('finance.resale.report.renewals'))->assertOk();
+        $page = $this->actingAs($admin)->get(route('finance.resale.report.renewals', ['from' => '2026-09-04', 'to' => '2026-12-03']))->assertOk();
         $page->assertSee('Bald')->assertSee('Mittel')->assertSee('Gekündigt')->assertDontSee('Spät')->assertDontSee('Vorbei');
         $page->assertSee(__('resale.renewals.mode_ends'))->assertSee(__('resale.renewals.mode_renews'))->assertSee('20.09.2026');
         $page->assertSee(route('finance.resale.show', $soon->sqid), false);
@@ -235,6 +237,9 @@ TXT;
             'source' => ResalePurchaseEntry::SOURCE_PROVIDER_INVOICE, 'document_number' => '31970911', 'entry_date' => '2026-09-03', 'description' => 'Microsoft 365 Business Premium', 'net_amount' => '187.92', 'currency' => 'EUR', 'raw_hash' => 'h-q',
         ]);
 
+        // Der Zeitraum der Kopfzeile begrenzt die Liste; hier steht er auf dem Jahr.
+        $this->actingAs($admin)->get(route('finance.resale.purchases.index'))->assertOk()->assertSee('QH-Abo')->assertDontSee('Telekom-Abo');
+        app(DateRangeContext::class)->set(DateRangeContext::PRESET_THIS_YEAR);
         $this->actingAs($admin)->get(route('finance.resale.purchases.index'))->assertOk()->assertSee('Telekom-Abo')->assertSee('QH-Abo');
         $this->actingAs($admin)->get(route('finance.resale.purchases.index', ['provider' => 'qualityhosting']))->assertOk()->assertSee('QH-Abo')->assertDontSee('Telekom-Abo');
         $this->actingAs($admin)->get(route('finance.resale.purchases.index', ['source' => ResalePurchaseEntry::SOURCE_VOUCHER]))->assertOk()->assertSee('Telekom-Abo')->assertDontSee('QH-Abo');

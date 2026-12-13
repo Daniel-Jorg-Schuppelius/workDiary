@@ -15,7 +15,6 @@
 return [
     'title' => 'Supplier scorecards',
     'overview_subtitle' => 'Ranking by overall score from purchasing, warehouse, complaints and ISMS (definition v:version).',
-    'apply' => 'Show',
     'weights' => [
         'action' => 'Weights',
         'title' => 'Weighting of the overall score',

@@ -24,7 +24,7 @@ interface CalendarEventSource {
     /**
      * Termine im Zeitraum in der Form von {@see \App\Services\Calendar\CalendarEventService::events()}.
      *
-     * @return list<array{id: string, title: string, start: string, end: string|null, color: string, url: string|null}>
+     * @return list<array{id: string, title: string, start: string, end: string|null, tone: string, url: string|null}>
      */
     public function events(CarbonInterface $start, CarbonInterface $end, User $user, bool $teamScope, ?int $filterUserId): array;
 }

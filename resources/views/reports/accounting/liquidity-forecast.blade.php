@@ -19,6 +19,9 @@
 @include('partials.page-fill')
 
 @section('content')
+    @php
+        $money = static fn (mixed $value): string => $value === null ? '' : \CommonToolkit\Helper\Data\NumberHelper::toGermanFormat((float) $value, 2, withThousandsSeparator: true);
+    @endphp
     <x-index-page overflow="clip" :subtitle="__('accounting.reports.forecast.subtitle', ['date' => $as_of->fdate(), 'weeks' => $weeks])">
         <x-slot:actions>
             <x-icon-btn icon="tune" size="sm" tone="ghost" show-label placement="menu" :href="route('reports.accounting.liquidity-scenarios.index')" :label="__('accounting.reports.scenario.manage')" />
@@ -55,15 +58,15 @@
         @if ($scenario !== null && $baseTotals !== null)
             <div class="alert alert-info text-sm" role="note">
                 <x-icon name="insights" />
-                <span>{{ __('accounting.reports.scenario.compare', ['name' => $scenario->name, 'base' => $baseTotals['min_closing'], 'base_week' => $baseTotals['min_week'] !== '' ? $baseTotals['min_week'] : '—', 'scenario' => $totals['min_closing'], 'scenario_week' => $totals['min_week'] !== '' ? $totals['min_week'] : '—']) }}</span>
+                <span>{{ __('accounting.reports.scenario.compare', ['name' => $scenario->name, 'base' => $money($baseTotals['min_closing']), 'base_week' => $baseTotals['min_week'] !== '' ? $baseTotals['min_week'] : '—', 'scenario' => $money($totals['min_closing']), 'scenario_week' => $totals['min_week'] !== '' ? $totals['min_week'] : '—']) }}</span>
             </div>
         @endif
 
         <div class="grid gap-3 sm:grid-cols-4">
-            <x-kpi-tile :label="__('accounting.reports.forecast.kpi.opening')" :value="$opening_balance" />
-            <x-kpi-tile :label="__('accounting.reports.forecast.kpi.inflow')" :value="$totals['inflow']" tone="success" />
-            <x-kpi-tile :label="__('accounting.reports.forecast.kpi.outflow')" :value="$totals['outflow']" tone="warning" />
-            <x-kpi-tile :label="__('accounting.reports.forecast.kpi.min_closing')" :value="$totals['min_closing']"
+            <x-kpi-tile :label="__('accounting.reports.forecast.kpi.opening')" :value="$opening_balance" format="money" />
+            <x-kpi-tile :label="__('accounting.reports.forecast.kpi.inflow')" :value="$totals['inflow']" format="money" tone="success" />
+            <x-kpi-tile :label="__('accounting.reports.forecast.kpi.outflow')" :value="$totals['outflow']" format="money" tone="warning" />
+            <x-kpi-tile :label="__('accounting.reports.forecast.kpi.min_closing')" :value="$totals['min_closing']" format="money"
                         :tone="(float) $totals['min_closing'] < 0 ? 'error' : 'neutral'"
                         :hint="$totals['min_week'] !== '' ? __('accounting.reports.forecast.kpi.min_week', ['week' => $totals['min_week']]) : null" />
         </div>
@@ -94,7 +97,7 @@
             </x-slot:head>
             <tr class="font-semibold">
                 <td colspan="{{ $columns - 1 }}">{{ __('accounting.reports.forecast.kpi.opening') }}</td>
-                <td class="text-right font-mono">{{ $opening_balance }}</td>
+                <td class="text-right font-mono">{{ $money($opening_balance) }}</td>
             </tr>
             @foreach ($buckets as $bucket)
                 <tr class="hover font-medium">
@@ -102,12 +105,12 @@
                     <td class="whitespace-nowrap">{{ $bucket['from']->fdate() }} – {{ $bucket['to']->fdate() }}</td>
                     @foreach ($sources as $source)
                         @php($sourceNet = \CommonToolkit\Helper\Data\NumberHelper::subtractPrecise($bucket['sources'][$source]['in'], $bucket['sources'][$source]['out'], 2))
-                        <td class="text-right font-mono {{ (float) $sourceNet === 0.0 ? 'text-muted' : '' }}">{{ (float) $sourceNet === 0.0 ? '—' : $sourceNet }}</td>
+                        <td class="text-right font-mono {{ (float) $sourceNet === 0.0 ? 'text-muted' : '' }}">{{ (float) $sourceNet === 0.0 ? '—' : $money($sourceNet) }}</td>
                     @endforeach
-                    <td class="text-right font-mono">{{ $bucket['inflow'] }}</td>
-                    <td class="text-right font-mono">{{ $bucket['outflow'] }}</td>
-                    <td class="text-right font-mono">{{ $bucket['net'] }}</td>
-                    <td class="text-right font-mono {{ (float) $bucket['closing'] < 0 ? 'text-error' : '' }}">{{ $bucket['closing'] }}</td>
+                    <td class="text-right font-mono">{{ $money($bucket['inflow']) }}</td>
+                    <td class="text-right font-mono">{{ $money($bucket['outflow']) }}</td>
+                    <td class="text-right font-mono">{{ $money($bucket['net']) }}</td>
+                    <td class="text-right font-mono {{ (float) $bucket['closing'] < 0 ? 'text-error' : '' }}">{{ $money($bucket['closing']) }}</td>
                 </tr>
                 @foreach ($bucket['items'] as $item)
                     <tr class="text-xs text-base-content/70">
@@ -120,8 +123,8 @@
                                 <span class="ml-1">· {{ $item['note'] }}</span>
                             @endif
                         </td>
-                        <td class="text-right font-mono">{{ $item['direction'] === 'in' ? $item['amount'] : '' }}</td>
-                        <td class="text-right font-mono">{{ $item['direction'] === 'out' ? $item['amount'] : '' }}</td>
+                        <td class="text-right font-mono">{{ $item['direction'] === 'in' ? $money($item['amount']) : '' }}</td>
+                        <td class="text-right font-mono">{{ $item['direction'] === 'out' ? $money($item['amount']) : '' }}</td>
                         <td></td>
                         <td></td>
                     </tr>

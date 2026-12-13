@@ -161,9 +161,8 @@ o di una decisione sul rischio. La voce di menu compare con il diritto
 - **Blocchi conclusi nel periodo**: per motivo di blocco e procedura
   **Numero**, **Ore medie** e **Più lungo (h)**.
 
-Qui il periodo si imposta nel campo da–a della barra dei filtri; senza una
-Sua indicazione vale la selezione del periodo nell’intestazione.
-Esportazione in CSV ed Excel; contiene i blocchi conclusi.
+Vale il periodo scelto nell’intestazione. Esportazione in CSV ed Excel; contiene
+i blocchi conclusi.
 
 ## Materiali
 

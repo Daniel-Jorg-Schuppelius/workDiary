@@ -33,7 +33,7 @@
 
     {{-- Zähler --}}
     <div class="flex-none grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-        {{-- Kacheln filtern die Liste nach Status (ux-pattern-katalog §4); die Zahlen bleiben über dem Gesamtbestand stehen. --}}
+        {{-- Kacheln filtern die Liste nach Status; gezählt wird im Zeitraum und in den übrigen Filtern. --}}
         @foreach ([
             ['key' => 'all',       'status' => null,     'label' => __('Gesamt'),         'tone' => 'primary'],
             ['key' => 'planned',   'status' => '2',      'label' => __('Geplant'),        'tone' => 'info'],

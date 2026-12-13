@@ -20,6 +20,9 @@
 
 @section('content')
     @php
+        $money = static fn (mixed $value): string => $value === null ? '' : \CommonToolkit\Helper\Data\NumberHelper::toGermanFormat((float) $value, 2, withThousandsSeparator: true);
+    @endphp
+    @php
         $query = array_filter(['year' => $year, 'cost_center' => $costCenter?->sqid]);
         $columnCount = 4 + count($months) + ($canEdit ? 1 : 0);
     @endphp
@@ -51,15 +54,8 @@
                         :href="route('reports.accounting.bwa', ['compare' => 'budget'])" :label="__('accounting.reports.card.bwa.title')" />
         </x-slot:actions>
 
-        <x-filter-bar :action="route('reports.accounting.budget.index')" :reset="route('reports.accounting.budget.index')">
-            <x-filter-field :label="__('accounting.budget.filter.year')" for="budget-year">
-                <select id="budget-year" name="year" class="select select-sm select-bordered shrink-0">
-                    @foreach ($years as $option)
-                        <option value="{{ $option }}" @selected($option === $year)>{{ $option }}</option>
-                    @endforeach
-                </select>
-            </x-filter-field>
-            @if ($costCenters->isNotEmpty())
+        @if ($costCenters->isNotEmpty())
+            <x-filter-bar :action="route('reports.accounting.budget.index')" :reset="route('reports.accounting.budget.index')">
                 <x-filter-field :label="__('accounting.bwa.filter.cost_center')" for="budget-cost-center">
                     <select id="budget-cost-center" name="cost_center" class="select select-sm select-bordered shrink-0">
                         <option value="">{{ __('accounting.bwa.filter.all_cost_centers') }}</option>
@@ -68,8 +64,8 @@
                         @endforeach
                     </select>
                 </x-filter-field>
-            @endif
-        </x-filter-bar>
+            </x-filter-bar>
+        @endif
 
         <div class="alert bg-info/10 border-info/30 text-sm text-base-content" role="note">
             <x-icon name="info" />
@@ -77,7 +73,7 @@
         </div>
 
         <div class="grid gap-3 sm:grid-cols-2">
-            <x-kpi-tile :label="__('accounting.budget.total')" :value="$total" :tone="(float) $total < 0 ? 'error' : 'primary'" format="none" />
+            <x-kpi-tile :label="__('accounting.budget.total')" :value="$total" :tone="(float) $total < 0 ? 'error' : 'primary'" format="money" />
             <x-kpi-tile :label="__('accounting.budget.filter.year')" :value="$year" tone="neutral" format="none" />
         </div>
 
@@ -103,12 +99,12 @@
                         <x-status-badge size="xs" :tone="$row['account']->type->tone()">{{ $row['account']->type->label() }}</x-status-badge>
                     </td>
                     <td class="text-sm text-muted">{{ $row['mode'] !== null ? __('accounting.budget.mode.' . $row['mode']) : '—' }}</td>
-                    <td class="text-right font-mono" data-sort-value="{{ $row['year'] ?? 0 }}">{{ $row['year'] ?? '—' }}</td>
+                    <td class="text-right font-mono" data-sort-value="{{ $row['year'] ?? 0 }}">{{ $row['year'] !== null ? $money($row['year']) : '—' }}</td>
                     @foreach ($months as $month)
                         @php($value = $row['months'][$month->month] ?? null)
-                        <td class="text-right font-mono {{ $value === null ? 'text-muted' : '' }}" data-sort-value="{{ $value ?? 0 }}">{{ $value ?? '—' }}</td>
+                        <td class="text-right font-mono {{ $value === null ? 'text-muted' : '' }}" data-sort-value="{{ $value ?? 0 }}">{{ $value !== null ? $money($value) : '—' }}</td>
                     @endforeach
-                    <td class="text-right font-mono font-semibold" data-sort-value="{{ $row['total'] }}">{{ $row['total'] }}</td>
+                    <td class="text-right font-mono font-semibold" data-sort-value="{{ $row['total'] }}">{{ $money($row['total']) }}</td>
                     @if ($canEdit)
                         <td class="text-right">
                             <div class="flex justify-end gap-1">

@@ -13,7 +13,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Club;
 
 use App\Enums\Club\{ClubEventVisibility, ClubExamCandidateStatus, ClubParticipationSource};
-use App\Http\Controllers\Concerns\ResolvesCurrentOrganization;
+use App\Http\Controllers\Concerns\{ResolvesCurrentOrganization, ResolvesGlobalDateRange};
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Club\{AddExamCandidateRequest, SaveExamOfferRequest};
 use App\Models\Calendar\Event;
@@ -21,8 +21,7 @@ use App\Models\Club\{ClubDepartment, ClubExamCandidate, ClubExamOffer, ClubGrade
 use App\Models\Facility\Room;
 use App\Models\Platform\User;
 use App\Services\Club\{ClubEventService, ClubExamService};
-use App\Services\UI\DateRangeContext;
-use App\Support\{Sqid, Tz};
+use App\Support\Sqid;
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Support\Facades\{Auth, Gate};
 use Illuminate\View\View;
@@ -35,28 +34,21 @@ use Illuminate\View\View;
  */
 class ClubExamController extends Controller {
     use ResolvesCurrentOrganization;
+    use ResolvesGlobalDateRange;
 
     public function __construct(
         private readonly ClubExamService $exams,
         private readonly ClubEventService $clubEvents,
     ) {}
 
-    public function index(Request $request, DateRangeContext $range): View {
+    public function index(): View {
         Gate::authorize('viewAny', ClubExamOffer::class);
-        $period = in_array($request->query('period'), ['upcoming', 'range', 'past'], true) ? (string) $request->query('period') : 'upcoming';
-        $current = $range->current();
-        $now = now();
+        $range = $this->globalDateRangeBounds();
 
         $offers = ClubExamOffer::query()
             ->with(['event', 'system:id,name,discipline', 'version:id,version_no', 'targetGrades:id,name,rank'])
             ->withCount(['candidates', 'candidates as admitted_count' => fn($q) => $q->where('status', ClubExamCandidateStatus::Admitted->value)])
-            ->whereHas('event', function ($event) use ($period, $current, $now): void {
-                match ($period) {
-                    'past' => $event->where('ended_at', '<', $now),
-                    'range' => $event->whereBetween('started_at', Tz::dayBounds($current['from'], $current['to'])),
-                    default => $event->where('ended_at', '>=', $now),
-                };
-            })
+            ->whereHas('event', static fn ($event) => $event->onDays(...$range))
             ->orderBy(Event::query()->select('started_at')->whereColumn('events.id', 'club_exam_offers.event_id'))
             ->orderBy('id')
             ->paginate(30)
@@ -64,7 +56,6 @@ class ClubExamController extends Controller {
 
         return view('club.exams.index', [
             'offers' => $offers,
-            'period' => $period,
             'canCreate' => Gate::allows('create', ClubExamOffer::class),
         ]);
     }

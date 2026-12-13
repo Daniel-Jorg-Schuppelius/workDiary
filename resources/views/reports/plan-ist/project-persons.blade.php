@@ -31,8 +31,6 @@
     @include('reports.plan-ist._dimensions')
 
     <x-filter-bar :action="route('reports.plan-ist.project-persons')" :reset="route('reports.plan-ist.project-persons')">
-        <x-date-range class="w-80 shrink-0" :label="false" from-name="from" to-name="to"
-                      :from="$from->toDateString()" :to="$to->toDateString()" />
         <x-select-field name="project" :label="false" class="select-sm w-64">
             <option value="">{{ __('Alle Projekte') }}</option>
             @foreach ($projects as $p)

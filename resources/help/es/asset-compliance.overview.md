@@ -201,8 +201,8 @@ inspector interno.
 ## Informe de auditoría
 
 Menú **Equipo de inspección** → **Informe de auditoría** (título de la página
-**Informe de auditoría del sistema de inspección**). El período se elige en la
-barra de filtros de la página; por defecto son los últimos tres meses.
+**Informe de auditoría del sistema de inspección**). Se aplica el período
+elegido en la cabecera.
 
 - Estado actual, independiente del período: **Obligaciones de inspección**
   (obligaciones activas), **Vencido** (vencimiento más tolerancia superado),

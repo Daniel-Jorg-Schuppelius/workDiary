@@ -35,50 +35,27 @@
         </x-page-toolbar>
     </x-slot:toolbar>
 
-    <x-filter-bar :action="route('helpdesk.reports.index')" :reset="route('helpdesk.reports.index')">
-        <x-date-range class="w-80 shrink-0" :label="false" from-name="from" to-name="to"
-                      :from="$from->toDateString()" :to="$to->toDateString()" />
-        <x-icon-btn icon="filter_alt" tone="ghost" size="sm" type="submit" show-label>{{ __('Anzeigen') }}</x-icon-btn>
-    </x-filter-bar>
-
     <div class="grid gap-3 md:grid-cols-3">
-        <x-card :title="__('SLA-Erfüllung (Reaktion)')">
-            <p class="text-2xl font-semibold tabular-nums">{{ $compliance['reaction_met'] }} %</p>
-        </x-card>
-        <x-card :title="__('SLA-Erfüllung (Lösung)')">
-            <p class="text-2xl font-semibold tabular-nums">{{ $compliance['resolution_met'] }} %</p>
-        </x-card>
-        <x-card :title="__('Tickets im Zeitraum')">
-            <p class="text-2xl font-semibold tabular-nums">{{ $compliance['total'] }}</p>
-        </x-card>
+        <x-kpi-tile :label="__('SLA-Erfüllung (Reaktion)')" :value="$compliance['reaction_met'] . ' %'" />
+        <x-kpi-tile :label="__('SLA-Erfüllung (Lösung)')" :value="$compliance['resolution_met'] . ' %'" />
+        <x-kpi-tile :label="__('Tickets im Zeitraum')" :value="$compliance['total']" href="#helpdesk-charts" />
     </div>
 
-    {{-- KPI-Karten MVP-159: FCR/Wiederöffnung/Weiterleitung getrennt;
-         Basis = gelöste Tickets im Zeitraum. Drilldown-Links signiert. --}}
+    {{-- FCR, Wiederöffnung und Weiterleitung getrennt (MVP-159), Basis sind die gelösten Tickets im Zeitraum; Ziele signiert. --}}
     <div class="grid gap-3 md:grid-cols-3 xl:grid-cols-5">
-        <x-card :title="__('Erstlösungsquote (FCR)')">
-            <p class="text-2xl font-semibold tabular-nums">{{ $fcr['fcr_rate'] }} %</p>
-            <p class="text-xs text-muted">{{ __(':fcr von :total gelösten Tickets ohne Wiedereröffnung/Weiterleitung.', ['fcr' => $fcr['fcr'], 'total' => $fcr['total']]) }}</p>
-        </x-card>
-        <x-card :title="__('Wiederöffnungsquote')">
-            <p class="text-2xl font-semibold tabular-nums">{{ $fcr['reopened_rate'] }} %</p>
-            <p class="text-xs"><a href="{{ $reopenedUrl }}" class="link">{{ __(':count Tickets anzeigen', ['count' => $fcr['reopened']]) }}</a></p>
-        </x-card>
-        <x-card :title="__('Weiterleitungsquote')">
-            <p class="text-2xl font-semibold tabular-nums">{{ $fcr['requeued_rate'] }} %</p>
-            <p class="text-xs"><a href="{{ $requeuedUrl }}" class="link">{{ __(':count Tickets anzeigen', ['count' => $fcr['requeued']]) }}</a></p>
-        </x-card>
-        <x-card :title="__('Zufriedenheit (Ø)')">
-            <p class="text-2xl font-semibold tabular-nums">{{ $satisfaction['average'] }}</p>
-            <p class="text-xs text-muted">{{ __(':count Bewertungen (1–5).', ['count' => $satisfaction['responses']]) }}</p>
-        </x-card>
-        <x-card :title="__('Rücklaufquote')">
-            <p class="text-2xl font-semibold tabular-nums">{{ $satisfaction['response_rate'] }} %</p>
-            <p class="text-xs text-muted">{{ __(':responses Antworten auf :closed gelöste Tickets.', ['responses' => $satisfaction['responses'], 'closed' => $satisfaction['closed_total']]) }}</p>
-        </x-card>
+        <x-kpi-tile :label="__('Erstlösungsquote (FCR)')" :value="$fcr['fcr_rate'] . ' %'"
+                    :hint="__(':fcr von :total gelösten Tickets ohne Wiedereröffnung/Weiterleitung.', ['fcr' => $fcr['fcr'], 'total' => $fcr['total']])" />
+        <x-kpi-tile :label="__('Wiederöffnungsquote')" :value="$fcr['reopened_rate'] . ' %'" :href="$reopenedUrl"
+                    :hint="__(':count Tickets anzeigen', ['count' => $fcr['reopened']])" />
+        <x-kpi-tile :label="__('Weiterleitungsquote')" :value="$fcr['requeued_rate'] . ' %'" :href="$requeuedUrl"
+                    :hint="__(':count Tickets anzeigen', ['count' => $fcr['requeued']])" />
+        <x-kpi-tile :label="__('Zufriedenheit (Ø)')" :value="$satisfaction['average']" format="text"
+                    :hint="__(':count Bewertungen (1–5).', ['count' => $satisfaction['responses']])" />
+        <x-kpi-tile :label="__('Rücklaufquote')" :value="$satisfaction['response_rate'] . ' %'"
+                    :hint="__(':responses Antworten auf :closed gelöste Tickets.', ['responses' => $satisfaction['responses'], 'closed' => $satisfaction['closed_total']])" />
     </div>
 
-    <div class="chart-grid grid gap-3 xl:grid-cols-2">
+    <div id="helpdesk-charts" class="chart-grid grid gap-3 xl:grid-cols-2">
         <x-charts.bar :title="__('Ticketvolumen je Woche')"
                       :unit="__('Tickets')"
                       :x-label="__('Woche')"

@@ -98,7 +98,8 @@ the product group wage tax for the quarter.
 
 - **Customer deadlines** lists all deadlines with a traffic light (overdue,
   within advance warning, on track), filters by rule set, deadline type,
-  responsibility, month and status, and export as CSV or Excel.
+  responsibility and status, and export as CSV or Excel. It shows the deadlines in
+  the period of the header; earlier deadlines stay until they are done.
 - The **responsible person** receives one bundled reminder when deadlines
   enter the advance warning period (default 7 days, adjustable per rule set)
   and another one when they become overdue. Deadlines up to the weekend and

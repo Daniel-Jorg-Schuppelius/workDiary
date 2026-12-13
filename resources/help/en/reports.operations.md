@@ -154,9 +154,8 @@ The menu item appears with the **View procedure runs** permission.
 - **Blocks ended in the period**: per block reason and procedure **Count**,
   **Avg. hours** and **Longest (h)**.
 
-Here you set the period in the from–to field of the filter bar; without your
-own entry the period selector in the header applies. Export as CSV and Excel;
-it contains the ended blocks.
+The period selected in the header applies. Export as CSV and Excel; it contains
+the ended blocks.
 
 ## Materials
 

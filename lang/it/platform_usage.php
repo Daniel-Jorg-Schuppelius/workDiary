@@ -37,7 +37,6 @@ return [
     'billing' => [
         'title' => 'Fatturazione a consumo',
         'subtitle' => 'Utilizzo mensile per organizzazione, valorizzato con i prezzi unitari delle impostazioni di sistema (platform_billing.*). Non viene creata alcuna fattura.',
-        'month' => 'Mese',
         'plan' => 'Piano',
         'amount' => 'Importo',
         'empty' => 'Ancora nessun utilizzo mensile. Viene registrato il primo del mese (platform:usage-snapshot).',

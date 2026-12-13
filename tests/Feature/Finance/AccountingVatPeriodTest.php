@@ -220,15 +220,17 @@ class AccountingVatPeriodTest extends TestCase {
         $this->assertSame('0.00', $returns->preview($this->org, $november)['special_prepayment']);
     }
 
-    /** Die Auswertung hängt an der Periode, nicht am Header-Zeitraum. */
-    public function test_the_report_uses_the_period_not_the_header_range(): void {
+    /** Nennt die Adresse eine Periode, zeigen Auswertung und Kopfzeile deren Zeitraum. */
+    public function test_the_period_of_the_address_sets_the_header_range(): void {
         $this->sale(CarbonImmutable::create(2026, 2, 15), '100.00', '19.00');
 
         $response = $this->actingAs($this->admin)
             ->get(route('reports.accounting.vat', ['period' => '2026-Q1', 'from' => '2026-06-01', 'to' => '2026-06-30']))
             ->assertOk();
 
-        $response->assertSee('19.00');
+        $response->assertSee('19,00');
         $response->assertSee('Q1 2026');
+        $header = app(\App\Services\UI\DateRangeContext::class)->current();
+        $this->assertSame(['2026-01-01', '2026-03-31'], [$header['from']->toDateString(), $header['to']->toDateString()]);
     }
 }

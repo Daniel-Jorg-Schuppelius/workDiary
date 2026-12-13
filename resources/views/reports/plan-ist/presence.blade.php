@@ -27,16 +27,6 @@
                 <span>{{ __('Ansicht für :name', ['name' => $reportUser->name]) }}</span>
             </div>
         @endif
-        <x-filter-bar :action="route('reports.plan-ist.presence')" :reset="route('reports.plan-ist.presence')">
-            @if (isset($reportUser) && (int) $reportUser->id !== (int) auth()->id())
-                <input type="hidden" name="user" value="{{ $reportUser->sqid }}">
-            @endif
-            <x-date-range class="w-80 shrink-0" :label="false"
-                          from-name="from" to-name="to"
-                          :from="$from->format('Y-m-d')" :to="$to->format('Y-m-d')"
-                          :from-label="__('Von')" :to-label="__('Bis')" />
-        </x-filter-bar>
-
         {{-- KPI-Kacheln statt rohem stats-Block (Katalog §4; Vollaudit 2026-07, N58). --}}
         <div class="mb-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <x-kpi-tile :label="__('Plan')" :value="$fmt($totals['plan_minutes'])" tone="info" />

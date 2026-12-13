@@ -191,8 +191,7 @@ you plan the open inspection appointments of an internal inspector as a tour.
 ## Audit report
 
 Menu **Test equipment** → **Audit report** (page title **Inspection
-management audit report**). You choose the period in the page's filter bar;
-the default is the last three months.
+management audit report**). The period selected in the header applies.
 
 - Current state, independent of the period: **Inspection obligations**
   (active obligations), **Overdue** (due date plus tolerance exceeded), **Due

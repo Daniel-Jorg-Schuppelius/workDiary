@@ -293,10 +293,6 @@ return [
             'fee_amount' => 'Course fee',
         ],
         'filter' => [
-            'period_upcoming' => 'Upcoming',
-            'period_range' => 'Header period',
-            'period_past' => 'Past',
-            'period' => 'Period',
             'all_kinds' => 'All kinds',
         ],
         'action' => [
@@ -1812,7 +1808,6 @@ Your fee management',
             'delete' => 'Delete donation?',
         ],
         'field' => [
-            'year' => 'Year',
             'received_on' => 'Date of donation',
             'donor' => 'Donor',
             'member' => 'Member',

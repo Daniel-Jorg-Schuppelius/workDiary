@@ -506,7 +506,7 @@ class NavigationRegistry {
                 ['route' => 'tours.index', 'label' => __('Touren'), 'icon' => 'route', 'modal' => false, 'matches' => ['tours.index', 'tours.map', 'tours.create', 'tours.show', 'tours.edit']],
                 // Leitstelle (Feature 029): Dispatch-Board + Karte.
                 Gate::allows(Permission::DispatchViewAny->value)
-                    ? ['route' => 'dispatch.board', 'label' => __('Leitstelle'), 'icon' => 'dashboard', 'modal' => false, 'matches' => ['dispatch.board', 'dispatch.map']]
+                    ? ['route' => 'dispatch.board', 'label' => __('Leitstelle'), 'icon' => 'dashboard', 'modal' => false, 'matches' => ['dispatch.board', 'dispatch.calendar', 'dispatch.map', 'dispatch.day-plan', 'dispatch.suggestions']]
                     : null,
                 // Feature 089: Rundgänge mit Kontrollpunkt-Nachweis.
                 Gate::allows(Permission::DispatchViewAny->value)

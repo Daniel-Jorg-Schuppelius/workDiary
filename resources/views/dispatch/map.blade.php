@@ -14,16 +14,8 @@
 @include('partials.page-fill')
 
 @section('content')
-    <x-page-shell class="overflow-auto lg:overflow-clip">
-        <x-slot:toolbar>
-            <x-page-toolbar :subtitle="__('Aufträge des Zeitraums auf einer Karte — SLA-Risiko hervorgehoben.')">
-                <x-slot:actions>
-                    <x-icon-btn icon="view_column" tone="ghost" size="sm"
-                                :href="route('dispatch.board', request()->only(['from', 'to', 'user']))"
-                                show-label>{{ __('Board') }}</x-icon-btn>
-                </x-slot:actions>
-            </x-page-toolbar>
-        </x-slot:toolbar>
+    <x-index-page class="lg:overflow-clip" :subtitle="__('Aufträge des Zeitraums auf einer Karte — SLA-Risiko hervorgehoben.')">
+        @include('dispatch._tabs')
 
         <x-filter-bar :action="route('dispatch.map')" :reset="route('dispatch.map')">
             <x-filter-toggle name="risk" id="map-risk" :label="__('Nur SLA-Risiko')"
@@ -57,5 +49,5 @@
             </div>
             <x-map :markers="$markers" :layers="$layers" height="100%" :zoom="9" class="min-h-0 flex-1" />
         </x-card>
-    </x-page-shell>
+    </x-index-page>
 @endsection

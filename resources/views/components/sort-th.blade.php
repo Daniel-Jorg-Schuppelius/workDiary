@@ -22,10 +22,10 @@
     $nextDir = ($isActive && $currentDir === 'asc') ? 'desc' : 'asc';
     $icon = $isActive ? ($currentDir === 'asc' ? '↑' : '↓') : '↕';
     $params = is_array($params) ? $params : [];
-    $href = $route . (str_contains($route, '?') ? '&' : '?') . http_build_query(array_merge(
+    $href = \App\Services\UI\DateRangeContext::keep($route . (str_contains($route, '?') ? '&' : '?') . http_build_query(array_merge(
         array_filter($params, fn ($v) => $v !== null && $v !== ''),
         ['sort' => $column, 'dir' => $nextDir],
-    ));
+    )));
 @endphp
 
 <a href="{{ $href }}" {{ $attributes->merge(['class' => 'link link-hover whitespace-nowrap']) }}>

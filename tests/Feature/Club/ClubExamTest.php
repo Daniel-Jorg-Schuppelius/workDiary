@@ -331,12 +331,13 @@ class ClubExamTest extends TestCase {
         }
         $titles = fn($response): array => collect($response->viewData('offers')->items())->map(fn(ClubExamOffer $offer): string => (string) $offer->event?->title)->all();
 
-        $first = $this->actingAs($this->admin)->get(route('club.exams.index'))->assertOk();
+        $period = ['from' => $base->toDateString(), 'to' => $base->addDays(31)->toDateString()];
+        $first = $this->actingAs($this->admin)->get(route('club.exams.index', $period))->assertOk();
         $this->assertSame(31, $first->viewData('offers')->total());
         $this->assertSame(['Prüfung 01', 'Prüfung 02'], array_slice($titles($first), 0, 2));
         $this->assertCount(30, $titles($first));
 
-        $second = $this->actingAs($this->admin)->get(route('club.exams.index', ['period' => 'upcoming', 'page' => 2]))->assertOk();
+        $second = $this->actingAs($this->admin)->get(route('club.exams.index', [...$period, 'page' => 2]))->assertOk();
         $this->assertSame(['Prüfung 31'], $titles($second));
     }
 

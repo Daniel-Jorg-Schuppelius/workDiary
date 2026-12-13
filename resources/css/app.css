@@ -195,8 +195,8 @@
 .wd-page-fill {
     display: flex;
     flex-direction: column;
-    height: calc(100vh - var(--app-header-h) - var(--app-footer-h));
-    height: calc(100dvh - var(--app-header-h) - var(--app-footer-h));
+    height: calc(100vh - var(--app-header-h) - var(--app-banner-h) - var(--app-footer-h));
+    height: calc(100dvh - var(--app-header-h) - var(--app-banner-h) - var(--app-footer-h));
     overflow: clip;
 }
 .wd-page-fill > main {
@@ -1428,6 +1428,239 @@
         );
         outline: 1px solid var(--color-error);
     }
+
+    .wd-week-legend.wd-week-entry--deadline {
+        background-color: color-mix(
+            in srgb,
+            var(--color-accent) 20%,
+            var(--color-base-100)
+        );
+        outline: 1px solid var(--color-accent);
+    }
+}
+
+/* =========================================================================
+   KALENDER  (wd-calendar) — FullCalendar im Bild der Wochenansicht und des
+   Monatsrasters (<x-month-calendar>). Bewusst ungelayert: FullCalendar fügt
+   seine Regeln zur Laufzeit ohne Layer ein, gelayerte verlören immer.
+   ========================================================================= */
+.wd-calendar {
+    min-height: 16rem;
+
+    --fc-border-color: var(--color-base-300);
+    --fc-page-bg-color: var(--color-base-100);
+    --fc-neutral-bg-color: var(--color-base-200);
+    --fc-today-bg-color: color-mix(in srgb, var(--color-primary) 4%, transparent);
+    --fc-non-business-color: color-mix(in srgb, var(--color-base-200) 70%, transparent);
+    --fc-bg-event-color: color-mix(in srgb, var(--color-primary) 5%, transparent);
+    --fc-bg-event-opacity: 1;
+    --fc-now-indicator-color: var(--color-error);
+    --fc-list-event-hover-bg-color: var(--color-base-200);
+    --fc-small-font-size: 0.75rem;
+}
+/* Unter lg füllt die Seite nicht den Viewport — dann trägt das Raster die Höhe selbst. */
+@media (max-width: 1023.98px) {
+    .wd-calendar {
+        min-height: 32rem;
+    }
+}
+.wd-calendar .fc {
+    font-size: 0.75rem;
+}
+/* Den Rahmen zeichnet die Karte. */
+.wd-calendar .fc .fc-scrollgrid,
+.wd-calendar .fc .fc-list {
+    border: 0;
+}
+
+/* Kopfzeile: Wochentag in Versalien, darunter das Datum */
+.wd-calendar .fc .fc-col-header-cell {
+    background-color: color-mix(in srgb, var(--color-base-100) 96%, white);
+    vertical-align: middle;
+}
+.wd-calendar .fc .fc-dayGridMonth-view .fc-col-header-cell {
+    background-color: var(--color-base-200);
+}
+.wd-calendar .fc .fc-col-header-cell-cushion {
+    display: block;
+    padding: 0.5rem 0.375rem;
+    line-height: 1.35;
+}
+.wd-calendar .wd-calendar-weekday {
+    font-size: 0.75rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: color-mix(in srgb, var(--color-base-content) 70%, transparent);
+}
+.wd-calendar .fc-dayGridMonth-view .wd-calendar-weekday {
+    font-weight: 600;
+    letter-spacing: 0.025em;
+    color: var(--color-base-content);
+}
+.wd-calendar .wd-calendar-date {
+    font-family: "Space Grotesk", sans-serif;
+    font-size: 1.125rem;
+    font-weight: 400;
+}
+@media (width < 48rem) {
+    .wd-calendar .wd-calendar-date {
+        font-size: 0.75rem;
+        font-weight: 500;
+    }
+}
+.wd-calendar .wd-calendar-holiday {
+    overflow: hidden;
+    font-size: 0.65rem;
+    font-weight: 500;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--color-error);
+}
+.wd-calendar .fc .fc-col-header-cell.fc-day-today {
+    background-color: color-mix(in srgb, var(--color-primary) 8%, var(--color-base-100));
+}
+.wd-calendar .fc .fc-col-header-cell.is-holiday {
+    background-color: color-mix(in srgb, var(--color-error) 14%, var(--color-base-100));
+}
+.wd-calendar .fc .fc-col-header-cell.fc-day-sun .wd-calendar-weekday,
+.wd-calendar .fc .fc-col-header-cell.fc-day-sun .wd-calendar-date {
+    color: var(--color-error);
+}
+
+/* Zeitachse */
+.wd-calendar .fc .fc-timegrid-slot {
+    height: 1.25rem;
+}
+.wd-calendar .fc .fc-timegrid-slot-minor {
+    border-top: 0;
+}
+.wd-calendar .fc .fc-timegrid-slot-label {
+    vertical-align: top;
+}
+.wd-calendar .fc .fc-timegrid-slot-label-cushion,
+.wd-calendar .fc .fc-timegrid-axis-cushion {
+    padding: 2px 0.375rem 0;
+    font-size: 0.625rem;
+    font-variant-numeric: tabular-nums;
+    color: color-mix(in srgb, var(--color-base-content) 50%, transparent);
+}
+
+/* Monatsraster */
+.wd-calendar .fc .fc-daygrid-day-top {
+    flex-direction: row;
+}
+/* Feiertag neben der Zahl statt darunter: sonst wächst seine Woche über die übrigen hinaus. */
+.wd-calendar .fc .fc-daygrid-day-number {
+    display: flex;
+    align-items: baseline;
+    gap: 0.375rem;
+    min-width: 0;
+    max-width: 100%;
+    padding: 0.25rem;
+    font-weight: 600;
+    line-height: 1.2;
+}
+.wd-calendar .fc .fc-daygrid-day.fc-day-sat,
+.wd-calendar .fc .fc-daygrid-day.fc-day-other {
+    background-color: color-mix(in srgb, var(--color-base-200) 40%, transparent);
+}
+.wd-calendar .fc .fc-daygrid-day.is-holiday {
+    background-color: color-mix(in srgb, var(--color-warning) 5%, transparent);
+}
+.wd-calendar .fc .fc-daygrid-day.fc-day-today {
+    box-shadow: inset 0 0 0 1px var(--color-primary);
+}
+.wd-calendar .fc .fc-daygrid-day.is-sunday .wd-calendar-daynumber,
+.wd-calendar .fc .fc-daygrid-day.is-holiday .wd-calendar-daynumber {
+    color: var(--color-error);
+}
+.wd-calendar .fc .fc-daygrid-more-link {
+    color: var(--color-primary);
+    font-weight: 600;
+}
+
+/* Termine: Töne wie wd-week-entry */
+.wd-calendar .fc .fc-event:not(.fc-bg-event) {
+    --wd-cal-tone: var(--color-neutral);
+    --wd-cal-mix: 15%;
+
+    border: 0;
+    border-left: 3px solid var(--wd-cal-tone);
+    border-radius: 4px;
+    background-color: color-mix(in srgb, var(--wd-cal-tone) var(--wd-cal-mix), var(--color-base-100));
+    box-shadow: 0 0 0 1px var(--color-base-100);
+    color: var(--color-base-content);
+    font-size: 0.6875rem;
+    line-height: 1.3;
+}
+.wd-calendar .fc a.fc-event {
+    cursor: pointer;
+}
+.wd-calendar .fc .fc-event .fc-event-main {
+    padding: 1px 4px;
+    color: inherit;
+}
+.wd-calendar .fc .fc-event .fc-event-time {
+    font-size: inherit;
+    font-weight: 600;
+}
+.wd-calendar .fc .fc-event .fc-event-title {
+    font-weight: 400;
+}
+.wd-calendar .fc .wd-calendar-event--info:not(.fc-bg-event) {
+    --wd-cal-tone: var(--color-info);
+}
+.wd-calendar .fc .wd-calendar-event--success:not(.fc-bg-event) {
+    --wd-cal-tone: var(--color-success);
+}
+.wd-calendar .fc .wd-calendar-event--warning:not(.fc-bg-event) {
+    --wd-cal-tone: var(--color-warning);
+    --wd-cal-mix: 20%;
+}
+.wd-calendar .fc .wd-calendar-event--error:not(.fc-bg-event) {
+    --wd-cal-tone: var(--color-error);
+    --wd-cal-mix: 20%;
+}
+.wd-calendar .fc .wd-calendar-event--accent:not(.fc-bg-event) {
+    --wd-cal-tone: var(--color-accent);
+    --wd-cal-mix: 20%;
+}
+
+/* Liste: wie <x-table> — Tageszeile als Kopf, Zeilen mit Trennlinie */
+.wd-calendar .fc .fc-list-day-cushion {
+    padding: 0.5rem 1rem;
+    font-weight: 600;
+    background-color: var(--color-base-200);
+}
+.wd-calendar .fc .fc-list-table .fc-list-event {
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    background-color: transparent;
+    font-size: 0.8125rem;
+}
+.wd-calendar .fc .fc-list-table .fc-list-event td {
+    padding: 0.5rem 1rem;
+}
+.wd-calendar .fc .fc-list-event-dot {
+    border-color: var(--wd-cal-tone);
+}
+.wd-calendar .fc .fc-list-empty {
+    background-color: var(--color-base-100);
+    font-size: 0.875rem;
+    color: color-mix(in srgb, var(--color-base-content) 70%, transparent);
+}
+
+/* „+ n weitere“ */
+.wd-calendar .fc .fc-popover {
+    border-radius: var(--radius-box);
+    background-color: var(--color-base-100);
+    box-shadow: 0 10px 25px -10px color-mix(in srgb, var(--color-neutral) 45%, transparent);
+    overflow: hidden;
+}
+.wd-calendar .fc .fc-popover-header {
+    padding: 0.375rem 0.5rem;
+    font-weight: 600;
 }
 
 /* ── Schedule / Schichtplan ──────────────────────────────────── */
@@ -2339,6 +2572,40 @@
     }
     html[data-scheme="dark"] .wd-logo-dark {
         display: inline-block;
+    }
+}
+
+/* daisyUI 5 gestaltet form-control und label-text nicht mehr: Beschriftung über dem
+   Feld wie bei x-input-field. Die Breite steht außerhalb der Layer, damit sie die
+   Feldbreite von daisyUI schlägt; eigene w-Klassen bleiben. */
+@layer components {
+    .form-control {
+        display: flex;
+        min-width: 0;
+        flex-direction: column;
+        gap: 0.375rem;
+    }
+    .form-control > .label-text {
+        font-size: 0.75rem;
+        color: color-mix(in oklab, var(--color-base-content) 60%, transparent);
+    }
+    /* In Erfassungsbögen ist die Beschriftung die Frage und bleibt in Lesegröße. */
+    :is(.wd-field-form, .wd-question-form) .form-control > .label-text:not(.text-xs) {
+        font-size: 0.875rem;
+        color: inherit;
+    }
+    .label-text-alt {
+        font-size: 0.75rem;
+    }
+}
+.form-control > :is(.input, .select, .textarea, .file-input):not([class*=" w-"]) {
+    width: 100%;
+}
+
+/* Feste Höhe ohne Umbruchregel: zweizeiliger Text liefe aus dem Abzeichen. */
+@layer components {
+    .badge {
+        white-space: nowrap;
     }
 }
 

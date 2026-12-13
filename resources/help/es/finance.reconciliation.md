@@ -51,6 +51,10 @@ sola no modifica ningún documento**: solo la **confirmación** establece
    este movimiento era el pago. **El movimiento bancario en sí nunca se
    modifica.**
 
+La lista muestra los extractos del período de la cabecera; los extractos con
+movimientos abiertos siguen siempre visibles. Las tarjetas **Abierto** y
+**Asignado** filtran los extractos con esos movimientos.
+
 ## Casos prácticos
 
 - **Buscar justificante:** si ninguna sugerencia encaja, **Buscar

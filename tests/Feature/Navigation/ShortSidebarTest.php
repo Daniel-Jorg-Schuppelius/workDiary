@@ -177,11 +177,12 @@ class ShortSidebarTest extends TestCase {
         $this->assertFalse($widget->availableFor($admin));
     }
 
-    public function test_date_range_picker_shows_only_on_pages_that_read_the_range(): void {
+    public function test_date_range_picker_shows_on_every_page(): void {
         $admin = $this->admin();
         $picker = 'action="' . route('ui.date-range.shift') . '"';
 
-        $this->actingAs($admin)->get(route('reports.index'))->assertOk()->assertSee($picker, false);
-        $this->actingAs($admin)->get(route('settings.hub'))->assertOk()->assertDontSee($picker, false);
+        foreach (['reports.index', 'settings.hub'] as $page) {
+            $this->actingAs($admin)->get(route($page))->assertOk()->assertSee($picker, false);
+        }
     }
 }

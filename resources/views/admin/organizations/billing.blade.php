@@ -6,7 +6,7 @@
   License      : AGPL-3.0-or-later
   License Uri  : https://www.gnu.org/licenses/agpl-3.0.html
 --}}
-{{-- Nutzungsabrechnung je Mandant (MVP-956). Erwartet: $snapshots, $months, $month --}}
+{{-- Nutzungsabrechnung je Mandant (MVP-956). Erwartet: $snapshots, $month --}}
 @extends('layouts.app')
 
 @section('title', __('platform_usage.billing.title'))
@@ -17,18 +17,11 @@
 @endphp
 
 @section('content')
-<x-index-page :subtitle="__('platform_usage.billing.subtitle')"
+<x-index-page :subtitle="$month->translatedFormat('F Y') . ' · ' . __('platform_usage.billing.subtitle')"
               back-route="admin.organizations.usage" :back-label="__('platform_usage.title')">
     <x-slot:actions>
-        <form method="GET" action="{{ route('admin.organizations.billing') }}">
-            <select name="month" class="select select-bordered select-sm" aria-label="{{ __('platform_usage.billing.month') }}" data-autosubmit>
-                @foreach ($months as $option)
-                    <option value="{{ $option }}" @selected($option === $month)>{{ $option }}</option>
-                @endforeach
-            </select>
-        </form>
-        @if ($month !== null)
-            <x-icon-btn icon="download" size="sm" :href="route('admin.organizations.billing', ['month' => $month, 'export' => 'csv'])" show-label>{{ __('CSV') }}</x-icon-btn>
+        @if ($snapshots->isNotEmpty())
+            <x-icon-btn icon="download" size="sm" :href="route('admin.organizations.billing', ['month' => $month->format('Y-m'), 'export' => 'csv'])" show-label>{{ __('CSV') }}</x-icon-btn>
         @endif
     </x-slot:actions>
     <x-card padding="p-0">

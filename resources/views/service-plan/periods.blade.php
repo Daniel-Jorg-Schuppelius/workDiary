@@ -7,7 +7,7 @@
   License Uri  : https://www.gnu.org/licenses/agpl-3.0.html
 --}}
 
-{{-- Leistungsplan, Periodensicht (Feature 199, MVP-1639): Kunde × Leistung je Monat, Quartal oder Halbjahr eines Jahres, mit Zusatzspalten aus den Merkmalen des Regelsatzes. Variablen: $result, $rows (Paginator), $filters, $linkParams, $years, $members, $customerGroups, $ruleSets, $derived, $months, $viewAll, $canManage. --}}
+{{-- Leistungsplan, Periodensicht (Feature 199, MVP-1639): Kunde × Leistung je Monat, Quartal oder Halbjahr eines Jahres, mit Zusatzspalten aus den Merkmalen des Regelsatzes. Variablen: $result, $rows (Paginator), $filters, $linkParams, $members, $customerGroups, $ruleSets, $derived, $months, $viewAll, $canManage. --}}
 
 @extends('layouts.app')
 

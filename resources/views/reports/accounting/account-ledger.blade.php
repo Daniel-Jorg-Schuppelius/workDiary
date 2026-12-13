@@ -18,6 +18,9 @@
 @include('partials.page-fill')
 
 @section('content')
+    @php
+        $money = static fn (mixed $value): string => $value === null ? '' : \CommonToolkit\Helper\Data\NumberHelper::toGermanFormat((float) $value, 2, withThousandsSeparator: true);
+    @endphp
     <x-index-page overflow="clip" :subtitle="__('accounting.reports.period', ['from' => $from->fdate(), 'to' => $to->fdate()])">
         <x-slot:actions>
             @if ($selected)
@@ -34,8 +37,8 @@
         </x-filter-bar>
 
         <div class="grid gap-3 sm:grid-cols-2">
-            <x-kpi-tile :label="__('accounting.reports.column.opening')" :value="$opening" />
-            <x-kpi-tile :label="__('accounting.reports.column.closing')" :value="$closing" />
+            <x-kpi-tile :label="__('accounting.reports.column.opening')" :value="$opening" format="money" />
+            <x-kpi-tile :label="__('accounting.reports.column.closing')" :value="$closing" format="money" />
         </div>
 
         <x-table scroll="flex" :zebra="true">
@@ -54,8 +57,8 @@
                     <td>{{ $line->entry?->booked_on->fdate() }}</td>
                     <td class="font-mono">{{ $line->entry?->journal_no }}</td>
                     <td>{{ $line->entry?->memo }}</td>
-                    <td class="text-right font-mono">{{ $line->debit?->getAmount() }}</td>
-                    <td class="text-right font-mono">{{ $line->credit?->getAmount() }}</td>
+                    <td class="text-right font-mono">{{ $money($line->debit?->getAmount()) }}</td>
+                    <td class="text-right font-mono">{{ $money($line->credit?->getAmount()) }}</td>
                     <td class="text-right">
                         @if ($line->entry)
                             <x-icon-btn icon="visibility" size="xs" tone="ghost"

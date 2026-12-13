@@ -14,7 +14,7 @@ namespace App\Http\Controllers\Investments;
 
 use App\Enums\Investments\{InvestmentBudgetRequestStatus, InvestmentCaseStatus, InvestmentDeviationStatus};
 use App\Enums\User\Permission;
-use App\Http\Controllers\Concerns\ResolvesCurrentOrganization;
+use App\Http\Controllers\Concerns\{ResolvesCurrentOrganization, ResolvesGlobalDateRange};
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Investments\{AddInvestmentActualRequest, AddInvestmentDeviationRequest, AddInvestmentLinkRequest, AddInvestmentOptionRequest, DecideInvestmentDeviationRequest, RejectInvestmentBudgetRequest, SaveInvestmentCaseRequest, StoreCostCenterRequest, StoreInvestmentReviewRequest, SubmitInvestmentBudgetRequest, SupplementInvestmentBudgetRequest, UpdateInvestmentStatusRequest};
 use App\Models\Finance\CostCenter;
@@ -23,9 +23,8 @@ use App\Models\Platform\User;
 use App\Models\Supplier\Supplier;
 use App\Services\Investments\Contracts\AssetCapitalizer;
 use App\Services\Investments\InvestmentService;
-use App\Support\{ErrorText, SortableQuery, Sqid};
+use App\Support\{ErrorText, SortableQuery, Sqid, Tz};
 use App\Support\Query\DateRange;
-use CommonToolkit\Helper\Data\DateHelper;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Support\Facades\{Auth, Gate};
@@ -37,6 +36,7 @@ use Illuminate\Support\Facades\{Auth, Gate};
  */
 class InvestmentController extends Controller {
     use ResolvesCurrentOrganization;
+    use ResolvesGlobalDateRange;
 
     public function __construct(private readonly InvestmentService $investments) {}
 
@@ -47,9 +47,9 @@ class InvestmentController extends Controller {
         $category = $request->string('category')->toString();
         $categoryFilter = in_array($category, InvestmentCase::CATEGORIES, true) ? $category : '';
 
-        // Zeitraum, Verantwortliche, Kostenstelle, Budgetstatus und Risiko (Feature 069, MVP-1606).
-        $from = $this->filterDate($request, 'from');
-        $to = $this->filterDate($request, 'to');
+        // Verantwortliche, Kostenstelle, Budgetstatus und Risiko (Feature 069, MVP-1606).
+        [$from, $to] = $this->globalDateRangeBounds();
+        $closed = [InvestmentCaseStatus::Rejected, InvestmentCaseStatus::Completed, InvestmentCaseStatus::Cancelled, InvestmentCaseStatus::PostReview];
         $responsibleId = Sqid::decodeOrNumeric(User::class, $request->string('responsible')->toString());
         $costCenterId = Sqid::decodeOrNumeric(CostCenter::class, $request->string('cost_center')->toString());
         $budget = $request->string('budget')->toString();
@@ -62,9 +62,12 @@ class InvestmentController extends Controller {
             ->with(['responsible', 'costCenter', 'budgetRequests'])
             ->when($statusFilter !== null, fn($q) => $q->where('status', $statusFilter))
             ->when($categoryFilter !== '', fn($q) => $q->where('category', $categoryFilter))
-            // Überschneidung mit dem geplanten Zeitraum; Akten ohne Zeitraum fallen bei gesetztem Filter heraus.
-            ->when($from !== null, fn($q) => $q->where(fn($w) => $w->where('ends_on', '>=', $from)->orWhere(fn($o) => $o->whereNull('ends_on')->where('starts_on', '>=', $from))))
-            ->when($to, fn($q, string $until) => $q->where('starts_on', '<', DateRange::dayAfter($until)))
+            // Offene Akten immer; abgeschlossene nach ihrem geplanten Zeitraum, ohne einen solchen nach dem Anlagedatum.
+            ->where(fn($w) => $w->whereNotIn('status', $closed)
+                ->orWhere(fn($planned) => $planned->where('starts_on', '<', DateRange::dayAfter($to))
+                    ->where(fn($end) => $end->where('ends_on', '>=', $from->toDateString())
+                        ->orWhere(fn($open) => $open->whereNull('ends_on')->where('starts_on', '>=', $from->toDateString()))))
+                ->orWhere(fn($unplanned) => $unplanned->whereNull('starts_on')->whereBetween('created_at', Tz::dayBounds($from, $to))))
             ->when($responsibleId !== null, fn($q) => $q->where('responsible_user_id', $responsibleId))
             ->when($costCenterId !== null, fn($q) => $q->where('cost_center_id', $costCenterId))
             ->when($budgetFilter === 'none', fn($q) => $q->whereDoesntHave('budgetRequests'))
@@ -89,8 +92,6 @@ class InvestmentController extends Controller {
             'filters' => [
                 'status' => $statusFilter->value ?? '',
                 'category' => $categoryFilter,
-                'from' => $from,
-                'to' => $to,
                 'responsible' => $responsibleId,
                 'cost_center' => $costCenterId,
                 'budget' => $budgetFilter,
@@ -103,13 +104,6 @@ class InvestmentController extends Controller {
             'sort' => $sort,
             'dir' => $dir,
         ]);
-    }
-
-    /** Datumsfilter der Liste; Unlesbares zählt als nicht gesetzt. */
-    private function filterDate(Request $request, string $key): ?string {
-        $value = $request->string($key)->toString();
-
-        return DateHelper::isValidDate($value, ['Y-m-d']) ? $value : null;
     }
 
     public function create(): View {

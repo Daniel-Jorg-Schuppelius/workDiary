@@ -25,19 +25,20 @@
 @php
     $controller = request()->route()?->getController();
     $exportAllowed = ! is_object($controller) || ! method_exists($controller, 'mayExportReport') || $controller->mayExportReport(request());
+    $link = static fn (string $format): string => \App\Services\UI\DateRangeContext::keep($url($format));
     $menuFormats = array_values(array_intersect(['csv', 'xlsx'], $formats));
 @endphp
 @if ($exportAllowed)
     @if (in_array('pdf', $formats, true))
-        <x-icon-btn icon="picture_as_pdf" :tone="$tone" size="sm" :href="$url('pdf')" show-label>PDF</x-icon-btn>
+        <x-icon-btn icon="picture_as_pdf" :tone="$tone" size="sm" :href="$link('pdf')" show-label>PDF</x-icon-btn>
     @endif
     @if ($menuFormats !== [] || $slot->isNotEmpty())
         <x-action-menu icon="download" :tone="$tone" :label="__('Export')">
             @if (in_array('csv', $menuFormats, true))
-                <x-icon-btn icon="download" :tone="$tone" size="sm" :href="$url('csv')" show-label>CSV</x-icon-btn>
+                <x-icon-btn icon="download" :tone="$tone" size="sm" :href="$link('csv')" show-label>CSV</x-icon-btn>
             @endif
             @if (in_array('xlsx', $menuFormats, true))
-                <x-icon-btn icon="table_view" :tone="$tone" size="sm" :href="$url('xlsx')" show-label>Excel</x-icon-btn>
+                <x-icon-btn icon="table_view" :tone="$tone" size="sm" :href="$link('xlsx')" show-label>Excel</x-icon-btn>
             @endif
             {{ $slot }}
         </x-action-menu>

@@ -60,7 +60,7 @@
 
     @if ($weeksTruncated ?? false)
         <div role="alert" class="alert alert-warning text-sm">
-            <span>{{ __('Der gewählte Zeitraum umfasst :total Wochen — es werden nur die ersten :shown Tabs angezeigt. Bitte engere die Auswahl im Header ein.', ['total' => $totalWeeks, 'shown' => count($weekTabs)]) }}</span>
+            <span>{{ __('Der gewählte Zeitraum umfasst :total Wochen — es werden nur die ersten :shown Tabs angezeigt. Bitte grenzen Sie den Zeitraum in der Kopfzeile ein.', ['total' => $totalWeeks, 'shown' => count($weekTabs)]) }}</span>
         </div>
     @endif
 

@@ -12,12 +12,14 @@ namespace App\Http\Controllers\Admin;
 
 use App\Enums\TimeApproval\MonthClosureStatus;
 use App\Enums\User\Permission as P;
+use App\Http\Controllers\Concerns\ResolvesGlobalDateRange;
 use App\Http\Controllers\Controller;
 use App\Models\Platform\User;
 use App\Models\Time\MonthClosure;
 use App\Services\TimeApproval\{MonthClosureService, MonthClosureWorkflowException};
 use App\Services\Users\TeamScope;
 use App\Support\{ErrorText, Sqid};
+use App\Support\Query\DateRange;
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Support\Facades\{Auth, Gate};
 use Illuminate\View\View;
@@ -30,6 +32,8 @@ use Illuminate\View\View;
  * approve/reject/reopen/lock zur Verfügung.
  */
 class MonthApprovalInboxController extends Controller {
+    use ResolvesGlobalDateRange;
+
     private const array ALLOWED_SORTS = ['period_year', 'status', 'days_open', 'warnings_count', 'submitted_at'];
 
     public function __construct(private readonly MonthClosureService $service) {}
@@ -50,7 +54,6 @@ class MonthApprovalInboxController extends Controller {
 
         $statusFilter = (string) $request->input('status', 'submitted');
         $userFilter = Sqid::decode(User::class, $request->input('user'));
-        $yearFilter = $request->filled('year') ? (int) $request->input('year') : null;
 
         // Whitelist-Auflösung zentral (C21; Vollaudit 2026-07, N26) — bei
         // ungültigem Key fallen Key UND Richtung auf die Defaults zurück.
@@ -73,9 +76,11 @@ class MonthApprovalInboxController extends Controller {
         if ($userFilter !== null) {
             $query->where('user_id', $userFilter);
         }
-        if ($yearFilter !== null) {
-            $query->where('period_year', $yearFilter);
-        }
+        // Eingereichte Monate warten auf eine Entscheidung und stehen immer da, entschiedene nur im Zeitraum.
+        [$from, $to] = $this->globalDateRangeBounds();
+        $query->where(fn ($q) => $q
+            ->where('status', MonthClosureStatus::Submitted->value)
+            ->orWhere(static fn ($decided) => DateRange::whereMonthsBetween($decided, $from, $to)));
 
         $closures = $query->paginate(25)->withQueryString();
 
@@ -91,7 +96,6 @@ class MonthApprovalInboxController extends Controller {
             'filters' => [
                 'status' => $statusFilter,
                 'user' => $userFilter,
-                'year' => $yearFilter,
             ],
             'statuses' => MonthClosureStatus::cases(),
             'sort' => $sort,

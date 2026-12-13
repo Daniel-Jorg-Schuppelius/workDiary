@@ -34,7 +34,8 @@ facturation comprises.
 
 **Disponibilité :** le calendrier affiche réservations, locations et
 fenêtres de maintenance. Les doubles réservations et les appareils
-bloqués sont empêchés de manière visible.
+bloqués sont empêchés de manière visible. La période de l’en-tête s’applique, avec
+un onglet par mois.
 
 **Dossier de location :** chaque opération reçoit un numéro (VER-…) ;
 la version de la grille tarifaire appliquée est figée en instantané.

@@ -28,7 +28,7 @@ use Illuminate\Support\Facades\Gate;
  * Teamansicht alle bzw. die der gefilterten Person — nur mit Leserecht.
  */
 final class CustomerDeadlineCalendarSource implements CalendarEventSource {
-    private const string COLOR = '#7c3aed';
+    private const string TONE = 'accent';
 
     public function __construct(
         private readonly CustomerDeadlineOverview $overview,
@@ -61,8 +61,8 @@ final class CustomerDeadlineCalendarSource implements CalendarEventSource {
                 'title' => $this->overview->kindLabel($organization, $deadline) . ' · ' . ($deadline->customer->name ?? ''),
                 'start' => $deadline->due_on->toDateString(),
                 'end' => null,
-                'color' => self::COLOR,
-                'url' => route('customer-deadlines.index', array_filter(['customer' => $deadline->customer?->sqid, 'status' => 'open'])),
+                'tone' => self::TONE,
+                'url' => route('customer-deadlines.index', array_filter(['customer' => $deadline->customer?->sqid, 'status' => 'open', ...CustomerDeadlineOverview::monthOf($deadline)])),
             ];
         }
 

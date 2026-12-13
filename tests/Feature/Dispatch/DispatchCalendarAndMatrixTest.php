@@ -77,12 +77,16 @@ class DispatchCalendarAndMatrixTest extends TestCase {
         $this->assertSame(4, substr_count((string) $response->getContent(), 'Anlagenmontage Halle 3'));
     }
 
-    public function test_calendar_caps_long_ranges_to_14_days(): void {
-        $response = $this->actingAs($this->dispatcher())
-            ->get(route('dispatch.calendar', ['from' => '2026-07-01', 'to' => '2026-09-30']));
+    public function test_calendar_splits_long_ranges_into_weeks(): void {
+        $worker = $this->worker();
+        $this->entry($worker, '2026-07-01 09:00', '2026-07-01 12:00', 'Einsatz im Juli');
+        $this->entry($worker, '2026-09-29 09:00', '2026-09-29 12:00', 'Einsatz im September');
+        $range = ['from' => '2026-07-01', 'to' => '2026-09-30'];
 
-        $response->assertOk();
-        $response->assertSee(__('Zeitraum auf 14 Tage gekappt — für längere Zeiträume das Board nutzen.'));
+        $this->actingAs($this->dispatcher())->get(route('dispatch.calendar', [...$range, 'period' => '2026-06-29']))
+            ->assertOk()->assertSee('role="tab"', false)->assertSee('Einsatz im Juli')->assertDontSee('Einsatz im September');
+        $this->actingAs($this->dispatcher())->get(route('dispatch.calendar', [...$range, 'period' => '2026-09-28']))
+            ->assertOk()->assertSee('Einsatz im September')->assertDontSee('Einsatz im Juli');
     }
 
     public function test_requirements_can_be_managed_with_dispatch_permission_only(): void {

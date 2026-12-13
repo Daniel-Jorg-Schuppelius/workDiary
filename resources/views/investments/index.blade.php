@@ -45,9 +45,7 @@
                 @endforeach
             </select>
         </x-filter-field>
-        {{-- Zeitraum, Verantwortliche, Kostenstelle, Budgetstatus, Risiko (MVP-1606). --}}
-        <x-date-range class="w-80 shrink-0" :label="false" from-name="from" to-name="to" type="date"
-                      fromId="inv-from" toId="inv-to" :from="$filters['from']" :to="$filters['to']" />
+        {{-- Verantwortliche, Kostenstelle, Budgetstatus, Risiko (MVP-1606). --}}
         <x-filter-field :label="__('Verantwortlich')" for="inv-responsible" class="shrink-0">
             <select id="inv-responsible" name="responsible" class="select select-sm select-bordered w-44" aria-label="{{ __('Verantwortlich') }}">
                 <option value="">{{ __('investment.filter.all_responsible') }}</option>

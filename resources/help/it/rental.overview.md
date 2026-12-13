@@ -33,7 +33,8 @@ asset (gruppo, tempi cuscinetto, accessori, listino predefinito).
 
 **Disponibilità:** il calendario mostra prenotazioni, noleggi e finestre
 di manutenzione. Doppie prenotazioni e apparecchi bloccati vengono
-impediti in modo visibile.
+impediti in modo visibile. Vale il periodo dell’intestazione, con una scheda per
+mese.
 
 **Pratica di noleggio:** ogni operazione riceve un numero (VER-…); la
 versione del listino applicata viene congelata come snapshot.

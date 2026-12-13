@@ -40,6 +40,8 @@ class SecurityIncidentController extends Controller {
             'status' => (string) $request->query('status', 'all'),
             'severity' => (string) $request->query('severity', 'all'),
             'category' => (string) $request->query('category', 'all'),
+            // Kachelfilter: offen bzw. offen und kritisch.
+            'show' => in_array($request->query('show'), ['open', 'critical'], true) ? (string) $request->query('show') : '',
         ];
 
         $query = IsmsSecurityIncident::query()->with(['owner', 'reporter', 'risks', 'controls']);
@@ -54,7 +56,13 @@ class SecurityIncidentController extends Controller {
             $query->where('category', $filters['category']);
         }
 
-        $hasActiveFilters = $filters['status'] !== 'all'
+        match ($filters['show']) {
+            'open' => $query->open(),
+            'critical' => $query->openCritical(),
+            default => null,
+        };
+
+        $hasActiveFilters = $filters['show'] !== '' || $filters['status'] !== 'all'
             || $filters['severity'] !== 'all'
             || $filters['category'] !== 'all';
 

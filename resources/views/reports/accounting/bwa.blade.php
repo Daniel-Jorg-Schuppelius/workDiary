@@ -20,6 +20,9 @@
 
 @section('content')
     @php
+        $money = static fn (mixed $value): string => $value === null ? '' : \CommonToolkit\Helper\Data\NumberHelper::toGermanFormat((float) $value, 2, withThousandsSeparator: true);
+    @endphp
+    @php
         $query = request()->query();
         $valueKey = $compare === \App\Services\Accounting\Reports\BwaBuilder::COMPARE_MONTHS
             ? \App\Services\Accounting\Reports\BwaBuilder::COL_TOTAL
@@ -34,10 +37,6 @@
         </x-slot:actions>
 
         <x-filter-bar :action="route('reports.accounting.bwa')" :reset="route('reports.accounting.bwa')">
-            <x-date-range class="w-80 shrink-0" :label="false"
-                          from-name="from" to-name="to"
-                          :from="$from->toDateString()" :to="$to->toDateString()"
-                          :from-label="__('Von')" :to-label="__('Bis')" />
             <x-filter-field :label="__('accounting.bwa.filter.compare')" for="bwa-compare">
                 <select id="bwa-compare" name="compare" class="select select-sm select-bordered shrink-0">
                     @foreach ($compareModes as $mode)
@@ -83,11 +82,11 @@
         @endif
 
         <div class="grid gap-3 sm:grid-cols-3">
-            <x-kpi-tile :label="__('accounting.bwa.subtotal.total_output')" :value="$subtotals['total_output'][$valueKey]" tone="success" format="none" />
-            <x-kpi-tile :label="__('accounting.bwa.subtotal.operating_result')" :value="$subtotals['operating_result'][$valueKey]"
-                        :tone="(float) $subtotals['operating_result'][$valueKey] < 0 ? 'error' : 'primary'" format="none" />
-            <x-kpi-tile :label="__('accounting.bwa.subtotal.result_before_tax')" :value="$subtotals['result_before_tax'][$valueKey]"
-                        :tone="(float) $subtotals['result_before_tax'][$valueKey] < 0 ? 'error' : 'primary'" format="none" />
+            <x-kpi-tile :label="__('accounting.bwa.subtotal.total_output')" :value="$subtotals['total_output'][$valueKey]" format="money" tone="success" />
+            <x-kpi-tile :label="__('accounting.bwa.subtotal.operating_result')" :value="$subtotals['operating_result'][$valueKey]" format="money"
+                        :tone="(float) $subtotals['operating_result'][$valueKey] < 0 ? 'error' : 'primary'" />
+            <x-kpi-tile :label="__('accounting.bwa.subtotal.result_before_tax')" :value="$subtotals['result_before_tax'][$valueKey]" format="money"
+                        :tone="(float) $subtotals['result_before_tax'][$valueKey] < 0 ? 'error' : 'primary'" />
         </div>
 
         <x-charts.bar :title="__('accounting.bwa.chart.' . ($compare === \App\Services\Accounting\Reports\BwaBuilder::COMPARE_MONTHS ? 'months' : 'groups'))"
@@ -124,11 +123,11 @@
                     </td>
                     @foreach ($columns as $column)
                         @php($value = $row['values'][$column['key']] ?? '0.00')
-                        <td class="text-right font-mono {{ (float) $value === 0.0 && $row['depth'] > 0 ? 'text-muted' : '' }}" data-sort-value="{{ $value }}">{{ $value }}</td>
+                        <td class="text-right font-mono {{ (float) $value === 0.0 && $row['depth'] > 0 ? 'text-muted' : '' }}" data-sort-value="{{ $value }}">{{ $money($value) }}</td>
                     @endforeach
                     @if ($hasDelta)
-                        <td class="text-right font-mono {{ (float) ($row['delta'] ?? 0) < 0 ? 'text-error' : '' }}" data-sort-value="{{ $row['delta'] ?? 0 }}">{{ $row['delta'] ?? '—' }}</td>
-                        <td class="text-right font-mono" data-sort-value="{{ $row['delta_pct'] ?? 0 }}">{{ $row['delta_pct'] !== null ? $row['delta_pct'] . ' %' : '—' }}</td>
+                        <td class="text-right font-mono {{ (float) ($row['delta'] ?? 0) < 0 ? 'text-error' : '' }}" data-sort-value="{{ $row['delta'] ?? 0 }}">{{ ($row['delta'] ?? null) !== null ? $money($row['delta']) : '—' }}</td>
+                        <td class="text-right font-mono" data-sort-value="{{ $row['delta_pct'] ?? 0 }}">{{ $row['delta_pct'] !== null ? \CommonToolkit\Helper\Data\NumberHelper::toGermanFormat((float) $row['delta_pct'], 1) . ' %' : '—' }}</td>
                     @endif
                 </tr>
             @empty

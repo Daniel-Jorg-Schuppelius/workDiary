@@ -162,9 +162,8 @@ permiso **Ver las ejecuciones de procedimiento**.
 - **Bloqueos finalizados en el periodo**: por motivo de bloqueo y
   procedimiento **Cantidad**, **Horas medias** y **Más largo (h)**.
 
-Aquí el período se ajusta en el campo desde–hasta de la barra de filtros; sin
-indicación propia rige el selector de período de la cabecera. Exportación en
-CSV y Excel; contiene los bloqueos finalizados.
+Se aplica el período elegido en la cabecera. Exportación en CSV y Excel; contiene
+los bloqueos finalizados.
 
 ## Materiales
 

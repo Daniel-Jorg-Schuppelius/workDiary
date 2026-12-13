@@ -25,8 +25,8 @@
             <x-slot:subtitle>{{ __('Kennzahlen aus Ereignissen und Snapshots (Definition v:version).', ['version' => $cfd->metricVersion]) }}</x-slot:subtitle>
             <x-slot:actions>
                 <x-action-menu icon="download" :label="__('Export')">
-                    <x-icon-btn icon="download" tone="ghost" size="sm" :href="route('agile.reports.export.csv', [$project, 'throughput'])" show-label>{{ __('CSV Durchsatz') }}</x-icon-btn>
-                    <x-icon-btn icon="download" tone="ghost" size="sm" :href="route('agile.reports.export.csv', [$project, 'cfd'])" show-label>{{ __('CSV CFD') }}</x-icon-btn>
+                    <x-icon-btn icon="download" tone="ghost" size="sm" :href="route('agile.reports.export.csv', [$project, 'throughput', 'from' => $from->toDateString(), 'to' => $to->toDateString()])" show-label>{{ __('CSV Durchsatz') }}</x-icon-btn>
+                    <x-icon-btn icon="download" tone="ghost" size="sm" :href="route('agile.reports.export.csv', [$project, 'cfd', 'from' => $from->toDateString(), 'to' => $to->toDateString()])" show-label>{{ __('CSV CFD') }}</x-icon-btn>
                 </x-action-menu>
             </x-slot:actions>
         </x-page-toolbar>
@@ -34,18 +34,12 @@
 
     @include('agile._tabs')
 
-    <x-filter-bar :action="route('agile.reports.flow', $project)" :reset="route('agile.reports.flow', $project)">
-        <x-date-range class="w-80 shrink-0" :label="false" from-name="from" to-name="to"
-                      :from="$from->toDateString()" :to="$to->toDateString()" />
-        <x-icon-btn icon="filter_alt" tone="ghost" size="sm" type="submit" show-label>{{ __('Anzeigen') }}</x-icon-btn>
-    </x-filter-bar>
-
     {{-- Flow-Effizienz: Kennzahl ODER Datenqualitäts-Hinweis. --}}
     @if ($flowEfficiency->data['available'])
-        <x-card :title="__('Flow-Effizienz')">
-            <p class="text-2xl font-semibold tabular-nums">{{ $flowEfficiency->data['median'] }} %</p>
-            <p class="text-xs text-muted">{{ __('Median über :count erledigte Elemente (Arbeitszeit an der Gesamtdurchlaufzeit).', ['count' => $flowEfficiency->data['sample_size']]) }}</p>
-        </x-card>
+        <div class="grid gap-3 md:grid-cols-3">
+            <x-kpi-tile :label="__('Flow-Effizienz')" :value="$flowEfficiency->data['sample_size'] > 0 ? $flowEfficiency->data['median'] . ' %' : '—'"
+                        :hint="__('Median über :count erledigte Elemente (Arbeitszeit an der Gesamtdurchlaufzeit).', ['count' => $flowEfficiency->data['sample_size']])" />
+        </div>
     @else
         <div role="alert" class="alert alert-warning">
             <x-icon name="data_alert" />

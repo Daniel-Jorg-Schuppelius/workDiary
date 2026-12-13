@@ -18,8 +18,10 @@ related:
     - work.overview
 ---
 
-Il calendario mostra i suoi appuntamenti in una vista mensile,
-riunendo reperibilità, servizi di emergenza e voci del registro lavori
+Il calendario mostra i Suoi appuntamenti nel periodo scelto nell’intestazione. Le
+schede passano tra **Mese**, **Settimana**, **Giorno** ed **Elenco**; se il periodo
+comprende più mesi, settimane o giorni, una seconda riga di schede sceglie la
+sezione. Riunisce reperibilità, servizi di emergenza e voci del registro lavori
 con data e ora; aprendo una voce del registro si passa direttamente al
 dettaglio. Per impostazione predefinita vede solo le sue voci; con i
 diritti di amministrazione può passare alla vista team e filtrare per

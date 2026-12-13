@@ -19,9 +19,12 @@
 @include('partials.page-fill')
 
 @section('content')
+    @php
+        $money = static fn (mixed $value): string => $value === null ? '' : \CommonToolkit\Helper\Data\NumberHelper::toGermanFormat((float) $value, 2, withThousandsSeparator: true);
+    @endphp
     <x-index-page overflow="clip" :subtitle="$period?->label() ?? __('accounting.reports.period', ['from' => $from->fdate(), 'to' => $to->fdate()])">
         <x-slot:actions>
-            <x-report-export :url="fn (string $format) => route('reports.accounting.vat', ['export' => $format])" tone="ghost" />
+            <x-report-export :url="fn (string $format) => route('reports.accounting.vat', array_filter(['export' => $format, 'period' => $period?->key]))" tone="ghost" />
         </x-slot:actions>
 
         <div class="alert bg-warning/10 border-warning/30 text-sm text-base-content" role="note">
@@ -36,31 +39,23 @@
                 <span>{{ __('accounting.filing.no_period') }}</span>
             </div>
         @else
-            {{-- Periodenwahl statt freiem Zeitraum (MVP-685). --}}
-            <x-filter-bar :action="route('reports.accounting.vat')" :reset="route('reports.accounting.vat')">
-                <select name="period" class="select select-sm select-bordered w-56 shrink-0"
-                        aria-label="{{ __('accounting.filing.field.period') }}">
-                    @foreach ($periods as $option)
-                        <option value="{{ $option->key }}" @selected($option->key === $period->key)>{{ $option->label() }}</option>
-                    @endforeach
-                </select>
-                <span class="text-xs text-muted">
-                    {{ $interval->label() }}@if ($has_extension) · {{ __('accounting.filing.extension.short') }}@endif
-                </span>
-            </x-filter-bar>
+            <x-period-tabs :periods="$periodTabs" route="reports.accounting.vat" />
+            <p class="text-xs text-muted">
+                {{ $interval->label() }}@if ($has_extension) · {{ __('accounting.filing.extension.short') }}@endif
+            </p>
         @endif
 
         <div class="grid gap-3 sm:grid-cols-3">
-            <x-kpi-tile :label="__('enums.finance.tax-code-direction.output')" :value="$output" />
-            <x-kpi-tile :label="__('enums.finance.tax-code-direction.input')" :value="$input" />
-            <x-kpi-tile :label="__('accounting.reports.column.payable')" :value="$payable" />
+            <x-kpi-tile :label="__('enums.finance.tax-code-direction.output')" :value="$output" format="money" />
+            <x-kpi-tile :label="__('enums.finance.tax-code-direction.input')" :value="$input" format="money" />
+            <x-kpi-tile :label="__('accounting.reports.column.payable')" :value="$payable" format="money" />
         </div>
 
         @if ((float) $special_prepayment !== 0.0)
             {{-- Anrechnung der Sondervorauszahlung (KZ 39) in der letzten Periode. --}}
             <div class="grid gap-3 sm:grid-cols-2">
-                <x-kpi-tile :label="__('accounting.filing.field.special_prepayment')" :value="'-' . $special_prepayment" />
-                <x-kpi-tile :label="__('accounting.filing.field.remaining')" :value="$remaining" />
+                <x-kpi-tile :label="__('accounting.filing.field.special_prepayment')" :value="'-' . $special_prepayment" format="money" />
+                <x-kpi-tile :label="__('accounting.filing.field.remaining')" :value="$remaining" format="money" />
             </div>
         @endif
 
@@ -78,14 +73,14 @@
                     @foreach ($fields as $field)
                         <tr class="hover">
                             <td class="font-mono">{{ $field['field'] }}</td>
-                            <td class="text-right font-mono">{{ $field['base'] }}</td>
-                            <td class="text-right font-mono">{{ $field['tax'] }}</td>
+                            <td class="text-right font-mono">{{ $money($field['base']) }}</td>
+                            <td class="text-right font-mono">{{ $money($field['tax']) }}</td>
                         </tr>
                     @endforeach
                     <tr>
                         <td class="font-medium">{{ __('accounting.filing.fields.remaining') }}</td>
                         <td></td>
-                        <td class="text-right font-mono font-medium">{{ $remaining }}</td>
+                        <td class="text-right font-mono font-medium">{{ $money($remaining) }}</td>
                     </tr>
                 </x-table>
 
@@ -115,7 +110,7 @@
                         </a>
                     </td>
                     <td>{{ __('enums.finance.tax-code-direction.' . $row['direction']) }}</td>
-                    <td class="text-right font-mono">{{ $row['amount'] }}</td>
+                    <td class="text-right font-mono">{{ $money($row['amount']) }}</td>
                 </tr>
             @empty
                 <x-table.empty :colspan="3" icon="percent" :title="__('accounting.reports.empty')" compact />

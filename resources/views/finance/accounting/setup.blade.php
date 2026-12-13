@@ -18,13 +18,12 @@
 @section('nav-title', __('accounting.ledger.title'))
 
 @section('content')
-    <x-page-toolbar :subtitle="__('accounting.ledger.subtitle')">
+    <x-index-page :subtitle="__('accounting.ledger.subtitle')">
         <x-slot:badges>
             <x-status-badge :tone="$currentSovereignty->tone()">{{ $currentSovereignty->label() }}</x-status-badge>
         </x-slot:badges>
-    </x-page-toolbar>
 
-    <div class="mt-4 grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-2">
+    <div class="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-2">
         <x-card :title="__('accounting.ledger.section.profile')" icon="tune">
             <form method="POST" action="{{ route('finance.accounting.update') }}" class="grid grid-cols-[minmax(0,1fr)] gap-3">
                 @csrf
@@ -272,4 +271,5 @@
             </x-table>
         </x-card>
     </div>
+    </x-index-page>
 @endsection

@@ -15,6 +15,8 @@ use App\Models\Concerns\{Auditable, BelongsToOrganization, HasAttachments, HasSq
 use App\Models\Customer\Customer;
 use App\Models\Facility\Room;
 use App\Models\Platform\User;
+use App\Support\Tz;
+use Carbon\CarbonImmutable;
 use Database\Factories\Calendar\EventFactory;
 use Illuminate\Database\Eloquent\{Builder, Model};
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -209,6 +211,16 @@ class Event extends Model {
     /** @return HasMany<EventReminder, $this> */
     public function reminders(): HasMany {
         return $this->hasMany(EventReminder::class);
+    }
+
+    /**
+     * Termine, die in die Ortstage von $from bis $to hineinreichen (Zeitraum der Kopfzeile).
+     *
+     * @param Builder<Event> $query
+     */
+    public function scopeOnDays(Builder $query, CarbonImmutable $from, CarbonImmutable $to): void {
+        [$start, $end] = Tz::dayBounds($from, $to);
+        $query->where('started_at', '<=', $end)->where('ended_at', '>=', $start);
     }
 
     /** @param Builder<Event> $query */

@@ -37,7 +37,6 @@ return [
     'billing' => [
         'title' => 'Facturación por uso',
         'subtitle' => 'Uso mensual por organización, valorado con los precios unitarios de la configuración del sistema (platform_billing.*). No se crea ninguna factura.',
-        'month' => 'Mes',
         'plan' => 'Plan',
         'amount' => 'Importe',
         'empty' => 'Aún no hay uso mensual. Se registra el primer día de cada mes (platform:usage-snapshot).',

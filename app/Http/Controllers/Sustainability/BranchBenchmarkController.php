@@ -12,20 +12,20 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Sustainability;
 
-use App\Http\Controllers\Concerns\RequiresPlatformOperator;
+use App\Http\Controllers\Concerns\{RequiresPlatformOperator, ResolvesGlobalDateRange};
 use App\Http\Controllers\Controller;
 use App\Services\Sustainability\BranchEmissionBenchmarkService;
-use App\Support\Tz;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 /** Anonymer Branchenvergleich der Emissionen über alle Mandanten (MVP-949), nur für Betreiber. */
 class BranchBenchmarkController extends Controller {
     use RequiresPlatformOperator;
+    use ResolvesGlobalDateRange;
 
     public function index(Request $request, BranchEmissionBenchmarkService $benchmark): View {
         $this->assertPlatformOperator();
-        $year = max(2000, min(Tz::today()->year, $request->integer('year', Tz::today()->year - 1)));
+        $year = $this->yearInRange($request);
 
         return view('sustainability.branch-benchmark', ['benchmark' => $benchmark->benchmark($year), 'year' => $year]);
     }

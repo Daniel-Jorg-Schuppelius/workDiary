@@ -13,11 +13,11 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Finance;
 
 use App\Enums\User\Permission;
-use App\Http\Controllers\Concerns\ResolvesCurrentOrganization;
+use App\Http\Controllers\Concerns\{ResolvesCurrentOrganization, ResolvesGlobalDateRange};
 use App\Http\Controllers\Controller;
 use App\Models\Finance\{CostAllocationKey, CostCenter};
 use App\Services\Accounting\{CostAllocationService, FiscalCalendar};
-use App\Support\{Sqid, Tz};
+use App\Support\Sqid;
 use CommonToolkit\ValueObjects\Percentage;
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Support\Facades\Gate;
@@ -26,6 +26,7 @@ use Illuminate\View\View;
 /** Umlageschlüssel zwischen Kostenstellen je Geschäftsjahr (MVP-982). */
 class CostAllocationController extends Controller {
     use ResolvesCurrentOrganization;
+    use ResolvesGlobalDateRange;
 
     public function __construct(
         private readonly CostAllocationService $allocations,
@@ -83,10 +84,6 @@ class CostAllocationController extends Controller {
     }
 
     private function year(Request $request): int {
-        $requested = (int) $request->input('year', 0);
-
-        return $requested >= 2000 && $requested <= 2100
-            ? $requested
-            : $this->calendar->fiscalYearOf(Tz::now(), $this->calendar->startMonth($this->currentOrganizationOrAbort()));
+        return $this->yearInRange($request, $this->calendar->startMonth($this->currentOrganizationOrAbort()));
     }
 }

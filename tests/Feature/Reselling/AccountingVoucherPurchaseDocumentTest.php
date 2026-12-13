@@ -113,7 +113,7 @@ final class AccountingVoucherPurchaseDocumentTest extends TestCase {
         $entry = ResalePurchaseEntry::query()->firstOrFail();
         $this->assertSame($bill->getMorphClass(), $entry->document_type);
         $this->assertSame((int) $bill->id, (int) $entry->document_id);
-        $this->actingAs($admin)->get(route('finance.resale.purchases.index'))->assertOk()->assertSee('AK-BILL-2026-14')->assertSee('Akaunting');
+        $this->actingAs($admin)->get(route('finance.resale.purchases.index', ['from' => '2026-01-01', 'to' => '2026-12-31']))->assertOk()->assertSee('AK-BILL-2026-14')->assertSee('Akaunting');
     }
 
     public function test_material_cost_allocation_offers_and_books_a_mirrored_voucher_but_not_a_credit(): void {

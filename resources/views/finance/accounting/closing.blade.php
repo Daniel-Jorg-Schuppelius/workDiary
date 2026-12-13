@@ -111,14 +111,10 @@
 
             <x-card :title="__('accounting.datev.title')" icon="account_tree" :subtitle="__('accounting.datev.subtitle')">
                 {{-- Erst die Steuerprüfung (Feature 207, MVP-1661), dann der Export von der Prüfseite. --}}
-                <form method="GET" action="{{ route('finance.accounting.closing.datev-check') }}" class="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
-                    <x-date-range layout="split" from-name="from" to-name="to"
-                                  :from-label="__('accounting.ledger.column.from')"
-                                  :to-label="__('accounting.ledger.column.to')"
-                                  :from="\App\Support\Tz::today()->startOfYear()->toDateString()"
-                                  :to="\App\Support\Tz::today()->toDateString()" />
-                    <x-button type="submit">{{ __('accounting.datev.action.check') }}</x-button>
-                </form>
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <span class="text-sm tabular-nums">{{ $datevRange['from']->fdate() }} – {{ $datevRange['to']->fdate() }}</span>
+                    <x-button :href="route('finance.accounting.closing.datev-check')">{{ __('accounting.datev.action.check') }}</x-button>
+                </div>
                 <p class="mt-2 text-xs text-muted">{{ __('accounting.datev.hint') }}</p>
             </x-card>
         @endif

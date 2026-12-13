@@ -19,11 +19,12 @@ use App\Http\Controllers\Controller;
 use App\Http\Controllers\Reporting\Concerns\{RendersReportPdf, WritesReportCsv};
 use App\Models\Accounting\{AccountingAccount, AccountingProfile};
 use App\Models\Finance\CostCenter;
-use App\Services\Accounting\DepreciationCalculator;
-use App\Services\Accounting\Filing\{RecapitulativeStatementService, VatFilingPeriodService, VatReturnService};
+use App\Models\Platform\Organization;
+use App\Services\Accounting\Filing\{RecapitulativeStatementService, VatFilingPeriodService, VatReturnPeriod, VatReturnService};
 use App\Services\Accounting\{OpenItemService, TaxationMethodResolver, VatFilingProfileResolver};
 use App\Services\Accounting\Reports\{AbstractAccountingReportBuilder, AccountLedgerBuilder, BwaBuilder, DataQualityBuilder, EuerPreviewBuilder, ExportContextBuilder, FixedAssetScheduleBuilder, LiquidityBuilder, LiquidityForecastBuilder, ProfitAndLossBuilder, ReplacementForecastBuilder, TrialBalanceBuilder};
 use App\Services\Calendar\Filing\FilingDeadlineCalculator;
+use App\Services\UI\DateRangeContext;
 use App\Support\{Setting, Sqid, Tz};
 use Carbon\CarbonImmutable;
 use CommonToolkit\Enums\CurrencyCode;
@@ -64,7 +65,6 @@ class AccountingReportController extends Controller {
         private readonly RecapitulativeStatementService $recapitulatives,
         private readonly FilingDeadlineCalculator $deadlines,
         private readonly FixedAssetScheduleBuilder $fixedAssetSchedules,
-        private readonly DepreciationCalculator $depreciation,
     ) {}
 
     public function index(): View {
@@ -113,7 +113,7 @@ class AccountingReportController extends Controller {
 
     /**
      * Anlagenspiegel eines Geschäftsjahres (Feature 133, MVP-890) — aus dem
-     * AfA-Plan, daher mit Geschäftsjahr statt Zeitraum.
+     * AfA-Plan, daher für das Geschäftsjahr, in dem der Zeitraum beginnt.
      */
     public function fixedAssetSchedule(Request $request): View|SymfonyResponse {
         $this->authorizeView();
@@ -122,8 +122,7 @@ class AccountingReportController extends Controller {
         $startMonth = $profile instanceof AccountingProfile ? max(1, (int) $profile->fiscal_year_start_month) : 1;
         $currency = $profile instanceof AccountingProfile ? $profile->base_currency : CurrencyCode::Euro;
 
-        $current = $this->depreciation->fiscalYearStartFor(Tz::today(), $startMonth)->year;
-        $year = min($current + 1, max(1990, $request->integer('year', $current)));
+        $year = $this->yearInRange($request, min(12, $startMonth));
         $data = $this->fixedAssetSchedules->build($organization, $year, $startMonth, $currency);
 
         if ($this->wantsExport($request)) {
@@ -139,7 +138,7 @@ class AccountingReportController extends Controller {
             ));
         }
 
-        return view('reports.accounting.fixed-asset-schedule', $data + ['currentYear' => $current]);
+        return view('reports.accounting.fixed-asset-schedule', $data);
     }
 
     /** Restwert- und Ersatzprognose (Feature 133/074, MVP-908). */
@@ -218,25 +217,22 @@ class AccountingReportController extends Controller {
     /**
      * Umsatzsteuer-Vorschau je Voranmeldungszeitraum (MVP-676/685).
      *
-     * Der Zeitraum kommt aus dem Meldeprofil, nicht aus dem globalen Header:
-     * Eine Auswertung über Periodengrenzen hinweg sähe aus wie eine
-     * Voranmeldung, wäre aber keine.
+     * Je Voranmeldungszeitraum, den die Kopfzeile berührt, ein Reiter: Eine
+     * Auswertung über Periodengrenzen hinweg sähe aus wie eine Voranmeldung,
+     * wäre aber keine.
      */
     public function vat(Request $request): View|SymfonyResponse {
         $this->authorizeView();
-        [$from, $to] = $this->range();
         $organization = $this->currentOrganizationOrAbort();
-
-        $period = $this->periods->parse((string) $request->query('period', ''))
-            ?? $this->periods->periodAt($organization, $to)
-            ?? $this->periods->periodAt($organization, Tz::today());
+        [$period, $periodTabs] = $this->returnPeriods($request, $organization);
+        [$from, $to] = $this->range();
 
         if ($period === null) {
             // Kleinunternehmer: kein Voranmeldungszeitraum, keine Vorschau.
             return view('reports.accounting.vat', [
                 'rows' => [], 'output' => '0.00', 'input' => '0.00', 'payable' => '0.00',
                 'method' => $this->taxation->at($organization),
-                'period' => null, 'periods' => [], 'interval' => $this->filing->at($organization),
+                'period' => null, 'periodTabs' => $periodTabs, 'interval' => $this->filing->at($organization),
                 'has_extension' => false, 'special_prepayment' => '0.00', 'remaining' => '0.00',
                 'from' => $from, 'to' => $to,
             ]);
@@ -273,7 +269,7 @@ class AccountingReportController extends Controller {
         }
 
         return view('reports.accounting.vat', $data + [
-            'periods' => $this->periods->periodsFor($organization, $period->year),
+            'periodTabs' => $periodTabs,
             'from' => $period->from,
             'to' => $period->to,
         ]);
@@ -287,12 +283,9 @@ class AccountingReportController extends Controller {
      */
     public function recapitulative(Request $request): View|SymfonyResponse {
         $this->authorizeView();
-        [$from, $to] = $this->range();
         $organization = $this->currentOrganizationOrAbort();
-
-        $period = $this->periods->parse((string) $request->query('period', ''))
-            ?? $this->periods->periodAt($organization, $to)
-            ?? $this->periods->periodAt($organization, Tz::today());
+        [$period, $periodTabs] = $this->returnPeriods($request, $organization);
+        [$from, $to] = $this->range();
 
         $rangeFrom = $period !== null ? $period->from : $from;
         $rangeTo = $period !== null ? $period->to : $to;
@@ -314,7 +307,7 @@ class AccountingReportController extends Controller {
 
         return view('reports.accounting.recapitulative', $data + [
             'period' => $period,
-            'periods' => $period !== null ? $this->periods->periodsFor($organization, $period->year) : [],
+            'periodTabs' => $periodTabs,
             'due_on' => $period !== null ? $this->deadlines->recapitulative($this->filing->filingProfile($organization, $period->to), $period->periodKey()) : null,
             'from' => $rangeFrom,
             'to' => $rangeTo,
@@ -636,6 +629,45 @@ class AccountingReportController extends Controller {
         [$from, $to] = $this->globalDateRangeBounds();
 
         return [CarbonImmutable::parse($from)->startOfDay(), CarbonImmutable::parse($to)->startOfDay()];
+    }
+
+    /**
+     * Voranmeldungszeiträume im Zeitraum der Kopfzeile als Reiter; aktiv ist der gewünschte, sonst der laufende,
+     * sonst der letzte. Ein `?period=` außerhalb (Frist, Lesezeichen) steht danach selbst in der Kopfzeile.
+     *
+     * @return array{0: VatReturnPeriod|null, 1: array{tabs: list<array{key: string, label: string, hint: null}>, active: array{key: string, label: string, hint: null}|null, total: int}}
+     */
+    private function returnPeriods(Request $request, Organization $organization): array {
+        $requested = $this->periods->parse((string) $request->query('period', ''));
+        [$from, $to] = $this->range();
+        if ($requested !== null && ($requested->to->lt($from) || $requested->from->gt($to))) {
+            app(DateRangeContext::class)->show($requested->from, $requested->to);
+            [$from, $to] = [$requested->from, $requested->to];
+        }
+
+        $periods = [];
+        for ($year = $from->year; $year <= $to->year; $year++) {
+            foreach ($this->periods->periodsFor($organization, $year) as $period) {
+                if ($period->from->lte($to) && $period->to->gte($from)) {
+                    $periods[$period->key] = $period;
+                }
+            }
+        }
+
+        $current = $this->periods->periodAt($organization, Tz::today());
+        $active = $requested
+            ?? $periods[$current->key ?? ''] ?? array_last($periods)
+            ?? $this->periods->periodAt($organization, $to);
+        if ($active !== null && ! isset($periods[$active->key])) {
+            $periods = [$active->key => $active];
+        }
+        $tab = static fn (VatReturnPeriod $period): array => ['key' => $period->key, 'label' => $period->label(), 'hint' => null];
+
+        return [$active, [
+            'tabs' => array_map($tab, array_values($periods)),
+            'active' => $active !== null ? $tab($active) : null,
+            'total' => count($periods),
+        ]];
     }
 
     private function authorizeView(): void {

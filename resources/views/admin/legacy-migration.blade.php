@@ -15,14 +15,18 @@
 @include('partials.page-fill')
 
 @section('content')
-<div class="flex min-h-0 grow basis-0 flex-col gap-6 overflow-auto">
-    <div class="flex justify-end">
-        @if ($writeEnabled)
-            <x-status-badge tone="warning">{{ __('Legacy-Schreibzugriff aktiv') }}</x-status-badge>
-        @else
-            <x-status-badge tone="success">{{ __('Legacy read-only') }}</x-status-badge>
+<x-index-page :subtitle="__('nav_hints.admin.legacy-migration.index')"
+              :badge="$writeEnabled ? __('Legacy-Schreibzugriff aktiv') : __('Legacy read-only')"
+              :badge-tone="$writeEnabled ? 'warning' : 'success'">
+    <x-slot:actions>
+        @if ($stats['configured'])
+            <form method="POST" action="{{ route('admin.legacy-migration.run') }}">
+                @csrf
+                <input type="hidden" name="type" value="all">
+                <x-icon-btn icon="download" tone="primary" size="sm" type="submit" show-label>{{ __('Alles importieren') }}</x-icon-btn>
+            </form>
         @endif
-    </div>
+    </x-slot:actions>
 
     @if (! $stats['configured'])
         <div role="alert" class="alert alert-warning">
@@ -97,12 +101,6 @@
                         </tr>
                     @endif
         </x-table>
-
-        <form method="POST" action="{{ route('admin.legacy-migration.run') }}" class="inline">
-            @csrf
-            <input type="hidden" name="type" value="all">
-            <x-icon-btn icon="download" tone="primary" size="sm" type="submit" show-label>{{ __('Alles importieren') }}</x-icon-btn>
-        </form>
     @endif
-</div>
+</x-index-page>
 @endsection

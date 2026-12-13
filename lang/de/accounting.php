@@ -869,8 +869,6 @@ return [
         ],
         'fixed_asset_schedule' => [
             'subtitle' => 'Geschäftsjahr :year (:from – :to)',
-            'year' => 'Geschäftsjahr',
-            'show' => 'Anzeigen',
             'hint' => 'Aus dem AfA-Plan: Werte gelten auch, wenn eine Jahres-AfA noch nicht gebucht ist. Abgänge beenden den Plan im Abgangsjahr.',
             'cost_start' => 'AK/HK Anfang',
             'additions' => 'Zugänge',

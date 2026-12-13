@@ -21,8 +21,8 @@ related:
 
 Il piano ferie mostra tutti i periodi di assenza approvati di un anno come
 barre su un asse annuale: le sovrapposizioni in un reparto sono visibili a
-colpo d'occhio. Con i filtri si sceglie l'**Anno** e, se vede tutte le
-persone, un **Team**.
+colpo d'occhio. Viene mostrato l'anno in cui inizia il periodo
+dell'intestazione. Se vede tutte le persone, con il filtro sceglie un **Team**.
 
 Senza ulteriori permessi vede solo la propria riga. Gli amministratori e le
 persone con il permesso **Visualizza tutte le richieste di ferie** vedono tutte

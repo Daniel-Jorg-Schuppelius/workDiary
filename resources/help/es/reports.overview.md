@@ -86,8 +86,8 @@ El tema de cada análisis indica las excepciones, por ejemplo:
 
 - **Mi mes**, **Mi año** y **Mes por empleado** muestran el mes o el año en el
   que empieza el período.
-- **Plan/real** tiene sus propios campos **Desde** y **Hasta**; sin indicación
-  se aplica el mes en curso.
+- **IVA** y **Estado recapitulativo** muestran una
+  pestaña por cada período de declaración que toca el período elegido.
 - **Cualificaciones** y **Problemas y formación** muestran la situación de hoy.
 
 Un enlace con fechas, por ejemplo de una evaluación guardada, abre el análisis

@@ -14,13 +14,15 @@
 @section('content')
 <x-index-page :subtitle="__('Belegungsfenster je Gerät: Reservierung, Verleih, Wartung, Reinigung und Transport — inklusive Pufferzeiten.')">
     <x-slot:actions>
-        <span class="font-medium">{{ $month->translatedFormat('F Y') }}</span>
+        @can('create', \App\Models\Rental\RentalCase::class)
+            <x-icon-btn icon="add" tone="primary" size="sm" data-entry-modal-trigger
+                        :href="route('rental.reservations.create').'?dialog=1'" show-label>{{ __('Belegungsfenster eintragen') }}</x-icon-btn>
+        @endcan
     </x-slot:actions>
 
     @include('rental._tabs')
 
     <x-filter-bar :action="route('rental.calendar')" :reset="route('rental.calendar')">
-        <input type="hidden" name="month" value="{{ $month->format('Y-m') }}">
         <select name="asset_id" class="select select-sm select-bordered w-52 shrink-0" aria-label="{{ __('Gerät') }}">
             <option value="">{{ __('Alle Geräte') }}</option>
             @foreach ($assets as $a)
@@ -35,9 +37,11 @@
         </select>
     </x-filter-bar>
 
+    <x-period-tabs :periods="$periods" route="rental.calendar" :params="request()->only(['asset_id', 'group'])" />
+
     <x-validation-errors />
 
-    <x-month-calendar :month="$month" :items-by-day="$itemsByDay" item-view="rental.partials._calendar_day" />
+    <x-month-calendar :month="$month" :items-by-day="$itemsByDay" :holidays="$holidays" item-view="rental.partials._calendar_day" />
 
     {{-- Fenster ohne Akte (Wartung, Reinigung, Transport, Vormerkung) lassen sich nur hier stornieren;
          Rechteprüfung wie im Controller (create auf RentalCase). --}}
@@ -58,7 +62,7 @@
                                            :confirm="__('Das Belegungsfenster wird storniert und das Gerät im Kalender wieder freigegeben.')"
                                            :confirm-label="__('Stornieren')" confirm-icon="event_busy">
                                 <x-icon-btn icon="event_busy" size="xs" tone="error" type="submit"
-                                            :title="__('Stornieren')" />
+                                            :label="__('Stornieren')" />
                             </x-action-form>
                         @endcan
                     </td>
@@ -68,32 +72,5 @@
             @endforelse
         </x-table>
     </x-card>
-
-    @can('create', \App\Models\Rental\RentalCase::class)
-        <x-card :title="__('Belegungsfenster eintragen (Wartung/Reinigung/Transport/Vormerkung)')">
-            <form method="POST" action="{{ route('rental.reservations.store') }}" class="flex flex-wrap items-end gap-2">
-                @csrf
-                <x-select-field name="asset_id" :label="__('Gerät')" required>
-                    @foreach ($assets as $a)
-                        <option value="{{ $a->sqid }}">{{ $a->name }}</option>
-                    @endforeach
-                </x-select-field>
-                <x-select-field name="kind" :label="__('Art')" required>
-                    @foreach (\App\Enums\Rental\RentalReservationKind::cases() as $kind)
-                        @if (! in_array($kind, [\App\Enums\Rental\RentalReservationKind::Rental, \App\Enums\Rental\RentalReservationKind::Hard], true))
-                            <option value="{{ $kind->value }}">{{ $kind->label() }}</option>
-                        @endif
-                    @endforeach
-                </x-select-field>
-                {{-- Vorgabe: jetzt zur vollen Stunde, ein Tag Dauer (Pilot 2026-11-03). --}}
-                <x-input-field name="starts_at" type="datetime-local" :label="__('Beginn')" required
-                               :value="old('starts_at', now()->orgTz()->startOfHour()->format('Y-m-d\TH:i'))" />
-                <x-input-field name="ends_at" type="datetime-local" :label="__('Ende')" required
-                               :value="old('ends_at', now()->orgTz()->startOfHour()->addDay()->format('Y-m-d\TH:i'))" />
-                <x-input-field name="note" :label="__('Notiz')" maxlength="255" />
-                <x-button type="submit">{{ __('Eintragen') }}</x-button>
-            </form>
-        </x-card>
-    @endcan
 </x-index-page>
 @endsection

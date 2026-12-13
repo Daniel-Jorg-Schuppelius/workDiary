@@ -46,9 +46,6 @@
                 <option value="soon" @selected(($filters['deadline'] ?? '') === 'soon')>{{ __('Frist in 14 Tagen') }}</option>
                 <option value="feedback_open" @selected(($filters['deadline'] ?? '') === 'feedback_open')>{{ __('Rückmeldung offen') }}</option>
             </select>
-            <x-date-range class="w-80 shrink-0" :label="false" from-name="from" to-name="to"
-                          :from="$filters['from'] ?? null" :to="$filters['to'] ?? null"
-                          :from-label="__('Eingang von')" :to-label="__('Eingang bis')" />
         </x-filter-bar>
 
         <x-table scroll="flex" :pinRows="true">

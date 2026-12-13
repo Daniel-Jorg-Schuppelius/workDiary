@@ -18,7 +18,10 @@ related:
     - work.overview
 ---
 
-Le calendrier affiche vos rendez-vous en vue mensuelle et regroupe les
+Le calendrier affiche vos rendez-vous de la période choisie dans l’en-tête. Les
+onglets passent de **Mois** à **Semaine**, **Jour** et **Liste** ; si la période
+comprend plusieurs mois, semaines ou jours, une deuxième rangée d’onglets choisit
+la section. Il regroupe les
 astreintes, les interventions d'urgence et les entrées du journal de
 travail datées ; l'ouverture d'une entrée mène directement à sa vue
 détaillée. Par défaut, vous ne voyez que vos propres entrées ; avec des

@@ -13,6 +13,9 @@
 @include('partials.page-fill')
 
 @section('content')
+    @php
+        $money = static fn (mixed $value): string => $value === null ? '' : \CommonToolkit\Helper\Data\NumberHelper::toGermanFormat((float) $value, 2, withThousandsSeparator: true);
+    @endphp
 <x-index-page overflow="clip" :subtitle="__('passenger.settlements.subtitle')">
     <x-slot:actions>
         @can('settle', \App\Models\Passenger\PassengerShiftSettlement::class)
@@ -60,10 +63,10 @@
                 <td class="whitespace-nowrap">{{ $settlement->shift_date->fdate() }}</td>
                 <td>{{ $settlement->driver->name ?? '—' }}</td>
                 <td>{{ $settlement->vehicle->license_plate ?? '—' }}</td>
-                <td class="text-right tabular-nums">{{ $settlement->meter_total }}</td>
-                <td class="text-right tabular-nums">{{ $settlement->paymentTotal() }}</td>
-                <td class="text-right tabular-nums">{{ $settlement->tip_total }}</td>
-                <td class="text-right tabular-nums {{ bccomp($difference, '0', 2) !== 0 ? 'text-warning font-medium' : '' }}">{{ $difference }}</td>
+                <td class="text-right tabular-nums">{{ $money($settlement->meter_total) }}</td>
+                <td class="text-right tabular-nums">{{ $money($settlement->paymentTotal()) }}</td>
+                <td class="text-right tabular-nums">{{ $money($settlement->tip_total) }}</td>
+                <td class="text-right tabular-nums {{ bccomp($difference, '0', 2) !== 0 ? 'text-warning font-medium' : '' }}">{{ $money($difference) }}</td>
                 <td>
                     <x-status-badge size="md" outline :tone="$settlement->status->tone()">{{ $settlement->status->label() }}</x-status-badge>
                 </td>

@@ -1,6 +1,7 @@
 :root {
     --sidebar-w: min(18rem, 85vw);
     --app-header-h: 3.5rem;
+    --app-banner-h: 0px;
     --app-footer-h: 3rem;
     --sidebar-gap: 0.75rem;
     --panel-radius: 1rem;

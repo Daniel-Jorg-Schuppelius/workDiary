@@ -23,8 +23,9 @@ related:
 
 Der Urlaubsplan zeigt für ein Jahr alle genehmigten Fehlzeiträume der
 Mitarbeitenden als Balken auf einer Jahresachse — Überschneidungen in einer
-Abteilung sind so auf einen Blick erkennbar. Über die Filter wählen Sie das
-**Jahr** und, wenn Sie alle Personen sehen, ein **Team**.
+Abteilung sind so auf einen Blick erkennbar. Gezeigt wird das
+Jahr, in dem der Zeitraum der Kopfzeile beginnt. Wenn Sie alle Personen sehen,
+wählen Sie über den Filter ein **Team**.
 
 Ohne weiteres Recht sehen Sie nur Ihre eigene Zeile. Alle Personen der
 Organisation sehen Administratoren und Personen mit dem Recht **Alle

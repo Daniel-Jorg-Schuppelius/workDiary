@@ -14,10 +14,10 @@ namespace App\Http\Controllers\Admin;
 
 use App\Enums\Sync\SyncCommandStatus;
 use App\Enums\User\Permission;
+use App\Http\Controllers\Concerns\ResolvesGlobalDateRange;
 use App\Http\Controllers\Controller;
 use App\Models\Integration\SyncCommand;
 use App\Support\Tz;
-use CommonToolkit\Helper\Data\DateHelper;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
@@ -34,17 +34,18 @@ use Illuminate\View\View;
  * zeigt sie aber als eigene Zähler.
  */
 class OfflineSyncController extends Controller {
+    use ResolvesGlobalDateRange;
+
     public function index(Request $request): View {
         Gate::authorize(Permission::MetricsView->value);
 
         $filters = [
             'status' => (string) $request->query('status', ''),
             'type' => (string) $request->query('type', ''),
-            'from' => (string) $request->query('from', ''),
-            'to' => (string) $request->query('to', ''),
         ];
 
-        $query = SyncCommand::query()->with('user:id,name');
+        $period = Tz::dayBounds(...$this->globalDateRangeBounds());
+        $query = SyncCommand::query()->with('user:id,name')->whereBetween('created_at', $period);
 
         if (SyncCommandStatus::tryFrom($filters['status']) !== null) {
             $query->where('result_status', $filters['status']);
@@ -52,17 +53,11 @@ class OfflineSyncController extends Controller {
         if ($filters['type'] !== '') {
             $query->where('type', $filters['type']);
         }
-        if (DateHelper::isDateTime($filters['from'], 'Y-m-d')) {
-            $query->where('created_at', '>=', Tz::dayBounds($filters['from'], $filters['from'])[0]);
-        }
-        if (DateHelper::isDateTime($filters['to'], 'Y-m-d')) {
-            $query->where('created_at', '<=', Tz::dayBounds($filters['to'], $filters['to'])[1]);
-        }
 
-        // Zähler je Ergebnis über den GESAMTEN Bestand (nicht die gefilterte
-        // Sicht): Sie sind die Antwort auf „gibt es irgendwo ein Problem?" -
-        // ein Filter darf diese Frage nicht verdecken.
+        // Zähler je Ergebnis über den ganzen Zeitraum, nicht die gefilterte Sicht: Sie beantworten
+        // „gibt es irgendwo ein Problem?“ — ein Filter darf diese Frage nicht verdecken.
         $counts = SyncCommand::query()
+            ->whereBetween('created_at', $period)
             ->selectRaw('result_status, COUNT(*) AS n')
             ->groupBy('result_status')
             ->pluck('n', 'result_status');

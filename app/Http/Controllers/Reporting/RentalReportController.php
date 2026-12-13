@@ -55,11 +55,7 @@ class RentalReportController extends Controller {
 
     /** @return array{0: Carbon, 1: Carbon} */
     private function period(Request $request): array {
-        // W2.1: einheitlicher Parameter-Guard, fachlicher Monats-Default bleibt.
-        [$rangeFrom, $rangeTo] = $this->resolveRangeWithDefault($request, static fn (): array => [
-            Tz::today()->startOfMonth(),
-            Tz::today()->endOfMonth(),
-        ]);
+        [$rangeFrom, $rangeTo] = $this->resolveRange($request);
         $from = Carbon::instance($rangeFrom->toDateTime());
         $to = Carbon::instance($rangeTo->toDateTime());
 

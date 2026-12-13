@@ -61,7 +61,7 @@
     @endif
 
     <div class="flex flex-wrap items-center justify-between gap-2 border-t border-base-300 px-4 py-2 text-xs">
-        <a class="link link-hover" href="{{ route('customer-deadlines.index', ['customer' => $customer->sqid, 'status' => 'all']) }}">{{ __('customer_deadline.cockpit.all') }}</a>
+        <a class="link link-hover" href="{{ route('customer-deadlines.index', ['customer' => $customer->sqid, 'status' => 'all', 'from' => $today->startOfYear()->toDateString(), 'to' => $today->addYear()->endOfYear()->toDateString()]) }}">{{ __('customer_deadline.cockpit.all') }}</a>
         @if ($canManage)
             <a class="link link-hover" data-entry-modal-trigger href="{{ route('customers.services.index', $customer) }}?dialog=1">{{ __('customer_deadline.service.title') }}</a>
         @endif

@@ -11,11 +11,9 @@
 @section('nav-title', __('terminal.title'))
 
 @section('content')
-<x-page-shell>
+<x-index-page :subtitle="__('terminal.intro')">
     <div class="space-y-4">
         <x-validation-errors first />
-
-        <x-page-toolbar :subtitle="__('terminal.intro')" />
 
         {{-- Einmalige Ingest-URL --}}
         @if ($issuedUrl)
@@ -264,5 +262,5 @@
             @endif
         </x-card>
     </div>
-</x-page-shell>
+</x-index-page>
 @endsection

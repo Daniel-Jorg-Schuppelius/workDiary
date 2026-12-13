@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Whistleblowing;
 
 use App\Enums\Whistleblowing\{CaseCategory, CasePriority, CaseRole, CaseStatus};
+use App\Http\Controllers\Concerns\ResolvesGlobalDateRange;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Whistleblowing\{AssignWhistleblowingCaseRequest, DeclareWhistleblowingConflictRequest, ExportWhistleblowingCaseRequest, GrantWhistleblowingEmergencyAccessRequest, MarkWhistleblowingSubjectRequest, StoreWhistleblowingMessageRequest, UpdateWhistleblowingCaseStatusRequest};
 use App\Models\Platform\User;
@@ -44,6 +45,8 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
  * Fall-Zuweisung). Die Liste zeigt KEINE Inhaltsvorschau.
  */
 class InternalCaseController extends Controller {
+    use ResolvesGlobalDateRange;
+
     public function index(Request $request): View {
         Gate::authorize('viewAny', WhistleblowingCase::class);
 
@@ -54,9 +57,13 @@ class InternalCaseController extends Controller {
             'priority' => ['nullable', Rule::enum(CasePriority::class)],
             'assignee' => ['nullable', 'string', 'max:64'],
             'deadline' => ['nullable', Rule::in(['overdue', 'soon', 'feedback_open'])],
-            'from' => ['nullable', 'date'],
-            'to' => ['nullable', 'date'],
         ]);
+        $period = Tz::dayBounds(...$this->globalDateRangeBounds());
+        $finished = array_map(
+            static fn (CaseStatus $status): string => $status->value,
+            array_filter(CaseStatus::cases(), static fn (CaseStatus $status): bool => $status->isClosed()
+                || in_array($status, [CaseStatus::RetentionReview, CaseStatus::LegalHold, CaseStatus::Deleted], true)),
+        );
 
         // Bewusst ohne ciphertext-Spalten: keine Inhaltsvorschau in der Liste.
         $query = WhistleblowingCase::query()
@@ -68,8 +75,8 @@ class InternalCaseController extends Controller {
                 // Unbekannte Kennung ergibt keine Treffer statt aller.
                 fn ($a) => $a->where('user_id', (int) ((new User)->resolveRouteBinding($assignee)?->getKey() ?? 0))->whereNull('revoked_at'),
             ))
-            ->when($filters['from'] ?? null, fn ($q, $from) => $q->where('created_at', '>=', Tz::dayBounds($from, $from)[0]))
-            ->when($filters['to'] ?? null, fn ($q, $to) => $q->where('created_at', '<=', Tz::dayBounds($to, $to)[1]));
+            // Offene Fälle immer; abgeschlossene nach ihrem Eingang im Zeitraum der Kopfzeile.
+            ->where(fn ($q) => $q->whereNotIn('status', $finished)->orWhereBetween('created_at', $period));
 
         // Kategorie und Priorität sind erst nach Zuweisung sichtbar (MVP-802). Der Filter
         // darf sie nicht über die Trefferliste verraten: Er greift nur in eigenen Fällen.
@@ -80,11 +87,7 @@ class InternalCaseController extends Controller {
                 ->when($filters['priority'] ?? null, fn ($q, $priority) => $q->where('priority', $priority));
         }
 
-        $open = fn ($q) => $q->whereNotIn('status', array_map(
-            static fn (CaseStatus $status): string => $status->value,
-            array_filter(CaseStatus::cases(), static fn (CaseStatus $status): bool => $status->isClosed()
-                || in_array($status, [CaseStatus::RetentionReview, CaseStatus::LegalHold, CaseStatus::Deleted], true)),
-        ));
+        $open = fn ($q) => $q->whereNotIn('status', $finished);
         $pending = fn ($q, $until) => $q->where(fn ($w) => $w
             ->where(fn ($ack) => $ack->whereNull('acknowledged_at')->where('status', CaseStatus::Submitted->value)->where('acknowledgement_due_at', '<=', $until))
             ->orWhere(fn ($fb) => $fb->whereNull('feedback_sent_at')->where('feedback_due_at', '<=', $until)));

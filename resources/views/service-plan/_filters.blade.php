@@ -6,13 +6,8 @@
   License      : AGPL-3.0-or-later
   License Uri  : https://www.gnu.org/licenses/agpl-3.0.html
 --}}
-{{-- Filterleiste des Leistungsplans (Feature 199): Jahr, zuständige Person, Stand, Kundengruppe, Suche, Leistungen (als gespeicherte Ansicht). Variablen: $route, $filters, $years, $members, $customerGroups, $result, $ruleSets (nur Periodensicht). --}}
+{{-- Filterleiste des Leistungsplans (Feature 199): zuständige Person, Stand, Kundengruppe, Suche, Leistungen (als gespeicherte Ansicht). Variablen: $route, $filters, $members, $customerGroups, $result, $ruleSets (nur Periodensicht). --}}
 <x-filter-bar :action="route($route)" :reset="route($route)">
-    <select name="year" class="select select-sm select-bordered w-44 shrink-0" aria-label="{{ __('service_plan.filter.year') }}">
-        @foreach ($years as $value => $label)
-            <option value="{{ $value }}" @selected($filters['year_param'] === (string) $value)>{{ $label }}</option>
-        @endforeach
-    </select>
     <select name="responsible" class="select select-sm select-bordered w-48 shrink-0" aria-label="{{ __('service_plan.filter.responsible') }}">
         <option value="">{{ __('service_plan.filter.all_responsible') }}</option>
         <option value="mine" @selected($filters['responsible'] === 'mine')>{{ __('service_plan.filter.mine') }}</option>

@@ -17,7 +17,7 @@ use App\Http\Controllers\Reporting\Concerns\{RendersReportPdf, ResolvesReportSco
 use App\Models\Platform\User;
 use App\Services\Reporting\{PeriodBalance, ReportFilters, WorkBalanceCalculator};
 use App\Support\Sqid;
-use Carbon\{Carbon, CarbonImmutable};
+use Carbon\Carbon;
 use CommonToolkit\Helper\Data\NumberHelper;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -28,8 +28,7 @@ use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 /**
  * Unified Work-Balance report: combines Soll (FlexCalculator),
  * Anwesenheit (Attendance), Erfassung (TimeEntry by kind/activity) and
- * the resulting balance for the currently selected global date range
- * (Header-Widget) or an explicit `?from=&to=` / `?year=&month=` override.
+ * the resulting balance for the currently selected global date range.
  */
 class WorkBalanceReportController extends Controller {
     use RendersReportPdf;
@@ -57,7 +56,8 @@ class WorkBalanceReportController extends Controller {
         $user = $this->resolveTargetUser($request, $authUser);
         $seesTeam = $this->viewerHolds(Permission::TimeEntryViewAny);
 
-        [$from, $to, $label] = $this->resolveRange($request);
+        [$from, $to] = $this->resolveRange($request);
+        $label = $this->globalDateRange()['label'];
 
         // Standardfilter (Feature 002): 'user' bleibt über resolveTargetUser
         // führend (Admin-Gate + Org-Grenze); das Set spiegelt den aufgelösten
@@ -226,52 +226,5 @@ class WorkBalanceReportController extends Controller {
         }
 
         return $target;
-    }
-
-    /**
-     * Precedence: explicit ?from/?to → ?year(+?month) → global header range.
-     *
-     * @return array{0: CarbonImmutable, 1: CarbonImmutable, 2: string}
-     */
-    private function resolveRange(Request $request): array {
-        if ($request->filled('from') && $request->filled('to')) {
-            // Guard statt Roh-Parse (Vollscan 2026-08-23, B10): Müll-Input
-            // fällt auf den globalen Zeitraum zurück, verdrehte Grenzen tauschen.
-            [$from, $to] = $this->resolveRangeWithDefault($request, fn (): array => $this->globalDateRangeBounds());
-
-            return [$from, $to, $this->formatLabel($from, $to)];
-        }
-
-        if ($request->filled('year') && ! $request->filled('month')) {
-            $year = max(2000, min(2100, (int) $request->integer('year')));
-            $tmp = CarbonImmutable::create($year, 1, 1);
-            $base = $tmp instanceof CarbonImmutable ? $tmp : CarbonImmutable::now();
-            $from = $base->startOfYear();
-            $to = $from->endOfYear();
-
-            return [$from, $to, (string) $year];
-        }
-
-        if ($request->filled('year') && $request->filled('month')) {
-            $year = max(2000, min(2100, (int) $request->integer('year')));
-            $month = max(1, min(12, (int) $request->integer('month')));
-            $tmp = CarbonImmutable::create($year, $month, 1);
-            $base = $tmp instanceof CarbonImmutable ? $tmp : CarbonImmutable::now();
-            $from = $base->startOfMonth();
-            $to = $from->endOfMonth();
-            CarbonImmutable::setLocale((string) app()->getLocale());
-
-            return [$from, $to, $from->isoFormat('MMMM YYYY')];
-        }
-
-        $range = $this->globalDateRange();
-        [$from, $to] = $this->globalDateRangeBounds();
-        $label = $range['label'] !== '' ? $range['label'] : $this->formatLabel($from, $to);
-
-        return [$from, $to, $label];
-    }
-
-    private function formatLabel(CarbonImmutable $from, CarbonImmutable $to): string {
-        return sprintf('%s – %s', $from->format('d.m.Y'), $to->format('d.m.Y'));
     }
 }

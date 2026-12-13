@@ -24,7 +24,9 @@ related:
 ---
 
 Die **Leitstelle** zeigt die offenen und geplanten Aufträge eines Zeitraums auf
-einen Blick — als **Board** (Spalten) oder als **Karte**. Sie ist eine reine
+einen Blick — als **Board** (Spalten), als **Karte** oder als **Kalender** je
+Mitarbeiter und Tag. Die Ansichten wechseln Sie über die Reiter; es gilt der
+Zeitraum der Kopfzeile, im Kalender mit einem Reiter je Woche. Sie ist eine reine
 Übersicht: alle Änderungen erfolgen weiterhin im jeweiligen Auftrag.
 
 ## Board

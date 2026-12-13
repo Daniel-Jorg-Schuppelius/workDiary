@@ -56,11 +56,6 @@ return [
     ],
 
     'action' => [
-        'prev_day' => 'Jour précédent',
-        'next_day' => 'Jour suivant',
-        'today' => 'Aujourd\'hui',
-        'pick_date' => 'Choisir une date',
-        'show_day' => 'Afficher le jour',
         'clock_in' => 'Pointer maintenant',
         'clock_out' => 'Dépointer maintenant',
         'book_time' => 'Imputer du temps',
@@ -174,7 +169,6 @@ return [
         'absent' => 'absent',
         'unaccounted' => 'Sans pointage',
         'open_days' => 'Clôtures de journée en attente',
-        'apply' => 'Appliquer la période',
         'no_open_days' => 'Toutes les journées de la période sont clôturées.',
         'day' => 'Jour',
         'person' => 'Personne',

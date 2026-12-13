@@ -19,7 +19,7 @@ use App\Http\Controllers\Reporting\Concerns\{RendersReportPdf, WritesReportCsv};
 use App\Models\Facility\Site;
 use App\Models\Patrol\PatrolRoute;
 use App\Services\Patrol\PatrolReport;
-use App\Support\{Sqid, Tz};
+use App\Support\Sqid;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
@@ -37,10 +37,7 @@ final class PatrolReportController extends Controller {
     public function index(Request $request, PatrolReport $report): View|Response {
         Gate::authorize(Permission::DispatchViewAny->value);
 
-        [$from, $to] = $this->resolveRangeWithDefault($request, static fn (): array => [
-            Tz::today()->subDays(30),
-            Tz::today()->endOfDay(),
-        ]);
+        [$from, $to] = $this->resolveRange($request);
         $routeId = Sqid::decode(PatrolRoute::class, $request->string('route')->toString());
         $siteId = Sqid::decode(Site::class, $request->string('site')->toString());
         $data = $report->build((int) $this->currentOrganization()->id, $from, $to, $routeId, $siteId);

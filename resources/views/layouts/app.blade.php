@@ -192,7 +192,7 @@
             @endphp
             <div class="header-row w-full px-3 xl:px-4 2xl:px-4 min-h-14 py-2">
                 <div class="header-left flex items-center">
-                    <a href="{{ route('home') }}" class="flex items-center gap-2 group min-w-0">
+                    <a href="{{ route('home') }}" class="flex shrink-0 items-center gap-2 group">
                         @php
                             $_brandLogo = isset($branding) && $branding ? $branding->logoUrl() : null;
                             $_brandName = isset($branding) && $branding ? $branding->appName() : 'WorkDiary';
@@ -214,9 +214,9 @@
                         @foreach ($_navTrail['crumbs'] as $_crumb)
                             <span class="hidden text-muted xl:inline" aria-hidden="true">/</span>
                             @if ($_crumb['url'] !== null)
-                                <a href="{{ $_crumb['url'] }}" class="hidden max-w-48 truncate text-sm text-muted hover:text-base-content hover:underline xl:inline">{{ $_crumb['label'] }}</a>
+                                <a href="{{ $_crumb['url'] }}" class="hidden max-w-48 shrink-[8] truncate text-sm text-muted hover:text-base-content hover:underline xl:inline">{{ $_crumb['label'] }}</a>
                             @else
-                                <span class="hidden max-w-48 truncate text-sm text-muted xl:inline">{{ $_crumb['label'] }}</span>
+                                <span class="hidden max-w-48 shrink-[8] truncate text-sm text-muted xl:inline">{{ $_crumb['label'] }}</span>
                             @endif
                         @endforeach
                         <span class="text-muted" aria-hidden="true">/</span>
@@ -227,8 +227,8 @@
                     <div class="header-center">
                         @hasSection('nav-center')
                             @yield('nav-center')
-                        @elseif (app(\App\Services\UI\DateRangeContext::class)->consulted())
-                            {{-- Nur auf Seiten, die den Zeitraum lesen (Phase 200). --}}
+                        @else
+                            {{-- Immer da: Der Zeitraum gilt für die ganze Sitzung, die Seiten richten ihre Daten danach. --}}
                             <x-header-date-range align="center" />
                         @endif
                     </div>
@@ -1141,7 +1141,8 @@
             $_wrapperMaxW = (Auth::check() && ! $isLegacyMode) ? 'max-w-none' : 'max-w-screen-2xl';
         @endphp
         @auth
-            <div @class(['with-help-pad with-sidebar-pad' => ! ($isLegacyMode || $_classicShell)])>
+            {{-- flow-root: auch die Außenabstände der Banner zählen zur gemessenen Höhe (--app-banner-h). --}}
+            <div id="app-banners" @class(['flow-root', 'with-help-pad with-sidebar-pad' => ! ($isLegacyMode || $_classicShell)])>
             <x-demo-banner :organization="$_activeOrg" />
             <x-maintenance-banner :organization="$_activeOrg" />
             <x-maintenance-window-banner />
@@ -1275,9 +1276,9 @@
             </div>
         </footer>
 
-        {{-- Header-/Footer-Höhe live messen und in --app-header-h / --app-footer-h
-             schreiben. Nötig, weil der Header je nach Breite mehrzeilig wird (z. B.
-             iPad: Logo/Icons + Datumszeile). Die festen 3.5rem/3rem stimmen dann
+        {{-- Header-, Footer- und Bannerhöhe live messen und in --app-header-h /
+             --app-footer-h / --app-banner-h schreiben. Nötig, weil der Header je
+             nach Breite mehrzeilig wird und Banner kommen und gehen (z. B. iPad: Logo/Icons + Datumszeile). Die festen 3.5rem/3rem stimmen dann
              nicht mehr → alle darauf basierenden Höhen (wd-page-fill, Sidebar) wären
              falsch und Main stünde nicht bündig über dem Footer. ResizeObserver hält
              die Werte bei Umbruch/Orientierungswechsel aktuell. --}}
@@ -1286,17 +1287,20 @@
                 var root = document.documentElement;
                 var header = document.getElementById('app-header');
                 var footer = document.getElementById('app-footer');
+                var banners = document.getElementById('app-banners');
                 function sync() {
                     // MVP-182: Auto-Hide (wd-header-hidden auf <html>) meldet 0,
                     // damit wd-page-fill die freie Höhe sofort nutzt.
                     if (header) root.style.setProperty('--app-header-h', (root.classList.contains('wd-header-hidden') ? 0 : header.offsetHeight) + 'px');
                     if (footer) root.style.setProperty('--app-footer-h', footer.offsetHeight + 'px');
+                    if (banners) root.style.setProperty('--app-banner-h', banners.offsetHeight + 'px');
                 }
                 sync();
                 if (window.ResizeObserver) {
                     var ro = new ResizeObserver(sync);
                     if (header) ro.observe(header);
                     if (footer) ro.observe(footer);
+                    if (banners) ro.observe(banners);
                 }
                 window.addEventListener('resize', sync);
                 window.addEventListener('orientationchange', sync);

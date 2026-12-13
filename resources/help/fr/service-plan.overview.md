@@ -29,8 +29,7 @@ dans son **périmètre des prestations**.
   annuelle, les colonnes les prestations (p. ex. bilan annuel, impôt sur le
   revenu). Choisissez les colonnes via **Prestations** dans la barre de
   filtres ; sous **Filtres enregistrés**, vous conservez la sélection comme
-  vue. « Année précédente » et « année en cours » suivent dans les vues
-  enregistrées.
+  vue. L’année affichée est celle où commence la période de l’en-tête.
 - **Vue par périodes :** les lignes sont client × prestation par mois,
   trimestre ou semestre, les colonnes les douze mois. Un trimestre couvre trois
   mois, un semestre six. Devant figurent les caractéristiques du jeu de règles

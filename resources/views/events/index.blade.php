@@ -25,9 +25,6 @@
 @section('content')
     <x-index-page overflow="clip" :subtitle="__('Veranstaltungen und Termine planen und verwalten.')">
         <x-slot:actions>
-            <x-icon-btn icon="calendar_month" tone="ghost" size="sm" :href="route('events.calendar')" show-label>
-                {{ __('Kalender') }}
-            </x-icon-btn>
             @can(\App\Enums\User\Permission::OrganizationUpdate->value)
                 <x-icon-btn icon="rss_feed" tone="ghost" size="sm" :href="route('events.feed.show')" show-label>
                     {{ __('Kalender-Abo') }}
@@ -39,6 +36,11 @@
                 </x-icon-btn>
             @endcan
         </x-slot:actions>
+        <x-tab-nav :items="[
+            ['route' => 'events.index', 'routeIs' => 'events.index', 'icon' => 'list', 'label' => __('Liste')],
+            ['route' => 'events.calendar', 'routeIs' => 'events.calendar', 'icon' => 'calendar_month', 'label' => __('Kalender')],
+        ]" />
+
         <x-filter-bar :action="route('events.index')" :reset="route('events.index')">
             <x-filter-field :label="__('Suche')" for="ev-q" class="flex-1 min-w-60">
                 <input id="ev-q" type="search" name="q" value="{{ request('q') }}"

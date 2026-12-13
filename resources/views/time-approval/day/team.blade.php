@@ -68,12 +68,6 @@
         </div>
 
         <x-card :title="__('day-close.team.open_days')" icon="pending_actions" :count="count($openDays)">
-            <x-slot:actions>
-                <form method="GET" action="{{ route('day-close.team') }}" class="flex items-end gap-2">
-                    <x-date-range from-name="from" to-name="to" :from="$from->toDateString()" :to="$to->toDateString()" />
-                    <x-icon-btn icon="filter_alt" size="sm" type="submit" :label="__('day-close.team.apply')" />
-                </form>
-            </x-slot:actions>
             @if ($openDays === [])
                 <x-empty-state compact icon="task_alt" :title="__('day-close.team.no_open_days')" />
             @else

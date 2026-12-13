@@ -22,12 +22,6 @@
 
     @include('rental._tabs')
 
-    <x-filter-bar :action="route('rental.reports.index')" :reset="route('rental.reports.index')">
-        <x-date-range class="w-80 shrink-0" :label="false" from-name="from" to-name="to"
-                      :from="$from->toDateString()" :to="$to->toDateString()" />
-    </x-filter-bar>
-
-
     <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <x-kpi-tile :label="__('Verleihvorgänge')" :value="$caseCount" :href="route('rental.index')" />
         <x-kpi-tile :label="__('Auslastung')" :value="$utilization . ' %'" />

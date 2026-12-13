@@ -94,7 +94,7 @@ verloren, es bleibt nur ein inhaltsfreier Löschnachweis. Das ist
 unumkehrbar. Steht ein Verfahren oder eine Aufbewahrungspflicht
 entgegen, setzen Sie stattdessen den Status „Löschsperre (Legal Hold)“.
 
-**Filter der Fallliste**: Die Leiste über der Liste filtert nach **Status**, **Kategorie**, **Priorität**, zugewiesener Person, Friststatus („Frist überfällig“, „Frist in 14 Tagen“, „Rückmeldung offen“) und Eingangszeitraum. Kategorie und Priorität wirken nur auf Fälle, die Ihnen zugewiesen sind – sonst verriete die Trefferliste beides.
+**Filter der Fallliste**: Die Leiste über der Liste filtert nach **Status**, **Kategorie**, **Priorität**, zugewiesener Person, Friststatus („Frist überfällig“, „Frist in 14 Tagen“, „Rückmeldung offen“). Offene Fälle stehen immer in der Liste, abgeschlossene nur, wenn sie im Zeitraum der Kopfzeile eingegangen sind. Kategorie und Priorität wirken nur auf Fälle, die Ihnen zugewiesen sind – sonst verriete die Trefferliste beides.
 
 **Fristen und Rückmeldung**: Setzen Sie beim Senden einer Nachricht den Haken **Dies ist die Rückmeldung nach § 17 HinSchG**, hält WorkDiary den Zeitpunkt am Fall fest; eine bloße Rückfrage zählt nicht. Danach endet die Erinnerung an die Rückmeldefrist. Die zugewiesenen Bearbeiter erhalten inhaltsarme Erinnerungen: 48 Stunden vor Ablauf der Eingangsbestätigung, 14 Tage und 48 Stunden vor der Rückmeldefrist (jeweils einmal) und danach täglich, solange eine Frist überfällig ist. Wer einen Fall ohne Zwischenschritt von „Eingegangen“ auf „Prüfung“ setzt, bestätigt damit den Eingang.
 

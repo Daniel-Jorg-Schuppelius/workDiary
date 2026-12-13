@@ -12,6 +12,9 @@
 @section('nav-title', __('passenger.masterdata.title'))
 
 @section('content')
+    @php
+        $money = static fn (mixed $value): string => $value === null ? '' : \CommonToolkit\Helper\Data\NumberHelper::toGermanFormat((float) $value, 2, withThousandsSeparator: true);
+    @endphp
 <x-index-page :subtitle="__('passenger.masterdata.subtitle')">
 
     @include('passenger._tabs')
@@ -46,8 +49,8 @@
                     <td>{{ $tariff->tariff_area ?? '—' }}</td>
                     <td>{{ $tariff->operation_mode->label() }}</td>
                     <td class="whitespace-nowrap">{{ $tariff->valid_from->fdate() }}{{ $tariff->valid_until !== null ? ' – ' . $tariff->valid_until->fdate() : '' }}</td>
-                    <td class="text-right tabular-nums">{{ $tariff->base_price }}</td>
-                    <td class="text-right tabular-nums">{{ $tariff->price_per_km }}</td>
+                    <td class="text-right tabular-nums">{{ $money($tariff->base_price) }}</td>
+                    <td class="text-right tabular-nums">{{ $money($tariff->price_per_km) }}</td>
                     <td class="text-right tabular-nums">
                         <a href="{{ route('passenger-masterdata.index', ['tariff' => $tariff->sqid]) }}" class="link">{{ $tariff->rules_count }}</a>
                     </td>
@@ -86,8 +89,8 @@
                         <td class="font-mono">{{ $rule->code }}</td>
                         <td>{{ $rule->label }}</td>
                         <td>{{ __('passenger.rule_kind.' . $rule->kind) }}</td>
-                        <td class="text-right tabular-nums">{{ $rule->amount ?? '—' }}</td>
-                        <td class="text-right tabular-nums">{{ $rule->percent ?? '—' }}</td>
+                        <td class="text-right tabular-nums">{{ $rule->amount !== null ? $money($rule->amount) : '—' }}</td>
+                        <td class="text-right tabular-nums">{{ $rule->percent !== null ? \CommonToolkit\Helper\Data\NumberHelper::toGermanFormat((float) $rule->percent, 2) : '—' }}</td>
                         <td class="text-right">
                             @can('update', $selectedTariff)
                                 <form method="POST" action="{{ route('passenger-masterdata.tariffs.rules.destroy', [$selectedTariff, $rule]) }}" class="inline">

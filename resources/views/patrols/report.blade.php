@@ -18,9 +18,6 @@
     </x-slot:actions>
 
     <x-filter-bar :action="route('patrols.report')" :reset="route('patrols.report')">
-        <x-date-range class="w-80 shrink-0" :label="false" from-name="from" to-name="to"
-                      :from="$from->toDateString()" :to="$to->toDateString()"
-                      :from-label="__('von')" :to-label="__('bis')" />
         <select name="route" class="select select-sm select-bordered w-56 shrink-0" aria-label="{{ __('Route') }}">
             <option value="">{{ __('patrol.report.allRoutes') }}</option>
             @foreach ($routes as $route)
@@ -38,13 +35,13 @@
     </x-filter-bar>
 
     <div class="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <x-card><div class="text-xs text-muted">{{ __('patrol.report.runs') }}</div><div class="text-2xl font-semibold tabular-nums">{{ $totals['runs'] }}</div></x-card>
-        <x-card><div class="text-xs text-muted">{{ __('patrol.report.punctuality') }}</div><div class="text-2xl font-semibold tabular-nums">{{ $totals['punctuality'] !== null ? $totals['punctuality'] . ' %' : '—' }}</div></x-card>
-        <x-card><div class="text-xs text-muted">{{ __('patrol.report.missed') }}</div><div class="text-2xl font-semibold tabular-nums">{{ $totals['missed'] }}</div></x-card>
-        <x-card><div class="text-xs text-muted">{{ __('patrol.report.aborted') }}</div><div class="text-2xl font-semibold tabular-nums">{{ $totals['aborted'] }}</div></x-card>
+        <x-kpi-tile :label="__('patrol.report.runs')" :value="$totals['runs']" href="#patrol-runs" />
+        <x-kpi-tile :label="__('patrol.report.punctuality')" :value="$totals['punctuality'] !== null ? $totals['punctuality'] . ' %' : '—'" />
+        <x-kpi-tile :label="__('patrol.report.missed')" :value="$totals['missed']" :tone="$totals['missed'] > 0 ? 'warning' : 'neutral'" href="#patrol-runs" />
+        <x-kpi-tile :label="__('patrol.report.aborted')" :value="$totals['aborted']" :tone="$totals['aborted'] > 0 ? 'error' : 'neutral'" href="#patrol-runs" />
     </div>
 
-    <x-table>
+    <x-table id="patrol-runs">
         <x-slot:head>
             <th>{{ __('Beginn') }}</th>
             <th>{{ __('Route') }}</th>

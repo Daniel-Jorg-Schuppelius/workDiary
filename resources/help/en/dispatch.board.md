@@ -23,7 +23,9 @@ related:
 ---
 
 The **Control center** shows the open and planned orders of a period at a
-glance — as a **board** (columns) or as a **map**. It is a pure overview: all
+glance — as a **board** (columns), as a **map** or as a **calendar** per
+employee and day. Switch views with the tabs; the period selected in the header
+applies, with one tab per week in the calendar. It is a pure overview: all
 changes are still made on the individual order.
 
 ## Board

@@ -126,8 +126,8 @@ class GobdExportController extends Controller {
 
     /** @return array{0: Carbon, 1: Carbon} Vorjahr als Standard-Prüfungszeitraum. */
     private function period(Request $request): array {
-        // Guard statt Roh-Parse (Vollscan 2026-08-23, B10).
-        [$from, $to] = $this->resolveRangeWithDefault($request, static fn (): array => [
+        // Prüfungszeitraum, nicht der Zeitraum der Kopfzeile: geprüft wird ein abgeschlossenes Jahr.
+        [$from, $to] = $this->resolveNamedRangeWithDefault($request, 'from', 'to', static fn (): array => [
             Tz::today()->subYear()->startOfYear(),
             Tz::today()->subYear()->endOfYear(),
         ]);

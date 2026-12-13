@@ -11,12 +11,12 @@
 namespace App\Http\Controllers\Absence;
 
 use App\Enums\User\Permission;
-use App\Http\Controllers\Concerns\ResolvesCurrentOrganization;
+use App\Http\Controllers\Concerns\{ResolvesCurrentOrganization, ResolvesGlobalDateRange};
 use App\Http\Controllers\Controller;
 use App\Models\Absence\VacationEntitlement;
 use App\Models\Platform\{Organization, User};
 use App\Services\Absence\VacationBalanceService;
-use App\Support\{LookupCache, Sqid, Tz};
+use App\Support\{LookupCache, Sqid};
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Support\Facades\{Auth, Gate};
 use Illuminate\View\View;
@@ -24,12 +24,13 @@ use Illuminate\View\View;
 /** Urlaubskonto (MVP-413): Jahresansprüche + Übertrag pflegen. */
 class VacationEntitlementController extends Controller {
     use ResolvesCurrentOrganization;
+    use ResolvesGlobalDateRange;
     public function index(Request $request, VacationBalanceService $balanceService): View {
         Gate::authorize(Permission::VacationEntitlementsManage->value);
 
         /** @var User $auth */
         $auth = Auth::user();
-        $year = $this->resolveYear($request);
+        $year = $this->yearInRange($request);
 
         $entitlements = VacationEntitlement::query()
             ->with('user:id,name')
@@ -68,7 +69,7 @@ class VacationEntitlementController extends Controller {
             'entitlement' => null,
             'isEdit' => false,
             'isDialog' => true,
-            'year' => $this->resolveYear($request),
+            'year' => $this->yearInRange($request),
             'assignableUsers' => LookupCache::userDropdown(),
         ]);
     }
@@ -180,12 +181,6 @@ class VacationEntitlementController extends Controller {
 
         return redirect()->route('vacation-entitlements.index', ['year' => $year])
             ->with('success', trans_choice(':count Urlaubsanspruch angelegt.|:count Urlaubsansprüche angelegt.', $missingUsers->count()));
-    }
-
-    private function resolveYear(Request $request): int {
-        $year = (int) $request->query('year', (string) Tz::today()->year);
-
-        return ($year >= 2000 && $year <= 2100) ? $year : Tz::today()->year;
     }
 
     /** @return array<string, mixed> */

@@ -37,15 +37,13 @@
 
         <div class="grid gap-3 sm:grid-cols-5">
             @foreach (['critical', 'high', 'medium', 'low'] as $sev)
-                <x-card>
-                    <div class="text-xs text-muted">{{ __('enums.isms.incident-severity.' . $sev) }}</div>
-                    <div class="text-2xl font-bold {{ in_array($sev, ['critical', 'high']) && ($severityCounts[$sev] ?? 0) > 0 ? 'text-error' : '' }}">{{ $severityCounts[$sev] ?? 0 }}</div>
-                </x-card>
+                <x-kpi-tile :label="__('enums.isms.incident-severity.' . $sev)" :value="$severityCounts[$sev] ?? 0"
+                            :tone="in_array($sev, ['critical', 'high'], true) && ($severityCounts[$sev] ?? 0) > 0 ? 'error' : 'neutral'"
+                            :href="route('isms.vulnerabilities.index', ['show' => 'open', 'severity' => $sev])"
+                            :active="$filters['show'] === 'open' && $filters['severity'] === $sev" />
             @endforeach
-            <x-card>
-                <div class="text-xs text-muted">{{ __('isms.vulnerabilities.kpi_overdue') }}</div>
-                <div class="text-2xl font-bold {{ $overdueCount > 0 ? 'text-error' : '' }}">{{ $overdueCount }}</div>
-            </x-card>
+            <x-kpi-tile :label="__('isms.vulnerabilities.kpi_overdue')" :value="$overdueCount" :tone="$overdueCount > 0 ? 'error' : 'neutral'"
+                        :href="route('isms.vulnerabilities.index', ['show' => 'overdue'])" :active="$filters['show'] === 'overdue'" />
         </div>
 
         <x-filter-bar :action="route('isms.vulnerabilities.index')"

@@ -23,7 +23,9 @@ related:
 ---
 
 El **Centro de control** muestra de un vistazo las órdenes abiertas y
-planificadas de un periodo, como **Tablero** (columnas) o como **Mapa**.
+planificadas de un periodo, como **Tablero** (columnas), como **Mapa** o
+como **Calendario** por empleado y día. Las pestañas cambian de vista; se aplica el
+período de la cabecera, con una pestaña por semana en el calendario.
 Es una mera vista general: todos los cambios se siguen realizando en la
 orden correspondiente.
 

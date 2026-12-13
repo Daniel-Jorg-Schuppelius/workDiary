@@ -47,9 +47,6 @@
             <option value="acknowledged" @selected(($filters['status'] ?? '') === 'acknowledged')>{{ __('Bestätigt') }}</option>
             <option value="all" @selected(($filters['status'] ?? '') === 'all')>{{ __('Alle') }}</option>
         </select>
-        <x-date-range class="w-80 shrink-0" :label="false" from-name="from" to-name="to"
-                      :from="$filters['from'] ?? ''" :to="$filters['to'] ?? ''"
-                      :from-label="__('Von')" :to-label="__('Bis')" />
     </x-filter-bar>
 
     @php($hasFilter = collect($filters)->filter(fn($v) => $v !== '' && $v !== 'open')->isNotEmpty())
@@ -85,7 +82,7 @@
         </div>
         <x-table scroll="flex" :pinRows="true" table-sort="server"
                  :route="route('admin.plugin-errors.index')" :current-sort="$sort" :current-dir="$dir"
-                 :sort-params="array_filter(['plugin' => $filters['plugin'] ?: null, 'phase' => $filters['phase'] ?: null, 'status' => $filters['status'] ?: null, 'q' => $filters['q'] ?: null, 'from' => $filters['from'] ?: null, 'to' => $filters['to'] ?: null])">
+                 :sort-params="array_filter(['plugin' => $filters['plugin'] ?: null, 'phase' => $filters['phase'] ?: null, 'status' => $filters['status'] ?: null, 'q' => $filters['q'] ?: null])">
             <x-slot:head>
                 <tr>
                     <x-table.th class="w-8"><input type="checkbox" class="checkbox checkbox-sm" data-check-all aria-label="{{ __('Alle auswählen') }}"></x-table.th>

@@ -21,30 +21,18 @@ use App\Models\Diary\{DiaryEntry, EmergencyAssignment, OnCallShift};
 use App\Models\Platform\User;
 use App\Services\Absence\VacationBalanceService;
 use App\Services\Calendar\HolidayService;
-use App\Services\UI\DateRangeContext;
 use App\Support\Query\DateRange;
 use App\Support\{SortableQuery, Sqid};
 use App\Support\Tz;
 use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
-use Illuminate\Http\{RedirectResponse, Request};
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 
 class DutyController extends Controller {
     use FiltersDiaryEntries, ResolvesGlobalDateRange;
 
-    public function index(Request $request, HolidayService $holidayService): View|RedirectResponse {
-        // Backward-Compat: ?from=&to= einmalig in den globalen Context.
-        if ($request->filled('from') || $request->filled('to')) {
-            app(DateRangeContext::class)->set(
-                DateRangeContext::PRESET_CUSTOM,
-                (string) $request->query('from', ''),
-                (string) $request->query('to', ''),
-            );
-
-            return redirect()->route('duties.index', $request->except(['from', 'to']));
-        }
-
+    public function index(Request $request, HolidayService $holidayService): View {
         $tab = (string) $request->query('tab', 'diary');
         if (! in_array($tab, ['diary', 'bereitschaft', 'notdienst', 'urlaub', 'krank'], true)) {
             $tab = 'diary';

@@ -23,21 +23,15 @@
 @include('partials.page-fill')
 
 @section('content')
-<x-index-page overflow="clip" :subtitle="__('Jahresansprüche, Übertrag und Restsalden je Mitarbeiter.')"
+<x-index-page overflow="clip" :subtitle="$year . ' · ' . __('Jahresansprüche, Übertrag und Restsalden je Mitarbeiter.')"
               :back="route('duties.index', ['tab' => 'urlaub'])" :back-label="__('Zur Urlaubsliste')">
 
-    <x-filter-bar :action="route('vacation-entitlements.index')" :reset="route('vacation-entitlements.index')">
-        <x-filter-field :label="__('Jahr')" for="ve-year-filter" inline>
-            <input id="ve-year-filter" type="number" name="year" min="2000" max="2100" step="1"
-                   class="input input-bordered input-sm w-28" value="{{ $year }}" data-autosubmit>
-        </x-filter-field>
-        <x-slot:extra>
-            <x-icon-btn icon="add" tone="primary" size="sm"
-                        data-entry-modal-trigger
-                        :href="route('vacation-entitlements.create', ['year' => $year, 'dialog' => 1])"
-                        show-label>{{ __('Anspruch anlegen') }}</x-icon-btn>
-        </x-slot:extra>
-    </x-filter-bar>
+    <x-slot:actions>
+        <x-icon-btn icon="add" tone="primary" size="sm"
+                    data-entry-modal-trigger
+                    :href="route('vacation-entitlements.create', ['year' => $year, 'dialog' => 1])"
+                    show-label>{{ __('Anspruch anlegen') }}</x-icon-btn>
+    </x-slot:actions>
 
     @if ($usersWithoutEntitlement->isNotEmpty())
         <div role="alert" class="alert alert-warning text-sm flex-wrap">

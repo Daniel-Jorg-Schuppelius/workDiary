@@ -21,7 +21,8 @@ related:
 Le **compte de congés** gère le droit annuel, le report et le solde restant
 par collaborateur (MVP-413).
 
-- **Créer un droit** par collaborateur et par année ; « Créer les manquants »
+- **Créer un droit** par collaborateur et par année ; la page montre l’année où
+  commence la période de l’en-tête. « Créer les manquants »
   complète tous les collaborateurs sans droit avec la valeur par défaut.
 - **Report** : jours restants de l'année précédente avec date d'expiration
   (usuellement le 31/03). Après expiration, seule la part réellement prise compte.

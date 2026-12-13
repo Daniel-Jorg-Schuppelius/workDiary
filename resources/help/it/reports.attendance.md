@@ -82,10 +82,8 @@ in più viste, che si cambiano con le schede in alto nella pagina: **Presenza**,
 **Team**, **Organizzazione**, **Turni**, **Progetti**, **Progetto per persona** e **Siti**. Vede solo le
 schede per cui dispone dei permessi.
 
-Qui il periodo non viene preso dall'intestazione: lo imposti nella barra dei
-filtri con **Da** e **Fino a**. Senza indicazione vale il mese corrente; il
-periodo resta invariato quando cambia scheda. Queste pagine non prevedono
-esportazioni.
+Vale il periodo scelto nell'intestazione, anche quando cambia scheda. Queste
+pagine non prevedono esportazioni.
 
 ### Scheda Presenza
 

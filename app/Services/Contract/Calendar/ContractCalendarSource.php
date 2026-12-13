@@ -29,7 +29,7 @@ use Illuminate\Support\Facades\Gate;
  * verantwortlich ist, in der Teamansicht alle, die man sehen darf.
  */
 final class ContractCalendarSource implements CalendarEventSource {
-    private const string COLOR = '#b45309';
+    private const string TONE = 'accent';
 
     /** Obergrenze der Verlängerungsperioden je Vertrag im Zeitraum. */
     private const int MAX_PERIODS = 60;
@@ -112,14 +112,14 @@ final class ContractCalendarSource implements CalendarEventSource {
         return $ends;
     }
 
-    /** @return array{id: string, title: string, start: string, end: null, color: string, url: string} */
+    /** @return array{id: string, title: string, start: string, end: null, tone: string, url: string} */
     private function event(string $id, string $title, CarbonInterface $date, Contract $contract): array {
         return [
             'id' => $id,
             'title' => $title,
             'start' => $date->toDateString(),
             'end' => null,
-            'color' => self::COLOR,
+            'tone' => self::TONE,
             'url' => route('contracts.show', $contract),
         ];
     }

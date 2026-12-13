@@ -13,21 +13,14 @@
 
 @section('content')
     <x-index-page :subtitle="__('Alle offenen Aufträge eines Tages in einem Lauf auf Fahrer verteilen. Der Vorschlag wird erst mit der Übernahme zu Touren.')">
-        <x-slot:actions>
-            <x-icon-btn icon="dashboard" tone="ghost" size="sm" :href="route('dispatch.board')" show-label>{{ __('Leitstelle') }}</x-icon-btn>
-        </x-slot:actions>
+        @include('dispatch._tabs')
 
-        <x-filter-bar :action="route('dispatch.day-plan')" :reset="route('dispatch.day-plan')">
-            <x-filter-field :label="__('Datum')" for="day-plan-date">
-                <input id="day-plan-date" type="date" name="date" class="input input-bordered input-sm" required
-                       value="{{ old('date', $date->toDateString()) }}" data-autosubmit>
-            </x-filter-field>
-        </x-filter-bar>
+        <x-period-tabs :periods="$days" route="dispatch.day-plan" param="date" />
 
         <div class="grid gap-4 lg:grid-cols-2">
             <x-card as="form" class="space-y-4" method="POST" action="{{ route('dispatch.day-plan.store') }}">
                 @csrf
-                <input type="hidden" name="date" value="{{ old('date', $date->toDateString()) }}">
+                <input type="hidden" name="date" value="{{ $date->toDateString() }}">
                 <x-form-group :legend="__('Fahrer')" icon="route" tone="primary" cols="1">
                     <x-user-checklist name="drivers" :users="$users" :selected="$preselected"
                                       :placeholder="__('Mitarbeiter suchen…')"

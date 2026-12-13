@@ -20,7 +20,6 @@
         'rule_set' => $filters['rule_set'],
         'kind' => $filters['kind'],
         'responsible' => $filters['responsible'],
-        'month' => $filters['month'],
         'status' => $filters['status'] !== 'open' ? $filters['status'] : null,
         'customer' => $filters['customer_id'] !== null ? \App\Support\Sqid::encode(\App\Models\Customer\Customer::class, $filters['customer_id']) : null,
     ], static fn ($value) => $value !== null && $value !== '');
@@ -76,7 +75,6 @@
                 <option value="{{ $memberSqid }}" @selected($filters['responsible'] === $memberSqid)>{{ $member->name }}</option>
             @endforeach
         </select>
-        <input type="month" name="month" value="{{ $filters['month'] }}" class="input input-sm input-bordered w-40 shrink-0" aria-label="{{ __('customer_deadline.filter.month') }}">
         <select name="status" class="select select-sm select-bordered w-40 shrink-0" aria-label="{{ __('customer_deadline.filter.status') }}">
             @foreach (\App\Services\Customer\Deadlines\CustomerDeadlineOverview::STATUS_FILTERS as $status)
                 <option value="{{ $status }}" @selected($filters['status'] === $status)>{{ __('customer_deadline.filter.status_' . $status) }}</option>

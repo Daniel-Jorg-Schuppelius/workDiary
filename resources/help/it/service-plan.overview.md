@@ -28,8 +28,8 @@ dagli ordini con **periodo**; i servizi di un cliente sono indicati nel suo
 - **Vista annuale:** le righe sono clienti con un servizio annuale, le
   colonne i servizi (ad es. bilancio annuale, imposta sul reddito). Scelga le
   colonne con **Servizi** nella barra dei filtri; in **Filtri salvati**
-  conserva la selezione come vista. «Anno precedente» e «anno in corso» si
-  aggiornano nelle viste salvate.
+  conserva la selezione come vista. Viene mostrato l’anno in cui
+  inizia il periodo dell’intestazione.
 - **Vista per periodi:** le righe sono cliente × servizio per mese, trimestre
   o semestre, le colonne i dodici mesi. Un trimestre copre tre mesi, un
   semestre sei. Davanti compaiono le caratteristiche del set di regole delle

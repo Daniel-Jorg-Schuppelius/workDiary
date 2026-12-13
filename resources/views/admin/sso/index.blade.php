@@ -11,11 +11,9 @@
 @section('nav-title', __('sso.title'))
 
 @section('content')
-<x-page-shell>
+<x-index-page :subtitle="__('sso.intro')">
     <div class="space-y-4">
         <x-validation-errors first />
-
-        <x-page-toolbar :subtitle="__('sso.intro')" />
 
         {{-- Endpunkt für die IdP-Konfiguration --}}
         <x-card>
@@ -373,5 +371,5 @@
             @endif
         </x-card>
     </div>
-</x-page-shell>
+</x-index-page>
 @endsection

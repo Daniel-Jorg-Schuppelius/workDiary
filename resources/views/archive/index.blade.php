@@ -30,45 +30,54 @@
             'urlaub'       => ['label' => __('Urlaub'),     'count' => $counts['urlaub']],
         ];
         $tabFilters = array_filter($filters ?? [], fn($v) => $v !== null && $v !== '');
+        // Die Kacheln setzen Status bzw. Urlaubsstatus; alle übrigen Filter bleiben.
         $baseFilters = $tabFilters;
-        unset($baseFilters['from'], $baseFilters['to'], $baseFilters['status']);
-        $currentFrom   = (string) ($filters['from']   ?? '');
-        $currentTo     = (string) ($filters['to']     ?? '');
-        $currentStatus = (string) ($statusFilter      ?? 'all');
+        unset($baseFilters['status'], $baseFilters['vstatus']);
+        $currentStatus = (string) ($statusFilter ?? 'all');
+        $currentVacationStatus = (string) ($filters['vstatus'] ?? '');
 
         $tileLink = fn(array $delta) => route('archive.index', array_merge($baseFilters, ['tab' => $tab], $delta));
 
-        $kpiTiles = $tab === 'diary'
-            ? [
-                ['label' => __('Gesamt'),        'value' => $tabKpis['total'],    'border' => 'border-base-300',    'href' => $tileLink([]),               'active' => $currentStatus === 'all' && $currentFrom === '' && $currentTo === ''],
-                ['label' => __('Erledigt'),       'value' => $tabKpis['erledigt'], 'border' => 'border-neutral/40',  'href' => $tileLink(['status' => '-1']), 'active' => $currentStatus === '-1'],
-                ['label' => __('Offen'),          'value' => $tabKpis['offen'],    'border' => 'border-warning/40',  'href' => $tileLink(['status' => '2']),  'active' => $currentStatus === '2'],
-                ['label' => __('Mit Eskalation'), 'value' => $tabKpis['alert'],    'border' => 'border-error/40',    'href' => $tileLink(['status' => '3']),  'active' => $currentStatus === '3'],
-            ]
-            : ($tab === 'urlaub'
-                ? [
-                    ['label' => __('Gesamt'),     'value' => $tabKpis['total'],     'border' => 'border-base-300',   'href' => $tileLink([]), 'active' => $currentFrom === '' && $currentTo === ''],
-                    ['label' => __('Abgelehnt'),  'value' => $tabKpis['rejected'],  'border' => 'border-error/40',   'href' => null,          'active' => false],
-                    ['label' => __('Storniert'),  'value' => $tabKpis['cancelled'], 'border' => 'border-neutral/40', 'href' => null,          'active' => false],
-                    ['label' => __('Abgelaufen'), 'value' => $tabKpis['expired'],   'border' => 'border-info/40',    'href' => null,          'active' => false],
-                ]
-                : [
-                    ['label' => __('Gesamt'),                  'value' => $tabKpis['total'],   'border' => 'border-base-300',     'href' => $tileLink([]), 'active' => $currentFrom === '' && $currentTo === ''],
-                    ['label' => __('Längste Schicht (Tage)'),  'value' => $tabKpis['longest'], 'border' => 'border-info/40',      'href' => null,          'active' => false],
-                    ['label' => __('Ø Dauer (Tage)'),          'value' => $tabKpis['avg'],     'border' => 'border-primary/40',   'href' => null,          'active' => false],
-                    ['label' => __('user.employees'),             'value' => $tabKpis['users'],   'border' => 'border-secondary/40', 'href' => null,          'active' => false],
-                ]
-            );
+        $kpiTiles = match ($tab) {
+            'diary' => [
+                ['label' => __('Gesamt'),         'value' => $tabKpis['total'],    'tone' => 'neutral', 'href' => $tileLink([]),                 'active' => false],
+                ['label' => __('Erledigt'),       'value' => $tabKpis['erledigt'], 'tone' => 'success', 'href' => $tileLink(['status' => '-1']), 'active' => $currentStatus === '-1'],
+                ['label' => __('Offen'),          'value' => $tabKpis['offen'],    'tone' => 'warning', 'href' => $tileLink(['status' => '2']),  'active' => $currentStatus === '2'],
+                ['label' => __('Mit Eskalation'), 'value' => $tabKpis['alert'],    'tone' => 'error',   'href' => $tileLink(['status' => '3']),  'active' => $currentStatus === '3'],
+            ],
+            'urlaub' => array_map(static fn (array $tile): array => $tile + [
+                'href' => $tileLink(array_filter(['vstatus' => $tile['status']])),
+                'active' => $tile['status'] !== null && $currentVacationStatus === $tile['status'],
+            ], [
+                ['label' => __('Gesamt'),     'value' => $tabKpis['total'],     'tone' => 'neutral', 'status' => null],
+                ['label' => __('Abgelehnt'),  'value' => $tabKpis['rejected'],  'tone' => 'error',   'status' => VacationStatus::Rejected->value],
+                ['label' => __('Storniert'),  'value' => $tabKpis['cancelled'], 'tone' => 'neutral', 'status' => VacationStatus::Cancelled->value],
+                ['label' => __('Abgelaufen'), 'value' => $tabKpis['expired'],   'tone' => 'info',    'status' => VacationStatus::Approved->value],
+            ]),
+            default => [
+                ['label' => __('Gesamt'),                 'value' => $tabKpis['total'],   'tone' => 'neutral',   'href' => null, 'active' => false],
+                ['label' => __('Längste Schicht (Tage)'), 'value' => $tabKpis['longest'], 'tone' => 'info',      'href' => null, 'active' => false],
+                ['label' => __('Ø Dauer (Tage)'),         'value' => $tabKpis['avg'],     'tone' => 'primary',   'href' => null, 'active' => false, 'format' => 'decimal'],
+                ['label' => __('user.employees'),         'value' => $tabKpis['users'],   'tone' => 'secondary', 'href' => null, 'active' => false],
+            ],
+        };
     @endphp
 
-    <x-index-page overflow="clip" :badge="__('Archiv')" badge-tone="neutral"
-                  :back="route('duties.index', ['tab' => match($tab) { 'diary' => 'diary', 'urlaub' => 'urlaub', default => $tab }])" :back-label="__('Aktive Arbeitsliste')">
+    <x-index-page overflow="clip" :subtitle="__('nav_hints.archive.index')" :back="route('duties.index', ['tab' => match($tab) { 'diary' => 'diary', 'urlaub' => 'urlaub', default => $tab }])" :back-label="__('Aktive Arbeitsliste')">
 
-        {{-- Filter --}}
+        {{-- Tab-Strip über die gemeinsame Komponente (D5; Vollaudit 2026-07, N44). --}}
+        <x-tab-nav :items="collect($tabs)->map(fn($info, $key) => [
+            'label' => $info['label'],
+            'count' => $info['count'],
+            'route' => 'archive.index',
+            'params' => array_merge($tabFilters, ['tab' => $key]),
+            'active' => $tab === $key,
+        ])->values()->all()" />
+
         <x-filter-bar :action="route('archive.index')" :reset="! empty($tabFilters) ? route('archive.index', ['tab' => $tab]) : null">
             <input type="hidden" name="tab" value="{{ $tab }}">
             @if ($isAdmin)
-                <x-filter-field :label="__('Mitarbeiter')" for="arc-user" class="flex-1 min-w-44">
+                <x-filter-field :label="__('Mitarbeiter')" for="arc-user" class="min-w-44">
                     <select id="arc-user" name="user_id" class="select select-bordered select-sm w-full">
                         <option value="">{{ __('Alle') }}</option>
                         @foreach ($users as $u)
@@ -78,7 +87,7 @@
                 </x-filter-field>
             @endif
             @if ($tab === 'diary')
-                <x-filter-field :label="__('Status')" for="arc-status" class="flex-1 min-w-44">
+                <x-filter-field :label="__('Status')" for="arc-status" class="min-w-44">
                     <select id="arc-status" name="status" class="select select-bordered select-sm w-full">
                         <option value="all"  @selected($currentStatus === 'all')>{{ __('Alle') }}</option>
                         <option value="2"    @selected($currentStatus === '2')>{{ __('Offen') }}</option>
@@ -88,7 +97,7 @@
                     </select>
                 </x-filter-field>
             @elseif ($tab === 'urlaub')
-                <x-filter-field :label="__('Typ')" for="arc-vtype" class="flex-1 min-w-40">
+                <x-filter-field :label="__('Typ')" for="arc-vtype" class="min-w-40">
                     <select id="arc-vtype" name="vtype" class="select select-bordered select-sm w-full">
                         <option value="">{{ __('Alle Typen') }}</option>
                         <option value="{{ VacationType::Vacation->value }}" @selected(($filters['vtype'] ?? '') === VacationType::Vacation->value)>{{ __('Urlaub') }}</option>
@@ -97,7 +106,7 @@
                         <option value="{{ VacationType::Unpaid->value }}"   @selected(($filters['vtype'] ?? '') === VacationType::Unpaid->value)>{{ __('Unbezahlt') }}</option>
                     </select>
                 </x-filter-field>
-                <x-filter-field :label="__('Status')" for="arc-vstatus" class="flex-1 min-w-40">
+                <x-filter-field :label="__('Status')" for="arc-vstatus" class="min-w-40">
                     <select id="arc-vstatus" name="vstatus" class="select select-bordered select-sm w-full">
                         <option value="">{{ __('Alle Status') }}</option>
                         <option value="{{ VacationStatus::Rejected->value }}"  @selected(($filters['vstatus'] ?? '') === VacationStatus::Rejected->value)>{{ __('Abgelehnt') }}</option>
@@ -108,35 +117,10 @@
             @endif
         </x-filter-bar>
 
-        {{-- Tabs --}}
-        {{-- Tab-Strip über die gemeinsame Komponente (D5; Vollaudit 2026-07, N44). --}}
-        <x-tab-nav :items="collect($tabs)->map(fn($info, $key) => [
-            'label' => $info['label'],
-            'count' => $info['count'],
-            'route' => 'archive.index',
-            'params' => array_merge($tabFilters, ['tab' => $key]),
-            'active' => $tab === $key,
-        ])->values()->all()" />
-
         {{-- KPI-Kacheln --}}
         <div class="flex-none grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             @foreach ($kpiTiles as $tile)
-                @php
-                    $base = 'rounded-box border bg-base-100 px-4 py-3 shadow-xs ' . $tile['border'];
-                    $ring = $tile['active'] ? ' border-primary ring-1 ring-primary/40' : '';
-                @endphp
-                @if (! empty($tile['href']))
-                    <a href="{{ $tile['href'] }}"
-                       class="{{ $base }} transition hover:border-primary hover:shadow-md{{ $ring }}">
-                        <p class="text-xs uppercase tracking-[0.18em] text-muted">{{ $tile['label'] }}</p>
-                        <p class="mt-2 font-['Space_Grotesk'] text-3xl font-semibold text-base-content">{{ \CommonToolkit\Helper\Data\NumberHelper::toGermanFormat((int) $tile['value'], 0, withThousandsSeparator: true) }}</p>
-                    </a>
-                @else
-                    <div class="{{ $base }}">
-                        <p class="text-xs uppercase tracking-[0.18em] text-muted">{{ $tile['label'] }}</p>
-                        <p class="mt-2 font-['Space_Grotesk'] text-3xl font-semibold text-base-content">{{ \CommonToolkit\Helper\Data\NumberHelper::toGermanFormat((int) $tile['value'], 0, withThousandsSeparator: true) }}</p>
-                    </div>
-                @endif
+                <x-kpi-tile :label="$tile['label']" :value="$tile['value']" :href="$tile['href']" :active="$tile['active']" :tone="$tile['tone']" :format="$tile['format'] ?? 'int'" />
             @endforeach
         </div>
 
@@ -144,7 +128,7 @@
         @if ($isAdmin)
             <details class="flex-none rounded-box border border-base-300 bg-base-200">
                 <summary class="cursor-pointer px-4 py-2 text-sm font-semibold">
-                    ⚙ {{ __('Archivierung starten') }}
+                    {{ __('Archivierung starten') }}
                 </summary>
                 <form method="POST" action="{{ route('archive.run') }}" class="px-4 pb-4 pt-2">
                     @csrf

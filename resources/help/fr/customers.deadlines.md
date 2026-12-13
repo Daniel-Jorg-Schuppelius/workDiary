@@ -98,7 +98,9 @@ avec le groupe de produits impôt sur les salaires pour le trimestre.
 ## Vue d’ensemble, rappels et remplacements
 
 - **Échéances clients** liste toutes les échéances avec feu tricolore, filtres
-  par jeu de règles, type, responsable, mois et statut, et export CSV ou Excel.
+  par jeu de règles, type, responsable et statut, et export CSV ou Excel. Elle
+  affiche les échéances de la période de l’en-tête ; les échéances antérieures
+  encore ouvertes restent visibles.
 - La **personne responsable** reçoit un rappel groupé lorsque des échéances
   entrent dans le préavis (7 jours par défaut, réglable par jeu) et un autre en
   cas de retard. Les échéances jusqu’au week-end et celles en retard figurent

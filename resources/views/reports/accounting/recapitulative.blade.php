@@ -19,9 +19,12 @@
 @include('partials.page-fill')
 
 @section('content')
+    @php
+        $money = static fn (mixed $value): string => $value === null ? '' : \CommonToolkit\Helper\Data\NumberHelper::toGermanFormat((float) $value, 2, withThousandsSeparator: true);
+    @endphp
     <x-index-page overflow="clip" :subtitle="$period?->label() ?? __('accounting.reports.period', ['from' => $from->fdate(), 'to' => $to->fdate()])">
         <x-slot:actions>
-            <x-report-export :url="fn (string $format) => route('reports.accounting.recapitulative', ['export' => $format, 'period' => $period?->key])" tone="ghost" />
+            <x-report-export :url="fn (string $format) => route('reports.accounting.recapitulative', array_filter(['export' => $format, 'period' => $period?->key]))" tone="ghost" />
         </x-slot:actions>
 
         <div class="alert bg-warning/10 border-warning/30 text-sm text-base-content" role="note">
@@ -36,21 +39,14 @@
             </div>
         </div>
 
-        @if ($period !== null && $periods !== [])
-            <x-filter-bar :action="route('reports.accounting.recapitulative')" :reset="route('reports.accounting.recapitulative')">
-                <select name="period" class="select select-sm select-bordered w-56 shrink-0"
-                        aria-label="{{ __('accounting.filing.field.period') }}">
-                    @foreach ($periods as $option)
-                        <option value="{{ $option->key }}" @selected($option->key === $period->key)>{{ $option->label() }}</option>
-                    @endforeach
-                </select>
-                <span class="text-xs text-muted">{{ __('accounting.recapitulative.interval', ['interval' => $interval->label()]) }}</span>
-            </x-filter-bar>
+        @if ($period !== null)
+            <x-period-tabs :periods="$periodTabs" route="reports.accounting.recapitulative" />
+            <p class="text-xs text-muted">{{ __('accounting.recapitulative.interval', ['interval' => $interval->label()]) }}</p>
         @endif
 
         <div class="grid gap-3 sm:grid-cols-3">
-            <x-kpi-tile :label="__('accounting.recapitulative.total')" :value="$total_goods" href="#recap-rows" />
-            <x-kpi-tile :label="__('accounting.recapitulative.kind.services')" :value="$total_services" href="#recap-rows" />
+            <x-kpi-tile :label="__('accounting.recapitulative.total')" :value="$total_goods" format="money" href="#recap-rows" />
+            <x-kpi-tile :label="__('accounting.recapitulative.kind.services')" :value="$total_services" format="money" href="#recap-rows" />
             <x-kpi-tile :label="__('accounting.reports.kpi.findings')" :value="count($unclear)" href="#recap-unclear" />
         </div>
 
@@ -81,7 +77,7 @@
                     <td>{{ $row['name'] }}</td>
                     {{-- Art der Leistung der Meldung (MVP-1622): Lieferung oder sonstige Leistung. --}}
                     <td>{{ __('accounting.recapitulative.kind.' . $row['kind']) }}</td>
-                    <td class="text-right font-mono">{{ $row['amount'] }}</td>
+                    <td class="text-right font-mono">{{ $money($row['amount']) }}</td>
                 </tr>
             @empty
                 <x-table.empty :colspan="4" icon="public" :title="__('accounting.reports.empty')" compact />

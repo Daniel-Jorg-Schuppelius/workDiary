@@ -47,9 +47,6 @@
                 <option value="{{ $key }}" @selected($filters['profile'] === $key)>{{ $label }}</option>
             @endforeach
         </select>
-        <input type="number" name="year" min="2000" max="2999" value="{{ $filters['year'] }}"
-               class="input input-sm input-bordered w-24 shrink-0" placeholder="{{ __('Jahr') }}"
-               aria-label="{{ __('Jahr') }}" />
     </x-filter-bar>
 
     @if ($exports->isEmpty())
@@ -62,7 +59,7 @@
                  :route="route('exports.index')"
                  :current-sort="$sort"
                  :current-dir="$dir"
-                 :sort-params="array_filter(['status' => $filters['status'] === 'all' ? null : $filters['status'], 'profile' => $filters['profile'] === 'all' ? null : $filters['profile'], 'year' => $filters['year']])"
+                 :sort-params="array_filter(['status' => $filters['status'] === 'all' ? null : $filters['status'], 'profile' => $filters['profile'] === 'all' ? null : $filters['profile']])"
                  scroll="flex" :pinRows="true">
             <x-slot:head>
                 <tr>

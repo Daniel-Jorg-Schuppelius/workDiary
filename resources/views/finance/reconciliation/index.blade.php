@@ -37,14 +37,10 @@
         </x-slot:actions>
 
         <div class="grid flex-none grid-cols-2 gap-3 sm:max-w-md">
-            <x-card>
-                <div class="text-sm text-muted">{{ __('bank.field.open') }}</div>
-                <div class="text-2xl font-semibold text-warning">{{ $totals['open'] }}</div>
-            </x-card>
-            <x-card>
-                <div class="text-sm text-muted">{{ __('bank.field.matched') }}</div>
-                <div class="text-2xl font-semibold text-success">{{ $totals['matched'] }}</div>
-            </x-card>
+            <x-kpi-tile :label="__('bank.field.open')" :value="$totals['open']" :tone="$totals['open'] > 0 ? 'warning' : 'neutral'"
+                        :href="route('finance.reconciliation.index', $show === 'open' ? [] : ['show' => 'open'])" :active="$show === 'open'" />
+            <x-kpi-tile :label="__('bank.field.matched')" :value="$totals['matched']" tone="success"
+                        :href="route('finance.reconciliation.index', $show === 'matched' ? [] : ['show' => 'matched'])" :active="$show === 'matched'" />
         </div>
 
         <x-table scroll="flex">

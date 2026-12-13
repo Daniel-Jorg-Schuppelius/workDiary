@@ -201,8 +201,8 @@ interne sous forme de tournée.
 ## Rapport d'audit
 
 Menu **Moyen de contrôle** → **Rapport d'audit** (titre de la page **Rapport
-d'audit du système de contrôle**). Vous choisissez la période dans la barre de
-filtres de la page ; par défaut, ce sont les trois derniers mois.
+d'audit du système de contrôle**). La période choisie dans l'en-tête
+s'applique.
 
 - État actuel, indépendamment de la période : **Obligations de contrôle**
   (obligations actives), **En retard** (échéance et tolérance dépassées),

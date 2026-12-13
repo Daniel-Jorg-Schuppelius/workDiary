@@ -869,8 +869,6 @@ return [
         ],
         'fixed_asset_schedule' => [
             'subtitle' => 'Esercizio :year (:from – :to)',
-            'year' => 'Esercizio',
-            'show' => 'Mostra',
             'hint' => 'Dal piano di ammortamento: i valori valgono anche se l’ammortamento dell’anno non è ancora registrato. Le dismissioni chiudono il piano nell’anno della dismissione.',
             'cost_start' => 'Costo inizio',
             'additions' => 'Incrementi',

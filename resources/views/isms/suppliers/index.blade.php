@@ -29,16 +29,13 @@
         </x-slot:actions>
 
         <div class="grid gap-3 sm:grid-cols-2">
-            <x-card>
-                <div class="text-xs text-muted">{{ __('isms.suppliers.kpi_overdue') }}</div>
-                <div class="text-2xl font-bold {{ $overdueCount > 0 ? 'text-warning' : '' }}">{{ $overdueCount }}</div>
-                <div class="text-xs text-muted">{{ __('isms.suppliers.kpi_overdue_hint') }}</div>
-            </x-card>
-            <x-card>
-                <div class="text-xs text-muted">{{ __('isms.suppliers.kpi_flagged') }}</div>
-                <div class="text-2xl font-bold {{ $flaggedCount > 0 ? 'text-error' : '' }}">{{ $flaggedCount }}</div>
-                <div class="text-xs text-muted">{{ __('isms.suppliers.kpi_flagged_hint') }}</div>
-            </x-card>
+            <x-kpi-tile :label="__('isms.suppliers.kpi_overdue')" :value="$overdueCount" :tone="$overdueCount > 0 ? 'warning' : 'neutral'"
+                        :hint="__('isms.suppliers.kpi_overdue_hint')"
+                        :href="route('isms.suppliers.index', ['show' => 'overdue'])" :active="$filters['show'] === 'overdue'" />
+            <x-kpi-tile :label="__('isms.suppliers.kpi_flagged')" :value="$flaggedCount" :tone="$flaggedCount > 0 ? 'error' : 'neutral'"
+                        :hint="__('isms.suppliers.kpi_flagged_hint')"
+                        :href="route('isms.suppliers.index', ['status' => \App\Enums\Isms\SupplierAssessmentStatus::Flagged->value])"
+                        :active="$filters['status'] === \App\Enums\Isms\SupplierAssessmentStatus::Flagged->value" />
         </div>
 
         <x-filter-bar :action="route('isms.suppliers.index')"

@@ -18,6 +18,9 @@
 
 @section('content')
     @php
+        $money = static fn (mixed $value): string => $value === null ? '' : \CommonToolkit\Helper\Data\NumberHelper::toGermanFormat((float) $value, 2, withThousandsSeparator: true);
+    @endphp
+    @php
         $query = request()->query();
         $hasCompare = $compare_totals !== null;
     @endphp
@@ -57,11 +60,11 @@
         </div>
 
         <div class="grid gap-3 sm:grid-cols-3">
-            <x-kpi-tile :label="__('accounting.reports.section.income')" :value="$income_total" format="none"
+            <x-kpi-tile :label="__('accounting.reports.section.income')" :value="$income_total" format="money"
                         :hint="$hasCompare ? __('accounting.bwa.compare.' . $compare) . ': ' . $compare_totals['income_total'] : null" />
-            <x-kpi-tile :label="__('accounting.reports.section.expense')" :value="$expense_total" format="none"
+            <x-kpi-tile :label="__('accounting.reports.section.expense')" :value="$expense_total" format="money"
                         :hint="$hasCompare ? __('accounting.bwa.compare.' . $compare) . ': ' . $compare_totals['expense_total'] : null" />
-            <x-kpi-tile :label="__('accounting.reports.column.result')" :value="$result" format="none"
+            <x-kpi-tile :label="__('accounting.reports.column.result')" :value="$result" format="money"
                         :hint="$hasCompare ? __('accounting.bwa.compare.' . $compare) . ': ' . $compare_totals['result'] : null" />
         </div>
 
@@ -87,11 +90,11 @@
                                         {{ $row['account']->displayLabel() }}
                                     </a>
                                 </td>
-                                <td class="text-right font-mono">{{ $row['amount'] }}</td>
+                                <td class="text-right font-mono">{{ $money($row['amount']) }}</td>
                                 @if ($hasCompare)
-                                    <td class="text-right font-mono">{{ $row['compare'] }}</td>
-                                    <td class="text-right font-mono {{ (float) $row['delta'] < 0 ? 'text-error' : '' }}">{{ $row['delta'] }}</td>
-                                    <td class="text-right font-mono">{{ $row['delta_pct'] !== null ? $row['delta_pct'] . ' %' : '—' }}</td>
+                                    <td class="text-right font-mono">{{ $money($row['compare']) }}</td>
+                                    <td class="text-right font-mono {{ (float) $row['delta'] < 0 ? 'text-error' : '' }}">{{ $money($row['delta']) }}</td>
+                                    <td class="text-right font-mono">{{ $row['delta_pct'] !== null ? \CommonToolkit\Helper\Data\NumberHelper::toGermanFormat((float) $row['delta_pct'], 1) . ' %' : '—' }}</td>
                                 @endif
                             </tr>
                         @empty

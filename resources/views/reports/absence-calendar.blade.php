@@ -28,36 +28,34 @@
 
 <x-page-shell>
     <x-slot:toolbar>
-        <x-page-toolbar :subtitle="__('Ganzjahresübersicht der Fehlzeiträume — Kollisionen auf einen Blick.')">
+        <x-page-toolbar :subtitle="$year . ' · ' . __('Ganzjahresübersicht der Fehlzeiträume — Kollisionen auf einen Blick.')">
             <x-slot:actions>
                 <x-report-export :url="fn (string $format) => request()->fullUrlWithQuery(['export' => $format])" />
             </x-slot:actions>
         </x-page-toolbar>
     </x-slot:toolbar>
 
-    <x-filter-bar :action="route('reports.absence-calendar')" :reset="route('reports.absence-calendar')">
-        <x-filter-field :label="__('Jahr')" for="ac-year">
-            <input id="ac-year" type="number" name="year" min="2000" max="2100"
-                   value="{{ $year }}" class="input input-sm input-bordered w-24" data-autosubmit>
-        </x-filter-field>
-        @if ($seesTeam && $teams->isNotEmpty())
-            <x-filter-field :label="__('Team')" for="ac-team">
-                <select id="ac-team" name="team" class="select select-sm select-bordered" data-autosubmit>
-                    <option value="">{{ __('Alle Teams') }}</option>
-                    @foreach ($teams as $team)
-                        <option value="{{ $team->sqid }}" @selected($teamFilter === $team->sqid)>{{ $team->name }}</option>
-                    @endforeach
-                </select>
-            </x-filter-field>
-        @endif
-        @if ($seesTeam && $seesReasons)
-            <label class="label cursor-pointer gap-2 order-40">
-                <input type="checkbox" name="anon" value="1" class="toggle toggle-sm" data-autosubmit
-                       @checked($anonymize)>
-                <span class="label-text">{{ __('Fehlgründe anonymisieren') }}</span>
-            </label>
-        @endif
-    </x-filter-bar>
+    @if ($seesTeam && ($teams->isNotEmpty() || $seesReasons))
+        <x-filter-bar :action="route('reports.absence-calendar')" :reset="route('reports.absence-calendar')">
+            @if ($seesTeam && $teams->isNotEmpty())
+                <x-filter-field :label="__('Team')" for="ac-team">
+                    <select id="ac-team" name="team" class="select select-sm select-bordered" data-autosubmit>
+                        <option value="">{{ __('Alle Teams') }}</option>
+                        @foreach ($teams as $team)
+                            <option value="{{ $team->sqid }}" @selected($teamFilter === $team->sqid)>{{ $team->name }}</option>
+                        @endforeach
+                    </select>
+                </x-filter-field>
+            @endif
+            @if ($seesTeam && $seesReasons)
+                <label class="label cursor-pointer gap-2 order-40">
+                    <input type="checkbox" name="anon" value="1" class="toggle toggle-sm" data-autosubmit
+                           @checked($anonymize)>
+                    <span class="label-text">{{ __('Fehlgründe anonymisieren') }}</span>
+                </label>
+            @endif
+        </x-filter-bar>
+    @endif
 
     <x-card>
         {{-- Legende --}}

@@ -139,17 +139,12 @@ class HelpdeskReportExportController extends Controller {
     }
 
     /**
-     * Zeitraum wie auf der Berichtsseite (Default letzte 8 Wochen).
+     * Zeitraum wie auf der Berichtsseite.
      *
      * @return array{0: Carbon, 1: Carbon}
      */
     private function period(Request $request): array {
-        // W2.1: einheitlicher Parameter-Guard, fachlicher 8-Wochen-Default bleibt
-        // (identisch zur Berichtsseite, damit Export und Ansicht deckungsgleich sind).
-        [$from, $to] = $this->resolveRangeWithDefault($request, static fn (): array => [
-            Tz::today()->subWeeks(8)->startOfWeek(),
-            Tz::today()->endOfDay(),
-        ]);
+        [$from, $to] = $this->resolveRange($request);
 
         return [Carbon::instance($from->toDateTime()), Carbon::instance($to->toDateTime())];
     }

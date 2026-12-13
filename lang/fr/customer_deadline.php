@@ -145,7 +145,6 @@ return [
         'all_responsible' => 'Tous les responsables',
         'mine' => 'Mes échéances',
         'unassigned' => 'Sans responsable',
-        'month' => 'Mois de l’échéance',
         'status' => 'Statut',
         'status_open' => 'Ouvertes',
         'status_overdue' => 'En retard',

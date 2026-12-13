@@ -15,6 +15,7 @@ namespace App\Http\Controllers\ServicePlan;
 use App\Enums\Classification\ClassificationDomain;
 use App\Enums\Period\PeriodKind;
 use App\Enums\ServicePlan\ServicePlanCellState;
+use App\Http\Controllers\Concerns\ResolvesGlobalDateRange;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Reporting\Concerns\WritesReportCsv;
 use App\Models\Classification\Classification;
@@ -46,12 +47,10 @@ use Illuminate\View\View;
  * zeigt der Plan nur die eigenen Zellen und die der heute vertretenen Personen.
  */
 class ServicePlanController extends Controller {
+    use ResolvesGlobalDateRange;
     use WritesReportCsv;
 
     private const int PER_PAGE = 100;
-
-    /** Jahresauswahl: so viele Jahre vor und nach dem laufenden. */
-    private const int YEAR_RANGE = 3;
 
     public function __construct(
         private readonly ServicePlanBuilder $builder,
@@ -73,8 +72,7 @@ class ServicePlanController extends Controller {
     /** Dialog „Perioden des Jahres anlegen“: Leistungen unter dem Jahr aus dem Leistungsumfang. */
     public function createPeriodsDialog(Request $request): View {
         Gate::authorize('manage', CustomerServiceWaiver::class);
-        $year = (int) $request->integer('year', Tz::today()->year);
-        $year = $year >= 2000 && $year <= 2100 ? $year : Tz::today()->year;
+        $year = $this->yearInRange($request);
         $result = $this->builder->build($this->currentOrganization(), new ServicePlanQuery(ServicePlanQuery::VIEW_PERIODS, $year, Tz::today()));
 
         return view('service-plan._create_periods_dialog', [
@@ -116,7 +114,7 @@ class ServicePlanController extends Controller {
         $organization = $this->currentOrganization();
         $viewer = $this->authUser();
         $viewAll = Gate::allows('viewAll', CustomerServiceWaiver::class);
-        $filters = $this->filters($request, $view, $organization);
+        $filters = $this->filters($request, $organization);
         $query = $this->query($filters, $view, $viewer, $viewAll);
         $result = $this->builder->build($organization, $query);
 
@@ -134,8 +132,7 @@ class ServicePlanController extends Controller {
             'result' => $result,
             'rows' => $rows,
             'filters' => $filters,
-            'linkParams' => $this->linkParams($filters),
-            'years' => $this->years(),
+            'linkParams' => $this->linkParams($request, $filters),
             'members' => User::query()->where('organization_id', $organization->id)->whereNull('deactivated_at')->orderBy('name')->get(['id', 'name']),
             'customerGroups' => $this->classifications->list((int) $organization->id, ClassificationDomain::CustomerGroup),
             'ruleSets' => array_map(static fn ($ruleSet): string => $ruleSet->label(), $this->ruleSets->enabled($organization)),
@@ -148,21 +145,9 @@ class ServicePlanController extends Controller {
     }
 
     /**
-     * @return array{year: int, year_param: string, responsible: string|null, state: string|null, group: string|null, group_id: int|null, q: string|null, services: list<string>, rule_set: string|null, customer: string|null, customer_id: int|null}
+     * @return array{year: int, responsible: string|null, state: string|null, group: string|null, group_id: int|null, q: string|null, services: list<string>, rule_set: string|null, customer: string|null, customer_id: int|null}
      */
-    private function filters(Request $request, string $view, Organization $organization): array {
-        $current = Tz::today()->year;
-        $yearParam = StringHelper::trimToNull($request->query('year')) ?? ($view === ServicePlanQuery::VIEW_YEAR ? 'previous' : 'current');
-        $year = match (true) {
-            $yearParam === 'previous' => $current - 1,
-            $yearParam === 'current' => $current,
-            preg_match('/^\d{4}$/', $yearParam) === 1 && abs((int) $yearParam - $current) <= 10 => (int) $yearParam,
-            default => $current,
-        };
-        if (! in_array($yearParam, ['previous', 'current'], true)) {
-            $yearParam = (string) $year;
-        }
-
+    private function filters(Request $request, Organization $organization): array {
         $responsible = StringHelper::trimToNull($request->query('responsible'));
         if ($responsible !== null && ! in_array($responsible, ['mine', 'none'], true) && Sqid::decode(User::class, $responsible) === null) {
             $responsible = null;
@@ -187,8 +172,7 @@ class ServicePlanController extends Controller {
         }
 
         return [
-            'year' => $year,
-            'year_param' => $yearParam,
+            'year' => $this->yearInRange($request),
             'responsible' => $responsible,
             'state' => in_array($state, ServicePlanCellState::FILTERS, true) ? $state : null,
             'group' => $groupId !== null ? $group : null,
@@ -231,9 +215,9 @@ class ServicePlanController extends Controller {
      * @param  array<string, mixed>  $filters
      * @return array<string, mixed>
      */
-    private function linkParams(array $filters): array {
+    private function linkParams(Request $request, array $filters): array {
         return array_filter([
-            'year' => $filters['year_param'],
+            'year' => $request->query('year'),
             'responsible' => $filters['responsible'],
             'state' => $filters['state'],
             'group' => $filters['group'],
@@ -254,22 +238,6 @@ class ServicePlanController extends Controller {
         }
 
         return $labels;
-    }
-
-    /** @return array<int|string, string> Wert → Bezeichnung (Vorjahr und laufendes Jahr relativ, damit gespeicherte Ansichten mitwandern) */
-    private function years(): array {
-        $current = Tz::today()->year;
-        $years = [
-            'previous' => (string) __('service_plan.filter.previous_year', ['year' => $current - 1]),
-            'current' => (string) __('service_plan.filter.current_year', ['year' => $current]),
-        ];
-        for ($year = $current + 1; $year >= $current - self::YEAR_RANGE; $year--) {
-            if ($year !== $current && $year !== $current - 1) {
-                $years[(string) $year] = (string) $year;
-            }
-        }
-
-        return $years;
     }
 
     /**

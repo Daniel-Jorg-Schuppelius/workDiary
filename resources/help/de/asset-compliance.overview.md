@@ -210,8 +210,7 @@ die offenen Prüftermine eines internen Prüfers als Tour.
 ## Auditbericht
 
 Menü **Prüfmittel** → **Auditbericht** (Seitentitel **Auditbericht
-Prüfwesen**). Den Zeitraum wählen Sie in der Filterleiste der Seite;
-vorgegeben sind die letzten drei Monate.
+Prüfwesen**). Es gilt der Zeitraum der Kopfzeile.
 
 - Aktueller Stand, unabhängig vom Zeitraum: **Prüfpflichten** (aktive
   Pflichten), **Überfällig** (Fälligkeit samt Toleranz überschritten),

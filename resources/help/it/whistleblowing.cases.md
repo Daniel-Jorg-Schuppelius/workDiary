@@ -95,7 +95,7 @@ cancellazione priva di contenuti. L’operazione è irreversibile. Se vi si
 oppongono un procedimento o un obbligo di conservazione, imposti invece
 lo stato «Blocco della cancellazione (legal hold)».
 
-**Filtri dell'elenco**: la barra sopra l'elenco filtra per **stato**, **categoria**, **priorità**, persona assegnata, stato delle scadenze («Scadenza superata», «Scadenza entro 14 giorni», «Riscontro in sospeso») e periodo di ricezione. Categoria e priorità si applicano solo ai casi a Lei assegnati, altrimenti l'elenco dei risultati rivelerebbe entrambe.
+**Filtri dell'elenco**: la barra sopra l'elenco filtra per **stato**, **categoria**, **priorità**, persona assegnata, stato delle scadenze («Scadenza superata», «Scadenza entro 14 giorni», «Riscontro in sospeso»). I casi aperti sono sempre nell'elenco, quelli chiusi solo se ricevuti nel periodo dell'intestazione. Categoria e priorità si applicano solo ai casi a Lei assegnati, altrimenti l'elenco dei risultati rivelerebbe entrambe.
 
 **Scadenze e riscontro**: se all'invio di un messaggio seleziona **Questo è il riscontro ai sensi dell'art. 17 HinSchG**, WorkDiary registra il momento nel caso; una semplice richiesta di chiarimento non conta. Da quel momento cessa il promemoria per il termine di riscontro. Gli incaricati assegnati ricevono promemoria privi di contenuto: 48 ore prima della scadenza della conferma di ricezione, 14 giorni e 48 ore prima del termine di riscontro (una volta ciascuno) e poi ogni giorno finché una scadenza è superata. Portare un caso direttamente da «Ricevuto» a «Verifica» conferma la ricezione.
 

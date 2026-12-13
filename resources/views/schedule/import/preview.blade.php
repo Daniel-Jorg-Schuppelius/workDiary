@@ -40,21 +40,13 @@
         }
     }
 @endphp
-<div class="w-full px-4 py-8">
-
-    <div class="mb-4 flex items-center gap-3">
-        <x-button :href="route('schedule.import')" tone="ghost">← {{ __('Zurück') }}</x-button>
-    </div>
-
-    <div class="mb-4 flex items-center gap-3 rounded-box border border-base-300 bg-base-200/40 px-4 py-3 text-sm">
-        <span class="text-muted">{{ $remaining }} {{ __('Zeilen erkannt') }}</span>
-    </div>
+<x-index-page :subtitle="$remaining . ' ' . __('Zeilen erkannt')" :back="route('schedule.import')" :back-label="__('Zurück')">
 
     <x-card as="form" method="POST" action="{{ route('schedule.import.confirm') }}">
         @csrf
         <h2 class="card-title mb-4 text-base">{{ __('Welche Spalte enthält was?') }}</h2>
 
-        <div class="mb-6 overflow-x-auto rounded-box border border-base-300">
+        <div class="mb-6">
             <x-table>
                 <x-slot:head>
                     <tr>
@@ -89,6 +81,5 @@
             <x-icon-btn icon="upload" tone="primary" size="sm" type="submit" show-label>{{ __('Import durchführen') }}</x-icon-btn>
         </div>
     </x-card>
-
-</div>
+</x-index-page>
 @endsection

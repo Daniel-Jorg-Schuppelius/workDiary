@@ -13,12 +13,15 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Agile;
 
 use App\Enums\User\Permission;
+use App\Http\Controllers\Concerns\ResolvesGlobalDateRange;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Reporting\Concerns\{RendersReportPdf, WritesReportCsv};
 use App\Models\Agile\{AgileBoard, AgileEvent, AgileSprint};
 use App\Models\Project\Project;
 use App\Services\Agile\AgileMetricsService;
+use App\Services\UI\DateRangeContext;
 use App\Support\{CarbonFmt, Tz};
+use Carbon\CarbonImmutable;
 use Illuminate\Http\{Request, Response};
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
@@ -34,6 +37,7 @@ use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
  */
 class AgileReportExportController extends Controller {
     use RendersReportPdf;
+    use ResolvesGlobalDateRange;
     use WritesReportCsv;
 
     private const array CSV_METRICS = ['burndown', 'velocity', 'throughput', 'blocked', 'cfd', 'quality'];
@@ -56,8 +60,8 @@ class AgileReportExportController extends Controller {
         $expected = (int) $request->query('expected', 0);
 
         [$title, $rows] = match ($kind) {
-            'throughput_week' => $this->throughputRows($board, $key),
-            'blocked_reason' => $this->blockedRows($board, $key),
+            'throughput_week' => $this->throughputRows($board, $key, DateRangeContext::fromQuery($request)),
+            'blocked_reason' => $this->blockedRows($board, $key, DateRangeContext::fromQuery($request)),
             'quality_week' => $this->qualityRows($board, $key),
             default => abort(404),
         };
@@ -130,13 +134,13 @@ class AgileReportExportController extends Controller {
                 AgileSprint::query()->where('board_id', $board->id)->whereNotNull('started_at')->orderByDesc('id')->firstOrFail(),
             ),
             'velocity' => $this->metrics->velocity($board),
-            'throughput' => $this->metrics->throughput($board),
-            'blocked' => $this->metrics->blockedDurations($board),
+            'throughput' => $this->metrics->throughput($board, ...$this->resolveRange($request)),
+            'blocked' => $this->metrics->blockedDurations($board, ...$this->resolveRange($request)),
             'quality' => $this->metrics->qualitySeries($board),
             default => $this->metrics->cfd(
                 $board,
-                Tz::today($board->organization)->subWeeks(6),
-                Tz::today($board->organization),
+                $this->resolveRange($request)[0],
+                $this->resolveRange($request)[1]->min(Tz::today($board->organization)),
             ),
         };
     }
@@ -174,8 +178,11 @@ class AgileReportExportController extends Controller {
         };
     }
 
-    /** @return array{0: string, 1: array<int, array<string, mixed>>} */
-    private function throughputRows(AgileBoard $board, string $week): array {
+    /**
+     * @param  array{0: CarbonImmutable, 1: CarbonImmutable}|null  $range  Zeitraum des Berichts, aus dem der Punkt stammt
+     * @return array{0: string, 1: array<int, array<string, mixed>>}
+     */
+    private function throughputRows(AgileBoard $board, string $week, ?array $range): array {
         $events = AgileEvent::query()
             ->where('board_id', $board->id)
             ->where('event', 'column.moved')
@@ -194,7 +201,7 @@ class AgileReportExportController extends Controller {
                 continue;
             }
             $seen[(int) $event->work_item_id] = true;
-            if ($this->metrics->week($event->created_at, $board) !== $week) {
+            if ($this->metrics->week($event->created_at, $board) !== $week || ! $this->metrics->within($event->created_at, $board, $range[0] ?? null, $range[1] ?? null)) {
                 continue;
             }
             $rows[] = [
@@ -207,8 +214,11 @@ class AgileReportExportController extends Controller {
         return [(string) __('Erledigt in Woche :week', ['week' => $week]), $rows];
     }
 
-    /** @return array{0: string, 1: array<int, array<string, mixed>>} */
-    private function blockedRows(AgileBoard $board, string $reason): array {
+    /**
+     * @param  array{0: CarbonImmutable, 1: CarbonImmutable}|null  $range  Zeitraum des Berichts, aus dem der Punkt stammt
+     * @return array{0: string, 1: array<int, array<string, mixed>>}
+     */
+    private function blockedRows(AgileBoard $board, string $reason, ?array $range): array {
         $open = [];
         $rows = [];
         foreach (AgileEvent::query()->where('board_id', $board->id)->orderBy('created_at')->orderBy('id')->with('workItem.task')->get() as $event) {
@@ -220,7 +230,7 @@ class AgileReportExportController extends Controller {
                 $open[$itemId] = $event;
             }
             if ($event->event === 'item.unblocked' && isset($open[$itemId])) {
-                if ((string) ($open[$itemId]->payload['reason'] ?? '') === $reason) {
+                if ((string) ($open[$itemId]->payload['reason'] ?? '') === $reason && $this->metrics->within($event->created_at, $board, $range[0] ?? null, $range[1] ?? null)) {
                     $rows[] = [
                         'title' => $event->workItem?->task?->title,
                         'at' => CarbonFmt::orgTz($open[$itemId]->created_at)->isoFormat('L LT'),

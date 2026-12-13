@@ -160,9 +160,8 @@ Risikoentscheidung warten. Der Menüpunkt erscheint mit dem Recht
 - **Beendete Sperren im Zeitraum**: je Sperrgrund und Prozedur **Anzahl**,
   **Ø Stunden** und **Längste (Std.)**.
 
-Den Zeitraum stellen Sie hier im Von-bis-Feld der Filterleiste ein; ohne
-eigene Angabe gilt die Zeitraumwahl der Kopfzeile. Export als CSV und Excel;
-er enthält die beendeten Sperren.
+Es gilt der Zeitraum der Kopfzeile. Export als CSV und Excel; er enthält die
+beendeten Sperren.
 
 ## Materialien
 

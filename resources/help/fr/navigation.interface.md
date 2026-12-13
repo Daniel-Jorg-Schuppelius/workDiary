@@ -60,9 +60,9 @@ et l'espagnol sont disponibles.
   sur toutes les tailles d'écran. Une barre affichée en permanence sur le bord
   droit n'existe que si votre organisation a configuré des actualités.
 - **Chat** : apparaît si votre organisation utilise le chat.
-- **Période** (au centre) : n’apparaît que sur les pages dont le contenu
-  dépend de la période, par exemple les listes et les rapports. Le choix
-  vaut pour toutes ces pages.
+- **Période** (au centre) : figure sur chaque page et reste valable jusqu’à ce
+  que vous la changiez. Les listes, les calendriers et les rapports affichent
+  les données de cette période.
 - **Recherche** (champ **Rechercher …**, `Ctrl`/`⌘` + `K`) : trouve des pages,
   des rubriques d'aide et des actions comme le changement du jeu de couleurs,
   ainsi que des données telles que clients, projets et activités. Elle propose

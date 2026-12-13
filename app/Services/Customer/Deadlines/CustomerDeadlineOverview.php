@@ -24,10 +24,13 @@ use Illuminate\Database\Eloquent\Builder;
 /**
  * Übersicht aller Kundenfristen (Feature 197, MVP-1633): Filter nach
  * Regelsatz, Fristart, zuständiger Person („Meine“ schließt die heute
- * Vertretenen ein), Fälligkeitsmonat, Status und Kunde; Zählkacheln und
- * Bezeichnungen. Liste, Export und Cockpit lesen dieselbe Abfrage.
+ * Vertretenen ein), Status und Kunde im Zeitraum der Kopfzeile; Zählkacheln
+ * und Bezeichnungen. Liste, Export und Cockpit lesen dieselbe Abfrage.
  *
- * @phpstan-type Filters array{rule_set: string|null, kind: string|null, responsible: string|null, responsible_id: int|null, month: string|null, status: string, customer_id: int|null}
+ * Der Zeitraum gilt für die Fälligkeit; offene Fristen von davor bleiben
+ * stehen. „Überfällig“ und „Bald fällig“ zählen ab heute, unabhängig davon.
+ *
+ * @phpstan-type Filters array{rule_set: string|null, kind: string|null, responsible: string|null, responsible_id: int|null, range: array{0: CarbonImmutable, 1: CarbonImmutable}|null, status: string, customer_id: int|null}
  */
 final class CustomerDeadlineOverview {
     /** Statusfilter: offen (offen + verlängert), überfällig, in der Vorwarnzeit, je Status, alle. */
@@ -60,9 +63,10 @@ final class CustomerDeadlineOverview {
         } elseif ($filters['responsible_id'] !== null) {
             $query->where('responsible_user_id', $filters['responsible_id']);
         }
-        if ($filters['month'] !== null && preg_match('/^\d{4}-\d{2}$/', $filters['month']) === 1) {
-            $start = CarbonImmutable::parse($filters['month'] . '-01');
-            $query->whereBetween('due_on', DateRange::days($start, $start->endOfMonth()));
+        if ($filters['range'] !== null && ! in_array($filters['status'], ['overdue', 'due_soon'], true)) {
+            [$from, $to] = $filters['range'];
+            $query->where('due_on', '<', DateRange::dayAfter($to))
+                ->where(static fn (Builder $q) => $q->where('due_on', '>=', DateRange::day($from))->orWhere(static fn (Builder $open) => $open->open()));
         }
         if ($filters['customer_id'] !== null) {
             $query->where('customer_id', $filters['customer_id']);
@@ -90,20 +94,9 @@ final class CustomerDeadlineOverview {
      */
     public function counts(Organization $organization, User $viewer, array $filters, ?CarbonImmutable $today = null): array {
         $today ??= Tz::today();
-        $base = ['status' => 'open'] + $filters;
-        $open = $this->query($organization, $viewer, $base, $today)->get(['id', 'rule_set', 'due_on']);
-        $overdue = 0;
-        $soon = 0;
-        foreach ($open as $deadline) {
-            $due = $deadline->due_on->toDateString();
-            if ($due < $today->toDateString()) {
-                $overdue++;
-            } elseif ($due <= $today->addDays($this->ruleSets->warnDays($organization, $deadline->rule_set))->toDateString()) {
-                $soon++;
-            }
-        }
+        $count = fn (string $status): int => $this->query($organization, $viewer, ['status' => $status] + $filters, $today)->count();
 
-        return ['overdue' => $overdue, 'due_soon' => $soon, 'open' => $open->count()];
+        return ['overdue' => $count('overdue'), 'due_soon' => $count('due_soon'), 'open' => $count('open')];
     }
 
     /**
@@ -125,6 +118,17 @@ final class CustomerDeadlineOverview {
                 }
                 $outer->orWhere(static fn (Builder $q) => $q->whereNotIn('rule_set', array_keys($limits))->where('due_on', '<', $fallback));
             });
+    }
+
+    /**
+     * Fälligkeitsmonat als Zeitraum für den Sprung in die Übersicht.
+     *
+     * @return array{from: string, to: string}
+     */
+    public static function monthOf(CustomerDeadline $deadline): array {
+        $due = CarbonImmutable::instance($deadline->due_on);
+
+        return ['from' => $due->startOfMonth()->toDateString(), 'to' => $due->endOfMonth()->toDateString()];
     }
 
     /** Bezeichnung der Fristart über den Regelsatz; ohne aktives Modul der Schlüssel. */

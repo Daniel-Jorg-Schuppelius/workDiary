@@ -34,7 +34,8 @@ y la facturación.
 
 **Disponibilidad:** el calendario muestra reservas, alquileres y ventanas
 de mantenimiento. Las dobles reservas y los equipos bloqueados se
-impiden de forma visible.
+impiden de forma visible. Se aplica el período de la cabecera, con una pestaña por
+mes.
 
 **Expediente de alquiler:** cada operación recibe un número (VER-…); la
 versión de la tarifa aplicada se congela como instantánea.

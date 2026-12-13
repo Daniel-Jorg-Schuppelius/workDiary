@@ -50,8 +50,10 @@ final class ResaleRenewalReport {
 
         $rows = [];
         $buckets = array_fill_keys(self::BUCKETS, 0);
+        // Die Kacheln blicken 90 Tage voraus, auch wenn der gewählte Zeitraum früher endet.
+        $horizon = $to->max($today->addDays(max(self::BUCKETS)));
         foreach ($subscriptions as $subscription) {
-            $event = $this->nextEvent($subscription, $today, $to);
+            $event = $this->nextEvent($subscription, $today, $horizon);
             if ($event === null) {
                 continue;
             }

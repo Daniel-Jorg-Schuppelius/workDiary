@@ -293,10 +293,6 @@ return [
             'fee_amount' => 'Cuota del curso',
         ],
         'filter' => [
-            'period_upcoming' => 'Próximas',
-            'period_range' => 'Periodo de la cabecera',
-            'period_past' => 'Pasadas',
-            'period' => 'Periodo',
             'all_kinds' => 'Todos los tipos',
         ],
         'action' => [
@@ -1812,7 +1808,6 @@ La gestión de cuotas',
             'delete' => '¿Eliminar el donativo?',
         ],
         'field' => [
-            'year' => 'Año',
             'received_on' => 'Fecha del donativo',
             'donor' => 'Donante',
             'member' => 'Socio',

@@ -32,9 +32,8 @@ class RoomController extends Controller {
     public function index(Request $request, RoomBookingService $bookings): View {
         Gate::authorize('viewAny', Room::class);
 
-        $view = $request->query('view', 'list');
-        // Guard statt Roh-Parse (Vollscan 2026-08-23, B10).
-        $day = Carbon::instance($this->resolveDateParam($request, 'day', static fn (): \Carbon\CarbonImmutable => \App\Support\Tz::now()->startOfDay()));
+        $view = $request->query('view') === 'grid' ? 'grid' : 'list';
+        [$day, $days] = $this->dayInRange($request, 'day');
 
         ['search' => $search, 'sort' => $sort, 'dir' => $dir]
             = $this->parseIndexQuery($request, self::ALLOWED_SORTS, 'name');
@@ -45,13 +44,14 @@ class RoomController extends Controller {
             ->orderBy($sort, $dir)
             ->paginate(50)
             ->withQueryString();
-        $grid = $view === 'grid' ? $bookings->gridForDay($day) : [];
+        $grid = $view === 'grid' ? $bookings->gridForDay(Carbon::instance($day)) : [];
         $gridRooms = $view === 'grid' ? Room::query()->active()->orderBy('name')->get() : collect();
 
         return view('rooms.index', [
             'rooms' => $rooms,
             'view' => $view,
             'day' => $day,
+            'days' => $days,
             'grid' => $grid,
             'gridRooms' => $gridRooms,
             'search' => $search,

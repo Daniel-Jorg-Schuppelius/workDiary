@@ -22,13 +22,6 @@
     </x-slot:actions>
 
     <x-filter-bar :action="route('club.competitions.index')" :reset="route('club.competitions.index')">
-        <x-filter-field :label="__('club.events.field.period')" for="flt-period">
-            <select id="flt-period" name="period" class="select select-sm select-bordered w-48 shrink-0" data-autosubmit>
-                <option value="upcoming" @selected($filters['period'] === 'upcoming')>{{ __('club.events.filter.period_upcoming') }}</option>
-                <option value="range" @selected($filters['period'] === 'range')>{{ __('club.events.filter.period_range') }}</option>
-                <option value="past" @selected($filters['period'] === 'past')>{{ __('club.events.filter.period_past') }}</option>
-            </select>
-        </x-filter-field>
         <x-filter-field :label="__('club.teams.field.profile')" for="flt-profile">
             <select id="flt-profile" name="profile" class="select select-sm select-bordered w-48 shrink-0" data-autosubmit>
                 <option value="">{{ __('club.competitions.filter.all_profiles') }}</option>
