@@ -22,11 +22,13 @@ use App\Jobs\Invoicing\AnalyzeIncomingInvoicePagesJob;
 use App\Models\Accounting\FixedAsset;
 use App\Models\Customer\Customer;
 use App\Models\Document\Document;
+use App\Models\Finance\PaymentAllocation;
 use App\Models\Invoicing\{IncomingEInvoice, IncomingEInvoiceTransfer};
 use App\Models\Platform\User;
 use App\Models\Supplier\Supplier;
 use App\Services\Invoicing\EInvoice\{IncomingEInvoiceService, IncomingInvoiceQueue, IncomingInvoiceTransferGate, IncomingInvoiceTransferService};
 use App\Services\Invoicing\GiroCode\GiroCodeReader;
+use App\Services\Invoicing\IncomingInvoiceCoverage;
 use App\Services\Invoicing\Mail\IncomingMailOriginRefresher;
 use App\Support\{CarbonFmt, ErrorText, SortableQuery, Sqid, Tz};
 use CommonToolkit\Helper\Data\CryptoHelper;
@@ -534,7 +536,7 @@ class IncomingInvoiceController extends Controller {
         return redirect()->toList('finance.incoming-invoices.index')->with($skipped !== [] ? 'warning' : 'success', $message);
     }
 
-    public function show(Request $request, Document $document): View {
+    public function show(Request $request, Document $document, IncomingInvoiceCoverage $coverage): View {
         Gate::authorize('view', $document);
         abort_unless($document->document_type === DocumentType::Invoice, 404);
         $incoming = \App\Models\Invoicing\IncomingEInvoice::query()->where('document_id', $document->id)->first();
@@ -580,6 +582,11 @@ class IncomingInvoiceController extends Controller {
             'kindHintLabel' => $incoming === null ? null : app(\App\Services\Invoicing\EInvoice\IncomingInvoiceKindHints::class)->label($incoming->kindHint()),
             'canTemplate' => $incoming !== null && $incoming->recognition !== IncomingInvoiceRecognition::Structured && str_contains(mb_strtolower((string) $version?->mime), 'pdf') && (auth()->user()?->canManageBilling() ?? false),
             'reminderTargets' => $incoming?->reminderTargets() ?? new \Illuminate\Database\Eloquent\Collection(),
+            // Zahlungen aus dem Bankabgleich (MVP-2016); den Link zum Auszug sieht nur, wer ihn öffnen darf.
+            'payments' => $incoming === null ? collect() : PaymentAllocation::query()
+                ->where('allocatable_type', $incoming->getMorphClass())->where('allocatable_id', $incoming->id)
+                ->with('transaction.statement')->orderBy('id')->get(),
+            'openAmount' => $incoming === null ? null : $coverage->open($incoming),
             'fixedAsset' => $incoming === null ? null : FixedAsset::query()
                 ->where('source_type', $incoming->getMorphClass())->where('source_id', $incoming->id)->first(),
         ]);

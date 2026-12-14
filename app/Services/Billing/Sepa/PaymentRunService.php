@@ -101,7 +101,10 @@ class PaymentRunService {
                     'amount' => $proposal['amount'],
                     'gross_amount' => $proposal['gross'],
                     'discount_percent' => $proposal['discount_percent'],
-                    'deduction_reason' => $proposal['retained'] > 0 ? (string) __('sepa.retention.deduction') : null,
+                    'deduction_reason' => implode(' · ', array_filter([
+                        $proposal['retained'] > 0 ? (string) __('sepa.retention.deduction') : null,
+                        $proposal['paid'] > 0 ? (string) __('sepa.partial_payment.deduction') : null,
+                    ])) ?: null,
                     'reference' => $this->reference($invoice),
                     'end_to_end_id' => $this->endToEndId($invoice),
                 ]);
@@ -205,8 +208,9 @@ class PaymentRunService {
         $gross = (float) ($item->gross_amount ?? $item->amount);
         // Obergrenze ist der zahlbare Betrag: ein offener Einbehalt bleibt einbehalten und wird später
         // über seinen eigenen Posten ausgezahlt (Sicherheitsaudit 2026-10-04, li-3).
-        $retained = $item->incomingEInvoice !== null ? (float) $this->proposals->proposalFor($item->incomingEInvoice)['retained'] : 0.0;
-        $max = round($gross - $retained, 2);
+        $proposal = $item->incomingEInvoice !== null ? $this->proposals->proposalFor($item->incomingEInvoice) : null;
+        $retained = $proposal['retained'] ?? 0.0;
+        $max = round($gross - $retained - ($proposal['paid'] ?? 0.0), 2);
         if ($amount <= 0 || $amount > $max) {
             throw new RuntimeException((string) __('sepa.error.invalid_amount'));
         }

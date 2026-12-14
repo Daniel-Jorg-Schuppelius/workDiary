@@ -14,13 +14,18 @@ namespace App\Services\Finance;
 
 use App\Enums\Finance\{AllocationKind, TransactionDirection};
 use App\Enums\Invoicing\InvoiceStatus;
+use App\Models\Club\ClubFeeClaim;
 use App\Models\Finance\{BankTransaction, PaymentAllocation};
-use App\Models\Invoicing\Invoice;
+use App\Models\Invoicing\{IncomingEInvoice, Invoice};
+use App\Models\Platform\Organization;
 use App\Models\Travel\Expense;
 use App\Services\Finance\Banking\ReferenceExtractor;
+use App\Services\Invoicing\{DunningService, IncomingInvoiceCoverage};
 use App\Support\Crypto\BlindIndex;
 use Carbon\CarbonInterface;
+use CommonToolkit\Enums\CurrencyCode;
 use CommonToolkit\Helper\Data\NumberHelper;
+use CommonToolkit\ValueObjects\Money;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -32,9 +37,16 @@ use Illuminate\Database\Eloquent\Model;
  *
  * Regeln (alle org-scoped über das Modell-Scope):
  *  - Gutschrift (credit) ⇒ offene Rechnungen (Status nicht paid/cancelled).
- *  - Lastschrift (debit)  ⇒ freigegebene, noch nicht erstattete Spesen.
- *  - Fremdwährung (currency != Beleg-Währung) ⇒ kein Auto-Vorschlag.
+ *  - Lastschrift (debit)  ⇒ freigegebene, noch nicht erstattete Spesen und
+ *    freigegebene, noch offene Eingangsrechnungen (MVP-2016).
+ *  - Fremdwährung (currency != Beleg-Währung) ⇒ Betrag gegen den offenen
+ *    Belegbetrag zum hinterlegten Kurs (MVP-2015); passt er nicht, bleibt der
+ *    Vorschlag „manuell zu klären“ (Score gedeckelt).
  *  - Cent-Toleranz und Skonto-Toleranz je Organisation (MVP-1623, Vorgabe ±0,02 bzw. 3 %).
+ *
+ * @phpstan-type Suggestion array{target: Model, kind: AllocationKind, score: int, reasons: list<string>, open_amount: float, foreign_currency: bool, currency: CurrencyCode, document_amount: float|null}
+ * @phpstan-type Payable array{invoice: IncomingEInvoice, open: Money, iban_hashes: list<string>}
+ * @phpstan-type ForeignMatch array{open: float, amount: float|null, kind: AllocationKind, reason: string|null}
  */
 class MatchingService {
     /** Vorgabe der Cent-Toleranz für „Betrag passt" (Rundungsdifferenz). */
@@ -49,11 +61,18 @@ class MatchingService {
 
     public const int SCORE_AMOUNT_SKONTO = 18;
 
+    /** Bankbetrag passt zum offenen Belegbetrag nach Umrechnung — schwächer als ein centgenauer Treffer. */
+    public const int SCORE_AMOUNT_CONVERTED = 24;
+
     public const int SCORE_IBAN = 25;
 
     public const int SCORE_DATE_NEAR = 10;
 
-    public function __construct(private readonly \App\Services\Invoicing\RetentionService $retentions) {}
+    public function __construct(
+        private readonly \App\Services\Invoicing\RetentionService $retentions,
+        private readonly DocumentCurrencyConverter $converter,
+        private readonly IncomingInvoiceCoverage $incoming,
+    ) {}
 
     /** @var array<string, float> Einstellungen je Organisation, einmal je Instanz gelesen (Abgleich prüft je Kandidat). */
     private array $settings = [];
@@ -78,12 +97,13 @@ class MatchingService {
     /**
      * Liefert die besten Zuordnungsvorschläge für einen Bankumsatz.
      *
-     * @return list<array{target: Model, kind: AllocationKind, score: int, reasons: list<string>, open_amount: float, foreign_currency: bool}>
+     * @param  list<Payable>|null  $payables  {@see payables()}, wenn viele Umsätze nacheinander gefragt werden
+     * @return list<Suggestion>
      */
-    public function suggestFor(BankTransaction $transaction, int $limit = 5): array {
+    public function suggestFor(BankTransaction $transaction, int $limit = 5, ?array $payables = null): array {
         $suggestions = $transaction->isCredit()
             ? array_merge($this->suggestInvoices($transaction), $this->suggestAccountAgreements($transaction), $this->suggestFeeClaims($transaction))
-            : $this->suggestExpenses($transaction);
+            : array_merge($this->suggestExpenses($transaction), $this->suggestIncomingInvoices($transaction, $payables ?? $this->payables()));
 
         usort($suggestions, static fn(array $a, array $b): int => $b['score'] <=> $a['score']);
 
@@ -94,7 +114,7 @@ class MatchingService {
      * Kundenkonten (Feature 098, Konto-Modus): Gutschriften matchen gegen den
      * erwarteten Monatsabschlag und den Kundennamen in Gegenpartei/Verwendungszweck.
      *
-     * @return list<array{target: Model, kind: AllocationKind, score: int, reasons: list<string>, open_amount: float, foreign_currency: bool}>
+     * @return list<Suggestion>
      */
     private function suggestAccountAgreements(BankTransaction $transaction): array {
         $amount = (float) $transaction->amount;
@@ -133,6 +153,9 @@ class MatchingService {
             }
 
             $latest = $agreement->statements()->orderByDesc('year')->orderByDesc('month')->first();
+            $converted = $foreignCurrency && $agreement->organization !== null
+                ? $this->converter->toDocument($agreement->organization, $amount, $transaction->currency, $agreement->currency, $transaction->booking_date)
+                : null;
 
             $results[] = [
                 'target' => $agreement,
@@ -141,6 +164,8 @@ class MatchingService {
                 'reasons' => array_values(array_unique($reasons)),
                 'open_amount' => $latest?->balance?->toFloat() ?? 0.0,
                 'foreign_currency' => $foreignCurrency,
+                'currency' => $agreement->currency,
+                'document_amount' => $converted,
             ];
         }
 
@@ -151,13 +176,13 @@ class MatchingService {
      * Beitragsforderungen (Feature 159, MVP-851): Referenz = Nummer der Forderung,
      * Betrag gegen den Restbetrag, Fälligkeit nahe dem Buchungsdatum.
      *
-     * @return list<array{target: Model, kind: AllocationKind, score: int, reasons: list<string>, open_amount: float, foreign_currency: bool}>
+     * @return list<Suggestion>
      */
     private function suggestFeeClaims(BankTransaction $transaction): array {
         $amount = (float) $transaction->amount;
         $refs = $this->normalizedRefs($transaction);
         $results = [];
-        $claims = \App\Models\Club\ClubFeeClaim::query()->open()->with('account:id,name')->get();
+        $claims = ClubFeeClaim::query()->open()->with('account:id,name')->get();
         foreach ($claims as $claim) {
             $open = $claim->openAmount()->toFloat();
             if ($open <= 0.0) {
@@ -169,7 +194,8 @@ class MatchingService {
                 $score += self::SCORE_REFERENCE;
                 $reasons[] = 'reference';
             }
-            [$amountScore, $amountReason] = $this->scoreAmount($amount, $open);
+            $foreign = $this->foreignMatch($transaction, $claim);
+            [$amountScore, $amountReason] = $foreign !== null ? $this->scoreForeign($foreign) : $this->scoreAmount($amount, $open);
             if ($amountScore > 0) {
                 $score += $amountScore;
                 $reasons[] = $amountReason;
@@ -181,25 +207,14 @@ class MatchingService {
             if ($score <= 0) {
                 continue;
             }
-            $foreignCurrency = $claim->currency !== $transaction->currency;
-            if ($foreignCurrency) {
-                $reasons[] = 'foreign_currency';
-            }
-            $results[] = [
-                'target' => $claim,
-                'kind' => $this->kindForInvoice($amount, $open, $foreignCurrency),
-                'score' => $foreignCurrency ? min($score, self::SCORE_REFERENCE) : $score,
-                'reasons' => array_values(array_unique($reasons)),
-                'open_amount' => round($open, 2),
-                'foreign_currency' => $foreignCurrency,
-            ];
+            $results[] = $this->suggestion($claim, $score, $reasons, $open, $claim->currency, $foreign, $this->kindForInvoice($amount, $open));
         }
 
         return $results;
     }
 
     /**
-     * @return list<array{target: Model, kind: AllocationKind, score: int, reasons: list<string>, open_amount: float, foreign_currency: bool}>
+     * @return list<Suggestion>
      */
     private function suggestInvoices(BankTransaction $transaction): array {
         $amount = (float) $transaction->amount;
@@ -213,7 +228,6 @@ class MatchingService {
             ->get();
 
         foreach ($invoices as $invoice) {
-            $foreignCurrency = $invoice->currency !== $transaction->currency;
             $score = 0;
             $reasons = [];
 
@@ -224,7 +238,8 @@ class MatchingService {
 
             $total = $invoice->total?->toFloat() ?? 0.0;
             $minAcceptable = $this->minAcceptableFor($invoice, $transaction->booking_date);
-            [$amountScore, $amountReason] = $this->scoreAmount($amount, $total, $minAcceptable);
+            $foreign = $this->foreignMatch($transaction, $invoice);
+            [$amountScore, $amountReason] = $foreign !== null ? $this->scoreForeign($foreign) : $this->scoreAmount($amount, $total, $minAcceptable);
             if ($amountScore > 0) {
                 $score += $amountScore;
                 $reasons[] = $amountReason;
@@ -245,27 +260,14 @@ class MatchingService {
                 continue;
             }
 
-            // Fremdwährung: nur als „manuell zu klären" anzeigen, nie als
-            // belastbarer Auto-Vorschlag (Score gedeckelt, Skonto/Voll aus).
-            if ($foreignCurrency) {
-                $reasons[] = 'foreign_currency';
-            }
-
-            $results[] = [
-                'target' => $invoice,
-                'kind' => $this->kindForInvoice($amount, $total, $foreignCurrency, $minAcceptable),
-                'score' => $foreignCurrency ? min($score, self::SCORE_REFERENCE) : $score,
-                'reasons' => array_values(array_unique($reasons)),
-                'open_amount' => round($total, 2),
-                'foreign_currency' => $foreignCurrency,
-            ];
+            $results[] = $this->suggestion($invoice, $score, $reasons, $foreign['open'] ?? $total, $invoice->currency, $foreign, $this->kindForInvoice($amount, $total, $minAcceptable));
         }
 
         return $results;
     }
 
     /**
-     * @return list<array{target: Model, kind: AllocationKind, score: int, reasons: list<string>, open_amount: float, foreign_currency: bool}>
+     * @return list<Suggestion>
      */
     private function suggestExpenses(BankTransaction $transaction): array {
         $amount = (float) $transaction->amount;
@@ -281,7 +283,6 @@ class MatchingService {
             ->get();
 
         foreach ($expenses as $expense) {
-            $foreignCurrency = $expense->currency !== $transaction->currency;
             $score = 0;
             $reasons = [];
 
@@ -291,7 +292,8 @@ class MatchingService {
             }
 
             $gross = ($expense->amount_gross?->toFloat() ?? 0.0);
-            [$amountScore, $amountReason] = $this->scoreAmount($amount, $gross);
+            $foreign = $this->foreignMatch($transaction, $expense);
+            [$amountScore, $amountReason] = $foreign !== null ? $this->scoreForeign($foreign) : $this->scoreAmount($amount, $gross);
             if ($amountScore > 0) {
                 $score += $amountScore;
                 $reasons[] = $amountReason;
@@ -301,21 +303,175 @@ class MatchingService {
                 continue;
             }
 
-            if ($foreignCurrency) {
-                $reasons[] = 'foreign_currency';
-            }
-
-            $results[] = [
-                'target' => $expense,
-                'kind' => AllocationKind::Reimbursement,
-                'score' => $foreignCurrency ? min($score, self::SCORE_REFERENCE) : $score,
-                'reasons' => array_values(array_unique($reasons)),
-                'open_amount' => round($gross, 2),
-                'foreign_currency' => $foreignCurrency,
-            ];
+            $results[] = $this->suggestion($expense, $score, $reasons, $gross, $expense->currency, $foreign, AllocationKind::Reimbursement);
         }
 
         return $results;
+    }
+
+    /**
+     * Freigegebene Eingangsrechnungen mit offenem Rest (Feature 187, MVP-2016):
+     * Rechnungsnummer, Betrag (auch mit Skonto des Lieferanten) und die IBAN
+     * auf dem Beleg.
+     *
+     * @param  list<Payable>  $payables
+     * @return list<Suggestion>
+     */
+    private function suggestIncomingInvoices(BankTransaction $transaction, array $payables): array {
+        $amount = (float) $transaction->amount;
+        $refs = $this->normalizedRefs($transaction);
+        $results = [];
+
+        foreach ($payables as ['invoice' => $invoice, 'open' => $openMoney, 'iban_hashes' => $ibanHashes]) {
+            $currency = $invoice->currency ?? CurrencyCode::Euro;
+            $open = $openMoney->toFloat();
+            $discount = $this->incoming->discountOn($invoice, $transaction->booking_date)->toFloat();
+            $minAcceptable = round($open - $discount, 2);
+            $score = 0;
+            $reasons = [];
+
+            if ($this->referenceMatches($invoice->invoice_number, $refs)) {
+                $score += self::SCORE_REFERENCE;
+                $reasons[] = 'reference';
+            }
+
+            $foreign = $this->foreignMatch($transaction, $invoice, $open);
+            [$amountScore, $amountReason] = $foreign !== null ? $this->scoreForeign($foreign) : $this->scoreAmount($amount, $open, $minAcceptable);
+            if ($amountScore > 0) {
+                $score += $amountScore;
+                $reasons[] = $amountReason;
+            }
+
+            if ($transaction->counterparty_iban_hash !== null
+                && in_array($transaction->counterparty_iban_hash, $ibanHashes, true)) {
+                $score += self::SCORE_IBAN;
+                $reasons[] = 'iban';
+            }
+
+            // Datumsnähe allein träfe jede offene Eingangsrechnung — sie stützt nur einen anderen Treffer.
+            if ($score <= 0) {
+                continue;
+            }
+            if ($this->dateNear($invoice->due_date ?? $invoice->issue_date, $transaction->booking_date)) {
+                $score += self::SCORE_DATE_NEAR;
+                $reasons[] = 'date';
+            }
+
+            $results[] = $this->suggestion($invoice, $score, $reasons, $open, $currency, $foreign, $this->kindForInvoice($amount, $open, $minAcceptable));
+        }
+
+        return $results;
+    }
+
+    /**
+     * Zuordenbare Eingangsrechnungen samt IBAN-Hashes. Der Bestand wächst mit
+     * jeder Rechnung — wer viele Umsätze durchgeht, holt ihn einmal.
+     *
+     * @return list<Payable>
+     */
+    public function payables(): array {
+        return array_values($this->incoming->assignable()
+            ->map(static fn (array $row): array => $row + ['iban_hashes' => BlindIndex::ibanCandidates($row['invoice']->creditor_iban)])
+            ->all());
+    }
+
+    /**
+     * Belegbetrag, den ein Umsatz an diesem Beleg ausgleicht — Vorbelegung der
+     * freien Belegsuche. Null bei gleicher Währung oder ohne hinterlegten Kurs.
+     *
+     * @param  float|null  $open  offener Betrag, falls schon bekannt
+     */
+    public function documentAmountFor(BankTransaction $transaction, Invoice|Expense|ClubFeeClaim|IncomingEInvoice $target, ?float $open = null): ?float {
+        return $this->foreignMatch($transaction, $target, $open)['amount'] ?? null;
+    }
+
+    /**
+     * Passt der Bankbetrag zum offenen Betrag in fremder Belegwährung (MVP-2015)?
+     * Null, wenn Umsatz und Beleg auf dieselbe Währung lauten.
+     *
+     * Der Kurs schwankt, deshalb zählt der nächstliegende Betrag — offener Rest
+     * oder Rest abzüglich Skonto — innerhalb der Kursabweichung der
+     * Organisation als ausgeglichen. Darüber hinaus gilt der umgerechnete
+     * Betrag als Teil- oder Überzahlung; ohne hinterlegten Kurs bleibt der
+     * Belegbetrag leer und ist von Hand anzugeben.
+     *
+     * @param  float|null  $open  offener Betrag einer Eingangsrechnung, falls schon bekannt
+     * @return ForeignMatch|null
+     */
+    private function foreignMatch(BankTransaction $transaction, Invoice|Expense|ClubFeeClaim|IncomingEInvoice $target, ?float $open = null): ?array {
+        $currency = $target->currency ?? CurrencyCode::Euro;
+        if ($currency === $transaction->currency) {
+            return null;
+        }
+
+        $paidOn = $transaction->booking_date;
+        $discount = 0.0;
+        if ($target instanceof Invoice) {
+            $payable = $this->retentions->payableAmountOf($target);
+            $open = $payable - app(DunningService::class)->paidAmount($target)->toFloat();
+            $discount = $target->hasSkonto() ? $payable - $this->minAcceptableFor($target, $paidOn) : 0.0;
+        } elseif ($target instanceof IncomingEInvoice) {
+            $open ??= $this->incoming->open($target)->toFloat();
+            $discount = $this->incoming->discountOn($target, $paidOn)->toFloat();
+        } else {
+            $open = $target instanceof ClubFeeClaim ? $target->openAmount()->toFloat() : ($target->amount_gross?->toFloat() ?? 0.0);
+        }
+        $open = round($open, 2);
+
+        $organization = $transaction->organization;
+        $converted = $organization instanceof Organization && $open > 0.0
+            ? $this->converter->toDocument($organization, (float) $transaction->amount, $transaction->currency, $currency, $paidOn)
+            : null;
+        if ($converted === null) {
+            return ['open' => $open, 'amount' => null, 'kind' => AllocationKind::Partial, 'reason' => null];
+        }
+
+        $candidates = ['exchange_rate' => $open] + ($discount > 0.0 && $discount < $open ? ['skonto' => round($open - $discount, 2)] : []);
+        uasort($candidates, static fn (float $a, float $b): int => abs($converted - $a) <=> abs($converted - $b));
+        $reason = (string) array_key_first($candidates);
+        $nearest = $candidates[$reason];
+        if (abs($converted - $nearest) <= $nearest * $this->converter->tolerancePercent() / 100) {
+            return ['open' => $open, 'amount' => $nearest, 'kind' => AllocationKind::Payment, 'reason' => $reason];
+        }
+
+        return ['open' => $open, 'amount' => $converted, 'kind' => $converted > $open ? AllocationKind::Overpayment : AllocationKind::Partial, 'reason' => null];
+    }
+
+    /**
+     * @param  ForeignMatch  $match
+     * @return array{0: int, 1: string}
+     */
+    private function scoreForeign(array $match): array {
+        return match ($match['reason']) {
+            null => [0, ''],
+            'skonto' => [self::SCORE_AMOUNT_SKONTO, 'skonto'],
+            default => [self::SCORE_AMOUNT_CONVERTED, $match['reason']],
+        };
+    }
+
+    /**
+     * @param  list<string>  $reasons
+     * @param  ForeignMatch|null  $foreign  null = Beleg in der Währung des Umsatzes
+     * @return Suggestion
+     */
+    private function suggestion(Model $target, int $score, array $reasons, float $open, CurrencyCode $currency, ?array $foreign, AllocationKind $kind): array {
+        // Ohne Treffer zum Kurs kein belastbarer Vorschlag: anzeigen, aber nie vor einen passenden Betrag stellen.
+        $unclear = $foreign !== null && $foreign['reason'] === null;
+        if ($unclear) {
+            $reasons[] = 'foreign_currency';
+            $score = min($score, self::SCORE_REFERENCE);
+        }
+
+        return [
+            'target' => $target,
+            'kind' => $foreign !== null && $kind !== AllocationKind::Reimbursement ? $foreign['kind'] : $kind,
+            'score' => $score,
+            'reasons' => array_values(array_unique($reasons)),
+            'open_amount' => round($open, 2),
+            'foreign_currency' => $foreign !== null,
+            'currency' => $currency,
+            'document_amount' => $foreign['amount'] ?? null,
+        ];
     }
 
     /**
@@ -328,19 +484,21 @@ class MatchingService {
      * dann Gegenpartei-IBAN + Verwendungszweck-Heuristik (extracted refs).
      * Jedes Ziel wird nur EINMAL je Split vorgeschlagen (bester Score zuerst).
      *
-     * @return list<array{index: int, detail: array<string, mixed>, suggestion: array{target: Model, kind: AllocationKind, score: int, reasons: list<string>, open_amount: float, foreign_currency: bool}|null}>
+     * @param  list<Payable>|null  $payables
+     * @return list<array{index: int, detail: array<string, mixed>, suggestion: Suggestion|null}>
      */
-    public function suggestSplitFor(BankTransaction $transaction): array {
+    public function suggestSplitFor(BankTransaction $transaction, ?array $payables = null): array {
         $details = $transaction->transactionDetails();
         if (count($details) < 2) {
             return [];
         }
 
+        $payables ??= $this->payables();
         $rows = [];
         $taken = [];
         foreach ($details as $index => $detail) {
             $suggestion = null;
-            foreach ($this->suggestFor($this->detailProbe($transaction, $detail)) as $candidate) {
+            foreach ($this->suggestFor($this->detailProbe($transaction, $detail), payables: $payables) as $candidate) {
                 $key = $candidate['target']::class . '#' . $candidate['target']->getKey();
                 if (isset($taken[$key])) {
                     continue;
@@ -530,10 +688,7 @@ class MatchingService {
     }
 
     /** Voll/Über/Teil anhand des gezahlten gegen den offenen Betrag (beleggenaues Skonto via `$minAcceptable`). */
-    public function kindForInvoice(float $paid, float $due, bool $foreignCurrency = false, ?float $minAcceptable = null): AllocationKind {
-        if ($foreignCurrency) {
-            return AllocationKind::Partial;
-        }
+    public function kindForInvoice(float $paid, float $due, ?float $minAcceptable = null): AllocationKind {
         $minWithSkonto = $minAcceptable ?? $due * (1 - $this->skontoPercent() / 100);
         if ($paid + $this->centTolerance() >= $due) {
             return $paid - $due > $this->centTolerance() ? AllocationKind::Overpayment : AllocationKind::Payment;

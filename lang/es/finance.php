@@ -219,6 +219,7 @@ return [
             'reversal_badge' => 'Contrapartida general',
             'debtor_no' => 'Número de deudor (DATEV)',
             'debtor_no_hint' => 'Déjelo vacío para derivar el número automáticamente del rango de numeración configurado.',
+            'include_exchange_differences' => 'Incluir diferencias de cambio de los pagos',
         ],
         'metric' => [
             'draft' => 'Lotes en borrador',
@@ -255,6 +256,7 @@ return [
             'period_sources' => 'Se tienen en cuenta las facturas emitidas/pagadas con fecha de comprobante dentro del periodo que aún no pertenezcan a ningún lote finalizado.',
             'include_expenses' => 'Opcional: incorporar además los gastos aprobados como asiento de gasto (MVP — cuentas simplificadas).',
             'include_reversals' => 'Opcional: transmitir documentos anulados y ya transferidos como asientos de contrapartida general.',
+            'include_exchange_differences' => 'Si una factura en moneda extranjera se pagó a otro tipo, se añade una línea por pago para la ganancia o pérdida de cambio. Sin esos pagos no se crea ninguna línea.',
         ],
         'flash' => [
             'created' => 'Lote de asientos creado como borrador.',
@@ -279,6 +281,7 @@ return [
             'source_already_exported' => 'El documento :ref ya forma parte de otro lote exportado.',
             'not_finalized' => 'Solo se pueden transmitir lotes finalizados.',
             'transmission_transition' => 'No se puede pasar de «:from» a «:to».',
+            'exchange_rate_missing' => 'El justificante :ref está en :currency, pero no hay tipo registrado para :month. Añada el tipo mensual en Tipos de cambio.',
         ],
         'report' => [
             'title' => 'Informe adjunto del lote DATEV :number',
@@ -362,7 +365,12 @@ return [
             'expense_category' => 'Categoría de gasto',
             'expense_account' => 'Cuenta de gasto',
             'expense_tax_key' => 'Clave BU de IVA soportado',
+            'exchange_gain_account' => 'Cuenta de ganancias de cambio',
+            'exchange_gain_account_hint' => 'Contracuenta cuando un pago en otra moneda aporta más o cuesta menos de lo contabilizado. Vacío = valor predeterminado del plan de cuentas.',
+            'exchange_loss_account' => 'Cuenta de pérdidas de cambio',
+            'exchange_loss_account_hint' => 'Contracuenta cuando un pago en otra moneda aporta menos o cuesta más de lo contabilizado. Vacío = valor predeterminado del plan de cuentas.',
         ],
+        'foreign_amount' => ':amount al tipo :rate',
     ],
 
     // Tiempos abiertos (MVP-460): lista de trabajo contable de tiempos sin facturar.

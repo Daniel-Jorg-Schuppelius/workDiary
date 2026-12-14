@@ -52,6 +52,7 @@
                 ['route' => 'reports.accounting.budget.index', 'icon' => 'edit_calendar', 'key' => 'budget'],
                 ['route' => 'reports.accounting.liquidity', 'icon' => 'account_balance', 'key' => 'liquidity'],
                 ['route' => 'reports.accounting.liquidity-forecast', 'icon' => 'timeline', 'key' => 'liquidity_forecast'],
+                ['route' => 'reports.accounting.exchange-differences', 'icon' => 'currency_exchange', 'key' => 'exchange_differences'],
                 ['route' => 'reports.accounting.quality', 'icon' => 'fact_check', 'key' => 'quality'],
                 ['route' => 'finance.accounting.journal.index', 'icon' => 'receipt_long', 'key' => 'journal'],
                 ['route' => 'finance.accounting.open-items.index', 'icon' => 'account_balance_wallet', 'key' => 'open_items'],

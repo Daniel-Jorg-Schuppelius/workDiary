@@ -120,6 +120,8 @@ return [
         'cent_tolerance_hint' => 'Rundungsdifferenz, bis zu der ein Zahlbetrag als passend gilt. Die Differenz bleibt am Vorschlag sichtbar.',
         'skonto_percent' => 'Skonto-Toleranz (%)',
         'skonto_percent_hint' => 'Unterzahlung, die als vollständige Zahlung mit Skontoabzug vorgeschlagen wird, wenn die Rechnung keine eigene Skontokondition trägt.',
+        'exchange_percent' => 'Kursabweichung (%)',
+        'exchange_percent_hint' => 'So weit darf eine Zahlung vom jüngsten hinterlegten Kurs abweichen und wird trotzdem als vollständige Zahlung eines Fremdwährungsbelegs vorgeschlagen. Ab derselben Abweichung zeigt der offene Posten einen Hinweis.',
     ],
     'fixed_assets' => [
         'heading' => 'Anlagen: GWG und Sammelposten',

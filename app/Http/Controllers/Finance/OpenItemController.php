@@ -17,7 +17,7 @@ use App\Enums\User\Permission;
 use App\Http\Controllers\Concerns\ResolvesCurrentOrganization;
 use App\Http\Controllers\Controller;
 use App\Models\Accounting\AccountingOpenItem;
-use App\Services\Accounting\{DiscountTaxSplit, OpenItemService};
+use App\Services\Accounting\{DiscountTaxSplit, OpenItemExchangeHints, OpenItemService};
 use CommonToolkit\ValueObjects\Decimal;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\{RedirectResponse, Request};
@@ -37,7 +37,7 @@ class OpenItemController extends Controller {
 
     public function __construct(private readonly OpenItemService $openItems) {}
 
-    public function index(Request $request): View {
+    public function index(Request $request, OpenItemExchangeHints $exchangeHints): View {
         abort_unless(Gate::allows(Permission::AccountingLedgerView->value), 403);
         $organization = $this->currentOrganizationOrAbort();
 
@@ -51,12 +51,15 @@ class OpenItemController extends Controller {
         $status = $status?->isOpen() === true ? $status : null;
         $aging = $this->openItems->aging($organization, $direction, perPage: 50, status: $status);
 
+        $listed = $aging['items'] instanceof LengthAwarePaginator ? $aging['items']->items() : $aging['items'];
+
         return view('finance.accounting.open-items', [
             'direction' => $direction,
             'items' => $aging['items'],
+            'exchangeHints' => $exchangeHints->for($organization, $listed),
             // Wartende Gegenbuchungen (E9): der Posten zeigt sie, statt einen
             // zweiten Ausgleich anzubieten.
-            'pendingDrafts' => $this->openItems->pendingDrafts($aging['items'] instanceof LengthAwarePaginator ? $aging['items']->items() : $aging['items']),
+            'pendingDrafts' => $this->openItems->pendingDrafts($listed),
             'buckets' => $aging['buckets'],
             'statuses' => array_values(array_filter(OpenItemStatus::cases(), static fn (OpenItemStatus $case): bool => $case->isOpen())),
             'selectedStatus' => $status,
@@ -70,8 +73,8 @@ class OpenItemController extends Controller {
 
         return view('finance.accounting._settle_dialog', [
             'item' => $item,
-            'kinds' => [SettlementKind::Discount, SettlementKind::Retention, SettlementKind::WriteOff],
-            'missingCounterAccounts' => $this->openItems->missingCounterAccounts($this->currentOrganizationOrAbort(), $item->direction),
+            'kinds' => [SettlementKind::Discount, SettlementKind::Retention, SettlementKind::WriteOff, ...($item->isForeignCurrency() ? [SettlementKind::ExchangeDifference] : [])],
+            'missingCounterAccounts' => $this->openItems->missingCounterAccounts($this->currentOrganizationOrAbort(), $item->direction, $item->isForeignCurrency()),
             // Steuersätze, nach denen ein Skonto berichtigt wird (§ 17 UStG); leer = ohne Steuerbezug.
             'discountTaxRates' => app(DiscountTaxSplit::class)->rates($item),
             'discountSelfAssessed' => app(DiscountTaxSplit::class)->selfAssessed($item),
@@ -83,7 +86,7 @@ class OpenItemController extends Controller {
         $this->assertSameOrganization($item);
 
         $data = $request->validate([
-            'kind' => ['required', 'string', 'in:discount,retention,write_off'],
+            'kind' => ['required', 'string', 'in:discount,retention,write_off,exchange_difference'],
             'amount' => ['required', 'numeric', 'decimal:0,8', 'gt:0'],
             'note' => ['nullable', 'string', 'max:191'],
         ]);

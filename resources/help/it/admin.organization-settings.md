@@ -1,7 +1,7 @@
 ---
 title: "Organizzazione e impostazioni"
 topic: admin.organization-settings
-version: 13
+version: 14
 keywords:
     - impostazioni aziendali
     - impostazioni del tenant
@@ -393,6 +393,10 @@ riconciliazione dei pagamenti.
 - **Tolleranza sconto cassa (%)** (0–10, predefinito 3): pagamento inferiore
   proposto come pagamento completo con sconto se la fattura non prevede
   condizioni di sconto proprie.
+- **Scostamento del cambio (%)** (0–25, predefinito 5): di quanto un pagamento può
+  scostarsi dall'ultimo cambio registrato ed essere comunque proposto come
+  pagamento completo di un documento in valuta estera. Dallo stesso scostamento la
+  partita aperta mostra un avviso.
 
 ## Cespiti: beni di modesto valore e fondo collettivo
 

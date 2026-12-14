@@ -211,22 +211,24 @@ abstract class AbstractPostingAdapter implements PostingSourceAdapter {
      * der kleineren Seite; Kurs und Originalbetrag gehen in den Nachweis.
      *
      * @param  list<PostingProposalLine>  $lines
+     * @param  array{rate: string, period: string|null, source: string|null}|null  $pinned  Kurs des Ursprungsbelegs, den ein Stornobeleg zurückdreht (MVP-2018)
      * @return array{lines: list<PostingProposalLine>, blocker: string|null, extra: array<string, mixed>}
      */
-    protected function inBaseCurrency(Organization $organization, mixed $currency, CarbonImmutable $on, array $lines): array {
+    protected function inBaseCurrency(Organization $organization, mixed $currency, CarbonImmutable $on, array $lines, ?array $pinned = null): array {
         $code = $currency instanceof CurrencyCode ? $currency : CurrencyCode::tryFrom(strtoupper((string) $currency));
         $base = $this->baseCurrency($organization);
         if ($code === null || $code === $base) {
             return ['lines' => $lines, 'blocker' => null, 'extra' => []];
         }
-        $rate = app(ExchangeRateService::class)->rateFor($organization, $code, $on);
+        $monthly = $pinned === null ? app(ExchangeRateService::class)->rateFor($organization, $code, $on) : null;
+        $rate = $pinned !== null ? Decimal::of($pinned['rate'], 6) : $monthly?->rate;
         if ($rate === null) {
             return ['lines' => $lines, 'blocker' => (string) __('accounting.inbox.blocker.no_exchange_rate', [
                 'currency' => $code->value, 'month' => $on->format('m/Y'), 'base' => $base->value,
             ]), 'extra' => []];
         }
 
-        $convert = static fn (string $amount): string => Decimal::of($amount, 2)->dividedBy($rate->rate, 2)->getValue();
+        $convert = static fn (string $amount): string => Decimal::of($amount, 2)->dividedBy($rate, 2)->getValue();
         $converted = array_map(static fn (PostingProposalLine $line): PostingProposalLine => $line->withAmounts(
             $convert($line->debit),
             $convert($line->credit),
@@ -253,11 +255,29 @@ abstract class AbstractPostingAdapter implements PostingSourceAdapter {
         return ['lines' => array_values($converted), 'blocker' => null, 'extra' => ['exchange_rate' => [
             'currency' => $code->value,
             'base' => $base->value,
-            'period' => $rate->period->format('Y-m'),
-            'rate' => $rate->rate->getValue(),
-            'source' => $rate->source,
+            'period' => $pinned !== null ? $pinned['period'] : $monthly?->period->format('Y-m'),
+            'rate' => $rate->getValue(),
+            'source' => $pinned !== null ? $pinned['source'] : $monthly?->source,
             'original_total' => $sum($lines, 'debit')->getValue(),
+            'accounts' => $this->documentAmountsByAccount($lines),
         ]]];
+    }
+
+    /**
+     * Beträge in Belegwährung je Konto — aus ihnen liest der offene Posten seinen Belegbetrag (MVP-2017).
+     *
+     * @param  list<PostingProposalLine>  $lines
+     * @return array<int, array{debit: string, credit: string}>
+     */
+    private function documentAmountsByAccount(array $lines): array {
+        $accounts = [];
+        foreach ($lines as $line) {
+            $accounts[$line->account->id] ??= ['debit' => '0.00', 'credit' => '0.00'];
+            $accounts[$line->account->id]['debit'] = NumberHelper::addPrecise($accounts[$line->account->id]['debit'], $line->debit, 2);
+            $accounts[$line->account->id]['credit'] = NumberHelper::addPrecise($accounts[$line->account->id]['credit'], $line->credit, 2);
+        }
+
+        return $accounts;
     }
 
     protected function baseCurrency(Organization $organization): CurrencyCode {

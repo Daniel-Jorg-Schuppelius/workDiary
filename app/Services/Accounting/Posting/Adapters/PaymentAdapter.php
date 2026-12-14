@@ -15,14 +15,15 @@ namespace App\Services\Accounting\Posting\Adapters;
 use App\Enums\Finance\{AllocationKind, PostingAccountRole, PostingSourceKind, SettlementKind};
 use App\Models\Accounting\{AccountingAccount, AccountingOpenItem, AccountingPostingRule, AccountingTaxCode};
 use App\Models\Finance\{BankTransaction, PaymentAllocation};
-use App\Models\Invoicing\Invoice;
+use App\Models\Invoicing\{IncomingEInvoice, Invoice};
 use App\Models\Platform\Organization;
 use App\Models\Travel\Expense;
-use App\Services\Accounting\DiscountTaxSplit;
+use App\Services\Accounting\{DiscountTaxSplit, FiscalYearService, ForeignSettlement, ForeignSettlementCalculator, OpenItemService};
 use App\Services\Accounting\Posting\{PostingProposal, PostingProposalLine};
+use App\Services\Finance\Datev\DatevBookingConfig;
 use App\Support\{MorphMap, Tz};
 use Carbon\CarbonImmutable;
-use CommonToolkit\Helper\Data\NumberHelper;
+use CommonToolkit\Helper\Data\{NumberHelper, StringHelper};
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 
@@ -37,6 +38,10 @@ use Illuminate\Support\Collection;
  * Ein Rückläufer erscheint im Bestand als Zuordnung mit **negativem** Betrag
  * (Chargeback). Der Adapter dreht dafür die Seiten — so entsteht die
  * Gegenbewegung, statt dass eine Buchung verschwindet.
+ *
+ * Lautet der Beleg auf eine fremde Währung (Feature 187), mindert die Zahlung
+ * den Posten zum Buchkurs; der Unterschied zum geflossenen Geld steht als
+ * Kursgewinn oder Kursverlust in derselben Buchung — eine Zahlung, ein Schlüssel.
  */
 class PaymentAdapter extends AbstractPostingAdapter {
     public function kind(): PostingSourceKind {
@@ -94,6 +99,7 @@ class PaymentAdapter extends AbstractPostingAdapter {
         [$counterRole, $targetIsReceivable] = match (true) {
             $target instanceof Invoice => [PostingAccountRole::Receivable, true],
             $target instanceof Expense => [PostingAccountRole::EmployeePayable, false],
+            $target instanceof IncomingEInvoice => [PostingAccountRole::Payable, false],
             default => [null, true],
         };
 
@@ -106,56 +112,86 @@ class PaymentAdapter extends AbstractPostingAdapter {
         $isDiscount = $source->kind === AllocationKind::Skonto;
         $moneyRole = $isDiscount ? PostingAccountRole::Discount : PostingAccountRole::Bank;
 
-        $moneyRule = $this->rule($organization, $moneyRole, [], $bookedOn);
-        if ($moneyRule === null) {
+        // Ohne gebuchten Beleg bliebe dessen Posten offen und das Skonto ohne Steuerbezug.
+        $payable = $target instanceof IncomingEInvoice ? app(ForeignSettlementCalculator::class)->openItem($organization, $target) : null;
+        if ($target instanceof IncomingEInvoice && $payable === null && $this->isBookable($organization, $target)) {
+            $blockers[] = (string) __('accounting.inbox.blocker.document_not_posted', ['number' => (string) $target->invoice_number]);
+        }
+
+        // Kursdifferenz nur gegen Geld in Buchwährung; ein Fremdwährungsumsatz ist oben schon gesperrt.
+        $exchange = $foreign === null ? app(ForeignSettlementCalculator::class)->forPayment($organization, $source, $this->baseCurrency($organization)) : null;
+        if ($exchange?->blocker !== null) {
+            $blockers[] = $exchange->blocker;
+            $exchange = null;
+        }
+        // Buchwert, der den Posten mindert; ohne Fremdwährung der Zahlbetrag selbst.
+        $booked = $exchange->bookAmount ?? $absolute;
+        $money = $isDiscount ? $booked : $absolute;
+
+        // Erhaltenes Skonto hat sein Konto in den Einstellungen; die Regel nennt das gewährte.
+        $receivedDiscount = $isDiscount && $target instanceof IncomingEInvoice;
+        $moneyRule = $receivedDiscount ? null : $this->rule($organization, $moneyRole, [], $bookedOn);
+        if ($moneyRule === null && ! $receivedDiscount) {
             $blockers[] = $this->missingRuleBlocker($moneyRole);
         }
 
         $counterRule = $counterRole !== null ? $this->rule($organization, $counterRole, [], $bookedOn) : null;
-        if ($counterRole !== null && $counterRule === null) {
+        if ($counterRole !== null && $counterRule === null && $payable === null) {
             $blockers[] = $this->missingRuleBlocker($counterRole);
         }
 
         $purpose = $transaction instanceof BankTransaction ? (string) $transaction->purpose : '';
 
-        if ($moneyRule !== null && $counterRule !== null) {
+        if (($moneyRule !== null || $receivedDiscount) && $counterRole !== null && ($counterRule !== null || $payable !== null)) {
             // Geldseite: Eingang beim Kunden ist Soll auf der Bank, eine
             // Erstattung an Mitarbeitende ist Haben — der Rückläufer dreht beides.
             $moneyOnDebit = $targetIsReceivable !== $isRefund;
 
-            $counterLine = $this->line(
-                $counterRole,
-                $counterRule,
-                $moneyOnDebit ? '0.00' : $absolute,
-                $moneyOnDebit ? $absolute : '0.00',
-                $purpose,
-                MorphMap::alias($target instanceof Invoice ? \App\Models\Customer\Customer::class : \App\Models\Platform\User::class),
-                $target instanceof Invoice ? $target->customer_id : ($target instanceof Expense ? $target->user_id : null),
-                taxCode: $this->taxCodeOn($counterRule, $bookedOn, $blockers),
-            );
+            [$counterDebit, $counterCredit] = $moneyOnDebit ? ['0.00', $booked] : [$booked, '0.00'];
+            // Die Verbindlichkeit zahlt das Konto, auf dem ihr Posten steht — auch wenn die Regel inzwischen ein anderes nennt.
+            $counterLine = $payable?->account instanceof AccountingAccount
+                ? $this->accountLine($counterRole, $payable->account, $counterDebit, $counterCredit, $purpose)
+                : ($counterRule !== null ? $this->line(
+                    $counterRole,
+                    $counterRule,
+                    $counterDebit,
+                    $counterCredit,
+                    $purpose,
+                    $target instanceof IncomingEInvoice ? null : MorphMap::alias($target instanceof Invoice ? \App\Models\Customer\Customer::class : \App\Models\Platform\User::class),
+                    $target instanceof Invoice ? $target->customer_id : ($target instanceof Expense ? $target->user_id : null),
+                    taxCode: $this->taxCodeOn($counterRule, $bookedOn, $blockers),
+                ) : null);
 
-            // Skonto mindert auch die Umsatzsteuer (§ 17 UStG) — dieselbe Teilung wie beim Ausgleich von Hand.
-            $discountLines = $isDiscount && ! $isRefund && $target instanceof Invoice
-                ? $this->discountLines($organization, $target, $absolute, $moneyRule, $bookedOn, $purpose)
-                : [];
+            // Skonto mindert auch die Steuer (§ 17 UStG) — dieselbe Teilung wie beim Ausgleich von Hand.
+            $discountLines = match (true) {
+                ! $isDiscount || $isRefund => [],
+                $target instanceof Invoice => $this->discountLines($organization, $target, $money, $moneyRule, $bookedOn, $purpose),
+                $payable instanceof AccountingOpenItem => $this->receivedDiscountLines($organization, $payable, $money, $purpose, $blockers),
+                default => [],
+            };
 
             // Die Skontozeilen tragen das Kennzeichen der Rechnung; das der Regel zählt nur ohne sie.
-            $moneyLines = $discountLines !== [] ? $discountLines : [$this->line(
+            $moneyLines = $discountLines !== [] || $moneyRule === null ? $discountLines : [$this->line(
                 $moneyRole,
                 $moneyRule,
-                $moneyOnDebit ? $absolute : '0.00',
-                $moneyOnDebit ? '0.00' : $absolute,
+                $moneyOnDebit ? $money : '0.00',
+                $moneyOnDebit ? '0.00' : $money,
                 $purpose,
                 taxCode: $this->taxCodeOn($moneyRule, $bookedOn, $blockers),
             )];
+            $exchangeLine = $exchange !== null ? $this->exchangeLine($organization, $exchange, $isRefund, $bookedOn, $blockers, $ruleVersions) : null;
 
-            foreach ([...$moneyLines, $counterLine] as $line) {
+            foreach ([...$moneyLines, $counterLine, $exchangeLine] as $line) {
                 if ($line instanceof PostingProposalLine) {
                     $lines[] = $line;
                 }
             }
-            $ruleVersions[] = $moneyRule->versionTag();
-            $ruleVersions[] = $counterRule->versionTag();
+            if ($moneyRule !== null) {
+                $ruleVersions[] = $moneyRule->versionTag();
+            }
+            if ($counterRule !== null) {
+                $ruleVersions[] = $counterRule->versionTag();
+            }
         }
 
         return new PostingProposal(
@@ -170,11 +206,95 @@ class PaymentAdapter extends AbstractPostingAdapter {
             lines: $lines,
             blockers: array_values(array_unique($blockers)),
             documentOn: $bookedOn,
-            documentReference: $target instanceof Invoice ? (string) $target->number : null,
+            documentReference: match (true) {
+                $target instanceof Invoice => (string) $target->number,
+                $target instanceof IncomingEInvoice => StringHelper::trimToNull((string) $target->invoice_number),
+                default => null,
+            },
             ruleVersion: implode(',', array_unique($ruleVersions)) ?: null,
             title: $this->targetLabel($target),
-            extra: $this->settlementContext($source),
+            extra: $this->settlementContext($source) + ($exchange !== null ? [ForeignSettlement::SNAPSHOT_KEY => $exchange->toSnapshot()] : []),
+            followsOpenItem: $exchange !== null,
         );
+    }
+
+    /**
+     * Kursgewinn im Haben, Kursverlust im Soll (MVP-2018). Die Regel nennt das
+     * Konto; ohne Regel gilt das eingestellte DATEV-Konto im Kontenplan. Ein
+     * Rückläufer nimmt die Differenz auf ihrem ursprünglichen Konto zurück.
+     *
+     * @param  list<string>  $blockers
+     * @param  list<string>  $ruleVersions
+     */
+    private function exchangeLine(Organization $organization, ForeignSettlement $exchange, bool $isRefund, CarbonImmutable $on, array &$blockers, array &$ruleVersions): ?PostingProposalLine {
+        if (! $exchange->isGain() && ! $exchange->isLoss()) {
+            return null;
+        }
+        $gain = $exchange->isGain() !== $isRefund;
+        $role = $gain ? PostingAccountRole::ExchangeGain : PostingAccountRole::ExchangeLoss;
+        $debit = $exchange->isLoss() ? NumberHelper::absPrecise($exchange->difference) : '0.00';
+        $credit = $exchange->isGain() ? $exchange->difference : '0.00';
+        $memo = (string) __('accounting.inbox.memo.exchange_difference', [
+            'amount' => NumberHelper::toGermanFormat($exchange->documentAmount, 2) . ' ' . $exchange->currency->value,
+        ]);
+
+        $rule = $this->rule($organization, $role, [], $on);
+        if ($rule !== null) {
+            $ruleVersions[] = $rule->versionTag();
+
+            return $this->line($role, $rule, $debit, $credit, $memo);
+        }
+
+        $config = DatevBookingConfig::forOrganization($organization);
+        $number = $gain ? $config->exchangeGainAccount : $config->exchangeLossAccount;
+        $account = AccountingAccount::query()->where('organization_id', $organization->id)->where('number', $number)->active()->first();
+        if (! $account instanceof AccountingAccount) {
+            $blockers[] = (string) __('accounting.open_items.error.counter_account_missing', ['kind' => $role->label(), 'account' => $number]);
+
+            return null;
+        }
+
+        return $this->accountLine($role, $account, $debit, $credit, $memo);
+    }
+
+    /** Wird die Eingangsrechnung noch hier gebucht? Übergebene Belege und solche vor dem Buchhaltungsstart nicht. */
+    private function isBookable(Organization $organization, IncomingEInvoice $invoice): bool {
+        return $invoice->issue_date !== null
+            && ! $this->alreadyHandedOver($invoice)
+            && app(FiscalYearService::class)->periodFor($organization, CarbonImmutable::parse($invoice->issue_date)->startOfDay()) !== null;
+    }
+
+    /**
+     * Erhaltenes Skonto an einer Eingangsrechnung: dieselben Konten und dieselbe
+     * Steuerteilung wie beim Ausgleich des Postens von Hand.
+     *
+     * @param  numeric-string  $amount
+     * @param  list<string>  $blockers
+     * @return list<PostingProposalLine>
+     */
+    private function receivedDiscountLines(Organization $organization, AccountingOpenItem $item, string $amount, string $memo, array &$blockers): array {
+        $openItems = app(OpenItemService::class);
+        $account = $openItems->counterAccount($organization, SettlementKind::Discount, $item->direction);
+        if (! $account instanceof AccountingAccount) {
+            $blockers[] = $openItems->missingCounterAccountMessage($organization, SettlementKind::Discount, $item->direction);
+
+            return [];
+        }
+        $rows = $openItems->discountLines($organization, $item, $account, $amount);
+        $accounts = AccountingAccount::query()->whereIn('id', array_column($rows, 'accounting_account_id'))->get()->keyBy('id');
+
+        $lines = [];
+        foreach ($rows as $row) {
+            $rowAccount = $accounts->get((int) $row['accounting_account_id']);
+            if ($rowAccount instanceof AccountingAccount) {
+                $isTax = isset($row['memo']);
+                $side = static fn (string $key): string => NumberHelper::normalizeDecimalString((string) ($row[$key] ?? '0.00'));
+                $lines[] = $this->accountLine($isTax ? PostingAccountRole::TaxInput : PostingAccountRole::Discount, $rowAccount, $side('debit'), $side('credit'), $isTax ? (string) $row['memo'] : $memo)
+                    ->withTax(isset($row['accounting_tax_code_id']) ? (int) $row['accounting_tax_code_id'] : null, isset($row['tax_amount']) ? $side('tax_amount') : null);
+            }
+        }
+
+        return $lines;
     }
 
     /**
@@ -253,6 +373,7 @@ class PaymentAdapter extends AbstractPostingAdapter {
         return match (true) {
             $target instanceof Invoice => (string) $target->number,
             $target instanceof Expense => (string) $target->description,
+            $target instanceof IncomingEInvoice => (string) ($target->invoice_number ?? $target->seller_name ?? '—'),
             default => '—',
         };
     }

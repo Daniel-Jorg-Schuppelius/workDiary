@@ -16,6 +16,7 @@ use App\Models\Invoicing\{IncomingEInvoice, Invoice};
 use App\Models\Travel\Expense;
 use App\Services\TimeExport\CostCenterResolver;
 use CommonToolkit\Helper\Data\NumberHelper;
+use CommonToolkit\ValueObjects\Decimal;
 use DateTimeImmutable;
 use Illuminate\Database\Eloquent\Model;
 
@@ -44,10 +45,13 @@ final class DatevBookingFieldResolver {
         $this->costCenters = new CostCenterResolver($organizationId);
     }
 
-    /** @return SourceFields */
-    public function forSource(?Model $source): array {
+    /**
+     * @param  string|null  $exchangeRate  Kurs, zu dem der Beleg übergeben wird — der Skontobetrag steht im Stapel in Buchwährung
+     * @return SourceFields
+     */
+    public function forSource(?Model $source, ?string $exchangeRate = null): array {
         if ($source instanceof Invoice) {
-            $discount = $source->hasSkonto() ? $source->skontoAmount()->getAmount() : null;
+            $discount = $source->hasSkonto() ? $this->inBaseCurrency($source->skontoAmount()->getAmount(), $exchangeRate) : null;
 
             return [
                 'cost_center1' => $this->costCenters->codeForSource($source),
@@ -62,7 +66,7 @@ final class DatevBookingFieldResolver {
             $percent = (float) ($source->discount_percent ?? 0);
             $gross = $source->amount_gross;
             if ($percent > 0 && (int) ($source->discount_days ?? 0) > 0 && $gross !== null) {
-                $discount = $gross->percentage($percent)->getAmount();
+                $discount = $this->inBaseCurrency($gross->percentage($percent)->getAmount(), $exchangeRate);
             }
 
             return [
@@ -88,6 +92,14 @@ final class DatevBookingFieldResolver {
             'discount_amount' => null,
             'discount_type' => null,
         ];
+    }
+
+    /**
+     * @param  numeric-string  $amount
+     * @return numeric-string
+     */
+    private function inBaseCurrency(string $amount, ?string $exchangeRate): string {
+        return $exchangeRate === null ? $amount : Decimal::of($amount, 2)->dividedBy(Decimal::of($exchangeRate, 6), 2)->getValue();
     }
 
     private function date(?string $value): ?DateTimeImmutable {

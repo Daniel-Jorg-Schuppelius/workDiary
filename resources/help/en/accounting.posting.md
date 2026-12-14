@@ -1,7 +1,7 @@
 ---
 title: "Posting and inbox"
 topic: accounting.posting
-version: 11
+version: 12
 keywords:
     - post entry
     - journal entry
@@ -23,6 +23,9 @@ keywords:
     - bank transaction without document
     - creditor identifier
     - mandate reference
+    - exchange difference
+    - exchange gain
+    - exchange loss
 audience:
     - admin
     - geschaeftsfuehrung
@@ -97,9 +100,22 @@ a foreign currency are converted at the monthly rate of their document month
 (Section 16(6) UStG). Maintain the rates under “Exchange rates” (next to the
 posting rules), individually or line by line, e.g. from the Ministry of Finance
 publication. Without a rate, the document stays in the inbox with a note. Rate
-and original amount are part of the posting evidence. Payments, cash and assets
-in foreign currency are still not posted; exchange differences on settlement
-are booked manually.
+and original amount are part of the posting evidence. Cash, assets, online
+payments and transactions on foreign currency accounts are not posted in foreign
+currency.
+
+**Exchange difference on payment.** If the payment arrives in your accounting
+currency, its posting proposal shows three amounts: the money in the bank, the
+posted value of the settled document, and the difference as an exchange gain or
+loss. It goes to the account for exchange gains (2660 in SKR03, 4840 in SKR04) or
+for exchange losses (2150 or 6880); set other accounts in the posting rules or
+the DATEV settings. The difference contains no tax: for VAT the monthly rate of
+the document remains decisive (UStAE 16.4). The document must be posted first,
+otherwise the payment waits with a note. If you undo the allocation or the
+payment is returned by the bank, the exchange difference is taken back as well.
+With cash-basis VAT the VAT preview also uses the monthly rate of the document;
+the month of receipt (Section 16(6) UStG) can differ – please clarify this with
+your tax adviser.
 
 **Incoming invoices per tax rate.** If an incoming invoice carries several tax
 rates – in the tax breakdown of the e-invoice or as rows in the **Enter
@@ -195,8 +211,14 @@ reconciliation.
   **Document date**, **Due** (with the note “… days overdue”), **Original**,
   **Open** and **Status** (**Open**, **Partially settled**, **Disputed**).
   **Show entry** opens the underlying entry.
+- For a document in foreign currency, **Original** and **Open** also show the amount
+  in the document currency; this amount decides whether the item is paid. If the
+  latest stored rate deviates by more than the organisation’s **Rate deviation
+  (%)**, a notice shows today’s value. It is only posted with the payment;
+  WorkDiary does not revalue items at a reporting date.
 - **Settle** records a deduction without payment: **Discount**, **Retention**
-  or **Write-off**, with **Amount** and an optional **Note**. The amount must
+  or **Write-off** – for a document in foreign currency also **Exchange
+  difference** –, with **Amount** and an optional **Note**. The amount must
   not exceed the open remainder. For discount and write-off WorkDiary also
   posts a counter-entry to the journal – to the **cash discount account** or
   **write-off account** from the DATEV settings (empty = default of the chart of accounts: 8736 and 2400 in SKR03, 4736 and

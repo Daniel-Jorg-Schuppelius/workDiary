@@ -1,7 +1,7 @@
 ---
 title: "Pagamenti in uscita SEPA"
 topic: finance.sepa
-version: 3
+version: 4
 keywords:
     - bonifico cumulativo
     - distinta di pagamento
@@ -33,7 +33,10 @@ approvate per il pagamento. Per ognuna viene proposta la data di esecuzione
 più conveniente — la data dello sconto finché è raggiungibile, altrimenti la
 scadenza. L’importo è allora già ridotto dello sconto. Ogni posizione è
 deselezionabile; una fattura senza IBAN viene mostrata come bloccata e non
-entra nella distinta.
+entra nella distinta. Ciò che la riconciliazione conosce già come pagato non viene
+riproposto: un pagamento parziale riduce l’importo, una fattura interamente pagata
+scompare. Le fatture in valuta estera sono bloccate, perché il bonifico SEPA è in
+euro; le bonifichi nel programma bancario.
 
 **GiroCode e PDF cumulativo:** se l’IBAN nel GiroCode di una fattura
 differisce dalla fattura o dall’anagrafica del fornitore, la posizione è

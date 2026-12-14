@@ -1,7 +1,7 @@
 ---
 title: "SEPA-Zahlungsausgang"
 topic: finance.sepa
-version: 3
+version: 4
 keywords:
     - Sammelüberweisung
     - Zahllauf
@@ -34,7 +34,11 @@ noch offenen Eingangsrechnungen. Je Rechnung wird das wirtschaftlichste
 Ausführungsdatum vorgeschlagen — der Skontotermin, solange er erreichbar
 ist, sonst der Fälligkeitstag. Der Zahlbetrag ist dann bereits um das Skonto
 gemindert. Jede Position ist abwählbar; eine Rechnung ohne IBAN wird als
-gesperrt angezeigt und nicht in den Lauf genommen.
+gesperrt angezeigt und nicht in den Lauf genommen. Was der Zahlungsabgleich schon
+als bezahlt kennt, wird nicht noch einmal vorgeschlagen: Eine Teilzahlung mindert
+den Betrag, eine vollständig bezahlte Rechnung entfällt. Rechnungen in
+Fremdwährung sind gesperrt, weil die SEPA-Überweisung auf Euro lautet; überweisen
+Sie sie im Banking-Programm.
 
 **GiroCode und Sammel-PDF:** Weicht die IBAN im GiroCode einer Rechnung von
 der Rechnung oder vom Lieferantenstamm ab, ist die Position gesperrt, bis

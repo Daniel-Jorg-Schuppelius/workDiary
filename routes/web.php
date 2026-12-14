@@ -5811,6 +5811,7 @@ Route::middleware('auth')->group(function () {
             Route::get('/', [\App\Http\Controllers\Finance\AccountingReportController::class, 'index'])->name('index');
             Route::get('susa', [\App\Http\Controllers\Finance\AccountingReportController::class, 'trialBalance'])->name('trial-balance');
             Route::get('anlagenspiegel', [\App\Http\Controllers\Finance\AccountingReportController::class, 'fixedAssetSchedule'])->name('fixed-asset-schedule');
+            Route::get('kursdifferenzen', [\App\Http\Controllers\Finance\AccountingReportController::class, 'exchangeDifferences'])->name('exchange-differences'); // MVP-2020
             Route::get('ersatzbedarf', [\App\Http\Controllers\Finance\AccountingReportController::class, 'replacementForecast'])->name('replacement-forecast'); // MVP-908
             Route::get('kontenblatt', [\App\Http\Controllers\Finance\AccountingReportController::class, 'accountLedger'])->name('account-ledger');
             Route::get('umsatzsteuer', [\App\Http\Controllers\Finance\AccountingReportController::class, 'vat'])->name('vat');

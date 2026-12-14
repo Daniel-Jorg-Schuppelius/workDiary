@@ -35,6 +35,9 @@ enum SettlementKind: string implements HasLabel {
     /** Stornobeleg gleicht die stornierte Rechnung aus (MVP-1545) — ohne Geldfluss, zählt nie als Zahlung. */
     case Cancellation = 'cancellation';
 
+    /** Kursrest eines Fremdwährungspostens von Hand ausgebucht (MVP-2018) — sonst steht er in der Zahlungsbuchung. */
+    case ExchangeDifference = 'exchange_difference';
+
     public function label(): string {
         return (string) __('enums.finance.settlement-kind.' . $this->value);
     }
@@ -43,7 +46,7 @@ enum SettlementKind: string implements HasLabel {
         return match ($this) {
             self::Payment => 'success',
             self::Discount, self::Retention => 'info',
-            self::WriteOff => 'warning',
+            self::WriteOff, self::ExchangeDifference => 'warning',
             self::Overpayment, self::Cancellation => 'secondary',
             self::Reversal => 'error',
         };

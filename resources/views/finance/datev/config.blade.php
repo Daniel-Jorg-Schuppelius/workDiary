@@ -92,6 +92,21 @@
                                :hint="__('finance.datev.config.payable_write_off_account_hint')"
                                maxlength="12"
                                placeholder="{{ $config->skr->defaultPayableWriteOffAccount() }}" />
+                {{-- Kursdifferenz zwischen Beleg und Zahlung (Feature 187). --}}
+                <x-input-field name="datev[exchange_gain_account]"
+                               :label="__('finance.datev.config.exchange_gain_account')"
+                               type="text"
+                               value="{{ old('datev.exchange_gain_account', data_get($stored, 'exchange_gain_account', '')) }}"
+                               :hint="__('finance.datev.config.exchange_gain_account_hint')"
+                               maxlength="12"
+                               placeholder="{{ $config->skr->defaultExchangeGainAccount() }}" />
+                <x-input-field name="datev[exchange_loss_account]"
+                               :label="__('finance.datev.config.exchange_loss_account')"
+                               type="text"
+                               value="{{ old('datev.exchange_loss_account', data_get($stored, 'exchange_loss_account', '')) }}"
+                               :hint="__('finance.datev.config.exchange_loss_account_hint')"
+                               maxlength="12"
+                               placeholder="{{ $config->skr->defaultExchangeLossAccount() }}" />
                 <x-input-field name="datev[debtor_base]"
                                :label="__('finance.datev.config.debtor_base')"
                                type="number"

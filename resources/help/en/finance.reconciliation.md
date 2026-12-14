@@ -1,7 +1,7 @@
 ---
 title: "Payment reconciliation"
 topic: finance.reconciliation
-version: 5
+version: 6
 keywords:
     - bank reconciliation
     - import bank statement
@@ -15,6 +15,9 @@ keywords:
     - cash discount
     - partial payment
     - RF reference
+    - foreign currency
+    - exchange difference
+    - incoming invoice paid
 audience: []
 modules:
     - module.finance
@@ -75,11 +78,22 @@ statements with such transactions.
   payment the invoice stays open.
 - **Balance chain:** Opening balance + sum of transactions is checked against
   the closing balance; mismatches are flagged.
-- **Foreign currency:** Transactions in a differing currency are only detected
-  and flagged for manual review. Posting directly to a ledger account or a
-  clearing account and the posting suggestions do not accept them, because the
-  amount would otherwise appear one to one in the accounting currency. Post the
-  converted amount manually and set the transaction aside with **Set aside**.
+- **Incoming invoices:** WorkDiary also suggests debits for approved incoming
+  invoices, with the supplier’s cash discount while the deadline runs. The
+  payment is then shown on the page of the incoming invoice, and the payment
+  proposal takes it into account.
+- **Document in foreign currency:** If the invoice is in a different currency than
+  the payment, the **document amount** counts when you confirm: the amount in the
+  currency of the invoice that the payment settles. The open amount is prefilled.
+  A payment that fits the latest stored rate appears as the suggestion “Amount
+  matches the rate” and counts as complete; how far it may deviate is set in the
+  organisation settings under **Bank reconciliation** as **Rate deviation (%)**.
+  Accounting posts the exchange gain or loss together with the payment.
+- **Transaction in foreign currency:** If the bank transaction itself is in another
+  currency (foreign currency account), it can be allocated to a document but not
+  posted. Posting directly to a ledger account or a clearing account and the
+  posting suggestions do not accept it, because the amount would otherwise appear
+  one to one in the accounting currency. Post the converted amount manually.
 
 ## Data protection
 

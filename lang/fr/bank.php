@@ -54,6 +54,9 @@ return [
         'account_holder' => 'Titulaire du compte',
         'datev_account_no' => 'N° de compte DATEV',
         'is_active' => 'Actif',
+        'amount_in' => 'Montant (:currency)',
+        'document_amount' => 'Montant dans la devise de la pièce',
+        'document_amount_in' => 'Montant de la pièce (:currency)',
     ],
     'reason' => [
         'reference' => 'Numéro de facture',
@@ -63,6 +66,7 @@ return [
         'date' => 'Proximité de date',
         'foreign_currency' => 'Devise étrangère – vérifier manuellement',
         'customer_name' => 'Nom du client',
+        'exchange_rate' => 'Montant conforme au taux',
     ],
     'action' => [
         'import' => 'Importer un fichier bancaire',
@@ -109,18 +113,21 @@ return [
             'provisional' => 'Les opérations provisoires (CAMT.052/054, MT942, PAIN) ne sont pas rapprochées. Attendez le relevé définitif.',
             'no_allocations' => 'Aucune affectation n’a été indiquée.',
             'target_not_found' => 'La cible d’affectation est introuvable.',
+            'document_amount_missing' => 'La pièce est en :document, le paiement en :currency. Indiquez le montant en :document qu’il solde.',
         ],
     ],
     // Sammelbuchungs-Auflösung je TransactionDetail (Toolkit-Folgepaket 2).
     // Freie Belegsuche beim Einzelumsatz (MVP-1557).
     'assign' => [
         'title' => 'Rechercher et affecter une pièce',
-        'hint' => 'Toutes les factures ouvertes, les frais approuvés et les comptes clients — même sans suggestion. Un montant inférieur est un paiement partiel, un montant supérieur un trop-perçu.',
+        'hint' => 'Toutes les factures ouvertes, les factures fournisseurs et frais approuvés, les cotisations et les comptes clients — même sans suggestion. Un montant inférieur est un paiement partiel, un montant supérieur un trop-perçu.',
         'target' => 'Pièce',
         'kind' => 'Type',
         'kind_auto' => 'Automatiquement d’après le montant',
         'note' => 'Note',
         'action' => 'Rechercher une pièce',
+        'document_amount_hint' => 'Nécessaire uniquement si la pièce n’est pas en :currency : le montant dans sa devise que ce paiement solde. Le montant ouvert est prérempli ; le taux du paiement en découle.',
+        'settles' => 'solde :amount (taux :rate)',
     ],
     'split' => [
         'title' => 'Décomposer l’écriture groupée',
@@ -173,5 +180,13 @@ return [
         'transactions' => 'Aucune opération dans ce relevé.',
         'suggestions' => 'Aucune suggestion – affecter manuellement ou mettre de côté.',
         'accounts' => 'Aucun compte bancaire créé pour le moment.',
+    ],
+    'incoming' => [
+        'label' => 'Facture fournisseur',
+        'discount_note' => 'Escompte accordé par le fournisseur',
+        'payments' => 'Paiements',
+        'show_statement' => 'Ouvrir le relevé bancaire',
+        'open_amount' => 'Reste ouvert',
+        'paid' => 'Entièrement payée',
     ],
 ];

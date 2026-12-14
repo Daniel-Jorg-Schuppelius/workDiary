@@ -94,6 +94,8 @@ return [
         'girocode_differs' => 'IBAN del GiroCode non verificato — conferma necessaria',
         'bundle_unresolved' => 'PDF cumulativo non ancora diviso',
         'disputed' => 'Partita aperta contestata',
+        'already_paid' => 'Già pagata',
+        'foreign_currency' => 'Valuta estera — bonifico manuale',
     ],
 
     'error' => [
@@ -190,5 +192,9 @@ return [
             'due' => 'Svincolo della trattenuta il :date.',
             'overdue' => 'Lo svincolo della trattenuta era previsto il :date.',
         ],
+    ],
+    'partial_payment' => [
+        'deduction' => 'Pagamento parziale',
+        'paid' => ':amount € pagati',
     ],
 ];

@@ -563,6 +563,10 @@ class PostingInboxService {
      * @throws ValidationException bei Blockern
      */
     public function prepare(Organization $organization, PostingProposal $proposal, User $actor): AccountingEntry {
+        if ($proposal->followsOpenItem) {
+            // Im Stapel hat eine frühere Teilzahlung den Posten schon gemindert.
+            $proposal = $this->registry->for($proposal->kind)->proposalFor($organization, $proposal->source);
+        }
         if (! $proposal->isPostable()) {
             throw ValidationException::withMessages([
                 'proposal' => $proposal->blockers === []

@@ -335,7 +335,7 @@ return [
             'no_lines' => 'La proposition n\'a aucune ligne d\'écriture.',
             'sovereignty' => 'Sur cette période, l\'organisation ne tient pas de grand livre local.',
             'changed_since_posting' => 'La source a changé après la comptabilisation (p. ex. un remboursement) — annulez l’écriture et comptabilisez-la à nouveau.',
-            'foreign_currency' => 'L’opération est en :currency, la comptabilité en :base — les paiements, la caisse et les immobilisations en devise ne sont pas comptabilisés.',
+            'foreign_currency' => 'L’opération est en :currency, la comptabilité en :base — la caisse, les immobilisations, les paiements en ligne et les mouvements sur comptes en devise ne sont pas comptabilisés.',
             'bank_foreign_currency' => 'Le mouvement est en :currency, la comptabilité en :base. Il ne peut pas être comptabilisé ici : saisissez le montant converti à la main et mettez le mouvement de côté dans le rapprochement des paiements.',
             'unsupported_target' => 'Aucun chemin comptable n\'existe encore pour cette cible de paiement.',
             'prepayment_exceeds_invoice' => 'L\'acompte imputé dépasse la facture — remboursez d\'abord l\'excédent.',
@@ -349,6 +349,12 @@ return [
             'missing_self_assessed_code' => 'Aucun code de taxe pour « :case » à :rate % — créez dans le plan comptable un code « TVA collectée et déductible » avec ce cas fiscal, un compte de taxe et un compte de TVA déductible.',
             'missing_input_tax_code' => 'Aucun code de TVA déductible à :rate % — créez dans le plan comptable un code « TVA déductible » avec ce taux et un compte de taxe.',
             'expense_rate_without_input_tax' => 'Dépense avec :rate % de taxe : aucun code de TVA déductible à ce taux. La TVA étrangère n\'est pas de la TVA déductible — saisissez la dépense en brut sans taux ; les factures en autoliquidation relèvent des factures entrantes.',
+            'document_amount_missing' => 'La pièce est en :currency, mais l’affectation n’indique aucun montant en :currency — annulez l’affectation dans le rapprochement des paiements et confirmez-la à nouveau avec le montant de la pièce.',
+            'foreign_document_not_posted' => 'La pièce est en :currency et n’est pas encore comptabilisée — comptabilisez d’abord la pièce, son montant en :base est alors fixé.',
+            'open_item_without_rate' => 'Le montant en :currency manque sur le poste ouvert — veuillez comptabiliser le paiement à la main.',
+            'return_without_payment' => 'Aucun paiement comptabilisé ne correspond à ce rejet — comptabilisez d’abord le paiement d’origine.',
+            'exceeds_open_item' => 'L’affectation dépasse le poste ouvert, qui ne porte plus que :open — vérifiez l’affectation ou annulez d’abord l’autre lettrage.',
+            'document_not_posted' => 'Comptabilisez d’abord la facture fournisseur :number — le paiement solde son poste ouvert.',
         ],
         'memo' => [
             'sales_invoice' => 'Facture :number · :customer',
@@ -361,6 +367,7 @@ return [
             'online_payment' => 'Paiement en ligne (:provider) · :invoice',
             'online_prepayment' => 'Acompte en ligne (:provider) · :customer',
             'prepayment_resolved' => 'Acompte du :date soldé · :number',
+            'exchange_difference' => 'Différence de change sur :amount',
         ],
         'reversal_reason' => [
             'unmatched' => 'Affectation de paiement annulée — contre-écriture.',
@@ -762,7 +769,11 @@ return [
         'error' => [
             'draft_pending' => 'Une contre-écriture attend déjà la validation pour ce poste. Un autre règlement n’est possible qu’une fois celle-ci comptabilisée.',
             'counter_account_missing' => 'Le compte de contrepartie :account pour :kind est absent du plan comptable. Créez le compte ou saisissez un compte existant dans les paramètres DATEV — sans contre-écriture, le poste n\'est pas lettré.',
+            'not_foreign_currency' => 'Une différence de change n’existe que sur les postes dont la pièce est dans une autre devise.',
         ],
+        'exchange_settle_hint' => 'Pièce en devise : le montant s’entend en :currency. S’il ne reste après le paiement qu’un écart de change, choisissez « Différence de change » — il va au compte des gains ou des pertes de change.',
+        'exchange_value' => 'aujourd’hui :value (:percent %)',
+        'exchange_hint' => 'Valeur du montant ouvert au taux de :month, écart avec l’écriture :difference. Simple indication, la comptabilisation se fait avec le paiement.',
     ],
 
     // Wiederkehrende Vorgänge (Feature 125, MVP-675).
@@ -1094,6 +1105,25 @@ return [
                 'title' => 'Postes ouverts',
                 'text' => 'Créances et dettes avec balance âgée.',
             ],
+            'exchange_differences' => [
+                'title' => 'Différences de change',
+                'text' => 'Gains et pertes de change issus des paiements, par devise.',
+            ],
+        ],
+        'exchange' => [
+            'hint' => 'Écart entre la valeur comptabilisée de la pièce et le montant payé. Sont comptés les lettrages comptabilisés de la période ; une évaluation des postes ouverts à la date de clôture n’est pas incluse.',
+            'gain' => 'Gains de change',
+            'loss' => 'Pertes de change',
+            'net' => 'Solde',
+            'count' => 'Lettrages',
+            'payments' => ':count lettrage|:count lettrages',
+            'by_currency' => 'Par devise',
+            'document_amount' => 'Montant de la pièce',
+            'document_rate' => 'Taux de la pièce',
+            'payment_rate' => 'Taux du paiement',
+            'book_amount' => 'Valeur comptabilisée',
+            'difference' => 'Différence de change',
+            'empty' => 'Aucune différence de change sur la période.',
         ],
     ],
 

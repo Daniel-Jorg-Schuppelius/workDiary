@@ -17,6 +17,7 @@ use App\Enums\Finance\SettlementKind;
 use App\Models\Concerns\{AppendOnly, BelongsToOrganization, HasSqid};
 use App\Models\Finance\PaymentAllocation;
 use CommonToolkit\Enums\CurrencyCode;
+use CommonToolkit\ValueObjects\Money;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -26,6 +27,14 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * Append-only: Eine Zahlung, die zurückkommt, wird nicht gelöscht — sie
  * bekommt eine Gegenbewegung. Nur so bleibt später erkennbar, dass Geld
  * geflossen UND zurückgegangen ist, statt dass beides nie passiert wäre.
+ *
+ * Bei Fremdwährung (Feature 187) steht neben dem Buchwert der Betrag in
+ * Belegwährung; `exchange_difference` ist die mitgebuchte Kursdifferenz in
+ * Buchwährung, positiv = Gewinn.
+ *
+ * @property string|null $document_amount
+ * @property string|null $exchange_rate Belegwährung je Einheit der Buchwährung bei der Zahlung
+ * @property Money|null $exchange_difference
  */
 class AccountingOpenItemSettlement extends Model {
     use AppendOnly;
@@ -41,6 +50,9 @@ class AccountingOpenItemSettlement extends Model {
         'kind',
         'amount',
         'currency',
+        'document_amount',
+        'exchange_rate',
+        'exchange_difference',
         'booked_on',
         'payment_allocation_id',
         'reverses_settlement_id',
@@ -54,6 +66,9 @@ class AccountingOpenItemSettlement extends Model {
         'kind' => SettlementKind::class,
         'amount' => MoneyCast::class . ':currency,2',
         'currency' => CurrencyCode::class,
+        'document_amount' => 'decimal:2',
+        'exchange_rate' => 'decimal:6',
+        'exchange_difference' => MoneyCast::class . ':currency,2',
         'booked_on' => 'date',
         'created_at' => 'datetime',
     ];

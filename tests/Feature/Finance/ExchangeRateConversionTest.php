@@ -89,6 +89,9 @@ final class ExchangeRateConversionTest extends TestCase {
         $this->assertContains([PostingAccountRole::Revenue, '0.00', '92.40', '17.56'], $amounts);
         $this->assertSame($proposal->debitTotal(), $proposal->creditTotal());
         $snapshot = $proposal->toSnapshot();
-        $this->assertSame(['currency' => 'USD', 'base' => 'EUR', 'period' => '2026-03', 'rate' => '1.082300', 'source' => 'BMF', 'original_total' => '119.00'], $snapshot['exchange_rate']);
+        // Originalbeträge je Konto (Feature 187): daraus entsteht der Belegbetrag des offenen Postens.
+        $accounts = $snapshot['exchange_rate']['accounts'];
+        $this->assertSame(['debit' => '119.00', 'credit' => '0.00'], array_first($accounts));
+        $this->assertSame(['currency' => 'USD', 'base' => 'EUR', 'period' => '2026-03', 'rate' => '1.082300', 'source' => 'BMF', 'original_total' => '119.00'], array_diff_key($snapshot['exchange_rate'], ['accounts' => true]));
     }
 }

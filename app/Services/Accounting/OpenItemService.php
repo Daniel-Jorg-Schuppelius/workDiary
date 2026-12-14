@@ -20,6 +20,7 @@ use App\Services\Finance\Datev\DatevBookingConfig;
 use App\Services\Invoicing\DunningService;
 use App\Support\{MorphMap, Tz};
 use Carbon\CarbonImmutable;
+use CommonToolkit\Enums\RoundingMode;
 use CommonToolkit\Helper\Data\{NumberHelper, StringHelper};
 use CommonToolkit\ValueObjects\{Decimal, Money};
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -119,6 +120,11 @@ class OpenItemService {
                 $reversal,
                 $settlement->payment_allocation_id,
                 $settlement->id,
+                foreign: $settlement->document_amount === null ? null : [
+                    'document_amount' => $settlement->document_amount,
+                    'exchange_rate' => $settlement->exchange_rate,
+                    'exchange_difference' => $settlement->exchange_difference?->negated()->getAmount(),
+                ],
             );
         }
     }
@@ -154,6 +160,9 @@ class OpenItemService {
                 ]);
             }
             $this->assertWithinOpen($item, $kind, $amount);
+            if ($kind === SettlementKind::ExchangeDifference && ! $item->isForeignCurrency()) {
+                throw ValidationException::withMessages(['kind' => (string) __('accounting.open_items.error.not_foreign_currency')]);
+            }
 
             // Skonto und Ausbuchung brauchen eine Gegenbuchung im Journal
             // (Sicherheitsscan 2026-08-23, S-38): ohne sie war der Posten
@@ -365,11 +374,11 @@ class OpenItemService {
      *
      * @return array<string, string>
      */
-    public function missingCounterAccounts(Organization $organization, OpenItemDirection $direction = OpenItemDirection::Receivable): array {
-        $wanted = [
-            SettlementKind::Discount->value => $this->counterAccountNumber($organization, SettlementKind::Discount, $direction),
-            SettlementKind::WriteOff->value => $this->counterAccountNumber($organization, SettlementKind::WriteOff, $direction),
-        ];
+    public function missingCounterAccounts(Organization $organization, OpenItemDirection $direction = OpenItemDirection::Receivable, bool $foreignCurrency = false): array {
+        $wanted = [];
+        foreach ([SettlementKind::Discount, SettlementKind::WriteOff, ...($foreignCurrency ? [SettlementKind::ExchangeDifference] : [])] as $kind) {
+            $wanted[$kind->value] = $this->counterAccountNumber($organization, $kind, $direction);
+        }
         $existing = AccountingAccount::query()
             ->where('organization_id', $organization->id)
             ->whereIn('number', array_values($wanted))
@@ -382,7 +391,7 @@ class OpenItemService {
     /**
      * Erzeugt die Gegenbuchung zu einem Ausgleich von Hand.
      *
-     * Nur fuer Skonto und Ausbuchung: Zahlung, Einbehalt und Rueckbuchung haben
+     * Nur fuer Skonto, Ausbuchung und Kursrest: Zahlung, Einbehalt und Rueckbuchung haben
      * ihre Buchung anderswo (Bankabgleich, Zahlungslauf) und bekaemen sie hier
      * ein zweites Mal.
      *
@@ -398,26 +407,16 @@ class OpenItemService {
         string $amount,
         ?string $note,
     ): ?AccountingEntry {
-        if (! in_array($kind, [SettlementKind::Discount, SettlementKind::WriteOff], true)) {
+        if (! in_array($kind, [SettlementKind::Discount, SettlementKind::WriteOff, SettlementKind::ExchangeDifference], true)) {
             return null;
         }
 
         $organization = $item->organization;
         $actor = Auth::user();
-
-        $number = $this->counterAccountNumber($organization, $kind, $item->direction);
-
-        $counterAccount = $organization instanceof Organization
-            ? AccountingAccount::query()->where('organization_id', $organization->id)->where('number', $number)->first()
-            : null;
+        $counterAccount = $this->counterAccount($organization, $kind, $item->direction);
 
         if (! $organization instanceof Organization || ! $actor instanceof User || ! $counterAccount instanceof AccountingAccount) {
-            throw ValidationException::withMessages([
-                'kind' => (string) __('accounting.open_items.error.counter_account_missing', [
-                    'kind' => $kind->label(),
-                    'account' => $number,
-                ]),
-            ]);
+            throw ValidationException::withMessages(['kind' => $this->missingCounterAccountMessage($organization, $kind, $item->direction)]);
         }
 
         // Der Posten wird entlastet: bei einer Forderung steht das Gegenkonto im
@@ -429,9 +428,8 @@ class OpenItemService {
             'counterparty_type' => $item->counterparty_type,
             'counterparty_id' => $item->counterparty_id,
         ];
-        // Skonto mindert auch die Steuer (§ 17 UStG): Netto aufs Skontokonto, Steueranteil aufs Steuerkonto.
         $counterLines = $kind === SettlementKind::Discount
-            ? app(DiscountTaxSplit::class)->counterLines($item, $amount, fn (?AccountingTaxCode $code): int => $this->discountAccountId($organization, $item->direction, $counterAccount, $code))
+            ? $this->discountLines($organization, $item, $counterAccount, $amount)
             : [['accounting_account_id' => $counterAccount->id, $receivable ? 'debit' : 'credit' => $amount]];
 
         // Der Snapshot lenkt settleFromEntry() auf genau diesen Posten und
@@ -439,6 +437,10 @@ class OpenItemService {
         // Zahlung auf den aeltesten offenen Posten der Gegenpartei. Wartet die
         // Buchung auf die Freigabe, ist er der einzige Weg zum Posten.
         $snapshot = ['settlement_kind' => $kind->value, 'settles_open_item_id' => (int) $item->getKey()];
+        if ($kind === SettlementKind::ExchangeDifference) {
+            // Rest einer Forderung ist Verlust, Rest einer Verbindlichkeit Gewinn (MVP-2018).
+            $snapshot[ForeignSettlement::SNAPSHOT_KEY] = ['difference' => $receivable ? NumberHelper::negatePrecise(NumberHelper::normalizeDecimalString($amount)) : $amount];
+        }
         if (is_string($item->source_type) && $item->source_id !== null) {
             $snapshot['settles_source_type'] = $item->source_type;
             $snapshot['settles_source_id'] = (int) $item->source_id;
@@ -448,7 +450,11 @@ class OpenItemService {
             'booked_on' => CarbonImmutable::now(Tz::current()),
             'memo' => trim(sprintf(
                 '%s zu %s%s',
-                $kind === SettlementKind::Discount ? 'Skonto' : 'Ausbuchung',
+                match ($kind) {
+                    SettlementKind::Discount => 'Skonto',
+                    SettlementKind::ExchangeDifference => 'Kursdifferenz',
+                    default => 'Ausbuchung',
+                },
                 (string) ($item->document_reference ?? ('Posten ' . $item->getKey())),
                 $note !== null && $note !== '' ? ' — ' . $note : '',
             )),
@@ -459,6 +465,30 @@ class OpenItemService {
             'snapshot' => $snapshot,
             'lines' => $receivable ? [...$counterLines, $itemLine] : [$itemLine, ...$counterLines],
         ], $actor, DirectBookingKind::OpenItemSettlement);
+    }
+
+    /**
+     * Gegenzeilen eines Skontos an diesem Posten: Es mindert auch die Steuer
+     * (§ 17 UStG) — Netto aufs Skontokonto, Steueranteil aufs Steuerkonto.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function discountLines(Organization $organization, AccountingOpenItem $item, AccountingAccount $discountAccount, string $amount): array {
+        return app(DiscountTaxSplit::class)->counterLines($item, $amount, fn (?AccountingTaxCode $code): int => $this->discountAccountId($organization, $item->direction, $discountAccount, $code));
+    }
+
+    /** Gegenkonto einer Ausgleichsart im Kontenplan der Organisation, null = fehlt dort. */
+    public function counterAccount(?Organization $organization, SettlementKind $kind, OpenItemDirection $direction): ?AccountingAccount {
+        return $organization instanceof Organization
+            ? AccountingAccount::query()->where('organization_id', $organization->id)->where('number', $this->counterAccountNumber($organization, $kind, $direction))->first()
+            : null;
+    }
+
+    public function missingCounterAccountMessage(?Organization $organization, SettlementKind $kind, OpenItemDirection $direction): string {
+        return (string) __('accounting.open_items.error.counter_account_missing', [
+            'kind' => $kind->label(),
+            'account' => $this->counterAccountNumber($organization, $kind, $direction),
+        ]);
     }
 
     /**
@@ -496,6 +526,7 @@ class OpenItemService {
         $config = DatevBookingConfig::forOrganization($organization);
 
         return match (true) {
+            $kind === SettlementKind::ExchangeDifference => $direction === OpenItemDirection::Receivable ? $config->exchangeLossAccount : $config->exchangeGainAccount,
             $direction === OpenItemDirection::Receivable => $kind === SettlementKind::Discount ? $config->discountAccount : $config->writeOffAccount,
             default => $kind === SettlementKind::Discount ? $config->receivedDiscountAccount : $config->payableWriteOffAccount,
         };
@@ -592,6 +623,8 @@ class OpenItemService {
             : ($line->credit?->getAmount() ?? '0.00');
 
         $snapshot = is_array($entry->snapshot) ? $entry->snapshot : [];
+        $exchange = is_array($snapshot['exchange_rate'] ?? null) ? $snapshot['exchange_rate'] : null;
+        $documentAmount = $exchange !== null ? $this->documentAmountOf($entry, $line, $direction, $amount, $exchange) : null;
 
         return AccountingOpenItem::query()->create([
             'organization_id' => $organization->id,
@@ -610,7 +643,32 @@ class OpenItemService {
             'currency' => $entry->currency,
             'original_amount' => $amount,
             'open_amount' => $amount,
-        ]);
+        ] + ($documentAmount === null ? [] : [
+            'document_currency' => (string) $exchange['currency'],
+            'document_amount' => $documentAmount,
+            'document_open_amount' => $documentAmount,
+            'exchange_rate' => (string) $exchange['rate'],
+        ]));
+    }
+
+    /**
+     * Betrag der Zeile in Belegwährung (Feature 187, MVP-2017): der Originalbetrag
+     * des Kontos aus dem Nachweis, bei mehreren Zeilen auf demselben Konto der
+     * Buchbetrag zum Kurs.
+     *
+     * @param  array<string, mixed>  $exchange
+     */
+    private function documentAmountOf(AccountingEntry $entry, AccountingEntryLine $line, OpenItemDirection $direction, string $amount, array $exchange): ?string {
+        if (! isset($exchange['currency'], $exchange['rate'])) {
+            return null;
+        }
+        $side = $direction === OpenItemDirection::Receivable ? 'debit' : 'credit';
+        $original = data_get($exchange, 'accounts.' . $line->accounting_account_id . '.' . $side);
+        $single = $entry->lines->where('accounting_account_id', $line->accounting_account_id)->filter(static fn (AccountingEntryLine $other): bool => $other->{$side}?->isPositive() === true)->count() === 1;
+
+        return $single && is_string($original)
+            ? $original
+            : NumberHelper::multiplyPrecise(NumberHelper::normalizeDecimalString($amount), NumberHelper::normalizeDecimalString((string) $exchange['rate']), 2, RoundingMode::HalfUp);
     }
 
     /**
@@ -669,9 +727,28 @@ class OpenItemService {
             $amount,
             $entry,
             isset($snapshot['payment_allocation_id']) ? (int) $snapshot['payment_allocation_id'] : null,
+            foreign: $this->foreignOf($snapshot),
         );
     }
 
+    /**
+     * @param  array<string, mixed>  $snapshot
+     * @return array{document_amount: string|null, exchange_rate: string|null, exchange_difference: string|null}|null
+     */
+    private function foreignOf(array $snapshot): ?array {
+        $exchange = $snapshot[ForeignSettlement::SNAPSHOT_KEY] ?? null;
+        $value = static fn (string $key): ?string => is_array($exchange) && is_string($exchange[$key] ?? null) ? $exchange[$key] : null;
+
+        return is_array($exchange) ? [
+            'document_amount' => $value('document_amount'),
+            'exchange_rate' => $value('rate'),
+            'exchange_difference' => $value('difference'),
+        ] : null;
+    }
+
+    /**
+     * @param  array{document_amount?: string|null, exchange_rate?: string|null, exchange_difference?: string|null}|null  $foreign  Angaben in Belegwährung; fehlt der Belegbetrag, mindert der Ausgleich ihn anteilig
+     */
     private function recordSettlement(
         AccountingOpenItem $item,
         SettlementKind $kind,
@@ -681,8 +758,9 @@ class OpenItemService {
         ?int $reversesSettlementId = null,
         bool $writeOffRemainder = false,
         ?string $note = null,
+        ?array $foreign = null,
     ): AccountingOpenItemSettlement {
-        return DB::transaction(function () use ($item, $kind, $amount, $entry, $paymentAllocationId, $reversesSettlementId, $writeOffRemainder, $note): AccountingOpenItemSettlement {
+        return DB::transaction(function () use ($item, $kind, $amount, $entry, $paymentAllocationId, $reversesSettlementId, $writeOffRemainder, $note, $foreign): AccountingOpenItemSettlement {
             // Posten INNERHALB der Transaktion gesperrt neu laden
             // (Sicherheitsscan 2026-08-23, S-38): gerechnet wurde bisher gegen
             // das übergebene, ungesperrte Modell. Zwei gleichzeitige
@@ -700,6 +778,11 @@ class OpenItemService {
                 $this->assertWithinOpen($item, $kind, $amount);
             }
 
+            $reopens = $kind->reopens() && ! $writeOffRemainder;
+            $documentAmount = $item->document_currency !== null && $item->isForeignCurrency()
+                ? Money::of($foreign['document_amount'] ?? $this->documentShare($item, $amount, $reopens), $item->document_currency, 2)
+                : null;
+
             $settlement = AccountingOpenItemSettlement::query()->create([
                 'organization_id' => $item->organization_id,
                 'accounting_open_item_id' => $item->id,
@@ -707,6 +790,9 @@ class OpenItemService {
                 'kind' => $kind,
                 'amount' => $amount,
                 'currency' => $item->currency,
+                'document_amount' => $documentAmount?->getAmount(),
+                'exchange_rate' => $foreign['exchange_rate'] ?? null,
+                'exchange_difference' => $foreign['exchange_difference'] ?? null,
                 'booked_on' => ($entry instanceof AccountingEntry ? $entry->booked_on : Tz::today($item->organization))->toDateString(),
                 'payment_allocation_id' => $paymentAllocationId,
                 'reverses_settlement_id' => $reversesSettlementId,
@@ -719,7 +805,7 @@ class OpenItemService {
             $delta = Money::of($amount, $item->currency);
 
             // Eine Rückbuchung öffnet den Posten wieder; alles andere mindert ihn.
-            $newOpen = $kind->reopens() && ! $writeOffRemainder
+            $newOpen = $reopens
                 ? $open->plus($delta)
                 : $open->minus($delta);
 
@@ -740,10 +826,43 @@ class OpenItemService {
                 'open_amount' => $newOpen->getAmount(),
                 'status' => $status,
                 'settled_at' => $status === OpenItemStatus::Settled ? now() : null,
-            ] + ($status === OpenItemStatus::Settled ? ['disputed_at' => null, 'dispute_note' => null] : []));
+            ] + ($documentAmount === null ? [] : [
+                'document_open_amount' => $this->documentOpenAfter($item, $documentAmount, $reopens, $newOpen)->getAmount(),
+            ]) + ($status === OpenItemStatus::Settled ? ['disputed_at' => null, 'dispute_note' => null] : []));
 
             return $settlement;
         });
+    }
+
+    /**
+     * Anteil in Belegwährung, den ein Ausgleich in Buchwährung abdeckt (Ausgleich
+     * von Hand, Bestand ohne Belegbetrag): der ganze Rest beim Vollausgleich,
+     * sonst im Verhältnis zum offenen Betrag.
+     */
+    private function documentShare(AccountingOpenItem $item, string $amount, bool $reopens): string {
+        $amount = NumberHelper::normalizeDecimalString($amount);
+        $book = ($reopens ? $item->original_amount : $item->open_amount)?->getAmount() ?? '0.00';
+        $document = ($reopens ? $item->document_amount : $item->document_open_amount)?->getAmount() ?? '0.00';
+        if (NumberHelper::isZeroPrecise($book) || NumberHelper::comparePrecise($amount, $book, 2) >= 0) {
+            return $document;
+        }
+
+        return NumberHelper::dividePrecise(NumberHelper::multiplyPrecise($document, $amount, 6), $book, 2, RoundingMode::HalfUp);
+    }
+
+    /** Ohne Buchrest ist auch in Belegwährung nichts mehr offen; über den Belegbetrag hinaus öffnet keine Rückbuchung. */
+    private function documentOpenAfter(AccountingOpenItem $item, Money $documentAmount, bool $reopens, Money $newOpen): Money {
+        $zero = Money::zero($documentAmount->getCurrency(), 2);
+        if ($newOpen->isZero()) {
+            return $zero;
+        }
+        $open = $item->document_open_amount ?? $zero;
+        if ($reopens && $item->original_amount !== null && $newOpen->equals($item->original_amount)) {
+            return $item->document_amount ?? $zero;
+        }
+        $after = $reopens ? Money::min($open->plus($documentAmount), $item->document_amount ?? $zero) : $open->minus($documentAmount);
+
+        return $after->isNegative() ? $zero : $after;
     }
 
     /** @throws ValidationException */

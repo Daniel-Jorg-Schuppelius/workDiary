@@ -225,6 +225,7 @@ return [
             'reversal_badge' => 'Generalumkehr',
             'debtor_no' => 'Debitorennummer (DATEV)',
             'debtor_no_hint' => 'Leer lassen, um die Nummer automatisch aus dem konfigurierten Nummernkreis abzuleiten.',
+            'include_exchange_differences' => 'Kursdifferenzen aus Zahlungen einbeziehen',
         ],
 
         'metric' => [
@@ -266,6 +267,7 @@ return [
             'period_sources' => 'Es werden gestellte/bezahlte Rechnungen mit Belegdatum im Zeitraum berücksichtigt, die noch in keinem finalisierten Stapel hängen.',
             'include_expenses' => 'Optional: zusätzlich freigegebene Spesen als Aufwandsbuchung übernehmen (MVP — vereinfachte Konten).',
             'include_reversals' => 'Optional: stornierte, bereits übergebene Belege als Generalumkehr-Buchung nachreichen.',
+            'include_exchange_differences' => 'Ist eine Rechnung in Fremdwährung zu einem anderen Kurs bezahlt worden, kommt je Zahlung eine Zeile für den Kursgewinn oder Kursverlust dazu. Ohne solche Zahlungen entsteht keine Zeile.',
         ],
 
         'flash' => [
@@ -292,6 +294,7 @@ return [
             'source_already_exported' => 'Beleg :ref hängt bereits in einem anderen exportierten Stapel.',
             'not_finalized' => 'Nur finalisierte Stapel lassen sich übermitteln.',
             'transmission_transition' => 'Von „:from“ geht es nicht zu „:to“.',
+            'exchange_rate_missing' => 'Beleg :ref lautet auf :currency, für :month ist kein Kurs hinterlegt. Tragen Sie den Monatskurs unter Umrechnungskurse nach.',
         ],
 
         'report' => [
@@ -383,7 +386,12 @@ return [
             'expense_category' => 'Spesenkategorie',
             'expense_account' => 'Aufwandskonto',
             'expense_tax_key' => 'Vorsteuer-BU-Schlüssel',
+            'exchange_gain_account' => 'Konto für Kursgewinne',
+            'exchange_gain_account_hint' => 'Gegenkonto, wenn eine Zahlung in anderer Währung mehr einbringt oder weniger kostet als gebucht. Leer = Vorgabe des Kontenrahmens.',
+            'exchange_loss_account' => 'Konto für Kursverluste',
+            'exchange_loss_account_hint' => 'Gegenkonto, wenn eine Zahlung in anderer Währung weniger einbringt oder mehr kostet als gebucht. Leer = Vorgabe des Kontenrahmens.',
         ],
+        'foreign_amount' => ':amount zum Kurs :rate',
     ],
 
     // Offene Zeiten (MVP-460): Buchhaltungs-Arbeitsliste unabgerechneter Zeiten.

@@ -335,7 +335,7 @@ return [
             'no_lines' => 'La proposta non ha righe di registrazione.',
             'sovereignty' => 'In questo periodo l\'organizzazione non tiene un libro mastro locale.',
             'changed_since_posting' => 'L’origine è cambiata dopo la registrazione (ad es. un rimborso): stornare la registrazione e registrarla di nuovo.',
-            'foreign_currency' => 'L’operazione è in :currency, la contabilità in :base — pagamenti, cassa e cespiti in valuta estera non vengono registrati.',
+            'foreign_currency' => 'L’operazione è in :currency, la contabilità in :base — cassa, cespiti, pagamenti online e movimenti su conti in valuta estera non vengono registrati.',
             'bank_foreign_currency' => 'Il movimento è in :currency, la contabilità in :base. Non può essere registrato qui: registri a mano l’importo convertito e accantoni il movimento nella riconciliazione dei pagamenti.',
             'unsupported_target' => 'Per questa destinazione di pagamento non esiste ancora un percorso contabile.',
             'prepayment_exceeds_invoice' => 'Il pagamento anticipato imputato supera la fattura: rimborsi prima l\'eccedenza.',
@@ -349,6 +349,12 @@ return [
             'missing_self_assessed_code' => 'Nessun codice IVA per «:case» al :rate % — crei nel piano dei conti un codice «IVA a debito e a credito» con questo caso fiscale, conto IVA e conto IVA a credito.',
             'missing_input_tax_code' => 'Nessun codice IVA a credito al :rate % — crei nel piano dei conti un codice «IVA a credito» con questa aliquota e un conto IVA.',
             'expense_rate_without_input_tax' => 'Spesa con IVA al :rate %: non esiste un codice IVA a credito per questa aliquota. L\'IVA estera non è IVA detraibile: registri la spesa al lordo senza aliquota; le fatture con inversione contabile vanno nelle fatture in entrata.',
+            'document_amount_missing' => 'Il documento è in :currency, ma l’assegnazione non indica alcun importo in :currency — annulli l’assegnazione nella riconciliazione dei pagamenti e la confermi di nuovo con l’importo del documento.',
+            'foreign_document_not_posted' => 'Il documento è in :currency e non è ancora registrato — registri prima il documento, così il suo importo in :base è definito.',
+            'open_item_without_rate' => 'Sulla partita aperta manca l’importo in :currency — registri il pagamento manualmente.',
+            'return_without_payment' => 'Per questo insoluto non esiste un pagamento registrato — registri prima il pagamento originario.',
+            'exceeds_open_item' => 'L’assegnazione supera la partita aperta, che porta solo :open — verifichi l’assegnazione o annulli prima l’altra compensazione.',
+            'document_not_posted' => 'Registri prima la fattura ricevuta :number — il pagamento salda la sua partita aperta.',
         ],
         'memo' => [
             'sales_invoice' => 'Fattura :number · :customer',
@@ -361,6 +367,7 @@ return [
             'online_payment' => 'Pagamento online (:provider) · :invoice',
             'online_prepayment' => 'Pagamento anticipato online (:provider) · :customer',
             'prepayment_resolved' => 'Acconto del :date compensato · :number',
+            'exchange_difference' => 'Differenza di cambio su :amount',
         ],
         'reversal_reason' => [
             'unmatched' => 'Assegnazione del pagamento annullata — contro-registrazione.',
@@ -762,7 +769,11 @@ return [
         'error' => [
             'draft_pending' => 'Per questa partita una contropartita attende già l’approvazione. Un’ulteriore compensazione è possibile solo dopo la sua registrazione.',
             'counter_account_missing' => 'Nel piano dei conti manca la contropartita :account per :kind. Crei il conto o indichi un conto esistente nelle impostazioni DATEV — senza contropartita la partita non viene pareggiata.',
+            'not_foreign_currency' => 'Una differenza di cambio esiste solo per le partite il cui documento è in un’altra valuta.',
         ],
+        'exchange_settle_hint' => 'Documento in valuta estera: l’importo si intende in :currency. Se dopo il pagamento resta solo un residuo di cambio, scelga «Differenza di cambio» — va sul conto degli utili o delle perdite su cambi.',
+        'exchange_value' => 'oggi :value (:percent %)',
+        'exchange_hint' => 'Valore dell’importo aperto al cambio di :month, differenza rispetto alla registrazione :difference. Solo un’indicazione, si registra con il pagamento.',
     ],
 
     // Wiederkehrende Vorgänge (Feature 125, MVP-675).
@@ -1094,6 +1105,25 @@ return [
                 'title' => 'Partite aperte',
                 'text' => 'Crediti e debiti con scadenzario.',
             ],
+            'exchange_differences' => [
+                'title' => 'Differenze di cambio',
+                'text' => 'Utili e perdite su cambi derivanti dai pagamenti, per valuta.',
+            ],
+        ],
+        'exchange' => [
+            'hint' => 'Differenza tra il valore registrato del documento e il denaro pagato. Contano le compensazioni registrate nel periodo; una valutazione delle partite aperte alla data di chiusura non è inclusa.',
+            'gain' => 'Utili su cambi',
+            'loss' => 'Perdite su cambi',
+            'net' => 'Saldo',
+            'count' => 'Compensazioni',
+            'payments' => ':count compensazione|:count compensazioni',
+            'by_currency' => 'Per valuta',
+            'document_amount' => 'Importo del documento',
+            'document_rate' => 'Cambio del documento',
+            'payment_rate' => 'Cambio del pagamento',
+            'book_amount' => 'Valore registrato',
+            'difference' => 'Differenza di cambio',
+            'empty' => 'Nessuna differenza di cambio nel periodo.',
         ],
     ],
 

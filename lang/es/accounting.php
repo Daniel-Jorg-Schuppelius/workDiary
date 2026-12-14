@@ -335,7 +335,7 @@ return [
             'no_lines' => 'La propuesta no tiene líneas de asiento.',
             'sovereignty' => 'En este periodo la organización no lleva un libro mayor local.',
             'changed_since_posting' => 'El origen cambió después de la contabilización (p. ej., un reembolso): anule el asiento y contabilícelo de nuevo.',
-            'foreign_currency' => 'La operación está en :currency, la contabilidad en :base — los pagos, la caja y los activos en moneda extranjera no se contabilizan.',
+            'foreign_currency' => 'La operación está en :currency, la contabilidad en :base — la caja, los activos, los pagos en línea y los movimientos en cuentas en moneda extranjera no se contabilizan.',
             'bank_foreign_currency' => 'El movimiento está en :currency, la contabilidad en :base. No se puede contabilizar aquí: registre a mano el importe convertido y aparte el movimiento en la conciliación de pagos.',
             'unsupported_target' => 'Todavía no hay vía contable para este destino de pago.',
             'prepayment_exceeds_invoice' => 'El pago anticipado imputado supera la factura: reembolse primero el excedente.',
@@ -349,6 +349,12 @@ return [
             'missing_self_assessed_code' => 'No hay código de impuesto para «:case» al :rate %: cree en el plan de cuentas un código «IVA repercutido y soportado» con este caso fiscal, cuenta de impuesto y cuenta de IVA soportado.',
             'missing_input_tax_code' => 'No hay código de IVA soportado al :rate %: cree en el plan de cuentas un código «IVA soportado» con este tipo y una cuenta de impuesto.',
             'expense_rate_without_input_tax' => 'Gasto con un :rate % de impuesto: no hay código de IVA soportado para este tipo. El IVA extranjero no es IVA soportado deducible: registre el gasto en bruto sin tipo impositivo; las facturas con inversión del sujeto pasivo van a la entrada de facturas.',
+            'document_amount_missing' => 'El justificante está en :currency, pero la asignación no indica ningún importe en :currency: anule la asignación en la conciliación de pagos y confírmela de nuevo con el importe del justificante.',
+            'foreign_document_not_posted' => 'El justificante está en :currency y aún no está contabilizado: contabilice primero el justificante; así queda fijado su importe en :base.',
+            'open_item_without_rate' => 'En la partida abierta falta el importe en :currency: contabilice el pago a mano.',
+            'return_without_payment' => 'No hay ningún pago contabilizado para esta devolución: contabilice primero el pago original.',
+            'exceeds_open_item' => 'La asignación supera la partida abierta, que solo conserva :open: revise la asignación o anule primero la otra compensación.',
+            'document_not_posted' => 'Contabilice primero la factura recibida :number: el pago compensa su partida abierta.',
         ],
         'memo' => [
             'sales_invoice' => 'Factura :number · :customer',
@@ -361,6 +367,7 @@ return [
             'online_payment' => 'Pago en línea (:provider) · :invoice',
             'online_prepayment' => 'Pago anticipado en línea (:provider) · :customer',
             'prepayment_resolved' => 'Anticipo del :date liquidado · :number',
+            'exchange_difference' => 'Diferencia de cambio sobre :amount',
         ],
         'reversal_reason' => [
             'unmatched' => 'Asignación de pago anulada — contraasiento.',
@@ -762,7 +769,11 @@ return [
         'error' => [
             'draft_pending' => 'Para esta partida ya hay un contraasiento pendiente de aprobación. Otra compensación solo es posible cuando se haya contabilizado.',
             'counter_account_missing' => 'Falta la contracuenta :account para :kind en el plan de cuentas. Cree la cuenta o indique una cuenta existente en los ajustes de DATEV — sin contraasiento la partida no se compensa.',
+            'not_foreign_currency' => 'Solo hay diferencia de cambio en partidas cuyo justificante está en otra moneda.',
         ],
+        'exchange_settle_hint' => 'Justificante en moneda extranjera: el importe se entiende en :currency. Si tras el pago solo queda un resto de cambio, elija «Diferencia de cambio»: va a la cuenta de ganancias o pérdidas de cambio.',
+        'exchange_value' => 'hoy :value (:percent %)',
+        'exchange_hint' => 'Valor del importe abierto al tipo de :month, diferencia con el asiento :difference. Solo es un aviso; se contabiliza con el pago.',
     ],
 
     // Wiederkehrende Vorgänge (Feature 125, MVP-675).
@@ -1094,6 +1105,25 @@ return [
                 'title' => 'Partidas abiertas',
                 'text' => 'Cobros y pagos pendientes con antigüedad.',
             ],
+            'exchange_differences' => [
+                'title' => 'Diferencias de cambio',
+                'text' => 'Ganancias y pérdidas de cambio de los pagos, por moneda.',
+            ],
+        ],
+        'exchange' => [
+            'hint' => 'Diferencia entre el valor contabilizado del justificante y el dinero pagado. Cuentan las compensaciones contabilizadas del periodo; no incluye una valoración de partidas abiertas a la fecha de cierre.',
+            'gain' => 'Ganancias de cambio',
+            'loss' => 'Pérdidas de cambio',
+            'net' => 'Saldo',
+            'count' => 'Compensaciones',
+            'payments' => ':count compensación|:count compensaciones',
+            'by_currency' => 'Por moneda',
+            'document_amount' => 'Importe del justificante',
+            'document_rate' => 'Tipo del justificante',
+            'payment_rate' => 'Tipo del pago',
+            'book_amount' => 'Valor contabilizado',
+            'difference' => 'Diferencia de cambio',
+            'empty' => 'Sin diferencias de cambio en el periodo.',
         ],
     ],
 

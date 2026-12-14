@@ -375,6 +375,12 @@
                            :value="old('settings.finance.reconciliation.skonto_percent', data_get($stored, 'finance.reconciliation.skonto_percent', ''))"
                            :placeholder="__('settings.placeholder_default', ['value' => '3'])"
                            :hint="__('settings.reconciliation.skonto_percent_hint')" />
+            <x-input-field name="settings[finance][reconciliation][exchange_percent]" type="number" min="0" max="25" step="0.1"
+                           :label="__('settings.reconciliation.exchange_percent')"
+                           error="settings.finance.reconciliation.exchange_percent"
+                           :value="old('settings.finance.reconciliation.exchange_percent', data_get($stored, 'finance.reconciliation.exchange_percent', ''))"
+                           :placeholder="__('settings.placeholder_default', ['value' => '5'])"
+                           :hint="__('settings.reconciliation.exchange_percent_hint')" />
         </x-form-group>
 
         {{-- ANLAGEN (MVP-892): Wertgrenzen für GWG und Sammelposten, netto. --}}

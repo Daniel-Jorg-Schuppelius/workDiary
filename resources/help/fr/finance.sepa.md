@@ -1,7 +1,7 @@
 ---
 title: "Paiements sortants SEPA"
 topic: finance.sepa
-version: 3
+version: 4
 keywords:
     - virement groupé
     - lot de paiements
@@ -35,7 +35,11 @@ fournisseurs ouvertes validées pour paiement. Pour chacune, la date
 d’exécution la plus avantageuse est proposée — la date d’escompte tant
 qu’elle est atteignable, sinon l’échéance. Le montant est alors déjà réduit
 de l’escompte. Chaque position est décochable ; une facture sans IBAN
-s’affiche comme bloquée et n’entre pas dans l’ordre.
+s’affiche comme bloquée et n’entre pas dans l’ordre. Ce que le rapprochement
+connaît déjà comme payé n’est pas proposé une seconde fois : un paiement partiel
+réduit le montant, une facture entièrement payée disparaît. Les factures en devise
+sont bloquées, car le virement SEPA est en euros ; effectuez-les dans le programme
+bancaire.
 
 **GiroCode et PDF groupé :** Si l’IBAN du GiroCode d’une facture diffère de
 la facture ou des données de base du fournisseur, la position est bloquée

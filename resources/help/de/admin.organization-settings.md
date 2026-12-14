@@ -1,7 +1,7 @@
 ---
 title: "Organisation und Einstellungen"
 topic: admin.organization-settings
-version: 13
+version: 14
 keywords:
     - Firmeneinstellungen
     - Mandanteneinstellungen
@@ -367,6 +367,10 @@ Die Gruppe **Bankabgleich** steuert die Zuordnungsvorschläge im Zahlungsabgleic
 - **Skonto-Toleranz (%)** (0–10, Vorgabe 3): Unterzahlung, die als vollständige
   Zahlung mit Skontoabzug vorgeschlagen wird, wenn die Rechnung keine eigene
   Skontokondition trägt.
+- **Kursabweichung (%)** (0–25, Vorgabe 5): So weit darf eine Zahlung vom jüngsten
+  hinterlegten Kurs abweichen und wird trotzdem als vollständige Zahlung eines
+  Fremdwährungsbelegs vorgeschlagen. Ab derselben Abweichung zeigt der offene
+  Posten einen Hinweis.
 
 ## Anlagen: GWG und Sammelposten
 

@@ -1,7 +1,7 @@
 ---
 title: "Rapprochement des paiements"
 topic: finance.reconciliation
-version: 5
+version: 6
 keywords:
     - rapprochement bancaire
     - importer un relevé
@@ -14,6 +14,9 @@ keywords:
     - escompte
     - paiement partiel
     - référence RF
+    - devise étrangère
+    - différence de change
+    - facture fournisseur payée
 audience: []
 modules:
     - module.finance
@@ -87,12 +90,23 @@ des opérations ouvertes restent toujours visibles. Les tuiles **Ouvert** et
 - **Chaîne des soldes :** le solde d'ouverture + la somme des opérations
   est contrôlé par rapport au solde de clôture ; les écarts sont signalés
   par un avertissement.
-- **Devise étrangère :** les opérations dans une autre devise sont
-  uniquement détectées et marquées pour une clarification manuelle. La
-  comptabilisation directe sur un compte général ou d'attente et les
-  propositions d'imputation ne les acceptent pas, car le montant figurerait tel
-  quel dans la devise comptable. Saisissez le montant converti à la main et
-  écartez l'opération avec **Mettre de côté**.
+- **Factures fournisseurs :** les débits sont aussi proposés pour les factures
+  fournisseurs approuvées, avec l'escompte du fournisseur tant que le délai
+  court. Le paiement figure ensuite sur la page de la facture, et la proposition
+  de paiement en tient compte.
+- **Pièce en devise :** si la facture est dans une autre devise que le paiement,
+  c'est le **montant de la pièce** qui compte lors de la confirmation : le montant
+  dans la devise de la facture que le paiement solde. Le montant ouvert est
+  prérempli. Un paiement conforme au dernier taux enregistré apparaît comme
+  proposition et vaut paiement complet ; l'écart admis se règle dans les
+  paramètres de l'organisation sous **Rapprochement bancaire**, champ **Écart de
+  taux (%)**. La comptabilité passe le gain ou la perte de change avec le
+  paiement.
+- **Opération en devise :** si l'opération bancaire est elle-même dans une autre
+  devise (compte en devise), elle peut être affectée à une pièce, mais pas
+  comptabilisée. La comptabilisation directe sur un compte général ou d'attente
+  et les propositions d'imputation ne l'acceptent pas, car le montant figurerait
+  tel quel dans la devise comptable. Saisissez le montant converti à la main.
 
 ## Protection des données
 

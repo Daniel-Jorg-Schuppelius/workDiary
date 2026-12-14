@@ -1,7 +1,7 @@
 ---
 title: "Contabilizar y bandeja"
 topic: accounting.posting
-version: 11
+version: 12
 keywords:
     - asiento contable
     - contabilizar documentos
@@ -21,6 +21,9 @@ keywords:
     - movimiento sin justificante
     - identificador del acreedor
     - referencia del mandato
+    - diferencia de cambio
+    - ganancia de cambio
+    - pérdida de cambio
 audience:
     - admin
     - geschaeftsfuehrung
@@ -97,9 +100,21 @@ gastos en moneda extranjera se convierten al tipo mensual de su mes
 reglas de contabilización), uno a uno o por líneas, por ejemplo a partir de la
 publicación del Ministerio de Hacienda. Sin tipo, el documento permanece en la
 bandeja con una indicación. El tipo y el importe original constan en el
-justificante del asiento. Los pagos, la caja y los activos en moneda extranjera
-siguen sin contabilizarse; las diferencias de cambio en la liquidación se
-registran a mano.
+justificante del asiento. La caja, los activos, los pagos en línea y los
+movimientos en cuentas en divisa no se contabilizan en moneda extranjera.
+
+**Diferencia de cambio en el pago.** Si el pago llega en su moneda contable, su
+propuesta muestra tres importes: el dinero en el banco, el valor contabilizado
+del documento compensado y la diferencia como ganancia o pérdida de cambio. Va a
+la cuenta de ganancias de cambio (2660 en SKR03, 4840 en SKR04) o de pérdidas de
+cambio (2150 o 6880); otras cuentas se fijan en las reglas de contabilización o
+en los ajustes DATEV. La diferencia no contiene impuesto: para el IVA sigue
+siendo determinante el tipo mensual del documento (UStAE 16.4). El documento debe
+estar contabilizado antes; si no, el pago espera con una indicación. Si deshace
+la asignación o el banco devuelve el pago, también se revierte la diferencia de
+cambio. Con el criterio de caja, la vista previa del IVA usa igualmente el tipo
+mensual del documento; el mes del cobro (§ 16 apdo. 6 UStG) puede diferir:
+aclárelo con su asesoría.
 
 **Facturas recibidas por tipo.** Si una factura recibida lleva varios tipos
 impositivos – en el desglose de la factura electrónica o como filas en el
@@ -202,8 +217,14 @@ conciliación bancaria.
   retraso»), **Original**, **Abierto** y **Estado** (**Abierta**,
   **Parcialmente compensada**, **En disputa**). **Ver asiento** abre el
   asiento de origen.
+- En un documento en moneda extranjera, **Original** y **Abierto** muestran también
+  el importe en la moneda del documento; ese importe decide si la partida está
+  pagada. Si el último tipo guardado se desvía más que la **Desviación del tipo
+  (%)** de la organización, un aviso indica el valor actual. Solo se contabiliza
+  con el pago; WorkDiary no revaloriza partidas a una fecha de cierre.
 - **Compensar** registra una deducción sin pago: **Descuento**, **Retención**
-  o **Baja**, con **Importe** y **Nota** opcional. El importe no puede superar
+  o **Baja** –en un documento en moneda extranjera también
+  **Diferencia de cambio**–, con **Importe** y **Nota** opcional. El importe no puede superar
   el resto abierto. Para descuento y baja, WorkDiary contabiliza a la vez un
   contraasiento en el diario – en la **cuenta de descuento** o la **cuenta de
   baja** de los ajustes de DATEV (vacío = valor predeterminado del plan de cuentas: 8736 y 2400 en SKR03, 4736

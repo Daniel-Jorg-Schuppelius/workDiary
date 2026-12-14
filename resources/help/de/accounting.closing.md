@@ -1,7 +1,7 @@
 ---
 title: "Abschluss und Auswertungen"
 topic: accounting.closing
-version: 4
+version: 5
 keywords:
     - Monatsabschluss
     - Jahresabschluss
@@ -19,6 +19,7 @@ keywords:
     - Automatikkonto
     - BU 40
     - USt-IdNr. fehlt
+    - Kursdifferenzen
 audience:
     - admin
     - geschaeftsfuehrung
@@ -56,6 +57,12 @@ exportieren.
 **Übergabe**: Der Z3-Prüfungsexport enthält Kontenplan, Journal,
 Buchungszeilen, offene Posten und Perioden; die DATEV-Übergabe entsteht aus den
 Festbuchungen, nicht erneut aus den Belegen.
+
+**Kursdifferenzen:** Der Bericht unter **Finanzberichte** nennt je Zahlung den
+Belegbetrag, den Kurs des Belegs, den Kurs der Zahlung und die Kursdifferenz, dazu
+Kursgewinne, Kursverluste und Saldo je Währung im gewählten Zeitraum. Der Export
+enthält zusätzlich den gebuchten Wert. Offene Posten zum
+Stichtag bewertet er nicht; das bleibt Aufgabe des Jahresabschlusses.
 
 **BWA, Budget und Liquidität:** Aus denselben festgeschriebenen Buchungen
 entstehen die **betriebswirtschaftliche Auswertung** (Erlöse, Kosten und

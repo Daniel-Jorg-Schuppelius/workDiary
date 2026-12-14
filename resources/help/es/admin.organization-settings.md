@@ -1,7 +1,7 @@
 ---
 title: "Organización y configuración"
 topic: admin.organization-settings
-version: 13
+version: 14
 keywords:
     - configuración de la empresa
     - ajustes del inquilino
@@ -394,6 +394,10 @@ conciliación de pagos.
 - **Tolerancia de descuento por pronto pago (%)** (0–10, por defecto 3): pago
   inferior que se propone como pago completo con descuento si la factura no tiene
   condiciones de descuento propias.
+- **Desviación del tipo (%)** (0–25, por defecto 5): hasta dónde puede desviarse un
+  pago del último tipo guardado y proponerse aun así como pago completo de un
+  justificante en moneda extranjera. A partir de la misma desviación, la partida
+  abierta muestra un aviso.
 
 ## Inmovilizado: bienes de escaso valor y fondo colectivo
 

@@ -2957,12 +2957,22 @@ export function registerAlpineComponents(Alpine) {
     // Zahlungsabgleich (finance/reconciliation): Sammelbuchungs-Aufteilung —
     // je Detailzeile Auswahl + Ziel "typ:sqid"; Hidden-Felder leiten Typ/Id
     // daraus ab (ehemals Inline-x-data mit Split-Ausdrücken). Startzeilen
-    // via data-rows (JSON): { index: { picked, target } }.
+    // via data-rows (JSON): { index: { picked, target, foreign } }.
     Alpine.data("reconciliationSplit", () => ({
-        /** @type {Record<number, {picked?: boolean, target?: string}>} */
+        /** @type {Record<number, {picked?: boolean, target?: string, foreign?: boolean}>} */
         rows: {},
+        /** @type {Record<number, string>} vorgeschlagenes Ziel je Zeile */
+        suggested: {},
         init() {
             this.rows = JSON.parse(this.$el.dataset.rows || "{}");
+            Object.entries(this.rows).forEach(([i, row]) => {
+                this.suggested[Number(i)] = row.target || "";
+            });
+        },
+        // Der Belegbetrag in fremder Währung gehört zum vorgeschlagenen Ziel.
+        /** @param {number} i */
+        documentIdle(i) {
+            return this.idle(i) || !this.rows[i]?.foreign || this.rows[i]?.target !== this.suggested[i];
         },
         /** @param {number} i */
         unpicked(i) {

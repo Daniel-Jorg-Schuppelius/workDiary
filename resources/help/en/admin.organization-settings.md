@@ -1,7 +1,7 @@
 ---
 title: "Organization and settings"
 topic: admin.organization-settings
-version: 13
+version: 14
 keywords:
     - company settings
     - tenant settings
@@ -357,6 +357,9 @@ reconciliation.
 - **Cash discount tolerance (%)** (0–10, default 3): underpayment suggested as
   full payment with cash discount when the invoice has no cash discount terms of
   its own.
+- **Rate deviation (%)** (0–25, default 5): how far a payment may deviate from the
+  latest stored rate and still be suggested as full payment of a foreign currency
+  document. From the same deviation on, the open item shows a notice.
 
 ## Fixed assets: low-value assets and pool
 

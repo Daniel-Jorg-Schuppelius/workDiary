@@ -1,7 +1,7 @@
 ---
 title: "DATEV posting batch"
 topic: finance.datev-bookings
-version: 7
+version: 8
 keywords:
     - DATEV export
     - tax advisor
@@ -17,6 +17,10 @@ keywords:
     - journal entries
     - tax check
     - missing VAT ID
+    - foreign currency
+    - exchange difference
+    - exchange gain
+    - exchange loss
 audience: []
 modules:
     - module.finance
@@ -66,6 +70,10 @@ the default of the chart of accounts applies (SKR03 8736 and 2400, SKR04 4736 an
 account for payables** (other income, 2709 or 4839). If a local chart of accounts exists, an entered account must exist
 there; if an effective account is missing, the page says so.
 
+**Account for exchange gains** and **Account for exchange losses** take the
+difference when an invoice in foreign currency is paid at another rate (empty =
+2660 and 2150 in SKR03, 4840 and 6880 in SKR04).
+
 ## Recommended workflow
 
 1. **Create the batch:** choose the period, optionally include
@@ -108,6 +116,21 @@ Issued and paid invoices with a document date in the period are
 considered; credit notes become reversed postings. After the
 handover: maintain payment reconciliation and export the next period
 only after it has been closed.
+
+## Invoices in foreign currency
+
+The batch is kept in the accounting currency. An invoice in foreign currency goes
+out at the monthly rate of its invoice month; original amount and rate are shown
+in the preview. If the rate is missing, no batch is created – add it under
+**Exchange rates**.
+
+**Include exchange differences from payments** adds one line for the exchange gain
+or loss per payment that the payment reconciliation has allocated to an invoice
+already handed over. The booking date of the payment decides. If the allocation is
+undone later, the next batch with reversals takes the line back as a general
+reversal. Your tax office posts the payment itself from the bank statement as
+usual. No line is created here for incoming invoices; local accounting posts their
+exchange differences.
 
 ## Transmission and cover report
 

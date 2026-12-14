@@ -117,6 +117,8 @@ return [
         'cent_tolerance_hint' => 'Differenza di arrotondamento entro la quale un importo pagato è considerato corrispondente. La differenza resta visibile nella proposta.',
         'skonto_percent' => 'Tolleranza sconto cassa (%)',
         'skonto_percent_hint' => 'Pagamento inferiore proposto come pagamento completo con sconto cassa se la fattura non prevede condizioni di sconto proprie.',
+        'exchange_percent' => 'Scostamento del cambio (%)',
+        'exchange_percent_hint' => 'Di quanto un pagamento può scostarsi dall’ultimo cambio registrato ed essere comunque proposto come pagamento completo di un documento in valuta estera. Dallo stesso scostamento la partita aperta mostra un avviso.',
     ],
     'fixed_assets' => [
         'heading' => 'Cespiti: beni di modesto valore e fondo collettivo',

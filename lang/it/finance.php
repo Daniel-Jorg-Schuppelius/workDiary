@@ -220,6 +220,7 @@ return [
             'reversal_badge' => 'Storno generale',
             'debtor_no' => 'Numero cliente (DATEV)',
             'debtor_no_hint' => 'Lasciare vuoto per derivare automaticamente il numero dall\'intervallo numerico configurato.',
+            'include_exchange_differences' => 'Includi le differenze di cambio dei pagamenti',
         ],
         'metric' => [
             'draft' => 'Lotti in bozza',
@@ -256,6 +257,7 @@ return [
             'period_sources' => 'Vengono considerate le fatture emesse/pagate con data documento nel periodo che non sono ancora incluse in alcun lotto finalizzato.',
             'include_expenses' => 'Opzionale: includere inoltre le spese approvate come registrazione di costo (MVP — conti semplificati).',
             'include_reversals' => 'Opzionale: trasmettere i documenti stornati e già trasferiti come registrazioni di storno generale.',
+            'include_exchange_differences' => 'Se una fattura in valuta estera è stata pagata a un cambio diverso, si aggiunge una riga per pagamento per l’utile o la perdita su cambi. Senza tali pagamenti non viene creata alcuna riga.',
         ],
         'flash' => [
             'created' => 'Lotto di registrazioni creato come bozza.',
@@ -280,6 +282,7 @@ return [
             'source_already_exported' => 'Il documento :ref fa già parte di un altro lotto esportato.',
             'not_finalized' => 'Si possono trasmettere solo lotti finalizzati.',
             'transmission_transition' => 'Non è possibile passare da «:from» a «:to».',
+            'exchange_rate_missing' => 'Il documento :ref è in :currency, ma per :month non è registrato alcun cambio. Aggiunga il cambio mensile in Tassi di cambio.',
         ],
         'report' => [
             'title' => 'Relazione di accompagnamento lotto DATEV :number',
@@ -363,7 +366,12 @@ return [
             'expense_category' => 'Categoria di spesa',
             'expense_account' => 'Conto di costo',
             'expense_tax_key' => 'Chiave BU IVA a credito',
+            'exchange_gain_account' => 'Conto utili su cambi',
+            'exchange_gain_account_hint' => 'Contropartita quando un pagamento in altra valuta rende di più o costa di meno di quanto registrato. Vuoto = valore predefinito del piano dei conti.',
+            'exchange_loss_account' => 'Conto perdite su cambi',
+            'exchange_loss_account_hint' => 'Contropartita quando un pagamento in altra valuta rende di meno o costa di più di quanto registrato. Vuoto = valore predefinito del piano dei conti.',
         ],
+        'foreign_amount' => ':amount al cambio :rate',
     ],
 
     // Tempi aperti (MVP-460): lista di lavoro contabile dei tempi non fatturati.

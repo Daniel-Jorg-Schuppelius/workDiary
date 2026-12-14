@@ -200,6 +200,8 @@ return [
     // Skontoabzug, der ohne Skontokondition am Beleg als Vollzahlung gilt. Vorgaben wie MatchingService::DEFAULT_*.
     'finance.reconciliation.cent_tolerance' => ['type' => 'decimal', 'scopes' => ['organization'], 'rules' => 'nullable|min:0|max:1', 'fallback' => 0.02],
     'finance.reconciliation.skonto_percent' => ['type' => 'decimal', 'scopes' => ['organization'], 'rules' => 'nullable|min:0|max:10', 'fallback' => 3.0],
+    // Abweichung vom jüngsten hinterlegten Kurs: passende Zahlung im Abgleich, Hinweis am offenen Posten (Feature 187).
+    'finance.reconciliation.exchange_percent' => ['type' => 'decimal', 'scopes' => ['organization'], 'rules' => 'nullable|min:0|max:25', 'fallback' => 5.0],
     // GWG und Sammelposten (MVP-892): Wertgrenzen netto, gesetzliche Werte prüft der Betrieb.
     'finance.fixed_assets.gwg_limit' => ['type' => 'decimal', 'scopes' => ['organization'], 'rules' => 'nullable|min:0|max:100000', 'fallback' => 800],
     'finance.fixed_assets.pool_lower' => ['type' => 'decimal', 'scopes' => ['organization'], 'rules' => 'nullable|min:0|max:100000', 'fallback' => 250],

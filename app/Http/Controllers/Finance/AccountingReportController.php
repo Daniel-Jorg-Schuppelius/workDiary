@@ -22,7 +22,7 @@ use App\Models\Finance\CostCenter;
 use App\Models\Platform\Organization;
 use App\Services\Accounting\Filing\{RecapitulativeStatementService, VatFilingPeriodService, VatReturnPeriod, VatReturnService};
 use App\Services\Accounting\{OpenItemService, TaxationMethodResolver, VatFilingProfileResolver};
-use App\Services\Accounting\Reports\{AbstractAccountingReportBuilder, AccountLedgerBuilder, BwaBuilder, DataQualityBuilder, EuerPreviewBuilder, ExportContextBuilder, FixedAssetScheduleBuilder, LiquidityBuilder, LiquidityForecastBuilder, ProfitAndLossBuilder, ReplacementForecastBuilder, TrialBalanceBuilder};
+use App\Services\Accounting\Reports\{AbstractAccountingReportBuilder, AccountLedgerBuilder, BwaBuilder, DataQualityBuilder, EuerPreviewBuilder, ExchangeDifferenceBuilder, ExportContextBuilder, FixedAssetScheduleBuilder, LiquidityBuilder, LiquidityForecastBuilder, ProfitAndLossBuilder, ReplacementForecastBuilder, TrialBalanceBuilder};
 use App\Services\Calendar\Filing\FilingDeadlineCalculator;
 use App\Services\UI\DateRangeContext;
 use App\Support\{Setting, Sqid, Tz};
@@ -605,6 +605,46 @@ class AccountingReportController extends Controller {
             'scenarios' => \App\Models\Finance\LiquidityScenario::query()->orderBy('name')->get(['id', 'name']),
             'baseTotals' => $baseTotals,
         ]);
+    }
+
+    /** Realisierte Kursdifferenzen je Währung (Feature 187, MVP-2020). */
+    public function exchangeDifferences(Request $request, ExchangeDifferenceBuilder $builder): View|SymfonyResponse {
+        $this->authorizeView();
+        [$from, $to] = $this->range();
+        $data = $builder->build($this->currentOrganizationOrAbort(), $from, $to, CurrencyCode::tryFrom(strtoupper($request->string('currency')->toString())));
+
+        if ($this->wantsExport($request)) {
+            $rows = [array_map(static fn (string $key): string => (string) __($key), [
+                'accounting.ledger.column.booked_on',
+                'accounting.ledger.column.document_reference',
+                'accounting.open_items.column.counterparty',
+                'accounting.open_items.column.kind',
+                'accounting.exchange_rates.column.currency',
+                'accounting.reports.exchange.document_amount',
+                'accounting.reports.exchange.document_rate',
+                'accounting.reports.exchange.payment_rate',
+                'accounting.reports.exchange.book_amount',
+                'accounting.reports.exchange.difference',
+            ])];
+            foreach ($data['rows'] as $row) {
+                $rows[] = [
+                    $row->booked_on->toDateString(),
+                    (string) $row->openItem?->document_reference,
+                    (string) ($row->openItem?->counterparty->name ?? ''),
+                    $row->kind->label(),
+                    (string) $row->openItem?->document_currency?->value,
+                    (string) $row->document_amount,
+                    (string) $row->openItem?->exchange_rate?->getValue(),
+                    (string) $row->exchange_rate,
+                    (string) $row->amount?->getAmount(),
+                    (string) $row->exchange_difference?->getAmount(),
+                ];
+            }
+
+            return $this->export($request, 'accounting-exchange-differences', 'accounting.exchange_differences', $from, $to, $rows);
+        }
+
+        return view('reports.accounting.exchange-differences', $data + ['from' => $from, 'to' => $to]);
     }
 
     public function quality(Request $request): View|SymfonyResponse {

@@ -117,6 +117,8 @@ return [
         'cent_tolerance_hint' => 'Écart d’arrondi jusqu’auquel un montant payé est considéré comme correspondant. L’écart reste visible sur la proposition.',
         'skonto_percent' => 'Tolérance d’escompte (%)',
         'skonto_percent_hint' => 'Paiement insuffisant proposé comme paiement complet avec escompte lorsque la facture ne comporte pas ses propres conditions d’escompte.',
+        'exchange_percent' => 'Écart de taux (%)',
+        'exchange_percent_hint' => 'Écart admis entre un paiement et le dernier taux enregistré pour qu’il soit tout de même proposé comme paiement complet d’une pièce en devise. À partir du même écart, le poste ouvert affiche une indication.',
     ],
     'fixed_assets' => [
         'heading' => 'Immobilisations : biens de faible valeur et pool',

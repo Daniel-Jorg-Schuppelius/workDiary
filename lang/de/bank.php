@@ -54,6 +54,9 @@ return [
         'account_holder' => 'Kontoinhaber',
         'datev_account_no' => 'DATEV-Kontonummer',
         'is_active' => 'Aktiv',
+        'amount_in' => 'Betrag (:currency)',
+        'document_amount' => 'Betrag in Belegwährung',
+        'document_amount_in' => 'Belegbetrag (:currency)',
     ],
     'reason' => [
         'reference' => 'Rechnungsnummer',
@@ -63,6 +66,7 @@ return [
         'date' => 'Datumsnähe',
         'foreign_currency' => 'Fremdwährung – manuell prüfen',
         'customer_name' => 'Kundenname',
+        'exchange_rate' => 'Betrag passt zum Kurs',
     ],
     'action' => [
         'import' => 'Bankdatei importieren',
@@ -109,18 +113,21 @@ return [
             'provisional' => 'Vorläufige Umsätze (CAMT.052/054, MT942, PAIN) werden nicht abgeglichen. Warten Sie auf den verbindlichen Kontoauszug.',
             'no_allocations' => 'Es wurde keine Zuordnung angegeben.',
             'target_not_found' => 'Das Zuordnungsziel wurde nicht gefunden.',
+            'document_amount_missing' => 'Der Beleg lautet auf :document, die Zahlung auf :currency. Geben Sie an, welcher Betrag in :document damit ausgeglichen ist.',
         ],
     ],
     // Sammelbuchungs-Auflösung je TransactionDetail (Toolkit-Folgepaket 2).
     // Freie Belegsuche beim Einzelumsatz (MVP-1557).
     'assign' => [
         'title' => 'Beleg suchen und zuordnen',
-        'hint' => 'Alle offenen Rechnungen, freigegebenen Spesen und Kundenkonten — auch ohne Vorschlag. Ein kleinerer Betrag ist eine Teilzahlung, ein größerer eine Überzahlung.',
+        'hint' => 'Alle offenen Rechnungen, freigegebenen Eingangsrechnungen und Spesen, Beitragsforderungen und Kundenkonten — auch ohne Vorschlag. Ein kleinerer Betrag ist eine Teilzahlung, ein größerer eine Überzahlung.',
         'target' => 'Beleg',
         'kind' => 'Art',
         'kind_auto' => 'Automatisch aus dem Betrag',
         'note' => 'Notiz',
         'action' => 'Beleg suchen',
+        'document_amount_hint' => 'Nur nötig, wenn der Beleg nicht auf :currency lautet: der Betrag in seiner Währung, den diese Zahlung ausgleicht. Vorbelegt ist der offene Betrag; daraus ergibt sich der Kurs der Zahlung.',
+        'settles' => 'gleicht :amount aus (Kurs :rate)',
     ],
     'split' => [
         'title' => 'Sammelbuchung auflösen',
@@ -173,5 +180,13 @@ return [
         'transactions' => 'Keine Umsätze in diesem Auszug.',
         'suggestions' => 'Keine Vorschläge – manuell zuordnen oder beiseitelegen.',
         'accounts' => 'Noch keine Bankkonten angelegt.',
+    ],
+    'incoming' => [
+        'label' => 'Eingangsrechnung',
+        'discount_note' => 'Skonto des Lieferanten',
+        'payments' => 'Zahlungen',
+        'show_statement' => 'Bankauszug öffnen',
+        'open_amount' => 'Noch offen',
+        'paid' => 'Vollständig bezahlt',
     ],
 ];

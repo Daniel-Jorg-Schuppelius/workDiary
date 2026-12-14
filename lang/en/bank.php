@@ -54,6 +54,9 @@ return [
         'account_holder' => 'Account holder',
         'datev_account_no' => 'DATEV account no.',
         'is_active' => 'Active',
+        'amount_in' => 'Amount (:currency)',
+        'document_amount' => 'Amount in document currency',
+        'document_amount_in' => 'Document amount (:currency)',
     ],
     'reason' => [
         'reference' => 'Invoice number',
@@ -63,6 +66,7 @@ return [
         'date' => 'Date proximity',
         'foreign_currency' => 'Foreign currency – review manually',
         'customer_name' => 'Customer name',
+        'exchange_rate' => 'Amount matches the rate',
     ],
     'action' => [
         'import' => 'Import bank file',
@@ -109,18 +113,21 @@ return [
             'provisional' => 'Provisional transactions (CAMT.052/054, MT942, PAIN) are not reconciled. Wait for the binding account statement.',
             'no_allocations' => 'No allocation was provided.',
             'target_not_found' => 'The allocation target was not found.',
+            'document_amount_missing' => 'The document is in :document, the payment in :currency. Enter the amount in :document that it settles.',
         ],
     ],
     // Sammelbuchungs-Auflösung je TransactionDetail (Toolkit-Folgepaket 2).
     // Freie Belegsuche beim Einzelumsatz (MVP-1557).
     'assign' => [
         'title' => 'Find and assign a document',
-        'hint' => 'All open invoices, approved expenses and customer accounts — even without a suggestion. A smaller amount is a partial payment, a larger one an overpayment.',
+        'hint' => 'All open invoices, approved incoming invoices and expenses, membership fees and customer accounts — even without a suggestion. A smaller amount is a partial payment, a larger one an overpayment.',
         'target' => 'Document',
         'kind' => 'Kind',
         'kind_auto' => 'Automatically from the amount',
         'note' => 'Note',
         'action' => 'Find document',
+        'document_amount_hint' => 'Only needed if the document is not in :currency: the amount in its currency that this payment settles. The open amount is prefilled; the rate of the payment results from it.',
+        'settles' => 'settles :amount (rate :rate)',
     ],
     'split' => [
         'title' => 'Resolve batch booking',
@@ -173,5 +180,13 @@ return [
         'transactions' => 'No transactions in this statement.',
         'suggestions' => 'No suggestions – allocate manually or set aside.',
         'accounts' => 'No bank accounts created yet.',
+    ],
+    'incoming' => [
+        'label' => 'Incoming invoice',
+        'discount_note' => 'Cash discount granted by the supplier',
+        'payments' => 'Payments',
+        'show_statement' => 'Open bank statement',
+        'open_amount' => 'Still open',
+        'paid' => 'Fully paid',
     ],
 ];

@@ -13,7 +13,7 @@ declare(strict_types=1);
 namespace App\Services\Finance\Gdpdu;
 
 use App\Models\Finance\PaymentAllocation;
-use App\Models\Invoicing\Invoice;
+use App\Models\Invoicing\{IncomingEInvoice, Invoice};
 use App\Models\Platform\Organization;
 use App\Models\Travel\Expense;
 use App\Support\Query\DateRange;
@@ -46,6 +46,10 @@ class PaymentAllocationsSection extends AbstractGdpduSection {
                 ['name' => 'Beleg', 'type' => 'alpha'],
                 ['name' => 'Zugeordnet_am', 'type' => 'alpha'],
                 ['name' => 'Grund', 'type' => 'alpha'],
+                // Nur bei Zahlung in anderer Währung als der Beleg (MVP-2015).
+                ['name' => 'Belegbetrag', 'type' => 'numeric', 'accuracy' => 2],
+                ['name' => 'Belegwaehrung', 'type' => 'alpha'],
+                ['name' => 'Kurs', 'type' => 'numeric', 'accuracy' => 6],
             ],
         ];
     }
@@ -62,6 +66,7 @@ class PaymentAllocationsSection extends AbstractGdpduSection {
             $document = match (true) {
                 $allocatable instanceof Invoice => $this->str($allocatable->number),
                 $allocatable instanceof Expense => 'E-' . $allocatable->id,
+                $allocatable instanceof IncomingEInvoice => $this->str($allocatable->invoice_number),
                 default => '',
             };
             yield [
@@ -75,6 +80,9 @@ class PaymentAllocationsSection extends AbstractGdpduSection {
                 $document,
                 $this->dateTime($allocation->confirmed_at),
                 $this->str($allocation->note),
+                $this->num($allocation->document_amount, 2),
+                $this->str($allocation->document_currency?->value),
+                $this->num($allocation->exchange_rate, 6),
             ];
         }
     }

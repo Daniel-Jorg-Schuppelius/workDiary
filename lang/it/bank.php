@@ -54,6 +54,9 @@ return [
         'account_holder' => 'Intestatario del conto',
         'datev_account_no' => 'N. conto DATEV',
         'is_active' => 'Attivo',
+        'amount_in' => 'Importo (:currency)',
+        'document_amount' => 'Importo nella valuta del documento',
+        'document_amount_in' => 'Importo del documento (:currency)',
     ],
     'reason' => [
         'reference' => 'Numero fattura',
@@ -63,6 +66,7 @@ return [
         'date' => 'Prossimità di data',
         'foreign_currency' => 'Valuta estera – verificare manualmente',
         'customer_name' => 'Nome cliente',
+        'exchange_rate' => 'L’importo corrisponde al cambio',
     ],
     'action' => [
         'import' => 'Importa file bancario',
@@ -109,18 +113,21 @@ return [
             'provisional' => 'I movimenti provvisori (CAMT.052/054, MT942, PAIN) non vengono riconciliati. Attenda l\'estratto conto definitivo.',
             'no_allocations' => 'Nessuna assegnazione indicata.',
             'target_not_found' => 'Destinazione dell’assegnazione non trovata.',
+            'document_amount_missing' => 'Il documento è in :document, il pagamento in :currency. Indichi quale importo in :document viene saldato.',
         ],
     ],
     // Sammelbuchungs-Auflösung je TransactionDetail (Toolkit-Folgepaket 2).
     // Freie Belegsuche beim Einzelumsatz (MVP-1557).
     'assign' => [
         'title' => 'Cerca e assegna un documento',
-        'hint' => 'Tutte le fatture aperte, le spese approvate e i conti cliente — anche senza suggerimento. Un importo inferiore è un pagamento parziale, uno superiore un pagamento in eccesso.',
+        'hint' => 'Tutte le fatture aperte, le fatture ricevute e le spese approvate, le quote associative e i conti cliente — anche senza proposta. Un importo minore è un pagamento parziale, uno maggiore un pagamento in eccesso.',
         'target' => 'Documento',
         'kind' => 'Tipo',
         'kind_auto' => 'Automaticamente dall’importo',
         'note' => 'Nota',
         'action' => 'Cerca documento',
+        'document_amount_hint' => 'Necessario solo se il documento non è in :currency: l’importo nella sua valuta che questo pagamento salda. L’importo aperto è precompilato; ne risulta il cambio del pagamento.',
+        'settles' => 'salda :amount (cambio :rate)',
     ],
     'split' => [
         'title' => 'Scomponi registrazione cumulativa',
@@ -173,5 +180,13 @@ return [
         'transactions' => 'Nessun movimento in questo estratto conto.',
         'suggestions' => 'Nessuna proposta – assegni manualmente o accantoni.',
         'accounts' => 'Nessun conto bancario creato finora.',
+    ],
+    'incoming' => [
+        'label' => 'Fattura ricevuta',
+        'discount_note' => 'Sconto cassa del fornitore',
+        'payments' => 'Pagamenti',
+        'show_statement' => 'Apri l’estratto conto',
+        'open_amount' => 'Ancora aperto',
+        'paid' => 'Interamente pagata',
     ],
 ];

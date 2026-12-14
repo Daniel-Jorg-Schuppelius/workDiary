@@ -454,6 +454,9 @@ CREATE TABLE `accounting_open_item_settlements` (
   `kind` varchar(24) NOT NULL,
   `amount` decimal(15,2) NOT NULL,
   `currency` varchar(3) NOT NULL DEFAULT 'EUR',
+  `document_amount` decimal(15,2) DEFAULT NULL,
+  `exchange_rate` decimal(18,6) DEFAULT NULL,
+  `exchange_difference` decimal(15,2) DEFAULT NULL,
   `booked_on` date NOT NULL,
   `payment_allocation_id` bigint(20) unsigned DEFAULT NULL,
   `reverses_settlement_id` bigint(20) unsigned DEFAULT NULL,
@@ -495,6 +498,10 @@ CREATE TABLE `accounting_open_items` (
   `currency` varchar(3) NOT NULL DEFAULT 'EUR',
   `original_amount` decimal(15,2) NOT NULL,
   `open_amount` decimal(15,2) NOT NULL,
+  `document_currency` char(3) DEFAULT NULL,
+  `document_amount` decimal(15,2) DEFAULT NULL,
+  `document_open_amount` decimal(15,2) DEFAULT NULL,
+  `exchange_rate` decimal(18,6) DEFAULT NULL,
   `settled_at` datetime DEFAULT NULL,
   `disputed_at` timestamp NULL DEFAULT NULL,
   `dispute_note` varchar(255) DEFAULT NULL,
@@ -9453,6 +9460,9 @@ CREATE TABLE `datev_booking_sources` (
   `revenue_account` varchar(12) NOT NULL,
   `soll_haben` varchar(1) NOT NULL,
   `amount` decimal(14,2) NOT NULL,
+  `document_amount` decimal(14,2) DEFAULT NULL,
+  `document_currency` char(3) DEFAULT NULL,
+  `exchange_rate` decimal(18,6) DEFAULT NULL,
   `tax_key` varchar(4) DEFAULT NULL,
   `document_ref` varchar(36) DEFAULT NULL,
   `is_reversal` tinyint(1) NOT NULL DEFAULT 0,
@@ -19323,6 +19333,9 @@ CREATE TABLE `payment_allocations` (
   `allocatable_type` varchar(255) NOT NULL,
   `allocatable_id` bigint(20) unsigned NOT NULL,
   `amount` decimal(14,2) NOT NULL,
+  `document_amount` decimal(15,2) DEFAULT NULL,
+  `document_currency` char(3) DEFAULT NULL,
+  `exchange_rate` decimal(18,6) DEFAULT NULL,
   `kind` varchar(16) NOT NULL,
   `note` varchar(500) DEFAULT NULL,
   `confirmed_by_user_id` bigint(20) unsigned DEFAULT NULL,
@@ -29985,3 +29998,7 @@ INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1160,'2027_05_11_1
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1161,'2027_05_12_100000_create_text_blocks_table',17);
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1162,'2027_05_12_100100_add_document_texts',17);
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1163,'2027_05_12_100200_move_transfer_texts_to_text_blocks',17);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1164,'2027_05_13_100000_add_document_amount_to_payment_allocations',18);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1165,'2027_05_13_100100_add_document_currency_to_accounting_open_items',18);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1166,'2027_05_13_100200_add_document_amount_to_datev_booking_sources',18);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1167,'2027_05_13_100300_add_exchange_difference_template_accounts',18);

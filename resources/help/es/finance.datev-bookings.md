@@ -1,7 +1,7 @@
 ---
 title: "Lote de asientos DATEV"
 topic: finance.datev-bookings
-version: 7
+version: 8
 keywords:
     - exportación DATEV
     - asesor fiscal
@@ -17,6 +17,10 @@ keywords:
     - exportación contable
     - revisión fiscal
     - falta NIF-IVA
+    - moneda extranjera
+    - diferencia de cambio
+    - ganancia de cambio
+    - pérdida de cambio
 audience: []
 modules:
     - module.finance
@@ -69,6 +73,10 @@ de descuentos obtenidos** (3736 o 5736) y la **cuenta de baja de deudas**
 existe un plan de cuentas local, la cuenta indicada debe existir en él; si
 falta una cuenta efectiva, la página lo indica.
 
+**Cuenta de ganancias de cambio** y **Cuenta de pérdidas de cambio** recogen la
+diferencia cuando una factura en moneda extranjera se paga a otro tipo (vacío =
+2660 y 2150 en SKR03, 4840 y 6880 en SKR04).
+
 ## Procedimiento recomendado
 
 1. **Crear el lote:** elegir el periodo, incluir si procede los
@@ -110,6 +118,21 @@ Cuentan las facturas emitidas y pagadas con fecha de documento en el
 periodo; los abonos se forman como asiento inverso. Tras la entrega:
 mantener la conciliación de pagos y exportar el periodo siguiente
 solo tras su cierre.
+
+## Facturas en moneda extranjera
+
+El lote se lleva en la moneda contable. Una factura en moneda extranjera sale al
+tipo mensual de su mes de facturación; el importe original y el tipo figuran en la
+vista previa. Si falta el tipo, no se crea ningún lote: añádalo en **Tipos de
+cambio**.
+
+**Incluir diferencias de cambio de los pagos** añade una línea por la ganancia o
+pérdida de cambio por cada pago que la conciliación haya asignado a una factura ya
+entregada. Cuenta la fecha contable del pago. Si la asignación se deshace más
+tarde, el siguiente lote con anulaciones revierte la línea como anulación general.
+Su asesoría contabiliza el pago a partir del extracto, como siempre. Para las
+facturas recibidas no se crea aquí ninguna línea; sus diferencias de cambio las
+registra la contabilidad local.
 
 ## Transmisión e informe adjunto
 

@@ -1448,6 +1448,7 @@ return [
             'overpayment' => 'Überzahlung',
             'reversal' => 'Rückbuchung',
             'cancellation' => 'Stornobeleg',
+            'exchange_difference' => 'Kursdifferenz',
         ],
         // Quellenadapter und Buchungsregeln (Feature 125, MVP-673).
         'ebics-connection-status' => [
@@ -1507,6 +1508,8 @@ return [
             'payment_transit' => 'Geldtransit (Zahlungsanbieter)',
             'payment_fees' => 'Nebenkosten des Geldverkehrs',
             'advance_received' => 'Erhaltene Anzahlungen',
+            'exchange_gain' => 'Kursgewinn',
+            'exchange_loss' => 'Kursverlust',
         ],
         // Buchungskern (Feature 125, MVP-672).
         'balance-side' => [

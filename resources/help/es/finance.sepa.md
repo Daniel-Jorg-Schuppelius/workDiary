@@ -1,7 +1,7 @@
 ---
 title: "Pagos salientes SEPA"
 topic: finance.sepa
-version: 3
+version: 4
 keywords:
     - transferencia masiva
     - remesa de pagos
@@ -33,7 +33,11 @@ abiertas aprobadas para el pago. Para cada una se propone la fecha de
 ejecución más ventajosa — la fecha de descuento mientras sea alcanzable y, en
 otro caso, el vencimiento. El importe ya viene entonces reducido por el
 descuento. Cada posición puede desmarcarse; una factura sin IBAN se muestra
-como bloqueada y no entra en la remesa.
+como bloqueada y no entra en la remesa. Lo que la conciliación ya conoce como
+pagado no se propone de nuevo: un pago parcial reduce el importe y una factura
+pagada por completo desaparece. Las facturas en moneda extranjera están bloqueadas
+porque la transferencia SEPA se hace en euros; transfiéralas en el programa
+bancario.
 
 **GiroCode y PDF agrupado:** Si el IBAN del GiroCode de una factura difiere de
 la factura o de los datos maestros del proveedor, la posición queda bloqueada

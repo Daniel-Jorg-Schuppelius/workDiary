@@ -96,16 +96,18 @@ final class ReconciliationToleranceSettingTest extends TestCase {
         $this->actingAs($admin)->get(route('admin.organizations.edit', $this->organization))
             ->assertOk()
             ->assertSee('name="settings[finance][reconciliation][cent_tolerance]"', false)
-            ->assertSee('name="settings[finance][reconciliation][skonto_percent]"', false);
+            ->assertSee('name="settings[finance][reconciliation][skonto_percent]"', false)
+            ->assertSee('name="settings[finance][reconciliation][exchange_percent]"', false);
 
         $this->actingAs($admin)->put(route('admin.organizations.update', $this->organization), $base + [
-            'settings' => ['finance' => ['reconciliation' => ['cent_tolerance' => '0.05', 'skonto_percent' => '2.5']]],
+            'settings' => ['finance' => ['reconciliation' => ['cent_tolerance' => '0.05', 'skonto_percent' => '2.5', 'exchange_percent' => '7.5']]],
         ])->assertSessionHasNoErrors();
         $this->assertSame('0.05', (string) data_get($this->organization->fresh()->settings, 'finance.reconciliation.cent_tolerance'));
         $this->assertSame('2.5', (string) data_get($this->organization->fresh()->settings, 'finance.reconciliation.skonto_percent'));
+        $this->assertSame('7.5', (string) data_get($this->organization->fresh()->settings, 'finance.reconciliation.exchange_percent'));
 
         $this->actingAs($admin)->put(route('admin.organizations.update', $this->organization), $base + [
-            'settings' => ['finance' => ['reconciliation' => ['cent_tolerance' => '5', 'skonto_percent' => '25']]],
-        ])->assertSessionHasErrors(['settings.finance.reconciliation.cent_tolerance', 'settings.finance.reconciliation.skonto_percent']);
+            'settings' => ['finance' => ['reconciliation' => ['cent_tolerance' => '5', 'skonto_percent' => '25', 'exchange_percent' => '40']]],
+        ])->assertSessionHasErrors(['settings.finance.reconciliation.cent_tolerance', 'settings.finance.reconciliation.skonto_percent', 'settings.finance.reconciliation.exchange_percent']);
     }
 }

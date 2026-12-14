@@ -51,8 +51,4 @@ class MatchingToleranceTest extends TestCase {
     public function test_overpayment_is_flagged(): void {
         $this->assertSame(AllocationKind::Overpayment, $this->service->kindForInvoice(130.00, 119.00));
     }
-
-    public function test_foreign_currency_is_never_full_payment(): void {
-        $this->assertSame(AllocationKind::Partial, $this->service->kindForInvoice(119.00, 119.00, true));
-    }
 }

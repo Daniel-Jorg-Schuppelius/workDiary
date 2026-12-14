@@ -1,7 +1,7 @@
 ---
 title: "Lotto di scritture DATEV"
 topic: finance.datev-bookings
-version: 7
+version: 8
 keywords:
     - export DATEV
     - commercialista
@@ -17,6 +17,10 @@ keywords:
     - scritture contabili
     - controllo fiscale
     - partita IVA mancante
+    - valuta estera
+    - differenza di cambio
+    - utile su cambi
+    - perdita su cambi
 audience: []
 modules:
     - module.finance
@@ -66,6 +70,10 @@ sconti ottenuti** (3736 o 5736) e il **conto di storno dei debiti** (altri
 ricavi, 2709 o 4839). Se esiste un piano dei conti locale, il conto indicato deve
 esistervi; se manca un conto effettivo, la pagina lo segnala.
 
+**Conto utili su cambi** e **Conto perdite su cambi** accolgono la differenza
+quando una fattura in valuta estera viene pagata a un altro cambio (vuoto = 2660 e
+2150 in SKR03, 4840 e 6880 in SKR04).
+
 ## Procedura consigliata
 
 1. **Creare il lotto:** scegliere il periodo, includere se serve le
@@ -106,6 +114,21 @@ Contano le fatture emesse e pagate con data documento nel periodo; le
 note di credito diventano scritture inverse. Dopo la consegna: curare
 l'abbinamento dei pagamenti ed esportare il periodo successivo solo
 dopo la sua chiusura.
+
+## Fatture in valuta estera
+
+Il lotto è tenuto nella valuta contabile. Una fattura in valuta estera esce al
+cambio mensile del suo mese di fatturazione; importo originale e cambio figurano
+nell'anteprima. Se il cambio manca, non nasce alcun lotto: lo aggiunga in **Tassi
+di cambio**.
+
+**Includi le differenze di cambio dei pagamenti** aggiunge una riga per l'utile o
+la perdita su cambi per ogni pagamento che la riconciliazione ha abbinato a una
+fattura già consegnata. Conta la data contabile del pagamento. Se l'abbinamento
+viene annullato in seguito, il lotto successivo con storni riprende la riga come
+storno generale. Lo studio registra il pagamento dall'estratto conto, come di
+consueto. Per le fatture ricevute qui non nasce alcuna riga; le loro differenze di
+cambio le registra la contabilità locale.
 
 ## Trasmissione e relazione di accompagnamento
 

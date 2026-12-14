@@ -1,7 +1,7 @@
 ---
 title: "Organisation et paramètres"
 topic: admin.organization-settings
-version: 13
+version: 14
 keywords:
     - paramètres de l'entreprise
     - réglages du locataire
@@ -400,6 +400,9 @@ rapprochement des paiements.
 - **Tolérance d'escompte (%)** (0–10, 3 par défaut) : paiement insuffisant
   proposé comme paiement complet avec escompte lorsque la facture ne comporte
   pas ses propres conditions d'escompte.
+- **Écart de taux (%)** (0–25, 5 par défaut) : écart admis entre un paiement et le
+  dernier taux enregistré pour qu'il soit proposé comme paiement complet d'une
+  pièce en devise. À partir du même écart, le poste ouvert affiche une indication.
 
 ## Immobilisations : biens de faible valeur et pool
 

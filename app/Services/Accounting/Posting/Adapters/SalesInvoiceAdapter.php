@@ -142,8 +142,10 @@ class SalesInvoiceAdapter extends AbstractPostingAdapter {
             ? Invoice::query()->where('organization_id', $organization->id)->find($source->parent_invoice_id)
             : null;
         $settles = [];
+        $pinned = null;
         if ($cancelled instanceof Invoice && NumberHelper::isNegativePrecise($open)) {
             $blocker = $this->cancelledInvoiceBlocker($organization, $cancelled, NumberHelper::negatePrecise($open));
+            $pinned = $this->postedRate($organization, $cancelled);
             if ($blocker !== null) {
                 $blockers[] = $blocker;
             }
@@ -268,7 +270,7 @@ class SalesInvoiceAdapter extends AbstractPostingAdapter {
         }
 
         // Fremdwährung zum Monatskurs (MVP-1012); ohne Kurs bleibt der Beleg in der Inbox.
-        $fx = $this->inBaseCurrency($organization, $source->currency, $issuedOn, $lines);
+        $fx = $this->inBaseCurrency($organization, $source->currency, $issuedOn, $lines, $pinned);
         if ($fx['blocker'] !== null) {
             $blockers[] = $fx['blocker'];
         }
@@ -441,11 +443,30 @@ class SalesInvoiceAdapter extends AbstractPostingAdapter {
         }
 
         $item = AccountingOpenItem::query()->where('organization_id', $organization->id)->where('accounting_entry_id', $entry->id)->orderBy('id')->first();
-        $openAmount = $item?->open_amount?->getAmount() ?? '0.00';
+        // Verglichen wird in Belegwährung (MVP-2018): Der Stornobeleg lautet auf sie, der Posten steht in Buchwährung.
+        $openMoney = $item?->isForeignCurrency() === true ? $item->document_open_amount : $item?->open_amount;
+        $openAmount = $openMoney?->getAmount() ?? '0.00';
         if ($item instanceof AccountingOpenItem && NumberHelper::comparePrecise($amount, $openAmount, 2) > 0) {
-            return (string) __('accounting.inbox.blocker.cancelled_invoice_settled', ['number' => (string) $cancelled->number, 'open' => $item->open_amount?->format() ?? $openAmount]);
+            return (string) __('accounting.inbox.blocker.cancelled_invoice_settled', ['number' => (string) $cancelled->number, 'open' => $openMoney?->format() ?? $openAmount]);
         }
 
         return null;
+    }
+
+    /**
+     * Kurs, mit dem die stornierte Rechnung gebucht ist: Der Stornobeleg dreht
+     * genau diese Beträge zurück, sonst bliebe ein Kursrest auf der Forderung.
+     *
+     * @return array{rate: string, period: string|null, source: string|null}|null
+     */
+    private function postedRate(Organization $organization, Invoice $cancelled): ?array {
+        $entry = $this->journal->activeEntryForSource($organization, $this->sourceKey($cancelled));
+        $exchange = (array) (((array) $entry?->snapshot)['exchange_rate'] ?? []);
+
+        return is_string($exchange['rate'] ?? null) ? [
+            'rate' => $exchange['rate'],
+            'period' => is_string($exchange['period'] ?? null) ? $exchange['period'] : null,
+            'source' => is_string($exchange['source'] ?? null) ? $exchange['source'] : null,
+        ] : null;
     }
 }

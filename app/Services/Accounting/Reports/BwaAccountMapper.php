@@ -42,6 +42,9 @@ final class BwaAccountMapper {
 
     /** @var list<array{int, int, BwaGroup}> */
     private const array SKR03 = [
+        // Währungsumrechnung ist sonstiger betrieblicher Aufwand bzw. Ertrag (§ 277 Abs. 5 HGB), kein Zins; der erste Treffer zählt.
+        [2150, 2159, BwaGroup::OtherCosts],
+        [2660, 2669, BwaGroup::OtherOperatingIncome],
         [2000, 2099, BwaGroup::NeutralExpense],
         [2100, 2199, BwaGroup::InterestExpense],
         [2200, 2299, BwaGroup::IncomeTaxes],

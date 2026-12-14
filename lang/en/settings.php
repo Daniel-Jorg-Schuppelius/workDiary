@@ -117,6 +117,8 @@ return [
         'cent_tolerance_hint' => 'Rounding difference up to which a payment amount counts as matching. The difference stays visible on the suggestion.',
         'skonto_percent' => 'Cash discount tolerance (%)',
         'skonto_percent_hint' => 'Underpayment suggested as full payment with cash discount when the invoice has no cash discount terms of its own.',
+        'exchange_percent' => 'Rate deviation (%)',
+        'exchange_percent_hint' => 'How far a payment may deviate from the latest stored rate and still be suggested as full payment of a foreign currency document. From the same deviation on, the open item shows a notice.',
     ],
     'fixed_assets' => [
         'heading' => 'Fixed assets: low-value assets and pool',

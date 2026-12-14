@@ -52,6 +52,10 @@ final class DatevBookingConfig {
         public readonly string $receivedDiscountAccount,
         /** Gegenkonto (sonstiger Ertrag) für die Ausbuchung von Verbindlichkeiten. */
         public readonly string $payableWriteOffAccount,
+        /** Erträge aus der Währungsumrechnung (Feature 187). */
+        public readonly string $exchangeGainAccount,
+        /** Aufwendungen aus der Währungsumrechnung (Feature 187). */
+        public readonly string $exchangeLossAccount,
         public readonly int $debtorBase,
         public readonly array $taxKeyMap,
         public readonly bool $finalize,
@@ -76,6 +80,8 @@ final class DatevBookingConfig {
         $writeOff = trim((string) ($datev['write_off_account'] ?? ''));
         $receivedDiscount = trim((string) ($datev['received_discount_account'] ?? ''));
         $payableWriteOff = trim((string) ($datev['payable_write_off_account'] ?? ''));
+        $exchangeGain = trim((string) ($datev['exchange_gain_account'] ?? ''));
+        $exchangeLoss = trim((string) ($datev['exchange_loss_account'] ?? ''));
 
         $encoding = strtoupper(trim((string) ($datev['encoding'] ?? '')));
         if ($encoding !== 'UTF-8' && $encoding !== 'ISO-8859-1') {
@@ -95,6 +101,8 @@ final class DatevBookingConfig {
             writeOffAccount: $writeOff !== '' ? $writeOff : $skr->defaultWriteOffAccount(),
             receivedDiscountAccount: $receivedDiscount !== '' ? $receivedDiscount : $skr->defaultReceivedDiscountAccount(),
             payableWriteOffAccount: $payableWriteOff !== '' ? $payableWriteOff : $skr->defaultPayableWriteOffAccount(),
+            exchangeGainAccount: $exchangeGain !== '' ? $exchangeGain : $skr->defaultExchangeGainAccount(),
+            exchangeLossAccount: $exchangeLoss !== '' ? $exchangeLoss : $skr->defaultExchangeLossAccount(),
             debtorBase: (int) ($datev['debtor_base'] ?? 10000),
             taxKeyMap: self::resolveTaxKeyMap($datev['tax_keys'] ?? null),
             finalize: self::boolish($datev['finalize'] ?? null, true),

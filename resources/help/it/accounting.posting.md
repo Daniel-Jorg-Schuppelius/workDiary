@@ -1,7 +1,7 @@
 ---
 title: "Registrare e posta contabile"
 topic: accounting.posting
-version: 11
+version: 12
 keywords:
     - registrazione contabile
     - registrare documenti
@@ -22,6 +22,9 @@ keywords:
     - movimento senza documento
     - identificativo del creditore
     - riferimento del mandato
+    - differenza di cambio
+    - utile su cambi
+    - perdita su cambi
 audience:
     - admin
     - geschaeftsfuehrung
@@ -99,9 +102,22 @@ estera vengono convertite al cambio mensile del loro mese (§ 16 c. 6 UStG).
 Gestisca i cambi in «Tassi di cambio» (accanto alle regole di contabilizzazione),
 singolarmente o riga per riga, ad es. dalla pubblicazione del Ministero delle
 Finanze. Senza cambio il documento resta nella posta con un'indicazione. Cambio
-e importo originale figurano nella prova di registrazione. Pagamenti, cassa e
-cespiti in valuta estera continuano a non essere registrati; le differenze di
-cambio al saldo si registrano a mano.
+e importo originale figurano nella prova di registrazione. Cassa, cespiti,
+pagamenti online e movimenti su conti in valuta non vengono registrati in valuta
+estera.
+
+**Differenza di cambio al pagamento.** Se il pagamento arriva nella Sua valuta
+contabile, la proposta mostra tre importi: il denaro in banca, il valore
+registrato del documento compensato e la differenza come utile o perdita su
+cambi. Va sul conto utili su cambi (2660 in SKR03, 4840 in SKR04) o perdite su
+cambi (2150 o 6880); altri conti si impostano nelle regole di contabilizzazione o
+nelle impostazioni DATEV. La differenza non contiene imposta: per l'IVA resta
+determinante il cambio mensile del documento (UStAE 16.4). Il documento deve
+essere registrato prima, altrimenti il pagamento attende con un'indicazione. Se
+annulla l'abbinamento o la banca restituisce il pagamento, viene ripresa anche la
+differenza di cambio. Con l'IVA per cassa anche l'anteprima IVA usa il cambio
+mensile del documento; il mese dell'incasso (§ 16 c. 6 UStG) può essere diverso:
+lo chiarisca con il Suo studio.
 
 **Fatture in entrata per aliquota.** Se una fattura in entrata riporta più
 aliquote – nel riepilogo IVA della fattura elettronica o come righe nella
@@ -206,8 +222,15 @@ bancaria.
   **Originale**, **Aperto** e **Stato** (**Aperto**, **Parzialmente
   compensato**, **Contestato**). **Mostra registrazione** apre la
   registrazione di origine.
+- Per un documento in valuta estera, **Originale** e **Aperto** mostrano anche
+  l'importo nella valuta del documento; è questo importo a decidere se la partita
+  è pagata. Se l'ultimo cambio registrato si scosta più dello **Scostamento del
+  cambio (%)** dell'organizzazione, un avviso indica il valore attuale. Viene
+  registrato solo con il pagamento; WorkDiary non rivaluta le partite a una data
+  di chiusura.
 - **Compensare** registra una detrazione senza pagamento: **Sconto**,
-  **Ritenuta** o **Storno**, con **Importo** e **Nota** facoltativa. L'importo
+  **Ritenuta** o **Storno** – per un documento in valuta estera anche
+  **Differenza di cambio** –, con **Importo** e **Nota** facoltativa. L'importo
   non può superare il residuo aperto. Per sconto e storno WorkDiary registra
   contestualmente una contropartita nel giornale – sul **conto sconti** o sul
   **conto di storno** delle impostazioni DATEV (vuoto = valore predefinito del piano dei conti: 8736 e 2400 in SKR03, 4736 e

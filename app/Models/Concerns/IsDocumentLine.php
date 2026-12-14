@@ -85,7 +85,7 @@ trait IsDocumentLine {
     }
 
     public function unitPrice(): ?Money {
-        return DocumentTotalsCalculator::moneyOrNull($this->lineValue('unit_price'), $this->lineCurrency());
+        return $this->lineMoney('unit_price');
     }
 
     public function discountPercent(): ?Percentage {
@@ -93,7 +93,7 @@ trait IsDocumentLine {
     }
 
     public function discountAmount(): ?Money {
-        return DocumentTotalsCalculator::moneyOrNull($this->lineValue('discount_amount'), $this->lineCurrency());
+        return $this->lineMoney('discount_amount');
     }
 
     public function taxRate(): ?Percentage {
@@ -107,7 +107,7 @@ trait IsDocumentLine {
      * Positionen speichert.
      */
     public function netAmount(): Money {
-        return DocumentTotalsCalculator::moneyOrNull($this->lineValue('net_amount'), $this->lineCurrency())
+        return $this->lineMoney('net_amount')
             ?? $this->calculatedNetAmount();
     }
 
@@ -207,6 +207,18 @@ trait IsDocumentLine {
         $column = static::lineColumn($field);
 
         return $column === null ? null : $this->getAttribute($column);
+    }
+
+    /**
+     * Betrag in der Währung des Belegs. Der Geld-Cast kennt sie nur bei
+     * geladenem Beleg und liest sonst Euro — die Position einer
+     * Fremdwährungsrechnung ließe sich dann nicht summieren.
+     */
+    private function lineMoney(string $field): ?Money {
+        $value = $this->lineValue($field);
+        $currency = $this->lineCurrency();
+
+        return DocumentTotalsCalculator::moneyOrNull($value instanceof Money && $value->getCurrency() !== $currency ? $value->getAmount() : $value, $currency);
     }
 
     /** Belegkopf aus der geladenen Relation; lädt nach, wenn nötig. */

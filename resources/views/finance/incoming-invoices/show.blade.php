@@ -523,6 +523,9 @@
                 @if ($transferTargets !== [])
                     @include('finance.incoming-invoices._transfers')
                 @endif
+                @if ($payments->isNotEmpty())
+                    @include('finance.incoming-invoices._payments')
+                @endif
                 @include('finance.incoming-invoices._retentions', ['incoming' => $incoming])
             @endif
         </div>

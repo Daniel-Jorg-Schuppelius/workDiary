@@ -157,7 +157,8 @@ class LedgerDatevExportService {
 
         foreach ($entries as $entry) {
             $source = $entry->source;
-            $extra = $fields->forSource($source instanceof \Illuminate\Database\Eloquent\Model ? $source : null);
+            $rate = data_get($entry->snapshot, 'exchange_rate.rate');
+            $extra = $fields->forSource($source instanceof \Illuminate\Database\Eloquent\Model ? $source : null, is_string($rate) ? $rate : null);
             $openItem = $dueDates->get((int) $entry->id);
             $dueOn = $openItem instanceof AccountingOpenItem && $openItem->due_date !== null
                 ? new \DateTimeImmutable($openItem->due_date->toDateString())

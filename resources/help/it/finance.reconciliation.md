@@ -1,7 +1,7 @@
 ---
 title: "Riconciliazione dei pagamenti"
 topic: finance.reconciliation
-version: 5
+version: 6
 keywords:
     - riconciliazione bancaria
     - importare estratto conto
@@ -15,6 +15,9 @@ keywords:
     - pagamento parziale
     - riferimento RF
     - quadratura
+    - valuta estera
+    - differenza di cambio
+    - fattura ricevuta pagata
 audience: []
 modules:
     - module.finance
@@ -85,12 +88,23 @@ filtrano gli estratti con tali movimenti.
 - **Catena dei saldi:** saldo iniziale + somma dei movimenti viene
   confrontato con il saldo finale; le differenze vengono segnalate come
   avviso.
-- **Valuta estera:** i movimenti in una valuta diversa vengono soltanto
-  riconosciuti e contrassegnati per un chiarimento manuale. La registrazione
-  diretta su un conto o su un conto transitorio e le proposte di registrazione
-  non li accettano, perché l'importo comparirebbe senza conversione nella valuta
-  contabile. Registri a mano l'importo convertito e metta da parte il movimento
-  con **Accantona**.
+- **Fatture ricevute:** gli addebiti vengono proposti anche per le fatture
+  ricevute approvate, con lo sconto del fornitore finché il termine è aperto. Il
+  pagamento compare poi nella pagina della fattura ricevuta e la proposta di
+  pagamento ne tiene conto.
+- **Documento in valuta estera:** se la fattura è in una valuta diversa dal
+  pagamento, alla conferma conta l'**importo del documento**: l'importo nella
+  valuta della fattura che il pagamento compensa. È precompilato l'importo aperto.
+  Un pagamento che corrisponde all'ultimo cambio registrato compare come proposta
+  e vale come pagamento completo; lo scostamento ammesso si imposta nelle
+  impostazioni dell'organizzazione, in **Riconciliazione bancaria**, come
+  **Scostamento del cambio (%)**. La contabilità registra l'utile o la perdita su
+  cambi insieme al pagamento.
+- **Movimento in valuta estera:** se il movimento bancario stesso è in un'altra
+  valuta (conto in valuta), può essere abbinato a un documento ma non
+  registrato. La registrazione diretta su un conto o su un conto transitorio e le
+  proposte di registrazione non lo accettano, perché l'importo comparirebbe senza
+  conversione nella valuta contabile. Registri a mano l'importo convertito.
 
 ## Protezione dei dati
 

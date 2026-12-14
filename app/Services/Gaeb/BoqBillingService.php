@@ -125,7 +125,7 @@ final class BoqBillingService {
             foreach ($allocations as $allocation) {
                 $invoice = $invoices->get($allocation->allocatable_id);
                 if ($invoice instanceof Invoice) {
-                    $payments[] = ['date' => $allocation->transaction?->booking_date, 'amount' => (float) $allocation->amount, 'source' => $allocation->kind->label(), 'invoice' => $invoice];
+                    $payments[] = ['date' => $allocation->transaction?->booking_date, 'amount' => (float) $allocation->coverage(), 'source' => $allocation->kind->label(), 'invoice' => $invoice];
                 }
             }
             foreach (CashEntry::query()->whereIn('invoice_id', $invoices->keys())->where('direction', CashEntry::DIRECTION_IN)->get() as $entry) {

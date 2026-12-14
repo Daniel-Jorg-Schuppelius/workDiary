@@ -38,6 +38,10 @@ class LedgerOpenItemsSection extends AbstractGdpduSection {
                 ['name' => 'Ursprungsbetrag', 'type' => 'numeric', 'accuracy' => 2],
                 ['name' => 'Offener_Betrag', 'type' => 'numeric', 'accuracy' => 2],
                 ['name' => 'Status', 'type' => 'alpha'],
+                ['name' => 'Belegwaehrung', 'type' => 'alpha'],
+                ['name' => 'Belegbetrag', 'type' => 'numeric', 'accuracy' => 2],
+                ['name' => 'Offener_Belegbetrag', 'type' => 'numeric', 'accuracy' => 2],
+                ['name' => 'Kurs', 'type' => 'numeric', 'accuracy' => 6],
             ],
         ];
     }
@@ -59,6 +63,10 @@ class LedgerOpenItemsSection extends AbstractGdpduSection {
                 $this->num((float) ($item->original_amount?->getAmount() ?? '0.00'), 2),
                 $this->num((float) ($item->open_amount?->getAmount() ?? '0.00'), 2),
                 $this->str($item->status->value),
+                $this->str($item->document_currency?->value),
+                $this->num($item->document_amount?->getAmount(), 2),
+                $this->num($item->document_open_amount?->getAmount(), 2),
+                $this->num($item->exchange_rate?->getValue(), 6),
             ];
         }
     }

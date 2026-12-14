@@ -155,7 +155,8 @@ abstract class AbstractAccountingReportBuilder {
 
     /**
      * Ausgleiche als Zahlungsstrom. Ein Stornobeleg gleicht ohne Geldfluss aus
-     * (MVP-1545) — er und seine Rückbuchung zählen nicht.
+     * (MVP-1545), ein von Hand ausgebuchter Kursrest ebenso (MVP-2018) — sie und
+     * ihre Rückbuchung zählen nicht.
      *
      * @return Collection<int, AccountingOpenItemSettlement>
      */
@@ -163,8 +164,8 @@ abstract class AbstractAccountingReportBuilder {
         return AccountingOpenItemSettlement::query()
             ->where('organization_id', $organization->id)
             ->whereBetween('booked_on', DateRange::days($from, $to))
-            ->where('kind', '!=', SettlementKind::Cancellation->value)
-            ->whereDoesntHave('reversedSettlement', fn ($query) => $query->where('kind', SettlementKind::Cancellation->value))
+            ->whereNotIn('kind', [SettlementKind::Cancellation->value, SettlementKind::ExchangeDifference->value])
+            ->whereDoesntHave('reversedSettlement', fn ($query) => $query->whereIn('kind', [SettlementKind::Cancellation->value, SettlementKind::ExchangeDifference->value]))
             ->with(['openItem.entry.lines.account'])
             ->get();
     }

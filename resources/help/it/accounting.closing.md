@@ -1,7 +1,7 @@
 ---
 title: "Chiusura e analisi"
 topic: accounting.closing
-version: 4
+version: 5
 keywords:
     - chiusura mensile
     - chiusura annuale
@@ -19,6 +19,7 @@ keywords:
     - conto automatico
     - BU 40
     - partita IVA mancante
+    - differenze di cambio
 audience:
     - admin
     - geschaeftsfuehrung
@@ -53,6 +54,12 @@ esportazione non compaiono. Gli amministratori possono sempre esportare.
 **Trasferimento**: il pacchetto di verifica contiene piano dei conti, giornale,
 righe, partite aperte e periodi; il trasferimento DATEV nasce dalle
 registrazioni definitive.
+
+**Differenze di cambio:** Il report in **Report finanziari** mostra per pagamento
+l'importo del documento, il suo cambio, il cambio del pagamento e la differenza di
+cambio, oltre a utili, perdite e saldo per valuta nel periodo scelto. L'esportazione
+contiene anche il valore registrato. Non valuta le partite aperte
+a una data di chiusura; ciò spetta al bilancio annuale.
 
 **Analisi di gestione, budget e liquidità:** Dalle stesse registrazioni
 definitive nascono l'**analisi di gestione** (ricavi, costi e risultato per

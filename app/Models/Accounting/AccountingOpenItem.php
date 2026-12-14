@@ -12,12 +12,12 @@ declare(strict_types=1);
 
 namespace App\Models\Accounting;
 
-use App\Casts\MoneyCast;
+use App\Casts\{DecimalCast, MoneyCast};
 use App\Enums\Finance\{OpenItemDirection, OpenItemStatus};
 use App\Models\Concerns\{Auditable, BelongsToOrganization, HasSqid};
 use App\Support\Tz;
 use CommonToolkit\Enums\CurrencyCode;
-use CommonToolkit\ValueObjects\Money;
+use CommonToolkit\ValueObjects\{Decimal, Money};
 use Illuminate\Database\Eloquent\{Builder, Model};
 use Illuminate\Database\Eloquent\Relations\{BelongsTo, HasMany, MorphTo};
 
@@ -27,7 +27,11 @@ use Illuminate\Database\Eloquent\Relations\{BelongsTo, HasMany, MorphTo};
  *
  * @property OpenItemDirection $direction
  * @property OpenItemStatus $status
- * @property CurrencyCode $currency
+ * @property CurrencyCode $currency Buchwährung des Postens
+ * @property CurrencyCode|null $document_currency Belegwährung, wenn sie abweicht (Feature 187)
+ * @property Money|null $document_amount
+ * @property Money|null $document_open_amount
+ * @property Decimal|null $exchange_rate Belegwährung je Einheit der Buchwährung am Belegdatum
  * @property string|null $source_type nullableMorphs — Belegbezug fehlt bei Posten aus Buchungen von Hand
  * @property int|null $source_id
  * @property \Illuminate\Support\Carbon|null $disputed_at
@@ -55,6 +59,10 @@ class AccountingOpenItem extends Model {
         'currency',
         'original_amount',
         'open_amount',
+        'document_currency',
+        'document_amount',
+        'document_open_amount',
+        'exchange_rate',
         'settled_at',
         'disputed_at',
         'dispute_note',
@@ -67,11 +75,20 @@ class AccountingOpenItem extends Model {
         'currency' => CurrencyCode::class,
         'original_amount' => MoneyCast::class . ':currency,2',
         'open_amount' => MoneyCast::class . ':currency,2',
+        'document_currency' => CurrencyCode::class,
+        'document_amount' => MoneyCast::class . ':document_currency,2',
+        'document_open_amount' => MoneyCast::class . ':document_currency,2',
+        'exchange_rate' => DecimalCast::class . ':6',
         'document_date' => 'date',
         'due_date' => 'date',
         'settled_at' => 'datetime',
         'disputed_at' => 'datetime',
     ];
+
+    /** Fremdwährungsbeleg, dessen Rest in Belegwährung geführt wird (MVP-2017)? */
+    public function isForeignCurrency(): bool {
+        return $this->document_currency !== null && $this->document_amount !== null;
+    }
 
     /** @return BelongsTo<AccountingEntry, $this> */
     public function entry(): BelongsTo {

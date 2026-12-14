@@ -22,6 +22,7 @@ use App\Support\{MorphMap, Tz};
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Die eine Stelle, die den Zahlstatus einer Rechnung aus ihrer Deckung
@@ -142,6 +143,6 @@ final class InvoiceSettlement {
             ->where('allocatable_type', MorphMap::alias(Invoice::class))
             ->where('allocatable_id', $invoice->id)
             ->where('kind', AllocationKind::Skonto->value)
-            ->sum('amount');
+            ->sum(DB::raw(PaymentAllocation::COVERAGE_SQL));
     }
 }

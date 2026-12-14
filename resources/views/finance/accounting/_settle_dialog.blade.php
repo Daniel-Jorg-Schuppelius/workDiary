@@ -18,8 +18,12 @@
     :submit-label="__('Speichern')"
 >
     <p class="text-sm text-base-content/70">
-        {{ __('accounting.open_items.settle_hint', ['open' => $item->open_amount?->format() ?? '—']) }}
+        {{ __('accounting.open_items.settle_hint', ['open' => ($item->open_amount?->format() ?? '—') . ($item->isForeignCurrency() ? ' (' . $item->document_open_amount?->format() . ')' : '')]) }}
     </p>
+
+    @if ($item->isForeignCurrency())
+        <p class="text-xs text-muted">{{ __('accounting.open_items.exchange_settle_hint', ['currency' => $item->currency->value]) }}</p>
+    @endif
 
     <p class="text-xs text-muted">
         @php($discountRates = implode(' / ', array_map(fn (string $rate): string => \CommonToolkit\Helper\Data\NumberHelper::toGermanFormat((float) $rate, 0) . ' %', $discountTaxRates ?? [])))

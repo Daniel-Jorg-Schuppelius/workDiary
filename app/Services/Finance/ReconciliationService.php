@@ -18,7 +18,7 @@ use App\Events\Invoicing\{InvoicePaymentReceived, InvoicePaymentReverted};
 use App\Models\Billing\{CustomerAccountPayment, CustomerBillingAgreement};
 use App\Models\Club\ClubFeeClaim;
 use App\Models\Finance\{BankTransaction, PaymentAllocation, PaymentReconciliationEvent};
-use App\Models\Invoicing\{Invoice, OnlinePayment};
+use App\Models\Invoicing\{IncomingEInvoice, Invoice, OnlinePayment};
 use App\Models\Platform\User;
 use App\Models\Travel\Expense;
 use App\Modules\ModuleRegistry;
@@ -26,8 +26,10 @@ use App\Services\Billing\CustomerAccountStatementService;
 use App\Services\Concerns\ResolvesActorId;
 use App\Services\Finance\Contracts\AllocationTargetHandler;
 use App\Services\Invoicing\Contracts\PaymentStatusProvider;
-use App\Services\Invoicing\InvoiceSettlement;
+use App\Services\Invoicing\{IncomingInvoiceCoverage, InvoiceSettlement};
 use App\Support\MorphMap;
+use CommonToolkit\Enums\CurrencyCode;
+use CommonToolkit\ValueObjects\Decimal;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -43,16 +45,36 @@ use InvalidArgumentException;
 class ReconciliationService implements PaymentStatusProvider {
     use ResolvesActorId;
 
+    /** Zieltypen der Zuordnung, wie Formular und Vorschlag sie nennen (`typ:sqid`). */
+    public const array TARGET_TYPES = [
+        'invoice' => Invoice::class,
+        'expense' => Expense::class,
+        'account' => CustomerBillingAgreement::class,
+        'fee' => ClubFeeClaim::class,
+        'incoming' => IncomingEInvoice::class,
+    ];
+
+    /** Typname eines Ziels für Formular und Vorschlag. */
+    public static function targetType(Model $target): string {
+        return (string) array_search($target::class, self::TARGET_TYPES, true);
+    }
+
     public function __construct(
         private readonly MatchingService $matching,
         private readonly InvoiceSettlement $settlement,
+        private readonly DocumentCurrencyConverter $converter,
+        private readonly IncomingInvoiceCoverage $incoming,
     ) {}
 
     /**
      * Bestätigt eine oder mehrere Zuordnungen für einen Bankumsatz und setzt die
      * Wirkung auf die Ziele.
      *
-     * @param  list<array{type: class-string<Invoice>|class-string<Expense>|class-string<CustomerBillingAgreement>|class-string<ClubFeeClaim>, id: int, amount: float, kind?: AllocationKind, note?: string|null}>  $allocations
+     * `amount` ist der Anteil am Bankumsatz. Lautet der Beleg auf eine andere
+     * Währung, nennt `document_amount` den damit ausgeglichenen Belegbetrag
+     * (Feature 187, MVP-2015); ohne Angabe gilt der Vorschlag zum hinterlegten Kurs.
+     *
+     * @param  list<array{type: class-string<Invoice>|class-string<Expense>|class-string<CustomerBillingAgreement>|class-string<ClubFeeClaim>|class-string<IncomingEInvoice>, id: int, amount: float, document_amount?: float|null, kind?: AllocationKind, note?: string|null}>  $allocations
      */
     public function confirm(BankTransaction $transaction, array $allocations, ?User $actor = null): BankTransaction {
         if ($allocations === []) {
@@ -68,7 +90,8 @@ class ReconciliationService implements PaymentStatusProvider {
             foreach ($allocations as $alloc) {
                 $target = $this->resolveTarget($transaction->organization_id, $alloc['type'], $alloc['id']);
                 $amount = round((float) $alloc['amount'], 2);
-                $kind = $alloc['kind'] ?? $this->deriveKind($target, $amount);
+                $document = $this->documentAmount($transaction, $target, $amount, $alloc['document_amount'] ?? null);
+                $kind = $alloc['kind'] ?? $this->deriveKind($target, $document['document_amount'] ?? $amount, $transaction);
 
                 /** @var PaymentAllocation $allocation */
                 $allocation = PaymentAllocation::query()->create([
@@ -77,6 +100,9 @@ class ReconciliationService implements PaymentStatusProvider {
                     'allocatable_type' => $target->getMorphClass(),
                     'allocatable_id' => $target->id,
                     'amount' => (string) $amount,
+                    'document_amount' => isset($document['document_amount']) ? (string) $document['document_amount'] : null,
+                    'document_currency' => $document['document_currency'] ?? null,
+                    'exchange_rate' => $document['exchange_rate'] ?? null,
                     'kind' => $kind,
                     'note' => $alloc['note'] ?? null,
                     'confirmed_by_user_id' => $actorId,
@@ -91,7 +117,11 @@ class ReconciliationService implements PaymentStatusProvider {
                     'target_id' => $target->id,
                     'amount' => (string) $amount,
                     'kind' => $kind->value,
-                ];
+                ] + ($document === [] ? [] : [
+                    'document_amount' => (string) $document['document_amount'],
+                    'document_currency' => $document['document_currency']->value,
+                    'exchange_rate' => $document['exchange_rate'],
+                ]);
             }
 
             $transaction->match_status = MatchStatus::Matched;
@@ -121,6 +151,8 @@ class ReconciliationService implements PaymentStatusProvider {
                 $this->revertInvoice($target);
             } elseif ($target instanceof Expense) {
                 $this->revertExpense($target, $allocation);
+            } elseif ($target instanceof IncomingEInvoice) {
+                $this->revertIncomingInvoice($target);
             } elseif ($target instanceof CustomerBillingAgreement) {
                 $this->revertAccount($allocation);
             } elseif ($target !== null && ($handler = $this->handlerFor($target)) !== null) {
@@ -209,7 +241,7 @@ class ReconciliationService implements PaymentStatusProvider {
 
         return DB::transaction(function () use ($returnTransaction, $original, $reason, $actorId): BankTransaction {
             $target = $original->allocatable;
-            if (! $target instanceof Invoice && ! $target instanceof Expense && ! $target instanceof CustomerBillingAgreement && ($target === null || $this->handlerFor($target) === null)) {
+            if (! $target instanceof Invoice && ! $target instanceof Expense && ! $target instanceof IncomingEInvoice && ! $target instanceof CustomerBillingAgreement && ($target === null || $this->handlerFor($target) === null)) {
                 throw new BankImportException('targetNotFound', (string) __('bank.reconcile.error.target_not_found'), [
                     'allocation_id' => $original->id,
                 ]);
@@ -222,6 +254,9 @@ class ReconciliationService implements PaymentStatusProvider {
                 'allocatable_type' => $original->allocatable_type,
                 'allocatable_id' => $original->allocatable_id,
                 'amount' => (string) round(-abs((float) $original->amount), 2),
+                'document_amount' => $original->document_amount !== null ? (string) round(-abs((float) $original->document_amount), 2) : null,
+                'document_currency' => $original->document_currency,
+                'exchange_rate' => $original->exchange_rate,
                 'kind' => AllocationKind::Chargeback,
                 // Maschinenlesbarer Bezug auf die kompensierte Zuordnung +
                 // dokumentierter Grund (GoBD-Nachvollziehbarkeit).
@@ -234,12 +269,14 @@ class ReconciliationService implements PaymentStatusProvider {
                 $this->revertInvoice($target);
             } elseif ($target instanceof Expense) {
                 $this->revertExpense($target, $original);
+            } elseif ($target instanceof IncomingEInvoice) {
+                $this->revertIncomingInvoice($target);
             } elseif ($target instanceof CustomerBillingAgreement) {
                 // GoBD-Symmetrie: Original-Zahlung bleibt, der Rückläufer wird
                 // als NEGATIVE Konto-Zahlung gebucht (Saldo öffnet sich wieder).
                 app(CustomerAccountStatementService::class)->bookPayment($target, [
                     'paid_on' => $returnTransaction->booking_date,
-                    'amount' => round(-abs((float) $original->amount), 2),
+                    'amount' => round(-abs((float) $original->coverage()), 2),
                     'source' => AccountPaymentSource::Bank,
                     'bank_transaction_id' => $returnTransaction->id,
                     'payment_allocation_id' => $compensation->id,
@@ -315,11 +352,13 @@ class ReconciliationService implements PaymentStatusProvider {
 
     private function applyEffect(Model $target, BankTransaction $transaction, ?int $actorId = null, ?PaymentAllocation $allocation = null): void {
         if ($target instanceof Invoice) {
-            $this->applyInvoiceEffect($target, $transaction, $actorId);
+            $this->applyInvoiceEffect($target, $transaction, $actorId, $allocation);
         } elseif ($target instanceof CustomerBillingAgreement) {
             $this->applyAccountEffect($target, $transaction, $allocation);
         } elseif ($target instanceof Expense) {
             $this->applyExpenseEffect($target, $transaction);
+        } elseif ($target instanceof IncomingEInvoice) {
+            $this->applyIncomingInvoiceEffect($target, $transaction, $actorId, $allocation);
         } elseif ($allocation !== null && ($handler = $this->handlerFor($target)) !== null) {
             // Modulziel (Feature 159, MVP-851: Beitragsforderung): Zahlung buchen oder eine bereits gebuchte wiedererkennen.
             $handler->book($target, $transaction, $allocation);
@@ -348,7 +387,7 @@ class ReconciliationService implements PaymentStatusProvider {
     private function applyAccountEffect(CustomerBillingAgreement $agreement, BankTransaction $transaction, ?PaymentAllocation $allocation): void {
         app(CustomerAccountStatementService::class)->bookPayment($agreement, [
             'paid_on' => $transaction->booking_date,
-            'amount' => $allocation !== null ? (float) $allocation->amount : 0.0,
+            'amount' => $allocation !== null ? (float) $allocation->coverage() : 0.0,
             'source' => AccountPaymentSource::Bank,
             'bank_transaction_id' => $transaction->id,
             'payment_allocation_id' => $allocation?->id,
@@ -360,7 +399,7 @@ class ReconciliationService implements PaymentStatusProvider {
      * Rechnungsbetrag (abzüglich Skonto-Toleranz) deckt — dann status=paid und
      * paid_on=Buchungsdatum. Teilzahlung lässt den Status offen.
      */
-    private function applyInvoiceEffect(Invoice $invoice, BankTransaction $transaction, ?int $actorId = null): void {
+    private function applyInvoiceEffect(Invoice $invoice, BankTransaction $transaction, ?int $actorId = null, ?PaymentAllocation $payment = null): void {
         // MVP-416: beleggenaue Skonto-Kondition (Frist gegen Buchungsdatum) statt Pauschale.
         $minWithSkonto = $this->matching->minAcceptableFor($invoice, $transaction->booking_date);
         // Statuswechsel nur über die gemeinsame Stelle: Zahlungen aller Quellen, nie an Entwurf oder Storno.
@@ -373,26 +412,75 @@ class ReconciliationService implements PaymentStatusProvider {
             // Basis ist der fällige Betrag: ein offener Einbehalt ist kein Skonto.
             $skonto = $this->settlement->shortfall($invoice);
             if ($skonto > $this->matching->centTolerance()) {
-                PaymentAllocation::query()->create([
-                    'organization_id' => $invoice->organization_id,
-                    'bank_transaction_id' => $transaction->id,
-                    'allocatable_type' => MorphMap::alias(Invoice::class),
-                    'allocatable_id' => $invoice->id,
-                    'amount' => (string) $skonto,
-                    'kind' => AllocationKind::Skonto,
-                    'note' => (string) __('Skonto (Erlösschmälerung, automatisch bei Bezahlt-Setzung)'),
-                    'confirmed_by_user_id' => $actorId,
-                    'confirmed_at' => now(),
-                ]);
-                $this->recordEvent($transaction, 'skonto_accepted', $actorId, [
-                    'invoice_id' => $invoice->id,
-                    'amount' => (string) $skonto,
-                ]);
+                $this->acceptDiscount($invoice, $transaction, $skonto, $actorId, $payment, (string) __('Skonto (Erlösschmälerung, automatisch bei Bezahlt-Setzung)'));
             }
         }
         if ($result->settleable) {
             InvoicePaymentReceived::dispatch($invoice);
         }
+    }
+
+    /**
+     * Skonto als eigener Zuordnungssatz: mindert den Beleg, ohne dass Geld
+     * fließt. In Fremdwährung gilt für den Bankbetrag der Kurs der Zahlung,
+     * mit der das Skonto in Anspruch genommen wurde.
+     */
+    private function acceptDiscount(Invoice|IncomingEInvoice $target, BankTransaction $transaction, float $discount, ?int $actorId, ?PaymentAllocation $payment, string $note): void {
+        $foreign = $payment?->isForeignCurrency() === true;
+        $amount = $foreign && (float) $payment->document_amount !== 0.0
+            ? round($discount * (float) $payment->amount / (float) $payment->document_amount, 2)
+            : $discount;
+
+        PaymentAllocation::query()->create([
+            'organization_id' => $transaction->organization_id,
+            'bank_transaction_id' => $transaction->id,
+            'allocatable_type' => $target->getMorphClass(),
+            'allocatable_id' => $target->id,
+            'amount' => (string) $amount,
+            'document_amount' => $foreign ? (string) $discount : null,
+            'document_currency' => $foreign ? $payment->document_currency : null,
+            'exchange_rate' => $foreign ? $payment->exchange_rate : null,
+            'kind' => AllocationKind::Skonto,
+            'note' => $note,
+            'confirmed_by_user_id' => $actorId,
+            'confirmed_at' => now(),
+        ]);
+        $this->recordEvent($transaction, 'skonto_accepted', $actorId, [
+            ($target instanceof Invoice ? 'invoice_id' : 'incoming_einvoice_id') => $target->id,
+            'amount' => (string) $discount,
+        ]);
+    }
+
+    /**
+     * Eingangsrechnung (MVP-2016): Der Beleg bekommt keinen Zahlstatus — die
+     * Zuordnung selbst ist der Nachweis. Fehlt zum vollen Betrag höchstens das
+     * Skonto des Lieferanten, wird es als eigener Satz festgehalten.
+     */
+    private function applyIncomingInvoiceEffect(IncomingEInvoice $invoice, BankTransaction $transaction, ?int $actorId, ?PaymentAllocation $payment): void {
+        if ($payment?->kind === AllocationKind::Skonto) {
+            return;
+        }
+        $open = $this->incoming->open($invoice)->toFloat();
+        $discount = $this->incoming->discountOn($invoice, $transaction->booking_date)->toFloat();
+        if ($open > $this->matching->centTolerance() && $open <= $discount + $this->matching->centTolerance()) {
+            $this->acceptDiscount($invoice, $transaction, $open, $actorId, $payment, (string) __('bank.incoming.discount_note'));
+        }
+    }
+
+    /** Fällt eine Zahlung weg, hat auch das daraus anerkannte Skonto keinen Grund mehr. */
+    private function revertIncomingInvoice(IncomingEInvoice $invoice): void {
+        if ($this->incoming->open($invoice)->toFloat() > $this->matching->centTolerance()) {
+            $this->dropDiscounts($invoice);
+        }
+    }
+
+    private function dropDiscounts(Invoice|IncomingEInvoice $target): void {
+        PaymentAllocation::query()
+            ->where('allocatable_type', $target->getMorphClass())
+            ->where('allocatable_id', $target->id)
+            ->where('kind', AllocationKind::Skonto)
+            ->get()
+            ->each(static fn (PaymentAllocation $skonto) => $skonto->delete());
     }
 
     private function applyExpenseEffect(Expense $expense, BankTransaction $transaction): void {
@@ -416,12 +504,7 @@ class ReconciliationService implements PaymentStatusProvider {
 
         // Vollaudit 2026-07 (N12): der automatische Skonto-Satz existiert nur
         // wegen der Deckung — fällt sie, wird er mit zurückgenommen (SoftDelete).
-        PaymentAllocation::query()
-            ->where('allocatable_type', MorphMap::alias(Invoice::class))
-            ->where('allocatable_id', $invoice->id)
-            ->where('kind', AllocationKind::Skonto)
-            ->get()
-            ->each(static fn(PaymentAllocation $skonto) => $skonto->delete());
+        $this->dropDiscounts($invoice);
 
         InvoicePaymentReverted::dispatch($invoice);
     }
@@ -487,7 +570,8 @@ class ReconciliationService implements PaymentStatusProvider {
             // Vollaudit 2026-07 (N12): Skonto-Sätze sind Erlösschmälerung,
             // keine Zahlungsdeckung — sonst würde der Auto-Satz die Deckung verfälschen.
             ->where('kind', '!=', AllocationKind::Skonto->value)
-            ->sum('amount');
+            // Gedeckt wird der Beleg in seiner Währung (MVP-2015).
+            ->sum(DB::raw(PaymentAllocation::COVERAGE_SQL));
 
         // MVP-707: Altrechnungen tragen den im Vorsystem bezahlten Betrag
         // unveränderlich im Beleg (Eröffnungs-OP = Rest). Ohne Geldfluss-Satz
@@ -505,7 +589,39 @@ class ReconciliationService implements PaymentStatusProvider {
         return round($allocated, 2);
     }
 
-    private function deriveKind(Invoice|Expense|CustomerBillingAgreement|ClubFeeClaim $target, float $amount): AllocationKind {
+    /**
+     * Belegbetrag, Belegwährung und Kurs einer Zahlung in anderer Währung; leer bei gleicher Währung.
+     *
+     * @return array{}|array{document_amount: float, document_currency: CurrencyCode, exchange_rate: string}
+     *
+     * @throws BankImportException ohne Belegbetrag, wenn auch kein Kurs hinterlegt ist
+     */
+    private function documentAmount(BankTransaction $transaction, Invoice|Expense|CustomerBillingAgreement|ClubFeeClaim|IncomingEInvoice $target, float $amount, ?float $documentAmount): array {
+        $currency = $target->currency ?? CurrencyCode::Euro;
+        if ($currency === $transaction->currency) {
+            return [];
+        }
+        $organization = $transaction->organization;
+        $documentAmount ??= $organization !== null
+            ? $this->converter->toDocument($organization, $amount, $transaction->currency, $currency, $transaction->booking_date)
+            : null;
+        if ($documentAmount === null || round($documentAmount, 2) <= 0.0 || $amount <= 0.0) {
+            throw new BankImportException('documentAmountMissing', (string) __('bank.reconcile.error.document_amount_missing', [
+                'currency' => $transaction->currency->value,
+                'document' => $currency->value,
+            ]), ['target_type' => $target->getMorphClass(), 'target_id' => $target->id]);
+        }
+        $documentAmount = round($documentAmount, 2);
+
+        return [
+            'document_amount' => $documentAmount,
+            'document_currency' => $currency,
+            'exchange_rate' => Decimal::of((string) $documentAmount, 2)->dividedBy(Decimal::of((string) $amount, 2), 6)->getValue(),
+        ];
+    }
+
+    /** @param  float  $amount  in Belegwährung */
+    private function deriveKind(Invoice|Expense|CustomerBillingAgreement|ClubFeeClaim|IncomingEInvoice $target, float $amount, BankTransaction $transaction): AllocationKind {
         if ($target instanceof Expense) {
             return AllocationKind::Reimbursement;
         }
@@ -514,6 +630,11 @@ class ReconciliationService implements PaymentStatusProvider {
         }
         if ($target instanceof ClubFeeClaim) {
             return $this->matching->kindForInvoice($amount, $target->openAmount()->toFloat());
+        }
+        if ($target instanceof IncomingEInvoice) {
+            $open = $this->incoming->open($target)->toFloat();
+
+            return $this->matching->kindForInvoice($amount, $open, $open - $this->incoming->discountOn($target, $transaction->booking_date)->toFloat());
         }
 
         return $this->matching->kindForInvoice($amount, $target->total?->toFloat() ?? 0.0);
@@ -527,19 +648,23 @@ class ReconciliationService implements PaymentStatusProvider {
         return $transaction->end_to_end_id ?? ('TX-' . $transaction->id);
     }
 
-    private function resolveTarget(?int $organizationId, string $type, int $id): Invoice|Expense|CustomerBillingAgreement|ClubFeeClaim {
+    private function resolveTarget(?int $organizationId, string $type, int $id): Invoice|Expense|CustomerBillingAgreement|ClubFeeClaim|IncomingEInvoice {
         $class = MorphMap::classFor($type);
         if ($class === null) {
             throw new InvalidArgumentException("Unbekannter Zieltyp {$type}.");
         }
-        /** @var Invoice|Expense|CustomerBillingAgreement|ClubFeeClaim|null $target */
+        /** @var Invoice|Expense|CustomerBillingAgreement|ClubFeeClaim|IncomingEInvoice|null $target */
         $target = $class::query()->where('organization_id', $organizationId)->find($id);
 
         if ($target instanceof CustomerBillingAgreement && ! $target->active) {
             $target = null; // inaktives Kundenkonto nie bebuchen
         }
+        // Nur eine freigegebene Eingangsrechnung ist eine Verbindlichkeit (MVP-2016).
+        if ($target instanceof IncomingEInvoice && ! $this->incoming->isAssignable($target)) {
+            $target = null;
+        }
 
-        if (! $target instanceof Invoice && ! $target instanceof Expense && ! $target instanceof CustomerBillingAgreement && ! $target instanceof ClubFeeClaim) {
+        if (! $target instanceof Invoice && ! $target instanceof Expense && ! $target instanceof CustomerBillingAgreement && ! $target instanceof ClubFeeClaim && ! $target instanceof IncomingEInvoice) {
             throw new BankImportException('targetNotFound', (string) __('bank.reconcile.error.target_not_found'), [
                 'type' => $type,
                 'id' => $id,

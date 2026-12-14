@@ -11,6 +11,7 @@
 namespace App\Models\Finance;
 
 use App\Models\Concerns\HasSqid;
+use CommonToolkit\Enums\CurrencyCode;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\{BelongsTo, MorphTo};
@@ -57,6 +58,9 @@ class DatevBookingSource extends Model {
         'revenue_account',
         'soll_haben',
         'amount',
+        'document_amount',
+        'document_currency',
+        'exchange_rate',
         'tax_key',
         'document_ref',
         'is_reversal',
@@ -65,6 +69,9 @@ class DatevBookingSource extends Model {
     /** @var array<string, string> */
     protected $casts = [
         'amount' => 'decimal:2',
+        'document_amount' => 'decimal:2',
+        'document_currency' => CurrencyCode::class,
+        'exchange_rate' => 'decimal:6',
         'is_reversal' => 'boolean',
         'created_at' => 'datetime',
         'updated_at' => 'datetime',

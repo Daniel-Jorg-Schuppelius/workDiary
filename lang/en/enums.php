@@ -1445,6 +1445,7 @@ return [
             'overpayment' => 'Overpayment',
             'reversal' => 'Reversal',
             'cancellation' => 'Cancellation document',
+            'exchange_difference' => 'Exchange difference',
         ],
         // Quellenadapter und Buchungsregeln (Feature 125, MVP-673).
         'ebics-connection-status' => [
@@ -1504,6 +1505,8 @@ return [
             'payment_transit' => 'Cash in transit (payment provider)',
             'payment_fees' => 'Bank and payment charges',
             'advance_received' => 'Advance payments received',
+            'exchange_gain' => 'Exchange gain',
+            'exchange_loss' => 'Exchange loss',
         ],
         // Buchungskern (Feature 125, MVP-672).
         'balance-side' => [

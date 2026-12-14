@@ -1,7 +1,7 @@
 ---
 title: "Closing and reports"
 topic: accounting.closing
-version: 4
+version: 5
 keywords:
     - month-end close
     - year-end closing
@@ -19,6 +19,7 @@ keywords:
     - automatic account
     - BU 40
     - missing VAT ID
+    - exchange differences
 audience:
     - admin
     - geschaeftsfuehrung
@@ -53,6 +54,12 @@ Administrators can always export.
 **Handover**: the GoBD audit package contains chart of accounts, journal, entry
 lines, open items and periods; the DATEV handover is generated from posted
 entries, not derived from the documents again.
+
+**Exchange differences:** The report under **Financial reports** shows per payment
+the document amount, the document rate, the payment rate and the exchange
+difference, plus gains, losses and the net per currency for the selected period.
+The export also contains the posted value. It does not value
+open items at a reporting date; that remains part of the annual accounts.
 
 **Management report, budget and liquidity:** The same posted entries feed the
 **management report** (revenue, cost and result by group), the **budget

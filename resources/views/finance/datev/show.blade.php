@@ -176,7 +176,15 @@
                             —
                         @endif
                     </td>
-                    <td class="text-right">{{ \CommonToolkit\Helper\Data\NumberHelper::toGermanFormat((float) $source->amount, 2, withThousandsSeparator: true) }}</td>
+                    <td class="text-right">
+                        {{ \CommonToolkit\Helper\Data\NumberHelper::toGermanFormat((float) $source->amount, 2, withThousandsSeparator: true) }}
+                        @if ($source->document_currency !== null && $source->document_amount !== null)
+                            <div class="text-xs text-muted tabular-nums">{{ __('finance.datev.foreign_amount', [
+                                'amount' => \CommonToolkit\Helper\Data\NumberHelper::toGermanFormat((float) $source->document_amount, 2, withThousandsSeparator: true) . ' ' . $source->document_currency->value,
+                                'rate' => \CommonToolkit\Helper\Data\NumberHelper::toGermanFormat((float) $source->exchange_rate, 4),
+                            ]) }}</div>
+                        @endif
+                    </td>
                 </tr>
             @empty
                 <x-table.empty :colspan="$canReshape ? 8 : 7" :title="__('finance.datev.empty_sources')" compact />

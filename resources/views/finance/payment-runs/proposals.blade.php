@@ -59,8 +59,8 @@
                         <td>{{ $invoice->invoice_number ?? '—' }}</td>
                         <td class="whitespace-nowrap">{{ optional($invoice->due_date)->fdate() ?? '—' }}</td>
                         <td class="whitespace-nowrap">{{ $proposal['execute_on']->format('d.m.Y') }}</td>
-                        <td class="text-right tabular-nums">{{ \CommonToolkit\Helper\Data\NumberHelper::toGermanFormat($proposal['gross'], 2, withThousandsSeparator: true) }}</td>
-                        <td class="text-right tabular-nums font-medium">{{ \CommonToolkit\Helper\Data\NumberHelper::toGermanFormat($proposal['amount'], 2, withThousandsSeparator: true) }}</td>
+                        <td class="text-right tabular-nums">{{ \CommonToolkit\Helper\Data\NumberHelper::toGermanFormat($proposal['gross'], 2, withThousandsSeparator: true) }}{{ $proposal['blocked'] === 'foreign_currency' ? ' ' . $invoice->currency?->value : '' }}</td>
+                        <td class="text-right tabular-nums font-medium">{{ \CommonToolkit\Helper\Data\NumberHelper::toGermanFormat($proposal['amount'], 2, withThousandsSeparator: true) }}{{ $proposal['blocked'] === 'foreign_currency' ? ' ' . $invoice->currency?->value : '' }}</td>
                         <td class="text-xs">
                             @if ($proposal['blocked'] !== null)
                                 <x-status-badge tone="error" outline>{{ __('sepa.blocked.' . $proposal['blocked']) }}</x-status-badge>
@@ -73,6 +73,9 @@
                                 @endif
                             @elseif ($proposal['uses_discount'])
                                 <x-status-badge tone="success" outline>{{ __('sepa.discount_used', ['percent' => \CommonToolkit\Helper\Data\NumberHelper::toGermanFormat((float) $proposal['discount_percent'], 2)]) }}</x-status-badge>
+                            @endif
+                            @if ($proposal['paid'] > 0)
+                                <x-status-badge tone="info" outline>{{ __('sepa.partial_payment.paid', ['amount' => \CommonToolkit\Helper\Data\NumberHelper::toGermanFormat($proposal['paid'], 2, withThousandsSeparator: true)]) }}</x-status-badge>
                             @endif
                             @if ($proposal['retained'] > 0)
                                 <x-status-badge tone="warning" outline>{{ __('sepa.retention.retained', ['amount' => \CommonToolkit\Helper\Data\NumberHelper::toGermanFormat($proposal['retained'], 2, withThousandsSeparator: true)]) }}</x-status-badge>

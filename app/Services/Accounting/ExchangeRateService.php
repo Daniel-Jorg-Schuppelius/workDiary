@@ -37,6 +37,19 @@ class ExchangeRateService {
             ->first();
     }
 
+    /**
+     * Jüngster hinterlegter Kurs bis zu diesem Monat — zum Erkennen und
+     * Vergleichen, nie zum Buchen: Der BMF-Kurs erscheint erst nach Monatsende.
+     */
+    public function latestFor(Organization $organization, CurrencyCode $currency, CarbonInterface $on): ?AccountingExchangeRate {
+        return AccountingExchangeRate::query()->withoutGlobalScopes()
+            ->where('organization_id', $organization->id)
+            ->where('currency', $currency->value)
+            ->where('period', '<', DateRange::dayAfter(CarbonImmutable::instance($on)->startOfMonth()))
+            ->orderByDesc('period')
+            ->first();
+    }
+
     /** Legt den Kurs eines Monats an oder ersetzt ihn. */
     public function save(Organization $organization, User $actor, CurrencyCode $currency, CarbonInterface $month, Decimal $rate, ?string $source): AccountingExchangeRate {
         if (! $rate->isPositive()) {

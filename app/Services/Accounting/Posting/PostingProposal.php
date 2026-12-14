@@ -33,6 +33,7 @@ final class PostingProposal {
      * @param  list<string>  $blockers
      * @param  array<string, mixed>  $extra  Zusatzangaben für den Snapshot (z. B. der
      *                                       auszugleichende Beleg bei einer Zahlung)
+     * @param  bool  $followsOpenItem  Beträge hängen am Stand des offenen Postens (Fremdwährung, MVP-2018)
      */
     public function __construct(
         public readonly PostingSourceKind $kind,
@@ -47,6 +48,7 @@ final class PostingProposal {
         public readonly ?string $ruleVersion = null,
         public readonly ?string $title = null,
         public readonly array $extra = [],
+        public readonly bool $followsOpenItem = false,
     ) {}
 
     /** Nur mit Zeilen und ohne Blocker darf gebucht werden. */

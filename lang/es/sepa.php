@@ -94,6 +94,8 @@ return [
         'girocode_differs' => 'IBAN del GiroCode sin verificar — se requiere confirmación',
         'bundle_unresolved' => 'PDF agrupado aún no dividido',
         'disputed' => 'Partida abierta en disputa',
+        'already_paid' => 'Ya pagada',
+        'foreign_currency' => 'Moneda extranjera: transferir a mano',
     ],
 
     'error' => [
@@ -190,5 +192,9 @@ return [
             'due' => 'Liberación de la retención el :date.',
             'overdue' => 'La liberación de la retención vencía el :date.',
         ],
+    ],
+    'partial_payment' => [
+        'deduction' => 'Pago parcial',
+        'paid' => ':amount € pagados',
     ],
 ];

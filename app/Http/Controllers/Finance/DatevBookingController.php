@@ -15,7 +15,7 @@ use App\Enums\User\Permission;
 use App\Http\Controllers\Concerns\ResolvesCurrentOrganization;
 use App\Http\Controllers\Controller;
 use App\Models\Accounting\AccountingAccount;
-use App\Models\Finance\DatevBookingBatch;
+use App\Models\Finance\{DatevBookingBatch, PaymentAllocation};
 use App\Models\Platform\Organization;
 use App\Models\Travel\ExpenseCategory;
 use App\Services\Billing\FinancialFormatsSupport;
@@ -23,7 +23,7 @@ use App\Services\Finance\Datev\DatevBookingConfig;
 use App\Services\Finance\Datev\TaxCheck\DatevTaxCheckService;
 use App\Services\Finance\{DatevBatchReportPdfRenderer, DatevBookingException, DatevBookingService};
 use App\Settings\SettingsTree;
-use App\Support\{Sqid, Tz};
+use App\Support\{MorphMap, Sqid, Tz};
 use Illuminate\Http\{RedirectResponse, Request, Response};
 use Illuminate\Support\Facades\{Gate, Storage};
 use Illuminate\Validation\{Rule, ValidationException};
@@ -106,6 +106,7 @@ class DatevBookingController extends Controller {
             'to' => ['required', 'date', 'after_or_equal:from'],
             'include_expenses' => ['nullable', 'boolean'],
             'include_reversals' => ['nullable', 'boolean'],
+            'include_exchange_differences' => ['nullable', 'boolean'],
         ]);
 
         $org = $this->currentOrganizationOrUserOrganization();
@@ -120,6 +121,7 @@ class DatevBookingController extends Controller {
             $period,
             $request->boolean('include_expenses'),
             $request->boolean('include_reversals'),
+            $request->boolean('include_exchange_differences'),
         );
 
         try {
@@ -340,6 +342,8 @@ class DatevBookingController extends Controller {
             'datev.write_off_account' => ['nullable', 'string', 'max:12'],
             'datev.received_discount_account' => ['nullable', 'string', 'max:12'],
             'datev.payable_write_off_account' => ['nullable', 'string', 'max:12'],
+            'datev.exchange_gain_account' => ['nullable', 'string', 'max:12'],
+            'datev.exchange_loss_account' => ['nullable', 'string', 'max:12'],
             'datev.debtor_base' => ['nullable', 'integer', 'min:1', 'max:99999999'],
             'datev.tax_keys' => ['nullable', 'array'],
             'datev.tax_keys.*' => ['nullable', 'string', 'max:4'],
@@ -376,7 +380,7 @@ class DatevBookingController extends Controller {
         // Mit lokalem Kontenplan muss ein eingetragenes Gegenkonto dort existieren —
         // sonst scheitert der Ausgleich erst am offenen Posten (MVP-1555).
         if (AccountingAccount::query()->where('organization_id', $org->id)->exists()) {
-            foreach (['discount_account', 'write_off_account', 'received_discount_account', 'payable_write_off_account'] as $key) {
+            foreach (['discount_account', 'write_off_account', 'received_discount_account', 'payable_write_off_account', 'exchange_gain_account', 'exchange_loss_account'] as $key) {
                 $number = trim((string) ($data['datev'][$key] ?? ''));
                 if ($number !== '' && AccountingAccount::query()->where('organization_id', $org->id)->where('number', $number)->doesntExist()) {
                     throw ValidationException::withMessages([
@@ -462,7 +466,8 @@ class DatevBookingController extends Controller {
             $amount = (float) $source->amount;
             $total += $source->soll_haben === 'H' ? -$amount : $amount;
 
-            if ($source->tax_key === null || $source->tax_key === '') {
+            // Eine Kursdifferenz hat keinen Steuerbezug; der fehlende Schlüssel ist Absicht.
+            if (($source->tax_key === null || $source->tax_key === '') && ! MorphMap::is($source->source_type, PaymentAllocation::class)) {
                 $warnings[] = (string) __('finance.datev.preflight.unknown_tax_key', [
                     'ref' => (string) $source->document_ref,
                     'rate' => '—',

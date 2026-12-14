@@ -41,6 +41,9 @@ class BookingBatchItemsSection extends AbstractGdpduSection {
                 ['name' => 'Betrag', 'type' => 'numeric', 'accuracy' => 2],
                 ['name' => 'BU_Schluessel', 'type' => 'alpha'],
                 ['name' => 'Generalumkehr', 'type' => 'alpha'],
+                ['name' => 'Belegbetrag', 'type' => 'numeric', 'accuracy' => 2],
+                ['name' => 'Belegwaehrung', 'type' => 'alpha'],
+                ['name' => 'Kurs', 'type' => 'numeric', 'accuracy' => 6],
             ],
         ];
     }
@@ -64,6 +67,9 @@ class BookingBatchItemsSection extends AbstractGdpduSection {
                 $this->num($source->amount, 2),
                 $this->str($source->tax_key),
                 $source->is_reversal ? 'Ja' : 'Nein',
+                $this->num($source->document_amount, 2),
+                $this->str($source->document_currency?->value),
+                $this->num($source->exchange_rate, 6),
             ];
         }
     }

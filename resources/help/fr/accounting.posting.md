@@ -1,7 +1,7 @@
 ---
 title: "Comptabiliser et boîte de saisie"
 topic: accounting.posting
-version: 11
+version: 12
 keywords:
     - passer une écriture
     - écriture comptable
@@ -22,6 +22,9 @@ keywords:
     - opération sans pièce
     - identifiant créancier
     - référence de mandat
+    - différence de change
+    - gain de change
+    - perte de change
 audience:
     - admin
     - geschaeftsfuehrung
@@ -103,9 +106,21 @@ de frais en devise sont converties au taux mensuel de leur mois
 comptabilisation), un par un ou ligne par ligne, par exemple à partir de la
 publication du ministère des Finances. Sans taux, la pièce reste dans la boîte
 de saisie avec une indication. Le taux et le montant d'origine figurent dans la
-preuve de comptabilisation. Les paiements, la caisse et les immobilisations en
-devise ne sont toujours pas comptabilisés ; les écarts de change au règlement
-se passent à la main.
+preuve de comptabilisation. La caisse, les immobilisations, les paiements en
+ligne et les mouvements de comptes en devise ne sont pas comptabilisés en devise.
+
+**Différence de change au paiement.** Si le paiement arrive dans votre devise
+comptable, sa proposition indique trois montants : l'argent en banque, la valeur
+comptabilisée de la pièce soldée et l'écart en gain ou perte de change. Il va sur
+le compte des gains de change (2660 en SKR03, 4840 en SKR04) ou des pertes de
+change (2150 ou 6880) ; d'autres comptes se fixent dans les règles de
+comptabilisation ou les paramètres DATEV. L'écart ne contient pas de taxe : pour
+la TVA, le taux mensuel de la pièce reste déterminant (UStAE 16.4). La pièce doit
+être comptabilisée d'abord, sinon le paiement attend avec une indication. Si vous
+annulez l'affectation ou si le paiement est rejeté par la banque, la différence
+de change est reprise elle aussi. En cas de TVA sur les encaissements, l'aperçu
+de TVA utilise également le taux mensuel de la pièce ; le mois d'encaissement
+(§ 16 al. 6 UStG) peut différer – à clarifier avec votre cabinet.
 
 **Factures entrantes par taux.** Si une facture entrante comporte plusieurs
 taux – dans la ventilation de la facture électronique ou en lignes dans la
@@ -210,8 +225,15 @@ lorsqu'une écriture est comptabilisée sur un compte portant la caractéristiqu
   pièce**, **Échéance** (avec la mention « en retard de … jours »),
   **Origine**, **Ouvert** et **Statut** (**Ouvert**, **Partiellement soldé**,
   **Litigieux**). **Voir l'écriture** ouvre l'écriture sous-jacente.
+- Pour une pièce en devise, **Origine** et **Ouvert** affichent aussi le montant
+  dans la devise de la pièce ; c'est lui qui décide si le poste est payé. Si le
+  dernier taux enregistré s'écarte de plus que l'**Écart de taux (%)** de
+  l'organisation, une indication donne la valeur actuelle. Elle n'est
+  comptabilisée qu'avec le paiement ; WorkDiary ne réévalue pas les postes à la
+  date de clôture.
 - **Solder** saisit une déduction sans paiement : **Escompte**, **Retenue** ou
-  **Passage en perte**, avec **Montant** et **Note** facultative. Le montant
+  **Passage en perte** – pour une pièce en devise aussi **Différence de
+  change** –, avec **Montant** et **Note** facultative. Le montant
   ne doit pas dépasser le reste ouvert. Pour l'escompte et le passage en
   perte, WorkDiary comptabilise en même temps une contre-écriture au journal –
   sur le **compte d'escompte** ou le **compte de passage en perte** des

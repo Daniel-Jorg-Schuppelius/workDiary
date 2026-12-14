@@ -12,19 +12,22 @@ namespace App\Services\Finance;
 
 use App\Enums\Finance\{DatevBatchStatus, DatevTransmissionStatus};
 use App\Enums\Invoicing\InvoiceStatus;
-use App\Models\Finance\{DatevBookingBatch, DatevBookingEvent, DatevBookingSource};
+use App\Models\Finance\{DatevBookingBatch, DatevBookingEvent, DatevBookingSource, PaymentAllocation};
 use App\Models\Invoicing\Invoice;
 use App\Models\Platform\{Organization, User};
 use App\Models\Travel\Expense;
+use App\Services\Accounting\{ExchangeRateService, JournalService};
 use App\Services\Accounting\Posting\Adapters\SalesInvoiceAdapter;
 use App\Services\Billing\{BillingModeResolver, FinancialFormatsSupport};
 use App\Services\Concerns\{AssertsValidatedTransition, ResolvesActorId};
 use App\Services\Export\ExportRunner;
-use App\Services\Finance\Datev\{DatevBookingAdapter, DatevBookingConfig, DatevBookingFieldResolver};
+use App\Services\Finance\Datev\{DatevBookingAdapter, DatevBookingConfig, DatevBookingFieldResolver, DatevExchangeDifferences};
 use App\Support\{MorphMap, Tz};
 use App\Support\Query\DateRange;
 use Carbon\{CarbonImmutable, CarbonInterface};
+use CommonToolkit\Enums\CurrencyCode;
 use CommonToolkit\Helper\Data\{CryptoHelper, NumberHelper};
+use CommonToolkit\ValueObjects\{Decimal, Money};
 use DateTimeImmutable;
 use Illuminate\Support\{Carbon, Collection};
 use Illuminate\Support\Facades\{DB, Storage};
@@ -42,6 +45,10 @@ use Illuminate\Validation\ValidationException;
  * bereits übergebene stornierte Rechnungen werden als Generalumkehr nachgereicht.
  * Jeder Statuswechsel schreibt ein {@see DatevBookingEvent} (Hash-Kette, audit:verify).
  *
+ * Fremdwährungsbelege gehen zum Monatskurs ihres Belegdatums in den Stapel
+ * (Feature 187, MVP-2019); der Unterschied zur Zahlung folgt als eigene Zeile
+ * ({@see DatevExchangeDifferences}).
+ *
  * @phpstan-type BookingRow array{
  *   source_type: string,
  *   source_id: int,
@@ -49,6 +56,9 @@ use Illuminate\Validation\ValidationException;
  *   revenue_account: string,
  *   soll_haben: string,
  *   amount: float,
+ *   document_amount: float|null,
+ *   document_currency: string|null,
+ *   exchange_rate: string|null,
  *   tax_rate: float,
  *   tax_key: ?string,
  *   automatic: bool,
@@ -72,23 +82,28 @@ class DatevBookingService {
 
     public const string BASE_PATH = 'exports/finance/datev';
 
+    /** @var array<int, CurrencyCode> Buchwährung je Organisation */
+    private array $baseCurrency = [];
+
     public function __construct(
         private readonly BillingModeResolver $billingModeResolver = new BillingModeResolver(),
         private readonly DatevBookingAdapter $adapter = new DatevBookingAdapter(),
+        private readonly DatevExchangeDifferences $differences = new DatevExchangeDifferences(),
     ) {}
 
     /**
      * Sammelt buchungsreife Rechnungen (Pflicht), optional freigegebene Spesen
-     * des Zeitraums sowie optional Storno-Nachreichungen (Generalumkehr) —
-     * jeweils nur Quellen, die noch in keinem aktiven Stapel hängen und nicht
-     * extern geführt werden.
+     * des Zeitraums sowie optional Storno-Nachreichungen (Generalumkehr) und
+     * Kursdifferenzen aus Zahlungen des Zeitraums — jeweils nur Quellen, die noch
+     * in keinem aktiven Stapel hängen und nicht extern geführt werden.
      *
      * @param  array{from?: string|CarbonInterface|null, to?: string|CarbonInterface|null}  $period
-     * @return Collection<int, Invoice|Expense>
+     * @return Collection<int, Invoice|Expense|PaymentAllocation>
      */
-    public function collectBookingReady(Organization $organization, array $period, bool $includeExpenses = false, bool $includeReversals = false): Collection {
-        /** @var Collection<int, Invoice|Expense> $result */
+    public function collectBookingReady(Organization $organization, array $period, bool $includeExpenses = false, bool $includeReversals = false, bool $includeExchangeDifferences = false): Collection {
+        /** @var Collection<int, Invoice|Expense|PaymentAllocation> $result */
         $result = $this->collectInvoices($organization, $period);
+        $invoiceIds = array_values($result->map(static fn ($invoice): int => (int) $invoice->getKey())->all());
 
         if ($includeExpenses) {
             $result = $result->concat($this->collectExpenses($organization, $period));
@@ -96,6 +111,13 @@ class DatevBookingService {
 
         if ($includeReversals) {
             $result = $result->concat($this->collectReversals($organization, $period));
+        }
+
+        if ($includeExchangeDifferences) {
+            $result = $result->concat($this->differences->collect($organization, $period, $invoiceIds));
+            if ($includeReversals) {
+                $result = $result->concat($this->differences->collectReversals($organization, $period));
+            }
         }
 
         return $result->values();
@@ -200,27 +222,174 @@ class DatevBookingService {
      * identische Konten/S-H wie das Original, das GU-Kennzeichen kehrt die
      * Buchung DATEV-seitig um.
      *
-     * @param  Collection<int, Invoice|Expense>  $sources
+     * @param  Collection<int, covariant Invoice|Expense|PaymentAllocation>  $sources
      * @return list<BookingRow>
      */
     public function buildBookingRows(Collection $sources, DatevBookingConfig $config): array {
         $rows = [];
+        $payments = [];
 
         foreach ($sources as $source) {
             if ($source instanceof Invoice) {
                 // Phase 23 (MVP-243): Mischsatz-Belege werden nach dem
                 // eingefrorenen tax_breakdown gesplittet — je Satz eine
                 // Buchungszeile (statt nur Kopfsatz, Folge-Lücke 2).
-                foreach ($this->invoiceRows($source, $config) as $row) {
+                foreach ($this->inBaseCurrency($source, $this->invoiceRows($source, $config)) as $row) {
                     $rows[] = $row;
                 }
 
                 continue;
             }
-            $rows[] = $this->expenseRow($source, $config);
+            if ($source instanceof PaymentAllocation) {
+                $payments[] = $source;
+
+                continue;
+            }
+            foreach ($this->inBaseCurrency($source, [$this->expenseRow($source, $config)]) as $row) {
+                $rows[] = $row;
+            }
+        }
+
+        // Erst nach den Rechnungen: Die Kursdifferenz braucht deren Betrag in Buchwährung.
+        foreach ($payments as $payment) {
+            $row = $payment->trashed() ? $this->reversedDifferenceRow($payment) : $this->differenceRow($payment, $rows, $config);
+            if ($row !== null) {
+                $rows[] = $row;
+            }
         }
 
         return $rows;
+    }
+
+    /**
+     * Beträge eines Fremdwährungsbelegs zum Monatskurs des Belegdatums
+     * (§ 16 Abs. 6 UStG). Fehlt der Kurs, bleibt `exchange_rate` leer — dann
+     * gibt es keinen Stapel mit diesem Beleg.
+     *
+     * @param  list<BookingRow>  $rows
+     * @return list<BookingRow>
+     */
+    private function inBaseCurrency(Invoice|Expense $source, array $rows): array {
+        $organization = $source->organization;
+        if (! $organization instanceof Organization) {
+            return $rows;
+        }
+        $this->baseCurrency[$organization->id] ??= app(JournalService::class)->baseCurrency($organization);
+        if ($source->currency === $this->baseCurrency[$organization->id]) {
+            return $rows;
+        }
+
+        $reversal = $source instanceof Invoice && $source->isCancelled();
+        if ($reversal) {
+            // Die Generalumkehr trägt dieselben Beträge wie der übergebene Satz — auch wenn der noch nicht umgerechnet war.
+            $rate = DatevBookingSource::query()
+                ->where('source_type', $source->getMorphClass())
+                ->where('source_id', $source->getKey())
+                ->where('is_reversal', false)
+                ->whereHas('batch', fn ($query) => $query->where('status', DatevBatchStatus::Exported->value))
+                ->latest('id')
+                ->value('exchange_rate');
+            if ($rate === null) {
+                return $rows;
+            }
+        } else {
+            $on = $source instanceof Invoice ? ($source->issued_on ?? Tz::day($source->created_at ?? now(), $organization)) : $source->date;
+            $rate = app(ExchangeRateService::class)->rateFor($organization, $source->currency, $on)?->rate->getValue();
+        }
+
+        return array_map(static fn (array $row): array => [
+            ...$row,
+            'amount' => $rate !== null ? Decimal::of((string) $row['amount'], 2)->dividedBy(Decimal::of((string) $rate, 6), 2)->toFloat() : $row['amount'],
+            'document_amount' => $row['amount'],
+            'document_currency' => $source->currency->value,
+            'exchange_rate' => $rate !== null ? (string) $rate : null,
+        ], $rows);
+    }
+
+    /**
+     * Kursgewinn: Soll Debitor an Haben Ertragskonto; Kursverlust umgekehrt.
+     *
+     * @param  list<BookingRow>  $rows  Zeilen desselben Laufs
+     * @return BookingRow|null null ohne Kursdifferenz
+     */
+    private function differenceRow(PaymentAllocation $payment, array $rows, DatevBookingConfig $config): ?array {
+        $invoice = $payment->allocatable;
+        if (! $invoice instanceof Invoice) {
+            return null;
+        }
+        $own = array_values(array_filter($rows, static fn (array $row): bool => $row['source_id'] === (int) $invoice->id
+            && MorphMap::is($row['source_type'], Invoice::class) && ! $row['is_reversal'] && $row['exchange_rate'] !== null));
+        $handedOver = $own === [] ? $this->differences->handedOver($invoice) : [
+            'amount' => Money::sum(array_map(static fn (array $row): Money => Money::of((string) $row['amount'], CurrencyCode::Euro, 2), $own), CurrencyCode::Euro)->getAmount(),
+            'document_amount' => Money::sum(array_map(static fn (array $row): Money => Money::of((string) $row['document_amount'], CurrencyCode::Euro, 2), $own), CurrencyCode::Euro)->getAmount(),
+            'debtor_account' => $own[0]['debtor_account'],
+        ];
+        if ($handedOver === null) {
+            return null;
+        }
+        $difference = $this->differences->difference($payment, $handedOver);
+        if (NumberHelper::isZeroPrecise($difference)) {
+            return null;
+        }
+        $gain = NumberHelper::isPositivePrecise($difference);
+
+        return [
+            'source_type' => $payment->getMorphClass(),
+            'source_id' => (int) $payment->id,
+            'debtor_account' => $handedOver['debtor_account'],
+            'revenue_account' => $gain ? $config->exchangeGainAccount : $config->exchangeLossAccount,
+            'soll_haben' => $gain ? 'S' : 'H',
+            'amount' => (float) NumberHelper::absPrecise($difference),
+            'document_amount' => (float) $payment->document_amount,
+            'document_currency' => $payment->document_currency?->value,
+            'exchange_rate' => $payment->exchange_rate !== null ? (string) $payment->exchange_rate : null,
+            'tax_rate' => 0.0,
+            'tax_key' => null,
+            // Ohne Steuerbezug (UStAE 16.4): der fehlende Schlüssel ist Absicht.
+            'automatic' => true,
+            'document_ref' => (string) $invoice->number,
+            'text' => $this->differenceText($payment),
+            'date' => ($payment->transaction->booking_date ?? Tz::today($payment->organization))->toDateString(),
+            'is_credit_note' => ! $gain,
+            'is_reversal' => false,
+        ];
+    }
+
+    /** @return BookingRow|null */
+    private function reversedDifferenceRow(PaymentAllocation $payment): ?array {
+        $source = DatevBookingSource::query()
+            ->where('source_type', $payment->getMorphClass())
+            ->where('source_id', $payment->getKey())
+            ->where('is_reversal', false)
+            ->whereHas('batch', fn ($query) => $query->where('status', DatevBatchStatus::Exported->value))
+            ->latest('id')
+            ->first();
+
+        return $source === null ? null : [
+            'source_type' => (string) $source->source_type,
+            'source_id' => (int) $source->source_id,
+            'debtor_account' => (string) $source->debtor_account,
+            'revenue_account' => (string) $source->revenue_account,
+            'soll_haben' => (string) $source->soll_haben,
+            'amount' => (float) $source->amount,
+            'document_amount' => $source->document_amount !== null ? (float) $source->document_amount : null,
+            'document_currency' => $source->document_currency?->value,
+            'exchange_rate' => $source->exchange_rate !== null ? (string) $source->exchange_rate : null,
+            'tax_rate' => 0.0,
+            'tax_key' => null,
+            'automatic' => true,
+            'document_ref' => (string) $source->document_ref,
+            'text' => $this->clip('Storno ' . $this->differenceText($payment), 60),
+            'date' => Tz::day($payment->deleted_at ?? now(), $payment->organization)->toDateString(),
+            'is_credit_note' => $source->soll_haben === 'H',
+            'is_reversal' => true,
+        ];
+    }
+
+    private function differenceText(PaymentAllocation $payment): string {
+        $amount = NumberHelper::toGermanFormat((float) $payment->document_amount, 2, withThousandsSeparator: true);
+
+        return $this->clip(trim('Kursdifferenz Zahlung ' . $amount . ' ' . ($payment->document_currency->value ?? '')), 60);
     }
 
     /**
@@ -296,6 +465,9 @@ class DatevBookingService {
             'revenue_account' => $zeroRated['account'] ?? $config->revenueAccountFor($taxRate),
             'soll_haben' => $sollHaben,
             'amount' => round(abs($gross), 2),
+            'document_amount' => null,
+            'document_currency' => null,
+            'exchange_rate' => null,
             'tax_rate' => $taxRate,
             'tax_key' => $zeroRated !== null ? $zeroRated['tax_key'] : $config->taxKeyFor($taxRate),
             'automatic' => $zeroRated['automatic'] ?? false,
@@ -328,6 +500,9 @@ class DatevBookingService {
             'revenue_account' => $config->expenseAccountFor($expense),
             'soll_haben' => 'S',
             'amount' => round(abs($gross), 2),
+            'document_amount' => null,
+            'document_currency' => null,
+            'exchange_rate' => null,
             'tax_rate' => $taxRate,
             'tax_key' => $config->expenseTaxKeyFor($expense),
             'automatic' => false,
@@ -343,7 +518,7 @@ class DatevBookingService {
      * Preflight: prüft Stammdaten und Konsistenz vor der Finalisierung.
      * Liefert eine Liste von Fehlern (blockierend) und Warnungen (informativ).
      *
-     * @param  Collection<int, Invoice|Expense>  $sources
+     * @param  Collection<int, covariant Invoice|Expense|PaymentAllocation>  $sources
      * @return array{errors: list<string>, warnings: list<string>, total: float, count: int}
      */
     public function preflight(Organization $organization, Collection $sources, DatevBookingConfig $config): array {
@@ -363,6 +538,10 @@ class DatevBookingService {
 
         foreach ($rows as $row) {
             $total += $this->signedRowAmount($row);
+
+            if ($this->lacksExchangeRate($row)) {
+                $errors[] = $this->missingRateMessage($row);
+            }
 
             // Auf einem Automatikkonto rechnet DATEV selbst; dort fehlt der Schlüssel mit Absicht.
             if ($row['tax_key'] === null && ! $row['automatic']) {
@@ -401,7 +580,9 @@ class DatevBookingService {
      * Verbraucht die Quellen NICHT — das geschieht erst bei finalize().
      *
      * @param  array{from?: string|CarbonInterface|null, to?: string|CarbonInterface|null}  $period
-     * @param  Collection<int, Invoice|Expense>  $sources
+     * @param  Collection<int, covariant Invoice|Expense|PaymentAllocation>  $sources
+     *
+     * @throws DatevBookingException
      */
     public function createDraft(
         Organization $organization,
@@ -421,7 +602,13 @@ class DatevBookingService {
         $rows = $this->buildBookingRows($sources, $config);
         $total = 0.0;
         foreach ($rows as $row) {
+            if ($this->lacksExchangeRate($row)) {
+                throw new DatevBookingException('exchangeRateMissing', $this->missingRateMessage($row), ['source_type' => $row['source_type'], 'source_id' => $row['source_id']]);
+            }
             $total += $this->signedRowAmount($row);
+        }
+        if ($rows === []) {
+            throw new DatevBookingException('noSources', (string) __('finance.datev.error.no_sources'), ['organization_id' => $organization->id]);
         }
 
         $actorId = $this->resolveActorId($actor);
@@ -452,6 +639,9 @@ class DatevBookingService {
                     'revenue_account' => $row['revenue_account'],
                     'soll_haben' => $row['soll_haben'],
                     'amount' => (string) $row['amount'],
+                    'document_amount' => $row['document_amount'] !== null ? (string) $row['document_amount'] : null,
+                    'document_currency' => $row['document_currency'],
+                    'exchange_rate' => $row['exchange_rate'],
                     'tax_key' => $row['tax_key'],
                     'document_ref' => $this->clip($row['document_ref'], 36),
                     'is_reversal' => $row['is_reversal'],
@@ -600,7 +790,7 @@ class DatevBookingService {
         // array_map statt Collection::map: der Adapter braucht den Skontobetrag als numeric-string.
         $rows = array_map(function (DatevBookingSource $s) use ($batch, $models, $fields): array {
             $model = $models[$s->source_type . ':' . $s->source_id] ?? null;
-            $extra = $fields->forSource($model);
+            $extra = $fields->forSource($model, $s->exchange_rate !== null ? (string) $s->exchange_rate : null);
 
             return [
                 'amount' => (float) $s->amount,
@@ -608,7 +798,7 @@ class DatevBookingService {
                 'account' => (string) $s->debtor_account,
                 'contra_account' => (string) $s->revenue_account,
                 'tax_key' => $s->tax_key,
-                'date' => new DateTimeImmutable($this->sourceDate($s, $batch)),
+                'date' => new DateTimeImmutable($this->sourceDate($batch, $model)),
                 'document_ref' => (string) $s->document_ref,
                 'text' => $this->sourceText($s, $model),
                 'is_reversal' => (bool) $s->is_reversal,
@@ -746,6 +936,20 @@ class DatevBookingService {
         }
     }
 
+    /** @param  BookingRow  $row */
+    private function lacksExchangeRate(array $row): bool {
+        return $row['document_currency'] !== null && $row['exchange_rate'] === null && ! MorphMap::is($row['source_type'], PaymentAllocation::class);
+    }
+
+    /** @param  BookingRow  $row */
+    private function missingRateMessage(array $row): string {
+        return (string) __('finance.datev.error.exchange_rate_missing', [
+            'ref' => $row['document_ref'],
+            'currency' => (string) $row['document_currency'],
+            'month' => CarbonImmutable::parse($row['date'])->format('m/Y'),
+        ]);
+    }
+
     /**
      * Signierter Zeilenbetrag für Kennzahlen: Gutschrift dreht das Vorzeichen,
      * Generalumkehr dreht es erneut (Storno einer Gutschrift ⇒ positiv).
@@ -766,7 +970,7 @@ class DatevBookingService {
     }
 
     /**
-     * @param  Collection<int, Invoice|Expense>  $sources
+     * @param  Collection<int, covariant Invoice|Expense|PaymentAllocation>  $sources
      */
     private function countExternallyLedInvoices(Organization $organization, Collection $sources): int {
         // $sources ist bereits gefiltert; für den Preflight-Hinweis genügt ein
@@ -824,7 +1028,12 @@ class DatevBookingService {
         return $this->nextNo(DatevBookingBatch::class, 'batch_no', 'organization_id', $organization->id);
     }
 
-    private function sourceDate(DatevBookingSource $source, DatevBookingBatch $batch): string {
+    private function sourceDate(DatevBookingBatch $batch, ?\Illuminate\Database\Eloquent\Model $model): string {
+        // Die Kursdifferenz entsteht mit der Zahlung.
+        if ($model instanceof PaymentAllocation && ! $model->trashed() && $model->transaction !== null) {
+            return $model->transaction->booking_date->toDateString();
+        }
+
         return $batch->period_from->toDateString();
     }
 
@@ -845,6 +1054,13 @@ class DatevBookingService {
                 $models[$alias . ':' . $model->getKey()] = $model;
             }
         }
+        $alias = MorphMap::alias(PaymentAllocation::class);
+        $ids = $batch->sources->where('source_type', $alias)->pluck('source_id')->map(intval(...))->all();
+        if ($ids !== []) {
+            foreach (PaymentAllocation::withTrashed()->with('transaction')->whereIn('id', $ids)->get() as $payment) {
+                $models[$alias . ':' . $payment->getKey()] = $payment;
+            }
+        }
 
         return $models;
     }
@@ -852,6 +1068,9 @@ class DatevBookingService {
     private function sourceText(DatevBookingSource $source, ?\Illuminate\Database\Eloquent\Model $model): string {
         if ($model instanceof Invoice) {
             return $this->invoiceText($model);
+        }
+        if ($model instanceof PaymentAllocation) {
+            return $source->is_reversal ? $this->clip('Storno ' . $this->differenceText($model), 60) : $this->differenceText($model);
         }
 
         return (string) ($source->document_ref ?: 'Buchung');

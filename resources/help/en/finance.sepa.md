@@ -1,7 +1,7 @@
 ---
 title: "SEPA outgoing payments"
 topic: finance.sepa
-version: 3
+version: 4
 keywords:
     - bulk transfer
     - payment run
@@ -33,7 +33,10 @@ payment. For each one the most economical execution date is proposed — the
 discount date while it is still reachable, otherwise the due date. The
 payment amount is then already reduced by the discount. Every position can be
 deselected; an invoice without an IBAN is shown as blocked and is not taken
-into the run.
+into the run. What the payment reconciliation already knows as paid is not
+proposed again: a partial payment reduces the amount, a fully paid invoice drops
+out. Invoices in foreign currency are blocked because a SEPA transfer is in
+euros; transfer them in the banking program.
 
 **GiroCode and combined PDF:** If the IBAN in an invoice’s GiroCode differs
 from the invoice or from the supplier master data, the position is blocked

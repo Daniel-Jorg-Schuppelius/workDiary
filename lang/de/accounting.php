@@ -335,7 +335,7 @@ return [
             'no_lines' => 'Der Vorschlag hat keine Buchungszeilen.',
             'sovereignty' => 'Für diesen Zeitraum führt die Organisation kein lokales Hauptbuch.',
             'changed_since_posting' => 'Die Quelle hat sich nach dem Buchen geändert (z. B. Erstattung) — Buchungssatz stornieren und neu buchen.',
-            'foreign_currency' => 'Der Vorgang lautet auf :currency, die Buchhaltung führt :base — Zahlungen, Kasse und Anlagen in Fremdwährung bucht sie nicht.',
+            'foreign_currency' => 'Der Vorgang lautet auf :currency, die Buchhaltung führt :base — Kasse, Anlagen, Online-Zahlungen und Umsätze auf Fremdwährungskonten bucht sie nicht.',
             'bank_foreign_currency' => 'Der Umsatz lautet auf :currency, die Buchhaltung führt :base. Er lässt sich hier nicht buchen: Buchen Sie den umgerechneten Betrag von Hand und legen Sie den Umsatz im Zahlungsabgleich beiseite.',
             'unsupported_target' => 'Für dieses Zahlungsziel gibt es noch keinen Buchungsweg.',
             'prepayment_exceeds_invoice' => 'Die angerechnete Vorauszahlung übersteigt die Rechnung — den Überschuss zuerst erstatten.',
@@ -349,6 +349,12 @@ return [
             'missing_self_assessed_code' => 'Kein Steuerkennzeichen für „:case“ zu :rate % — unter Kontenplan ein Kennzeichen „Umsatz- und Vorsteuer“ mit diesem Steuerfall, Steuerkonto und Vorsteuerkonto anlegen.',
             'missing_input_tax_code' => 'Kein Vorsteuerkennzeichen zu :rate % — unter Kontenplan ein Kennzeichen „Vorsteuer“ mit diesem Satz und Steuerkonto anlegen.',
             'expense_rate_without_input_tax' => 'Auslage mit :rate % Steuer: Zu diesem Satz gibt es kein Vorsteuerkennzeichen. Ausländische Umsatzsteuer ist keine Vorsteuer — die Auslage brutto ohne Steuersatz erfassen; Rechnungen mit Steuerschuld des Empfängers gehören in den Rechnungseingang.',
+            'document_amount_missing' => 'Der Beleg lautet auf :currency, die Zuordnung nennt aber keinen Betrag in :currency — die Zuordnung im Zahlungsabgleich zurücknehmen und mit dem Belegbetrag neu bestätigen.',
+            'foreign_document_not_posted' => 'Der Beleg lautet auf :currency und ist noch nicht gebucht — zuerst den Beleg buchen, dann steht sein Betrag in :base fest.',
+            'open_item_without_rate' => 'Am offenen Posten fehlt der Betrag in :currency — die Zahlung bitte von Hand buchen.',
+            'return_without_payment' => 'Zu diesem Rückläufer gibt es keine gebuchte Zahlung — zuerst die ursprüngliche Zahlung buchen.',
+            'exceeds_open_item' => 'Die Zuordnung übersteigt den offenen Posten, der nur noch :open trägt — Zuordnung prüfen oder den anderen Ausgleich zuerst zurücknehmen.',
+            'document_not_posted' => 'Zuerst die Eingangsrechnung :number buchen — die Zahlung gleicht ihren offenen Posten aus.',
         ],
         'memo' => [
             'sales_invoice' => 'Rechnung :number · :customer',
@@ -361,6 +367,7 @@ return [
             'online_payment' => 'Online-Zahlung (:provider) · :invoice',
             'online_prepayment' => 'Online-Vorauszahlung (:provider) · :customer',
             'prepayment_resolved' => 'Anzahlung vom :date aufgelöst · :number',
+            'exchange_difference' => 'Kursdifferenz zu :amount',
         ],
         'reversal_reason' => [
             'unmatched' => 'Zahlungszuordnung aufgehoben — Gegenbuchung.',
@@ -762,7 +769,11 @@ return [
         'error' => [
             'draft_pending' => 'Für diesen Posten wartet bereits eine Gegenbuchung auf die Freigabe. Ein weiterer Ausgleich ist erst möglich, wenn sie festgeschrieben ist.',
             'counter_account_missing' => 'Für :kind fehlt das Gegenkonto :account im Kontenplan. Legen Sie das Konto an oder tragen Sie in den DATEV-Einstellungen ein vorhandenes Konto ein — ohne Gegenbuchung wird der Posten nicht ausgeglichen.',
+            'not_foreign_currency' => 'Eine Kursdifferenz gibt es nur an Posten, deren Beleg auf eine andere Währung lautet.',
         ],
+        'exchange_settle_hint' => 'Beleg in Fremdwährung: Der Betrag zählt in :currency. Bleibt nach der Zahlung nur ein Kursrest stehen, wählen Sie „Kursdifferenz“ — er geht auf das Konto für Kursgewinne oder Kursverluste.',
+        'exchange_value' => 'heute :value (:percent %)',
+        'exchange_hint' => 'Wert des offenen Betrags zum Kurs :month, Unterschied zur Buchung :difference. Nur ein Hinweis, gebucht wird erst mit der Zahlung.',
     ],
 
     // Wiederkehrende Vorgänge (Feature 125, MVP-675).
@@ -1094,6 +1105,25 @@ return [
                 'title' => 'Offene Posten',
                 'text' => 'Debitoren und Kreditoren mit Altersstruktur.',
             ],
+            'exchange_differences' => [
+                'title' => 'Kursdifferenzen',
+                'text' => 'Kursgewinne und Kursverluste aus Zahlungen, je Währung.',
+            ],
+        ],
+        'exchange' => [
+            'hint' => 'Unterschied zwischen dem gebuchten Wert des Belegs und dem Geldbetrag der Zahlung. Gezählt werden gebuchte Ausgleiche im Zeitraum; eine Bewertung offener Posten zum Stichtag ist nicht enthalten.',
+            'gain' => 'Kursgewinne',
+            'loss' => 'Kursverluste',
+            'net' => 'Saldo',
+            'count' => 'Ausgleiche',
+            'payments' => ':count Ausgleich|:count Ausgleiche',
+            'by_currency' => 'Nach Währung',
+            'document_amount' => 'Belegbetrag',
+            'document_rate' => 'Kurs Beleg',
+            'payment_rate' => 'Kurs Zahlung',
+            'book_amount' => 'Gebuchter Wert',
+            'difference' => 'Kursdifferenz',
+            'empty' => 'Keine Kursdifferenzen im Zeitraum.',
         ],
     ],
 

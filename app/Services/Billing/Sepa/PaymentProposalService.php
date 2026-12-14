@@ -17,10 +17,12 @@ use App\Models\Accounting\AccountingOpenItem;
 use App\Models\Invoicing\IncomingEInvoice;
 use App\Models\Supplier\Supplier;
 use App\Services\Invoicing\GiroCode\GiroCodeCheck;
+use App\Services\Invoicing\IncomingInvoiceCoverage;
 use App\Services\Invoicing\Split\IncomingInvoiceSplitter;
 use App\Support\Crypto\BlindIndex;
 use App\Support\Tz;
 use Carbon\CarbonImmutable;
+use CommonToolkit\Enums\CurrencyCode;
 use CommonToolkit\Helper\Data\{BankHelper, NumberHelper};
 use Illuminate\Support\Collection;
 
@@ -35,12 +37,15 @@ class PaymentProposalService {
     public function __construct(
         private readonly IncomingRetentionService $retentions,
         private readonly GiroCodeCheck $giroCodes,
+        private readonly IncomingInvoiceCoverage $coverage,
     ) {}
 
     /**
      * Offene, zur Zahlung freigegebene Eingangsrechnungen mit Vorschlagswerten.
+     * Was der Bankabgleich schon als bezahlt kennt, wird nicht noch einmal
+     * vorgeschlagen (MVP-2016).
      *
-     * @return Collection<int, array{invoice: IncomingEInvoice, supplier: Supplier|null, iban: string|null, bic: string|null, amount: float, gross: float, retained: float, discount_percent: float|null, execute_on: CarbonImmutable, uses_discount: bool, blocked: string|null}>
+     * @return Collection<int, array{invoice: IncomingEInvoice, supplier: Supplier|null, iban: string|null, bic: string|null, amount: float, gross: float, retained: float, paid: float, discount_percent: float|null, execute_on: CarbonImmutable, uses_discount: bool, blocked: string|null}>
      */
     public function proposals(?CarbonImmutable $today = null): Collection {
         $today = $today ?? Tz::today();
@@ -52,11 +57,12 @@ class PaymentProposalService {
             ->orderBy('due_date')
             ->get()
             ->map(fn (IncomingEInvoice $invoice): array => $this->proposalFor($invoice, $today))
+            ->reject(static fn (array $proposal): bool => $proposal['blocked'] === 'already_paid')
             ->values();
     }
 
     /**
-     * @return array{invoice: IncomingEInvoice, supplier: Supplier|null, iban: string|null, bic: string|null, amount: float, gross: float, retained: float, discount_percent: float|null, execute_on: CarbonImmutable, uses_discount: bool, blocked: string|null}
+     * @return array{invoice: IncomingEInvoice, supplier: Supplier|null, iban: string|null, bic: string|null, amount: float, gross: float, retained: float, paid: float, discount_percent: float|null, execute_on: CarbonImmutable, uses_discount: bool, blocked: string|null}
      */
     public function proposalFor(IncomingEInvoice $invoice, ?CarbonImmutable $today = null): array {
         $today = $today ?? Tz::today();
@@ -77,7 +83,9 @@ class PaymentProposalService {
             : $gross;
         // Einbehalte (MVP-953) mindern die Zahlung; Skonto gilt auf den vollen Betrag.
         $retained = (float) $this->retentions->retainedAmount($invoice);
-        $amount = round($amount - $retained, 2);
+        // Teilzahlungen aus dem Bankabgleich ebenso (MVP-2016).
+        $paid = $this->coverage->allocated($invoice)->toFloat();
+        $amount = round($amount - $retained - $paid, 2);
 
         // Skontotermin schlägt Nettotermin — er ist der teurere, wenn man ihn
         // verpasst. Ohne Skonto wird zum Fälligkeitstag gezahlt, nie früher.
@@ -93,10 +101,11 @@ class PaymentProposalService {
             'amount' => $amount,
             'gross' => $gross,
             'retained' => $retained,
+            'paid' => $paid,
             'discount_percent' => $usesDiscount ? (float) $invoice->discount_percent : null,
             'execute_on' => $executeOn->lessThan($today) ? $today : $executeOn,
             'uses_discount' => $usesDiscount,
-            'blocked' => $this->blockingReason($invoice, $supplier, $iban, $amount),
+            'blocked' => $this->blockingReason($invoice, $supplier, $iban, $amount, $paid),
         ];
     }
 
@@ -107,7 +116,14 @@ class PaymentProposalService {
      * Rechnungsbetrugs-Vektor (Vollscan 2026-08-23, E3): Blocker, bis ein
      * Berechtigter die Abweichung auditiert bestätigt hat.
      */
-    private function blockingReason(IncomingEInvoice $invoice, ?Supplier $supplier, ?string $iban, float $amount): ?string {
+    private function blockingReason(IncomingEInvoice $invoice, ?Supplier $supplier, ?string $iban, float $amount, float $paid): ?string {
+        if ($paid > 0.0 && $amount <= 0) {
+            return 'already_paid';
+        }
+        // Die SEPA-Überweisung lautet immer auf Euro; der Fremdbetrag ginge sonst 1:1 hinaus.
+        if ($invoice->currency !== null && $invoice->currency !== CurrencyCode::Euro) {
+            return 'foreign_currency';
+        }
         if ($iban === null || $iban === '') {
             return 'missing_iban';
         }

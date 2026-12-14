@@ -54,6 +54,9 @@ return [
         'account_holder' => 'Titular de la cuenta',
         'datev_account_no' => 'N.º de cuenta DATEV',
         'is_active' => 'Activo',
+        'amount_in' => 'Importe (:currency)',
+        'document_amount' => 'Importe en la moneda del justificante',
+        'document_amount_in' => 'Importe del justificante (:currency)',
     ],
     'reason' => [
         'reference' => 'Número de factura',
@@ -63,6 +66,7 @@ return [
         'date' => 'Proximidad de fecha',
         'foreign_currency' => 'Moneda extranjera – revisar manualmente',
         'customer_name' => 'Nombre del cliente',
+        'exchange_rate' => 'El importe coincide con el tipo',
     ],
     'action' => [
         'import' => 'Importar archivo bancario',
@@ -109,18 +113,21 @@ return [
             'provisional' => 'Los movimientos provisionales (CAMT.052/054, MT942, PAIN) no se concilian. Espere al extracto definitivo.',
             'no_allocations' => 'No se indicó ninguna asignación.',
             'target_not_found' => 'No se encontró el destino de la asignación.',
+            'document_amount_missing' => 'El justificante está en :document, el pago en :currency. Indique qué importe en :document compensa.',
         ],
     ],
     // Sammelbuchungs-Auflösung je TransactionDetail (Toolkit-Folgepaket 2).
     // Freie Belegsuche beim Einzelumsatz (MVP-1557).
     'assign' => [
         'title' => 'Buscar y asignar un justificante',
-        'hint' => 'Todas las facturas abiertas, los gastos aprobados y las cuentas de cliente — también sin sugerencia. Un importe menor es un pago parcial; uno mayor, un pago en exceso.',
+        'hint' => 'Todas las facturas abiertas, las facturas recibidas y los gastos aprobados, las cuotas y las cuentas de cliente — también sin sugerencia. Un importe menor es un pago parcial; uno mayor, un pago en exceso.',
         'target' => 'Justificante',
         'kind' => 'Tipo',
         'kind_auto' => 'Automáticamente según el importe',
         'note' => 'Nota',
         'action' => 'Buscar justificante',
+        'document_amount_hint' => 'Solo es necesario si el justificante no está en :currency: el importe en su moneda que este pago compensa. El importe abierto aparece por defecto; de ahí resulta el tipo del pago.',
+        'settles' => 'compensa :amount (tipo :rate)',
     ],
     'split' => [
         'title' => 'Desglosar asiento colectivo',
@@ -173,5 +180,13 @@ return [
         'transactions' => 'No hay movimientos en este extracto.',
         'suggestions' => 'Sin sugerencias: asigne manualmente o aparte.',
         'accounts' => 'Aún no se han creado cuentas bancarias.',
+    ],
+    'incoming' => [
+        'label' => 'Factura recibida',
+        'discount_note' => 'Descuento por pronto pago del proveedor',
+        'payments' => 'Pagos',
+        'show_statement' => 'Abrir el extracto bancario',
+        'open_amount' => 'Aún abierto',
+        'paid' => 'Pagada por completo',
     ],
 ];

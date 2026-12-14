@@ -94,6 +94,8 @@ return [
         'girocode_differs' => 'IBAN du GiroCode non vérifié — confirmation requise',
         'bundle_unresolved' => 'PDF groupé pas encore scindé',
         'disputed' => 'Poste ouvert litigieux',
+        'already_paid' => 'Déjà payée',
+        'foreign_currency' => 'Devise — virement à effectuer à la main',
     ],
 
     'error' => [
@@ -190,5 +192,9 @@ return [
             'due' => 'Libération de la retenue le :date.',
             'overdue' => 'La libération de la retenue était due le :date.',
         ],
+    ],
+    'partial_payment' => [
+        'deduction' => 'Paiement partiel',
+        'paid' => ':amount € payés',
     ],
 ];

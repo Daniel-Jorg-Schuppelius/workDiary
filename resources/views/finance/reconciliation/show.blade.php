@@ -144,6 +144,12 @@
                                         <x-status-badge size="xs" :tone="$allocation->kind->tone()" :label="$allocation->kind->label()" />
                                         {{ \App\Support\EntityType::label($allocation->allocatable_type) }} #{{ $allocation->allocatable_id }}
                                         · {{ \CommonToolkit\Helper\Data\NumberHelper::toGermanFormat((float) $allocation->amount, 2, withThousandsSeparator: true) }}
+                                        @if ($allocation->isForeignCurrency())
+                                            <span class="text-muted">{{ __('bank.assign.settles', [
+                                                'amount' => \CommonToolkit\Helper\Data\NumberHelper::toGermanFormat((float) $allocation->document_amount, 2, withThousandsSeparator: true) . ' ' . $allocation->document_currency?->value,
+                                                'rate' => \CommonToolkit\Helper\Data\NumberHelper::toGermanFormat((float) $allocation->exchange_rate, 4),
+                                            ]) }}</span>
+                                        @endif
                                     </span>
                                     @if ($canReconcile)
                                         <x-action-form :action="route('finance.reconciliation.unmatch', $allocation->sqid)" method="DELETE"
@@ -177,8 +183,9 @@
                                         $splitTarget = $splitRow['suggestion']['target'] ?? null;
                                         $splitRows[$splitRow['index']] = [
                                             'picked' => $splitTarget !== null,
+                                            'foreign' => $splitTarget !== null && $splitRow['suggestion']['foreign_currency'],
                                             'target' => $splitTarget !== null
-                                                ? (($splitTarget instanceof \App\Models\Invoicing\Invoice ? 'invoice:' : 'expense:') . $splitTarget->sqid)
+                                                ? (\App\Services\Finance\ReconciliationService::targetType($splitTarget) . ':' . $splitTarget->sqid)
                                                 : '',
                                         ];
                                     }
@@ -243,6 +250,16 @@
                                                        :disabled="idle({{ $index }})"
                                                        class="input input-bordered input-xs w-28"
                                                        aria-label="{{ __('bank.field.amount') }}">
+                                                @if ($splitRow['suggestion']['foreign_currency'] ?? false)
+                                                    {{-- Belegbetrag gilt nur für das vorgeschlagene Ziel (MVP-2015). --}}
+                                                    <input type="number" step="0.01" min="0.01"
+                                                           name="allocations[{{ $index }}][document_amount]"
+                                                           value="{{ $splitRow['suggestion']['document_amount'] !== null ? number_format($splitRow['suggestion']['document_amount'], 2, '.', '') : '' }}"
+                                                           :disabled="documentIdle({{ $index }})"
+                                                           class="input input-bordered input-xs w-28"
+                                                           aria-label="{{ __('bank.field.document_amount_in', ['currency' => $splitRow['suggestion']['currency']->value]) }}">
+                                                    <span class="text-xs text-muted">{{ $splitRow['suggestion']['currency']->value }}</span>
+                                                @endif
                                             </div>
                                         @endforeach
                                     </div>
@@ -263,8 +280,10 @@
                                                 // Kundenkonto (Feature 098) als dritter Zieltyp neben Invoice/Expense.
                                                 $isAccount = $target instanceof \App\Models\Billing\CustomerBillingAgreement;
                                                 $isFee = $target instanceof \App\Models\Club\ClubFeeClaim;
+                                                $isForeign = $suggestion['foreign_currency'];
                                                 $targetLabel = match (true) {
                                                     $target instanceof \App\Models\Invoicing\Invoice => $target->number,
+                                                    $target instanceof \App\Models\Invoicing\IncomingEInvoice => __('bank.incoming.label') . ' ' . $target->invoice_number . ' · ' . ($target->counterpartyName() ?? ''),
                                                     $isFee => __('club.fees.pdf.kind') . ' ' . $target->number . ' · ' . ($target->account?->name ?? ''),
                                                     $isAccount => __('customer-billing.panel_title') . ': ' . ($target->customer?->name ?? '#' . $target->customer_id),
                                                     default => __('bank.title.menu') . ' #' . $target->id,
@@ -276,23 +295,34 @@
                                                            x-model="picked[{{ $index }}]">
                                                     <span class="text-sm">
                                                         <span class="font-medium">{{ $targetLabel }}</span>
-                                                        · {{ \CommonToolkit\Helper\Data\NumberHelper::toGermanFormat($suggestion['open_amount'], 2, withThousandsSeparator: true) }}
+                                                        · {{ \CommonToolkit\Helper\Data\NumberHelper::toGermanFormat($suggestion['open_amount'], 2, withThousandsSeparator: true) }}{{ $isForeign ? ' ' . $suggestion['currency']->value : '' }}
                                                         @foreach ($suggestion['reasons'] as $reason)
                                                             <x-status-badge size="xs">{{ __('bank.reason.' . $reason) }}</x-status-badge>
                                                         @endforeach
                                                     </span>
                                                 </label>
                                                 <input type="hidden" name="allocations[{{ $index }}][type]"
-                                                       value="{{ $target instanceof \App\Models\Invoicing\Invoice ? 'invoice' : ($isAccount ? 'account' : ($isFee ? 'fee' : 'expense')) }}"
+                                                       value="{{ \App\Services\Finance\ReconciliationService::targetType($target) }}"
                                                        :disabled="unpicked({{ $index }})">
                                                 <input type="hidden" name="allocations[{{ $index }}][id]" value="{{ $target->sqid }}"
                                                        :disabled="unpicked({{ $index }})">
                                                 <input type="number" step="0.01" min="0.01"
                                                        name="allocations[{{ $index }}][amount]"
-                                                       value="{{ number_format($isAccount ? (float) $transaction->amount : min((float) $transaction->amount, $suggestion['open_amount']), 2, '.', '') }}"
+                                                       value="{{ number_format($isAccount || $isForeign ? (float) $transaction->amount : min((float) $transaction->amount, $suggestion['open_amount']), 2, '.', '') }}"
                                                        :disabled="unpicked({{ $index }})"
                                                        class="input input-bordered input-xs w-28"
-                                                       aria-label="{{ __('bank.field.amount') }}">
+                                                       aria-label="{{ $isForeign ? __('bank.field.amount_in', ['currency' => $transaction->currency->value]) : __('bank.field.amount') }}">
+                                                @if ($isForeign)
+                                                    {{-- Beleg in anderer Währung (MVP-2015): welcher Belegbetrag ist damit ausgeglichen? --}}
+                                                    <span class="text-xs text-muted">{{ $transaction->currency->value }} →</span>
+                                                    <input type="number" step="0.01" min="0.01" required
+                                                           name="allocations[{{ $index }}][document_amount]"
+                                                           value="{{ $suggestion['document_amount'] !== null ? number_format($suggestion['document_amount'], 2, '.', '') : '' }}"
+                                                           :disabled="unpicked({{ $index }})"
+                                                           class="input input-bordered input-xs w-28"
+                                                           aria-label="{{ __('bank.field.document_amount_in', ['currency' => $suggestion['currency']->value]) }}">
+                                                    <span class="text-xs text-muted">{{ $suggestion['currency']->value }}</span>
+                                                @endif
                                             </div>
                                         @endforeach
                                     </div>

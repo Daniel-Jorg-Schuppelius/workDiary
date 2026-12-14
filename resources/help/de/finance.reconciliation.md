@@ -1,7 +1,7 @@
 ---
 title: "Zahlungsabgleich"
 topic: finance.reconciliation
-version: 5
+version: 6
 keywords:
     - Bankabgleich
     - Kontoabgleich
@@ -15,6 +15,9 @@ keywords:
     - Skonto
     - Teilzahlung
     - RF-Referenz
+    - Fremdwährung
+    - Kursdifferenz
+    - Eingangsrechnung bezahlt
 audience: []
 modules:
     - module.finance
@@ -79,11 +82,23 @@ auf Auszüge mit solchen Umsätzen.
   Teilzahlung bleibt die Rechnung offen.
 - **Saldenkette:** Eröffnungssaldo + Summe der Umsätze wird gegen den
   Schlusssaldo geprüft; Differenzen werden als Warnung ausgewiesen.
-- **Fremdwährung:** Umsätze in abweichender Währung werden nur erkannt und zur
-  manuellen Klärung markiert. **Auf Sachkonto buchen**, **Auf Klärungskonto
-  buchen** und die Kontierungsvorschläge nehmen sie nicht an, weil der Betrag
-  sonst 1:1 in der Buchwährung stünde. Buchen Sie den umgerechneten Betrag von
-  Hand und legen Sie den Umsatz mit **Beiseitelegen** beiseite.
+- **Eingangsrechnungen:** Abbuchungen schlägt WorkDiary auch für freigegebene
+  Eingangsrechnungen vor, in der Frist mit dem Skonto des Lieferanten. Die
+  Zahlung steht danach auf der Seite der Eingangsrechnung, und der
+  Zahlungsvorschlag rechnet sie an.
+- **Beleg in Fremdwährung:** Lautet die Rechnung auf eine andere Währung als die
+  Zahlung, zählt beim Bestätigen der **Belegbetrag**: der Betrag in der Währung
+  der Rechnung, den die Zahlung ausgleicht. Vorbelegt ist der offene Betrag.
+  Eine Zahlung, die zum jüngsten hinterlegten Kurs passt, erscheint als
+  Vorschlag „Betrag passt zum Kurs“ und gilt als vollständig; wie weit sie
+  abweichen darf, steht in den Einstellungen der Organisation unter
+  **Bankabgleich** als **Kursabweichung (%)**. Den Kursgewinn oder Kursverlust
+  bucht die Buchhaltung mit der Zahlung.
+- **Umsatz in Fremdwährung:** Lautet der Bankumsatz selbst auf eine andere Währung
+  (Fremdwährungskonto), lässt er sich einem Beleg zuordnen, aber nicht buchen.
+  **Auf Sachkonto buchen**, **Auf Klärungskonto buchen** und die
+  Kontierungsvorschläge nehmen ihn nicht an, weil der Betrag sonst 1:1 in der
+  Buchwährung stünde. Buchen Sie den umgerechneten Betrag von Hand.
 
 ## Datenschutz
 

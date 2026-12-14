@@ -220,6 +220,7 @@ return [
             'reversal_badge' => 'General reversal',
             'debtor_no' => 'Debtor number (DATEV)',
             'debtor_no_hint' => 'Leave empty to derive the number automatically from the configured number range.',
+            'include_exchange_differences' => 'Include exchange differences from payments',
         ],
         'metric' => [
             'draft' => 'Draft batches',
@@ -256,6 +257,7 @@ return [
             'period_sources' => 'Issued/paid invoices with a document date within the period that are not yet part of a finalized batch are taken into account.',
             'include_expenses' => 'Optional: additionally include approved expenses as an expense booking (MVP — simplified accounts).',
             'include_reversals' => 'Optional: re-submit cancelled, already transferred documents as general-reversal bookings.',
+            'include_exchange_differences' => 'If an invoice in foreign currency was paid at a different rate, one line per payment is added for the exchange gain or loss. Without such payments no line is created.',
         ],
         'flash' => [
             'created' => 'Booking batch created as a draft.',
@@ -280,6 +282,7 @@ return [
             'source_already_exported' => 'Document :ref is already part of another exported batch.',
             'not_finalized' => 'Only finalised batches can be transmitted.',
             'transmission_transition' => 'Cannot change from “:from” to “:to”.',
+            'exchange_rate_missing' => 'Document :ref is in :currency, but there is no rate for :month. Add the monthly rate under exchange rates.',
         ],
         'report' => [
             'title' => 'DATEV batch :number cover report',
@@ -363,7 +366,12 @@ return [
             'expense_category' => 'Expense category',
             'expense_account' => 'Expense account',
             'expense_tax_key' => 'Input tax BU key',
+            'exchange_gain_account' => 'Account for exchange gains',
+            'exchange_gain_account_hint' => 'Counter account when a payment in another currency yields more or costs less than posted. Empty = default of the chart of accounts.',
+            'exchange_loss_account' => 'Account for exchange losses',
+            'exchange_loss_account_hint' => 'Counter account when a payment in another currency yields less or costs more than posted. Empty = default of the chart of accounts.',
         ],
+        'foreign_amount' => ':amount at rate :rate',
     ],
 
     // Open times (MVP-460): accounting worklist of unbilled time entries.

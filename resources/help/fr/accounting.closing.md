@@ -1,7 +1,7 @@
 ---
 title: "Clôture et analyses"
 topic: accounting.closing
-version: 4
+version: 5
 keywords:
     - clôture mensuelle
     - clôture annuelle
@@ -19,6 +19,7 @@ keywords:
     - compte automatique
     - BU 40
     - numéro de TVA manquant
+    - différences de change
 audience:
     - admin
     - geschaeftsfuehrung
@@ -54,6 +55,12 @@ d'export n'apparaissent pas. Les administrateurs peuvent toujours exporter.
 **Transfert** : le paquet de contrôle contient plan comptable, journal, lignes,
 postes ouverts et périodes ; le transfert DATEV provient des écritures
 comptabilisées.
+
+**Différences de change :** Le rapport sous **Rapports financiers** indique par
+paiement le montant de la pièce, le taux de la pièce, le taux du paiement et la
+différence de change, ainsi que les gains, les pertes et le solde par devise pour la
+période choisie. L'export contient en plus la valeur comptabilisée. Il n'évalue
+pas les postes ouverts à la date de clôture ; cela relève des comptes annuels.
 
 **Analyse de gestion, budget et trésorerie :** Les mêmes écritures définitives
 alimentent l'**analyse de gestion** (produits, charges et résultat par groupe),

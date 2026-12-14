@@ -94,6 +94,8 @@ return [
         'girocode_differs' => 'IBAN aus dem GiroCode ungeprüft — Bestätigung nötig',
         'bundle_unresolved' => 'Sammel-PDF noch nicht aufgeteilt',
         'disputed' => 'Offener Posten strittig',
+        'already_paid' => 'Bereits bezahlt',
+        'foreign_currency' => 'Fremdwährung — von Hand überweisen',
     ],
 
     'error' => [
@@ -190,5 +192,9 @@ return [
             'due' => 'Freigabe des Einbehalts am :date.',
             'overdue' => 'Freigabe des Einbehalts war am :date fällig.',
         ],
+    ],
+    'partial_payment' => [
+        'deduction' => 'Teilzahlung',
+        'paid' => ':amount € bezahlt',
     ],
 ];

@@ -335,7 +335,7 @@ return [
             'no_lines' => 'The proposal has no entry lines.',
             'sovereignty' => 'For this period the organization does not keep a local ledger.',
             'changed_since_posting' => 'The source changed after posting (e.g. a refund) — reverse the entry and post it again.',
-            'foreign_currency' => 'The transaction is in :currency, accounting is kept in :base — payments, cash and assets in foreign currency are not posted.',
+            'foreign_currency' => 'The transaction is in :currency, accounting is kept in :base — cash, assets, online payments and transactions on foreign currency accounts are not posted.',
             'bank_foreign_currency' => 'The transaction is in :currency, accounting is kept in :base. It cannot be posted here: post the converted amount manually and set the transaction aside in the payment reconciliation.',
             'unsupported_target' => 'There is no posting path for this payment target yet.',
             'prepayment_exceeds_invoice' => 'The credited prepayment exceeds the invoice — refund the excess first.',
@@ -349,6 +349,12 @@ return [
             'missing_self_assessed_code' => 'No tax code for “:case” at :rate % — create a code “Output and input tax” with this tax case, tax account and input tax account in the chart of accounts.',
             'missing_input_tax_code' => 'No input tax code at :rate % — create an “Input tax” code with this rate and tax account in the chart of accounts.',
             'expense_rate_without_input_tax' => 'Expense with :rate % tax: there is no input tax code at this rate. Foreign VAT is not deductible input tax — record the expense gross without a tax rate; invoices with reverse charge belong in incoming invoices.',
+            'document_amount_missing' => 'The document is in :currency, but the allocation has no amount in :currency — undo the allocation in the payment reconciliation and confirm it again with the document amount.',
+            'foreign_document_not_posted' => 'The document is in :currency and has not been posted yet — post the document first, then its amount in :base is fixed.',
+            'open_item_without_rate' => 'The open item has no amount in :currency — please post the payment manually.',
+            'return_without_payment' => 'There is no posted payment for this return — post the original payment first.',
+            'exceeds_open_item' => 'The allocation exceeds the open item, which only carries :open — check the allocation or undo the other settlement first.',
+            'document_not_posted' => 'Post the incoming invoice :number first — the payment settles its open item.',
         ],
         'memo' => [
             'sales_invoice' => 'Invoice :number · :customer',
@@ -361,6 +367,7 @@ return [
             'online_payment' => 'Online payment (:provider) · :invoice',
             'online_prepayment' => 'Online prepayment (:provider) · :customer',
             'prepayment_resolved' => 'Advance payment of :date offset · :number',
+            'exchange_difference' => 'Exchange difference on :amount',
         ],
         'reversal_reason' => [
             'unmatched' => 'Payment allocation removed — counter-entry.',
@@ -762,7 +769,11 @@ return [
         'error' => [
             'draft_pending' => 'A counter-entry for this item is already awaiting approval. A further settlement is only possible once it has been posted.',
             'counter_account_missing' => 'The counter account :account for :kind is missing in the chart of accounts. Create the account or enter an existing one in the DATEV settings — the item is not settled without a counter-entry.',
+            'not_foreign_currency' => 'Only items whose document is in another currency can have an exchange difference.',
         ],
+        'exchange_settle_hint' => 'Document in foreign currency: the amount counts in :currency. If only an exchange remainder is left after the payment, choose “Exchange difference” — it goes to the account for exchange gains or losses.',
+        'exchange_value' => 'today :value (:percent %)',
+        'exchange_hint' => 'Value of the open amount at the rate of :month, difference from the posting :difference. Information only; it is posted with the payment.',
     ],
 
     // Wiederkehrende Vorgänge (Feature 125, MVP-675).
@@ -1094,6 +1105,25 @@ return [
                 'title' => 'Open items',
                 'text' => 'Receivables and payables with aging.',
             ],
+            'exchange_differences' => [
+                'title' => 'Exchange differences',
+                'text' => 'Exchange gains and losses from payments, by currency.',
+            ],
+        ],
+        'exchange' => [
+            'hint' => 'Difference between the posted value of the document and the money paid. Posted settlements in the period are counted; a valuation of open items at the reporting date is not included.',
+            'gain' => 'Exchange gains',
+            'loss' => 'Exchange losses',
+            'net' => 'Net',
+            'count' => 'Settlements',
+            'payments' => ':count settlement|:count settlements',
+            'by_currency' => 'By currency',
+            'document_amount' => 'Document amount',
+            'document_rate' => 'Document rate',
+            'payment_rate' => 'Payment rate',
+            'book_amount' => 'Posted value',
+            'difference' => 'Exchange difference',
+            'empty' => 'No exchange differences in this period.',
         ],
     ],
 

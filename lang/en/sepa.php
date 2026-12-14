@@ -94,6 +94,8 @@ return [
         'girocode_differs' => 'IBAN from the GiroCode unverified — confirmation required',
         'bundle_unresolved' => 'Combined PDF not split yet',
         'disputed' => 'Open item disputed',
+        'already_paid' => 'Already paid',
+        'foreign_currency' => 'Foreign currency — transfer manually',
     ],
 
     'error' => [
@@ -190,5 +192,9 @@ return [
             'due' => 'Retention to be released on :date.',
             'overdue' => 'Retention release was due on :date.',
         ],
+    ],
+    'partial_payment' => [
+        'deduction' => 'Partial payment',
+        'paid' => '€:amount paid',
     ],
 ];

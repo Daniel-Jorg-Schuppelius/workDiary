@@ -1,7 +1,7 @@
 ---
 title: "Cierre e informes"
 topic: accounting.closing
-version: 4
+version: 5
 keywords:
     - cierre mensual
     - cierre anual
@@ -19,6 +19,7 @@ keywords:
     - cuenta automática
     - BU 40
     - falta NIF-IVA
+    - diferencias de cambio
 audience:
     - admin
     - geschaeftsfuehrung
@@ -53,6 +54,12 @@ los botones de exportación. Los administradores pueden exportar siempre.
 **Traspaso**: el paquete de auditoría contiene plan contable, diario, líneas,
 partidas abiertas y periodos; el traspaso DATEV nace de los asientos
 contabilizados.
+
+**Diferencias de cambio:** El informe en **Informes financieros** muestra por pago
+el importe del documento, su tipo, el tipo del pago y la diferencia de cambio, además
+de ganancias, pérdidas y saldo por moneda en el periodo elegido. La exportación
+incluye también el valor contabilizado. No valora partidas
+abiertas a una fecha de cierre; eso corresponde a las cuentas anuales.
 
 **Informe económico, presupuesto y liquidez:** De los mismos asientos en firme
 surgen el **informe económico** (ingresos, costes y resultado por grupos), la

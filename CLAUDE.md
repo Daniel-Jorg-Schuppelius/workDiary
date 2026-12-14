@@ -293,6 +293,21 @@ fehlt). Gelesen wird über den Vertrag (`netAmount()`, `taxRate()`,
   `tests/Fixtures/totals` — Änderungen an Rundung oder Rabattlogik brechen
   sie absichtlich.
 
+## Fremdwährung: Deckung zählt in Belegwährung (Feature 187, Phase 204)
+
+Stand: [fremdwaehrung-kursdifferenz.md](../WorkDiary-Architecture/konzepte/fremdwaehrung-kursdifferenz.md).
+
+- **`payment_allocations.amount` ist der Bankbetrag.** Was ein Beleg gedeckt hat,
+  liefert nur `PaymentAllocation::coverage()` bzw. in Summen `COVERAGE_SQL`.
+- **Eingangsrechnungen führen keinen Zahlstatus:** offener Betrag über
+  `App\Services\Invoicing\IncomingInvoiceCoverage`; Listen holen
+  `assignable()` bzw. `MatchingService::payables()` einmal, nie je Umsatz.
+- **Nie 1:1:** Wer Belegbeträge als Euro ausgibt (SEPA, DATEV, Export), prüft die
+  Währung und rechnet mit `ExchangeRateService`; ohne Kurs wird abgewiesen.
+- Kursdifferenzen rechnet nur `ForeignSettlementCalculator`, in derselben Buchung
+  wie die Zahlung. Positionsbeträge über den Vertrag lesen (`netAmount()`), der
+  Geld-Cast kennt die Währung nur bei geladenem Beleg.
+
 ## Belegtexte und Textbausteine (Feature 186, Phase 203)
 
 Wiederkehrende Texte stehen im Katalog `text_blocks`

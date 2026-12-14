@@ -70,11 +70,14 @@ return [
 
         // Zinsen und sonstige Aufwendungen/Erträge
         ['number' => '2100', 'name' => 'Zinsen und ähnliche Aufwendungen', 'type' => 'expense', 'euer_category' => 'expense'],
+        // Kursdifferenz zwischen Fremdwährungsbeleg und Zahlung (Feature 187).
+        ['number' => '2150', 'name' => 'Aufwendungen aus der Währungsumrechnung', 'type' => 'expense', 'euer_category' => 'expense'],
         ['number' => '2310', 'name' => 'Anlagenabgänge Sachanlagen (Restbuchwert bei Buchverlust)', 'type' => 'expense', 'euer_category' => 'expense'],
         ['number' => '2315', 'name' => 'Anlagenabgänge Sachanlagen (Restbuchwert bei Buchgewinn)', 'type' => 'income', 'euer_category' => 'income'],
         // Vorgabe des Ausbuchungskontos beim OPOS-Ausgleich (MVP-1555).
         ['number' => '2400', 'name' => 'Forderungsverluste (übliche Höhe)', 'type' => 'expense', 'euer_category' => 'expense'],
         ['number' => '2650', 'name' => 'Zinsen und ähnliche Erträge', 'type' => 'income', 'euer_category' => 'income'],
+        ['number' => '2660', 'name' => 'Erträge aus der Währungsumrechnung', 'type' => 'income', 'euer_category' => 'income'],
         ['number' => '2709', 'name' => 'Sonstige Erträge unregelmäßig', 'type' => 'income', 'euer_category' => 'income'],
 
         // Wareneingang
@@ -175,9 +178,12 @@ return [
 
         ['source_kind' => 'payment', 'role' => 'bank', 'account' => '1200'],
         ['source_kind' => 'payment', 'role' => 'receivable', 'account' => '1400'],
+        ['source_kind' => 'payment', 'role' => 'payable', 'account' => '1600'],
         ['source_kind' => 'payment', 'role' => 'employee_payable', 'account' => '1740'],
         ['source_kind' => 'payment', 'role' => 'discount', 'account' => '8736'],
         ['source_kind' => 'payment', 'role' => 'discount', 'account' => '8731', 'match' => ['tax_rate' => '7.00']],
+        ['source_kind' => 'payment', 'role' => 'exchange_gain', 'account' => '2660'],
+        ['source_kind' => 'payment', 'role' => 'exchange_loss', 'account' => '2150'],
 
         // Online-Zahlung (MVP-1067): Geldtransit bis zur Auszahlung, Gebühr als Nebenkosten des Geldverkehrs.
         ['source_kind' => 'online_payment', 'role' => 'payment_transit', 'account' => '1360'],

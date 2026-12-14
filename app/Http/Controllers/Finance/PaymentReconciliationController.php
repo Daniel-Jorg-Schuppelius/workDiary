@@ -14,15 +14,20 @@ use App\Enums\Finance\{AllocationKind, MatchStatus, StatementChainCheck};
 use App\Enums\Invoicing\InvoiceStatus;
 use App\Http\Controllers\Concerns\{ResolvesCurrentOrganization, ResolvesGlobalDateRange};
 use App\Http\Controllers\Controller;
+use App\Models\Billing\CustomerBillingAgreement;
+use App\Models\Club\ClubFeeClaim;
 use App\Models\Finance\{BankAccount, BankStatement, BankTransaction, PaymentAllocation};
-use App\Models\Invoicing\Invoice;
+use App\Models\Invoicing\{IncomingEInvoice, Invoice};
 use App\Models\Travel\Expense;
 use App\Services\Accounting\AccountingSovereigntyResolver;
 use App\Services\Accounting\Posting\PostingInboxService;
 use App\Services\Billing\FinancialFormatsSupport;
 use App\Services\Finance\{BankImportException, BankImportService, MatchingService, ReconciliationService};
+use App\Services\Invoicing\IncomingInvoiceCoverage;
 use App\Support\Query\DateRange;
 use App\Support\{Sqid, Tz};
+use CommonToolkit\Enums\CurrencyCode;
+use CommonToolkit\ValueObjects\Money;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Support\Facades\{Gate, Storage};
@@ -47,6 +52,7 @@ class PaymentReconciliationController extends Controller {
         private readonly ReconciliationService $reconciliationService,
         private readonly PostingInboxService $inbox,
         private readonly AccountingSovereigntyResolver $sovereignty,
+        private readonly IncomingInvoiceCoverage $incomingCoverage,
     ) {}
 
     public function index(Request $request): View {
@@ -140,6 +146,8 @@ class PaymentReconciliationController extends Controller {
         $returnOrigins = [];
         $splitSuggestions = [];
         $detailReturnOrigins = [];
+        $hasOpenDebits = ! $statement->is_provisional && $statement->transactions->contains(static fn (BankTransaction $transaction): bool => $transaction->match_status->isOpen() && ! $transaction->isCredit());
+        $payables = $hasOpenDebits ? $this->matchingService->payables() : null;
         foreach ($statement->transactions as $transaction) {
             // Vorläufige Auszüge (MVP-1274) sind Vorschau: keine Vorschläge.
             if ($statement->is_provisional || ! $transaction->match_status->isOpen()) {
@@ -151,13 +159,13 @@ class PaymentReconciliationController extends Controller {
             if ($transaction->hasSplitDetails()) {
                 $detailReturnOrigins[$transaction->id] = $this->matchingService->suggestReturnOriginsForDetails($transaction);
                 if ($detailReturnOrigins[$transaction->id] === []) {
-                    $splitSuggestions[$transaction->id] = $this->matchingService->suggestSplitFor($transaction);
+                    $splitSuggestions[$transaction->id] = $this->matchingService->suggestSplitFor($transaction, $payables);
                 }
 
                 continue;
             }
 
-            $suggestions[$transaction->id] = $this->matchingService->suggestFor($transaction);
+            $suggestions[$transaction->id] = $this->matchingService->suggestFor($transaction, payables: $payables);
             // Rückläufer-Workflow (MVP-334): Kandidaten der ursprünglichen Zuordnung vorschlagen.
             if ($transaction->isReturnCandidate()) {
                 $returnOrigins[$transaction->id] = $this->matchingService->suggestReturnOrigins($transaction);
@@ -198,14 +206,26 @@ class PaymentReconciliationController extends Controller {
     }
 
     /**
-     * Kandidatenpool für die Sammelbuchungs-Auflösung: offene Rechnungen und
-     * freigegebene, unerstattete Spesen (derselbe Pool wie im MatchingService).
-     * Werte im Format `invoice:<sqid>` / `expense:<sqid>`.
+     * Kandidatenpool für freie Belegsuche und Sammelbuchung: offene Rechnungen,
+     * freigegebene Eingangsrechnungen und Spesen, Beitragsforderungen und
+     * Kundenkonten. Werte im Format `<typ>:<sqid>`
+     * ({@see ReconciliationService::TARGET_TYPES}).
      *
-     * @return list<array{value: string, label: string}>
+     * `document_amount` belegt bei Belegen in anderer Währung den
+     * ausgeglichenen Belegbetrag vor (MVP-2015) — nur mit einem Umsatz.
+     *
+     * @return list<array{value: string, label: string, currency: string, document_amount: float|null}>
      */
-    private function splitTargetOptions(): array {
+    private function splitTargetOptions(?BankTransaction $transaction = null): array {
         $options = [];
+        $add = function (Invoice|Expense|ClubFeeClaim|IncomingEInvoice $target, string $label, ?Money $amount, ?float $open = null) use (&$options, $transaction): void {
+            $options[] = [
+                'value' => ReconciliationService::targetType($target) . ':' . $target->sqid,
+                'label' => $label . ' · ' . ($amount?->format() ?? '0,00'),
+                'currency' => ($target->currency ?? CurrencyCode::Euro)->value,
+                'document_amount' => $transaction !== null ? $this->matchingService->documentAmountFor($transaction, $target, $open) : null,
+            ];
+        };
 
         $invoices = Invoice::query()
             ->whereNotIn('status', [InvoiceStatus::Paid, InvoiceStatus::Cancelled])
@@ -214,10 +234,11 @@ class PaymentReconciliationController extends Controller {
             ->orderBy('number')
             ->get();
         foreach ($invoices as $invoice) {
-            $options[] = [
-                'value' => 'invoice:' . $invoice->sqid,
-                'label' => $invoice->number . ' · ' . ($invoice->customer->name ?? '') . ' · ' . ($invoice->total?->format(withSymbol: false) ?? '0,00'),
-            ];
+            $add($invoice, $invoice->number . ' · ' . ($invoice->customer->name ?? ''), $invoice->total);
+        }
+
+        foreach ($this->incomingCoverage->assignable() as ['invoice' => $incoming, 'open' => $open]) {
+            $add($incoming, __('bank.incoming.label') . ' ' . $incoming->invoice_number . ' · ' . ($incoming->counterpartyName() ?? ''), $open, $open->toFloat());
         }
 
         $expenses = Expense::query()
@@ -225,26 +246,27 @@ class PaymentReconciliationController extends Controller {
             ->whereNull('reimbursed_at')
             ->get();
         foreach ($expenses as $expense) {
-            $options[] = [
-                'value' => 'expense:' . $expense->sqid,
-                'label' => \App\Support\EntityType::label(Expense::class) . ' #' . $expense->id . ' · ' . ($expense->amount_gross?->format(withSymbol: false) ?? '0,00'),
-            ];
+            $add($expense, \App\Support\EntityType::label(Expense::class) . ' #' . $expense->id, $expense->amount_gross);
+        }
+
+        foreach (ClubFeeClaim::query()->open()->with('account:id,name')->get() as $claim) {
+            $add($claim, __('club.fees.pdf.kind') . ' ' . $claim->number . ' · ' . ($claim->account->name ?? ''), $claim->openAmount());
         }
 
         // Kundenkonten (Feature 098, Konto-Modus): Gutschriften lassen sich
         // direkt als Konto-Zahlung zuordnen — Label mit erwartetem Abschlag.
-        $agreements = \App\Models\Billing\CustomerBillingAgreement::query()
+        $agreements = CustomerBillingAgreement::query()
             ->where('active', true)
             ->where('mode', \App\Enums\Billing\BillingAgreementMode::Account->value)
             ->with('customer:id,name')
             ->get();
         foreach ($agreements as $agreement) {
-            $expected = $agreement->expected_monthly_amount !== null
-                ? ' · ~' . $agreement->expected_monthly_amount->format(withSymbol: false)
-                : '';
             $options[] = [
-                'value' => 'account:' . $agreement->sqid,
-                'label' => __('customer-billing.panel_title') . ': ' . ($agreement->customer->name ?? '#' . $agreement->customer_id) . $expected,
+                'value' => ReconciliationService::targetType($agreement) . ':' . $agreement->sqid,
+                'label' => __('customer-billing.panel_title') . ': ' . ($agreement->customer->name ?? '#' . $agreement->customer_id)
+                    . ($agreement->expected_monthly_amount !== null ? ' · ~' . $agreement->expected_monthly_amount->format() : ''),
+                'currency' => $agreement->currency->value,
+                'document_amount' => null,
             ];
         }
 
@@ -289,7 +311,7 @@ class PaymentReconciliationController extends Controller {
 
         return view('finance.reconciliation._assign_dialog', [
             'transaction' => $transaction,
-            'targets' => $this->splitTargetOptions(),
+            'targets' => $this->splitTargetOptions($transaction),
             // Rückläufer laufen über ihren eigenen Weg, nie über die freie Zuordnung.
             'kinds' => array_values(array_filter(AllocationKind::cases(), static fn (AllocationKind $kind): bool => $kind !== AllocationKind::Chargeback)),
         ]);
@@ -301,10 +323,12 @@ class PaymentReconciliationController extends Controller {
         $validated = $request->validate([
             'allocations' => ['required', 'array', 'min:1'],
             // Die freie Belegsuche (MVP-1557) nennt das Ziel in einem Feld: `invoice:<sqid>`.
-            'allocations.*.target' => ['nullable', 'string', 'max:80', 'regex:/^(invoice|expense|account|fee):.+$/'],
-            'allocations.*.type' => ['required_without:allocations.*.target', 'nullable', 'string', 'in:invoice,expense,account,fee'],
+            'allocations.*.target' => ['nullable', 'string', 'max:80', 'regex:/^(' . implode('|', array_keys(ReconciliationService::TARGET_TYPES)) . '):.+$/'],
+            'allocations.*.type' => ['required_without:allocations.*.target', 'nullable', 'string', Rule::in(array_keys(ReconciliationService::TARGET_TYPES))],
             'allocations.*.id' => ['required_without:allocations.*.target', 'nullable', 'string'],
             'allocations.*.amount' => ['required', 'numeric', 'min:0.01'],
+            // Nur bei Beleg in anderer Währung (MVP-2015); leer = Umrechnung zum hinterlegten Kurs.
+            'allocations.*.document_amount' => ['nullable', 'numeric', 'min:0.01'],
             'allocations.*.kind' => ['nullable', Rule::enum(AllocationKind::class)->except([AllocationKind::Chargeback])],
             'allocations.*.note' => ['nullable', 'string', 'max:500'],
         ]);
@@ -314,12 +338,7 @@ class PaymentReconciliationController extends Controller {
             if (! empty($row['target'])) {
                 [$row['type'], $row['id']] = explode(':', (string) $row['target'], 2);
             }
-            $targetClass = match ($row['type']) {
-                'invoice' => Invoice::class,
-                'account' => \App\Models\Billing\CustomerBillingAgreement::class,
-                'fee' => \App\Models\Club\ClubFeeClaim::class,
-                default => Expense::class,
-            };
+            $targetClass = ReconciliationService::TARGET_TYPES[$row['type']];
             $targetId = Sqid::decode($targetClass, (string) $row['id']);
             if ($targetId === null) {
                 return back()->with('error', __('bank.reconcile.error.target_not_found'));
@@ -328,6 +347,7 @@ class PaymentReconciliationController extends Controller {
                 'type' => $targetClass,
                 'id' => $targetId,
                 'amount' => (float) $row['amount'],
+                'document_amount' => isset($row['document_amount']) ? (float) $row['document_amount'] : null,
                 'note' => $row['note'] ?? null,
             ];
             $kind = isset($row['kind']) && $row['kind'] !== '' ? AllocationKind::tryFrom((string) $row['kind']) : null;

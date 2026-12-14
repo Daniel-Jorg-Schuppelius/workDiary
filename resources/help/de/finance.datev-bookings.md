@@ -1,7 +1,7 @@
 ---
 title: "DATEV-Buchungsstapel"
 topic: finance.datev-bookings
-version: 7
+version: 8
 keywords:
     - DATEV-Export
     - Steuerberater
@@ -17,6 +17,10 @@ keywords:
     - Buchhaltungsexport
     - Steuerprüfung
     - USt-IdNr. fehlt
+    - Fremdwährung
+    - Kursdifferenz
+    - Kursgewinn
+    - Kursverlust
 audience: []
 modules:
     - module.finance
@@ -69,6 +73,10 @@ und das **Ausbuchungskonto für Verbindlichkeiten** (sonstiger Ertrag, 2709 bzw.
 Konto dort angelegt sein; fehlt ein wirksames Konto, weist die Seite darauf
 hin.
 
+**Konto für Kursgewinne** und **Konto für Kursverluste** nehmen den Unterschied
+auf, wenn eine Rechnung in Fremdwährung zu einem anderen Kurs bezahlt wird (leer =
+2660 und 2150 im SKR03, 4840 und 6880 im SKR04).
+
 ## Empfohlener Ablauf
 
 1. **Stapel anlegen:** Zeitraum wählen, optional freigegebene Spesen
@@ -110,6 +118,21 @@ Berücksichtigt werden gestellte und bezahlte Rechnungen mit Belegdatum
 im Zeitraum; Gutschriften werden als umgekehrte Buchung gebildet. Nach
 der Übergabe: Zahlungsabgleich pflegen und den nächsten Zeitraum erst
 nach dessen Abschluss exportieren.
+
+## Rechnungen in Fremdwährung
+
+Der Stapel wird in der Buchwährung geführt. Eine Rechnung in Fremdwährung geht zum
+Monatskurs ihres Rechnungsmonats hinaus; Originalbetrag und Kurs stehen in der
+Vorschau. Fehlt der Kurs, entsteht kein Stapel – tragen Sie ihn unter
+**Umrechnungskurse** nach.
+
+**Kursdifferenzen aus Zahlungen einbeziehen** ergänzt je Zahlung, die im
+Zahlungsabgleich einer bereits übergebenen Rechnung zugeordnet ist, eine Zeile
+für den Kursgewinn oder Kursverlust. Maßgeblich ist das Buchungsdatum der
+Zahlung. Wird die Zuordnung später aufgehoben, nimmt der nächste Stapel mit
+Stornos die Zeile als Generalumkehr zurück. Die Zahlung selbst bucht Ihre Kanzlei
+wie gewohnt aus dem Bankauszug. Für Eingangsrechnungen entsteht hier keine
+Zeile; ihre Kursdifferenzen bucht die lokale Buchhaltung.
 
 ## Übermittlung und Begleitbericht
 

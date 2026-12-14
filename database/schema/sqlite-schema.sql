@@ -2851,6 +2851,9 @@ CREATE TABLE IF NOT EXISTS "payment_allocations"(
   "created_at" datetime,
   "updated_at" datetime,
   "deleted_at" datetime,
+  "document_amount" numeric,
+  "document_currency" varchar,
+  "exchange_rate" numeric,
   foreign key("organization_id") references "organizations"("id") on delete cascade,
   foreign key("bank_transaction_id") references "bank_transactions"("id") on delete cascade,
   foreign key("confirmed_by_user_id") references "users"("id") on delete set null
@@ -2925,6 +2928,9 @@ CREATE TABLE IF NOT EXISTS "datev_booking_sources"(
   "created_at" datetime,
   "updated_at" datetime,
   "is_reversal" tinyint(1) not null default '0',
+  "document_amount" numeric,
+  "document_currency" varchar,
+  "exchange_rate" numeric,
   foreign key("datev_booking_batch_id") references "datev_booking_batches"("id") on delete cascade
 );
 CREATE INDEX "dbs_source_idx" on "datev_booking_sources"(
@@ -14547,6 +14553,10 @@ CREATE TABLE IF NOT EXISTS "accounting_open_items"(
   "updated_at" datetime,
   "disputed_at" datetime,
   "dispute_note" varchar,
+  "document_currency" varchar,
+  "document_amount" numeric,
+  "document_open_amount" numeric,
+  "exchange_rate" numeric,
   foreign key("organization_id") references "organizations"("id") on delete cascade,
   foreign key("accounting_entry_id") references "accounting_entries"("id") on delete cascade,
   foreign key("accounting_entry_line_id") references "accounting_entry_lines"("id") on delete cascade,
@@ -14586,6 +14596,9 @@ CREATE TABLE IF NOT EXISTS "accounting_open_item_settlements"(
   "note" varchar,
   "created_by" integer,
   "created_at" datetime,
+  "document_amount" numeric,
+  "exchange_rate" numeric,
+  "exchange_difference" numeric,
   foreign key("organization_id") references "organizations"("id") on delete cascade,
   foreign key("accounting_open_item_id") references "accounting_open_items"("id") on delete cascade,
   foreign key("accounting_entry_id") references "accounting_entries"("id") on delete set null,
@@ -27632,3 +27645,7 @@ INSERT INTO migrations VALUES(1160,'2027_05_11_100000_add_is_overnight_to_per_di
 INSERT INTO migrations VALUES(1161,'2027_05_12_100000_create_text_blocks_table',17);
 INSERT INTO migrations VALUES(1162,'2027_05_12_100100_add_document_texts',17);
 INSERT INTO migrations VALUES(1163,'2027_05_12_100200_move_transfer_texts_to_text_blocks',17);
+INSERT INTO migrations VALUES(1164,'2027_05_13_100000_add_document_amount_to_payment_allocations',18);
+INSERT INTO migrations VALUES(1165,'2027_05_13_100100_add_document_currency_to_accounting_open_items',18);
+INSERT INTO migrations VALUES(1166,'2027_05_13_100200_add_document_amount_to_datev_booking_sources',18);
+INSERT INTO migrations VALUES(1167,'2027_05_13_100300_add_exchange_difference_template_accounts',18);

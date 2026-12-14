@@ -202,7 +202,7 @@ class ClubFeePaymentService {
      */
     public function bookBankAllocation(ClubFeeClaim $claim, BankTransaction $transaction, PaymentAllocation $allocation): ClubFeePayment {
         return DB::transaction(function () use ($claim, $transaction, $allocation): ClubFeePayment {
-            $amount = Money::of((string) $allocation->amount, $claim->currency);
+            $amount = Money::of($allocation->coverage(), $claim->currency);
             /** @var ClubFeePayment|null $existing */
             $existing = ClubFeePayment::query()
                 ->where('club_fee_claim_id', $claim->id)

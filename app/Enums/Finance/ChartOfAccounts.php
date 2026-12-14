@@ -126,4 +126,20 @@ enum ChartOfAccounts: string implements HasLabel {
             self::Skr04 => '4839',
         };
     }
+
+    /** Kursgewinn bei der Zahlung eines Fremdwährungsbelegs (Feature 187): SKR03 ⇒ 2660, SKR04 ⇒ 4840. */
+    public function defaultExchangeGainAccount(): string {
+        return match ($this) {
+            self::Skr03 => '2660',
+            self::Skr04 => '4840',
+        };
+    }
+
+    /** Kursverlust bei der Zahlung eines Fremdwährungsbelegs (Feature 187): SKR03 ⇒ 2150, SKR04 ⇒ 6880. */
+    public function defaultExchangeLossAccount(): string {
+        return match ($this) {
+            self::Skr03 => '2150',
+            self::Skr04 => '6880',
+        };
+    }
 }

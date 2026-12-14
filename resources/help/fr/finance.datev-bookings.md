@@ -1,7 +1,7 @@
 ---
 title: "Lot d'écritures DATEV"
 topic: finance.datev-bookings
-version: 7
+version: 8
 keywords:
     - export DATEV
     - expert-comptable
@@ -17,6 +17,10 @@ keywords:
     - écritures comptables
     - contrôle fiscal
     - numéro de TVA manquant
+    - devise étrangère
+    - différence de change
+    - gain de change
+    - perte de change
 audience: []
 modules:
     - module.finance
@@ -70,6 +74,10 @@ dettes** (autre produit, 2709 ou 4839). S'il existe
 un plan comptable local, un compte saisi doit y exister ; si un compte effectif
 manque, la page le signale.
 
+**Compte des gains de change** et **Compte des pertes de change** reçoivent l'écart
+lorsqu'une facture en devise est payée à un autre taux (vide = 2660 et 2150 en
+SKR03, 4840 et 6880 en SKR04).
+
 ## Déroulement recommandé
 
 1. **Créer le lot :** choisir la période, inclure au besoin les notes
@@ -111,6 +119,21 @@ Sont prises en compte les factures émises et payées dont la date de
 pièce est dans la période ; les avoirs deviennent des écritures
 inversées. Après la remise : tenir le lettrage des paiements et
 n'exporter la période suivante qu'après sa clôture.
+
+## Factures en devise
+
+Le lot est tenu dans la devise comptable. Une facture en devise part au taux
+mensuel de son mois de facturation ; le montant d'origine et le taux figurent dans
+l'aperçu. Sans taux, aucun lot n'est créé – ajoutez-le sous **Taux de change**.
+
+**Inclure les différences de change des paiements** ajoute une ligne pour le gain
+ou la perte de change par paiement que le rapprochement a affecté à une facture
+déjà remise. La date de comptabilisation du paiement est déterminante. Si
+l'affectation est annulée plus tard, le lot suivant avec extournes reprend la
+ligne par contre-passation générale. Votre cabinet comptabilise le paiement
+lui-même depuis le relevé bancaire, comme d'habitude. Aucune ligne n'est créée
+ici pour les factures fournisseurs ; la comptabilité locale passe leurs
+différences de change.
 
 ## Transmission et rapport d’accompagnement
 

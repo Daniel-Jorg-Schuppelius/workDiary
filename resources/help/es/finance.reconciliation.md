@@ -1,7 +1,7 @@
 ---
 title: "Conciliación de pagos"
 topic: finance.reconciliation
-version: 5
+version: 6
 keywords:
     - conciliación bancaria
     - importar extracto bancario
@@ -15,6 +15,9 @@ keywords:
     - pago parcial
     - referencia RF
     - punteo
+    - moneda extranjera
+    - diferencia de cambio
+    - factura recibida pagada
 audience: []
 modules:
     - module.finance
@@ -85,11 +88,23 @@ movimientos abiertos siguen siempre visibles. Las tarjetas **Abierto** y
 - **Cadena de saldos:** se comprueba el saldo inicial + la suma de los
   movimientos frente al saldo final; las diferencias se indican como
   advertencia.
-- **Moneda extranjera:** los movimientos en otra moneda solo se detectan y
-  se marcan para su aclaración manual. La contabilización directa en una cuenta
-  contable o de aclaración y las propuestas de contabilización no los admiten,
-  porque el importe figuraría sin convertir en la moneda contable. Registre a
-  mano el importe convertido y aparte el movimiento con **Apartar**.
+- **Facturas recibidas:** los cargos también se proponen para facturas recibidas
+  aprobadas, con el descuento del proveedor mientras dure el plazo. El pago
+  figura después en la página de la factura recibida, y la propuesta de pago lo
+  tiene en cuenta.
+- **Justificante en moneda extranjera:** si la factura está en una moneda distinta
+  a la del pago, al confirmar cuenta el **importe del justificante**: el importe
+  en la moneda de la factura que el pago compensa. El importe abierto viene
+  rellenado. Un pago que encaja con el último tipo guardado aparece como
+  propuesta y vale como pago completo; la desviación admitida se fija en los
+  ajustes de la organización, en **Conciliación bancaria**, como **Desviación del
+  tipo (%)**. La contabilidad registra la ganancia o pérdida de cambio junto con
+  el pago.
+- **Movimiento en moneda extranjera:** si el propio movimiento bancario está en
+  otra moneda (cuenta en divisa), se puede asignar a un justificante, pero no
+  contabilizar. La contabilización directa en una cuenta contable o de aclaración
+  y las propuestas de contabilización no lo admiten, porque el importe figuraría
+  sin convertir en la moneda contable. Registre a mano el importe convertido.
 
 ## Protección de datos
 

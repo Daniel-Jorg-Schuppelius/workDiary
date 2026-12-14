@@ -49,5 +49,16 @@
         <p class="mt-1 text-xs text-muted">{{ __('finance.datev.hint.include_reversals') }}</p>
     </div>
 
+    {{-- Ohne Fremdwährungsrechnungen entsteht keine Zeile, deshalb vorbelegt (MVP-2019). --}}
+    <div class="fieldset">
+        <label class="label cursor-pointer justify-start gap-3">
+            <input type="hidden" name="include_exchange_differences" value="0">
+            <input type="checkbox" name="include_exchange_differences" value="1"
+                   @checked(old('include_exchange_differences', true)) class="checkbox checkbox-sm">
+            <span class="label-text">{{ __('finance.datev.field.include_exchange_differences') }}</span>
+        </label>
+        <p class="mt-1 text-xs text-muted">{{ __('finance.datev.hint.include_exchange_differences') }}</p>
+    </div>
+
     <x-validation-errors />
 </x-modal>

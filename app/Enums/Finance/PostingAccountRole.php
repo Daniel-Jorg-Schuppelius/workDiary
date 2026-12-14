@@ -72,6 +72,12 @@ enum PostingAccountRole: string implements HasLabel {
     /** Erhaltene, versteuerte Anzahlungen (SKR03 1718/1711, SKR04 3272/3260 — MVP-1523). */
     case AdvanceReceived = 'advance_received';
 
+    /** Kursgewinn bei der Zahlung eines Fremdwährungsbelegs (SKR03 2660, SKR04 4840 — MVP-2018). */
+    case ExchangeGain = 'exchange_gain';
+
+    /** Kursverlust bei der Zahlung eines Fremdwährungsbelegs (SKR03 2150, SKR04 6880 — MVP-2018). */
+    case ExchangeLoss = 'exchange_loss';
+
     public function label(): string {
         return (string) __('enums.finance.posting-account-role.' . $this->value);
     }
@@ -80,8 +86,8 @@ enum PostingAccountRole: string implements HasLabel {
         return match ($this) {
             self::Receivable, self::Payable, self::EmployeePayable, self::AdvanceReceived => 'info',
             self::Revenue => 'success',
-            self::Expense, self::Depreciation, self::DisposalLoss, self::PaymentFees => 'error',
-            self::DisposalGain => 'success',
+            self::Expense, self::Depreciation, self::DisposalLoss, self::PaymentFees, self::ExchangeLoss => 'error',
+            self::DisposalGain, self::ExchangeGain => 'success',
             self::TaxOutput, self::TaxInput => 'warning',
             self::Cash, self::Bank, self::FixedAsset, self::PaymentTransit => 'secondary',
             self::Discount => 'accent',

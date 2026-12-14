@@ -117,6 +117,8 @@ return [
         'cent_tolerance_hint' => 'Diferencia de redondeo hasta la cual un importe pagado se considera coincidente. La diferencia sigue visible en la propuesta.',
         'skonto_percent' => 'Tolerancia de descuento por pronto pago (%)',
         'skonto_percent_hint' => 'Pago inferior que se propone como pago completo con descuento por pronto pago si la factura no tiene condiciones de descuento propias.',
+        'exchange_percent' => 'Desviación del tipo (%)',
+        'exchange_percent_hint' => 'Hasta cuánto puede desviarse un pago del último tipo registrado y proponerse aun así como pago completo de un justificante en moneda extranjera. A partir de la misma desviación, la partida abierta muestra un aviso.',
     ],
     'fixed_assets' => [
         'heading' => 'Inmovilizado: bienes de escaso valor y fondo colectivo',

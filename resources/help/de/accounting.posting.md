@@ -1,7 +1,7 @@
 ---
 title: "Buchen und Inbox"
 topic: accounting.posting
-version: 11
+version: 12
 keywords:
     - Buchung erfassen
     - Belege buchen
@@ -23,6 +23,9 @@ keywords:
     - Bankumsatz ohne Beleg
     - Gläubiger-ID
     - Mandatsreferenz
+    - Kursdifferenz
+    - Kursgewinn
+    - Kursverlust
 audience:
     - admin
     - geschaeftsfuehrung
@@ -103,9 +106,21 @@ fremder Währung werden zum Monatskurs ihres Belegmonats umgerechnet
 (§ 16 Abs. 6 UStG). Die Kurse pflegen Sie unter „Umrechnungskurse“ (bei den
 Buchungsregeln) einzeln oder zeilenweise, etwa aus der BMF-Veröffentlichung.
 Fehlt der Kurs, bleibt der Beleg mit Hinweis in der Inbox. Kurs und
-Originalbetrag stehen im Buchungsnachweis. Zahlungen, Kasse und Anlagen in
-Fremdwährung bucht die Buchhaltung weiterhin nicht; Kursdifferenzen beim
-Ausgleich buchen Sie von Hand.
+Originalbetrag stehen im Buchungsnachweis. Kasse, Anlagen, Online-Zahlungen
+und Umsätze auf Fremdwährungskonten bucht die Buchhaltung in Fremdwährung nicht.
+
+**Kursdifferenz bei der Zahlung.** Geht die Zahlung in Ihrer Buchwährung ein,
+nennt ihr Buchungsvorschlag drei Beträge: das Geld auf der Bank, den gebuchten
+Wert des ausgeglichenen Belegs und den Unterschied als Kursgewinn oder
+Kursverlust. Er geht auf das Konto für Kursgewinne (2660 im SKR03, 4840 im
+SKR04) oder für Kursverluste (2150 bzw. 6880); andere Konten legen Sie in den
+Buchungsregeln oder den DATEV-Einstellungen fest. Steuer enthält die Differenz
+nicht: Für die Umsatzsteuer bleibt der Monatskurs des Belegs maßgeblich (UStAE
+16.4). Der Beleg muss zuerst gebucht sein, sonst wartet die Zahlung mit Hinweis.
+Nehmen Sie die Zuordnung zurück oder kommt die Zahlung als Rücklastschrift
+zurück, wird auch die Kursdifferenz zurückgenommen. Bei Ist-Versteuerung rechnet
+die Umsatzsteuer-Vorschau ebenfalls mit dem Monatskurs des Belegs; der Monat der
+Vereinnahmung (§ 16 Abs. 6 UStG) kann abweichen – bitte mit der Kanzlei klären.
 
 **Eingangsrechnungen je Steuersatz.** Trägt eine Eingangsrechnung mehrere
 Steuersätze – in der Steueraufschlüsselung der E-Rechnung oder als Zeilen im
@@ -210,8 +225,15 @@ aus.
   **Ursprung**, **Offen** und **Status** (**Offen**, **Teilweise
   ausgeglichen**, **Strittig**). **Buchung anzeigen** öffnet die zugrunde
   liegende Buchung.
+- Bei einem Beleg in Fremdwährung steht unter **Ursprung** und **Offen** auch der
+  Betrag in der Belegwährung; ob der Posten bezahlt ist, entscheidet dieser
+  Betrag. Weicht der jüngste hinterlegte Kurs stärker ab als die
+  **Kursabweichung (%)** der Organisation, nennt ein Hinweis den heutigen Wert.
+  Gebucht wird das erst mit der Zahlung; eine Bewertung zum Stichtag nimmt
+  WorkDiary nicht vor.
 - **Ausgleichen** erfasst einen Abzug ohne Zahlung: **Skonto**, **Einbehalt**
-  oder **Ausbuchung**, mit **Betrag** und optionaler **Notiz**. Der Betrag
+  oder **Ausbuchung** – bei einem Beleg in Fremdwährung auch
+  **Kursdifferenz** –, mit **Betrag** und optionaler **Notiz**. Der Betrag
   darf den offenen Rest nicht übersteigen. Für Skonto und Ausbuchung schreibt
   WorkDiary zugleich eine Gegenbuchung ins Journal fest – auf das
   **Skontokonto** bzw. **Ausbuchungskonto** aus den DATEV-Einstellungen (leer = Vorgabe des Kontenrahmens: 8736 und 2400 im SKR03, 4736 und 6930 im

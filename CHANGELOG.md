@@ -8,6 +8,57 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/)
 
 ## [Unreleased]
 
+## [1.11.0] - 2026-12-14
+
+### Hinzugefügt
+
+- Eine Rechnung in Fremdwährung darf in Euro bezahlt werden: Beim Bestätigen
+  im Zahlungsabgleich zählt der Betrag in der Währung des Belegs. Passt die
+  Zahlung zum hinterlegten Kurs, schlägt WorkDiary sie als vollständig vor,
+  statt eine Teilzahlung zu melden; die erlaubte Kursabweichung steht in den
+  Einstellungen der Organisation unter „Bankabgleich“ (MVP-2015).
+- Abbuchungen lassen sich freigegebenen Eingangsrechnungen zuordnen, mit dem
+  Skonto des Lieferanten in der Frist. Die Zahlungen stehen an der
+  Eingangsrechnung (MVP-2016).
+- Offene Posten in Fremdwährung führen Belegbetrag und Kurs. Ein Kursrest
+  lässt sich mit „Ausgleichen“ als Kursdifferenz schließen (MVP-2017).
+- Kursgewinn und Kursverlust bucht die Zahlung selbst, auf eigene Konten
+  (SKR03 2660 und 2150, SKR04 4840 und 6880). Teilzahlung, Skonto,
+  Rücklastschrift und Storno gehen ohne Rest auf (MVP-2018).
+- Der DATEV-Stapel enthält je Zahlung eine Zeile für die Kursdifferenz und
+  nimmt sie zurück, wenn die Zuordnung aufgehoben wird (MVP-2019).
+- Neuer Finanzbericht „Kursdifferenzen“ je Zeitraum und Währung, mit Export
+  (MVP-2020).
+- Offene Posten zeigen den heutigen Wert, sobald der Kurs deutlich vom
+  gebuchten abweicht (MVP-2021).
+
+### Geändert
+
+- Der SEPA-Zahlungsvorschlag rechnet Zahlungen aus dem Bankabgleich an:
+  Teilzahlungen mindern den Betrag, bezahlte Rechnungen entfallen (MVP-2016).
+- Die BWA führt die Konten der Währungsumrechnung unter sonstigem Ertrag und
+  Aufwand statt unter Zinsen (MVP-2018).
+- Der Prüfungsexport (Z3) nennt Belegbetrag, Belegwährung und Kurs (MVP-2017).
+
+### Behoben
+
+- Rechnungen in Fremdwährung gingen im DATEV-Stapel mit ihrem Fremdbetrag als
+  Euro hinaus. Sie werden zum Monatskurs umgerechnet; fehlt der Kurs, entsteht
+  kein Stapel (MVP-2019).
+- Eingangsrechnungen in Fremdwährung gingen in der SEPA-Datei mit ihrem
+  Fremdbetrag als Euro hinaus. Der Zahlungsvorschlag sperrt sie (MVP-2016).
+- Einer Rechnung in Fremdwährung ließen sich keine Positionen hinzufügen, und
+  ihr Storno brach ab (MVP-2022).
+
+### Hinweise zum Update
+
+- Vier Migrationen. Sie ergänzen Belegbetrag und Kurs an Zahlungszuordnungen,
+  offenen Posten und DATEV-Stapeln, füllen gebuchte Posten nach und legen in
+  Kontenplänen aus der Vorlage die Konten für Kursgewinne und Kursverluste an.
+  Neue Umgebungsvariablen gibt es nicht.
+- Monatskurse müssen unter „Umrechnungskurse“ gepflegt sein, sonst warten
+  Fremdwährungsbelege.
+
 ## [1.10.0] - 2026-12-14
 
 ### Hinzugefügt

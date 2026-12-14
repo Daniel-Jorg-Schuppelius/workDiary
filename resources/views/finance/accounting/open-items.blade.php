@@ -71,8 +71,23 @@
                             <x-status-badge tone="error" size="xs" class="ml-1">{{ trans_choice('accounting.open_items.overdue_days', $item->ageInDays(), ['days' => $item->ageInDays()]) }}</x-status-badge>
                         @endif
                     </td>
-                    <td class="text-right font-mono">{{ $item->original_amount?->format() }}</td>
-                    <td class="text-right font-mono">{{ $item->open_amount?->format() }}</td>
+                    <td class="text-right font-mono">
+                        {{ $item->original_amount?->format() }}
+                        @if ($item->isForeignCurrency())
+                            <div class="text-xs text-muted">{{ $item->document_amount->format() }}</div>
+                        @endif
+                    </td>
+                    <td class="text-right font-mono">
+                        {{ $item->open_amount?->format() }}
+                        @if ($item->isForeignCurrency())
+                            <div class="text-xs text-muted">{{ $item->document_open_amount?->format() }}</div>
+                        @endif
+                        @if ($hint = $exchangeHints[$item->id] ?? null)
+                            {{-- Kurs seit dem Beleg gelaufen (MVP-2021): Anzeige, keine Bewertung. --}}
+                            <x-status-badge :tone="$hint['adverse'] ? 'warning' : 'info'" size="xs"
+                                            :title="__('accounting.open_items.exchange_hint', ['month' => $hint['period']->format('m/Y'), 'difference' => $hint['difference']->format()])">{{ __('accounting.open_items.exchange_value', ['value' => $hint['value']->format(), 'percent' => \CommonToolkit\Helper\Data\NumberHelper::toGermanFormat($hint['percent'], 1)]) }}</x-status-badge>
+                        @endif
+                    </td>
                     <td>
                         <x-status-badge :tone="$item->status->tone()">{{ $item->status->label() }}</x-status-badge>
                         @if ($pendingDraft)

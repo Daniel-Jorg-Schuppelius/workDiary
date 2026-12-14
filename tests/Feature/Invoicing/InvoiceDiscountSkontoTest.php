@@ -229,7 +229,7 @@ class InvoiceDiscountSkontoTest extends TestCase {
 
         $this->assertSame(116.62, $withinDeadline);
         $this->assertSame(119.00, $afterDeadline);
-        $this->assertSame(AllocationKind::Payment, $matching->kindForInvoice(116.62, 119.00, false, $withinDeadline));
-        $this->assertSame(AllocationKind::Partial, $matching->kindForInvoice(116.62, 119.00, false, $afterDeadline));
+        $this->assertSame(AllocationKind::Payment, $matching->kindForInvoice(116.62, 119.00, $withinDeadline));
+        $this->assertSame(AllocationKind::Partial, $matching->kindForInvoice(116.62, 119.00, $afterDeadline));
     }
 }
