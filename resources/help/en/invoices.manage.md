@@ -1,7 +1,7 @@
 ---
 title: "Invoices & documents"
 topic: invoices.manage
-version: 25
+version: 26
 keywords:
     - place of supply
     - catalogue service
@@ -38,6 +38,7 @@ related:
     - finance.datev-bookings
     - finance.transfers
     - travel-expenses.manage
+    - admin.text-blocks
 ---
 
 ## Purpose and background
@@ -487,3 +488,12 @@ With the rule **Show for private customers**, a customer with the
 **Consumer** flag counts as a private customer. Without the flag, as before, a
 customer without company name and VAT ID counts as private — existing customers
 keep the disclosure.
+
+## Introduction, terms and closing
+
+A new draft invoice takes over the default text blocks for invoices
+(**Settings**, group **Finance & payroll**, **Text blocks**). The **Document texts** card on the invoice page shows
+the wording with today's values; use **Edit texts** to change it for this invoice. When
+the invoice is issued, WorkDiary fills in placeholders such as invoice number, service
+period and due date and freezes the text. It appears in the PDF and as a note in the
+e-invoice.

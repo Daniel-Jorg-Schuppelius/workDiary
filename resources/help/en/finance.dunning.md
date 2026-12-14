@@ -1,7 +1,7 @@
 ---
 title: "Dunning"
 topic: finance.dunning
-version: 1
+version: 2
 keywords:
     - payment reminder
     - dunning run
@@ -23,6 +23,7 @@ related:
     - invoices.manage
     - finance.reconciliation
     - finance.open-times
+    - admin.text-blocks
 ---
 
 Dunning chases **open invoices** in up to three levels. There are two paths:
@@ -53,3 +54,11 @@ after it falls due while the transfer is still in flight.
 Check the **bank reconciliation**. The most common avoidable reminder goes to
 someone who paid long ago — the incoming payment had simply not been matched
 yet.
+
+## Dunning texts
+
+Introduction and closing of the dunning letter and the email text come from the text
+blocks of the document type **Dunning**. A block can apply to a single dunning level.
+In the dunning dialog of an invoice the texts can be edited; the dunning run uses
+the default blocks of the respective level. Without text blocks, the previous standard
+text remains.

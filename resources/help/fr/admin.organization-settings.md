@@ -1,7 +1,7 @@
 ---
 title: "Organisation et paramètres"
 topic: admin.organization-settings
-version: 12
+version: 13
 keywords:
     - paramètres de l'entreprise
     - réglages du locataire
@@ -287,11 +287,9 @@ l'exploitation de la plateforme est un paramètre système sous **Paramètres
   le fichier articles, la liste reste vide. Une prestation avec l'unité
   « forfait » ou « Pauschale » facture une ligne de quantité 1 par commande ; les
   autres unités comptent selon la durée.
-- **Modèle : texte d’introduction du transfert** et **Modèle : remarque finale
-  du transfert** (2000 caractères au plus chacun) : copiés dans le
-  justificatif à la création d'un transfert et modifiables sur place.
-  Variables : :customer, :from, :to, :channel. Sans modèle pour la remarque
-  finale, le texte de facture du client s'applique.
+- **Textes du transfert** : l'introduction et la conclusion du justificatif
+  proviennent des **blocs de texte** du type de document « Transmission à la comptabilité ». Sans bloc de
+  conclusion, le texte de facture du client s'applique.
 - **Taux horaire par défaut (produit)** : s'applique lorsque ni la saisie, ni
   la condition client, ni le collaborateur, ni l'activité, ni le projet, ni le
   client ne définit de taux. Vide, ces temps restent à 0,00 €.

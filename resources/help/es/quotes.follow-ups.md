@@ -1,7 +1,7 @@
 ---
 title: "Seguimiento de presupuestos"
 topic: quotes.follow-ups
-version: 2
+version: 3
 keywords:
     - hacer seguimiento
     - recordatorio de presupuesto
@@ -18,6 +18,7 @@ modules:
 related:
     - quotes.overview
     - contacts.manage
+    - admin.text-blocks
 ---
 
 La lista de seguimiento muestra los presupuestos enviados cuya fecha de
@@ -49,3 +50,8 @@ cantidad y por volumen neto, por cliente o por persona responsable. Solo
 cuenta la versión más reciente por número de presupuesto. Vale la fecha de
 la decisión; en los vencidos, el fin de validez. Los presupuestos abiertos no
 cuentan para la tasa y se muestran aparte.
+
+**Correo de seguimiento:** **Enviar correo** abre el envío con el bloque de texto
+«Seguimiento». La oferta se adjunta como PDF. WorkDiary registra el correo como nota de
+comunicación en la ficha del cliente y fija la próxima fecha si la indica; sin fecha, el
+seguimiento queda completado.

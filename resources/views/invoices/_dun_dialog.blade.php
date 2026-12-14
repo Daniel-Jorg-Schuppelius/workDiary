@@ -55,6 +55,15 @@
             </div>
         @endif
 
+        {{-- Textbausteine der Stufe (Feature 186, MVP-2010): leer = fester Wortlaut des Mahnschreibens. --}}
+        @foreach (\App\Enums\Invoicing\TextBlockDocument::Dunning->slots() as $slot)
+            @if ($dunningTexts[$slot->value]['options'] !== [])
+                <x-text-block-field :name="'texts[' . $slot->value . ']'" :label="$slot->label()" :error="'texts.' . $slot->value"
+                                    :options="$dunningTexts[$slot->value]['options']" :default="$dunningTexts[$slot->value]['default']"
+                                    :value="old('texts.' . $slot->value)" />
+            @endif
+        @endforeach
+
         <x-textarea-field name="note" :label="__('Individueller Zusatztext (optional)')" rows="3"
                           :value="old('note', $aiText ?? '')" />
 

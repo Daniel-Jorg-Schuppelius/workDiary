@@ -17,7 +17,8 @@ return [
     // v2 (Feature 100): Entsorgungs-Modul empfohlen + AVV-Presets für
     // Kabel/Batterien (Altgeräte-Mitnahme von der Baustelle/beim Kunden).
     // v5: Asset-Kategorien werden als Kategorien der Organisation installiert (MVP-1508).
-    'version' => 5,
+    // v6: Textbausteine als Vorschläge (Feature 186).
+    'version' => 6,
     // MVP-1053: Arbeitskosten nach § 35a EStG bei Privatkunden ausweisen; eigene Einstellungen bleiben.
     'settings' => ['invoicing.labour_cost_disclosure' => 'private_customers'],
     // Feature 081 (MVP-373): empfohlener Funktionsumfang — als vorausgewählte
@@ -390,4 +391,6 @@ return [
             ['label' => 'Schutzklasse', 'type' => 'choice', 'options' => 'I, II, III'],
         ],
     ],
+    // Vorschläge für Belegtexte (MVP-2013): wählbar, nicht vorbelegt.
+    'text_blocks' => [...require __DIR__ . '/../text-blocks/allgemein.php', ...require __DIR__ . '/../text-blocks/handwerk.php'],
 ];

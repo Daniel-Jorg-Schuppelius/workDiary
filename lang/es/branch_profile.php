@@ -56,6 +56,7 @@ return [
             'room_requirement_templates_seed' => 'Requisitos de sala',
             'qualifications_seed' => 'Cualificaciones',
             'custom_fields' => 'Campos personalizados',
+            'text_blocks' => 'Bloques de texto',
             'cleaning_profiles_seed' => 'Perfiles de limpieza',
             'software_seed' => 'Software',
         ],

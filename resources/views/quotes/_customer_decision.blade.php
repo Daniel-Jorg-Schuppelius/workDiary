@@ -11,6 +11,9 @@
   Variablen: $quote (Quote), $action (?string, null = keine Entscheidung möglich),
   $hidden (array<string,string> versteckte Felder), $withReason (bool)
 --}}
+    @if (($introText = $quote->documentText(\App\Enums\Invoicing\TextBlockSlot::Intro)) !== null)
+        <p class="whitespace-pre-line text-sm">{{ $introText }}</p>
+    @endif
     <x-table>
         <x-slot:head>
                 <tr>
@@ -47,11 +50,13 @@
                 @endforeach
     </x-table>
 
-    @if ($quote->terms)
-        <div class="rounded-box bg-base-100 p-4 shadow">
-            <p class="whitespace-pre-line text-sm">{{ $quote->terms }}</p>
-        </div>
-    @endif
+    @foreach ([\App\Enums\Invoicing\TextBlockSlot::Terms, \App\Enums\Invoicing\TextBlockSlot::Closing] as $slot)
+        @if (($text = $quote->documentText($slot)) !== null)
+            <div class="rounded-box bg-base-100 p-4 shadow">
+                <p class="whitespace-pre-line text-sm">{{ $text }}</p>
+            </div>
+        @endif
+    @endforeach
 
     @if ($quote->status->isDecided())
         <div role="status" class="alert alert-info">

@@ -15,7 +15,8 @@ return [
     'label' => 'Spedition und Transportlogistik',
     'description' => 'Spedition und Transportlogistik: Transportauftrag, Disposition, Beladung, Zustellung, Lenk- und Ruhezeiten, Ladungssicherung und Schäden.',
     // v3: Lademittel-Domäne, Tätigkeiten, Kategorien und Tags nach der Profilseite (MVP-1509).
-    'version' => 3,
+    // v4: Textbausteine als Vorschläge (Feature 186).
+    'version' => 4,
     // Feature 081 (MVP-373): empfohlener Funktionsumfang — als vorausgewählte
     // Checkliste auf der Seite „Funktionsumfang“, nie still angewendet.
     'modules_recommended' => [
@@ -423,4 +424,6 @@ return [
         ['code' => 'bkrfqg-weiterbildung', 'title' => 'Berufskraftfahrer-Weiterbildung', 'legal_basis' => 'BKrFQG § 5', 'provider_kind' => 'external', 'validity_months' => 60, 'duration_minutes' => 2100, 'lead_days' => 90, 'roles' => ['aussendienst']],
         ['code' => 'unterweisung-arbschg', 'title' => 'Jährliche Unterweisung Arbeitssicherheit', 'legal_basis' => '§ 12 ArbSchG / DGUV V1 § 4', 'validity_months' => 12, 'duration_minutes' => 60, 'roles' => ['aussendienst', 'teamleitung']],
     ],
+    // Vorschläge für Belegtexte (MVP-2013): wählbar, nicht vorbelegt.
+    'text_blocks' => [...require __DIR__ . '/../text-blocks/allgemein.php', ...require __DIR__ . '/../text-blocks/transport.php'],
 ];

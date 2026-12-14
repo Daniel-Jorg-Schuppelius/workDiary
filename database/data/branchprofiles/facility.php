@@ -18,7 +18,8 @@ return [
     // Leuchtmittel/Batterien/Verpackungen (Objekt-Räumungen).
     // v4: Asset-Kategorien werden als Kategorien der Organisation installiert (MVP-1508).
     // v5: Leistungsort-Vorgabe „Grundstück“ (§ 3a Abs. 3 Nr. 1 UStG, MVP-1688); eigene Einstellungen bleiben.
-    'version' => 5,
+    // v6: Textbausteine als Vorschläge (Feature 186).
+    'version' => 6,
     // MVP-1053: Arbeitskosten nach § 35a EStG bei Privatkunden ausweisen; eigene Einstellungen bleiben.
     'settings' => ['invoicing.labour_cost_disclosure' => 'private_customers', 'invoicing.place_of_supply_kind' => 'property'],
     // Feature 082 (MVP-379): vorgeschlagener Start-Arbeitsbereich. Nur ein
@@ -381,4 +382,6 @@ return [
             ],
         ],
     ],
+    // Vorschläge für Belegtexte (MVP-2013): wählbar, nicht vorbelegt.
+    'text_blocks' => [...require __DIR__ . '/../text-blocks/allgemein.php', ...require __DIR__ . '/../text-blocks/dienstleistung.php'],
 ];

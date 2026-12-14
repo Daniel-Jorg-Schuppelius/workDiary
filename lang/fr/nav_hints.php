@@ -319,6 +319,8 @@ return [
     'admin.report-targets.index' => 'Gérer valeurs cibles et de comparaison pour les feux des analyses',
     'finance.bank-accounts.index' => 'Gérer ses comptes bancaires pour l’affectation des relevés entrants',
     'finance.tax-rules.index' => 'Gérer le catalogue des taux de taxe pour la facturation',
+    'admin.text-blocks.index' => 'Gérer introduction, conditions, conclusion et textes d’e-mail des documents',
+    'admin.invoice-mail-templates.index' => 'Objet et texte des e-mails d’envoi des documents',
     'admin.text-corrections.index' => 'Faire corriger automatiquement les fautes de frappe récurrentes',
     'form-templates.index' => 'Composer listes de contrôle et formulaires de saisie à partir de champs',
     'protocol-templates.index' => 'Gérer l’affectation et la validité des modèles de procès-verbal',

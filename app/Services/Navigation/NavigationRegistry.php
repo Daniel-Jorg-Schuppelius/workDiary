@@ -2387,6 +2387,11 @@ class NavigationRegistry {
         if (! $isLegacyMode && $user->can(Permission::UserPayrollManage->value)) {
             $manageNavItems[] = ['route' => 'payroll.index', 'label' => __('Lohn & SV'), 'icon' => 'payments', 'modal' => false];
         }
+        // Belegtexte pflegt die Buchhaltung, nicht nur die Verwaltung (Feature 186).
+        if (! $isLegacyMode && $user->canManageBilling()) {
+            $manageNavItems[] = ['route' => 'admin.text-blocks.index', 'label' => __('textblocks.title.index'), 'icon' => 'text_snippet', 'modal' => false, 'matches' => ['admin.text-blocks.*']];
+            $manageNavItems[] = ['route' => 'admin.invoice-mail-templates.index', 'label' => __('Mail-Templates'), 'icon' => 'mail', 'modal' => false, 'matches' => ['admin.invoice-mail-templates.*']];
+        }
         if (! $isLegacyMode) {
             $manageNavItems[] = ['route' => 'activity-categories.index', 'label' => __('Tätigkeitskategorien'), 'icon' => 'category', 'modal' => false];
         }

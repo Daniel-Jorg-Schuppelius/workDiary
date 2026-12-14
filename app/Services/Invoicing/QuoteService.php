@@ -81,7 +81,7 @@ class QuoteService {
         }
 
         return DB::transaction(function () use ($quote, $actor): Quote {
-            $next = $quote->replicate(['acceptance_token_hash', 'decided_at', 'decision_snapshot', 'viewed_at']);
+            $next = $quote->replicate(['acceptance_token_hash', 'decided_at', 'decision_snapshot', 'viewed_at', 'text_snapshot']);
             $next->version = $quote->version + 1;
             $next->previous_version_id = (int) $quote->id;
             // Vergibt ein Programm, ist jede Version dort ein eigenes Angebot mit eigener Nummer (MVP-1161).
@@ -160,7 +160,9 @@ class QuoteService {
             $attributes['follow_up_user_id'] = $quote->follow_up_user_id ?? $quote->created_by ?? $actor->id;
         }
 
-        $quote->update($attributes);
+        $quote->fill($attributes);
+        $quote->text_snapshot = $quote->textSnapshot();
+        $quote->save();
         $quote->audit('quote.sent', ['by' => $actor->id]);
 
         // MVP-650: mit dem Versand den Layoutstand einfrieren — das versandte

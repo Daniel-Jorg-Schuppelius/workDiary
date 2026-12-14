@@ -20,6 +20,7 @@ use App\Models\Invoicing\Invoice;
 use App\Models\Platform\User;
 use App\Services\Billing\BillingModeResolver;
 use App\Services\Invoicing\Contracts\PaymentStatusProvider;
+use App\Services\Invoicing\TextBlocks\DocumentTexts;
 use App\Support\{Setting, Tz};
 use Carbon\{CarbonImmutable, CarbonInterface};
 use CommonToolkit\ValueObjects\Money;
@@ -46,6 +47,7 @@ final class DunningService {
         private readonly PaymentStatusProvider $reconciliation,
         private readonly BillingModeResolver $billingMode,
         private readonly BaseInterestRateService $baseRates,
+        private readonly DocumentTexts $texts,
     ) {}
 
     /**
@@ -240,7 +242,8 @@ final class DunningService {
      * explizit — eine manuell eingetragene Gebühr bleibt Override.
      *
      * @param array{fee?: float|null, pay_until?: CarbonImmutable|null, note?: string|null,
-     *              send_mail?: bool, email?: string|null, apply_defaults?: bool} $options
+     *              send_mail?: bool, email?: string|null, apply_defaults?: bool, texts?: array<string, string|null>|null} $options
+     *        `texts` je Position (Einleitung, Schluss, Mail); ohne Angabe die Standardbausteine der Stufe (MVP-2010)
      * @return array{level: int, interest: array{rate: float, days: int, amount: float}|null, mailed: bool}
      */
     public function dunInvoice(Invoice $invoice, array $options = []): array {
@@ -292,9 +295,13 @@ final class DunningService {
         // bleibt unverändert (kein neuer Beleg). Dispatch VOR dem Queuen
         // anlegen (Vollaudit 2026-07, M26): Listener schreibt sent/failed.
         if ($sendMail) {
+            $texts = $this->texts->dunningTexts($invoice, $newLevel, $options['texts'] ?? null, $fee, $payUntil, $interest);
             $meta = ['kind' => 'dunning', 'level' => $newLevel, 'fee' => $fee, 'pay_until' => $payUntil?->toDateString()];
             if ($interest !== null) {
                 $meta['interest'] = $interest;
+            }
+            if ($texts !== []) {
+                $meta['texts'] = $texts;
             }
             $dispatch = DocumentDispatch::query()->create([
                 'organization_id' => $invoice->organization_id,
@@ -309,7 +316,7 @@ final class DunningService {
                 'meta' => $meta,
                 'created_by' => Auth::id(),
             ]);
-            Mail::to($email)->queue(new DunningMail($invoice, $newLevel, $note, (int) $dispatch->id, $fee, $payUntil, $interest));
+            Mail::to($email)->queue(new DunningMail($invoice, $newLevel, $note, (int) $dispatch->id, $fee, $payUntil, $interest, $texts));
         }
 
         return ['level' => $newLevel, 'interest' => $interest, 'mailed' => $sendMail];

@@ -43,7 +43,13 @@ final class CsvFacade {
             $assoc = [];
             $fields = $row->getFields();
             for ($i = 0; $i < $columnCount; $i++) {
-                $assoc[$columns[$i]] = isset($fields[$i]) ? $fields[$i]->getValue() : '';
+                $field = $fields[$i] ?? null;
+                // getValue() lässt verdoppelte Anführungszeichen stehen; „Haus "Nord"“ käme als „Haus ""Nord""“ an (MVP-2014).
+                $assoc[$columns[$i]] = match (true) {
+                    $field === null => '',
+                    $field->isQuoted() && $field->getRaw() !== null => StringHelper::decodeField($field->getRaw(), $enclosure),
+                    default => $field->getValue(),
+                };
             }
             yield $lineNumber => $assoc;
         }

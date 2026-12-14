@@ -1,7 +1,7 @@
 ---
 title: "Rechnungs-Mail-Vorlagen"
 topic: admin.invoice-mail-templates
-version: 1
+version: 2
 keywords:
     - E-Mail-Vorlage
     - Mailvorlage
@@ -20,6 +20,7 @@ related:
     - invoices.manage
     - admin.handbook
     - admin.notification-rules
+    - admin.text-blocks
 ---
 
 Rechnungs-Mail-Vorlagen definieren die E-Mail-Texte für den
@@ -46,3 +47,8 @@ Versand ersetzt werden, u. a.:
 Vorlagen sind organisationsbezogen. Die Verwaltung erfordert die
 Berechtigung zur Abrechnungs-/Faktura-Verwaltung. Der eigentliche
 Versand erfolgt im Rechnungsbereich (siehe **Rechnungen verwalten**).
+
+**Textbausteine:** `{{block:schluessel}}` setzt einen Textbaustein in der Sprache der
+Mail ein. Der Dialog listet die vorhandenen Bausteine auf; einen unbekannten Schlüssel
+lehnt WorkDiary beim Speichern ab. Solange eine Vorlage einen Baustein nennt, lässt er
+sich nicht löschen.

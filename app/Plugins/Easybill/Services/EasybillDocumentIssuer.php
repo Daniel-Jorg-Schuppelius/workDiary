@@ -12,10 +12,12 @@ declare(strict_types=1);
 
 namespace App\Plugins\Easybill\Services;
 
+use App\Enums\Invoicing\TextBlockSlot;
 use App\Enums\Numbering\NumberScope;
 use App\Enums\Sales\OrderConfirmationStatus;
 use App\Exceptions\UnmappableTaxCaseException;
 use App\Models\Billing\DeliveryNote;
+use App\Models\Contracts\DocumentTextHolder;
 use App\Models\Customer\Customer;
 use App\Models\Integration\ExternalReference;
 use App\Models\Invoicing\Invoice;
@@ -23,6 +25,7 @@ use App\Models\Sales\{OrderConfirmation, Quote};
 use App\Plugins\Easybill\Api\{EasybillClient, EasybillClientFactory};
 use App\Plugins\Easybill\EasybillPlugin;
 use App\Services\Invoicing\OutgoingTaxCaseResolver;
+use App\Services\Invoicing\TextBlocks\DocumentTexts;
 use App\Services\Numbering\Contracts\DocumentIssuer;
 use App\Services\Numbering\Dto\IssuedDocument;
 use App\Support\{OrganizationContext, Tz};
@@ -47,6 +50,8 @@ final class EasybillDocumentIssuer implements DocumentIssuer {
     public const string EXT_TYPE_ORDER = 'easybill_order';
 
     public const string EXT_TYPE_DELIVERY = 'easybill_delivery';
+
+    public function __construct(private readonly DocumentTexts $texts) {}
 
     public function pluginId(): string {
         return EasybillPlugin::ID;
@@ -112,6 +117,16 @@ final class EasybillDocumentIssuer implements DocumentIssuer {
         return new IssuedDocument((string) $reference->external_id, $number);
     }
 
+    private function footer(Model $document): ?string {
+        $note = match (true) {
+            $document instanceof Quote => null,
+            $document instanceof Invoice => $document->notes,
+            default => $document->getAttribute('note'),
+        };
+
+        return $document instanceof DocumentTextHolder ? $this->texts->transferFooter($document, $note) : $note;
+    }
+
     /** @return array<string, mixed> */
     private function payload(Model $document, string $type, ?string $predecessorId): array {
         $document->loadMissing(['items', 'customer']);
@@ -135,11 +150,8 @@ final class EasybillDocumentIssuer implements DocumentIssuer {
             'customer_id' => (int) app(EasybillPlugin::class)->pushContact($customer),
             'ref_id' => $predecessorId !== null ? (int) $predecessorId : null,
             'document_date' => Tz::today(OrganizationContext::current())->toDateString(),
-            'text' => (string) (match (true) {
-                $document instanceof Quote => $document->terms,
-                $document instanceof Invoice => $document->notes,
-                default => $document->getAttribute('note'),
-            } ?? ''),
+            'text_prefix' => $document instanceof DocumentTextHolder ? $this->texts->forTransfer($document, TextBlockSlot::Intro) : null,
+            'text' => (string) $this->footer($document),
             'items' => match (true) {
                 $document instanceof DeliveryNote => EasybillLineItems::quantities($items),
                 // Gutschrift: easybill erwartet positive Mengen, die Art kehrt das Vorzeichen.

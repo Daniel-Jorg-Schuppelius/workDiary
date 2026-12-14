@@ -594,6 +594,7 @@ return [
     'Team' => 'Team',
     'TechnicalMeasure' => 'Technical/organizational measure',
     'TenderCockpitController' => 'Report export: tender cockpit',
+    'TextBlock' => 'Text block',
     'TextCorrection' => 'Text correction',
     'TicketRoutingRule' => 'Ticket routing rule',
     'TimeAccount' => 'Time account',

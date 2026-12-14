@@ -23,7 +23,8 @@ use App\Enums\Classification\{ClassificationRequirementPhase, ClassificationRequ
 return [
     'code' => 'druck-kopiershop',
     'label' => 'Druckerzeugnisse / Kopiershop',
-    'version' => 1,
+    // v2: Textbausteine als Vorschläge (Feature 186).
+    'version' => 2,
     'description' => 'Druckereien, Anbieter von Druckerzeugnissen und Kopiershops: Datenannahme, Preflight/Druckfreigabe, Produktion mit Snapshot- und Hash-Bindung, Weiterverarbeitung, Qualitätskontrolle, Tresen-Ausgabe und Versand.',
 
     'modules_recommended' => [
@@ -280,4 +281,6 @@ return [
         '#grossformat', '#weiterverarbeitung', '#express', '#tresen',
         '#mailing', '#neudruck',
     ],
+    // Vorschläge für Belegtexte (MVP-2013): wählbar, nicht vorbelegt.
+    'text_blocks' => [...require __DIR__ . '/../text-blocks/allgemein.php', ...require __DIR__ . '/../text-blocks/dienstleistung.php'],
 ];

@@ -1,7 +1,7 @@
 ---
 title: "Sollecito delle offerte"
 topic: quotes.follow-ups
-version: 2
+version: 3
 keywords:
     - sollecitare un'offerta
     - follow-up offerte
@@ -18,6 +18,7 @@ modules:
 related:
     - quotes.overview
     - contacts.manage
+    - admin.text-blocks
 ---
 
 L’elenco dei solleciti mostra le offerte inviate la cui data di sollecito è
@@ -50,3 +51,8 @@ volume netto, per cliente o per responsabile. Conta solo la versione più
 recente per numero di offerta. Vale la data della decisione, per le offerte
 scadute la fine della validità. Le offerte aperte non contano per il tasso e
 sono indicate a parte.
+
+**E-mail di follow-up:** **Invia e-mail** apre l'invio con il blocco di testo
+«Follow-up». L'offerta è allegata come PDF. WorkDiary registra l'e-mail come nota di
+comunicazione nella scheda cliente e imposta la prossima data se la indica; senza data il
+follow-up è concluso.

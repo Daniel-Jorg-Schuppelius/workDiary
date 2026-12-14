@@ -15,6 +15,7 @@ return [
         'users' => 'Utilisateurs',
         'materials' => 'Matériaux',
         'scheduled_shifts' => 'Plannings de service',
+        'text_blocks' => 'Blocs de texte',
         'tours' => 'Tournées',
     ],
     'format' => [

@@ -1,7 +1,7 @@
 ---
 title: "Organisation und Einstellungen"
 topic: admin.organization-settings
-version: 12
+version: 13
 keywords:
     - Firmeneinstellungen
     - Mandanteneinstellungen
@@ -262,11 +262,9 @@ Plattformbetriebs ist eine Systemeinstellung unter **Einstellungen
   Abrechnungsregeln am Projekt gehen vor. Ohne Artikel im Artikelstamm bleibt
   die Auswahl leer. Eine Leistung mit der Einheit „Pauschale“ rechnet je
   Auftrag eine Position mit Menge 1; andere Einheiten rechnen nach Dauer.
-- **Vorlage: Einleitungstext der Übergabe** und **Vorlage: Schlussbemerkung
-  der Übergabe** (je bis 2000 Zeichen): werden beim Anlegen einer Übergabe in
-  den Nachweis kopiert und sind dort bearbeitbar. Platzhalter: :customer,
-  :from, :to, :channel. Ohne Vorlage für die Schlussbemerkung greift der
-  Rechnungstext des Kunden.
+- **Texte der Übergabe**: Einleitung und Schluss des Abrechnungsnachweises kommen
+  aus den **Textbausteinen** der Belegart „Übergabe an die Buchhaltung“. Ohne Schlussbaustein greift
+  der Rechnungstext des Kunden.
 - **Standard-Stundensatz (Erlös)**: greift, wenn weder Eintrag,
   Kundenkondition, Mitarbeiter, Tätigkeit, Projekt noch Kunde einen Satz
   setzen. Leer bleiben solche Zeiten bei 0,00 €.

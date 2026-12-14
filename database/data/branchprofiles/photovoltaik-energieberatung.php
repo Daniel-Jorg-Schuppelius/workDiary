@@ -15,7 +15,8 @@ return [
     'code' => 'photovoltaik-energieberatung',
     'label' => 'Photovoltaik und Energieberatung',
     'description' => 'Photovoltaik, Speicher und Wallbox sowie Energieberatung: Vor-Ort-Begehung, Planung, Montage, Inbetriebnahme und Wartung mit Mess- und Übergabeprotokoll.',
-    'version' => 1,
+    // v2: Textbausteine als Vorschläge (Feature 186).
+    'version' => 2,
     // MVP-1053/1058: § 35a bei Privatkunden ausweisen, Aufmaß-Formelvorlagen des Gewerks; eigene Einstellungen bleiben.
     'settings' => [
         'invoicing.labour_cost_disclosure' => 'private_customers',
@@ -107,4 +108,6 @@ return [
         '#energieberatung',
         '#wartung',
     ],
+    // Vorschläge für Belegtexte (MVP-2013): wählbar, nicht vorbelegt.
+    'text_blocks' => [...require __DIR__ . '/../text-blocks/allgemein.php', ...require __DIR__ . '/../text-blocks/handwerk.php'],
 ];

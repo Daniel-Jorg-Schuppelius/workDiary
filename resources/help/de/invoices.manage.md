@@ -1,7 +1,7 @@
 ---
 title: "Rechnungen & Belege"
 topic: invoices.manage
-version: 25
+version: 26
 keywords:
     - Leistungsort
     - Katalogleistung
@@ -38,6 +38,7 @@ related:
     - finance.datev-bookings
     - finance.transfers
     - travel-expenses.manage
+    - admin.text-blocks
 ---
 
 ## Zweck und Hintergrund
@@ -510,3 +511,12 @@ Bei der Regel **Bei Privatkunden ausweisen** gilt ein Kunde mit dem Merkmal
 **Verbraucher** als Privatkunde. Ohne das Merkmal entscheidet wie bisher, ob
 der Kunde weder Firma noch USt-IdNr. führt — Bestandskunden behalten so den
 Ausweis.
+
+## Einleitung, Bedingungen und Schluss
+
+Ein neuer Rechnungsentwurf übernimmt die Standardbausteine für Rechnungen
+(**Einstellungen**, Gruppe **Finanzen & Lohn**, **Textbausteine**). Die Karte **Belegtexte** auf der Rechnungsseite zeigt den
+Wortlaut mit den heutigen Werten; unter **Texte bearbeiten** ändern Sie ihn für diese
+Rechnung. Beim Ausstellen füllt WorkDiary Platzhalter wie Rechnungsnummer,
+Leistungszeitraum und Fälligkeit und friert den Text ein. Er steht im PDF und als
+Bemerkung in der E-Rechnung.

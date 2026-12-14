@@ -13,8 +13,9 @@ declare(strict_types=1);
 namespace App\Models\Billing;
 
 use App\Enums\Billing\DeliveryNoteStatus;
-use App\Models\Concerns\{Auditable, BelongsToOrganization, HasSqid};
-use App\Models\Contracts\AuditsChanges;
+use App\Enums\Invoicing\TextBlockDocument;
+use App\Models\Concerns\{Auditable, BelongsToOrganization, HasDocumentTexts, HasSqid};
+use App\Models\Contracts\{AuditsChanges, DocumentTextHolder};
 use App\Models\Customer\Customer;
 use App\Models\Manufacturing\ManufacturingOrder;
 use App\Models\Platform\User;
@@ -46,9 +47,10 @@ use Illuminate\Support\Carbon;
  * @property-read ManufacturingOrder|null $manufacturingOrder
  * @property-read \Illuminate\Database\Eloquent\Collection<int, DeliveryNoteItem> $items
  */
-class DeliveryNote extends Model implements AuditsChanges {
+class DeliveryNote extends Model implements AuditsChanges, DocumentTextHolder {
     use Auditable;
     use BelongsToOrganization;
+    use HasDocumentTexts;
     /** @use HasFactory<\Database\Factories\Billing\DeliveryNoteFactory> */
     use HasFactory;
     use HasSqid;
@@ -92,6 +94,15 @@ class DeliveryNote extends Model implements AuditsChanges {
     /** @return BelongsTo<User, $this> */
     public function creator(): BelongsTo {
         return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function textDocument(): TextBlockDocument {
+        return TextBlockDocument::DeliveryNote;
+    }
+
+    /** Nachträglich zu alten Auslieferungen angelegte Lieferscheine sind schon ausgeliefert und bleiben, wie sie waren. */
+    public function takesTextDefaults(): bool {
+        return $this->status === DeliveryNoteStatus::Draft;
     }
 
     /** Hängt eine Lagerauslieferung daran, bucht der Lagerabgang — Storno nur dort. */

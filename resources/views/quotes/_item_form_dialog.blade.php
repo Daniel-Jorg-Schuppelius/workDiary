@@ -30,7 +30,9 @@
         @if ($lineKind === \App\Enums\Billing\DocumentLineKind::Title)
             <x-input-field name="description" :label="__('invoicing.line_kind.title')" required maxlength="500" span="2" :value="old('description', $item->description ?? '')" />
         @else
-            <x-textarea-field name="description" :label="__('invoicing.line_kind.text')" required rows="4" maxlength="500" span="2">{{ old('description', $item->description ?? '') }}</x-textarea-field>
+            <x-text-block-select for="description" :options="$textBlocks ?? []" span="2" />
+            <x-textarea-field name="description" :label="__('invoicing.line_kind.text')" required rows="4" maxlength="500" span="2"
+                              data-prefill-from="text_block_for_description" data-prefill-key="text">{{ old('description', $item->description ?? '') }}</x-textarea-field>
         @endif
     </x-form-group>
     <x-validation-errors />
@@ -58,7 +60,9 @@
                               :label="__('Kupferzuschlag (Tagespreis) als eigene Position anfügen')"
                               :hint="__('Nur bei Artikeln mit Kupfergewicht und -basis und einer gepflegten DEL-Notierung; sonst entsteht keine Position.')" />
         @endunless
-        <x-input-field name="description" :label="__('Beschreibung')" required maxlength="500" span="2" :value="old('description', $item->description ?? '')" />
+        <x-text-block-select for="description" :options="$textBlocks ?? []" span="2" />
+        <x-input-field name="description" :label="__('Beschreibung')" required maxlength="500" span="2" :value="old('description', $item->description ?? '')"
+                       data-prefill-from="text_block_for_description" data-prefill-key="text" />
         <x-input-field name="quantity" type="number" :label="__('Menge')" required min="0.001" step="0.001" :value="old('quantity', (string) ($item->quantity ?? '1.00'))" />
         <x-input-field name="unit" :label="__('Einheit')" maxlength="20" :value="old('unit', $item->unit ?? __('invoicing.unit_hour'))" />
         <x-input-field name="unit_price" type="number" :label="__('Einzelpreis (EUR)')" required step="0.01" :value="old('unit_price', ($item->unit_price?->getAmount() ?? '0.00'))" />

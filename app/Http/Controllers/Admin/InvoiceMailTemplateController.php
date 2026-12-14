@@ -13,7 +13,7 @@ namespace App\Http\Controllers\Admin;
 use App\Enums\DocumentDesign\RenderDocumentKind;
 use App\Http\Controllers\Concerns\{AuthorizesOrganizationManagement, ResolvesCurrentOrganization};
 use App\Http\Controllers\Controller;
-use App\Models\Invoicing\InvoiceMailTemplate;
+use App\Models\Invoicing\{InvoiceMailTemplate, TextBlock};
 use App\Support\SortableQuery;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\{RedirectResponse, Request};
@@ -59,6 +59,7 @@ class InvoiceMailTemplateController extends Controller {
             'template' => new InvoiceMailTemplate(['is_default' => false]),
             'kinds' => InvoiceMailTemplate::supportedKinds(),
             'variablesByKind' => $this->variablesByKind(),
+            'textBlocks' => $this->textBlocks(),
         ]);
     }
 
@@ -88,6 +89,7 @@ class InvoiceMailTemplateController extends Controller {
             'template' => $invoiceMailTemplate,
             'kinds' => InvoiceMailTemplate::supportedKinds(),
             'variablesByKind' => $this->variablesByKind(),
+            'textBlocks' => $this->textBlocks(),
         ]);
     }
 
@@ -122,10 +124,26 @@ class InvoiceMailTemplateController extends Controller {
                 InvoiceMailTemplate::supportedKinds(),
             ))],
             'is_default' => ['nullable', 'boolean'],
-            'subject' => ['required', 'string', 'max:255'],
-            'body_html' => ['required', 'string', 'max:65535'],
-            'body_text' => ['required', 'string', 'max:65535'],
+            'subject' => ['required', 'string', 'max:255', $this->knownBlocks()],
+            'body_html' => ['required', 'string', 'max:65535', $this->knownBlocks()],
+            'body_text' => ['required', 'string', 'max:65535', $this->knownBlocks()],
         ]);
+    }
+
+    /** Ein Baustein, den es nicht gibt, ließe in der Mail eine Lücke (Feature 186). */
+    private function knownBlocks(): \Closure {
+        return function (string $attribute, mixed $value, \Closure $fail): void {
+            $keys = (new InvoiceMailTemplate(['subject' => (string) $value]))->blockKeys();
+            $unknown = array_diff($keys, TextBlock::query()->whereIn('key', $keys)->pluck('key')->all());
+            if ($unknown !== []) {
+                $fail((string) __('textblocks.validation.unknown_block', ['names' => implode(', ', $unknown)]));
+            }
+        };
+    }
+
+    /** @return array<string, string> Schlüssel → Name der aktiven Textbausteine */
+    private function textBlocks(): array {
+        return TextBlock::query()->where('is_active', true)->orderBy('name')->pluck('name', 'key')->all();
     }
 
     /**

@@ -1,7 +1,7 @@
 ---
 title: "Solleciti"
 topic: finance.dunning
-version: 1
+version: 2
 keywords:
     - sollecito di pagamento
     - lettera di sollecito
@@ -23,6 +23,7 @@ related:
     - invoices.manage
     - finance.reconciliation
     - finance.open-times
+    - admin.text-blocks
 ---
 
 I solleciti seguono le **fatture non pagate** in un massimo di tre livelli.
@@ -54,3 +55,11 @@ viaggio.
 Controlli la **riconciliazione bancaria**. Il sollecito evitabile più
 frequente arriva a chi ha già pagato da tempo — l’incasso semplicemente non
 era ancora stato abbinato.
+
+## Testi del sollecito
+
+Introduzione e chiusura della lettera di sollecito e il testo dell'e-mail provengono dai
+blocchi di testo del tipo di documento **Sollecito**. Un blocco può valere per un solo
+livello. Nella finestra di sollecito di una fattura i testi si possono modificare;
+l'esecuzione massiva usa i blocchi standard del livello corrispondente. Senza blocchi di
+testo resta il testo standard precedente.

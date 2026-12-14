@@ -319,6 +319,8 @@ return [
     'admin.report-targets.index' => 'Gestire valori obiettivo e di confronto per i semafori delle analisi',
     'finance.bank-accounts.index' => 'Gestire i propri conti bancari per l’abbinamento degli estratti in arrivo',
     'finance.tax-rules.index' => 'Gestire il catalogo delle aliquote per la fatturazione',
+    'admin.text-blocks.index' => 'Gestire introduzione, condizioni, chiusura e testi e-mail dei documenti',
+    'admin.invoice-mail-templates.index' => 'Oggetto e testo delle e-mail con cui partono i documenti',
     'admin.text-corrections.index' => 'Far correggere in automatico gli errori di scrittura ricorrenti',
     'form-templates.index' => 'Comporre checklist e moduli di rilevazione a partire dai campi',
     'protocol-templates.index' => 'Gestire assegnazione e validità dei modelli di verbale',

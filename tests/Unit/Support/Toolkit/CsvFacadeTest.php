@@ -44,6 +44,13 @@ final class CsvFacadeTest extends TestCase {
     }
 
     #[Test]
+    public function it_returns_the_cell_text_of_quoted_fields(): void {
+        ToolkitFile::write($this->tmpFile, "name;note;number\r\n\"Haus \"\"Nord\"\" GmbH\";\"Zeile 1\nZeile 2; mehr\";\"\"\r\n");
+
+        self::assertSame([['name' => 'Haus "Nord" GmbH', 'note' => "Zeile 1\nZeile 2; mehr", 'number' => '']], iterator_to_array(CsvFacade::streamAssoc($this->tmpFile, ';'), false));
+    }
+
+    #[Test]
     public function it_builds_csv(): void {
         $csv = CsvFacade::buildCsv(
             ['name', 'value'],

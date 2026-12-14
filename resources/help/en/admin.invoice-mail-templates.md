@@ -1,7 +1,7 @@
 ---
 title: "Invoice mail templates"
 topic: admin.invoice-mail-templates
-version: 1
+version: 2
 keywords:
     - email template
     - invoice email text
@@ -19,6 +19,7 @@ related:
     - invoices.manage
     - admin.handbook
     - admin.notification-rules
+    - admin.text-blocks
 ---
 
 Invoice mail templates define the email texts for sending invoices. A
@@ -44,3 +45,7 @@ sending, among them:
 Templates are organization-scoped. Management requires the billing
 permission. The actual sending happens in the invoice area (see
 **Manage invoices**).
+
+**Text blocks:** `{{block:key}}` inserts a text block in the language of the email. The
+dialog lists the existing blocks; WorkDiary rejects an unknown key when you save. As long
+as a template names a block, the block cannot be deleted.

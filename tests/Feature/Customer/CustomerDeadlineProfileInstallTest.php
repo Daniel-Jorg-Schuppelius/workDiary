@@ -58,8 +58,8 @@ final class CustomerDeadlineProfileInstallTest extends TestCase {
 
         $result = app(BranchProfileInstaller::class)->install($this->organization->refresh(), 'steuerberater', $this->admin);
 
-        // v3: Leistungsort (MVP-1688); v6: Leistungsvorlagen des Leistungsplans (Feature 199, MVP-1674); v7: Prüfpaket GwG (Feature 200, MVP-1642).
-        $this->assertSame(7, $result['version']);
+        // v3: Leistungsort (MVP-1688); v6: Leistungsvorlagen des Leistungsplans (Feature 199, MVP-1674); v7: Prüfpaket GwG (Feature 200, MVP-1642); v8: Textbausteine (Feature 186, MVP-2013).
+        $this->assertSame(8, $result['version']);
         $this->assertSame(1, $result['created']['deadline_rule_sets'] ?? null);
         $this->assertSame(['home_care', 'tax_advisory'], $ruleSets->enabledKeys($this->organization->refresh()));
 
@@ -70,8 +70,8 @@ final class CustomerDeadlineProfileInstallTest extends TestCase {
     public function test_the_care_profile_drops_the_quarterly_obligation_and_hints_at_the_old_ones(): void {
         $result = app(BranchProfileInstaller::class)->install($this->organization, 'pflege', $this->admin);
 
-        // v9: Pflegevisite und Leistungsvorlagen (Feature 199, MVP-1674); v10: Prüfpaket Pflege-Erstaufnahme (Feature 200, MVP-1675).
-        $this->assertSame(10, $result['version']);
+        // v9: Pflegevisite und Leistungsvorlagen (Feature 199, MVP-1674); v10: Prüfpaket Pflege-Erstaufnahme (Feature 200, MVP-1675); v11: Textbausteine (Feature 186, MVP-2013).
+        $this->assertSame(11, $result['version']);
         $this->assertContains('home_care', app(CustomerDeadlineRuleSets::class)->enabledKeys($this->organization->refresh()));
         $template = ContractTemplate::query()->where('organization_id', $this->organization->id)->where('name', 'like', 'Pflegevertrag%')->sole();
         $titles = array_column((array) $template->obligations, 'title');

@@ -13,9 +13,10 @@ declare(strict_types=1);
 namespace App\Models\Sales;
 
 use App\Casts\MoneyCast;
+use App\Enums\Invoicing\TextBlockDocument;
 use App\Enums\Sales\QuoteStatus;
-use App\Models\Concerns\{Auditable, BelongsToOrganization, DisclosesLabourCosts, HasAttachments, HasSqid};
-use App\Models\Contracts\{AuditsChanges, HasDocumentLines};
+use App\Models\Concerns\{Auditable, BelongsToOrganization, DisclosesLabourCosts, HasAttachments, HasDocumentTexts, HasSqid};
+use App\Models\Contracts\{AuditsChanges, DocumentTextHolder, HasDocumentLines};
 use App\Models\Customer\Customer;
 use App\Models\Platform\User;
 use App\Models\Project\Project;
@@ -56,18 +57,19 @@ use Illuminate\Database\Eloquent\Relations\{BelongsTo, HasMany};
  * @property int|null $created_by
  * @property bool|null $is_labour_cost_disclosed
  */
-class Quote extends Model implements AuditsChanges, HasDocumentLines {
+class Quote extends Model implements AuditsChanges, DocumentTextHolder, HasDocumentLines {
     use Auditable;
     use BelongsToOrganization;
     use DisclosesLabourCosts;
     use HasAttachments;
+    use HasDocumentTexts;
     /** @use HasFactory<\Database\Factories\Sales\QuoteFactory> */
     use HasFactory;
     use HasSqid;
 
     protected $fillable = [
         'organization_id', 'customer_id', 'project_id', 'lead_id', 'number', 'version',
-        'previous_version_id', 'status', 'valid_until', 'terms',
+        'previous_version_id', 'status', 'valid_until',
         // Nachfassen (Feature 112, MVP-601) — Vertriebstermin, nicht Rechtsfrist.
         'follow_up_at', 'follow_up_user_id', 'followed_up_at',
         // Angesehen (MVP-1281): erstes Öffnen durch den Kunden.
@@ -159,6 +161,15 @@ class Quote extends Model implements AuditsChanges, HasDocumentLines {
         $this->subtotal = $totals['subtotal'];
         $this->tax_amount = $totals['tax_amount'];
         $this->total = $totals['total'];
+    }
+
+    public function textDocument(): TextBlockDocument {
+        return TextBlockDocument::Quote;
+    }
+
+    /** Eine neue Version führt die Texte ihrer Vorgängerin weiter, auch die geleerten. */
+    public function takesTextDefaults(): bool {
+        return $this->previous_version_id === null && $this->status === QuoteStatus::Draft;
     }
 
     /** Angebote führen keine eigene Währungsspalte — Belegwährung ist der Euro. */

@@ -18,7 +18,8 @@ return [
     // v4: Leistungsort-Vorgabe „Grundstück“ (§ 3a Abs. 3 Nr. 1 UStG, MVP-1688); eigene Einstellungen bleiben.
     // v5: Eintragsart und Leistungsvorlage Qualitätskontrolle monatlich (Feature 199, MVP-1674).
     // v6: Prüfpaket B2B-Neukunde der Aufnahmeakte, einschaltbar (Feature 200, MVP-1675).
-    'version' => 6,
+    // v7: Textbausteine als Vorschläge (Feature 186).
+    'version' => 7,
     // MVP-1053: Arbeitskosten nach § 35a EStG bei Privatkunden ausweisen; eigene Einstellungen bleiben.
     'settings' => ['invoicing.labour_cost_disclosure' => 'private_customers', 'invoicing.place_of_supply_kind' => 'property'],
     // Vorschlag für den Standard-Arbeitsbereich (MVP-840); nur Default, kein Zwang.
@@ -373,4 +374,6 @@ return [
             ],
         ],
     ],
+    // Vorschläge für Belegtexte (MVP-2013): wählbar, nicht vorbelegt.
+    'text_blocks' => [...require __DIR__ . '/../text-blocks/allgemein.php', ...require __DIR__ . '/../text-blocks/dienstleistung.php'],
 ];

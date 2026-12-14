@@ -347,6 +347,9 @@
         </x-table>
     </x-card>
 
+    {{-- Einleitung und Schluss (Feature 186); die Bedingungen stehen mit der KI-Übersetzung darunter. --}}
+    <x-document-texts-card :document="$quote" :edit-url="route('quotes.texts.form', $quote)" :except="[\App\Enums\Invoicing\TextBlockSlot::Terms]" />
+
     @if ($quote->terms)
         <x-card :title="__('Bedingungen / Leistungsumfang')">
             @if ($aiTranslateEnabled)
@@ -357,7 +360,7 @@
                     </x-action-form>
                 </x-slot:actions>
             @endif
-            <p class="whitespace-pre-line text-sm">{{ $quote->terms }}</p>
+            <p class="whitespace-pre-line text-sm">{{ $quote->documentText(\App\Enums\Invoicing\TextBlockSlot::Terms) }}</p>
             @if ($aiTermsSuggestion !== null)
                 @include('ai._insight', [
                     'suggestion' => $aiTermsSuggestion,

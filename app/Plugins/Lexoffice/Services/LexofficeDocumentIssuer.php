@@ -16,6 +16,7 @@ use APIToolkit\Contracts\Interfaces\NamedEntityInterface;
 use APIToolkit\Entities\ID;
 use APIToolkit\Exceptions\ApiException;
 use App\Enums\Billing\DocumentLineKind;
+use App\Enums\Invoicing\TextBlockSlot;
 use App\Enums\Numbering\NumberScope;
 use App\Models\Billing\DeliveryNote;
 use App\Models\Customer\Customer;
@@ -25,6 +26,7 @@ use App\Models\Sales\{OrderConfirmation, Quote};
 use App\Plugins\Lexoffice\Api\LexofficeClientFactory;
 use App\Plugins\Lexoffice\{LexofficeConfig, LexofficePlugin};
 use App\Services\Invoicing\QuoteService;
+use App\Services\Invoicing\TextBlocks\DocumentTexts;
 use App\Services\Numbering\Contracts\DocumentIssuer;
 use App\Services\Numbering\Dto\IssuedDocument;
 use App\Support\Tz;
@@ -57,6 +59,8 @@ final class LexofficeDocumentIssuer implements DocumentIssuer {
         'order_confirmation' => [LexofficeOrderConfirmationService::EXT_TYPE_ORDER_CONFIRMATION, 'order-confirmations', OrderConfirmationsEndpoint::class, LexofficeOrderConfirmation::class],
         'delivery_note' => [LexofficeDeliveryNoteService::EXT_TYPE_DELIVERY_NOTE, 'delivery-notes', DeliveryNotesEndpoint::class, LexofficeDeliveryNote::class],
     ];
+
+    public function __construct(private readonly DocumentTexts $texts) {}
 
     public function pluginId(): string {
         return LexofficePlugin::ID;
@@ -126,7 +130,8 @@ final class LexofficeDocumentIssuer implements DocumentIssuer {
             'totalPrice' => ['currency' => $quote->documentCurrency()->value, 'totalDiscountPercentage' => 0],
             'taxConditions' => ['taxType' => LexofficeLineItems::taxType($items, $defaults)],
             'title' => (string) __('Angebot'),
-            'remark' => filled($quote->terms) ? (string) $quote->terms : null,
+            'introduction' => $this->texts->forTransfer($quote, TextBlockSlot::Intro),
+            'remark' => $this->texts->transferFooter($quote, null),
         ], static fn ($value): bool => $value !== null);
     }
 
@@ -146,7 +151,8 @@ final class LexofficeDocumentIssuer implements DocumentIssuer {
             'taxConditions' => ['taxType' => LexofficeLineItems::taxType($items, $defaults)],
             'shippingConditions' => ['shippingType' => 'none'],
             'title' => (string) __('Auftragsbestätigung'),
-            'remark' => filled($confirmation->note) ? (string) $confirmation->note : null,
+            'introduction' => $this->texts->forTransfer($confirmation, TextBlockSlot::Intro),
+            'remark' => $this->texts->transferFooter($confirmation, $confirmation->note),
         ], static fn ($value): bool => $value !== null);
     }
 
@@ -181,7 +187,8 @@ final class LexofficeDocumentIssuer implements DocumentIssuer {
             'taxConditions' => ['taxType' => (string) ($defaults['default_tax_type'] ?? 'net')],
             'shippingConditions' => ['shippingType' => 'delivery', 'shippingDate' => ($note->delivered_on ?? Tz::today($note->organization))->copy()->startOfDay()->format('Y-m-d\TH:i:s.vP')],
             'title' => (string) __('manufacturing.delivery_note.title'),
-            'remark' => filled($note->note) ? (string) $note->note : null,
+            'introduction' => $this->texts->forTransfer($note, TextBlockSlot::Intro),
+            'remark' => $this->texts->transferFooter($note, $note->note),
         ], static fn ($value): bool => $value !== null);
     }
 

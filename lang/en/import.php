@@ -25,6 +25,7 @@ return [
         'materials' => 'Materials',
         'vehicles' => 'Vehicles',
         'scheduled_shifts' => 'Shift schedules',
+        'text_blocks' => 'Text blocks',
         'tours' => 'Tours',
         'remote_sessions' => 'Remote support sessions',
         'attendances' => 'Attendances',

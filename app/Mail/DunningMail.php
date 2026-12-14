@@ -16,6 +16,7 @@ use App\Enums\DocumentDesign\RenderDocumentKind;
 use App\Mail\Concerns\TracksDocumentDispatch;
 use App\Models\Invoicing\{Invoice, InvoiceMailTemplate};
 use App\Services\Invoicing\{DunningPdfRenderer, DunningService, InvoicePdfRenderer};
+use App\Services\Invoicing\TextBlocks\TextPlaceholders;
 use App\Support\DocumentNumber;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -34,7 +35,10 @@ class DunningMail extends Mailable implements ShouldQueue {
     use Queueable, SerializesModels;
     use TracksDocumentDispatch;
 
-    /** @param array{rate: float, days: int, amount: float}|null $interest Verzugszins-Ausweis (MVP-691) */
+    /**
+     * @param array{rate: float, days: int, amount: float}|null $interest Verzugszins-Ausweis (MVP-691)
+     * @param array<string, string> $texts Wortlaut aus Textbausteinen je Position (MVP-2010): `intro`, `closing` im Schreiben, `mail` in der Mail
+     */
     public function __construct(
         public Invoice $invoice,
         public int $level,
@@ -43,6 +47,7 @@ class DunningMail extends Mailable implements ShouldQueue {
         public ?float $fee = null,
         public ?\Carbon\CarbonImmutable $payUntil = null,
         public ?array $interest = null,
+        public array $texts = [],
     ) {
         // Belegsprache je Kunde (Feature 034, MVP-721): Betreff, Text und
         // Mahnschreiben entstehen in Mailable::send() innerhalb dieser Locale.
@@ -56,7 +61,7 @@ class DunningMail extends Mailable implements ShouldQueue {
     public function subjectLine(): string {
         $template = $this->template();
         if ($template !== null) {
-            return $template->render($this->templateVariables())['subject'];
+            return $template->render($this->templateVariables(), $this->invoice->organization_id)['subject'];
         }
 
         return $this->level <= 1
@@ -68,7 +73,7 @@ class DunningMail extends Mailable implements ShouldQueue {
         $this->invoice->loadMissing('customer');
         $template = $this->template();
         if ($template !== null) {
-            $rendered = $template->render($this->templateVariables());
+            $rendered = $template->render($this->templateVariables(), $this->invoice->organization_id);
 
             return new Content(
                 view: 'mail.invoice',
@@ -77,7 +82,8 @@ class DunningMail extends Mailable implements ShouldQueue {
             );
         }
 
-        $lines = [
+        $mailText = $this->mailText();
+        $lines = $mailText !== '' ? [(string) __('Sehr geehrte Damen und Herren,'), '', $mailText] : [
             (string) __('Sehr geehrte Damen und Herren,'),
             '',
             $this->level <= 1
@@ -133,7 +139,7 @@ class DunningMail extends Mailable implements ShouldQueue {
         $dunning = app(DunningService::class);
 
         return [
-            ...InvoiceMailTemplate::variablesFor($this->invoice, $this->note),
+            ...InvoiceMailTemplate::variablesFor($this->invoice, trim($this->mailText() . "\n\n" . $this->note)),
             'dunning_label' => $this->level <= 1 ? (string) __('Zahlungserinnerung') : (string) __(':level. Mahnung', ['level' => $this->level]),
             'level' => (string) $this->level,
             'open_amount' => $dunning->openAmount($this->invoice)->format(withSymbol: false),
@@ -141,6 +147,13 @@ class DunningMail extends Mailable implements ShouldQueue {
             'pay_until' => $this->payUntil?->format('d.m.Y') ?? '',
             'interest_text' => $this->interest === null ? '' : $this->interestLine(),
         ];
+    }
+
+    /** Mailbaustein mit den Werten, die erst der Versand kennt (Zahlungslink). */
+    private function mailText(): string {
+        $text = $this->texts['mail'] ?? '';
+
+        return TextPlaceholders::isIn($text) ? trim(TextPlaceholders::fill($text, InvoiceMailTemplate::variablesFor($this->invoice))) : $text;
     }
 
     private function interestLine(): string {
@@ -157,7 +170,7 @@ class DunningMail extends Mailable implements ShouldQueue {
         $this->invoice->loadMissing(['items', 'customer', 'project', 'parent']);
         // MVP-650: das Mahnschreiben ist der Hauptanhang, die Original-Rechnung
         // liegt als Nachweis bei.
-        $letter = app(DunningPdfRenderer::class)->output($this->invoice, $this->level, $this->note, $this->fee, $this->payUntil, $this->interest);
+        $letter = app(DunningPdfRenderer::class)->output($this->invoice, $this->level, $this->note, $this->fee, $this->payUntil, $this->interest, $this->texts);
         $invoicePdf = app(InvoicePdfRenderer::class)->output($this->invoice);
         $letterName = $this->level <= 1
             ? sprintf('zahlungserinnerung-%s.pdf', $this->invoice->number)

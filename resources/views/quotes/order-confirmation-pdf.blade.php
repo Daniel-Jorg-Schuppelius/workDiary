@@ -58,7 +58,11 @@
     </div>
 </div>
 
+@if ($confirmation->documentText(\App\Enums\Invoicing\TextBlockSlot::Intro) !== null)
+    @include('pdf._document_text', ['document' => $confirmation, 'slot' => \App\Enums\Invoicing\TextBlockSlot::Intro])
+@else
 <p>{{ __('vielen Dank für Ihren Auftrag. Hiermit bestätigen wir die folgenden angenommenen Positionen:') }}</p>
+@endif
 
 <table>
     <thead>
@@ -109,9 +113,11 @@
     </tfoot>
 </table>
 
+@include('pdf._document_text', ['document' => $confirmation, 'slot' => \App\Enums\Invoicing\TextBlockSlot::Terms])
 @if ($quote?->terms)
     <p class="muted" style="margin-top: 12px; font-size: 10px;">{{ __('Es gelten die Bedingungen des Angebots :nr.', ['nr' => $quote->number]) }}</p>
 @endif
+@include('pdf._document_text', ['document' => $confirmation, 'slot' => \App\Enums\Invoicing\TextBlockSlot::Closing])
 
 @include('pdf._design_closing')
 </body>

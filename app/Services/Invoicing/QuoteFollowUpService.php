@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace App\Services\Invoicing;
 
+use App\Enums\Communication\CommunicationNoteType;
 use App\Models\Platform\User;
 use App\Models\Sales\Quote;
 use App\Services\Communication\CommunicationNoteService;
@@ -38,8 +39,9 @@ class QuoteFollowUpService {
      * Nachfassen protokollieren.
      *
      * @param string|null $nextAt Neuer Nachfasstermin (Y-m-d) oder null = abgeschlossen
+     * @param CommunicationNoteType $channel Anruf oder Nachfass-Mail (Feature 186, MVP-2011)
      */
-    public function record(Quote $quote, User $actor, string $result, ?string $nextAt = null): Quote {
+    public function record(Quote $quote, User $actor, string $result, ?string $nextAt = null, CommunicationNoteType $channel = CommunicationNoteType::Call): Quote {
         if (! $quote->status->isPending()) {
             throw new RuntimeException((string) __('quotes.follow_up.wrong_status'));
         }
@@ -49,9 +51,9 @@ class QuoteFollowUpService {
             throw new RuntimeException((string) __('quotes.follow_up.no_customer'));
         }
 
-        return DB::transaction(function () use ($quote, $actor, $result, $nextAt, $customer): Quote {
+        return DB::transaction(function () use ($quote, $actor, $result, $nextAt, $customer, $channel): Quote {
             $this->notes->create($customer, $actor, [
-                'type' => 'call',
+                'type' => $channel->value,
                 'direction' => 'outbound',
                 'occurred_at' => CarbonImmutable::now()->toDateTimeString(),
                 'subject' => (string) __('quotes.follow_up.note_subject', ['number' => (string) $quote->number]),

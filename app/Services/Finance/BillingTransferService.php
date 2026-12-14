@@ -22,6 +22,7 @@ use App\Modules\ModuleRegistry;
 use App\Services\Concerns\ResolvesActorId;
 use App\Services\Finance\Contracts\TransferSource;
 use App\Services\Invoicing\TargetTopUps;
+use App\Services\Invoicing\TextBlocks\DocumentTexts;
 use App\Support\MorphMap;
 use App\Support\Query\DateRange;
 use Carbon\CarbonInterface;
@@ -99,8 +100,14 @@ class BillingTransferService {
         ])->all());
 
         $actorId = $this->resolveActorId($actor);
+        $texts = app(DocumentTexts::class)->transferTexts(
+            $customer,
+            $channel,
+            ! empty($period['from']) ? Carbon::parse($period['from']) : null,
+            ! empty($period['to']) ? Carbon::parse($period['to']) : null,
+        );
 
-        return DB::transaction(function () use ($customer, $channel, $target, $period, $sources, $positions, $actorId): BillingTransfer {
+        return DB::transaction(function () use ($customer, $channel, $target, $period, $sources, $positions, $actorId, $texts): BillingTransfer {
             /** @var BillingTransfer $transfer */
             $transfer = BillingTransfer::query()->create([
                 'organization_id' => $customer->organization_id,
@@ -115,8 +122,9 @@ class BillingTransferService {
                 'total_quantity' => (string) round((float) $sources->sum('quantity'), 2),
                 'payload_hash' => self::hashPositions($positions),
                 'created_by_user_id' => $actorId,
-                'intro_text' => $this->renderText($customer, 'transfer_intro_text', $channel, $period),
-                'closing_text' => $this->renderText($customer, 'transfer_closing_text', $channel, $period)
+                // Standardbausteine der Übergabe (Feature 186); ohne Schluss greift der Rechnungstext des Kunden.
+                'intro_text' => $texts['intro'],
+                'closing_text' => $texts['closing']
                     ?? ($customer->invoice_text !== null && trim((string) $customer->invoice_text) !== ''
                         ? trim((string) $customer->invoice_text) : null),
             ]);
@@ -448,28 +456,6 @@ class BillingTransferService {
     }
 
     // ── intern ─────────────────────────────────────────────────────────
-
-    /**
-     * Rechnungstext aus der Org-Vorlage (MVP-491), Platzhalter aufgelöst.
-     * Der Text wird beim Anlegen materialisiert — was am Nachweis steht, geht
-     * auch raus, unabhängig von späteren Vorlagenänderungen.
-     *
-     * @param  array{from?: string|CarbonInterface|null, to?: string|CarbonInterface|null}  $period
-     */
-    private function renderText(Customer $customer, string $key, TransferChannel $channel, array $period): ?string {
-        $settings = $customer->organization?->invoicingSettings() ?? [];
-        $template = trim((string) ($settings[$key] ?? ''));
-        if ($template === '') {
-            return null;
-        }
-
-        return strtr($template, [
-            ':customer' => (string) $customer->name,
-            ':channel' => $channel->label(),
-            ':from' => ! empty($period['from']) ? Carbon::parse($period['from'])->format('d.m.Y') : '—',
-            ':to' => ! empty($period['to']) ? Carbon::parse($period['to'])->format('d.m.Y') : '—',
-        ]);
-    }
 
     /**
      * Übergabefähige Zeiteinträge: abrechenbar, noch nicht exportiert, dem

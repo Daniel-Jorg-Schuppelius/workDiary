@@ -319,6 +319,8 @@ return [
     'admin.report-targets.index' => 'Mantener valores objetivo y de comparación para los semáforos de informes',
     'finance.bank-accounts.index' => 'Mantener cuentas bancarias propias para asignar los extractos recibidos',
     'finance.tax-rules.index' => 'Mantener el catálogo de tipos impositivos para la facturación',
+    'admin.text-blocks.index' => 'Mantener introducción, condiciones, cierre y textos de correo de los documentos',
+    'admin.invoice-mail-templates.index' => 'Asunto y texto de los correos con los que se envían los documentos',
     'admin.text-corrections.index' => 'Hacer corregir automáticamente las erratas recurrentes',
     'form-templates.index' => 'Componer listas de comprobación y formularios de registro a partir de campos',
     'protocol-templates.index' => 'Mantener la asignación y la vigencia de las plantillas de protocolos',

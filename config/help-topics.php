@@ -816,6 +816,7 @@ return [
         'admin.diagnostics.*' => 'admin.diagnostics',
         'admin.metrics.*' => 'admin.metrics',
         'admin.offline-sync.*' => 'admin.offline-sync',
+        'admin.text-blocks.*' => 'admin.text-blocks',
         'admin.invoice-mail-templates.*' => 'admin.invoice-mail-templates',
         // B2B-Katalogverwaltung (Feature 099, MVP-797).
         'b2b-catalog.*' => 'admin.b2b-catalog',

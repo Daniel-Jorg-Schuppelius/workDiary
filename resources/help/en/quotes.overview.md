@@ -1,7 +1,7 @@
 ---
 title: "Quotes"
 topic: quotes.overview
-version: 8
+version: 9
 keywords:
     - create quote
     - estimate
@@ -29,6 +29,7 @@ modules:
     - module.vertrieb
 related:
     - invoices.manage
+    - admin.text-blocks
 ---
 
 Quotes follow a fixed lifecycle: draft → approval → sending → customer
@@ -130,3 +131,12 @@ When the customer opens the quote via the link or in the customer portal, the qu
 **Issuer and contact person** are fixed when the quote is sent or the order
 confirmation is confirmed — like the invoice when it is issued. Later changes to
 company, tax or contact data do not change the document that was sent.
+
+## Introduction, terms and closing
+
+New quotes, order confirmations and delivery notes take over the default blocks of
+their document type (**Settings**, group **Finance & payroll**, **Text blocks**). In the draft you change the
+texts under **Edit texts**; terms entered in the quote dialog take precedence.
+WorkDiary fills in placeholders such as the salutation or the validity date when the
+quote is sent, the order confirmation is confirmed and the delivery note is
+delivered. After that the wording is fixed.

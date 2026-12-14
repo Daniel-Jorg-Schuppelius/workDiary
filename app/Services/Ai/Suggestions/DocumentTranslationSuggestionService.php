@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace App\Services\Ai\Suggestions;
 
 use App\Enums\Ai\AiTextSuggestionStatus;
+use App\Enums\Invoicing\{TextBlockDocument, TextBlockSlot};
 use App\Enums\Sales\QuoteStatus;
 use App\Models\Ai\AiTextSuggestion;
 use App\Models\Platform\{Organization, User};
@@ -22,6 +23,7 @@ use App\Services\Ai\Dto\{AiTranslationResult, TranslateRequest};
 use App\Services\Ai\Exceptions\AiException;
 use App\Services\Ai\Suggestions\Concerns\DecidesSuggestions;
 use App\Services\Ai\Support\CustomerNameMasker;
+use App\Services\Invoicing\TextBlocks\TextPlaceholders;
 use App\Support\{DocumentLocale, Locales};
 use Illuminate\Support\Carbon;
 
@@ -94,6 +96,10 @@ class DocumentTranslationSuggestionService {
         } elseif ($subject instanceof Quote) {
             if ($subject->status !== QuoteStatus::Draft) {
                 throw new AiException((string) __('ai.error.only_quote_draft'));
+            }
+            $unknown = TextPlaceholders::unknown($text, TextBlockDocument::Quote, TextBlockSlot::Terms);
+            if ($unknown !== []) {
+                throw new AiException((string) __('textblocks.validation.unknown_placeholder', ['document' => TextBlockDocument::Quote->label(), 'names' => implode(', ', $unknown)]));
             }
             $subject->forceFill(['terms' => $text])->save();
         } else {

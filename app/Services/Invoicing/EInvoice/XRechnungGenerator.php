@@ -587,6 +587,14 @@ class XRechnungGenerator {
             ]));
         }
 
+        // BT-22: Einleitung, Bedingungen und Schluss (Feature 186), wie auf dem PDF.
+        foreach (\App\Enums\Invoicing\TextBlockSlot::onDocument() as $slot) {
+            $text = $invoice->documentText($slot);
+            if ($text !== null) {
+                $builder->addNote($text);
+            }
+        }
+
         // Textzeilen der Gliederung (MVP-1054) gehen als Hinweis mit; Titel nicht.
         foreach ($invoice->items as $item) {
             if ($item->lineKind() === \App\Enums\Billing\DocumentLineKind::Text && trim((string) $item->description) !== '') {

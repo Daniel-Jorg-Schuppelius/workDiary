@@ -11,9 +11,11 @@
 namespace App\Models\Invoicing;
 
 use App\Enums\DocumentDesign\RenderDocumentKind;
+use App\Enums\Invoicing\TextBlockDocument;
 use App\Models\Concerns\{BelongsToOrganization, HasSqid, Searchable};
 use App\Models\Customer\Customer;
 use App\Services\Invoicing\OnlinePayment\InvoicePaymentLinkService;
+use App\Services\Invoicing\TextBlocks\{TextBlockCatalog, TextPlaceholders};
 use App\Support\Tz;
 use Illuminate\Database\Eloquent\{Builder, Model};
 use Illuminate\Database\Eloquent\Factories\{Factory, HasFactory};
@@ -27,7 +29,9 @@ use Illuminate\Support\Carbon;
  * Templates können global (organization_id = null) oder pro Organisation
  * existieren. Body wird per einfachem {{var}}-Renderer aufgelöst — KEIN
  * Blade/Twig in DB-Inhalten, damit Template-Editoren keine Server-Code-Ausführung
- * triggern können. Verfügbare Variablen je Art: {@see availableVariables()}.
+ * triggern können. Verfügbare Variablen je Art: {@see availableVariables()};
+ * `{{block:schluessel}}` setzt einen Textbaustein in der Sprache der Mail ein
+ * (Feature 186, MVP-2011).
  *
  * @property int $id
  * @property int|null $organization_id
@@ -43,6 +47,8 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $updated_at
  */
 class InvoiceMailTemplate extends Model {
+    private const string BLOCK_PATTERN = '/\{\{\s*block:([a-z0-9_]+)\s*\}\}/';
+
     use BelongsToOrganization;
 
     /** @use HasFactory<Factory<static>> */
@@ -173,22 +179,55 @@ class InvoiceMailTemplate extends Model {
      * @return array{subject: string, html: string, text: string}
      */
     public function renderForInvoice(Invoice $invoice, ?string $customText = null): array {
-        return $this->render(self::variablesFor($invoice, $customText));
+        return $this->render(self::variablesFor($invoice, $customText), (int) $invoice->organization_id);
     }
 
     /**
      * Rendert Subject + Body mit einem fertigen Variablensatz (generischer
      * Belegversand — die Variablen baut {@see \App\Services\Document\DocumentMailService}).
      *
+     * Begleittext und Textbausteine dürfen selbst Platzhalter tragen (MVP-2011);
+     * sie werden vorher mit demselben Variablensatz aufgelöst.
+     *
      * @param  array<string, string>  $vars
+     * @param  int|null  $organizationId  Organisation des Belegs, deren Bausteine gelten
      * @return array{subject: string, html: string, text: string}
      */
-    public function render(array $vars): array {
+    public function render(array $vars, ?int $organizationId = null): array {
+        $vars['custom_text'] = TextPlaceholders::fill($vars['custom_text'] ?? '', $vars);
+        $blocks = $this->blockTexts($organizationId ?? $this->organization_id, $vars);
+
         return [
-            'subject' => self::replaceVars($this->subject, $vars, escape: false),
-            'html' => self::replaceVars($this->body_html, $vars, escape: true),
-            'text' => self::replaceVars($this->body_text, $vars, escape: false),
+            'subject' => trim((string) preg_replace('/\s*\R\s*/u', ' ', self::replaceVars($this->subject, $vars, $blocks, escape: false))),
+            'html' => self::replaceVars($this->body_html, $vars, $blocks, escape: true),
+            'text' => self::replaceVars($this->body_text, $vars, $blocks, escape: false),
         ];
+    }
+
+    /** @return list<string> Schlüssel der Textbausteine, die Betreff und Text einsetzen */
+    public function blockKeys(): array {
+        preg_match_all(self::BLOCK_PATTERN, implode("\n", [$this->subject, $this->body_html, $this->body_text]), $found);
+
+        return array_values(array_unique($found[1]));
+    }
+
+    /**
+     * @param  array<string, string>  $vars
+     * @return array<string, string>  Schlüssel → Text in der aktiven Sprache
+     */
+    private function blockTexts(?int $organizationId, array $vars): array {
+        $keys = $this->blockKeys();
+        if ($keys === [] || $organizationId === null) {
+            return [];
+        }
+        $fallback = \App\Models\Platform\Organization::query()->whereKey($organizationId)->value('locale');
+        $catalog = app(TextBlockCatalog::class);
+        $texts = [];
+        foreach ($keys as $key) {
+            $texts[$key] = TextPlaceholders::fill((string) $catalog->byKey($organizationId, $key)?->textFor(app()->getLocale(), is_string($fallback) ? $fallback : null), $vars);
+        }
+
+        return $texts;
     }
 
     /**
@@ -214,22 +253,24 @@ class InvoiceMailTemplate extends Model {
             'custom_text' => (string) ($customText ?? ''),
             // Online-Zahlung (MVP-1067): leer, wenn kein Anbieter aktiv oder nichts offen ist.
             'payment_link' => (string) app(InvoicePaymentLinkService::class)->urlFor($invoice),
-        ];
+            // Platzhalter der Textbausteine (MVP-2011); die Schreibweisen der Vorlagen oben gehen vor.
+        ] + array_map(strval(...), app(TextPlaceholders::class)->values($invoice));
     }
 
     /**
      * Einfacher {{var}}-Renderer. HTML-Escaping verhindert XSS, wenn
-     * Customer-Daten Sonderzeichen enthalten.
+     * Customer-Daten Sonderzeichen enthalten; Zeilenumbrüche bleiben erhalten.
      *
      * @param  array<string, string>  $vars
+     * @param  array<string, string>  $blocks
      */
-    private static function replaceVars(string $tpl, array $vars, bool $escape): string {
+    private static function replaceVars(string $tpl, array $vars, array $blocks, bool $escape): string {
         return preg_replace_callback(
-            '/\{\{\s*([a-z_]+)\s*\}\}/i',
-            static function (array $m) use ($vars, $escape): string {
-                $val = $vars[$m[1]] ?? '';
+            '/\{\{\s*(?:(block):([a-z0-9_]+)|([a-z_]+))\s*\}\}/i',
+            static function (array $m) use ($vars, $blocks, $escape): string {
+                $val = $m[1] !== '' ? ($blocks[$m[2]] ?? '') : ($vars[$m[3]] ?? '');
 
-                return $escape ? htmlspecialchars($val, ENT_QUOTES | ENT_HTML5, 'UTF-8') : $val;
+                return $escape ? nl2br(htmlspecialchars($val, ENT_QUOTES | ENT_HTML5, 'UTF-8')) : $val;
             },
             $tpl
         ) ?? $tpl;
@@ -242,6 +283,13 @@ class InvoiceMailTemplate extends Model {
      * @return array<string, string>
      */
     public static function availableVariables(RenderDocumentKind $kind = RenderDocumentKind::Invoice): array {
+        $document = TextBlockDocument::tryFrom($kind->value);
+
+        return self::templateVariables($kind) + ($document === null ? [] : TextPlaceholders::available($document));
+    }
+
+    /** @return array<string, string> Variablen, die nur die Mail kennt oder anders benennt */
+    private static function templateVariables(RenderDocumentKind $kind): array {
         $common = [
             'document_number' => __('Belegnummer'),
             'document_date' => __('Belegdatum'),

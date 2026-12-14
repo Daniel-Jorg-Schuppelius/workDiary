@@ -38,6 +38,11 @@ class QuotePolicy {
         return $user->canManageBilling() && $quote->status === QuoteStatus::Draft;
     }
 
+    /** Belegtexte (Feature 186): nur am Entwurf, danach gilt der eingefrorene Wortlaut. */
+    public function editTexts(User $user, Quote $quote): bool {
+        return $this->update($user, $quote);
+    }
+
     /**
      * Nachfassen (Feature 112, MVP-601) — eigene Fähigkeit, NICHT `update`.
      *

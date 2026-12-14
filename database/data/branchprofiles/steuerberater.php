@@ -20,7 +20,8 @@ return [
     // v5: Kundenfristen aus dem Regelsatz Steuerberatung eingeschaltet (Feature 197, MVP-1631/1676).
     // v6: Leistungsvorlagen für den Leistungsplan (Feature 199, MVP-1674).
     // v7: Prüfpaket GwG der Aufnahmeakte eingeschaltet (Feature 200, MVP-1642).
-    'version' => 7,
+    // v8: Textbausteine als Vorschläge (Feature 186).
+    'version' => 8,
     'settings' => ['invoicing.place_of_supply_kind' => 'catalog'],
     // Vorschlag für den Standard-Arbeitsbereich (MVP-840); nur Default, kein Zwang.
     'nav_focus_default' => 'finance',
@@ -417,4 +418,6 @@ return [
         '#einmalig',
         '#quartalsende',
     ],
+    // Vorschläge für Belegtexte (MVP-2013): wählbar, nicht vorbelegt.
+    'text_blocks' => [...require __DIR__ . '/../text-blocks/allgemein.php', ...require __DIR__ . '/../text-blocks/dienstleistung.php'],
 ];

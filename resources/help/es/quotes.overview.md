@@ -1,7 +1,7 @@
 ---
 title: "Ofertas"
 topic: quotes.overview
-version: 8
+version: 9
 keywords:
     - crear presupuesto
     - presupuesto
@@ -28,6 +28,7 @@ modules:
     - module.vertrieb
 related:
     - invoices.manage
+    - admin.text-blocks
 ---
 
 Las ofertas recorren un ciclo de vida fijo: borrador → aprobación →
@@ -134,3 +135,12 @@ Cuando el cliente abre la oferta mediante el enlace o en el portal de clientes, 
 confirmar la confirmación de pedido, igual que la factura al emitirla. Los cambios
 posteriores en los datos de empresa, fiscales o de contacto no modifican el
 documento enviado.
+
+## Introducción, condiciones y cierre
+
+Las ofertas, confirmaciones de pedido y albaranes nuevos toman los bloques estándar de
+su tipo de documento (**Ajustes**, grupo **Finanzas y nómina**, **Bloques de texto**). En el borrador, los textos se
+cambian con **Editar textos**; las condiciones indicadas en el diálogo de la oferta
+tienen prioridad. WorkDiary rellena los marcadores, como el saludo o la fecha de
+validez, al enviar la oferta, al confirmar la confirmación de pedido y al entregar el
+albarán. Después, el texto queda fijado.

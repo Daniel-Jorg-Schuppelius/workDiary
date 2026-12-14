@@ -1,7 +1,7 @@
 ---
 title: "Factures & pièces"
 topic: invoices.manage
-version: 25
+version: 26
 keywords:
     - lieu de la prestation
     - prestation du catalogue
@@ -38,6 +38,7 @@ related:
     - finance.datev-bookings
     - finance.transfers
     - travel-expenses.manage
+    - admin.text-blocks
 ---
 
 ## Objectif et contexte
@@ -524,3 +525,12 @@ Avec la règle **Indiquer pour les particuliers**, un client portant la case
 **Consommateur** est considéré comme particulier. Sans cette case, comme
 auparavant, un client sans société ni numéro de TVA est considéré comme
 particulier — les clients existants conservent ainsi l’indication.
+
+## Introduction, conditions et conclusion
+
+Un nouveau brouillon de facture reprend les blocs standard des factures
+(**Paramètres**, groupe **Finances et paie**, **Blocs de texte**). La carte **Textes du document** de la page de la
+facture affiche le texte avec les valeurs du jour ; **Modifier les textes** permet de
+le changer pour cette facture. À l'émission, WorkDiary remplit les variables comme le
+numéro de facture, la période de prestation et l'échéance, puis fige le texte. Il
+figure dans le PDF et comme remarque dans la facture électronique.

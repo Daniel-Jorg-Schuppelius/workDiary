@@ -13,12 +13,14 @@ declare(strict_types=1);
 namespace Tests\Feature\Finance;
 
 use App\Enums\Finance\{TransferChannel, TransferTarget};
+use App\Enums\Invoicing\{TextBlockDocument, TextBlockSlot};
 use App\Enums\Project\ProjectStatus;
 use App\Enums\TimeEntry\TimeEntryKind;
 use App\Enums\User\Permission;
 use App\Models\Ai\{AiCapabilitySetting, AiProviderConnection, AiTextSuggestion};
 use App\Models\Customer\Customer;
 use App\Models\Finance\BillingTransfer;
+use App\Models\Invoicing\TextBlock;
 use App\Models\Platform\User;
 use App\Models\Project\Project;
 use App\Models\Time\TimeEntry;
@@ -282,12 +284,10 @@ class TransferPositionReviewTest extends TestCase {
     }
 
     public function test_rechnungstexte_werden_vorbelegt_und_sind_aenderbar(): void {
-        $this->organization->update(['settings' => array_replace_recursive((array) $this->organization->settings, [
-            'invoicing' => [
-                'transfer_intro_text' => 'Leistungen für :customer (:from – :to)',
-                'transfer_closing_text' => 'Zahlbar ohne Abzug.',
-            ],
-        ])]);
+        foreach ([TextBlockSlot::Intro->value => 'Leistungen für {{customer_name}} ({{service_from}} – {{service_to}})', TextBlockSlot::Closing->value => 'Zahlbar ohne Abzug.'] as $slot => $text) {
+            TextBlock::factory()->forSlot(TextBlockSlot::from($slot), TextBlockDocument::BillingTransfer, ['de' => $text])
+                ->create(['organization_id' => $this->organization->id, 'is_default' => true]);
+        }
 
         $transfer = $this->confirmedTransfer();
 

@@ -34,6 +34,11 @@ class DeliveryNotePolicy {
         return $user->canManageBilling() || ($note->manufacturingOrder !== null && $user->can('update', $note->manufacturingOrder));
     }
 
+    /** Belegtexte (Feature 186): nur am Entwurf, danach gilt der eingefrorene Wortlaut. */
+    public function editTexts(User $user, DeliveryNote $note): bool {
+        return $this->update($user, $note) && $note->status === DeliveryNoteStatus::Draft;
+    }
+
     public function deliver(User $user, DeliveryNote $note): bool {
         return $this->update($user, $note) && $note->status->canTransitionTo(DeliveryNoteStatus::Delivered);
     }

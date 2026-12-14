@@ -64,6 +64,7 @@ final class InvoicingManifest extends Manifest {
             'peppol_participant_lookups',
             'self_billing_credit_lines',
             'self_billing_credits',
+            'text_blocks',
             'text_corrections',
         ];
     }
@@ -128,6 +129,10 @@ final class InvoicingManifest extends Manifest {
             ],
             \App\Services\Import\EntitySpec::class => [
                 \App\Services\Invoicing\Import\InvoiceSpec::class,
+                \App\Services\Invoicing\Import\TextBlockSpec::class,
+            ],
+            \App\Services\Classification\Contracts\ProfileInstallStep::class => [
+                \App\Services\Invoicing\TextBlocks\Install\TextBlockInstallStep::class,
             ],
             \App\Services\Document\Contracts\MailableDocumentProvider::class => [
                 \App\Services\Invoicing\Mail\QuoteMailDocument::class,

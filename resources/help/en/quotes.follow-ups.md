@@ -1,7 +1,7 @@
 ---
 title: "Quote follow-ups"
 topic: quotes.follow-ups
-version: 2
+version: 3
 keywords:
     - chase quote
     - follow up on quote
@@ -20,6 +20,7 @@ modules:
 related:
     - quotes.overview
     - contacts.manage
+    - admin.text-blocks
 ---
 
 The follow-up list shows sent quotes whose follow-up date has been reached —
@@ -49,3 +50,8 @@ many quotes were won, lost or expired — by count and by net volume, per
 customer or per responsible person. Only the latest version per quote number
 counts. The decision date applies, for expired quotes the end of validity.
 Open quotes are not part of the rate and are shown separately.
+
+**Follow-up email:** **Send email** opens the send dialog with the “Follow-up” text
+block. The quote is attached as a PDF. WorkDiary records the email as a communication
+note in the customer file and sets the next date if you enter one; without a date the
+follow-up is completed.

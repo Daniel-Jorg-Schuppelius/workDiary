@@ -1,7 +1,7 @@
 ---
 title: "Angebote"
 topic: quotes.overview
-version: 8
+version: 9
 keywords:
     - Angebot erstellen
     - Kostenvoranschlag
@@ -29,6 +29,7 @@ modules:
     - module.vertrieb
 related:
     - invoices.manage
+    - admin.text-blocks
 ---
 
 Angebote durchlaufen einen festen Lebenszyklus: Entwurf → Freigabe →
@@ -134,3 +135,12 @@ aus der Fertigung entstehen mit jeder Auslieferung (siehe Fertigungsaufträge).
 der Bestätigung der Auftragsbestätigung fest — wie bei der Rechnung beim
 Ausstellen. Spätere Änderungen an Firmen-, Steuer- oder Kontaktdaten ändern das
 versandte Dokument nicht.
+
+## Einleitung, Bedingungen und Schluss
+
+Neue Angebote, Auftragsbestätigungen und Lieferscheine übernehmen die
+Standardbausteine ihrer Belegart (**Einstellungen**, Gruppe **Finanzen & Lohn**, **Textbausteine**). Im Entwurf ändern
+Sie die Texte unter **Texte bearbeiten**; eigene Konditionen im Angebotsdialog gehen
+vor. Platzhalter wie die Anrede oder die Bindefrist füllt WorkDiary beim Versand des
+Angebots, beim Bestätigen der Auftragsbestätigung und beim Ausliefern des
+Lieferscheins. Danach steht der Wortlaut fest.

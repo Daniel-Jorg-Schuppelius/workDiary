@@ -2226,6 +2226,17 @@ return [
         ],
     ],
     'invoicing' => [
+        'text_block_slot' => [
+            'intro' => 'Einleitung',
+            'closing' => 'Schluss',
+            'terms' => 'Bedingungen',
+            'line' => 'Positionstext',
+            'mail' => 'Mailtext',
+            'follow_up' => 'Nachfassen',
+        ],
+        'text_block_document' => [
+            'billing_transfer' => 'Übergabe an die Buchhaltung',
+        ],
         'self-billing-status' => [
             'draft' => 'Entwurf',
             'issued' => 'Ausgestellt',

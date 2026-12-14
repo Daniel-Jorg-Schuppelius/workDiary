@@ -63,5 +63,17 @@
                 </ul>
             </details>
         @endforeach
+
+        {{-- Textbausteine (Feature 186): gelten in jeder Vorlage, in der Sprache der Mail. --}}
+        @if ($textBlocks !== [])
+            <details class="text-sm">
+                <summary class="cursor-pointer text-muted">{{ __('textblocks.title.index') }}</summary>
+                <ul class="mt-2 grid grid-cols-2 gap-x-4 gap-y-1">
+                    @foreach ($textBlocks as $key => $name)
+                        <li><code>&#123;&#123;block:{{ $key }}&#125;&#125;</code> – {{ $name }}</li>
+                    @endforeach
+                </ul>
+            </details>
+        @endif
     </div>
 </x-modal>

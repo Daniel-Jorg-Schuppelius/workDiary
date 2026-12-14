@@ -43,10 +43,13 @@ class SampleDocumentService {
 
     public function __construct(private readonly DocumentDesignRenderer $renderer) {}
 
-    /** @param array<string, mixed>|null $payload Explizites Payload (z. B. Entwurf) statt aktives Profil. */
-    public function pdf(Organization $organization, RenderDocumentKind $kind, ?array $payload = null, string $scenario = self::SCENARIO_STANDARD, PageFormat $format = PageFormat::A4Portrait): string {
+    /**
+     * @param array<string, mixed>|null $payload Explizites Payload (z. B. Entwurf) statt aktives Profil.
+     * @param array{intro?: string, terms?: string, closing?: string}|null $texts Belegtexte statt der Blindtexte (Vorschau der Textbausteine, MVP-2008)
+     */
+    public function pdf(Organization $organization, RenderDocumentKind $kind, ?array $payload = null, string $scenario = self::SCENARIO_STANDARD, PageFormat $format = PageFormat::A4Portrait, ?array $texts = null): string {
         $payload ??= $this->renderer->payloadFor($organization, $kind, null, $format);
-        $html = $this->renderer->compose($this->sampleHtml($organization, $kind, $payload, $scenario), $payload, $format);
+        $html = $this->renderer->compose($this->sampleHtml($organization, $kind, $payload, $scenario, $texts), $payload, $format);
 
         // MVP-652: Vorschau im Seitenformat des Profils erzeugen.
         $options = $format->isLandscape() ? ['paper_size' => 'a4', 'orientation' => 'landscape'] : [];
@@ -65,8 +68,11 @@ class SampleDocumentService {
         };
     }
 
-    /** @param array<string, mixed>|null $payload */
-    public function sampleHtml(Organization $organization, RenderDocumentKind $kind, ?array $payload, string $scenario = self::SCENARIO_STANDARD): string {
+    /**
+     * @param array<string, mixed>|null $payload
+     * @param array{intro?: string, terms?: string, closing?: string}|null $texts
+     */
+    public function sampleHtml(Organization $organization, RenderDocumentKind $kind, ?array $payload, string $scenario = self::SCENARIO_STANDARD, ?array $texts = null): string {
         $design = $this->renderer->context($payload);
         $scenario = in_array($scenario, self::SCENARIOS, true) ? $scenario : self::SCENARIO_STANDARD;
         $long = str_repeat((string) __('Dieser Beispieltext prüft Zeilenumbruch, Silbentrennung und Blocksatzverhalten im gewählten Tabellenstil. '), $scenario === self::SCENARIO_LONG_TEXT ? 8 : 3);
@@ -94,6 +100,11 @@ class SampleDocumentService {
             : '';
         $intro = $design->show(InformationBlock::IntroText) ? '<p>' . $this->introText($kind, $long) . '</p>' : '';
         $closing = $design->show(InformationBlock::ClosingText) ? '<p>' . $long . '</p>' : '';
+        if ($texts !== null) {
+            $paragraph = static fn (string ...$parts): string => implode('', array_map(static fn (string $part): string => $part === '' ? '' : '<p>' . nl2br(e($part)) . '</p>', $parts));
+            $intro = $paragraph($texts['intro'] ?? '');
+            $closing = $paragraph($texts['terms'] ?? '', $texts['closing'] ?? '');
+        }
         $confidential = $design->show(InformationBlock::Confidentiality)
             ? '<p style="font-size: 8px; color: #999;">' . e($design->confidentialityText()) . '</p>'
             : '';

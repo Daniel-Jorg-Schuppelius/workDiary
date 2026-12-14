@@ -1,7 +1,7 @@
 ---
 title: "Organization and settings"
 topic: admin.organization-settings
-version: 12
+version: 13
 keywords:
     - company settings
     - tenant settings
@@ -254,11 +254,9 @@ the platform operations' organization overview is a system setting under
   the project take precedence. Without articles in the article master the
   list stays empty. A service with the unit "flat" or "Pauschale" bills one
   line with quantity 1 per order; other units bill by duration.
-- **Template: transfer introduction** and **Template: transfer closing
-  remark** (up to 2000 characters each): copied into the receipt when a
-  transfer is created and editable there. Placeholders: :customer, :from,
-  :to, :channel. Without a template for the closing remark, the customer's
-  invoice text applies.
+- **Transfer texts**: introduction and closing of the billing statement come from
+  the **text blocks** of the document type "Handover to accounting". Without a closing block, the
+  customer's invoice text applies.
 - **Default hourly rate (revenue)**: applies when neither entry, customer
   agreement, employee, activity, project nor customer sets a rate. If empty,
   such time stays at 0.00.

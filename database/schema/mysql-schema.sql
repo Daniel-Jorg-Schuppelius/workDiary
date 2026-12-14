@@ -9623,6 +9623,10 @@ CREATE TABLE `delivery_notes` (
   `status` varchar(20) NOT NULL DEFAULT 'draft',
   `delivered_on` date DEFAULT NULL,
   `note` text DEFAULT NULL,
+  `intro_text` text DEFAULT NULL,
+  `closing_text` text DEFAULT NULL,
+  `terms` text DEFAULT NULL,
+  `text_snapshot` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`text_snapshot`)),
   `created_by` bigint(20) unsigned DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
@@ -13760,6 +13764,10 @@ CREATE TABLE `invoices` (
   `tax_amount` decimal(12,2) NOT NULL DEFAULT 0.00,
   `total` decimal(12,2) NOT NULL DEFAULT 0.00,
   `notes` text DEFAULT NULL,
+  `intro_text` text DEFAULT NULL,
+  `closing_text` text DEFAULT NULL,
+  `terms` text DEFAULT NULL,
+  `text_snapshot` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`text_snapshot`)),
   `created_by` bigint(20) unsigned DEFAULT NULL,
   `sales_user_id` bigint(20) unsigned DEFAULT NULL,
   `sales_agent_id` bigint(20) unsigned DEFAULT NULL,
@@ -18733,6 +18741,10 @@ CREATE TABLE `order_confirmations` (
   `status` varchar(20) NOT NULL DEFAULT 'draft',
   `confirmed_on` date DEFAULT NULL,
   `note` text DEFAULT NULL,
+  `intro_text` text DEFAULT NULL,
+  `closing_text` text DEFAULT NULL,
+  `terms` text DEFAULT NULL,
+  `text_snapshot` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`text_snapshot`)),
   `currency` char(3) NOT NULL DEFAULT 'EUR',
   `subtotal` decimal(12,2) NOT NULL DEFAULT 0.00,
   `tax_amount` decimal(12,2) NOT NULL DEFAULT 0.00,
@@ -21830,6 +21842,9 @@ CREATE TABLE `quotes` (
   `followed_up_at` timestamp NULL DEFAULT NULL,
   `viewed_at` timestamp NULL DEFAULT NULL,
   `terms` text DEFAULT NULL,
+  `intro_text` text DEFAULT NULL,
+  `closing_text` text DEFAULT NULL,
+  `text_snapshot` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`text_snapshot`)),
   `subtotal` decimal(12,2) NOT NULL DEFAULT 0.00,
   `tax_amount` decimal(12,2) NOT NULL DEFAULT 0.00,
   `total` decimal(12,2) NOT NULL DEFAULT 0.00,
@@ -26528,6 +26543,35 @@ CREATE TABLE `tender_notices` (
   KEY `tnotice_nuts_idx` (`nuts_code`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `text_blocks`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `text_blocks` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `organization_id` bigint(20) unsigned NOT NULL,
+  `key` varchar(60) NOT NULL,
+  `name` varchar(120) NOT NULL,
+  `slot` varchar(20) NOT NULL,
+  `document_kinds` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL CHECK (json_valid(`document_kinds`)),
+  `texts` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL CHECK (json_valid(`texts`)),
+  `dunning_level` tinyint(3) unsigned DEFAULT NULL,
+  `is_default` tinyint(1) NOT NULL DEFAULT 0,
+  `is_active` tinyint(1) NOT NULL DEFAULT 1,
+  `sort_order` smallint(5) unsigned NOT NULL DEFAULT 0,
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `updated_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `text_blocks_organization_id_key_unique` (`organization_id`,`key`),
+  KEY `text_blocks_created_by_foreign` (`created_by`),
+  KEY `text_blocks_updated_by_foreign` (`updated_by`),
+  KEY `text_blocks_organization_id_slot_is_active_index` (`organization_id`,`slot`,`is_active`),
+  CONSTRAINT `text_blocks_created_by_foreign` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `text_blocks_organization_id_foreign` FOREIGN KEY (`organization_id`) REFERENCES `organizations` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `text_blocks_updated_by_foreign` FOREIGN KEY (`updated_by`) REFERENCES `users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `text_corrections`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -29938,3 +29982,6 @@ INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1157,'2027_05_09_1
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1158,'2027_05_10_100000_create_stock_movement_serials_table',15);
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1159,'2027_05_10_100100_add_components_to_recall_items',15);
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1160,'2027_05_11_100000_add_is_overnight_to_per_diem_trips',16);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1161,'2027_05_12_100000_create_text_blocks_table',17);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1162,'2027_05_12_100100_add_document_texts',17);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1163,'2027_05_12_100200_move_transfer_texts_to_text_blocks',17);

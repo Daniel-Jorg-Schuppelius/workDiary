@@ -164,7 +164,7 @@ final class InvoiceIssueService {
         $invoice->freezeParties();
         // Festgeschrieben, damit Fälligkeit und E-Rechnung dasselbe Ziel nennen (MVP-996).
         $paymentTermsDays = $invoice->effectivePaymentTermsDays();
-        $invoice->update($extra + [
+        $invoice->fill($extra + [
             'status' => InvoiceStatus::Issued,
             'payment_terms_days' => $paymentTermsDays,
             // § 35a-Ausweis festschreiben: Organisationsregel und Kundenart dürfen den Nachdruck nicht ändern (MVP-1624).
@@ -183,6 +183,9 @@ final class InvoiceIssueService {
                 'item_categories' => $invoice->items->pluck('tax_category', 'id')->all(),
             ],
         ]);
+        // Nach Nummer, Datum und Fälligkeit: Der eingefrorene Wortlaut nennt die Werte der Ausstellung (MVP-2009).
+        $invoice->text_snapshot = $invoice->textSnapshot();
+        $invoice->save();
 
         // Rechnungsbegründende Unterlagen (Feature 196): mit der endgültigen Nummer erzeugen und einfrieren.
         app(\App\Services\Invoicing\EInvoice\SupportingDocumentService::class)->prepareForIssue($invoice, auth()->user() instanceof \App\Models\Platform\User ? auth()->user() : null);

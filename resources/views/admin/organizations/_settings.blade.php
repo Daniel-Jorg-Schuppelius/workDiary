@@ -125,17 +125,11 @@
                 @endforeach
             </x-select-field>
 
-            {{-- Rechnungstexte-Vorlagen der Übergabe (MVP-491). --}}
-            <x-textarea-field name="settings[invoicing][transfer_intro_text]" span="2" rows="2" maxlength="2000"
-                              :label="__('settings.invoicing.transfer_intro_text')"
-                              error="settings.invoicing.transfer_intro_text"
-                              :value="old('settings.invoicing.transfer_intro_text', data_get($stored, 'invoicing.transfer_intro_text', ''))"
-                              :hint="__('settings.invoicing.transfer_text_hint')" />
-            <x-textarea-field name="settings[invoicing][transfer_closing_text]" span="2" rows="2" maxlength="2000"
-                              :label="__('settings.invoicing.transfer_closing_text')"
-                              error="settings.invoicing.transfer_closing_text"
-                              :value="old('settings.invoicing.transfer_closing_text', data_get($stored, 'invoicing.transfer_closing_text', ''))"
-                              :hint="__('settings.invoicing.transfer_closing_hint')" />
+            {{-- Einleitung und Schluss der Übergabe sind Textbausteine (Feature 186). --}}
+            <p class="md:col-span-2 text-xs text-muted">
+                {{ __('settings.invoicing.transfer_text_hint') }}
+                <a class="link" href="{{ route('admin.text-blocks.index', ['document' => 'billing_transfer']) }}">{{ __('textblocks.title.index') }}</a>
+            </p>
 
             {{-- Standard-Erlös: letzte Stufe der Satzhierarchie (MVP-482). --}}
             <x-input-field name="settings[invoicing][default_hourly_rate]" type="number" min="0" max="10000" step="0.01"

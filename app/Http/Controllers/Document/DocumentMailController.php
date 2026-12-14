@@ -13,7 +13,9 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Document;
 
 use App\Enums\Billing\DeliveryNoteStatus;
+use App\Enums\Communication\CommunicationNoteType;
 use App\Enums\DocumentDesign\RenderDocumentKind;
+use App\Enums\Invoicing\{TextBlockDocument, TextBlockSlot};
 use App\Enums\Sales\{OrderConfirmationStatus, QuoteStatus};
 use App\Enums\User\Permission as P;
 use App\Http\Controllers\Concerns\SplitsRecipientLists;
@@ -25,7 +27,9 @@ use App\Models\Procurement\PurchaseOrder;
 use App\Models\Project\Project;
 use App\Models\Sales\{OrderConfirmation, Quote};
 use App\Services\Document\DocumentMailService;
-use App\Support\SqidEncoder;
+use App\Services\Invoicing\QuoteFollowUpService;
+use App\Services\Invoicing\TextBlocks\{DocumentTexts, TextPlaceholders};
+use App\Support\{SqidEncoder, Tz};
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\{RedirectResponse, Request};
@@ -44,13 +48,21 @@ use Illuminate\Support\Facades\Gate;
 class DocumentMailController extends Controller {
     use SplitsRecipientLists;
 
-    public function __construct(private readonly DocumentMailService $mailer) {}
+    public function __construct(
+        private readonly DocumentMailService $mailer,
+        private readonly QuoteFollowUpService $followUps,
+    ) {}
 
     // ── Angebot ──────────────────────────────────────────────────────────
 
-    public function quoteForm(Quote $quote): View {
+    /** Mit `?purpose=follow_up` als Nachfass-Mail: eigene Textbausteine und Nachfasstermin (Feature 186, MVP-2011). */
+    public function quoteForm(Request $request, Quote $quote): View {
         Gate::authorize('view', $quote);
         abort_unless($quote->status !== QuoteStatus::Draft, 422, (string) __('Entwürfe erst freigeben, dann versenden.'));
+        if ($this->isFollowUp($request, $quote)) {
+            return $this->form($quote, RenderDocumentKind::Quote, route('quotes.mail', [$quote, 'purpose' => 'follow_up']), __('textblocks.follow_up.title', ['number' => $quote->number]), TextBlockSlot::FollowUp)
+                ->with('followUp', true);
+        }
 
         return $this->form($quote, RenderDocumentKind::Quote, route('quotes.mail', $quote), __('Angebot :nr per E-Mail senden', ['nr' => $quote->number]));
     }
@@ -58,8 +70,27 @@ class DocumentMailController extends Controller {
     public function quoteSend(Request $request, Quote $quote): RedirectResponse {
         Gate::authorize('view', $quote);
         abort_unless($quote->status !== QuoteStatus::Draft, 422, (string) __('Entwürfe erst freigeben, dann versenden.'));
+        if (! $this->isFollowUp($request, $quote)) {
+            return $this->send($request, $quote, RenderDocumentKind::Quote, route('quotes.show', $quote));
+        }
 
-        return $this->send($request, $quote, RenderDocumentKind::Quote, route('quotes.show', $quote));
+        $next = $request->validate(['next_at' => ['nullable', 'date', 'after_or_equal:' . Tz::today()->toDateString()]])['next_at'] ?? null;
+        $response = $this->send($request, $quote, RenderDocumentKind::Quote, url()->previous(route('quotes.follow-ups.index')));
+        $text = TextPlaceholders::fill($request->string('custom_text')->trim()->toString(), $this->mailer->variablesFor($quote, RenderDocumentKind::Quote));
+        $note = (string) __('textblocks.follow_up.logged', ['to' => implode(', ', (array) $request->input('to'))]);
+        $this->followUps->record($quote, $this->authUser(), trim($note . "\n\n" . $text), is_string($next) ? $next : null, CommunicationNoteType::Email);
+
+        return $response;
+    }
+
+    private function isFollowUp(Request $request, Quote $quote): bool {
+        if ($request->query('purpose') !== 'follow_up') {
+            return false;
+        }
+        Gate::authorize('followUp', $quote);
+        abort_if($quote->customer === null, 422, (string) __('quotes.follow_up.no_customer'));
+
+        return true;
     }
 
     // ── Auftragsbestätigung (eigener Beleg seit Phase 145, MVP-1162) ─────
@@ -132,7 +163,8 @@ class DocumentMailController extends Controller {
 
     // ── Gemeinsame Mechanik ──────────────────────────────────────────────
 
-    private function form(Model $document, RenderDocumentKind $kind, string $action, string $title): View {
+    private function form(Model $document, RenderDocumentKind $kind, string $action, string $title, TextBlockSlot $slot = TextBlockSlot::Mail): View {
+        $textKind = TextBlockDocument::tryFrom($kind->value);
         $templates = InvoiceMailTemplate::query()
             ->forKind($kind)
             ->where(function ($q) use ($document): void {
@@ -150,6 +182,7 @@ class DocumentMailController extends Controller {
             'defaultTemplateId' => $templates->firstWhere('is_default', true)?->id,
             'defaultTo' => $this->mailer->defaultRecipient($document, $kind),
             'variables' => InvoiceMailTemplate::availableVariables($kind),
+            'mailText' => $textKind === null ? ['default' => '', 'options' => []] : app(DocumentTexts::class)->mail($document, $textKind, $slot),
         ]);
     }
 

@@ -49,9 +49,14 @@
         </label>
 
         {{-- Freitext --}}
-        <x-textarea-field name="custom_text" :label="__('Individueller Begleittext (optional)')" rows="3"
-                          :value="old('custom_text', '')"
-                          placeholder="{{ __('Wird als Platzhalter custom_text im Template eingesetzt.') }}" />
+        <x-text-block-field name="custom_text" id="custom_text" :label="__('Individueller Begleittext (optional)')"
+                            :options="$mailText['options']" :default="$mailText['default']" :value="old('custom_text')"
+                            :placeholder="__('Wird als Platzhalter custom_text im Template eingesetzt.')" />
+
+        @if ($followUp ?? false)
+            <x-input-field name="next_at" type="date" :label="__('textblocks.follow_up.next')" :value="old('next_at', '')"
+                           :hint="__('textblocks.follow_up.next_help')" />
+        @endif
 
         <details class="text-xs">
             <summary class="cursor-pointer text-muted">{{ __('Verfügbare Variablen') }}</summary>

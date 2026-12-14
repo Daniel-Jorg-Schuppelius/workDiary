@@ -1,7 +1,7 @@
 ---
 title: "Plantillas de correo de facturas"
 topic: admin.invoice-mail-templates
-version: 1
+version: 2
 keywords:
     - plantilla de email
     - texto del correo de factura
@@ -18,6 +18,7 @@ related:
     - invoices.manage
     - admin.handbook
     - admin.notification-rules
+    - admin.text-blocks
 ---
 
 Las plantillas de correo de facturas definen los textos de e-mail para
@@ -30,3 +31,7 @@ es la predeterminada por ámbito. En asunto y contenido se pueden usar
 `company_name`. Las plantillas son por organización, su gestión
 requiere el permiso de facturación y el envío se realiza en el área de
 facturas (ver **Gestionar facturas**).
+
+**Bloques de texto:** `{{block:clave}}` inserta un bloque de texto en el idioma del
+correo. El diálogo muestra los bloques existentes; WorkDiary rechaza una clave
+desconocida al guardar. Mientras una plantilla cite un bloque, este no se puede eliminar.

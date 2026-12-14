@@ -594,6 +594,7 @@ return [
     'Team' => 'Equipo',
     'TechnicalMeasure' => 'Medida técnica y organizativa',
     'TenderCockpitController' => 'Exportación de informe: panel de licitaciones',
+    'TextBlock' => 'Bloque de texto',
     'TextCorrection' => 'Corrección de texto',
     'TicketRoutingRule' => 'Regla de enrutamiento de tickets',
     'TimeAccount' => 'Cuenta de tiempo',

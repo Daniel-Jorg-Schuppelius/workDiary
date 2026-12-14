@@ -196,7 +196,8 @@ class ProjectTimeSpec extends AbstractEntitySpec implements HasMappableValues, I
 
             $key = $this->importKey(
                 is_string($row['external_id'] ?? null) ? $row['external_id'] : null,
-                $user->id . '|' . $date . '|' . $row['start_time'] . '|' . $projectName . '|' . (string) ($row['description'] ?? ''),
+                // Verdoppelte Anführungszeichen wie in den Schlüsseln bestehender Importe, sonst entstünden beim erneuten Einlesen Dubletten.
+                str_replace('"', '""', $user->id . '|' . $date . '|' . $row['start_time'] . '|' . $projectName . '|' . (string) ($row['description'] ?? '')),
             );
 
             $existing = $this->findImported($organization, TimeEntry::class, self::EXTERNAL_TYPE, $key);

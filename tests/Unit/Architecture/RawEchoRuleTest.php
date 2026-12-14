@@ -38,6 +38,8 @@ class RawEchoRuleTest extends TestCase {
         'resources/views/layouts/app.blade.php' => 'Theme-CSS und Layout-CSS der Installation (keine Nutzereingabe).',
         'resources/views/partials/theme-seed.blade.php' => 'Theme-CSS der Organisation, aus dem App-Layout gezogen (ThemeDefinition sanitisiert, keine Nutzereingabe; Phase 154).',
         'resources/views/components/pdf-layout.blade.php' => 'nl2br(e(...)) — escapt und danach nur Zeilenumbrüche.',
+        'resources/views/pdf/_document_text.blade.php' => 'nl2br(e(...)) — escapt und danach nur Zeilenumbrüche (Feature 186).',
+        'resources/views/invoices/dunning-pdf.blade.php' => 'nl2br(e(...)) — escapt und danach nur Zeilenumbrüche (Feature 186).',
         'resources/views/pdf/timesheet.blade.php' => 'nl2br(e(...)) — escapt und danach nur Zeilenumbrüche.',
         'resources/views/suppliers/show.blade.php' => 'e(...) mit anschließendem Zeilenumbruch-Markup; Plugin-Slot.',
         'resources/views/protocols/pdf.blade.php' => 'Bild-Tag mit e(...) auf dem Pfad.',

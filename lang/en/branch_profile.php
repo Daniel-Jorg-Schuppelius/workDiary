@@ -56,6 +56,7 @@ return [
             'room_requirement_templates_seed' => 'Room requirements',
             'qualifications_seed' => 'Qualifications',
             'custom_fields' => 'Custom fields',
+            'text_blocks' => 'Text blocks',
             'cleaning_profiles_seed' => 'Cleaning profiles',
             'software_seed' => 'Software',
         ],

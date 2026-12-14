@@ -16,7 +16,8 @@ return [
     'label' => 'Fliesen- und Bodenleger',
     'description' => 'Fliesen-, Platten-, Mosaik- und Bodenleger: Bad und Küche, Bodenbeläge, Estrich, Abdichtung und Sockel mit Aufmaß nach Fläche und Abzug von Öffnungen.',
     // v2: Leistungsort-Vorgabe „Grundstück“ (§ 3a Abs. 3 Nr. 1 UStG, MVP-1688); eigene Einstellungen bleiben.
-    'version' => 2,
+    // v3: Textbausteine als Vorschläge (Feature 186).
+    'version' => 3,
     // MVP-1053/1058: § 35a bei Privatkunden ausweisen, Aufmaß-Formelvorlagen des Gewerks; eigene Einstellungen bleiben.
     'settings' => [
         'invoicing.labour_cost_disclosure' => 'private_customers',
@@ -111,4 +112,6 @@ return [
         '#estrich',
         '#abdichtung',
     ],
+    // Vorschläge für Belegtexte (MVP-2013): wählbar, nicht vorbelegt.
+    'text_blocks' => [...require __DIR__ . '/../text-blocks/allgemein.php', ...require __DIR__ . '/../text-blocks/handwerk.php'],
 ];

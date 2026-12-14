@@ -319,6 +319,8 @@ return [
     'admin.report-targets.index' => 'Maintain target and comparison values for the report traffic lights',
     'finance.bank-accounts.index' => 'Maintain own bank accounts for matching incoming statements',
     'finance.tax-rules.index' => 'Maintain the catalogue of tax rates for invoicing',
+    'admin.text-blocks.index' => 'Maintain introduction, terms, closing and email texts for documents',
+    'admin.invoice-mail-templates.index' => 'Subject and text of the emails that documents are sent with',
     'admin.text-corrections.index' => 'Have recurring spelling mistakes corrected automatically',
     'form-templates.index' => 'Assemble checklists and data capture forms from fields',
     'protocol-templates.index' => 'Maintain assignment and validity of protocol templates',

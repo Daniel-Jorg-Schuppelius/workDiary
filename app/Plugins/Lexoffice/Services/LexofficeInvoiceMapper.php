@@ -10,10 +10,12 @@
 
 namespace App\Plugins\Lexoffice\Services;
 
+use App\Enums\Invoicing\TextBlockSlot;
 use App\Exceptions\UnmappableTaxCaseException;
 use App\Models\Customer\Customer;
 use App\Models\Invoicing\Invoice;
 use App\Services\Invoicing\OutgoingTaxCaseResolver;
+use App\Services\Invoicing\TextBlocks\DocumentTexts;
 use App\Support\Tz;
 use Illuminate\Support\Carbon;
 
@@ -62,7 +64,8 @@ class LexofficeInvoiceMapper {
             ],
             'paymentConditions' => $this->paymentConditions($issuedOn, $dueOn),
             'title' => $invoice->isCreditNote() ? __('Gutschrift') : __('Rechnung'),
-            'remark' => $remark,
+            'introduction' => app(DocumentTexts::class)->forTransfer($invoice, TextBlockSlot::Intro),
+            'remark' => app(DocumentTexts::class)->transferFooter($invoice, $remark),
         ], static fn($v) => $v !== null && $v !== '' && $v !== []);
     }
 

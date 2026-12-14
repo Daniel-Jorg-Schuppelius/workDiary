@@ -594,6 +594,7 @@ return [
     'Team' => 'Team',
     'TechnicalMeasure' => 'Technisch-organisatorische Maßnahme',
     'TenderCockpitController' => 'Report-Export: Vergabe-Cockpit',
+    'TextBlock' => 'Textbaustein',
     'TextCorrection' => 'Textkorrektur',
     'TicketRoutingRule' => 'Ticket-Routing-Regel',
     'TimeAccount' => 'Zeitkonto',

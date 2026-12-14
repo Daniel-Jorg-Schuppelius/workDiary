@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace App\Plugins\OrgaMax\Services;
 
 use APIToolkit\Entities\ID;
+use App\Enums\Invoicing\TextBlockSlot;
 use App\Enums\Numbering\NumberScope;
 use App\Exceptions\UnmappableTaxCaseException;
 use App\Models\Contracts\DocumentLine;
@@ -23,6 +24,7 @@ use App\Plugins\OrgaMax\Api\OrgaMaxClientFactory;
 use App\Plugins\OrgaMax\Models\OrgaMaxConnection;
 use App\Plugins\OrgaMax\OrgaMaxPlugin;
 use App\Services\Invoicing\OutgoingTaxCaseResolver;
+use App\Services\Invoicing\TextBlocks\DocumentTexts;
 use App\Services\Numbering\Contracts\DocumentIssuer;
 use App\Services\Numbering\Dto\IssuedDocument;
 use App\Support\Tz;
@@ -52,6 +54,8 @@ final class OrgaMaxDocumentIssuer implements DocumentIssuer {
 
     /** Eigener Typ: `orgamax_invoice` gehört dem Rechnungsspiegel (OrgaMaxInvoiceProjector). */
     public const string EXT_TYPE_INVOICE = 'orgamax_issued_invoice';
+
+    public function __construct(private readonly DocumentTexts $texts) {}
 
     public function pluginId(): string {
         return OrgaMaxPlugin::ID;
@@ -115,12 +119,19 @@ final class OrgaMaxDocumentIssuer implements DocumentIssuer {
         return new IssuedDocument((string) $reference->external_id, trim($number));
     }
 
+    /** orgaMAX kennt nur ein Textfeld: Einleitung, Hinweis, Bedingungen und Schluss stehen untereinander. */
+    private function notes(Quote|OrderConfirmation|Invoice $document, ?string $note): ?string {
+        $parts = array_filter([$this->texts->forTransfer($document, TextBlockSlot::Intro), $this->texts->transferFooter($document, $note)]);
+
+        return $parts === [] ? null : implode("\n\n", $parts);
+    }
+
     private function createOffer(Quote $quote, Client $client): string {
         $quote->loadMissing(['items', 'customer']);
         $offer = new Offer([
             'customerId' => (int) app(OrgaMaxPlugin::class)->pushContact($quote->customer ?? throw new RuntimeException((string) __('orgamax::orgamax.error.no_customer'))),
             'date' => Tz::today($quote->organization)->toDateString(),
-            'notes' => filled($quote->terms) ? (string) $quote->terms : null,
+            'notes' => $this->notes($quote, null),
             'positions' => self::positions($quote->items->sortBy('position')->values(), null),
         ]);
         $created = (new OffersEndpoint($client))->create($offer);
@@ -138,7 +149,7 @@ final class OrgaMaxDocumentIssuer implements DocumentIssuer {
         $order = new Order([
             'customerId' => (int) app(OrgaMaxPlugin::class)->pushContact($document->customer ?? throw new RuntimeException((string) __('orgamax::orgamax.error.no_customer'))),
             'date' => Tz::today($document->organization)->toDateString(),
-            'notes' => (string) ($document instanceof Invoice ? $document->notes : $document->note) ?: null,
+            'notes' => $this->notes($document, $document instanceof Invoice ? $document->notes : $document->note),
             'positions' => self::positions($document->items->sortBy('position')->values(), $document instanceof Invoice ? $document->tax_rate : null),
         ]);
         $id = (string) ((new OrdersEndpoint($client))->create($order)->getData()?->getId() ?? '');

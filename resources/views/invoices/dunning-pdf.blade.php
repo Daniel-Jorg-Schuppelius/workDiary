@@ -76,7 +76,9 @@
 </div>
 
 <p>
-    @if ($level <= 1)
+    @if (($introText ?? null) !== null)
+        {!! nl2br(e($introText)) !!}
+    @elseif ($level <= 1)
         {{ __('zur unten aufgeführten Rechnung konnten wir bislang keinen Zahlungseingang feststellen. Sicher handelt es sich um ein Versehen — bitte gleichen Sie den offenen Betrag aus.') }}
     @else
         {{ __('trotz vorheriger Erinnerung ist die unten aufgeführte Rechnung weiterhin offen (Mahnstufe :level). Bitte begleichen Sie die Gesamtforderung umgehend.', ['level' => $level]) }}
@@ -128,9 +130,13 @@
     <p style="margin-top: 12px;">{{ $note }}</p>
 @endif
 
+@if (($closingText ?? null) !== null)
+    <p style="margin-top: 12px;">{!! nl2br(e($closingText)) !!}</p>
+@else
 <p class="muted" style="margin-top: 12px; font-size: 10px;">
     {{ __('Sollte sich dieses Schreiben mit Ihrer Zahlung überschnitten haben, betrachten Sie es bitte als gegenstandslos.') }}
 </p>
+@endif
 
 @php
     $legal = $orgLegal ?? [];

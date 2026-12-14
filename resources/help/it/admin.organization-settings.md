@@ -1,7 +1,7 @@
 ---
 title: "Organizzazione e impostazioni"
 topic: admin.organization-settings
-version: 12
+version: 13
 keywords:
     - impostazioni aziendali
     - impostazioni del tenant
@@ -279,11 +279,9 @@ gestione della piattaforma è un'impostazione di sistema in **Impostazioni
   precedenza. Senza articoli nell'anagrafica articoli l'elenco resta vuoto. Una
   prestazione con l'unità «forfait» o «Pauschale» fattura una riga con quantità 1
   per ordine; le altre unità contano in base alla durata.
-- **Modello: testo introduttivo del trasferimento** e **Modello: nota finale
-  del trasferimento** (fino a 2000 caratteri ciascuno): vengono copiati nella
-  ricevuta alla creazione di un trasferimento e lì sono modificabili.
-  Segnaposto: :customer, :from, :to, :channel. Senza modello per la nota
-  finale vale il testo di fattura del cliente.
+- **Testi del trasferimento**: introduzione e chiusura della ricevuta provengono dai
+  **blocchi di testo** del tipo di documento «Consegna alla contabilità». Senza blocco di chiusura
+  vale il testo di fattura del cliente.
 - **Tariffa oraria predefinita (ricavo)**: vale quando né la registrazione,
   né la condizione cliente, né il collaboratore, né l'attività, né il
   progetto, né il cliente impostano una tariffa. Se vuota, questi tempi

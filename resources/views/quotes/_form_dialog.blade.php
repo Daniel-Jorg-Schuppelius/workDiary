@@ -38,7 +38,7 @@
                 <option value="{{ $followUpUser->sqid }}" @selected((string) old('follow_up_user_id') === $followUpUser->sqid)>{{ $followUpUser->name }}</option>
             @endforeach
         </x-select-field>
-        <x-textarea-field name="terms" :label="__('Bedingungen / Leistungsumfang (optional)')" rows="3" span="2">{{ old('terms') }}</x-textarea-field>
+        <x-textarea-field name="terms" :label="__('Bedingungen / Leistungsumfang (optional)')" rows="3" span="2" :hint="__('textblocks.document.default_terms')">{{ old('terms') }}</x-textarea-field>
         @php
             $labourRule = \App\Models\Sales\Quote::labourCostDisclosureRule(auth()->user()?->organization);
         @endphp

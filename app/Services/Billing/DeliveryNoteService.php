@@ -201,8 +201,10 @@ final class DeliveryNoteService {
         }
 
         $number = $this->issuers->numberOnIssue($note, NumberScope::DeliveryNote);
-        $note->update(['status' => DeliveryNoteStatus::Delivered, 'delivered_on' => $note->delivered_on ?? Tz::today($note->organization)->toDateString()]
+        $note->fill(['status' => DeliveryNoteStatus::Delivered, 'delivered_on' => $note->delivered_on ?? Tz::today($note->organization)->toDateString()]
             + ($number !== null ? ['number' => $number] : []));
+        $note->text_snapshot = $note->textSnapshot();
+        $note->save();
         $note->audit('delivery_note.delivered', ['by' => $actor?->id, 'number' => $note->number]);
 
         $organization = $note->organization;

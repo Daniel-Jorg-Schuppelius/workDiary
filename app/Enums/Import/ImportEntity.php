@@ -48,6 +48,8 @@ enum ImportEntity: string implements HasLabel {
     case AssetPositions = 'asset_positions';
     // Fragen für den Fragenkatalog der Lernplattform (MVP-1262).
     case LearningQuestions = 'learning_questions';
+    // Textbausteine für Belege und Mails (Feature 186, MVP-2014).
+    case TextBlocks = 'text_blocks';
 
     public function label(): string {
         return (string) __('import.entity.' . $this->value);
@@ -69,7 +71,7 @@ enum ImportEntity: string implements HasLabel {
             self::ProjectTimes => 'project-time.import',
             // MVP-707: keine neuen Rechte — Altrechnungen/Angebote wie Rechnungs-
             // anlage, Assets/Dokumente wie deren Anlage, Ansprechpartner wie Kunden-Import.
-            self::Invoices, self::Quotes => 'invoice.create',
+            self::Invoices, self::Quotes, self::TextBlocks => 'invoice.create',
             self::Assets => 'asset.create',
             self::ContactPersons => 'customer.import',
             self::Documents => 'document.create',
@@ -113,6 +115,7 @@ enum ImportEntity: string implements HasLabel {
             self::InspectionMeasurements => \App\Models\AssetCompliance\AssetMeasurementValue::class,
             self::AssetPositions => \App\Models\Asset\AssetPosition::class,
             self::LearningQuestions => \App\Models\Learning\LearningQuestion::class,
+            self::TextBlocks => \App\Models\Invoicing\TextBlock::class,
         };
     }
 

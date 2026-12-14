@@ -11,11 +11,11 @@
 namespace Tests\Feature\Plugins\OrgaMax;
 
 use App\Enums\Billing\DocumentRelationKind;
-use App\Enums\Invoicing\InvoiceStatus;
+use App\Enums\Invoicing\{InvoiceStatus, TextBlockDocument, TextBlockSlot};
 use App\Enums\Numbering\NumberScope;
 use App\Models\Customer\Customer;
 use App\Models\Integration\ExternalReference;
-use App\Models\Invoicing\Invoice;
+use App\Models\Invoicing\{Invoice, TextBlock};
 use App\Models\Platform\{Organization, PluginSetting, User};
 use App\Plugins\OrgaMax\Enums\OrgaMaxConnectionStatus;
 use App\Plugins\OrgaMax\Models\OrgaMaxConnection;
@@ -104,6 +104,23 @@ final class OrgaMaxDocumentIssuerTest extends TestCase {
         });
         $relations = collect(app(DocumentRelations::class)->of($quote))->keyBy(fn (array $r): string => (string) $r['node']->number);
         $this->assertSame(DocumentRelationKind::Counterpart, $relations['AN-1001']['kind'] ?? null);
+    }
+
+    /** orgaMAX kennt ein Textfeld: Einleitung, Hinweis, Bedingungen und Schluss stehen untereinander (Feature 186). */
+    public function test_document_texts_go_into_the_single_notes_field(): void {
+        foreach ([[TextBlockSlot::Intro, 'Angebot {{document_number}} für {{customer_name}}:'], [TextBlockSlot::Terms, 'Zahlbar sofort.'], [TextBlockSlot::Closing, 'Viele Grüße']] as [$slot, $text]) {
+            TextBlock::factory()->forSlot($slot, TextBlockDocument::Quote, ['de' => $text])->create(['organization_id' => $this->org->id, 'is_default' => true]);
+        }
+        app(NumberSequenceService::class)->setFormat($this->org, NumberScope::Quote, ['source' => OrgaMaxPlugin::ID]);
+        $fake = $this->fake([
+            self::API . 'offer/501' => fn () => self::itemResponse(['id' => 501, 'number' => 'AN-1001']),
+            self::API . 'offer/' => fn () => self::itemResponse(['id' => 501, 'number' => 'AN-1001'], 201),
+        ]);
+
+        $quote = $this->sentQuote()['quote'];
+
+        $fake->assertSent(static fn (RequestInterface $request): bool => (json_decode((string) $request->getBody(), true)['notes'] ?? null) === "Angebot für Werft Nord GmbH:\n\nZahlbar sofort.\n\nViele Grüße");
+        $this->assertSame('Angebot AN-1001 für Werft Nord GmbH:', $quote->documentText(TextBlockSlot::Intro));
     }
 
     public function test_order_confirmation_becomes_an_orgamax_order(): void {

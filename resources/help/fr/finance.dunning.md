@@ -1,7 +1,7 @@
 ---
 title: "Relances"
 topic: finance.dunning
-version: 1
+version: 2
 keywords:
     - lettre de relance
     - rappel de paiement
@@ -23,6 +23,7 @@ related:
     - invoices.manage
     - finance.reconciliation
     - finance.open-times
+    - admin.text-blocks
 ---
 
 Les relances suivent les **factures impayées** sur trois niveaux au maximum.
@@ -54,3 +55,11 @@ route.
 Vérifiez le **rapprochement bancaire**. La relance évitable la plus fréquente
 part vers quelqu’un qui a payé depuis longtemps — l’encaissement n’avait
 simplement pas encore été affecté.
+
+## Textes de la relance
+
+L'introduction et la conclusion de la lettre de relance ainsi que le texte de l'e-mail
+proviennent des blocs de texte du type de document **Relance**. Un bloc peut valoir
+pour un seul niveau de relance. Dans la boîte de dialogue de relance d'une facture, les
+textes peuvent être modifiés ; la relance groupée utilise les blocs standard du niveau
+concerné. Sans blocs de texte, le texte standard habituel est conservé.

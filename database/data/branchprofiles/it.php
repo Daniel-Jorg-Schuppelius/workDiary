@@ -21,7 +21,8 @@ return [
     // v5: Leistungsort-Vorgabe „Katalogleistung“ (§ 3a Abs. 4 UStG, MVP-1688); eigene Einstellungen bleiben.
     // v6: Eintragsart Wartung/Betreuung und Leistungsvorlage Monatsbetreuung (Feature 199, MVP-1674).
     // v7: Prüfpaket B2B-Neukunde der Aufnahmeakte, einschaltbar (Feature 200, MVP-1675).
-    'version' => 7,
+    // v8: Textbausteine als Vorschläge (Feature 186).
+    'version' => 8,
     'settings' => ['invoicing.place_of_supply_kind' => 'catalog'],
     // Vorschlag für den Standard-Arbeitsbereich (MVP-840); nur Default, kein Zwang.
     'nav_focus_default' => 'service',
@@ -389,4 +390,6 @@ return [
             ],
         ],
     ],
+    // Vorschläge für Belegtexte (MVP-2013): wählbar, nicht vorbelegt.
+    'text_blocks' => [...require __DIR__ . '/../text-blocks/allgemein.php', ...require __DIR__ . '/../text-blocks/dienstleistung.php'],
 ];

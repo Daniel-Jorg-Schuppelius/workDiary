@@ -16,7 +16,8 @@ return [
     'description' => 'Maschinenbau und Anlagenwartung: Wartungsverträge, Störungen, Inspektionen, Kalibrierung und Ersatzteile mit SLA und Prüfintervallen.',
     // v2: Default-Eintragstypen (Struktur-Typen) ans Profil gekoppelt.
     // v4: Asset-Kategorien werden als Kategorien der Organisation installiert (MVP-1508).
-    'version' => 4,
+    // v5: Textbausteine als Vorschläge (Feature 186).
+    'version' => 5,
     // MVP-1053: Arbeitskosten nach § 35a EStG bei Privatkunden ausweisen; eigene Einstellungen bleiben.
     'settings' => ['invoicing.labour_cost_disclosure' => 'private_customers'],
     // Default-Struktur-Typen (EntryTypeSeeder::profiles()) — nicht die
@@ -341,4 +342,6 @@ return [
             ],
         ],
     ],
+    // Vorschläge für Belegtexte (MVP-2013): wählbar, nicht vorbelegt.
+    'text_blocks' => [...require __DIR__ . '/../text-blocks/allgemein.php', ...require __DIR__ . '/../text-blocks/handwerk.php'],
 ];

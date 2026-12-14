@@ -18,6 +18,7 @@ use App\Services\Export\Specs\{
     MaterialExportSpec,
     ProjectExportSpec,
     ScheduledShiftExportSpec,
+    TextBlockExportSpec,
     TourExportSpec,
     UserExportSpec
 };
@@ -33,6 +34,7 @@ class ExportSpecRegistry {
         private readonly MaterialExportSpec $materials,
         private readonly ScheduledShiftExportSpec $scheduledShifts,
         private readonly TourExportSpec $tours,
+        private readonly TextBlockExportSpec $textBlocks,
     ) {}
 
     public function for(ExportEntity $entity): ExportSpec {
@@ -43,6 +45,7 @@ class ExportSpecRegistry {
             ExportEntity::Materials => $this->materials,
             ExportEntity::ScheduledShifts => $this->scheduledShifts,
             ExportEntity::Tours => $this->tours,
+            ExportEntity::TextBlocks => $this->textBlocks,
         };
     }
 }

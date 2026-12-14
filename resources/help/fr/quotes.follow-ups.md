@@ -1,7 +1,7 @@
 ---
 title: "Relance des devis"
 topic: quotes.follow-ups
-version: 2
+version: 3
 keywords:
     - relancer un devis
     - suivi des devis
@@ -18,6 +18,7 @@ modules:
 related:
     - quotes.overview
     - contacts.manage
+    - admin.text-blocks
 ---
 
 La liste de relance affiche les devis envoyés dont la date de relance est
@@ -49,3 +50,8 @@ nombre et en volume hors taxes, par client ou par responsable. Seule la
 dernière version par numéro de devis compte. La date de décision fait foi,
 pour les devis expirés la fin de validité. Les devis ouverts ne comptent pas
 dans le taux et figurent à part.
+
+**E-mail de relance :** **Envoyer un e-mail** ouvre l'envoi avec le bloc de texte
+« Relance ». Le devis est joint au format PDF. WorkDiary consigne l'e-mail comme note de
+communication dans le dossier client et fixe la prochaine date si vous en indiquez une ;
+sans date, la relance est terminée.

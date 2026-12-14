@@ -80,8 +80,8 @@ final class PeriodOrderTest extends TestCase {
         EntryType::factory()->create(['organization_id' => $organization->id, 'slug' => 'lohn', 'label' => 'Lohn (eigen)', 'requires_period' => null]);
 
         $result = (new BranchProfileInstaller)->install($organization, 'steuerberater', $this->admin);
-        // v3 Leistungsort (MVP-1688), v4 (Feature 198), v5 Kundenfristen (Feature 197), v6 Leistungsvorlagen (Feature 199), v7 Prüfpaket GwG (Feature 200).
-        $this->assertSame(7, $result['version']);
+        // v3 Leistungsort (MVP-1688), v4 (Feature 198), v5 Kundenfristen (Feature 197), v6 Leistungsvorlagen (Feature 199), v7 Prüfpaket GwG (Feature 200), v8 Textbausteine (Feature 186).
+        $this->assertSame(8, $result['version']);
         $kinds = EntryType::query()->where('organization_id', $organization->id)->get()->mapWithKeys(
             static fn (EntryType $t): array => [$t->slug => array_map(static fn (PeriodKind $k): string => $k->value, $t->requiredPeriodKinds())],
         )->all();
@@ -99,8 +99,8 @@ final class PeriodOrderTest extends TestCase {
 
         $care = (new BranchProfileInstaller)->install($organization, 'pflege', $this->admin);
         // v7 (Feature 198), v8 Beratungsbesuch als Kundenfrist (Feature 197, MVP-1673): Quartal für Pflegegrad 4–5 auf Wunsch.
-        // v9: Pflegevisite und Leistungsvorlagen (Feature 199, MVP-1674); v10: Prüfpaket Pflege-Erstaufnahme (Feature 200, MVP-1675).
-        $this->assertSame(10, $care['version']);
+        // v9: Pflegevisite und Leistungsvorlagen (Feature 199, MVP-1674); v10: Prüfpaket Pflege-Erstaufnahme (Feature 200, MVP-1675); v11 Textbausteine (Feature 186).
+        $this->assertSame(11, $care['version']);
         $visit = EntryType::query()->where('organization_id', $organization->id)->where('slug', 'beratungsbesuch')->firstOrFail();
         $this->assertSame([PeriodKind::HalfYear, PeriodKind::Quarter], $visit->requiredPeriodKinds());
     }

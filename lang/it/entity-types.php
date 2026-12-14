@@ -594,6 +594,7 @@ return [
     'Team' => 'Team',
     'TechnicalMeasure' => 'Misura tecnico-organizzativa',
     'TenderCockpitController' => 'Esportazione report: cockpit gare d\'appalto',
+    'TextBlock' => 'Blocco di testo',
     'TextCorrection' => 'Correzione di testo',
     'TicketRoutingRule' => 'Regola di instradamento ticket',
     'TimeAccount' => 'Conto ore',

@@ -13,9 +13,10 @@ declare(strict_types=1);
 namespace App\Models\Sales;
 
 use App\Casts\MoneyCast;
+use App\Enums\Invoicing\TextBlockDocument;
 use App\Enums\Sales\OrderConfirmationStatus;
-use App\Models\Concerns\{Auditable, BelongsToOrganization, HasSqid};
-use App\Models\Contracts\{AuditsChanges, HasDocumentLines};
+use App\Models\Concerns\{Auditable, BelongsToOrganization, HasDocumentTexts, HasSqid};
+use App\Models\Contracts\{AuditsChanges, DocumentTextHolder, HasDocumentLines};
 use App\Models\Customer\Customer;
 use App\Models\Platform\User;
 use App\Models\Project\Project;
@@ -54,9 +55,10 @@ use Illuminate\Support\Carbon;
  * @property-read Quote|null $quote
  * @property-read \Illuminate\Database\Eloquent\Collection<int, OrderConfirmationItem> $items
  */
-class OrderConfirmation extends Model implements AuditsChanges, HasDocumentLines {
+class OrderConfirmation extends Model implements AuditsChanges, DocumentTextHolder, HasDocumentLines {
     use Auditable;
     use BelongsToOrganization;
+    use HasDocumentTexts;
     /** @use HasFactory<\Database\Factories\Sales\OrderConfirmationFactory> */
     use HasFactory;
     use HasSqid;
@@ -107,6 +109,14 @@ class OrderConfirmation extends Model implements AuditsChanges, HasDocumentLines
     /** @return BelongsTo<User, $this> */
     public function creator(): BelongsTo {
         return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function textDocument(): TextBlockDocument {
+        return TextBlockDocument::OrderConfirmation;
+    }
+
+    public function takesTextDefaults(): bool {
+        return $this->status === OrderConfirmationStatus::Draft;
     }
 
     public function documentCurrency(): CurrencyCode {

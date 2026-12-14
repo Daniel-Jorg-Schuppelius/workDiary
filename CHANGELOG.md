@@ -8,6 +8,52 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/)
 
 ## [Unreleased]
 
+## [1.10.0] - 2026-12-14
+
+### Hinzugefügt
+
+- Textbausteine: Einleitung, Bedingungen, Schluss, Positionstexte und
+  Mailtexte werden einmal je Organisation und Sprache gepflegt, unter
+  Einstellungen → Finanzen & Lohn → Textbausteine. Ein Standardbaustein steht
+  beim Anlegen eines Belegs schon im Text, in der Belegsprache des Kunden
+  (MVP-2007).
+- Platzhalter wie Briefanrede, Belegnummer, Zahlungsziel und
+  Leistungszeitraum füllt WorkDiary selbst. Die Vorschau zeigt den Baustein je
+  Sprache und als Beispielbeleg (MVP-2008).
+- Angebot, Auftragsbestätigung, Lieferschein und Rechnung tragen Einleitung,
+  Bedingungen und Schluss. Am Entwurf sind sie änderbar; mit dem Ausstellen
+  oder Versenden steht der Wortlaut fest (MVP-2009).
+- Mahnschreiben nehmen Einleitung, Schluss und Begleittext aus den Bausteinen
+  der Mahnstufe, im Dialog änderbar und im Mahnlauf automatisch (MVP-2010).
+- Versanddialoge belegen den Begleittext vor, Mail-Vorlagen setzen mit
+  `{{block:schluessel}}` einen Baustein ein. Offene Angebote lassen sich per
+  Mail nachfassen; Text und nächster Termin stehen im Verlauf (MVP-2011).
+- Lexoffice, easybill, sevDesk, orgaMAX und die E-Rechnung erhalten die Texte
+  mit (MVP-2012).
+- Alle 28 Branchenprofile bringen Vorschläge mit. Sie sind auswählbar, aber
+  nicht als Standard gesetzt; eigene Bausteine bleiben unberührt (MVP-2013).
+- Textbausteine lassen sich exportieren und per CSV importieren (MVP-2014).
+
+### Geändert
+
+- Die Texte der Übergabe ans Buchhaltungsprogramm sind Textbausteine statt
+  Organisationseinstellungen. Vorhandene Texte übernimmt das Update (MVP-2012).
+- Die Buchhaltung erreicht Mail-Vorlagen und Textbausteine auf der
+  Einstellungsseite, ohne Administrator zu sein (MVP-2007).
+
+### Behoben
+
+- CSV-Importe übernahmen Anführungszeichen in Texten doppelt
+  (`Haus ""Nord""` statt `Haus "Nord"`) (MVP-2014).
+
+### Hinweise zum Update
+
+- Drei Migrationen. Die letzte überführt die bisherigen Übergabetexte der
+  Organisationseinstellungen in Textbausteine. Neue Umgebungsvariablen gibt es
+  nicht.
+- Die Vorschläge der Branchenprofile kommen, wenn das Profil unter
+  Einstellungen → Branchenprofile erneut installiert wird.
+
 ## [1.9.1] - 2026-12-14
 
 ### Geändert

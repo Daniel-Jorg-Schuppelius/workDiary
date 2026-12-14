@@ -14,7 +14,7 @@ namespace App\Services\Finance\ExternalInvoices;
 
 use App\Enums\Document\DocumentDispatchStatus;
 use App\Enums\Finance\{ExternalInvoiceFormat, ExternalInvoiceStatus, ExternalPackageKind, ProviderSendState};
-use App\Enums\Invoicing\ExternalDispatchRoute;
+use App\Enums\Invoicing\{ExternalDispatchRoute, TextBlockDocument, TextBlockSlot};
 use App\Mail\ExternalInvoiceMail;
 use App\Models\Document\DocumentDispatch;
 use App\Models\Finance\{ExternalInvoice, ExternalInvoicePackage};
@@ -22,6 +22,7 @@ use App\Models\Invoicing\{InvoiceMailTemplate, InvoiceSupportingDocument};
 use App\Models\Platform\User;
 use App\Services\Invoicing\ActivityReportPdfRenderer;
 use App\Services\Invoicing\EInvoice\{RecipientProfiles, SupportingDocumentService};
+use App\Services\Invoicing\TextBlocks\{DocumentTexts, TextPlaceholders};
 use App\Services\Peppol\{PeppolInvoiceDispatcher, PeppolParticipantService};
 use App\Support\DocumentLocale;
 use Illuminate\Support\Facades\{DB, Mail};
@@ -326,7 +327,7 @@ final class ExternalInvoiceDispatchService {
         $customText = $envelope['custom_text'] ?? ($package->kind === ExternalPackageKind::Resend
             ? DocumentLocale::within($invoice->customer, $invoice->organization, static fn (): string => (string) __('finance.external_invoice.mail.resend_text', ['number' => $invoice->displayNumber()]))
             : null);
-        $rendered = DocumentLocale::within($invoice->customer, $invoice->organization, fn (): array => $template->render($this->variables($invoice, is_string($customText) ? $customText : null)));
+        $rendered = DocumentLocale::within($invoice->customer, $invoice->organization, fn (): array => $template->render($this->variables($invoice, is_string($customText) ? $customText : null), (int) $invoice->organization_id));
         $to = array_values(array_filter(array_map('trim', explode(',', $package->recipient))));
 
         $dispatch = DocumentDispatch::query()->create([
@@ -354,6 +355,20 @@ final class ExternalInvoiceDispatchService {
         return $dispatch;
     }
 
+    /**
+     * Begleittext aus Textbausteinen der Rechnung (Feature 186, MVP-2011). Die
+     * erneute Zustellung hat ihren eigenen Standardtext und wird nicht vorbelegt.
+     *
+     * @return array{default: string, options: list<array{key: string, name: string, text: string}>}
+     */
+    public function mailText(ExternalInvoice $invoice, ExternalPackageKind $kind): array {
+        $locale = DocumentLocale::for($invoice->customer, $invoice->organization);
+        $mail = app(DocumentTexts::class)->mailFrom((int) $invoice->organization_id, TextBlockDocument::Invoice, TextBlockSlot::Mail, $locale, $invoice->organization?->locale,
+            fn (): array => DocumentLocale::run($locale, fn (): array => array_diff_key($this->variables($invoice, null), ['custom_text' => true])));
+
+        return $kind === ExternalPackageKind::Resend ? ['default' => ''] + $mail : $mail;
+    }
+
     /** @return array<string, string> dieselben Platzhalter wie beim Rechnungsversand */
     private function variables(ExternalInvoice $invoice, ?string $customText): array {
         $number = $invoice->displayNumber();
@@ -374,6 +389,6 @@ final class ExternalInvoiceDispatchService {
             'document_label' => $label,
             'custom_text' => (string) ($customText ?? ''),
             'payment_link' => '',
-        ];
+        ] + TextPlaceholders::customer($invoice->customer);
     }
 }

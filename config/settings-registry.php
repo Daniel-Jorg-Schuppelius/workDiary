@@ -224,8 +224,6 @@ return [
     // Freigabe vor der Ausstellung (Vier-Augen, MVP-1562); liest InvoiceIssueService. Default aus:
     // Wer allein arbeitet, hätte sonst eine Sperre ohne Ausweg.
     'invoicing.require_approval' => ['type' => 'boolean', 'scopes' => ['organization'], 'fallback' => false],
-    'invoicing.transfer_intro_text' => ['type' => 'text', 'scopes' => ['organization'], 'rules' => 'nullable|max:2000'],
-    'invoicing.transfer_closing_text' => ['type' => 'text', 'scopes' => ['organization'], 'rules' => 'nullable|max:2000'],
     // Mahnwesen (Feature 127, MVP-691): Karenz/Gebühr/Zahlungsfrist je Stufe
     // + Verzugszins % p. a. (0 = aus). Defaults: config/invoicing.php.
     'invoicing.dunning.level1.grace_days' => ['type' => 'integer', 'scopes' => ['organization'], 'rules' => 'nullable|min:0|max:365', 'fallback' => 7],

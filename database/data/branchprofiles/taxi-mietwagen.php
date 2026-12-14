@@ -27,7 +27,8 @@ use App\Enums\Classification\{ClassificationRequirementPhase, ClassificationRequ
 return [
     'code' => 'taxi-mietwagen',
     'label' => 'Taxi / Mietwagen (Personenbeförderung)',
-    'version' => 2,
+    // v3: Textbausteine als Vorschläge (Feature 186).
+    'version' => 3,
     'description' => 'Personenbeförderung nach PBefG: Taxen-, Mietwagen- und gebündelter Bedarfsverkehr mit Disposition, Konzessions-/Geräte-Nachweisen, Tarifen und Schichtabrechnung.',
     // Modul-Empfehlung (Feature 081, nachgetragen mit MVP-840): Disposition,
     // Fahrten und Fahrzeuge (fuhrpark), Barumsätze (kasse), Standorte.
@@ -313,4 +314,6 @@ return [
         '#grossraum', '#nachtfahrt', '#flughafen', '#vermittler', '#barzahlung',
         '#kartenzahlung', '#schichtabrechnung',
     ],
+    // Vorschläge für Belegtexte (MVP-2013): wählbar, nicht vorbelegt.
+    'text_blocks' => [...require __DIR__ . '/../text-blocks/allgemein.php', ...require __DIR__ . '/../text-blocks/transport.php'],
 ];

@@ -64,6 +64,7 @@
                        :hint="__('finance.external_invoice.send.to_hint')" />
         <x-input-field name="cc[]" :label="__('finance.external_invoice.send.cc')" />
         <x-input-field name="bcc[]" :label="__('finance.external_invoice.send.bcc')" />
-        <x-textarea-field name="custom_text" :label="__('finance.external_invoice.send.custom_text')" rows="3" maxlength="5000" :value="old('custom_text')" />
+        <x-text-block-field name="custom_text" id="custom_text" :label="__('finance.external_invoice.send.custom_text')"
+                            :options="$mailText['options']" :default="$mailText['default']" :value="old('custom_text')" />
     </div>
 </x-modal>

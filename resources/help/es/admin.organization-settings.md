@@ -1,7 +1,7 @@
 ---
 title: "Organización y configuración"
 topic: admin.organization-settings
-version: 12
+version: 13
 keywords:
     - configuración de la empresa
     - ajustes del inquilino
@@ -280,11 +280,9 @@ ajuste del sistema en **Configuración (registro)**.
   artículos en el maestro de artículos, la lista queda vacía. Un servicio con la
   unidad «global» o «Pauschale» factura una línea con cantidad 1 por pedido; las
   demás unidades cuentan por duración.
-- **Plantilla: texto de introducción del traspaso** y **Plantilla:
-  observación final del traspaso** (hasta 2000 caracteres cada una): se
-  copian en el justificante al crear un traspaso y allí son editables.
-  Marcadores: :customer, :from, :to, :channel. Sin plantilla para la
-  observación final se aplica el texto de factura del cliente.
+- **Textos del traspaso**: la introducción y el cierre del justificante proceden de
+  los **bloques de texto** del tipo de documento «Entrega a contabilidad». Sin bloque de cierre se
+  aplica el texto de factura del cliente.
 - **Tarifa horaria estándar (ingreso)**: se aplica cuando ni la entrada, ni
   la condición de cliente, ni el empleado, ni la actividad, ni el proyecto, ni
   el cliente fijan una tarifa. Si queda vacía, esos tiempos quedan en 0,00 €.

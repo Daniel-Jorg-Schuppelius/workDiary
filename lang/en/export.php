@@ -17,6 +17,7 @@ return [
         'users' => 'Users',
         'materials' => 'Materials',
         'scheduled_shifts' => 'Shift schedules',
+        'text_blocks' => 'Text blocks',
         'tours' => 'Tours',
     ],
 

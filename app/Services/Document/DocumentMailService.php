@@ -15,11 +15,12 @@ namespace App\Services\Document;
 use App\Enums\Document\DocumentDispatchStatus;
 use App\Enums\DocumentDesign\RenderDocumentKind;
 use App\Mail\DocumentMail;
-use App\Models\Contracts\AuditsChanges;
+use App\Models\Contracts\{AuditsChanges, DocumentTextHolder};
 use App\Models\Document\DocumentDispatch;
 use App\Models\Invoicing\InvoiceMailTemplate;
 use App\Modules\ModuleRegistry;
 use App\Services\Document\Contracts\MailableDocumentProvider;
+use App\Services\Invoicing\TextBlocks\TextPlaceholders;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\{Auth, Mail};
 use InvalidArgumentException;
@@ -77,7 +78,7 @@ class DocumentMailService {
         $rendered = \App\Support\DocumentLocale::within(
             $provider->localeCustomer($document, $kind),
             null,
-            fn (): array => $template->render($this->variablesFor($document, $kind, $customText)),
+            fn (): array => $template->render($this->variablesFor($document, $kind, $customText), $organizationId),
         );
 
         $bcc = $recipients['bcc'] ?? [];
@@ -156,7 +157,12 @@ class DocumentMailService {
             'custom_text' => (string) ($customText ?? ''),
         ];
 
-        return $common + $this->providerFor($kind)->variables($document, $kind);
+        $variables = $common + $this->providerFor($kind)->variables($document, $kind);
+
+        // Belege mit Textbausteinen kennen auch deren Platzhalter (Feature 186, MVP-2011).
+        return $document instanceof DocumentTextHolder
+            ? $variables + array_map(strval(...), app(TextPlaceholders::class)->values($document))
+            : $variables;
     }
 
     /** Empfänger-Vorbelegung: primäre E-Mail von Kunde bzw. Lieferant. */

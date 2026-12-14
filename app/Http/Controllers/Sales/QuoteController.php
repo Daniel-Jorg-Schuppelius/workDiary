@@ -12,12 +12,15 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Sales;
 
+use App\Enums\Invoicing\{TextBlockDocument, TextBlockSlot};
 use App\Http\Controllers\Concerns\{ChecksTenantPublicSurfaces, ResolvesCurrentOrganization};
 use App\Http\Controllers\Controller;
 use App\Models\Customer\Customer;
 use App\Models\Platform\User;
 use App\Models\Sales\{Quote, QuoteItem};
+use App\Rules\KnownTextPlaceholders;
 use App\Services\Invoicing\QuoteService;
+use App\Services\Invoicing\TextBlocks\DocumentTexts;
 use App\Support\{ErrorText, Tz};
 use CommonToolkit\Helper\Data\CryptoHelper;
 use Illuminate\Contracts\View\View;
@@ -71,11 +74,12 @@ class QuoteController extends Controller {
             'customer_id' => ['required', 'integer', new \App\Rules\ExistsInCurrentOrganization('customers')],
             'project_id' => ['nullable', 'integer', new \App\Rules\ExistsInCurrentOrganization('projects')],
             'valid_until' => ['nullable', 'date', 'after:' . Tz::today()->toDateString()],
-            'terms' => ['nullable', 'string', 'max:5000'],
+            'terms' => ['nullable', 'string', 'max:5000', new KnownTextPlaceholders([TextBlockDocument::Quote], TextBlockSlot::Terms)],
             // MVP-1053: leer = Regel der Organisation.
             'labour_cost_disclosure' => ['nullable', 'in:0,1'],
             'follow_up_user_id' => ['nullable', 'integer', new \App\Rules\ExistsInCurrentOrganization()],
-        ]);
+            // Der gemeinsame Feldname „terms“ heißt „Begriffe“ (Suchsynonyme).
+        ], [], ['terms' => TextBlockSlot::Terms->label()]);
 
         /** @var User $actor */
         $actor = Auth::user();
@@ -145,6 +149,7 @@ class QuoteController extends Controller {
         return view('quotes._item_form_dialog', [
             'quote' => $quote,
             'item' => $item,
+            'textBlocks' => app(DocumentTexts::class)->options($quote, TextBlockDocument::Quote, TextBlockSlot::Line),
             'articles' => \App\Models\Article\Article::query()->where('sellable', true)->orderBy('name')->limit(500)->get(['id', 'number', 'name', 'base_unit', 'default_sale_price', 'currency']),
         ]);
     }

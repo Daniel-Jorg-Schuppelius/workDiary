@@ -70,14 +70,6 @@ return [
         : null,
 
     /*
-     * Vorlagen für die Rechnungstexte einer Faktura-Übergabe (MVP-491).
-     * Platzhalter: :customer, :from, :to, :channel. Leer = der bisherige
-     * Standardtext je Ziel (finance.<ziel>.introduction).
-     */
-    'transfer_intro_text' => null,
-    'transfer_closing_text' => null,
-
-    /*
      * Mahnwesen (Feature 127, MVP-691): Stufen-Defaults für Einzelmahnung
      * (Dialog-Vorbelegung) und Mahnlauf. grace_days = Karenz seit Fälligkeit
      * (Stufe 1) bzw. seit der letzten Mahnung (Stufen 2/3); fee in EUR;

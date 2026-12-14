@@ -47,8 +47,8 @@ class BranchProfilePageContentTest extends TestCase {
 
         // v7: Eintragsart Beratungsbesuch mit Pflicht-Periode (Feature 198, MVP-1634).
         // v8: Beratungsbesuch als Kundenfrist statt Vertragspflicht alle drei Monate (Feature 197, MVP-1673).
-        // v9: Pflegevisite und Leistungsvorlagen (Feature 199, MVP-1674); v10: Prüfpaket Pflege-Erstaufnahme (Feature 200, MVP-1675).
-        $this->assertSame(10, $result['version']);
+        // v9: Pflegevisite und Leistungsvorlagen (Feature 199, MVP-1674); v10: Prüfpaket Pflege-Erstaufnahme (Feature 200, MVP-1675); v11: Textbausteine (Feature 186, MVP-2013).
+        $this->assertSame(11, $result['version']);
         $procedures = ['AP_TOUR_EINSATZ', 'AP_MEDIKAMENTENGABE', 'AP_BTM_GABE', 'AP_WUNDVERSORGUNG', 'AP_VITALWERTE', 'AP_STURZ_PROTOKOLL', 'AP_DEKUBITUS_RISIKO', 'AP_PFLEGEVISITE', 'AP_BERATUNGSBESUCH_37_3', 'AP_NEUAUFNAHME_KLIENT', 'AP_UEBERGABE_SCHICHT', 'AP_HYGIENE_BEGEHUNG', 'AP_QM_REVIEW'];
         $this->assertEqualsCanonicalizing($procedures, ProcedureTemplate::query()->where('organization_id', $this->org->id)->pluck('code')->all());
         $this->assertEqualsCanonicalizing(
@@ -95,7 +95,7 @@ class BranchProfilePageContentTest extends TestCase {
     public function test_partyservice_installs_the_templates_and_event_types_of_the_profile_page(): void {
         $result = (new BranchProfileInstaller)->install($this->org, 'partyservice', $this->actor);
 
-        $this->assertSame(3, $result['version']);
+        $this->assertSame(4, $result['version']);
         $this->assertEqualsCanonicalizing(
             ['PS_ANFRAGE_AUFNAHME', 'PS_ANGEBOT_ERSTELLEN', 'PS_EVENT_PLANUNG', 'PS_PRODUKTION', 'PS_LIEFERUNG', 'PS_AUFBAU_BUFFET', 'PS_BETREUUNG_EVENT', 'PS_RUECKNAHME', 'PS_REKLAMATION'],
             ProcedureTemplate::query()->where('organization_id', $this->org->id)->pluck('code')->all(),
@@ -132,8 +132,8 @@ class BranchProfilePageContentTest extends TestCase {
 
         $result = (new BranchProfileInstaller)->install($this->org->refresh(), 'pflege', $this->actor);
 
-        // Aktuelle Profilversion (v9 Feature 199, v10 Feature 200).
-        $this->assertSame(10, data_get($this->org->refresh()->settings, 'branch_profile_versions.pflege'));
+        // Aktuelle Profilversion (v9 Feature 199, v10 Feature 200, v11 Textbausteine).
+        $this->assertSame(11, data_get($this->org->refresh()->settings, 'branch_profile_versions.pflege'));
         $old = ProcedureTemplate::query()->where('organization_id', $this->org->id)->where('code', 'PF_MEDIKAMENTENGABE')->firstOrFail();
         $this->assertFalse($old->active);
         $this->assertTrue(ProcedureTemplate::query()->where('organization_id', $this->org->id)->where('code', 'AP_MEDIKAMENTENGABE')->value('active'));

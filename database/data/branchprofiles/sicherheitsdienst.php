@@ -15,7 +15,8 @@ return [
     'label' => 'Sicherheitsdienst und Objektschutz',
     'description' => 'Sicherheitsdienst und Objektschutz: Wachbuch, Revierfahrt, Kontrollgang, Alarmverfolgung, Zutritt und Schlüsselnachweis.',
     // v2: Asset-Kategorien werden als Kategorien der Organisation installiert (MVP-1508).
-    'version' => 2,
+    // v3: Textbausteine als Vorschläge (Feature 186).
+    'version' => 3,
     // Feature 081 (MVP-373): empfohlener Funktionsumfang — als vorausgewählte
     // Checkliste auf der Seite „Funktionsumfang“, nie still angewendet.
     'modules_recommended' => [
@@ -318,4 +319,6 @@ return [
         ['key' => 'tom_assigned'],
         ['key' => 'tom_proof_current'],
     ],
+    // Vorschläge für Belegtexte (MVP-2013): wählbar, nicht vorbelegt.
+    'text_blocks' => [...require __DIR__ . '/../text-blocks/allgemein.php', ...require __DIR__ . '/../text-blocks/dienstleistung.php'],
 ];

@@ -11,7 +11,7 @@
 namespace App\Http\Controllers\Invoicing;
 
 use App\Enums\Finance\MandateStatus;
-use App\Enums\Invoicing\{InvoiceDeliveryFormat, InvoiceStatus};
+use App\Enums\Invoicing\{InvoiceDeliveryFormat, InvoiceStatus, TextBlockDocument, TextBlockSlot};
 use App\Enums\User\Permission;
 use App\Http\Controllers\Concerns\{AuthorizesOrganizationManagement, SplitsRecipientLists};
 use App\Http\Controllers\Controller;
@@ -22,8 +22,10 @@ use App\Models\Finance\SepaMandate;
 use App\Models\Integration\ExternalReference;
 use App\Models\Invoicing\{Invoice, InvoiceItem, InvoiceMailTemplate};
 use App\Models\Project\Project;
+use App\Rules\KnownTextPlaceholders;
 use App\Services\Invoicing\{DunningService, InvoiceIssueException, InvoiceIssueService, PlaceOfSupplyResolver};
 use App\Services\Invoicing\InvoiceGenerator;
+use App\Services\Invoicing\TextBlocks\DocumentTexts;
 use App\Services\UI\DateRangeContext;
 use App\Support\Tz;
 use CommonToolkit\Enums\CountryCode;
@@ -363,6 +365,7 @@ class InvoiceController extends Controller {
             'defaultFee' => $step['fee'] > 0 ? NumberHelper::toUSFormat($step['fee'], 2) : null,
             'defaultPayUntil' => Tz::today($invoice->organization)->addDays($step['pay_days'])->toDateString(),
             'interest' => $interest,
+            'dunningTexts' => app(DocumentTexts::class)->dunningForm($invoice, $nextLevel),
             'aiUsable' => $aiUsable,
             'aiText' => $aiText,
             'aiError' => $aiError,
@@ -406,6 +409,11 @@ class InvoiceController extends Controller {
             // MVP-650: optionale Mahngebühr + Zahlungsziel fürs Mahnschreiben.
             'fee' => ['nullable', 'numeric', 'min:0', 'max:10000'],
             'pay_until' => ['nullable', 'date'],
+            // Textbausteine der Stufe (MVP-2010)
+            'texts' => ['nullable', 'array:intro,closing,mail'],
+            'texts.intro' => ['nullable', 'string', 'max:5000', new KnownTextPlaceholders([TextBlockDocument::Dunning], TextBlockSlot::Intro)],
+            'texts.closing' => ['nullable', 'string', 'max:5000', new KnownTextPlaceholders([TextBlockDocument::Dunning], TextBlockSlot::Closing)],
+            'texts.mail' => ['nullable', 'string', 'max:5000', new KnownTextPlaceholders([TextBlockDocument::Dunning], TextBlockSlot::Mail)],
         ]);
 
         // Vollzug im DunningService (MVP-691): eingegebene Gebühr/Frist sind
@@ -417,6 +425,7 @@ class InvoiceController extends Controller {
                 'note' => $data['note'] ?? null,
                 'send_mail' => ! empty($data['send_mail']),
                 'email' => isset($data['email']) ? (string) $data['email'] : null,
+                'texts' => $data['texts'] ?? null,
             ]);
         } catch (\App\Services\Invoicing\DunningException $e) {
             return back()->with('error', $e->getMessage());
@@ -713,6 +722,7 @@ class InvoiceController extends Controller {
         return view('invoices._item_form_dialog', [
             'invoice' => $invoice,
             'item' => $item,
+            'textBlocks' => ($kind = $invoice->textDocument()) === null ? [] : app(DocumentTexts::class)->options($invoice, $kind, TextBlockSlot::Line),
             // Feature 160 (MVP-857): Typ für die Gruppierung, aktive Varianten für die Variantenwahl.
             'articles' => \App\Models\Article\Article::query()->where('sellable', true)->orderBy('name')->limit(500)
                 ->with(['variants' => fn($q) => $q->where('status', \App\Enums\Article\ArticleStatus::Active->value)->orderBy('name')])
@@ -1076,6 +1086,7 @@ class InvoiceController extends Controller {
             'defaultTemplateId' => $defaultTemplate->id,
             'defaultTo' => $defaultTo,
             'variables' => InvoiceMailTemplate::availableVariables(),
+            'mailText' => app(DocumentTexts::class)->mail($invoice, $invoice->textDocument() ?? TextBlockDocument::Invoice),
             'aiUsable' => $aiUsable,
             'aiText' => $aiText,
             'aiError' => $aiError,

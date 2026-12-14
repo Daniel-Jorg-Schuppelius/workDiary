@@ -41,6 +41,8 @@
         </tr>
     </table>
 
+    @include('pdf._document_text', ['document' => $note, 'slot' => \App\Enums\Invoicing\TextBlockSlot::Intro])
+
     <table style="margin-top: 12pt;">
         <thead>
             <tr>
@@ -72,6 +74,8 @@
     @if (filled($note->note))
         <div class="meta" style="margin-top: 12pt; white-space: pre-line;">{{ $note->note }}</div>
     @endif
+    @include('pdf._document_text', ['document' => $note, 'slot' => \App\Enums\Invoicing\TextBlockSlot::Terms])
+    @include('pdf._document_text', ['document' => $note, 'slot' => \App\Enums\Invoicing\TextBlockSlot::Closing])
     <div class="meta" style="margin-top: 16pt;">{{ __('manufacturing.delivery_note.footer_note') }}</div>
     {{-- Firmenangaben nach Blockzustand des Designs (MVP-1624). --}}
     @push('pdf-styles')<style>.tpl-issuer { margin-top: 6px; font-size: 9px; color: #555; }</style>@endpush

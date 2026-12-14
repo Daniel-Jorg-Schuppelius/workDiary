@@ -1,7 +1,7 @@
 ---
 title: "Facturas & documentos"
 topic: invoices.manage
-version: 25
+version: 26
 keywords:
     - lugar de la prestación
     - servicio del catálogo
@@ -38,6 +38,7 @@ related:
     - finance.datev-bookings
     - finance.transfers
     - travel-expenses.manage
+    - admin.text-blocks
 ---
 
 ## Objetivo y contexto
@@ -517,3 +518,12 @@ Con la regla **Indicar para clientes particulares**, un cliente con la marca
 **Consumidor** se considera particular. Sin la marca, como hasta ahora, se
 considera particular el cliente sin empresa ni NIF-IVA, de modo que los
 clientes existentes conservan la indicación.
+
+## Introducción, condiciones y cierre
+
+Un nuevo borrador de factura toma los bloques estándar para facturas
+(**Ajustes**, grupo **Finanzas y nómina**, **Bloques de texto**). La tarjeta **Textos del documento** de la página de la
+factura muestra el texto con los valores de hoy; con **Editar textos** lo cambia para
+esta factura. Al emitirla, WorkDiary rellena marcadores como el número de factura, el
+período de prestación y el vencimiento, y fija el texto. Aparece en el PDF y como
+observación en la factura electrónica.

@@ -319,6 +319,8 @@ return [
     'admin.report-targets.index' => 'Soll- und Vergleichswerte für die Ampeln der Auswertungen pflegen',
     'finance.bank-accounts.index' => 'Eigene Bankkonten für die Zuordnung eingehender Auszüge pflegen',
     'finance.tax-rules.index' => 'Katalog der Steuersätze für die Fakturierung pflegen',
+    'admin.text-blocks.index' => 'Einleitung, Bedingungen, Schluss und Mailtexte für Belege pflegen',
+    'admin.invoice-mail-templates.index' => 'Betreff und Text der Mails, mit denen Belege hinausgehen',
     'admin.text-corrections.index' => 'Wiederkehrende Schreibfehler automatisch korrigieren lassen',
     'form-templates.index' => 'Checklisten und Erfassungsformulare aus Feldern zusammenstellen',
     'protocol-templates.index' => 'Zuordnung und Gültigkeit der Vorlagen für Protokolle pflegen',

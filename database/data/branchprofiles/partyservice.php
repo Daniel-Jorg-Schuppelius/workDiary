@@ -29,7 +29,8 @@ return [
     'label' => 'Partyservice / Catering',
     'description' => 'Partyservice und Catering: Anfrage bis Rücknahme mit Eventplanung, Produktion, HACCP-Kühlkette und LMIV-Allergenkennzeichnung.',
     // v2: Allergen-Code `keine` (MVP-455); v3: Inhalte nach der Profilseite (MVP-1509).
-    'version' => 3,
+    // v4: Textbausteine als Vorschläge (Feature 186).
+    'version' => 4,
     // Feature 081 (MVP-373): empfohlener Funktionsumfang — als vorausgewählte
     // Checkliste auf der Seite „Funktionsumfang“, nie still angewendet.
     'modules_recommended' => [
@@ -409,4 +410,6 @@ return [
         '#reklamation',
         '#express',
     ],
+    // Vorschläge für Belegtexte (MVP-2013): wählbar, nicht vorbelegt.
+    'text_blocks' => [...require __DIR__ . '/../text-blocks/allgemein.php', ...require __DIR__ . '/../text-blocks/veranstaltung.php'],
 ];

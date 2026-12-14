@@ -54,6 +54,8 @@
     </div>
 </div>
 
+@include('pdf._document_text', ['document' => $quote, 'slot' => \App\Enums\Invoicing\TextBlockSlot::Intro])
+
 <table>
     <thead>
         <tr>
@@ -138,11 +140,13 @@
     </p>
 @endif
 
-@if ($quote->terms)
+@php $terms = $quote->documentText(\App\Enums\Invoicing\TextBlockSlot::Terms); @endphp
+@if ($terms !== null)
     <div class="terms">
-        <strong>{{ __('Bedingungen / Leistungsumfang') }}</strong><br>{{ $quote->terms }}
+        <strong>{{ __('Bedingungen / Leistungsumfang') }}</strong><br>{{ $terms }}
     </div>
 @endif
+@include('pdf._document_text', ['document' => $quote, 'slot' => \App\Enums\Invoicing\TextBlockSlot::Closing])
 
 @include('pdf._design_closing')
 </body>

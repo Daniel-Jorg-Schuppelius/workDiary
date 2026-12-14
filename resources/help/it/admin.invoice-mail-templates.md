@@ -1,7 +1,7 @@
 ---
 title: "Modelli e-mail per fatture"
 topic: admin.invoice-mail-templates
-version: 1
+version: 2
 keywords:
     - modello email
     - testo email fattura
@@ -18,6 +18,7 @@ related:
     - invoices.manage
     - admin.handbook
     - admin.notification-rules
+    - admin.text-blocks
 ---
 
 I modelli e-mail per fatture definiscono i testi delle mail di invio
@@ -29,3 +30,8 @@ all'invio, ad esempio `customer_name`, `invoice_number`, `due_date`,
 `total` o `company_name`. I modelli sono legati all'organizzazione, la
 gestione richiede il permesso di fatturazione; l'invio effettivo
 avviene nell'area fatture.
+
+**Blocchi di testo:** `{{block:chiave}}` inserisce un blocco di testo nella lingua
+dell'e-mail. La finestra elenca i blocchi esistenti; WorkDiary rifiuta una chiave
+sconosciuta al salvataggio. Finché un modello cita un blocco, questo non si può
+eliminare.

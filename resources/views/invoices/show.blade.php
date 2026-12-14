@@ -660,6 +660,8 @@
         </x-table>
     </x-card>
 
+    <x-document-texts-card :document="$invoice" :edit-url="route('invoices.texts.form', $invoice)" />
+
     @include('invoices._retentions', ['invoice' => $invoice])
 
     {{-- Rechnungsbegründende Unterlagen der E-Rechnung (Feature 196). --}}

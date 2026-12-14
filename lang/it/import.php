@@ -23,6 +23,7 @@ return [
         'materials' => 'Materiali',
         'vehicles' => 'Veicoli',
         'scheduled_shifts' => 'Piani turni',
+        'text_blocks' => 'Blocchi di testo',
         'tours' => 'Giri',
         'remote_sessions' => 'Sessioni di manutenzione remota',
         'attendances' => 'Timbrature',

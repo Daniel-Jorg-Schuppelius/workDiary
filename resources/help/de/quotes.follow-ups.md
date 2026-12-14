@@ -1,7 +1,7 @@
 ---
 title: "Angebote nachfassen"
 topic: quotes.follow-ups
-version: 2
+version: 3
 keywords:
     - Wiedervorlage
     - Nachfasstermin
@@ -20,6 +20,7 @@ modules:
 related:
     - quotes.overview
     - contacts.manage
+    - admin.text-blocks
 ---
 
 Die Nachfassliste zeigt versendete Angebote, deren Nachfasstermin erreicht
@@ -51,3 +52,8 @@ Anzahl und nach Nettovolumen, je Kunde oder je zuständiger Person. Gezählt
 wird je Angebotsnummer nur die jüngste Fassung. Maßgeblich ist der Tag der
 Entscheidung, bei abgelaufenen Angeboten die Bindefrist. Offene Angebote
 zählen nicht zur Quote und stehen gesondert daneben.
+
+**Nachfass-Mail:** **Mail senden** öffnet den Versand mit dem Textbaustein
+„Nachfassen“. Das Angebot hängt als PDF an. WorkDiary hält die Mail als
+Kommunikationsnotiz in der Kundenakte fest und setzt den nächsten Termin, wenn Sie
+einen angeben; ohne Termin ist das Nachfassen erledigt.

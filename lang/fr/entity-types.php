@@ -594,6 +594,7 @@ return [
     'Team' => 'Équipe',
     'TechnicalMeasure' => 'Mesure technique et organisationnelle',
     'TenderCockpitController' => 'Export de rapport : cockpit des marchés',
+    'TextBlock' => 'Bloc de texte',
     'TextCorrection' => 'Correction de texte',
     'TicketRoutingRule' => 'Règle de routage de tickets',
     'TimeAccount' => 'Compte de temps',

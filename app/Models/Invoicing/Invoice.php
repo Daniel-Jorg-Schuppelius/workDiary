@@ -11,11 +11,11 @@
 namespace App\Models\Invoicing;
 
 use App\Casts\{MoneyCast, PercentageCast};
-use App\Enums\Invoicing\{InvoiceDeliveryFormat, InvoiceStatus};
+use App\Enums\Invoicing\{InvoiceDeliveryFormat, InvoiceStatus, TextBlockDocument};
 use App\Enums\Numbering\NumberScope;
 use App\Models\Classification\Tag;
-use App\Models\Concerns\{Auditable, BelongsToOrganization, DisclosesLabourCosts, HasSqid};
-use App\Models\Contracts\{HasDocumentLines, SupportingDocumentCarrier};
+use App\Models\Concerns\{Auditable, BelongsToOrganization, DisclosesLabourCosts, HasDocumentTexts, HasSqid};
+use App\Models\Contracts\{DocumentTextHolder, HasDocumentLines, SupportingDocumentCarrier};
 use App\Models\Customer\{Customer, ForeignCustomer};
 use App\Models\Document\{Document, DocumentDispatch};
 use App\Models\Gaeb\BillOfQuantity;
@@ -90,10 +90,11 @@ use Illuminate\Support\Carbon;
  * @phpstan-import-type Totals from \App\Services\Billing\DocumentTotalsCalculator
  * @phpstan-import-type Buyer from \App\Services\Invoicing\InvoicePartySnapshot
  */
-class Invoice extends Model implements HasDocumentLines, SupportingDocumentCarrier {
+class Invoice extends Model implements DocumentTextHolder, HasDocumentLines, SupportingDocumentCarrier {
     use Auditable;
     use BelongsToOrganization;
     use DisclosesLabourCosts;
+    use HasDocumentTexts;
 
     /** @use HasFactory<Factory<static>> */
     use HasFactory;
@@ -159,7 +160,7 @@ class Invoice extends Model implements HasDocumentLines, SupportingDocumentCarri
         'customer_id', 'foreign_customer_id', 'project_id', 'type', 'category', 'currency',
         'issued_on', 'due_on', 'payment_terms_days', 'tax_rate', 'is_reverse_charge', 'property_country', 'is_labour_cost_disclosed',
         'subtotal', 'tax_amount', 'total', 'tax_breakdown', 'discount_percent', 'discount_amount',
-        'skonto_percent', 'skonto_days', 'notes', 'buyer_reference',
+        'skonto_percent', 'skonto_days', 'notes', 'intro_text', 'closing_text', 'terms', 'buyer_reference',
     ];
 
     public const array MUTABLE_AFTER_ISSUE = [
@@ -770,6 +771,21 @@ class Invoice extends Model implements HasDocumentLines, SupportingDocumentCarri
      */
     public function derivesTaxCase(): bool {
         return ! $this->isCreditNote() && $this->type !== self::TYPE_CANCELLATION
+            && ! in_array($this->number_source, ['file_import', \App\Services\Invoicing\Import\InvoiceSpec::NUMBER_SOURCE], true);
+    }
+
+    public function textDocument(): ?TextBlockDocument {
+        return match ($this->type) {
+            self::TYPE_CANCELLATION => null,
+            self::TYPE_CREDIT_NOTE => TextBlockDocument::CreditNote,
+            self::TYPE_PROFORMA => TextBlockDocument::ProformaInvoice,
+            default => TextBlockDocument::Invoice,
+        };
+    }
+
+    /** Importierte Belege tragen den Wortlaut ihrer Datei; die Vorgabe der Spalte `status` ist Entwurf. */
+    public function takesTextDefaults(): bool {
+        return ($this->status ?? InvoiceStatus::Draft) === InvoiceStatus::Draft && $this->party_snapshot === null
             && ! in_array($this->number_source, ['file_import', \App\Services\Invoicing\Import\InvoiceSpec::NUMBER_SOURCE], true);
     }
 

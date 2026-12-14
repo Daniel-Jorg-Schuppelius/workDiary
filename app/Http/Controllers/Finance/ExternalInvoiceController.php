@@ -147,6 +147,7 @@ class ExternalInvoiceController extends Controller {
                 DocumentDispatch::CHANNEL_EMAIL => $this->dispatches->preflight($externalInvoice, DocumentDispatch::CHANNEL_EMAIL, $kind, ['provider_not_sent' => true, 'redelivery' => true]),
                 DocumentDispatch::CHANNEL_PEPPOL => $this->dispatches->preflight($externalInvoice, DocumentDispatch::CHANNEL_PEPPOL, $kind, ['provider_not_sent' => true, 'redelivery' => true]),
             ],
+            'mailText' => $this->dispatches->mailText($externalInvoice, $kind),
             'providerSendDisabled' => (bool) app(\App\Services\Invoicing\EInvoice\RecipientProfiles::class)->setting('einvoice.provider_send_disabled', $externalInvoice->organization),
         ]);
     }

@@ -92,6 +92,8 @@
     </p>
 @endif
 
+@include('pdf._document_text', ['document' => $invoice, 'slot' => \App\Enums\Invoicing\TextBlockSlot::Intro])
+
 @php $showServiceDates = $invoice->hasServicePeriod(); @endphp
 
 <table>
@@ -222,6 +224,8 @@
 @if ($invoice->notes)
 <p style="margin-top: 16px;">{{ $invoice->notes }}</p>
 @endif
+@include('pdf._document_text', ['document' => $invoice, 'slot' => \App\Enums\Invoicing\TextBlockSlot::Terms])
+@include('pdf._document_text', ['document' => $invoice, 'slot' => \App\Enums\Invoicing\TextBlockSlot::Closing])
 
 @php
     $legal = $orgLegal ?? [];

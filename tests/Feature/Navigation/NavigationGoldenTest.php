@@ -118,6 +118,9 @@ use Tests\TestCase;
  * verlassen die Kopfzeile. Damit kein Eintrag aus dem Blick gerät, friert der
  * Snapshot zusätzlich die Einstellungsseite (`settings`), die Berichtsübersicht
  * (`reports`) und jede Bereichsseite (`area_*`) ein.
+ * Neu aufgenommen 2026-12-14 (Feature 186, `MVP-2007`): einziges Delta sind
+ * `/admin/textbausteine` und `/admin/invoice-mail-templates` auf der
+ * Einstellungsseite der Admin-Personas (Abrechnungsrecht).
  */
 class NavigationGoldenTest extends TestCase {
     use RefreshDatabase;

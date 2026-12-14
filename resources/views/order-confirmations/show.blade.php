@@ -103,6 +103,8 @@
         </x-table>
     </x-card>
 
+    <x-document-texts-card :document="$confirmation" :edit-url="route('order-confirmations.texts.form', $confirmation)" />
+
     <x-dispatch-history :kinds="[\App\Enums\DocumentDesign\RenderDocumentKind::OrderConfirmation]" :ids="[(int) $confirmation->id]" :since="$confirmation->created_at" />
 
     {{-- Zugehörige Belege lokal und im Buchhaltungsprogramm (MVP-1159). --}}

@@ -26,6 +26,11 @@ class OrderConfirmationPolicy {
         return $user->canManageBilling();
     }
 
+    /** Belegtexte (Feature 186): nur am Entwurf, danach gilt der eingefrorene Wortlaut. */
+    public function editTexts(User $user, OrderConfirmation $confirmation): bool {
+        return $user->canManageBilling() && $confirmation->status === OrderConfirmationStatus::Draft;
+    }
+
     public function confirm(User $user, OrderConfirmation $confirmation): bool {
         return $user->canManageBilling() && $confirmation->status->canTransitionTo(OrderConfirmationStatus::Confirmed);
     }

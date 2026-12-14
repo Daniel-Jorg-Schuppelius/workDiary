@@ -118,7 +118,7 @@ final class OrderConfirmationService {
         }
 
         $number = $this->issuers->numberOnIssue($confirmation, NumberScope::OrderConfirmation);
-        $confirmation->update([
+        $confirmation->fill([
             'status' => OrderConfirmationStatus::Confirmed,
             'confirmed_on' => Tz::today($confirmation->organization)->toDateString(),
             // Wie die Rechnung beim Ausstellen (MVP-1624).
@@ -127,6 +127,8 @@ final class OrderConfirmationService {
                 'contact' => \App\Services\Invoicing\OrderConfirmationPdfRenderer::contactPerson($confirmation),
             ],
         ] + ($number !== null ? ['number' => $number] : []));
+        $confirmation->text_snapshot = $confirmation->textSnapshot();
+        $confirmation->save();
         $confirmation->audit('order_confirmation.confirmed', ['by' => $actor->id, 'number' => $confirmation->number]);
 
         $organization = $confirmation->organization;

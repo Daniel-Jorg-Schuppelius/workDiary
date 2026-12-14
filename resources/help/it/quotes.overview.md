@@ -1,7 +1,7 @@
 ---
 title: "Offerte"
 topic: quotes.overview
-version: 8
+version: 9
 keywords:
     - creare un'offerta
     - preventivo
@@ -27,6 +27,7 @@ modules:
     - module.vertrieb
 related:
     - invoices.manage
+    - admin.text-blocks
 ---
 
 Le offerte attraversano un ciclo di vita fisso: bozza → approvazione →
@@ -135,3 +136,12 @@ Quando il cliente apre l’offerta tramite il link o nel portale clienti, l’in
 conferma della conferma d'ordine, come la fattura all'emissione. Le modifiche
 successive ai dati aziendali, fiscali o di contatto non cambiano il documento
 inviato.
+
+## Introduzione, condizioni e chiusura
+
+Le nuove offerte, conferme d'ordine e bolle di consegna riprendono i blocchi standard
+del loro tipo di documento (**Impostazioni**, gruppo **Finanze e retribuzioni**, **Blocchi di testo**). Nella bozza i
+testi si modificano con **Modifica testi**; le condizioni inserite nella finestra
+dell'offerta hanno la precedenza. WorkDiary compila i segnaposto, come la formula di
+apertura o la data di validità, all'invio dell'offerta, alla conferma della conferma
+d'ordine e alla consegna della bolla. Dopo il testo è fissato.

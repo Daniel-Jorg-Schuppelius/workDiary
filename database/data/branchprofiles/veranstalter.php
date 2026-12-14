@@ -27,7 +27,8 @@ return [
     'label' => 'Veranstalter / Event-Organisation',
     'description' => 'Veranstalter und Event-Organisation: Konzept, Budget, Location, Genehmigungen, Dienstleister, Ticketing, Durchführung und Zwischenfälle.',
     // v2: Konzept und Dienstleisterliste als Protokollvorlagen (MVP-1509).
-    'version' => 2,
+    // v3: Textbausteine als Vorschläge (Feature 186).
+    'version' => 3,
     // Feature 081 (MVP-373): empfohlener Funktionsumfang — als vorausgewählte
     // Checkliste auf der Seite „Funktionsumfang“, nie still angewendet.
     'modules_recommended' => [
@@ -375,4 +376,6 @@ return [
         '#durchfuehrung',
         '#zwischenfall',
     ],
+    // Vorschläge für Belegtexte (MVP-2013): wählbar, nicht vorbelegt.
+    'text_blocks' => [...require __DIR__ . '/../text-blocks/allgemein.php', ...require __DIR__ . '/../text-blocks/veranstaltung.php'],
 ];

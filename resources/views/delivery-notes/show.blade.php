@@ -98,6 +98,8 @@
         </x-card>
     @endif
 
+    <x-document-texts-card :document="$note" :edit-url="route('delivery-notes.texts.form', $note)" />
+
     <x-dispatch-history :kinds="[\App\Enums\DocumentDesign\RenderDocumentKind::DeliveryNote]" :ids="[(int) $note->id]" />
 
     {{-- Zugehörige Belege lokal und im Buchhaltungsprogramm (MVP-1159). --}}

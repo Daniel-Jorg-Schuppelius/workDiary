@@ -1,7 +1,7 @@
 ---
 title: "Mahnwesen"
 topic: finance.dunning
-version: 1
+version: 2
 keywords:
     - Mahnung schreiben
     - Zahlungserinnerung
@@ -24,6 +24,7 @@ related:
     - invoices.manage
     - finance.reconciliation
     - finance.open-times
+    - admin.text-blocks
 ---
 
 Das Mahnwesen verfolgt **offene Rechnungen** in bis zu drei Stufen. Es gibt
@@ -54,3 +55,11 @@ nach Fälligkeit gemahnt wird, während die Überweisung noch unterwegs ist.
 Prüfen Sie den **Bankabgleich**. Die häufigste vermeidbare Mahnung geht an
 jemanden, der längst bezahlt hat — der Eingang war nur noch nicht
 zugeordnet.
+
+## Texte der Mahnung
+
+Einleitung und Schluss des Mahnschreibens sowie der Mailtext kommen aus den
+Textbausteinen der Belegart **Mahnung**. Ein Baustein kann für eine einzelne Mahnstufe
+gelten. Im Mahndialog einer Rechnung stehen die Texte zum Ändern bereit; der Mahnlauf
+nimmt die Standardbausteine der jeweiligen Stufe. Ohne Bausteine bleibt der bisherige
+Standardtext.

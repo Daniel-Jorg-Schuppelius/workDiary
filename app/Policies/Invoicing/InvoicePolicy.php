@@ -32,6 +32,11 @@ class InvoicePolicy {
         return $user->canManageBilling() && $invoice->status === InvoiceStatus::Draft;
     }
 
+    /** Belegtexte (Feature 186): nur am Entwurf ohne eingefrorenen Stand, ein Storno trägt keine. */
+    public function editTexts(User $user, Invoice $invoice): bool {
+        return $this->update($user, $invoice) && $invoice->party_snapshot === null && $invoice->textDocument() !== null;
+    }
+
     public function delete(User $user, Invoice $invoice): bool {
         return $this->holds($user, Permission::InvoiceDelete) && $invoice->status === InvoiceStatus::Draft;
     }

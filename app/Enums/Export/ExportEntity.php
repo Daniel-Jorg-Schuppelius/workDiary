@@ -29,6 +29,7 @@ enum ExportEntity: string implements HasLabel {
     case Materials = 'materials';
     case ScheduledShifts = 'scheduled_shifts';
     case Tours = 'tours';
+    case TextBlocks = 'text_blocks';
 
     public function label(): string {
         return (string) __('export.entity.' . $this->value);
@@ -42,6 +43,7 @@ enum ExportEntity: string implements HasLabel {
             self::Materials => 'material.export',
             self::ScheduledShifts => 'schedule.export',
             self::Tours => 'tour.export',
+            self::TextBlocks => 'invoice.export',
         };
     }
 }

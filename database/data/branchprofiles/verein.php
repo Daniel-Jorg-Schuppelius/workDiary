@@ -26,7 +26,8 @@ return [
     'code' => 'verein',
     'label' => 'Sportverein',
     'description' => 'Sport- und Freizeitverein: Mitglieder ohne Loginpflicht, Gruppen, Training und Termine, Anwesenheit, Beiträge mit Familienkonten, optional Graduierungen, Mannschaften, Sportstätten, Reitbetrieb und Wettkämpfe über Startpakete je Sportart.',
-    'version' => 1,
+    // v2: Textbausteine als Vorschläge (Feature 186).
+    'version' => 2,
     'modules_recommended' => [
         'module.club',
         'module.planung',
@@ -153,4 +154,6 @@ return [
             ],
         ],
     ],
+    // Vorschläge für Belegtexte (MVP-2013): wählbar, nicht vorbelegt.
+    'text_blocks' => [...require __DIR__ . '/../text-blocks/allgemein.php'],
 ];

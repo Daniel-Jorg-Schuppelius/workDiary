@@ -2436,6 +2436,8 @@ Route::middleware('auth')->group(function () {
         Route::get('invoices/{invoice}/expenses', [\App\Http\Controllers\Travel\InvoiceExpenseController::class, 'form'])->name('invoices.expenses.form');
         Route::post('invoices/{invoice}/expenses', [\App\Http\Controllers\Travel\InvoiceExpenseController::class, 'attach'])->name('invoices.expenses.attach');
         // MVP-416: Rabatt-/Skonto-Konditionen am Entwurf
+        Route::get('invoices/{invoice}/texte', [\App\Http\Controllers\Invoicing\DocumentTextController::class, 'invoiceForm'])->name('invoices.texts.form');
+        Route::put('invoices/{invoice}/texte', [\App\Http\Controllers\Invoicing\DocumentTextController::class, 'invoiceUpdate'])->name('invoices.texts.update');
         Route::get('invoices/{invoice}/conditions', [InvoiceController::class, 'conditionsForm'])->name('invoices.conditions.form');
         Route::patch('invoices/{invoice}/conditions', [InvoiceController::class, 'updateConditions'])->name('invoices.conditions.update');
 
@@ -2666,6 +2668,20 @@ Route::middleware('auth')->group(function () {
             Route::patch('{group}', [\App\Http\Controllers\Admin\Search\SearchSynonymController::class, 'update'])->name('update');
             Route::post('{group}/umschalten', [\App\Http\Controllers\Admin\Search\SearchSynonymController::class, 'toggle'])->name('toggle');
             Route::delete('{group}', [\App\Http\Controllers\Admin\Search\SearchSynonymController::class, 'destroy'])->name('destroy');
+        });
+
+        // ── Textbausteine für Belege und Mails (Feature 186, Abrechnungsrecht wie die Mail-Vorlagen) ──
+        Route::prefix('admin/textbausteine')->name('admin.text-blocks.')->group(function (): void {
+            Route::get('/', [\App\Http\Controllers\Admin\Invoicing\TextBlockController::class, 'index'])->name('index');
+            // Statische Segmente VOR dem {textBlock}-Wildcard.
+            Route::get('neu', [\App\Http\Controllers\Admin\Invoicing\TextBlockController::class, 'create'])->name('create');
+            Route::post('/', [\App\Http\Controllers\Admin\Invoicing\TextBlockController::class, 'store'])->name('store');
+            Route::get('{textBlock}/bearbeiten', [\App\Http\Controllers\Admin\Invoicing\TextBlockController::class, 'edit'])->name('edit');
+            Route::get('{textBlock}/vorschau', [\App\Http\Controllers\Admin\Invoicing\TextBlockController::class, 'preview'])->name('preview');
+            Route::get('{textBlock}/vorschau.pdf', [\App\Http\Controllers\Admin\Invoicing\TextBlockController::class, 'previewPdf'])->middleware('throttle:30,1')->name('preview-pdf');
+            Route::patch('{textBlock}', [\App\Http\Controllers\Admin\Invoicing\TextBlockController::class, 'update'])->name('update');
+            Route::post('{textBlock}/umschalten', [\App\Http\Controllers\Admin\Invoicing\TextBlockController::class, 'toggle'])->name('toggle');
+            Route::delete('{textBlock}', [\App\Http\Controllers\Admin\Invoicing\TextBlockController::class, 'destroy'])->name('destroy');
         });
 
         // ── Schreibfehler-Wörterbuch (Pflege, finance.config) ──
@@ -3211,6 +3227,9 @@ Route::middleware('auth')->group(function () {
             // Feature 128 (MVP-692): PDF-Mailversand — getrennt vom Annahme-Token-Flow (quotes.send).
             Route::get('{quote}/mail', [\App\Http\Controllers\Document\DocumentMailController::class, 'quoteForm'])->name('mail.form');
             Route::post('{quote}/mail', [\App\Http\Controllers\Document\DocumentMailController::class, 'quoteSend'])->name('mail');
+            // Belegtexte (Feature 186, MVP-2009).
+            Route::get('{quote}/texte', [\App\Http\Controllers\Invoicing\DocumentTextController::class, 'quoteForm'])->name('texts.form');
+            Route::put('{quote}/texte', [\App\Http\Controllers\Invoicing\DocumentTextController::class, 'quoteUpdate'])->name('texts.update');
             // Phase 145 (MVP-1162): Auftragsbestätigung als eigener Beleg.
             Route::post('{quote}/auftragsbestaetigung', [\App\Http\Controllers\Sales\OrderConfirmationController::class, 'store'])->name('order-confirmation.store');
             Route::post('{quote}/freigeben', [\App\Http\Controllers\Sales\QuoteController::class, 'approve'])->name('approve');
@@ -3235,6 +3254,8 @@ Route::middleware('auth')->group(function () {
         // ── Auftragsbestätigung (Phase 145, MVP-1162) ───────────────────────────
         Route::prefix('auftragsbestaetigungen')->name('order-confirmations.')->group(function (): void {
             Route::get('{orderConfirmation}', [\App\Http\Controllers\Sales\OrderConfirmationController::class, 'show'])->name('show');
+            Route::get('{orderConfirmation}/texte', [\App\Http\Controllers\Invoicing\DocumentTextController::class, 'orderConfirmationForm'])->name('texts.form');
+            Route::put('{orderConfirmation}/texte', [\App\Http\Controllers\Invoicing\DocumentTextController::class, 'orderConfirmationUpdate'])->name('texts.update');
             Route::post('{orderConfirmation}/bestaetigen', [\App\Http\Controllers\Sales\OrderConfirmationController::class, 'confirm'])->name('confirm');
             Route::post('{orderConfirmation}/stornieren', [\App\Http\Controllers\Sales\OrderConfirmationController::class, 'cancel'])->name('cancel');
             Route::get('{orderConfirmation}/pdf', [\App\Http\Controllers\Sales\OrderConfirmationController::class, 'pdf'])->name('pdf');
@@ -3248,6 +3269,8 @@ Route::middleware('auth')->group(function () {
             Route::get('{deliveryNote}', [\App\Http\Controllers\Billing\DeliveryNoteController::class, 'show'])->name('show');
             Route::get('{deliveryNote}/bearbeiten', [\App\Http\Controllers\Billing\DeliveryNoteController::class, 'edit'])->name('edit');
             Route::put('{deliveryNote}', [\App\Http\Controllers\Billing\DeliveryNoteController::class, 'update'])->name('update');
+            Route::get('{deliveryNote}/texte', [\App\Http\Controllers\Invoicing\DocumentTextController::class, 'deliveryNoteForm'])->name('texts.form');
+            Route::put('{deliveryNote}/texte', [\App\Http\Controllers\Invoicing\DocumentTextController::class, 'deliveryNoteUpdate'])->name('texts.update');
             Route::post('{deliveryNote}/ausliefern', [\App\Http\Controllers\Billing\DeliveryNoteController::class, 'deliver'])->name('deliver');
             Route::post('{deliveryNote}/stornieren', [\App\Http\Controllers\Billing\DeliveryNoteController::class, 'cancel'])->name('cancel');
             Route::get('{deliveryNote}/pdf', [\App\Http\Controllers\Billing\DeliveryNoteController::class, 'pdf'])->name('pdf');

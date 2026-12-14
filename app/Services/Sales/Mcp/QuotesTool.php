@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace App\Services\Sales\Mcp;
 
+use App\Enums\Invoicing\TextBlockSlot;
 use App\Enums\Sales\QuoteStatus;
 use App\Models\Customer\Customer;
 use App\Models\Platform\{Organization, User};
@@ -64,7 +65,7 @@ final class QuotesTool extends GuardedTool {
 
             return Response::structured(['quote' => [
                 ...self::row($quote),
-                'terms' => $quote->terms,
+                'terms' => $quote->documentText(TextBlockSlot::Terms),
                 'items' => $quote->items->map(static fn (QuoteItem $item): array => [
                     'id' => $item->sqid,
                     'kind' => $item->lineKind()->value,

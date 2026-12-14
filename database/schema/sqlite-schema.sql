@@ -20862,6 +20862,10 @@ CREATE TABLE IF NOT EXISTS "invoices"(
   "sales_agent_id" integer,
   "is_labour_cost_disclosed" tinyint(1),
   "property_country" varchar,
+  "intro_text" text,
+  "closing_text" text,
+  "terms" text,
+  "text_snapshot" text,
   foreign key("bill_of_quantity_id") references "bill_of_quantities"("id") on delete set null on update no action,
   foreign key("quote_id") references "quotes"("id") on delete set null on update no action,
   foreign key("foreign_customer_id") references "foreign_customers"("id") on delete set null on update no action,
@@ -22437,6 +22441,10 @@ CREATE TABLE IF NOT EXISTS "order_confirmations"(
   "created_at" datetime,
   "updated_at" datetime,
   "issuer_snapshot" text,
+  "intro_text" text,
+  "closing_text" text,
+  "terms" text,
+  "text_snapshot" text,
   foreign key("organization_id") references "organizations"("id") on delete cascade,
   foreign key("customer_id") references "customers"("id") on delete cascade,
   foreign key("project_id") references "projects"("id") on delete set null,
@@ -22482,6 +22490,10 @@ CREATE TABLE IF NOT EXISTS "delivery_notes"(
   "created_by" integer,
   "created_at" datetime,
   "updated_at" datetime,
+  "intro_text" text,
+  "closing_text" text,
+  "terms" text,
+  "text_snapshot" text,
   foreign key("organization_id") references "organizations"("id") on delete cascade,
   foreign key("customer_id") references "customers"("id") on delete set null,
   foreign key("project_id") references "projects"("id") on delete set null,
@@ -23191,6 +23203,9 @@ CREATE TABLE IF NOT EXISTS "quotes"(
   "lead_id" integer,
   "viewed_at" datetime,
   "issuer_snapshot" text,
+  "intro_text" text,
+  "closing_text" text,
+  "text_snapshot" text,
   foreign key("follow_up_user_id") references "users"("id") on delete set null on update no action,
   foreign key("organization_id") references "organizations"("id") on delete cascade on update no action,
   foreign key("customer_id") references "customers"("id") on delete cascade on update no action,
@@ -26424,6 +26439,35 @@ CREATE UNIQUE INDEX "stock_movement_serials_uniq" on "stock_movement_serials"(
   "stock_movement_id",
   "stock_serial_id"
 );
+CREATE TABLE IF NOT EXISTS "text_blocks"(
+  "id" integer primary key autoincrement not null,
+  "organization_id" integer not null,
+  "key" varchar not null,
+  "name" varchar not null,
+  "slot" varchar not null,
+  "document_kinds" text not null,
+  "texts" text not null,
+  "dunning_level" integer,
+  "is_default" tinyint(1) not null default '0',
+  "is_active" tinyint(1) not null default '1',
+  "sort_order" integer not null default '0',
+  "created_by" integer,
+  "updated_by" integer,
+  "created_at" datetime,
+  "updated_at" datetime,
+  foreign key("organization_id") references "organizations"("id") on delete cascade,
+  foreign key("created_by") references "users"("id") on delete set null,
+  foreign key("updated_by") references "users"("id") on delete set null
+);
+CREATE UNIQUE INDEX "text_blocks_organization_id_key_unique" on "text_blocks"(
+  "organization_id",
+  "key"
+);
+CREATE INDEX "text_blocks_organization_id_slot_is_active_index" on "text_blocks"(
+  "organization_id",
+  "slot",
+  "is_active"
+);
 
 INSERT INTO migrations VALUES(1,'0001_01_01_000000_create_users_table',1);
 INSERT INTO migrations VALUES(2,'0001_01_01_000001_create_cache_table',1);
@@ -27585,3 +27629,6 @@ INSERT INTO migrations VALUES(1157,'2027_05_09_100000_add_blocked_from_and_insta
 INSERT INTO migrations VALUES(1158,'2027_05_10_100000_create_stock_movement_serials_table',15);
 INSERT INTO migrations VALUES(1159,'2027_05_10_100100_add_components_to_recall_items',15);
 INSERT INTO migrations VALUES(1160,'2027_05_11_100000_add_is_overnight_to_per_diem_trips',16);
+INSERT INTO migrations VALUES(1161,'2027_05_12_100000_create_text_blocks_table',17);
+INSERT INTO migrations VALUES(1162,'2027_05_12_100100_add_document_texts',17);
+INSERT INTO migrations VALUES(1163,'2027_05_12_100200_move_transfer_texts_to_text_blocks',17);

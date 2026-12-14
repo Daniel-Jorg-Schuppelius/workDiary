@@ -32,7 +32,9 @@
         @if ($lineKind === \App\Enums\Billing\DocumentLineKind::Title)
             <x-input-field name="description" :label="__('invoicing.line_kind.title')" required maxlength="1000" span="2" :value="old('description', $item->description ?? '')" />
         @else
-            <x-textarea-field name="description" :label="__('invoicing.line_kind.text')" required rows="4" maxlength="1000" span="2">{{ old('description', $item->description ?? '') }}</x-textarea-field>
+            <x-text-block-select for="description" :options="$textBlocks ?? []" span="2" />
+            <x-textarea-field name="description" :label="__('invoicing.line_kind.text')" required rows="4" maxlength="1000" span="2"
+                              data-prefill-from="text_block_for_description" data-prefill-key="text">{{ old('description', $item->description ?? '') }}</x-textarea-field>
         @endif
         <x-input-field name="position" type="number" :label="__('Position')" min="0" step="1" :value="old('position', (string) ($item->position ?? ''))" :hint="__('invoicing.line_kind.position_hint')" />
     </x-form-group>
@@ -58,7 +60,9 @@
                               :label="__('Kupferzuschlag (Tagespreis) als eigene Position anfügen')"
                               :hint="__('Nur bei Artikeln mit Kupfergewicht und -basis und einer gepflegten DEL-Notierung; sonst entsteht keine Position.')" />
         @endunless
-        <x-input-field name="description" :label="__('Beschreibung')" required maxlength="1000" span="2" :value="old('description', $item->description ?? '')" />
+        <x-text-block-select for="description" :options="$textBlocks ?? []" span="2" />
+        <x-input-field name="description" :label="__('Beschreibung')" required maxlength="1000" span="2" :value="old('description', $item->description ?? '')"
+                       data-prefill-from="text_block_for_description" data-prefill-key="text" />
         <x-input-field name="service_date" type="date" :label="__('Leistungsdatum')" :value="old('service_date', optional($item->service_date ?? null)->format('Y-m-d'))" :hint="__('Bei mehreren Tagen Pflicht je Position.')" />
         {{-- Leistungszeitraum (Feature 152): optional, eigene Zeile unter der Position. --}}
         <x-date-range layout="split" form-control grid-class="contents" size=""

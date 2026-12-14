@@ -10,8 +10,8 @@
 
 namespace Tests\Unit\Architecture;
 
-use PHPUnit\Framework\TestCase;
 use ReflectionClass;
+use Tests\TestCase;
 
 /**
  * Kontrakt-Gate für Import-/Export-Spec-Paare (Vollaudit 2026-07, N55):
@@ -33,6 +33,7 @@ class SpecColumnContractTest extends TestCase {
         \App\Services\Export\Specs\MaterialExportSpec::class => \App\Services\Material\Import\MaterialSpec::class,
         \App\Services\Export\Specs\ProjectExportSpec::class => \App\Services\Project\Import\ProjectSpec::class,
         \App\Services\Export\Specs\ScheduledShiftExportSpec::class => \App\Services\Schedule\Import\ScheduledShiftSpec::class,
+        \App\Services\Export\Specs\TextBlockExportSpec::class => \App\Services\Invoicing\Import\TextBlockSpec::class,
         \App\Services\Export\Specs\UserExportSpec::class => \App\Services\Users\Import\UserSpec::class,
     ];
 

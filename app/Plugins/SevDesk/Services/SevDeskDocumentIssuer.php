@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace App\Plugins\SevDesk\Services;
 
+use App\Enums\Invoicing\TextBlockSlot;
 use App\Enums\Numbering\NumberScope;
 use App\Exceptions\UnmappableTaxCaseException;
 use App\Models\Integration\ExternalReference;
@@ -19,6 +20,7 @@ use App\Models\Invoicing\Invoice;
 use App\Plugins\SevDesk\Api\{SevDeskClient, SevDeskClientFactory};
 use App\Plugins\SevDesk\{SevDeskConfig, SevDeskPlugin};
 use App\Services\Invoicing\OutgoingTaxCaseResolver;
+use App\Services\Invoicing\TextBlocks\DocumentTexts;
 use App\Services\Numbering\Contracts\DocumentIssuer;
 use App\Services\Numbering\Dto\IssuedDocument;
 use App\Support\Tz;
@@ -36,6 +38,8 @@ use RuntimeException;
  * Rechnung ({@see SevDeskTaxRule}, MVP-1712).
  */
 final class SevDeskDocumentIssuer implements DocumentIssuer {
+    public function __construct(private readonly DocumentTexts $texts) {}
+
     public function pluginId(): string {
         return SevDeskPlugin::ID;
     }
@@ -123,7 +127,8 @@ final class SevDeskDocumentIssuer implements DocumentIssuer {
             'contact' => ['id' => (int) app(SevDeskPlugin::class)->pushContact($customer), 'objectName' => 'Contact'],
             'contactPerson' => ['id' => (int) $sevUserId, 'objectName' => 'SevUser'],
             'header' => (string) __('Rechnung'),
-            'footText' => filled($invoice->notes) ? (string) $invoice->notes : '',
+            'headText' => $this->texts->forTransfer($invoice, TextBlockSlot::Intro),
+            'footText' => (string) $this->texts->transferFooter($invoice, $invoice->notes),
         ], static fn ($value): bool => $value !== null);
         $payload += $taxHeader;
 

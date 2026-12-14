@@ -66,9 +66,9 @@
         </label>
 
         {{-- Freitext --}}
-        <x-textarea-field name="custom_text" :label="__('Individueller Begleittext (optional)')" rows="3"
-                          :value="old('custom_text', $aiText ?? '')"
-                          placeholder="{{ __('Wird als Platzhalter custom_text im Template eingesetzt.') }}" />
+        <x-text-block-field name="custom_text" id="custom_text" :label="__('Individueller Begleittext (optional)')"
+                            :options="$mailText['options']" :default="$mailText['default']" :value="old('custom_text', $aiText ?? null)"
+                            :placeholder="__('Wird als Platzhalter custom_text im Template eingesetzt.')" />
 
         {{-- KI-Begleittext-Entwurf (Feature 084, MVP-405-Rest): lädt den Dialog mit
              Vorschlag im Feld neu — Entwurf, nie Auto-Versand. --}}

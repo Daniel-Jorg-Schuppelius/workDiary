@@ -1,7 +1,7 @@
 ---
 title: "Fatture & documenti"
 topic: invoices.manage
-version: 25
+version: 26
 keywords:
     - luogo della prestazione
     - prestazione del catalogo
@@ -38,6 +38,7 @@ related:
     - finance.datev-bookings
     - finance.transfers
     - travel-expenses.manage
+    - admin.text-blocks
 ---
 
 ## Scopo e contesto
@@ -525,3 +526,12 @@ Con la regola **Indicare per i clienti privati**, un cliente con il
 contrassegno **Consumatore** è considerato privato. Senza il contrassegno, come
 finora, è considerato privato il cliente senza ragione sociale né partita IVA:
 i clienti esistenti mantengono così l’indicazione.
+
+## Introduzione, condizioni e chiusura
+
+Una nuova bozza di fattura riprende i blocchi standard per le fatture
+(**Impostazioni**, gruppo **Finanze e retribuzioni**, **Blocchi di testo**). La scheda **Testi del documento** nella pagina
+della fattura mostra il testo con i valori di oggi; con **Modifica testi** lo cambia per
+questa fattura. All'emissione WorkDiary compila i segnaposto, come numero di fattura,
+periodo di prestazione e scadenza, e fissa il testo. Compare nel PDF e come nota nella
+fattura elettronica.

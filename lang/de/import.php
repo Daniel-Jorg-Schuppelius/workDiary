@@ -25,6 +25,7 @@ return [
         'materials' => 'Material',
         'vehicles' => 'Fahrzeuge',
         'scheduled_shifts' => 'Schichtpläne',
+        'text_blocks' => 'Textbausteine',
         'tours' => 'Touren',
         'remote_sessions' => 'Fernwartungs-Sitzungen',
         'attendances' => 'Stempelungen',

@@ -16,7 +16,8 @@ return [
     'description' => 'Garten- und Landschaftsbau: Pflegegänge, Neuanlagen, Pflanzung, Pflaster, Baumpflege und Winterdienst mit Prüfplänen für Bäume und Spielplätze.',
     // v3: Asset-Kategorien werden als Kategorien der Organisation installiert (MVP-1508).
     // v4: Leistungsort-Vorgabe „Grundstück“ (§ 3a Abs. 3 Nr. 1 UStG, MVP-1688); eigene Einstellungen bleiben.
-    'version' => 4,
+    // v5: Textbausteine als Vorschläge (Feature 186).
+    'version' => 5,
     // MVP-1053: Arbeitskosten nach § 35a EStG bei Privatkunden ausweisen; eigene Einstellungen bleiben.
     'settings' => ['invoicing.labour_cost_disclosure' => 'private_customers', 'invoicing.place_of_supply_kind' => 'property'],
     // Feature 081 (MVP-373): empfohlener Funktionsumfang — als vorausgewählte
@@ -336,4 +337,6 @@ return [
         '#abnahme',
         '#nacharbeit',
     ],
+    // Vorschläge für Belegtexte (MVP-2013): wählbar, nicht vorbelegt.
+    'text_blocks' => [...require __DIR__ . '/../text-blocks/allgemein.php', ...require __DIR__ . '/../text-blocks/handwerk.php'],
 ];

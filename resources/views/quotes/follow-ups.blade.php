@@ -84,6 +84,12 @@
                                                     :href="route('quotes.follow-ups.schedule-dialog', $quote)"
                                                     :label="__('quotes.follow_up.schedule_action')" />
                                     @endcan
+                                    @can('followUp', $quote)
+                                        <x-icon-btn icon="forward_to_inbox" size="xs" tone="ghost"
+                                                    data-entry-modal-trigger
+                                                    :href="route('quotes.mail.form', [$quote, 'purpose' => 'follow_up'])"
+                                                    :label="__('textblocks.follow_up.action')" />
+                                    @endcan
                                     <x-icon-btn icon="phone_forwarded" size="xs" tone="ghost"
                                                 data-entry-modal-trigger
                                                 :href="route('quotes.follow-ups.dialog', $quote)"

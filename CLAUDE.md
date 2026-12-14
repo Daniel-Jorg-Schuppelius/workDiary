@@ -293,6 +293,27 @@ fehlt). Gelesen wird über den Vertrag (`netAmount()`, `taxRate()`,
   `tests/Fixtures/totals` — Änderungen an Rundung oder Rabattlogik brechen
   sie absichtlich.
 
+## Belegtexte und Textbausteine (Feature 186, Phase 203)
+
+Wiederkehrende Texte stehen im Katalog `text_blocks`
+(`App\Services\Invoicing\TextBlocks`), nie in Einstellungen oder festen
+Spalten daneben. Stand: [textbausteine.md](../WorkDiary-Architecture/konzepte/textbausteine.md).
+
+- **Beleg mit Texten:** `DocumentTextHolder` mit `HasDocumentTexts` (Spalten
+  `intro_text`, `terms`, `closing_text`, `text_snapshot`). Die Spalten tragen
+  Platzhalter; Anzeige, PDF, Mail und Übergabe lesen `documentText($slot)`
+  bzw. `DocumentTexts::forTransfer()`/`transferFooter()`.
+- **Ausstellen** schreibt `text_snapshot = textSnapshot()` im selben Schritt,
+  nach Nummer, Datum und Fälligkeit. Kopiert ein Dienst einen Beleg, nimmt er
+  `text_snapshot` aus.
+- **Platzhalter** nur aus `TextPlaceholders::CATALOG` (neuer Name:
+  `textblocks.placeholder.*` ×5 und `sample()`); Eingabefelder mit Belegtext
+  prüfen mit `KnownTextPlaceholders`. Kein eigenes `strtr()` daneben.
+- **Neue Belegart oder Position:** `TextBlockDocument::slots()` ergänzen;
+  Auswahl im Formular über `<x-text-block-field>` bzw. `<x-text-block-select>`.
+- Branchenprofile liefern Vorschläge unter `text_blocks` (gemeinsame Texte in
+  `database/data/text-blocks/`), nie als Standard.
+
 ## Feldschema: ein Typkatalog für Erfassung (MVP-866)
 
 Formulare, Checklisten und Kundenportal erfassen über `App\Services\Fields`:

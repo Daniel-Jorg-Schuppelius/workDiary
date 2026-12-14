@@ -1,7 +1,7 @@
 ---
 title: "Reclamación de pagos"
 topic: finance.dunning
-version: 1
+version: 2
 keywords:
     - recordatorio de pago
     - carta de reclamación
@@ -23,6 +23,7 @@ related:
     - invoices.manage
     - finance.reconciliation
     - finance.open-times
+    - admin.text-blocks
 ---
 
 La reclamación persigue **facturas impagadas** en hasta tres niveles. Hay dos
@@ -53,3 +54,11 @@ día siguiente de su vencimiento mientras la transferencia sigue en camino.
 Compruebe la **conciliación bancaria**. La reclamación evitable más frecuente
 va dirigida a quien pagó hace tiempo: el cobro simplemente aún no se había
 asignado.
+
+## Textos de la reclamación
+
+La introducción y el cierre de la carta de reclamación y el texto del correo proceden de
+los bloques de texto del tipo de documento **Aviso de pago**. Un bloque puede valer para
+un solo nivel. En el diálogo de reclamación de una factura se pueden cambiar los textos;
+la ejecución conjunta usa los bloques estándar del nivel correspondiente. Sin bloques de
+texto se mantiene el texto estándar anterior.

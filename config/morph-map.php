@@ -919,6 +919,7 @@ return [
         'tender_filter_profiles' => \App\Models\Tenders\TenderFilterProfile::class,
         'tender_notice_matches' => \App\Models\Tenders\TenderNoticeMatch::class,
         'tender_notices' => \App\Models\Tenders\TenderNotice::class,
+        'text_blocks' => \App\Models\Invoicing\TextBlock::class,
         'text_corrections' => \App\Models\Platform\TextCorrection::class,
         'ticket_routing_rules' => \App\Models\ServiceTicket\TicketRoutingRule::class,
         'ticket_rule_executions' => \App\Models\ServiceTicket\TicketRuleExecution::class,

@@ -33,7 +33,8 @@ return [
     //     „alle drei Monate“, „Quartalsraster“ berichtigt (§ 37 Abs. 3 SGB XI, Stand 2026; Feature 197, MVP-1673).
     // v9: Eintragsart Pflegevisite und Leistungsvorlagen Beratungsbesuch und Pflegevisite je Halbjahr (Feature 199, MVP-1674).
     // v10: Prüfpaket Pflege-Erstaufnahme der Aufnahmeakte eingeschaltet (Feature 200, MVP-1675).
-    'version' => 10,
+    // v11: Textbausteine als Vorschläge (Feature 186).
+    'version' => 11,
     // MVP-1053: Arbeitskosten nach § 35a EStG bei Privatkunden ausweisen; eigene Einstellungen bleiben.
     'settings' => ['invoicing.labour_cost_disclosure' => 'private_customers'],
     // Default-Struktur-Typen (EntryTypeSeeder::profiles()) — nicht die
@@ -497,4 +498,6 @@ return [
         ['code' => 'kinaesthetik', 'title' => 'Rückengerechtes Arbeiten / Kinästhetik', 'legal_basis' => 'DGUV I 207-022', 'validity_months' => 24, 'duration_minutes' => 240, 'roles' => ['aussendienst']],
         ['code' => 'unterweisung-arbschg', 'title' => 'Jährliche Unterweisung Arbeitssicherheit', 'legal_basis' => '§ 12 ArbSchG / DGUV V1 § 4', 'validity_months' => 12, 'duration_minutes' => 60, 'roles' => ['aussendienst', 'teamleitung']],
     ],
+    // Vorschläge für Belegtexte (MVP-2013): wählbar, nicht vorbelegt.
+    'text_blocks' => [...require __DIR__ . '/../text-blocks/allgemein.php'],
 ];

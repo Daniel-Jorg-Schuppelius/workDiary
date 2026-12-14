@@ -1,7 +1,7 @@
 ---
 title: "Devis"
 topic: quotes.overview
-version: 8
+version: 9
 keywords:
     - créer un devis
     - estimation
@@ -28,6 +28,7 @@ modules:
     - module.vertrieb
 related:
     - invoices.manage
+    - admin.text-blocks
 ---
 
 Les devis suivent un cycle de vie fixe : brouillon → validation → envoi →
@@ -135,3 +136,13 @@ Lorsque le client ouvre le devis via le lien ou dans le portail client, l’en-t
 confirmation de la confirmation de commande — comme la facture lors de son émission.
 Les modifications ultérieures des données de l'entreprise, fiscales ou de contact ne
 changent pas le document envoyé.
+
+## Introduction, conditions et conclusion
+
+Les nouveaux devis, confirmations de commande et bons de livraison reprennent les blocs
+standard de leur type de document (**Paramètres**, groupe **Finances et paie**, **Blocs de texte**). Dans le
+brouillon, vous modifiez les textes sous **Modifier les textes** ; les conditions
+saisies dans la boîte de dialogue du devis sont prioritaires. WorkDiary remplit les
+variables, comme la formule d'appel ou la date de validité, à l'envoi du devis, à la
+confirmation de la confirmation de commande et à la livraison du bon de livraison.
+Ensuite, le texte est figé.

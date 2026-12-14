@@ -17,7 +17,8 @@ return [
     'label' => 'Vermieter / Wohnungen und Ferienwohnungen',
     'description' => 'Dauer- und Ferienvermietung: Wohnungsbestand mit Belegungsübersicht, Mietverhältnisse, Buchungsanfragen im Kundenportal, Übergabe und Abnahme mit Protokoll sowie Mietvertragsvorlagen mit Fristen.',
     // v2: Leistungsort-Vorgabe „Grundstück“ (§ 3a Abs. 3 Nr. 1 UStG, MVP-1688); eigene Einstellungen bleiben.
-    'version' => 2,
+    // v3: Textbausteine als Vorschläge (Feature 186).
+    'version' => 3,
     'settings' => ['invoicing.place_of_supply_kind' => 'property'],
     'modules_recommended' => [
         'module.rental',
@@ -191,4 +192,6 @@ return [
         '#gaestewechsel',
         '#schaden',
     ],
+    // Vorschläge für Belegtexte (MVP-2013): wählbar, nicht vorbelegt.
+    'text_blocks' => [...require __DIR__ . '/../text-blocks/allgemein.php'],
 ];

@@ -17,6 +17,7 @@ return [
         'users' => 'Benutzer',
         'materials' => 'Material',
         'scheduled_shifts' => 'Schichtpläne',
+        'text_blocks' => 'Textbausteine',
         'tours' => 'Touren',
     ],
 
