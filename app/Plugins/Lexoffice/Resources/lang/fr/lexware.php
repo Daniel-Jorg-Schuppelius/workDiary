@@ -12,6 +12,7 @@
 
 return [
     'menu' => 'Compléments Lexware',
+    'menu_hint' => 'Indiquer la formule Lexware Office et ajouter les fonctions manquantes',
     'action' => [
         'confirm' => 'Confirmer manuellement',
         'confirm_go' => 'Confirmer la remise',

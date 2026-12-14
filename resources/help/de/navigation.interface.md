@@ -1,7 +1,7 @@
 ---
 title: "Bedienoberfläche und Darstellung"
 topic: navigation.interface
-version: 4
+version: 5
 keywords:
     - Darkmode
     - Dark Mode
@@ -69,9 +69,13 @@ Französisch, Italienisch und Spanisch.
   Oben im Fenster führt **Arbeitsvorrat öffnen** zu allem, was auf Sie wartet.
 - **Einstellungen** (Zahnrad): öffnet die Seite **Einstellungen** mit
   Verwaltung, Stammdaten und System Ihrer Organisation. Die Einträge stehen
-  dort als Kacheln in Gruppen wie **Personal**, **Organisation** oder
-  **Plugins**; das Suchfeld der Seite findet einen Eintrag nach seinem Namen.
-  Das Zahnrad erscheint, sobald Sie mindestens einen Eintrag öffnen dürfen.
+  dort mit einer Kurzbeschreibung in farbigen Gruppen wie **Personal**,
+  **Organisation**, **Sicherheit & Zugang** oder **Plugins**. Die Gliederung
+  neben den Gruppen zeigt, wo Sie gerade sind, und springt zu einer Gruppe;
+  auf schmalen Bildschirmen steht sie als Leiste darüber. Das Suchfeld findet
+  einen Eintrag nach Name oder Beschreibung, Ihre Lesezeichen unter den
+  Einstellungen stehen oben. Das Zahnrad erscheint, sobald Sie mindestens
+  einen Eintrag öffnen dürfen.
 - **Benutzermenü** (Ihr Name): gegliedert in **Konto** (Profil, Arbeitszeit-Modell,
   Personalakte), **Meine Arbeit** (Kalender-Abo, gespeicherte Filter,
   Unterweisungen, persönlicher Einstieg), **Sicherheit**

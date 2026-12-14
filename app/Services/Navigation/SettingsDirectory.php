@@ -46,7 +46,7 @@ final class SettingsDirectory {
     public function __construct(private readonly NavigationRegistry $registry) {}
 
     /**
-     * @return list<array{key: string, label: string, icon: string, items: list<array<string, mixed>>}>
+     * @return list<array{key: string, label: string, hint: string, icon: string, tone: string, items: list<array<string, mixed>>}>
      */
     public function groups(User $user): array {
         $nav = $this->registry->settingsNav($user);
@@ -79,7 +79,7 @@ final class SettingsDirectory {
                 $members = [...$members, ...$nav['pluginPanels']];
             }
             if ($members !== []) {
-                $groups[] = ['key' => $group['key'], 'label' => $group['label'], 'icon' => $group['icon'], 'items' => $members];
+                $groups[] = $this->group($group['key'], $group['icon'], $group['tone'], $members);
             }
         }
 
@@ -89,10 +89,25 @@ final class SettingsDirectory {
             static fn(array $item): bool => ! isset($taken[(string) $item['route']]) && ! isset($panelRoutes[(string) $item['route']]),
         ));
         if ($rest !== []) {
-            $groups[] = ['key' => 'more', 'label' => __('scope.settings.more'), 'icon' => 'more_horiz', 'items' => $rest];
+            $groups[] = $this->group('more', 'more_horiz', 'slate', $rest);
         }
 
         return $groups;
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $items
+     * @return array{key: string, label: string, hint: string, icon: string, tone: string, items: list<array<string, mixed>>}
+     */
+    private function group(string $key, string $icon, string $tone, array $items): array {
+        return [
+            'key' => $key,
+            'label' => (string) __('scope.settings.groups.' . $key . '.label'),
+            'hint' => (string) __('scope.settings.groups.' . $key . '.hint'),
+            'icon' => $icon,
+            'tone' => $tone,
+            'items' => $items,
+        ];
     }
 
     public function isEmpty(User $user): bool {
@@ -123,21 +138,24 @@ final class SettingsDirectory {
     }
 
     /**
-     * @return list<array{key: string, label: string, icon: string, routes: list<string>}>
+     * Gruppen in Anzeigereihenfolge. Bezeichnung und Beschreibung stehen unter
+     * `scope.settings.groups.<key>`, `tone` ist die Farbe (`nav-tone-<tone>`).
+     * Jeder Eintrag des Systemmenüs gehört in eine Gruppe; „Weitere“ fängt nur auf.
+     *
+     * @return list<array{key: string, icon: string, tone: string, routes: list<string>}>
      */
     private function blueprint(): array {
         return [
-            ['key' => 'staff', 'label' => __('Personal'), 'icon' => 'group', 'routes' => ['org.members.index', 'teams.index', 'payroll.index', 'qualifications.index']],
-            ['key' => 'planning', 'label' => __('Planung'), 'icon' => 'event', 'routes' => ['holidays.index', 'shift-types.index', 'event-categories.index']],
-            ['key' => 'catalogs', 'label' => __('Kataloge'), 'icon' => 'category', 'routes' => ['materials.index', 'tags.index', 'activity-categories.index']],
-            ['key' => 'organization', 'label' => __('Organisation'), 'icon' => 'corporate_fare', 'routes' => ['admin.organizations.index', 'admin.organizations.edit', 'onboarding.index', 'admin.branding.edit', 'admin.custom-fields.index', 'admin.search-synonyms.index', 'admin.themes.index', 'admin.access.index', 'admin.sso.index', 'admin.privacy.index', 'admin.scope.index', 'admin.workspaces.index', 'admin.demo.index']],
-            ['key' => 'master', 'label' => __('Stammdaten'), 'icon' => 'inventory_2', 'routes' => ['admin.entry-types.index', 'admin.classifications.index', 'admin.classification-requirements.index', 'admin.branch-profiles.index', 'admin.expense-categories.index', 'admin.per-diem-rates.index']],
-            ['key' => 'time', 'label' => __('Zeitwirtschaft'), 'icon' => 'hourglass_top', 'routes' => ['admin.time-accounts.index', 'admin.time-dimensions.index', 'admin.shift-rotations.index', 'admin.terminals.index']],
-            ['key' => 'rules', 'label' => __('Regeln & Prozesse'), 'icon' => 'account_tree', 'routes' => ['admin.automations.index', 'admin.notification-rules.index', 'admin.webhooks.index', 'form-templates.index', 'procedures.index', 'admin.report-targets.index', 'whistleblowing.portal.edit']],
-            ['key' => 'finance', 'label' => __('Finanzen & Lohn'), 'icon' => 'payments', 'routes' => ['finance.bank-accounts.index', 'finance.tax-rules.index', 'admin.surcharge-rules.index', 'admin.cost-center-rules.index', 'admin.wage-type-mappings.index', 'admin.text-corrections.index']],
-            ['key' => 'data', 'label' => __('Daten & Schnittstellen'), 'icon' => 'sync_alt', 'routes' => ['admin.data.index', 'admin.integration.inbox', 'admin.mail.index', 'admin.chat.index', 'admin.cti.index', 'admin.cloud-intake.index', 'admin.domain-provider.index', 'admin.ai.index', 'admin.data-ownership.index', 'admin.support.grants.index', 'admin.legacy-migration.index']],
-            ['key' => 'operations', 'label' => __('Systembetrieb'), 'icon' => 'monitor_heart', 'routes' => ['audit.index', 'admin.audit-diff.index', 'admin.license.index', 'admin.billing-profile.show', 'admin.ui-patterns.index', 'admin.metrics.index', 'admin.diagnostics.index', 'admin.components.index', 'admin.security.index', 'admin.sessions.index', 'admin.login-policy.index', 'admin.integrity.index', 'admin.security-events.index', 'admin.backup.status', 'admin.backup-targets.index', 'admin.scheduler.index', 'admin.problem-reports.index', 'admin.wishes.index', 'admin.operations.index', 'admin.maintenance-windows.index', 'admin.settings.index', 'admin.support.report.index']],
-            ['key' => 'plugins', 'label' => __('Plugins'), 'icon' => 'extension', 'routes' => ['admin.plugins.index', 'admin.plugin-errors.index']],
+            ['key' => 'organization', 'icon' => 'corporate_fare', 'tone' => 'blue', 'routes' => ['admin.organizations.index', 'admin.organizations.edit', 'onboarding.index', 'admin.branding.edit', 'admin.document-design.index', 'admin.themes.index', 'admin.number-formats.index', 'admin.custom-fields.index', 'admin.search-synonyms.index', 'admin.scope.index', 'admin.workspaces.index', 'admin.demo.index']],
+            ['key' => 'staff', 'icon' => 'group', 'tone' => 'violet', 'routes' => ['org.members.index', 'teams.index', 'payroll.index', 'qualifications.index']],
+            ['key' => 'time', 'icon' => 'event', 'tone' => 'teal', 'routes' => ['holidays.index', 'shift-types.index', 'admin.shift-rotations.index', 'event-categories.index', 'admin.time-accounts.index', 'admin.time-dimensions.index', 'admin.terminals.index']],
+            ['key' => 'master', 'icon' => 'inventory_2', 'tone' => 'amber', 'routes' => ['admin.entry-types.index', 'activity-categories.index', 'admin.classifications.index', 'admin.classification-requirements.index', 'tags.index', 'materials.index', 'admin.branch-profiles.index', 'admin.expense-categories.index', 'admin.per-diem-rates.index']],
+            ['key' => 'rules', 'icon' => 'account_tree', 'tone' => 'pink', 'routes' => ['admin.automations.index', 'admin.notification-rules.index', 'admin.webhooks.index', 'form-templates.index', 'procedures.index', 'protocol-templates.index', 'admin.report-targets.index', 'whistleblowing.portal.edit']],
+            ['key' => 'finance', 'icon' => 'payments', 'tone' => 'green', 'routes' => ['finance.bank-accounts.index', 'finance.tax-rules.index', 'admin.surcharge-rules.index', 'admin.cost-center-rules.index', 'admin.wage-type-mappings.index', 'admin.text-corrections.index', 'admin.accounting-migration.index']],
+            ['key' => 'data', 'icon' => 'sync_alt', 'tone' => 'cyan', 'routes' => ['admin.data.index', 'admin.integration.inbox', 'admin.mail.index', 'admin.chat.index', 'admin.cti.index', 'admin.cloud-intake.index', 'admin.domain-provider.index', 'admin.ai.index', 'admin.data-ownership.index', 'admin.offline-sync.index', 'admin.legacy-migration.index']],
+            ['key' => 'security', 'icon' => 'shield_lock', 'tone' => 'red', 'routes' => ['admin.access.index', 'admin.sso.index', 'admin.login-policy.index', 'admin.sessions.index', 'admin.security.index', 'admin.security-events.index', 'admin.privacy.index', 'admin.support.grants.index', 'audit.index', 'admin.audit-diff.index', 'activity.index', 'admin.integrity.index']],
+            ['key' => 'operations', 'icon' => 'monitor_heart', 'tone' => 'slate', 'routes' => ['admin.operations.index', 'admin.scheduler.index', 'admin.maintenance-windows.index', 'admin.problem-reports.index', 'admin.diagnostics.index', 'admin.metrics.index', 'admin.backup.status', 'admin.backup-targets.index', 'admin.license.index', 'admin.billing-profile.show', 'admin.components.index', 'admin.settings.index', 'admin.support.report.index', 'admin.wishes.index', 'admin.ui-patterns.index']],
+            ['key' => 'plugins', 'icon' => 'extension', 'tone' => 'indigo', 'routes' => ['admin.plugins.index', 'admin.plugin-errors.index']],
         ];
     }
 }

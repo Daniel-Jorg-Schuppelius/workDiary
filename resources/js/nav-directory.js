@@ -11,7 +11,7 @@
  * Verzeichnisseiten der Navigation (Einstellungen, Bereichsseiten,
  * Berichtsübersicht): das Suchfeld blendet Einträge und leere Gruppen aus,
  * „/“ springt hinein, Enter öffnet den ersten Treffer, der Knopf an einer Kachel setzt ein
- * Lesezeichen. Der Server rendert immer alles; ohne Skript bleibt die Seite
+ * Lesezeichen, die Gliederung markiert die sichtbare Gruppe. Der Server rendert immer alles; ohne Skript bleibt die Seite
  * bedienbar.
  */
 
@@ -43,6 +43,9 @@ function initFilter(directory, input) {
             if (outline instanceof HTMLElement) {
                 outline.hidden = groupVisible === 0;
             }
+            directory.querySelectorAll(`[data-nav-count="${group.dataset.navGroup ?? ""}"]`).forEach((count) => {
+                count.textContent = String(groupVisible);
+            });
             visible += groupVisible;
         });
         directory.querySelectorAll("[data-nav-wrap]").forEach((wrap) => {
@@ -85,6 +88,76 @@ function initFilter(directory, input) {
         input.focus();
         input.select();
     });
+}
+
+/**
+ * Markiert in der Gliederung die Gruppe, die oben im Bild steht. Nach einem
+ * Klick gilt die gewählte Gruppe, bis der Nutzer selbst blättert: die letzten
+ * Gruppen erreichen den oberen Rand nicht.
+ *
+ * @param {HTMLElement} directory
+ */
+function initOutline(directory) {
+    const links = /** @type {HTMLAnchorElement[]} */ ([...directory.querySelectorAll("[data-nav-outline] a")]);
+    if (links.length === 0) {
+        return;
+    }
+    const keyOf = (/** @type {HTMLAnchorElement} */ link) => link.closest("[data-nav-outline]")?.getAttribute("data-nav-outline") ?? "";
+    const shell = directory.closest(".wd-page-shell");
+    // Breit blättert der Seitenrahmen, schmal das Dokument.
+    const frameOf = () => (shell && shell.scrollHeight > shell.clientHeight + 1 ? shell : document.scrollingElement ?? document.documentElement);
+    let chosen = "";
+    let frame = 0;
+    let shown = "";
+
+    const mark = () => {
+        frame = 0;
+        const groups = /** @type {HTMLElement[]} */ ([...directory.querySelectorAll("[data-nav-group]:not([hidden])")]);
+        const scroller = frameOf();
+        const range = scroller.scrollHeight - scroller.clientHeight;
+        // Die Messlinie wandert mit dem Stand der Seite von oben nach unten: so
+        // kommt jede Gruppe an die Reihe, auch die letzten.
+        const progress = range > 0 ? scroller.scrollTop / range : 0;
+        const top = scroller === document.scrollingElement ? 0 : scroller.getBoundingClientRect().top;
+        const line = top + 48 + progress * (scroller.clientHeight - 48);
+        const reached = groups.filter((group) => group.getBoundingClientRect().top <= line);
+        const key = chosen || (reached.at(-1) ?? groups[0])?.dataset.navGroup || "";
+        if (key === shown) {
+            return;
+        }
+        shown = key;
+        links.forEach((link) => {
+            if (keyOf(link) !== key) {
+                link.removeAttribute("aria-current");
+                return;
+            }
+            link.setAttribute("aria-current", "true");
+            const list = link.closest("ul");
+            if (list instanceof HTMLElement && list.scrollWidth > list.clientWidth) {
+                list.scrollLeft = link.offsetLeft - list.offsetLeft - 8;
+            }
+        });
+    };
+    const schedule = () => {
+        frame ||= requestAnimationFrame(mark);
+    };
+    const release = () => {
+        chosen = "";
+    };
+
+    links.forEach((link) => link.addEventListener("click", () => {
+        chosen = keyOf(link);
+        schedule();
+    }));
+    ["wheel", "touchmove", "keydown"].forEach((type) => document.addEventListener(type, release, { passive: true }));
+    // Der Seitenrahmen blättert selbst; sein Ereignis kommt nur in der Einfangphase an.
+    document.addEventListener("scroll", schedule, { passive: true, capture: true });
+    document.querySelector("input[data-nav-filter]")?.addEventListener("input", () => {
+        release();
+        schedule();
+    });
+    window.addEventListener("resize", schedule, { passive: true });
+    mark();
 }
 
 /** @param {HTMLElement} directory */
@@ -135,6 +208,7 @@ function initNavDirectory() {
     if (input instanceof HTMLInputElement) {
         initFilter(directory, input);
     }
+    initOutline(directory);
     initFavorites(directory);
 }
 

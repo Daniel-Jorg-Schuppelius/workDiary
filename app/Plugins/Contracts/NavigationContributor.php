@@ -24,7 +24,8 @@ interface NavigationContributor {
      * Einträge je Ziel: Schlüssel einer Sidebar-Gruppe (z. B. `sales-billing`)
      * oder `admin` für das Systemmenü. Einträge haben die Form der Kern-Einträge
      * (`route`, `label`, `icon`, optional `matches`, `badge`, `modal`); im
-     * Systemmenü nennt `folder` den Ordner (`finance`, `data`, …).
+     * Systemmenü nennt `folder` die Gruppe der Einstellungsseite (`finance`,
+     * `data`, …) und `hint` die Kurzbeschreibung der Kachel.
      *
      * @return array<string, list<array<string, mixed>>>
      */

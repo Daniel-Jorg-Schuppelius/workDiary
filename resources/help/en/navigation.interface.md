@@ -1,7 +1,7 @@
 ---
 title: "User interface and appearance"
 topic: navigation.interface
-version: 4
+version: 5
 keywords:
     - dark mode
     - darkmode
@@ -64,9 +64,12 @@ in your profile. German, English, French, Italian and Spanish are available.
   tabs for the latest messages and the due reminders. At the top of the panel,
   **Open work queue** leads to everything that is waiting for you.
 - **Settings** (gear): opens the **Settings** page with the administration,
-  master data and system of your organization. The entries are shown there as
-  tiles in groups such as **Personnel**, **Organization** or **Plugins**; the
-  search field of the page finds an entry by its name. The gear appears as
+  master data and system of your organization. The entries are shown there
+  with a short description in coloured groups such as **Personnel**,
+  **Organization**, **Security & access** or **Plugins**. The outline next to
+  the groups shows where you are and jumps to a group; on narrow screens it is
+  a bar above them. The search field finds an entry by name or description,
+  and your bookmarks among the settings are at the top. The gear appears as
   soon as you may open at least one entry.
 - **User menu** (your name): grouped into **Account** (profile, working time
   model, personnel file), **My work** (calendar subscription, saved filters,

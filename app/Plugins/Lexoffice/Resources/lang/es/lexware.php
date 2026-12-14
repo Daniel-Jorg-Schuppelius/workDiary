@@ -12,6 +12,7 @@
 
 return [
     'menu' => 'Complementos Lexware',
+    'menu_hint' => 'Indicar la tarifa de Lexware Office y completar las funciones que faltan',
     'action' => [
         'confirm' => 'Confirmar manualmente',
         'confirm_go' => 'Confirmar la entrega',

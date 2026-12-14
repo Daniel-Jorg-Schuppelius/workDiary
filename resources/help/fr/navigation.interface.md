@@ -1,7 +1,7 @@
 ---
 title: "Interface et affichage"
 topic: navigation.interface
-version: 4
+version: 5
 keywords:
     - mode sombre
     - dark mode
@@ -74,9 +74,12 @@ et l'espagnol sont disponibles.
   attend.
 - **Paramètres** (roue dentée) : ouvre la page **Paramètres** avec
   l'administration, les données de base et le système de votre organisation.
-  Les entrées y figurent sous forme de tuiles, dans des groupes comme
-  **Personnel**, **Organisation** ou **Plugins** ; le champ de recherche de la
-  page trouve une entrée par son nom. La roue dentée apparaît dès que vous
+  Les entrées y figurent avec une brève description, dans des groupes de
+  couleur comme **Personnel**, **Organisation**, **Sécurité et accès** ou
+  **Plugins**. Le plan à côté des groupes indique où vous êtes et mène à un
+  groupe ; sur les écrans étroits, il forme une barre au-dessus. Le champ de
+  recherche trouve une entrée par son nom ou sa description, et vos favoris
+  parmi les paramètres figurent en haut. La roue dentée apparaît dès que vous
   pouvez ouvrir au moins une entrée.
 - **Menu utilisateur** (votre nom) : regroupé en **Compte** (profil, modèle de
   temps de travail, dossier du personnel), **Mon travail** (abonnement

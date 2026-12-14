@@ -1,7 +1,7 @@
 ---
 title: "Interfaccia e visualizzazione"
 topic: navigation.interface
-version: 4
+version: 5
 keywords:
     - modalità scura
     - dark mode
@@ -72,8 +72,11 @@ italiano e spagnolo.
   attende.
 - **Impostazioni** (ingranaggio): apre la pagina **Impostazioni** con
   amministrazione, dati di base e sistema della Sua organizzazione. Le voci vi
-  compaiono come riquadri in gruppi come **Personale**, **Organizzazione** o
-  **Plugin**; il campo di ricerca della pagina trova una voce in base al nome.
+  compaiono con una breve descrizione in gruppi colorati come **Personale**,
+  **Organizzazione**, **Sicurezza e accesso** o **Plugin**. L'indice accanto ai
+  gruppi mostra dove si trova e porta a un gruppo; sugli schermi stretti è una
+  barra sopra i gruppi. Il campo di ricerca trova una voce in base al nome o
+  alla descrizione, e i Suoi segnalibri tra le impostazioni sono in alto.
   L'ingranaggio compare non appena può aprire almeno una voce.
 - **Menu utente** (il Suo nome): suddiviso in **Account** (profilo, modello
   orario di lavoro, fascicolo personale), **Il mio lavoro** (abbonamento al

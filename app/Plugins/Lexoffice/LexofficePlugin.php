@@ -275,7 +275,7 @@ class LexofficePlugin extends AbstractPlugin implements \App\Plugins\Contracts\S
         $items = ['sales-billing' => $sales];
         // Tarifprofil: Einstieg in die Ergänzungen, deshalb ohne Verbindung sichtbar.
         if (\Illuminate\Support\Facades\Gate::forUser($user)->allows(Permission::FinanceConfig->value)) {
-            $items['admin'] = [['route' => 'lexoffice.plan.index', 'label' => __('lexoffice::lexware.menu'), 'icon' => 'tune', 'modal' => false, 'matches' => ['lexoffice.plan.*'], 'folder' => 'finance']];
+            $items['admin'] = [['route' => 'lexoffice.plan.index', 'label' => __('lexoffice::lexware.menu'), 'hint' => __('lexoffice::lexware.menu_hint'), 'icon' => 'tune', 'modal' => false, 'matches' => ['lexoffice.plan.*'], 'folder' => 'finance']];
         }
 
         return $items;

@@ -8,6 +8,19 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/)
 
 ## [Unreleased]
 
+## [1.9.1] - 2026-12-14
+
+### Geändert
+
+- Die Einstellungsseite ist farbig gegliedert: Jede Gruppe hat ihre Farbe,
+  ein Symbol und einen Satz dazu, was sie enthält, und an jedem Eintrag steht
+  die Kurzbeschreibung. Die Gliederung daneben nennt die Zahl der Einträge,
+  markiert die sichtbare Gruppe und ist auf schmalen Bildschirmen eine Leiste,
+  die beim Blättern stehen bleibt. Lesezeichen auf Einstellungen stehen oben.
+  Die Gruppen sind neu geschnitten: „Sicherheit & Zugang“ ist eigenständig,
+  „Planung & Zeit“ und „Stammdaten“ fassen je zwei kleine Gruppen zusammen,
+  „Weitere“ entfällt (MVP-2006).
+
 ## [1.9.0] - 2026-12-13
 
 ### Geändert

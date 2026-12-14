@@ -12,6 +12,7 @@
 
 return [
     'menu' => 'Integrazioni Lexware',
+    'menu_hint' => 'Indicare la tariffa di Lexware Office e aggiungere le funzioni mancanti',
     'action' => [
         'confirm' => 'Conferma manualmente',
         'confirm_go' => 'Conferma consegna',

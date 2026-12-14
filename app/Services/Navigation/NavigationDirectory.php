@@ -157,7 +157,8 @@ final class NavigationDirectory {
 
     /**
      * Ergänzt Einträge um Kurzbeschreibung, Lesezeichen und offene Vorgänge.
-     * Ein eigener Zähler des Eintrags bleibt stehen.
+     * Ein eigener Zähler des Eintrags bleibt stehen; Plugin-Einträge bringen ihre
+     * Kurzbeschreibung als `hint` mit.
      *
      * @param  list<array<string, mixed>>  $items
      * @return list<array<string, mixed>>
@@ -168,7 +169,7 @@ final class NavigationDirectory {
 
         return array_map(function (array $item) use ($bookmarked, $counts): array {
             $route = (string) ($item['route'] ?? '');
-            $item['hint'] = $this->hint($route);
+            $item['hint'] = $this->hint($route) ?? ($item['hint'] ?? null);
             $item['favorite'] = isset($bookmarked[$route]);
             if ((int) ($item['badge'] ?? 0) === 0 && $counts !== []) {
                 /** @var list<string> $patterns */

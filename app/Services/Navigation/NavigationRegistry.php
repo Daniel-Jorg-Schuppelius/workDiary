@@ -153,7 +153,7 @@ class NavigationRegistry {
         $permissionVersion = app(\Spatie\Permission\PermissionRegistrar::class)->version();
 
         return implode(':', [
-            'nav-menu', 3, (int) $user->id, (int) (OrganizationContext::currentId() ?? 0), $isLegacyMode ? 'legacy' : 'new',
+            'nav-menu', 4, (int) $user->id, (int) (OrganizationContext::currentId() ?? 0), $isLegacyMode ? 'legacy' : 'new',
             $indexRoute, $focusKey ?? '-', app()->getLocale(), $permissionVersion,
             substr((string) \CommonToolkit\Helper\Data\CryptoHelper::hash(\CommonToolkit\Helper\Data\JsonHelper::encode($this->features->all())), 0, 16),
             self::stamp('user:' . $user->id), self::stamp('global'),
@@ -2360,6 +2360,7 @@ class NavigationRegistry {
                         'route_params' => $params,
                         'label' => $panel['label'] ?? $plugin->name(),
                         'icon' => $panel['icon'] ?? 'extension',
+                        'hint' => $plugin->description(),
                         // admin.plugins.edit rendert nur das Settings-Modal-Fragment → als Modal-Trigger öffnen.
                         'modal' => $panel['route'] === 'admin.plugins.edit',
                     ];

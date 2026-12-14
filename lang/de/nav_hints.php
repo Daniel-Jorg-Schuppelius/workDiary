@@ -282,6 +282,7 @@ return [
     'materials.index' => 'Materialien und Verbrauchsmittel für Lager und Verbrauch pflegen',
     'tags.index' => 'Schlagwörter für Einträge, Schichten und Zuweisungen verwalten',
     'admin.organizations.index' => 'Organisationen (Mandanten) der Installation anlegen und verwalten',
+    'admin.organizations.edit' => 'Firmendaten, Arbeitszeitregeln und Vorgaben der Organisation pflegen',
     'admin.branding.edit' => 'Logos, Firmenangaben und Farben für Oberfläche und PDFs festlegen',
     'onboarding.index' => 'Checkliste, die eine neue Organisation Schritt für Schritt einrichtet',
     'admin.privacy.index' => 'Datenkategorien, Aufbewahrung, Sitzungen und API-Tokens im Überblick',

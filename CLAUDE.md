@@ -687,7 +687,9 @@ den Bauplan der Registry; wer einen langen Bereich mit Gruppen anlegt, setzt
 `areas`, statt die Sidebar zu verlängern. Verwaltungs- und Systemseiten stehen
 auf der Einstellungsseite (`settings.hub`): Eintrag in
 `NavigationRegistry::headerMenus()`, Gruppe in `SettingsDirectory::blueprint()`
-(Plugins nennen `folder`); in die Kopfzeile kommt kein weiteres Menü.
+(Texte `scope.settings.groups.<key>` ×5, Farbe `nav-tone-*`; Plugins nennen
+`folder` und `hint`; Gate `SettingsHubTest`); in die Kopfzeile kommt kein
+weiteres Menü.
 Stammdaten einer Liste nennt `SettingsDirectory::RELATED` — die Seitenleiste
 der Liste bietet sie dann im ⋯-Menü an. Der Golden-Snapshot friert Sidebar,
 Kopfzeile, Einstellungsseite, Berichtsübersicht und Bereichsseiten ein.

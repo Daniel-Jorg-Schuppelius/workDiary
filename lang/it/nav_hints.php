@@ -282,6 +282,7 @@ return [
     'materials.index' => 'Gestire materiali e materiali di consumo per magazzino e consumi',
     'tags.index' => 'Gestire le parole chiave per voci, turni e assegnazioni',
     'admin.organizations.index' => 'Creare e gestire le organizzazioni (tenant) dell’installazione',
+    'admin.organizations.edit' => 'Gestire dati aziendali, regole sull’orario di lavoro e valori predefiniti',
     'admin.branding.edit' => 'Definire loghi, dati aziendali e colori per interfaccia e PDF',
     'onboarding.index' => 'Checklist che imposta passo dopo passo una nuova organizzazione',
     'admin.privacy.index' => 'Panoramica di categorie di dati, conservazione, sessioni e token API',

@@ -33,10 +33,17 @@ class SettingsHubController extends Controller {
         abort_if($groups === [], 403);
 
         $organization = $this->currentOrganizationOrNull();
+        $bookmarked = [];
         foreach ($groups as $index => $group) {
-            $groups[$index]['items'] = $this->navigation->decorate($group['items'], $user, $organization);
+            $items = $this->navigation->decorate($group['items'], $user, $organization);
+            $groups[$index]['items'] = $items;
+            foreach ($items as $item) {
+                if ($item['favorite']) {
+                    $bookmarked[] = ['tone' => $group['tone'], 'context' => $group['label'], 'item' => $item];
+                }
+            }
         }
 
-        return view('me.settings-hub', ['groups' => $groups]);
+        return view('me.settings-hub', ['groups' => $groups, 'bookmarked' => $bookmarked]);
     }
 }

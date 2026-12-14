@@ -12,6 +12,7 @@
 
 return [
     'menu' => 'Lexware supplements',
+    'menu_hint' => 'State the Lexware Office plan and add the functions it lacks',
     'action' => [
         'confirm' => 'Confirm manually',
         'confirm_go' => 'Confirm handover',

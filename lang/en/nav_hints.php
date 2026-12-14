@@ -282,6 +282,7 @@ return [
     'materials.index' => 'Maintain materials and consumables for stock and consumption',
     'tags.index' => 'Manage tags for entries, shifts and assignments',
     'admin.organizations.index' => 'Create and manage the installation\'s organisations (tenants)',
+    'admin.organizations.edit' => 'Maintain company details, working time rules and defaults',
     'admin.branding.edit' => 'Define logos, company details and colours for the interface and PDFs',
     'onboarding.index' => 'Checklist that sets up a new organisation step by step',
     'admin.privacy.index' => 'Data categories, retention, sessions and API tokens at a glance',

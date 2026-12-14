@@ -10,6 +10,7 @@
     'item',
     'tone' => 'primary',
     'dense' => false,
+    'describe' => false,
     'context' => '',
     'star' => true,
 ])
@@ -17,7 +18,9 @@
 {{--
     <x-nav-tile> — ein Eintrag der Navigation als Kachel: Bereichsseiten,
     Einstellungsseite und Berichtsübersicht. `dense` ist die Zeile für Listen
-    in Karten. `context` ergänzt den Suchtext des Verzeichnis-Filters.
+    in Karten, mit `describe` samt Kurzbeschreibung. `tone="group"` nimmt die
+    Farbe der umgebenden Gruppe (`nav-tone-*`).
+    `context` ergänzt den Suchtext des Verzeichnis-Filters.
     Der Eintrag kann `hint` (Kurzbeschreibung), `badge` (offene Vorgänge) und
     `favorite` (Lesezeichen gesetzt) tragen (\App\Services\Navigation\NavigationDirectory::decorate()).
 --}}
@@ -29,8 +32,11 @@
         'accent' => 'bg-accent/10 text-accent',
         'info' => 'bg-info/10 text-info',
         'neutral' => 'bg-base-200 text-base-content/70',
+        'group' => 'nav-chip',
         default => 'bg-primary/10 text-primary',
     };
+    $describe = $describe && $dense;
+    $iconSize = $describe ? 'text-[1.25rem]' : ($dense ? 'text-[1.05rem]' : 'text-[1.4rem]');
     $badge = (int) ($item['badge'] ?? 0);
     $hint = (string) ($item['hint'] ?? '');
     $favorite = (bool) ($item['favorite'] ?? false);
@@ -46,13 +52,13 @@
     <a href="{{ route($item['route'], $item['route_params'] ?? []) }}"
        @if (! empty($item['modal'])) data-entry-modal-trigger @endif
        @if ($dense && $hint !== '') title="{{ $hint }}" @endif
-       @class(['flex min-w-0 flex-1 items-center', 'gap-3 py-3 pl-4' => ! $dense, 'gap-2.5 py-1.5 pl-2' => $dense])>
-        <span @class(['flex shrink-0 items-center justify-center rounded-field', $chip, 'size-10' => ! $dense, 'size-7' => $dense])>
-            <x-icon :name="$item['icon'] ?? 'arrow_forward'" :class="$dense ? 'text-[1.05rem]' : 'text-[1.4rem]'" />
+       @class(['flex min-w-0 flex-1 items-center', 'gap-3 py-3 pl-4' => ! $dense, 'gap-2.5 py-1.5 pl-2' => $dense && ! $describe, 'gap-3 p-2' => $describe])>
+        <span @class(['flex shrink-0 items-center justify-center rounded-field', $chip, 'size-10' => ! $dense, 'size-7' => $dense && ! $describe, 'size-9' => $describe])>
+            <x-icon :name="$item['icon'] ?? 'arrow_forward'" :class="$iconSize" />
         </span>
         <span class="flex min-w-0 flex-1 flex-col">
-            <span @class(['truncate', 'font-medium' => ! $dense, 'text-sm' => $dense])>{{ $item['label'] }}</span>
-            @if (! $dense && $hint !== '')
+            <span @class(['truncate', 'font-medium' => ! $dense || $describe, 'text-sm' => $dense])>{{ $item['label'] }}</span>
+            @if ((! $dense || $describe) && $hint !== '')
                 <span class="line-clamp-2 text-xs text-muted">{{ $hint }}</span>
             @endif
         </span>

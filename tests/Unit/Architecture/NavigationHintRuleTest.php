@@ -37,7 +37,7 @@ final class NavigationHintRuleTest extends TestCase {
             } elseif (preg_match('/^    (public|private) function /', $line) === 1) {
                 $inside = false;
             }
-            if ($inside && preg_match_all("/\['route' => '([^']+)', 'label' => /", $line, $matches) > 0) {
+            if ($inside && preg_match_all("/\['route' => '([^']+)', (?:'route_params' => .+?, )?'label' => /", $line, $matches) > 0) {
                 array_push($routes, ...$matches[1]);
             }
         }

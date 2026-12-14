@@ -1,7 +1,7 @@
 ---
 title: "Interfaz y apariencia"
 topic: navigation.interface
-version: 4
+version: 5
 keywords:
     - modo oscuro
     - dark mode
@@ -71,9 +71,12 @@ italiano y español.
   lleva a todo lo que le espera.
 - **Ajustes** (engranaje): abre la página **Ajustes** con la administración,
   los datos maestros y el sistema de su organización. Las entradas aparecen
-  allí como mosaicos en grupos como **Personal**, **Organización** o
-  **Plugins**; el campo de búsqueda de la página encuentra una entrada por su
-  nombre. El engranaje aparece en cuanto puede abrir al menos una entrada.
+  allí con una breve descripción en grupos de colores como **Personal**,
+  **Organización**, **Seguridad y acceso** o **Plugins**. El índice junto a los
+  grupos muestra dónde se encuentra y salta a un grupo; en pantallas estrechas
+  aparece como barra encima. El campo de búsqueda encuentra una entrada por
+  nombre o descripción, y sus marcadores entre los ajustes están arriba. El
+  engranaje aparece en cuanto puede abrir al menos una entrada.
 - **Menú de usuario** (su nombre): agrupado en **Cuenta** (perfil, modelo de
   horario, expediente personal), **Mi trabajo** (suscripción al calendario,
   filtros guardados, instrucciones de seguridad, inicio personal),

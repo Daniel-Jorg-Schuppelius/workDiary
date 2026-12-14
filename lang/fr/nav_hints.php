@@ -282,6 +282,7 @@ return [
     'materials.index' => 'Gérer matériaux et consommables pour le stock et la consommation',
     'tags.index' => 'Gérer les mots-clés pour entrées, postes et affectations',
     'admin.organizations.index' => 'Créer et gérer les organisations (tenants) de l’installation',
+    'admin.organizations.edit' => 'Gérer les données de l’entreprise, règles de temps et valeurs par défaut',
     'admin.branding.edit' => 'Définir logos, coordonnées et couleurs pour l’interface et les PDF',
     'onboarding.index' => 'Liste de contrôle configurant pas à pas une nouvelle organisation',
     'admin.privacy.index' => 'Vue d’ensemble : catégories de données, conservation, sessions, jetons API',

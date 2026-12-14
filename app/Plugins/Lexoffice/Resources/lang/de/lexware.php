@@ -12,6 +12,7 @@
 
 return [
     'menu' => 'Lexware-Ergänzungen',
+    'menu_hint' => 'Tarif von Lexware Office angeben und fehlende Funktionen ergänzen',
     'action' => [
         'confirm' => 'Manuell bestätigen',
         'confirm_go' => 'Übergabe bestätigen',

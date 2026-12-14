@@ -282,6 +282,7 @@ return [
     'materials.index' => 'Mantener materiales y consumibles para almacén y consumo',
     'tags.index' => 'Gestionar etiquetas para registros, turnos y asignaciones',
     'admin.organizations.index' => 'Crear y gestionar las organizaciones (inquilinos) de la instalación',
+    'admin.organizations.edit' => 'Mantener los datos de la empresa, reglas de jornada y valores por defecto',
     'admin.branding.edit' => 'Definir logotipos, datos de empresa y colores para la interfaz y los PDF',
     'onboarding.index' => 'Lista de comprobación que configura paso a paso una organización nueva',
     'admin.privacy.index' => 'Categorías de datos, conservación, sesiones y tokens de API de un vistazo',
