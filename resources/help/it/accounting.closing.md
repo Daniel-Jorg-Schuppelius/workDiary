@@ -1,7 +1,7 @@
 ---
 title: "Chiusura e analisi"
 topic: accounting.closing
-version: 7
+version: 8
 keywords:
     - chiusura mensile
     - chiusura annuale
@@ -51,7 +51,8 @@ l'uscita. Con l'IVA per cassa anche i campi delle operazioni
 imponibili (ad esempio 81 e 86) seguono i pagamenti. Le operazioni esenti e non
 soggette (ad esempio 41, 43 e 48), l'IVA a credito e l'imposta che deve come
 committente restano nel periodo della registrazione del documento, come
-richiedono le istruzioni della dichiarazione.
+richiedono le istruzioni della dichiarazione. Uno stralcio per inesigibilità riduce il rigo della sua operazione o dell'IVA
+a credito e figura inoltre, come importo positivo, nel rigo 50 o 37.
 
 **Casi non chiariti** elenca ciò che deve verificare a mano: pagamenti il cui
 documento non è registrato o che saldano un credito dei saldi iniziali, importi su

@@ -1,7 +1,7 @@
 ---
 title: "Abschluss und Auswertungen"
 topic: accounting.closing
-version: 7
+version: 8
 keywords:
     - Monatsabschluss
     - Jahresabschluss
@@ -52,7 +52,9 @@ Forderung mit einer Verbindlichkeit, zählen Einnahme und Ausgabe. Bei Ist-Verst
 81 und 86) den Zahlungen. Steuerfreie und nicht steuerbare Umsätze (etwa 41, 43
 und 48), die Vorsteuer und die Steuer, die Sie als Leistungsempfänger schulden,
 stehen weiter im Zeitraum der Belegbuchung, wie es die Anleitung zur
-Voranmeldung verlangt.
+Voranmeldung verlangt. Eine Ausbuchung wegen Uneinbringlichkeit mindert die Kennziffer ihres Umsatzes
+bzw. der Vorsteuer und steht zusätzlich, als positiver Betrag, in Kennziffer 50
+bzw. 37.
 
 **Ungeklärte Fälle** nennt, was Sie von Hand prüfen: Zahlungen, deren Beleg nicht
 gebucht ist oder die eine Forderung aus den Startsalden ausgleichen, Beträge auf

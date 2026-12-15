@@ -1,7 +1,7 @@
 ---
 title: "Lot d'écritures DATEV"
 topic: finance.datev-bookings
-version: 8
+version: 9
 keywords:
     - export DATEV
     - expert-comptable
@@ -68,7 +68,7 @@ Pour la comptabilité locale, la section **Comptes** contient en outre le
 **compte d'escompte** et le **compte de passage en perte (créances
 irrécouvrables)** : les contreparties utilisées lorsqu'un poste ouvert est
 soldé par escompte ou passé en perte. Laissés vides, la valeur par défaut du
-plan comptable s'applique (SKR03 8736 et 2400, SKR04 4736 et 6930). Pour les dettes, il existe le
+plan comptable s'applique (SKR03 8736 et 2400, SKR04 4736 et 6930). Si le compte de passage en perte reste sur la valeur par défaut, la part à 7 % ou 19 % de TVA va au compte de pertes sur créances de son taux (2401 et 2406 ou 6931 et 6936) ; DATEV ne déclare la réduction en case 50 que sur ces comptes. Pour les dettes, il existe le
 **compte d'escomptes obtenus** (3736 ou 5736) et le **compte d'annulation de
 dettes** (autre produit, 2709 ou 4839). S'il existe
 un plan comptable local, un compte saisi doit y exister ; si un compte effectif

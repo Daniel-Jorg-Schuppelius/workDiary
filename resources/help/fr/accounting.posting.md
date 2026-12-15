@@ -1,7 +1,7 @@
 ---
 title: "Comptabiliser et boîte de saisie"
 topic: accounting.posting
-version: 13
+version: 14
 keywords:
     - passer une écriture
     - écriture comptable
@@ -248,8 +248,21 @@ lorsqu'une écriture est comptabilisée sur un compte portant la caractéristiqu
   TVA montrent la réduction. Si l'écriture du poste ne porte aucune taxe
   (petite entreprise, exonéré, solde d'ouverture), l'escompte
   reste entier ; le dialogue indique ce qui s'applique. Il en va de même pour
-  l'escompte issu du rapprochement bancaire. Les escomptes comptabilisés
-  auparavant sans correction de taxe sont cités dans le rapport **Qualité des
+  l'escompte issu du rapprochement bancaire.
+  Un **passage en perte** vaut irrécouvrabilité (§ 17, al. 2, n° 1 UStG) et
+  corrige la taxe de la même manière ; sur une créance, le net va au compte de
+  pertes sur créances de son taux (2401 et 2406 en SKR03, 6931 et 6936 en
+  SKR04) tant qu'aucun compte propre de passage en perte n'est paramétré. Les
+  cases montrent en outre la réduction en case 50, sur une dette la TVA
+  déductible réduite en case 37 – pas en autoliquidation, et en régime des
+  encaissements pas pour les créances dont la taxe n'est jamais née. Une
+  remise ou une renonciation n'est pas un passage en perte, mais un avoir. Si
+  la contrepartie paie finalement, la boîte de saisie retient le paiement :
+  contre-passez le passage en perte dans le journal à la date du paiement – la
+  taxe renaît ce mois-là (§ 17, al. 2, n° 1, phrase 2 UStG) –, puis le
+  paiement solde le poste ; un reste irrécouvrable est de nouveau passé en
+  perte.
+  Les escomptes et passages en perte comptabilisés auparavant sans correction de taxe sont cités dans le rapport **Qualité des
   écritures** avec leur part de taxe calculée ; rien n'est comptabilisé
   automatiquement. Si ce compte manque dans le plan
   comptable, le lettrage est refusé avec un message et le poste reste ouvert ;

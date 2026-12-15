@@ -355,6 +355,7 @@ return [
             'return_without_payment' => 'Per questo insoluto non esiste un pagamento registrato — registri prima il pagamento originario.',
             'exceeds_open_item' => 'L’assegnazione supera la partita aperta, che porta solo :open — verifichi l’assegnazione o annulli prima l’altra compensazione.',
             'document_not_posted' => 'Registri prima la fattura ricevuta :number — il pagamento salda la sua partita aperta.',
+            'written_off' => 'La partita :number è stata stralciata. Storni prima lo stralcio nel giornale con data :date, il giorno del pagamento — con esso l’imposta rinasce (§ 17, comma 2, n. 1, frase 2 UStG).',
         ],
         'memo' => [
             'sales_invoice' => 'Fattura :number · :customer',
@@ -740,9 +741,11 @@ return [
         'settle_hint' => 'Aperto: :open. I pagamenti arrivano dalla riconciliazione bancaria — qui solo sconto, ritenuta o stralcio.',
         'awaiting_approval' => 'Bozza in attesa di approvazione',
         'four_eyes_hint' => 'Principio dei quattro occhi attivo: sconto e stralcio vengono creati come bozza nella posta contabile. La partita resta aperta finché una seconda persona non registra la contropartita.',
-        'discount_tax_hint' => 'Lo sconto viene ripartito in netto e quota d’imposta (:rates): l’imposta del documento viene rettificata (§ 17 UStG).',
-        'discount_no_tax_hint' => 'Sconto senza rettifica d’imposta: la registrazione di questa partita non ha imposta (piccolo imprenditore, inversione contabile, esente o saldo di apertura).',
-        'discount_self_assessed_hint' => 'Sconto su una fattura con inversione contabile (:rates): riduce la base imponibile; IVA a debito e IVA a credito diminuiscono dello stesso importo (§ 17, comma 1, frase 5 UStG).',
+        'tax_hint' => 'Lo sconto e lo stralcio vengono ripartiti in netto e quota d’imposta (:rates): l’imposta del documento viene rettificata (§ 17 UStG).',
+        'no_tax_hint' => 'Sconto e stralcio senza rettifica d’imposta: la registrazione di questa partita non ha imposta (piccolo imprenditore, inversione contabile, esente o saldo di apertura).',
+        'self_assessed_hint' => 'Sconto e stralcio su una fattura con inversione contabile (:rates): riducono la base imponibile; IVA a debito e IVA a credito diminuiscono dello stesso importo (§ 17, comma 1, frase 5 UStG).',
+        'write_off_receivable_hint' => 'Uno stralcio vale come inesigibilità (§ 17, comma 2, n. 1 UStG): con l’imposizione per competenza la base imponibile ridotta figura inoltre nel rigo 50. Una riduzione di prezzo o una rinuncia non è uno stralcio, ma una nota di credito.',
+        'write_off_payable_hint' => 'Uno stralcio vale come inesigibilità (§ 17, comma 2, n. 1 UStG): l’IVA a credito ridotta figura inoltre nel rigo 37. Una riduzione di prezzo o una rinuncia non è uno stralcio, ma una nota di credito del fornitore.',
         'column' => [
             'counterparty' => 'Controparte',
             'due_date' => 'Scadenza',
@@ -953,6 +956,7 @@ return [
             'overdue_filings' => ':count scadenza dichiarativa è superata e non risulta presentata.|:count scadenze dichiarative sono superate e non risultano presentate.',
             'unbooked_settlements' => ':count pareggi per sconto o storno non hanno una registrazione nel giornale — la partita è chiusa, il conto crediti o debiti la riporta ancora. Registri manualmente: :items',
             'discounts_without_tax_correction' => ':count pareggi per sconto sono stati registrati senza rettifica d’imposta (§ 17 UStG); quota d’imposta calcolata in totale :tax. Nulla viene registrato automaticamente — decida con il consulente fiscale le registrazioni di rettifica: :items',
+            'write_offs_without_tax_correction' => ':count stralci sono stati registrati senza rettifica d’imposta (§ 17, comma 2, n. 1 UStG); quota d’imposta calcolata in totale :tax. Nulla viene registrato automaticamente — decida con il consulente fiscale le registrazioni di rettifica: :items',
             'self_assessed_without_tax' => ':count fatture in entrata registrate indicano l’inversione contabile (§ 13b UStG, acquisto intracomunitario), ma la loro registrazione non riporta IVA a debito né a credito. Nulla viene registrato automaticamente — decida con il Suo consulente fiscale sulle registrazioni di rettifica: :items',
             'tax_share' => 'quota d’imposta',
             'kpi' => [

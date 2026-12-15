@@ -19,8 +19,9 @@ use CommonToolkit\Helper\Data\NumberHelper;
 use CommonToolkit\ValueObjects\Money;
 
 /**
- * Teilt einen Skontobetrag in Netto und Steueranteil (§ 17 UStG) — die EINE
- * Stelle für den Ausgleich von Hand und für das Skonto aus dem Bankabgleich.
+ * Teilt einen Skonto- oder Ausbuchungsbetrag in Netto und Steueranteil
+ * (§ 17 UStG) — die EINE Stelle für Skonto und Ausbuchung von Hand
+ * (Uneinbringlichkeit, MVP-2030) und für das Skonto aus dem Bankabgleich.
  *
  * Der Steuerbezug kommt aus der Buchung des offenen Postens: ihre Zeilen mit
  * Steuerkennzeichen nennen Satz, Bemessungsgrundlage und Steuer. Bei mehreren

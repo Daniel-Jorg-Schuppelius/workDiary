@@ -344,18 +344,19 @@ class OpenItemService {
     }
 
     /**
-     * Festgeschriebene Skonto-Ausgleiche ohne Steuerberichtigung, obwohl der
-     * Posten einen Steuerbezug hat — Bestand aus der Zeit, als das Skonto voll
-     * aufs Skontokonto ging. Nur lesend: Über Korrekturbuchungen entscheidet die
-     * Steuerberatung.
+     * Festgeschriebene Skonto- bzw. Ausbuchungsausgleiche ohne
+     * Steuerberichtigung, obwohl der Posten einen Steuerbezug hat — Bestand aus
+     * der Zeit, als der Betrag voll aufs Gegenkonto ging (Skonto bis MVP-1555,
+     * Ausbuchung bis MVP-2030). Nur lesend: Über Korrekturbuchungen entscheidet
+     * die Steuerberatung.
      *
      * @return list<array{settlement: AccountingOpenItemSettlement, tax: Money}>
      */
-    public function discountsWithoutTaxCorrection(Organization $organization): array {
+    public function withoutTaxCorrection(Organization $organization, SettlementKind $kind): array {
         $split = app(DiscountTaxSplit::class);
         $settlements = AccountingOpenItemSettlement::query()
             ->where('organization_id', $organization->id)
-            ->where('kind', SettlementKind::Discount->value)
+            ->where('kind', $kind->value)
             ->whereNotNull('accounting_entry_id')
             ->whereNull('reverses_settlement_id')
             ->whereNotIn('id', AccountingOpenItemSettlement::query()
@@ -383,6 +384,31 @@ class OpenItemService {
         }
 
         return $found;
+    }
+
+    /**
+     * Was Ausbuchungen am Posten noch mindern, ohne zurückgenommene. Zahlt die
+     * Gegenpartei darüber hinaus, lebt die Steuer wieder auf (§ 17 Abs. 2 Nr. 1
+     * Satz 2 UStG) — dafür wird erst die Ausbuchung storniert.
+     */
+    public function writtenOff(AccountingOpenItem $item): Money {
+        $settlements = AccountingOpenItemSettlement::query()
+            ->where('accounting_open_item_id', $item->getKey())
+            ->whereIn('kind', [SettlementKind::WriteOff->value, SettlementKind::Reversal->value])
+            ->with('reversedSettlement')
+            ->get();
+
+        $total = Money::zero($item->currency);
+        foreach ($settlements as $settlement) {
+            $amount = $settlement->amount ?? Money::zero($item->currency);
+            if ($settlement->kind === SettlementKind::WriteOff) {
+                $total = $total->plus($amount);
+            } elseif ($settlement->reversedSettlement?->kind === SettlementKind::WriteOff) {
+                $total = $total->minus($amount);
+            }
+        }
+
+        return $total->isPositive() ? $total : Money::zero($item->currency);
     }
 
     /**
@@ -445,9 +471,12 @@ class OpenItemService {
             'counterparty_type' => $item->counterparty_type,
             'counterparty_id' => $item->counterparty_id,
         ];
-        $counterLines = $kind === SettlementKind::Discount
-            ? $this->discountLines($organization, $item, $counterAccount, $amount)
-            : [['accounting_account_id' => $counterAccount->id, $receivable ? 'debit' : 'credit' => $amount]];
+        // Ausbuchung wegen Uneinbringlichkeit berichtigt die Steuer wie ein Skonto (§ 17 Abs. 2 Nr. 1 UStG, MVP-2030).
+        $counterLines = match ($kind) {
+            SettlementKind::Discount => $this->discountLines($organization, $item, $counterAccount, $amount),
+            SettlementKind::WriteOff => app(DiscountTaxSplit::class)->counterLines($item, $amount, fn (?AccountingTaxCode $code): int => $this->writeOffAccountId($organization, $item->direction, $counterAccount, $code)),
+            default => [['accounting_account_id' => $counterAccount->id, $receivable ? 'debit' : 'credit' => $amount]],
+        };
 
         // Der Snapshot lenkt settleFromEntry() auf genau diesen Posten und
         // haelt die Ausgleichsart fest — sonst waere jede Gegenbuchung eine
@@ -528,6 +557,30 @@ class OpenItemService {
                 ->value('id');
             if ($reduced !== null) {
                 return (int) $reduced;
+            }
+        }
+
+        return (int) $configured->id;
+    }
+
+    /**
+     * Forderungsverlust je Steuersatz (MVP-2030): Solange die Organisation das
+     * Vorgabekonto nutzt, geht der Anteil mit Steuer auf das Automatikkonto
+     * seines Satzes, sofern es im Kontenplan steht — DATEV meldet nur dort
+     * Kennziffer 50. Ein eigens eingestelltes Konto gilt für alle Sätze,
+     * Verbindlichkeiten bleiben beim Konto der Einstellung.
+     */
+    private function writeOffAccountId(Organization $organization, OpenItemDirection $direction, AccountingAccount $configured, ?AccountingTaxCode $code): int {
+        $skr = DatevBookingConfig::forOrganization($organization)->skr;
+        if ($direction !== OpenItemDirection::Receivable || ! $code instanceof AccountingTaxCode || $configured->number !== $skr->defaultWriteOffAccount()) {
+            return (int) $configured->id;
+        }
+
+        foreach ($skr->writeOffAccountsByRate() as [$rate, $number]) {
+            if (NumberHelper::comparePrecise((string) $code->rate, $rate, 2) === 0) {
+                $byRate = AccountingAccount::query()->where('organization_id', $organization->id)->where('number', $number)->active()->value('id');
+
+                return $byRate !== null ? (int) $byRate : (int) $configured->id;
             }
         }
 

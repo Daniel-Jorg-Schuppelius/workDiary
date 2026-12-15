@@ -1,7 +1,7 @@
 ---
 title: "Clôture et analyses"
 topic: accounting.closing
-version: 7
+version: 8
 keywords:
     - clôture mensuelle
     - clôture annuelle
@@ -52,7 +52,8 @@ comptent. Avec la TVA sur les encaissements, les cases des
 opérations imposables (par exemple 81 et 86) suivent elles aussi les paiements.
 Les opérations exonérées et non imposables (par exemple 41, 43 et 48), la TVA
 déductible et la taxe que vous devez en tant que preneur restent dans la période
-de l'écriture de la pièce, comme l'exige la notice de la déclaration.
+de l'écriture de la pièce, comme l'exige la notice de la déclaration. Un passage en perte pour irrécouvrabilité réduit la case de son opération ou
+de la TVA déductible et figure en outre, en montant positif, en case 50 ou 37.
 
 **Cas non clarifiés** indique ce que vous devez vérifier à la main : les paiements
 dont la pièce n'est pas comptabilisée ou qui soldent une créance des soldes

@@ -1,7 +1,7 @@
 ---
 title: "Buchen und Inbox"
 topic: accounting.posting
-version: 13
+version: 14
 keywords:
     - Buchung erfassen
     - Belege buchen
@@ -247,8 +247,21 @@ aus.
   Umsatzsteuer-Vorschau zeigen die Minderung. Hat die Buchung des Postens
   keinen Steuerbezug (Kleinunternehmer, steuerfrei,
   Startsaldo), bleibt das Skonto ungeteilt; der Dialog sagt, was gilt.
-  Dasselbe gilt für das Skonto aus dem Zahlungsabgleich. Früher ohne
-  Steuerberichtigung gebuchte Skonti nennt der Bericht **Buchungsqualität**
+  Dasselbe gilt für das Skonto aus dem Zahlungsabgleich.
+  Eine **Ausbuchung** gilt als uneinbringlich (§ 17 Abs. 2 Nr. 1 UStG) und
+  berichtigt die Steuer auf dieselbe Weise; an einer Forderung geht das Netto
+  auf das Forderungsverlustkonto des Satzes (2401 und 2406 im SKR03, 6931 und
+  6936 im SKR04), solange kein eigenes Ausbuchungskonto eingestellt ist. Die
+  Kennziffern nennen die Minderung zusätzlich in Kennziffer 50, an einer
+  Verbindlichkeit die geminderte Vorsteuer in Kennziffer 37 – nicht bei
+  Steuerschuld des Empfängers, und bei Ist-Versteuerung nicht für Forderungen,
+  deren Steuer nie entstanden ist. Ein Nachlass oder Verzicht ist keine
+  Ausbuchung, sondern eine Gutschrift. Zahlt die Gegenpartei später doch, hält
+  die Buchungs-Inbox die Zahlung an: Stornieren Sie die Ausbuchung im Journal
+  mit dem Tag der Zahlung als Buchungsdatum – in diesem Monat lebt die Steuer
+  wieder auf (§ 17 Abs. 2 Nr. 1 Satz 2 UStG) –, dann gleicht die Zahlung den
+  Posten aus; ein uneinbringlicher Rest wird neu ausgebucht.
+  Früher ohne Steuerberichtigung gebuchte Skonti und Ausbuchungen nennt der Bericht **Buchungsqualität**
   mit ihrem rechnerischen Steueranteil; nachgebucht wird nichts automatisch. Fehlt dieses Konto im Kontenplan, wird der Ausgleich mit einer
   Meldung abgewiesen und der Posten bleibt offen; der Dialog warnt schon
   vorher. Ein Einbehalt erzeugt keine Buchung; geht

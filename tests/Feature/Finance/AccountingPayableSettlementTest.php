@@ -113,9 +113,9 @@ class AccountingPayableSettlementTest extends TestCase {
 
         app(OpenItemService::class)->settle($item, SettlementKind::WriteOff, '1190.00');
 
+        // Uneinbringlich (§ 17 Abs. 2 Nr. 1 UStG): Netto ist Ertrag, die Vorsteuer wird berichtigt.
         $lines = $this->lines($item, SettlementKind::WriteOff);
-        $this->assertSame(['0.00', '1190.00'], $lines['2709'] ?? null);
-        $this->assertArrayNotHasKey('2400', $lines);
+        $this->assertEquals(['2709' => ['0.00', '1000.00'], '1576' => ['0.00', '190.00'], '1600' => ['1190.00', '0.00']], $lines);
     }
 
     /** Fehlt das Konto der Verbindlichkeitsseite, hilft das der Forderungsseite nicht. */
@@ -144,7 +144,10 @@ class AccountingPayableSettlementTest extends TestCase {
             ->assertSee('name="datev[payable_write_off_account]"', false);
 
         app(OpenItemService::class)->settle($item->refresh(), SettlementKind::WriteOff, '90.00');
-        $this->assertSame(['0.00', '90.00'], $this->lines($item, SettlementKind::WriteOff)['2650'] ?? null);
+        // 90,00 € brutto: 75,63 € netto aufs eingestellte Konto, 14,37 € Vorsteuer.
+        $lines = $this->lines($item, SettlementKind::WriteOff);
+        $this->assertSame(['0.00', '75.63'], $lines['2650'] ?? null);
+        $this->assertSame(['0.00', '14.37'], $lines['1576'] ?? null);
     }
 
     /** Strittige Verbindlichkeit: gesperrt im Zahlungsvorschlag, bis das Kennzeichen zurückgenommen ist. */

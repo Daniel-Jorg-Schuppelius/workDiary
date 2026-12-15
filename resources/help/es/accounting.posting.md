@@ -1,7 +1,7 @@
 ---
 title: "Contabilizar y bandeja"
 topic: accounting.posting
-version: 13
+version: 14
 keywords:
     - asiento contable
     - contabilizar documentos
@@ -239,8 +239,20 @@ conciliación bancaria.
   reducción. Si el asiento de la partida no lleva impuesto (pequeño
   empresario, exento, saldo inicial), el
   descuento queda sin dividir; el diálogo indica qué se aplica. Lo mismo vale
-  para el descuento de la conciliación de pagos. Los descuentos contabilizados
-  antes sin corrección de impuesto se indican en el informe **Calidad de los
+  para el descuento de la conciliación de pagos.
+  Una **baja** se considera incobrable (§ 17, apdo. 2, n.º 1 UStG) y corrige
+  el impuesto de la misma manera; en un crédito, el neto va a la cuenta de
+  pérdidas de créditos de su tipo (2401 y 2406 en SKR03, 6931 y 6936 en SKR04)
+  mientras no haya una cuenta de baja propia configurada. Las casillas
+  muestran además la reducción en la casilla 50 y, en una deuda, el IVA
+  soportado reducido en la casilla 37; no con inversión del sujeto pasivo y,
+  con tributación por caja, no para créditos cuyo impuesto nunca nació. Una
+  rebaja o una renuncia no es una baja, sino una nota de abono. Si la
+  contraparte paga finalmente, la bandeja contable retiene el pago: anule la
+  baja en el diario con la fecha del pago como fecha contable (el impuesto
+  vuelve a nacer en ese mes, § 17, apdo. 2, n.º 1, frase 2 UStG) y el pago
+  compensará la partida; un resto incobrable se da de baja de nuevo.
+  Los descuentos y bajas contabilizados antes sin corrección de impuesto se indican en el informe **Calidad de los
   asientos** con su parte de impuesto calculada; no se contabiliza nada
   automáticamente. Si esa cuenta falta en
   el plan de cuentas, la compensación se rechaza con un mensaje y la partida

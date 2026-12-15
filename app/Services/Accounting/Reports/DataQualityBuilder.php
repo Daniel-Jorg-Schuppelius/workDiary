@@ -12,7 +12,7 @@ declare(strict_types=1);
 
 namespace App\Services\Accounting\Reports;
 
-use App\Enums\Finance\{AccountingEntryStatus, RecurringRunStatus, TaxCodeDirection};
+use App\Enums\Finance\{AccountingEntryStatus, RecurringRunStatus, SettlementKind, TaxCodeDirection};
 use App\Models\Accounting\{AccountingEntry, AccountingFilingObligation, AccountingOpenItemSettlement, AccountingRecurringRun};
 use App\Models\Invoicing\IncomingEInvoice;
 use App\Models\Platform\Organization;
@@ -28,7 +28,7 @@ use CommonToolkit\ValueObjects\Money;
  */
 class DataQualityBuilder extends AbstractAccountingReportBuilder {
     /**
-     * @return array{self_assessed_without_tax: int, discounts_without_tax_correction: int, unbooked_settlements: int, drafts: int, unbalanced: int, blocked_runs: int, open_expectations: int, accounts_without_rule: int, ten_day_cases: int, open_clearing: int, overdue_filings: int, findings: list<string>}
+     * @return array{self_assessed_without_tax: int, discounts_without_tax_correction: int, write_offs_without_tax_correction: int, unbooked_settlements: int, drafts: int, unbalanced: int, blocked_runs: int, open_expectations: int, accounts_without_rule: int, ten_day_cases: int, open_clearing: int, overdue_filings: int, findings: list<string>}
      */
     public function build(Organization $organization, CarbonImmutable $from, CarbonImmutable $to): array {
         $drafts = AccountingEntry::query()
@@ -109,19 +109,23 @@ class DataQualityBuilder extends AbstractAccountingReportBuilder {
             ]);
         }
 
-        // Skonto ohne Steuerberichtigung (§ 17 UStG) — Altbestand, unabhängig vom Zeitraum.
-        $uncorrected = app(OpenItemService::class)->discountsWithoutTaxCorrection($organization);
-        if ($uncorrected !== []) {
-            $findings[] = (string) __('accounting.reports.quality.discounts_without_tax_correction', [
-                'count' => count($uncorrected),
-                'tax' => Money::sum(array_column($uncorrected, 'tax'), $uncorrected[0]['tax']->getCurrency())->format(),
+        // Skonto und Ausbuchung ohne Steuerberichtigung (§ 17 UStG) — Altbestand, unabhängig vom Zeitraum.
+        $uncorrected = [];
+        foreach (['discounts_without_tax_correction' => SettlementKind::Discount, 'write_offs_without_tax_correction' => SettlementKind::WriteOff] as $key => $kind) {
+            $uncorrected[$key] = app(OpenItemService::class)->withoutTaxCorrection($organization, $kind);
+            if ($uncorrected[$key] === []) {
+                continue;
+            }
+            $findings[] = (string) __('accounting.reports.quality.' . $key, [
+                'count' => count($uncorrected[$key]),
+                'tax' => Money::sum(array_column($uncorrected[$key], 'tax'), $uncorrected[$key][0]['tax']->getCurrency())->format(),
                 'items' => implode('; ', array_map(static fn (array $row): string => sprintf(
                     '%s (%s, %s %s)',
                     (string) ($row['settlement']->openItem->document_reference ?? '#' . $row['settlement']->accounting_open_item_id),
                     $row['settlement']->amount?->format() ?? '',
                     (string) __('accounting.reports.quality.tax_share'),
                     $row['tax']->format(),
-                ), array_slice($uncorrected, 0, 10))),
+                ), array_slice($uncorrected[$key], 0, 10))),
             ]);
         }
 
@@ -136,7 +140,8 @@ class DataQualityBuilder extends AbstractAccountingReportBuilder {
 
         return [
             'self_assessed_without_tax' => count($selfAssessed),
-            'discounts_without_tax_correction' => count($uncorrected),
+            'discounts_without_tax_correction' => count($uncorrected['discounts_without_tax_correction']),
+            'write_offs_without_tax_correction' => count($uncorrected['write_offs_without_tax_correction']),
             'unbooked_settlements' => $unbooked->count(),
             'drafts' => $drafts,
             'unbalanced' => $unbalanced,

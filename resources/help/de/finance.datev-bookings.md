@@ -1,7 +1,7 @@
 ---
 title: "DATEV-Buchungsstapel"
 topic: finance.datev-bookings
-version: 8
+version: 9
 keywords:
     - DATEV-Export
     - Steuerberater
@@ -66,7 +66,7 @@ Administratoren.
 Für die lokale Buchhaltung stehen im Abschnitt **Konten** außerdem das
 **Skontokonto** und das **Ausbuchungskonto (Forderungsverluste)**: die
 Gegenkonten, wenn ein offener Posten mit Skonto oder Ausbuchung ausgeglichen
-wird. Leer gelassen gilt die Vorgabe des Kontenrahmens (SKR03 8736 und 2400, SKR04 4736 und 6930). Für
+wird. Leer gelassen gilt die Vorgabe des Kontenrahmens (SKR03 8736 und 2400, SKR04 4736 und 6930). Bleibt das Ausbuchungskonto auf der Vorgabe, geht der Anteil mit 7 % oder 19 % Umsatzsteuer auf das Forderungsverlustkonto des Satzes (2401 und 2406 bzw. 6931 und 6936); DATEV meldet die Minderung nur dort zusätzlich in Kennziffer 50. Für
 Verbindlichkeiten gibt es das **Konto für erhaltene Skonti** (3736 bzw. 5736)
 und das **Ausbuchungskonto für Verbindlichkeiten** (sonstiger Ertrag, 2709 bzw.
 4839). Gibt es einen lokalen Kontenplan, muss ein eingetragenes

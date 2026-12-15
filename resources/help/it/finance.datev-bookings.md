@@ -1,7 +1,7 @@
 ---
 title: "Lotto di scritture DATEV"
 topic: finance.datev-bookings
-version: 8
+version: 9
 keywords:
     - export DATEV
     - commercialista
@@ -65,7 +65,7 @@ amministratori.
 Per la contabilità locale la sezione **Conti** contiene inoltre il **conto
 sconti** e il **conto di storno (perdite su crediti)**: le contropartite usate
 quando una partita aperta viene pareggiata con sconto o stornata. Se lasciati
-vuoti, vale il valore predefinito del piano dei conti (SKR03 8736 e 2400, SKR04 4736 e 6930). Per i debiti esistono il **conto
+vuoti, vale il valore predefinito del piano dei conti (SKR03 8736 e 2400, SKR04 4736 e 6930). Se il conto di stralcio resta sul valore predefinito, la quota con IVA al 7 % o al 19 % va sul conto perdite su crediti della sua aliquota (2401 e 2406 oppure 6931 e 6936); solo lì DATEV dichiara la riduzione anche nel rigo 50. Per i debiti esistono il **conto
 sconti ottenuti** (3736 o 5736) e il **conto di storno dei debiti** (altri
 ricavi, 2709 o 4839). Se esiste un piano dei conti locale, il conto indicato deve
 esistervi; se manca un conto effettivo, la pagina lo segnala.

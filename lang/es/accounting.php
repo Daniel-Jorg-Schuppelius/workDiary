@@ -355,6 +355,7 @@ return [
             'return_without_payment' => 'No hay ningún pago contabilizado para esta devolución: contabilice primero el pago original.',
             'exceeds_open_item' => 'La asignación supera la partida abierta, que solo conserva :open: revise la asignación o anule primero la otra compensación.',
             'document_not_posted' => 'Contabilice primero la factura recibida :number: el pago compensa su partida abierta.',
+            'written_off' => 'La partida :number está dada de baja. Anule primero la baja en el diario con fecha :date, el día del pago: con él, el impuesto vuelve a nacer (§ 17, apdo. 2, n.º 1, frase 2 UStG).',
         ],
         'memo' => [
             'sales_invoice' => 'Factura :number · :customer',
@@ -740,9 +741,11 @@ return [
         'settle_hint' => 'Abierto: :open. Los pagos vienen de la conciliación bancaria — aquí solo descuento, retención o baja.',
         'awaiting_approval' => 'Borrador pendiente de aprobación',
         'four_eyes_hint' => 'Principio de doble control activo: el descuento y la baja se crean como borrador en la bandeja contable. La partida sigue abierta hasta que una segunda persona contabiliza el contraasiento.',
-        'discount_tax_hint' => 'El descuento se divide en neto y parte de impuesto (:rates): se corrige el impuesto del justificante (§ 17 UStG).',
-        'discount_no_tax_hint' => 'Descuento sin corrección de impuesto: el asiento de esta partida no lleva impuesto (pequeño empresario, inversión del sujeto pasivo, exento o saldo inicial).',
-        'discount_self_assessed_hint' => 'Descuento sobre una factura con inversión del sujeto pasivo (:rates): reduce la base imponible; el IVA repercutido y el soportado bajan en el mismo importe (§ 17, apdo. 1, frase 5 UStG).',
+        'tax_hint' => 'El descuento y la baja se dividen en neto y parte de impuesto (:rates): se corrige el impuesto del justificante (§ 17 UStG).',
+        'no_tax_hint' => 'Descuento y baja sin corrección de impuesto: el asiento de esta partida no lleva impuesto (pequeño empresario, inversión del sujeto pasivo, exento o saldo inicial).',
+        'self_assessed_hint' => 'Descuento y baja sobre una factura con inversión del sujeto pasivo (:rates): reducen la base imponible; el IVA repercutido y el soportado bajan en el mismo importe (§ 17, apdo. 1, frase 5 UStG).',
+        'write_off_receivable_hint' => 'Una baja se considera incobrable (§ 17, apdo. 2, n.º 1 UStG): con tributación por devengo, la base imponible reducida figura además en la casilla 50. Una rebaja o una renuncia no es una baja, sino una nota de abono.',
+        'write_off_payable_hint' => 'Una baja se considera incobrable (§ 17, apdo. 2, n.º 1 UStG): el IVA soportado reducido figura además en la casilla 37. Una rebaja o una renuncia no es una baja, sino una nota de abono del proveedor.',
         'column' => [
             'counterparty' => 'Contraparte',
             'due_date' => 'Vencimiento',
@@ -953,6 +956,7 @@ return [
             'overdue_filings' => ':count plazo de declaración ha vencido y no consta como presentado.|:count plazos de declaración han vencido y no constan como presentados.',
             'unbooked_settlements' => ':count compensaciones por descuento o baja no tienen asiento en el diario — la partida está cerrada, la cuenta de deudores o acreedores aún la mantiene. Contabilice manualmente: :items',
             'discounts_without_tax_correction' => ':count compensaciones por descuento se contabilizaron sin corrección de impuesto (§ 17 UStG); parte de impuesto calculada en total :tax. No se contabiliza nada automáticamente — decida con su asesoría fiscal los asientos de corrección: :items',
+            'write_offs_without_tax_correction' => ':count bajas se contabilizaron sin corrección de impuesto (§ 17, apdo. 2, n.º 1 UStG); parte de impuesto calculada en total :tax. No se contabiliza nada automáticamente — decida con su asesoría fiscal los asientos de corrección: :items',
             'self_assessed_without_tax' => ':count facturas recibidas contabilizadas indican inversión del sujeto pasivo (§ 13b UStG, adquisición intracomunitaria), pero su asiento no lleva IVA repercutido ni soportado. No se contabiliza nada automáticamente: decida con su asesor fiscal sobre los asientos de corrección: :items',
             'tax_share' => 'parte de impuesto',
             'kpi' => [

@@ -355,6 +355,7 @@ return [
             'return_without_payment' => 'There is no posted payment for this return — post the original payment first.',
             'exceeds_open_item' => 'The allocation exceeds the open item, which only carries :open — check the allocation or undo the other settlement first.',
             'document_not_posted' => 'Post the incoming invoice :number first — the payment settles its open item.',
+            'written_off' => 'The item :number has been written off. First reverse the write-off in the journal with posting date :date, the day of the payment — with it the tax revives (§ 17 (2) no. 1 sentence 2 UStG).',
         ],
         'memo' => [
             'sales_invoice' => 'Invoice :number · :customer',
@@ -740,9 +741,11 @@ return [
         'settle_hint' => 'Open: :open. Payments come from the payment reconciliation — here only discount, retention or write-off.',
         'awaiting_approval' => 'Draft awaiting approval',
         'four_eyes_hint' => 'Four-eyes principle active: discounts and write-offs are created as drafts in the posting inbox. The item stays open until a second person posts the counter-entry.',
-        'discount_tax_hint' => 'The cash discount is split into net and tax share (:rates): the tax of the document is adjusted (§ 17 UStG).',
-        'discount_no_tax_hint' => 'Cash discount without tax adjustment: the entry of this item carries no tax (small business, reverse charge, tax-free or opening balance).',
-        'discount_self_assessed_hint' => 'Cash discount on an invoice with reverse charge (:rates): it reduces the tax base; output and input tax fall by the same amount (§ 17 (1) sentence 5 UStG).',
+        'tax_hint' => 'Cash discount and write-off are split into net and tax share (:rates): the tax of the document is adjusted (§ 17 UStG).',
+        'no_tax_hint' => 'Cash discount and write-off without tax adjustment: the entry of this item carries no tax (small business, reverse charge, tax-free or opening balance).',
+        'self_assessed_hint' => 'Cash discount and write-off on an invoice with reverse charge (:rates): they reduce the tax base; output and input tax fall by the same amount (§ 17 (1) sentence 5 UStG).',
+        'write_off_receivable_hint' => 'A write-off counts as uncollectible (§ 17 (2) no. 1 UStG): under accrual taxation the reduced tax base is also reported in field 50. A price reduction or waiver is not a write-off but a credit note.',
+        'write_off_payable_hint' => 'A write-off counts as uncollectible (§ 17 (2) no. 1 UStG): the reduced input tax is also reported in field 37. A price reduction or waiver is not a write-off but a credit note from the supplier.',
         'column' => [
             'counterparty' => 'Counterparty',
             'due_date' => 'Due',
@@ -953,6 +956,7 @@ return [
             'overdue_filings' => ':count filing deadline has passed and is not marked as submitted.|:count filing deadlines have passed and are not marked as submitted.',
             'unbooked_settlements' => ':count cash discount or write-off settlements have no journal entry — the item is closed, the receivable or payable account still carries it. Please post manually: :items',
             'discounts_without_tax_correction' => ':count cash discount settlements were posted without tax adjustment (§ 17 UStG); calculated tax share :tax in total. Nothing is posted automatically — please decide on correcting entries with your tax adviser: :items',
+            'write_offs_without_tax_correction' => ':count write-offs were posted without tax adjustment (§ 17 (2) no. 1 UStG); calculated tax share :tax in total. Nothing is posted automatically — please decide on correcting entries with your tax adviser: :items',
             'self_assessed_without_tax' => ':count posted incoming invoices state reverse charge (§ 13b UStG, intra-Community acquisition), but their entry carries no output and input tax. Nothing is posted automatically — please decide on correcting entries with your tax adviser: :items',
             'tax_share' => 'tax share',
             'kpi' => [

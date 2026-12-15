@@ -1,7 +1,7 @@
 ---
 title: "DATEV posting batch"
 topic: finance.datev-bookings
-version: 8
+version: 9
 keywords:
     - DATEV export
     - tax advisor
@@ -65,7 +65,7 @@ maintained by administrators.
 For local accounting the **Accounts** section also holds the **cash discount
 account** and the **write-off account (bad debts)**: the counter accounts used
 when an open item is settled with a cash discount or written off. Left empty,
-the default of the chart of accounts applies (SKR03 8736 and 2400, SKR04 4736 and 6930). For payables there are the
+the default of the chart of accounts applies (SKR03 8736 and 2400, SKR04 4736 and 6930). If the write-off account stays on the default, the share with 7 % or 19 % VAT goes to the bad-debt account of its rate (2401 and 2406 or 6931 and 6936); only there does DATEV also report the reduction in field 50. For payables there are the
 **account for cash discounts received** (3736 or 5736) and the **write-off
 account for payables** (other income, 2709 or 4839). If a local chart of accounts exists, an entered account must exist
 there; if an effective account is missing, the page says so.

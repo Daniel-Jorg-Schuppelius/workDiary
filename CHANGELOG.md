@@ -8,6 +8,38 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/)
 
 ## [Unreleased]
 
+## [1.13.0] - 2026-12-15
+
+### Behoben
+
+- Eine Ausbuchung am offenen Posten ging brutto aufs Verlust- bzw.
+  Ertragskonto, die Umsatzsteuer blieb geschuldet und die Vorsteuer
+  abgezogen. Sie gilt jetzt als uneinbringlich (§ 17 Abs. 2 Nr. 1 UStG) und
+  berichtigt die Steuer wie ein Skonto: Netto aufs Ausbuchungskonto, der
+  Steueranteil aufs Umsatzsteuer- bzw. Vorsteuerkonto, bei Steuerschuld des
+  Empfängers sinken beide Steuern. An Forderungen gehen die Anteile mit 7 %
+  und 19 % auf die Forderungsverlustkonten ihres Satzes (SKR03 2401/2406,
+  SKR04 6931/6936), solange das Vorgabekonto eingestellt ist. Die Kennziffern
+  der Voranmeldung nennen die Minderung zusätzlich in Kennziffer 50 bzw. 37
+  (MVP-2030).
+- Eine Zahlung auf einen ausgebuchten Posten fand keinen Posten mehr. Die
+  Buchungs-Inbox hält sie jetzt an, bis die Ausbuchung zum Tag der Zahlung
+  storniert ist; mit dem Storno lebt die Steuer wieder auf (§ 17 Abs. 2 Nr. 1
+  Satz 2 UStG, MVP-2030).
+
+### Hinzugefügt
+
+- Der Bericht „Buchungsqualität“ nennt Ausbuchungen ohne Steuerberichtigung
+  mit ihrem rechnerischen Steueranteil. Nachgebucht wird nichts (MVP-2030).
+
+### Hinweise zum Update
+
+- Eine Migration legt in Kontenplänen aus der Vorlage die
+  Forderungsverlustkonten 2401/2406 bzw. 6931/6936 als DATEV-Automatikkonten
+  an. Vorhandene Nummern bleiben. Neue Umgebungsvariablen gibt es nicht.
+- Frühere Ausbuchungen bleiben, wie sie sind. Über Korrekturbuchungen
+  entscheidet die Steuerberatung.
+
 ## [1.12.1] - 2026-12-15
 
 ### Behoben

@@ -26,13 +26,20 @@
     @endif
 
     <p class="text-xs text-muted">
-        @php($discountRates = implode(' / ', array_map(fn (string $rate): string => \CommonToolkit\Helper\Data\NumberHelper::toGermanFormat((float) $rate, 0) . ' %', $discountTaxRates ?? [])))
+        @php($rateList = implode(' / ', array_map(fn (string $rate): string => \CommonToolkit\Helper\Data\NumberHelper::toGermanFormat((float) $rate, 0) . ' %', $taxRates ?? [])))
         {{ match (true) {
-            ($discountSelfAssessed ?? false) => __('accounting.open_items.discount_self_assessed_hint', ['rates' => $discountRates]),
-            ($discountTaxRates ?? []) !== [] => __('accounting.open_items.discount_tax_hint', ['rates' => $discountRates]),
-            default => __('accounting.open_items.discount_no_tax_hint'),
+            ($selfAssessed ?? false) => __('accounting.open_items.self_assessed_hint', ['rates' => $rateList]),
+            ($taxRates ?? []) !== [] => __('accounting.open_items.tax_hint', ['rates' => $rateList]),
+            default => __('accounting.open_items.no_tax_hint'),
         } }}
     </p>
+
+    @if (($taxRates ?? []) !== [] && ! ($selfAssessed ?? false))
+        {{-- Uneinbringlichkeit: Die Voranmeldung nennt die Minderung zusätzlich (MVP-2030). --}}
+        <p class="text-xs text-muted">
+            {{ $item->direction === \App\Enums\Finance\OpenItemDirection::Receivable ? __('accounting.open_items.write_off_receivable_hint') : __('accounting.open_items.write_off_payable_hint') }}
+        </p>
+    @endif
 
     <x-accounting.four-eyes-note :text="__('accounting.open_items.four_eyes_hint')" />
 

@@ -355,6 +355,7 @@ return [
             'return_without_payment' => 'Zu diesem Rückläufer gibt es keine gebuchte Zahlung — zuerst die ursprüngliche Zahlung buchen.',
             'exceeds_open_item' => 'Die Zuordnung übersteigt den offenen Posten, der nur noch :open trägt — Zuordnung prüfen oder den anderen Ausgleich zuerst zurücknehmen.',
             'document_not_posted' => 'Zuerst die Eingangsrechnung :number buchen — die Zahlung gleicht ihren offenen Posten aus.',
+            'written_off' => 'Der Posten :number ist ausgebucht. Stornieren Sie zuerst die Ausbuchung im Journal mit Buchungsdatum :date, dem Tag der Zahlung — mit ihr lebt die Steuer wieder auf (§ 17 Abs. 2 Nr. 1 Satz 2 UStG).',
         ],
         'memo' => [
             'sales_invoice' => 'Rechnung :number · :customer',
@@ -740,9 +741,11 @@ return [
         'settle_hint' => 'Offen: :open. Zahlungen kommen aus dem Zahlungsabgleich — hier nur Skonto, Einbehalt oder Ausbuchung.',
         'awaiting_approval' => 'Entwurf wartet auf Freigabe',
         'four_eyes_hint' => 'Vier-Augen-Prinzip aktiv: Skonto und Ausbuchung entstehen als Entwurf in der Buchungs-Inbox. Der Posten bleibt offen, bis eine zweite Person die Gegenbuchung festschreibt.',
-        'discount_tax_hint' => 'Skonto wird in Netto und Steueranteil geteilt (:rates): Die Steuer des Belegs wird berichtigt (§ 17 UStG).',
-        'discount_no_tax_hint' => 'Skonto ohne Steuerberichtigung: Die Buchung dieses Postens hat keinen Steuerbezug (Kleinunternehmer, Reverse Charge, steuerfrei oder Startsaldo).',
-        'discount_self_assessed_hint' => 'Skonto auf eine Rechnung mit Steuerschuld des Empfängers (:rates): Es mindert die Bemessungsgrundlage, Umsatzsteuer und Vorsteuer sinken um denselben Betrag (§ 17 Abs. 1 Satz 5 UStG).',
+        'tax_hint' => 'Skonto und Ausbuchung werden in Netto und Steueranteil geteilt (:rates): Die Steuer des Belegs wird berichtigt (§ 17 UStG).',
+        'no_tax_hint' => 'Skonto und Ausbuchung ohne Steuerberichtigung: Die Buchung dieses Postens hat keinen Steuerbezug (Kleinunternehmer, Reverse Charge, steuerfrei oder Startsaldo).',
+        'self_assessed_hint' => 'Skonto und Ausbuchung auf eine Rechnung mit Steuerschuld des Empfängers (:rates): Sie mindern die Bemessungsgrundlage, Umsatzsteuer und Vorsteuer sinken um denselben Betrag (§ 17 Abs. 1 Satz 5 UStG).',
+        'write_off_receivable_hint' => 'Eine Ausbuchung gilt als uneinbringlich (§ 17 Abs. 2 Nr. 1 UStG): Bei Soll-Versteuerung steht die geminderte Bemessungsgrundlage zusätzlich in Kennziffer 50. Ein Nachlass oder Verzicht ist keine Ausbuchung, sondern eine Gutschrift.',
+        'write_off_payable_hint' => 'Eine Ausbuchung gilt als uneinbringlich (§ 17 Abs. 2 Nr. 1 UStG): Die geminderte Vorsteuer steht zusätzlich in Kennziffer 37. Ein Nachlass oder Verzicht ist keine Ausbuchung, sondern eine Gutschrift des Lieferanten.',
         'column' => [
             'counterparty' => 'Gegenpartei',
             'due_date' => 'Fällig',
@@ -953,6 +956,7 @@ return [
             'overdue_filings' => ':count Meldefrist ist überschritten und noch nicht als abgegeben markiert.|:count Meldefristen sind überschritten und noch nicht als abgegeben markiert.',
             'unbooked_settlements' => ':count Skonto- oder Ausbuchungsausgleiche haben keine Buchung im Journal — der Posten ist geschlossen, das Forderungs- bzw. Verbindlichkeitskonto steht noch. Bitte von Hand nachbuchen: :items',
             'discounts_without_tax_correction' => ':count Skonto-Ausgleiche wurden ohne Steuerberichtigung gebucht (§ 17 UStG); rechnerischer Steueranteil zusammen :tax. Es wird nichts automatisch nachgebucht — bitte mit der Steuerberatung über Korrekturbuchungen entscheiden: :items',
+            'write_offs_without_tax_correction' => ':count Ausbuchungen wurden ohne Steuerberichtigung gebucht (§ 17 Abs. 2 Nr. 1 UStG); rechnerischer Steueranteil zusammen :tax. Es wird nichts automatisch nachgebucht — bitte mit der Steuerberatung über Korrekturbuchungen entscheiden: :items',
             'self_assessed_without_tax' => ':count festgeschriebene Eingangsrechnungen nennen Steuerschuld des Empfängers (§ 13b UStG, innergemeinschaftlicher Erwerb), ihre Buchung trägt aber keine Umsatz- und Vorsteuer. Es wird nichts automatisch nachgebucht — bitte mit der Steuerberatung über Korrekturbuchungen entscheiden: :items',
             'tax_share' => 'Steueranteil',
             'kpi' => [

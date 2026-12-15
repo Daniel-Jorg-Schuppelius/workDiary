@@ -76,17 +76,27 @@ enum ChartOfAccounts: string implements HasLabel {
 
     /**
      * Ausbuchung einer uneinbringlichen Forderung.
-     * SKR03 ⇒ 2400, SKR04 ⇒ 6930 (Default, überschreibbar).
-     *
-     * Bewusst das Konto für den EINFACHEN Forderungsverlust: die Unterscheidung
-     * nach Steuersatz und die Frage der Umsatzsteuerberichtigung gehören in die
-     * Buchhaltung, nicht in eine Vorgabe. Wer es genauer braucht, setzt das
-     * Konto je Organisation.
+     * SKR03 ⇒ 2400, SKR04 ⇒ 6930 (Default, überschreibbar). Der Anteil mit
+     * Steuer geht auf das Konto seines Satzes ({@see writeOffAccountsByRate()}).
      */
     public function defaultWriteOffAccount(): string {
         return match ($this) {
             self::Skr03 => '2400',
             self::Skr04 => '6930',
+        };
+    }
+
+    /**
+     * Forderungsverluste je Steuersatz, DATEV-Automatikkonten: DATEV meldet sie
+     * zusätzlich in Kennziffer 50. Gilt nur, solange die Organisation das
+     * Vorgabekonto der Ausbuchung nutzt.
+     *
+     * @return list<array{0: numeric-string, 1: string}> Satz und Kontonummer
+     */
+    public function writeOffAccountsByRate(): array {
+        return match ($this) {
+            self::Skr03 => [['7.00', '2401'], ['19.00', '2406']],
+            self::Skr04 => [['7.00', '6931'], ['19.00', '6936']],
         };
     }
 

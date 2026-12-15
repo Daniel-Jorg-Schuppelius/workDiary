@@ -1,7 +1,7 @@
 ---
 title: "Lote de asientos DATEV"
 topic: finance.datev-bookings
-version: 8
+version: 9
 keywords:
     - exportación DATEV
     - asesor fiscal
@@ -67,7 +67,7 @@ Para la contabilidad local, la sección **Cuentas** incluye además la **cuenta
 de descuento por pronto pago** y la **cuenta de baja (pérdidas por créditos
 incobrables)**: las contracuentas cuando una partida abierta se compensa con
 descuento o se da de baja. Si se dejan vacías, se aplica el valor
-predeterminado del plan de cuentas (SKR03 8736 y 2400, SKR04 4736 y 6930). Para las deudas existen la **cuenta
+predeterminado del plan de cuentas (SKR03 8736 y 2400, SKR04 4736 y 6930). Si la cuenta de baja se queda en el valor predeterminado, la parte con el 7 % o el 19 % de IVA va a la cuenta de pérdidas de créditos de su tipo (2401 y 2406 o 6931 y 6936); solo en ellas declara DATEV la reducción también en la casilla 50. Para las deudas existen la **cuenta
 de descuentos obtenidos** (3736 o 5736) y la **cuenta de baja de deudas**
 (otros ingresos, 2709 o 4839). Si
 existe un plan de cuentas local, la cuenta indicada debe existir en él; si

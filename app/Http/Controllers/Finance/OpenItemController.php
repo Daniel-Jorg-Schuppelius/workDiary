@@ -75,9 +75,9 @@ class OpenItemController extends Controller {
             'item' => $item,
             'kinds' => [SettlementKind::Discount, SettlementKind::Retention, SettlementKind::WriteOff, ...($item->isForeignCurrency() ? [SettlementKind::ExchangeDifference] : [])],
             'missingCounterAccounts' => $this->openItems->missingCounterAccounts($this->currentOrganizationOrAbort(), $item->direction, $item->isForeignCurrency()),
-            // Steuersätze, nach denen ein Skonto berichtigt wird (§ 17 UStG); leer = ohne Steuerbezug.
-            'discountTaxRates' => app(DiscountTaxSplit::class)->rates($item),
-            'discountSelfAssessed' => app(DiscountTaxSplit::class)->selfAssessed($item),
+            // Steuersätze, nach denen Skonto und Ausbuchung berichtigt werden (§ 17 UStG); leer = ohne Steuerbezug.
+            'taxRates' => app(DiscountTaxSplit::class)->rates($item),
+            'selfAssessed' => app(DiscountTaxSplit::class)->selfAssessed($item),
         ]);
     }
 

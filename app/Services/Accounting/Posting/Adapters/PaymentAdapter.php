@@ -21,7 +21,7 @@ use App\Models\Travel\Expense;
 use App\Services\Accounting\{DiscountTaxSplit, FiscalYearService, ForeignSettlement, ForeignSettlementCalculator, OpenItemService};
 use App\Services\Accounting\Posting\{PostingProposal, PostingProposalLine};
 use App\Services\Finance\Datev\DatevBookingConfig;
-use App\Support\{MorphMap, Tz};
+use App\Support\{Formats, MorphMap, Tz};
 use Carbon\CarbonImmutable;
 use CommonToolkit\Helper\Data\{NumberHelper, StringHelper};
 use Illuminate\Database\Eloquent\Model;
@@ -127,6 +127,20 @@ class PaymentAdapter extends AbstractPostingAdapter {
         // Buchwert, der den Posten mindert; ohne Fremdwährung der Zahlbetrag selbst.
         $booked = $exchange->bookAmount ?? $absolute;
         $money = $isDiscount ? $booked : $absolute;
+
+        // Geld auf einen ausgebuchten Posten lässt die Steuer im Monat der Zahlung wieder aufleben
+        // (§ 17 Abs. 2 Nr. 1 Satz 2 UStG, MVP-2030): erst die Ausbuchung zu diesem Tag stornieren.
+        if (! $isRefund && ($target instanceof Invoice || $target instanceof IncomingEInvoice || $target instanceof Expense)) {
+            $item = $payable ?? app(ForeignSettlementCalculator::class)->openItem($organization, $target);
+            if ($item instanceof AccountingOpenItem
+                && NumberHelper::comparePrecise($booked, $item->open_amount?->getAmount() ?? '0.00', 2) > 0
+                && app(OpenItemService::class)->writtenOff($item)->isPositive()) {
+                $blockers[] = (string) __('accounting.inbox.blocker.written_off', [
+                    'number' => (string) ($item->document_reference ?? $this->targetLabel($target)),
+                    'date' => $bookedOn->format(Formats::date()),
+                ]);
+            }
+        }
 
         // Erhaltenes Skonto hat sein Konto in den Einstellungen; die Regel nennt das gewährte.
         $receivedDiscount = $isDiscount && $target instanceof IncomingEInvoice;

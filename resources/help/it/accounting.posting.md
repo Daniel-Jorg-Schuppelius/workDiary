@@ -1,7 +1,7 @@
 ---
 title: "Registrare e posta contabile"
 topic: accounting.posting
-version: 13
+version: 14
 keywords:
     - registrazione contabile
     - registrare documenti
@@ -244,8 +244,21 @@ bancaria.
   l'anteprima IVA mostrano la riduzione. Se la registrazione della partita non
   ha imposta (piccolo imprenditore, esente, saldo di
   apertura), lo sconto resta indiviso; la finestra indica che cosa vale. Lo
-  stesso vale per lo sconto dalla riconciliazione dei pagamenti. Gli sconti
-  registrati in passato senza rettifica d'imposta sono indicati nel report
+  stesso vale per lo sconto dalla riconciliazione dei pagamenti.
+  Uno **stralcio** vale come inesigibilità (§ 17, comma 2, n. 1 UStG) e
+  rettifica l'imposta allo stesso modo; su un credito il netto va sul conto
+  perdite su crediti della sua aliquota (2401 e 2406 nello SKR03, 6931 e 6936
+  nello SKR04) finché non è impostato un conto di stralcio proprio. I righi
+  mostrano inoltre la riduzione nel rigo 50 e, su un debito, l'IVA a credito
+  ridotta nel rigo 37 – non con inversione contabile e, con l'imposizione per
+  cassa, non per crediti la cui imposta non è mai sorta. Una riduzione di
+  prezzo o una rinuncia non è uno stralcio, ma una nota di credito. Se la
+  controparte paga comunque, la posta contabile trattiene il pagamento: storni
+  lo stralcio nel giornale con la data del pagamento come data di
+  registrazione – in quel mese l'imposta rinasce (§ 17, comma 2, n. 1, frase 2
+  UStG) – e il pagamento salda poi la partita; un resto inesigibile viene
+  stralciato di nuovo.
+  Gli sconti e gli stralci registrati in passato senza rettifica d'imposta sono indicati nel report
   **Qualità delle registrazioni** con la quota d'imposta calcolata; nulla
   viene registrato automaticamente. Se questo
   conto manca nel piano dei conti, il pareggio viene rifiutato con un

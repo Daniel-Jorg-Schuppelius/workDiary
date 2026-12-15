@@ -76,6 +76,9 @@ return [
         ['number' => '2315', 'name' => 'Anlagenabgänge Sachanlagen (Restbuchwert bei Buchgewinn)', 'type' => 'income', 'euer_category' => 'income'],
         // Vorgabe des Ausbuchungskontos beim OPOS-Ausgleich (MVP-1555).
         ['number' => '2400', 'name' => 'Forderungsverluste (übliche Höhe)', 'type' => 'expense', 'euer_category' => 'expense'],
+        // Forderungsverluste je Satz: Die Ausbuchung berichtigt die Umsatzsteuer, DATEV meldet sie zusätzlich in Kz 50 (MVP-2030).
+        ['number' => '2401', 'name' => 'Forderungsverluste 7 % USt (übliche Höhe)', 'type' => 'expense', 'euer_category' => 'expense', 'datev_automatic' => 'USt7'],
+        ['number' => '2406', 'name' => 'Forderungsverluste 19 % USt (übliche Höhe)', 'type' => 'expense', 'euer_category' => 'expense', 'datev_automatic' => 'USt19'],
         ['number' => '2650', 'name' => 'Zinsen und ähnliche Erträge', 'type' => 'income', 'euer_category' => 'income'],
         ['number' => '2660', 'name' => 'Erträge aus der Währungsumrechnung', 'type' => 'income', 'euer_category' => 'income'],
         ['number' => '2709', 'name' => 'Sonstige Erträge unregelmäßig', 'type' => 'income', 'euer_category' => 'income'],

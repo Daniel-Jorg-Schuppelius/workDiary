@@ -318,6 +318,10 @@ Stand: [geldfluss-euer-ist-versteuerung.md](../WorkDiary-Architecture/konzepte/g
   (`AbstractAccountingReportBuilder`), keine eigene Schleife daneben.
 - **Kennziffern bei Ist-Versteuerung:** Kennzeichen `output` folgen der Zahlung,
   alle anderen (steuerfrei, Vorsteuer, § 13b) der Buchung (MVP-2029).
+- **Ausbuchung = Uneinbringlichkeit** (§ 17 Abs. 2 Nr. 1 UStG, MVP-2030): Skonto
+  und Ausbuchung teilen Netto und Steuer nur über `DiscountTaxSplit::counterLines()`;
+  Kz 50/37 saldiert `VatFieldBreakdownService` je Posten aus Ausbuchung und Storno.
+  Geld auf einen ausgebuchten Posten sperrt der `PaymentAdapter` bis zum Storno.
 - **Nichts raten:** Eine Zahlung ohne bekannten Beleg (`paymentsWithoutItem()`)
   und Geld auf einem Klärungskonto zählen nicht, sondern stehen unter
   „Ungeklärte Fälle“.

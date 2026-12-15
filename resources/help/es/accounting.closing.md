@@ -1,7 +1,7 @@
 ---
 title: "Cierre e informes"
 topic: accounting.closing
-version: 7
+version: 8
 keywords:
     - cierre mensual
     - cierre anual
@@ -51,7 +51,8 @@ criterio de caja, también las casillas de las operaciones sujetas (por ejemplo,
 y 86) siguen los pagos. Las operaciones exentas y no sujetas (por ejemplo, 41, 43
 y 48), el IVA soportado y el impuesto que usted adeuda como destinatario se quedan
 en el periodo del asiento del documento, como exigen las instrucciones de la
-declaración.
+declaración. Una baja por incobrable reduce la casilla de su operación o del IVA soportado
+y figura además, como importe positivo, en la casilla 50 o 37.
 
 **Casos sin aclarar** enumera lo que debe revisar a mano: pagos cuyo documento no
 está contabilizado o que compensan un crédito de los saldos iniciales, importes

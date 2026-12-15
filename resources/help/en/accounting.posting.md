@@ -1,7 +1,7 @@
 ---
 title: "Posting and inbox"
 topic: accounting.posting
-version: 13
+version: 14
 keywords:
     - post entry
     - journal entry
@@ -232,8 +232,20 @@ reconciliation.
   preview show the reduction. If the entry of the item carries no tax (small
   business, tax-free, opening balance), the discount stays
   undivided; the dialog says which applies. The same holds for the discount
-  from payment reconciliation. Discounts posted earlier without tax adjustment
-  are named in the **Posting quality** report with their calculated tax share;
+  from payment reconciliation.
+  A **write-off** counts as uncollectible (§ 17 (2) no. 1 UStG) and adjusts
+  the tax the same way; on a receivable the net amount goes to the bad-debt
+  account of its rate (2401 and 2406 in SKR03, 6931 and 6936 in SKR04) as long
+  as no own write-off account is configured. The field numbers also show the
+  reduction in field 50, on a payable the reduced input tax in field 37 – not
+  with reverse charge, and under cash accounting not for receivables whose tax
+  never arose. A price reduction or waiver is not a write-off but a credit
+  note. If the other party pays after all, the posting inbox holds the
+  payment: reverse the write-off in the journal with the payment date as
+  posting date – the tax revives in that month (§ 17 (2) no. 1 sentence 2
+  UStG) – and the payment then settles the item; an uncollectible remainder is
+  written off again.
+  Discounts and write-offs posted earlier without tax adjustment are named in the **Posting quality** report with their calculated tax share;
   nothing is posted automatically. If this
   account is missing in the chart of accounts, the settlement is rejected with
   a message and the item stays open; the dialog warns beforehand. A retention

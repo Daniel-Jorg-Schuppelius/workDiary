@@ -158,7 +158,7 @@ class AccountingDiscountTaxTest extends TestCase {
         $this->assertSame(['19.00', '0.00'], $this->preview());
 
         $this->get(route('finance.accounting.open-items.settle-form', $item))->assertOk()
-            ->assertSee(__('accounting.open_items.discount_tax_hint', ['rates' => '19 %']));
+            ->assertSee(__('accounting.open_items.tax_hint', ['rates' => '19 %']));
         app(OpenItemService::class)->settle($item, SettlementKind::Discount, '2.38', null, 'Skonto 2 %');
 
         $this->assertSame([
@@ -220,7 +220,7 @@ class AccountingDiscountTaxTest extends TestCase {
 
         $this->assertSame([], app(DiscountTaxSplit::class)->rates($item));
         $this->get(route('finance.accounting.open-items.settle-form', $item))->assertOk()
-            ->assertSee(__('accounting.open_items.discount_no_tax_hint'));
+            ->assertSee(__('accounting.open_items.no_tax_hint'));
         app(OpenItemService::class)->settle($item, SettlementKind::Discount, '2.38');
 
         $this->assertSame([

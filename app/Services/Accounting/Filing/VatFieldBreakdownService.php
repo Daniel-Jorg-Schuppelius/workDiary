@@ -12,8 +12,8 @@ declare(strict_types=1);
 
 namespace App\Services\Accounting\Filing;
 
-use App\Enums\Finance\{OpenItemDirection, TaxCodeDirection};
-use App\Models\Accounting\{AccountingEntry, AccountingEntryLine, AccountingTaxCode};
+use App\Enums\Finance\{OpenItemDirection, SettlementKind, TaxCodeDirection};
+use App\Models\Accounting\{AccountingEntry, AccountingEntryLine, AccountingOpenItemSettlement, AccountingTaxCode};
 use App\Models\Platform\Organization;
 use App\Services\Accounting\Reports\AbstractAccountingReportBuilder;
 use App\Services\Accounting\TaxationMethodResolver;
@@ -43,11 +43,22 @@ use CommonToolkit\ValueObjects\Money;
  * Steuerfreie und nicht steuerbare Umsätze, Vorsteuer und die Steuer des
  * Leistungsempfängers bleiben bei der Buchung des Belegs.
  *
+ * Uneinbringlichkeit (§ 17 Abs. 2 Nr. 1 UStG, MVP-2030): Eine Ausbuchung mindert
+ * die Kennziffer des Umsatzes bzw. der Vorsteuer wie jede Berichtigung und
+ * steht zusätzlich in Kennziffer 50 (Bemessungsgrundlage) bzw. 37 (Vorsteuer),
+ * als positiver Betrag. Saldiert wird je Posten im Zeitraum: Eine stornierte
+ * Ausbuchung hebt die eigene auf, die Wiederaufnahme einer früheren mindert
+ * nichts. Steuerschuld des Empfängers zählt dort nicht.
+ *
  * Ausgewiesen werden Bemessungsgrundlagen und Steuerbeträge, nicht der
  * amtliche Vordruck: Der Abgleich mit der Erklärung bleibt Sache der
  * Steuerberatung.
  */
 class VatFieldBreakdownService extends AbstractAccountingReportBuilder {
+    private const string BAD_DEBT_BASE_FIELD = '50';
+
+    private const string BAD_DEBT_INPUT_TAX_FIELD = '37';
+
     public function __construct(private readonly TaxationMethodResolver $taxation) {}
 
     /**
@@ -72,8 +83,9 @@ class VatFieldBreakdownService extends AbstractAccountingReportBuilder {
                 $rows[] = ['line' => $line, 'flow' => null];
             }
         }
+        $writeOffs = $this->writeOffItems($organization, $from, $to);
         if (! $received) {
-            return $this->breakdown($rows);
+            return $this->breakdown($rows, $writeOffs);
         }
 
         $codes = AccountingTaxCode::query()->where('organization_id', $organization->id)->get()->keyBy('id');
@@ -86,17 +98,41 @@ class VatFieldBreakdownService extends AbstractAccountingReportBuilder {
             }
         }
 
-        return $this->breakdown($rows);
+        return $this->breakdown($rows, $writeOffs);
+    }
+
+    /**
+     * Festgeschriebene Buchungen von Ausbuchungen und ihren Stornos im Zeitraum ⇒ Posten.
+     *
+     * @return array<int, int>
+     */
+    private function writeOffItems(Organization $organization, CarbonImmutable $from, CarbonImmutable $to): array {
+        return AccountingOpenItemSettlement::query()
+            ->where('organization_id', $organization->id)
+            ->whereHas('entry', fn ($query) => $query
+                ->whereIn('status', self::POSTED)
+                ->whereBetween('booked_on', DateRange::days($from, $to)))
+            ->where(fn ($query) => $query
+                ->where('kind', SettlementKind::WriteOff->value)
+                ->orWhere(fn ($reversal) => $reversal
+                    ->where('kind', SettlementKind::Reversal->value)
+                    ->whereHas('reversedSettlement', fn ($former) => $former->where('kind', SettlementKind::WriteOff->value))))
+            ->pluck('accounting_open_item_id', 'accounting_entry_id')
+            ->map(fn ($itemId): int => (int) $itemId)
+            ->all();
     }
 
     /**
      * @param  list<array{line: AccountingEntryLine, flow: array{entry: AccountingEntry, part: ?Money, whole: ?Money, reversal: bool}|null}>  $rows  `flow` null: die Zeile zählt ganz
+     * @param  array<int, int>  $writeOffs  Buchung einer Ausbuchung oder ihres Stornos ⇒ Posten
      * @return array{fields: list<array<string, mixed>>, unclear: list<string>}
      */
-    private function breakdown(array $rows): array {
+    private function breakdown(array $rows, array $writeOffs = []): array {
         /** @var array<string, array{field: string, base: numeric-string, tax: numeric-string, direction: string}> $fields */
         $fields = [];
         $unclear = [];
+        /** @var array<int, array{base: numeric-string, tax: numeric-string}> $badDebts Posten ⇒ Änderung im Zeitraum, negativ = Minderung */
+        $badDebts = [];
 
         // Je Buchung zählt ein Kennzeichen in genau einer Form: Steht es an einer
         // Nettozeile, ist eine Steuerzeile mit demselben Kennzeichen schon enthalten.
@@ -142,6 +178,14 @@ class VatFieldBreakdownService extends AbstractAccountingReportBuilder {
                 $tax = $this->flowShare($tax, $flow);
             }
 
+            $itemId = $writeOffs[(int) $line->accounting_entry_id] ?? null;
+            if ($itemId !== null && in_array($code->direction, [TaxCodeDirection::Output, TaxCodeDirection::Input], true)) {
+                $badDebts[$itemId] ??= ['base' => '0.00', 'tax' => '0.00'];
+                $badDebts[$itemId] = $code->direction === TaxCodeDirection::Output
+                    ? ['base' => NumberHelper::addPrecise($badDebts[$itemId]['base'], $base, 2), 'tax' => $badDebts[$itemId]['tax']]
+                    : ['base' => $badDebts[$itemId]['base'], 'tax' => NumberHelper::addPrecise($badDebts[$itemId]['tax'], $tax, 2)];
+            }
+
             if ($code->ustva_base_field === null && $code->ustva_tax_field === null && $code->ustva_input_tax_field === null) {
                 $unclear[$code->code] = (string) __('accounting.filing.fields.unclear', ['code' => $code->code . ' — ' . $code->name]);
 
@@ -167,6 +211,21 @@ class VatFieldBreakdownService extends AbstractAccountingReportBuilder {
                 ];
                 $fields[$field][$slot] = NumberHelper::addPrecise($fields[$field][$slot], $value, 2);
             }
+        }
+
+        $reduced = ['base' => '0.00', 'tax' => '0.00'];
+        foreach ($badDebts as $change) {
+            foreach (['base', 'tax'] as $slot) {
+                if (NumberHelper::isNegativePrecise($change[$slot])) {
+                    $reduced[$slot] = NumberHelper::subtractPrecise($reduced[$slot], $change[$slot], 2);
+                }
+            }
+        }
+        if (! NumberHelper::isZeroPrecise($reduced['base'])) {
+            $fields[self::BAD_DEBT_BASE_FIELD] = ['field' => self::BAD_DEBT_BASE_FIELD, 'base' => $reduced['base'], 'tax' => '0.00', 'direction' => 'output'];
+        }
+        if (! NumberHelper::isZeroPrecise($reduced['tax'])) {
+            $fields[self::BAD_DEBT_INPUT_TAX_FIELD] = ['field' => self::BAD_DEBT_INPUT_TAX_FIELD, 'base' => '0.00', 'tax' => $reduced['tax'], 'direction' => 'input'];
         }
 
         ksort($fields);

@@ -1,7 +1,7 @@
 ---
 title: "Closing and reports"
 topic: accounting.closing
-version: 7
+version: 8
 keywords:
     - month-end close
     - year-end closing
@@ -51,7 +51,8 @@ payable, both income and expense count. With cash-basis VAT, the return fields f
 taxable sales (such as 81 and 86) also follow the payments. Tax-exempt and
 non-taxable sales (such as 41, 43 and 48), input tax and the tax you owe as the
 recipient stay in the period of the document's entry, as the instructions for the
-VAT return require.
+VAT return require. A write-off as uncollectible reduces the field of its sale or of the input
+tax and also appears, as a positive amount, in field 50 or 37.
 
 **Unclear cases** lists what you need to check by hand: payments whose document
 is not posted or that settle a receivable from the opening balances, amounts on

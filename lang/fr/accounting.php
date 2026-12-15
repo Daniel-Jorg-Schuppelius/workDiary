@@ -355,6 +355,7 @@ return [
             'return_without_payment' => 'Aucun paiement comptabilisé ne correspond à ce rejet — comptabilisez d’abord le paiement d’origine.',
             'exceeds_open_item' => 'L’affectation dépasse le poste ouvert, qui ne porte plus que :open — vérifiez l’affectation ou annulez d’abord l’autre lettrage.',
             'document_not_posted' => 'Comptabilisez d’abord la facture fournisseur :number — le paiement solde son poste ouvert.',
+            'written_off' => 'Le poste :number est passé en perte. Contre-passez d’abord le passage en perte dans le journal à la date :date, jour du paiement — avec lui, la taxe renaît (§ 17, al. 2, n° 1, phrase 2 UStG).',
         ],
         'memo' => [
             'sales_invoice' => 'Facture :number · :customer',
@@ -740,9 +741,11 @@ return [
         'settle_hint' => 'Ouvert : :open. Les paiements viennent du rapprochement bancaire — ici seulement escompte, retenue ou passage en perte.',
         'awaiting_approval' => 'Brouillon en attente de validation',
         'four_eyes_hint' => 'Principe des quatre yeux actif : l’escompte et le passage en perte sont créés comme brouillons dans la boîte de saisie comptable. Le poste reste ouvert jusqu’à ce qu’une deuxième personne comptabilise la contre-écriture.',
-        'discount_tax_hint' => 'L’escompte est réparti entre net et part de taxe (:rates) : la taxe de la pièce est corrigée (§ 17 UStG).',
-        'discount_no_tax_hint' => 'Escompte sans correction de taxe : l’écriture de ce poste ne porte aucune taxe (petite entreprise, autoliquidation, exonéré ou solde d’ouverture).',
-        'discount_self_assessed_hint' => 'Escompte sur une facture en autoliquidation (:rates) : il réduit la base d’imposition ; la TVA collectée et la TVA déductible baissent du même montant (§ 17, al. 1, phrase 5 UStG).',
+        'tax_hint' => 'L’escompte et le passage en perte sont répartis entre net et part de taxe (:rates) : la taxe de la pièce est corrigée (§ 17 UStG).',
+        'no_tax_hint' => 'Escompte et passage en perte sans correction de taxe : l’écriture de ce poste ne porte aucune taxe (petite entreprise, autoliquidation, exonéré ou solde d’ouverture).',
+        'self_assessed_hint' => 'Escompte et passage en perte sur une facture en autoliquidation (:rates) : ils réduisent la base d’imposition ; la TVA collectée et la TVA déductible baissent du même montant (§ 17, al. 1, phrase 5 UStG).',
+        'write_off_receivable_hint' => 'Un passage en perte vaut irrécouvrabilité (§ 17, al. 2, n° 1 UStG) : en régime des débits, la base d’imposition réduite figure en outre à la case 50. Une remise ou une renonciation n’est pas un passage en perte, mais un avoir.',
+        'write_off_payable_hint' => 'Un passage en perte vaut irrécouvrabilité (§ 17, al. 2, n° 1 UStG) : la TVA déductible réduite figure en outre à la case 37. Une remise ou une renonciation n’est pas un passage en perte, mais un avoir du fournisseur.',
         'column' => [
             'counterparty' => 'Tiers',
             'due_date' => 'Échéance',
@@ -953,6 +956,7 @@ return [
             'overdue_filings' => ':count échéance déclarative est dépassée et non marquée comme déposée.|:count échéances déclaratives sont dépassées et non marquées comme déposées.',
             'unbooked_settlements' => ':count lettrages par escompte ou passage en perte n\'ont pas d\'écriture au journal — le poste est clos, le compte de créances ou de dettes le porte encore. Veuillez comptabiliser manuellement : :items',
             'discounts_without_tax_correction' => ':count lettrages par escompte ont été comptabilisés sans correction de taxe (§ 17 UStG) ; part de taxe calculée au total :tax. Rien n’est comptabilisé automatiquement — veuillez décider des écritures de correction avec votre conseil fiscal : :items',
+            'write_offs_without_tax_correction' => ':count passages en perte ont été comptabilisés sans correction de taxe (§ 17, al. 2, n° 1 UStG) ; part de taxe calculée au total :tax. Rien n’est comptabilisé automatiquement — veuillez décider des écritures de correction avec votre conseil fiscal : :items',
             'self_assessed_without_tax' => ':count factures entrantes comptabilisées indiquent une autoliquidation (§ 13b UStG, acquisition intracommunautaire), mais leur écriture ne porte ni TVA collectée ni TVA déductible. Rien n’est comptabilisé automatiquement — veuillez décider des écritures de correction avec votre conseiller fiscal : :items',
             'tax_share' => 'part de taxe',
             'kpi' => [

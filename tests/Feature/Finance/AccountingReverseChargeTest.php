@@ -579,7 +579,7 @@ class AccountingReverseChargeTest extends TestCase {
         $this->get(route('finance.accounting.accounts.index'))->assertOk()->assertSee('RC13B')->assertSee('1787 / 1577');
         $this->get(route('finance.incoming-invoices.show', $invoice->document))->assertOk()->assertSee(IncomingInvoiceTaxCase::ReverseCharge->label());
         $this->get(route('finance.accounting.open-items.settle-form', AccountingOpenItem::query()->where('accounting_entry_id', $entry->id)->sole()))
-            ->assertOk()->assertSee(__('accounting.open_items.discount_self_assessed_hint', ['rates' => '19 %']));
+            ->assertOk()->assertSee(__('accounting.open_items.self_assessed_hint', ['rates' => '19 %']));
         $this->get(route('reports.accounting.recapitulative'))->assertOk()->assertSee(__('accounting.recapitulative.column.kind'));
     }
 
