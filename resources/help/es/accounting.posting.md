@@ -1,7 +1,7 @@
 ---
 title: "Contabilizar y bandeja"
 topic: accounting.posting
-version: 14
+version: 15
 keywords:
     - asiento contable
     - contabilizar documentos
@@ -252,6 +252,8 @@ conciliación bancaria.
   baja en el diario con la fecha del pago como fecha contable (el impuesto
   vuelve a nacer en ese mes, § 17, apdo. 2, n.º 1, frase 2 UStG) y el pago
   compensará la partida; un resto incobrable se da de baja de nuevo.
+  Mientras una baja esté vigente, la factura lleva un bloqueo de reclamación;
+  la anulación lo levanta. Sigue siendo posible encargar el cobro a una agencia.
   Los descuentos y bajas contabilizados antes sin corrección de impuesto se indican en el informe **Calidad de los
   asientos** con su parte de impuesto calculada; no se contabiliza nada
   automáticamente. Si esa cuenta falta en
@@ -277,7 +279,7 @@ conciliación bancaria.
   una deuda en disputa queda bloqueada en la propuesta de pago (**Partida
   abierta en disputa**) hasta que se retire la marca.
   **Retirar la disputa** quita la marca y el bloqueo de reclamación que creó;
-  un bloqueo establecido manualmente se mantiene. El filtro sobre la lista
+  un bloqueo establecido manualmente se mantiene. Una compensación completa también pone fin a la marca. Si la partida se ha dado de baja total o parcialmente, el bloqueo de reclamación se mantiene en ambos casos como bloqueo de la baja. El filtro sobre la lista
   muestra **Abierta**, **Parcialmente compensada** o **En disputa**. Ambos
   pasos constan en el registro de cambios.
 

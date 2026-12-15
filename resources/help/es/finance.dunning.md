@@ -1,7 +1,7 @@
 ---
 title: "Reclamación de pagos"
 topic: finance.dunning
-version: 2
+version: 3
 keywords:
     - recordatorio de pago
     - carta de reclamación
@@ -62,3 +62,14 @@ los bloques de texto del tipo de documento **Aviso de pago**. Un bloque puede va
 un solo nivel. En el diálogo de reclamación de una factura se pueden cambiar los textos;
 la ejecución conjunta usa los bloques estándar del nivel correspondiente. Sin bloques de
 texto se mantiene el texto estándar anterior.
+
+## Bloqueo de reclamación
+
+Una factura con **bloqueo de reclamación** no se reclama ni individualmente ni
+en una ejecución de reclamaciones. El bloqueo surge de tres maneras: a mano con
+un motivo en la factura, mediante **Marcar como en disputa** en la partida
+abierta y por una **Baja** del crédito como incobrable. WorkDiary levanta los
+dos últimos por sí mismo en cuanto se retira la marca o se anula la baja; un
+bloqueo establecido a mano solo lo levanta usted. Un crédito dado de baja puede
+seguir cobrándose a través de una agencia de cobro, pero ya no mediante los
+niveles de reclamación.

@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace App\Services\Accounting;
 
 use App\Enums\Finance\{AccountType, AccountingEntryStatus, DirectBookingKind, OpenItemDirection, OpenItemStatus, SettlementKind};
+use App\Enums\Invoicing\DunningBlockKind;
 use App\Models\Accounting\{AccountingAccount, AccountingEntry, AccountingEntryLine, AccountingOpenItem, AccountingOpenItemSettlement, AccountingTaxCode};
 use App\Models\Invoicing\Invoice;
 use App\Models\Platform\{Organization, User};
@@ -233,11 +234,7 @@ class OpenItemService {
             $reason = StringHelper::truncate(trim($reason), 255, '…');
             $item->update(['status' => OpenItemStatus::Disputed, 'disputed_at' => now(), 'dispute_note' => $reason]);
             $item->audit('accounting.open_item_disputed', ['by' => $actor->id, 'reason' => $reason]);
-
-            $invoice = $this->receivableInvoice($item);
-            if ($invoice instanceof Invoice && ! $invoice->isDunningBlocked()) {
-                app(DunningService::class)->block($invoice, $this->dunningReason($reason), $actor);
-            }
+            $this->syncDunningBlock($item, $actor);
 
             return $item->refresh();
         });
@@ -245,8 +242,9 @@ class OpenItemService {
 
     /**
      * Kennzeichen „strittig“ zurücknehmen: Der Posten gilt wieder als offen
-     * bzw. teilweise ausgeglichen. Die Mahnsperre fällt nur, wenn sie aus dem
-     * Kennzeichen stammt — eine von Hand gesetzte bleibt.
+     * bzw. teilweise ausgeglichen. Die Mahnsperre aus dem Kennzeichen fällt,
+     * bei einer Ausbuchung am Posten bleibt sie als deren Sperre; eine von Hand
+     * gesetzte bleibt immer.
      *
      * @throws ValidationException
      */
@@ -268,14 +266,38 @@ class OpenItemService {
                 'dispute_note' => null,
             ]);
             $item->audit('accounting.open_item_dispute_withdrawn', ['by' => $actor->id, 'reason' => $reason]);
-
-            $invoice = $this->receivableInvoice($item);
-            if ($invoice instanceof Invoice && $invoice->isDunningBlocked() && $invoice->dunning_block_reason === $this->dunningReason($reason)) {
-                app(DunningService::class)->unblock($invoice, $actor);
-            }
+            $this->syncDunningBlock($item, $actor);
 
             return $item->refresh();
         });
+    }
+
+    /**
+     * Mahnsperre der Rechnung aus dem Zustand des Postens (MVP-1559, MVP-2031):
+     * strittig vor ausgebucht, sonst keine. Ausgebucht heißt uneinbringlich —
+     * beigetrieben wird dann über Inkasso, nicht über die Mahnstufen. Eine von
+     * Hand gesetzte Sperre bleibt, wie sie ist.
+     */
+    private function syncDunningBlock(AccountingOpenItem $item, ?User $actor): void {
+        $invoice = $this->receivableInvoice($item);
+        if (! $invoice instanceof Invoice || ($invoice->isDunningBlocked() && $invoice->dunning_block_kind?->fromOpenItem() !== true)) {
+            return;
+        }
+
+        [$kind, $reason] = match (true) {
+            $item->status === OpenItemStatus::Disputed => [DunningBlockKind::Dispute, __('accounting.dispute.dunning_reason', ['reason' => (string) $item->dispute_note])],
+            $this->writtenOff($item)->isPositive() => [DunningBlockKind::WriteOff, __('accounting.open_items.write_off_dunning_reason')],
+            default => [null, ''],
+        };
+
+        $dunning = app(DunningService::class);
+        if ($kind === null) {
+            if ($invoice->isDunningBlocked()) {
+                $dunning->unblock($invoice, $actor);
+            }
+        } elseif ($invoice->dunning_block_kind !== $kind) {
+            $dunning->block($invoice, StringHelper::truncate((string) $reason, 255, '…'), $actor, $kind);
+        }
     }
 
     /** Ausgangsrechnung hinter einer Forderung — nur sie kennt eine Mahnsperre. */
@@ -285,10 +307,6 @@ class OpenItemService {
         }
 
         return Invoice::query()->where('organization_id', $item->organization_id)->find($item->source_id);
-    }
-
-    private function dunningReason(string $reason): string {
-        return StringHelper::truncate((string) __('accounting.dispute.dunning_reason', ['reason' => $reason]), 255, '…');
     }
 
     /**
@@ -960,6 +978,7 @@ class OpenItemService {
                 $newOpen->equals($original) => OpenItemStatus::Open,
                 default => OpenItemStatus::PartiallySettled,
             };
+            $wasDisputed = $item->status === OpenItemStatus::Disputed;
 
             $item->update([
                 'open_amount' => $newOpen->getAmount(),
@@ -968,6 +987,13 @@ class OpenItemService {
             ] + ($documentAmount === null ? [] : [
                 'document_open_amount' => $this->documentOpenAfter($item, $documentAmount, $reopens, $newOpen)->getAmount(),
             ]) + ($status === OpenItemStatus::Settled ? ['disputed_at' => null, 'dispute_note' => null] : []));
+
+            if ($kind === SettlementKind::WriteOff
+                || ($wasDisputed && $status !== OpenItemStatus::Disputed)
+                || ($reversesSettlementId !== null && AccountingOpenItemSettlement::query()->whereKey($reversesSettlementId)->value('kind') === SettlementKind::WriteOff)) {
+                $actor = Auth::user();
+                $this->syncDunningBlock($item, $actor instanceof User ? $actor : null);
+            }
 
             return $settlement;
         });

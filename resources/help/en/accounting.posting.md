@@ -1,7 +1,7 @@
 ---
 title: "Posting and inbox"
 topic: accounting.posting
-version: 14
+version: 15
 keywords:
     - post entry
     - journal entry
@@ -245,6 +245,8 @@ reconciliation.
   posting date – the tax revives in that month (§ 17 (2) no. 1 sentence 2
   UStG) – and the payment then settles the item; an uncollectible remainder is
   written off again.
+  While a write-off is in force, the invoice carries a dunning block; the
+  reversal lifts it again. A collection agency can still be instructed.
   Discounts and write-offs posted earlier without tax adjustment are named in the **Posting quality** report with their calculated tax share;
   nothing is posted automatically. If this
   account is missing in the chart of accounts, the settlement is rejected with
@@ -267,7 +269,7 @@ reconciliation.
   and in the liquidity overview and forecast a disputed receivable does not count as expected inflow. The incoming
   invoice of a disputed payable is blocked in the payment proposal (**Open item
   disputed**) until the mark is withdrawn. **Withdraw dispute** removes the mark and the
-  dunning block it created; a manually set dunning block remains. The filter
+  dunning block it created; a manually set dunning block remains. A full settlement ends the mark as well. If the item is written off in whole or in part, the dunning block remains in both cases as the write-off's block. The filter
   above the list shows **Open**, **Partially settled** or **Disputed**. Both
   steps are recorded in the change log.
 

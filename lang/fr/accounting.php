@@ -746,6 +746,8 @@ return [
         'self_assessed_hint' => 'Escompte et passage en perte sur une facture en autoliquidation (:rates) : ils réduisent la base d’imposition ; la TVA collectée et la TVA déductible baissent du même montant (§ 17, al. 1, phrase 5 UStG).',
         'write_off_receivable_hint' => 'Un passage en perte vaut irrécouvrabilité (§ 17, al. 2, n° 1 UStG) : en régime des débits, la base d’imposition réduite figure en outre à la case 50. Une remise ou une renonciation n’est pas un passage en perte, mais un avoir.',
         'write_off_payable_hint' => 'Un passage en perte vaut irrécouvrabilité (§ 17, al. 2, n° 1 UStG) : la TVA déductible réduite figure en outre à la case 37. Une remise ou une renonciation n’est pas un passage en perte, mais un avoir du fournisseur.',
+        'write_off_dunning_hint' => 'Un passage en perte bloque les relances de la facture jusqu’à son annulation. Un mandat de recouvrement reste possible.',
+        'write_off_dunning_reason' => 'Créance passée en perte comme irrécouvrable.',
         'column' => [
             'counterparty' => 'Tiers',
             'due_date' => 'Échéance',

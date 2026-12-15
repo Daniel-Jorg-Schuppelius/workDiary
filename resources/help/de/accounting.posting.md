@@ -1,7 +1,7 @@
 ---
 title: "Buchen und Inbox"
 topic: accounting.posting
-version: 14
+version: 15
 keywords:
     - Buchung erfassen
     - Belege buchen
@@ -261,6 +261,8 @@ aus.
   mit dem Tag der Zahlung als Buchungsdatum – in diesem Monat lebt die Steuer
   wieder auf (§ 17 Abs. 2 Nr. 1 Satz 2 UStG) –, dann gleicht die Zahlung den
   Posten aus; ein uneinbringlicher Rest wird neu ausgebucht.
+  Solange eine Ausbuchung wirkt, trägt die Rechnung eine Mahnsperre; der Storno
+  hebt sie wieder auf. Ein Inkassoauftrag bleibt davon unberührt.
   Früher ohne Steuerberichtigung gebuchte Skonti und Ausbuchungen nennt der Bericht **Buchungsqualität**
   mit ihrem rechnerischen Steueranteil; nachgebucht wird nichts automatisch. Fehlt dieses Konto im Kontenplan, wird der Ausgleich mit einer
   Meldung abgewiesen und der Posten bleibt offen; der Dialog warnt schon
@@ -284,7 +286,7 @@ aus.
   Eingangsrechnung einer strittigen Verbindlichkeit steht im Zahlungsvorschlag
   gesperrt (**Offener Posten strittig**), bis das Kennzeichen zurückgenommen ist. **Strittig zurücknehmen**
   hebt das Kennzeichen und die daraus entstandene Mahnsperre wieder auf; eine
-  von Hand gesetzte Mahnsperre bleibt. Der Filter über der Liste zeigt
+  von Hand gesetzte Mahnsperre bleibt. Ein vollständiger Ausgleich beendet das Kennzeichen ebenso. Ist der Posten ganz oder teilweise ausgebucht, bleibt die Mahnsperre in beiden Fällen als Sperre der Ausbuchung stehen. Der Filter über der Liste zeigt
   **Offen**, **Teilweise ausgeglichen** oder **Strittig**. Beide Schritte
   stehen im Änderungsprotokoll.
 

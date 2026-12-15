@@ -40,6 +40,9 @@
             {{ $item->direction === \App\Enums\Finance\OpenItemDirection::Receivable ? __('accounting.open_items.write_off_receivable_hint') : __('accounting.open_items.write_off_payable_hint') }}
         </p>
     @endif
+    @if ($blocksDunning ?? false)
+        <p class="text-xs text-muted">{{ __('accounting.open_items.write_off_dunning_hint') }}</p>
+    @endif
 
     <x-accounting.four-eyes-note :text="__('accounting.open_items.four_eyes_hint')" />
 

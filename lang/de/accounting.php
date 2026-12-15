@@ -746,6 +746,8 @@ return [
         'self_assessed_hint' => 'Skonto und Ausbuchung auf eine Rechnung mit Steuerschuld des Empfängers (:rates): Sie mindern die Bemessungsgrundlage, Umsatzsteuer und Vorsteuer sinken um denselben Betrag (§ 17 Abs. 1 Satz 5 UStG).',
         'write_off_receivable_hint' => 'Eine Ausbuchung gilt als uneinbringlich (§ 17 Abs. 2 Nr. 1 UStG): Bei Soll-Versteuerung steht die geminderte Bemessungsgrundlage zusätzlich in Kennziffer 50. Ein Nachlass oder Verzicht ist keine Ausbuchung, sondern eine Gutschrift.',
         'write_off_payable_hint' => 'Eine Ausbuchung gilt als uneinbringlich (§ 17 Abs. 2 Nr. 1 UStG): Die geminderte Vorsteuer steht zusätzlich in Kennziffer 37. Ein Nachlass oder Verzicht ist keine Ausbuchung, sondern eine Gutschrift des Lieferanten.',
+        'write_off_dunning_hint' => 'Eine Ausbuchung sperrt die Rechnung für Mahnungen, bis sie storniert ist. Ein Inkassoauftrag bleibt möglich.',
+        'write_off_dunning_reason' => 'Forderung als uneinbringlich ausgebucht.',
         'column' => [
             'counterparty' => 'Gegenpartei',
             'due_date' => 'Fällig',

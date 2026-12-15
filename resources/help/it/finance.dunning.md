@@ -1,7 +1,7 @@
 ---
 title: "Solleciti"
 topic: finance.dunning
-version: 2
+version: 3
 keywords:
     - sollecito di pagamento
     - lettera di sollecito
@@ -63,3 +63,14 @@ blocchi di testo del tipo di documento **Sollecito**. Un blocco può valere per 
 livello. Nella finestra di sollecito di una fattura i testi si possono modificare;
 l'esecuzione massiva usa i blocchi standard del livello corrispondente. Senza blocchi di
 testo resta il testo standard precedente.
+
+## Blocco sollecito
+
+Una fattura con **blocco sollecito** non viene sollecitata né singolarmente né
+in un ciclo di solleciti. Il blocco nasce in tre modi: a mano con un motivo
+sulla fattura, tramite **Contrassegna come contestata** sulla partita aperta e
+con uno **Stralcio** del credito come inesigibile. WorkDiary rimuove da sé gli
+ultimi due non appena il contrassegno viene ritirato o lo stralcio stornato; un
+blocco impostato a mano lo rimuove solo Lei. Un credito stralciato può ancora
+essere recuperato tramite un'agenzia di recupero crediti, ma non più tramite i
+livelli di sollecito.

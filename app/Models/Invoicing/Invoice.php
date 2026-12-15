@@ -11,7 +11,7 @@
 namespace App\Models\Invoicing;
 
 use App\Casts\{MoneyCast, PercentageCast};
-use App\Enums\Invoicing\{InvoiceDeliveryFormat, InvoiceStatus, TextBlockDocument};
+use App\Enums\Invoicing\{DunningBlockKind, InvoiceDeliveryFormat, InvoiceStatus, TextBlockDocument};
 use App\Enums\Numbering\NumberScope;
 use App\Models\Classification\Tag;
 use App\Models\Concerns\{Auditable, BelongsToOrganization, DisclosesLabourCosts, HasDocumentTexts, HasSqid};
@@ -65,6 +65,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $dunned_at
  * @property Carbon|null $dunning_blocked_at
  * @property string|null $dunning_block_reason
+ * @property DunningBlockKind|null $dunning_block_kind
  * @property CurrencyCode $currency
  * @property Money|null $subtotal
  * @property \CommonToolkit\ValueObjects\Percentage|null $tax_rate
@@ -178,6 +179,7 @@ class Invoice extends Model implements DocumentTextHolder, HasDocumentLines, Sup
         'dunned_at', // Mahnstatus ist Lifecycle, kein Beleginhalt
         'dunning_blocked_at', // Mahnsperre ist Lifecycle (MVP-691)
         'dunning_block_reason', // Grund der Mahnsperre (MVP-874)
+        'dunning_block_kind', // Herkunft der Mahnsperre (MVP-2031)
         'objection_at',
         'objection_note', // Widerspruch (§ 14 Abs. 2 UStG) ist Lifecycle
         // Vertriebszuordnung (Feature 146) ist kein Beleginhalt: sie steht in
@@ -235,6 +237,7 @@ class Invoice extends Model implements DocumentTextHolder, HasDocumentLines, Sup
         'dunned_at',
         'dunning_blocked_at',
         'dunning_block_reason',
+        'dunning_block_kind',
         'objection_at',
         'objection_note',
         'quote_id',
@@ -256,6 +259,7 @@ class Invoice extends Model implements DocumentTextHolder, HasDocumentLines, Sup
         'approved_at' => 'datetime',
         'dunned_at' => 'datetime',
         'dunning_blocked_at' => 'datetime',
+        'dunning_block_kind' => DunningBlockKind::class,
         'objection_at' => 'datetime',
         'issued_on' => 'date',
         'due_on' => 'date',

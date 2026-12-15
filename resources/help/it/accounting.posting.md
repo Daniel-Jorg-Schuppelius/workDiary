@@ -1,7 +1,7 @@
 ---
 title: "Registrare e posta contabile"
 topic: accounting.posting
-version: 14
+version: 15
 keywords:
     - registrazione contabile
     - registrare documenti
@@ -258,6 +258,8 @@ bancaria.
   registrazione – in quel mese l'imposta rinasce (§ 17, comma 2, n. 1, frase 2
   UStG) – e il pagamento salda poi la partita; un resto inesigibile viene
   stralciato di nuovo.
+  Finché uno stralcio è in vigore, la fattura porta un blocco dei solleciti;
+  lo storno lo rimuove. Resta possibile affidare il recupero a un'agenzia.
   Gli sconti e gli stralci registrati in passato senza rettifica d'imposta sono indicati nel report
   **Qualità delle registrazioni** con la quota d'imposta calcolata; nulla
   viene registrato automaticamente. Se questo
@@ -283,7 +285,7 @@ bancaria.
   previsione di liquidità, un credito contestato non conta come incasso atteso. La fattura ricevuta di
   un debito contestato resta bloccata nella proposta di pagamento (**Partita
   aperta contestata**) finché il contrassegno non viene ritirato. **Ritira la contestazione** rimuove il contrassegno e il blocco dei
-  solleciti che ha creato; un blocco impostato a mano resta. Il filtro sopra
+  solleciti che ha creato; un blocco impostato a mano resta. Anche un pareggio completo pone fine al contrassegno. Se la partita è stralciata in tutto o in parte, il blocco dei solleciti resta in entrambi i casi come blocco dello stralcio. Il filtro sopra
   l'elenco mostra **Aperta**, **Parzialmente compensata** o **Contestata**.
   Entrambi i passaggi risultano nel registro delle modifiche.
 

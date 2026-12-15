@@ -484,5 +484,7 @@ class AccountingOpenItemTest extends TestCase {
         $item->refresh();
         $this->assertSame(OpenItemStatus::Settled, $item->status);
         $this->assertNull($item->disputed_at);
+        // Mit dem Kennzeichen fällt seine Mahnsperre (MVP-2031).
+        $this->assertFalse($invoice->refresh()->isDunningBlocked());
     }
 }

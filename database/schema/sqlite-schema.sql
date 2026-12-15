@@ -20879,6 +20879,7 @@ CREATE TABLE IF NOT EXISTS "invoices"(
   "closing_text" text,
   "terms" text,
   "text_snapshot" text,
+  "dunning_block_kind" varchar,
   foreign key("bill_of_quantity_id") references "bill_of_quantities"("id") on delete set null on update no action,
   foreign key("quote_id") references "quotes"("id") on delete set null on update no action,
   foreign key("foreign_customer_id") references "foreign_customers"("id") on delete set null on update no action,
@@ -27651,3 +27652,4 @@ INSERT INTO migrations VALUES(1166,'2027_05_13_100200_add_document_amount_to_dat
 INSERT INTO migrations VALUES(1167,'2027_05_13_100300_add_exchange_difference_template_accounts',18);
 INSERT INTO migrations VALUES(1168,'2027_05_14_100000_add_euer_category_to_advance_accounts',19);
 INSERT INTO migrations VALUES(1169,'2027_05_14_100100_add_write_off_rate_template_accounts',20);
+INSERT INTO migrations VALUES(1170,'2027_05_14_100200_add_dunning_block_kind_to_invoices',21);

@@ -17,7 +17,9 @@ use App\Enums\User\Permission;
 use App\Http\Controllers\Concerns\ResolvesCurrentOrganization;
 use App\Http\Controllers\Controller;
 use App\Models\Accounting\AccountingOpenItem;
+use App\Models\Invoicing\Invoice;
 use App\Services\Accounting\{DiscountTaxSplit, OpenItemExchangeHints, OpenItemService};
+use App\Support\MorphMap;
 use CommonToolkit\ValueObjects\Decimal;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\{RedirectResponse, Request};
@@ -78,6 +80,8 @@ class OpenItemController extends Controller {
             // Steuersätze, nach denen Skonto und Ausbuchung berichtigt werden (§ 17 UStG); leer = ohne Steuerbezug.
             'taxRates' => app(DiscountTaxSplit::class)->rates($item),
             'selfAssessed' => app(DiscountTaxSplit::class)->selfAssessed($item),
+            // Eine Ausbuchung sperrt die Rechnung hinter der Forderung für Mahnungen (MVP-2031).
+            'blocksDunning' => $item->direction === OpenItemDirection::Receivable && MorphMap::is($item->source_type, Invoice::class),
         ]);
     }
 

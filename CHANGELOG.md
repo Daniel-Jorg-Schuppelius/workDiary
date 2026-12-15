@@ -8,6 +8,30 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/)
 
 ## [Unreleased]
 
+## [1.13.1] - 2026-12-15
+
+### Behoben
+
+- Eine ausgebuchte Rechnung wurde weiter gemahnt, weil ihr Status den
+  Zahlungen folgt und nicht dem offenen Posten. Eine Ausbuchung als
+  uneinbringlich setzt jetzt eine Mahnsperre an der Rechnung; der Storno der
+  letzten wirksamen Ausbuchung hebt sie wieder auf. Ein Inkassoauftrag bleibt
+  möglich (MVP-2031).
+- Die Mahnsperre aus „strittig“ erkannte ihre Herkunft am übersetzten
+  Grundtext. Nahm jemand in einer anderen Sprache das Kennzeichen zurück, blieb
+  die Sperre stehen. Die Rechnung hält die Herkunft jetzt fest (von Hand,
+  strittig, Ausbuchung). Ein vollständiger Ausgleich beendet „strittig“ samt
+  Sperre; ist der Posten ausgebucht, bleibt sie als Sperre der Ausbuchung
+  (MVP-2031).
+
+### Hinweise zum Update
+
+- Eine Migration ergänzt die Spalte `invoices.dunning_block_kind`. Bestehende
+  Sperren gelten als von Hand gesetzt, außer sie stammen aus einem noch
+  strittigen Posten. Rechnungen mit wirksamer Ausbuchung ohne Sperre bekommen
+  sie mit dem Update, ohne Eintrag im Änderungsprotokoll der Rechnung. Neue
+  Umgebungsvariablen gibt es nicht.
+
 ## [1.13.0] - 2026-12-15
 
 ### Behoben

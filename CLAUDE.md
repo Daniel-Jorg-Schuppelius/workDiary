@@ -322,6 +322,9 @@ Stand: [geldfluss-euer-ist-versteuerung.md](../WorkDiary-Architecture/konzepte/g
   und Ausbuchung teilen Netto und Steuer nur über `DiscountTaxSplit::counterLines()`;
   Kz 50/37 saldiert `VatFieldBreakdownService` je Posten aus Ausbuchung und Storno.
   Geld auf einen ausgebuchten Posten sperrt der `PaymentAdapter` bis zum Storno.
+  Mahnsperren aus dem Posten (strittig, Ausbuchung) setzt und hebt nur
+  `OpenItemService` über `dunning_block_kind` (MVP-2031); eine von Hand gesetzte
+  (`DunningBlockKind::Manual`) bleibt.
 - **Nichts raten:** Eine Zahlung ohne bekannten Beleg (`paymentsWithoutItem()`)
   und Geld auf einem Klärungskonto zählen nicht, sondern stehen unter
   „Ungeklärte Fälle“.

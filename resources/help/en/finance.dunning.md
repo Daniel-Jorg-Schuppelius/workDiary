@@ -1,7 +1,7 @@
 ---
 title: "Dunning"
 topic: finance.dunning
-version: 2
+version: 3
 keywords:
     - payment reminder
     - dunning run
@@ -62,3 +62,13 @@ blocks of the document type **Dunning**. A block can apply to a single dunning l
 In the dunning dialog of an invoice the texts can be edited; the dunning run uses
 the default blocks of the respective level. Without text blocks, the previous standard
 text remains.
+
+## Dunning block
+
+An invoice with a **dunning block** receives no reminder, neither individually
+nor in a dunning run. The block arises in three ways: set by hand with a reason
+on the invoice, through **Mark as disputed** on the open item, and through a
+**Write-off** of the receivable as uncollectible. WorkDiary lifts the last two
+itself once the mark is withdrawn or the write-off is reversed; only you lift a
+block set by hand. A written-off receivable can still be pursued through a
+collection agency, just not through the dunning levels.

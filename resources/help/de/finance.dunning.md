@@ -1,7 +1,7 @@
 ---
 title: "Mahnwesen"
 topic: finance.dunning
-version: 2
+version: 3
 keywords:
     - Mahnung schreiben
     - Zahlungserinnerung
@@ -63,3 +63,14 @@ Textbausteinen der Belegart **Mahnung**. Ein Baustein kann für eine einzelne Ma
 gelten. Im Mahndialog einer Rechnung stehen die Texte zum Ändern bereit; der Mahnlauf
 nimmt die Standardbausteine der jeweiligen Stufe. Ohne Bausteine bleibt der bisherige
 Standardtext.
+
+## Mahnsperre
+
+Eine Rechnung mit **Mahnsperre** wird weder einzeln noch im Mahnlauf gemahnt.
+Die Sperre entsteht auf drei Wegen: von Hand mit Grund an der Rechnung, über
+**Als strittig kennzeichnen** am offenen Posten und durch eine **Ausbuchung**
+der Forderung als uneinbringlich. Die beiden letzten hebt WorkDiary selbst
+wieder auf, sobald das Kennzeichen zurückgenommen bzw. die Ausbuchung storniert
+ist; eine von Hand gesetzte Sperre heben nur Sie auf. Eine ausgebuchte
+Forderung können Sie weiter über ein Inkassobüro beitreiben, nur nicht über die
+Mahnstufen.

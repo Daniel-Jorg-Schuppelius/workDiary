@@ -1,7 +1,7 @@
 ---
 title: "Relances"
 topic: finance.dunning
-version: 2
+version: 3
 keywords:
     - lettre de relance
     - rappel de paiement
@@ -63,3 +63,14 @@ proviennent des blocs de texte du type de document **Relance**. Un bloc peut val
 pour un seul niveau de relance. Dans la boîte de dialogue de relance d'une facture, les
 textes peuvent être modifiés ; la relance groupée utilise les blocs standard du niveau
 concerné. Sans blocs de texte, le texte standard habituel est conservé.
+
+## Blocage de relance
+
+Une facture avec **blocage de relance** n'est relancée ni individuellement ni
+dans une campagne de relance. Le blocage naît de trois façons : posé à la main
+avec un motif sur la facture, via **Marquer comme litigieux** sur le poste
+ouvert, et par un **Passage en perte** de la créance comme irrécouvrable.
+WorkDiary lève lui-même les deux derniers dès que la mention est levée ou que le
+passage en perte est contre-passé ; un blocage posé à la main n'est levé que par vous.
+Une créance passée en perte peut toujours être recouvrée par une agence de
+recouvrement, mais plus par les niveaux de relance.

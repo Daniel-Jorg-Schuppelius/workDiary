@@ -746,6 +746,8 @@ return [
         'self_assessed_hint' => 'Sconto e stralcio su una fattura con inversione contabile (:rates): riducono la base imponibile; IVA a debito e IVA a credito diminuiscono dello stesso importo (§ 17, comma 1, frase 5 UStG).',
         'write_off_receivable_hint' => 'Uno stralcio vale come inesigibilità (§ 17, comma 2, n. 1 UStG): con l’imposizione per competenza la base imponibile ridotta figura inoltre nel rigo 50. Una riduzione di prezzo o una rinuncia non è uno stralcio, ma una nota di credito.',
         'write_off_payable_hint' => 'Uno stralcio vale come inesigibilità (§ 17, comma 2, n. 1 UStG): l’IVA a credito ridotta figura inoltre nel rigo 37. Una riduzione di prezzo o una rinuncia non è uno stralcio, ma una nota di credito del fornitore.',
+        'write_off_dunning_hint' => 'Uno stralcio blocca i solleciti della fattura finché non viene stornato. Resta possibile affidare il recupero a un’agenzia.',
+        'write_off_dunning_reason' => 'Credito stralciato come inesigibile.',
         'column' => [
             'counterparty' => 'Controparte',
             'due_date' => 'Scadenza',

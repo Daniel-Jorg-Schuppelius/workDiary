@@ -13,7 +13,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Finance;
 
 use App\Enums\Finance\{AccountType, AllocationKind, OpenItemStatus, PostingSourceKind, ProfitDetermination, SettlementKind, TaxationMethod};
-use App\Enums\Invoicing\{IncomingEInvoiceStatus, InvoiceStatus};
+use App\Enums\Invoicing\{DunningBlockKind, IncomingEInvoiceStatus, InvoiceStatus};
 use App\Models\Accounting\{AccountingAccount, AccountingEntry, AccountingOpenItem, AccountingTaxCode};
 use App\Models\Customer\Customer;
 use App\Models\Document\Document;
@@ -24,10 +24,13 @@ use App\Services\Accounting\{AccountingProfileService, ChartOfAccountsService, C
 use App\Services\Accounting\Filing\VatFieldBreakdownService;
 use App\Services\Accounting\Posting\{PostingInboxService, PostingSourceRegistry};
 use App\Services\Accounting\Reports\DataQualityBuilder;
-use App\Support\MorphMap;
+use App\Services\Invoicing\{DunningException, DunningService};
+use App\Settings\SettingScope;
+use App\Support\{MorphMap, Setting};
 use Carbon\CarbonImmutable;
 use CommonToolkit\Enums\CurrencyCode;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
@@ -285,10 +288,12 @@ class AccountingBadDebtTest extends TestCase {
     public function test_the_dialog_names_the_additional_field(): void {
         [, $item] = $this->receivable();
         $this->get(route('finance.accounting.open-items.settle-form', $item))->assertOk()
-            ->assertSee(__('accounting.open_items.write_off_receivable_hint'));
+            ->assertSee(__('accounting.open_items.write_off_receivable_hint'))
+            ->assertSee(__('accounting.open_items.write_off_dunning_hint'));
 
         $this->get(route('finance.accounting.open-items.settle-form', $this->payable()))->assertOk()
-            ->assertSee(__('accounting.open_items.write_off_payable_hint'));
+            ->assertSee(__('accounting.open_items.write_off_payable_hint'))
+            ->assertDontSee(__('accounting.open_items.write_off_dunning_hint'));
     }
 
     /** Bestand: Ausbuchung voll aufs Verlustkonto, ohne Steuerberichtigung. Gemeldet, nicht umgebucht. */
@@ -311,6 +316,129 @@ class AccountingBadDebtTest extends TestCase {
         $this->assertStringContainsString('19,00', implode(' ', $quality['findings']));
         $this->assertSame($entries, AccountingEntry::query()->count());
         $this->assertArrayNotHasKey('50', $this->fields('2026-02-01', '2026-02-28'));
+    }
+
+    /** @return list<AccountingEntry> Gegenbuchungen der Ausbuchungen am Posten */
+    private function writeOffEntries(AccountingOpenItem $item): array {
+        return $item->refresh()->settlements->where('kind', SettlementKind::WriteOff)->map(fn ($settlement) => $settlement->entry)->values()->all();
+    }
+
+    /** MVP-2031: Ausgebucht heißt uneinbringlich — die Rechnung wird nicht mehr gemahnt, bis die Ausbuchung storniert ist. */
+    public function test_a_write_off_blocks_dunning_until_it_is_reversed(): void {
+        [$invoice, $item] = $this->receivable();
+        $dunning = app(DunningService::class);
+        // Fällig am 24.02., Karenz sieben Tage.
+        $due = CarbonImmutable::create(2026, 3, 10);
+        $this->assertTrue($dunning->isReadyForNextStep($invoice, $due));
+
+        app(OpenItemService::class)->settle($item, SettlementKind::WriteOff, '1190.00');
+
+        $invoice->refresh();
+        $this->assertSame([DunningBlockKind::WriteOff, __('accounting.open_items.write_off_dunning_reason')], [$invoice->dunning_block_kind, $invoice->dunning_block_reason]);
+        $this->assertFalse($dunning->isReadyForNextStep($invoice, $due));
+        try {
+            $dunning->dunInvoice($invoice);
+            $this->fail('Eine ausgebuchte Rechnung darf nicht gemahnt werden.');
+        } catch (DunningException $exception) {
+            $this->assertSame(DunningException::REASON_BLOCKED, $exception->reason);
+        }
+        $this->assertDatabaseHas('audit_logs', ['event' => 'invoice.dunningBlocked', 'auditable_id' => $invoice->id, 'user_id' => $this->admin->id]);
+
+        app(JournalService::class)->reverse($this->writeOffEntries($item)[0], 'Versehen', $this->admin);
+
+        $invoice->refresh();
+        $this->assertSame([null, null, null], [$invoice->dunning_blocked_at, $invoice->dunning_block_reason, $invoice->dunning_block_kind]);
+        $this->assertTrue($dunning->isReadyForNextStep($invoice, $due));
+    }
+
+    public function test_the_block_stays_while_any_write_off_is_in_force(): void {
+        [$invoice, $item] = $this->receivable();
+        app(OpenItemService::class)->settle($item, SettlementKind::WriteOff, '100.00');
+        app(OpenItemService::class)->settle($item->refresh(), SettlementKind::WriteOff, '200.00');
+        [$first, $second] = $this->writeOffEntries($item);
+
+        app(JournalService::class)->reverse($first, 'Teil zurück', $this->admin);
+        $this->assertSame(DunningBlockKind::WriteOff, $invoice->refresh()->dunning_block_kind);
+
+        app(JournalService::class)->reverse($second, 'Rest zurück', $this->admin);
+        $this->assertFalse($invoice->refresh()->isDunningBlocked());
+    }
+
+    public function test_a_manual_block_is_left_alone(): void {
+        [$invoice, $item] = $this->receivable();
+        app(DunningService::class)->block($invoice, 'Ratenzahlung vereinbart', $this->admin);
+
+        app(OpenItemService::class)->settle($item, SettlementKind::WriteOff, '1190.00');
+        $this->assertSame([DunningBlockKind::Manual, 'Ratenzahlung vereinbart'], [$invoice->refresh()->dunning_block_kind, $invoice->dunning_block_reason]);
+
+        app(JournalService::class)->reverse($this->writeOffEntries($item)[0], 'Versehen', $this->admin);
+        $this->assertSame([DunningBlockKind::Manual, 'Ratenzahlung vereinbart'], [$invoice->refresh()->dunning_block_kind, $invoice->dunning_block_reason]);
+    }
+
+    /** Strittig geht vor; endet es, übernimmt die Ausbuchung die Sperre. */
+    public function test_a_dispute_hands_its_block_over_to_a_write_off(): void {
+        $service = app(OpenItemService::class);
+        [$invoice, $item] = $this->receivable();
+        $service->markDisputed($item, 'Leistung bestritten', $this->admin);
+        $since = $invoice->refresh()->dunning_blocked_at;
+
+        $service->settle($item->refresh(), SettlementKind::WriteOff, '595.00');
+        $this->assertSame(DunningBlockKind::Dispute, $invoice->refresh()->dunning_block_kind);
+
+        $service->withdrawDispute($item->refresh(), $this->admin);
+        $invoice->refresh();
+        $this->assertSame([DunningBlockKind::WriteOff, __('accounting.open_items.write_off_dunning_reason')], [$invoice->dunning_block_kind, $invoice->dunning_block_reason]);
+        $this->assertEquals($since, $invoice->dunning_blocked_at);
+
+        // Ein strittiger Posten, ganz ausgebucht, verliert das Kennzeichen — die Sperre bleibt als Ausbuchung.
+        [$other, $otherItem] = $this->receivable();
+        $service->markDisputed($otherItem, 'Betrag bestritten', $this->admin);
+        $service->settle($otherItem->refresh(), SettlementKind::WriteOff, '1190.00');
+        $this->assertSame([OpenItemStatus::Settled, DunningBlockKind::WriteOff], [$otherItem->refresh()->status, $other->refresh()->dunning_block_kind]);
+    }
+
+    /** Vier Augen: Die Sperre entsteht mit der Festbuchung, nicht mit dem Entwurf. */
+    public function test_a_write_off_draft_blocks_dunning_once_it_is_posted(): void {
+        [$invoice, $item] = $this->receivable();
+        Setting::set(PostingInboxService::FOUR_EYES_KEY, true, SettingScope::Organization, $this->org);
+        $second = User::factory()->admin()->create(['organization_id' => $this->org->id]);
+
+        $this->assertNull(app(OpenItemService::class)->settle($item, SettlementKind::WriteOff, '1190.00'));
+        $this->assertFalse($invoice->refresh()->isDunningBlocked());
+
+        $this->actingAs($second);
+        app(JournalService::class)->post(app(OpenItemService::class)->pendingDrafts([$item])[$item->id], $second);
+        $this->assertSame(DunningBlockKind::WriteOff, $invoice->refresh()->dunning_block_kind);
+        $this->assertDatabaseHas('audit_logs', ['event' => 'invoice.dunningBlocked', 'auditable_id' => $invoice->id, 'user_id' => $second->id]);
+    }
+
+    /** Bestand: Herkunft vorhandener Sperren, Sperre für schon ausgebuchte Forderungen. */
+    public function test_the_migration_sorts_blocks_and_blocks_written_off_invoices(): void {
+        $service = app(OpenItemService::class);
+        [$manual] = $this->receivable();
+        app(DunningService::class)->block($manual, 'Ratenzahlung vereinbart', $this->admin);
+        [$disputed, $disputedItem] = $this->receivable();
+        $service->markDisputed($disputedItem, 'Mangel gerügt', $this->admin);
+        [$writtenOff, $writtenOffItem] = $this->receivable();
+        $service->settle($writtenOffItem, SettlementKind::WriteOff, '1190.00');
+        [$reversed, $reversedItem] = $this->receivable();
+        $service->settle($reversedItem, SettlementKind::WriteOff, '1190.00');
+        app(JournalService::class)->reverse($this->writeOffEntries($reversedItem)[0], 'Versehen', $this->admin);
+
+        // Stand vor dem Update: keine Herkunft, „strittig“ in anderer Sprache gesperrt, Ausbuchung ohne Sperre.
+        DB::table('invoices')->where('id', $manual->id)->update(['dunning_block_kind' => null]);
+        DB::table('invoices')->where('id', $disputed->id)->update(['dunning_block_kind' => null, 'dunning_block_reason' => __('accounting.dispute.dunning_reason', ['reason' => 'Mangel gerügt'], 'en')]);
+        DB::table('invoices')->where('id', $writtenOff->id)->update(['dunning_blocked_at' => null, 'dunning_block_reason' => null, 'dunning_block_kind' => null]);
+
+        $migration = require database_path('migrations/2027_05_14_100200_add_dunning_block_kind_to_invoices.php');
+        $migration->up();
+
+        $this->assertSame(DunningBlockKind::Manual, $manual->refresh()->dunning_block_kind);
+        $this->assertSame(DunningBlockKind::Dispute, $disputed->refresh()->dunning_block_kind);
+        $writtenOff->refresh();
+        $this->assertSame([DunningBlockKind::WriteOff, __('accounting.open_items.write_off_dunning_reason', [], 'de')], [$writtenOff->dunning_block_kind, $writtenOff->dunning_block_reason]);
+        $this->assertNotNull($writtenOff->dunning_blocked_at);
+        $this->assertFalse($reversed->refresh()->isDunningBlocked());
     }
 
     /** Nachzug für bestehende Kontenpläne: Konten je Satz mit Automatik, vorhandene Nummern bleiben. */

@@ -746,6 +746,8 @@ return [
         'self_assessed_hint' => 'Cash discount and write-off on an invoice with reverse charge (:rates): they reduce the tax base; output and input tax fall by the same amount (§ 17 (1) sentence 5 UStG).',
         'write_off_receivable_hint' => 'A write-off counts as uncollectible (§ 17 (2) no. 1 UStG): under accrual taxation the reduced tax base is also reported in field 50. A price reduction or waiver is not a write-off but a credit note.',
         'write_off_payable_hint' => 'A write-off counts as uncollectible (§ 17 (2) no. 1 UStG): the reduced input tax is also reported in field 37. A price reduction or waiver is not a write-off but a credit note from the supplier.',
+        'write_off_dunning_hint' => 'A write-off blocks the invoice from dunning until it is reversed. A collection agency can still be instructed.',
+        'write_off_dunning_reason' => 'Receivable written off as uncollectible.',
         'column' => [
             'counterparty' => 'Counterparty',
             'due_date' => 'Due',

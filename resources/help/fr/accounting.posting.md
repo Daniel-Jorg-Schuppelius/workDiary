@@ -1,7 +1,7 @@
 ---
 title: "Comptabiliser et boîte de saisie"
 topic: accounting.posting
-version: 14
+version: 15
 keywords:
     - passer une écriture
     - écriture comptable
@@ -262,6 +262,8 @@ lorsqu'une écriture est comptabilisée sur un compte portant la caractéristiqu
   taxe renaît ce mois-là (§ 17, al. 2, n° 1, phrase 2 UStG) –, puis le
   paiement solde le poste ; un reste irrécouvrable est de nouveau passé en
   perte.
+  Tant qu'un passage en perte s'applique, la facture porte un blocage de
+  relance ; la contre-passation le lève. Un mandat de recouvrement reste possible.
   Les escomptes et passages en perte comptabilisés auparavant sans correction de taxe sont cités dans le rapport **Qualité des
   écritures** avec leur part de taxe calculée ; rien n'est comptabilisé
   automatiquement. Si ce compte manque dans le plan
@@ -286,7 +288,7 @@ lorsqu'une écriture est comptabilisée sur un compte portant la caractéristiqu
   prévision de trésorerie, une créance litigieuse ne compte pas comme encaissement attendu. La facture
   fournisseur d'une dette litigieuse est bloquée dans la proposition de
   paiement (**Poste ouvert litigieux**) jusqu'à la levée de la mention. **Lever le litige** supprime la mention et le blocage
-  de relance qu'elle a créé ; un blocage posé manuellement demeure. Le filtre
+  de relance qu'elle a créé ; un blocage posé manuellement demeure. Un solde complet met également fin à la mention. Si le poste est passé en perte en tout ou en partie, le blocage de relance demeure dans les deux cas comme blocage du passage en perte. Le filtre
   au-dessus de la liste affiche **Ouvert**, **Partiellement soldé** ou
   **Litigieux**. Les deux étapes figurent dans le journal des modifications.
 

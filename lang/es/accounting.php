@@ -746,6 +746,8 @@ return [
         'self_assessed_hint' => 'Descuento y baja sobre una factura con inversión del sujeto pasivo (:rates): reducen la base imponible; el IVA repercutido y el soportado bajan en el mismo importe (§ 17, apdo. 1, frase 5 UStG).',
         'write_off_receivable_hint' => 'Una baja se considera incobrable (§ 17, apdo. 2, n.º 1 UStG): con tributación por devengo, la base imponible reducida figura además en la casilla 50. Una rebaja o una renuncia no es una baja, sino una nota de abono.',
         'write_off_payable_hint' => 'Una baja se considera incobrable (§ 17, apdo. 2, n.º 1 UStG): el IVA soportado reducido figura además en la casilla 37. Una rebaja o una renuncia no es una baja, sino una nota de abono del proveedor.',
+        'write_off_dunning_hint' => 'Una baja bloquea las reclamaciones de la factura hasta que se anule. Sigue siendo posible encargar el cobro a una agencia.',
+        'write_off_dunning_reason' => 'Crédito dado de baja por incobrable.',
         'column' => [
             'counterparty' => 'Contraparte',
             'due_date' => 'Vencimiento',

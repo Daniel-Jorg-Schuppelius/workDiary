@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace App\Services\Invoicing;
 
 use App\Enums\Document\DocumentDispatchStatus;
+use App\Enums\Invoicing\DunningBlockKind;
 use App\Mail\DunningMail;
 use App\Models\Document\DocumentDispatch;
 use App\Models\Finance\CashEntry;
@@ -92,18 +93,21 @@ final class DunningService {
         return $this->interestMode() === 'base_rate' && $this->baseRates->rateOn(Tz::today()) === null;
     }
 
-    /** Mahnsperre mit Pflichtgrund (MVP-874): nimmt die Rechnung aus Einzeldialog und Mahnlauf. */
-    public function block(Invoice $invoice, string $reason, User $actor): Invoice {
+    /**
+     * Mahnsperre mit Pflichtgrund (MVP-874): nimmt die Rechnung aus Einzeldialog
+     * und Mahnlauf. Ohne Akteur, wenn eine Festbuchung sie setzt (MVP-2031).
+     */
+    public function block(Invoice $invoice, string $reason, ?User $actor, DunningBlockKind $kind = DunningBlockKind::Manual): Invoice {
         $reason = mb_substr(trim($reason), 0, 255);
-        $invoice->update(['dunning_blocked_at' => now(), 'dunning_block_reason' => $reason]);
-        $invoice->audit('invoice.dunningBlocked', ['by' => $actor->id, 'reason' => $reason]);
+        $invoice->update(['dunning_blocked_at' => $invoice->dunning_blocked_at ?? now(), 'dunning_block_reason' => $reason, 'dunning_block_kind' => $kind]);
+        $invoice->audit('invoice.dunningBlocked', ['by' => $actor?->id, 'reason' => $reason]);
 
         return $invoice->refresh();
     }
 
-    public function unblock(Invoice $invoice, User $actor): Invoice {
-        $invoice->update(['dunning_blocked_at' => null, 'dunning_block_reason' => null]);
-        $invoice->audit('invoice.dunningUnblocked', ['by' => $actor->id]);
+    public function unblock(Invoice $invoice, ?User $actor): Invoice {
+        $invoice->update(['dunning_blocked_at' => null, 'dunning_block_reason' => null, 'dunning_block_kind' => null]);
+        $invoice->audit('invoice.dunningUnblocked', ['by' => $actor?->id]);
 
         return $invoice->refresh();
     }
