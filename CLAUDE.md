@@ -313,8 +313,11 @@ Stand: [fremdwaehrung-kursdifferenz.md](../WorkDiary-Architecture/konzepte/fremd
 Stand: [geldfluss-euer-ist-versteuerung.md](../WorkDiary-Architecture/konzepte/geldfluss-euer-ist-versteuerung.md).
 
 - **Neue Ausgleichsart ⇒ `SettlementKind::movesMoney()`** entscheiden. Auswertungen
-  nach Zahlung lesen Ausgleiche nur über `settlementsInPeriod()`, Geldbuchungen
-  über `cashEffectiveEntries()` (`AbstractAccountingReportBuilder`).
+  nach Zahlung (EÜR, vereinnahmte Steuer, Kennziffern) lesen den Zahlungsstrom nur
+  über `moneyFlow()` und den Zeilenbetrag über `flowShare()`
+  (`AbstractAccountingReportBuilder`), keine eigene Schleife daneben.
+- **Kennziffern bei Ist-Versteuerung:** Kennzeichen `output` folgen der Zahlung,
+  alle anderen (steuerfrei, Vorsteuer, § 13b) der Buchung (MVP-2029).
 - **Nichts raten:** Eine Zahlung ohne bekannten Beleg (`paymentsWithoutItem()`)
   und Geld auf einem Klärungskonto zählen nicht, sondern stehen unter
   „Ungeklärte Fälle“.

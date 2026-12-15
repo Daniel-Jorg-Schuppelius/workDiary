@@ -12,13 +12,12 @@ declare(strict_types=1);
 
 namespace App\Services\Accounting\Reports;
 
-use App\Enums\Finance\{AccountType, OpenItemDirection, PostingAccountRole, SettlementKind, TaxCodeDirection};
-use App\Models\Accounting\{AccountingAccount, AccountingEntry, AccountingOpenItem, AccountingPostingRule, AccountingTaxCode};
+use App\Enums\Finance\{AccountType, OpenItemDirection, PostingAccountRole, TaxCodeDirection};
+use App\Models\Accounting\{AccountingAccount, AccountingPostingRule, AccountingTaxCode};
 use App\Models\Platform\Organization;
 use App\Services\Accounting\TaxationMethodResolver;
 use Carbon\CarbonImmutable;
 use CommonToolkit\Helper\Data\NumberHelper;
-use CommonToolkit\ValueObjects\Money;
 
 /**
  * Umsatzsteuer-Vorschau: Bemessungsgrundlagen und Steuer je Steuerkonto
@@ -130,60 +129,16 @@ class VatPreviewBuilder extends AbstractAccountingReportBuilder {
      */
     private function collectedOutputTax(Organization $organization, CarbonImmutable $from, CarbonImmutable $to): array {
         $collected = [];
-        $settlements = $this->settlementsInPeriod($organization, $from, $to);
-        $cashEntries = $this->cashEffectiveEntries($organization, $from, $to, $settlements);
-
-        foreach ($cashEntries as $entry) {
-            foreach ($entry->lines as $line) {
+        // Vereinnahmt wird nur über Forderungen; eine Verbindlichkeit trägt keine eigene Umsatzsteuer.
+        ['entries' => $flows, 'unclear' => $unclear] = $this->moneyFlow($organization, $from, $to, OpenItemDirection::Receivable);
+        foreach ($flows as $flow) {
+            foreach ($flow['entry']->lines as $line) {
                 if ($line->account?->type === AccountType::Liability) {
-                    $collected[$line->account->id] = NumberHelper::subtractPrecise($collected[$line->account->id] ?? '0.00', $line->signedAmount()->getAmount(), 2);
+                    $collected[$line->account->id] = NumberHelper::addPrecise($collected[$line->account->id] ?? '0.00', $this->flowShare($line->signedAmount()->negated()->getAmount(), $flow), 2);
                 }
             }
         }
 
-        foreach ($settlements as $settlement) {
-            $item = $settlement->openItem;
-            $entry = $item?->entry;
-            // Vereinnahmt wird nur über Forderungen; eine Verbindlichkeit trägt keine eigene Umsatzsteuer.
-            if (! $item instanceof AccountingOpenItem || $entry === null || $entry->isOpeningBalance() || $item->direction !== OpenItemDirection::Receivable) {
-                continue;
-            }
-
-            $original = $item->original_amount;
-            if ($original === null || $original->isZero()) {
-                continue;
-            }
-
-            // Eine Rückbuchung nimmt die vereinnahmte Steuer wieder heraus.
-            $this->collectDocument($collected, $entry, $settlement->amount ?? Money::zero($item->currency), $original, $settlement->kind === SettlementKind::Reversal);
-        }
-
-        ['documents' => $documents, 'unknown' => $withoutDocument] = $this->paymentsWithoutItem($cashEntries, $settlements, AccountType::Asset);
-        foreach ($documents as $document) {
-            $this->collectDocument($collected, $document['entry'], $document['part'], $document['whole'], $document['reversal']);
-        }
-
-        return ['tax' => $collected, 'unclear' => [
-            ...($withoutDocument === [] ? [] : [$this->paymentsWithoutDocumentMessage($withoutDocument)]),
-            ...$this->openClearingMessages($organization, $to),
-        ]];
-    }
-
-    /**
-     * Steuerzeilen eines Belegs im Verhältnis der Zahlung.
-     *
-     * @param  array<int, numeric-string>  $collected
-     */
-    private function collectDocument(array &$collected, AccountingEntry $document, Money $part, Money $whole, bool $reversal): void {
-        foreach ($document->lines as $line) {
-            $account = $line->account;
-            $tax = $line->signedAmount()->negated();
-            if ($account === null || $account->type !== AccountType::Liability || $tax->isZero()) {
-                continue;
-            }
-
-            $share = $this->proRata($tax->getAmount(), $part, $whole);
-            $collected[$account->id] = NumberHelper::addPrecise($collected[$account->id] ?? '0.00', $reversal ? NumberHelper::negatePrecise($share) : $share, 2);
-        }
+        return ['tax' => $collected, 'unclear' => $unclear];
     }
 }

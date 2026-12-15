@@ -1,7 +1,7 @@
 ---
 title: "Closing and reports"
 topic: accounting.closing
-version: 6
+version: 7
 keywords:
     - month-end close
     - year-end closing
@@ -47,8 +47,11 @@ credit note and cancellation document do not count as income, because no money
 moves; a retention counts as soon as it is paid out, and paying out a credit note
 reduces income. Cash sales, fees and advance
 payments count with their own entry. If you offset a receivable against a
-payable, both income and expense count. The return fields below the VAT preview
-follow the entries, not the payments, even with cash-basis VAT.
+payable, both income and expense count. With cash-basis VAT, the return fields for
+taxable sales (such as 81 and 86) also follow the payments. Tax-exempt and
+non-taxable sales (such as 41, 43 and 48), input tax and the tax you owe as the
+recipient stay in the period of the document's entry, as the instructions for the
+VAT return require.
 
 **Unclear cases** lists what you need to check by hand: payments whose document
 is not posted or that settle a receivable from the opening balances, amounts on

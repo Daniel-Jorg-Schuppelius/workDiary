@@ -1,7 +1,7 @@
 ---
 title: "Clôture et analyses"
 topic: accounting.closing
-version: 6
+version: 7
 keywords:
     - clôture mensuelle
     - clôture annuelle
@@ -48,8 +48,11 @@ recette, car aucun argent ne circule ; une retenue compte dès qu'elle est vers�
 et le remboursement d'un avoir réduit les recettes.
 Les ventes au comptant, les frais et les acomptes comptent avec leur propre
 écriture. Si vous compensez une créance avec une dette, la recette et la dépense
-comptent. Les cases sous l'aperçu de TVA suivent les écritures, pas les paiements,
-même avec la TVA sur les encaissements.
+comptent. Avec la TVA sur les encaissements, les cases des
+opérations imposables (par exemple 81 et 86) suivent elles aussi les paiements.
+Les opérations exonérées et non imposables (par exemple 41, 43 et 48), la TVA
+déductible et la taxe que vous devez en tant que preneur restent dans la période
+de l'écriture de la pièce, comme l'exige la notice de la déclaration.
 
 **Cas non clarifiés** indique ce que vous devez vérifier à la main : les paiements
 dont la pièce n'est pas comptabilisée ou qui soldent une créance des soldes

@@ -12,7 +12,7 @@ declare(strict_types=1);
 
 namespace App\Services\Accounting\Reports;
 
-use App\Enums\Finance\{AccountType, AccountingEntryStatus, SettlementKind};
+use App\Enums\Finance\{AccountType, AccountingEntryStatus, OpenItemDirection, SettlementKind};
 use App\Models\Accounting\{AccountingAccount, AccountingEntry, AccountingEntryLine, AccountingOpenItem, AccountingOpenItemSettlement, AccountingProfile};
 use App\Models\Platform\Organization;
 use App\Support\MorphMap;
@@ -264,6 +264,78 @@ abstract class AbstractAccountingReportBuilder {
         }
 
         return ['documents' => $documents, 'unknown' => $unknown];
+    }
+
+    /**
+     * Der Zahlungsstrom eines Zeitraums, Buchung für Buchung mit ihrem Anteil:
+     * Geldbuchungen ganz ({@see cashEffectiveEntries()}), Belege im Verhältnis
+     * ihres Ausgleichs ({@see settlementsInPeriod()}, {@see paymentsWithoutItem()}),
+     * eine Rückbuchung negativ. EÜR, vereinnahmte Umsatzsteuer und Kennziffern
+     * lesen dieselbe Auswahl; den Betrag einer Zeile liefert {@see flowShare()}.
+     *
+     * @param  OpenItemDirection|null  $direction  nur Belege dieser Postenseite; Geldbuchungen immer
+     * @return array{entries: list<array{entry: AccountingEntry, part: ?Money, whole: ?Money, reversal: bool}>, unclear: list<string>}
+     */
+    protected function moneyFlow(Organization $organization, CarbonImmutable $from, CarbonImmutable $to, ?OpenItemDirection $direction = null): array {
+        $settlements = $this->settlementsInPeriod($organization, $from, $to);
+        $cashEntries = $this->cashEffectiveEntries($organization, $from, $to, $settlements);
+
+        $entries = $cashEntries->map(static fn (AccountingEntry $entry): array => ['entry' => $entry, 'part' => null, 'whole' => null, 'reversal' => false])->all();
+        $unclear = [];
+
+        foreach ($settlements as $settlement) {
+            $item = $settlement->openItem;
+            if (! $item instanceof AccountingOpenItem) {
+                $unclear[] = (string) __('accounting.reports.unclear.settlement_without_item', ['id' => (string) $settlement->id]);
+
+                continue;
+            }
+            if ($direction !== null && $item->direction !== $direction) {
+                continue;
+            }
+
+            $entry = $item->entry;
+            $original = $item->original_amount;
+            if ($entry === null || $original === null || $original->isZero()) {
+                $unclear[] = (string) __('accounting.reports.unclear.settlement_without_source', ['id' => (string) $settlement->id]);
+
+                continue;
+            }
+            // Der Startsaldo trägt alle Konten; seine Zeilen gehören nicht zu diesem Posten.
+            if ($entry->isOpeningBalance()) {
+                continue;
+            }
+
+            $entries[] = ['entry' => $entry, 'part' => $settlement->amount ?? Money::zero($item->currency), 'whole' => $original, 'reversal' => $settlement->kind === SettlementKind::Reversal];
+        }
+
+        ['documents' => $documents, 'unknown' => $withoutDocument] = $this->paymentsWithoutItem($cashEntries, $settlements, match ($direction) {
+            OpenItemDirection::Receivable => AccountType::Asset,
+            OpenItemDirection::Payable => AccountType::Liability,
+            null => null,
+        });
+        array_push($entries, ...$documents);
+
+        if ($withoutDocument !== []) {
+            $unclear[] = $this->paymentsWithoutDocumentMessage($withoutDocument);
+        }
+        array_push($unclear, ...$this->openClearingMessages($organization, $to));
+
+        return ['entries' => array_values($entries), 'unclear' => $unclear];
+    }
+
+    /**
+     * Betrag einer Zeile im Zahlungsstrom: ganz bei einer Geldbuchung, sonst
+     * im Verhältnis des Ausgleichs ({@see moneyFlow()}).
+     *
+     * @param  numeric-string  $amount
+     * @param  array{part: ?Money, whole: ?Money, reversal: bool}  $flow
+     * @return numeric-string
+     */
+    protected function flowShare(string $amount, array $flow): string {
+        $share = $flow['part'] instanceof Money && $flow['whole'] instanceof Money ? $this->proRata($amount, $flow['part'], $flow['whole']) : $amount;
+
+        return $flow['reversal'] ? NumberHelper::negatePrecise($share) : $share;
     }
 
     /** Beleg, den eine Zahlungsbuchung nennt; ihr Storno nennt ihn über das Original. */

@@ -112,7 +112,6 @@ class WhereDateRuleTest extends TestCase {
         'app/Services/Accounting/AccountingSovereigntyResolver.php' => 2,
         'app/Services/Accounting/Filing/FilingObligationService.php' => 3,
         'app/Services/Accounting/Filing/RecapitulativeStatementService.php' => 2,
-        'app/Services/Accounting/Filing/VatFieldBreakdownService.php' => 2,
         'app/Services/Accounting/FiscalYearService.php' => 2,
         'app/Services/Accounting/LedgerDatevExportService.php' => 4,
         'app/Services/Accounting/PeriodClosingService.php' => 3,

@@ -8,6 +8,23 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/)
 
 ## [Unreleased]
 
+## [1.12.1] - 2026-12-15
+
+### Behoben
+
+- Bei Ist-Versteuerung folgten die Kennziffern unter der Umsatzsteuer-Vorschau
+  der Rechnungsbuchung: Eine unbezahlte Rechnung stand mit voller
+  Bemessungsgrundlage in Kennziffer 81, obwohl keine Steuer vereinnahmt war.
+  Umsätze mit Steuer zählen jetzt mit der Zahlung, anteilig wie die Steuer.
+  Steuerfreie und nicht steuerbare Umsätze, Vorsteuer und die Steuer des
+  Leistungsempfängers bleiben im Zeitraum der Belegbuchung (MVP-2029).
+
+### Hinweise zum Update
+
+- Bei Ist-Versteuerung rechnen die Kennziffern rückwirkend neu, die Buchungen
+  bleiben unverändert. Wer Kennziffern schon übernommen hat, vergleicht sie.
+- Keine Migration, keine neuen Umgebungsvariablen.
+
 ## [1.12.0] - 2026-12-15
 
 ### Hinzugefügt

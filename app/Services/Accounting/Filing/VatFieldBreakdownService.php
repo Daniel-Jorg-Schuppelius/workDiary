@@ -12,12 +12,16 @@ declare(strict_types=1);
 
 namespace App\Services\Accounting\Filing;
 
-use App\Enums\Finance\{AccountingEntryStatus, TaxCodeDirection};
-use App\Models\Accounting\{AccountingEntryLine, AccountingTaxCode};
+use App\Enums\Finance\{OpenItemDirection, TaxCodeDirection};
+use App\Models\Accounting\{AccountingEntry, AccountingEntryLine, AccountingTaxCode};
 use App\Models\Platform\Organization;
+use App\Services\Accounting\Reports\AbstractAccountingReportBuilder;
+use App\Services\Accounting\TaxationMethodResolver;
+use App\Support\Query\DateRange;
 use Carbon\CarbonImmutable;
 use CommonToolkit\Enums\RoundingMode;
 use CommonToolkit\Helper\Data\NumberHelper;
+use CommonToolkit\ValueObjects\Money;
 
 /**
  * Aufteilung nach den Kennziffern der Voranmeldung (Feature 125, MVP-688).
@@ -34,27 +38,62 @@ use CommonToolkit\Helper\Data\NumberHelper;
  * Grundlage geht in ihre Kennziffer (46/84/89/93), die Steuer in die
  * Kennziffer der Umsatzsteuer (47/85) und zugleich in die der Vorsteuer (67/61).
  *
+ * Bei Ist-Versteuerung zählen Umsätze mit Steuer mit der Vereinnahmung, aus
+ * derselben Auswahl wie die vereinnahmte Steuer der Vorschau (MVP-2029).
+ * Steuerfreie und nicht steuerbare Umsätze, Vorsteuer und die Steuer des
+ * Leistungsempfängers bleiben bei der Buchung des Belegs.
+ *
  * Ausgewiesen werden Bemessungsgrundlagen und Steuerbeträge, nicht der
  * amtliche Vordruck: Der Abgleich mit der Erklärung bleibt Sache der
  * Steuerberatung.
  */
-class VatFieldBreakdownService {
-    private const array POSTED = [AccountingEntryStatus::Posted->value, AccountingEntryStatus::Reversed->value];
+class VatFieldBreakdownService extends AbstractAccountingReportBuilder {
+    public function __construct(private readonly TaxationMethodResolver $taxation) {}
 
     /**
      * @return array{fields: list<array<string, mixed>>, unclear: list<string>}
      */
     public function forRange(Organization $organization, CarbonImmutable $from, CarbonImmutable $to): array {
-        $lines = AccountingEntryLine::query()
+        $booked = AccountingEntryLine::query()
             ->where('accounting_entry_lines.organization_id', $organization->id)
             ->whereNotNull('accounting_tax_code_id')
             ->whereHas('entry', fn ($query) => $query
                 ->whereIn('status', self::POSTED)
-                ->whereDate('booked_on', '>=', $from->toDateString())
-                ->whereDate('booked_on', '<=', $to->toDateString()))
+                ->whereBetween('booked_on', DateRange::days($from, $to)))
             ->with('taxCode')
             ->get();
 
+        // Bei Ist-Versteuerung entsteht die Steuer mit der Vereinnahmung (§ 13 Abs. 1 Nr. 1 Buchst. b
+        // UStG). Steuerfreie Umsätze meldet die Voranmeldung im Zeitraum der Leistung bzw. Rechnung (§ 18b UStG).
+        $received = $this->taxation->at($organization, $to)->followsPayments();
+        $rows = [];
+        foreach ($booked as $line) {
+            if (! $received || $line->taxCode?->direction !== TaxCodeDirection::Output) {
+                $rows[] = ['line' => $line, 'flow' => null];
+            }
+        }
+        if (! $received) {
+            return $this->breakdown($rows);
+        }
+
+        $codes = AccountingTaxCode::query()->where('organization_id', $organization->id)->get()->keyBy('id');
+        foreach ($this->moneyFlow($organization, $from, $to, OpenItemDirection::Receivable)['entries'] as $flow) {
+            foreach ($flow['entry']->lines as $line) {
+                $code = $line->accounting_tax_code_id === null ? null : $codes->get((int) $line->accounting_tax_code_id);
+                if ($code?->direction === TaxCodeDirection::Output) {
+                    $rows[] = ['line' => $line->setRelation('taxCode', $code), 'flow' => $flow];
+                }
+            }
+        }
+
+        return $this->breakdown($rows);
+    }
+
+    /**
+     * @param  list<array{line: AccountingEntryLine, flow: array{entry: AccountingEntry, part: ?Money, whole: ?Money, reversal: bool}|null}>  $rows  `flow` null: die Zeile zählt ganz
+     * @return array{fields: list<array<string, mixed>>, unclear: list<string>}
+     */
+    private function breakdown(array $rows): array {
         /** @var array<string, array{field: string, base: numeric-string, tax: numeric-string, direction: string}> $fields */
         $fields = [];
         $unclear = [];
@@ -62,14 +101,14 @@ class VatFieldBreakdownService {
         // Je Buchung zählt ein Kennzeichen in genau einer Form: Steht es an einer
         // Nettozeile, ist eine Steuerzeile mit demselben Kennzeichen schon enthalten.
         $netForm = [];
-        foreach ($lines as $line) {
+        foreach ($rows as ['line' => $line]) {
             $code = $line->taxCode;
             if ($code instanceof AccountingTaxCode && ! $this->isTaxLine($line, $code)) {
                 $netForm[$line->accounting_entry_id . ':' . $code->id] = true;
             }
         }
 
-        foreach ($lines as $line) {
+        foreach ($rows as ['line' => $line, 'flow' => $flow]) {
             $code = $line->taxCode;
             if (! $code instanceof AccountingTaxCode) {
                 continue;
@@ -96,6 +135,11 @@ class VatFieldBreakdownService {
                 $base = NumberHelper::isZeroPrecise((string) $code->rate)
                     ? '0.00'
                     : NumberHelper::dividePrecise(NumberHelper::multiplyPrecise($tax, '100', 2), (string) $code->rate, 2, RoundingMode::HalfUp);
+            }
+
+            if ($flow !== null) {
+                $base = $this->flowShare($base, $flow);
+                $tax = $this->flowShare($tax, $flow);
             }
 
             if ($code->ustva_base_field === null && $code->ustva_tax_field === null && $code->ustva_input_tax_field === null) {

@@ -12,13 +12,13 @@ declare(strict_types=1);
 
 namespace App\Services\Accounting\Reports;
 
-use App\Enums\Finance\{AccountType, EuerCategory, SettlementKind};
-use App\Models\Accounting\{AccountingAccount, AccountingEntry, AccountingOpenItem};
+use App\Enums\Finance\{AccountType, EuerCategory};
+use App\Models\Accounting\{AccountingAccount, AccountingOpenItem};
 use App\Models\Platform\Organization;
 use Carbon\CarbonImmutable;
 use CommonToolkit\Enums\RoundingMode;
 use CommonToolkit\Helper\Data\NumberHelper;
-use CommonToolkit\ValueObjects\{Decimal, Money};
+use CommonToolkit\ValueObjects\Decimal;
 
 /**
  * EÜR-Vorschau nach Formularzeilen (§ 4 Abs. 3 EStG) — Feature 125, MVP-676.
@@ -48,48 +48,16 @@ class EuerPreviewBuilder extends AbstractAccountingReportBuilder {
         /** @var array<int, AccountingAccount> $unclearAccounts */
         $unclearAccounts = [];
 
-        $settlements = $this->settlementsInPeriod($organization, $from, $to);
-        $cashEntries = $this->cashEffectiveEntries($organization, $from, $to, $settlements);
-
-        foreach ($cashEntries as $entry) {
-            foreach ($entry->lines as $line) {
+        ['entries' => $flows, 'unclear' => $unclear] = $this->moneyFlow($organization, $from, $to);
+        foreach ($flows as $flow) {
+            foreach ($flow['entry']->lines as $line) {
                 $account = $line->account;
                 if (! $account instanceof AccountingAccount || $account->is_open_item || $account->is_bank || $account->is_cash || $account->is_clearing) {
                     continue;
                 }
 
-                $this->collectEuer($buckets, $unclearAccounts, $account, $this->directionalAmount($account, $line->signedAmount()->getAmount()));
+                $this->collectEuer($buckets, $unclearAccounts, $account, $this->flowShare($this->directionalAmount($account, $line->signedAmount()->getAmount()), $flow));
             }
-        }
-
-        $unclear = [];
-
-        foreach ($settlements as $settlement) {
-            $item = $settlement->openItem;
-            if (! $item instanceof AccountingOpenItem) {
-                $unclear[] = (string) __('accounting.reports.unclear.settlement_without_item', ['id' => (string) $settlement->id]);
-
-                continue;
-            }
-
-            $entry = $item->entry;
-            $original = $item->original_amount;
-            if ($entry === null || $original === null || $original->isZero()) {
-                $unclear[] = (string) __('accounting.reports.unclear.settlement_without_source', ['id' => (string) $settlement->id]);
-
-                continue;
-            }
-            // Der Startsaldo trägt alle Konten; seine Zeilen gehören nicht zu diesem Posten.
-            if ($entry->isOpeningBalance()) {
-                continue;
-            }
-
-            $this->collectDocument($buckets, $unclearAccounts, $entry, $settlement->amount ?? Money::zero($item->currency), $original, $settlement->kind === SettlementKind::Reversal);
-        }
-
-        ['documents' => $documents, 'unknown' => $withoutDocument] = $this->paymentsWithoutItem($cashEntries, $settlements);
-        foreach ($documents as $document) {
-            $this->collectDocument($buckets, $unclearAccounts, $document['entry'], $document['part'], $document['whole'], $document['reversal']);
         }
 
         // Abschreibungen stammen aus dem Journal, nicht aus dem Zahlungsstrom.
@@ -144,11 +112,6 @@ class EuerPreviewBuilder extends AbstractAccountingReportBuilder {
             }
         }
 
-        if ($withoutDocument !== []) {
-            $unclear[] = $this->paymentsWithoutDocumentMessage($withoutDocument);
-        }
-        array_push($unclear, ...$this->openClearingMessages($organization, $to));
-
         foreach ($unclearAccounts as $account) {
             $unclear[] = (string) __('accounting.reports.unclear.account_without_category', ['account' => $account->displayLabel()]);
         }
@@ -170,24 +133,6 @@ class EuerPreviewBuilder extends AbstractAccountingReportBuilder {
             'not_deductible' => $notDeductible,
             'unclear' => $unclear,
         ];
-    }
-
-    /**
-     * Erfolgs- und Steuerzeilen eines Belegs im Verhältnis der Zahlung.
-     *
-     * @param  array<string, array{gross: numeric-string, deductible: numeric-string}>  $buckets
-     * @param  array<int, AccountingAccount>  $unclearAccounts
-     */
-    private function collectDocument(array &$buckets, array &$unclearAccounts, AccountingEntry $document, Money $part, Money $whole, bool $reversal): void {
-        foreach ($document->lines as $line) {
-            $account = $line->account;
-            if (! $account instanceof AccountingAccount || $account->is_open_item || $account->is_bank || $account->is_cash || $account->is_clearing) {
-                continue;
-            }
-
-            $share = $this->proRata($this->directionalAmount($account, $line->signedAmount()->getAmount()), $part, $whole);
-            $this->collectEuer($buckets, $unclearAccounts, $account, $reversal ? NumberHelper::negatePrecise($share) : $share);
-        }
     }
 
     /**

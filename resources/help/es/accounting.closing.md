@@ -1,7 +1,7 @@
 ---
 title: "Cierre e informes"
 topic: accounting.closing
-version: 6
+version: 7
 keywords:
     - cierre mensual
     - cierre anual
@@ -46,9 +46,12 @@ documento. El descuento, la baja, el abono y el documento de anulación no cuent
 como ingreso, porque no se mueve dinero; una retención cuenta en cuanto se paga, y
 el pago de un abono reduce los ingresos.
 Las ventas en efectivo, las comisiones y los anticipos cuentan con su propio
-asiento. Si compensa un crédito con una deuda, cuentan el ingreso y el gasto. Las
-casillas bajo la vista previa del IVA siguen los asientos, no los pagos, también
-con el criterio de caja.
+asiento. Si compensa un crédito con una deuda, cuentan el ingreso y el gasto. Con el
+criterio de caja, también las casillas de las operaciones sujetas (por ejemplo, 81
+y 86) siguen los pagos. Las operaciones exentas y no sujetas (por ejemplo, 41, 43
+y 48), el IVA soportado y el impuesto que usted adeuda como destinatario se quedan
+en el periodo del asiento del documento, como exigen las instrucciones de la
+declaración.
 
 **Casos sin aclarar** enumera lo que debe revisar a mano: pagos cuyo documento no
 está contabilizado o que compensan un crédito de los saldos iniciales, importes

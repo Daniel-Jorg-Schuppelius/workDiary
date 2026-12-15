@@ -12,14 +12,15 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Finance;
 
-use App\Enums\Finance\{AllocationKind, PostingSourceKind, ProfitDetermination, SettlementKind, TaxationMethod};
+use App\Enums\Finance\{AllocationKind, PostingSourceKind, ProfitDetermination, SettlementKind, TaxationMethod, VatFilingInterval};
 use App\Enums\Invoicing\InvoiceStatus;
-use App\Models\Accounting\{AccountingAccount, AccountingEntry, AccountingOpenItem};
+use App\Models\Accounting\{AccountingAccount, AccountingEntry, AccountingOpenItem, AccountingTaxCode};
 use App\Models\Customer\Customer;
 use App\Models\Finance\{BankStatement, BankTransaction, PaymentAllocation};
 use App\Models\Invoicing\Invoice;
 use App\Models\Platform\{Organization, User};
 use App\Services\Accounting\{AccountingProfileService, ChartOfAccountsTemplateService, FiscalYearService, JournalService, OpenItemService, TaxationMethodResolver};
+use App\Services\Accounting\Filing\{VatFieldBreakdownService, VatReturnPeriod, VatReturnService};
 use App\Services\Accounting\Posting\{PostingInboxService, PostingSourceRegistry};
 use App\Services\Accounting\Reports\{DataQualityBuilder, EuerPreviewBuilder, VatPreviewBuilder};
 use App\Support\MorphMap;
@@ -32,8 +33,9 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
- * EÜR- und Ist-USt-Vorschau zählen, was geflossen ist (Phase 205). Durchweg
- * dieselbe Rechnung über 1.000,00 + 190,00 EUR mit dem Kontenplan SKR03.
+ * EÜR- und Ist-USt-Vorschau zählen, was geflossen ist (Phase 205), die
+ * Kennziffern der Umsätze mit Steuer ebenso (MVP-2029). Durchweg dieselbe
+ * Rechnung über 1.000,00 + 190,00 EUR mit dem Kontenplan SKR03.
  */
 final class AccountingCashFlowPreviewTest extends TestCase {
     use RefreshDatabase;
@@ -74,12 +76,17 @@ final class AccountingCashFlowPreviewTest extends TestCase {
         return (int) AccountingAccount::query()->where('organization_id', $this->org->id)->where('number', $number)->sole()->id;
     }
 
-    /** @return list<array<string, mixed>> */
+    /**
+     * Zeilen als „Konto Seite Betrag [Kennzeichen [Steuer]]“.
+     *
+     * @return list<array<string, mixed>>
+     */
     private function lines(string ...$lines): array {
         return array_values(array_map(function (string $line): array {
-            [$number, $side, $amount] = explode(' ', $line);
+            [$number, $side, $amount, $code, $tax] = explode(' ', $line) + [3 => null, 4 => null];
 
             return ['accounting_account_id' => $this->account($number), 'debit' => $side === 'S' ? $amount : '0.00', 'credit' => $side === 'H' ? $amount : '0.00']
+                + ($code === null ? [] : ['accounting_tax_code_id' => AccountingTaxCode::query()->where('organization_id', $this->org->id)->where('code', $code)->sole()->id, 'tax_amount' => $tax])
                 + (in_array($number, [self::RECEIVABLE, self::PAYABLE], true) ? ['counterparty_type' => MorphMap::alias(Customer::class), 'counterparty_id' => $this->customer->id] : []);
         }, $lines));
     }
@@ -147,6 +154,13 @@ final class AccountingCashFlowPreviewTest extends TestCase {
         return app(VatPreviewBuilder::class)->build($this->org, $this->startsOn, $this->startsOn->endOfYear());
     }
 
+    /** @return array<string, array{0: string, 1: string}> Kennziffer → Grundlage, Steuer */
+    private function fields(string $from = '2026-01-01', string $to = '2026-12-31'): array {
+        return collect(app(VatFieldBreakdownService::class)->forRange($this->org, CarbonImmutable::parse($from), CarbonImmutable::parse($to))['fields'])
+            ->mapWithKeys(static fn (array $field): array => [$field['field'] => [$field['base'], $field['tax']]])
+            ->all();
+    }
+
     /**
      * Ergebnis der EÜR, vereinnahmte Umsatzsteuer und offener Rest (null = kein Posten).
      *
@@ -176,7 +190,7 @@ final class AccountingCashFlowPreviewTest extends TestCase {
             }, '1166.20', '186.20', '0.00'],
             'Skonto in der Zahlungsbuchung' => [static function (self $t): void {
                 $t->invoice();
-                $t->manual('2026-03-01', '1200 S 1166.20', '8736 S 20.00', '1776 S 3.80', '1400 H 1190.00');
+                $t->manual('2026-03-01', '1200 S 1166.20', '8736 S 20.00 USt19 -3.80', '1776 S 3.80', '1400 H 1190.00');
             }, '1166.20', '186.20', '0.00'],
             'Ausbuchung' => [static fn (self $t) => $t->settle($t->invoiceItem(), SettlementKind::WriteOff, '1190.00'), '0.00', '0.00', '0.00'],
             'Einbehalt' => [static function (self $t): void {
@@ -209,14 +223,14 @@ final class AccountingCashFlowPreviewTest extends TestCase {
             'Zahlungsstorno zurückgenommen' => [static fn (self $t) => $t->cancel($t->cancel($t->pay($t->invoice(), '1190.00'))), '1190.00', '190.00', '0.00'],
             'Rückläufer' => [static fn (self $t) => $t->chargeback(), '0.00', '0.00', '1190.00'],
             'Rückläufer storniert' => [static fn (self $t) => $t->cancel($t->chargeback()), '1190.00', '190.00', '0.00'],
-            'Barverkauf' => [static fn (self $t) => $t->manual('2026-03-01', '1000 S 119.00', '8400 H 100.00', '1776 H 19.00'), '119.00', '19.00', null],
+            'Barverkauf' => [static fn (self $t) => $t->manual('2026-03-01', '1000 S 119.00', '8400 H 100.00 USt19 19.00', '1776 H 19.00'), '119.00', '19.00', null],
             'Gebühr vor dem Geldtransit' => [static function (self $t): void {
                 $t->invoice();
                 $t->manual('2026-03-01', '1360 S 1155.00', '4970 S 35.00', '1400 H 1190.00');
                 $t->manual('2026-03-02', '1200 S 1155.00', '1360 H 1155.00');
             }, '1155.00', '190.00', '0.00'],
             'Teils bar, teils offen in einer Buchung' => [static function (self $t): void {
-                $t->manual('2026-02-01', '1200 S 40.00', '1400 S 79.00', '8400 H 100.00', '1776 H 19.00');
+                $t->manual('2026-02-01', '1200 S 40.00', '1400 S 79.00', '8400 H 100.00 USt19 19.00', '1776 H 19.00');
                 $t->manual('2026-03-01', '1200 S 79.00', '1400 H 79.00');
             }, '119.00', '19.00', '0.00'],
             'Anzahlung' => [static function (self $t): void {
@@ -224,16 +238,16 @@ final class AccountingCashFlowPreviewTest extends TestCase {
             }, '119.00', '19.00', null],
             'Anzahlung mit Schlussrechnung' => [static function (self $t): void {
                 $t->advance();
-                $t->manual('2026-02-20', '1400 S 1071.00', '1718 S 100.00', '1776 S 19.00', '8400 H 1000.00', '1776 H 190.00');
+                $t->manual('2026-02-20', '1400 S 1071.00', '1718 S 100.00 USt19 -19.00', '1776 S 19.00', '8400 H 1000.00 USt19 190.00', '1776 H 190.00');
                 $t->manual('2026-03-01', '1200 S 1071.00', '1400 H 1071.00');
             }, '1190.00', '190.00', '0.00'],
             'Anzahlung deckt die ganze Rechnung' => [static function (self $t): void {
                 $t->advance();
-                $t->manual('2026-02-20', '1718 S 100.00', '1776 S 19.00', '8400 H 100.00', '1776 H 19.00');
+                $t->manual('2026-02-20', '1718 S 100.00 USt19 -19.00', '1776 S 19.00', '8400 H 100.00 USt19 19.00', '1776 H 19.00');
             }, '119.00', '19.00', null],
             'Klärungskonto aufgelöst' => [static function (self $t): void {
                 $t->manual('2026-02-01', '1200 S 119.00', '1360 H 119.00');
-                $t->manual('2026-03-01', '1360 S 119.00', '8400 H 100.00', '1776 H 19.00');
+                $t->manual('2026-03-01', '1360 S 119.00', '8400 H 100.00 USt19 19.00', '1776 H 19.00');
             }, '119.00', '19.00', null],
             'Erhaltenes Skonto mindert die Ausgabe' => [static function (self $t): void {
                 $t->manual('2026-02-01', '4900 S 1000.00', '1576 S 190.00', '1600 H 1190.00');
@@ -273,7 +287,7 @@ final class AccountingCashFlowPreviewTest extends TestCase {
 
     /** Anzahlung ohne Rechnung über den Zahlungsanbieter, danach auf dem Bankkonto. */
     private function advance(): void {
-        $this->manual('2026-02-01', '1360 S 119.00', '1718 H 100.00', '1776 H 19.00');
+        $this->manual('2026-02-01', '1360 S 119.00', '1718 H 100.00 USt19 19.00', '1776 H 19.00');
         $this->manual('2026-02-03', '1200 S 119.00', '1360 H 119.00');
     }
 
@@ -287,6 +301,8 @@ final class AccountingCashFlowPreviewTest extends TestCase {
         $this->assertSame($result, $euer['result']);
         $this->assertSame($tax, $vat['output']);
         $this->assertSame([], $vat['unclear']);
+        // Die Kennziffer folgt derselben Zahlung wie die Steuer.
+        $this->assertSame($tax, NumberHelper::multiplyPrecise($this->fields()['81'][0] ?? '0.00', '0.19', 2));
         // Ein offener Posten ist der einzige Hinweis, der hier stehen darf.
         $this->assertCount($open !== null && ! NumberHelper::isZeroPrecise($open) ? 1 : 0, $euer['unclear'], implode(' | ', $euer['unclear']));
         if ($open !== null) {
@@ -368,6 +384,28 @@ final class AccountingCashFlowPreviewTest extends TestCase {
             $export = $this->get(route($route, $query + ['export' => 'csv']))->assertOk();
             $this->assertStringContainsString($expected, (string) $export->getContent());
         }
+    }
+
+    /** Steuerfreie Umsätze und Vorsteuer stehen im Monat der Buchung, die Kennziffer 81 im Monat der Zahlung. */
+    public function test_only_taxed_sales_follow_the_payment(): void {
+        $this->manual('2026-01-15', '1400 S 2190.00', '8120 H 1000.00 AUSF', '8400 H 1000.00 USt19 190.00', '1776 H 190.00');
+        $this->manual('2026-01-20', '4900 S 100.00 VSt19 19.00', '1576 S 19.00', '1600 H 119.00');
+        $this->manual('2026-04-10', '1200 S 1095.00', '1400 H 1095.00');
+
+        $this->assertSame(['43' => ['1000.00', '0.00'], '66' => ['0.00', '19.00']], $this->fields('2026-01-01', '2026-03-31'));
+        $this->assertSame(['81' => ['500.00', '0.00']], $this->fields('2026-04-01', '2026-06-30'));
+
+        $second = app(VatReturnService::class)->preview($this->org, VatReturnPeriod::make(VatFilingInterval::Quarterly, 2026, 2));
+        $this->assertSame('95.00', $second['output']);
+        $this->assertSame([['field' => '81', 'base' => '500.00', 'tax' => '0.00', 'direction' => 'output']], $second['fields']);
+    }
+
+    /** Ein Rückläufer nimmt die Kennziffer im Monat der Rückbuchung wieder heraus. */
+    public function test_a_chargeback_reduces_the_field_in_its_month(): void {
+        $this->chargeback();
+
+        $this->assertSame(['81' => ['1000.00', '0.00']], $this->fields('2026-03-01', '2026-03-01'));
+        $this->assertSame(['81' => ['-1000.00', '0.00']], $this->fields('2026-03-02', '2026-03-02'));
     }
 
     /** Bestehende Kontenpläne: Anzahlungskonten werden Einnahme, eine gewählte Zeile bleibt. */

@@ -1,7 +1,7 @@
 ---
 title: "Chiusura e analisi"
 topic: accounting.closing
-version: 6
+version: 7
 keywords:
     - chiusura mensile
     - chiusura annuale
@@ -47,8 +47,11 @@ entrata, perché non si muove denaro; una ritenuta conta appena viene pagata e i
 rimborso di una nota di credito riduce le entrate. Le
 vendite in contanti, le commissioni e gli acconti contano con la propria
 registrazione. Se compensa un credito con un debito, contano sia l'entrata sia
-l'uscita. I campi sotto l'anteprima IVA seguono le registrazioni, non i pagamenti,
-anche con l'IVA per cassa.
+l'uscita. Con l'IVA per cassa anche i campi delle operazioni
+imponibili (ad esempio 81 e 86) seguono i pagamenti. Le operazioni esenti e non
+soggette (ad esempio 41, 43 e 48), l'IVA a credito e l'imposta che deve come
+committente restano nel periodo della registrazione del documento, come
+richiedono le istruzioni della dichiarazione.
 
 **Casi non chiariti** elenca ciò che deve verificare a mano: pagamenti il cui
 documento non è registrato o che saldano un credito dei saldi iniziali, importi su

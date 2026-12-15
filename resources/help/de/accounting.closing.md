@@ -1,7 +1,7 @@
 ---
 title: "Abschluss und Auswertungen"
 topic: accounting.closing
-version: 6
+version: 7
 keywords:
     - Monatsabschluss
     - Jahresabschluss
@@ -48,9 +48,11 @@ ebenso. Eine Zahlung zählt anteilig mit den Konten ihres Belegs. Skonto,
 Ausbuchung, Gutschrift und Stornobeleg zählen nicht als Einnahme, denn dabei
 fließt kein Geld; ein Einbehalt zählt, sobald er ausgezahlt ist, und die
 Auszahlung einer Gutschrift mindert die Einnahmen. Barverkäufe, Gebühren und Anzahlungen zählen mit ihrer eigenen Buchung. Verrechnen Sie eine
-Forderung mit einer Verbindlichkeit, zählen Einnahme und Ausgabe. Die
-Kennziffern unter der Umsatzsteuer-Vorschau folgen auch bei Ist-Versteuerung den
-Buchungen, nicht den Zahlungen.
+Forderung mit einer Verbindlichkeit, zählen Einnahme und Ausgabe. Bei Ist-Versteuerung folgen auch die Kennziffern der Umsätze mit Steuer (etwa
+81 und 86) den Zahlungen. Steuerfreie und nicht steuerbare Umsätze (etwa 41, 43
+und 48), die Vorsteuer und die Steuer, die Sie als Leistungsempfänger schulden,
+stehen weiter im Zeitraum der Belegbuchung, wie es die Anleitung zur
+Voranmeldung verlangt.
 
 **Ungeklärte Fälle** nennt, was Sie von Hand prüfen: Zahlungen, deren Beleg nicht
 gebucht ist oder die eine Forderung aus den Startsalden ausgleichen, Beträge auf
