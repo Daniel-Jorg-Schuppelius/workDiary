@@ -1,7 +1,7 @@
 ---
 title: "Serienvorlagen (Plan)"
 topic: finance.resale.plan
-version: 1
+version: 2
 keywords:
     - Serienvorlagen
     - wiederkehrende Rechnung
@@ -70,6 +70,16 @@ oder die Rechnung aus der Zeit vor dem Abo stammt. Je Zuordnung zeigt der
 Vorlagenblock den **Abrechnungslauf**: das Lizenzjahr des letzten Laufs und ob
 es am Beleg dieses Laufs hängt. „Beleg nicht zugeordnet“ führt direkt zur
 Zuordnung.
+
+**Abo endet, Vorlage läuft weiter:** Hat ein Abo ein Ende (gekündigt oder
+beendet) und würde die zugeordnete Vorlage danach noch einmal ausführen,
+meldet das Register das ab der Kündigung, nicht erst nach der letzten
+regulären Ausführung. Der Befund nennt das Abo-Ende, die erste Ausführung
+danach und ob die Vorlage enden kann: Hängt kein anderes laufendes Abo an ihr,
+setzen Sie im Buchhaltungsprogramm das Enddatum auf das Abo-Ende; laufen
+weitere Abos über sie, nehmen Sie nur die Positionen dieses Abos heraus. Mit
+passendem Enddatum verschwindet der Befund. Die Abo-Seite markiert die
+Vorlage ebenso und öffnet sie im Buchhaltungsprogramm.
 
 **Vorlage endet, Abo läuft weiter:** Trägt eine Vorlage ein Enddatum in den
 nächsten 90 Tagen und läuft das zugeordnete Abo darüber hinaus, meldet das

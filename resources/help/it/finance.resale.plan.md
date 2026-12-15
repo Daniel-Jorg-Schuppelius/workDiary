@@ -1,7 +1,7 @@
 ---
 title: "Modelli ricorrenti (piano)"
 topic: finance.resale.plan
-version: 1
+version: 2
 keywords:
     - modelli ricorrenti
     - fattura ricorrente
@@ -72,6 +72,17 @@ precedente all'abbonamento. Per ogni assegnazione il blocco dei modelli mostra
 l'**esecuzione di fatturazione**: l'anno di licenza dell'ultima esecuzione e
 se è collegato al documento di quell'esecuzione. «Documento non assegnato»
 porta direttamente all'assegnazione.
+
+**L’abbonamento termina, il modello continua:** se un abbonamento ha una
+fine (disdetto o terminato) e il modello assegnato verrebbe eseguito ancora
+dopo, il registro lo segnala dalla disdetta, non solo dopo l’ultima
+esecuzione regolare. La segnalazione indica la fine dell’abbonamento, la prima
+esecuzione successiva e se il modello può terminare: se nessun altro
+abbonamento in corso lo usa, imposti nel programma di contabilità la data di
+fine del modello alla fine dell’abbonamento; se altri abbonamenti passano da
+esso, rimuova solo le righe di questo abbonamento. Con una data di fine
+adeguata la segnalazione scompare. Anche la pagina dell’abbonamento segnala il
+modello e lo apre nel programma di contabilità.
 
 **Il modello termina, l’abbonamento continua:** se un modello ha una data di
 fine nei prossimi 90 giorni e l’abbonamento assegnato prosegue oltre, il

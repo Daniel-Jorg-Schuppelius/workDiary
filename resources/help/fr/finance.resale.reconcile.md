@@ -1,7 +1,7 @@
 ---
 title: "Rapprochement par destinataire"
 topic: finance.resale.reconcile
-version: 1
+version: 2
 keywords:
     - rapprochement
     - destinataire de facture
@@ -88,20 +88,23 @@ ouverte, elle apparaît à la période, même pour une seule licence. De là, vo
 pouvez changer le titulaire ou céder la période.
 
 **Ligne excédentaire :** Si toutes les périodes d'un produit sont couvertes et
-qu'une facture reste libre, elle apparaît dans le tableau comme « facturé deux fois » ou « facturé
-après la fin ». Soit elle a été facturée deux fois (avoir), soit l'abonnement manque
+qu'une facture reste libre, elle apparaît dans le tableau avec son motif : « facturé deux fois »,
+« facturé après la fin », « sans abonnement correspondant » ou « sans abonnement ». Soit elle a été facturée deux fois (avoir), soit l'abonnement manque
 dans le registre (créer l'abonnement), soit la ligne n'a pas sa place ici
 (ignorer). Si vous créez l'abonnement à partir de la ligne et qu'un abonnement
 du même produit s'est terminé peu avant, la boîte de dialogue le propose comme
 prédécesseur.
 
 **Trop, écart, manque — en euros :** la liste de rapprochement et l’aperçu
-indiquent par destinataire ce qui a été trop facturé (ligne dans une année de
-licence déjà couverte : « facturé deux fois » ; ligne après la dernière année
-de licence du produit : « facturé après la fin ») et ce qui a été facturé
-différemment. Ce qui manque figure comme montant ouvert. Les lignes « hors
-durée » ou « sans abonnement » ne sont pas comptées : il manque généralement
-un abonnement dans le registre.
+indiquent par destinataire ce qui a été trop facturé et ce qui a été facturé
+différemment. Le trop facturé ne compte qu’avec une preuve : « facturé deux
+fois » signifie qu’une autre ligne attribuée facture la même année de licence ;
+« facturé après la fin » signifie que la ligne poursuit le rythme de la
+dernière année de licence du produit après sa fin. Ce qui manque figure comme
+montant ouvert. Les lignes « sans abonnement correspondant » ou « sans
+abonnement » ne sont pas comptées : il manque généralement un abonnement dans
+le registre, par exemple un nouveau contrat ou un abonnement importé dont le
+destinataire n’est pas encore renseigné.
 
 **Lien divergent :** si vous affectez une ligne dont l’article n’est pas celui
 de l’abonnement ou dont le montant s’écarte de plus de 5 % (au moins 1 €) du

@@ -1,7 +1,7 @@
 ---
 title: "Reconciliation per invoice recipient"
 topic: finance.resale.reconcile
-version: 1
+version: 2
 keywords:
     - reconciliation
     - invoice recipient
@@ -85,19 +85,21 @@ shown at the period, even for a single license. From there you can change the
 holder or assign the period.
 
 **Surplus line:** If all periods of a product are covered and an invoice stays
-free, it is shown as “billed twice” or “billed after the end” on the board. Either it was invoiced twice
+free, it is shown on the board with its reason: “billed twice”, “billed after the end”, “no matching subscription” or “no subscription”. Either it was invoiced twice
 (credit note), or the subscription is missing in the register (create
 subscription), or the line does not belong here (ignore). If you create the
 subscription from the line and a subscription of the same product ended shortly
 before, the dialog offers it as predecessor.
 
 **Too much, differing, missing — in euros:** The reconciliation list and the
-overview show per invoice recipient what was billed too much (a line in a
-licence year that is already covered: “billed twice”; a line after the last
-licence year of the product: “billed after the end”) and what was billed
-differently. What is missing is shown as the open amount. Lines “outside the
-term” or with “no subscription” are not counted: there a subscription is
-usually missing in the register.
+overview show per invoice recipient what was billed too much and what was
+billed differently. Too much only counts with evidence: “billed twice” means
+another assigned line bills the same licence year; “billed after the end”
+means the line continues the cycle of the product's last licence year after it
+ended. What is missing is shown as the open amount. Lines with “no matching
+subscription” or “no subscription” are not counted: there a subscription is
+usually missing in the register, such as a new contract or an imported
+subscription that still lacks its recipient.
 
 **Deviating link:** If you link a line whose article is not the one of the
 subscription, or whose amount differs from the target by more than 5 % (at

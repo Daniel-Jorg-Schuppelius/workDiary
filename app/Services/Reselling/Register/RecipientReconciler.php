@@ -60,13 +60,13 @@ final class RecipientReconciler {
     /** Lebensdauer der Übersicht und der Belegtexte im Cache (Sekunden); der Org-Stempel verwirft früher ({@see ResaleOverview::CACHE_TTL}). */
     public const int CACHE_TTL = 600;
 
-    /** Freie Position in der Laufzeit eines gedeckten Lizenzjahrs: doppelt berechnet. */
+    /** Freie Position, deren Lizenzjahr schon eine andere zugeordnete Position desselben Produkts berechnet: doppelt berechnet. */
     public const string SURPLUS_DUPLICATE = 'duplicate';
 
-    /** Freie Position nach dem letzten Lizenzjahr des Produkts: die Rechnung lief nach dem Abo-Ende weiter. */
+    /** Freie Position nach dem letzten Lizenzjahr des Produkts im Rhythmus des Abos: die Rechnung lief nach dem Abo-Ende weiter. */
     public const string SURPLUS_AFTER_END = 'after_end';
 
-    /** Freie Position außerhalb der Laufzeiten des Produkts (davor oder in einer Lücke): eher fehlt ein Abo. */
+    /** Freie Position ohne Nachweis einer Doppelung: eher fehlt ein Abo (neuer Vertrag, Abo ohne Empfänger). */
     public const string SURPLUS_OUTSIDE = 'outside';
 
     /** Freie Position, für deren Produkt der Empfänger kein Abo hat. */
@@ -76,13 +76,16 @@ final class RecipientReconciler {
     public const array OVERBILLED = [self::SURPLUS_DUPLICATE, self::SURPLUS_AFTER_END];
 
     /** Form des Stands je Empfänger; wechselt mit jeder Änderung an der Rechnung oder am Fingerabdruck. */
-    private const int STATE_VERSION = 2;
+    private const int STATE_VERSION = 3;
 
     /** Der Fingerabdruck entwertet; die Frist räumt nur ab (der Schlüssel trägt den Stichtag). */
     private const int STATE_TTL = 86400;
 
     /** Spielraum in Tagen, in dem Leistungszeitraum und Periode als gleich gelten. */
     private const int SAME_TERM_DAYS = 3;
+
+    /** Obergrenze der Lizenzjahre, die eine Position oder eine weiterlaufende Vorlage abdecken kann. */
+    private const int MAX_LICENCE_YEARS = 20;
 
     private readonly InvoiceMirror $mirror;
 
@@ -476,6 +479,71 @@ final class RecipientReconciler {
         return $line->serviceFrom !== null && $line->serviceTo !== null
             && abs($line->serviceFrom->diffInDays($period->starts_on)) <= self::SAME_TERM_DAYS
             && abs($line->serviceTo->diffInDays($period->ends_on)) <= self::SAME_TERM_DAYS;
+    }
+
+    /**
+     * Beginn jedes Lizenzjahrs, das die Position berechnet; eine Mehrjahres-Position hat mehrere.
+     *
+     * @param  LineRow  $lineRow
+     * @return list<CarbonImmutable>
+     */
+    private static function licenceYearStarts(array $lineRow, int $term): array {
+        $date = LicenseMonths::referenceDate($lineRow['line']);
+        if ($date === null) {
+            return [];
+        }
+        $term = max(1, $term);
+        $years = min(self::MAX_LICENCE_YEARS, max(1, (int) ceil($lineRow['per_licence'] / $term - 0.001)));
+        $starts = [];
+        for ($year = 0; $year < $years; $year++) {
+            $starts[] = $date->addMonthsNoOverflow($year * $term);
+        }
+
+        return $starts;
+    }
+
+    /**
+     * Berechnet schon eine andere zugeordnete Position desselben Produkts ein Lizenzjahr dieser Position?
+     * Dann kennt das Register für dieses Jahr weniger Lizenzen, als berechnet wurden.
+     *
+     * @param  LineRow  $lineRow
+     * @param  list<array{identity: string, starts: list<CarbonImmutable>}>  $billed
+     */
+    private static function billedTwice(array $lineRow, array $billed, int $term): bool {
+        $identity = $lineRow['line']->identity();
+        $own = self::licenceYearStarts($lineRow, $term);
+        foreach ($billed as $other) {
+            if ($other['identity'] === $identity) {
+                continue;
+            }
+            foreach ($own as $start) {
+                foreach ($other['starts'] as $otherStart) {
+                    if (abs($start->diffInDays($otherStart)) <= LinkProposer::SERVICE_TOLERANCE_DAYS) {
+                        return true;
+                    }
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /** Beginnt die Position ein Lizenzjahr im Rhythmus der letzten Periode, nachdem diese endete (die Serienvorlage lief weiter)? */
+    private static function continuesAfterEnd(CarbonImmutable $date, ResalePeriod $last): bool {
+        $next = $last->ends_on->addDay();
+        $term = $last->termMonths();
+        $latest = $date->addDays(LinkProposer::SURE_BEFORE_DAYS);
+        for ($cycle = 0; $cycle < self::MAX_LICENCE_YEARS * 12; $cycle++) {
+            $start = $next->addMonthsNoOverflow($cycle * $term);
+            if ($start->greaterThan($latest)) {
+                return false;
+            }
+            if (! $date->greaterThan($start->addDays(LinkProposer::SURE_AFTER_DAYS))) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -1019,10 +1087,24 @@ final class RecipientReconciler {
         // nicht mehr liefert (nur gekündigte Verträge exportiert, laufende fehlen).
         /** @var array<string, list<array{0: CarbonImmutable, 1: CarbonImmutable}>> $ranges */
         $ranges = [];
+        /** @var array<string, ResalePeriod> $lastPeriod Produkt → Periode mit dem spätesten Ende */
+        $lastPeriod = [];
         foreach ($subscriptions as $subscription) {
             $key = $productBySubscription[$subscription->id];
             foreach ($subscription->periods as $period) {
                 $ranges[$key][] = [$period->starts_on->subDays(LinkProposer::WINDOW_BEFORE), $period->ends_on];
+                if (! isset($lastPeriod[$key]) || $period->ends_on->greaterThan($lastPeriod[$key]->ends_on)) {
+                    $lastPeriod[$key] = $period;
+                }
+            }
+        }
+        // Zu viel nur mit Nachweis (MVP-2032): Bei vielen Abos eines Produkts liegt fast jedes Datum in
+        // irgendeiner gedeckten Laufzeit, ein neuer Vertrag ohne Abo im Register sah dann doppelt aus.
+        /** @var array<string, list<array{identity: string, starts: list<CarbonImmutable>}>> $billedYears */
+        $billedYears = [];
+        foreach ($lineRows as $lineRow) {
+            if ($lineRow['linked'] > 0.001) {
+                $billedYears[$lineRow['product']][] = ['identity' => $lineRow['line']->identity(), 'starts' => self::licenceYearStarts($lineRow, $termByProduct[$lineRow['product']] ?? 12)];
             }
         }
         /** @var array<string, CarbonImmutable> $gapSince */
@@ -1042,21 +1124,21 @@ final class RecipientReconciler {
                 continue;
             }
             $covered = false;
-            $lastEnd = null;
             foreach ($ranges[$lineRow['product']] ?? [] as [$from, $to]) {
-                $lastEnd = $lastEnd === null || $to->greaterThan($lastEnd) ? $to : $lastEnd;
                 if (! $date->lessThan($from) && ! $date->greaterThan($to)) {
                     $covered = true;
                 }
             }
-            // Zu viel berechnet (Phase 187, MVP-1766): keine offene Periode kann die Position brauchen. In der
-            // Laufzeit eines gedeckten Jahres ist sie doppelt, nach dem letzten Lizenzjahr des Produkts lief
-            // die Rechnung weiter. Ohne Abo des Produkts oder vor seinem Beginn fehlt eher ein Abo im Register.
+            $last = $lastPeriod[$lineRow['product']] ?? null;
+            // Zu viel berechnet (Phase 187, MVP-1766): keine offene Periode kann die Position brauchen. Doppelt
+            // ist sie, wenn eine andere zugeordnete Position dasselbe Lizenzjahr berechnet; nach dem Abo-Ende,
+            // wenn sie den Rhythmus des letzten Lizenzjahrs fortsetzt. Sonst fehlt eher ein Abo im Register.
             if (! isset($wanted[$lineRow['line']->identity()]) && $lineRow['line']->articleIsLicence) {
+                $term = $termByProduct[$lineRow['product']] ?? 12;
                 $reason = match (true) {
-                    $covered => self::SURPLUS_DUPLICATE,
-                    $lastEnd === null => self::SURPLUS_UNKNOWN,
-                    $date->greaterThan($lastEnd) => self::SURPLUS_AFTER_END,
+                    $last === null => self::SURPLUS_UNKNOWN,
+                    self::billedTwice($lineRow, $billedYears[$lineRow['product']] ?? [], $term) => self::SURPLUS_DUPLICATE,
+                    $date->greaterThan($last->ends_on) && self::continuesAfterEnd($date, $last) => self::SURPLUS_AFTER_END,
                     default => self::SURPLUS_OUTSIDE,
                 };
                 $lineRows[$index]['surplus'] = $reason;

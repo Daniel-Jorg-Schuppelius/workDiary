@@ -350,6 +350,53 @@ class RecurringPlanTest extends TestCase {
         $this->assertSame([], $ends(app(PlanAudit::class)->findings($this->organization, null, \Carbon\CarbonImmutable::parse('2026-07-18'))));
     }
 
+    public function test_cancelled_subscription_reports_a_template_running_after_its_end_from_the_cancellation(): void {
+        $admin = $this->orgAdmin();
+        // Gekündigt zum Ende des nächsten Lizenzjahrs: die Ausführung am 18.10.2027 ist noch richtig, erst die am
+        // 18.10.2028 nicht. Gemeldet wird ab der Kündigung, nicht erst nach dem letzten regulären Lauf (MVP-2033).
+        $first = $this->subscription('CNLCON00170', 'Exchange Online Plan 1', 1, '2025-10-18', 'lex:' . $this->exchange->id);
+        $second = $this->subscription('CNLCON00171', 'Exchange Online Plan 1', 1, '2025-10-18', 'lex:' . $this->exchange->id);
+        $first->forceFill(['ends_on' => '2028-10-17', 'status' => 'cancelled', 'renewal' => 'cancel'])->save();
+        $this->fakeApi([$this->templateEntry('tpl-kuendigung')], $this->exchangeLines(2));
+        (new LexofficeRecurringTemplateSync($this->organization->id))->sync($this->organization);
+        app(PlanLinkProposer::class)->propose($this->organization);
+        $this->assertSame(2, ResalePlanLink::query()->count());
+
+        $afterEnd = fn(): array => array_values(array_filter(app(PlanAudit::class)->findings($this->organization), static fn(array $f): bool => $f['kind'] === PlanAudit::PLAN_AFTER_END));
+        $found = $afterEnd();
+        $this->assertCount(1, $found);
+        $this->assertSame($first->id, $found[0]['subscription']?->id);
+        $this->assertSame('18.10.2028', $found[0]['params']['date']);
+        $this->assertSame('2028-10-18', $found[0]['due']?->toDateString(), 'fällig zur ersten Ausführung nach dem Ende');
+        $this->assertSame(__('resale.plan.finding.plan_after_end_shared', ['count' => 1]), $found[0]['params']['decision'], 'das zweite Abo läuft über dieselbe Vorlage weiter');
+
+        $this->actingAs($admin)->get(route('finance.resale.show', $first->sqid))->assertOk()
+            ->assertSee(__('resale.plan.runs_after_end', ['date' => '18.10.2028']));
+        $this->actingAs($admin)->get(route('finance.resale.show', $second->sqid))->assertOk()
+            ->assertDontSee(__('resale.plan.runs_after_end', ['date' => '18.10.2028']));
+
+        // Beide gekündigt: die Vorlage kann enden.
+        $second->forceFill(['ends_on' => '2028-10-17', 'status' => 'cancelled', 'renewal' => 'cancel'])->save();
+        app(\App\Services\Reselling\Register\ResaleRequestMemo::class)->forget(); // neuer Request: die Bestandssignatur sieht die eingefrorene Zeit nicht
+        $found = $afterEnd();
+        $this->assertCount(2, $found);
+        foreach ($found as $finding) {
+            $this->assertSame(__('resale.plan.finding.plan_after_end_alone', ['end' => '17.10.2028']), $finding['params']['decision']);
+        }
+        $this->actingAs($admin)->get(route('finance.resale.accounts.show', 'qualityhosting:CNL00010'))->assertOk()
+            ->assertSee(__('resale.plan.finding.plan_after_end_short'))
+            ->assertSee(__('resale.plan.finding.plan_after_end_alone', ['end' => '17.10.2028']));
+
+        // Enddatum der Vorlage zum Vertragsende: kein Befund mehr.
+        $entry = $this->templateEntry('tpl-kuendigung');
+        $entry['updatedDate'] = '2026-10-26T10:00:00.000+02:00';
+        $entry['recurringTemplateSettings']['endDate'] = '2028-10-17T00:00:00.000+02:00';
+        $this->fakeApi([$entry], $this->exchangeLines(2));
+        (new LexofficeRecurringTemplateSync($this->organization->id))->sync($this->organization);
+        $this->assertSame('2028-10-17', app(RecurringPlans::class)->templateByKey($this->organization, 'lexoffice:tpl-kuendigung')?->endsOn?->toDateString());
+        $this->assertSame([], $afterEnd());
+    }
+
     public function test_template_billing_an_ended_product_is_reported_with_the_switch_and_before_the_run(): void {
         // Produktwechsel: das Postfach endete im Sommer, seitdem läuft ein anderes Produkt — die Vorlage berechnet weiter das alte.
         $old = $this->subscription('CNLCON00160', 'Exchange Online Plan 1', 1, '2024-07-01', 'lex:' . $this->exchange->id);

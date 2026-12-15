@@ -1,7 +1,7 @@
 ---
 title: "Recurring templates (plan)"
 topic: finance.resale.plan
-version: 1
+version: 2
 keywords:
     - recurring templates
     - recurring invoice
@@ -69,6 +69,17 @@ or the invoice predates the subscription. For each assignment the template
 block shows the **billing run**: the license year of the last run and whether
 it is linked to the voucher of that run. “Voucher not linked” leads straight
 to the assignment.
+
+**Subscription ends, template keeps running:** If a subscription has an end
+(cancelled or ended) and the assigned template would run again afterwards, the
+register reports this from the cancellation on, not only after the last
+regular run. The finding names the end of the subscription, the first run
+after it and whether the template can end: if no other running subscription
+uses it, set the template's end date to the end of the subscription in the
+accounting program; if further subscriptions run through it, remove only the
+lines of this subscription. With a matching end date the finding disappears.
+The subscription page marks the template as well and opens it in the
+accounting program.
 
 **Template ends, subscription continues:** If a template has an end date
 within the next 90 days and the assigned subscription runs beyond it, the

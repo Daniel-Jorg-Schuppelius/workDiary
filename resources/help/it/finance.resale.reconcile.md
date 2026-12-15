@@ -1,7 +1,7 @@
 ---
 title: "Riconciliazione per destinatario"
 topic: finance.resale.reconcile
-version: 1
+version: 2
 keywords:
     - riconciliazione
     - destinatario fattura
@@ -87,19 +87,22 @@ aperto, compare accanto al periodo, anche per una sola licenza. Da lì si può
 cambiare il titolare o cedere il periodo.
 
 **Posizione in eccesso:** Se tutti i periodi di un prodotto sono coperti e una
-fattura resta libera, compare nella tavola come «fatturato due volte» o «fatturato dopo la fine». O è stata
+fattura resta libera, compare nella tavola con il suo motivo: «fatturato due volte», «fatturato dopo la fine», «senza abbonamento corrispondente» o «senza abbonamento». O è stata
 fatturata due volte (nota di credito), o l'abbonamento manca nel registro
 (creare l'abbonamento), o la posizione non appartiene qui (ignorare). Se si
 crea l'abbonamento dalla posizione e poco prima è terminato un abbonamento
 dello stesso prodotto, la finestra lo propone come predecessore.
 
 **In eccesso, diverso, mancante — in euro:** l’elenco di riconciliazione e il
-riepilogo mostrano per destinatario ciò che è stato fatturato in eccesso (riga
-in un anno di licenza già coperto: «fatturato due volte»; riga dopo l’ultimo
-anno di licenza del prodotto: «fatturato dopo la fine») e ciò che è stato
-fatturato diversamente. Ciò che manca compare come importo aperto. Le righe
-«fuori durata» o «senza abbonamento» non vengono contate: di solito manca un
-abbonamento nel registro.
+riepilogo mostrano per destinatario ciò che è stato fatturato in eccesso e ciò
+che è stato fatturato diversamente. L’eccesso conta solo con una prova:
+«fatturato due volte» significa che un’altra riga assegnata fattura lo stesso
+anno di licenza; «fatturato dopo la fine» significa che la riga prosegue il
+ritmo dell’ultimo anno di licenza del prodotto dopo la sua fine. Ciò che manca
+compare come importo aperto. Le righe «senza abbonamento corrispondente» o
+«senza abbonamento» non vengono contate: di solito manca un abbonamento nel
+registro, ad esempio un nuovo contratto o un abbonamento importato a cui manca
+ancora il destinatario.
 
 **Collegamento divergente:** se assegna una riga il cui articolo non è quello
 dell’abbonamento o il cui importo si discosta di oltre il 5 % (almeno 1 €) da

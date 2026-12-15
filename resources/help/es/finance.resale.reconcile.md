@@ -1,7 +1,7 @@
 ---
 title: "Conciliación por destinatario"
 topic: finance.resale.reconcile
-version: 1
+version: 2
 keywords:
     - conciliación
     - destinatario de factura
@@ -88,18 +88,22 @@ junto al periodo, también con una sola licencia. Desde ahí puede cambiar el
 titular o ceder el periodo.
 
 **Posición sobrante:** Si todos los periodos de un producto están cubiertos y
-una factura queda libre, aparece en el tablero como «facturado dos veces» o «facturado tras el fin». O se facturó
+una factura queda libre, aparece en el tablero con su motivo: «facturado dos veces», «facturado tras el fin», «sin suscripción adecuada» o «sin suscripción». O se facturó
 dos veces (abono), o falta la suscripción en el registro (crear suscripción),
 o la posición no corresponde aquí (ignorar). Si crea la suscripción desde la
 posición y poco antes terminó una suscripción del mismo producto, el diálogo
 la ofrece como predecesor.
 
 **De más, distinto, falta — en euros:** la lista de conciliación y el resumen
-muestran por destinatario lo que se facturó de más (línea en un año de
-licencia ya cubierto: «facturado dos veces»; línea tras el último año de
-licencia del producto: «facturado tras el fin») y lo que se facturó distinto.
-Lo que falta aparece como importe abierto. Las líneas «fuera del plazo» o «sin
-suscripción» no se cuentan: normalmente falta una suscripción en el registro.
+muestran por destinatario lo que se facturó de más y lo que se facturó
+distinto. Lo facturado de más solo cuenta con prueba: «facturado dos veces»
+significa que otra línea asignada factura el mismo año de licencia; «facturado
+tras el fin» significa que la línea continúa el ritmo del último año de
+licencia del producto después de su fin. Lo que falta aparece como importe
+abierto. Las líneas «sin suscripción adecuada» o «sin suscripción» no se
+cuentan: normalmente falta una suscripción en el registro, por ejemplo un
+contrato nuevo o una suscripción importada a la que aún le falta el
+destinatario.
 
 **Vínculo divergente:** si asigna una línea cuyo artículo no es el de la
 suscripción o cuyo importe se desvía más de un 5 % (al menos 1 €) del

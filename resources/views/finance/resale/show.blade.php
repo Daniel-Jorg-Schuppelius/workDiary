@@ -84,11 +84,26 @@
                         @endif
                     </x-detail-grid.row>
                     <x-detail-grid.row :label="__('resale.field.status')"><x-status-badge size="xs" :tone="$subscription->status->tone()" :label="$subscription->status->label()" /></x-detail-grid.row>
+                    @php
+                        $warnedPlans = [];
+                    @endphp
                     @foreach ($planLinks as $entry)
                         {{-- Serienvorlage des Buchhaltungsprogramms, die dieses Abo berechnet (Feature 185). --}}
                         <x-detail-grid.row :label="__('resale.plan.title')">
                             @if ($entry['template'] !== null)
                                 {{ __('resale.plan.planned_by', ['title' => $entry['template']->label(), 'date' => $entry['template']->nextExecutionOn?->fdate() ?? '—']) }}
+                                {{-- Abo endet, die Vorlage führt danach noch aus (MVP-2033): einmal je Vorlage, nicht je Position. --}}
+                                @php
+                                    $runsAfter = $subscription->ends_on !== null && ! isset($warnedPlans[$entry['link']->plan_key]) ? $entry['template']->executionAfter($subscription->ends_on) : null;
+                                    if ($runsAfter !== null) {
+                                        $warnedPlans[$entry['link']->plan_key] = true;
+                                    }
+                                @endphp
+                                @if ($runsAfter !== null)
+                                    <span class="block text-xs text-warning">{{ __('resale.plan.runs_after_end', ['date' => $runsAfter->fdate()]) }}
+                                        @if ($entry['template']->permalink)<x-external-link :url="$entry['template']->permalink">{{ __('resale.plan.open_template', ['source' => __('resale.mirror.source_' . $entry['template']->sourceKey)]) }}</x-external-link>@endif
+                                    </span>
+                                @endif
                             @else
                                 <span class="font-mono text-xs">{{ $entry['link']->plan_key }}</span>
                             @endif

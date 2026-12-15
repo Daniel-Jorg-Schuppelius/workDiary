@@ -1,7 +1,7 @@
 ---
 title: "Abgleich je Rechnungsempfänger"
 topic: finance.resale.reconcile
-version: 1
+version: 2
 keywords:
     - Abgleich
     - Rechnungsempfänger
@@ -85,19 +85,20 @@ Periode, steht sie bei der Periode, auch bei einer einzelnen Lizenz. Von dort
 lässt sich der Halter wechseln oder die Periode abtreten.
 
 **Überzählige Position:** Sind alle Perioden eines Produkts gedeckt und eine
-Rechnung bleibt frei, steht sie in der Tafel als „doppelt berechnet“ oder „nach Abo-Ende berechnet“. Entweder wurde
+Rechnung bleibt frei, steht sie in der Tafel mit ihrem Grund: „doppelt berechnet“, „nach Abo-Ende berechnet“, „kein passendes Abo“ oder „ohne Abo“. Entweder wurde
 doppelt berechnet (Gutschrift), oder das Abo fehlt im Register (Abo anlegen),
 oder die Position gehört nicht hierher (ignorieren). Legen Sie das Abo aus der
 Position an und endete kurz davor ein Abo desselben Produkts, bietet der Dialog
 es als Vorgänger an.
 
 **Zu viel, abweichend, fehlt — in Euro:** Die Abgleichsliste und der Überblick
-zeigen je Rechnungsempfänger, was zu viel berechnet wurde (Position in einem
-schon gedeckten Lizenzjahr: „doppelt berechnet“; Position nach dem letzten
-Lizenzjahr des Produkts: „nach Abo-Ende berechnet“) und was abweichend
-berechnet wurde. Was fehlt, steht als offener Betrag. Positionen „außerhalb
-der Laufzeit“ oder „ohne Abo“ zählen nicht mit: dort fehlt meist ein Abo im
-Register.
+zeigen je Rechnungsempfänger, was zu viel und was abweichend berechnet wurde.
+Zu viel zählt nur mit Nachweis: „doppelt berechnet“ heißt, eine andere
+zugeordnete Position berechnet dasselbe Lizenzjahr; „nach Abo-Ende berechnet“
+heißt, die Position setzt nach dem letzten Lizenzjahr des Produkts dessen
+Rhythmus fort. Was fehlt, steht als offener Betrag. Positionen „kein passendes
+Abo“ oder „ohne Abo“ zählen nicht mit: dort fehlt meist ein Abo im Register,
+etwa ein neuer Vertrag oder ein importiertes Abo, dem noch der Empfänger fehlt.
 
 **Abweichender Bezug:** Ordnen Sie eine Position zu, deren Artikel nicht der
 des Abos ist oder deren Betrag um mehr als 5 % (mindestens 1 €) vom Soll

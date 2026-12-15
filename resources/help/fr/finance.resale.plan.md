@@ -1,7 +1,7 @@
 ---
 title: "Modèles récurrents (plan)"
 topic: finance.resale.plan
-version: 1
+version: 2
 keywords:
     - modèles récurrents
     - facture récurrente
@@ -74,6 +74,17 @@ antérieure à l'abonnement. Pour chaque affectation, le bloc des modèles
 affiche l'**exécution de facturation** : l'année de licence de la dernière
 exécution et si elle est rattachée à la pièce de cette exécution. « Pièce non
 rattachée » mène directement à l'affectation.
+
+**L’abonnement se termine, le modèle continue :** si un abonnement a une fin
+(résilié ou terminé) et que le modèle associé s’exécuterait encore ensuite, le
+registre le signale dès la résiliation, et non seulement après la dernière
+exécution régulière. Le constat indique la fin de l’abonnement, la première
+exécution qui suit et si le modèle peut se terminer : si aucun autre
+abonnement en cours ne l’utilise, fixez dans le logiciel de comptabilité la
+date de fin du modèle à la fin de l’abonnement ; si d’autres abonnements
+passent par lui, retirez uniquement les lignes de cet abonnement. Avec une
+date de fin adaptée, le constat disparaît. La page de l’abonnement signale
+également le modèle et l’ouvre dans le logiciel de comptabilité.
 
 **Le modèle se termine, l’abonnement continue :** si un modèle porte une date
 de fin dans les 90 prochains jours et que l’abonnement associé se poursuit

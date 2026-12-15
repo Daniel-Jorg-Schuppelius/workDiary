@@ -1,7 +1,7 @@
 ---
 title: "Plantillas periódicas (plan)"
 topic: finance.resale.plan
-version: 1
+version: 2
 keywords:
     - plantillas periódicas
     - factura recurrente
@@ -70,6 +70,17 @@ plantilla o la factura es anterior a la suscripción. Para cada asignación, el
 bloque de plantillas muestra la **ejecución de facturación**: el año de
 licencia de la última ejecución y si está vinculado al comprobante de esa
 ejecución. «Comprobante sin asignar» lleva directamente a la asignación.
+
+**La suscripción termina, la plantilla sigue:** si una suscripción tiene un
+fin (cancelada o terminada) y la plantilla asignada volvería a ejecutarse
+después, el registro lo avisa desde la cancelación, no solo tras la última
+ejecución regular. La incidencia indica el fin de la suscripción, la primera
+ejecución posterior y si la plantilla puede terminar: si ninguna otra
+suscripción en curso la usa, fije en el programa de contabilidad la fecha de
+fin de la plantilla en el fin de la suscripción; si otras suscripciones pasan
+por ella, retire solo las líneas de esta suscripción. Con una fecha de fin
+adecuada, la incidencia desaparece. La página de la suscripción también marca
+la plantilla y la abre en el programa de contabilidad.
 
 **La plantilla termina, la suscripción continúa:** si una plantilla tiene una
 fecha de fin en los próximos 90 días y la suscripción asignada sigue más allá,

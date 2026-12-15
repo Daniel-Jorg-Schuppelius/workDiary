@@ -8,6 +8,39 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/)
 
 ## [Unreleased]
 
+## [1.14.0] - 2026-12-15
+
+### Geändert
+
+- Endet ein Abo (gekündigt oder beendet), während die zugeordnete
+  Serienrechnungsvorlage danach noch einmal ausführen würde, meldet das
+  Reselling-Register das jetzt ab der Kündigung. Bisher kam die Meldung erst,
+  wenn die nächste geplante Ausführung schon hinter dem Abo-Ende lag. Der Befund
+  nennt die erste Ausführung nach dem Ende und sagt, ob die Vorlage enden kann
+  oder ob weitere laufende Abos an ihr hängen und nur die Positionen dieses Abos
+  herausmüssen. Die Abo-Seite markiert die Vorlage ebenfalls, und beide Stellen
+  öffnen sie im Buchhaltungsprogramm (MVP-2033).
+
+### Behoben
+
+- Das Reselling-Register meldete eine Rechnung als „zu viel berechnet“
+  (doppelt), sobald ihr Bezugsdatum in irgendein gedecktes Lizenzjahr desselben
+  Produkts fiel. Bei Partnern mit vielen Abos eines Produkts traf das fast jedes
+  Datum, sodass ein neuer Vertrag, dessen Abo im Register noch fehlt oder noch
+  keinen Empfänger hat, als Doppelberechnung zählte. „Doppelt berechnet“ gilt
+  jetzt nur, wenn eine andere zugeordnete Position dasselbe Lizenzjahr
+  berechnet. „Nach Abo-Ende berechnet“ gilt nur, wenn die Rechnung den Rhythmus
+  des letzten Lizenzjahrs fortsetzt. Alles andere steht als „kein passendes
+  Abo“ und zählt nicht in Euro (MVP-2032).
+
+### Hinweise zum Update
+
+- Keine Migration, keine neuen Umgebungsvariablen. Der zwischengespeicherte
+  Abgleich je Rechnungsempfänger trägt einen neuen Schlüssel und wird nach dem
+  Update einmal neu berechnet. Beträge unter „zu viel berechnet“ können danach
+  sinken. Abos mit Ende, deren Serienvorlage weiterläuft, erscheinen jetzt schon
+  vor der letzten regulären Ausführung als Befund.
+
 ## [1.13.1] - 2026-12-15
 
 ### Behoben

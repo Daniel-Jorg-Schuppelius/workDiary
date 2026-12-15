@@ -243,6 +243,46 @@ class SubscriptionChainTest extends TestCase {
             ->assertDontSee(__('resale.board.surplus.after_end'));
     }
 
+    /** @return array<string, string|null> Belegnummer → Überschuss-Grund der freien Position */
+    private function surplusReasons(): array {
+        $analysis = app(\App\Services\Reselling\Register\RecipientReconciler::class)->forCustomer($this->organization, $this->customer, \App\Models\Reselling\ResalePeriod::today());
+
+        return collect($analysis['lines'])->filter(static fn(array $row): bool => $row['free'] > 0.001)
+            ->mapWithKeys(static fn(array $row): array => [(string) $row['line']->voucherNumber => $row['surplus']])->all();
+    }
+
+    public function test_only_a_licence_year_billed_by_another_line_counts_as_billed_twice(): void {
+        $admin = $this->orgAdmin();
+        // Laufendes Abo, beide Jahre gedeckt. Eine zweite Rechnung für das laufende Jahr ist doppelt; ein neuer
+        // Vertrag mitten in der Laufzeit (Abo fehlt im Register) war früher auch „doppelt“ (MVP-2032).
+        $this->subscription('2025-06-01', null);
+        $this->invoice('RE/2025/0400', '2025-06-01', '2026-05-31');
+        $this->invoice('RE/2026/0400', '2026-06-01', '2027-05-31');
+        $this->invoice('RE/2026/0401', '2026-06-04', '2027-06-03');
+        $this->invoice('RE/2026/0402', '2026-08-03', '2027-08-02');
+        app(\App\Services\Reselling\Register\LinkProposer::class)->propose($this->organization);
+
+        $this->assertSame(['RE/2026/0402' => 'outside', 'RE/2026/0401' => 'duplicate'], $this->surplusReasons());
+        $row = collect(app(\App\Services\Reselling\Register\RecipientReconciler::class)->overview($this->organization))->firstWhere('customer.id', $this->customer->id);
+        $this->assertSame(47.40, $row['overbilled'] ?? null, 'nur die zweite Rechnung desselben Lizenzjahrs');
+
+        $this->actingAs($admin)->get(route('finance.resale.reconcile.show', $this->customer))->assertOk()
+            ->assertSee(__('resale.board.surplus.duplicate'))
+            ->assertSee(__('resale.board.surplus.outside'));
+    }
+
+    public function test_a_new_contract_after_the_end_off_the_cycle_is_not_overbilled(): void {
+        // Das Abo endete 2023; die Rechnung von 2025 beginnt nicht am Jahrestag, sondern ist ein neuer Vertrag.
+        $this->subscription('2022-10-18', '2023-10-17');
+        $this->invoice('RE/2022/0500', '2022-10-18', '2023-10-17');
+        $this->invoice('RE/2025/0500', '2025-03-01', '2026-02-28');
+        app(\App\Services\Reselling\Register\LinkProposer::class)->propose($this->organization);
+
+        $this->assertSame(['RE/2025/0500' => 'outside'], $this->surplusReasons());
+        $row = collect(app(\App\Services\Reselling\Register\RecipientReconciler::class)->overview($this->organization))->firstWhere('customer.id', $this->customer->id);
+        $this->assertSame(0.0, $row['overbilled'] ?? null);
+    }
+
     public function test_correction_sheet_nets_what_to_credit_against_what_to_bill(): void {
         $admin = $this->orgAdmin();
         // Altes Produkt lief nach dem Ende weiter (zwei Rechnungen), das neue Produkt wurde nie berechnet.

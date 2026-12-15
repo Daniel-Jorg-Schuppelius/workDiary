@@ -32,6 +32,12 @@ final readonly class PlanTemplate {
     /** Monate je Ausführung; Wochenrhythmen tragen 0 (keine Lizenzableitung). */
     public const array INTERVAL_MONTHS = ['WEEKLY' => 0, 'BIWEEKLY' => 0, 'MONTHLY' => 1, 'QUARTERLY' => 3, 'BIANNUALLY' => 6, 'ANNUALLY' => 12];
 
+    /** Tage je Ausführung der Wochenrhythmen, die {@see INTERVAL_MONTHS} mit 0 führt. */
+    private const array INTERVAL_DAYS = ['WEEKLY' => 7, 'BIWEEKLY' => 14];
+
+    /** Obergrenze der Ausführungen, die {@see executionAfter()} vorausrechnet. */
+    private const int MAX_EXECUTIONS = 1200;
+
     /**
      * @param  list<PlanLine>  $lines
      */
@@ -65,6 +71,26 @@ final readonly class PlanTemplate {
 
     public function intervalMonths(): int {
         return self::INTERVAL_MONTHS[$this->interval] ?? 0;
+    }
+
+    /**
+     * Erste Ausführung nach dem Tag, sofern die Vorlage dann noch läuft: aktiv, mit nächster Ausführung und
+     * ohne Enddatum davor. Im Rhythmus ab der nächsten Ausführung gezählt; null bei unbekanntem Rhythmus.
+     */
+    public function executionAfter(CarbonImmutable $day): ?CarbonImmutable {
+        $months = $this->intervalMonths();
+        $days = self::INTERVAL_DAYS[$this->interval] ?? 0;
+        if (! $this->isActive() || $this->nextExecutionOn === null || ($months === 0 && $days === 0)) {
+            return null;
+        }
+        for ($step = 0; $step < self::MAX_EXECUTIONS; $step++) {
+            $execution = $months > 0 ? $this->nextExecutionOn->addMonthsNoOverflow($step * $months) : $this->nextExecutionOn->addDays($step * $days);
+            if ($execution->greaterThan($day)) {
+                return $this->endsOn === null || ! $execution->greaterThan($this->endsOn) ? $execution : null;
+            }
+        }
+
+        return null;
     }
 
     public function line(int $position): ?PlanLine {

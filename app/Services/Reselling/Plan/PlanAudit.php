@@ -39,6 +39,7 @@ final class PlanAudit {
 
     public const string QUANTITY_MISMATCH = 'quantity_mismatch';
 
+    /** Abo hat ein Ende, die zugeordnete Vorlage führt danach noch aus (ab der Kündigung gemeldet, MVP-2033). */
     public const string PLAN_AFTER_END = 'plan_after_end';
 
     public const string PLAN_PAUSED = 'plan_paused';
@@ -136,8 +137,13 @@ final class PlanAudit {
         $linkedLines = [];
         /** @var array<string, int> $linkedByLine Vorlagenposition → zugeordnete Lizenzen über alle Abos */
         $linkedByLine = [];
+        /** @var array<string, array<int, true>> $subscriptionsByPlan Vorlage → zugeordnete Abos */
+        $subscriptionsByPlan = [];
+        /** @var array<int, array{planning: bool, ends: CarbonImmutable|null}>|null $linkedStates erst geladen, wenn ein Abo vor seiner Vorlage endet */
+        $linkedStates = null;
         foreach ($links as $link) {
             $linksBySubscription[(int) $link->subscription_id][] = $link;
+            $subscriptionsByPlan[$link->plan_key][(int) $link->subscription_id] = true;
             $linkedLines[$link->lineKey()] = true;
             $linkedByLine[$link->lineKey()] = ($linkedByLine[$link->lineKey()] ?? 0) + (int) $link->quantity;
         }
@@ -183,8 +189,18 @@ final class PlanAudit {
                 if (! $template->isActive() && $subscription->status === SubscriptionStatus::Active) {
                     $findings[] = $this->finding(self::PLAN_PAUSED, $subscription, $template, $line, ['status' => $template->status]);
                 }
-                if ($template->isActive() && $subscription->ends_on !== null && $template->nextExecutionOn !== null && $template->nextExecutionOn->greaterThan($subscription->ends_on)) {
-                    $findings[] = $this->finding(self::PLAN_AFTER_END, $subscription, $template, $line, ['date' => $template->nextExecutionOn->format('d.m.Y'), 'end' => $subscription->ends_on->format('d.m.Y')]);
+                // Ab der Kündigung, nicht erst wenn die nächste Ausführung hinter dem Ende liegt (MVP-2033): bei
+                // Jahresvorlagen läge sonst ein ganzes Lizenzjahr zwischen Kündigung und Meldung.
+                $after = $subscription->ends_on !== null ? $template->executionAfter($subscription->ends_on) : null;
+                if ($after !== null) {
+                    $end = $subscription->ends_on->format('d.m.Y');
+                    $others = $this->runningBeyond($organization, $subscriptionsByPlan[$template->key] ?? [], $subscription, $linkedStates);
+                    $findings[] = $this->finding(self::PLAN_AFTER_END, $subscription, $template, $line, [
+                        'date' => $after->format('d.m.Y'), 'end' => $end,
+                        'decision' => $others === 0
+                            ? (string) __('resale.plan.finding.plan_after_end_alone', ['end' => $end])
+                            : (string) __('resale.plan.finding.plan_after_end_shared', ['count' => $others]),
+                    ], $after);
                 }
                 if ($template->isActive() && $template->endsOn !== null && $subscription->status->isPlanning()
                     && ! $template->endsOn->lessThan($reference) && ! $template->endsOn->greaterThan($reference->addDays(self::PLAN_END_WARN_DAYS))
@@ -290,14 +306,45 @@ final class PlanAudit {
     }
 
     /**
+     * Andere Abos, die über die Vorlage nach dem Ende von `$subscription` weiter berechnet werden: laufend und
+     * ohne Ende bis dahin. Dann darf die Vorlage nicht enden, nur die Positionen dieses Abos fallen weg.
+     *
+     * @param  array<int, true>  $linked  Abos der Vorlage
+     * @param  array<int, array{planning: bool, ends: CarbonImmutable|null}>|null  $states  je Lauf einmal geladen
+     */
+    private function runningBeyond(Organization $organization, array $linked, ResaleSubscription $subscription, ?array &$states): int {
+        unset($linked[(int) $subscription->id]);
+        if ($linked === []) {
+            return 0;
+        }
+        $states ??= ResaleSubscription::query()->withoutGlobalScopes()
+            ->where('organization_id', $organization->id)
+            ->whereIn('id', ResalePlanLink::query()->withoutGlobalScopes()->where('organization_id', $organization->id)->select('subscription_id'))
+            ->get(['id', 'status', 'ends_on'])
+            ->mapWithKeys(static fn(ResaleSubscription $s): array => [(int) $s->id => ['planning' => $s->status->isPlanning(), 'ends' => $s->ends_on]])
+            ->all();
+        $end = $subscription->ends_on;
+        $count = 0;
+        foreach (array_keys($linked) as $id) {
+            $state = $states[$id] ?? null;
+            if ($state !== null && $state['planning'] && ($state['ends'] === null || $end === null || $state['ends']->greaterThan($end))) {
+                $count++;
+            }
+        }
+
+        return $count;
+    }
+
+    /**
      * @param  array<string, string|int>  $params
+     * @param  CarbonImmutable|null  $due  abweichender Fälligkeitstag (sonst die nächste Ausführung der Vorlage)
      * @return Finding
      */
-    private function finding(string $kind, ?ResaleSubscription $subscription, ?PlanTemplate $template, ?PlanLine $line, array $params = []): array {
+    private function finding(string $kind, ?ResaleSubscription $subscription, ?PlanTemplate $template, ?PlanLine $line, array $params = [], ?CarbonImmutable $due = null): array {
         return [
             'kind' => $kind, 'subscription' => $subscription, 'template' => $template, 'line' => $line, 'params' => $params,
             // Wann die Vorlage das nächste Mal berechnet und wie viel die Position dann kostet (MVP-1774).
-            'due' => $template !== null && $template->isActive() ? $template->nextExecutionOn : null,
+            'due' => $due ?? ($template !== null && $template->isActive() ? $template->nextExecutionOn : null),
             'amount' => $line?->net()->toFloat(),
         ];
     }
