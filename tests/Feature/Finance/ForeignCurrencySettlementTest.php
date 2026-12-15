@@ -256,6 +256,24 @@ final class ForeignCurrencySettlementTest extends TestCase {
         $this->assertSame([2, '0.00', '0.00', '0.00'], [$totals['count'], $totals['gain']->getAmount(), $totals['loss']->getAmount(), $totals['net']->getAmount()]);
     }
 
+    /** Ein ausgezahlter Einbehalt findet den geschlossenen Posten wieder, in Teilen und ohne Cent-Rest. */
+    public function test_a_retention_paid_later_settles_at_the_booked_rate(): void {
+        $invoice = $this->invoice();
+        $this->book(PostingSourceKind::SalesInvoice, $invoice);
+        app(OpenItemService::class)->settle($this->item($invoice), SettlementKind::Retention, '108.18');
+        $this->book(PostingSourceKind::Payment, $this->pay($invoice, '1000.00', '1071.00'));
+        $this->assertSame(OpenItemStatus::Settled, $this->item($invoice)->status);
+
+        $first = $this->lines($this->book(PostingSourceKind::Payment, $this->pay($invoice, '50.00', '50.00')));
+        $second = $this->lines($this->book(PostingSourceKind::Payment, $this->pay($invoice, '65.00', '69.00')));
+
+        $this->assertEquals(['1200' => ['50.00', '0.00'], '1400' => ['0.00', '45.45'], '2660' => ['0.00', '4.55']], $first);
+        $this->assertEquals(['1200' => ['65.00', '0.00'], '1400' => ['0.00', '62.73'], '2660' => ['0.00', '2.27']], $second);
+        $item = $this->item($invoice);
+        $this->assertSame([OpenItemStatus::Settled, '0.00', '0.00'], [$item->status, $item->open_amount?->getAmount(), $item->document_open_amount?->getAmount()]);
+        $this->assertSame([], app(OpenItemService::class)->retained($item));
+    }
+
     /** Wird die Zahlungsbuchung storniert, steht der Posten wieder mit seinem Belegbetrag offen. */
     public function test_reversing_the_payment_entry_reopens_both_amounts(): void {
         $invoice = $this->invoice();

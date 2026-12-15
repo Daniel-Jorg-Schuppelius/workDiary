@@ -1,7 +1,7 @@
 ---
 title: "Clôture et analyses"
 topic: accounting.closing
-version: 5
+version: 6
 keywords:
     - clôture mensuelle
     - clôture annuelle
@@ -39,6 +39,22 @@ chaîne de preuve.
 Les **analyses** ne lisent que les écritures comptabilisées. TVA et
 recettes-dépenses sont des **aperçus** vérifiables : le MVP ne transmet rien à
 l'administration.
+
+**Ce que comptent les aperçus :** L'aperçu recettes-dépenses compte l'argent qui a
+circulé ; avec la TVA sur les encaissements, l'aperçu de TVA traite de même la TVA
+collectée. Un paiement compte au prorata avec les comptes de sa pièce. L'escompte,
+le passage en perte, l'avoir et la pièce d'annulation ne comptent pas comme
+recette, car aucun argent ne circule ; une retenue compte dès qu'elle est versée,
+et le remboursement d'un avoir réduit les recettes.
+Les ventes au comptant, les frais et les acomptes comptent avec leur propre
+écriture. Si vous compensez une créance avec une dette, la recette et la dépense
+comptent. Les cases sous l'aperçu de TVA suivent les écritures, pas les paiements,
+même avec la TVA sur les encaissements.
+
+**Cas non clarifiés** indique ce que vous devez vérifier à la main : les paiements
+dont la pièce n'est pas comptabilisée ou qui soldent une créance des soldes
+d'ouverture, les montants sur un compte marqué **Attente** et les comptes sans
+**Ligne recettes-dépenses**. L'export contient les mêmes cas.
 
 **Sans comptabilité locale :** si l’organisation tient sa comptabilité dans
 un logiciel comptable, ces rapports s’ouvrent quand même mais affichent un

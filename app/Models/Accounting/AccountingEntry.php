@@ -43,6 +43,9 @@ class AccountingEntry extends Model {
     /** @var class-string<AccountingEvent> Journal des Trägers (MVP-864) */
     protected static string $journalClass = AccountingEvent::class;
 
+    /** Idempotenzschlüssel der Startsalden; nach einem Storno folgt ein Zähler (`#2`). */
+    public const string OPENING_BALANCE_KEY = 'opening_balance';
+
     /** Felder, die nach der Festschreibung noch geschrieben werden dürfen. */
     private const array POST_FREEZE_WRITABLE = ['status', 'reversed_by_entry_id', 'reversal_reason', 'updated_at'];
 
@@ -144,6 +147,10 @@ class AccountingEntry extends Model {
     /** @return BelongsTo<User, $this> */
     public function postedBy(): BelongsTo {
         return $this->belongsTo(User::class, 'posted_by');
+    }
+
+    public function isOpeningBalance(): bool {
+        return $this->source_key === self::OPENING_BALANCE_KEY || str_starts_with((string) $this->source_key, self::OPENING_BALANCE_KEY . '#');
     }
 
     /** Summe der Sollseite. */

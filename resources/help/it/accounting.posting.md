@@ -1,7 +1,7 @@
 ---
 title: "Registrare e posta contabile"
 topic: accounting.posting
-version: 12
+version: 13
 keywords:
     - registrazione contabile
     - registrare documenti
@@ -250,7 +250,9 @@ bancaria.
   viene registrato automaticamente. Se questo
   conto manca nel piano dei conti, il pareggio viene rifiutato con un
   messaggio e la partita resta aperta; la finestra avvisa già prima. Una
-  ritenuta non crea alcuna registrazione. Con il principio dei quattro occhi
+  ritenuta non crea alcuna registrazione; se il denaro
+  arriva più tardi, assegni il pagamento alla fattura come di consueto e la
+  ritenuta si scioglie per quell'importo. Con il principio dei quattro occhi
   la contropartita nasce come bozza nella posta contabile e la partita resta
   aperta finché una seconda persona non la registra definitivamente. Fino ad
   allora l'elenco mostra **Bozza in attesa di approvazione**, **Mostra bozza

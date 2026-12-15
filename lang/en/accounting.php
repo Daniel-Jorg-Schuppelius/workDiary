@@ -938,6 +938,8 @@ return [
             'settlement_without_item' => 'Settlement :id without a matching open item.',
             'settlement_without_source' => 'Settlement :id without a usable source document.',
             'account_without_category' => 'Account :account has no cash-basis line.',
+            'payments_without_document' => ':count payment without a posted document is not included; add its revenue and tax share manually: :items|:count payments without a posted document are not included; add their revenue and tax share manually: :items',
+            'open_clearing' => 'Account :account still carries :amount. Transactions parked there without an assignment are missing from this preview.',
         ],
         'quality' => [
             'headline' => 'What stands in the way of the reports',

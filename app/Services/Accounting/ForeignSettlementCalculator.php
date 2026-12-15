@@ -31,6 +31,8 @@ use CommonToolkit\Helper\Data\NumberHelper;
  * Kursdifferenz. Die Umsatzsteuer bleibt unberührt (UStAE 16.4).
  */
 final class ForeignSettlementCalculator {
+    public function __construct(private readonly OpenItemService $openItems) {}
+
     /** @return ForeignSettlement|null null, wenn der Beleg auf die Buchwährung lautet */
     public function forPayment(Organization $organization, PaymentAllocation $allocation, CurrencyCode $base): ?ForeignSettlement {
         $target = $allocation->allocatable;
@@ -64,6 +66,9 @@ final class ForeignSettlementCalculator {
         }
 
         [$openBook, $openDocument] = $this->openAfterDrafts($item, $allocation);
+        if ($allocation->kind !== AllocationKind::Skonto) {
+            [$openBook, $openDocument] = $this->withRetention($item, $document, $openBook, $openDocument);
+        }
         if (NumberHelper::comparePrecise($document, $openDocument, 2) > 0) {
             return ForeignSettlement::blocked($currency, $base, (string) __('accounting.inbox.blocker.exceeds_open_item', [
                 'open' => NumberHelper::toGermanFormat($openDocument, 2) . ' ' . $currency->value,
@@ -77,6 +82,31 @@ final class ForeignSettlementCalculator {
         $difference = $allocation->kind === AllocationKind::Skonto ? '0.00' : $this->difference($money, $book, $receivable);
 
         return new ForeignSettlement($currency, $base, $document, $book, $difference, $rate);
+    }
+
+    /**
+     * Was die Zahlung über den offenen Rest hinaus bringt, kann ein ausgezahlter
+     * Einbehalt sein: Er zählt so weit mit, wie die Zahlung reicht.
+     *
+     * @param  numeric-string  $document
+     * @param  numeric-string  $openBook
+     * @param  numeric-string  $openDocument
+     * @return array{0: numeric-string, 1: numeric-string} Buchwert und Belegbetrag
+     */
+    private function withRetention(AccountingOpenItem $item, string $document, string $openBook, string $openDocument): array {
+        foreach (NumberHelper::comparePrecise($document, $openDocument, 2) > 0 ? $this->openItems->retained($item) : [] as $rest) {
+            $retained = $rest['document']?->getAmount() ?? '0.00';
+            $part = NumberHelper::minPrecise(NumberHelper::subtractPrecise($document, $openDocument, 2), $retained);
+            if (NumberHelper::comparePrecise($part, '0.00', 2) <= 0) {
+                continue;
+            }
+            $openBook = NumberHelper::addPrecise($openBook, NumberHelper::comparePrecise($part, $retained, 2) === 0
+                ? $rest['book']->getAmount()
+                : NumberHelper::dividePrecise(NumberHelper::multiplyPrecise($rest['book']->getAmount(), $part, 4), $retained, 2, RoundingMode::HalfUp), 2);
+            $openDocument = NumberHelper::addPrecise($openDocument, $part, 2);
+        }
+
+        return [$openBook, $openDocument];
     }
 
     /** Der Posten, den die Zahlung mindert: der noch offene, sonst der jüngste des Belegs. */

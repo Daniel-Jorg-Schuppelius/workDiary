@@ -308,6 +308,20 @@ Stand: [fremdwaehrung-kursdifferenz.md](../WorkDiary-Architecture/konzepte/fremd
   wie die Zahlung. Positionsbeträge über den Vertrag lesen (`netAmount()`), der
   Geld-Cast kennt die Währung nur bei geladenem Beleg.
 
+## EÜR und Ist-Versteuerung: nur Geldfluss (Feature 125, Phase 205)
+
+Stand: [geldfluss-euer-ist-versteuerung.md](../WorkDiary-Architecture/konzepte/geldfluss-euer-ist-versteuerung.md).
+
+- **Neue Ausgleichsart ⇒ `SettlementKind::movesMoney()`** entscheiden. Auswertungen
+  nach Zahlung lesen Ausgleiche nur über `settlementsInPeriod()`, Geldbuchungen
+  über `cashEffectiveEntries()` (`AbstractAccountingReportBuilder`).
+- **Nichts raten:** Eine Zahlung ohne bekannten Beleg (`paymentsWithoutItem()`)
+  und Geld auf einem Klärungskonto zählen nicht, sondern stehen unter
+  „Ungeklärte Fälle“.
+- Eine Rückbuchung zurückzunehmen stellt den früheren Ausgleich her
+  (`OpenItemService::reverseEntry()`); ein `Reversal` öffnet den Posten immer.
+  Neue Fälle in `AccountingCashFlowPreviewTest` als Zeile ergänzen.
+
 ## Belegtexte und Textbausteine (Feature 186, Phase 203)
 
 Wiederkehrende Texte stehen im Katalog `text_blocks`

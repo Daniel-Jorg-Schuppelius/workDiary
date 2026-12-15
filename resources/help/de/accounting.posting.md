@@ -1,7 +1,7 @@
 ---
 title: "Buchen und Inbox"
 topic: accounting.posting
-version: 12
+version: 13
 keywords:
     - Buchung erfassen
     - Belege buchen
@@ -251,7 +251,9 @@ aus.
   Steuerberichtigung gebuchte Skonti nennt der Bericht **Buchungsqualität**
   mit ihrem rechnerischen Steueranteil; nachgebucht wird nichts automatisch. Fehlt dieses Konto im Kontenplan, wird der Ausgleich mit einer
   Meldung abgewiesen und der Posten bleibt offen; der Dialog warnt schon
-  vorher. Ein Einbehalt erzeugt keine Buchung. Ist das Vier-Augen-Prinzip
+  vorher. Ein Einbehalt erzeugt keine Buchung; geht
+  das Geld später ein, ordnen Sie die Zahlung wie gewohnt der Rechnung zu, und
+  der Einbehalt löst sich in dieser Höhe auf. Ist das Vier-Augen-Prinzip
   aktiv, entsteht die Gegenbuchung als Entwurf in der Buchungs-Inbox, und der
   Posten bleibt offen, bis eine zweite Person sie festschreibt. Bis dahin
   zeigt die Liste **Entwurf wartet auf Freigabe**, **Wartenden Entwurf

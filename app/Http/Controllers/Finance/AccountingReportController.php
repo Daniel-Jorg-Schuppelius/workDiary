@@ -233,7 +233,7 @@ class AccountingReportController extends Controller {
                 'rows' => [], 'output' => '0.00', 'input' => '0.00', 'payable' => '0.00',
                 'method' => $this->taxation->at($organization),
                 'period' => null, 'periodTabs' => $periodTabs, 'interval' => $this->filing->at($organization),
-                'has_extension' => false, 'special_prepayment' => '0.00', 'remaining' => '0.00',
+                'has_extension' => false, 'special_prepayment' => '0.00', 'remaining' => '0.00', 'unclear' => [],
                 'from' => $from, 'to' => $to,
             ]);
         }
@@ -263,6 +263,9 @@ class AccountingReportController extends Controller {
                     (string) $field['base'],
                     (string) $field['tax'],
                 ];
+            }
+            foreach ($data['unclear'] as $item) {
+                $rows[] = [__('accounting.reports.unclear.title') . ': ' . $item, '', ''];
             }
 
             return $this->export($request, 'accounting-vat', 'accounting.vat', $period->from, $period->to, $rows);
@@ -333,6 +336,9 @@ class AccountingReportController extends Controller {
                     (string) $row['deductible'],
                     (string) $row['not_deductible'],
                 ];
+            }
+            foreach ($data['unclear'] as $item) {
+                $rows[] = [__('accounting.reports.unclear.title') . ': ' . $item, '', '', ''];
             }
 
             return $this->export($request, 'accounting-euer', 'accounting.euer', $from, $to, $rows);

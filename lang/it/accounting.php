@@ -938,6 +938,8 @@ return [
             'settlement_without_item' => 'Compensazione :id senza partita aperta corrispondente.',
             'settlement_without_source' => 'Pareggio :id senza documento di origine utilizzabile.',
             'account_without_category' => 'Il conto :account non ha una riga entrate-uscite.',
+            'payments_without_document' => ':count pagamento senza documento registrato non è incluso; aggiunga manualmente la quota di ricavo e imposta: :items|:count pagamenti senza documento registrato non sono inclusi; aggiunga manualmente la quota di ricavo e imposta: :items',
+            'open_clearing' => 'Il conto :account riporta ancora :amount. I movimenti parcheggiati lì senza assegnazione mancano in questa anteprima.',
         ],
         'quality' => [
             'headline' => 'Cosa ostacola le analisi',

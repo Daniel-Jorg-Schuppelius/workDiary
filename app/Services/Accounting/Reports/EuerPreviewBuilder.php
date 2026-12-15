@@ -15,13 +15,10 @@ namespace App\Services\Accounting\Reports;
 use App\Enums\Finance\{AccountType, EuerCategory, SettlementKind};
 use App\Models\Accounting\{AccountingAccount, AccountingEntry, AccountingOpenItem};
 use App\Models\Platform\Organization;
-use App\Support\Query\DateRange;
 use Carbon\CarbonImmutable;
 use CommonToolkit\Enums\RoundingMode;
 use CommonToolkit\Helper\Data\NumberHelper;
 use CommonToolkit\ValueObjects\{Decimal, Money};
-use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Collection;
 
 /**
  * EÜR-Vorschau nach Formularzeilen (§ 4 Abs. 3 EStG) — Feature 125, MVP-676.
@@ -33,10 +30,11 @@ class EuerPreviewBuilder extends AbstractAccountingReportBuilder {
     /**
      * Grundregel ist § 11 EStG: gezählt wird, was zu- oder abgeflossen ist.
      * Zwei Quellen ergeben zusammen den Zahlungsstrom, ohne einander zu
-     * überschneiden — direkte Geldbuchungen (Kassenbeleg, Lastschrift) mit
-     * ihren Erfolgszeilen, und Ausgleiche offener Posten anteilig mit den
-     * Kategorien des Ursprungsbelegs. Die Ausgleichsbuchung selbst trägt nur
-     * Bestandskonten und fällt daher nicht doppelt ins Gewicht.
+     * überschneiden — Zahlungen offener Posten anteilig mit den Kategorien des
+     * Ursprungsbelegs, und die eigenen Erfolgs- und Steuerzeilen der
+     * Geldbuchungen (Kassenbeleg, Lastschrift, Gebühr, Skonto in der
+     * Zahlungsbuchung). Skonto, Einbehalt und Ausbuchung am Posten fließen nicht
+     * und zählen deshalb in keiner von beiden.
      *
      * Abschreibungen kommen nicht aus Zahlungen: § 4 Abs. 3 S. 3 EStG nimmt
      * das Anlagevermögen von § 11 aus. Sie werden aus dem Journal gelesen und
@@ -50,10 +48,13 @@ class EuerPreviewBuilder extends AbstractAccountingReportBuilder {
         /** @var array<int, AccountingAccount> $unclearAccounts */
         $unclearAccounts = [];
 
-        foreach ($this->cashEffectiveEntries($organization, $from, $to) as $entry) {
+        $settlements = $this->settlementsInPeriod($organization, $from, $to);
+        $cashEntries = $this->cashEffectiveEntries($organization, $from, $to, $settlements);
+
+        foreach ($cashEntries as $entry) {
             foreach ($entry->lines as $line) {
                 $account = $line->account;
-                if (! $account instanceof AccountingAccount || $account->is_bank || $account->is_cash) {
+                if (! $account instanceof AccountingAccount || $account->is_open_item || $account->is_bank || $account->is_cash || $account->is_clearing) {
                     continue;
                 }
 
@@ -63,7 +64,7 @@ class EuerPreviewBuilder extends AbstractAccountingReportBuilder {
 
         $unclear = [];
 
-        foreach ($this->settlementsInPeriod($organization, $from, $to) as $settlement) {
+        foreach ($settlements as $settlement) {
             $item = $settlement->openItem;
             if (! $item instanceof AccountingOpenItem) {
                 $unclear[] = (string) __('accounting.reports.unclear.settlement_without_item', ['id' => (string) $settlement->id]);
@@ -78,19 +79,17 @@ class EuerPreviewBuilder extends AbstractAccountingReportBuilder {
 
                 continue;
             }
-
-            $settled = $settlement->amount ?? Money::zero($item->currency);
-            $reversal = $settlement->kind === SettlementKind::Reversal;
-
-            foreach ($entry->lines as $line) {
-                $account = $line->account;
-                if (! $account instanceof AccountingAccount || $account->is_open_item || $account->is_bank || $account->is_cash) {
-                    continue;
-                }
-
-                $share = $this->proRata($this->directionalAmount($account, $line->signedAmount()->getAmount()), $settled, $original);
-                $this->collectEuer($buckets, $unclearAccounts, $account, $reversal ? NumberHelper::negatePrecise($share) : $share);
+            // Der Startsaldo trägt alle Konten; seine Zeilen gehören nicht zu diesem Posten.
+            if ($entry->isOpeningBalance()) {
+                continue;
             }
+
+            $this->collectDocument($buckets, $unclearAccounts, $entry, $settlement->amount ?? Money::zero($item->currency), $original, $settlement->kind === SettlementKind::Reversal);
+        }
+
+        ['documents' => $documents, 'unknown' => $withoutDocument] = $this->paymentsWithoutItem($cashEntries, $settlements);
+        foreach ($documents as $document) {
+            $this->collectDocument($buckets, $unclearAccounts, $document['entry'], $document['part'], $document['whole'], $document['reversal']);
         }
 
         // Abschreibungen stammen aus dem Journal, nicht aus dem Zahlungsstrom.
@@ -145,6 +144,11 @@ class EuerPreviewBuilder extends AbstractAccountingReportBuilder {
             }
         }
 
+        if ($withoutDocument !== []) {
+            $unclear[] = $this->paymentsWithoutDocumentMessage($withoutDocument);
+        }
+        array_push($unclear, ...$this->openClearingMessages($organization, $to));
+
         foreach ($unclearAccounts as $account) {
             $unclear[] = (string) __('accounting.reports.unclear.account_without_category', ['account' => $account->displayLabel()]);
         }
@@ -169,22 +173,21 @@ class EuerPreviewBuilder extends AbstractAccountingReportBuilder {
     }
 
     /**
-     * Buchungen im Zeitraum, die ein Geld- oder Kassenkonto berühren.
+     * Erfolgs- und Steuerzeilen eines Belegs im Verhältnis der Zahlung.
      *
-     * @return Collection<int, AccountingEntry>
+     * @param  array<string, array{gross: numeric-string, deductible: numeric-string}>  $buckets
+     * @param  array<int, AccountingAccount>  $unclearAccounts
      */
-    private function cashEffectiveEntries(Organization $organization, CarbonImmutable $from, CarbonImmutable $to): Collection {
-        return AccountingEntry::query()
-            ->where('organization_id', $organization->id)
-            ->whereIn('status', self::POSTED)
-            ->whereBetween('booked_on', DateRange::days($from, $to))
-            ->whereHas('lines.account', function (Builder $query): void {
-                $query->where(function (Builder $inner): void {
-                    $inner->where('is_bank', true)->orWhere('is_cash', true);
-                });
-            })
-            ->with('lines.account')
-            ->get();
+    private function collectDocument(array &$buckets, array &$unclearAccounts, AccountingEntry $document, Money $part, Money $whole, bool $reversal): void {
+        foreach ($document->lines as $line) {
+            $account = $line->account;
+            if (! $account instanceof AccountingAccount || $account->is_open_item || $account->is_bank || $account->is_cash || $account->is_clearing) {
+                continue;
+            }
+
+            $share = $this->proRata($this->directionalAmount($account, $line->signedAmount()->getAmount()), $part, $whole);
+            $this->collectEuer($buckets, $unclearAccounts, $account, $reversal ? NumberHelper::negatePrecise($share) : $share);
+        }
     }
 
     /**

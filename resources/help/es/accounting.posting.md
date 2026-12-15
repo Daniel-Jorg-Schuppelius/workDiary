@@ -1,7 +1,7 @@
 ---
 title: "Contabilizar y bandeja"
 topic: accounting.posting
-version: 12
+version: 13
 keywords:
     - asiento contable
     - contabilizar documentos
@@ -245,7 +245,8 @@ conciliación bancaria.
   automáticamente. Si esa cuenta falta en
   el plan de cuentas, la compensación se rechaza con un mensaje y la partida
   sigue abierta; el diálogo lo advierte antes. Una retención no crea ningún
-  asiento. Con el principio de los cuatro ojos, el contraasiento se crea como
+  asiento; si el dinero llega después, asigne el pago a la factura como
+  siempre y la retención se libera en ese importe. Con el principio de los cuatro ojos, el contraasiento se crea como
   borrador en la bandeja contable y la partida sigue abierta hasta que una
   segunda persona lo contabilice. Hasta entonces la lista muestra **Borrador
   pendiente de aprobación**, **Mostrar borrador pendiente** lleva al asiento,

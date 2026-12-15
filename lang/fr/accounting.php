@@ -938,6 +938,8 @@ return [
             'settlement_without_item' => 'Règlement :id sans poste ouvert correspondant.',
             'settlement_without_source' => 'Règlement :id sans pièce d’origine exploitable.',
             'account_without_category' => 'Le compte :account n’a pas de ligne recettes-dépenses.',
+            'payments_without_document' => ':count paiement sans pièce comptabilisée n’est pas pris en compte ; ajoutez manuellement sa part de recette et de taxe : :items|:count paiements sans pièce comptabilisée ne sont pas pris en compte ; ajoutez manuellement leur part de recette et de taxe : :items',
+            'open_clearing' => 'Le compte :account porte encore :amount. Les mouvements qui y sont en attente sans affectation manquent dans cet aperçu.',
         ],
         'quality' => [
             'headline' => 'Ce qui bloque les analyses',

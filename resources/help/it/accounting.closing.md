@@ -1,7 +1,7 @@
 ---
 title: "Chiusura e analisi"
 topic: accounting.closing
-version: 5
+version: 6
 keywords:
     - chiusura mensile
     - chiusura annuale
@@ -38,6 +38,22 @@ registrata nella catena di prova.
 
 Le **analisi** leggono solo registrazioni definitive. IVA e contabilità per
 cassa sono **anteprime** verificabili: l'MVP non trasmette nulla al fisco.
+
+**Che cosa contano le anteprime:** L'anteprima entrate-uscite conta il denaro che si
+è mosso; con l'IVA per cassa, l'anteprima IVA tratta allo stesso modo l'IVA a
+debito. Un pagamento conta in proporzione con i conti del suo documento. Sconto,
+storno della partita, nota di credito e documento di annullamento non contano come
+entrata, perché non si muove denaro; una ritenuta conta appena viene pagata e il
+rimborso di una nota di credito riduce le entrate. Le
+vendite in contanti, le commissioni e gli acconti contano con la propria
+registrazione. Se compensa un credito con un debito, contano sia l'entrata sia
+l'uscita. I campi sotto l'anteprima IVA seguono le registrazioni, non i pagamenti,
+anche con l'IVA per cassa.
+
+**Casi non chiariti** elenca ciò che deve verificare a mano: pagamenti il cui
+documento non è registrato o che saldano un credito dei saldi iniziali, importi su
+un conto contrassegnato come **Transitorio** e conti senza **Riga
+entrate-uscite**. L'esportazione contiene gli stessi casi.
 
 **Senza contabilità locale:** se l’organizzazione tiene la contabilità in un
 programma contabile, questi report si aprono comunque ma mostrano un avviso

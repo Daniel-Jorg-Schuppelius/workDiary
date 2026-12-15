@@ -52,6 +52,23 @@ enum SettlementKind: string implements HasLabel {
         };
     }
 
+    /**
+     * Fließt mit dem Ausgleich Geld? Nur dann zählt er in EÜR (§ 11 EStG) und
+     * Ist-Versteuerung (§ 20 UStG). Eine Rückbuchung folgt dem Ausgleich, den sie
+     * zurücknimmt.
+     */
+    public function movesMoney(): bool {
+        return match ($this) {
+            self::Payment, self::Overpayment, self::Reversal => true,
+            self::Discount, self::Retention, self::WriteOff, self::Cancellation, self::ExchangeDifference => false,
+        };
+    }
+
+    /** @return list<string> */
+    public static function withoutMoney(): array {
+        return array_values(array_map(static fn (self $kind): string => $kind->value, array_filter(self::cases(), static fn (self $kind): bool => ! $kind->movesMoney())));
+    }
+
     /** Öffnet der Ausgleich den Posten wieder, statt ihn zu mindern? */
     public function reopens(): bool {
         return $this === self::Reversal;

@@ -95,7 +95,9 @@ class OpenItemService {
 
     /**
      * Nimmt die Wirkung einer stornierten Buchung zurück: erzeugte Posten
-     * werden ausgebucht, geleistete Ausgleiche als Gegenbewegung gespiegelt.
+     * werden ausgebucht, geleistete Ausgleiche als Gegenbewegung gespiegelt —
+     * die jüngste zuerst, weil ein aufgehobener Einbehalt erst nach seiner
+     * Auszahlung wieder Platz am Posten findet.
      */
     public function reverseEntry(AccountingEntry $original, AccountingEntry $reversal): void {
         foreach (AccountingOpenItem::query()->where('accounting_entry_id', $original->id)->get() as $item) {
@@ -104,23 +106,38 @@ class OpenItemService {
 
         $settlements = AccountingOpenItemSettlement::query()
             ->where('accounting_entry_id', $original->id)
-            ->whereNull('reverses_settlement_id')
+            ->with('reversedSettlement')
+            ->orderByDesc('id')
             ->get();
 
         foreach ($settlements as $settlement) {
-            $item = $settlement->openItem;
+            $item = $settlement->openItem()->first();
             if (! $item instanceof AccountingOpenItem) {
                 continue;
             }
 
+            $amount = $settlement->amount ?? Money::zero($item->currency);
+            $kind = SettlementKind::Reversal;
+            // Die Rücknahme einer Rückbuchung lässt den früheren Ausgleich wieder
+            // gelten, höchstens bis zum offenen Rest. Ausnahme: Das Storno eines
+            // Belegs hatte dessen Rest ausgebucht — der lebt wieder auf.
+            if ($settlement->kind->reopens() && ! $settlement->closesDocument()) {
+                $former = $settlement->reversedSettlement?->kind;
+                $kind = $former === null || $former->reopens() ? SettlementKind::Payment : $former;
+                $amount = Money::min($amount, $item->open_amount ?? Money::zero($item->currency));
+                if (! $amount->isPositive()) {
+                    continue;
+                }
+            }
+            $whole = $settlement->amount?->equals($amount) === true;
             $this->recordSettlement(
                 $item,
-                SettlementKind::Reversal,
-                $settlement->amount?->getAmount() ?? '0.00',
+                $kind,
+                $amount->getAmount(),
                 $reversal,
                 $settlement->payment_allocation_id,
                 $settlement->id,
-                foreign: $settlement->document_amount === null ? null : [
+                foreign: $settlement->document_amount === null || ! $whole ? null : [
                     'document_amount' => $settlement->document_amount,
                     'exchange_rate' => $settlement->exchange_rate,
                     'exchange_difference' => $settlement->exchange_difference?->negated()->getAmount(),
@@ -693,14 +710,6 @@ class OpenItemService {
             ->where('organization_id', $organization->id)
             ->where('direction', $direction->value);
 
-        // Ein Rückläufer trifft einen bereits ausgeglichenen Posten — genau der
-        // soll ja wieder aufleben. Ein benannter Posten wird nicht gefiltert:
-        // Ist er inzwischen ausgeglichen, scheitert die Freigabe an der
-        // Betragsprüfung, statt still ohne Ausgleich zu buchen.
-        if (! $reopening && $itemId === null) {
-            $query->stillOpen();
-        }
-
         if ($itemId !== null) {
             $query->whereKey((int) $itemId);
         } elseif (is_string($sourceType) && $sourceId !== null) {
@@ -713,13 +722,22 @@ class OpenItemService {
             return null;
         }
 
-        $item = $query->orderBy('due_date')->orderBy('id')->first();
+        $kind = SettlementKind::tryFrom((string) ($snapshot['settlement_kind'] ?? ''))
+            ?? ($reopening ? SettlementKind::Reversal : SettlementKind::Payment);
+
+        // Ein Rückläufer trifft einen bereits ausgeglichenen Posten — genau der
+        // soll ja wieder aufleben. Ein benannter Posten wird nicht gefiltert:
+        // Ist er inzwischen ausgeglichen, scheitert die Freigabe an der
+        // Betragsprüfung, statt still ohne Ausgleich zu buchen.
+        $item = (clone $query)
+            ->when(! $reopening && $itemId === null, fn (Builder $open) => $open->stillOpen())
+            ->orderBy('due_date')->orderBy('id')->first();
+        if (! $reopening && $kind->movesMoney() && is_string($sourceType) && $sourceId !== null) {
+            $item = $this->releaseRetention($item ?? (clone $query)->orderByDesc('id')->first(), $amount, $entry) ?? $item;
+        }
         if (! $item instanceof AccountingOpenItem) {
             return null;
         }
-
-        $kind = SettlementKind::tryFrom((string) ($snapshot['settlement_kind'] ?? ''))
-            ?? ($reopening ? SettlementKind::Reversal : SettlementKind::Payment);
 
         return $this->recordSettlement(
             $item,
@@ -729,6 +747,74 @@ class OpenItemService {
             isset($snapshot['payment_allocation_id']) ? (int) $snapshot['payment_allocation_id'] : null,
             foreign: $this->foreignOf($snapshot),
         );
+    }
+
+    /**
+     * Auszahlung eines Einbehalts: Er hat den Posten ohne Geld geschlossen. Zahlt
+     * die Gegenpartei mehr als den offenen Rest, lebt er in dieser Höhe wieder
+     * auf, sonst fände die Zahlung keinen Posten. Null, wenn der Einbehalt den
+     * Mehrbetrag nicht deckt.
+     */
+    private function releaseRetention(?AccountingOpenItem $item, string $amount, AccountingEntry $entry): ?AccountingOpenItem {
+        if (! $item instanceof AccountingOpenItem) {
+            return null;
+        }
+        /** @var AccountingOpenItem $item */
+        $item = AccountingOpenItem::query()->lockForUpdate()->findOrFail($item->getKey());
+        $missing = Money::of($amount, $item->currency)->minus($item->open_amount ?? Money::zero($item->currency));
+        $retained = $this->retained($item);
+        if (! $missing->isPositive() || $missing->greaterThan(Money::sum(array_column($retained, 'book'), $item->currency))) {
+            return null;
+        }
+
+        foreach ($retained as $id => $rest) {
+            $part = Money::min($missing, $rest['book']);
+            if (! $part->isPositive()) {
+                continue;
+            }
+            $document = match (true) {
+                $rest['document'] === null => null,
+                $part->equals($rest['book']) => $rest['document']->getAmount(),
+                default => $rest['document']->times($part->getAmount())->dividedBy($rest['book']->getAmount())->getAmount(),
+            };
+            $this->recordSettlement($item, SettlementKind::Reversal, $part->getAmount(), $entry, null, $id, foreign: $document === null ? null : ['document_amount' => $document]);
+            $missing = $missing->minus($part);
+        }
+
+        return $item->refresh();
+    }
+
+    /**
+     * Noch nicht ausgezahlte Einbehalte eines Postens.
+     *
+     * @return array<int, array{book: Money, document: Money|null}> nach Ausgleichs-ID, Buchwert und Betrag in Belegwährung
+     */
+    public function retained(AccountingOpenItem $item): array {
+        $rows = AccountingOpenItemSettlement::query()
+            ->where('accounting_open_item_id', $item->getKey())
+            ->where(fn (Builder $query) => $query
+                ->where('kind', SettlementKind::Retention->value)
+                ->orWhereHas('reversedSettlement', fn (Builder $reversed) => $reversed->where('kind', SettlementKind::Retention->value)))
+            ->orderBy('id')
+            ->get();
+
+        $rest = [];
+        foreach ($rows as $row) {
+            $book = $row->amount ?? Money::zero($item->currency);
+            $document = $row->document_amount !== null && $item->document_currency !== null ? Money::of($row->document_amount, $item->document_currency, 2) : null;
+            $released = $row->reverses_settlement_id;
+            if ($row->kind === SettlementKind::Retention) {
+                $rest[$row->id] = ['book' => $book, 'document' => $document];
+            } elseif ($released !== null && isset($rest[$released])) {
+                $before = $rest[$released];
+                $rest[$released] = [
+                    'book' => $before['book']->minus($book),
+                    'document' => $before['document'] !== null && $document !== null ? $before['document']->minus($document) : $before['document'],
+                ];
+            }
+        }
+
+        return array_filter($rest, static fn (array $row): bool => $row['book']->isPositive());
     }
 
     /**

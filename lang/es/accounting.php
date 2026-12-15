@@ -938,6 +938,8 @@ return [
             'settlement_without_item' => 'Compensación :id sin partida abierta correspondiente.',
             'settlement_without_source' => 'Liquidación :id sin documento de origen utilizable.',
             'account_without_category' => 'La cuenta :account no tiene línea de ingresos-gastos.',
+            'payments_without_document' => ':count pago sin documento contabilizado no se incluye; añada manualmente su parte de ingreso e impuesto: :items|:count pagos sin documento contabilizado no se incluyen; añada manualmente su parte de ingreso e impuesto: :items',
+            'open_clearing' => 'La cuenta :account aún tiene :amount. Los movimientos aparcados allí sin asignar faltan en esta vista previa.',
         ],
         'quality' => [
             'headline' => 'Qué impide los análisis',

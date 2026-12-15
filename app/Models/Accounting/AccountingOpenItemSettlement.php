@@ -96,4 +96,9 @@ class AccountingOpenItemSettlement extends Model {
     public function reversedSettlement(): BelongsTo {
         return $this->belongsTo(self::class, 'reverses_settlement_id');
     }
+
+    /** Das Storno der Belegbuchung hat den offenen Rest geschlossen: eine Rückbuchung ohne Bezug, die nichts öffnet. */
+    public function closesDocument(): bool {
+        return $this->kind === SettlementKind::Reversal && $this->reverses_settlement_id === null && $this->entry?->reverses_entry_id !== null;
+    }
 }

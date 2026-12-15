@@ -938,6 +938,8 @@ return [
             'settlement_without_item' => 'Ausgleich :id ohne zugehörigen offenen Posten.',
             'settlement_without_source' => 'Ausgleich :id ohne auswertbaren Ursprungsbeleg.',
             'account_without_category' => 'Konto :account hat keine EÜR-Zeile.',
+            'payments_without_document' => ':count Zahlung ohne gebuchten Beleg zählt nicht mit, ihr Erlös- und Steueranteil ist von Hand zu ergänzen: :items|:count Zahlungen ohne gebuchten Beleg zählen nicht mit, ihr Erlös- und Steueranteil ist von Hand zu ergänzen: :items',
+            'open_clearing' => 'Auf dem Konto :account stehen noch :amount. Umsätze, die dort ohne Zuordnung geparkt sind, fehlen in dieser Vorschau.',
         ],
         'quality' => [
             'headline' => 'Was der Auswertung im Weg steht',

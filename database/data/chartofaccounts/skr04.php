@@ -52,9 +52,9 @@ return [
         // Verbindlichkeiten
         ['number' => '3150', 'name' => 'Verbindlichkeiten gegenüber Kreditinstituten', 'type' => 'liability'],
         ['number' => '3300', 'name' => 'Verbindlichkeiten aus Lieferungen und Leistungen', 'type' => 'liability', 'is_open_item' => true],
-        ['number' => '3250', 'name' => 'Erhaltene Anzahlungen auf Bestellungen', 'type' => 'liability'],
-        ['number' => '3260', 'name' => 'Erhaltene, versteuerte Anzahlungen 7 % USt (Verbindlichkeiten)', 'type' => 'liability', 'datev_automatic' => 'USt7'],
-        ['number' => '3272', 'name' => 'Erhaltene, versteuerte Anzahlungen 19 % USt (Verbindlichkeiten)', 'type' => 'liability', 'datev_automatic' => 'USt19'],
+        ['number' => '3250', 'name' => 'Erhaltene Anzahlungen auf Bestellungen', 'type' => 'liability', 'euer_category' => 'income'],
+        ['number' => '3260', 'name' => 'Erhaltene, versteuerte Anzahlungen 7 % USt (Verbindlichkeiten)', 'type' => 'liability', 'euer_category' => 'income', 'datev_automatic' => 'USt7'],
+        ['number' => '3272', 'name' => 'Erhaltene, versteuerte Anzahlungen 19 % USt (Verbindlichkeiten)', 'type' => 'liability', 'euer_category' => 'income', 'datev_automatic' => 'USt19'],
         ['number' => '3720', 'name' => 'Verbindlichkeiten aus Lohn und Gehalt', 'type' => 'liability', 'is_open_item' => true],
         ['number' => '3801', 'name' => 'Umsatzsteuer 7 %', 'type' => 'liability', 'euer_category' => 'income_vat'],
         ['number' => '3802', 'name' => 'Umsatzsteuer aus innergemeinschaftlichem Erwerb', 'type' => 'liability', 'euer_category' => 'income_vat'],

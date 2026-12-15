@@ -8,6 +8,42 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/)
 
 ## [Unreleased]
 
+## [1.12.0] - 2026-12-15
+
+### Hinzugefügt
+
+- EÜR- und Umsatzsteuer-Vorschau nennen unter „Ungeklärte Fälle“ Zahlungen,
+  deren Beleg nicht gebucht ist oder die eine Forderung aus den Startsalden
+  ausgleichen, und Beträge, die auf einem Klärungskonto stehen. Die Exporte
+  enthalten dieselben Hinweise (MVP-2028).
+
+### Behoben
+
+- Die EÜR-Vorschau und die Umsatzsteuer bei Ist-Versteuerung zählten Skonto,
+  Ausbuchung, Einbehalt und Gutschrift als Einnahme, und das Storno einer
+  unbezahlten Rechnungsbuchung zog sie ab. Beide zählen jetzt nur Geld, das
+  geflossen ist; erhaltenes Skonto mindert ebenso die Ausgabe (MVP-2023).
+- Ein Skonto in der Zahlungsbuchung, Gebühren eines Zahlungsanbieters und die
+  Umsatzsteuer aus Barverkäufen fehlten in den Vorschauen. Auch die Auszahlung
+  einer Gutschrift mindert jetzt die Einnahmen (MVP-2024).
+- Anzahlungen fehlten in der EÜR-Vorschau ganz oder bis auf ihre Umsatzsteuer
+  (MVP-2025).
+- Zahlte ein Kunde einen Einbehalt später aus, fand die Zahlung keinen offenen
+  Posten. Sie löst den Einbehalt jetzt in dieser Höhe auf, auch in
+  Fremdwährung (MVP-2026).
+- Das Storno einer Rücklastschrift öffnete den Posten ein zweites Mal, statt die
+  Zahlung wieder gelten zu lassen. Auch ein zurückgenommenes Storno stellt den
+  früheren Ausgleich wieder her (MVP-2027).
+
+### Hinweise zum Update
+
+- Die Vorschauen rechnen rückwirkend neu, die Buchungen bleiben unverändert.
+  Wer Zahlen daraus schon übernommen hat, vergleicht sie; bei Ist-Versteuerung
+  mit Dauerfristverlängerung auch die Sondervorauszahlung.
+- Eine Migration. Sie trägt an den Konten für erhaltene Anzahlungen die
+  EÜR-Zeile „Betriebseinnahmen“ ein, wenn dort keine steht. Neue
+  Umgebungsvariablen gibt es nicht.
+
 ## [1.11.0] - 2026-12-14
 
 ### Hinzugefügt

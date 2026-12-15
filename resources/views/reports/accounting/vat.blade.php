@@ -59,6 +59,17 @@
             </div>
         @endif
 
+        @if ($unclear !== [])
+            {{-- Ist-Versteuerung: Zahlungen, deren Steueranteil die Vorschau nicht kennt. --}}
+            <x-card :title="__('accounting.reports.unclear.title')" icon="help">
+                <ul class="list-disc pl-5 text-sm">
+                    @foreach ($unclear as $item)
+                        <li>{{ $item }}</li>
+                    @endforeach
+                </ul>
+            </x-card>
+        @endif
+
         @if ($period !== null && ($fields ?? []) !== [])
             {{-- Kennziffern der Voranmeldung (MVP-688) — Abgleichhilfe, kein Vordruck. --}}
             <x-card :title="__('accounting.filing.fields.title')" icon="tag" :subtitle="__('accounting.filing.fields.subtitle')">

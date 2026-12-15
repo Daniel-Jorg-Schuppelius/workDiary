@@ -1,7 +1,7 @@
 ---
 title: "Cierre e informes"
 topic: accounting.closing
-version: 5
+version: 6
 keywords:
     - cierre mensual
     - cierre anual
@@ -38,6 +38,22 @@ cadena de prueba.
 
 Los **informes** solo leen asientos contabilizados. IVA y criterio de caja son
 **vistas previas** verificables: el MVP no presenta nada ante Hacienda.
+
+**Qué cuentan las vistas previas:** La vista de ingresos y gastos cuenta el dinero
+que se ha movido; con el criterio de caja, la vista previa del IVA trata igual el
+IVA repercutido. Un pago cuenta de forma proporcional con las cuentas de su
+documento. El descuento, la baja, el abono y el documento de anulación no cuentan
+como ingreso, porque no se mueve dinero; una retención cuenta en cuanto se paga, y
+el pago de un abono reduce los ingresos.
+Las ventas en efectivo, las comisiones y los anticipos cuentan con su propio
+asiento. Si compensa un crédito con una deuda, cuentan el ingreso y el gasto. Las
+casillas bajo la vista previa del IVA siguen los asientos, no los pagos, también
+con el criterio de caja.
+
+**Casos sin aclarar** enumera lo que debe revisar a mano: pagos cuyo documento no
+está contabilizado o que compensan un crédito de los saldos iniciales, importes
+en una cuenta marcada como **Regularización** y cuentas sin **Línea
+ingresos-gastos**. La exportación contiene los mismos casos.
 
 **Sin contabilidad local:** si la organización lleva su contabilidad en un
 programa contable, estos informes se abren igualmente pero muestran un aviso

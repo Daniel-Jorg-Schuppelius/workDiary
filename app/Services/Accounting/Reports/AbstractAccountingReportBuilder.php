@@ -13,14 +13,16 @@ declare(strict_types=1);
 namespace App\Services\Accounting\Reports;
 
 use App\Enums\Finance\{AccountType, AccountingEntryStatus, SettlementKind};
-use App\Models\Accounting\{AccountingAccount, AccountingEntryLine, AccountingOpenItemSettlement};
+use App\Models\Accounting\{AccountingAccount, AccountingEntry, AccountingEntryLine, AccountingOpenItem, AccountingOpenItemSettlement, AccountingProfile};
 use App\Models\Platform\Organization;
+use App\Support\MorphMap;
 use App\Support\Query\DateRange;
 use Carbon\CarbonImmutable;
-use CommonToolkit\Enums\RoundingMode;
+use CommonToolkit\Enums\{CurrencyCode, RoundingMode};
 use CommonToolkit\Helper\Data\NumberHelper;
 use CommonToolkit\ValueObjects\{Decimal, Money};
-use Illuminate\Support\Collection;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\{Collection, Str};
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -154,9 +156,10 @@ abstract class AbstractAccountingReportBuilder {
     }
 
     /**
-     * Ausgleiche als Zahlungsstrom. Ein Stornobeleg gleicht ohne Geldfluss aus
-     * (MVP-1545), ein von Hand ausgebuchter Kursrest ebenso (MVP-2018) — sie und
-     * ihre Rückbuchung zählen nicht.
+     * Ausgleiche, mit denen Geld floss ({@see SettlementKind::movesMoney()}), und
+     * ihre Rückbuchungen. Schließt das Storno eines Belegs den offenen Rest
+     * ({@see AccountingOpenItemSettlement::closesDocument()}) oder lebt dieser
+     * wieder auf, fließt nichts.
      *
      * @return Collection<int, AccountingOpenItemSettlement>
      */
@@ -164,10 +167,192 @@ abstract class AbstractAccountingReportBuilder {
         return AccountingOpenItemSettlement::query()
             ->where('organization_id', $organization->id)
             ->whereBetween('booked_on', DateRange::days($from, $to))
-            ->whereNotIn('kind', [SettlementKind::Cancellation->value, SettlementKind::ExchangeDifference->value])
-            ->whereDoesntHave('reversedSettlement', fn ($query) => $query->whereIn('kind', [SettlementKind::Cancellation->value, SettlementKind::ExchangeDifference->value]))
+            ->whereNotIn('kind', SettlementKind::withoutMoney())
+            ->whereDoesntHave('reversedSettlement', fn (Builder $query) => $query->whereIn('kind', SettlementKind::withoutMoney()))
+            ->whereNot(fn (Builder $query) => $query
+                ->where('kind', SettlementKind::Reversal->value)
+                ->where(fn (Builder $document) => $document
+                    ->whereHas('reversedSettlement', fn (Builder $reversed) => $reversed->where('kind', SettlementKind::Reversal->value))
+                    ->orWhere(fn (Builder $closing) => $closing
+                        ->whereNull('reverses_settlement_id')
+                        ->whereHas('entry', fn (Builder $entry) => $entry->whereNotNull('reverses_entry_id')))))
             ->with(['openItem.entry.lines.account'])
             ->get();
+    }
+
+    /**
+     * Buchungen, deren eigene Zeilen zum Zahlungsstrom gehören: Sie berühren ein
+     * Geld-, Kassen- oder Verrechnungskonto (Geldtransit) oder gleichen einen
+     * Posten als Zahlung aus. Im zweiten Fall steht dort, was den Ausgleich
+     * kürzt — Skonto einer Handbuchung, Gutschrift, Gebühr.
+     *
+     * Nicht dabei: Belege, die selbst einen offenen Posten erzeugen (sie zählen
+     * anteilig mit dem Ausgleich), und die Startsalden.
+     *
+     * @param  Collection<int, AccountingOpenItemSettlement>  $settlements  {@see settlementsInPeriod()} desselben Zeitraums
+     * @return Collection<int, AccountingEntry>
+     */
+    protected function cashEffectiveEntries(Organization $organization, CarbonImmutable $from, CarbonImmutable $to, Collection $settlements): Collection {
+        $settling = $settlements->pluck('accounting_entry_id')->filter()->unique()->values()->all();
+        $documents = AccountingOpenItem::query()->where('organization_id', $organization->id)->whereNotNull('accounting_entry_id')->select('accounting_entry_id');
+
+        return AccountingEntry::query()
+            ->where('organization_id', $organization->id)
+            ->whereIn('status', self::POSTED)
+            ->whereBetween('booked_on', DateRange::days($from, $to))
+            ->where(fn (Builder $query) => $query
+                ->whereIntegerInRaw('id', $settling)
+                ->orWhereHas('lines.account', fn (Builder $account) => $account->where(fn (Builder $money) => $money
+                    ->where('is_bank', true)->orWhere('is_cash', true)->orWhere('is_clearing', true))))
+            // Zwei Unterabfragen statt eines ODER: Nur so liest MariaDB die Posten einmal.
+            ->whereNotIn('id', clone $documents)
+            ->where(fn (Builder $query) => $query->whereNull('reverses_entry_id')->orWhereNotIn('reverses_entry_id', clone $documents))
+            ->with(['lines.account', 'reverses'])
+            ->get()
+            ->reject(static fn (AccountingEntry $entry): bool => $entry->isOpeningBalance() || $entry->reverses?->isOpeningBalance() === true)
+            ->values();
+    }
+
+    /**
+     * Zahlungen auf einem OPOS-Konto, die keinen Posten ausgleichen. Nennt die
+     * Buchung ihren Beleg und ist der gebucht, zählt er anteilig mit — so die
+     * Auszahlung einer Gutschrift, die keinen Posten führt. Sonst ist der Erlös-
+     * und Steueranteil unbekannt (Beleg nicht gebucht, Altrechnung, Startsaldo)
+     * und die Zahlung ein Klärungsfall.
+     *
+     * @param  Collection<int, AccountingEntry>  $entries
+     * @param  Collection<int, AccountingOpenItemSettlement>  $settlements
+     * @return array{documents: list<array{entry: AccountingEntry, part: Money, whole: Money, reversal: bool}>, unknown: list<string>}
+     */
+    protected function paymentsWithoutItem(Collection $entries, Collection $settlements, ?AccountType $only = null): array {
+        $unknown = [];
+        foreach ($settlements as $settlement) {
+            $item = $settlement->openItem;
+            if ($item?->entry?->isOpeningBalance() === true && ($only === null || $item->account?->type === $only)) {
+                $unknown[] = $this->paymentLabel($settlement->entry, $settlement->amount);
+            }
+        }
+
+        $matched = AccountingOpenItemSettlement::query()->whereIntegerInRaw('accounting_entry_id', $entries->pluck('id')->all())->pluck('accounting_entry_id')->flip();
+        $payments = $entries->filter(static fn (AccountingEntry $entry): bool => ! $matched->has($entry->id)
+            && $entry->lines->contains(static fn (AccountingEntryLine $line): bool => $line->account?->is_open_item === true));
+        $posted = $this->paidEntries($payments);
+
+        $documents = [];
+        foreach ($payments as $entry) {
+            foreach ($entry->lines as $line) {
+                $type = $line->account?->type;
+                if ($line->account?->is_open_item !== true || ($only !== null && $type !== $only)) {
+                    continue;
+                }
+                $part = $line->signedAmount();
+                if ($part->isZero()) {
+                    continue;
+                }
+
+                $document = $posted[$this->paidSource($entry)] ?? null;
+                $whole = Money::sum($document?->lines
+                    ->filter(static fn (AccountingEntryLine $other): bool => $other->account?->is_open_item === true && $other->account->type === $type)
+                    ->map(static fn (AccountingEntryLine $other): Money => $other->signedAmount())
+                    ->all() ?? [], $part->getCurrency());
+                if ($document instanceof AccountingEntry && ! $whole->isZero()) {
+                    $documents[] = ['entry' => $document, 'part' => $part->abs(), 'whole' => $whole->abs(), 'reversal' => $part->isNegative() === $whole->isNegative()];
+                } elseif ($entry->reverses_entry_id === null && $entry->status !== AccountingEntryStatus::Reversed) {
+                    $unknown[] = $this->paymentLabel($entry, $part->abs());
+                }
+            }
+        }
+
+        return ['documents' => $documents, 'unknown' => $unknown];
+    }
+
+    /** Beleg, den eine Zahlungsbuchung nennt; ihr Storno nennt ihn über das Original. */
+    private function paidSource(AccountingEntry $entry): string {
+        $snapshot = ($entry->reverses ?? $entry)->snapshot;
+        $class = is_array($snapshot) && is_string($snapshot['settles_source_type'] ?? null) ? MorphMap::classFor($snapshot['settles_source_type']) : null;
+
+        return $class === null ? '' : MorphMap::alias($class) . ':' . (int) ($snapshot['settles_source_id'] ?? 0);
+    }
+
+    /**
+     * Gültige Buchungen der Belege, die diese Zahlungen nennen.
+     *
+     * @param  Collection<int, AccountingEntry>  $payments
+     * @return array<string, AccountingEntry> nach `<Typ>:<ID>`
+     */
+    private function paidEntries(Collection $payments): array {
+        $found = [];
+        foreach ($payments->map(fn (AccountingEntry $entry): string => $this->paidSource($entry))->filter()->unique()->groupBy(static fn (string $source): string => Str::before($source, ':')) as $type => $sources) {
+            $documents = AccountingEntry::query()
+                ->whereIn('organization_id', $payments->pluck('organization_id')->unique()->all())
+                ->where('status', AccountingEntryStatus::Posted->value)
+                ->whereNull('reverses_entry_id')
+                ->where('source_type', $type)
+                ->whereIntegerInRaw('source_id', $sources->map(static fn (string $source): int => (int) Str::after($source, ':'))->all())
+                ->with('lines.account')
+                ->orderBy('id')
+                ->get();
+            foreach ($documents as $document) {
+                $found[$type . ':' . $document->source_id] = $document;
+            }
+        }
+
+        return $found;
+    }
+
+    private function paymentLabel(?AccountingEntry $entry, ?Money $amount): string {
+        $name = match (true) {
+            $entry?->document_reference !== null => $entry->document_reference,
+            $entry?->journal_no !== null => '#' . $entry->journal_no,
+            default => '—',
+        };
+
+        return $amount instanceof Money ? $name . ' (' . $amount->format() . ')' : $name;
+    }
+
+    /**
+     * Verrechnungs- und Klärungskonten mit Restsaldo. Was dort ohne Zuordnung
+     * geparkt ist, hat noch kein Erfolgs- oder Steuerkonto.
+     *
+     * @return list<array{account: AccountingAccount, balance: numeric-string}>
+     */
+    protected function openClearingBalances(Organization $organization, CarbonImmutable $to): array {
+        $accounts = AccountingAccount::query()
+            ->where('organization_id', $organization->id)
+            ->where('is_clearing', true)
+            ->orderBy('number')
+            ->get();
+        if ($accounts->isEmpty()) {
+            return [];
+        }
+
+        $sums = $this->sumsByAccount($organization, null, $to);
+        $open = [];
+        foreach ($accounts as $account) {
+            $balance = NumberHelper::subtractPrecise($sums[$account->id]['debit'] ?? '0.00', $sums[$account->id]['credit'] ?? '0.00', 2);
+            if (! NumberHelper::isZeroPrecise($balance)) {
+                $open[] = ['account' => $account, 'balance' => $balance];
+            }
+        }
+
+        return $open;
+    }
+
+    /** @return list<string> */
+    protected function openClearingMessages(Organization $organization, CarbonImmutable $to): array {
+        $currency = AccountingProfile::query()->where('organization_id', $organization->id)->first()->base_currency ?? CurrencyCode::Euro;
+
+        return array_map(static fn (array $row): string => (string) __('accounting.reports.unclear.open_clearing', [
+            'account' => $row['account']->displayLabel(),
+            'amount' => Money::of($row['balance'], $currency, 2)->format(),
+        ]), $this->openClearingBalances($organization, $to));
+    }
+
+    /** @param  list<string>  $payments  {@see paymentsWithoutItem()} */
+    protected function paymentsWithoutDocumentMessage(array $payments): string {
+        return (string) trans_choice('accounting.reports.unclear.payments_without_document', count($payments), [
+            'items' => implode('; ', array_slice($payments, 0, 10)) . (count($payments) > 10 ? '; …' : ''),
+        ]);
     }
 
     /**

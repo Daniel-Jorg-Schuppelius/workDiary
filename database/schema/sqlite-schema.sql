@@ -27649,3 +27649,4 @@ INSERT INTO migrations VALUES(1164,'2027_05_13_100000_add_document_amount_to_pay
 INSERT INTO migrations VALUES(1165,'2027_05_13_100100_add_document_currency_to_accounting_open_items',18);
 INSERT INTO migrations VALUES(1166,'2027_05_13_100200_add_document_amount_to_datev_booking_sources',18);
 INSERT INTO migrations VALUES(1167,'2027_05_13_100300_add_exchange_difference_template_accounts',18);
+INSERT INTO migrations VALUES(1168,'2027_05_14_100000_add_euer_category_to_advance_accounts',19);

@@ -1,7 +1,7 @@
 ---
 title: "Posting and inbox"
 topic: accounting.posting
-version: 12
+version: 13
 keywords:
     - post entry
     - journal entry
@@ -237,7 +237,9 @@ reconciliation.
   nothing is posted automatically. If this
   account is missing in the chart of accounts, the settlement is rejected with
   a message and the item stays open; the dialog warns beforehand. A retention
-  creates no entry. With the four-eyes principle the counter-entry is created
+  creates no entry; when the money
+  arrives later, assign the payment to the invoice as usual and the retention is
+  released by that amount. With the four-eyes principle the counter-entry is created
   as a draft in the posting inbox and the item stays open until a second
   person posts it. Until then the list shows **Draft awaiting approval**,
   **Show pending draft** leads to the entry, and any further settlement of the

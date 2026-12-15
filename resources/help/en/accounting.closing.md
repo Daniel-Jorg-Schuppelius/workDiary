@@ -1,7 +1,7 @@
 ---
 title: "Closing and reports"
 topic: accounting.closing
-version: 5
+version: 6
 keywords:
     - month-end close
     - year-end closing
@@ -39,6 +39,21 @@ audit chain.
 **Reports** read posted entries only — a draft is an intention, not a figure.
 VAT and cash-basis reports are auditable **previews**: the MVP files nothing
 with the tax authority.
+
+**What the previews count:** The cash-basis preview counts money that has moved;
+with cash-basis VAT, the VAT preview treats output tax the same way. A payment
+counts proportionally with the accounts of its document. Discount, write-off,
+credit note and cancellation document do not count as income, because no money
+moves; a retention counts as soon as it is paid out, and paying out a credit note
+reduces income. Cash sales, fees and advance
+payments count with their own entry. If you offset a receivable against a
+payable, both income and expense count. The return fields below the VAT preview
+follow the entries, not the payments, even with cash-basis VAT.
+
+**Unclear cases** lists what you need to check by hand: payments whose document
+is not posted or that settle a receivable from the opening balances, amounts on
+an account marked **Clearing**, and accounts without a **Cash-basis line**. The
+export contains the same cases.
 
 **Without local bookkeeping:** If the organization keeps its books in an
 accounting system, these reports still open but show a notice at the top:

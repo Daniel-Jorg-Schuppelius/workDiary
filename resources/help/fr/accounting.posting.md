@@ -1,7 +1,7 @@
 ---
 title: "Comptabiliser et boîte de saisie"
 topic: accounting.posting
-version: 12
+version: 13
 keywords:
     - passer une écriture
     - écriture comptable
@@ -253,7 +253,9 @@ lorsqu'une écriture est comptabilisée sur un compte portant la caractéristiqu
   écritures** avec leur part de taxe calculée ; rien n'est comptabilisé
   automatiquement. Si ce compte manque dans le plan
   comptable, le lettrage est refusé avec un message et le poste reste ouvert ;
-  le dialogue avertit au préalable. Une retenue ne crée aucune écriture. Avec
+  le dialogue avertit au préalable. Une retenue ne crée aucune écriture ; si
+  l'argent arrive plus tard, affectez le paiement à la facture comme d'habitude et
+  la retenue est libérée à hauteur de ce montant. Avec
   le principe des quatre yeux, la contre-écriture est créée comme brouillon
   dans la boîte de saisie, et le poste reste ouvert jusqu'à ce qu'une seconde
   personne la comptabilise. D'ici là, la liste affiche **Brouillon en attente

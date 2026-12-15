@@ -522,7 +522,7 @@ class JournalService {
         return $this->postDirectOrSubmit($organization, [
             'booked_on' => CarbonImmutable::parse($profile->starts_on),
             'memo' => (string) __('accounting.ledger.opening_memo'),
-            'source_key' => 'opening_balance',
+            'source_key' => AccountingEntry::OPENING_BALANCE_KEY,
             'lines' => $lines,
         ], $actor, DirectBookingKind::OpeningBalance);
     }

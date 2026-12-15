@@ -1,7 +1,7 @@
 ---
 title: "Abschluss und Auswertungen"
 topic: accounting.closing
-version: 5
+version: 6
 keywords:
     - Monatsabschluss
     - Jahresabschluss
@@ -41,6 +41,21 @@ Nachweiskette. Ohne diese drei wäre der Abschluss nur eine Sichtbarkeit.
 Buchungen — ein Entwurf ist eine Absicht, keine Zahl. Umsatzsteuer- und
 EÜR-Auswertung sind prüfbare **Vorschauen**: Der MVP übermittelt nichts an
 ELSTER.
+
+**Was die Vorschauen zählen:** Die EÜR-Vorschau zählt Geld, das geflossen ist;
+die Umsatzsteuer-Vorschau hält es bei Ist-Versteuerung mit der Umsatzsteuer
+ebenso. Eine Zahlung zählt anteilig mit den Konten ihres Belegs. Skonto,
+Ausbuchung, Gutschrift und Stornobeleg zählen nicht als Einnahme, denn dabei
+fließt kein Geld; ein Einbehalt zählt, sobald er ausgezahlt ist, und die
+Auszahlung einer Gutschrift mindert die Einnahmen. Barverkäufe, Gebühren und Anzahlungen zählen mit ihrer eigenen Buchung. Verrechnen Sie eine
+Forderung mit einer Verbindlichkeit, zählen Einnahme und Ausgabe. Die
+Kennziffern unter der Umsatzsteuer-Vorschau folgen auch bei Ist-Versteuerung den
+Buchungen, nicht den Zahlungen.
+
+**Ungeklärte Fälle** nennt, was Sie von Hand prüfen: Zahlungen, deren Beleg nicht
+gebucht ist oder die eine Forderung aus den Startsalden ausgleichen, Beträge auf
+einem Konto mit dem Merkmal **Klärung** und Konten ohne **EÜR-Zeile**. Der Export
+enthält dieselben Fälle.
 
 **Ohne lokale Buchhaltung:** Bucht die Organisation in einem
 Buchhaltungsprogramm, öffnen sich diese Berichte zwar, zeigen aber oben

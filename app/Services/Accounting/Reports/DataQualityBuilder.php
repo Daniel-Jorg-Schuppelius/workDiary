@@ -13,7 +13,7 @@ declare(strict_types=1);
 namespace App\Services\Accounting\Reports;
 
 use App\Enums\Finance\{AccountingEntryStatus, RecurringRunStatus, TaxCodeDirection};
-use App\Models\Accounting\{AccountingAccount, AccountingEntry, AccountingFilingObligation, AccountingOpenItemSettlement, AccountingRecurringRun};
+use App\Models\Accounting\{AccountingEntry, AccountingFilingObligation, AccountingOpenItemSettlement, AccountingRecurringRun};
 use App\Models\Invoicing\IncomingEInvoice;
 use App\Models\Platform\Organization;
 use App\Services\Accounting\OpenItemService;
@@ -21,7 +21,6 @@ use App\Services\Invoicing\EInvoice\IncomingInvoiceTaxCaseResolver;
 use App\Support\{Formats, MorphMap};
 use App\Support\Query\DateRange;
 use Carbon\CarbonImmutable;
-use CommonToolkit\Helper\Data\NumberHelper;
 use CommonToolkit\ValueObjects\Money;
 
 /**
@@ -188,26 +187,7 @@ class DataQualityBuilder extends AbstractAccountingReportBuilder {
      * genau das Auffangbecken, das es nicht sein soll.
      */
     private function unresolvedClearingAccounts(Organization $organization, CarbonImmutable $to): int {
-        $accounts = AccountingAccount::query()
-            ->where('organization_id', $organization->id)
-            ->where('is_clearing', true)
-            ->pluck('id');
-
-        if ($accounts->isEmpty()) {
-            return 0;
-        }
-
-        $sums = $this->sumsByAccount($organization, null, $to);
-        $open = 0;
-
-        foreach ($accounts as $id) {
-            $balance = NumberHelper::subtractPrecise($sums[$id]['debit'] ?? '0.00', $sums[$id]['credit'] ?? '0.00', 2);
-            if (! NumberHelper::isZeroPrecise($balance)) {
-                $open++;
-            }
-        }
-
-        return $open;
+        return count($this->openClearingBalances($organization, $to));
     }
 
     /**

@@ -13,7 +13,7 @@ declare(strict_types=1);
 namespace App\Services\Accounting\Reports;
 
 use App\Enums\Finance\{AccountType, OpenItemDirection, PostingAccountRole, SettlementKind, TaxCodeDirection};
-use App\Models\Accounting\{AccountingAccount, AccountingOpenItem, AccountingPostingRule, AccountingTaxCode};
+use App\Models\Accounting\{AccountingAccount, AccountingEntry, AccountingOpenItem, AccountingPostingRule, AccountingTaxCode};
 use App\Models\Platform\Organization;
 use App\Services\Accounting\TaxationMethodResolver;
 use Carbon\CarbonImmutable;
@@ -31,7 +31,7 @@ class VatPreviewBuilder extends AbstractAccountingReportBuilder {
     public function __construct(private readonly TaxationMethodResolver $taxation) {}
 
     /**
-     * @return array{rows: list<array<string, mixed>>, method: \App\Enums\Finance\TaxationMethod, output: numeric-string, input: numeric-string, payable: numeric-string}
+     * @return array{rows: list<array<string, mixed>>, method: \App\Enums\Finance\TaxationMethod, output: numeric-string, input: numeric-string, payable: numeric-string, unclear: list<string>}
      */
     public function build(Organization $organization, CarbonImmutable $from, CarbonImmutable $to): array {
         $method = $this->taxation->at($organization, $to);
@@ -65,12 +65,12 @@ class VatPreviewBuilder extends AbstractAccountingReportBuilder {
         $sums = $this->sumsByAccount($organization, $from, $to);
 
         // Ist-Versteuerung (§ 20 UStG): Die Umsatzsteuer entsteht erst mit der
-        // Vereinnahmung — also zählen die Ausgleiche, nicht die Belegbuchung.
+        // Vereinnahmung — also zählen die Zahlungen, nicht die Belegbuchung.
         // Die Vorsteuer bleibt davon unberührt und kommt weiter aus den
         // Buchungen.
-        $collected = $method->followsPayments()
+        ['tax' => $collected, 'unclear' => $unclear] = $method->followsPayments()
             ? $this->collectedOutputTax($organization, $from, $to)
-            : [];
+            : ['tax' => [], 'unclear' => []];
 
         foreach ($accounts as $account) {
             $debit = $sums[$account->id]['debit'] ?? '0.00';
@@ -110,6 +110,7 @@ class VatPreviewBuilder extends AbstractAccountingReportBuilder {
             'output' => $output,
             'input' => $input,
             'payable' => NumberHelper::subtractPrecise($output, $input, 2),
+            'unclear' => $unclear,
         ];
     }
 
@@ -121,16 +122,30 @@ class VatPreviewBuilder extends AbstractAccountingReportBuilder {
      * der Ursprungsbuchung mit dem Verhältnis Ausgleich zu Ursprungsbetrag —
      * eine Rundung auf der Summe würde bei mehreren Steuersätzen abweichen.
      *
-     * @return array<int, numeric-string> Kontoschlüssel → vereinnahmte Steuer
+     * Dazu kommt die Steuer, die in der Geldbuchung selbst steht: Einnahmen ohne
+     * offenen Posten (Barverkauf, Anzahlung) und die Minderung durch ein Skonto
+     * oder eine Gutschrift in der ausgleichenden Buchung.
+     *
+     * @return array{tax: array<int, numeric-string>, unclear: list<string>} Kontoschlüssel → vereinnahmte Steuer
      */
     private function collectedOutputTax(Organization $organization, CarbonImmutable $from, CarbonImmutable $to): array {
         $collected = [];
+        $settlements = $this->settlementsInPeriod($organization, $from, $to);
+        $cashEntries = $this->cashEffectiveEntries($organization, $from, $to, $settlements);
 
-        foreach ($this->settlementsInPeriod($organization, $from, $to) as $settlement) {
+        foreach ($cashEntries as $entry) {
+            foreach ($entry->lines as $line) {
+                if ($line->account?->type === AccountType::Liability) {
+                    $collected[$line->account->id] = NumberHelper::subtractPrecise($collected[$line->account->id] ?? '0.00', $line->signedAmount()->getAmount(), 2);
+                }
+            }
+        }
+
+        foreach ($settlements as $settlement) {
             $item = $settlement->openItem;
             $entry = $item?->entry;
             // Vereinnahmt wird nur über Forderungen; eine Verbindlichkeit trägt keine eigene Umsatzsteuer.
-            if (! $item instanceof AccountingOpenItem || $entry === null || $item->direction !== OpenItemDirection::Receivable) {
+            if (! $item instanceof AccountingOpenItem || $entry === null || $entry->isOpeningBalance() || $item->direction !== OpenItemDirection::Receivable) {
                 continue;
             }
 
@@ -139,30 +154,36 @@ class VatPreviewBuilder extends AbstractAccountingReportBuilder {
                 continue;
             }
 
-            $settled = $settlement->amount ?? Money::zero($item->currency);
             // Eine Rückbuchung nimmt die vereinnahmte Steuer wieder heraus.
-            $reversal = $settlement->kind === SettlementKind::Reversal;
-
-            foreach ($entry->lines as $line) {
-                $account = $line->account;
-                if ($account === null || $account->type !== AccountType::Liability) {
-                    continue;
-                }
-
-                $tax = $line->signedAmount()->negated();
-                if ($tax->isZero()) {
-                    continue;
-                }
-
-                $share = $this->proRata($tax->getAmount(), $settled, $original);
-                $collected[$account->id] = NumberHelper::addPrecise(
-                    $collected[$account->id] ?? '0.00',
-                    $reversal ? NumberHelper::negatePrecise($share) : $share,
-                    2,
-                );
-            }
+            $this->collectDocument($collected, $entry, $settlement->amount ?? Money::zero($item->currency), $original, $settlement->kind === SettlementKind::Reversal);
         }
 
-        return $collected;
+        ['documents' => $documents, 'unknown' => $withoutDocument] = $this->paymentsWithoutItem($cashEntries, $settlements, AccountType::Asset);
+        foreach ($documents as $document) {
+            $this->collectDocument($collected, $document['entry'], $document['part'], $document['whole'], $document['reversal']);
+        }
+
+        return ['tax' => $collected, 'unclear' => [
+            ...($withoutDocument === [] ? [] : [$this->paymentsWithoutDocumentMessage($withoutDocument)]),
+            ...$this->openClearingMessages($organization, $to),
+        ]];
+    }
+
+    /**
+     * Steuerzeilen eines Belegs im Verhältnis der Zahlung.
+     *
+     * @param  array<int, numeric-string>  $collected
+     */
+    private function collectDocument(array &$collected, AccountingEntry $document, Money $part, Money $whole, bool $reversal): void {
+        foreach ($document->lines as $line) {
+            $account = $line->account;
+            $tax = $line->signedAmount()->negated();
+            if ($account === null || $account->type !== AccountType::Liability || $tax->isZero()) {
+                continue;
+            }
+
+            $share = $this->proRata($tax->getAmount(), $part, $whole);
+            $collected[$account->id] = NumberHelper::addPrecise($collected[$account->id] ?? '0.00', $reversal ? NumberHelper::negatePrecise($share) : $share, 2);
+        }
     }
 }
