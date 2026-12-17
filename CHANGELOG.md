@@ -8,6 +8,35 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/)
 
 ## [Unreleased]
 
+## [1.14.2] - 2026-12-17
+
+### Sicherheit
+
+- Symfony 8.2.2 schließt 32 am 16.12.2026 gemeldete Lücken in
+  `http-foundation`, `http-kernel`, `routing`, `mime`, `mailer`, `serializer`
+  und `error-handler`, darunter präparierte Multipart-Anfragen, deren
+  hochgeladene Datei auf eine beliebige Datei des Servers zeigen konnte.
+- Guzzle 7.19.1: Auf CLI-Anwendungsservern nahm Guzzle eine `Proxy`-Kopfzeile
+  der Anfrage als HTTP-Proxy für ausgehende Aufrufe.
+- FPDI 2.6.12 schließt zwei Lücken, über die eine präparierte PDF beim Einlesen
+  den Speicher erschöpfen oder in eine Endlosschleife führen konnte.
+
+### Geändert
+
+- Laravel 13.48.0 und weitere Abhängigkeiten auf den neuesten Patch- und
+  Nebenstand, darunter die tc-lib-pdf-Reihe, PhpSpreadsheet 5.13 und
+  laravel/reverb 1.15.
+- php-pdf-toolkit 0.34.3: Im Textauszug aus PDF-Dateien von iPhone, iPad und
+  Mac fehlten Ligaturen wie „fi“ oder „fl“ mitten im Wort; sie stehen jetzt
+  wieder an ihrer Stelle.
+- php-common-toolkit 2.19.2: Der Dschibuti-Franc führt den ISO-Code `DJF`
+  statt des nicht vergebenen `DJV`.
+
+### Hinweise zum Update
+
+- Keine Migration, keine neuen Umgebungsvariablen; `composer install` zieht die
+  neuen Paketstände.
+
 ## [1.14.1] - 2026-12-17
 
 ### Geändert
