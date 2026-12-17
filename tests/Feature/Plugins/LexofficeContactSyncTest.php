@@ -174,6 +174,27 @@ class LexofficeContactSyncTest extends TestCase {
         $this->assertSame('remote-changed@example.test', $item->mapped_snapshot['email'] ?? null);
     }
 
+    public function test_manual_review_ignores_the_case_of_the_email_address(): void {
+        Customer::factory()->create([
+            'organization_id' => $this->organization->id,
+            'name' => 'Schreibweise GmbH',
+            'company' => 'Schreibweise GmbH',
+            'vat_id' => 'DE111111133',
+            'email' => 'info@schreibweise.example',
+        ]);
+
+        $this->fakeContacts([[
+            'id' => 'lex-case',
+            'company' => ['name' => 'Schreibweise GmbH', 'vatRegistrationId' => 'DE111111133'],
+            'emailAddresses' => ['business' => ['Info@Schreibweise.example']],
+        ]]);
+
+        $result = (new LexofficeContactSync)->sync($this->organization, LexofficeMatchPolicy::ManualReview);
+
+        $this->assertSame(0, $result['conflicts']);
+        $this->assertSame(0, IntegrationInboxItem::query()->where('case_type', IntegrationInboxItem::CASE_CONFLICT)->count());
+    }
+
     public function test_create_missing_local_creates_new_customer_when_no_match_found(): void {
         $this->fakeContacts([[
             'id' => 'lex-4',

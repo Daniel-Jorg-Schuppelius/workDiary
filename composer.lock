@@ -628,21 +628,21 @@
         },
         {
             "name": "daniel-jorg-schuppelius/datev-php-sdk",
-            "version": "v1.3.1.1",
+            "version": "v1.4.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/Daniel-Jorg-Schuppelius/datev-php-sdk.git",
-                "reference": "02ee97df0d8620936e296620bee89c5f9216be1c"
+                "reference": "829e90c81259999b3c91f431cd3d3b93dde0966a"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Daniel-Jorg-Schuppelius/datev-php-sdk/zipball/02ee97df0d8620936e296620bee89c5f9216be1c",
-                "reference": "02ee97df0d8620936e296620bee89c5f9216be1c",
+                "url": "https://api.github.com/repos/Daniel-Jorg-Schuppelius/datev-php-sdk/zipball/829e90c81259999b3c91f431cd3d3b93dde0966a",
+                "reference": "829e90c81259999b3c91f431cd3d3b93dde0966a",
                 "shasum": ""
             },
             "require": {
-                "daniel-jorg-schuppelius/php-api-toolkit": "^2.12",
-                "dschuppelius/php-common-toolkit": "^1.20 || ^2.0",
+                "daniel-jorg-schuppelius/php-api-toolkit": "^2.13",
+                "dschuppelius/php-common-toolkit": "^2.14",
                 "php": ">=8.2 <8.6"
             },
             "require-dev": {
@@ -669,26 +669,26 @@
             "description": "DATEV SDK for PHP",
             "support": {
                 "issues": "https://github.com/Daniel-Jorg-Schuppelius/datev-php-sdk/issues",
-                "source": "https://github.com/Daniel-Jorg-Schuppelius/datev-php-sdk/tree/v1.3.1.1"
+                "source": "https://github.com/Daniel-Jorg-Schuppelius/datev-php-sdk/tree/v1.4.1"
             },
-            "time": "2026-12-07T19:57:16+00:00"
+            "time": "2026-12-17T14:03:20+00:00"
         },
         {
             "name": "daniel-jorg-schuppelius/lexoffice-php-sdk",
-            "version": "v2.0.4.2",
+            "version": "v2.0.5",
             "source": {
                 "type": "git",
                 "url": "https://github.com/Daniel-Jorg-Schuppelius/lexoffice-php-sdk.git",
-                "reference": "eb6503e8d132a27377ed63bb6fa984b4035b0e39"
+                "reference": "a5eb9f2238a156157423ee80595006b7bb47f2fb"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Daniel-Jorg-Schuppelius/lexoffice-php-sdk/zipball/eb6503e8d132a27377ed63bb6fa984b4035b0e39",
-                "reference": "eb6503e8d132a27377ed63bb6fa984b4035b0e39",
+                "url": "https://api.github.com/repos/Daniel-Jorg-Schuppelius/lexoffice-php-sdk/zipball/a5eb9f2238a156157423ee80595006b7bb47f2fb",
+                "reference": "a5eb9f2238a156157423ee80595006b7bb47f2fb",
                 "shasum": ""
             },
             "require": {
-                "daniel-jorg-schuppelius/php-api-toolkit": "^2.8",
+                "daniel-jorg-schuppelius/php-api-toolkit": "^2.13",
                 "dschuppelius/php-common-toolkit": "^1.34 || ^2.0",
                 "php": ">=8.2 <8.6"
             },
@@ -716,9 +716,9 @@
             "description": "Lexoffice SDK for PHP",
             "support": {
                 "issues": "https://github.com/Daniel-Jorg-Schuppelius/lexoffice-php-sdk/issues",
-                "source": "https://github.com/Daniel-Jorg-Schuppelius/lexoffice-php-sdk/tree/v2.0.4.2"
+                "source": "https://github.com/Daniel-Jorg-Schuppelius/lexoffice-php-sdk/tree/v2.0.5"
             },
-            "time": "2026-12-07T19:58:49+00:00"
+            "time": "2026-12-17T14:03:44+00:00"
         },
         {
             "name": "daniel-jorg-schuppelius/orgamax-php-sdk",
@@ -769,16 +769,16 @@
         },
         {
             "name": "daniel-jorg-schuppelius/php-api-toolkit",
-            "version": "v2.12.0.1",
+            "version": "v2.13.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/Daniel-Jorg-Schuppelius/php-api-toolkit.git",
-                "reference": "0a16aec51b5225e6df0945f9620c0410b89dd151"
+                "reference": "aed6ee16554c5469688939858d6dd84b2e8c60f5"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Daniel-Jorg-Schuppelius/php-api-toolkit/zipball/0a16aec51b5225e6df0945f9620c0410b89dd151",
-                "reference": "0a16aec51b5225e6df0945f9620c0410b89dd151",
+                "url": "https://api.github.com/repos/Daniel-Jorg-Schuppelius/php-api-toolkit/zipball/aed6ee16554c5469688939858d6dd84b2e8c60f5",
+                "reference": "aed6ee16554c5469688939858d6dd84b2e8c60f5",
                 "shasum": ""
             },
             "require": {
@@ -813,9 +813,9 @@
             "description": "Reused codes for my api php sdks",
             "support": {
                 "issues": "https://github.com/Daniel-Jorg-Schuppelius/php-api-toolkit/issues",
-                "source": "https://github.com/Daniel-Jorg-Schuppelius/php-api-toolkit/tree/v2.12.0.1"
+                "source": "https://github.com/Daniel-Jorg-Schuppelius/php-api-toolkit/tree/v2.13.0"
             },
-            "time": "2026-12-07T19:52:33+00:00"
+            "time": "2026-12-17T14:01:18+00:00"
         },
         {
             "name": "daniel-jorg-schuppelius/php-elearning-toolkit",

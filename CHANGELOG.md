@@ -8,6 +8,28 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/)
 
 ## [Unreleased]
 
+## [1.14.1] - 2026-12-17
+
+### Geändert
+
+- Abhängigkeiten gehoben: php-api-toolkit 2.13.0, datev-php-sdk 1.4.1 und
+  lexoffice-php-sdk 2.0.5. Das Toolkit kodiert Abfrageparameter für
+  OpenAPI-Schnittstellen jetzt selbst, die SDKs nutzen das statt eigener
+  Nachbauten; Adressen der DATEV-Schnittstellen, Kopfzeilen und Uploads
+  bleiben unverändert.
+- E-Mail-Adressen aus Lexoffice kommen beim Kontaktabgleich in der
+  Schreibweise an, in der Lexoffice sie führt, statt in Kleinbuchstaben. Die
+  Konfliktprüfung bei „Manuelle Prüfung“ wertet eine Adresse, die sich nur in
+  Groß- und Kleinschreibung unterscheidet, nicht als Konflikt.
+
+### Hinweise zum Update
+
+- Keine Migration, keine neuen Umgebungsvariablen; `composer install` zieht die
+  neuen Paketstände.
+- Bei „Lexoffice gewinnt“ übernimmt workDiary die Schreibweise aus Lexoffice,
+  sobald sich ein Kontakt dort das nächste Mal ändert oder neu verknüpft wird;
+  unveränderte Kontakte behalten ihre bisherige Adresse.
+
 ## [1.14.0] - 2026-12-15
 
 ### Geändert

@@ -27,7 +27,7 @@ use App\Services\Integration\Contracts\OwnershipConflictReplay;
 use App\Services\Integration\DataOwnershipGuard;
 use App\Services\Integration\Dto\OwnershipClaim;
 use App\Services\Stammdaten\{ContactNumberAdopter, ContactPersons};
-use CommonToolkit\Helper\Data\PersonNameHelper;
+use CommonToolkit\Helper\Data\{EmailHelper, PersonNameHelper};
 use CommonToolkit\ValueObjects\VatNumber;
 use Illuminate\Database\Eloquent\{Builder, Model};
 use Lexoffice\API\Endpoints\ContactsEndpoint;
@@ -723,7 +723,9 @@ class LexofficeContactSync implements OwnershipConflictReplay {
         $diff = [];
         foreach ($remoteVals as $field => $value) {
             $local = (string) ($record->getAttribute($field) ?? '');
-            if ($local !== (string) $value) {
+            // Lexoffice liefert die Adresse in eigener Schreibweise; Groß/klein ist kein Konflikt.
+            $same = $field === 'email' ? EmailHelper::equals($local, (string) $value) : $local === (string) $value;
+            if (! $same) {
                 $diff[] = $field;
             }
         }
