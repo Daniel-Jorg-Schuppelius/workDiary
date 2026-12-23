@@ -40,6 +40,7 @@ return [
         'customer' => 'Cliente',
         'actions' => 'Azioni',
         'direction_choose' => 'Seleziona',
+        'private' => 'Solo per me (privata)',
     ],
 
     'action' => [
@@ -81,6 +82,9 @@ return [
         'organization_note_not_publishable' => 'Le note interne dell\'organizzazione non possono essere condivise con i clienti.',
         'call_requires_external_direction' => 'Per una telefonata indichi se era in entrata o in uscita.',
         'direction_required' => 'Scelga una direzione.',
+        'private_locked' => 'Una nota privata resta privata e una nota condivisa non può diventare privata in seguito.',
+        'private_confidential' => 'Una nota privata non può essere contrassegnata come riservata; è comunque visibile solo a Lei.',
+        'private_assignee' => 'L’azione successiva di una nota privata può essere assegnata solo a Lei.',
     ],
 
     'badge' => [
@@ -112,6 +116,8 @@ return [
 
         'tags' => 'Separi più tag con una virgola, ad es. manutenzione, riscaldamento.',
         'customer_not_published' => 'La nota compare nella scheda cliente, ma non nel portale clienti.',
+        'private' => 'Nessun altro vede la nota, nemmeno l’amministrazione. Non viene mai condivisa.',
+        'private_note' => 'Nota privata: visibile solo a Lei. Resta privata.',
     ],
 
     'section' => [
@@ -172,5 +178,16 @@ return [
             'sent' => 'La risposta è stata inviata e archiviata come nota.',
             'failed' => 'Impossibile inviare la risposta. I dettagli sono nel registro.',
         ],
+    ],
+
+    'work_queue' => [
+        'source' => 'Promemoria dalle note',
+        'private' => 'Nota privata',
+    ],
+
+    'privacy' => [
+        'authored' => 'Note di comunicazione proprie (anche private)',
+        'involved' => 'Note di altri in cui Lei è responsabile o coinvolto',
+        'private_mentions' => 'Note private di altri in cui Lei è indicato come coinvolto',
     ],
 ];

@@ -88,6 +88,10 @@ class DateStringBoundRuleTest extends TestCase {
     private const array DATETIME_ALLOW_LIST = [
         'app/Models/Time/PresenceStatus.php' => 'presence_statuses.valid_until ist DATETIME (Status mit Uhrzeit).',
         'app/Services/Attendance/PresenceStatusService.php' => 'presence_statuses.valid_until ist DATETIME (Status mit Uhrzeit).',
+        // Befristete Vertretung (MVP-2089): gespeichert ist das Ende des Ortstags der Organisation in UTC,
+        // damit die Zugriffsentscheidung auch im Queue-Worker ohne Organisationskontext stimmt.
+        'app/Models/MailClient/MailAccountMember.php' => 'mail_account_members.valid_until ist DATETIME: Ende des Ortstags in UTC (MVP-2089).',
+        'app/Models/Calendar/CalendarShare.php' => 'calendar_shares.valid_until ist DATETIME: Ende des Ortstags in UTC (MVP-2089).',
     ];
 
     /**

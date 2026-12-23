@@ -145,7 +145,7 @@ class ServicePlanController extends Controller {
     }
 
     /**
-     * @return array{year: int, responsible: string|null, state: string|null, group: string|null, group_id: int|null, q: string|null, services: list<string>, rule_set: string|null, customer: string|null, customer_id: int|null}
+     * @return array{year: int, responsible: string|null, state: string|null, readiness: string|null, group: string|null, group_id: int|null, q: string|null, services: list<string>, rule_set: string|null, customer: string|null, customer_id: int|null}
      */
     private function filters(Request $request, Organization $organization): array {
         $responsible = StringHelper::trimToNull($request->query('responsible'));
@@ -153,6 +153,7 @@ class ServicePlanController extends Controller {
             $responsible = null;
         }
         $state = $request->string('state')->toString();
+        $readiness = $request->string('readiness')->toString();
         $group = StringHelper::trimToNull($request->query('group'));
         $groupId = $group !== null ? Sqid::decode(Classification::class, $group) : null;
         $customer = StringHelper::trimToNull($request->query('customer'));
@@ -175,6 +176,7 @@ class ServicePlanController extends Controller {
             'year' => $this->yearInRange($request),
             'responsible' => $responsible,
             'state' => in_array($state, ServicePlanCellState::FILTERS, true) ? $state : null,
+            'readiness' => in_array($readiness, ['ready', 'not_ready'], true) ? $readiness : null,
             'group' => $groupId !== null ? $group : null,
             'group_id' => $groupId,
             'q' => StringHelper::trimToNull($request->query('q')),
@@ -206,6 +208,7 @@ class ServicePlanController extends Controller {
             services: array_values(array_filter(array_map(static fn (string $value): ?ServiceKey => ServiceKey::fromParam($value), (array) $filters['services']))),
             customerIds: is_int($filters['customer_id']) ? [$filters['customer_id']] : null,
             ruleSet: is_string($filters['rule_set']) ? $filters['rule_set'] : null,
+            readiness: is_string($filters['readiness']) ? $filters['readiness'] : null,
         );
     }
 
@@ -220,6 +223,7 @@ class ServicePlanController extends Controller {
             'year' => $request->query('year'),
             'responsible' => $filters['responsible'],
             'state' => $filters['state'],
+            'readiness' => $filters['readiness'],
             'group' => $filters['group'],
             'q' => $filters['q'],
             'services' => $filters['services'] !== [] ? $filters['services'] : null,

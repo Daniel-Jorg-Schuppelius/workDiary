@@ -14,7 +14,7 @@ namespace App\Services\ServicePlan;
 
 use App\Enums\Classification\ClassificationDomain;
 use App\Enums\Customer\CustomerDeadlineStatus;
-use App\Enums\Diary\Status;
+use App\Enums\Diary\{OrderReadiness, Status};
 use App\Enums\Period\PeriodKind;
 use App\Enums\ServicePlan\ServicePlanCellState;
 use App\Models\Customer\{Customer, CustomerDeadline, CustomerDeadlineProfile, CustomerService};
@@ -156,10 +156,13 @@ final class ServicePlanBuilder {
                 }
             }
         }
-        if ($query->state !== null && in_array($query->state, ServicePlanCellState::FILTERS, true)) {
-            $rows = array_values(array_filter($rows, static function (ServicePlanRow $row) use ($query): bool {
+        $state = $query->state !== null && in_array($query->state, ServicePlanCellState::FILTERS, true) ? $query->state : null;
+        $readiness = in_array($query->readiness, ['ready', 'not_ready'], true) ? $query->readiness : null;
+        if ($state !== null || $readiness !== null) {
+            // Beide Filter gelten für dieselbe Zelle.
+            $rows = array_values(array_filter($rows, static function (ServicePlanRow $row) use ($state, $readiness): bool {
                 foreach ($row->cells as $cell) {
-                    if ($cell->matches((string) $query->state)) {
+                    if (($state === null || $cell->matches($state)) && ($readiness === null || $cell->matchesReadiness($readiness))) {
                         return true;
                     }
                 }
@@ -256,6 +259,7 @@ final class ServicePlanBuilder {
             deadlineId: $deadline?->id,
             hidden: $hidden,
             span: $span,
+            orderReadiness: $order['readiness'] ?? null,
         );
     }
 
@@ -394,7 +398,7 @@ final class ServicePlanBuilder {
                 ->whereIn('diary_entries.period_key', $periodKeys)
                 ->where('diary_entries.status', '!=', Status::Cancelled->value)
                 ->orderBy('diary_entries.id')
-                ->get(['diary_entries.id', 'diary_entries.customer_id', 'diary_entries.entry_type_id', 'diary_entries.period_key', 'diary_entries.status', 'diary_entries.assigned_user_id', 'diary_entries.due_date', 'diary_entries.title', 'pg.product_group']);
+                ->get(['diary_entries.id', 'diary_entries.customer_id', 'diary_entries.entry_type_id', 'diary_entries.period_key', 'diary_entries.status', 'diary_entries.assigned_user_id', 'diary_entries.due_date', 'diary_entries.title', 'diary_entries.readiness', 'pg.product_group']);
             foreach ($rows as $row) {
                 $status = Status::tryFrom((int) $row->status);
                 $period = PeriodKey::tryParse(is_string($row->period_key) ? $row->period_key : null);
@@ -408,6 +412,7 @@ final class ServicePlanBuilder {
                     'assigned' => $row->assigned_user_id !== null ? (int) $row->assigned_user_id : null,
                     'due' => is_string($row->due_date) && $row->due_date !== '' ? CarbonImmutable::parse($row->due_date)->startOfDay() : null,
                     'product_group' => is_string($row->product_group) && $row->product_group !== '' ? $row->product_group : null,
+                    'readiness' => is_numeric($row->readiness) ? OrderReadiness::tryFrom((int) $row->readiness) : null,
                 ];
             }
         }

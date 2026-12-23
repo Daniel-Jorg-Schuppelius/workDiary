@@ -40,6 +40,18 @@ class ExtensionModuleGateRuleTest extends TestCase {
         'CustomerDeadlineRuleSet',
         // Aufnahmeakte (Feature 200): Prüfpakete aktiver Module, dann die eingeschalteten; Prüfungen der Umwandlung.
         'IntakeCheckPackage', 'LeadConversionCheck',
+        // Mailanbieter (Feature 209): Kernadapter mit Lizenz `module.mailclient`, Plugins mit ihrem Schalter.
+        'MailProviderAdapter',
+        // Einladungen und Umstieg (MVP-2085, MVP-2091): Leser und Importeure nur aktiver Module bzw. eingeschalteter Plugins.
+        'MailCalendarPartSource', 'MailMessageImporter',
+        // Postfacheinstellungen beim Anbieter (MVP-2089): Abwesenheit, Serverregeln, Outlook-Farben.
+        'MailMailboxSettings',
+        // Phase 206: Kundenhinweise (Feature 213, MVP-2055) — Bereiche von „Neu seit letztem Öffnen“ nur aktiver Module.
+        'SinceVisitSource',
+        // Phase 206: Fragen und Übergabe — Abschnitte der Tageskurzfassung (MVP-2057) und des Übergabezettels (MVP-2056) nur aktiver Module.
+        'WorkDigestSection', 'HandoverSection',
+        // Phase 206: Mail-Ablage (Feature 215, MVP-2061) — automatische Ablage nur aus aktiven Modulen.
+        'MailIntakeFiler',
     ];
 
     /** Dateien, die einen gefilterten Punkt roh lesen dürfen — mit Grund. */

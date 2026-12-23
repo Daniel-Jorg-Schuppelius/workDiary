@@ -1,7 +1,7 @@
 ---
 title: "Recherche et recherche d'activités"
 topic: search.overview
-version: 4
+version: 5
 keywords:
     - recherche plein texte
     - recherche globale
@@ -69,6 +69,26 @@ collections, la barre de filtres propose aussi **Collection**, sous-collections
 comprises. Les deux filtres fonctionnent aussi sans terme de recherche. Seules
 les entrées que vous pouvez ouvrir sont comptées : les mots-clés de contenus
 confidentiels d'autres personnes n'apparaissent donc pas.
+
+## Texte dans les fichiers
+
+Les documents et les pièces jointes des e-mails enregistrés se trouvent aussi
+par leur contenu : PDF (pages numérisées via la reconnaissance de texte),
+images, fichiers texte et Word. Les pièces jointes d’e-mails apparaissent dans
+le domaine **Pièces jointes** : fichiers des notes d’e-mail issues de la
+réception des e-mails ou de la boîte aux lettres, ainsi que les pièces jointes
+d’un fichier `.eml` ou `.msg` enregistré. Elles n’apparaissent que si vous
+pouvez voir la note ou le dossier.
+
+- La lecture a lieu en arrière-plan, peu après l’enregistrement.
+- Les pièces jointes bloquées (contrôle d’authenticité de l’e-mail) ne sont
+  jamais lues.
+- Si une pièce jointe est aussi enregistrée comme document dans le module
+  Documents, elle n’apparaît qu’une fois : comme document.
+- Documents et pièces jointes partagent les mêmes limites : les fichiers de
+  plus de 50 Mo ne sont pas lus ; au-delà de 100 pages, seul compte le texte
+  déjà présent dans le PDF, sans reconnaissance de texte. L’administration
+  peut ajuster ces deux valeurs.
 
 ## Points d'entrée
 

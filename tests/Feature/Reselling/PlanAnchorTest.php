@@ -78,13 +78,13 @@ class PlanAnchorTest extends TestCase {
         return $subscription;
     }
 
-    private function template(string $id, ?LexofficeArticle $article = null, ?string $next = '2027-10-16'): void {
+    private function template(string $id, ?LexofficeArticle $article = null, ?string $next = '2027-10-16', bool $retroactive = false): void {
         $article ??= $this->exchange;
         $template = LexofficeRecurringTemplate::create([
             'organization_id' => $this->organization->id, 'external_id' => $id, 'contact_external_id' => self::CONTACT, 'contact_name' => 'Hafen- und Schleppbetrieb',
             'customer_id' => $this->customer->id, 'title' => 'Rechnung Exchange ' . $id, 'execution_status' => 'ACTIVE', 'execution_interval' => 'ANNUALLY',
             'starts_on' => '2024-10-16', 'next_execution_on' => $next, 'is_finalized' => true, 'is_last_execution_failed' => false, 'currency' => 'EUR',
-            'lines_synced_at' => now(), 'synced_at' => now(),
+            'payload' => ['recurringTemplateSettings' => ['retroactiveInvoice' => $retroactive]], 'lines_synced_at' => now(), 'synced_at' => now(),
         ]);
         LexofficeRecurringTemplateLine::create([
             'organization_id' => $this->organization->id, 'template_id' => $template->id, 'position' => 1, 'kind' => 'service',
@@ -100,10 +100,11 @@ class PlanAnchorTest extends TestCase {
         ]);
     }
 
-    private function invoice(string $number, string $date, ?string $template): void {
+    private function invoice(string $number, string $date, ?string $template, ?string $serviceFrom = null, ?string $serviceTo = null): void {
         $voucher = LexofficeVoucher::create([
             'organization_id' => $this->organization->id, 'external_id' => 'v-' . $number, 'contact_external_id' => self::CONTACT, 'voucher_type' => 'invoice',
             'recurring_template_id' => $template, 'voucher_status' => 'open', 'voucher_number' => $number, 'voucher_date' => $date,
+            'service_starts_on' => $serviceFrom, 'service_ends_on' => $serviceTo,
             'total_amount' => 56.41, 'currency' => 'EUR', 'archived' => false, 'lines_synced_at' => now(),
         ]);
         LexofficeVoucherLine::create([
@@ -241,6 +242,36 @@ class PlanAnchorTest extends TestCase {
         $this->actingAs($this->orgAdmin())->get(route('finance.resale.reconcile.show', $this->customer))->assertOk()
             ->assertSee(__('resale.plan.run.voucher', ['number' => 'RE/2026/0900', 'date' => '16.10.2026']))
             ->assertSee(__('resale.plan.run.billed'));
+    }
+
+    /** Rückwirkende Vorlage: Die Rechnung vom Periodenwechsel gehört zur abgelaufenen Periode, nicht zur beginnenden. */
+    public function test_run_of_a_retroactive_template_belongs_to_the_elapsed_period(): void {
+        $anchored = $this->subscription('CNL-B', '2025-10-16');
+        $this->template('tpl-b', retroactive: true);
+        $this->planLink($anchored, 'tpl-b');
+        $this->invoice('RE/2026/0900', '2026-10-16', 'tpl-b');
+        $link = ResalePlanLink::query()->firstOrFail();
+        app()->instance('currentOrganization', $this->organization);
+
+        $run = app(PlanSection::class)->build($this->organization, collect([$anchored]), [(int) $anchored->customer_id])['templates'][0]['runs'][$link->id];
+
+        $this->assertSame('2025-10-16', $run['period']?->starts_on->toDateString());
+    }
+
+    /** Trägt die Rechnung einen Leistungszeitraum, entscheidet er — auch ohne Kennzeichen an der Vorlage. */
+    public function test_run_follows_the_service_period_of_the_invoice(): void {
+        $anchored = $this->subscription('CNL-B', '2025-10-16');
+        $this->template('tpl-b');
+        $this->planLink($anchored, 'tpl-b');
+        $this->invoice('RE/2026/0900', '2026-10-16', 'tpl-b', '2025-10-16', '2026-10-15');
+        $link = ResalePlanLink::query()->firstOrFail();
+        app()->instance('currentOrganization', $this->organization);
+        (new LinkProposer)->propose($this->organization);
+
+        $run = app(PlanSection::class)->build($this->organization, collect([$anchored]), [(int) $anchored->customer_id])['templates'][0]['runs'][$link->id];
+
+        $this->assertSame('2025-10-16', $run['period']?->starts_on->toDateString());
+        $this->assertSame(PlanSection::RUN_BILLED, $run['state'], 'Vorschlag und Lauf zeigen auf dieselbe Periode');
     }
 
     public function test_open_periods_of_own_holdings_are_labelled_as_own_holding(): void {

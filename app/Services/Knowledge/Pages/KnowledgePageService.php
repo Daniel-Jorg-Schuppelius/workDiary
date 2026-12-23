@@ -12,9 +12,9 @@ declare(strict_types=1);
 
 namespace App\Services\Knowledge\Pages;
 
-use App\Enums\Knowledge\{KnowledgePageKind, KnowledgePageStatus};
+use App\Enums\Knowledge\{KnowledgePageKind, KnowledgePageStatus, KnowledgeSourceHitStatus};
 use App\Models\Integration\ExternalReference;
-use App\Models\Knowledge\{ContentCollectionItem, ContentReference, KnowledgeGuideStep, KnowledgePage, KnowledgePageVersion, KnowledgeSection, KnowledgeSpace};
+use App\Models\Knowledge\{ContentCollectionItem, ContentReference, KnowledgeGuideStep, KnowledgePage, KnowledgePageVersion, KnowledgeSection, KnowledgeSourceHit, KnowledgeSpace};
 use App\Models\Platform\User;
 use App\Services\Concerns\AssertsValidatedTransition;
 use App\Support\{CarbonFmt, Tz};
@@ -143,6 +143,7 @@ final class KnowledgePageService {
                 ->where('version', $locked->version)
                 ->update(['approved_at' => $now, 'approved_by' => $actor->id]);
             $locked->audit('knowledge_page.approved', ['version' => $locked->version]);
+            $this->closeRadarHits($locked, $actor, $now);
 
             return $locked;
         });
@@ -185,9 +186,18 @@ final class KnowledgePageService {
             }
             $locked->forceFill($changes)->save();
             $locked->audit('knowledge_page.reviewed', ['version' => $locked->approved_version]);
+            $this->closeRadarHits($locked, $actor, $now);
 
             return $locked;
         });
+    }
+
+    /** Prüfung oder Freigabe erledigt die offenen Treffer des Wissens-Radars (MVP-2078). */
+    private function closeRadarHits(KnowledgePage $page, User $actor, CarbonImmutable $now): void {
+        KnowledgeSourceHit::query()
+            ->where('knowledge_page_id', $page->id)
+            ->where('status', KnowledgeSourceHitStatus::Open->value)
+            ->update(['status' => KnowledgeSourceHitStatus::Done->value, 'decided_user_id' => $actor->id, 'decided_at' => $now, 'updated_at' => $now]);
     }
 
     /** Gültigkeit abgelaufen: die Seite wird veraltet (Fristen-Scan, MVP-1665). */

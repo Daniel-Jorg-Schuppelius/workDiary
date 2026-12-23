@@ -40,6 +40,8 @@ final class AttachmentsManifest extends Manifest {
     public function tables(): array {
         return [
             'attachment_confirmations',
+            // Phase 206: Volltext für Mail-Anhänge (MVP-2081).
+            'attachment_file_texts',
             // Suchtext abgelegter Mail-Dateien (Feature 204).
             'attachment_texts',
             'attachments',

@@ -116,7 +116,9 @@ return [
         'calendly' => ['backfill' => 'Sincronizzazione appuntamenti Calendly'],
         'ai' => ['maintenance' => 'Manutenzione IA (stato dei provider, pulizia dei suggerimenti)'],
         'archive' => ['run' => 'Esecuzione archiviazione'],
-        'knowledge_pages' => ['empty_trash' => 'Svuotare il cestino delle pagine di conoscenza dopo il termine'],
+        'knowledge_pages' => ['empty_trash' => 'Svuotare il cestino delle pagine di conoscenza dopo il termine', 'remind_readings' => 'Ricordare la lettura obbligatoria in scadenza (una volta per versione)'],
+        // Phase 206: Wissens-Radar
+        'knowledge_sources' => ['fetch' => 'Consultare le fonti specializzate del radar della conoscenza'],
         'learning' => [
             'close_stale_sessions' => 'Chiudere le sessioni di apprendimento rimaste aperte',
             'lti_rotate_keys' => 'Ruotare le chiavi di firma LTI',
@@ -196,6 +198,8 @@ return [
         ],
         'location' => ['purge_points' => 'Ripulire i punti di posizione grezzi', 'close_stale_visits' => 'Chiudere le visite di posizione orfane'],
         'mail' => ['poll' => 'Recupero posta in arrivo'],
+        'mailclient' => ['sync' => 'Sincronizzazione caselle del client di posta', 'prune_draft_uploads' => 'Client di posta: eliminare gli allegati orfani delle bozze', 'prune_cache' => 'Client di posta: ridurre la cache ai limiti di conservazione', 'sent_copies' => 'Client di posta: chiarire gli invii incerti e archiviare le copie inviate', 'send_scheduled' => 'Client di posta: consegnare le e-mail pianificate all’orario di invio', 'prune_migrations' => 'Client di posta: eliminare le migrazioni scadute e i file grezzi', 'end_delegations' => 'Client di posta: terminare le deleghe scadute di casella e calendario'],
+        'work_queue' => ['send_digests' => 'Inviare il riepilogo giornaliero della coda di lavoro all’ora scelta'],
         'msgraph' => [
             'calendar-import' => 'Importazione bidirezionale del calendario',
             'publish' => 'Riconciliazione pubblicazione calendario Microsoft 365',

@@ -63,6 +63,14 @@
                         @if ($mailOrigin->mailbox !== null)
                             <x-detail-grid.row :label="__('communication.mail.mailbox')">{{ $mailOrigin->mailbox }}</x-detail-grid.row>
                         @endif
+                        {{-- Phase 206: Echtheitsprüfung (Feature 214) — Urteil des Mail-Eingangs. --}}
+                        @if ($mailOrigin->trust !== null)
+                            <x-detail-grid.row :label="__('mail_trust.label')"><x-mail-trust :verdict="$mailOrigin->trust" /></x-detail-grid.row>
+                        @endif
+                        {{-- Phase 206: KI im Mailweg (Feature 216, MVP-2065) — Ton-Ampel der Mail. --}}
+                        @if ($mailOrigin->tone !== null)
+                            <x-detail-grid.row :label="__('mail_tone.label')"><x-mail-tone :verdict="$mailOrigin->tone" /></x-detail-grid.row>
+                        @endif
                     @else
                         <x-detail-grid.row :label="__('communication.mail.to')">{{ implode(', ', $mailOrigin->to) }}</x-detail-grid.row>
                         @if ($mailOrigin->cc !== [])
@@ -141,6 +149,11 @@
             @if ($mailOrigin?->isInbound() && \Illuminate\Support\Facades\Gate::allows('reply', $note))
                 <x-icon-btn icon="reply" tone="primary" size="sm" data-entry-modal-trigger data-entry-modal-stack
                             :href="route('communication-notes.reply', $note)" show-label>{{ __('communication.reply.action') }}</x-icon-btn>
+            @endif
+            {{-- Phase 206: Anhänge verteilen (Feature 215, MVP-2063). --}}
+            @if ($note->attachments->isNotEmpty())
+                <x-icon-btn icon="call_split" tone="outline" size="sm" data-entry-modal-trigger data-entry-modal-stack
+                            :href="route('communication-notes.distribute.dialog', $note)" show-label>{{ __('mail_filing.distribute.action') }}</x-icon-btn>
             @endif
             <x-collection-add-button :item="$note" />
             @can('update', $note)

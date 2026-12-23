@@ -15,10 +15,13 @@ namespace App\Services\Billing\Sepa;
 use App\Enums\Invoicing\IncomingEInvoiceStatus;
 use App\Models\Accounting\AccountingOpenItem;
 use App\Models\Invoicing\IncomingEInvoice;
+use App\Models\Platform\Organization;
 use App\Models\Supplier\Supplier;
 use App\Services\Invoicing\GiroCode\GiroCodeCheck;
 use App\Services\Invoicing\IncomingInvoiceCoverage;
+use App\Services\Invoicing\Mail\IncomingInvoiceMailTrust;
 use App\Services\Invoicing\Split\IncomingInvoiceSplitter;
+use App\Services\Mail\Trust\SenderBankFingerprints;
 use App\Support\Crypto\BlindIndex;
 use App\Support\Tz;
 use Carbon\CarbonImmutable;
@@ -38,6 +41,7 @@ class PaymentProposalService {
         private readonly IncomingRetentionService $retentions,
         private readonly GiroCodeCheck $giroCodes,
         private readonly IncomingInvoiceCoverage $coverage,
+        private readonly SenderBankFingerprints $senderBank,
     ) {}
 
     /**
@@ -154,20 +158,35 @@ class PaymentProposalService {
     /**
      * Rechnungs-IBAN passt zu keiner hinterlegten Bankverbindung des
      * Lieferanten und ist noch nicht bestätigt. Alle Bankverbindungen zählen
-     * (MVP-1108), nicht nur die primäre.
+     * (MVP-1108), nicht nur die primäre. Ohne Bankverbindung in den
+     * Stammdaten zählt, was der Absender der Rechnung bisher genannt hat
+     * (Feature 214, MVP-2060) — für jede Eingangsrechnung, gleich welchen Wegs.
      */
     public function ibanDiffersFromMaster(IncomingEInvoice $invoice, ?Supplier $supplier): bool {
         $invoiceIban = BankHelper::normalizeIBAN(trim((string) ($invoice->creditor_iban ?? '')));
-        if ($invoiceIban === null || $supplier === null || self::confirmedFor($invoice, $invoiceIban)) {
+        if ($invoiceIban === null || self::confirmedFor($invoice, $invoiceIban)) {
             return false;
         }
-        // Der Sammellieferant (MVP-1109) hat keine Bankverbindung: jede Rechnungs-IBAN ist zu bestätigen.
-        if ($supplier->is_collective) {
+        if ($supplier !== null) {
+            // Der Sammellieferant (MVP-1109) hat keine Bankverbindung: jede Rechnungs-IBAN ist zu bestätigen.
+            if ($supplier->is_collective) {
+                return true;
+            }
+            $known = $supplier->bankAccounts()->withoutGlobalScopes()->whereNotNull('iban_hash')->pluck('iban_hash')->all();
+            if ($known !== []) {
+                return array_intersect($known, BlindIndex::ibanCandidates($invoiceIban)) === [];
+            }
+        }
+        $organization = Organization::query()->find($invoice->organization_id);
+        if (! $organization instanceof Organization) {
+            return false;
+        }
+        if ($supplier !== null && $this->senderBank->contradictsSupplier($organization, $supplier, $invoiceIban)) {
             return true;
         }
-        $known = $supplier->bankAccounts()->withoutGlobalScopes()->whereNotNull('iban_hash')->pluck('iban_hash')->all();
 
-        return $known !== [] && array_intersect($known, BlindIndex::ibanCandidates($invoiceIban)) === [];
+        return $invoice->sender_email !== null && $invoice->sender_email !== ''
+            && $this->senderBank->contradicts($organization, (string) $invoice->sender_email, $invoiceIban);
     }
 
     /**
@@ -190,10 +209,15 @@ class PaymentProposalService {
 
     /**
      * Gründe, die eine Zahlung zur Rechnung anhalten — auch die Auszahlung
-     * ihrer Einbehalte (Feature 208, N1): GiroCode-Abweichung ohne
-     * Bestätigung oder unentschiedene Sammel-PDF.
+     * ihrer Einbehalte (Feature 208, N1): rotes Echtheitsurteil der
+     * Herkunfts-Mail ohne Freigabe, GiroCode-Abweichung ohne Bestätigung oder
+     * unentschiedene Sammel-PDF.
      */
     public function paymentHold(IncomingEInvoice $invoice, ?Supplier $supplier = null): ?string {
+        // Echtheit (Feature 214, MVP-2096): Zweifel am Absender betreffen den Zahlungsempfänger — bis zur Freigabe dieser Fassung.
+        if (IncomingInvoiceMailTrust::holds($invoice)) {
+            return 'mail_trust_red';
+        }
         $supplier ??= $this->supplierFor($invoice);
         // GiroCode (MVP-1663): IBAN im Code ≠ Rechnungs-IBAN bzw. Lieferanten-Bankverbindung, oder neu — bis zur Bestätigung.
         if ($this->giroCodes->requiresConfirmation($invoice, $supplier)) {

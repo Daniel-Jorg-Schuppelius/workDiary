@@ -753,6 +753,9 @@ CREATE TABLE IF NOT EXISTS "entry_types"(
   "updated_at" datetime,
   "requires_period" text,
   "requires_review" tinyint(1) not null default '0',
+  "is_portal_visible" tinyint(1) not null default '0',
+  "portal_stages" text,
+  "approval_next_status" integer,
   foreign key("organization_id") references "organizations"("id") on delete cascade
 );
 CREATE UNIQUE INDEX "entry_types_organization_id_slug_unique" on "entry_types"(
@@ -763,48 +766,6 @@ CREATE INDEX "entry_types_organization_id_is_active_sort_index" on "entry_types"
   "organization_id",
   "is_active",
   "sort"
-);
-CREATE TABLE IF NOT EXISTS "recurrence_rules"(
-  "id" integer primary key autoincrement not null,
-  "organization_id" integer,
-  "project_id" integer,
-  "customer_id" integer,
-  "entry_type_id" integer,
-  "assigned_user_id" integer,
-  "created_by" integer,
-  "name" varchar not null,
-  "title_template" varchar,
-  "content_template" text not null,
-  "default_service_minutes" integer,
-  "default_priority" varchar,
-  "default_location_mode" varchar not null default 'onsite',
-  "frequency" varchar not null,
-  "interval" integer not null default '1',
-  "byweekday" varchar,
-  "bymonthday" integer,
-  "bymonth" integer,
-  "starts_on" date not null,
-  "ends_on" date,
-  "last_generated_until" date,
-  "is_active" tinyint(1) not null default '1',
-  "created_at" datetime,
-  "updated_at" datetime,
-  foreign key("organization_id") references "organizations"("id") on delete cascade,
-  foreign key("project_id") references "projects"("id") on delete set null,
-  foreign key("customer_id") references "customers"("id") on delete set null,
-  foreign key("entry_type_id") references "entry_types"("id") on delete set null,
-  foreign key("assigned_user_id") references "users"("id") on delete set null,
-  foreign key("created_by") references "users"("id") on delete set null
-);
-CREATE INDEX "recurrence_rules_organization_id_is_active_index" on "recurrence_rules"(
-  "organization_id",
-  "is_active"
-);
-CREATE INDEX "recurrence_rules_project_id_index" on "recurrence_rules"(
-  "project_id"
-);
-CREATE INDEX "recurrence_rules_last_generated_until_index" on "recurrence_rules"(
-  "last_generated_until"
 );
 CREATE TABLE IF NOT EXISTS "user_groups"(
   "id" integer primary key autoincrement not null,
@@ -917,6 +878,9 @@ CREATE TABLE IF NOT EXISTS "events"(
   "updated_by" integer,
   "created_at" datetime,
   "updated_at" datetime,
+  "original_started_at" datetime,
+  "recurrence_exceptions" text,
+  "series_from" datetime,
   foreign key("organization_id") references "organizations"("id") on delete cascade,
   foreign key("category_id") references "event_categories"("id") on delete set null,
   foreign key("responsible_user_id") references "users"("id") on delete set null,
@@ -11406,6 +11370,7 @@ CREATE TABLE IF NOT EXISTS "ai_text_suggestions"(
   "decided_at" datetime,
   "created_at" datetime,
   "updated_at" datetime,
+  "ai_instruction_version_id" integer,
   foreign key("organization_id") references "organizations"("id") on delete cascade,
   foreign key("connection_id") references "ai_provider_connections"("id") on delete set null,
   foreign key("created_by_user_id") references "users"("id") on delete set null,
@@ -12444,6 +12409,10 @@ CREATE TABLE IF NOT EXISTS "email_connections"(
   "sync_cursor" text,
   "mailbox_address" varchar,
   "subscription_resource" varchar,
+  "is_private_network_allowed" tinyint(1) not null default '0',
+  "authserv_ids" varchar,
+  "is_topmost_auth_trusted" tinyint(1) not null default '0',
+  "auto_filing" varchar,
   foreign key("created_by") references "users"("id") on delete set null on update no action,
   foreign key("organization_id") references "organizations"("id") on delete cascade on update no action
 );
@@ -13725,6 +13694,9 @@ CREATE TABLE IF NOT EXISTS "leads"(
   "contact_first_name" varchar,
   "contact_middle_names" varchar,
   "contact_last_name" varchar,
+  "inquiry" text,
+  "web_inquiry_form_id" integer,
+  "team_id" integer,
   foreign key("organization_id") references "organizations"("id") on delete cascade,
   foreign key("responsible_user_id") references "users"("id") on delete set null,
   foreign key("customer_id") references "customers"("id") on delete set null,
@@ -14327,32 +14299,6 @@ CREATE INDEX "fcust_org_phone_e164_idx" on "foreign_customers"(
 CREATE INDEX "fcust_org_mobile_e164_idx" on "foreign_customers"(
   "organization_id",
   "mobile_e164"
-);
-CREATE TABLE IF NOT EXISTS "customer_circulars"(
-  "id" integer primary key autoincrement not null,
-  "organization_id" integer not null,
-  "subject" varchar not null,
-  "body" text not null,
-  "is_mandatory" tinyint(1) not null default('0'),
-  "portal_notice" tinyint(1) not null default('0'),
-  "filters" text,
-  "status" varchar not null default('draft'),
-  "sent_at" datetime,
-  "created_by" integer,
-  "sent_by" integer,
-  "created_at" datetime,
-  "updated_at" datetime,
-  "approved_by" integer,
-  "approved_at" datetime,
-  "is_template" tinyint(1) not null default '0',
-  foreign key("sent_by") references "users"("id") on delete set null on update no action,
-  foreign key("created_by") references "users"("id") on delete set null on update no action,
-  foreign key("organization_id") references "organizations"("id") on delete cascade on update no action,
-  foreign key("approved_by") references "users"("id") on delete set null
-);
-CREATE INDEX "circular_org_status_idx" on "customer_circulars"(
-  "organization_id",
-  "status"
 );
 CREATE TABLE IF NOT EXISTS "accounting_profiles"(
   "id" integer primary key autoincrement not null,
@@ -16434,6 +16380,7 @@ CREATE TABLE IF NOT EXISTS "customers"(
   "register_number" varchar,
   "is_consumer" tinyint(1) not null default '0',
   "relationship_ended_on" date,
+  "birth_date" date,
   foreign key("organization_id") references "organizations"("id") on delete set null on update no action,
   foreign key("created_by") references "users"("id") on delete set null on update no action,
   foreign key("document_render_profile_id") references "document_render_profiles"("id") on delete set null on update no action
@@ -25401,6 +25348,7 @@ CREATE TABLE IF NOT EXISTS "work_delegations"(
   "ended_by" integer,
   "created_at" datetime,
   "updated_at" datetime,
+  "return_seen_at" datetime,
   foreign key("organization_id") references "organizations"("id") on delete cascade,
   foreign key("represented_user_id") references "users"("id") on delete cascade,
   foreign key("deputy_user_id") references "users"("id") on delete cascade,
@@ -25531,6 +25479,11 @@ CREATE TABLE IF NOT EXISTS "diary_entries"(
   "reviewer_user_id" integer,
   "review_submitted_at" datetime,
   "review_submitter_user_id" integer,
+  "parked_until" date,
+  "park_reason" varchar,
+  "park_note" text,
+  "waiting_since" datetime,
+  "readiness" integer,
   foreign key("dispatch_override_by_user_id") references "users"("id") on delete set null on update no action,
   foreign key("asset_id") references "assets"("id") on delete set null on update no action,
   foreign key("tour_id") references "tours"("id") on delete set null on update no action,
@@ -25658,54 +25611,6 @@ CREATE INDEX "cdp_lookup_idx" on "customer_deadline_profiles"(
 CREATE INDEX "cdp_responsible_idx" on "customer_deadline_profiles"(
   "organization_id",
   "responsible_user_id"
-);
-CREATE TABLE IF NOT EXISTS "customer_deadlines"(
-  "id" integer primary key autoincrement not null,
-  "organization_id" integer not null,
-  "customer_id" integer not null,
-  "customer_deadline_profile_id" integer,
-  "rule_set" varchar not null,
-  "kind" varchar not null,
-  "period_key" varchar not null,
-  "due_on" date not null,
-  "original_due_on" date not null,
-  "status" varchar not null default 'open',
-  "is_due_fixed" tinyint(1) not null default '0',
-  "advance_requested_on" date,
-  "extension_reason" text,
-  "completed_at" datetime,
-  "completed_by" integer,
-  "diary_entry_id" integer,
-  "responsible_user_id" integer,
-  "is_region_assumed" tinyint(1) not null default '0',
-  "warned_at" datetime,
-  "overdue_warned_at" datetime,
-  "note" text,
-  "created_at" datetime,
-  "updated_at" datetime,
-  foreign key("organization_id") references "organizations"("id") on delete cascade,
-  foreign key("customer_id") references "customers"("id") on delete cascade,
-  foreign key("customer_deadline_profile_id") references "customer_deadline_profiles"("id") on delete set null,
-  foreign key("completed_by") references "users"("id") on delete set null,
-  foreign key("diary_entry_id") references "diary_entries"("id") on delete set null,
-  foreign key("responsible_user_id") references "users"("id") on delete set null
-);
-CREATE UNIQUE INDEX "cd_unique" on "customer_deadlines"(
-  "organization_id",
-  "customer_id",
-  "rule_set",
-  "kind",
-  "period_key"
-);
-CREATE INDEX "cd_status_due_idx" on "customer_deadlines"(
-  "organization_id",
-  "status",
-  "due_on"
-);
-CREATE INDEX "cd_responsible_idx" on "customer_deadlines"(
-  "organization_id",
-  "responsible_user_id",
-  "due_on"
 );
 CREATE TABLE IF NOT EXISTS "customer_deadline_events"(
   "id" integer primary key autoincrement not null,
@@ -26039,6 +25944,7 @@ CREATE TABLE IF NOT EXISTS "knowledge_page_assignments"(
   "created_by" integer,
   "created_at" datetime,
   "updated_at" datetime,
+  "due_days" integer,
   foreign key("organization_id") references "organizations"("id") on delete cascade,
   foreign key("knowledge_page_id") references "knowledge_pages"("id") on delete cascade,
   foreign key("team_id") references "teams"("id") on delete cascade,
@@ -26197,120 +26103,6 @@ CREATE INDEX "presence_statuses_org_until_idx" on "presence_statuses"(
   "organization_id",
   "valid_until"
 );
-CREATE TABLE IF NOT EXISTS "incoming_einvoices"(
-  "id" integer primary key autoincrement not null,
-  "organization_id" integer not null,
-  "document_id" integer not null,
-  "sha256" varchar not null,
-  "source" varchar not null default('upload'),
-  "received_at" datetime not null,
-  "status" varchar not null default('received'),
-  "decided_by" integer,
-  "decided_at" datetime,
-  "decision_note" varchar,
-  "summary" text,
-  "created_at" datetime,
-  "updated_at" datetime,
-  "transferred_at" datetime,
-  "transferred_by" integer,
-  "invoice_number" varchar,
-  "seller_name" varchar,
-  "issue_date" date,
-  "due_date" date,
-  "currency" varchar,
-  "amount_net" numeric,
-  "amount_tax" numeric,
-  "amount_gross" numeric,
-  "creditor_iban" text,
-  "creditor_bic" text,
-  "discount_percent" numeric,
-  "discount_days" integer,
-  "paid_in_run_id" integer,
-  "seller_vat_id" varchar,
-  "creditor_iban_confirmed_at" datetime,
-  "creditor_iban_confirmed_by" integer,
-  "direction" varchar not null default('incoming'),
-  "kind" varchar not null default('invoice'),
-  "recognition" varchar not null default('structured'),
-  "buyer_name" varchar,
-  "buyer_vat_id" varchar,
-  "sender_email" varchar,
-  "source_reference" varchar,
-  "supplier_id" integer,
-  "customer_id" integer,
-  "match_kind" varchar,
-  "matched_user_id" integer,
-  "matched_at" datetime,
-  "invoice_number_key" varchar,
-  "duplicate_of_id" integer,
-  "duplicate_cleared_user_id" integer,
-  "duplicate_cleared_at" datetime,
-  "template_id" integer,
-  "tax_case" varchar,
-  "source_document_id" integer,
-  "source_page_from" integer,
-  "source_page_to" integer,
-  "source_sha256" varchar,
-  "split_proposal" text,
-  "girocode" text,
-  "girocode_confirmed_at" datetime,
-  "girocode_confirmed_by" integer,
-  "creditor_iban_confirmed_hash" varchar,
-  "awaited_invoice_number" varchar,
-  "awaited_invoice_number_key" varchar,
-  "mail_body" text,
-  foreign key("template_id") references "incoming_invoice_templates"("id") on delete set null on update no action,
-  foreign key("matched_user_id") references "users"("id") on delete set null on update no action,
-  foreign key("customer_id") references "customers"("id") on delete set null on update no action,
-  foreign key("supplier_id") references "suppliers"("id") on delete set null on update no action,
-  foreign key("transferred_by") references "users"("id") on delete set null on update no action,
-  foreign key("organization_id") references "organizations"("id") on delete cascade on update no action,
-  foreign key("document_id") references "documents"("id") on delete cascade on update no action,
-  foreign key("decided_by") references "users"("id") on delete set null on update no action,
-  foreign key("paid_in_run_id") references "payment_runs"("id") on delete set null on update no action,
-  foreign key("creditor_iban_confirmed_by") references "users"("id") on delete set null on update no action,
-  foreign key("duplicate_of_id") references "incoming_einvoices"("id") on delete set null on update no action,
-  foreign key("duplicate_cleared_user_id") references "users"("id") on delete set null on update no action,
-  foreign key("girocode_confirmed_by") references "users"("id") on delete set null on update no action,
-  foreign key("source_document_id") references "documents"("id") on delete restrict
-);
-CREATE INDEX "inc_einv_org_due_idx" on "incoming_einvoices"(
-  "organization_id",
-  "due_date"
-);
-CREATE INDEX "inc_einv_org_issue_idx" on "incoming_einvoices"(
-  "organization_id",
-  "issue_date"
-);
-CREATE INDEX "incoming_einv_org_customer_idx" on "incoming_einvoices"(
-  "organization_id",
-  "customer_id"
-);
-CREATE INDEX "incoming_einv_org_dir_status_idx" on "incoming_einvoices"(
-  "organization_id",
-  "direction",
-  "status"
-);
-CREATE INDEX "incoming_einv_org_source_ref_idx" on "incoming_einvoices"(
-  "organization_id",
-  "source_reference"
-);
-CREATE INDEX "incoming_einv_org_supplier_idx" on "incoming_einvoices"(
-  "organization_id",
-  "supplier_id"
-);
-CREATE UNIQUE INDEX "ine_org_hash_unique" on "incoming_einvoices"(
-  "organization_id",
-  "sha256"
-);
-CREATE INDEX "ine_org_number_key_idx" on "incoming_einvoices"(
-  "organization_id",
-  "invoice_number_key"
-);
-CREATE INDEX "ine_org_source_sha_idx" on "incoming_einvoices"(
-  "organization_id",
-  "source_sha256"
-);
 CREATE INDEX "pts_external_reference_idx" on "project_time_shortfalls"(
   "external_reference_id"
 );
@@ -26345,10 +26137,6 @@ CREATE TABLE IF NOT EXISTS "incoming_dismissed_files"(
 CREATE UNIQUE INDEX "incoming_dismissed_files_org_sha_unique" on "incoming_dismissed_files"(
   "organization_id",
   "sha256"
-);
-CREATE INDEX "incoming_einvoices_org_awaited_idx" on "incoming_einvoices"(
-  "organization_id",
-  "awaited_invoice_number_key"
 );
 CREATE TABLE IF NOT EXISTS "lexoffice_time_vouchers"(
   "id" integer primary key autoincrement not null,
@@ -26453,6 +26241,564 @@ CREATE UNIQUE INDEX "stock_movement_serials_uniq" on "stock_movement_serials"(
   "stock_movement_id",
   "stock_serial_id"
 );
+CREATE TABLE IF NOT EXISTS "mail_accounts"(
+  "id" integer primary key autoincrement not null,
+  "organization_id" integer not null,
+  "kind" varchar not null,
+  "provider" varchar not null,
+  "owner_user_id" integer,
+  "name" varchar not null,
+  "email_address" varchar not null,
+  "display_name" varchar,
+  "status" varchar not null default 'pending',
+  "imap_host" varchar,
+  "imap_port" integer,
+  "imap_encryption" varchar,
+  "smtp_host" varchar,
+  "smtp_port" integer,
+  "smtp_encryption" varchar,
+  "username" varchar,
+  "password" text,
+  "is_private_network_allowed" tinyint(1) not null default '0',
+  "oauth_access_token" text,
+  "oauth_refresh_token" text,
+  "oauth_expires_at" datetime,
+  "oauth_scopes" text,
+  "oauth_user_id" integer,
+  "graph_mailbox_address" varchar,
+  "initial_sync_days" integer not null default '30',
+  "last_synced_at" datetime,
+  "last_sync_error" varchar,
+  "consecutive_failures" integer not null default '0',
+  "paused_at" datetime,
+  "disconnected_at" datetime,
+  "created_by" integer,
+  "updated_by" integer,
+  "created_at" datetime,
+  "updated_at" datetime,
+  foreign key("organization_id") references "organizations"("id") on delete cascade,
+  foreign key("owner_user_id") references "users"("id") on delete cascade,
+  foreign key("oauth_user_id") references "users"("id") on delete set null,
+  foreign key("created_by") references "users"("id") on delete set null,
+  foreign key("updated_by") references "users"("id") on delete set null
+);
+CREATE INDEX "mail_accounts_org_kind_idx" on "mail_accounts"(
+  "organization_id",
+  "kind"
+);
+CREATE INDEX "mail_accounts_org_status_idx" on "mail_accounts"(
+  "organization_id",
+  "status"
+);
+CREATE TABLE IF NOT EXISTS "mail_account_members"(
+  "id" integer primary key autoincrement not null,
+  "organization_id" integer not null,
+  "mail_account_id" integer not null,
+  "user_id" integer not null,
+  "can_read" tinyint(1) not null default '1',
+  "can_edit" tinyint(1) not null default '0',
+  "can_send" tinyint(1) not null default '0',
+  "can_manage" tinyint(1) not null default '0',
+  "created_by" integer,
+  "created_at" datetime,
+  "updated_at" datetime,
+  "valid_until" datetime,
+  foreign key("organization_id") references "organizations"("id") on delete cascade,
+  foreign key("mail_account_id") references "mail_accounts"("id") on delete cascade,
+  foreign key("user_id") references "users"("id") on delete cascade,
+  foreign key("created_by") references "users"("id") on delete set null
+);
+CREATE UNIQUE INDEX "mail_account_members_account_user_uq" on "mail_account_members"(
+  "mail_account_id",
+  "user_id"
+);
+CREATE TABLE IF NOT EXISTS "mail_account_events"(
+  "id" integer primary key autoincrement not null,
+  "organization_id" integer not null,
+  "mail_account_id" integer not null,
+  "event" varchar not null,
+  "actor_user_id" integer,
+  "payload" text,
+  "occurred_at" datetime not null,
+  foreign key("organization_id") references "organizations"("id") on delete cascade,
+  foreign key("mail_account_id") references "mail_accounts"("id") on delete cascade,
+  foreign key("actor_user_id") references "users"("id") on delete set null
+);
+CREATE INDEX "mail_account_events_account_at_idx" on "mail_account_events"(
+  "mail_account_id",
+  "occurred_at"
+);
+CREATE TABLE IF NOT EXISTS "mail_folders"(
+  "id" integer primary key autoincrement not null,
+  "organization_id" integer not null,
+  "mail_account_id" integer not null,
+  "parent_id" integer,
+  "remote_id" varchar not null,
+  "name" varchar not null,
+  "path" varchar not null,
+  "role" varchar not null default 'custom',
+  "uid_validity" integer,
+  "sync_state" text,
+  "last_synced_at" datetime,
+  "is_selectable" tinyint(1) not null default '1',
+  "created_at" datetime,
+  "updated_at" datetime,
+  foreign key("organization_id") references "organizations"("id") on delete cascade,
+  foreign key("mail_account_id") references "mail_accounts"("id") on delete cascade,
+  foreign key("parent_id") references "mail_folders"("id") on delete set null
+);
+CREATE UNIQUE INDEX "mail_folders_account_remote_uq" on "mail_folders"(
+  "mail_account_id",
+  "remote_id"
+);
+CREATE INDEX "mail_folders_account_role_idx" on "mail_folders"(
+  "mail_account_id",
+  "role"
+);
+CREATE TABLE IF NOT EXISTS "mail_messages"(
+  "id" integer primary key autoincrement not null,
+  "organization_id" integer not null,
+  "mail_account_id" integer not null,
+  "mail_folder_id" integer not null,
+  "remote_id" varchar not null,
+  "stable_key" varchar not null,
+  "internet_message_id" varchar,
+  "in_reply_to" varchar,
+  "reference_ids" text,
+  "thread_key" varchar,
+  "subject" varchar,
+  "from_address" varchar,
+  "from_name" varchar,
+  "reply_to_addresses" text,
+  "to_addresses" text,
+  "cc_addresses" text,
+  "bcc_addresses" text,
+  "sent_at" datetime,
+  "received_at" datetime,
+  "snippet" text,
+  "is_read" tinyint(1) not null default '0',
+  "is_flagged" tinyint(1) not null default '0',
+  "has_attachments" tinyint(1) not null default '0',
+  "size_bytes" integer,
+  "sync_generation" integer not null default '0',
+  "remote_deleted_at" datetime,
+  "created_at" datetime,
+  "updated_at" datetime,
+  foreign key("organization_id") references "organizations"("id") on delete cascade,
+  foreign key("mail_account_id") references "mail_accounts"("id") on delete cascade,
+  foreign key("mail_folder_id") references "mail_folders"("id") on delete cascade
+);
+CREATE UNIQUE INDEX "mail_messages_folder_remote_uq" on "mail_messages"(
+  "mail_folder_id",
+  "remote_id"
+);
+CREATE INDEX "mail_messages_account_stable_idx" on "mail_messages"(
+  "mail_account_id",
+  "stable_key"
+);
+CREATE INDEX "mail_messages_folder_received_idx" on "mail_messages"(
+  "mail_folder_id",
+  "received_at"
+);
+CREATE INDEX "mail_messages_account_thread_idx" on "mail_messages"(
+  "mail_account_id",
+  "thread_key"
+);
+CREATE TABLE IF NOT EXISTS "mail_message_bodies"(
+  "id" integer primary key autoincrement not null,
+  "organization_id" integer not null,
+  "mail_message_id" integer not null,
+  "body_text" text,
+  "body_html" text,
+  "fetched_at" datetime,
+  "created_at" datetime,
+  "updated_at" datetime,
+  "size_bytes" integer not null default '0',
+  "is_text_truncated" tinyint(1) not null default '0',
+  "is_html_omitted" tinyint(1) not null default '0',
+  foreign key("organization_id") references "organizations"("id") on delete cascade,
+  foreign key("mail_message_id") references "mail_messages"("id") on delete cascade
+);
+CREATE UNIQUE INDEX "mail_message_bodies_mail_message_id_unique" on "mail_message_bodies"(
+  "mail_message_id"
+);
+CREATE TABLE IF NOT EXISTS "mail_attachments"(
+  "id" integer primary key autoincrement not null,
+  "organization_id" integer not null,
+  "mail_message_id" integer not null,
+  "remote_id" varchar,
+  "filename" varchar not null,
+  "mime" varchar,
+  "size_bytes" integer,
+  "content_id" varchar,
+  "is_inline" tinyint(1) not null default '0',
+  "created_at" datetime,
+  "updated_at" datetime,
+  foreign key("organization_id") references "organizations"("id") on delete cascade,
+  foreign key("mail_message_id") references "mail_messages"("id") on delete cascade
+);
+CREATE TABLE IF NOT EXISTS "mail_drafts"(
+  "id" integer primary key autoincrement not null,
+  "organization_id" integer not null,
+  "mail_account_id" integer not null,
+  "author_user_id" integer not null,
+  "mode" varchar not null default 'new',
+  "source_message_id" integer,
+  "to_addresses" text,
+  "cc_addresses" text,
+  "bcc_addresses" text,
+  "subject" varchar,
+  "body_text" text,
+  "version" integer not null default '1',
+  "saved_at" datetime,
+  "created_at" datetime,
+  "updated_at" datetime,
+  "in_reply_to" varchar,
+  "reference_ids" text,
+  "quoted_text" text,
+  "handling_snapshot" varchar,
+  "body_html" text,
+  "priority" varchar not null default 'normal',
+  "is_read_receipt_requested" tinyint(1) not null default '0',
+  foreign key("organization_id") references "organizations"("id") on delete cascade,
+  foreign key("mail_account_id") references "mail_accounts"("id") on delete cascade,
+  foreign key("author_user_id") references "users"("id") on delete cascade,
+  foreign key("source_message_id") references "mail_messages"("id") on delete set null
+);
+CREATE INDEX "mail_drafts_account_author_idx" on "mail_drafts"(
+  "mail_account_id",
+  "author_user_id"
+);
+CREATE TABLE IF NOT EXISTS "mail_dispatches"(
+  "id" integer primary key autoincrement not null,
+  "organization_id" integer not null,
+  "mail_account_id" integer not null,
+  "mail_draft_id" integer,
+  "user_id" integer not null,
+  "idempotency_key" varchar not null,
+  "status" varchar not null default 'queued',
+  "sent_copy_status" varchar not null default 'not_needed',
+  "internet_message_id" varchar,
+  "provider_message_id" varchar,
+  "payload" text,
+  "attempts" integer not null default '0',
+  "scheduled_at" datetime,
+  "accepted_at" datetime,
+  "cancelled_at" datetime,
+  "error_code" varchar,
+  "error_note" varchar,
+  "created_at" datetime,
+  "updated_at" datetime,
+  "sent_mime_path" varchar,
+  "sent_copy_attempts" integer not null default '0',
+  "sent_copy_error" varchar,
+  "resolution" varchar,
+  "resolved_at" datetime,
+  foreign key("organization_id") references "organizations"("id") on delete cascade,
+  foreign key("mail_account_id") references "mail_accounts"("id") on delete cascade,
+  foreign key("mail_draft_id") references "mail_drafts"("id") on delete set null,
+  foreign key("user_id") references "users"("id") on delete cascade
+);
+CREATE INDEX "mail_dispatches_account_status_idx" on "mail_dispatches"(
+  "mail_account_id",
+  "status"
+);
+CREATE INDEX "mail_dispatches_status_scheduled_idx" on "mail_dispatches"(
+  "status",
+  "scheduled_at"
+);
+CREATE UNIQUE INDEX "mail_dispatches_idempotency_key_unique" on "mail_dispatches"(
+  "idempotency_key"
+);
+CREATE INDEX "mail_messages_account_unread_idx" on "mail_messages"(
+  "mail_account_id",
+  "is_read",
+  "remote_deleted_at",
+  "mail_folder_id"
+);
+CREATE UNIQUE INDEX "mail_attachments_message_remote_uq" on "mail_attachments"(
+  "mail_message_id",
+  "remote_id"
+);
+CREATE INDEX "mail_messages_account_msgid_idx" on "mail_messages"(
+  "mail_account_id",
+  "internet_message_id"
+);
+CREATE INDEX "mail_messages_account_reply_idx" on "mail_messages"(
+  "mail_account_id",
+  "in_reply_to"
+);
+CREATE TABLE IF NOT EXISTS "mail_draft_attachments"(
+  "id" integer primary key autoincrement not null,
+  "organization_id" integer not null,
+  "mail_draft_id" integer not null,
+  "filename" varchar not null,
+  "mime" varchar,
+  "size_bytes" integer,
+  "storage_path" varchar,
+  "source_attachment_id" integer,
+  "created_at" datetime,
+  "updated_at" datetime,
+  foreign key("source_attachment_id") references "mail_attachments"("id") on delete set null on update no action,
+  foreign key("mail_draft_id") references "mail_drafts"("id") on delete cascade on update no action,
+  foreign key("organization_id") references "organizations"("id") on delete cascade on update no action
+);
+CREATE TABLE IF NOT EXISTS "mail_message_handlings"(
+  "id" integer primary key autoincrement not null,
+  "organization_id" integer not null,
+  "mail_account_id" integer not null,
+  "stable_key" varchar not null,
+  "assigned_user_id" integer,
+  "handling_status" varchar not null default('open'),
+  "handled_by" integer,
+  "handled_at" datetime,
+  "last_reply_at" datetime,
+  "created_at" datetime,
+  "updated_at" datetime,
+  "assigner_user_id" integer,
+  "assigned_at" datetime,
+  "last_reply_user_id" integer,
+  foreign key("handled_by") references "users"("id") on delete set null on update no action,
+  foreign key("assigned_user_id") references "users"("id") on delete set null on update no action,
+  foreign key("mail_account_id") references "mail_accounts"("id") on delete cascade on update no action,
+  foreign key("organization_id") references "organizations"("id") on delete cascade on update no action,
+  foreign key("assigner_user_id") references "users"("id") on delete set null,
+  foreign key("last_reply_user_id") references "users"("id") on delete set null
+);
+CREATE UNIQUE INDEX "mail_message_handlings_account_key_uq" on "mail_message_handlings"(
+  "mail_account_id",
+  "stable_key"
+);
+CREATE INDEX "mail_dispatches_user_status_index" on "mail_dispatches"(
+  "user_id",
+  "status"
+);
+CREATE TABLE IF NOT EXISTS "calendar_shares"(
+  "id" integer primary key autoincrement not null,
+  "organization_id" integer not null,
+  "owner_user_id" integer not null,
+  "grantee_user_id" integer not null,
+  "level" varchar not null,
+  "created_by" integer,
+  "updated_by" integer,
+  "created_at" datetime,
+  "updated_at" datetime,
+  "valid_until" datetime,
+  foreign key("organization_id") references "organizations"("id") on delete cascade,
+  foreign key("owner_user_id") references "users"("id") on delete cascade,
+  foreign key("grantee_user_id") references "users"("id") on delete cascade,
+  foreign key("created_by") references "users"("id") on delete set null,
+  foreign key("updated_by") references "users"("id") on delete set null
+);
+CREATE UNIQUE INDEX "calendar_shares_owner_grantee_uq" on "calendar_shares"(
+  "owner_user_id",
+  "grantee_user_id"
+);
+CREATE INDEX "calendar_shares_grantee_level_idx" on "calendar_shares"(
+  "grantee_user_id",
+  "level"
+);
+CREATE INDEX "events_series_original_start_idx" on "events"(
+  "series_id",
+  "original_started_at"
+);
+CREATE TABLE IF NOT EXISTS "address_book_contacts"(
+  "id" integer primary key autoincrement not null,
+  "organization_id" integer not null,
+  "owner_user_id" integer,
+  "shared_at" datetime,
+  "shared_by" integer,
+  "contact_salutation" varchar,
+  "contact_title" varchar,
+  "contact_first_name" varchar,
+  "contact_middle_names" varchar,
+  "contact_last_name" varchar,
+  "contact_name" varchar,
+  "company" varchar,
+  "job_title" varchar,
+  "email" varchar,
+  "phone" varchar,
+  "mobile" varchar,
+  "note" text,
+  "version" integer not null default '1',
+  "created_by" integer,
+  "updated_by" integer,
+  "created_at" datetime,
+  "updated_at" datetime,
+  foreign key("organization_id") references "organizations"("id") on delete cascade,
+  foreign key("owner_user_id") references "users"("id") on delete cascade,
+  foreign key("shared_by") references "users"("id") on delete set null,
+  foreign key("created_by") references "users"("id") on delete set null,
+  foreign key("updated_by") references "users"("id") on delete set null
+);
+CREATE INDEX "abc_org_owner_idx" on "address_book_contacts"(
+  "organization_id",
+  "owner_user_id"
+);
+CREATE INDEX "abc_org_email_idx" on "address_book_contacts"(
+  "organization_id",
+  "email"
+);
+CREATE TABLE IF NOT EXISTS "mail_followup_links"(
+  "id" integer primary key autoincrement not null,
+  "organization_id" integer not null,
+  "mail_account_id" integer not null,
+  "stable_key" varchar not null,
+  "linkable_type" varchar not null,
+  "linkable_id" integer not null,
+  "created_by" integer,
+  "created_at" datetime,
+  "updated_at" datetime,
+  foreign key("organization_id") references "organizations"("id") on delete cascade,
+  foreign key("mail_account_id") references "mail_accounts"("id") on delete cascade,
+  foreign key("created_by") references "users"("id") on delete set null
+);
+CREATE INDEX "mail_followup_links_linkable_idx" on "mail_followup_links"(
+  "linkable_type",
+  "linkable_id"
+);
+CREATE UNIQUE INDEX "mail_followup_links_unique" on "mail_followup_links"(
+  "mail_account_id",
+  "stable_key",
+  "linkable_type",
+  "linkable_id"
+);
+CREATE TABLE IF NOT EXISTS "mail_categories"(
+  "id" integer primary key autoincrement not null,
+  "organization_id" integer not null,
+  "mail_account_id" integer not null,
+  "kind" varchar not null default 'local',
+  "name" varchar not null,
+  "color" varchar,
+  "created_by" integer,
+  "updated_by" integer,
+  "created_at" datetime,
+  "updated_at" datetime,
+  foreign key("organization_id") references "organizations"("id") on delete cascade,
+  foreign key("mail_account_id") references "mail_accounts"("id") on delete cascade,
+  foreign key("created_by") references "users"("id") on delete set null,
+  foreign key("updated_by") references "users"("id") on delete set null
+);
+CREATE UNIQUE INDEX "mail_categories_account_kind_name_uq" on "mail_categories"(
+  "mail_account_id",
+  "kind",
+  "name"
+);
+CREATE TABLE IF NOT EXISTS "mail_message_categories"(
+  "id" integer primary key autoincrement not null,
+  "organization_id" integer not null,
+  "mail_account_id" integer not null,
+  "mail_category_id" integer not null,
+  "stable_key" varchar not null,
+  "created_at" datetime,
+  "updated_at" datetime,
+  foreign key("organization_id") references "organizations"("id") on delete cascade,
+  foreign key("mail_account_id") references "mail_accounts"("id") on delete cascade,
+  foreign key("mail_category_id") references "mail_categories"("id") on delete cascade
+);
+CREATE UNIQUE INDEX "mail_message_categories_category_key_uq" on "mail_message_categories"(
+  "mail_category_id",
+  "stable_key"
+);
+CREATE INDEX "mail_message_categories_account_key_idx" on "mail_message_categories"(
+  "mail_account_id",
+  "stable_key"
+);
+CREATE TABLE IF NOT EXISTS "mail_message_invitations"(
+  "id" integer primary key autoincrement not null,
+  "organization_id" integer not null,
+  "mail_message_id" integer not null,
+  "calendar" text,
+  "method" varchar,
+  "checked_at" datetime not null,
+  "created_at" datetime,
+  "updated_at" datetime,
+  foreign key("organization_id") references "organizations"("id") on delete cascade,
+  foreign key("mail_message_id") references "mail_messages"("id") on delete cascade
+);
+CREATE UNIQUE INDEX "mail_message_invitations_mail_message_id_unique" on "mail_message_invitations"(
+  "mail_message_id"
+);
+CREATE TABLE IF NOT EXISTS "mail_invitation_links"(
+  "id" integer primary key autoincrement not null,
+  "organization_id" integer not null,
+  "attendee_user_id" integer not null,
+  "event_id" integer,
+  "mail_account_id" integer,
+  "uid_hash" varchar not null,
+  "recurrence_key" varchar not null default '',
+  "organizer_address" varchar not null,
+  "sequence" integer not null default '0',
+  "response" varchar not null,
+  "responded_at" datetime,
+  "cancelled_at" datetime,
+  "details" text,
+  "created_at" datetime,
+  "updated_at" datetime,
+  foreign key("organization_id") references "organizations"("id") on delete cascade,
+  foreign key("attendee_user_id") references "users"("id") on delete cascade,
+  foreign key("event_id") references "events"("id") on delete set null,
+  foreign key("mail_account_id") references "mail_accounts"("id") on delete set null
+);
+CREATE UNIQUE INDEX "mail_invitation_links_unique" on "mail_invitation_links"(
+  "attendee_user_id",
+  "uid_hash",
+  "recurrence_key"
+);
+CREATE TABLE IF NOT EXISTS "mail_rules"(
+  "id" integer primary key autoincrement not null,
+  "organization_id" integer not null,
+  "mail_account_id" integer not null,
+  "owner_user_id" integer not null,
+  "kind" varchar not null default 'rule',
+  "name" varchar not null,
+  "priority" integer not null default '100',
+  "is_active" tinyint(1) not null default '1',
+  "is_final" tinyint(1) not null default '0',
+  "conditions" text,
+  "actions" text not null,
+  "checked_message_id" integer not null default '0',
+  "created_by" integer,
+  "updated_by" integer,
+  "created_at" datetime,
+  "updated_at" datetime,
+  foreign key("organization_id") references "organizations"("id") on delete cascade,
+  foreign key("mail_account_id") references "mail_accounts"("id") on delete cascade,
+  foreign key("owner_user_id") references "users"("id") on delete cascade,
+  foreign key("created_by") references "users"("id") on delete set null,
+  foreign key("updated_by") references "users"("id") on delete set null
+);
+CREATE INDEX "mail_rules_account_kind_active_idx" on "mail_rules"(
+  "mail_account_id",
+  "kind",
+  "is_active",
+  "priority"
+);
+CREATE INDEX "mail_rules_owner_kind_idx" on "mail_rules"(
+  "owner_user_id",
+  "kind"
+);
+CREATE TABLE IF NOT EXISTS "mail_rule_applications"(
+  "id" integer primary key autoincrement not null,
+  "organization_id" integer not null,
+  "mail_rule_id" integer not null,
+  "mail_account_id" integer not null,
+  "stable_key" varchar not null,
+  "outcome" varchar not null,
+  "error_code" varchar,
+  "applied_at" datetime,
+  foreign key("organization_id") references "organizations"("id") on delete cascade,
+  foreign key("mail_rule_id") references "mail_rules"("id") on delete cascade,
+  foreign key("mail_account_id") references "mail_accounts"("id") on delete cascade
+);
+CREATE UNIQUE INDEX "mail_rule_applications_rule_key_uq" on "mail_rule_applications"(
+  "mail_rule_id",
+  "stable_key"
+);
+CREATE INDEX "mail_rule_applications_account_key_idx" on "mail_rule_applications"(
+  "mail_account_id",
+  "stable_key"
+);
 CREATE TABLE IF NOT EXISTS "text_blocks"(
   "id" integer primary key autoincrement not null,
   "organization_id" integer not null,
@@ -26462,7 +26808,513 @@ CREATE TABLE IF NOT EXISTS "text_blocks"(
   "document_kinds" text not null,
   "texts" text not null,
   "dunning_level" integer,
-  "is_default" tinyint(1) not null default '0',
+  "is_default" tinyint(1) not null default('0'),
+  "is_active" tinyint(1) not null default('1'),
+  "sort_order" integer not null default('0'),
+  "created_by" integer,
+  "updated_by" integer,
+  "created_at" datetime,
+  "updated_at" datetime,
+  "owner_user_id" integer,
+  foreign key("updated_by") references "users"("id") on delete set null on update no action,
+  foreign key("created_by") references "users"("id") on delete set null on update no action,
+  foreign key("organization_id") references "organizations"("id") on delete cascade on update no action,
+  foreign key("owner_user_id") references "users"("id") on delete cascade
+);
+CREATE UNIQUE INDEX "text_blocks_organization_id_key_unique" on "text_blocks"(
+  "organization_id",
+  "key"
+);
+CREATE INDEX "text_blocks_organization_id_slot_is_active_index" on "text_blocks"(
+  "organization_id",
+  "slot",
+  "is_active"
+);
+CREATE INDEX "text_blocks_org_owner_idx" on "text_blocks"(
+  "organization_id",
+  "owner_user_id"
+);
+CREATE TABLE IF NOT EXISTS "mail_template_attachments"(
+  "id" integer primary key autoincrement not null,
+  "organization_id" integer not null,
+  "text_block_id" integer not null,
+  "filename" varchar not null,
+  "mime" varchar,
+  "size_bytes" integer,
+  "storage_path" varchar not null,
+  "created_by" integer,
+  "created_at" datetime,
+  "updated_at" datetime,
+  foreign key("organization_id") references "organizations"("id") on delete cascade,
+  foreign key("text_block_id") references "text_blocks"("id") on delete cascade,
+  foreign key("created_by") references "users"("id") on delete set null
+);
+CREATE TABLE IF NOT EXISTS "mail_migration_runs"(
+  "id" integer primary key autoincrement not null,
+  "organization_id" integer not null,
+  "owner_user_id" integer not null,
+  "kind" varchar not null,
+  "direction" varchar not null,
+  "status" varchar not null,
+  "source_format" varchar,
+  "mail_account_id" integer,
+  "mail_folder_id" integer,
+  "options" text,
+  "error_code" varchar,
+  "started_at" datetime,
+  "finished_at" datetime,
+  "created_at" datetime,
+  "updated_at" datetime,
+  foreign key("organization_id") references "organizations"("id") on delete cascade,
+  foreign key("owner_user_id") references "users"("id") on delete cascade,
+  foreign key("mail_account_id") references "mail_accounts"("id") on delete cascade,
+  foreign key("mail_folder_id") references "mail_folders"("id") on delete set null
+);
+CREATE INDEX "mail_migration_runs_owner_idx" on "mail_migration_runs"(
+  "organization_id",
+  "owner_user_id",
+  "status"
+);
+CREATE TABLE IF NOT EXISTS "mail_migration_items"(
+  "id" integer primary key autoincrement not null,
+  "organization_id" integer not null,
+  "mail_migration_run_id" integer not null,
+  "position" integer not null,
+  "identity_key" varchar,
+  "state" varchar not null,
+  "is_selected" tinyint(1) not null default '1',
+  "payload" text,
+  "file_path" varchar,
+  "error_code" varchar,
+  "record_type" varchar,
+  "record_id" integer,
+  "processed_at" datetime,
+  "created_at" datetime,
+  "updated_at" datetime,
+  foreign key("organization_id") references "organizations"("id") on delete cascade,
+  foreign key("mail_migration_run_id") references "mail_migration_runs"("id") on delete cascade
+);
+CREATE INDEX "mail_migration_items_record_idx" on "mail_migration_items"(
+  "record_type",
+  "record_id"
+);
+CREATE UNIQUE INDEX "mail_migration_items_position_unique" on "mail_migration_items"(
+  "mail_migration_run_id",
+  "position"
+);
+CREATE INDEX "mail_migration_items_state_idx" on "mail_migration_items"(
+  "mail_migration_run_id",
+  "state"
+);
+CREATE INDEX "diary_entries_org_parked_idx" on "diary_entries"(
+  "organization_id",
+  "parked_until"
+);
+CREATE TABLE IF NOT EXISTS "customer_document_expectations"(
+  "id" integer primary key autoincrement not null,
+  "organization_id" integer not null,
+  "customer_id" integer,
+  "entry_type_id" integer not null,
+  "product_group_code" varchar,
+  "code" varchar,
+  "title" varchar not null,
+  "note" text,
+  "is_important" tinyint(1) not null default '0',
+  "period_kind" varchar,
+  "sort_order" integer not null default '0',
+  "is_active" tinyint(1) not null default '1',
+  "created_by" integer,
+  "updated_by" integer,
+  "created_at" datetime,
+  "updated_at" datetime,
+  foreign key("organization_id") references "organizations"("id") on delete cascade,
+  foreign key("customer_id") references "customers"("id") on delete cascade,
+  foreign key("entry_type_id") references "entry_types"("id") on delete cascade,
+  foreign key("created_by") references "users"("id") on delete set null,
+  foreign key("updated_by") references "users"("id") on delete set null
+);
+CREATE INDEX "cust_doc_expect_service_idx" on "customer_document_expectations"(
+  "organization_id",
+  "customer_id",
+  "entry_type_id"
+);
+CREATE TABLE IF NOT EXISTS "order_document_requests"(
+  "id" integer primary key autoincrement not null,
+  "organization_id" integer not null,
+  "diary_entry_id" integer not null,
+  "customer_document_expectation_id" integer,
+  "title" varchar not null,
+  "note" text,
+  "is_important" tinyint(1) not null default '0',
+  "status" varchar not null default 'expected',
+  "sort_order" integer not null default '0',
+  "requested_at" datetime,
+  "reminded_at" datetime,
+  "reminder_count" integer not null default '0',
+  "received_at" datetime,
+  "received_via" varchar,
+  "document_id" integer,
+  "is_park_trigger" tinyint(1) not null default '0',
+  "created_by" integer,
+  "updated_by" integer,
+  "created_at" datetime,
+  "updated_at" datetime,
+  foreign key("organization_id") references "organizations"("id") on delete cascade,
+  foreign key("diary_entry_id") references "diary_entries"("id") on delete cascade,
+  foreign key("customer_document_expectation_id") references "customer_document_expectations"("id") on delete set null,
+  foreign key("document_id") references "documents"("id") on delete set null,
+  foreign key("created_by") references "users"("id") on delete set null,
+  foreign key("updated_by") references "users"("id") on delete set null
+);
+CREATE INDEX "order_doc_requests_entry_status_idx" on "order_document_requests"(
+  "diary_entry_id",
+  "status"
+);
+CREATE INDEX "order_doc_requests_org_status_idx" on "order_document_requests"(
+  "organization_id",
+  "status"
+);
+CREATE TABLE IF NOT EXISTS "recurrence_rules"(
+  "id" integer primary key autoincrement not null,
+  "organization_id" integer,
+  "project_id" integer,
+  "customer_id" integer,
+  "entry_type_id" integer,
+  "assigned_user_id" integer,
+  "created_by" integer,
+  "name" varchar not null,
+  "title_template" varchar,
+  "content_template" text not null,
+  "default_service_minutes" integer,
+  "default_priority" varchar,
+  "default_location_mode" varchar not null default('onsite'),
+  "frequency" varchar not null,
+  "interval" integer not null default('1'),
+  "byweekday" varchar,
+  "bymonthday" integer,
+  "bymonth" integer,
+  "starts_on" date not null,
+  "ends_on" date,
+  "last_generated_until" date,
+  "is_active" tinyint(1) not null default('1'),
+  "created_at" datetime,
+  "updated_at" datetime,
+  "customer_selection_kind" varchar,
+  "customer_selection" text,
+  "procedure_template_id" integer,
+  "suggestion_key" varchar,
+  foreign key("created_by") references "users"("id") on delete set null on update no action,
+  foreign key("assigned_user_id") references "users"("id") on delete set null on update no action,
+  foreign key("entry_type_id") references "entry_types"("id") on delete set null on update no action,
+  foreign key("customer_id") references "customers"("id") on delete set null on update no action,
+  foreign key("project_id") references "projects"("id") on delete set null on update no action,
+  foreign key("organization_id") references "organizations"("id") on delete cascade on update no action,
+  foreign key("procedure_template_id") references "procedure_templates"("id") on delete set null
+);
+CREATE INDEX "recurrence_rules_last_generated_until_index" on "recurrence_rules"(
+  "last_generated_until"
+);
+CREATE INDEX "recurrence_rules_organization_id_is_active_index" on "recurrence_rules"(
+  "organization_id",
+  "is_active"
+);
+CREATE INDEX "recurrence_rules_project_id_index" on "recurrence_rules"(
+  "project_id"
+);
+CREATE UNIQUE INDEX "recurrence_rules_org_suggestion_unique" on "recurrence_rules"(
+  "organization_id",
+  "suggestion_key"
+);
+CREATE TABLE IF NOT EXISTS "recurrence_rule_occurrences"(
+  "id" integer primary key autoincrement not null,
+  "organization_id" integer not null,
+  "recurrence_rule_id" integer not null,
+  "customer_id" integer,
+  "period_key" varchar not null,
+  "occurs_on" date not null,
+  "diary_entry_id" integer,
+  "created_at" datetime,
+  foreign key("organization_id") references "organizations"("id") on delete cascade,
+  foreign key("recurrence_rule_id") references "recurrence_rules"("id") on delete cascade,
+  foreign key("customer_id") references "customers"("id") on delete set null,
+  foreign key("diary_entry_id") references "diary_entries"("id") on delete set null
+);
+CREATE UNIQUE INDEX "rro_rule_customer_period_unique" on "recurrence_rule_occurrences"(
+  "recurrence_rule_id",
+  "customer_id",
+  "period_key"
+);
+CREATE INDEX "rro_org_occurs_idx" on "recurrence_rule_occurrences"(
+  "organization_id",
+  "occurs_on"
+);
+CREATE TABLE IF NOT EXISTS "order_distribution_teams"(
+  "id" integer primary key autoincrement not null,
+  "organization_id" integer not null,
+  "entry_type_id" integer not null,
+  "team_id" integer not null,
+  "created_at" datetime,
+  "updated_at" datetime,
+  foreign key("organization_id") references "organizations"("id") on delete cascade,
+  foreign key("entry_type_id") references "entry_types"("id") on delete cascade,
+  foreign key("team_id") references "teams"("id") on delete cascade
+);
+CREATE UNIQUE INDEX "order_distribution_teams_type_team_unique" on "order_distribution_teams"(
+  "entry_type_id",
+  "team_id"
+);
+CREATE INDEX "order_distribution_teams_org_team_idx" on "order_distribution_teams"(
+  "organization_id",
+  "team_id"
+);
+CREATE TABLE IF NOT EXISTS "party_notices"(
+  "id" integer primary key autoincrement not null,
+  "organization_id" integer not null,
+  "party_type" varchar not null,
+  "party_id" integer not null,
+  "level" varchar not null,
+  "body" text not null,
+  "valid_until" date,
+  "version" integer not null default '1',
+  "created_by" integer,
+  "updated_by" integer,
+  "created_at" datetime,
+  "updated_at" datetime,
+  foreign key("organization_id") references "organizations"("id") on delete cascade,
+  foreign key("created_by") references "users"("id") on delete set null,
+  foreign key("updated_by") references "users"("id") on delete set null
+);
+CREATE INDEX "party_notices_party_idx" on "party_notices"(
+  "party_type",
+  "party_id"
+);
+CREATE TABLE IF NOT EXISTS "party_notice_acknowledgements"(
+  "id" integer primary key autoincrement not null,
+  "organization_id" integer not null,
+  "party_notice_id" integer not null,
+  "user_id" integer not null,
+  "notice_version" integer not null,
+  "acknowledged_at" datetime not null,
+  foreign key("organization_id") references "organizations"("id") on delete cascade,
+  foreign key("party_notice_id") references "party_notices"("id") on delete cascade,
+  foreign key("user_id") references "users"("id") on delete cascade
+);
+CREATE INDEX "party_notice_acks_lookup_idx" on "party_notice_acknowledgements"(
+  "party_notice_id",
+  "user_id",
+  "acknowledged_at"
+);
+CREATE TABLE IF NOT EXISTS "subject_visits"(
+  "id" integer primary key autoincrement not null,
+  "organization_id" integer not null,
+  "user_id" integer not null,
+  "subject_type" varchar not null,
+  "subject_id" integer not null,
+  "visited_at" datetime not null,
+  "previous_visited_at" datetime,
+  foreign key("organization_id") references "organizations"("id") on delete cascade,
+  foreign key("user_id") references "users"("id") on delete cascade
+);
+CREATE INDEX "subject_visits_subject_idx" on "subject_visits"(
+  "subject_type",
+  "subject_id"
+);
+CREATE UNIQUE INDEX "subject_visits_unique" on "subject_visits"(
+  "user_id",
+  "subject_type",
+  "subject_id"
+);
+CREATE TABLE IF NOT EXISTS "work_questions"(
+  "id" integer primary key autoincrement not null,
+  "organization_id" integer not null,
+  "subject_type" varchar not null,
+  "subject_id" integer not null,
+  "addressee_user_id" integer not null,
+  "question" text not null,
+  "status" varchar not null,
+  "answer_kind" varchar,
+  "answer" text,
+  "answerer_user_id" integer,
+  "answered_at" datetime,
+  "snoozed_until" datetime,
+  "created_by" integer not null,
+  "created_at" datetime,
+  "updated_at" datetime,
+  foreign key("organization_id") references "organizations"("id") on delete cascade,
+  foreign key("addressee_user_id") references "users"("id") on delete cascade,
+  foreign key("answerer_user_id") references "users"("id") on delete set null,
+  foreign key("created_by") references "users"("id") on delete cascade
+);
+CREATE INDEX "work_questions_subject_idx" on "work_questions"(
+  "subject_type",
+  "subject_id"
+);
+CREATE INDEX "work_questions_addressee_idx" on "work_questions"(
+  "organization_id",
+  "addressee_user_id",
+  "status"
+);
+CREATE INDEX "work_questions_asker_idx" on "work_questions"(
+  "organization_id",
+  "created_by",
+  "status"
+);
+CREATE TABLE IF NOT EXISTS "work_question_events"(
+  "id" integer primary key autoincrement not null,
+  "work_question_id" integer not null,
+  "event" varchar not null,
+  "actor_user_id" integer,
+  "payload" text,
+  "occurred_at" datetime not null default CURRENT_TIMESTAMP,
+  foreign key("work_question_id") references "work_questions"("id") on delete cascade,
+  foreign key("actor_user_id") references "users"("id") on delete set null
+);
+CREATE INDEX "wqe_chrono_idx" on "work_question_events"(
+  "work_question_id",
+  "occurred_at"
+);
+CREATE TABLE IF NOT EXISTS "work_digest_deliveries"(
+  "id" integer primary key autoincrement not null,
+  "organization_id" integer not null,
+  "user_id" integer not null,
+  "digest_day" date not null,
+  "item_count" integer not null default '0',
+  "sent_at" datetime,
+  "created_at" datetime,
+  "updated_at" datetime,
+  foreign key("organization_id") references "organizations"("id") on delete cascade,
+  foreign key("user_id") references "users"("id") on delete cascade
+);
+CREATE UNIQUE INDEX "work_digest_deliveries_day_uq" on "work_digest_deliveries"(
+  "user_id",
+  "digest_day"
+);
+CREATE TABLE IF NOT EXISTS "work_delegation_notes"(
+  "id" integer primary key autoincrement not null,
+  "organization_id" integer not null,
+  "work_delegation_id" integer not null,
+  "subject_type" varchar not null,
+  "subject_id" integer not null,
+  "note" text not null,
+  "created_by" integer not null,
+  "updated_by" integer,
+  "created_at" datetime,
+  "updated_at" datetime,
+  foreign key("organization_id") references "organizations"("id") on delete cascade,
+  foreign key("work_delegation_id") references "work_delegations"("id") on delete cascade,
+  foreign key("created_by") references "users"("id") on delete cascade,
+  foreign key("updated_by") references "users"("id") on delete set null
+);
+CREATE INDEX "wdn_subject_idx" on "work_delegation_notes"(
+  "subject_type",
+  "subject_id"
+);
+CREATE UNIQUE INDEX "wdn_subject_uq" on "work_delegation_notes"(
+  "work_delegation_id",
+  "subject_type",
+  "subject_id"
+);
+CREATE TABLE IF NOT EXISTS "sender_bank_fingerprints"(
+  "id" integer primary key autoincrement not null,
+  "organization_id" integer not null,
+  "sender_email" text not null,
+  "sender_email_hash" varchar not null,
+  "fingerprint" varchar not null,
+  "key_id" varchar not null,
+  "iban_last4" varchar not null,
+  "is_change" tinyint(1) not null default '0',
+  "first_seen_at" datetime not null,
+  "verified_user_id" integer,
+  "verified_at" datetime,
+  "created_at" datetime,
+  "updated_at" datetime,
+  foreign key("organization_id") references "organizations"("id") on delete cascade,
+  foreign key("verified_user_id") references "users"("id") on delete set null
+);
+CREATE UNIQUE INDEX "sbf_sender_fingerprint_uq" on "sender_bank_fingerprints"(
+  "organization_id",
+  "sender_email_hash",
+  "fingerprint",
+  "key_id"
+);
+CREATE TABLE IF NOT EXISTS "mail_filings"(
+  "id" integer primary key autoincrement not null,
+  "organization_id" integer not null,
+  "integration_inbox_item_id" integer,
+  "email_connection_id" integer,
+  "customer_id" integer,
+  "diary_entry_id" integer,
+  "communication_note_id" integer,
+  "recipient_user_id" integer,
+  "status" varchar not null,
+  "reason" varchar not null,
+  "score" integer not null,
+  "trust_level" varchar,
+  "tone_level" varchar,
+  "subject" varchar,
+  "document_ids" text,
+  "position_ids" text,
+  "filed_at" datetime not null,
+  "acknowledged_at" datetime,
+  "undone_at" datetime,
+  "created_at" datetime,
+  "updated_at" datetime,
+  foreign key("organization_id") references "organizations"("id") on delete cascade,
+  foreign key("integration_inbox_item_id") references "integration_inbox_items"("id") on delete set null,
+  foreign key("email_connection_id") references "email_connections"("id") on delete set null,
+  foreign key("customer_id") references "customers"("id") on delete set null,
+  foreign key("diary_entry_id") references "diary_entries"("id") on delete set null,
+  foreign key("communication_note_id") references "communication_notes"("id") on delete set null,
+  foreign key("recipient_user_id") references "users"("id") on delete set null
+);
+CREATE INDEX "mail_filings_status_idx" on "mail_filings"(
+  "organization_id",
+  "status",
+  "filed_at"
+);
+CREATE INDEX "mail_filings_recipient_idx" on "mail_filings"(
+  "organization_id",
+  "recipient_user_id",
+  "status"
+);
+CREATE UNIQUE INDEX "mail_filings_item_uq" on "mail_filings"(
+  "integration_inbox_item_id"
+);
+CREATE TABLE IF NOT EXISTS "mail_filing_events"(
+  "id" integer primary key autoincrement not null,
+  "mail_filing_id" integer not null,
+  "event" varchar not null,
+  "actor_user_id" integer,
+  "payload" text,
+  "occurred_at" datetime not null default CURRENT_TIMESTAMP,
+  foreign key("mail_filing_id") references "mail_filings"("id") on delete cascade,
+  foreign key("actor_user_id") references "users"("id") on delete set null
+);
+CREATE INDEX "mfe_chrono_idx" on "mail_filing_events"(
+  "mail_filing_id",
+  "occurred_at"
+);
+CREATE TABLE IF NOT EXISTS "mail_sender_rules"(
+  "id" integer primary key autoincrement not null,
+  "organization_id" integer not null,
+  "sender_email" varchar not null,
+  "customer_id" integer not null,
+  "created_by" integer,
+  "created_at" datetime,
+  "updated_at" datetime,
+  foreign key("organization_id") references "organizations"("id") on delete cascade,
+  foreign key("customer_id") references "customers"("id") on delete cascade,
+  foreign key("created_by") references "users"("id") on delete set null
+);
+CREATE UNIQUE INDEX "mail_sender_rules_sender_uq" on "mail_sender_rules"(
+  "organization_id",
+  "sender_email"
+);
+CREATE TABLE IF NOT EXISTS "contact_areas"(
+  "id" integer primary key autoincrement not null,
+  "organization_id" integer not null,
+  "key" varchar not null,
+  "label" varchar not null,
   "is_active" tinyint(1) not null default '1',
   "sort_order" integer not null default '0',
   "created_by" integer,
@@ -26473,14 +27325,609 @@ CREATE TABLE IF NOT EXISTS "text_blocks"(
   foreign key("created_by") references "users"("id") on delete set null,
   foreign key("updated_by") references "users"("id") on delete set null
 );
-CREATE UNIQUE INDEX "text_blocks_organization_id_key_unique" on "text_blocks"(
+CREATE UNIQUE INDEX "contact_areas_org_key_unique" on "contact_areas"(
   "organization_id",
   "key"
 );
-CREATE INDEX "text_blocks_organization_id_slot_is_active_index" on "text_blocks"(
+CREATE TABLE IF NOT EXISTS "circular_lists"(
+  "id" integer primary key autoincrement not null,
+  "organization_id" integer not null,
+  "name" varchar not null,
+  "filters" text,
+  "included_customer_ids" text,
+  "excluded_customer_ids" text,
+  "contact_area_key" varchar,
+  "created_by" integer,
+  "updated_by" integer,
+  "created_at" datetime,
+  "updated_at" datetime,
+  foreign key("organization_id") references "organizations"("id") on delete cascade,
+  foreign key("created_by") references "users"("id") on delete set null,
+  foreign key("updated_by") references "users"("id") on delete set null
+);
+CREATE INDEX "circular_lists_org_name_idx" on "circular_lists"(
   "organization_id",
-  "slot",
+  "name"
+);
+CREATE TABLE IF NOT EXISTS "customer_circulars"(
+  "id" integer primary key autoincrement not null,
+  "organization_id" integer not null,
+  "subject" varchar not null,
+  "body" text not null,
+  "is_mandatory" tinyint(1) not null default('0'),
+  "portal_notice" tinyint(1) not null default('0'),
+  "filters" text,
+  "status" varchar not null default('draft'),
+  "sent_at" datetime,
+  "created_by" integer,
+  "sent_by" integer,
+  "created_at" datetime,
+  "updated_at" datetime,
+  "approved_by" integer,
+  "approved_at" datetime,
+  "is_template" tinyint(1) not null default('0'),
+  "circular_list_id" integer,
+  "body_html" text,
+  foreign key("approved_by") references "users"("id") on delete set null on update no action,
+  foreign key("organization_id") references "organizations"("id") on delete cascade on update no action,
+  foreign key("created_by") references "users"("id") on delete set null on update no action,
+  foreign key("sent_by") references "users"("id") on delete set null on update no action,
+  foreign key("circular_list_id") references "circular_lists"("id") on delete set null
+);
+CREATE INDEX "circular_org_status_idx" on "customer_circulars"(
+  "organization_id",
+  "status"
+);
+CREATE TABLE IF NOT EXISTS "customer_tax_notices"(
+  "id" integer primary key autoincrement not null,
+  "organization_id" integer not null,
+  "customer_id" integer not null,
+  "product_group_code" varchar not null,
+  "period_key" varchar not null,
+  "issued_on" date not null,
+  "posted_on" date not null,
+  "notified_on" date not null,
+  "holiday_region" varchar not null,
+  "is_region_assumed" tinyint(1) not null default '0',
+  "note" text,
+  "document_id" integer,
+  "diary_entry_id" integer,
+  "created_by" integer,
+  "created_at" datetime,
+  "updated_at" datetime,
+  foreign key("organization_id") references "organizations"("id") on delete cascade,
+  foreign key("customer_id") references "customers"("id") on delete cascade,
+  foreign key("document_id") references "documents"("id") on delete set null,
+  foreign key("diary_entry_id") references "diary_entries"("id") on delete set null,
+  foreign key("created_by") references "users"("id") on delete set null
+);
+CREATE INDEX "ctn_customer_idx" on "customer_tax_notices"(
+  "organization_id",
+  "customer_id"
+);
+CREATE TABLE IF NOT EXISTS "customer_deadlines"(
+  "id" integer primary key autoincrement not null,
+  "organization_id" integer not null,
+  "customer_id" integer not null,
+  "customer_deadline_profile_id" integer,
+  "rule_set" varchar not null,
+  "kind" varchar not null,
+  "period_key" varchar not null,
+  "due_on" date not null,
+  "original_due_on" date not null,
+  "status" varchar not null default('open'),
+  "is_due_fixed" tinyint(1) not null default('0'),
+  "advance_requested_on" date,
+  "extension_reason" text,
+  "completed_at" datetime,
+  "completed_by" integer,
+  "diary_entry_id" integer,
+  "responsible_user_id" integer,
+  "is_region_assumed" tinyint(1) not null default('0'),
+  "warned_at" datetime,
+  "overdue_warned_at" datetime,
+  "note" text,
+  "created_at" datetime,
+  "updated_at" datetime,
+  "customer_tax_notice_id" integer,
+  "title" varchar,
+  "lead_days" integer,
+  foreign key("responsible_user_id") references "users"("id") on delete set null on update no action,
+  foreign key("diary_entry_id") references "diary_entries"("id") on delete set null on update no action,
+  foreign key("completed_by") references "users"("id") on delete set null on update no action,
+  foreign key("customer_deadline_profile_id") references "customer_deadline_profiles"("id") on delete set null on update no action,
+  foreign key("customer_id") references "customers"("id") on delete cascade on update no action,
+  foreign key("organization_id") references "organizations"("id") on delete cascade on update no action,
+  foreign key("customer_tax_notice_id") references "customer_tax_notices"("id") on delete cascade
+);
+CREATE INDEX "cd_responsible_idx" on "customer_deadlines"(
+  "organization_id",
+  "responsible_user_id",
+  "due_on"
+);
+CREATE INDEX "cd_status_due_idx" on "customer_deadlines"(
+  "organization_id",
+  "status",
+  "due_on"
+);
+CREATE UNIQUE INDEX "cd_unique" on "customer_deadlines"(
+  "organization_id",
+  "customer_id",
+  "rule_set",
+  "kind",
+  "period_key"
+);
+CREATE TABLE IF NOT EXISTS "portal_change_requests"(
+  "id" integer primary key autoincrement not null,
+  "organization_id" integer not null,
+  "customer_id" integer not null,
+  "portal_user_id" integer,
+  "kind" varchar not null,
+  "status" varchar not null default 'submitted',
+  "previous_values" text not null,
+  "proposed_values" text not null,
+  "iban_last4" varchar,
+  "note" text,
+  "confirmed_user_id" integer,
+  "confirmed_at" datetime,
+  "phone_verified_user_id" integer,
+  "phone_verified_at" datetime,
+  "decided_user_id" integer,
+  "decision_reason" text,
+  "is_drift_acknowledged" tinyint(1) not null default '0',
+  "closed_at" datetime,
+  "created_at" datetime,
+  "updated_at" datetime,
+  foreign key("organization_id") references "organizations"("id") on delete cascade,
+  foreign key("customer_id") references "customers"("id") on delete cascade,
+  foreign key("portal_user_id") references "users"("id") on delete set null,
+  foreign key("confirmed_user_id") references "users"("id") on delete set null,
+  foreign key("phone_verified_user_id") references "users"("id") on delete set null,
+  foreign key("decided_user_id") references "users"("id") on delete set null
+);
+CREATE INDEX "portal_change_org_status_idx" on "portal_change_requests"(
+  "organization_id",
+  "status"
+);
+CREATE INDEX "portal_change_customer_kind_idx" on "portal_change_requests"(
+  "customer_id",
+  "kind",
+  "status"
+);
+CREATE TABLE IF NOT EXISTS "document_approval_requests"(
+  "id" integer primary key autoincrement not null,
+  "organization_id" integer not null,
+  "diary_entry_id" integer not null,
+  "customer_id" integer,
+  "document_id" integer,
+  "document_version_id" integer,
+  "version_no" integer not null,
+  "file_name" varchar not null,
+  "sha256" varchar not null,
+  "channel" varchar not null default 'portal',
+  "status" varchar not null default 'open',
+  "note" text,
+  "question" text,
+  "customer_query_id" integer,
+  "communication_note_id" integer,
+  "reply_note_id" integer,
+  "superseded_by_id" integer,
+  "decider_user_id" integer,
+  "decided_at" datetime,
+  "created_by" integer,
+  "created_at" datetime,
+  "updated_at" datetime,
+  foreign key("organization_id") references "organizations"("id") on delete cascade,
+  foreign key("diary_entry_id") references "diary_entries"("id") on delete cascade,
+  foreign key("customer_id") references "customers"("id") on delete cascade,
+  foreign key("document_id") references "documents"("id") on delete set null,
+  foreign key("document_version_id") references "document_versions"("id") on delete set null,
+  foreign key("customer_query_id") references "customer_queries"("id") on delete set null,
+  foreign key("communication_note_id") references "communication_notes"("id") on delete set null,
+  foreign key("reply_note_id") references "communication_notes"("id") on delete set null,
+  foreign key("superseded_by_id") references "document_approval_requests"("id") on delete set null,
+  foreign key("decider_user_id") references "users"("id") on delete set null,
+  foreign key("created_by") references "users"("id") on delete set null
+);
+CREATE INDEX "doc_approval_entry_status_idx" on "document_approval_requests"(
+  "diary_entry_id",
+  "status"
+);
+CREATE INDEX "doc_approval_customer_status_idx" on "document_approval_requests"(
+  "organization_id",
+  "customer_id",
+  "status"
+);
+CREATE TABLE IF NOT EXISTS "web_inquiry_forms"(
+  "id" integer primary key autoincrement not null,
+  "organization_id" integer not null,
+  "name" varchar not null,
+  "public_key" varchar not null,
+  "fields" text,
+  "team_id" integer,
+  "confirmation_text_block_id" integer,
+  "decline_text_block_id" integer,
+  "privacy_notice" text,
+  "embed_origins" text,
+  "is_active" tinyint(1) not null default '0',
+  "created_by" integer,
+  "updated_by" integer,
+  "created_at" datetime,
+  "updated_at" datetime,
+  foreign key("organization_id") references "organizations"("id") on delete cascade,
+  foreign key("team_id") references "teams"("id") on delete set null,
+  foreign key("confirmation_text_block_id") references "text_blocks"("id") on delete set null,
+  foreign key("decline_text_block_id") references "text_blocks"("id") on delete set null,
+  foreign key("created_by") references "users"("id") on delete set null,
+  foreign key("updated_by") references "users"("id") on delete set null
+);
+CREATE INDEX "wif_org_active_idx" on "web_inquiry_forms"(
+  "organization_id",
   "is_active"
+);
+CREATE UNIQUE INDEX "web_inquiry_forms_public_key_unique" on "web_inquiry_forms"(
+  "public_key"
+);
+CREATE INDEX "leads_web_form_idx" on "leads"("web_inquiry_form_id");
+CREATE INDEX "leads_team_idx" on "leads"("team_id");
+CREATE TABLE IF NOT EXISTS "lead_intake_links"(
+  "id" integer primary key autoincrement not null,
+  "organization_id" integer not null,
+  "lead_intake_id" integer not null,
+  "token_hash" varchar not null,
+  "expires_at" datetime not null,
+  "revoked_at" datetime,
+  "revoked_by" integer,
+  "completed_at" datetime,
+  "last_used_at" datetime,
+  "created_by" integer,
+  "created_at" datetime,
+  "updated_at" datetime,
+  foreign key("organization_id") references "organizations"("id") on delete cascade,
+  foreign key("lead_intake_id") references "lead_intakes"("id") on delete cascade,
+  foreign key("revoked_by") references "users"("id") on delete set null,
+  foreign key("created_by") references "users"("id") on delete set null
+);
+CREATE INDEX "lil_org_intake_idx" on "lead_intake_links"(
+  "organization_id",
+  "lead_intake_id"
+);
+CREATE UNIQUE INDEX "lead_intake_links_token_hash_unique" on "lead_intake_links"(
+  "token_hash"
+);
+CREATE TABLE IF NOT EXISTS "ai_instructions"(
+  "id" integer primary key autoincrement not null,
+  "organization_id" integer not null,
+  "capability" varchar not null,
+  "purpose" varchar not null,
+  "is_default" tinyint(1) not null default '0',
+  "created_by" integer,
+  "updated_by" integer,
+  "created_at" datetime,
+  "updated_at" datetime,
+  foreign key("organization_id") references "organizations"("id") on delete cascade,
+  foreign key("created_by") references "users"("id") on delete set null,
+  foreign key("updated_by") references "users"("id") on delete set null
+);
+CREATE INDEX "aii_org_capability_idx" on "ai_instructions"(
+  "organization_id",
+  "capability"
+);
+CREATE TABLE IF NOT EXISTS "ai_instruction_versions"(
+  "id" integer primary key autoincrement not null,
+  "organization_id" integer not null,
+  "ai_instruction_id" integer not null,
+  "version_no" integer not null,
+  "body" text not null,
+  "status" varchar not null default 'draft',
+  "created_by" integer,
+  "updated_by" integer,
+  "approved_by" integer,
+  "approved_at" datetime,
+  "withdrawn_by" integer,
+  "withdrawn_at" datetime,
+  "created_at" datetime,
+  "updated_at" datetime,
+  foreign key("organization_id") references "organizations"("id") on delete cascade,
+  foreign key("ai_instruction_id") references "ai_instructions"("id") on delete cascade,
+  foreign key("created_by") references "users"("id") on delete set null,
+  foreign key("updated_by") references "users"("id") on delete set null,
+  foreign key("approved_by") references "users"("id") on delete set null,
+  foreign key("withdrawn_by") references "users"("id") on delete set null
+);
+CREATE UNIQUE INDEX "aiv_instruction_version_unique" on "ai_instruction_versions"(
+  "ai_instruction_id",
+  "version_no"
+);
+CREATE INDEX "aiv_org_status_idx" on "ai_instruction_versions"(
+  "organization_id",
+  "status"
+);
+CREATE TABLE IF NOT EXISTS "document_summaries"(
+  "id" integer primary key autoincrement not null,
+  "organization_id" integer not null,
+  "document_id" integer not null,
+  "document_version_id" integer not null,
+  "ai_instruction_version_id" integer,
+  "summary" text not null,
+  "provider" varchar,
+  "created_by" integer,
+  "created_at" datetime,
+  "updated_at" datetime,
+  foreign key("organization_id") references "organizations"("id") on delete cascade,
+  foreign key("document_id") references "documents"("id") on delete cascade,
+  foreign key("document_version_id") references "document_versions"("id") on delete cascade,
+  foreign key("ai_instruction_version_id") references "ai_instruction_versions"("id") on delete set null,
+  foreign key("created_by") references "users"("id") on delete set null
+);
+CREATE UNIQUE INDEX "docsum_document_unique" on "document_summaries"(
+  "document_id"
+);
+CREATE INDEX "ats_instruction_idx" on "ai_text_suggestions"(
+  "ai_instruction_version_id"
+);
+CREATE TABLE IF NOT EXISTS "knowledge_page_reminders"(
+  "id" integer primary key autoincrement not null,
+  "organization_id" integer not null,
+  "knowledge_page_id" integer not null,
+  "user_id" integer not null,
+  "version" integer not null,
+  "due_on" date not null,
+  "reminded_at" datetime not null,
+  foreign key("organization_id") references "organizations"("id") on delete cascade,
+  foreign key("knowledge_page_id") references "knowledge_pages"("id") on delete cascade,
+  foreign key("user_id") references "users"("id") on delete cascade
+);
+CREATE UNIQUE INDEX "kprem_page_user_version_uq" on "knowledge_page_reminders"(
+  "knowledge_page_id",
+  "user_id",
+  "version"
+);
+CREATE INDEX "kprem_org_user_idx" on "knowledge_page_reminders"(
+  "organization_id",
+  "user_id"
+);
+CREATE TABLE IF NOT EXISTS "knowledge_sources"(
+  "id" integer primary key autoincrement not null,
+  "organization_id" integer not null,
+  "publisher" varchar not null,
+  "feed_url" varchar not null,
+  "keywords" text,
+  "is_active" tinyint(1) not null default '1',
+  "profile_key" varchar,
+  "last_fetched_at" datetime,
+  "last_success_at" datetime,
+  "last_error" varchar,
+  "failure_count" integer not null default '0',
+  "created_by" integer,
+  "updated_by" integer,
+  "created_at" datetime,
+  "updated_at" datetime,
+  foreign key("organization_id") references "organizations"("id") on delete cascade,
+  foreign key("created_by") references "users"("id") on delete set null,
+  foreign key("updated_by") references "users"("id") on delete set null
+);
+CREATE INDEX "ksrc_org_active_idx" on "knowledge_sources"(
+  "organization_id",
+  "is_active"
+);
+CREATE TABLE IF NOT EXISTS "knowledge_source_hits"(
+  "id" integer primary key autoincrement not null,
+  "organization_id" integer not null,
+  "knowledge_source_id" integer not null,
+  "knowledge_page_id" integer not null,
+  "item_hash" varchar not null,
+  "title" varchar not null,
+  "url" varchar,
+  "publisher" varchar not null,
+  "summary" text,
+  "matched_keywords" text,
+  "published_at" datetime,
+  "status" varchar not null default 'open',
+  "decided_user_id" integer,
+  "decided_at" datetime,
+  "created_at" datetime,
+  "updated_at" datetime,
+  foreign key("organization_id") references "organizations"("id") on delete cascade,
+  foreign key("knowledge_source_id") references "knowledge_sources"("id") on delete cascade,
+  foreign key("knowledge_page_id") references "knowledge_pages"("id") on delete cascade,
+  foreign key("decided_user_id") references "users"("id") on delete set null
+);
+CREATE UNIQUE INDEX "ksh_page_source_item_uq" on "knowledge_source_hits"(
+  "knowledge_page_id",
+  "knowledge_source_id",
+  "item_hash"
+);
+CREATE INDEX "ksh_org_status_idx" on "knowledge_source_hits"(
+  "organization_id",
+  "status"
+);
+CREATE INDEX "ksh_page_status_idx" on "knowledge_source_hits"(
+  "knowledge_page_id",
+  "status"
+);
+CREATE TABLE IF NOT EXISTS "knowledge_source_proposals"(
+  "id" integer primary key autoincrement not null,
+  "organization_id" integer not null,
+  "knowledge_page_id" integer not null,
+  "base_version" integer not null,
+  "body" text not null,
+  "is_ai_generated" tinyint(1) not null default '0',
+  "hit_ids" text not null,
+  "status" varchar not null default 'open',
+  "accepted_version" integer,
+  "created_by" integer,
+  "decided_user_id" integer,
+  "decided_at" datetime,
+  "created_at" datetime,
+  "updated_at" datetime,
+  foreign key("organization_id") references "organizations"("id") on delete cascade,
+  foreign key("knowledge_page_id") references "knowledge_pages"("id") on delete cascade,
+  foreign key("created_by") references "users"("id") on delete set null,
+  foreign key("decided_user_id") references "users"("id") on delete set null
+);
+CREATE INDEX "kspr_page_status_idx" on "knowledge_source_proposals"(
+  "knowledge_page_id",
+  "status"
+);
+CREATE TABLE IF NOT EXISTS "incoming_einvoices"(
+  "id" integer primary key autoincrement not null,
+  "organization_id" integer not null,
+  "document_id" integer not null,
+  "sha256" varchar not null,
+  "source" varchar not null default('upload'),
+  "received_at" datetime not null,
+  "status" varchar not null default('received'),
+  "decided_by" integer,
+  "decided_at" datetime,
+  "decision_note" varchar,
+  "summary" text,
+  "created_at" datetime,
+  "updated_at" datetime,
+  "transferred_at" datetime,
+  "transferred_by" integer,
+  "invoice_number" varchar,
+  "seller_name" varchar,
+  "issue_date" date,
+  "due_date" date,
+  "currency" varchar,
+  "amount_net" numeric,
+  "amount_tax" numeric,
+  "amount_gross" numeric,
+  "creditor_iban" text,
+  "creditor_bic" text,
+  "discount_percent" numeric,
+  "discount_days" integer,
+  "paid_in_run_id" integer,
+  "seller_vat_id" varchar,
+  "creditor_iban_confirmed_at" datetime,
+  "creditor_iban_confirmed_by" integer,
+  "direction" varchar not null default('incoming'),
+  "kind" varchar not null default('invoice'),
+  "recognition" varchar not null default('structured'),
+  "buyer_name" varchar,
+  "buyer_vat_id" varchar,
+  "sender_email" varchar,
+  "source_reference" varchar,
+  "supplier_id" integer,
+  "customer_id" integer,
+  "match_kind" varchar,
+  "matched_user_id" integer,
+  "matched_at" datetime,
+  "invoice_number_key" varchar,
+  "duplicate_of_id" integer,
+  "duplicate_cleared_user_id" integer,
+  "duplicate_cleared_at" datetime,
+  "template_id" integer,
+  "tax_case" varchar,
+  "source_document_id" integer,
+  "source_page_from" integer,
+  "source_page_to" integer,
+  "source_sha256" varchar,
+  "split_proposal" text,
+  "girocode" text,
+  "girocode_confirmed_at" datetime,
+  "girocode_confirmed_by" integer,
+  "creditor_iban_confirmed_hash" varchar,
+  "awaited_invoice_number" varchar,
+  "awaited_invoice_number_key" varchar,
+  "mail_body" text,
+  "mail_trust_level" varchar,
+  "mail_trust_reasons" text,
+  "mail_trust_checked_at" datetime,
+  "mail_trust_released_at" datetime,
+  "mail_trust_released_user_id" integer,
+  "mail_trust_release_hash" varchar,
+  "requirements_check" text,
+  foreign key("source_document_id") references "documents"("id") on delete restrict on update no action,
+  foreign key("girocode_confirmed_by") references "users"("id") on delete set null on update no action,
+  foreign key("duplicate_cleared_user_id") references "users"("id") on delete set null on update no action,
+  foreign key("duplicate_of_id") references "incoming_einvoices"("id") on delete set null on update no action,
+  foreign key("creditor_iban_confirmed_by") references "users"("id") on delete set null on update no action,
+  foreign key("paid_in_run_id") references "payment_runs"("id") on delete set null on update no action,
+  foreign key("decided_by") references "users"("id") on delete set null on update no action,
+  foreign key("document_id") references "documents"("id") on delete cascade on update no action,
+  foreign key("organization_id") references "organizations"("id") on delete cascade on update no action,
+  foreign key("transferred_by") references "users"("id") on delete set null on update no action,
+  foreign key("supplier_id") references "suppliers"("id") on delete set null on update no action,
+  foreign key("customer_id") references "customers"("id") on delete set null on update no action,
+  foreign key("matched_user_id") references "users"("id") on delete set null on update no action,
+  foreign key("template_id") references "incoming_invoice_templates"("id") on delete set null on update no action,
+  foreign key("mail_trust_released_user_id") references "users"("id") on delete set null
+);
+CREATE INDEX "inc_einv_org_due_idx" on "incoming_einvoices"(
+  "organization_id",
+  "due_date"
+);
+CREATE INDEX "inc_einv_org_issue_idx" on "incoming_einvoices"(
+  "organization_id",
+  "issue_date"
+);
+CREATE INDEX "incoming_einv_org_customer_idx" on "incoming_einvoices"(
+  "organization_id",
+  "customer_id"
+);
+CREATE INDEX "incoming_einv_org_dir_status_idx" on "incoming_einvoices"(
+  "organization_id",
+  "direction",
+  "status"
+);
+CREATE INDEX "incoming_einv_org_source_ref_idx" on "incoming_einvoices"(
+  "organization_id",
+  "source_reference"
+);
+CREATE INDEX "incoming_einv_org_supplier_idx" on "incoming_einvoices"(
+  "organization_id",
+  "supplier_id"
+);
+CREATE INDEX "incoming_einvoices_org_awaited_idx" on "incoming_einvoices"(
+  "organization_id",
+  "awaited_invoice_number_key"
+);
+CREATE UNIQUE INDEX "ine_org_hash_unique" on "incoming_einvoices"(
+  "organization_id",
+  "sha256"
+);
+CREATE INDEX "ine_org_number_key_idx" on "incoming_einvoices"(
+  "organization_id",
+  "invoice_number_key"
+);
+CREATE INDEX "ine_org_source_sha_idx" on "incoming_einvoices"(
+  "organization_id",
+  "source_sha256"
+);
+CREATE TABLE IF NOT EXISTS "mail_trust_events"(
+  "id" integer primary key autoincrement not null,
+  "organization_id" integer not null,
+  "integration_inbox_item_id" integer,
+  "event" varchar not null,
+  "actor_user_id" integer,
+  "payload" text,
+  "occurred_at" datetime not null default(CURRENT_TIMESTAMP),
+  "incoming_einvoice_id" integer,
+  foreign key("actor_user_id") references "users"("id") on delete set null on update no action,
+  foreign key("integration_inbox_item_id") references "integration_inbox_items"("id") on delete set null on update no action,
+  foreign key("organization_id") references "organizations"("id") on delete cascade on update no action,
+  foreign key("incoming_einvoice_id") references "incoming_einvoices"("id") on delete set null
+);
+CREATE INDEX "mte_org_chrono_idx" on "mail_trust_events"(
+  "organization_id",
+  "occurred_at"
+);
+CREATE TABLE IF NOT EXISTS "attachment_file_texts"(
+  "id" integer primary key autoincrement not null,
+  "organization_id" integer,
+  "attachment_id" integer not null,
+  "text" text,
+  "extracted_at" datetime,
+  "failure_reason" varchar,
+  "created_at" datetime,
+  "updated_at" datetime,
+  foreign key("organization_id") references "organizations"("id") on delete set null,
+  foreign key("attachment_id") references "attachments"("id") on delete cascade
+);
+CREATE UNIQUE INDEX "attachment_file_texts_attachment_unique" on "attachment_file_texts"(
+  "attachment_id"
 );
 
 INSERT INTO migrations VALUES(1,'0001_01_01_000000_create_users_table',1);
@@ -27653,3 +29100,41 @@ INSERT INTO migrations VALUES(1167,'2027_05_13_100300_add_exchange_difference_te
 INSERT INTO migrations VALUES(1168,'2027_05_14_100000_add_euer_category_to_advance_accounts',19);
 INSERT INTO migrations VALUES(1169,'2027_05_14_100100_add_write_off_rate_template_accounts',20);
 INSERT INTO migrations VALUES(1170,'2027_05_14_100200_add_dunning_block_kind_to_invoices',21);
+INSERT INTO migrations VALUES(1175,'2027_05_15_100000_create_mail_accounts_tables',22);
+INSERT INTO migrations VALUES(1176,'2027_05_15_100100_create_mail_folders_and_messages_tables',22);
+INSERT INTO migrations VALUES(1177,'2027_05_15_100200_create_mail_drafts_and_dispatches_tables',22);
+INSERT INTO migrations VALUES(1178,'2027_05_15_200000_add_private_network_opt_in_to_email_connections',22);
+INSERT INTO migrations VALUES(1179,'2027_05_16_400000_add_unread_index_to_mail_messages',23);
+INSERT INTO migrations VALUES(1180,'2027_05_17_100000_add_reading_cache_to_mail_tables',24);
+INSERT INTO migrations VALUES(1181,'2027_05_17_200000_add_reply_context_to_mail_drafts',24);
+INSERT INTO migrations VALUES(1182,'2027_05_17_400000_add_assignment_to_mail_message_handlings',24);
+INSERT INTO migrations VALUES(1183,'2027_05_18_100000_add_send_state_to_mail_dispatches',25);
+INSERT INTO migrations VALUES(1184,'2027_05_19_100000_create_calendar_shares_and_series_exceptions',26);
+INSERT INTO migrations VALUES(1185,'2027_05_19_200000_create_address_book_contacts_table',26);
+INSERT INTO migrations VALUES(1186,'2027_05_19_300000_create_mail_followup_links_table',26);
+INSERT INTO migrations VALUES(1187,'2027_05_19_400000_create_mail_categories_tables',26);
+INSERT INTO migrations VALUES(1188,'2027_05_20_100000_create_mail_invitation_tables',27);
+INSERT INTO migrations VALUES(1189,'2027_05_20_200000_create_mail_rules_tables',27);
+INSERT INTO migrations VALUES(1190,'2027_05_20_200100_add_valid_until_to_mail_members_and_calendar_shares',27);
+INSERT INTO migrations VALUES(1191,'2027_05_20_300000_add_compose_comfort_to_mail_tables',27);
+INSERT INTO migrations VALUES(1192,'2027_05_20_400000_create_mail_migration_tables',27);
+INSERT INTO migrations VALUES(1193,'2027_05_21_000000_add_parking_and_readiness_to_diary_entries',28);
+INSERT INTO migrations VALUES(1194,'2027_05_21_100000_create_order_document_tables',28);
+INSERT INTO migrations VALUES(1195,'2027_05_21_200000_add_customer_selection_to_recurrence_rules',28);
+INSERT INTO migrations VALUES(1196,'2027_05_21_200100_create_order_distribution_teams_table',28);
+INSERT INTO migrations VALUES(1197,'2027_05_21_300000_create_party_notices_and_subject_visits_tables',28);
+INSERT INTO migrations VALUES(1198,'2027_05_21_400000_create_work_questions_tables',28);
+INSERT INTO migrations VALUES(1199,'2027_05_21_410000_create_work_delegation_notes_table',28);
+INSERT INTO migrations VALUES(1200,'2027_05_22_200000_create_mail_trust_tables',29);
+INSERT INTO migrations VALUES(1201,'2027_05_22_300000_create_mail_filing_tables',29);
+INSERT INTO migrations VALUES(1202,'2027_05_22_400000_create_contact_areas_and_birth_dates',29);
+INSERT INTO migrations VALUES(1203,'2027_05_22_410000_create_circular_lists_table',29);
+INSERT INTO migrations VALUES(1204,'2027_05_22_500000_keep_ai_content_routing_neutral_for_existing_organizations',30);
+INSERT INTO migrations VALUES(1205,'2027_05_23_100000_create_customer_tax_notices_table',31);
+INSERT INTO migrations VALUES(1206,'2027_05_23_200000_create_portal_change_requests_table',31);
+INSERT INTO migrations VALUES(1207,'2027_05_23_300000_create_document_approval_requests_and_portal_stages',31);
+INSERT INTO migrations VALUES(1208,'2027_05_23_400000_create_web_inquiry_forms_and_lead_intake_links',31);
+INSERT INTO migrations VALUES(1209,'2027_05_24_100000_create_ai_instruction_library_and_document_summaries',32);
+INSERT INTO migrations VALUES(1210,'2027_05_24_200000_create_knowledge_radar_and_reading_deadlines',32);
+INSERT INTO migrations VALUES(1211,'2027_05_24_300000_add_mail_trust_and_requirements_check_to_incoming_einvoices',32);
+INSERT INTO migrations VALUES(1212,'2027_05_24_400000_create_attachment_file_texts_table',32);

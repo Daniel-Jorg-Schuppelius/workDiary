@@ -42,6 +42,8 @@ enum PermissionGroup: string implements HasLabel {
     case Documents = 'documents';
     case Knowledge = 'knowledge';
     case Ideas = 'ideas';
+    case MailClient = 'mailclient';
+    case Calendar = 'calendar';
     case Isms = 'isms';
     case Forms = 'forms';
     case Protocols = 'protocols';
@@ -90,6 +92,8 @@ enum PermissionGroup: string implements HasLabel {
             self::Documents => 'folder_open',
             self::Knowledge => 'school',
             self::Ideas => 'emoji_objects',
+            self::MailClient => 'mail',
+            self::Calendar => 'calendar_month',
             self::Isms => 'verified_user',
             self::Forms => 'assignment',
             self::Protocols => 'description',

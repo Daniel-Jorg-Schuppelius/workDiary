@@ -59,6 +59,9 @@ return [
     'AgileSprint' => 'Sprint',
     'AgileWorkItem' => 'Elemento de trabajo ágil',
     'AiCapabilitySetting' => 'Configuración de capacidad de IA',
+    // Phase 206: Anweisungsbibliothek (MVP-2076)
+    'AiInstruction' => 'Instrucción de IA',
+    'AiInstructionVersion' => 'Versión de una instrucción de IA',
     'AiMemoryEntry' => 'Entrada de memoria de IA',
     'AiProviderConnection' => 'Conexión de proveedor de IA',
     'AiTextSuggestion' => 'Sugerencia de texto de IA',
@@ -281,6 +284,13 @@ return [
     'Holiday' => 'Festivo',
     'IdeaMap' => 'Mapa de ideas',
     'IdeaNode' => 'Nodo de idea',
+    'MailAccount' => 'Buzón (cliente de correo)',
+    'MailAccountMember' => 'Miembro del buzón',
+    'CalendarShare' => 'Calendario compartido',
+    'AddressBookContact' => 'Contacto de la libreta de direcciones',
+    'MailFollowUpLink' => 'Seguimiento de un correo',
+    'MailCategory' => 'Categoría de correo',
+    'MailRule' => 'Regla de correo',
     'ImportRun' => 'Ejecución de importación',
     'ImportColumnMapping' => 'Asignación de columnas (importación)',
     'IncomingEInvoice' => 'Factura entrante',
@@ -359,6 +369,8 @@ return [
     'KnowledgeSection' => 'Sección de conocimiento',
     'KnowledgePage' => 'Página de conocimiento',
     'KnowledgeGlossaryTerm' => 'Término del glosario',
+    // Phase 206: Wissens-Radar
+    'KnowledgeSource' => 'Fuente especializada del radar de conocimiento',
     'Lead' => 'Lead',
     'LegacyArchiveDiaryEntry' => 'Entrada de archivo heredada',
     'LegacyDiaryEntry' => 'Entrada de diario heredada',
@@ -641,6 +653,8 @@ return [
     'WooCommerceOrder' => 'Pedido de WooCommerce',
     'WorkBalanceReportController' => 'Exportación de informe: saldo de horas',
     'WorkDelegation' => 'Sustitución',
+    // Phase 206: Fragen und Übergabe (MVP-2056).
+    'WorkDelegationNote' => 'Nota de traspaso',
     'AppWish' => 'Deseo sobre la aplicación',
     'CustomerService' => 'Alcance de servicios del cliente',
     'ServiceTemplate' => 'Plantilla de servicio',
@@ -649,6 +663,22 @@ return [
     'ServicePlanController' => 'Exportación: plan de servicios',
     'CustomerDeadlineProfile' => 'Características de plazos del cliente',
     'CustomerDeadline' => 'Plazo de cliente',
+    // Phase 206: Kundenfristen (Feature 197).
+    'CustomerTaxNotice' => 'Liquidación registrada',
+    // Phase 206: Kundenhinweise (Feature 213).
+    'PartyNotice' => 'Aviso sobre cliente o proveedor',
+    // Phase 206: Änderungsmeldungen aus dem Portal (Feature 218).
+    'PortalChangeRequest' => 'Cambio comunicado desde el portal del cliente',
+    // Phase 206: Ansprechpartner je Bereich (Feature 217) und Verteiler (Feature 119).
+    'ContactArea' => 'Área de personas de contacto',
+    'CircularList' => 'Lista de distribución',
+    // Phase 206: Unterlagen/Parken
+    'CustomerDocumentExpectation' => 'Documento esperado (ficha)',
+    'OrderDocumentRequest' => 'Documento de la orden',
+    // Phase 206: Feature 218
+    'DocumentApprovalRequest' => 'Presentación para aprobación del cliente',
+    // Phase 206: Website-Anfragen (Feature 219).
+    'WebInquiryForm' => 'Formulario de consulta del sitio web',
     'LeadIntake' => 'Expediente de admisión',
     'CustomerDeadlineController' => 'Exportación: plazos de clientes',
     'WorkSchedule' => 'Horario de trabajo',

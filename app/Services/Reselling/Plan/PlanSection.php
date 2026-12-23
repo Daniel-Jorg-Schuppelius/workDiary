@@ -109,7 +109,7 @@ final class PlanSection {
         foreach ($templates as &$entry) {
             foreach ($entry['lines'] as $row) {
                 foreach ($row['links'] as $link) {
-                    $entry['runs'][(int) $link->id] = self::run($entry['execution'], $periods[(int) $link->subscription_id] ?? []);
+                    $entry['runs'][(int) $link->id] = self::run($entry['execution'], $entry['template'], $periods[(int) $link->subscription_id] ?? []);
                 }
             }
         }
@@ -152,16 +152,17 @@ final class PlanSection {
     /**
      * Abrechnungslauf einer Zuordnung: die Periode, in deren Laufzeit der Beleg der letzten
      * Ausführung liegt oder die höchstens {@see LinkProposer::WINDOW_BEFORE} Tage danach beginnt
-     * (dieselbe Regel wie der Vorlagenanker), und ob sie an diesem Beleg hängt.
+     * (dieselbe Regel wie der Vorlagenanker), und ob sie an diesem Beleg hängt. Maßgeblich ist der
+     * Beginn des Leistungszeitraums, ohne ihn der Tag, ab dem die Ausführung berechnet.
      *
      * @param  list<ResalePeriod>  $periods
      * @return PlanRun
      */
-    private static function run(?TemplateExecution $execution, array $periods): array {
-        $date = $execution?->voucherDate;
-        if ($execution === null || $date === null) {
+    private static function run(?TemplateExecution $execution, PlanTemplate $template, array $periods): array {
+        if ($execution === null || $execution->voucherDate === null) {
             return ['state' => self::RUN_PENDING, 'period' => null, 'voucher' => null];
         }
+        $date = $execution->serviceFrom ?? $template->billedFrom($execution->voucherDate);
         $best = null;
         $bestDistance = null;
         foreach ($periods as $period) {

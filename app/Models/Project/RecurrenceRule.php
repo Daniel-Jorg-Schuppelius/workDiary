@@ -12,16 +12,18 @@ namespace App\Models\Project;
 
 use App\Enums\Diary\{LocationMode, Priority};
 use App\Enums\Period\PeriodKind;
-use App\Enums\Recurrence\RecurrenceFrequency;
+use App\Enums\Recurrence\{RecurrenceFrequency, RoutineCustomerSelection};
 use App\Models\Classification\EntryType;
 use App\Models\Concerns\{BelongsToOrganization, HasSqid};
 use App\Models\Customer\Customer;
 use App\Models\Diary\DiaryEntry;
 use App\Models\Platform\User;
+use App\Models\Procedure\ProcedureTemplate;
+use App\Models\Recurrence\RecurrenceRuleOccurrence;
 use App\Support\Period\PeriodKey;
 use DateTimeInterface;
+use Illuminate\Database\Eloquent\{Builder, Model};
 use Illuminate\Database\Eloquent\Factories\{Factory, HasFactory};
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\{BelongsTo, HasMany};
 use Illuminate\Support\Carbon;
 
@@ -30,10 +32,14 @@ use Illuminate\Support\Carbon;
  * @property int $organization_id
  * @property int|null $project_id
  * @property int|null $customer_id
+ * @property RoutineCustomerSelection|null $customer_selection_kind Kundenauswahl der Routine (MVP-2048)
+ * @property array<string, mixed>|null $customer_selection Parameter der Kundenauswahl
  * @property int|null $entry_type_id
+ * @property int|null $procedure_template_id Ablauf der erzeugten Aufträge
  * @property int|null $assigned_user_id
  * @property int|null $created_by
  * @property string $name
+ * @property string|null $suggestion_key Vorschlag des Branchenprofils
  * @property string|null $title_template
  * @property string $content_template
  * @property int|null $default_service_minutes
@@ -64,10 +70,14 @@ class RecurrenceRule extends Model {
         'organization_id',
         'project_id',
         'customer_id',
+        'customer_selection_kind',
+        'customer_selection',
         'entry_type_id',
+        'procedure_template_id',
         'assigned_user_id',
         'created_by',
         'name',
+        'suggestion_key',
         'title_template',
         'content_template',
         'default_service_minutes',
@@ -97,6 +107,8 @@ class RecurrenceRule extends Model {
         'default_priority' => Priority::class,
         'default_location_mode' => LocationMode::class,
         'frequency' => RecurrenceFrequency::class,
+        'customer_selection_kind' => RoutineCustomerSelection::class,
+        'customer_selection' => 'array',
     ];
 
     /** @return BelongsTo<Project, $this> */
@@ -129,6 +141,35 @@ class RecurrenceRule extends Model {
         return $this->hasMany(DiaryEntry::class);
     }
 
+    /** @return BelongsTo<ProcedureTemplate, $this> */
+    public function procedureTemplate(): BelongsTo {
+        return $this->belongsTo(ProcedureTemplate::class);
+    }
+
+    /** @return HasMany<RecurrenceRuleOccurrence, $this> */
+    public function occurrences(): HasMany {
+        return $this->hasMany(RecurrenceRuleOccurrence::class);
+    }
+
+    /**
+     * Routinen (MVP-2048): Regeln ohne Projekt.
+     *
+     * @param  Builder<RecurrenceRule>  $query
+     */
+    public function scopeRoutines(Builder $query): void {
+        $query->whereNull($query->getModel()->qualifyColumn('project_id'));
+    }
+
+    /** Legt die Regel je Kunde einer Auswahl an statt einmal je Termin? */
+    public function hasCustomerSelection(): bool {
+        return $this->customer_selection_kind !== null;
+    }
+
+    /** Parameter der Kundenauswahl, leer ohne. */
+    public function selectionValue(string $key): mixed {
+        return is_array($this->customer_selection) ? ($this->customer_selection[$key] ?? null) : null;
+    }
+
     /**
      * @return list<string> Liste der Wochentags-Codes (z.B. ['MO', 'WE']).
      */
@@ -149,9 +190,18 @@ class RecurrenceRule extends Model {
      * Regel selbst; ihre Aufträge sind die Vorkommen. Nur Monats- und
      * Jahresregeln — Tage und Wochen kennt die Periode nicht, ein Merker „ab
      * nächstem Monat“ träfe bei einer Wochenregel nicht das nächste Mal.
+     * Eine Routine mit Kundenauswahl (MVP-2048) führt je Kunde eine eigene
+     * Reihe; ohne Kunden gibt es dort keine.
      */
-    public function carryForwardSeries(): ?string {
-        return $this->carryForwardKind() !== null ? 'recurrence_rule:' . (int) $this->id : null;
+    public function carryForwardSeries(?int $customerId = null): ?string {
+        if ($this->carryForwardKind() === null) {
+            return null;
+        }
+        if ($this->hasCustomerSelection()) {
+            return $customerId !== null ? 'recurrence_rule:' . (int) $this->id . ':' . $customerId : null;
+        }
+
+        return 'recurrence_rule:' . (int) $this->id;
     }
 
     /** Periode eines Vorkommens am Tag (Monatsregel alle 3 Monate → Quartal, Jahresregel → Jahr). */

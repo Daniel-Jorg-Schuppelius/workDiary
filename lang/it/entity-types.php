@@ -59,6 +59,9 @@ return [
     'AgileSprint' => 'Sprint',
     'AgileWorkItem' => 'Elemento di lavoro agile',
     'AiCapabilitySetting' => 'Impostazione di capacità IA',
+    // Phase 206: Anweisungsbibliothek (MVP-2076)
+    'AiInstruction' => 'Istruzione IA',
+    'AiInstructionVersion' => 'Versione di un\'istruzione IA',
     'AiMemoryEntry' => 'Voce di memoria IA',
     'AiProviderConnection' => 'Connessione al provider IA',
     'AiTextSuggestion' => 'Suggerimento di testo IA',
@@ -281,6 +284,13 @@ return [
     'Holiday' => 'Festività',
     'IdeaMap' => 'Mappa delle idee',
     'IdeaNode' => 'Nodo di idea',
+    'MailAccount' => 'Casella di posta (client di posta)',
+    'MailAccountMember' => 'Membro della casella di posta',
+    'CalendarShare' => 'Condivisione del calendario',
+    'AddressBookContact' => 'Contatto della rubrica',
+    'MailFollowUpLink' => 'Seguito di un’e-mail',
+    'MailCategory' => 'Categoria e-mail',
+    'MailRule' => 'Regola di posta',
     'ImportRun' => 'Esecuzione di importazione',
     'ImportColumnMapping' => 'Assegnazione colonne (importazione)',
     'IncomingEInvoice' => 'Fattura in entrata',
@@ -359,6 +369,8 @@ return [
     'KnowledgeSection' => 'Sezione di conoscenza',
     'KnowledgePage' => 'Pagina di conoscenza',
     'KnowledgeGlossaryTerm' => 'Termine del glossario',
+    // Phase 206: Wissens-Radar
+    'KnowledgeSource' => 'Fonte specializzata del radar della conoscenza',
     'Lead' => 'Lead',
     'LegacyArchiveDiaryEntry' => 'Voce di archivio legacy',
     'LegacyDiaryEntry' => 'Voce di registro legacy',
@@ -641,6 +653,8 @@ return [
     'WooCommerceOrder' => 'Ordine WooCommerce',
     'WorkBalanceReportController' => 'Esportazione report: saldo orario',
     'WorkDelegation' => 'Sostituzione',
+    // Phase 206: Fragen und Übergabe (MVP-2056).
+    'WorkDelegationNote' => 'Nota di consegna',
     'AppWish' => 'Desiderio sull’app',
     'CustomerService' => 'Ambito dei servizi del cliente',
     'ServiceTemplate' => 'Modello di servizio',
@@ -649,6 +663,22 @@ return [
     'ServicePlanController' => 'Esportazione: piano dei servizi',
     'CustomerDeadlineProfile' => 'Caratteristiche delle scadenze del cliente',
     'CustomerDeadline' => 'Scadenza del cliente',
+    // Phase 206: Kundenfristen (Feature 197).
+    'CustomerTaxNotice' => 'Avviso fiscale registrato',
+    // Phase 206: Kundenhinweise (Feature 213).
+    'PartyNotice' => 'Avviso su cliente o fornitore',
+    // Phase 206: Änderungsmeldungen aus dem Portal (Feature 218).
+    'PortalChangeRequest' => 'Modifica segnalata dal portale clienti',
+    // Phase 206: Ansprechpartner je Bereich (Feature 217) und Verteiler (Feature 119).
+    'ContactArea' => 'Area dei referenti',
+    'CircularList' => 'Lista di distribuzione',
+    // Phase 206: Unterlagen/Parken
+    'CustomerDocumentExpectation' => 'Documento atteso (scheda)',
+    'OrderDocumentRequest' => 'Documento dell’ordine',
+    // Phase 206: Feature 218
+    'DocumentApprovalRequest' => 'Sottoposizione per approvazione del cliente',
+    // Phase 206: Website-Anfragen (Feature 219).
+    'WebInquiryForm' => 'Modulo di richiesta del sito web',
     'LeadIntake' => 'Fascicolo di ammissione',
     'CustomerDeadlineController' => 'Esportazione: scadenze dei clienti',
     'WorkSchedule' => 'Orario di lavoro',

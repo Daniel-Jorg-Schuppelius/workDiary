@@ -14,11 +14,12 @@ namespace App\Services\Mail;
 
 use App\Exceptions\MailboxFolderMissingException;
 use App\Models\Mail\EmailConnection;
+use App\Services\Mail\Security\{MailHostGuard, MailServer};
 use CommonToolkit\Helper\Data\{EmailHelper, StringHelper};
 use Generator;
 use Illuminate\Support\Carbon;
 use Throwable;
-use Webklex\PHPIMAP\{Client, ClientManager, Folder, IMAP, Message};
+use Webklex\PHPIMAP\{Address, Client, ClientManager, Folder, IMAP, Message};
 use Webklex\PHPIMAP\Exceptions\{MessageHeaderFetchingException, MessageNotFoundException};
 
 /**
@@ -27,6 +28,7 @@ use Webklex\PHPIMAP\Exceptions\{MessageHeaderFetchingException, MessageNotFoundE
  * (MVP-1139): UIDVALIDITY plus höchste verarbeitete UID, im ersten Durchgang
  * ab `SINCE` des Startpunkts; der Lesestatus spielt keine Rolle. Verarbeitete
  * Nachrichten werden als gelesen gekennzeichnet bzw. verschoben (nie gelöscht).
+ * Vor jedem Verbindungsaufbau prüft der {@see MailHostGuard} den Server.
  */
 class ImapMailboxGateway implements MailboxGateway {
     /** @var array<int, Client> verbundene Clients je Postfach während eines Abrufs */
@@ -34,6 +36,13 @@ class ImapMailboxGateway implements MailboxGateway {
 
     /** @var array<int, list<Folder>> Ordnerliste je Client, einmal je Abruf geladen */
     private array $folderLists = [];
+
+    private readonly MailHostGuard $hostGuard;
+
+    /** Ohne Argument aus dem Container: ein Standardwert im Parameter verdeckte dort eine Test-Bindung des Resolvers. */
+    public function __construct(?MailHostGuard $hostGuard = null) {
+        $this->hostGuard = $hostGuard ?? app(MailHostGuard::class);
+    }
 
     public function fetch(EmailConnection $connection, MailboxCursor $cursor, int $limit): Generator {
         $client = $this->connect($connection);
@@ -225,13 +234,26 @@ class ImapMailboxGateway implements MailboxGateway {
     }
 
     private function connect(EmailConnection $connection): Client {
+        $address = $this->hostGuard->assertConnectable(new MailServer(
+            (string) $connection->host,
+            (int) $connection->port,
+            (string) $connection->encryption,
+            $connection->allowsPrivateNetwork(),
+        ));
+
         // Kopfzeilen über den eigenen Decoder: Der webklex-Standard löst kodierte
         // Betreffzeilen und Namen ohne ext-imap nicht auf.
         $client = (new ClientManager(['decoding' => ImapHeaderDecoder::DECODING]))->make([
-            'host' => $connection->host,
-            'port' => $connection->port,
-            'encryption' => $connection->encryption === 'none' ? false : $connection->encryption,
+            'host' => $address->socketHost(),
+            'port' => $address->port,
+            // webklex verbindet bei `tls` sofort verschlüsselt; STARTTLS heißt dort `starttls`.
+            'encryption' => match ((string) $connection->encryption) {
+                MailServer::SSL => 'ssl',
+                MailServer::TLS => 'starttls',
+                default => false,
+            },
             'validate_cert' => true,
+            'ssl_options' => $address->sslOptions(),
             'username' => $connection->username,
             'password' => $connection->password,
             'protocol' => 'imap',
@@ -276,6 +298,22 @@ class ImapMailboxGateway implements MailboxGateway {
             // Header fehlen → keine Auto-Reply-Markierung.
         }
 
+        // Echtheitsprüfung (Feature 214): roher Kopf in Reihenfolge, Reply-To und HTML für die Linkprüfung.
+        $trustHeaders = new MailHeaders;
+        $replyTo = [];
+        try {
+            $trustHeaders = MailHeaders::fromRaw((string) $message->getHeader()?->raw);
+            foreach ($message->getReplyTo()->all() as $address) {
+                $mail = EmailHelper::normalize($address instanceof Address ? $address->mail : (string) $address);
+                if ($mail !== '') {
+                    $replyTo[] = $mail;
+                }
+            }
+        } catch (Throwable) {
+            // Ohne lesbaren Kopf bleibt die Prüfung ohne Bewertung des Servers (gelb).
+        }
+        $html = $message->hasHTMLBody() ? $message->getHTMLBody() : '';
+
         return new ParsedMessage(
             messageId: $messageId,
             uid: $uid,
@@ -289,6 +327,9 @@ class ImapMailboxGateway implements MailboxGateway {
             inReplyTo: $inReplyTo !== '' ? $inReplyTo : null,
             references: $references,
             isAutoSubmitted: $autoSubmitted,
+            replyTo: array_values(array_unique($replyTo)),
+            headers: $trustHeaders,
+            htmlBody: $html !== '' ? $html : null,
         );
     }
 

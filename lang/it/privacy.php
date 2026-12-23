@@ -103,4 +103,8 @@ return [
         'years_own' => 'periodo proprio dell\'organizzazione',
         'years_saved' => 'Periodo di conservazione per «:area» salvato.',
     ],
+    'disclosure' => [
+        'notification_title' => 'Voci private in un riscontro di accesso ai dati',
+        'notification' => 'Un riscontro ai sensi dell’art. 15 GDPR contiene voci private sue (numero: :count; rubrica personale, note private), perché contengono dati dell’interessato. Per motivi di protezione dei dati non le viene comunicato chi l’ha richiesto.',
+    ],
 ];

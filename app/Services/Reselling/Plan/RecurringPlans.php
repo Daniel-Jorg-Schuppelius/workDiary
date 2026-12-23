@@ -99,8 +99,9 @@ final class RecurringPlans {
     /**
      * Zugeordnete Lizenzen aktiver Vorlagen je Abo samt Beginn der Vorlage (Phase 167, MVP-1455): voll
      * gedeckte Perioden berechnet die Vorlage, bei teilweise gedeckten bleibt der Rest für den
-     * Rechnungsvorschlag. Der Beginn zählt, weil eine Vorlage nichts berechnet, was vor ihrer ersten
-     * Ausführung endet (Pilot 2026-11-02).
+     * Rechnungsvorschlag. Der Beginn zählt, weil eine Vorlage nichts berechnet, was vor dem Zeitraum
+     * ihrer ersten Ausführung endet (Pilot 2026-11-02); bei rückwirkender Abrechnung liegt er ein
+     * Intervall vor dem Beginn.
      *
      * @return array<int, list<array{quantity: int, from: \Carbon\CarbonImmutable|null}>> Abo → Anteile
      */
@@ -112,7 +113,7 @@ final class RecurringPlans {
         $active = [];
         foreach ($this->templatesFor($organization) as $template) {
             if ($template->isActive()) {
-                $active[$template->key] = $template->startsOn;
+                $active[$template->key] = $template->startsOn !== null ? $template->billedFrom($template->startsOn) : null;
             }
         }
         if ($active === []) {
@@ -129,9 +130,10 @@ final class RecurringPlans {
     /**
      * Nächste Ausführung je Abo über seine zugeordneten aktiven Vorlagen (die
      * späteste) — eine Periode, deren Ausführung noch bevorsteht, ist geplant,
-     * nicht offen (Phase 163, MVP-1431).
+     * nicht offen (Phase 163, MVP-1431). `from` ist der erste Tag, den diese
+     * Ausführung berechnet.
      *
-     * @return array<int, \Carbon\CarbonImmutable>
+     * @return array<int, array{on: \Carbon\CarbonImmutable, from: \Carbon\CarbonImmutable}>
      */
     public function nextExecutions(Organization $organization): array {
         if (! $this->availableFor($organization)) {
@@ -140,7 +142,7 @@ final class RecurringPlans {
         $next = [];
         foreach ($this->templatesFor($organization) as $template) {
             if ($template->isActive() && $template->nextExecutionOn !== null) {
-                $next[$template->key] = $template->nextExecutionOn;
+                $next[$template->key] = ['on' => $template->nextExecutionOn, 'from' => $template->billedFrom($template->nextExecutionOn)];
             }
         }
         if ($next === []) {
@@ -148,10 +150,10 @@ final class RecurringPlans {
         }
         $result = [];
         foreach (ResalePlanLink::query()->withoutGlobalScopes()->where('organization_id', $organization->id)->whereIn('plan_key', array_keys($next))->get(['subscription_id', 'plan_key']) as $link) {
-            $date = $next[$link->plan_key];
+            $execution = $next[$link->plan_key];
             $id = (int) $link->subscription_id;
-            if (! isset($result[$id]) || $date->greaterThan($result[$id])) {
-                $result[$id] = $date;
+            if (! isset($result[$id]) || $execution['on']->greaterThan($result[$id]['on'])) {
+                $result[$id] = $execution;
             }
         }
 

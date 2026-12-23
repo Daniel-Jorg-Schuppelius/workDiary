@@ -10,7 +10,8 @@
 
 namespace App\Models\Mail;
 
-use App\Models\Concerns\{Auditable, BelongsToOrganization, HasConnectionHealth, HasSqid};
+use App\Enums\Mail\MailAutoFilingMode;
+use App\Models\Concerns\{Auditable, BelongsToOrganization, HasConnectionHealth, HasPrivateNetworkOptIn, HasSqid};
 use App\Support\Tz;
 use Illuminate\Database\Eloquent\Factories\{Factory, HasFactory};
 use Illuminate\Database\Eloquent\Model;
@@ -29,6 +30,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $host
  * @property int $port
  * @property string $encryption
+ * @property bool $is_private_network_allowed
  * @property string|null $username
  * @property string|null $password
  * @property string $folder
@@ -39,6 +41,9 @@ use Illuminate\Support\Carbon;
  * @property bool $active
  * @property bool $einvoice_intake
  * @property bool $callreport_intake
+ * @property string|null $authserv_ids Phase 206 (Feature 214): Kennungen des eigenen Mailservers, kommagetrennt
+ * @property bool $is_topmost_auth_trusted Phase 206 (Feature 214): oberste Bewertung ohne Kennung zählt (Microsoft 365)
+ * @property \App\Enums\Mail\MailAutoFilingMode|null $auto_filing Phase 206 (Feature 215): Ablage je Postfach, null = Vorgabe der Organisation
  * @property int|null $created_by
  * @property \Illuminate\Support\Carbon|null $last_polled_at
  * @property string|null $last_error
@@ -58,6 +63,7 @@ class EmailConnection extends Model {
     /** @use HasFactory<Factory<static>> */
     use HasFactory;
 
+    use HasPrivateNetworkOptIn;
     use HasSqid;
 
     /** Klassisches IMAP-Postfach (Zugangsdaten am Datensatz). */
@@ -80,6 +86,7 @@ class EmailConnection extends Model {
         'host',
         'port',
         'encryption',
+        'is_private_network_allowed',
         'username',
         'password',
         'folder',
@@ -89,6 +96,11 @@ class EmailConnection extends Model {
         'active',
         'einvoice_intake',
         'callreport_intake',
+        // Phase 206: Echtheitsprüfung (Feature 214)
+        'authserv_ids',
+        'is_topmost_auth_trusted',
+        // Phase 206: Mail-Ablage (Feature 215)
+        'auto_filing',
         'last_polled_at',
         'created_by',
     ];
@@ -97,9 +109,13 @@ class EmailConnection extends Model {
     protected $casts = [
         'password' => 'encrypted',
         'port' => 'integer',
+        'is_private_network_allowed' => 'boolean',
         'active' => 'boolean',
         'einvoice_intake' => 'boolean',
         'callreport_intake' => 'boolean',
+        'is_topmost_auth_trusted' => 'boolean',
+        // Phase 206: Mail-Ablage (Feature 215)
+        'auto_filing' => MailAutoFilingMode::class,
         'last_polled_at' => 'datetime',
         'fetch_since' => 'date',
         'sync_cursor' => 'array',
@@ -112,6 +128,22 @@ class EmailConnection extends Model {
         static::creating(static function (self $connection): void {
             $connection->fetch_since ??= Carbon::instance(Tz::today($connection->organization));
         });
+    }
+
+    protected function privateNetworkOptInColumn(): string {
+        return 'is_private_network_allowed';
+    }
+
+    /**
+     * Phase 206 (Feature 214): Kennungen (authserv-id), deren Bewertung dieses
+     * Postfach glaubt; leer heißt, keiner — die Prüfung bleibt dann gelb.
+     *
+     * @return list<string>
+     */
+    public function trustedAuthservIds(): array {
+        $ids = preg_split('/[\s,;]+/', mb_strtolower(trim((string) $this->authserv_ids))) ?: [];
+
+        return array_values(array_unique(array_filter($ids, static fn (string $id): bool => $id !== '')));
     }
 
     public function usesImap(): bool {

@@ -116,7 +116,9 @@ return [
         'calendly' => ['backfill' => 'Calendly-Terminabgleich'],
         'ai' => ['maintenance' => 'KI-Wartungslauf (Provider-Health, Vorschlags-Bereinigung)'],
         'archive' => ['run' => 'Archivierungslauf'],
-        'knowledge_pages' => ['empty_trash' => 'Papierkorb der Wissensseiten nach Frist leeren'],
+        'knowledge_pages' => ['empty_trash' => 'Papierkorb der Wissensseiten nach Frist leeren', 'remind_readings' => 'An fällige Pflichtlektüre erinnern (einmal je Fassung)'],
+        // Phase 206: Wissens-Radar
+        'knowledge_sources' => ['fetch' => 'Fachquellen des Wissens-Radars abrufen'],
         'learning' => [
             'close_stale_sessions' => 'Liegengebliebene Lernsitzungen schließen',
             'lti_rotate_keys' => 'LTI-Signaturschlüssel tauschen',
@@ -196,6 +198,8 @@ return [
         ],
         'location' => ['purge_points' => 'Standort-Rohpunkte bereinigen', 'close_stale_visits' => 'Verwaiste Standort-Besuche schließen'],
         'mail' => ['poll' => 'Mail-Eingang abrufen'],
+        'mailclient' => ['sync' => 'Mailclient-Postfächer abgleichen', 'prune_draft_uploads' => 'Mailclient: verwaiste Entwurfsanhänge löschen', 'prune_cache' => 'Mailclient: Zwischenspeicher auf die Aufbewahrungsgrenzen zurückschneiden', 'sent_copies' => 'Mailclient: ungeklärte Versände klären und Gesendet-Kopien ablegen', 'send_scheduled' => 'Mailclient: geplante Mails zur Sendezeit übergeben', 'prune_migrations' => 'Mailclient: abgelaufene Umstiegsläufe und Rohdateien löschen', 'end_delegations' => 'Mailclient: abgelaufene Postfach- und Kalendervertretungen beenden'],
+        'work_queue' => ['send_digests' => 'Tageskurzfassung des Arbeitsvorrats zur gewählten Uhrzeit versenden'],
         'msgraph' => [
             'calendar-import' => 'Zwei-Wege-Kalender-Rückimport',
             'publish' => 'Microsoft-365-Kalender-Publish-Abgleich',

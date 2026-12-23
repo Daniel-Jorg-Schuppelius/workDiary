@@ -54,6 +54,11 @@
             <x-input-field name="username" :label="__('mail.field.username')" :value="old('username', $connection->username)" autocomplete="off" required maxlength="190" />
             <x-input-field name="password" type="password" :label="__('mail.field.password')" autocomplete="new-password" maxlength="255"
                            :required="! $isEdit" :hint="$isEdit ? __('mail.field.password_keep') : null" />
+            @if ($privateNetworkOptIn)
+                <x-checkbox-field name="is_private_network_allowed" :label="__('mail.field.private_network')" span="2"
+                                  :checked="(bool) old('is_private_network_allowed', $connection->is_private_network_allowed)"
+                                  :hint="__('mail.field.private_network_hint')" />
+            @endif
         @else
             <x-input-field name="mailbox_address" type="email" :label="__('mail.field.mailbox_address')" :value="old('mailbox_address', $connection->mailbox_address)"
                            maxlength="190" :hint="__('mail.field.mailbox_address_hint')" span="2"
@@ -99,5 +104,15 @@
         <x-checkbox-field name="einvoice_intake" :label="__('mail.field.einvoice_intake')" :checked="(bool) old('einvoice_intake', $connection->einvoice_intake)"
                           :hint="__('mail.field.einvoice_intake_hint')" />
         <x-checkbox-field name="callreport_intake" :label="__('mail.field.callreport_intake')" :checked="(bool) old('callreport_intake', $connection->callreport_intake)" />
+    </x-form-group>
+
+    {{-- Phase 206: Echtheitsprüfung (Feature 214) — ohne Angabe gilt keine Mail als bestätigt. --}}
+    <x-form-group :legend="__('mail_trust.group')" icon="verified_user" tone="primary">
+        <x-input-field name="authserv_ids" :label="__('mail_trust.field.authserv_ids')" :value="old('authserv_ids', $connection->authserv_ids)"
+                       maxlength="500" placeholder="mx.example.test" :hint="__('mail_trust.field.authserv_ids_hint')" />
+        @if ($transport !== null)
+            <x-checkbox-field name="is_topmost_auth_trusted" :label="__('mail_trust.field.topmost')" :checked="(bool) old('is_topmost_auth_trusted', $connection->is_topmost_auth_trusted)"
+                              :hint="__('mail_trust.field.topmost_hint')" />
+        @endif
     </x-form-group>
 </x-modal>

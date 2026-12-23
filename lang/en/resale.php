@@ -1341,6 +1341,7 @@ return [
         'failed' => 'last run failed',
         'finalize' => 'finalises and sends the invoice',
         'draft_only' => 'creates drafts',
+        'retroactive' => 'bills in arrears (the elapsed interval)',
         'execution' => [
             'paid' => 'Invoice :number of :date is paid',
             'open' => 'Invoice :number of :date is open — check dispatch in the accounting program',

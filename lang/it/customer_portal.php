@@ -158,6 +158,14 @@ return [
         'appointments' => 'Richiedere appuntamenti negli slot liberi',
         'learning' => 'Formazioni abilitate',
         'queries' => 'Le sue domande e i suoi commenti',
+        // Phase 206: Änderungsmeldungen (Feature 218)
+        'changes' => 'Segnalare modifiche a indirizzo, coordinate bancarie e referenti',
+        // Phase 206: Feature 218 (MVP-2072/2073)
+        'agenda' => 'Scadenze, appuntamenti, documenti e approvazioni a colpo d’occhio',
+        'progress' => 'Stato dei suoi incarichi per fasi',
+        'checklist' => 'Caricare i documenti richiesti',
+        'approvals' => 'Approvare i documenti presentati o porre una domanda',
+        'callback' => 'Richiedere una richiamata',
     ],
     'layout' => [
         'brand_subtitle' => 'Portale clienti',

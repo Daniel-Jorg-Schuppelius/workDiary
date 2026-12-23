@@ -1,7 +1,7 @@
 ---
 title: "Profilo e account"
 topic: account.profile
-version: 5
+version: 6
 keywords:
     - impostazioni
     - cambiare password
@@ -15,6 +15,8 @@ keywords:
     - abbonamento calendario
     - feed ICS
     - formato data
+    - Densità di visualizzazione
+    - vista compatta
 audience: []
 related:
     - account.two-factor
@@ -39,6 +41,14 @@ pagina iniziale impostata dalla sua organizzazione per il suo ruolo.
 Il modo più rapido per passare alla modalità scura è **Schema colori** nel menu
 utente (clic sul Suo nome nell'intestazione). I dettagli sono nell'argomento
 **Interfaccia e visualizzazione**.
+
+## Densità di visualizzazione
+
+In **Preferenze personali** sceglie la **densità di visualizzazione**:
+**Normale** (predefinita) o **Compatta**. La vista compatta avvicina righe
+delle tabelle, schede e spaziature: sullo schermo entrano più righe senza
+cambiare dimensione del testo o contenuti. La scelta vale solo per Lei e su
+ogni dispositivo con cui accede.
 
 ## Firma e-mail
 

@@ -1,7 +1,7 @@
 ---
 title: "Wissensseiten"
 topic: knowledge.pages
-version: 1
+version: 2
 keywords:
     - Wissensdatenbank
     - Wiki
@@ -17,6 +17,10 @@ keywords:
     - Schwärzen
     - OneNote
     - Fassung
+    - Frist
+    - Wissens-Radar
+    - Fachquelle
+    - Feed
 audience: []
 modules:
     - module.knowledge
@@ -69,6 +73,35 @@ einem Team oder einer Person zu – auf Wunsch als Teil der
 verstanden**; eine neu freigegebene Fassung verlangt eine neue Bestätigung.
 Die Übersicht zeigt, wer welche Fassung bestätigt hat. Ihre eigene Lektüre
 finden Sie unter **Meine Lektüre** und im Arbeitsvorrat.
+
+Mit einer **Frist (Tage)** wird die Lektüre fällig – gezählt ab der Zuweisung
+bzw. ab der Freigabe einer neuen Fassung, nach dem Kalendertag Ihrer
+Organisation. Am letzten Tag der Frist erinnert die Anwendung einmal je
+Fassung; danach steht die Lektüre als überfällig im Arbeitsvorrat.
+Verantwortliche sehen unter **Überfällige Pflichtlektüre**, wer die Frist
+überschritten hat. Ohne Frist bleibt alles wie bisher.
+
+## Wissens-Radar
+
+Unter **Fachquellen** (Einstellungen, Gruppe **Daten & Schnittstellen**)
+tragen Sie RSS- oder Atom-Feeds von Fachverlagen, Behörden oder Verbänden
+ein, auf Wunsch mit Stichwörtern als Vorfilter. Einmal am Tag ruft die
+Anwendung die aktiven Quellen ab und vergleicht neue Beiträge mit den
+**Schlagwörtern** freigegebener Seiten. Ein Treffer markiert die Seite als
+**Prüfung fällig** und verlinkt den Beitrag; die verantwortliche Person sieht
+das im Arbeitsvorrat und auf der Seite im Abschnitt **Wissens-Radar**.
+
+Der Radar ändert keine Seite selbst. Erst wenn offene Treffer von **drei
+verschiedenen Herausgebern** vorliegen, lässt sich ein **Änderungsvorschlag**
+anlegen – mit Quellenliste oder mit einem KI-Entwurf, sofern eine passende
+KI-Verbindung freigegeben ist. **Übernehmen** legt eine neue Entwurfsfassung
+an, die wie jede Fassung freigegeben werden muss; **Verwerfen** lässt die
+Seite unverändert. Freigeben oder **Stimmt, aktuell** schließt die offenen
+Treffer.
+
+Abgerufen werden nur öffentlich erreichbare http(s)-Adressen, mit Größen-
+und Zeitgrenze. Branchenprofile schlagen passende Quellen vor; sie kommen
+inaktiv und werden erst abgerufen, wenn Sie sie einschalten.
 
 ## Finden
 

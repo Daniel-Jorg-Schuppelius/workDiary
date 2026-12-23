@@ -22,6 +22,9 @@
         ? array_values(array_filter($persons, fn ($r) => is_array($r) && trim((string) ($r['name'] ?? '')) !== ''))
         : [];
     $heading = $heading ?? __('Ansprechpartner');
+    // Bereiche (Feature 217): Bezeichnungen aus dem Katalog der Organisation.
+    $areaOrganizationId = \App\Support\OrganizationContext::currentId();
+    $areaLabels = $list !== [] && $areaOrganizationId !== null ? app(\App\Services\Contacts\ContactAreas::class)->labels($areaOrganizationId) : [];
 @endphp
 
 @if ($list !== [])
@@ -34,6 +37,12 @@
                     @if (! empty($cp['primary']))<x-status-badge tone="primary" size="xs">{{ __('Primär') }}</x-status-badge>@endif
                     @if (! empty($cp['email']))<a class="link link-hover" href="mailto:{{ $cp['email'] }}">{{ $cp['email'] }}</a>@endif
                     @if (! empty($cp['phone']))<span class="text-base-content/70">{{ $cp['phone'] }}</span>@endif
+                    @foreach (\App\Services\Stammdaten\ContactPersons::areaKeys($cp['areas'] ?? []) as $areaKey)
+                        @if (isset($areaLabels[$areaKey]))<x-status-badge tone="neutral" size="xs">{{ $areaLabels[$areaKey] }}</x-status-badge>@endif
+                    @endforeach
+                    @if (! empty($cp['birth_date']))
+                        <span class="text-xs text-muted">{{ __('contact_areas.field.birth_date') }}: {{ \Carbon\CarbonImmutable::parse($cp['birth_date'], 'UTC')->fdate() }}</span>
+                    @endif
                 </li>
             @endforeach
         </ul>

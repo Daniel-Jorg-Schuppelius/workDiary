@@ -114,6 +114,7 @@ final class LexofficeRecurringPlanSource implements RecurringPlanSource {
             lastError: $template->last_execution_error,
             lines: $lines,
             permalink: $template->lexofficePermalink(),
+            retroactive: $template->isRetroactive(),
         );
     }
 }

@@ -1,7 +1,7 @@
 ---
 title: "Calendar"
 topic: account.calendar
-version: 2
+version: 3
 keywords:
     - schedule
     - appointments
@@ -41,3 +41,35 @@ With the tenders module, the calendar shows the deadlines of open tenders: quest
 ## Contract deadlines
 
 With the Contract management module, the calendar shows the open and missed obligations of contracts — including the notice deadline —, the end of fixed-term contracts, every renewal date for automatically renewing contracts, and the index review. Your calendar shows the obligations and contracts you are responsible for (an obligation without its own responsible person counts for the person responsible for the contract); the team view shows all you may see, employment contracts only with HR rights. Clicking opens the contract.
+
+## Own appointments
+
+"Appointment" creates an appointment in your calendar, also as a series.
+You change or cancel a single occurrence of a series without touching
+the rest, or you change the series from a given day onwards. If someone
+else has changed the appointment in the meantime, WorkDiary tells you
+instead of overwriting it.
+
+## Private appointments
+
+A private appointment is visible only to you and the invited people, not
+even to the administration. Everyone else sees at most that you are
+busy. Private appointments appear in no calendar subscription of the
+organisation and in no synchronisation with other calendars.
+
+## Sharing your calendar
+
+With "Share calendar" in the calendar menu you share your calendar with
+colleagues, at the levels "Availability only", "Read details" or "Edit".
+Whoever may edit changes your appointments and creates new ones in your
+calendar; private appointments remain hidden even then. You can revoke
+a share at any time; it takes effect immediately.
+
+## Invitations from emails and delegation
+
+You answer invitations in the mail client directly on the message. The
+appointment is then created as a private appointment in your calendar; a
+tentative acceptance appears as “Tentatively accepted”. You grant a
+time-limited delegation for your calendar in the mail client under
+“Delegations”. It works like a share and ends on its own with the chosen
+day.

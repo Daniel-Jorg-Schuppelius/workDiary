@@ -44,12 +44,19 @@ final class WorkQueueManifest extends Manifest {
     public function routePatterns(): array {
         return [
             'work-queue.*',
+            // Phase 206: Fragen und Übergabe
+            'work-questions.*',
         ];
     }
 
     /** @return list<string> */
     public function tables(): array {
-        return [];
+        return [
+            // Phase 206: Fragen und Übergabe — Fragen an eine Person, ihr Verlauf, Versandbuch der Tageskurzfassung.
+            'work_questions',
+            'work_question_events',
+            'work_digest_deliveries',
+        ];
     }
 
     /** @return array<class-string, list<class-string>> */
@@ -58,6 +65,20 @@ final class WorkQueueManifest extends Manifest {
             // Ruhende Vorgänge des Betrachters in der Leitungssicht (Feature 179/184, MVP-1670).
             \App\Services\Reporting\Contracts\ManagementKpiSource::class => [
                 \App\Services\WorkQueue\Management\DormantWorkKpiSource::class,
+            ],
+            // Phase 206: Fragen und Übergabe — „Fragen an mich“; Rückfragen landen bei der Vertretung.
+            \App\Services\WorkQueue\Contracts\WorkItemSource::class => [
+                \App\Services\WorkQueue\Questions\WorkQuestionWorkItemSource::class,
+            ],
+            \App\Services\Delegation\Contracts\DelegableWork::class => [
+                \App\Services\WorkQueue\Questions\WorkQuestionWorkItemSource::class,
+            ],
+            // Phase 206: Fragen und Übergabe (MVP-2056) — offene Fragen auf dem Übergabezettel, Fragen in „Neu seit“.
+            \App\Services\Delegation\Contracts\HandoverSection::class => [
+                \App\Services\WorkQueue\Questions\OpenQuestionsHandoverSection::class,
+            ],
+            \App\Services\Timeline\Contracts\SinceVisitSource::class => [
+                \App\Services\WorkQueue\Questions\WorkQuestionSinceVisitSource::class,
             ],
         ];
     }

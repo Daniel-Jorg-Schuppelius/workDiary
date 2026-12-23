@@ -1,7 +1,7 @@
 ---
 title: "Archiviare e visualizzare e-mail"
 topic: attachments.mail
-version: 2
+version: 3
 keywords:
     - archiviare e-mail
     - e-mail su una pratica
@@ -68,3 +68,8 @@ Chi può vedere la pratica vede anche l’e-mail archiviata. Oggetto, mittente e
 testo entrano nella ricerca (area **Allegati**): trova l’e-mail tramite una
 parola dell’oggetto o del testo. Se un’e-mail viene archiviata come documento
 nel modulo Documenti, anche il suo testo fa parte della ricerca dei documenti.
+
+Anche il contenuto dei suoi allegati è ricercabile (PDF con riconoscimento del
+testo, immagini, file di testo e Word), tranne gli allegati bloccati e con gli
+stessi limiti del modulo Documenti. Lo stesso vale per i file delle note
+e-mail provenienti dalla posta in arrivo o dalla casella di posta.

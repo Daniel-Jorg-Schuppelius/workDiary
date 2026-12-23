@@ -96,7 +96,6 @@ return [
         'app/Plugins/Calendly/Jobs/CalendlyIngestJob.php',
         'app/Plugins/Etsy/Http/Controllers/EtsyWebhookController.php',
         'app/Plugins/GoogleDrive/Api/GoogleDriveClient.php',
-        'app/Plugins/Lexoffice/Http/Controllers/LexofficeWebhookController.php',
         'app/Plugins/Nextcloud/Api/NextcloudIntakeClient.php',
         'app/Plugins/OrgaMax/Api/OrgaMaxTokenService.php',
         'app/Plugins/Support/TimeTracking/TimeTrackingWebhookController.php',

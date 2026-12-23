@@ -1,7 +1,7 @@
 ---
 title: "Factures reçues"
 topic: finance.incoming-invoices
-version: 18
+version: 19
 keywords:
     - plusieurs taux de TVA
     - facture fournisseur
@@ -510,3 +510,68 @@ Si l’outil de lecture `zbarimg` n’était pas disponible à la réception, la
 carte affiche « GiroCode illisible » avec le bouton « Relire » ; après
 l’installation, le déploiement rattrape la lecture des entrées ouvertes (`php
 artisan incoming-invoices:read-girocodes`).
+
+## Mentions obligatoires de la facture
+
+Pour les factures reçues en PDF ou en image, la page de détail affiche la
+carte **Mentions obligatoires de la facture (§ 14 UStG)** : une liste de
+contrôle des mentions exigées par le § 14, alinéa 4, de l’UStG — nom et
+adresse de l’émetteur et du destinataire, numéro fiscal ou numéro de TVA de
+l’émetteur, date d’émission, numéro de facture, quantité et nature de la
+prestation, date de la prestation, contrepartie par taux de TVA, ainsi que le
+taux et le montant de la TVA ou la mention d’une exonération. Chaque mention
+est marquée « trouvé », « non trouvé » ou « incertain » avec la valeur lue.
+Est incertain par exemple un numéro de TVA dont la clé de contrôle est
+fausse, une adresse du destinataire qui diffère de vos données de vendeur
+pour les factures électroniques, ou une valeur complétée par l’IA. La liste
+ne contrôle pas la mention de l’obligation de conservation (uniquement pour
+les prestations à des particuliers).
+
+- **Facture de faible montant :** Jusqu’à 250 € TTC, le § 33 UStDV n’exige
+  que le nom et l’adresse de l’émetteur, la date d’émission, la quantité et
+  la nature de la prestation, ainsi que la contrepartie et la TVA en une seule
+  somme avec le taux ou la mention d’exonération. Pour l’autoliquidation, les
+  livraisons intracommunautaires et les montants en devise étrangère, la
+  liste complète s’applique.
+- **Autofacturation :** Si le document est intitulé « Gutschrift », c’est
+  vous qui avez fourni la prestation ; la liste contrôle les rôles en
+  conséquence et exige le mot « Gutschrift ».
+- **Transition vers la facture électronique (§ 27, alinéa 38, UStG) :** Pour
+  les factures nationales de plus de 250 € dont la prestation a lieu en 2027,
+  la liste signale qu’une facture papier ou PDF n’est alors admise que si le
+  chiffre d’affaires de l’émetteur ne dépassait pas 800 000 € l’année
+  précédente ou si la facture arrive par EDI. Pour les prestations à partir
+  de 2028, elle avertit. Sans date de prestation, la date de facture compte.
+- La liste est une indication et ne bloque rien : validation, transmission et
+  paiement suivent leur cours. C’est à vous ou à votre conseil fiscal de
+  juger si la déduction de la TVA est acquise.
+
+La liste est établie à la réception à partir du texte que la reconnaissance
+lit de toute façon. Si le texte manque, lancez le contrôle avec **Contrôler
+les mentions obligatoires** ; il s’exécute en arrière-plan dans les limites
+de la reconnaissance de texte de la GED (nombre de pages, taille du fichier).
+Si le document reçoit une nouvelle version, le contrôle est relancé à la
+prochaine ouverture. Les factures électroniques (XRechnung, ZUGFeRD) n’ont
+pas cette liste ; la validation contrôle leurs mentions.
+
+## Authenticité de l’e-mail d’origine
+
+Si une facture est arrivée par e-mail — via la boîte de réception des
+factures ou « Reprendre comme facture entrante » dans la boîte d’affectation —,
+elle reprend le verdict d’authenticité de l’e-mail. La liste signale les
+verdicts jaunes et rouges ; la page de détail affiche la carte
+**Authenticité de l’e-mail d’origine** avec les motifs. Les parties d’un PDF
+groupé découpé héritent du verdict.
+
+- **Rouge** bloque le paiement : la proposition de paiement n’inclut pas la
+  facture, un ordre de paiement qui la contient ne peut pas être validé, et
+  WorkDiary contrôle à nouveau avant l’exécution. Avec le droit « Valider un
+  ordre de paiement groupé », vous levez le blocage via **Libérer pour le
+  paiement** — de préférence après avoir rappelé l’expéditeur à un numéro que
+  vous connaissez déjà. Le motif est obligatoire ; la personne, la date et le
+  motif figurent dans le journal du contrôle d’authenticité et dans le
+  journal des modifications. La libération ne vaut que pour ce verdict : s’il
+  change, la facture est de nouveau bloquée.
+- **Jaune** n’est qu’une indication ; le paiement n’est pas bloqué.
+- Les factures téléversées et celles reçues avant cette mise à jour n’ont pas
+  de verdict.

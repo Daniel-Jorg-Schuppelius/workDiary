@@ -1,8 +1,9 @@
 ---
 title: "Creare una commessa"
 topic: diary-entries.create
-version: 6
+version: 7
 keywords:
+    - Da assegnare
     - nuova commessa
     - nuovo incarico
     - nuovo intervento
@@ -60,6 +61,19 @@ i suoi passaggi di stato tracciano il ciclo di vita della commessa.
 
 ![Lista di lavoro del registro commesse con contatori di stato e voci](media/auftraege/arbeitsliste.png)
 *La lista di lavoro: contatori di stato in alto, sotto le commesse con stato e azioni.*
+
+## Pila «Da assegnare»
+
+Se la pila è attiva nell’organizzazione, gli ordini aperti senza responsabile
+compaiono in **Da assegnare**, senza ordini sospesi né ordini in verifica.
+L’ordine: scadenza, poi prontezza, poi da quando l’ordine può iniziare.
+**Prendi il successivo** La rende responsabile del primo ordine che può
+prendere; due persone non ricevono mai lo stesso. Se a un tipo di voce è
+assegnato un team, solo i suoi membri prendono quegli ordini. Con **Rimetti
+nella pila** Lei restituisce un ordine indicando un motivo; presa e
+restituzione compaiono nella cronologia. Attiva la pila chi modifica
+l’organizzazione (**Imposta la pila**); disattivata, la distribuzione resta
+com’è.
 
 ## Esempio pratico
 

@@ -243,7 +243,8 @@ final class WorkDelegationService {
             'title' => (string) __($key, $params),
             'title_key' => $key,
             'title_params' => $params,
-            'url' => route('delegations.index'),
+            // Phase 206: Fragen und Übergabe — die Vertretung landet auf dem Übergabezettel (MVP-2056).
+            'url' => route('delegations.sheet.show', $delegation),
         ]);
     }
 

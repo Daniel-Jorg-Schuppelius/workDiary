@@ -44,6 +44,8 @@ class MsgraphServiceProvider extends PluginServiceProviderBase {
         $this->app->singleton(Api\MsgraphContactsOAuth::class, fn(): Api\MsgraphContactsOAuth => new Api\MsgraphContactsOAuth());
 
         $this->app->singleton(Api\MsgraphTasksOAuth::class, fn(): Api\MsgraphTasksOAuth => new Api\MsgraphTasksOAuth());
+        // Mailclient (Feature 209): benutzergebundener Postfach-Grant.
+        $this->app->singleton(Api\MsgraphMailboxOAuth::class, fn(): Api\MsgraphMailboxOAuth => new Api\MsgraphMailboxOAuth());
 
         $this->commands([
             Console\MsgraphCalendarImportCommand::class,
@@ -78,5 +80,9 @@ class MsgraphServiceProvider extends PluginServiceProviderBase {
         \App\Support\Database\DeferredObservers::observe(\App\Models\Absence\Vacation::class, \App\Plugins\Msgraph\Observers\MsgraphVacationObserver::class);
         $this->app->make(IntegrationOutboxDispatcherResolver::class)->register(new MsgraphOutboxDispatcher());
         $this->app->make(\App\Modules\ModuleRegistry::class)->contribute(\App\Services\Integration\Contracts\OwnershipConflictReplay::class, Services\MsgraphTodoSyncService::class);
+        // Mailclient (Feature 209): Graph als Postfach-Anbieter (MVP-2036).
+        $this->app->make(\App\Modules\ModuleRegistry::class)->contribute(\App\Services\MailClient\Contracts\MailProviderAdapter::class, MailClient\MsgraphMailProviderAdapter::class);
+        $this->app->make(\App\Modules\ModuleRegistry::class)->contribute(\App\Services\MailClient\Contracts\MailMailboxSettings::class, MailClient\AutoReply\MsgraphMailboxSettings::class); // Abwesenheit, Serverregeln, Outlook-Farben (MVP-2089)
+        $this->app->make(\App\Modules\ModuleRegistry::class)->contribute(\App\Services\MailClient\Contracts\MailCalendarPartSource::class, MailClient\Invitations\MsgraphCalendarPartSource::class); // Einladungen aus dem MIME (MVP-2085)
     }
 }

@@ -1,7 +1,7 @@
 ---
 title: "Kundenfristen"
 topic: customers.deadlines
-version: 1
+version: 2
 keywords:
     - Kundenfristen
     - Fristen
@@ -14,6 +14,13 @@ keywords:
     - Beitragsnachweis
     - Beratungsbesuch
     - Leistungsumfang
+    - Offenlegung
+    - Hinterlegung
+    - Jahresabschluss
+    - Bescheid
+    - Einspruchsfrist
+    - Bekanntgabe
+    - Eigene Frist
 audience: []
 related:
     - contacts.manage
@@ -92,6 +99,63 @@ der Kunde die Lohnsteuer vierteljährlich oder jährlich an, erledigt kein
 Monatsauftrag diese Frist: Erledigen Sie sie von Hand oder über einen Auftrag
 **Voranmeldung** mit der Produktgruppe Lohnsteuer für das Quartal.
 
+## Offenlegung des Jahresabschlusses
+
+Der Regelsatz Steuerberatung führt die **Offenlegung** des Jahresabschlusses
+für Kunden, die dazu verpflichtet sind: Kapitalgesellschaften und
+Personenhandelsgesellschaften ohne natürliche Person als Vollhafter (§ 264a
+HGB, etwa die GmbH & Co. KG). Die Frist endet **ein Jahr nach dem
+Abschlussstichtag** (§ 325 Abs. 1a HGB), auch wenn dieser Tag ein Samstag,
+Sonntag oder Feiertag ist – workDiary verschiebt sie nicht. Ein Stichtag
+29.02. endet am 28.02. des Folgejahres. Kleinstkapitalgesellschaften
+**hinterlegen** statt offenzulegen (§ 326 Abs. 2 HGB); die Frist heißt dann
+„Hinterlegung“ und ist dieselbe.
+
+In den Fristmerkmalen stehen dafür **Offenlegungspflichtig**,
+**Größenklasse** und **Abschlussstichtag** (TT.MM, leer 31.12.). Bleibt
+„Offenlegungspflichtig“ leer, erkennt workDiary eine Kapitalgesellschaft nur,
+wo es sicher ist – an einer Handelsregisternummer der Abteilung B (HRB) oder
+an der Rechtsform am Ende des Namens (GmbH, UG (haftungsbeschränkt), AG, SE,
+KGaA) – und nur, wenn der Kunde die Leistung **Jahresabschluss** hat. Eine
+GmbH & Co. KG erkennt workDiary nicht von selbst: Wählen Sie dort
+„Personenhandelsgesellschaft nach § 264a HGB“. Die Offenlegung vermerken Sie
+von Hand als erledigt.
+
+## Bescheide und Einspruchsfrist
+
+**Bescheid erfassen** in der Übersicht oder im Cockpit des Kunden öffnet
+einen Dialog: Steuerart (die Produktgruppen der Organisation), Zeitraum,
+Datum des Bescheids, Tag der **Aufgabe zur Post bzw. Bereitstellung**
+(leer: Datum des Bescheids) und eine Notiz. workDiary rechnet daraus:
+
+- die **Bekanntgabe** am vierten Tag nach der Aufgabe zur Post (§ 122 Abs. 2
+  und 2a AO; für Bescheide, die bis 31.12.2024 abgesandt wurden, am dritten
+  Tag). Fällt sie auf Samstag, Sonntag oder einen Feiertag, ist sie der
+  nächste Werktag;
+- das **Ende der Einspruchsfrist** einen Monat nach der Bekanntgabe (§ 355
+  Abs. 1 AO), am Tag gleicher Zahl oder – fehlt er – am Monatsende, auf den
+  nächsten Werktag verschoben.
+
+Feiertage gelten am Ort des Finanzamts aus den Fristmerkmalen, sonst die
+Region der Organisation (die Frist ist dann markiert). Die Einspruchsfrist
+steht als Frist im selben Register wie alle Kundenfristen – mit Kalender,
+Arbeitsvorrat, Erinnerung und Frühwarnung. An der Frist zeigt workDiary den
+Rechenweg, etwa „Aufgabe 27.11.2025 · Bekanntgabe 01.12.2025
+(Viertagesregel) · Ende 02.01.2026 statt 01.01.2026 wegen Neujahr“. Auf
+Wunsch entsteht ein **Prüfauftrag** „Bescheid prüfen“ am Kunden für die
+zuständige Person, fällig zu Beginn der Vorwarnung.
+
+Erkennt die **Mail-Ablage** in einem abgelegten Anhang einen Bescheid,
+bietet ihr Protokoll **Bescheid erfassen** vorbelegt an. workDiary liest dafür
+nur den schon im Hintergrund erkannten Text und erfasst nie von selbst.
+
+## Eigene Fristen
+
+**Eigene Frist** legt eine Frist frei an: Kunde, Titel, Termin, Vorwarnung in
+Tagen (leer: Vorgabe der Organisation), zuständige Person und Notiz. Sie
+steht ebenfalls im Register. Das Neurechnen der Regelsätze lässt Bescheide
+und eigene Fristen unberührt.
+
 ## Übersicht, Erinnerung und Vertretung
 
 - **Kundenfristen** listet alle Fristen mit Ampel (überfällig, in der
@@ -112,8 +176,19 @@ Merkmale, Leistungsumfang und alle Fristen pflegt, wer **Kundenfristen und
 Fristmerkmale pflegen** hat. Die zuständige Person bearbeitet ihre eigenen
 Fristen auch mit dem Leserecht.
 
+## Fristen im Kundenportal
+
+In den Einstellungen der Kundenfristen wählen Sie unter **Im Kundenportal
+zeigen**, welche Fristarten Kunden unter **Was steht an** sehen. Vorgabe ist
+keine. Kunden sehen nur ihre eigenen offenen Fristen der gewählten Arten und nur
+mit der Bereichsfreigabe „Was steht an“; Bescheide und eigene Fristen erscheinen
+dort nicht.
+
 ## Was workDiary nicht tut
 
 Es übermittelt nichts an ELSTER, DATEV oder Pflegekassen und führt keine
 Buchhaltung für Kunden. Vereinbarte Fristen bleiben Vertragspflichten, Fristen
 an Geräten bleiben Prüfpläne.
+
+workDiary legt keinen Jahresabschluss beim Unternehmensregister offen und
+legt keinen Einspruch ein; einen Bescheid erfasst es nur, wenn Sie es tun.

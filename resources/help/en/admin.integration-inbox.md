@@ -1,7 +1,7 @@
 ---
 title: "Mapping inbox"
 topic: admin.integration-inbox
-version: 7
+version: 8
 keywords:
     - integration inbox
     - import conflicts
@@ -15,6 +15,7 @@ keywords:
     - mapping
     - review imports
     - invoice inquiry
+    - authenticity check
 audience: []
 related:
     - admin.integrations
@@ -95,3 +96,5 @@ The page is open to people who are allowed to manage billing.
 **Reopened:** An applied “Data ownership” case reopens when the integration wants to write a new state of the same operation; a dismissed one stays dismissed. If the leadership allows the write again, the next synchronisation closes open cases itself as applied. Earlier “led elsewhere” review cases become “Data ownership” cases at the next synchronisation.
 
 **Failed transfer:** WorkDiary could not send an operation to the connected system. There is no remote state here. **Send again** tries once more, **Dismiss** closes the case. If it is certain that nothing arrived (for example because the address was rejected before sending), the button sends at once; otherwise we ask you to check the other system first. The type filter “Failed transfer” shows only these cases; they no longer appear under “Field conflict”.
+
+**Authenticity:** Every message from the email intake carries a rating – “Genuine”, “Check” or “Caution” – with its reasons, for example an unconfirmed origin, a sender domain that is confusingly similar to a known one, a different reply address, a link whose text names another address than its target, or bank details the sender has not given before. WorkDiary does not take over messages rated “Caution” on its own (no ticket, no incoming invoice); they wait here for your decision. The exception is a warning that concerns only bank details: an invoice (forwarded, for example) then takes its usual route, and the payment block holds it back from the payment run as long as its IBAN does not match. Executable or disguised attachments (such as “invoice.pdf.exe” or a name with invisible characters) are blocked, also as a file inside a ZIP archive: they can be neither downloaded nor taken over until someone with the permission “Release blocked mail attachments” releases them; the release is logged and the warning remains. Check new bank details using a telephone number of the sender that you already know, never using the details in the message, and then record **Verified by phone**. Without this record, bank details named for the first time count as known after 30 days, changed ones never. An incoming invoice whose IBAN contradicts what the sender or another address of the same supplier has given before is only included in the payment run once the IBAN has been confirmed on the invoice. WorkDiary only shows the last four digits of the IBAN. Your own domains are those of your inbound mailboxes, your shared mail accounts and the contact address for e-invoices. If your organisation also writes under a second ending (such as “company.com” next to “company.de”), enter it on the “Email intake” page under **Own domains** (organisation admins only); otherwise mails from there count as an imitation. The list rejects free email providers and domains of your customers or suppliers. For entered domains, too, the check still warns when a mail comes from a foreign server or names bank details.

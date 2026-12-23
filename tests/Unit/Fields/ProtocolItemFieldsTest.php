@@ -70,8 +70,8 @@ class ProtocolItemFieldsTest extends TestCase {
 
     public function test_extensions_validate_and_display_their_values(): void {
         $registry = app(FieldExtensionRegistry::class);
-        // Fachtyp USt-IdNr. der Aufnahmeakte (Feature 200) kommt aus dem Vertriebsmodul.
-        $this->assertSame([AttachmentsField::KEY, DefectField::KEY, MeasurementSeriesField::KEY, SignatureField::KEY, \App\Services\Sales\Intake\Fields\VatIdField::KEY], collect(array_keys($registry->all()))->sort()->values()->all());
+        // USt-IdNr. der Aufnahmeakte (Feature 200) kommt aus dem Vertrieb, Tag und Monat des Abschlussstichtags (MVP-2069) aus den Kundenfristen.
+        $this->assertSame([\App\Services\Customer\Deadlines\Fields\DayMonthField::KEY, AttachmentsField::KEY, DefectField::KEY, MeasurementSeriesField::KEY, SignatureField::KEY, \App\Services\Sales\Intake\Fields\VatIdField::KEY], collect(array_keys($registry->all()))->sort()->values()->all());
 
         $fields = app(ProtocolItemFields::class);
         $validator = app(FieldValidator::class);

@@ -158,6 +158,14 @@ return [
         'appointments' => 'Termine aus freien Zeitfenstern anfragen',
         'learning' => 'Freigegebene Schulungen',
         'queries' => 'Ihre Rückfragen und Kommentare',
+        // Phase 206: Änderungsmeldungen (Feature 218)
+        'changes' => 'Anschrift, Bankverbindung und Ansprechpartner melden',
+        // Phase 206: Feature 218 (MVP-2072/2073)
+        'agenda' => 'Fristen, Termine, Unterlagen und Freigaben im Blick',
+        'progress' => 'Stand Ihrer Aufträge in Stufen',
+        'checklist' => 'Angeforderte Unterlagen hochladen',
+        'approvals' => 'Vorgelegte Dokumente freigeben oder nachfragen',
+        'callback' => 'Um einen Rückruf bitten',
     ],
     'layout' => [
         'brand_subtitle' => 'Kundenportal',

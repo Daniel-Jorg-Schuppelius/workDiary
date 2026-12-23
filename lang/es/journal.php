@@ -72,6 +72,7 @@ return [
         'portal_submitted' => 'Presentado a través del portal',
         'shredded' => 'Destruido',
         'subject_export_generated' => 'Exportación del interesado generada',
+        'subject_export_private_records' => 'Entradas privadas de terceros incluidas en la respuesta',
         'contained' => 'Contenido',
         'identity_check_started' => 'Prueba de identidad solicitada',
         'info_requested' => 'Consulta enviada',
@@ -188,6 +189,26 @@ return [
             'reviewerChanged' => 'Persona revisora cambiada',
             'followUpCreated' => 'Creado como periodo siguiente',
             'importedFromPlan' => 'Importado al plan de servicios desde una lista',
+            // Phase 206: Kundenfristen (Feature 197)
+            'createdFromTaxNotice' => 'Creado a partir de una liquidación registrada',
+            // Phase 206: Routinen/Stapel
+            'taken' => 'Tomado de la pila «Por asignar»',
+            'returnedToStack' => 'Devuelto a la pila «Por asignar»',
+            // Phase 206: Unterlagen/Parken
+            'parked' => 'Orden aparcada',
+            'resumed' => 'Fin del aparcamiento',
+            'parkDue' => 'Seguimiento pendiente: documento recibido',
+            'documentReceived' => 'Documento recibido',
+            'documentWaived' => 'Documento no procede',
+            'documentsRequested' => 'Documentos solicitados',
+            'documentsReminded' => 'Recordatorio de documentos enviado',
+            // Phase 206: Feature 218
+            'approvalPresented' => 'Documento presentado para aprobación',
+            'customerApproved' => 'Documento aprobado por el cliente',
+            'approvalQuestioned' => 'Pregunta del cliente sobre la aprobación',
+            'approvalWithdrawn' => 'Presentación para aprobación retirada',
+            'approvalChecksumFailed' => 'Aprobación rechazada: la suma de control no coincide',
+            'approvalNotAdvanced' => 'Estado no avanzado tras la aprobación',
         ],
         'dispatch' => [
             'gap_fill_applied' => 'Propuesta de hueco aplicada',
@@ -369,5 +390,32 @@ return [
         'deadline_advance_requested' => 'Declaración requerida por anticipado',
         'deadline_waived' => 'El plazo no procede',
         'deadline_reopened' => 'Plazo reabierto',
+    ],
+    // Phase 206: Fragen und Übergabe
+    'work-queue' => [
+        'question' => [
+            'asked' => 'Pregunta formulada',
+            'answered' => 'Pregunta respondida',
+            'forwarded' => 'Pregunta transferida',
+            'snoozed' => 'Aplazada',
+            'withdrawn' => 'Pregunta retirada',
+        ],
+    ],
+    // Phase 206: Echtheitsprüfung (Feature 214)
+    'mail' => [
+        'attachment' => ['released' => 'Adjunto bloqueado liberado'],
+        'iban' => ['verified' => 'Datos bancarios comprobados por teléfono'],
+        // Phase 206: Echtheitsurteil an der Eingangsrechnung (Feature 214, MVP-2096)
+        'invoice' => ['released' => 'Veredicto de autenticidad rojo liberado para el pago'],
+    ],
+    // Phase 206: Mail-Ablage (Feature 215)
+    'communication' => [
+        'mail_filing' => [
+            'simulated' => 'Detectado en la simulación',
+            'filed' => 'Archivado automáticamente',
+            'acknowledged' => 'Marcado como visto',
+            'undone' => 'Deshecho',
+            'rule_saved' => 'Regla de remitente guardada',
+        ],
     ],
 ];

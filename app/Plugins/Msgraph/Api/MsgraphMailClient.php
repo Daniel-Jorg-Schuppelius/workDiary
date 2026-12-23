@@ -149,7 +149,7 @@ class MsgraphMailClient implements GraphSubscriptionClient {
     /** Feste Graph-Ordnernamen, die als erstes Pfadsegment direkt als ID gelten. */
     private const array WELL_KNOWN_FOLDERS = ['inbox', 'archive', 'deleteditems', 'drafts', 'junkemail', 'sentitems', 'msgfolderroot'];
 
-    private const string MESSAGE_FIELDS = 'id,internetMessageId,subject,from,receivedDateTime,body,hasAttachments,internetMessageHeaders';
+    private const string MESSAGE_FIELDS = 'id,internetMessageId,subject,from,replyTo,receivedDateTime,body,hasAttachments,internetMessageHeaders';
 
     /**
      * Eine Seite der Delta-Abfrage eines Ordners (nur neu hinzugekommene

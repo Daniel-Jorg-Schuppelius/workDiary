@@ -18,10 +18,15 @@ return [
     'calendar.index' => 'Planifier rendez-vous, astreintes, services d’urgence et commandes',
     'kanban.index' => 'Voir les commandes par état de traitement et les faire avancer',
     'service-plan.index' => 'Suivre l’état des prestations récurrentes par client et par période',
+    // Phase 206: Routinen/Stapel
+    'diary.routines.index' => 'Faire créer des commandes récurrentes sans projet par client et par période',
+    'diary.stack.index' => 'Commandes ouvertes sans responsable : prendre la suivante en un clic',
     'customer-deadlines.index' => 'Surveiller les échéances légales et récurrentes de tous les clients',
     'agile.reports.overview' => 'Suivre sprints, vélocité et blocages de tous les tableaux agiles',
     'attendance.index' => 'Pointer les arrivées et départs et vérifier les présences',
     'communication-notes.index' => 'Consigner en note les appels, entretiens et décisions',
+    'mailclient.index' => 'Lire et répondre aux boîtes personnelles et partagées',
+    'address-book.index' => 'Contacts personnels et carnet d’adresses commun',
     'approvals.index' => 'Valider ou refuser demandes, changements et investissements en attente',
     'documents.index' => 'Classer et retrouver des fichiers versionnés avec validité et rattachement',
     'form-submissions.index' => 'Remplir et consulter listes de contrôle et fiches de saisie issues de modèles',
@@ -63,6 +68,8 @@ return [
     'customers.index' => 'Créer et gérer les clients et consulter leurs dossiers',
     'leads.index' => 'Saisir les prospects et les accompagner jusqu’au statut de client',
     'leads.intakes.index' => 'Examiner et trancher par étape les dossiers d’admission des nouveaux clients',
+    // Phase 206: Website-Anfragen (Feature 219)
+    'leads.web-forms.index' => 'Formulaires de demande pour votre site web, dont les envois arrivent comme leads',
     'surveys.index' => 'Mesurer et analyser la satisfaction client par NPS et questionnaire',
     'circulars.index' => 'Rédiger et envoyer des communications à une sélection filtrée de clients',
     'suppliers.index' => 'Créer et gérer les fournisseurs et consulter leurs dossiers',
@@ -273,6 +280,8 @@ return [
     'chat.index' => 'Se concerter en interne par canaux et messages directs',
     'customer-queries.index' => 'Répondre aux questions des clients sur les dossiers soumis',
     'customer-intakes.index' => 'Trier et attribuer demandes et commandes issues du portail client',
+    // Phase 206: Änderungsmeldungen (Feature 218)
+    'customer-change-requests.index' => 'Vérifier et appliquer les adresses, coordonnées bancaires et contacts signalés',
     'legacy.users.index' => 'Consulter et gérer la liste du personnel de l’ancien système',
     'legacy.support.customers.index' => 'Gérer les accès des clients au portail de support de l’ancien système',
     'holidays.index' => 'Gérer par année les jours fériés légaux et les jours de fermeture propres',
@@ -320,6 +329,8 @@ return [
     'finance.bank-accounts.index' => 'Gérer ses comptes bancaires pour l’affectation des relevés entrants',
     'finance.tax-rules.index' => 'Gérer le catalogue des taux de taxe pour la facturation',
     'admin.text-blocks.index' => 'Gérer introduction, conditions, conclusion et textes d’e-mail des documents',
+    // Phase 206: Ansprechpartner je Bereich (Feature 217).
+    'admin.contact-areas.index' => 'Domaines des interlocuteurs, comme la comptabilité, et l’option anniversaires',
     'admin.invoice-mail-templates.index' => 'Objet et texte des e-mails d’envoi des documents',
     'admin.text-corrections.index' => 'Faire corriger automatiquement les fautes de frappe récurrentes',
     'form-templates.index' => 'Composer listes de contrôle et formulaires de saisie à partir de champs',
@@ -360,6 +371,8 @@ return [
     'admin.plugins.index' => 'Activer et régler plugins et connexions aux systèmes externes',
     'admin.plugin-errors.index' => 'Parcourir les erreurs des plugins : démarrage, exploitation, test de connexion',
     'admin.legacy-migration.index' => 'Reprendre les données de l’ancien système, voir l’état par domaine',
+    // Phase 206: Wissens-Radar (Feature 191)
+    'knowledge.sources.index' => 'Flux signalant de nouveaux articles sur les mots-clés des pages de connaissances',
     'org.members.index' => 'Créer les collaborateurs, attribuer les rôles et gérer les données de base',
     'teams.index' => 'Constituer des équipes avec membres et responsable',
     'payroll.index' => 'Données de base de paie, salaire minimum et collaborateurs concernés',

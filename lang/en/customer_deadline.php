@@ -15,6 +15,9 @@ return [
     'rule_set' => [
         'tax_advisory' => 'Tax advisory',
         'home_care' => 'Home care',
+        // Phase 206: Offenlegung und Bescheide (Feature 197, MVP-2069/2070).
+        'tax_notice' => 'Tax assessments',
+        'custom' => 'Custom deadlines',
     ],
     'kind' => [
         'vat_advance' => 'Advance VAT return',
@@ -26,6 +29,12 @@ return [
         'contribution_statement' => 'Social security contribution statement',
         'contribution_due' => 'Social security contributions due',
         'counselling_visit' => 'Counselling visit § 37(3) SGB XI',
+        // Phase 206: Offenlegung und Bescheide (Feature 197, MVP-2069/2070).
+        'annual_accounts_disclosure' => 'Disclosure of annual financial statements',
+        'annual_accounts_deposit' => 'Deposit of annual financial statements',
+        'objection' => 'Objection deadline',
+        'objection_of' => 'Objection deadline :tax',
+        'custom' => 'Custom deadline',
     ],
     'trait' => [
         'vat_interval' => 'Advance VAT return',
@@ -42,6 +51,10 @@ return [
         'benefit' => 'Benefit received',
         'quarterly_requested' => 'Quarterly counselling requested',
         'care_grade' => 'Care grade',
+        // Phase 206: Offenlegung und Bescheide (Feature 197, MVP-2069/2070).
+        'disclosure' => 'Subject to disclosure',
+        'size_class' => 'Size class (§ 267 HGB)',
+        'balance_sheet_date' => 'Balance sheet date (DD.MM)',
     ],
     'trait_help' => [
         'vat_extension' => 'Extends only the advance VAT return by one month, not the wage tax return or the EC sales list.',
@@ -52,6 +65,10 @@ return [
         'contribution_states' => 'Seat of the employees’ health insurers; the earliest date of all states applies.',
         'benefit' => 'The counselling visit is mandatory only with care allowance and care grade 2 to 5.',
         'quarterly_requested' => 'Care grade 4 and 5 only: counselling visit each quarter instead of each half-year.',
+        // Phase 206: Offenlegung und Bescheide (Feature 197, MVP-2069/2070).
+        'disclosure' => 'Corporation, or commercial partnership without a natural person as fully liable partner (§ 264a HGB, e.g. GmbH & Co. KG). Empty: workDiary recognises a corporation from division B of the commercial register or from the legal form in the name, but only with the annual financial statements service.',
+        'size_class' => 'Micro-entities deposit instead of publishing (§ 326(2) HGB); the deadline is the same.',
+        'balance_sheet_date' => 'Empty: 31.12. The deadline ends one year after the balance sheet date, even on a weekend or public holiday (§ 325(1a) HGB).',
     ],
     'option' => [
         'interval' => [
@@ -72,6 +89,18 @@ return [
             'combination' => 'Combination benefit',
             'in_kind' => 'Benefit in kind',
         ],
+        // Phase 206: Offenlegung und Bescheide (Feature 197, MVP-2069/2070).
+        'disclosure' => [
+            'capital' => 'Corporation',
+            'partnership_264a' => 'Commercial partnership under § 264a HGB',
+            'none' => 'not subject to disclosure',
+        ],
+        'size_class' => [
+            'micro' => 'micro',
+            'small' => 'small',
+            'medium' => 'medium-sized',
+            'large' => 'large',
+        ],
     ],
     'care_grade' => 'Care grade :grade',
     'care_grade_missing' => 'not recorded',
@@ -82,6 +111,10 @@ return [
         'until_before_from' => 'The end lies before the start.',
         'entry_type_locked' => 'The entry type can no longer be changed: orders, service plan details or processed deadlines depend on this service.',
         'service_in_use' => 'The service cannot be deleted: orders, service plan details or processed deadlines depend on it. End the service instead.',
+        // Phase 206: Offenlegung und Bescheide (Feature 197, MVP-2069/2070).
+        'day_month' => 'Please enter day and month as DD.MM, e.g. 31.12.',
+        'period' => 'Please enter the period as year (2025), half-year (2025-H1), quarter (2025-Q1) or month (2025-03).',
+        'tax_unknown' => 'This tax type is not set up as a product group.',
     ],
     'flash' => [
         'complete' => 'Deadline marked as done.',
@@ -95,6 +128,9 @@ return [
         'service_updated' => 'Service changed; open deadlines have been recalculated.',
         'service_deleted' => 'Service deleted; open deadlines have been recalculated.',
         'settings_saved' => 'Customer deadline settings saved.',
+        // Phase 206: Offenlegung und Bescheide (Feature 197, MVP-2069/2070).
+        'notice_recorded' => 'Tax assessment recorded. :explanation',
+        'custom_created' => 'Custom deadline created.',
     ],
     'column' => [
         'customer_number' => 'Customer number',
@@ -255,5 +291,55 @@ return [
     ],
     'demo' => [
         'completed_note' => 'Submitted via the customer portal (demo).',
+    ],
+    // Phase 206: Offenlegung und Bescheide (Feature 197, MVP-2069/2070).
+    'derived' => [
+        'disclosure' => 'Disclosure',
+        'capital_register' => 'Corporation (commercial register division B)',
+        'capital_name' => 'Corporation (legal form in the name)',
+    ],
+    'notice' => [
+        'title' => 'Record tax assessment',
+        'submit' => 'Record tax assessment',
+        'suggest' => 'Record tax assessment',
+        'group_notice' => 'Tax assessment',
+        'group_follow_up' => 'Follow-up',
+        'customer_search' => 'Search customers …',
+        'tax' => 'Tax type',
+        'no_tax_hint' => 'Tax types are the organisation’s product groups; none has been set up yet.',
+        'period' => 'Period',
+        'period_hint' => 'Year (2025), half-year (2025-H1), quarter (2025-Q1) or month (2025-03).',
+        'issued_on' => 'Date of the assessment',
+        'posted_on' => 'Posted or made available on',
+        'posted_on_hint' => 'Empty: date of the assessment.',
+        'notified_on' => 'Deemed notification',
+        'note' => 'Note',
+        'document' => 'Document',
+        'from_filing' => 'From mail filing:',
+        'calculation_hint' => 'workDiary calculates the deemed notification (fourth day after posting, third day until 31.12.2024) and the end of the objection period one month later. Saturdays, Sundays and public holidays at the tax office’s location move both to the next working day.',
+        'review_order' => 'Create review order for the customer',
+        'review_order_hint' => 'Order “Review tax assessment” for the responsible person, due when the advance warning starts.',
+        'review_title' => 'Review tax assessment: :tax :period',
+        'review_content' => 'Notified on :notified, objection deadline :due.',
+        'review_blocked' => 'The review order cannot be created like this: :reason Record the assessment without a review order.',
+        'explain' => [
+            'posted' => 'Posted :date',
+            'notified' => 'notified :date (:rule)',
+            'due' => 'ends :date',
+            'shifted' => ':date instead of :base because of :reasons',
+            'weekend' => 'weekend',
+            'rule_3' => 'three-day rule',
+            'rule_4' => 'four-day rule',
+        ],
+    ],
+    'custom' => [
+        'title' => 'Custom deadline',
+        'submit' => 'Create deadline',
+        'group' => 'Deadline',
+        'field_title' => 'Title',
+        'lead_days' => 'Advance warning (days)',
+        'lead_days_hint' => 'Empty: organisation default.',
+        'lead_days_value' => ':count days before',
+        'note' => 'Note',
     ],
 ];

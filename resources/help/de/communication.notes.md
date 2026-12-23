@@ -1,7 +1,7 @@
 ---
 title: "Kommunikationsnotizen"
 topic: communication.notes
-version: 4
+version: 5
 keywords:
     - Telefonnotiz
     - Gesprächsnotiz
@@ -53,6 +53,16 @@ Wichtige Regeln:
 
 Nächste Schritte: Wiederkehrende Lösungen aus Telefonaten lohnen sich
 als Artikel in der **Wissensbasis**.
+
+## Private Notizen
+
+Eine private Notiz sehen nur Sie, auch die Administration nicht. Sie
+erscheint nicht in Listen, Suche oder Auswertungen anderer, und ihre
+Wiedervorlage erinnert nur Sie. Im Änderungsprotokoll steht kein Text.
+Ob eine Notiz privat ist, legen Sie beim Anlegen fest; später lässt sich
+das in keine Richtung ändern. Verlangt eine Person nach Art. 15 DSGVO
+Auskunft und betrifft eine private Notiz sie, steht die Notiz in der
+Auskunft; Sie erhalten eine Benachrichtigung ohne Inhalt.
 
 ## E-Mails als Notiz
 

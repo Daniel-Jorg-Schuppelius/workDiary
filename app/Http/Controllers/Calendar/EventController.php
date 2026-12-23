@@ -63,7 +63,9 @@ class EventController extends Controller {
         ];
 
         $range = $this->globalDateRangeBounds();
-        $query = Event::query()->onDays(...$range)
+        // Nur Termine, deren Details die Person sehen darf (Feature 209, MVP-2084) — Liste und Zähler zählen dieselbe Menge.
+        $visible = fn () => Event::query()->visibleTo($auth)->onDays(...$range);
+        $query = $visible()
             ->with(['category', 'responsibleUser', 'customer', 'rooms'])
             // Teilnehmerzahl mitladen — die View fällt sonst je Zeile auf
             // participants()->count() zurück (Vollscan 2026-08-23, A11).
@@ -81,11 +83,11 @@ class EventController extends Controller {
         $events = $query->paginate(25)->withQueryString();
 
         $counts = [
-            'upcoming' => Event::query()->onDays(...$range)->where('started_at', '>=', now())->whereNull('cancelled_at')->count(),
+            'upcoming' => $visible()->where('started_at', '>=', now())->whereNull('cancelled_at')->count(),
             // Lokaler Kalendertag als UTC-Bereich (started_at ist UTC).
-            'today' => Event::query()->onDays(...$range)->whereBetween('started_at', Tz::dayBounds(Tz::today(), Tz::today()))->count(),
-            'mandatory' => Event::query()->onDays(...$range)->where('is_mandatory', true)->where('started_at', '>=', now())->whereNull('cancelled_at')->count(),
-            'total' => Event::query()->onDays(...$range)->count(),
+            'today' => $visible()->whereBetween('started_at', Tz::dayBounds(Tz::today(), Tz::today()))->count(),
+            'mandatory' => $visible()->where('is_mandatory', true)->where('started_at', '>=', now())->whereNull('cancelled_at')->count(),
+            'total' => $visible()->count(),
         ];
 
         return view('events.index', [
@@ -105,6 +107,8 @@ class EventController extends Controller {
 
     public function calendar(Request $request, HolidayService $holidays): View {
         Gate::authorize('viewAny', Event::class);
+        /** @var User $auth */
+        $auth = Auth::user();
 
         [$from, $to] = $this->globalDateRangeBounds();
         $periods = CalendarPeriods::split(CalendarPeriods::VIEW_MONTH, $from, $to, (string) $request->query('period', ''));
@@ -115,6 +119,7 @@ class EventController extends Controller {
         $gridEnd = $monthStart->endOfMonth()->endOfWeek(CarbonImmutable::SUNDAY)->startOfDay();
 
         $events = Event::query()
+            ->visibleTo($auth)
             ->with(['category', 'rooms'])
             ->onDays($gridStart, $gridEnd)
             ->orderBy('started_at')
@@ -179,12 +184,12 @@ class EventController extends Controller {
 
     public function update(Request $request, Event $event): RedirectResponse {
         Gate::authorize('update', $event);
-        $data = $this->validateEvent($request);
+        $data = $this->validateEvent($request, $event);
         $rooms = $this->extractRooms($request);
         $participants = $this->extractParticipants($request);
 
         try {
-            $this->events->update($event, $data, $rooms, $participants);
+            $this->events->update($event, $data, $rooms, $participants, $this->submittedVersion($request));
         } catch (RuntimeException $e) {
             return back()->withErrors(['rooms' => ErrorText::for($e)])->withInput();
         }
@@ -195,7 +200,7 @@ class EventController extends Controller {
 
     public function destroy(Event $event): RedirectResponse {
         Gate::authorize('delete', $event);
-        $event->delete();
+        $this->events->delete($event);
 
         return redirect()->toList('events.index')
             ->with('success', __('Veranstaltung gelöscht.'));
@@ -214,7 +219,7 @@ class EventController extends Controller {
     // ── Helpers ─────────────────────────────────────────────────────────────
 
     /** @return array<string, mixed> */
-    private function validateEvent(Request $request): array {
+    private function validateEvent(Request $request, ?Event $event = null): array {
         /** @var User $auth */
         $auth = Auth::user();
 
@@ -262,6 +267,11 @@ class EventController extends Controller {
             $data['is_mandatory'] = false;
         }
 
+        // Privat heißt: eigener Kalender (Feature 209, MVP-2084). Ein privater Termin gehört immer der Person, die ihn verantwortet.
+        if (($data['visibility'] ?? null) === EventVisibility::Private->value) {
+            $data['responsible_user_id'] = $event?->isPrivate() ? $event->responsible_user_id : $auth->id;
+        }
+
         $data['is_all_day'] ??= false;
         $data['is_mandatory'] ??= false;
         // Das Formular sendet die Liste immer; leer heißt Vorgabe der Kategorie.
@@ -269,13 +279,14 @@ class EventController extends Controller {
         rsort($offsets);
         $data['reminder_overrides'] = $offsets === [] ? null : $offsets;
 
-        // Eingaben sind Wandzeit in der Zeitzone des Termins, gespeichert wird UTC (MVP-823).
-        $tz = $this->inputTimezone($request);
-        $data['timezone'] = $tz;
-        $data['started_at'] = CarbonImmutable::parse((string) $data['started_at'], $tz)->utc()->format('Y-m-d H:i:s');
-        $data['ended_at'] = CarbonImmutable::parse((string) $data['ended_at'], $tz)->utc()->format('Y-m-d H:i:s');
+        return $this->events->withUtcTimes($data, $this->inputTimezone($request));
+    }
 
-        return $data;
+    /** Stand, den das Formular beim Öffnen gezeigt hat; fehlt er (ältere Formulare, API), prüft das Speichern nicht. */
+    private function submittedVersion(Request $request): ?string {
+        $version = $request->input('version');
+
+        return is_string($version) && $version !== '' ? $version : null;
     }
 
     /** Zeitzone des Formulars: gesetzte gültige Termin-Zeitzone, sonst die Anzeige-Zeitzone. */

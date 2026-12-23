@@ -429,6 +429,10 @@ class TenantTraitCoverageTest extends TestCase {
         \App\Models\Customer\CustomerIntakeEvent::class,
         // Feature 197: Journal der Kundenfrist — Mandant über `customer_deadlines`.
         \App\Models\Customer\CustomerDeadlineEvent::class,
+        // Phase 206: Fragen und Übergabe — Journal der Frage, Mandant über `work_questions` (MVP-2057).
+        \App\Models\WorkQueue\WorkQuestionEvent::class,
+        // Phase 206: Mail-Ablage — Journal der Ablage, Mandant über `mail_filings` (MVP-2061).
+        \App\Models\Communication\MailFilingEvent::class,
     ];
 
     public function test_every_model_uses_tenant_trait_or_is_allow_listed(): void {

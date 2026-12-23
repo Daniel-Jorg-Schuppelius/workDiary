@@ -45,6 +45,9 @@ class IndexListLayoutRuleTest extends TestCase {
 
     /** @var array<string, string> L1: Listen, die bewusst nicht paginieren — Pfad => Grund */
     private const array UNPAGINATED_ALLOW = [
+        'resources/views/admin/contact-areas/index.blade.php' => 'Ansprechpartner-Bereiche (MVP-2066): Katalog je Organisation mit einer Handvoll Bereichen aus dem Branchenprofil, abgeschaltet statt gelöscht — keine wachsende Liste.',
+        'resources/views/mailclient/delegation/index.blade.php' => 'Vertretungen (MVP-2089): erteilte und erhaltene Vertretungen als zwei Listen auf einer Seite — je Person eine Handvoll, befristet auf höchstens 366 Tage.',
+        'resources/views/mailclient/rules/index.blade.php' => 'Regeln eines Postfachs (MVP-2089): workDiary-Regeln und darunter die Regeln beim Anbieter als zweite, nur lesende Liste — je Person höchstens 50 Regeln (MailRules::MAX_PER_OWNER), keine wachsende Liste.',
         'resources/views/finance/resale/accounts/index.blade.php' => 'Lizenzkonten (Feature 185): eine Zeile je Anbieterkonto, in PHP über Ablösungsketten gruppiert und Probleme zuerst sortiert — wenige Dutzend, keine wachsende Liste.',
         'resources/views/helpdesk/service-map/index.blade.php' => 'Servicelandkarte: alle Fachdienste auf einer Seite, weil jede Zeile auf andere verweist (hängt ab von, wird benötigt von) — geblättert zerrisse die Abhängigkeiten.',
         'app/Plugins/JtlWawi/Resources/views/admin/index.blade.php' => 'Einrichtungsseite: die Zähler des letzten Abgleichs und die Lager der angebundenen JTL-Wawi (eine Handvoll), je Zeile mit Zuordnungsformular — keine wachsende Liste.',
@@ -105,6 +108,8 @@ class IndexListLayoutRuleTest extends TestCase {
 
     /** @var array<string, string> L2: Listen, die bewusst mit der Seite fließen — Pfad => Grund */
     private const array PAGE_FLOW_ALLOW = [
+        'resources/views/mailclient/delegation/index.blade.php' => 'Vertretungen (MVP-2089): erteilte und erhaltene Vertretungen als zwei Listen auf einer Seite — je Person eine Handvoll, befristet auf höchstens 366 Tage.',
+        'resources/views/mailclient/rules/index.blade.php' => 'Regeln eines Postfachs (MVP-2089): workDiary-Regeln und darunter die Regeln beim Anbieter als zweite, nur lesende Liste — je Person höchstens 50 Regeln (MailRules::MAX_PER_OWNER), keine wachsende Liste.',
         'resources/views/rental/housing/index.blade.php' => 'Belegungsübersicht mit Wohnungsbestand und Mietverhältnissen: beide Tabellen scrollen als gemeinsame Seite, damit keine die andere verdrängt.',
         'app/Plugins/DatevOnline/Resources/views/admin/index.blade.php' => 'Verbindungsseite aus vier Karten: Mandantenwahl, Belegbilder, Buchungsstapel (geblättert) und zuletzt übertragene Belege.',
         'app/Plugins/Etsy/Resources/views/admin/index.blade.php' => 'Verbindungskarte über dem Bestellspiegel, darunter die Ledger-Summen je Buchungsart — zwei Tabellen.',
@@ -149,6 +154,7 @@ class IndexListLayoutRuleTest extends TestCase {
         'resources/views/customer/agreements/index.blade.php' => self::PORTAL_LAYOUT,
         'resources/views/customer/appointments/index.blade.php' => self::PORTAL_LAYOUT,
         'resources/views/customer/assets/index.blade.php' => self::PORTAL_LAYOUT,
+        'resources/views/customer/changes/index.blade.php' => self::PORTAL_LAYOUT,
         'resources/views/customer/billing/index.blade.php' => self::PORTAL_LAYOUT,
         'resources/views/customer/catalog/index.blade.php' => self::PORTAL_LAYOUT,
         'resources/views/customer/claims/index.blade.php' => self::PORTAL_LAYOUT,

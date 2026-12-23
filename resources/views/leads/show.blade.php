@@ -84,6 +84,11 @@
         </div>
 
         <div class="space-y-4">
+            {{-- Phase 206: Website-Anfrage (Feature 219) --}}
+            @if ($lead->isWebInquiry())
+                @include('leads.web-inquiry._card')
+            @endif
+
             @if ($canManage && ! $lead->anonymized_at)
                 <x-card :title="__('Pipeline')">
                     <div class="flex flex-wrap gap-2">

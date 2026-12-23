@@ -50,8 +50,10 @@ final class TaskSearchDomain implements SearchDomain {
 
     public function search(User $user, int $organizationId, string $term, SearchDomainFilters $filters, int $limit): array {
         $gate = Gate::forUser($user);
+        // Nur, was die Person öffnen kann (MVP-2087): ohne Projektrecht nur globale und eigene Aufgaben.
         $query = Task::query()
             ->where('organization_id', $organizationId)
+            ->visibleTo($user)
             ->whereNull('archived_at')
             ->whereLikeEscaped('title', $term)
             ->when($filters->person !== null, fn ($q) => $q->where('assigned_to', $filters->person))

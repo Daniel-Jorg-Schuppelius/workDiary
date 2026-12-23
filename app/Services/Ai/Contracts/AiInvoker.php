@@ -21,5 +21,8 @@ use App\Services\Ai\Dto\AiInvocationResult;
  * {@see \App\Services\Ai\Exceptions\AiUnavailableException} (Modul inaktiv).
  */
 interface AiInvoker {
-    public function invoke(Organization $organization, string $capabilityKey, AiRequestInterface $request, ?int $requestedConnectionId = null): AiInvocationResult;
+    /**
+     * @param  list<\App\Enums\Ai\AiContentFinding>  $declared  Funde, die nur der Aufrufer kennt (Dokument eines Kunden, MVP-2058)
+     */
+    public function invoke(Organization $organization, string $capabilityKey, AiRequestInterface $request, ?int $requestedConnectionId = null, array $declared = []): AiInvocationResult;
 }

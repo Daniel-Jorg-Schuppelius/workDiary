@@ -27,6 +27,11 @@ return [
         // Datenschutz der KI-Verbindungen (MVP-1671/1672)
         'mask_kind' => ['iban' => 'IBAN', 'vat_id' => 'Número de IVA', 'tax_number' => 'Número fiscal', 'tax_id' => 'Identificador fiscal', 'email' => 'Correo electrónico', 'phone' => 'Número de teléfono'],
         'approval_state' => ['approved' => 'Aprobada', 'expiring' => 'Caduca pronto', 'expired' => 'Caducada', 'missing' => 'No aprobada'],
+        // Phase 206: KI-Weiche nach Inhalt (MVP-2058)
+        'content_finding' => ['customer_name' => 'Nombres de clientes', 'iban' => 'IBAN', 'vat_id' => 'Número de IVA', 'tax_number' => 'Número fiscal', 'tax_id' => 'Identificador fiscal', 'email' => 'Direcciones de correo', 'phone' => 'Números de teléfono', 'customer_document' => 'Documento de un cliente'],
+        // Phase 206: Anweisungsbibliothek (MVP-2076)
+        'instruction_status' => ['draft' => 'Borrador', 'approved' => 'Aprobada', 'superseded' => 'Sustituida', 'withdrawn' => 'Retirada'],
+        'instruction_capability' => ['reply_draft' => 'Borrador de respuesta', 'summary' => 'Resumen', 'translation' => 'Traducción'],
     ],
     'domain' => [
         'environment' => ['ote' => 'OT&E (prueba/piloto)', 'production' => 'Producción'],
@@ -103,6 +108,7 @@ return [
             'internal' => 'Interno',
             'external' => 'Externo',
             'public' => 'Público',
+            'private' => 'Privado',
         ],
         'participant' => [
             'role' => [
@@ -114,6 +120,7 @@ return [
             'status' => [
                 'invited' => 'Invitado',
                 'accepted' => 'Aceptado',
+                'tentative' => 'Aceptado provisionalmente',
                 'declined' => 'Rechazado',
                 'attended' => 'Asistió',
                 'no_show' => 'No se presentó',
@@ -158,6 +165,24 @@ return [
             'confirmed' => 'Confirmado',
             'enRoute' => 'En ruta',
             'done' => 'Completado',
+        ],
+        // Phase 206: Unterlagen/Parken
+        'park_reason' => [
+            'waiting_documents' => 'Esperando documentos',
+            'waiting_third_party' => 'Esperando a terceros',
+            'deferred' => 'Aplazada',
+            'other' => 'Otro',
+        ],
+        'document_request_status' => [
+            'expected' => 'Esperado',
+            'requested' => 'Solicitado',
+            'received' => 'Recibido',
+            'waived' => 'No procede',
+        ],
+        'document_receipt_source' => [
+            'manual' => 'a mano',
+            'mail' => 'archivo de correo',
+            'portal' => 'portal del cliente',
         ],
     ],
     'sickness' => [
@@ -515,6 +540,8 @@ return [
                 'followupDueSoon' => 'Seguimiento vence pronto',
                 'followupOverdue' => 'Seguimiento vencido',
                 'mailReceived' => 'Correo recibido para un cliente',
+                // Phase 206: KI im Mailweg (MVP-2065)
+                'mailToneRed' => 'Correo recibido con semáforo de tono en rojo',
             ],
             'document' => [
                 'expiringSoon' => 'Documento caduca pronto',
@@ -588,12 +615,19 @@ return [
                 'intakeActivity' => 'Nueva actividad en una entrada de cliente',
                 'deadlineDueSoon' => 'Se acercan plazos de clientes',
                 'deadlineOverdue' => 'Plazos de clientes vencidos',
+                // Phase 206: Änderungsmeldungen (Feature 218)
+                'portalChangeSubmitted' => 'El cliente ha comunicado un cambio en sus datos',
             ],
             'leadIntake' => [
                 'refreshDue' => 'Hay expedientes de admisión por actualizar',
+                // Phase 206: Website-Anfragen
+                'webInquiryReceived' => 'Nueva consulta a través del sitio web',
+                'formCompleted' => 'El interesado ha completado el formulario de admisión',
             ],
             'knowledgePage' => [
                 'reviewDue' => 'Hay páginas de conocimiento por revisar',
+                // Phase 206: Wissen (Feature 191)
+                'readingDue' => 'Vence una lectura obligatoria',
             ],
             'ideaMap' => [
                 'shared' => 'Mapa de ideas compartido con usted',
@@ -687,6 +721,15 @@ return [
                 'problem' => 'Entrada del libro con problema',
                 'completed' => 'Entrada del libro completada',
                 'attachmentAdded' => 'Nuevo adjunto en el libro de órdenes',
+                // Phase 206: Unterlagen/Parken
+                'parkDue' => 'Vence el seguimiento de una orden aparcada',
+                // Phase 206: Feature 218
+                'customerApproved' => 'El cliente aprobó un documento presentado',
+            ],
+            // Phase 206: Fragen und Übergabe
+            'workQuestion' => [
+                'asked' => 'Pregunta para usted',
+                'answered' => 'Respuesta a su pregunta',
             ],
             'emergency' => ['assigned' => 'Servicio de urgencia asignado'],
             'timesheet' => ['signed' => 'Hoja de horas firmada'],
@@ -694,6 +737,8 @@ return [
                 'message' => 'Mensaje de chat',
                 'reminder' => 'Recordatorio de chat',
             ],
+            'mailclient' => ['assigned' => 'Correo asignado en un buzón compartido'],
+            'privacy' => ['privateRecordsDisclosed' => 'Entradas privadas incluidas en una respuesta de acceso a datos'],
         ],
         'channel' => [
             'inApp' => 'En la aplicación',
@@ -868,6 +913,9 @@ return [
             'customer' => 'Cliente',
             'thirdParty' => 'Terceros',
         ],
+        // Phase 206: Mail-Ablage (Feature 215)
+        'mail_filing_status' => ['simulated' => 'Simulación', 'filed' => 'Archivado', 'acknowledged' => 'Visto', 'undone' => 'Deshecho'],
+        'mail_filing_reason' => ['order_tag' => 'Referencia en el asunto', 'sender' => 'Remitente'],
     ],
     'knowledge' => [
         // Interne Wissensdatenbank (Feature 191).
@@ -875,6 +923,9 @@ return [
         'page_kind' => ['page' => 'Página', 'guide' => 'Guía con imágenes'],
         'audience_kind' => ['all' => 'Todos', 'role' => 'Rol', 'team' => 'Equipo', 'user' => 'Persona'],
         'marker_kind' => ['arrow' => 'Flecha', 'number' => 'Número', 'frame' => 'Marco', 'text' => 'Texto'],
+        // Phase 206: Wissens-Radar (Feature 191)
+        'source_hit_status' => ['open' => 'Abierto', 'done' => 'Resuelto', 'discarded' => 'Descartado'],
+        'source_proposal_status' => ['open' => 'Abierta', 'accepted' => 'Aceptada', 'discarded' => 'Descartada'],
         'status' => [
             'draft' => 'Borrador',
             'published' => 'Publicado',
@@ -2234,6 +2285,13 @@ return [
         ],
         'text_block_document' => [
             'billing_transfer' => 'Entrega a contabilidad',
+            'email' => 'Plantilla de correo',
+            // Phase 206: Unterlagen/Parken
+            'document_request' => 'Solicitar documentos',
+            'document_reminder' => 'Recordatorio de documentos',
+            // Phase 206: Website-Anfragen
+            'web_inquiry_confirmation' => 'Confirmación de recepción de una consulta web',
+            'web_inquiry_decline' => 'Respuesta negativa a una consulta web',
         ],
         'self-billing-status' => [
             'draft' => 'Borrador',
@@ -2458,6 +2516,9 @@ return [
         'category' => ['approval' => 'Aprobaciones', 'inbox' => 'Bandejas de entrada', 'task' => 'Tareas', 'reminder' => 'Recordatorios'],
         'urgency' => ['overdue' => 'Vencido', 'due_soon' => 'Vence pronto', 'open' => 'Abierto'],
         'due' => ['overdue' => 'Vencido', 'today' => 'Vence hoy', 'week' => 'Vence esta semana', 'none' => 'Sin plazo'],
+        // Phase 206: Fragen und Übergabe
+        'question_status' => ['open' => 'Abierta', 'answered' => 'Respondida', 'withdrawn' => 'Retirada'],
+        'question_answer' => ['yes' => 'Sí', 'no' => 'No', 'note' => 'Nota'],
     ],
     // Lager (MVP-1626)
     'inventory' => [
@@ -2488,9 +2549,54 @@ return [
     // Kundenfristen aus Regelsätzen (Feature 197)
     'customer' => [
         'customer_deadline_status' => ['open' => 'Abierto', 'completed' => 'Cumplido', 'extended' => 'Prorrogado', 'waived' => 'No procede'],
+        // Phase 206: Kundenhinweise (Feature 213).
+        'party_notice_level' => ['stop' => 'Alto', 'warning' => 'Atención', 'info' => 'Información'],
+        // Phase 206: Änderungsmeldungen aus dem Kundenportal (Feature 218).
+        'portal_change_kind' => ['address' => 'Dirección', 'shipping_address' => 'Dirección de entrega', 'bank_account' => 'Cuenta bancaria', 'contact' => 'Datos de contacto', 'contact_persons' => 'Personas de contacto'],
+        'portal_change_status' => ['submitted' => 'Comunicado', 'confirmed' => 'Primera confirmación', 'adopted' => 'Aplicado', 'rejected' => 'Rechazado', 'withdrawn' => 'Retirado'],
     ],
     // Plan de servicios por cliente y periodo (Feature 199)
     'service_plan' => [
         'service_plan_cell_state' => ['missing' => 'Falta', 'optional' => 'Opcional', 'planned' => 'Creado', 'accepted' => 'Aceptado', 'in_progress' => 'En curso', 'waiting' => 'En espera', 'review' => 'En revisión', 'done' => 'Hecho', 'waived' => 'No procede', 'none' => 'Fuera del alcance'],
+    ],
+    // Phase 206: Routinen/Stapel (Feature 210, MVP-2048) — selección de clientes de una rutina.
+    'recurrence' => [
+        'routine_customer_selection' => ['filter' => 'Filtro de clientes guardado', 'deadline_trait' => 'Característica de un conjunto de reglas de plazos', 'service' => 'Servicio del plan de servicios'],
+    ],
+    // Phase 206: Mail-Eingang (Features 214 und 216) — Echtheit und Ton-Ampel.
+    'mail' => [
+        'trust_level' => ['green' => 'Auténtico', 'yellow' => 'Revisar', 'red' => 'Precaución'],
+        'tone_level' => ['green' => 'Amable', 'yellow' => 'Tenso', 'red' => 'Molesto'],
+        // Phase 206: Mail-Ablage (Feature 215)
+        'auto_filing_mode' => ['off' => 'Desactivado', 'dry_run' => 'Simulación', 'on' => 'Activado'],
+        // Phase 206: Echtheitsprüfung (Feature 214) — Gründe des Urteils.
+        'trust_reason' => [
+            'auth_not_configured' => 'Origen no comprobado (buzón sin servicio de verificación)',
+            'auth_missing' => 'Sin evaluación del propio servidor de correo',
+            'auth_unconfirmed' => 'Origen no confirmado',
+            'auth_failed' => 'Falló la comprobación del origen (DMARC)',
+            'auth_domain_mismatch' => 'El dominio comprobado no coincide con el remitente',
+            'own_domain_foreign_server' => 'Dominio propio, pero enviado desde un servidor ajeno',
+            'server_spam' => 'Marcado como spam por el servidor de correo',
+            'multiple_from' => 'Varias líneas de remitente',
+            'lookalike_own_domain' => 'El remitente se parece al dominio propio',
+            'lookalike_party_domain' => 'El remitente imita un dominio conocido',
+            'similar_party_domain' => 'El remitente se parece a un dominio conocido',
+            'display_name_address' => 'Dirección ajena en el nombre visible',
+            'display_name_known_address' => 'Dirección conocida en el nombre visible de otro remitente',
+            'reply_to_differs' => 'Las respuestas van a otra dirección',
+            'reply_to_differs_known' => 'Las respuestas van a una dirección ajena (cliente o dominio propio)',
+            'link_mismatch' => 'El enlace lleva a un sitio distinto del que se muestra',
+            'attachment_executable' => 'Adjunto ejecutable (bloqueado)',
+            'attachment_disguised' => 'Adjunto camuflado (bloqueado)',
+            'attachment_archive' => 'Archivo comprimido adjunto',
+            'attachment_macro' => 'Documento con macros adjunto',
+            'attachment_html' => 'Archivo HTML adjunto',
+            'attachment_onenote' => 'Archivo de OneNote adjunto',
+            'iban_changed' => 'Nuevos datos bancarios de un remitente conocido',
+            'iban_own_domain' => 'Datos bancarios en un correo del dominio propio',
+            'iban_first' => 'Datos bancarios mencionados por primera vez',
+            'check_failed' => 'Comprobación no posible',
+        ],
     ],
 ];

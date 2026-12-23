@@ -36,8 +36,9 @@ class EventMatchProfile extends AbstractMatchProfile {
         return Event::class;
     }
 
+    /** Private Termine sind nie Vorschlag für einen Fremdtermin (MVP-2084): der Vorschlag zeigte ihren Titel im Integrations-Eingang. */
     protected function newCandidateQuery(): Builder {
-        return Event::query();
+        return Event::query()->notPrivate();
     }
 
     public function strategies(): array {

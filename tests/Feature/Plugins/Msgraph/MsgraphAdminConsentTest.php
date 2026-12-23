@@ -10,7 +10,7 @@
 
 namespace Tests\Feature\Plugins\Msgraph;
 
-use App\Models\Platform\User;
+use App\Models\Platform\{LicenseFlagOverride, User};
 use App\Support\MorphMap;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Spatie\Permission\PermissionRegistrar;
@@ -74,6 +74,18 @@ final class MsgraphAdminConsentTest extends TestCase {
         $this->assertStringNotContainsString('https://graph.microsoft.com/offline_access', $scope);
         // Backup-Scopes sind Instanz-Sache, nicht Teil der Org-Freigabe.
         $this->assertStringNotContainsString('Files.ReadWrite', $scope);
+    }
+
+    public function test_mailbox_scopes_of_the_mail_client_follow_the_module(): void {
+        $scope = (string) ($this->startFlow()[1]['scope'] ?? '');
+        foreach (['Mail.ReadWrite', 'Mail.ReadWrite.Shared', 'Mail.Send.Shared', 'User.Read'] as $expected) {
+            $this->assertStringContainsString('https://graph.microsoft.com/' . $expected . ' ', $scope . ' ');
+        }
+
+        LicenseFlagOverride::query()->create(['organization_id' => $this->organization->id, 'flag' => 'module.mailclient', 'disabled_at' => now()]);
+        $scope = (string) ($this->startFlow()[1]['scope'] ?? '');
+        $this->assertStringNotContainsString('https://graph.microsoft.com/Mail.ReadWrite.Shared', $scope);
+        $this->assertStringNotContainsString('https://graph.microsoft.com/Mail.Send.Shared', $scope);
     }
 
     public function test_start_keeps_tenant_guid(): void {

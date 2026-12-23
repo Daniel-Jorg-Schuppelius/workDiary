@@ -1,7 +1,7 @@
 ---
 title: "Deputyship during absence"
 topic: delegations.manage
-version: 2
+version: 3
 keywords:
     - Deputyship
     - Deputy
@@ -103,3 +103,13 @@ Hand over individual orders in the **order list**: tick the orders, choose the
 new person in the bar and click **Change responsibility**. Orders you may not
 edit, and orders for which the new person lacks a required qualification, are
 skipped.
+
+## Handover sheet
+
+After a deputyship is created, the **handover sheet** opens; the deputy reaches it from the notification, everyone involved from the icon in the list of deputyships. It shows the current state of the person being covered: open orders with status and work note, orders waiting for the customer, customer deadlines in the period (without an end date, the next 14 days), open callback requests and open questions. **As PDF** downloads the same content.
+
+The person being covered, whoever created the deputyship, and management can add a **handover note** to each item while the deputyship runs. Everyone sees on the sheet only what they may open themselves; the sheet only counts the other entries. Covering grants no additional rights.
+
+## While you were away
+
+Once your deputyship is over, the header shows the notice **While you were away** once. The page lists what happened to your orders since the cover began, grouped per order – changes, emails and notes, documents, questions and answers. Your own steps are hidden, and you only see what you may see yourself. After opening it or choosing **Dismiss**, the notice disappears.

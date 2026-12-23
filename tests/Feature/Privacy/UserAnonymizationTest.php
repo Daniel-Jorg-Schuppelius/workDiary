@@ -14,6 +14,8 @@ use App\Enums\Attendance\AttendanceStatus;
 use App\Models\Audit\AuditLog;
 use App\Models\Platform\{Organization, User};
 use App\Models\Time\{Attendance, TimeEntry};
+use App\Models\Timeline\SubjectVisit;
+use App\Models\WorkQueue\WorkDigestDelivery;
 use App\Services\Privacy\UserAnonymizationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use RuntimeException;
@@ -132,6 +134,34 @@ final class UserAnonymizationTest extends TestCase {
         $this->assertNotNull($member->deactivated_at);
 
         $this->assertSame(1, AuditLog::query()->where('event', 'user.anonymized')->count());
+    }
+
+    public function test_anonymize_removes_visit_and_digest_traces_of_the_member_only(): void {
+        $member = $this->offboardedMember();
+        $colleague = User::factory()->user()->create(['organization_id' => $this->org->id]);
+        foreach ([$member, $colleague] as $user) {
+            SubjectVisit::query()->create([
+                'organization_id' => $this->org->id,
+                'user_id' => $user->id,
+                'subject_type' => $this->org->getMorphClass(),
+                'subject_id' => $this->org->id,
+                'visited_at' => now()->subYears(4),
+            ]);
+            WorkDigestDelivery::query()->create([
+                'organization_id' => $this->org->id,
+                'user_id' => $user->id,
+                'digest_day' => now()->subYears(4)->toDateString(),
+                'item_count' => 3,
+                'sent_at' => now()->subYears(4),
+            ]);
+        }
+
+        app(UserAnonymizationService::class)->anonymize($member, $this->actor);
+
+        $this->assertSame(0, SubjectVisit::query()->withoutGlobalScopes()->where('user_id', $member->id)->count());
+        $this->assertSame(0, WorkDigestDelivery::query()->withoutGlobalScopes()->where('user_id', $member->id)->count());
+        $this->assertSame(1, SubjectVisit::query()->withoutGlobalScopes()->where('user_id', $colleague->id)->count());
+        $this->assertSame(1, WorkDigestDelivery::query()->withoutGlobalScopes()->where('user_id', $colleague->id)->count());
     }
 
     public function test_anonymize_is_idempotent(): void {

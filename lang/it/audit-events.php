@@ -201,9 +201,15 @@ return [
     ],
     'ai' => [
         'invoked' => 'IA invocata',
+        // Phase 206: KI-Weiche nach Inhalt (MVP-2058)
+        'routing_blocked' => 'Richiesta IA fermata dall’instradamento in base al contenuto',
         'suggestion_decided' => 'Suggerimento IA deciso',
         'connection_approved' => 'Connessione IA approvata per la protezione dei dati',
         'connection_approval_revoked' => 'Approvazione sulla protezione dei dati della connessione IA revocata',
+        // Phase 206: Anweisungsbibliothek (MVP-2076)
+        'instruction_approved' => 'Istruzione IA approvata',
+        'instruction_superseded' => 'Istruzione IA sostituita da una nuova versione',
+        'instruction_withdrawn' => 'Istruzione IA ritirata',
     ],
     'archived' => 'Archiviato',
     'asset' => [
@@ -537,6 +543,9 @@ return [
         'einvoice_xml_exported' => 'XML di fattura elettronica esportato',
         'released_to_customer' => 'Documento rilasciato al cliente',
         'revoked_from_customer' => 'Rilascio al cliente revocato',
+        // Phase 206: Feature 218
+        'presented_for_approval' => 'Versione sottoposta al cliente per approvazione',
+        'customer_approved' => 'Versione approvata dal cliente',
         'version' => [
             'added' => 'Versione del documento aggiunta',
         ],
@@ -631,6 +640,8 @@ return [
         'mail_origin_refreshed' => 'E-mail di origine ricaricata',
         'mail_text_cleared' => 'Testo dell’e-mail di origine cancellato dopo il termine',
         'girocode_confirmed' => 'IBAN diverso del GiroCode confermato',
+        // Phase 206: Echtheitsprüfung (Feature 214, MVP-2096)
+        'mail_trust_released' => 'Esito di autenticità rosso sbloccato per il pagamento',
         'candidate_linked' => 'Trasmissione collegata a un documento esistente',
         'candidate_dismissed' => 'Trasmissione creata nonostante una corrispondenza',
         'direction_corrected' => 'Direzione del documento corretta',
@@ -834,6 +845,11 @@ return [
         'exported' => 'Esportata come PDF',
         'step_redacted' => 'Immagine di un passaggio oscurata',
         'owner_transferred' => 'Responsabilità trasferita',
+        // Phase 206: Pflichtlektüre mit Frist, Wissens-Radar
+        'due_changed' => 'Scadenza della lettura obbligatoria modificata',
+        'radar_proposed' => 'Proposta di modifica dal radar della conoscenza creata',
+        'radar_accepted' => 'Proposta di modifica dal radar della conoscenza accettata',
+        'radar_discarded' => 'Proposta di modifica dal radar della conoscenza scartata',
     ],
     'lead_intake' => [
         'stage_changed' => 'Fase dell\'ammissione modificata',
@@ -847,12 +863,19 @@ return [
         'pdf_downloaded' => 'PDF del fascicolo di ammissione scaricato',
         'pdf_archived' => 'PDF del fascicolo di ammissione archiviato come documento',
         'relationship_ended' => 'Fine del rapporto d\'affari registrata',
+        // Phase 206: Website-Anfragen
+        'link_created' => 'Link al modulo di ammissione creato',
+        'link_revoked' => 'Link al modulo di ammissione revocato',
+        'link_completed' => 'Modulo di ammissione completato dall\'interessato',
     ],
     'lead' => [
         'quote_created' => 'Preventivo creato dal lead',
         'created' => 'Lead creato',
         'status_changed' => 'Stato del lead modificato',
         'converted' => 'Lead convertito',
+        // Phase 206: Website-Anfragen
+        'web_inquiry_accepted' => 'Richiesta web accettata',
+        'web_inquiry_declined' => 'Richiesta web rifiutata',
     ],
     'license' => [
         'installed' => 'Licenza installata',
@@ -993,6 +1016,10 @@ return [
             'email_change_requested' => 'Modifica e-mail richiesta nel portale',
             'email_changed' => 'Indirizzo e-mail modificato nel portale',
             'email_change_blocked' => 'Modifica e-mail nel portale non eseguita',
+        ],
+        // Phase 206: Feature 218 (MVP-2097)
+        'changes' => [
+            'bank_notice_sent' => 'Avviso di modifica bancaria inviato all’indirizzo precedente',
         ],
         'query' => [
             'attachments_added' => 'Allegati caricati alla domanda del portale',

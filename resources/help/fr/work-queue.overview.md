@@ -1,7 +1,7 @@
 ---
 title: "File de travail"
 topic: work-queue.overview
-version: 6
+version: 7
 keywords:
     - File de travail
     - Éléments ouverts
@@ -68,3 +68,7 @@ tableau de bord affiche les éléments les plus urgents.
 **En remplacement :** Si vous remplacez actuellement quelqu’un, ses commandes, tâches de projet et tickets de service attribués figurent aussi dans votre file, marqués « En remplacement de … » – uniquement pour les domaines que vous pouvez ouvrir vous-même, et sans doublon. Ils disparaissent à la fin du remplacement. Voir « Remplacement pendant une absence ».
 
 **Temps d’attente :** La colonne « Temps d’attente » indique depuis combien de jours un élément n’a pas bougé – c’est-à-dire le dernier changement de statut, la dernière note ou saisie de temps sur l’élément (pour les commandes aussi les commentaires et temps saisis, pour les tâches et tickets de service les temps saisis). Au-delà d’un seuil, la file marque l’élément comme **dormant** ; la personne autorisée à modifier l’organisation règle ce seuil sous **Paramètres** (par défaut 14 jours). Le filtre « Uniquement les dormants » et le tri par temps d’attente font remonter les éléments en souffrance. Les entrées groupées n’ont pas de temps d’attente. La mesure porte sur l’élément, jamais sur la personne : la vue de direction affiche le nombre d’éléments dormants dans votre propre file et le délai de traitement par type de commande, mais aucune évaluation individuelle.
+
+**Questions pour moi :** Sur une commande, **Poser une question** vous permet de poser une question interne à un ou une collègue. Elle apparaît dans la file de travail de cette personne sous « Questions pour moi » et sous forme de notification – avec votre nom, sans données client. La réponse se fait en un clic (**Oui**, **Non**), par une note (**Répondre par une note**), en la transmettant à une autre personne (**Transmettre**) ou avec **Plus tard** ; la question est alors mise en attente jusqu’au lendemain. La personne qui a posé la question reçoit la réponse par notification. Seules les personnes concernées voient une question, et seulement si elles peuvent ouvrir la commande elles-mêmes. Si la personne interrogée est remplacée, c’est le remplaçant qui répond. La page de chaque question en montre l’historique.
+
+**Résumé quotidien par e-mail :** Dans votre profil, sous **Notifications**, activez un e-mail quotidien et choisissez l’heure. Il indique pour chaque source de votre file le nombre d’éléments ouverts et les titres des plus urgents – uniquement ce que vous pouvez voir vous-même, sans chiffres concernant d’autres personnes. L’heure s’applique dans votre fuseau horaire. Vous recevez au plus un e-mail par jour ; sans élément ouvert, il n’est pas envoyé.

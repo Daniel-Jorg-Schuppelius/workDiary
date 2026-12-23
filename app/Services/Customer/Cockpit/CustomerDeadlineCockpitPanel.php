@@ -76,7 +76,7 @@ final class CustomerDeadlineCockpitPanel implements CockpitPanel {
         return view('customer-deadlines._cockpit_panel', [
             'customer' => $subject,
             'profiles' => $profiles,
-            'deadlines' => $query->with('responsible:id,name')->orderBy('due_on')->orderBy('id')->limit(self::LIMIT)->get(),
+            'deadlines' => $query->with(['responsible:id,name', 'taxNotice:id,product_group_code'])->orderBy('due_on')->orderBy('id')->limit(self::LIMIT)->get(),
             'count' => $count,
             'overview' => $this->overview,
             'organization' => $organization,

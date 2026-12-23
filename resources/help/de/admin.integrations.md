@@ -1,7 +1,7 @@
 ---
 title: "Integrationen verwalten"
 topic: admin.integrations
-version: 6
+version: 7
 keywords:
     - Schnittstellen
     - Anbindungen
@@ -143,6 +143,28 @@ Microsoft-365-Postfächer.
   oder Bilddatei einer Mail ein Eingang im Rechnungseingang. Rechnungen aus
   anderen Postfächern übernimmt „Als Eingangsrechnung übernehmen“ in der
   Zuordnungs-Inbox.
+- **Echtheitsprüfung:** Tragen Sie unter „Kennung des eigenen Prüfdienstes
+  (authserv-id)“ den Namen ein, mit dem Ihr Eingangsserver seine Zeile
+  „Authentication-Results“ beginnt. Nur diese Zeile zählt; Prüfzeilen, die
+  ein Absender selbst mitschickt, werden übergangen. Ohne Angabe gilt keine
+  Mail als bestätigt und keine Bankverbindung wird mit der Zeit bekannt. Für
+  Microsoft 365, dessen Prüfzeile keine Kennung trägt, schalten Sie „Oberste
+  Prüfzeile ohne Kennung annehmen“ ein. Den Schalter gibt es nur dort: Bei
+  IMAP stünde sonst die Zeile eines Absenders oben, wenn Ihr Server keine
+  eigene schreibt.
+- **Ton-Ampel:** Der Knopf „Ton-Ampel“ schaltet die Einschätzung neuer
+  Mails ein (Vorgabe aus). Jede Mail erhält grün, gelb oder rot mit einem
+  Satz Begründung – für die einzelne Mail, nie für den Kunden. Eingeschätzt
+  wird mit der KI-Fähigkeit „Mail-Eingang: Ton-Ampel“ über die KI-Weiche, mit
+  einem Aufruf je Mail. Ohne passende Verbindung, bei einem Ausfall oder
+  ausgeschöpftem Zeitbudget entscheiden Stichwörter wie „Kündigung“ oder
+  „Anwalt“; ohne Treffer bleibt die Mail ohne Ampel. Rot meldet die
+  Benachrichtigung „Eingegangene Mail mit roter Ton-Ampel“ sofort an die
+  Rollen der Benachrichtigungsregel (Vorgabe Admin und Buchhaltung, die den Eingang öffnen dürfen), ohne
+  Absender und Betreff. Gelbe Mails stehen in der Tageskurzfassung aller, die die Zuordnungs-Inbox
+  sehen. Der
+  Mailtext wird dafür nicht gespeichert, automatische Antworten und Mails mit
+  roter Echtheit erhalten keine Ampel.
 
 ## Welche Anbindungen es gibt
 

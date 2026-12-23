@@ -158,6 +158,14 @@ return [
         'appointments' => 'Solicitar citas en huecos libres',
         'learning' => 'Formaciones habilitadas',
         'queries' => 'Sus consultas y comentarios',
+        // Phase 206: Änderungsmeldungen (Feature 218)
+        'changes' => 'Comunicar cambios de dirección, cuenta bancaria y personas de contacto',
+        // Phase 206: Feature 218 (MVP-2072/2073)
+        'agenda' => 'Plazos, citas, documentos y aprobaciones de un vistazo',
+        'progress' => 'Estado de sus encargos por etapas',
+        'checklist' => 'Subir los documentos solicitados',
+        'approvals' => 'Aprobar los documentos presentados o hacer una pregunta',
+        'callback' => 'Solicitar una llamada',
     ],
     'layout' => [
         'brand_subtitle' => 'Portal de clientes',

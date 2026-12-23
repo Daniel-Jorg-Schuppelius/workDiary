@@ -1,8 +1,9 @@
 ---
 title: "Crear una orden"
 topic: diary-entries.create
-version: 6
+version: 7
 keywords:
+    - Por asignar
     - nueva orden
     - nuevo trabajo
     - nueva entrada
@@ -61,6 +62,18 @@ y estado. La entrada ancla actas, tiempos y la facturación posterior
 
 ![Lista de trabajo del libro de órdenes con contadores de estado y entradas](media/auftraege/arbeitsliste.png)
 *La lista de trabajo: contadores de estado arriba y debajo las órdenes con estado y acciones.*
+
+## Pila «Por asignar»
+
+Si la pila está activada en la organización, los pedidos abiertos sin
+responsable aparecen en **Por asignar**, sin pedidos aparcados ni pedidos en
+revisión. El orden: plazo, después disponibilidad y después desde cuándo puede
+empezar el pedido. **Tomar el siguiente** le hace responsable del primer
+pedido que usted puede tomar; dos personas nunca reciben el mismo. Si un tipo
+de entrada tiene un equipo asignado, solo sus miembros lo toman. Con
+**Devolver a la pila** usted devuelve un pedido indicando el motivo; tomar y
+devolver aparecen en el historial. Activa la pila quien edita la organización
+(**Configurar la pila**); desactivada, la distribución sigue como está.
 
 ## Ejemplo práctico
 

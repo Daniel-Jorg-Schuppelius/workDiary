@@ -28,8 +28,11 @@ use App\Services\Invoicing\Mail\MailToIncomingInvoice;
 use App\Services\Licensing\ModuleStatusResolver;
 use App\Services\Mail\Contracts\MailboxTransport;
 use App\Services\Mail\{MailIntakeService, MailboxCursor, MailboxGateway, MailboxTransports, ParsedMessage};
+use App\Services\Mail\Security\{MailHostGuard, MailHostRejectedException, MailServer};
+use App\Services\Mail\Trust\OrganizationMailDomains;
 use App\Services\ServiceTicket\Mail\MailToServiceTicket;
 use App\Support\{ErrorText, SqidEncoder, Tz};
+use CommonToolkit\Helper\Data\StringHelper;
 use Illuminate\Http\{JsonResponse, RedirectResponse, Request};
 use Illuminate\Support\{Carbon, Str};
 use Illuminate\Support\Facades\{Artisan, DB};
@@ -42,7 +45,9 @@ use Throwable;
  * IMAP-Postfächer je Organisation anlegen/bearbeiten/deaktivieren, manuell
  * abrufen und einen zugeordneten Mail-Inbox-Eintrag als Kommunikationsnotiz
  * auflösen. Das Passwort erscheint nie in Views/Audit ({@see EmailConnection::$hidden});
- * ein leeres Passwortfeld lässt das bestehende Passwort unangetastet.
+ * ein leeres Passwortfeld lässt das bestehende Passwort unangetastet. Den
+ * IMAP-Server prüft der {@see MailHostGuard} beim Speichern ohne DNS und vor
+ * jeder Verbindung (auch der Ordnerliste im Dialog) mit DNS im Gateway.
  */
 class MailAdminController extends Controller {
     use AuthorizesOrganizationManagement;
@@ -428,6 +433,7 @@ class MailAdminController extends Controller {
             'unavailable' => $unavailable,
             'folders' => $folders,
             'foldersError' => $foldersError,
+            'privateNetworkOptIn' => (bool) config('plugins.allow_private_network_opt_in', true),
         ]);
     }
 
@@ -457,7 +463,7 @@ class MailAdminController extends Controller {
             'transport' => ['nullable', Rule::in($this->transportKeys())],
             'host' => [Rule::requiredIf($imap), 'nullable', 'string', 'max:190'],
             'port' => [Rule::requiredIf($imap), 'nullable', 'integer', 'min:1', 'max:65535'],
-            'encryption' => [Rule::requiredIf($imap), 'nullable', 'in:ssl,tls,none'],
+            'encryption' => [Rule::requiredIf($imap), 'nullable', Rule::in(MailServer::ENCRYPTIONS)],
             'username' => [Rule::requiredIf($imap), 'nullable', 'string', 'max:190'],
             'password' => ['nullable', 'string', 'max:255'],
             'mailbox_address' => ['nullable', 'email', 'max:190'],
@@ -467,6 +473,9 @@ class MailAdminController extends Controller {
             'active' => ['nullable', 'boolean'],
             'einvoice_intake' => ['nullable', 'boolean'],
             'callreport_intake' => ['nullable', 'boolean'],
+            // Phase 206: Echtheitsprüfung (Feature 214) — wessen Authentication-Results gelten.
+            'authserv_ids' => ['nullable', 'string', 'max:500', 'regex:/^[\p{L}\p{N}.\-_:\s,;]*$/u'],
+            'is_topmost_auth_trusted' => ['nullable', 'boolean'],
         ]);
 
         $unavailable = $imap ? null : app(MailboxTransports::class)->get($transport)?->unavailableReason($organization);
@@ -481,6 +490,10 @@ class MailAdminController extends Controller {
             'host' => $imap ? trim((string) $data['host']) : null,
             'port' => $imap ? (int) $data['port'] : 0,
             'encryption' => $imap ? (string) $data['encryption'] : 'none',
+            // Nur annehmen, wenn der Betreiber die Freigabe zulässt (sonst ist das Feld verborgen); der Bestand bleibt.
+            'is_private_network_allowed' => $imap && (bool) config('plugins.allow_private_network_opt_in', true) && $request->has('is_private_network_allowed')
+                ? $request->boolean('is_private_network_allowed')
+                : (bool) $connection->is_private_network_allowed,
             'username' => $imap ? (string) $data['username'] : null,
             'mailbox_address' => $imap || ! filled($data['mailbox_address'] ?? null) ? null : mb_strtolower(trim((string) $data['mailbox_address'])),
             'folder' => trim((string) $data['folder'], " \t/") ?: 'INBOX',
@@ -489,6 +502,9 @@ class MailAdminController extends Controller {
             'active' => (bool) ($data['active'] ?? false),
             'einvoice_intake' => (bool) ($data['einvoice_intake'] ?? false),
             'callreport_intake' => (bool) ($data['callreport_intake'] ?? false),
+            'authserv_ids' => StringHelper::trimToNull(implode(', ', array_unique(preg_split('/[\s,;]+/', mb_strtolower((string) ($data['authserv_ids'] ?? '')), -1, PREG_SPLIT_NO_EMPTY) ?: []))),
+            // Ohne Kennung nur bei Microsoft 365: ein IMAP-Server ohne eigene Prüfzeile ließe die des Absenders oben stehen.
+            'is_topmost_auth_trusted' => ! $imap && (bool) ($data['is_topmost_auth_trusted'] ?? false),
             'created_by' => $connection->exists ? $connection->created_by : $admin->id,
         ];
 
@@ -502,6 +518,13 @@ class MailAdminController extends Controller {
         }
 
         $candidate = (clone $connection)->forceFill($attributes);
+        if ($imap) {
+            try {
+                app(MailHostGuard::class)->assertStorable(new MailServer((string) $candidate->host, (int) $candidate->port, (string) $candidate->encryption, $candidate->allowsPrivateNetwork()));
+            } catch (MailHostRejectedException $e) {
+                return back()->withErrors([$e->field => $e->getMessage()])->withInput();
+            }
+        }
         $siblings = EmailConnection::query()
             ->where('organization_id', $organization->id)
             ->when($connection->exists, fn ($query) => $query->whereKeyNot($connection->getKey()))
@@ -524,6 +547,7 @@ class MailAdminController extends Controller {
             $connection->forceFill(['sync_cursor' => MailboxCursor::start($connection, $backfill)->toArray()])->save();
         }
         $connection->audit('mail.connection_saved', ['by_user_id' => (int) $admin->id, 'active' => $connection->active]);
+        OrganizationMailDomains::forget((int) $organization->id);
 
         $redirect = redirect()->toList('admin.mail.index')->with('success', __('mail.flash.saved'));
         $chained = $siblings->first(fn (EmailConnection $other): bool => ($connection->processed_folder !== null && self::sameFolder((string) $connection->processed_folder, (string) $other->folder))

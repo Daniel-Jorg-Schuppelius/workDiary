@@ -8,6 +8,396 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/)
 
 ## [Unreleased]
 
+## [1.15.0] - 2026-12-23
+
+Phasen 206 bis 208 seit 1.14.2 (MVP-2034–2097): Mailclient mit persönlichen
+und Team-Postfächern, Kalender und Adressbuch (Feature 209); aus dem zweiten
+Kanzlei-Abgleich der Ablauf am Auftrag, Echtheitsprüfung und Ablage
+eingehender Mails, Fristen, Kundenportal und Website-Anfragen, KI und Wissen
+(Features 210–219). Lexoffice-Webhooks nur noch mit Signatur. Abhängigkeiten
+aktualisiert (php-common-toolkit 2.24, php-pdf-toolkit 0.39,
+lexoffice-php-sdk 2.1, Laravel 13.49, league/commonmark 2.11.1).
+
+### Hinzugefügt
+
+- Mailclient (neues Modul „E-Mail“): persönliche und gemeinsame Postfächer
+  mit Rechten je Postfach (Lesen, Bearbeiten, Senden, Verwalten). Auch die
+  Administration sieht ein Postfach nur mit eigenem Recht (MVP-2034).
+- Postfächer verbinden über Microsoft 365 oder IMAP/SMTP, mit
+  Verbindungstest; interne Netzadressen sind gesperrt (MVP-2035, MVP-2036,
+  MVP-2037).
+- Postfachliste mit Ordnern, Filter, Suche und Zeitraum; Lesen mit
+  abgeschottetem HTML, Anhänge auf Abruf, Gespräche (MVP-2038, MVP-2039).
+- Schreiben mit Entwürfen, Signatur und Zitat; Antworten, Weiterleiten und
+  ein Postausgang, der jede Mail genau einmal übergibt (MVP-2040, MVP-2041).
+- Gelesen, markiert, archivieren, verschieben und Papierkorb beim Anbieter;
+  endgültig gelöscht wird nie (MVP-2042).
+- Gemeinsame Bearbeitung: Zuständigkeit, Stand, Arbeitsvorrat und eine
+  Warnung, wenn jemand anderes gerade antwortet (MVP-2043).
+- Mails und Anhänge bewusst in die Akte von Kunde, Lieferant oder Vorgang
+  übernehmen (MVP-2044).
+- Trennen, Serverwechsel, Aufbewahrung, Diagnose und Übergabe beim Austritt
+  (MVP-2045).
+- Arbeitsplatz-Leiste mit Mail, Heute, Kalender, Kontakten, Arbeitsvorrat
+  und Notizen sowie Aktionen an der Mail: Termin, Aufgabe, Wiedervorlage,
+  Notiz, Kontakt (MVP-2083).
+- Kalender: private Termine, Freigaben in drei Stufen, Serien mit Ausnahmen;
+  im Termin-Dialog lässt sich ein Raum buchen (MVP-2084).
+- Einladungen aus Mails annehmen, mit Vorbehalt annehmen oder ablehnen; die
+  Antwort geht an den Organisator zurück (MVP-2085).
+- Adressbuch persönlich und gemeinsam, Import und Export als vCard und CSV,
+  Empfängervorschläge (MVP-2086).
+- Private Notizen, Aufgaben und Wiedervorlagen aus einer Mail (MVP-2087).
+- Kategorien mit Abgleich zu Outlook, Suchordner, Favoriten und ein
+  Suchbereich „E-Mails“ (MVP-2088).
+- Regeln und Schnellaktionen, Abwesenheitsnotiz (Microsoft 365) und
+  befristete Vertretung für Postfach und Kalender (MVP-2089).
+- Formatierter Text, Vorlagen, Priorität, Lesebestätigung, „Später senden“
+  und „Rückgängig“ (MVP-2090).
+- Umstieg je Person: Mails, Kontakte, Kalender, Aufgaben und Notizen
+  übernehmen, mit Vorschau; Export als ZIP (MVP-2091).
+- Abnahme „Ein Arbeitstag ohne Outlook“ als automatischer Test und im Browser
+  (MVP-2092).
+- Auskunft nach Art. 15 DSGVO: Termine, Teilnahmen, Freigaben, Verfügbarkeiten
+  und Terminanfragen, Postfächer mit Rechten, Regeln, Vorlagen und
+  Umstiegsläufe; zwischengespeicherte Mails als Liste ohne Text, für Externe
+  die Mails mit ihrer Adresse (MVP-2093).
+- Der Umstieg liest mbox-Dateien (auch im ZIP) und Aufgaben aus .ics-Dateien
+  (VTODO) mit Fälligkeit, Erledigt-Status und Wiedererkennung über die UID
+  (MVP-2095).
+- Aufträge parken: mit Grund, Notiz und Wiedervorlage an einem Tag oder bis
+  eine erwartete Unterlage eingeht. Geparkte Aufträge verschwinden aus den
+  Listen und kommen als „Wiedervorlage fällig“ zurück (MVP-2046).
+- Startklar-Ampel am Auftrag aus den erwarteten Unterlagen. Sie sperrt
+  nichts; „Meine Aufträge“ und der Stapel „Zu vergeben“ ordnen Startklare
+  nach oben, der Leistungsplan filtert danach (MVP-2047).
+- Seite „Routinen“: wiederkehrende Aufträge ohne Projekt, auf Wunsch für
+  eine Kundenauswahl (Filtervorlage, Fristen-Merkmal oder Leistung), je Kunde
+  und Periode genau einmal, mit Vorschau und im Kalender (MVP-2048).
+- Erwartete Unterlagen je Kunde und Leistung als Datenblatt, daraus die
+  Anforderungsliste am Auftrag; „Vorjahr übernehmen“ (MVP-2049).
+- „Unterlagen anfordern“ per Mail und Liste „Wartet auf Kunde“ mit
+  Wartezeit in Tagen; eine Antwort markiert die Zeile (MVP-2050).
+- „Freundlich erinnern“ einzeln oder gesammelt je Kunde, nur per Klick; nach
+  einstellbarer Wartezeit schlägt der Arbeitsvorrat die Erinnerung vor
+  (MVP-2051).
+- Stapel „Zu vergeben“ mit „Nächsten nehmen“ und „Zurückgeben“ mit Grund;
+  je Organisation einschaltbar, mit Teams und Kachel (MVP-2052, MVP-2053).
+- Kundenhinweise Stopp, Achtung und Info an Kunde und Lieferant mit Banner
+  und Tagesdialog (MVP-2054).
+- „Neu seit letztem Öffnen“ an Kunde und Auftrag (MVP-2055).
+- Übergabezettel beim Anlegen einer Vertretung, als Seite und PDF, mit
+  Übergabenotiz je Vorgang; nach der Rückkehr einmal „Während du weg warst“
+  (MVP-2056).
+- Frage an eine Person am Vorgang mit schnellen Antworten, Quelle „Fragen an
+  mich“ und Tageskurzfassung des Arbeitsvorrats per Mail zur gewählten
+  Uhrzeit (MVP-2057).
+- KI-Weiche nach Inhalt: Findet die Maskierung Kundennamen, IBANs, Steuer-
+  oder Personenkennungen oder geht ein Kundendokument an die KI, steigt die
+  Stufe der Anfrage je Fundart. Dann gehen nur Verbindungen mit
+  Datenschutzfreigabe, bei „hoch“ nur lokale; sonst bricht die Anfrage mit
+  Hinweis ab (MVP-2058).
+- Echtheitsprüfung im Mail-Eingang: DMARC bzw. compauth zählt nur aus der
+  Bewertung des eigenen Mailservers (authserv-id am Postfach), dazu
+  Spam-Urteil, eigene Domain von fremdem Server, ähnliche Domains,
+  Adresse im Anzeigenamen, abweichendes Reply-To und Links mit anderem Ziel.
+  Ausführbare und getarnte Anhänge bleiben gesperrt, bis jemand mit dem Recht
+  „Gesperrte Mail-Anhänge freigeben“ sie freigibt (MVP-2059).
+- Bankverbindung bei bekanntem Absender: Eine neue IBAN eines bekannten
+  Absenders oder eine fremde IBAN aus der eigenen Domain macht die Mail rot,
+  eine erstmals genannte gelb. Bekannt wird eine IBAN nach 30 Tagen oder mit
+  dem Vermerk „Telefonisch geprüft“, ein Wechsel nur mit Vermerk.
+  Gespeichert werden nur Fingerabdruck und letzte vier Stellen. Widerspricht
+  die IBAN einer Eingangsrechnung den bisherigen Angaben des Absenders, hält
+  der Zahllauf sie zurück (MVP-2060).
+- Automatische Ablage im Mail-Eingang (aus, Probelauf, an; je Organisation
+  und Postfach) für sichere Treffer über Auftragskennung oder eindeutigen
+  Absender, nur bei grüner Echtheit. Die Zuständige sieht die Ablage im
+  Arbeitsvorrat; „Zurücknehmen“ stellt Fall, Notiz, Dokumente und Position
+  wieder her und merkt sich auf Wunsch die Korrektur (MVP-2061).
+- Mails aus einem Auftrag tragen eine fälschungssichere Kennung im Betreff;
+  Antworten finden ihren Auftrag in der eigenen Organisation wieder
+  (MVP-2062).
+- „Anhänge verteilen“ an Mail und Kommunikationsnotiz: je Anhang Kunde,
+  Auftrag oder Position der Unterlagenliste, ZIP-Inhalte einzeln mit
+  Grenzen; verschachtelte Archive werden nicht entpackt (MVP-2063).
+- „Entwurf vorschlagen“ in Antworten auf Mail, Notiz, Ticket und
+  Portal-Rückfrage mit Stand des Vorgangs, fehlenden Unterlagen und Fristen,
+  soweit die Person sie sehen darf; Anrede lokal, gesendet wird nur per Klick
+  (MVP-2064).
+- Ton-Ampel für eingehende Mails, je Mail mit einem Satz Begründung, ohne
+  den Mailtext zu speichern; ohne KI entscheiden Stichwörter. Rot meldet
+  sofort, Gelb steht in der Tageskurzfassung (MVP-2065).
+- Ansprechpartner je Bereich mit Katalog je Organisation; Unterlagen,
+  Rechnungen, Mahnungen und Rundschreiben gehen an den Bereich, sonst an den
+  Hauptkontakt (MVP-2066).
+- Geburtstage an Ansprechpartnern und Kunden als Person, nur mit
+  eingeschaltetem Schalter: Kachel „Geburtstage diese Woche“ und Kalender ohne
+  Jahr; Abschalten löscht die Daten (MVP-2067).
+- Benannte Verteiler für Rundschreiben mit Aufnahmen, Ausschlüssen und
+  Bereich, formatierter Text mit bereinigtem HTML; weiter eine Mail je
+  Empfänger (MVP-2068).
+- Kundenfrist „Offenlegung Jahresabschluss“ (bei Kleinstkapitalgesellschaften
+  „Hinterlegung“) zwölf Monate nach dem Abschlussstichtag (§§ 325, 326 HGB),
+  mit den Merkmalen offenlegungspflichtig, Größenklasse und Stichtag; ohne
+  Verschiebung auf Werktage (MVP-2069).
+- „Bescheid erfassen“ am Kunden: Einspruchsfrist nach §§ 122, 355 und 108
+  AO (Bekanntgabe am vierten Tag, bis 2024 am dritten, Feiertage am Ort des
+  Finanzamts) mit Rechenweg in der Oberfläche und Prüfauftrag. Eigene
+  Kundenfristen mit Titel, Vorwarnung und Zuständiger im selben Register. Die
+  Protokollseite der automatischen Ablage schlägt erkannte Bescheide zum
+  Erfassen vor (MVP-2070).
+- Änderungsmeldungen im Kundenportal für Anschrift, Lieferanschrift,
+  Bankverbindung, Kontaktdaten und Ansprechpartner. Jede Meldung ist ein
+  Prüffall mit Vorher und Nachher; übernommen wird erst nach Bestätigung,
+  eine Bankverbindung nur mit einer zweiten Person. Der Kunde sieht den Stand
+  und kann zurückziehen (MVP-2071).
+- Im Kundenportal: Rückrufbitte als Folgeaufgabe der Kundenverantwortung,
+  „Was steht an“ (freigegebene Fristarten, Termine, angeforderte Unterlagen,
+  offene Freigaben) und „Wo steht meine Sache?“ mit Stufen je Eintragsart
+  (MVP-2072).
+- Unterlagen-Checkliste im Portal mit Upload je Position; der Eingang beendet
+  das Parken „bis Unterlage eingeht“. „Zur Freigabe vorlegen“ am Auftrag legt
+  genau eine Fassung eines Dokuments vor, im Portal oder per Mail mit
+  Kennung im Betreff; der Kunde gibt frei oder fragt nach (MVP-2073).
+- Anfrageformulare für die eigene Website, auch eingebettet: Eine Anfrage
+  wird ein Lead mit Herkunft „Website“, eingefrorenen Angaben,
+  Dublettenhinweis und Eingangsbestätigung aus einem Textbaustein. Im Lead
+  „Annehmen“ öffnet die Aufnahmeakte, „Absagen“ schickt eine Mail aus einem
+  Textbaustein (MVP-2074).
+- Aufnahmebogen über einen befristeten, widerrufbaren Link: Der Interessent
+  füllt die freigegebenen Felder der Prüfpakete aus und lädt Unterlagen hoch;
+  Prüfung und Entscheidung bleiben intern (MVP-2075).
+- Anweisungsbibliothek für die KI (KI → Anweisungen): eigene Anweisungen für
+  Antwortentwurf, Kurzfassung und Übersetzung in Fassungen. Eine Fassung gilt
+  erst nach Freigabe durch eine zweite Person mit dem Recht
+  `ai.instructions.approve`; ersetzbar ist nur der Stil, feste Regeln und
+  Ausgabeform bleiben. Kurzfassung am DMS-Dokument (gespeichert, mit Hinweis,
+  sobald Dokument oder Anweisung neuer sind) und an „Neu seit dem letzten
+  Öffnen“ (nur angezeigt) (MVP-2076).
+- Pflichtlektüre mit Frist: Bei der Zuweisung lässt sich eine Frist in Tagen
+  setzen; am letzten Tag kommt eine Erinnerung, überfällige Lektüre steht im
+  Arbeitsvorrat und in der Liste „Überfällig“ (MVP-2077).
+- Wissens-Radar (Einstellungen → Daten & Schnittstellen → Fachquellen): RSS-
+  und Atom-Quellen werden täglich gelesen. Ein Treffer zu den Schlagwörtern
+  einer Wissensseite markiert sie als „Prüfung fällig“; berichten drei
+  verschiedene Herausgeber, gibt es einen Änderungsvorschlag (auf Wunsch mit
+  KI-Entwurf), übernommen als Entwurfsfassung der Seite (MVP-2078).
+- Pflichtangaben einer Eingangsrechnung als PDF oder Bild nach § 14 Abs. 4
+  UStG und § 33 UStDV, mit Hinweis zur Übergangsregel für Papier- und
+  PDF-Rechnungen ab 2027; nur ein Hinweis am Beleg, keine Sperre (MVP-2079).
+- Darstellungsdichte „Kompakt“ im Profil: Tabellen, Karten und Abstände
+  enger, je Person (MVP-2080).
+- Anhänge abgelegter Mails werden im Volltext durchsucht, auch gescannte
+  über Texterkennung (MVP-2081).
+- Weitere eigene Domains (Einstellungen → E-Mail-Eingang): eine zweite
+  Endung der Organisation gilt im Mail-Eingang nicht als Nachahmung der
+  eigenen Domain (MVP-2082).
+
+### Geändert
+
+- Formatierter Text in Mails und Vorlagen wird über php-common-toolkit 2.21
+  bereinigt; der Textteil nennt die Ziele von Links. Ein Link `mailto:` ohne
+  Adresse wird verworfen (MVP-2094).
+- Gedrosselte Seiten zählen jede für sich; bisher teilten sich alle
+  gedrosselten Aufrufe einer Person ein Budget, sodass nach wenigen Schritten
+  „Jetzt abrufen“ mit „Zu viele Anfragen“ antwortete (MVP-2092).
+- Fristen tragen in Liste und Kalender Art und Periode im Titel; eine eigene
+  Vorwarnung je Frist geht der Vorwarnung des Regelsatzes vor.
+- Die Neuigkeiten der Hilfe-Leiste liest der Feed-Parser aus
+  php-common-toolkit 2.23 (auch RSS 1.0); Zeitangaben stehen in UTC.
+- Die Offenlegungsfrist erkennt eine GmbH auch an einer Registerangabe mit
+  Gericht („HRB 12345, Amtsgericht Musterstadt“), nicht nur an der bloßen
+  Nummer.
+- Die Neuigkeiten der Hilfe-Leiste folgen geprüften Weiterleitungen (höchstens
+  drei, jedes Ziel einzeln geprüft) statt bei einer Weiterleitung leer zu
+  bleiben.
+- Textextraktion für DMS, KI und Mail-Anhänge mit gemeinsamen Grenzen:
+  höchstens 50 MB je Datei und 100 Seiten Texterkennung, darüber nur die
+  Textebene (`TEXT_EXTRACTION_MAX_MB`, `TEXT_EXTRACTION_MAX_OCR_PAGES`).
+- Der Rechnungseingang erkennt freie Postfächer über die Liste des
+  php-common-toolkit statt über eine eigene kürzere Liste. Eine Mail von
+  `gmx.com`, `posteo.net`, `zoho.com` oder einem anderen dort geführten
+  Anbieter ordnet die Rechnung nicht mehr über die Domain einer Partei zu.
+- Laravel 13.49.0 und weitere Abhängigkeiten auf den neuesten Patch- und
+  Nebenstand, darunter die tc-lib-pdf-Reihe mit TCPDF 7.1, Carbon 3.16 und
+  lexoffice-php-sdk 2.1.
+
+### Behoben
+
+- Der Kalender-Feed gab Termine mit Uhrzeit ohne Zeitzone aus; sie gehen
+  jetzt in UTC hinaus (MVP-2085).
+- Private Notizen standen mit Inhalt im Audit-Log (MVP-2087).
+- Serienvorlagen aus Lexoffice tragen das Datum der letzten Ausführung; die
+  SDK verwarf das Feld bisher, die Angabe blieb leer (lexoffice-php-sdk 2.1.0).
+- Rückwirkende Lexoffice-Serienvorlagen („Lieferzeitraum rückwirkend“)
+  berechnen mit jeder Ausführung das abgelaufene Intervall. Der
+  Rechnungsvorschlag bot das Intervall vor der ersten Ausführung trotzdem an,
+  die laufende Periode stand als offen statt geplant, und der Abrechnungslauf
+  im Vorlagenblock zeigte auf die folgende Periode. Der Abrechnungslauf richtet
+  sich jetzt nach dem Leistungszeitraum der Rechnung, wenn sie einen trägt.
+- Die Anonymisierung eines Leads mit Kommunikationsnotizen brach auf MariaDB
+  ab, weil der Notiztext auf `null` gesetzt wurde.
+- Hochgeladene PDF-Dateien mit Textebene wurden per OCR gelesen statt aus der
+  Textebene: im Rechnungseingang, beim Rechnungsimport, im Belegscan und beim
+  Verfahrensimport. Ein Upload liegt ohne Dateiendung, und das pdf-toolkit
+  hielt die Datei deshalb für einen Scan. Die OCR verlas dabei Zeichen
+  („Hauptstrake“ statt „Hauptstraße“) und konnte Beträge verlesen. Mails und
+  abgelegte Dokumente waren nicht betroffen. Behoben im php-pdf-toolkit 0.39,
+  das PDF-Dateien am Dateikopf erkennt statt an der Endung.
+
+### Sicherheit
+
+- Nach der Übernahme einer Bankänderung aus dem Kundenportal geht eine Mail an
+  die bisher hinterlegte Adresse des Kunden (IBAN nur mit den letzten vier
+  Stellen); kam diese Adresse selbst über das Portal, auch an die Adresse davor
+  (MVP-2097).
+- phpseclib 3.0.60 (13 Hinweise vom 21.12.2026 zu 3.0.59, darunter X.509 über
+  AIA und SFTP-Dateinamen).
+- league/commonmark 2.11.1: Ein kleines Markdown-Dokument mit vielen Tabellen
+  oder einem Inhaltsverzeichnis mit langen, oft wiederholten Überschriften
+  konnte sehr viel Speicher belegen (GHSA-3jp3-hwvj-8g9p). Markdown rendern
+  Hilfe, Wissensseiten und die Markdown-Mails.
+- Die Linkprüfung im Mail-Eingang liest den ganzen Linktext, auch den Text
+  zwischen Formatierungen; `Login bei <b>Ihrer</b> Bank: www.bank.example` mit
+  fremdem Ziel war bisher unauffällig.
+- Mails mit Zweifel am Absender (Authentifizierung fehlgeschlagen, ähnliche
+  Domain, eigene Domain von fremdem Server, gefährlicher Anhang) übernimmt
+  kein Handler mehr automatisch als Ticket-Antwort, Eingangsrechnung oder
+  Bestellung; sie bleiben ein Fall im Eingang. Eine Warnung allein zur
+  Bankverbindung hält eine Rechnung nicht auf, dafür greift die Zahlsperre.
+- Sicherheitsprüfung des Mail-Eingangs (Phase 206): Anhänge mit unsichtbaren
+  Format- oder Steuerzeichen im Namen (etwa `rechnung.js` mit Nullbreite)
+  und Namen wie `rechnung.pdf:x.js` gelten als getarnt bzw. ausführbar und
+  sind gesperrt; dieselbe Prüfung gilt für Dateien in ZIP-Archiven beim
+  Verteilen. Scheitert die Echtheitsprüfung, bleiben gefährliche Anhänge
+  trotzdem gesperrt. Mehrere Adressen in einer From-Zeile sind rot; die
+  Linkprüfung liest bei großen Mails den Anfang statt nichts.
+- „Oberste Prüfzeile ohne Kennung annehmen“ gilt nur noch für Microsoft 365;
+  bei IMAP stünde sonst eine vom Absender mitgeschickte Zeile oben.
+- Die Zahlsperre vergleicht eine Rechnungs-IBAN auch mit den bekannten
+  Verbindungen aller Adressen des Lieferanten, nicht nur der Absenderadresse.
+- Der KI-Antwortentwurf übergibt vertrauliche, gelöschte und fremde private
+  Notizen nicht an die KI. Persönliche Mailkonten machen keine Domain mehr
+  zur „eigenen“ der Organisation.
+- Lexoffice-Webhooks werden nur noch mit gültiger Lexware-Signatur
+  (`X-Lxo-Signature`) angenommen, sonst mit 403 abgewiesen. Geprüft wird gegen
+  den Lexware-Schlüssel aus lexoffice-php-sdk 2.1.0. Bisher genügte ohne
+  hinterlegten Schlüssel das Token in der Callback-Adresse.
+- Portalmeldungen ändern den Stamm nie direkt; eine neue Bankverbindung
+  braucht zwei verschiedene Personen und im Portal eine frische Anmeldung. Der
+  Vermerk „Telefonisch geprüft“ wirkt im Absenderabgleich erst mit der
+  Übernahme und nie für Adressen, die auch ein Lieferant führt.
+- Eine Kundenfreigabe gilt genau der vorgelegten Fassung; die Prüfsumme wird
+  vor der Freigabe erneut gegen die Datei geprüft.
+- Das Website-Formular läuft ohne Sitzung und ohne Dienste Dritter
+  (verstecktes Feld, Mindestzeit, Drosselung je Adresse und Formular); es
+  lässt sich nur in eingetragene Domains einbetten. Der Link zum Aufnahmebogen
+  wird nur als Hash gespeichert.
+- Sicherheitsprüfung der Portal- und Formularwege (Phase 206): Gegen das
+  Formularbudget zählen nur angelegte Leads, damit Bots das Formular nicht für
+  Menschen schließen; IPv6-Adressen zählen je /64-Netz. Die
+  Eingangsbestätigung zählt je Postfach (`name+zusatz@` gilt als `name@`)
+  und je Formular höchstens 100 am Tag.
+- Für den Rückruf vor einer Bankänderung bietet die Prüfseite keine Nummer
+  mehr an, die über eine Portalmeldung in den Stamm kam; der Hinweis auf eine
+  frische Kontaktänderung rechnet ab der Bankmeldung. Jede Portalmeldung
+  verlangt eine frische Anmeldung. Erhält eine Person mit Bereichen (etwa
+  Rechnungen) eine neue Mailadresse, warnt die Prüfseite.
+- Der Aufnahmebogen-Link schließt, sobald der Lead umgewandelt oder verworfen
+  ist oder der Vertrieb abgeschaltet wird. Uploads der Checkliste gehen nur an
+  offene Aufträge und je Position nacheinander. Die Auskunft einer Portalperson
+  zeigt die frühere IBAN des Kunden nur verdeckt.
+- Das Echtheitsurteil der Mail steht an der Eingangsrechnung. Eine rote
+  Rechnung geht in keinen Zahlungsvorschlag und keinen Zahllauf, bis eine
+  Person mit dem Recht zur Zahlungsfreigabe sie mit Begründung freigibt. Die
+  Freigabe gilt nur für das Urteil und die Empfänger-IBAN, die sie gesehen
+  hat; ein neues rotes Urteil oder eine andere IBAN sperrt wieder (MVP-2096).
+- Vertrauliche Dokumente und Personalakten gehen auch an die DMS-Analyse
+  (Klassifizieren und Auslesen) nicht mehr an die KI, wie schon an die
+  Kurzfassung.
+- Fachquellen werden nur von öffentlichen Adressen gelesen; jede Weiterleitung
+  wird neu geprüft, die Verbindung an die geprüfte Adresse gebunden, und
+  Antworten über der Größengrenze werden abgebrochen.
+- Sicherheitsprüfung von Feed-Abruf, Zahlsperre und eigenen Domains
+  (Phase 206): Feeds werden nur unkomprimiert gelesen, weil eine gepackte
+  Antwort die Größengrenze umging (30 KB wurden 30 MB). Löst der Host eines
+  Feeds nicht auf, unterbleibt der Abruf, statt ungebunden zu laufen. Adressen
+  mit IPv6-Zonen-ID (`[fe80::1%25eth0]`) gelten nirgends mehr als öffentlich.
+- Unter gemeinsamen Plattformdomains wie `onmicrosoft.com` zählt jeder
+  Mandant für sich: Ein eigenes Postfach unter `firma.onmicrosoft.com` machte
+  bisher jeden fremden Microsoft-365-Tenant zur eigenen Domain, und eine neue
+  Bankverbindung aus dessen Mails fiel nicht auf. Die Regel kommt aus
+  php-common-toolkit 2.24 und gilt auch für die Ähnlichkeitsprüfung: Ein
+  Doppelgänger eines Tenants unter derselben Plattform fällt jetzt auf.
+- Ein Feed in UTF-16 mit Entity-Deklarationen wird abgewiesen; bisher sah die
+  Prüfung Entities nur in ASCII-kompatiblen Kodierungen (php-common-toolkit
+  2.24).
+- Aus einer rot bewerteten, nicht freigegebenen Eingangsrechnung übernimmt
+  „Neu aus Belegdaten“ weder E-Mail noch IBAN des Absenders. Scheitert die
+  Ähnlichkeitsprüfung der Absenderdomain, ist das Urteil gelb statt still
+  ohne Prüfung.
+- Die Volltextsuche in Mail-Anhängen findet nur Anhänge an Notizen, die die
+  Person sehen darf; gesperrte Anhänge (ausführbar, getarnt) werden nicht
+  ausgelesen.
+
+### Hinweise zum Update
+
+- 18 Migrationen für Mailclient, Kalender und Adressbuch.
+- Neue, optionale Umgebungsvariablen `MAILCLIENT_CACHE_*` für den
+  Zwischenspeicher der Postfächer (siehe `.env.example`).
+- Einmal `php artisan communication-notes:redact-private-audit` ausführen.
+- Der CalDAV-Spiegel veröffentlicht einmal alle Termine neu.
+- `LEXOFFICE_WEBHOOK_PUBLIC_KEY` bleibt leer. Ein dort gesetzter Schlüssel
+  ersetzt den Lexware-Schlüssel und ist nur für einen Schlüsselwechsel bei
+  Lexware vor dem nächsten SDK-Update gedacht.
+- Sieben Migrationen für Parken, Unterlagen, Routinen, Stapel,
+  Kundenhinweise, Fragen und Übergabe (Phase 206).
+- Neuer geplanter Befehl `work-queue:send-digests` (alle 15 Minuten) für
+  die Tageskurzfassung.
+- Branchenprofil Steuerberatung Version 11: bringt Routinen als inaktive
+  Vorschläge, Unterlagen-Checklisten, Ansprechpartner-Bereiche und
+  Portalstufen der Eintragsarten mit; vorhandene Einträge bleiben.
+- Fünf Migrationen für Echtheitsprüfung, Mail-Ablage, Ansprechpartner-Bereiche,
+  Geburtstage, Verteiler und die KI-Weiche nach Inhalt (Phase 206).
+- KI-Weiche nach Inhalt: Vorgabe ist „mittel“ für alle Fundarten. Wo die
+  Freigabepflicht ausgeschaltet ist, setzt das Update die Weiche auf neutral;
+  Stufen legt ein Admin unter KI → Datenschutz fest.
+- Die Echtheitsprüfung bestätigt eine Mail erst, wenn am Eingangspostfach die
+  authserv-id des eigenen Mailservers eingetragen ist (bei Microsoft 365:
+  oberste Prüfzeile annehmen). Bis dahin stehen Mails auf „Prüfen“, und die
+  automatische Ablage legt nichts ab.
+- Ton-Ampel, automatische Ablage und Geburtstage sind nach dem Update aus.
+- `composer install` hebt php-common-toolkit auf 2.24 (Prüfung von
+  Authentication-Results und ähnlichen Domains für den Mail-Eingang; RSS-/Atom-
+  Parser, Registernummer aus Freitext, Mischtext in HTML-Links, Subadressen;
+  DOCTYPE-Prüfung nach dem Parsen, Tenants gemeinsamer Plattformen, mehr
+  Freemail-Anbieter), php-pdf-toolkit auf 0.39 (PDF am Dateikopf erkannt;
+  dazwischen 0.35–0.38 mit besserer Leerzeichen-Erkennung im Textauszug),
+  phpseclib auf 3.0.60, league/commonmark auf 2.11.1 und Laravel auf 13.49.0.
+- Vier Migrationen für Bescheide, Änderungsmeldungen, Kundenfreigaben,
+  Portalstufen und Website-Anfragen (Phase 206).
+- Neue Bereichsfreigaben im Portal (Was steht an, Stand, Rückruf, Unterlagen,
+  Freigaben, Änderungsmeldungen) sind aus, bis sie je Kunde freigegeben
+  werden. Neue Rechte: `portal.changes.decide` (Buchhaltung) und
+  `leads.webform.manage` (Geschäftsführung).
+- Vier Migrationen für Anweisungsbibliothek und Kurzfassungen, Pflichtlektüre
+  mit Frist und Wissens-Radar, Echtheitsurteil und Pflichtangaben an der
+  Eingangsrechnung sowie Volltext für Mail-Anhänge (Phase 206).
+- Neue geplante Befehle `knowledge-sources:fetch` (05:25) und
+  `knowledge-pages:remind-readings` (07:25).
+- Nach dem Deploy die Anhänge schon abgelegter Mails in Häppchen auslesen:
+  `php artisan communication:extract-mail-attachment-texts --limit=200`
+  (wiederholen, bis nichts mehr offen ist).
+- Neue Rechte: `ai.instructions.approve` (nur Admin) und
+  `knowledge.sources.manage` (Teamleitung). Die KI-Fähigkeiten
+  „Kurzfassung am Dokument“ und „Kurzfassung seit dem letzten Öffnen“ sind aus,
+  bis ein Admin sie einschaltet.
+- Branchenprofil IT-Service / Managed Services Version 9: zwei Fachquellen
+  (BSI-Warn- und Informationsdienst, heise security) als inaktive Vorschläge.
+- Eingangsrechnungen von vor dem Update tragen kein Echtheitsurteil und werden
+  nicht gesperrt; das Urteil entsteht für neue Mails.
+
 ## [1.14.2] - 2026-12-17
 
 ### Sicherheit

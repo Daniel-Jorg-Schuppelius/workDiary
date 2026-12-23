@@ -40,6 +40,27 @@
             </div>
         @endif
 
+        {{-- Benannte Verteiler (MVP-2068): Zahl = heutige Empfänger; ein Rundschreiben übernimmt den Kreis beim Anlegen. --}}
+        <div class="mb-3 flex flex-wrap items-center gap-2 text-sm">
+            <span class="text-base-content/70">{{ __('circular.list.heading') }}:</span>
+            @forelse ($lists as $row)
+                <span class="inline-flex items-center gap-1">
+                    <span class="font-medium">{{ $row['list']->name }}</span>
+                    <span class="text-xs text-muted">{{ __('circular.list.count', ['count' => $row['count']]) }}@if ($row['list']->contact_area_key !== null) · {{ $areaLabels[$row['list']->contact_area_key] ?? $row['list']->contact_area_key }}@endif</span>
+                    <x-icon-btn icon="edit" tone="ghost" size="xs" data-entry-modal-trigger
+                                :href="route('circulars.lists.edit', $row['list'])" :label="__('circular.list.edit')" />
+                    <x-action-form :action="route('circulars.lists.destroy', $row['list'])" method="DELETE"
+                                   :confirm="__('circular.list.delete_confirm')" confirm-tone="error">
+                        <x-icon-btn icon="delete" tone="error" size="xs" type="submit" :label="__('circular.list.delete')" />
+                    </x-action-form>
+                </span>
+            @empty
+                <span class="text-muted">{{ __('circular.list.empty') }}</span>
+            @endforelse
+            <x-icon-btn icon="playlist_add" tone="ghost" size="xs" data-entry-modal-trigger
+                        :href="route('circulars.lists.create')" show-label>{{ __('circular.list.new') }}</x-icon-btn>
+        </div>
+
         <x-table scroll="flex" :pin-rows="true" :zebra="true" table-sort="client">
             <x-slot:head>
                 <tr>

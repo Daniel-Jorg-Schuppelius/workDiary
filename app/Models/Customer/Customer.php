@@ -14,7 +14,7 @@ use App\Casts\{BicCast, GermanTaxNumberCast, IbanCast, MoneyCast, PercentageCast
 use App\Enums\Numbering\NumberScope;
 use App\Enums\Project\ProjectStatus;
 use App\Models\Asset\Asset;
-use App\Models\Concerns\{Archivable, Auditable, BelongsToOrganization, GeneratesUniqueSlug, HasAttachments, HasClassifications, HasCommunicationNotes, HasContactAndBankDetails, HasCustomFields, HasPartyDisplayLabel, HasPhoneSearchKeys, HasSequentialNumber, HasSqid, HasStructuredContactName, HasTags, MatchesIdentifiers, Searchable};
+use App\Models\Concerns\{Archivable, Auditable, BelongsToOrganization, GeneratesUniqueSlug, HasAttachments, HasClassifications, HasCommunicationNotes, HasContactAndBankDetails, HasCustomFields, HasPartyDisplayLabel, HasPartyNotices, HasPhoneSearchKeys, HasPortalChangeRequests, HasSequentialNumber, HasSqid, HasStructuredContactName, HasTags, MatchesIdentifiers, Searchable};
 use App\Models\Contacts\ContactAddress;
 use App\Models\Contracts\{ContactDetailsHolder, ContactNameHolder, CustomFieldSubject};
 use App\Models\Facility\{Room, Site};
@@ -44,13 +44,14 @@ use Illuminate\Support\Carbon;
  * @property string|null $tax_number
  * @property string|null $register_number Handelsregister (BT-47 der E-Rechnung, MVP-1686)
  * @property bool $is_consumer Verbraucher statt Unternehmen: Leistungsort nach § 3a UStG (MVP-1688)
+ * @property Carbon|null $birth_date Geburtsdatum des Kunden als Person (Feature 217, nur mit Schalter)
  * @property string|null $contact_name Ansprechpartner zur Anzeige, gebildet aus den Teilen (MVP-1136)
  * @property \App\Enums\Stammdaten\ContactSalutation|null $contact_salutation
  * @property string|null $contact_title
  * @property string|null $contact_first_name
  * @property string|null $contact_middle_names
  * @property string|null $contact_last_name
- * @property array<int, array{salutation?: ?string, title?: ?string, first_name?: ?string, middle_names?: ?string, last_name?: ?string, name?: ?string, email?: ?string, phone?: ?string, primary?: bool}>|null $contact_persons
+ * @property array<int, array{salutation?: ?string, title?: ?string, first_name?: ?string, middle_names?: ?string, last_name?: ?string, name?: ?string, email?: ?string, phone?: ?string, primary?: bool, areas?: list<string>, birth_date?: ?string}>|null $contact_persons
  * @property string|null $email
  * @property string|null $phone
  * @property string|null $mobile
@@ -95,7 +96,9 @@ use Illuminate\Support\Carbon;
  */
 class Customer extends Model implements ContactDetailsHolder, ContactNameHolder, CustomFieldSubject {
     use Archivable;
-    use Auditable;
+    use Auditable {
+        getAuditAttributes as private auditableAttributes;
+    }
     use BelongsToOrganization;
     use GeneratesUniqueSlug;
     use HasAttachments;
@@ -108,7 +111,11 @@ class Customer extends Model implements ContactDetailsHolder, ContactNameHolder,
     use HasFactory;
 
     use HasPartyDisplayLabel;
+    // Phase 206: Kundenhinweise (Feature 213).
+    use HasPartyNotices;
     use HasPhoneSearchKeys;
+    // Phase 206: Änderungsmeldungen (Feature 218).
+    use HasPortalChangeRequests;
     use HasSequentialNumber;
     use HasSqid;
     use HasStructuredContactName;
@@ -132,6 +139,8 @@ class Customer extends Model implements ContactDetailsHolder, ContactNameHolder,
         'is_reverse_charge_recipient',
         // Verbraucher (MVP-1688): Leistungsort nach § 3a Abs. 1/4 statt Abs. 2 UStG.
         'is_consumer',
+        // Phase 206: Geburtstage (Feature 217) — Kunde als Person, nur mit Schalter `contacts.birthdays`.
+        'birth_date',
         'contact_name',
         'contact_salutation',
         'contact_title',
@@ -211,6 +220,7 @@ class Customer extends Model implements ContactDetailsHolder, ContactNameHolder,
         'tax_number' => GermanTaxNumberCast::class,
         'is_reverse_charge_recipient' => 'boolean',
         'is_consumer' => 'boolean',
+        'birth_date' => 'date',
         'billing_cutover_on' => 'date',
         'currency' => \CommonToolkit\Enums\CurrencyCode::class,
         'billable' => 'boolean',
@@ -246,6 +256,13 @@ class Customer extends Model implements ContactDetailsHolder, ContactNameHolder,
     protected static function booted(): void {
         self::registerSequentialNumberHook();
 
+        // Phase 206: Ansprechpartner je Bereich (Feature 217) — Bereiche und Geburtsdaten überstehen den Abgleich mit Fremdsystemen.
+        static::saving(static function (self $customer): void {
+            if ($customer->exists && $customer->isDirty('contact_persons') && is_array($customer->contact_persons)) {
+                $customer->contact_persons = \App\Services\Stammdaten\ContactPersons::keepLocalFields((array) $customer->getOriginal('contact_persons'), $customer->contact_persons);
+            }
+        });
+
         // Belege hängen per ON DELETE CASCADE am Kunden und gingen sonst mit.
         static::deleting(static fn(self $customer) => app(\App\Services\Stammdaten\PartyDeletionGuard::class)->assertDeletable($customer));
 
@@ -263,6 +280,16 @@ class Customer extends Model implements ContactDetailsHolder, ContactNameHolder,
      */
     protected function resolveAuditEvent(string $event, array $changes): string {
         return $this->mapArchivedAtAuditEvent($event, $changes);
+    }
+
+    /**
+     * Geburtsdaten erscheinen im Audit nur geschwärzt (Feature 217).
+     *
+     * @param  array<string, mixed>  $attributes
+     * @return array<string, mixed>
+     */
+    public function getAuditAttributes(array $attributes): array {
+        return \App\Services\Stammdaten\ContactPersons::redactBirthDates($this->auditableAttributes($attributes));
     }
 
     /**

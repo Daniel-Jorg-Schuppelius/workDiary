@@ -38,6 +38,28 @@ final class MailManifest extends Manifest {
 
     /** @return list<string> */
     public function tables(): array {
-        return [];
+        return [
+            // Phase 206: Echtheitsprüfung (Feature 214, MVP-2059/2060)
+            'mail_trust_events',
+            'sender_bank_fingerprints',
+            // Phase 206: Mail-Ablage (Feature 215) — Absender → Kunde aus Korrekturen.
+            'mail_sender_rules',
+        ];
+    }
+
+    /** @return array<class-string, list<class-string>> */
+    public function extensions(): array {
+        return [
+            // Phase 206: Echtheitsprüfung (Feature 214) — Urteil in den Snapshot des Inbox-Falls.
+            \App\Services\Mail\Contracts\MailIntakeAnnotator::class => [
+                \App\Services\Mail\Trust\MailTrustInspector::class,
+                // Phase 206: KI im Mailweg (Feature 216, MVP-2065) — Ton-Ampel nach der Echtheit.
+                \App\Services\Mail\Tone\MailToneAnnotator::class,
+            ],
+            // Phase 206: KI im Mailweg (Feature 216, MVP-2065) — gelbe Ampeln in die Tageskurzfassung.
+            \App\Services\WorkQueue\Contracts\WorkDigestSection::class => [
+                \App\Services\Mail\Tone\MailToneDigestSection::class,
+            ],
+        ];
     }
 }

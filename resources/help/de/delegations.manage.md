@@ -1,7 +1,7 @@
 ---
 title: "Vertretung bei Abwesenheit"
 topic: delegations.manage
-version: 2
+version: 3
 keywords:
     - Vertretung
     - Stellvertretung
@@ -106,3 +106,13 @@ Einzelne Aufträge übergeben Sie in der **Auftragsliste**: Aufträge ankreuzen,
 in der Leiste die neue Person wählen und **Zuständigkeit ändern**. Übersprungen
 werden Aufträge ohne Ihr Bearbeitungsrecht und solche, für die der neuen
 Person eine Pflichtqualifikation fehlt.
+
+## Übergabezettel
+
+Nach dem Anlegen einer Vertretung öffnet sich der **Übergabezettel**; die Vertretung erreicht ihn über die Benachrichtigung, alle Beteiligten über das Symbol in der Liste der Vertretungen. Er zeigt den aktuellen Stand der vertretenen Person: offene Aufträge mit Status und Arbeitsnotiz, Aufträge, die auf den Kunden warten, Kundenfristen im Zeitraum der Vertretung (ohne Enddatum die nächsten 14 Tage), offene Rückrufbitten und offene Fragen. **Als PDF** lädt denselben Inhalt herunter.
+
+Zu jedem Vorgang können die vertretene Person, wer die Vertretung angelegt hat, und die Leitung eine **Übergabenotiz** hinterlegen, solange die Vertretung läuft. Jede Person sieht auf dem Zettel nur, was sie selbst öffnen darf; die übrigen Einträge zählt der Zettel nur. Die Vertretung erhält dadurch keine zusätzlichen Rechte.
+
+## Während Sie weg waren
+
+Ist Ihre Vertretung vorbei, zeigt der Kopf einmal den Hinweis **Während Sie weg waren**. Die Seite listet, was seit Beginn der Vertretung an Ihren Aufträgen geschehen ist, je Auftrag gruppiert – Änderungen, Mails und Notizen, Dokumente, Fragen und Antworten. Ihre eigenen Schritte sind ausgeblendet, und Sie sehen nur, was Sie selbst sehen dürfen. Nach dem Öffnen oder **Ausblenden** verschwindet der Hinweis.

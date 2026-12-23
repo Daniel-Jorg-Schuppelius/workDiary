@@ -18,10 +18,15 @@ return [
     'calendar.index' => 'Pianificare appuntamenti, reperibilità, servizi di emergenza e ordini',
     'kanban.index' => 'Vedere gli ordini per stato di lavorazione e farli avanzare',
     'service-plan.index' => 'Seguire lo stato delle prestazioni ricorrenti per cliente e periodo',
+    // Phase 206: Routinen/Stapel
+    'diary.routines.index' => 'Far creare ordini ricorrenti senza progetto per cliente e periodo',
+    'diary.stack.index' => 'Prendere in carico ordini aperti senza responsabile, il successivo con un clic',
     'customer-deadlines.index' => 'Sorvegliare le scadenze di legge e ricorrenti di tutti i clienti',
     'agile.reports.overview' => 'Tenere d’occhio sprint, velocity e blocchi di tutte le board agili',
     'attendance.index' => 'Timbrare entrata e uscita e verificare le presenze',
     'communication-notes.index' => 'Annotare telefonate, colloqui e decisioni',
+    'mailclient.index' => 'Leggere e rispondere alle caselle personali e condivise',
+    'address-book.index' => 'Contatti personali e rubrica comune',
     'approvals.index' => 'Approvare o respingere richieste, change e investimenti in attesa',
     'documents.index' => 'Archiviare e trovare file versionati con validità e riferimento',
     'form-submissions.index' => 'Compilare e consultare checklist e schede di rilevazione da modelli',
@@ -63,6 +68,8 @@ return [
     'customers.index' => 'Creare e gestire i clienti e consultarne le pratiche',
     'leads.index' => 'Registrare i potenziali clienti e seguirli fino a farne clienti',
     'leads.intakes.index' => 'Verificare e decidere per fase i fascicoli di acquisizione dei nuovi clienti',
+    // Phase 206: Website-Anfragen (Feature 219)
+    'leads.web-forms.index' => 'Moduli di richiesta per il Suo sito web, i cui invii arrivano come lead',
     'surveys.index' => 'Rilevare e analizzare la soddisfazione dei clienti con NPS e questionario',
     'circulars.index' => 'Redigere e inviare comunicazioni a una cerchia filtrata di clienti',
     'suppliers.index' => 'Creare e gestire i fornitori e consultarne le pratiche',
@@ -273,6 +280,8 @@ return [
     'chat.index' => 'Coordinarsi internamente in canali e messaggi diretti',
     'customer-queries.index' => 'Rispondere alle domande dei clienti sulle pratiche sottoposte',
     'customer-intakes.index' => 'Esaminare e assegnare richieste e ordini dal portale clienti',
+    // Phase 206: Änderungsmeldungen (Feature 218)
+    'customer-change-requests.index' => 'Verificare e applicare indirizzi, coordinate bancarie e contatti segnalati',
     'legacy.users.index' => 'Consultare e gestire l’elenco del personale del vecchio sistema',
     'legacy.support.customers.index' => 'Gestire gli accessi dei clienti al portale di supporto del vecchio sistema',
     'holidays.index' => 'Gestire per anno le festività di legge e i propri giorni di chiusura',
@@ -320,6 +329,8 @@ return [
     'finance.bank-accounts.index' => 'Gestire i propri conti bancari per l’abbinamento degli estratti in arrivo',
     'finance.tax-rules.index' => 'Gestire il catalogo delle aliquote per la fatturazione',
     'admin.text-blocks.index' => 'Gestire introduzione, condizioni, chiusura e testi e-mail dei documenti',
+    // Phase 206: Ansprechpartner je Bereich (Feature 217).
+    'admin.contact-areas.index' => 'Aree dei referenti, come la contabilità, e l’opzione dei compleanni',
     'admin.invoice-mail-templates.index' => 'Oggetto e testo delle e-mail con cui partono i documenti',
     'admin.text-corrections.index' => 'Far correggere in automatico gli errori di scrittura ricorrenti',
     'form-templates.index' => 'Comporre checklist e moduli di rilevazione a partire dai campi',
@@ -360,6 +371,8 @@ return [
     'admin.plugins.index' => 'Attivare e configurare plugin e collegamenti a sistemi esterni',
     'admin.plugin-errors.index' => 'Esaminare gli errori dei plugin da avvio, esercizio e test di connessione',
     'admin.legacy-migration.index' => 'Acquisire i dati dal vecchio sistema, vedere lo stato per area di dati',
+    // Phase 206: Wissens-Radar (Feature 191)
+    'knowledge.sources.index' => 'Feed che segnalano nuovi articoli sulle parole chiave delle pagine di conoscenza',
     'org.members.index' => 'Creare i dipendenti, assegnare i ruoli e gestire i dati anagrafici',
     'teams.index' => 'Formare team con membri e responsabile',
     'payroll.index' => 'Dati anagrafici rilevanti per le paghe, salario minimo e dipendenti interessati',

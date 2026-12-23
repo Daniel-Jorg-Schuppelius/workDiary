@@ -97,6 +97,12 @@ return [
         'contact' => 'Erika Mustermann',
         'subject' => 'Baufreiheit fehlt',
         'project' => 'Beispielprojekt',
+        // Phase 206: Unterlagen/Parken
+        'order' => 'Jahresabschluss 2026',
+        'document_1' => 'Kontoauszüge Dezember',
+        'document_2' => 'Belege zur Kasse',
+        // Phase 206: Website-Anfragen
+        'form' => 'Website-Formular „Kontakt“',
     ],
     'placeholder' => [
         'salutation' => 'Briefanrede des Ansprechpartners',
@@ -128,5 +134,10 @@ return [
         'open_amount' => 'Offener Betrag',
         'claim_total' => 'Gesamtforderung',
         'pay_until' => 'Zahlbar bis',
+        // Phase 206: Unterlagen/Parken
+        'order_title' => 'Auftrag (Titel)',
+        'document_list' => 'Liste der fehlenden Unterlagen',
+        // Phase 206: Website-Anfragen
+        'form_name' => 'Formular',
     ],
 ];

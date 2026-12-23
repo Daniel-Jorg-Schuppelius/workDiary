@@ -1,0 +1,400 @@
+<?php
+/*
+ * Created on   : Fri Dec 18 2026
+ * Author       : Daniel Jörg Schuppelius
+ * Author Uri   : https://schuppelius.org
+ * Filename     : mailclient_rules.php
+ * License      : AGPL-3.0-or-later
+ * License Uri  : https://www.gnu.org/licenses/agpl-3.0.html
+ */
+
+return [
+    'enum' => [
+        'kind' => [
+            'rule' => 'Règle',
+            'quick_action' => 'Action rapide',
+        ],
+        'field' => [
+            'from' => 'Expéditeur',
+            'recipients' => 'Destinataires (À, Cc)',
+            'subject' => 'Objet',
+            'has_attachments' => 'Contient des pièces jointes',
+        ],
+        'operator' => [
+            'contains' => 'contient',
+            'not_contains' => 'ne contient pas',
+            'equals' => 'est égal à',
+            'starts_with' => 'commence par',
+            'ends_with' => 'se termine par',
+            'is_true' => 'oui',
+            'is_false' => 'non',
+        ],
+        'action' => [
+            'file' => 'Classer au dossier',
+            'task' => 'Créer une tâche',
+            'forward' => 'Transférer',
+            'category' => 'Définir la catégorie',
+            'assign' => 'Attribuer',
+            'done' => 'Marquer comme traité',
+            'read' => 'Marquer comme lu',
+            'flag' => 'Marquer d’un indicateur',
+            'archive' => 'Archiver',
+            'move' => 'Déplacer',
+        ],
+        'outcome' => [
+            'applied' => 'Exécutée',
+            'partial' => 'Exécutée en partie',
+            'failed' => 'Échec',
+        ],
+        'autoreply_mode' => [
+            'off' => 'Désactivée',
+            'scheduled' => 'Sur une période',
+            'always' => 'Sans fin',
+        ],
+        'autoreply_audience' => [
+            'none' => 'Interne uniquement',
+            'contacts_only' => 'Interne et contacts connus',
+            'all' => 'Interne et tous les expéditeurs',
+        ],
+        'settings_state' => [
+            'available' => 'Disponible',
+            'consent_required' => 'Consentement requis',
+            'unsupported' => 'Non disponible',
+        ],
+    ],
+
+    'nav' => [
+        'rules' => 'Règles et actions rapides',
+        'autoreply' => 'Absence',
+        'delegations' => 'Délégations',
+    ],
+
+    'field' => [
+        'name' => 'Nom',
+        'kind' => 'Type',
+        'priority' => 'Ordre',
+        'is_active' => 'Activée',
+        'is_final' => 'Aucune autre règle ensuite',
+        'match' => 'Combiner les conditions',
+        'conditions' => 'Conditions',
+        'condition_field' => 'Champ',
+        'condition_operator' => 'Comparaison',
+        'condition_value' => 'Valeur',
+        'actions' => 'Effets',
+        'file_customer_id' => 'Client',
+        'file_project_id' => 'Projet',
+        'task_project_id' => 'Projet de la tâche',
+        'task_due_days' => 'Échéance en jours',
+        'task_title' => 'Titre de la tâche',
+        'task_take_subject' => 'Reprendre l’objet comme titre',
+        'forward_to' => 'Transférer à',
+        'category_id' => 'Catégorie',
+        'assign_user_id' => 'Attribuer à',
+        'move_folder_id' => 'Dossier cible',
+    ],
+
+    'rules' => [
+        'title' => 'Règles et actions rapides',
+        'back' => 'Vers la boîte aux lettres',
+        'hint' => 'Les règles agissent sur les nouveaux messages de la boîte de réception dès que la boîte aux lettres est synchronisée. Vous déclenchez vous-même les actions rapides sur un message. Les deux s’exécutent dans workDiary avec vos droits, pas chez le fournisseur.',
+        'workdiary_title' => 'Dans workDiary',
+        'owner' => 'de :name',
+        'never_run' => 'pas encore exécutée',
+        'run_summary' => ':runs exécutions, dont :failures avec erreur',
+        'column' => [
+            'name' => 'Nom',
+            'actions_run' => 'Effets',
+            'state' => 'État',
+            'runs' => 'Exécutions',
+            'actions' => 'Actions',
+        ],
+        'state' => [
+            'active' => 'Activée',
+            'inactive' => 'Désactivée',
+        ],
+        'badge' => [
+            'workdiary' => 's’exécute dans workDiary',
+            'workdiary_hint' => 'workDiary applique cette règle après la synchronisation ; elle n’est pas enregistrée chez le fournisseur.',
+            'provider' => 's’exécute chez le fournisseur',
+            'final' => 'Fin de chaîne',
+            'final_hint' => 'Après cette règle, workDiary ne vérifie plus aucune règle pour le message.',
+        ],
+        'action' => [
+            'add_rule' => 'Créer une règle',
+            'add_quick' => 'Créer une action rapide',
+            'preview' => 'Essai à blanc pour :name',
+            'edit' => 'Modifier :name',
+            'activate' => 'Activer :name',
+            'deactivate' => 'Désactiver :name',
+            'delete' => 'Supprimer :name',
+            'delete_short' => 'Supprimer',
+        ],
+        'confirm' => [
+            'delete' => 'Supprimer la règle « :name » ? Les effets déjà appliqués sont conservés.',
+        ],
+        'empty' => [
+            'title' => 'Aucune règle pour l’instant',
+            'text' => 'Créez une règle ou une action rapide.',
+        ],
+    ],
+
+    'server' => [
+        'title' => 'Chez le fournisseur',
+        'readonly_hint' => 'Le fournisseur applique lui-même ces règles. workDiary se contente de les afficher ; veuillez les modifier chez le fournisseur.',
+        'empty' => 'Aucune règle n’est enregistrée chez le fournisseur.',
+        'unnamed' => 'Règle sans nom',
+        'error' => 'Les règles du fournisseur n’ont pas pu être lues : :error',
+        'consent_hint' => 'Pour voir les règles et l’absence chez le fournisseur, workDiary a besoin d’un consentement supplémentaire pour les paramètres de la boîte aux lettres.',
+        'unsupported' => [
+            'provider' => 'Ce fournisseur ne met pas ses règles à la disposition de workDiary. Les règles de workDiary s’exécutent malgré tout.',
+            'shared' => 'Pour les boîtes aux lettres partagées, workDiary ne lit pas les règles du fournisseur. Les règles de workDiary s’exécutent malgré tout.',
+        ],
+        'state' => [
+            'active' => 'Activée',
+            'inactive' => 'Désactivée',
+            'error' => 'En erreur',
+        ],
+        'action' => [
+            'consent' => 'Donner le consentement',
+        ],
+    ],
+
+    'dialog' => [
+        'create_rule' => 'Créer une règle',
+        'edit_rule' => 'Modifier la règle',
+        'create_quick_action' => 'Créer une action rapide',
+        'edit_quick_action' => 'Modifier l’action rapide',
+        'submit' => 'Enregistrer',
+        'hint' => [
+            'rule' => 'La règle n’agit que sur les messages arrivés dans la boîte de réception après l’enregistrement. Chaque message la traverse au plus une fois.',
+            'quick_action' => 'L’action rapide apparaît dans le menu d’un message de cette boîte aux lettres. Elle s’exécute au plus une fois par message.',
+        ],
+        'group' => [
+            'general' => 'Général',
+            'conditions' => 'Conditions',
+            'actions' => 'Effets',
+        ],
+        'priority_hint' => 'Les petits nombres passent en premier.',
+        'final_hint' => 'Ensuite, workDiary ne vérifie plus aucune règle pour le message. Une règle qui déplace le message termine toujours la chaîne.',
+        'conditions_hint' => 'Les lignes vides sont ignorées. Les majuscules et minuscules ne comptent pas.',
+        'condition_row' => 'Condition :number',
+        'match' => [
+            'all' => 'Toutes les conditions doivent être remplies',
+            'any' => 'Une condition suffit',
+        ],
+        'actions_hint' => 'Seuls les effets que vous pouvez exécuter vous-même dans cette boîte aux lettres sont proposés.',
+        'file_hint' => 'Un projet choisi prime sur le client. Un message n’est jamais classé deux fois.',
+        'take_subject_hint' => 'Sans ce choix, l’objet ne figure pas dans la tâche.',
+        'forward_hint' => 'Jamais vers l’adresse de cette boîte aux lettres. Le transfert utilise votre droit d’envoi ; sans ce droit, cet effet n’est pas proposé.',
+    ],
+
+    'preview' => [
+        'title' => 'Essai à blanc : :name',
+        'hint' => 'Les :count messages les plus récents de la boîte de réception ont été vérifiés. L’essai à blanc ne modifie rien.',
+        'found' => 'La règle s’appliquerait à :count messages.',
+        'empty' => 'La règle ne s’appliquerait à aucun des messages vérifiés.',
+    ],
+
+    'error' => [
+        'forbidden' => 'Vous n’êtes pas autorisé à modifier cette règle.',
+        'not_owner' => 'Seule la personne à qui appartient la règle peut la modifier.',
+        'name' => 'Veuillez indiquer un nom.',
+        'limit' => 'Vous avez atteint le nombre maximal de règles pour cette boîte aux lettres.',
+        'condition' => 'Une condition est incomplète ou ne correspond pas au champ.',
+        'condition_value' => 'Il manque la valeur de cette condition.',
+        'condition_limit' => 'Une règle comporte au plus dix conditions.',
+        'conditions_missing' => 'Une règle nécessite au moins une condition.',
+        'actions_missing' => 'Veuillez choisir au moins un effet.',
+        'action' => 'Cet effet est inconnu.',
+        'action_right' => 'Il vous manque le droit pour l’effet « :action » dans cette boîte aux lettres.',
+        'forward_right' => 'Il vous manque le droit d’envoi dans cette boîte aux lettres pour transférer.',
+        'forward_address' => 'Veuillez indiquer une adresse de transfert valide.',
+        'forward_loop' => 'Le transfert vers l’adresse de cette boîte aux lettres n’est pas possible.',
+        'file_target' => 'Veuillez choisir un client ou un projet que vous pouvez voir.',
+        'task_project' => 'Veuillez choisir un projet dans lequel vous pouvez créer des tâches.',
+        'task_title' => 'Veuillez indiquer un titre ou reprendre l’objet.',
+        'category' => 'Veuillez choisir une catégorie de cette boîte aux lettres.',
+        'assignee' => 'Veuillez choisir une personne ayant accès à cette boîte aux lettres.',
+        'move_folder' => 'Veuillez choisir un dossier cible de cette boîte aux lettres.',
+        'move_inbox' => 'La boîte de réception ne peut pas être la cible d’une règle.',
+        'move_conflict' => 'Déplacer et archiver s’excluent mutuellement.',
+    ],
+
+    'run_error' => [
+        'forbidden' => 'droit manquant',
+        'refused' => 'refusé',
+        'busy' => 'en cours de traitement, réessayez plus tard',
+        'error' => 'erreur inattendue',
+        'target_missing' => 'la cible n’existe plus',
+        'forward_loop' => 'transfert vers la propre boîte aux lettres',
+        'confirmation_required' => 'l’envoi nécessite une confirmation',
+        'shared_only' => 'uniquement dans les boîtes aux lettres partagées',
+    ],
+
+    'flash' => [
+        'created' => [
+            'rule' => 'Règle « :name » créée.',
+            'quick_action' => 'Action rapide « :name » créée.',
+        ],
+        'updated' => '« :name » enregistrée.',
+        'activated' => '« :name » activée.',
+        'deactivated' => '« :name » désactivée.',
+        'deleted' => '« :name » supprimée.',
+        'quick' => [
+            'applied' => 'Action rapide « :name » exécutée.',
+            'partial' => 'Action rapide « :name » exécutée en partie seulement. :error',
+            'failed' => 'Échec de l’action rapide « :name ». :error',
+            'already' => 'L’action rapide « :name » a déjà été exécutée pour ce message.',
+        ],
+    ],
+
+    'autoreply' => [
+        'title' => 'Absence',
+        'card' => 'Réponse automatique chez le fournisseur',
+        'now' => [
+            'active' => 'Répond actuellement',
+            'inactive' => 'Ne répond pas actuellement',
+        ],
+        'period' => 'du :from au :until',
+        'no_period' => 'sans fin',
+        'always_hint' => 'La réponse est activée sans fin. Dans workDiary, vous ne pouvez la définir qu’avec une période.',
+        'source_hint' => 'L’état affiché est celui du fournisseur au moment du chargement de la page.',
+        'consent_hint' => 'Pour lire et définir la réponse automatique chez le fournisseur, workDiary a besoin d’un consentement supplémentaire pour les paramètres de la boîte aux lettres.',
+        'consent_manager' => 'Seule une personne qui gère la boîte aux lettres peut donner le consentement.',
+        'competing' => 'L’automatisme des congés est activé pour cette boîte aux lettres. Il définit la réponse à partir de la demande de congé et peut écraser une réponse définie ici – et inversement.',
+        'unsupported' => [
+            'provider' => 'Ce fournisseur ne met pas la réponse automatique à la disposition de workDiary. Veuillez la définir directement chez le fournisseur ; workDiary n’affiche pas de réponse prétendument active.',
+            'shared' => 'Pour les boîtes aux lettres partagées, workDiary ne définit pas de réponse automatique. Veuillez la définir directement chez le fournisseur.',
+        ],
+        'field' => [
+            'mode' => 'Absence',
+            'period' => 'Période',
+            'starts_at' => 'Début',
+            'ends_at' => 'Fin',
+            'audience' => 'Répondre à',
+            'internal_text' => 'Texte pour les expéditeurs internes',
+            'external_text' => 'Texte pour les expéditeurs externes',
+            'overwrite' => 'Écraser malgré tout',
+        ],
+        'action' => [
+            'edit' => 'Modifier l’absence',
+        ],
+        'dialog' => [
+            'title' => 'Modifier l’absence',
+            'submit' => 'Enregistrer chez le fournisseur',
+            'hint' => 'La réponse est définie chez le fournisseur et ne s’applique que pendant la période choisie.',
+            'always_hint' => 'Chez le fournisseur, la réponse est actuellement activée sans fin. À l’enregistrement, la période choisie s’applique.',
+            'period_hint' => 'Heure locale de votre organisation ; un an au maximum.',
+            'external_hint' => 'Utilisé uniquement si la réponse est aussi envoyée aux expéditeurs externes.',
+            'overwrite_hint' => 'La réponse a été modifiée ailleurs entre-temps. Cochez ceci pour remplacer l’état chez le fournisseur.',
+            'group' => [
+                'period' => 'Période',
+                'texts' => 'Textes de réponse',
+            ],
+        ],
+        'error' => [
+            'forbidden' => 'Vous n’êtes pas autorisé à modifier la réponse automatique de cette boîte aux lettres.',
+            'available' => 'La réponse automatique n’a pas pu être définie.',
+            'consent_required' => 'Le consentement pour les paramètres de la boîte aux lettres manque pour la réponse automatique.',
+            'unsupported' => 'Ce fournisseur ne met pas la réponse automatique à la disposition de workDiary.',
+            'period_required' => 'Veuillez indiquer le début et la fin.',
+            'period_order' => 'La fin doit être postérieure au début.',
+            'period_past' => 'La fin se situe dans le passé.',
+            'period_long' => 'La période peut couvrir un an au maximum.',
+            'text_long' => 'Le texte de réponse est trop long.',
+            'conflict' => 'La réponse automatique a été modifiée entre-temps chez le fournisseur. Veuillez vérifier l’état et confirmer l’écrasement.',
+            'provider' => 'Le fournisseur n’a pas accepté la demande : :error',
+        ],
+        'flash' => [
+            'off' => 'Réponse automatique désactivée chez le fournisseur.',
+            'saved' => 'Réponse automatique définie chez le fournisseur.',
+        ],
+    ],
+
+    'colors' => [
+        'hint' => [
+            'available' => 'Outlook gère ses propres couleurs de catégories.',
+            'consent_required' => 'Pour reprendre les couleurs d’Outlook, workDiary a besoin d’un consentement supplémentaire pour les paramètres de la boîte aux lettres.',
+        ],
+        'action' => [
+            'adopt' => 'Reprendre les couleurs d’Outlook',
+            'consent' => 'Donner le consentement',
+        ],
+        'flash' => [
+            'adopted' => ':count couleurs reprises d’Outlook.',
+        ],
+    ],
+
+    'delegation' => [
+        'title' => 'Délégations',
+        'subtitle' => 'Boîte aux lettres et calendrier, à durée limitée',
+        'hint' => 'Une suppléance dans le domaine RH ne donne aucun accès à la boîte aux lettres ni au calendrier. Ce qui s’applique figure expressément ici et prend fin à l’échéance.',
+        'granted_title' => 'Accordées par vous',
+        'received_title' => 'Accordées pour vous',
+        'expired' => 'expirée',
+        'kind' => [
+            'mail' => 'Boîte aux lettres',
+            'calendar' => 'Calendrier',
+        ],
+        'column' => [
+            'kind' => 'Type',
+            'deputy' => 'Délégué',
+            'from' => 'Accordée par',
+            'scope' => 'Étendue',
+            'until' => 'Valable jusqu’au',
+            'actions' => 'Actions',
+        ],
+        'action' => [
+            'add_mail' => 'Délégation de boîte aux lettres',
+            'add_calendar' => 'Délégation de calendrier',
+            'end' => 'Mettre fin à la délégation de :name',
+            'end_short' => 'Terminer',
+            'return' => 'Rendre la délégation',
+        ],
+        'confirm' => [
+            'end' => 'Mettre fin maintenant à la délégation de :name ? L’accès prend fin immédiatement.',
+            'return' => 'Rendre la délégation maintenant ? Votre accès prend fin immédiatement.',
+        ],
+        'empty' => [
+            'granted' => 'Aucune délégation accordée',
+            'granted_text' => 'Créez une délégation à durée limitée pour une boîte aux lettres ou votre calendrier.',
+            'received' => 'Aucune délégation pour vous',
+            'received_text' => 'Aucune délégation à durée limitée ne vous est accordée actuellement.',
+        ],
+        'field' => [
+            'type' => 'Type',
+            'user' => 'Délégué',
+            'account' => 'Boîte aux lettres',
+            'rights' => 'Droits',
+            'level' => 'Étendue',
+            'valid_until' => 'Valable jusqu’au (inclus)',
+        ],
+        'dialog' => [
+            'title_mail' => 'Créer une délégation de boîte aux lettres',
+            'title_calendar' => 'Créer une délégation de calendrier',
+            'submit' => 'Accorder la délégation',
+            'group' => 'Délégation',
+            'hint_mail' => 'La délégation s’applique à une boîte aux lettres partagée que vous gérez. Elle ne comprend jamais la gestion.',
+            'hint_calendar' => 'La délégation s’applique à votre propre calendrier.',
+            'rights_hint' => 'La lecture est toujours incluse.',
+            'until_hint' => 'L’accès prend fin à la fin de ce jour, à l’heure locale de votre organisation.',
+        ],
+        'error' => [
+            'personal_account' => 'Les boîtes aux lettres personnelles n’ont que leur propriétaire. Veuillez utiliser une boîte aux lettres partagée.',
+            'forbidden' => 'Vous n’êtes pas autorisé à accorder une délégation pour cette boîte aux lettres.',
+            'self' => 'Vous ne pouvez pas être votre propre délégué.',
+            'user' => 'Veuillez choisir une personne active de votre organisation.',
+            'account' => 'Veuillez choisir une boîte aux lettres partagée que vous gérez.',
+            'module_right' => ':name n’est pas autorisé à utiliser le client de messagerie.',
+            'until_past' => 'L’échéance se situe dans le passé.',
+            'until_long' => 'Une délégation dure au plus un an.',
+            'read_required' => 'Une délégation nécessite au moins le droit de lecture.',
+            'already_member' => ':name dispose déjà d’un accès permanent à cette boîte aux lettres.',
+            'already_shared' => 'Votre calendrier est déjà partagé en permanence avec :name.',
+        ],
+        'flash' => [
+            'granted' => 'Délégation accordée à :name.',
+            'ended' => 'Délégation terminée.',
+        ],
+    ],
+];

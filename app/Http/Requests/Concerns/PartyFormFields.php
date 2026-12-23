@@ -61,6 +61,10 @@ trait PartyFormFields {
             'contact_persons.*.email' => ['nullable', 'email', 'max:255'],
             'contact_persons.*.phone' => ['nullable', 'string', 'max:64'],
             'contact_persons.*.primary' => ['nullable', 'boolean'],
+            // Bereiche und Geburtsdatum (Feature 217): nur Schlüssel des eigenen Katalogs, abgeschaltete bleiben gültig.
+            'contact_persons.*.areas' => ['nullable', 'array', 'max:20'],
+            'contact_persons.*.areas.*' => ['nullable', 'string', \Illuminate\Validation\Rule::in($this->contactAreaKeys())],
+            'contact_persons.*.birth_date' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:' . \App\Support\Tz::today()->toDateString()],
             'tag_ids' => ['nullable', 'array'],
             'tag_ids.*' => ['integer', new \App\Rules\ExistsInCurrentOrganization('tags')],
             'new_tags' => ['nullable', 'string', 'max:500'],
@@ -75,8 +79,31 @@ trait PartyFormFields {
      */
     protected function normalizedContactPersons(): array {
         $persons = $this->input('contact_persons', []);
+        $persons = is_array($persons) ? ContactPersons::normalizeAll($persons) : [];
+        // Ohne Schalter gibt es kein Geburtsdatum; der Eintrag behält dann den gespeicherten Stand (leer).
+        if (! $this->birthdaysEnabled()) {
+            $persons = array_map(static function (array $entry): array {
+                unset($entry['birth_date']);
 
-        return is_array($persons) ? ContactPersons::normalizeAll($persons) : [];
+                return $entry;
+            }, $persons);
+        }
+
+        return $persons;
+    }
+
+    /** @return list<string> Schlüssel aller Bereiche der Organisation */
+    protected function contactAreaKeys(): array {
+        $organizationId = $this->currentOrganizationId();
+
+        return $organizationId === null ? [] : array_keys(app(\App\Services\Contacts\ContactAreas::class)->labels($organizationId));
+    }
+
+    protected function birthdaysEnabled(): bool {
+        $organizationId = $this->currentOrganizationId();
+
+        return $organizationId !== null
+            && app(\App\Services\Contacts\ContactAreas::class)->birthdaysEnabled(Organization::query()->find($organizationId));
     }
 
     /**

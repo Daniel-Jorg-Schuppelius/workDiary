@@ -230,6 +230,7 @@ class RecurringPlanTest extends TestCase {
         $this->assertSame($this->schub->id, $template->customer_id, 'Kunde über die Kontaktverknüpfung');
         $this->assertSame('ACTIVE', $template->execution_status->value);
         $this->assertSame('2027-10-18', $template->next_execution_on?->toDateString());
+        $this->assertSame('2026-10-18', $template->last_execution_on?->toDateString(), 'lexoffice-php-sdk < 2.1 verwarf lastExecutionDate');
         $this->assertSame(5, $template->lines()->count());
         $this->assertSame($this->exchange->id, (int) $template->lines()->first()?->lexoffice_article_id);
 
@@ -685,6 +686,33 @@ class RecurringPlanTest extends TestCase {
         } catch (\RuntimeException $e) {
             $this->assertSame(__('resale.draft.error.all_planned'), $e->getMessage());
         }
+    }
+
+    /** „Lieferzeitraum rückwirkend“: Jede Ausführung berechnet das abgelaufene Intervall, die erste also das Jahr vor dem Beginn der Vorlage. */
+    public function test_retroactive_template_bills_the_elapsed_interval(): void {
+        $subscription = $this->subscription('CNLCON00111', 'Exchange Online Plan 1', 1, '2023-11-01', 'lex:' . $this->exchange->id);
+        $entry = array_replace_recursive($this->templateEntry('tpl-neu', 'ACTIVE', '2026-11-01'), ['recurringTemplateSettings' => ['startDate' => '2026-11-01T00:00:00.000+02:00', 'retroactiveInvoice' => true]]);
+        $this->fakeApi([$entry], $this->exchangeLines(1));
+        (new LexofficeRecurringTemplateSync($this->organization->id))->sync($this->organization);
+        ResalePlanLink::query()->create(['organization_id' => $this->organization->id, 'subscription_id' => $subscription->id, 'plan_key' => 'lexoffice:tpl-neu', 'line_position' => 1, 'quantity' => 1, 'origin' => LinkOrigin::Confirmed]);
+        $this->assertTrue(app(RecurringPlans::class)->templateByKey($this->organization, 'lexoffice:tpl-neu')?->retroactive);
+
+        // Die Ausführung am 01.11.2026 berechnet das Jahr bis 31.10.2026; im Entwurf bleiben die zwei Jahre davor.
+        $drafts = app(ResaleInvoiceDraftService::class);
+        $entries = $drafts->openEntries($this->schub);
+        $this->assertCount(1, $entries);
+        $this->assertSame(24.0, $entries[0]['line']['quantity']);
+        $this->assertStringContainsString('01.11.2023 – 31.10.2025', $entries[0]['line']['description']);
+        $this->assertSame(0.0, $drafts->draftableMonths($subscription->periods()->whereDate('starts_on', '2025-11-01')->firstOrFail()));
+
+        // Die laufende Periode berechnet die Ausführung an ihrem Ende: geplant, angezeigt mit dem Tag der Ausführung.
+        $overview = app(ResaleOverview::class)->build($this->organization);
+        $this->assertSame(1, $overview['summary']['planned']);
+        $admin = $this->orgAdmin();
+        $this->actingAs($admin)->get(route('finance.resale.periods.index'))->assertOk()
+            ->assertSee(__('resale.periods.planned', ['date' => '01.11.2026']));
+        $this->actingAs($admin)->get(route('finance.resale.reconcile.show', $this->schub))->assertOk()
+            ->assertSee(__('resale.plan.retroactive'));
     }
 
     /** Plan deckt (Phase 163, MVP-1431): steht die Ausführung der zugeordneten Vorlage für die Periode noch bevor, ist sie geplant, nicht offen. */

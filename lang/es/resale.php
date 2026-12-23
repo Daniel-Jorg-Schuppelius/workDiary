@@ -1341,6 +1341,7 @@ return [
         'failed' => 'última ejecución fallida',
         'finalize' => 'finaliza y envía la factura',
         'draft_only' => 'crea borradores',
+        'retroactive' => 'factura a período vencido (el intervalo transcurrido)',
         'execution' => [
             'paid' => 'La factura :number del :date está pagada',
             'open' => 'La factura :number del :date está abierta — comprobar el envío en el programa de contabilidad',

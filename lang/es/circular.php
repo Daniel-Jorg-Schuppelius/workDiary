@@ -99,4 +99,38 @@ return [
     'reason' => [
         'no_email' => 'sin dirección de correo registrada',
     ],
+
+    // Phase 206: benannte Verteiler, Bereich und formatierter Text (Feature 119, MVP-2068).
+    'list' => [
+        'heading' => 'Listas de distribución',
+        'field' => 'Lista de distribución',
+        'none' => 'sin lista de distribución (filtros abajo)',
+        'hint' => 'Una lista de distribución aporta filtros, clientes añadidos y excluidos y el área; la circular la adopta al guardarse.',
+        'name' => 'Nombre',
+        'included' => 'Incluir además',
+        'included_hint' => 'Clientes que pertenecen a la lista independientemente de los filtros. Sin filtros forman ellos solos el círculo.',
+        'excluded' => 'Excluir',
+        'excluded_hint' => 'Estos clientes nunca reciben circulares a través de esta lista.',
+        'count' => ':count destinatarios',
+        'new' => 'Nueva lista de distribución',
+        'edit' => 'Editar lista de distribución',
+        'delete' => 'Eliminar lista de distribución',
+        'delete_confirm' => '¿Eliminar la lista de distribución? Las circulares ya creadas conservan sus destinatarios.',
+        'saved' => 'Lista de distribución guardada.',
+        'deleted' => 'Lista de distribución eliminada.',
+        'empty' => 'Todavía no se ha creado ninguna lista de distribución.',
+        'from' => 'Lista de distribución: :name',
+    ],
+    'area' => [
+        'field' => 'Destinatario por cliente',
+        'main' => 'Contacto principal',
+        'hint' => 'Con un área, el correo lo recibe la persona de contacto responsable; sin ella, el contacto principal.',
+        'shown' => 'Área: :area',
+    ],
+    'body_html_hint' => 'Negrita, cursiva, listas y enlaces. Marcadores: :firma, :kunde, :ansprechpartner',
+    'insert' => [
+        'company' => 'Empresa',
+        'customer' => 'Cliente',
+        'contact' => 'Persona de contacto',
+    ],
 ];

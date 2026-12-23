@@ -933,6 +933,46 @@ CREATE TABLE `activity_categories` (
   CONSTRAINT `activity_categories_organization_id_foreign` FOREIGN KEY (`organization_id`) REFERENCES `organizations` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `address_book_contacts`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `address_book_contacts` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `organization_id` bigint(20) unsigned NOT NULL,
+  `owner_user_id` bigint(20) unsigned DEFAULT NULL,
+  `shared_at` datetime DEFAULT NULL,
+  `shared_by` bigint(20) unsigned DEFAULT NULL,
+  `contact_salutation` varchar(16) DEFAULT NULL,
+  `contact_title` varchar(64) DEFAULT NULL,
+  `contact_first_name` varchar(128) DEFAULT NULL,
+  `contact_middle_names` varchar(128) DEFAULT NULL,
+  `contact_last_name` varchar(128) DEFAULT NULL,
+  `contact_name` varchar(255) DEFAULT NULL,
+  `company` varchar(160) DEFAULT NULL,
+  `job_title` varchar(120) DEFAULT NULL,
+  `email` varchar(190) DEFAULT NULL,
+  `phone` varchar(64) DEFAULT NULL,
+  `mobile` varchar(64) DEFAULT NULL,
+  `note` text DEFAULT NULL,
+  `version` int(10) unsigned NOT NULL DEFAULT 1,
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `updated_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `address_book_contacts_owner_user_id_foreign` (`owner_user_id`),
+  KEY `address_book_contacts_shared_by_foreign` (`shared_by`),
+  KEY `address_book_contacts_created_by_foreign` (`created_by`),
+  KEY `address_book_contacts_updated_by_foreign` (`updated_by`),
+  KEY `abc_org_owner_idx` (`organization_id`,`owner_user_id`),
+  KEY `abc_org_email_idx` (`organization_id`,`email`),
+  CONSTRAINT `address_book_contacts_created_by_foreign` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `address_book_contacts_organization_id_foreign` FOREIGN KEY (`organization_id`) REFERENCES `organizations` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `address_book_contacts_owner_user_id_foreign` FOREIGN KEY (`owner_user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `address_book_contacts_shared_by_foreign` FOREIGN KEY (`shared_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `address_book_contacts_updated_by_foreign` FOREIGN KEY (`updated_by`) REFERENCES `users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `agile_acceptance_criteria`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -1127,6 +1167,61 @@ CREATE TABLE `ai_capability_settings` (
   CONSTRAINT `ai_capability_settings_organization_id_foreign` FOREIGN KEY (`organization_id`) REFERENCES `organizations` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `ai_instruction_versions`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `ai_instruction_versions` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `organization_id` bigint(20) unsigned NOT NULL,
+  `ai_instruction_id` bigint(20) unsigned NOT NULL,
+  `version_no` int(10) unsigned NOT NULL,
+  `body` text NOT NULL,
+  `status` varchar(20) NOT NULL DEFAULT 'draft',
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `updated_by` bigint(20) unsigned DEFAULT NULL,
+  `approved_by` bigint(20) unsigned DEFAULT NULL,
+  `approved_at` datetime DEFAULT NULL,
+  `withdrawn_by` bigint(20) unsigned DEFAULT NULL,
+  `withdrawn_at` datetime DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `aiv_instruction_version_unique` (`ai_instruction_id`,`version_no`),
+  KEY `aiv_creator_fk` (`created_by`),
+  KEY `aiv_updater_fk` (`updated_by`),
+  KEY `aiv_approver_fk` (`approved_by`),
+  KEY `aiv_withdrawer_fk` (`withdrawn_by`),
+  KEY `aiv_org_status_idx` (`organization_id`,`status`),
+  CONSTRAINT `ai_instruction_versions_organization_id_foreign` FOREIGN KEY (`organization_id`) REFERENCES `organizations` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `aiv_approver_fk` FOREIGN KEY (`approved_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `aiv_creator_fk` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `aiv_instruction_fk` FOREIGN KEY (`ai_instruction_id`) REFERENCES `ai_instructions` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `aiv_updater_fk` FOREIGN KEY (`updated_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `aiv_withdrawer_fk` FOREIGN KEY (`withdrawn_by`) REFERENCES `users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `ai_instructions`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `ai_instructions` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `organization_id` bigint(20) unsigned NOT NULL,
+  `capability` varchar(30) NOT NULL,
+  `purpose` varchar(160) NOT NULL,
+  `is_default` tinyint(1) NOT NULL DEFAULT 0,
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `updated_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `aii_creator_fk` (`created_by`),
+  KEY `aii_updater_fk` (`updated_by`),
+  KEY `aii_org_capability_idx` (`organization_id`,`capability`),
+  CONSTRAINT `ai_instructions_organization_id_foreign` FOREIGN KEY (`organization_id`) REFERENCES `organizations` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `aii_creator_fk` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `aii_updater_fk` FOREIGN KEY (`updated_by`) REFERENCES `users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `ai_memory_entries`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -1211,6 +1306,7 @@ CREATE TABLE `ai_text_suggestions` (
   `provider` varchar(32) DEFAULT NULL,
   `fallback_used` tinyint(1) NOT NULL DEFAULT 0,
   `from_cache` tinyint(1) NOT NULL DEFAULT 0,
+  `ai_instruction_version_id` bigint(20) unsigned DEFAULT NULL,
   `created_by_user_id` bigint(20) unsigned DEFAULT NULL,
   `decided_by_user_id` bigint(20) unsigned DEFAULT NULL,
   `decided_at` timestamp NULL DEFAULT NULL,
@@ -1221,10 +1317,12 @@ CREATE TABLE `ai_text_suggestions` (
   KEY `ai_text_suggestions_created_by_user_id_foreign` (`created_by_user_id`),
   KEY `ai_text_suggestions_decided_by_user_id_foreign` (`decided_by_user_id`),
   KEY `aits_org_subject_status_idx` (`organization_id`,`subject_type`,`subject_id`,`status`),
+  KEY `ats_instruction_fk` (`ai_instruction_version_id`),
   CONSTRAINT `ai_text_suggestions_connection_id_foreign` FOREIGN KEY (`connection_id`) REFERENCES `ai_provider_connections` (`id`) ON DELETE SET NULL,
   CONSTRAINT `ai_text_suggestions_created_by_user_id_foreign` FOREIGN KEY (`created_by_user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL,
   CONSTRAINT `ai_text_suggestions_decided_by_user_id_foreign` FOREIGN KEY (`decided_by_user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL,
-  CONSTRAINT `ai_text_suggestions_organization_id_foreign` FOREIGN KEY (`organization_id`) REFERENCES `organizations` (`id`) ON DELETE CASCADE
+  CONSTRAINT `ai_text_suggestions_organization_id_foreign` FOREIGN KEY (`organization_id`) REFERENCES `organizations` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `ats_instruction_fk` FOREIGN KEY (`ai_instruction_version_id`) REFERENCES `ai_instruction_versions` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `ai_usage_periods`;
@@ -2952,6 +3050,25 @@ CREATE TABLE `attachment_confirmations` (
   CONSTRAINT `attachment_confirmations_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `attachment_file_texts`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `attachment_file_texts` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `organization_id` bigint(20) unsigned DEFAULT NULL,
+  `attachment_id` bigint(20) unsigned NOT NULL,
+  `text` longtext DEFAULT NULL,
+  `extracted_at` timestamp NULL DEFAULT NULL,
+  `failure_reason` varchar(64) DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `attachment_file_texts_attachment_unique` (`attachment_id`),
+  KEY `attachment_file_texts_organization_id_foreign` (`organization_id`),
+  CONSTRAINT `attachment_file_texts_attachment_id_foreign` FOREIGN KEY (`attachment_id`) REFERENCES `attachments` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `attachment_file_texts_organization_id_foreign` FOREIGN KEY (`organization_id`) REFERENCES `organizations` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `attachment_texts`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -4306,6 +4423,33 @@ CREATE TABLE `caldav_connections` (
   CONSTRAINT `caldavconn_org_fk` FOREIGN KEY (`organization_id`) REFERENCES `organizations` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `calendar_shares`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `calendar_shares` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `organization_id` bigint(20) unsigned NOT NULL,
+  `owner_user_id` bigint(20) unsigned NOT NULL,
+  `grantee_user_id` bigint(20) unsigned NOT NULL,
+  `level` varchar(20) NOT NULL,
+  `valid_until` datetime DEFAULT NULL,
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `updated_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `calendar_shares_owner_grantee_uq` (`owner_user_id`,`grantee_user_id`),
+  KEY `calendar_shares_organization_id_foreign` (`organization_id`),
+  KEY `calendar_shares_created_by_foreign` (`created_by`),
+  KEY `calendar_shares_updated_by_foreign` (`updated_by`),
+  KEY `calendar_shares_grantee_level_idx` (`grantee_user_id`,`level`),
+  CONSTRAINT `calendar_shares_created_by_foreign` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `calendar_shares_grantee_user_id_foreign` FOREIGN KEY (`grantee_user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `calendar_shares_organization_id_foreign` FOREIGN KEY (`organization_id`) REFERENCES `organizations` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `calendar_shares_owner_user_id_foreign` FOREIGN KEY (`owner_user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `calendar_shares_updated_by_foreign` FOREIGN KEY (`updated_by`) REFERENCES `users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `calendly_connections`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -4965,6 +5109,30 @@ CREATE TABLE `chat_webhooks` (
   KEY `chatwh_org_idx` (`organization_id`),
   CONSTRAINT `chatwh_creator_fk` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
   CONSTRAINT `chatwh_org_fk` FOREIGN KEY (`organization_id`) REFERENCES `organizations` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `circular_lists`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `circular_lists` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `organization_id` bigint(20) unsigned NOT NULL,
+  `name` varchar(120) NOT NULL,
+  `filters` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`filters`)),
+  `included_customer_ids` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`included_customer_ids`)),
+  `excluded_customer_ids` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`excluded_customer_ids`)),
+  `contact_area_key` varchar(64) DEFAULT NULL,
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `updated_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `circular_lists_created_by_foreign` (`created_by`),
+  KEY `circular_lists_updated_by_foreign` (`updated_by`),
+  KEY `circular_lists_org_name_idx` (`organization_id`,`name`),
+  CONSTRAINT `circular_lists_created_by_foreign` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `circular_lists_organization_id_foreign` FOREIGN KEY (`organization_id`) REFERENCES `organizations` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `circular_lists_updated_by_foreign` FOREIGN KEY (`updated_by`) REFERENCES `users` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `claim_actions`;
@@ -7630,6 +7798,29 @@ CREATE TABLE `contact_addresses` (
   CONSTRAINT `contact_addresses_organization_id_foreign` FOREIGN KEY (`organization_id`) REFERENCES `organizations` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `contact_areas`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `contact_areas` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `organization_id` bigint(20) unsigned NOT NULL,
+  `key` varchar(64) NOT NULL,
+  `label` varchar(120) NOT NULL,
+  `is_active` tinyint(1) NOT NULL DEFAULT 1,
+  `sort_order` int(10) unsigned NOT NULL DEFAULT 0,
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `updated_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `contact_areas_org_key_unique` (`organization_id`,`key`),
+  KEY `contact_areas_created_by_foreign` (`created_by`),
+  KEY `contact_areas_updated_by_foreign` (`updated_by`),
+  CONSTRAINT `contact_areas_created_by_foreign` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `contact_areas_organization_id_foreign` FOREIGN KEY (`organization_id`) REFERENCES `organizations` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `contact_areas_updated_by_foreign` FOREIGN KEY (`updated_by`) REFERENCES `users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `contact_bank_accounts`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -8814,10 +9005,12 @@ CREATE TABLE `customer_circulars` (
   `organization_id` bigint(20) unsigned NOT NULL,
   `subject` varchar(191) NOT NULL,
   `body` text NOT NULL,
+  `body_html` longtext DEFAULT NULL,
   `is_mandatory` tinyint(1) NOT NULL DEFAULT 0,
   `portal_notice` tinyint(1) NOT NULL DEFAULT 0,
   `is_template` tinyint(1) NOT NULL DEFAULT 0,
   `filters` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`filters`)),
+  `circular_list_id` bigint(20) unsigned DEFAULT NULL,
   `status` varchar(16) NOT NULL DEFAULT 'draft',
   `sent_at` timestamp NULL DEFAULT NULL,
   `created_by` bigint(20) unsigned DEFAULT NULL,
@@ -8831,7 +9024,9 @@ CREATE TABLE `customer_circulars` (
   KEY `customer_circulars_sent_by_foreign` (`sent_by`),
   KEY `circular_org_status_idx` (`organization_id`,`status`),
   KEY `customer_circulars_approved_by_foreign` (`approved_by`),
+  KEY `customer_circulars_circular_list_id_foreign` (`circular_list_id`),
   CONSTRAINT `customer_circulars_approved_by_foreign` FOREIGN KEY (`approved_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `customer_circulars_circular_list_id_foreign` FOREIGN KEY (`circular_list_id`) REFERENCES `circular_lists` (`id`) ON DELETE SET NULL,
   CONSTRAINT `customer_circulars_created_by_foreign` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
   CONSTRAINT `customer_circulars_organization_id_foreign` FOREIGN KEY (`organization_id`) REFERENCES `organizations` (`id`) ON DELETE CASCADE,
   CONSTRAINT `customer_circulars_sent_by_foreign` FOREIGN KEY (`sent_by`) REFERENCES `users` (`id`) ON DELETE SET NULL
@@ -8889,8 +9084,10 @@ CREATE TABLE `customer_deadlines` (
   `organization_id` bigint(20) unsigned NOT NULL,
   `customer_id` bigint(20) unsigned NOT NULL,
   `customer_deadline_profile_id` bigint(20) unsigned DEFAULT NULL,
+  `customer_tax_notice_id` bigint(20) unsigned DEFAULT NULL,
   `rule_set` varchar(40) NOT NULL,
   `kind` varchar(60) NOT NULL,
+  `title` varchar(200) DEFAULT NULL,
   `period_key` varchar(10) NOT NULL,
   `due_on` date NOT NULL,
   `original_due_on` date NOT NULL,
@@ -8902,6 +9099,7 @@ CREATE TABLE `customer_deadlines` (
   `completed_by` bigint(20) unsigned DEFAULT NULL,
   `diary_entry_id` bigint(20) unsigned DEFAULT NULL,
   `responsible_user_id` bigint(20) unsigned DEFAULT NULL,
+  `lead_days` smallint(5) unsigned DEFAULT NULL,
   `is_region_assumed` tinyint(1) NOT NULL DEFAULT 0,
   `warned_at` datetime DEFAULT NULL,
   `overdue_warned_at` datetime DEFAULT NULL,
@@ -8917,12 +9115,47 @@ CREATE TABLE `customer_deadlines` (
   KEY `customer_deadlines_responsible_user_id_foreign` (`responsible_user_id`),
   KEY `cd_status_due_idx` (`organization_id`,`status`,`due_on`),
   KEY `cd_responsible_idx` (`organization_id`,`responsible_user_id`,`due_on`),
+  KEY `cd_tax_notice_fk` (`customer_tax_notice_id`),
   CONSTRAINT `cd_profile_fk` FOREIGN KEY (`customer_deadline_profile_id`) REFERENCES `customer_deadline_profiles` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `cd_tax_notice_fk` FOREIGN KEY (`customer_tax_notice_id`) REFERENCES `customer_tax_notices` (`id`) ON DELETE CASCADE,
   CONSTRAINT `customer_deadlines_completed_by_foreign` FOREIGN KEY (`completed_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
   CONSTRAINT `customer_deadlines_customer_id_foreign` FOREIGN KEY (`customer_id`) REFERENCES `customers` (`id`) ON DELETE CASCADE,
   CONSTRAINT `customer_deadlines_diary_entry_id_foreign` FOREIGN KEY (`diary_entry_id`) REFERENCES `diary_entries` (`id`) ON DELETE SET NULL,
   CONSTRAINT `customer_deadlines_organization_id_foreign` FOREIGN KEY (`organization_id`) REFERENCES `organizations` (`id`) ON DELETE CASCADE,
   CONSTRAINT `customer_deadlines_responsible_user_id_foreign` FOREIGN KEY (`responsible_user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `customer_document_expectations`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `customer_document_expectations` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `organization_id` bigint(20) unsigned NOT NULL,
+  `customer_id` bigint(20) unsigned DEFAULT NULL,
+  `entry_type_id` bigint(20) unsigned NOT NULL,
+  `product_group_code` varchar(64) DEFAULT NULL,
+  `code` varchar(64) DEFAULT NULL,
+  `title` varchar(160) NOT NULL,
+  `note` text DEFAULT NULL,
+  `is_important` tinyint(1) NOT NULL DEFAULT 0,
+  `period_kind` varchar(16) DEFAULT NULL,
+  `sort_order` smallint(5) unsigned NOT NULL DEFAULT 0,
+  `is_active` tinyint(1) NOT NULL DEFAULT 1,
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `updated_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `customer_document_expectations_customer_id_foreign` (`customer_id`),
+  KEY `customer_document_expectations_entry_type_id_foreign` (`entry_type_id`),
+  KEY `customer_document_expectations_created_by_foreign` (`created_by`),
+  KEY `customer_document_expectations_updated_by_foreign` (`updated_by`),
+  KEY `cust_doc_expect_service_idx` (`organization_id`,`customer_id`,`entry_type_id`),
+  CONSTRAINT `customer_document_expectations_created_by_foreign` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `customer_document_expectations_customer_id_foreign` FOREIGN KEY (`customer_id`) REFERENCES `customers` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `customer_document_expectations_entry_type_id_foreign` FOREIGN KEY (`entry_type_id`) REFERENCES `entry_types` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `customer_document_expectations_organization_id_foreign` FOREIGN KEY (`organization_id`) REFERENCES `organizations` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `customer_document_expectations_updated_by_foreign` FOREIGN KEY (`updated_by`) REFERENCES `users` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `customer_geofences`;
@@ -9223,6 +9456,39 @@ CREATE TABLE `customer_services` (
   CONSTRAINT `customer_services_organization_id_foreign` FOREIGN KEY (`organization_id`) REFERENCES `organizations` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `customer_tax_notices`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `customer_tax_notices` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `organization_id` bigint(20) unsigned NOT NULL,
+  `customer_id` bigint(20) unsigned NOT NULL,
+  `product_group_code` varchar(64) NOT NULL,
+  `period_key` varchar(10) NOT NULL,
+  `issued_on` date NOT NULL,
+  `posted_on` date NOT NULL,
+  `notified_on` date NOT NULL,
+  `holiday_region` varchar(64) NOT NULL,
+  `is_region_assumed` tinyint(1) NOT NULL DEFAULT 0,
+  `note` text DEFAULT NULL,
+  `document_id` bigint(20) unsigned DEFAULT NULL,
+  `diary_entry_id` bigint(20) unsigned DEFAULT NULL,
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `customer_tax_notices_customer_id_foreign` (`customer_id`),
+  KEY `customer_tax_notices_document_id_foreign` (`document_id`),
+  KEY `customer_tax_notices_diary_entry_id_foreign` (`diary_entry_id`),
+  KEY `customer_tax_notices_created_by_foreign` (`created_by`),
+  KEY `ctn_customer_idx` (`organization_id`,`customer_id`),
+  CONSTRAINT `customer_tax_notices_created_by_foreign` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `customer_tax_notices_customer_id_foreign` FOREIGN KEY (`customer_id`) REFERENCES `customers` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `customer_tax_notices_diary_entry_id_foreign` FOREIGN KEY (`diary_entry_id`) REFERENCES `diary_entries` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `customer_tax_notices_document_id_foreign` FOREIGN KEY (`document_id`) REFERENCES `documents` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `customer_tax_notices_organization_id_foreign` FOREIGN KEY (`organization_id`) REFERENCES `organizations` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `customers`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -9238,6 +9504,7 @@ CREATE TABLE `customers` (
   `vat_id` varchar(64) DEFAULT NULL,
   `is_reverse_charge_recipient` tinyint(1) NOT NULL DEFAULT 0,
   `is_consumer` tinyint(1) NOT NULL DEFAULT 0,
+  `birth_date` date DEFAULT NULL,
   `tax_number` varchar(64) DEFAULT NULL,
   `register_number` varchar(200) DEFAULT NULL,
   `contact_name` varchar(200) DEFAULT NULL,
@@ -9736,6 +10003,11 @@ CREATE TABLE `diary_entries` (
   `pause_reason` varchar(32) DEFAULT NULL,
   `pause_note` text DEFAULT NULL,
   `resumed_at` timestamp NULL DEFAULT NULL,
+  `parked_until` date DEFAULT NULL,
+  `park_reason` varchar(32) DEFAULT NULL,
+  `park_note` text DEFAULT NULL,
+  `waiting_since` datetime DEFAULT NULL,
+  `readiness` tinyint(3) unsigned DEFAULT NULL,
   `wait_seconds_total` bigint(20) unsigned NOT NULL DEFAULT 0,
   `completed_at` timestamp NULL DEFAULT NULL,
   `completed_by_user_id` bigint(20) unsigned DEFAULT NULL,
@@ -9790,6 +10062,7 @@ CREATE TABLE `diary_entries` (
   KEY `diary_entries_reviewer_user_id_foreign` (`reviewer_user_id`),
   KEY `diary_entries_review_submitter_user_id_foreign` (`review_submitter_user_id`),
   KEY `diary_period_series_idx` (`organization_id`,`customer_id`,`entry_type_id`,`period_key`),
+  KEY `diary_entries_org_parked_idx` (`organization_id`,`parked_until`),
   CONSTRAINT `diary_entries_accepted_by_user_id_foreign` FOREIGN KEY (`accepted_by_user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL,
   CONSTRAINT `diary_entries_asset_id_foreign` FOREIGN KEY (`asset_id`) REFERENCES `assets` (`id`) ON DELETE SET NULL,
   CONSTRAINT `diary_entries_assigned_user_id_foreign` FOREIGN KEY (`assigned_user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL,
@@ -9999,6 +10272,57 @@ CREATE TABLE `disposal_jobs` (
   CONSTRAINT `disposal_jobs_site_id_foreign` FOREIGN KEY (`site_id`) REFERENCES `sites` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `document_approval_requests`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `document_approval_requests` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `organization_id` bigint(20) unsigned NOT NULL,
+  `diary_entry_id` bigint(20) unsigned NOT NULL,
+  `customer_id` bigint(20) unsigned DEFAULT NULL,
+  `document_id` bigint(20) unsigned DEFAULT NULL,
+  `document_version_id` bigint(20) unsigned DEFAULT NULL,
+  `version_no` int(10) unsigned NOT NULL,
+  `file_name` varchar(255) NOT NULL,
+  `sha256` char(64) NOT NULL,
+  `channel` varchar(16) NOT NULL DEFAULT 'portal',
+  `status` varchar(16) NOT NULL DEFAULT 'open',
+  `note` text DEFAULT NULL,
+  `question` text DEFAULT NULL,
+  `customer_query_id` bigint(20) unsigned DEFAULT NULL,
+  `communication_note_id` bigint(20) unsigned DEFAULT NULL,
+  `reply_note_id` bigint(20) unsigned DEFAULT NULL,
+  `superseded_by_id` bigint(20) unsigned DEFAULT NULL,
+  `decider_user_id` bigint(20) unsigned DEFAULT NULL,
+  `decided_at` datetime DEFAULT NULL,
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `document_approval_requests_customer_id_foreign` (`customer_id`),
+  KEY `document_approval_requests_document_id_foreign` (`document_id`),
+  KEY `document_approval_requests_document_version_id_foreign` (`document_version_id`),
+  KEY `document_approval_requests_customer_query_id_foreign` (`customer_query_id`),
+  KEY `document_approval_requests_communication_note_id_foreign` (`communication_note_id`),
+  KEY `document_approval_requests_reply_note_id_foreign` (`reply_note_id`),
+  KEY `document_approval_requests_superseded_by_id_foreign` (`superseded_by_id`),
+  KEY `document_approval_requests_decider_user_id_foreign` (`decider_user_id`),
+  KEY `document_approval_requests_created_by_foreign` (`created_by`),
+  KEY `doc_approval_entry_status_idx` (`diary_entry_id`,`status`),
+  KEY `doc_approval_customer_status_idx` (`organization_id`,`customer_id`,`status`),
+  CONSTRAINT `document_approval_requests_communication_note_id_foreign` FOREIGN KEY (`communication_note_id`) REFERENCES `communication_notes` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `document_approval_requests_created_by_foreign` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `document_approval_requests_customer_id_foreign` FOREIGN KEY (`customer_id`) REFERENCES `customers` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `document_approval_requests_customer_query_id_foreign` FOREIGN KEY (`customer_query_id`) REFERENCES `customer_queries` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `document_approval_requests_decider_user_id_foreign` FOREIGN KEY (`decider_user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `document_approval_requests_diary_entry_id_foreign` FOREIGN KEY (`diary_entry_id`) REFERENCES `diary_entries` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `document_approval_requests_document_id_foreign` FOREIGN KEY (`document_id`) REFERENCES `documents` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `document_approval_requests_document_version_id_foreign` FOREIGN KEY (`document_version_id`) REFERENCES `document_versions` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `document_approval_requests_organization_id_foreign` FOREIGN KEY (`organization_id`) REFERENCES `organizations` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `document_approval_requests_reply_note_id_foreign` FOREIGN KEY (`reply_note_id`) REFERENCES `communication_notes` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `document_approval_requests_superseded_by_id_foreign` FOREIGN KEY (`superseded_by_id`) REFERENCES `document_approval_requests` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `document_dispatches`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -10138,6 +10462,33 @@ CREATE TABLE `document_render_snapshots` (
   CONSTRAINT `document_render_snapshots_organization_id_foreign` FOREIGN KEY (`organization_id`) REFERENCES `organizations` (`id`) ON DELETE CASCADE,
   CONSTRAINT `drs_profile_fk` FOREIGN KEY (`document_render_profile_id`) REFERENCES `document_render_profiles` (`id`) ON DELETE SET NULL,
   CONSTRAINT `drs_version_fk` FOREIGN KEY (`profile_version_id`) REFERENCES `document_render_profile_versions` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `document_summaries`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `document_summaries` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `organization_id` bigint(20) unsigned NOT NULL,
+  `document_id` bigint(20) unsigned NOT NULL,
+  `document_version_id` bigint(20) unsigned NOT NULL,
+  `ai_instruction_version_id` bigint(20) unsigned DEFAULT NULL,
+  `summary` text NOT NULL,
+  `provider` varchar(40) DEFAULT NULL,
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `docsum_document_unique` (`document_id`),
+  KEY `document_summaries_organization_id_foreign` (`organization_id`),
+  KEY `docsum_version_fk` (`document_version_id`),
+  KEY `docsum_instruction_fk` (`ai_instruction_version_id`),
+  KEY `docsum_creator_fk` (`created_by`),
+  CONSTRAINT `docsum_creator_fk` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `docsum_document_fk` FOREIGN KEY (`document_id`) REFERENCES `documents` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `docsum_instruction_fk` FOREIGN KEY (`ai_instruction_version_id`) REFERENCES `ai_instruction_versions` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `docsum_version_fk` FOREIGN KEY (`document_version_id`) REFERENCES `document_versions` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `document_summaries_organization_id_foreign` FOREIGN KEY (`organization_id`) REFERENCES `organizations` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `document_version_texts`;
@@ -10702,10 +11053,14 @@ CREATE TABLE `email_connections` (
   `disabled_at` timestamp NULL DEFAULT NULL,
   `einvoice_intake` tinyint(1) NOT NULL DEFAULT 0,
   `callreport_intake` tinyint(1) NOT NULL DEFAULT 0,
+  `auto_filing` varchar(16) DEFAULT NULL,
+  `authserv_ids` varchar(500) DEFAULT NULL,
+  `is_topmost_auth_trusted` tinyint(1) NOT NULL DEFAULT 0,
   `subscription_id` varchar(190) DEFAULT NULL,
   `subscription_resource` varchar(255) DEFAULT NULL,
   `subscription_expires_at` timestamp NULL DEFAULT NULL,
   `webhook_secret` text DEFAULT NULL,
+  `is_private_network_allowed` tinyint(1) NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`),
   KEY `emailconn_creator_fk` (`created_by`),
   KEY `emailconn_org_idx` (`organization_id`),
@@ -10829,6 +11184,9 @@ CREATE TABLE `entry_types` (
   `requires_tour` tinyint(1) NOT NULL DEFAULT 0,
   `requires_period` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`requires_period`)),
   `requires_review` tinyint(1) NOT NULL DEFAULT 0,
+  `is_portal_visible` tinyint(1) NOT NULL DEFAULT 0,
+  `portal_stages` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`portal_stages`)),
+  `approval_next_status` tinyint(4) DEFAULT NULL,
   `allow_priority` tinyint(1) NOT NULL DEFAULT 1,
   `allow_tour` tinyint(1) NOT NULL DEFAULT 0,
   `default_status` tinyint(4) NOT NULL DEFAULT 2,
@@ -11089,6 +11447,9 @@ CREATE TABLE `events` (
   `series_id` bigint(20) unsigned DEFAULT NULL,
   `recurrence_rule` text DEFAULT NULL,
   `series_until` datetime DEFAULT NULL,
+  `original_started_at` datetime DEFAULT NULL,
+  `recurrence_exceptions` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`recurrence_exceptions`)),
+  `series_from` datetime DEFAULT NULL,
   `reminder_overrides` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`reminder_overrides`)),
   `cancelled_at` datetime DEFAULT NULL,
   `cancel_reason` varchar(255) DEFAULT NULL,
@@ -11106,6 +11467,7 @@ CREATE TABLE `events` (
   KEY `events_event_type_started_at_index` (`event_type`,`started_at`),
   KEY `events_series_id_index` (`series_id`),
   KEY `events_status_started_at_index` (`status`,`started_at`),
+  KEY `events_series_original_start_idx` (`series_id`,`original_started_at`),
   CONSTRAINT `events_category_id_foreign` FOREIGN KEY (`category_id`) REFERENCES `event_categories` (`id`) ON DELETE SET NULL,
   CONSTRAINT `events_created_by_foreign` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
   CONSTRAINT `events_customer_id_foreign` FOREIGN KEY (`customer_id`) REFERENCES `customers` (`id`) ON DELETE SET NULL,
@@ -12814,6 +13176,13 @@ CREATE TABLE `incoming_einvoices` (
   `awaited_invoice_number` varchar(64) DEFAULT NULL,
   `awaited_invoice_number_key` varchar(64) DEFAULT NULL,
   `mail_body` longtext DEFAULT NULL,
+  `mail_trust_level` varchar(10) DEFAULT NULL,
+  `mail_trust_reasons` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`mail_trust_reasons`)),
+  `mail_trust_checked_at` timestamp NULL DEFAULT NULL,
+  `mail_trust_released_at` timestamp NULL DEFAULT NULL,
+  `mail_trust_released_user_id` bigint(20) unsigned DEFAULT NULL,
+  `mail_trust_release_hash` varchar(64) DEFAULT NULL,
+  `requirements_check` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`requirements_check`)),
   PRIMARY KEY (`id`),
   UNIQUE KEY `ine_org_hash_unique` (`organization_id`,`sha256`),
   KEY `ine_document_fk` (`document_id`),
@@ -12838,7 +13207,9 @@ CREATE TABLE `incoming_einvoices` (
   KEY `ine_org_source_sha_idx` (`organization_id`,`source_sha256`),
   KEY `ine_source_document_fk` (`source_document_id`),
   KEY `incoming_einvoices_org_awaited_idx` (`organization_id`,`awaited_invoice_number_key`),
+  KEY `iei_trust_released_user_fk` (`mail_trust_released_user_id`),
   CONSTRAINT `fk_inc_einv_iban_confirmed_by` FOREIGN KEY (`creditor_iban_confirmed_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `iei_trust_released_user_fk` FOREIGN KEY (`mail_trust_released_user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL,
   CONSTRAINT `incoming_einvoices_customer_id_foreign` FOREIGN KEY (`customer_id`) REFERENCES `customers` (`id`) ON DELETE SET NULL,
   CONSTRAINT `incoming_einvoices_matched_user_id_foreign` FOREIGN KEY (`matched_user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL,
   CONSTRAINT `incoming_einvoices_paid_in_run_id_foreign` FOREIGN KEY (`paid_in_run_id`) REFERENCES `payment_runs` (`id`) ON DELETE SET NULL,
@@ -15138,6 +15509,7 @@ CREATE TABLE `knowledge_page_assignments` (
   `team_id` bigint(20) unsigned DEFAULT NULL,
   `user_id` bigint(20) unsigned DEFAULT NULL,
   `is_onboarding` tinyint(1) NOT NULL DEFAULT 0,
+  `due_days` smallint(5) unsigned DEFAULT NULL,
   `created_by` bigint(20) unsigned DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
@@ -15176,6 +15548,26 @@ CREATE TABLE `knowledge_page_reads` (
   CONSTRAINT `knowledge_page_reads_knowledge_page_version_id_foreign` FOREIGN KEY (`knowledge_page_version_id`) REFERENCES `knowledge_page_versions` (`id`) ON DELETE CASCADE,
   CONSTRAINT `knowledge_page_reads_organization_id_foreign` FOREIGN KEY (`organization_id`) REFERENCES `organizations` (`id`) ON DELETE CASCADE,
   CONSTRAINT `knowledge_page_reads_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `knowledge_page_reminders`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `knowledge_page_reminders` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `organization_id` bigint(20) unsigned NOT NULL,
+  `knowledge_page_id` bigint(20) unsigned NOT NULL,
+  `user_id` bigint(20) unsigned NOT NULL,
+  `version` int(10) unsigned NOT NULL,
+  `due_on` date NOT NULL,
+  `reminded_at` datetime NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `kprem_page_user_version_uq` (`knowledge_page_id`,`user_id`,`version`),
+  KEY `knowledge_page_reminders_user_id_foreign` (`user_id`),
+  KEY `kprem_org_user_idx` (`organization_id`,`user_id`),
+  CONSTRAINT `knowledge_page_reminders_knowledge_page_id_foreign` FOREIGN KEY (`knowledge_page_id`) REFERENCES `knowledge_pages` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `knowledge_page_reminders_organization_id_foreign` FOREIGN KEY (`organization_id`) REFERENCES `organizations` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `knowledge_page_reminders_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `knowledge_page_versions`;
@@ -15325,6 +15717,95 @@ CREATE TABLE `knowledge_sections` (
   CONSTRAINT `knowledge_sections_updated_by_foreign` FOREIGN KEY (`updated_by`) REFERENCES `users` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `knowledge_source_hits`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `knowledge_source_hits` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `organization_id` bigint(20) unsigned NOT NULL,
+  `knowledge_source_id` bigint(20) unsigned NOT NULL,
+  `knowledge_page_id` bigint(20) unsigned NOT NULL,
+  `item_hash` char(64) NOT NULL,
+  `title` varchar(500) NOT NULL,
+  `url` varchar(2048) DEFAULT NULL,
+  `publisher` varchar(160) NOT NULL,
+  `summary` text DEFAULT NULL,
+  `matched_keywords` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`matched_keywords`)),
+  `published_at` datetime DEFAULT NULL,
+  `status` varchar(16) NOT NULL DEFAULT 'open',
+  `decided_user_id` bigint(20) unsigned DEFAULT NULL,
+  `decided_at` datetime DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `ksh_page_source_item_uq` (`knowledge_page_id`,`knowledge_source_id`,`item_hash`),
+  KEY `knowledge_source_hits_knowledge_source_id_foreign` (`knowledge_source_id`),
+  KEY `knowledge_source_hits_decided_user_id_foreign` (`decided_user_id`),
+  KEY `ksh_org_status_idx` (`organization_id`,`status`),
+  KEY `ksh_page_status_idx` (`knowledge_page_id`,`status`),
+  CONSTRAINT `knowledge_source_hits_decided_user_id_foreign` FOREIGN KEY (`decided_user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `knowledge_source_hits_knowledge_page_id_foreign` FOREIGN KEY (`knowledge_page_id`) REFERENCES `knowledge_pages` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `knowledge_source_hits_knowledge_source_id_foreign` FOREIGN KEY (`knowledge_source_id`) REFERENCES `knowledge_sources` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `knowledge_source_hits_organization_id_foreign` FOREIGN KEY (`organization_id`) REFERENCES `organizations` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `knowledge_source_proposals`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `knowledge_source_proposals` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `organization_id` bigint(20) unsigned NOT NULL,
+  `knowledge_page_id` bigint(20) unsigned NOT NULL,
+  `base_version` int(10) unsigned NOT NULL,
+  `body` text NOT NULL,
+  `is_ai_generated` tinyint(1) NOT NULL DEFAULT 0,
+  `hit_ids` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL CHECK (json_valid(`hit_ids`)),
+  `status` varchar(16) NOT NULL DEFAULT 'open',
+  `accepted_version` int(10) unsigned DEFAULT NULL,
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `decided_user_id` bigint(20) unsigned DEFAULT NULL,
+  `decided_at` datetime DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `knowledge_source_proposals_organization_id_foreign` (`organization_id`),
+  KEY `knowledge_source_proposals_created_by_foreign` (`created_by`),
+  KEY `knowledge_source_proposals_decided_user_id_foreign` (`decided_user_id`),
+  KEY `kspr_page_status_idx` (`knowledge_page_id`,`status`),
+  CONSTRAINT `knowledge_source_proposals_created_by_foreign` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `knowledge_source_proposals_decided_user_id_foreign` FOREIGN KEY (`decided_user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `knowledge_source_proposals_knowledge_page_id_foreign` FOREIGN KEY (`knowledge_page_id`) REFERENCES `knowledge_pages` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `knowledge_source_proposals_organization_id_foreign` FOREIGN KEY (`organization_id`) REFERENCES `organizations` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `knowledge_sources`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `knowledge_sources` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `organization_id` bigint(20) unsigned NOT NULL,
+  `publisher` varchar(160) NOT NULL,
+  `feed_url` varchar(500) NOT NULL,
+  `keywords` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`keywords`)),
+  `is_active` tinyint(1) NOT NULL DEFAULT 1,
+  `profile_key` varchar(64) DEFAULT NULL,
+  `last_fetched_at` datetime DEFAULT NULL,
+  `last_success_at` datetime DEFAULT NULL,
+  `last_error` varchar(255) DEFAULT NULL,
+  `failure_count` smallint(5) unsigned NOT NULL DEFAULT 0,
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `updated_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `knowledge_sources_created_by_foreign` (`created_by`),
+  KEY `knowledge_sources_updated_by_foreign` (`updated_by`),
+  KEY `ksrc_org_active_idx` (`organization_id`,`is_active`),
+  CONSTRAINT `knowledge_sources_created_by_foreign` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `knowledge_sources_organization_id_foreign` FOREIGN KEY (`organization_id`) REFERENCES `organizations` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `knowledge_sources_updated_by_foreign` FOREIGN KEY (`updated_by`) REFERENCES `users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `knowledge_space_readers`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -15389,6 +15870,34 @@ CREATE TABLE `label_templates` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `label_templates_org_name_uq` (`organization_id`,`name`),
   CONSTRAINT `label_templates_organization_id_foreign` FOREIGN KEY (`organization_id`) REFERENCES `organizations` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `lead_intake_links`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `lead_intake_links` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `organization_id` bigint(20) unsigned NOT NULL,
+  `lead_intake_id` bigint(20) unsigned NOT NULL,
+  `token_hash` char(64) NOT NULL,
+  `expires_at` datetime NOT NULL,
+  `revoked_at` datetime DEFAULT NULL,
+  `revoked_by` bigint(20) unsigned DEFAULT NULL,
+  `completed_at` datetime DEFAULT NULL,
+  `last_used_at` datetime DEFAULT NULL,
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `lead_intake_links_token_hash_unique` (`token_hash`),
+  KEY `lil_intake_fk` (`lead_intake_id`),
+  KEY `lil_revoker_fk` (`revoked_by`),
+  KEY `lil_creator_fk` (`created_by`),
+  KEY `lil_org_intake_idx` (`organization_id`,`lead_intake_id`),
+  CONSTRAINT `lead_intake_links_organization_id_foreign` FOREIGN KEY (`organization_id`) REFERENCES `organizations` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `lil_creator_fk` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `lil_intake_fk` FOREIGN KEY (`lead_intake_id`) REFERENCES `lead_intakes` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `lil_revoker_fk` FOREIGN KEY (`revoked_by`) REFERENCES `users` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `lead_intakes`;
@@ -15465,25 +15974,32 @@ CREATE TABLE `leads` (
   `phone` varchar(64) DEFAULT NULL,
   `source` varchar(32) NOT NULL DEFAULT 'other',
   `interest` text DEFAULT NULL,
+  `inquiry` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`inquiry`)),
   `status` varchar(24) NOT NULL DEFAULT 'new',
   `discard_reason` varchar(500) DEFAULT NULL,
   `responsible_user_id` bigint(20) unsigned DEFAULT NULL,
+  `team_id` bigint(20) unsigned DEFAULT NULL,
   `customer_id` bigint(20) unsigned DEFAULT NULL,
   `last_contact_at` timestamp NULL DEFAULT NULL,
   `anonymized_at` timestamp NULL DEFAULT NULL,
   `created_by` bigint(20) unsigned DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
+  `web_inquiry_form_id` bigint(20) unsigned DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `leads_responsible_user_id_foreign` (`responsible_user_id`),
   KEY `leads_customer_id_foreign` (`customer_id`),
   KEY `leads_created_by_foreign` (`created_by`),
   KEY `leads_org_status_idx` (`organization_id`,`status`),
   KEY `leads_org_contact_idx` (`organization_id`,`last_contact_at`),
+  KEY `leads_web_form_fk` (`web_inquiry_form_id`),
+  KEY `leads_team_fk` (`team_id`),
   CONSTRAINT `leads_created_by_foreign` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
   CONSTRAINT `leads_customer_id_foreign` FOREIGN KEY (`customer_id`) REFERENCES `customers` (`id`) ON DELETE SET NULL,
   CONSTRAINT `leads_organization_id_foreign` FOREIGN KEY (`organization_id`) REFERENCES `organizations` (`id`) ON DELETE CASCADE,
-  CONSTRAINT `leads_responsible_user_id_foreign` FOREIGN KEY (`responsible_user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL
+  CONSTRAINT `leads_responsible_user_id_foreign` FOREIGN KEY (`responsible_user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `leads_team_fk` FOREIGN KEY (`team_id`) REFERENCES `teams` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `leads_web_form_fk` FOREIGN KEY (`web_inquiry_form_id`) REFERENCES `web_inquiry_forms` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `leantime_connections`;
@@ -17398,6 +17914,714 @@ CREATE TABLE `location_visits` (
   CONSTRAINT `location_visits_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `mail_account_events`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `mail_account_events` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `organization_id` bigint(20) unsigned NOT NULL,
+  `mail_account_id` bigint(20) unsigned NOT NULL,
+  `event` varchar(48) NOT NULL,
+  `actor_user_id` bigint(20) unsigned DEFAULT NULL,
+  `payload` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`payload`)),
+  `occurred_at` datetime NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `mail_account_events_organization_id_foreign` (`organization_id`),
+  KEY `mail_account_events_actor_user_id_foreign` (`actor_user_id`),
+  KEY `mail_account_events_account_at_idx` (`mail_account_id`,`occurred_at`),
+  CONSTRAINT `mail_account_events_actor_user_id_foreign` FOREIGN KEY (`actor_user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `mail_account_events_mail_account_id_foreign` FOREIGN KEY (`mail_account_id`) REFERENCES `mail_accounts` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `mail_account_events_organization_id_foreign` FOREIGN KEY (`organization_id`) REFERENCES `organizations` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `mail_account_members`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `mail_account_members` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `organization_id` bigint(20) unsigned NOT NULL,
+  `mail_account_id` bigint(20) unsigned NOT NULL,
+  `user_id` bigint(20) unsigned NOT NULL,
+  `can_read` tinyint(1) NOT NULL DEFAULT 1,
+  `can_edit` tinyint(1) NOT NULL DEFAULT 0,
+  `can_send` tinyint(1) NOT NULL DEFAULT 0,
+  `can_manage` tinyint(1) NOT NULL DEFAULT 0,
+  `valid_until` datetime DEFAULT NULL,
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `mail_account_members_account_user_uq` (`mail_account_id`,`user_id`),
+  KEY `mail_account_members_organization_id_foreign` (`organization_id`),
+  KEY `mail_account_members_user_id_foreign` (`user_id`),
+  KEY `mail_account_members_created_by_foreign` (`created_by`),
+  CONSTRAINT `mail_account_members_created_by_foreign` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `mail_account_members_mail_account_id_foreign` FOREIGN KEY (`mail_account_id`) REFERENCES `mail_accounts` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `mail_account_members_organization_id_foreign` FOREIGN KEY (`organization_id`) REFERENCES `organizations` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `mail_account_members_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `mail_accounts`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `mail_accounts` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `organization_id` bigint(20) unsigned NOT NULL,
+  `kind` varchar(16) NOT NULL,
+  `provider` varchar(32) NOT NULL,
+  `owner_user_id` bigint(20) unsigned DEFAULT NULL,
+  `name` varchar(120) NOT NULL,
+  `email_address` varchar(320) NOT NULL,
+  `display_name` varchar(255) DEFAULT NULL,
+  `status` varchar(20) NOT NULL DEFAULT 'pending',
+  `imap_host` varchar(255) DEFAULT NULL,
+  `imap_port` smallint(5) unsigned DEFAULT NULL,
+  `imap_encryption` varchar(16) DEFAULT NULL,
+  `smtp_host` varchar(255) DEFAULT NULL,
+  `smtp_port` smallint(5) unsigned DEFAULT NULL,
+  `smtp_encryption` varchar(16) DEFAULT NULL,
+  `username` varchar(255) DEFAULT NULL,
+  `password` text DEFAULT NULL,
+  `is_private_network_allowed` tinyint(1) NOT NULL DEFAULT 0,
+  `oauth_access_token` text DEFAULT NULL,
+  `oauth_refresh_token` text DEFAULT NULL,
+  `oauth_expires_at` datetime DEFAULT NULL,
+  `oauth_scopes` text DEFAULT NULL,
+  `oauth_user_id` bigint(20) unsigned DEFAULT NULL,
+  `graph_mailbox_address` varchar(320) DEFAULT NULL,
+  `initial_sync_days` smallint(5) unsigned NOT NULL DEFAULT 30,
+  `last_synced_at` datetime DEFAULT NULL,
+  `last_sync_error` varchar(64) DEFAULT NULL,
+  `consecutive_failures` smallint(5) unsigned NOT NULL DEFAULT 0,
+  `paused_at` datetime DEFAULT NULL,
+  `disconnected_at` datetime DEFAULT NULL,
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `updated_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `mail_accounts_owner_user_id_foreign` (`owner_user_id`),
+  KEY `mail_accounts_oauth_user_id_foreign` (`oauth_user_id`),
+  KEY `mail_accounts_created_by_foreign` (`created_by`),
+  KEY `mail_accounts_updated_by_foreign` (`updated_by`),
+  KEY `mail_accounts_org_kind_idx` (`organization_id`,`kind`),
+  KEY `mail_accounts_org_status_idx` (`organization_id`,`status`),
+  CONSTRAINT `mail_accounts_created_by_foreign` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `mail_accounts_oauth_user_id_foreign` FOREIGN KEY (`oauth_user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `mail_accounts_organization_id_foreign` FOREIGN KEY (`organization_id`) REFERENCES `organizations` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `mail_accounts_owner_user_id_foreign` FOREIGN KEY (`owner_user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `mail_accounts_updated_by_foreign` FOREIGN KEY (`updated_by`) REFERENCES `users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `mail_attachments`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `mail_attachments` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `organization_id` bigint(20) unsigned NOT NULL,
+  `mail_message_id` bigint(20) unsigned NOT NULL,
+  `remote_id` varchar(255) DEFAULT NULL,
+  `filename` varchar(255) NOT NULL,
+  `mime` varchar(128) DEFAULT NULL,
+  `size_bytes` bigint(20) unsigned DEFAULT NULL,
+  `content_id` varchar(255) DEFAULT NULL,
+  `is_inline` tinyint(1) NOT NULL DEFAULT 0,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `mail_attachments_message_remote_uq` (`mail_message_id`,`remote_id`),
+  KEY `mail_attachments_organization_id_foreign` (`organization_id`),
+  KEY `mail_attachments_mail_message_id_foreign` (`mail_message_id`),
+  CONSTRAINT `mail_attachments_mail_message_id_foreign` FOREIGN KEY (`mail_message_id`) REFERENCES `mail_messages` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `mail_attachments_organization_id_foreign` FOREIGN KEY (`organization_id`) REFERENCES `organizations` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `mail_categories`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `mail_categories` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `organization_id` bigint(20) unsigned NOT NULL,
+  `mail_account_id` bigint(20) unsigned NOT NULL,
+  `kind` varchar(16) NOT NULL DEFAULT 'local',
+  `name` varchar(255) NOT NULL,
+  `color` varchar(7) DEFAULT NULL,
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `updated_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `mail_categories_account_kind_name_uq` (`mail_account_id`,`kind`,`name`),
+  KEY `mail_categories_organization_id_foreign` (`organization_id`),
+  KEY `mail_categories_created_by_foreign` (`created_by`),
+  KEY `mail_categories_updated_by_foreign` (`updated_by`),
+  CONSTRAINT `mail_categories_created_by_foreign` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `mail_categories_mail_account_id_foreign` FOREIGN KEY (`mail_account_id`) REFERENCES `mail_accounts` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `mail_categories_organization_id_foreign` FOREIGN KEY (`organization_id`) REFERENCES `organizations` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `mail_categories_updated_by_foreign` FOREIGN KEY (`updated_by`) REFERENCES `users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `mail_dispatches`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `mail_dispatches` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `organization_id` bigint(20) unsigned NOT NULL,
+  `mail_account_id` bigint(20) unsigned NOT NULL,
+  `mail_draft_id` bigint(20) unsigned DEFAULT NULL,
+  `user_id` bigint(20) unsigned NOT NULL,
+  `idempotency_key` varchar(64) NOT NULL,
+  `status` varchar(16) NOT NULL DEFAULT 'queued',
+  `sent_copy_status` varchar(16) NOT NULL DEFAULT 'not_needed',
+  `sent_mime_path` varchar(1024) DEFAULT NULL,
+  `sent_copy_attempts` smallint(5) unsigned NOT NULL DEFAULT 0,
+  `sent_copy_error` varchar(64) DEFAULT NULL,
+  `internet_message_id` varchar(255) DEFAULT NULL,
+  `provider_message_id` varchar(255) DEFAULT NULL,
+  `payload` longtext DEFAULT NULL,
+  `attempts` smallint(5) unsigned NOT NULL DEFAULT 0,
+  `scheduled_at` datetime DEFAULT NULL,
+  `accepted_at` datetime DEFAULT NULL,
+  `cancelled_at` datetime DEFAULT NULL,
+  `error_code` varchar(64) DEFAULT NULL,
+  `error_note` varchar(500) DEFAULT NULL,
+  `resolution` varchar(16) DEFAULT NULL,
+  `resolved_at` datetime DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `mail_dispatches_idempotency_key_unique` (`idempotency_key`),
+  KEY `mail_dispatches_organization_id_foreign` (`organization_id`),
+  KEY `mail_dispatches_mail_draft_id_foreign` (`mail_draft_id`),
+  KEY `mail_dispatches_user_id_foreign` (`user_id`),
+  KEY `mail_dispatches_account_status_idx` (`mail_account_id`,`status`),
+  KEY `mail_dispatches_status_scheduled_idx` (`status`,`scheduled_at`),
+  KEY `mail_dispatches_user_status_index` (`user_id`,`status`),
+  CONSTRAINT `mail_dispatches_mail_account_id_foreign` FOREIGN KEY (`mail_account_id`) REFERENCES `mail_accounts` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `mail_dispatches_mail_draft_id_foreign` FOREIGN KEY (`mail_draft_id`) REFERENCES `mail_drafts` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `mail_dispatches_organization_id_foreign` FOREIGN KEY (`organization_id`) REFERENCES `organizations` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `mail_dispatches_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `mail_draft_attachments`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `mail_draft_attachments` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `organization_id` bigint(20) unsigned NOT NULL,
+  `mail_draft_id` bigint(20) unsigned NOT NULL,
+  `filename` varchar(255) NOT NULL,
+  `mime` varchar(128) DEFAULT NULL,
+  `size_bytes` bigint(20) unsigned DEFAULT NULL,
+  `storage_path` varchar(1024) DEFAULT NULL,
+  `source_attachment_id` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `mail_draft_attachments_organization_id_foreign` (`organization_id`),
+  KEY `mail_draft_attachments_mail_draft_id_foreign` (`mail_draft_id`),
+  KEY `mail_draft_attachments_source_attachment_id_foreign` (`source_attachment_id`),
+  CONSTRAINT `mail_draft_attachments_mail_draft_id_foreign` FOREIGN KEY (`mail_draft_id`) REFERENCES `mail_drafts` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `mail_draft_attachments_organization_id_foreign` FOREIGN KEY (`organization_id`) REFERENCES `organizations` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `mail_draft_attachments_source_attachment_id_foreign` FOREIGN KEY (`source_attachment_id`) REFERENCES `mail_attachments` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `mail_drafts`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `mail_drafts` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `organization_id` bigint(20) unsigned NOT NULL,
+  `mail_account_id` bigint(20) unsigned NOT NULL,
+  `author_user_id` bigint(20) unsigned NOT NULL,
+  `mode` varchar(16) NOT NULL DEFAULT 'new',
+  `source_message_id` bigint(20) unsigned DEFAULT NULL,
+  `in_reply_to` varchar(255) DEFAULT NULL,
+  `reference_ids` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`reference_ids`)),
+  `handling_snapshot` varchar(255) DEFAULT NULL,
+  `to_addresses` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`to_addresses`)),
+  `cc_addresses` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`cc_addresses`)),
+  `bcc_addresses` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`bcc_addresses`)),
+  `subject` varchar(1000) DEFAULT NULL,
+  `priority` varchar(8) NOT NULL DEFAULT 'normal',
+  `is_read_receipt_requested` tinyint(1) NOT NULL DEFAULT 0,
+  `body_text` longtext DEFAULT NULL,
+  `body_html` longtext DEFAULT NULL,
+  `quoted_text` longtext DEFAULT NULL,
+  `version` int(10) unsigned NOT NULL DEFAULT 1,
+  `saved_at` datetime DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `mail_drafts_organization_id_foreign` (`organization_id`),
+  KEY `mail_drafts_author_user_id_foreign` (`author_user_id`),
+  KEY `mail_drafts_source_message_id_foreign` (`source_message_id`),
+  KEY `mail_drafts_account_author_idx` (`mail_account_id`,`author_user_id`),
+  CONSTRAINT `mail_drafts_author_user_id_foreign` FOREIGN KEY (`author_user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `mail_drafts_mail_account_id_foreign` FOREIGN KEY (`mail_account_id`) REFERENCES `mail_accounts` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `mail_drafts_organization_id_foreign` FOREIGN KEY (`organization_id`) REFERENCES `organizations` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `mail_drafts_source_message_id_foreign` FOREIGN KEY (`source_message_id`) REFERENCES `mail_messages` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `mail_filing_events`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `mail_filing_events` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `mail_filing_id` bigint(20) unsigned NOT NULL,
+  `event` varchar(40) NOT NULL,
+  `actor_user_id` bigint(20) unsigned DEFAULT NULL,
+  `payload` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`payload`)),
+  `occurred_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`id`),
+  KEY `mfe_actor_fk` (`actor_user_id`),
+  KEY `mfe_chrono_idx` (`mail_filing_id`,`occurred_at`),
+  CONSTRAINT `mfe_actor_fk` FOREIGN KEY (`actor_user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `mfe_filing_fk` FOREIGN KEY (`mail_filing_id`) REFERENCES `mail_filings` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `mail_filings`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `mail_filings` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `organization_id` bigint(20) unsigned NOT NULL,
+  `integration_inbox_item_id` bigint(20) unsigned DEFAULT NULL,
+  `email_connection_id` bigint(20) unsigned DEFAULT NULL,
+  `customer_id` bigint(20) unsigned DEFAULT NULL,
+  `diary_entry_id` bigint(20) unsigned DEFAULT NULL,
+  `communication_note_id` bigint(20) unsigned DEFAULT NULL,
+  `recipient_user_id` bigint(20) unsigned DEFAULT NULL,
+  `status` varchar(16) NOT NULL,
+  `reason` varchar(16) NOT NULL,
+  `score` tinyint(3) unsigned NOT NULL,
+  `trust_level` varchar(16) DEFAULT NULL,
+  `tone_level` varchar(16) DEFAULT NULL,
+  `subject` varchar(180) DEFAULT NULL,
+  `document_ids` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`document_ids`)),
+  `position_ids` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`position_ids`)),
+  `filed_at` timestamp NOT NULL,
+  `acknowledged_at` timestamp NULL DEFAULT NULL,
+  `undone_at` timestamp NULL DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `mail_filings_item_uq` (`integration_inbox_item_id`),
+  KEY `mail_filings_connection_fk` (`email_connection_id`),
+  KEY `mail_filings_customer_fk` (`customer_id`),
+  KEY `mail_filings_order_fk` (`diary_entry_id`),
+  KEY `mail_filings_note_fk` (`communication_note_id`),
+  KEY `mail_filings_recipient_fk` (`recipient_user_id`),
+  KEY `mail_filings_status_idx` (`organization_id`,`status`,`filed_at`),
+  KEY `mail_filings_recipient_idx` (`organization_id`,`recipient_user_id`,`status`),
+  CONSTRAINT `mail_filings_connection_fk` FOREIGN KEY (`email_connection_id`) REFERENCES `email_connections` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `mail_filings_customer_fk` FOREIGN KEY (`customer_id`) REFERENCES `customers` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `mail_filings_item_fk` FOREIGN KEY (`integration_inbox_item_id`) REFERENCES `integration_inbox_items` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `mail_filings_note_fk` FOREIGN KEY (`communication_note_id`) REFERENCES `communication_notes` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `mail_filings_order_fk` FOREIGN KEY (`diary_entry_id`) REFERENCES `diary_entries` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `mail_filings_organization_id_foreign` FOREIGN KEY (`organization_id`) REFERENCES `organizations` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `mail_filings_recipient_fk` FOREIGN KEY (`recipient_user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `mail_folders`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `mail_folders` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `organization_id` bigint(20) unsigned NOT NULL,
+  `mail_account_id` bigint(20) unsigned NOT NULL,
+  `parent_id` bigint(20) unsigned DEFAULT NULL,
+  `remote_id` varchar(255) NOT NULL,
+  `name` varchar(255) NOT NULL,
+  `path` varchar(1024) NOT NULL,
+  `role` varchar(16) NOT NULL DEFAULT 'custom',
+  `uid_validity` bigint(20) unsigned DEFAULT NULL,
+  `sync_state` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`sync_state`)),
+  `last_synced_at` datetime DEFAULT NULL,
+  `is_selectable` tinyint(1) NOT NULL DEFAULT 1,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `mail_folders_account_remote_uq` (`mail_account_id`,`remote_id`),
+  KEY `mail_folders_organization_id_foreign` (`organization_id`),
+  KEY `mail_folders_parent_id_foreign` (`parent_id`),
+  KEY `mail_folders_account_role_idx` (`mail_account_id`,`role`),
+  CONSTRAINT `mail_folders_mail_account_id_foreign` FOREIGN KEY (`mail_account_id`) REFERENCES `mail_accounts` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `mail_folders_organization_id_foreign` FOREIGN KEY (`organization_id`) REFERENCES `organizations` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `mail_folders_parent_id_foreign` FOREIGN KEY (`parent_id`) REFERENCES `mail_folders` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `mail_followup_links`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `mail_followup_links` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `organization_id` bigint(20) unsigned NOT NULL,
+  `mail_account_id` bigint(20) unsigned NOT NULL,
+  `stable_key` varchar(255) NOT NULL,
+  `linkable_type` varchar(255) NOT NULL,
+  `linkable_id` bigint(20) unsigned NOT NULL,
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `mail_followup_links_unique` (`mail_account_id`,`stable_key`,`linkable_type`,`linkable_id`),
+  KEY `mail_followup_links_organization_id_foreign` (`organization_id`),
+  KEY `mail_followup_links_linkable_idx` (`linkable_type`,`linkable_id`),
+  KEY `mail_followup_links_created_by_foreign` (`created_by`),
+  CONSTRAINT `mail_followup_links_created_by_foreign` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `mail_followup_links_mail_account_id_foreign` FOREIGN KEY (`mail_account_id`) REFERENCES `mail_accounts` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `mail_followup_links_organization_id_foreign` FOREIGN KEY (`organization_id`) REFERENCES `organizations` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `mail_invitation_links`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `mail_invitation_links` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `organization_id` bigint(20) unsigned NOT NULL,
+  `attendee_user_id` bigint(20) unsigned NOT NULL,
+  `event_id` bigint(20) unsigned DEFAULT NULL,
+  `mail_account_id` bigint(20) unsigned DEFAULT NULL,
+  `uid_hash` char(64) NOT NULL,
+  `recurrence_key` varchar(20) NOT NULL DEFAULT '',
+  `organizer_address` varchar(254) NOT NULL,
+  `sequence` int(10) unsigned NOT NULL DEFAULT 0,
+  `response` varchar(16) NOT NULL,
+  `responded_at` timestamp NULL DEFAULT NULL,
+  `cancelled_at` timestamp NULL DEFAULT NULL,
+  `details` text DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `mail_invitation_links_unique` (`attendee_user_id`,`uid_hash`,`recurrence_key`),
+  KEY `mail_invitation_links_organization_id_foreign` (`organization_id`),
+  KEY `mail_invitation_links_event_id_foreign` (`event_id`),
+  KEY `mail_invitation_links_mail_account_id_foreign` (`mail_account_id`),
+  CONSTRAINT `mail_invitation_links_attendee_user_id_foreign` FOREIGN KEY (`attendee_user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `mail_invitation_links_event_id_foreign` FOREIGN KEY (`event_id`) REFERENCES `events` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `mail_invitation_links_mail_account_id_foreign` FOREIGN KEY (`mail_account_id`) REFERENCES `mail_accounts` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `mail_invitation_links_organization_id_foreign` FOREIGN KEY (`organization_id`) REFERENCES `organizations` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `mail_message_bodies`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `mail_message_bodies` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `organization_id` bigint(20) unsigned NOT NULL,
+  `mail_message_id` bigint(20) unsigned NOT NULL,
+  `body_text` longtext DEFAULT NULL,
+  `body_html` longtext DEFAULT NULL,
+  `size_bytes` bigint(20) unsigned NOT NULL DEFAULT 0,
+  `is_text_truncated` tinyint(1) NOT NULL DEFAULT 0,
+  `is_html_omitted` tinyint(1) NOT NULL DEFAULT 0,
+  `fetched_at` datetime DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `mail_message_bodies_mail_message_id_unique` (`mail_message_id`),
+  KEY `mail_message_bodies_organization_id_foreign` (`organization_id`),
+  CONSTRAINT `mail_message_bodies_mail_message_id_foreign` FOREIGN KEY (`mail_message_id`) REFERENCES `mail_messages` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `mail_message_bodies_organization_id_foreign` FOREIGN KEY (`organization_id`) REFERENCES `organizations` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `mail_message_categories`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `mail_message_categories` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `organization_id` bigint(20) unsigned NOT NULL,
+  `mail_account_id` bigint(20) unsigned NOT NULL,
+  `mail_category_id` bigint(20) unsigned NOT NULL,
+  `stable_key` varchar(255) NOT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `mail_message_categories_category_key_uq` (`mail_category_id`,`stable_key`),
+  KEY `mail_message_categories_organization_id_foreign` (`organization_id`),
+  KEY `mail_message_categories_account_key_idx` (`mail_account_id`,`stable_key`),
+  CONSTRAINT `mail_message_categories_mail_account_id_foreign` FOREIGN KEY (`mail_account_id`) REFERENCES `mail_accounts` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `mail_message_categories_mail_category_id_foreign` FOREIGN KEY (`mail_category_id`) REFERENCES `mail_categories` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `mail_message_categories_organization_id_foreign` FOREIGN KEY (`organization_id`) REFERENCES `organizations` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `mail_message_handlings`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `mail_message_handlings` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `organization_id` bigint(20) unsigned NOT NULL,
+  `mail_account_id` bigint(20) unsigned NOT NULL,
+  `stable_key` varchar(255) NOT NULL,
+  `assigned_user_id` bigint(20) unsigned DEFAULT NULL,
+  `assigner_user_id` bigint(20) unsigned DEFAULT NULL,
+  `assigned_at` datetime DEFAULT NULL,
+  `handling_status` varchar(16) NOT NULL DEFAULT 'open',
+  `handled_by` bigint(20) unsigned DEFAULT NULL,
+  `handled_at` datetime DEFAULT NULL,
+  `last_reply_at` datetime DEFAULT NULL,
+  `last_reply_user_id` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `mail_message_handlings_account_key_uq` (`mail_account_id`,`stable_key`),
+  KEY `mail_message_handlings_organization_id_foreign` (`organization_id`),
+  KEY `mail_message_handlings_assigned_user_id_foreign` (`assigned_user_id`),
+  KEY `mail_message_handlings_handled_by_foreign` (`handled_by`),
+  KEY `mail_message_handlings_assigner_user_id_foreign` (`assigner_user_id`),
+  KEY `mail_message_handlings_last_reply_user_id_foreign` (`last_reply_user_id`),
+  CONSTRAINT `mail_message_handlings_assigned_user_id_foreign` FOREIGN KEY (`assigned_user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `mail_message_handlings_assigner_user_id_foreign` FOREIGN KEY (`assigner_user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `mail_message_handlings_handled_by_foreign` FOREIGN KEY (`handled_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `mail_message_handlings_last_reply_user_id_foreign` FOREIGN KEY (`last_reply_user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `mail_message_handlings_mail_account_id_foreign` FOREIGN KEY (`mail_account_id`) REFERENCES `mail_accounts` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `mail_message_handlings_organization_id_foreign` FOREIGN KEY (`organization_id`) REFERENCES `organizations` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `mail_message_invitations`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `mail_message_invitations` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `organization_id` bigint(20) unsigned NOT NULL,
+  `mail_message_id` bigint(20) unsigned NOT NULL,
+  `calendar` mediumtext DEFAULT NULL,
+  `method` varchar(16) DEFAULT NULL,
+  `checked_at` timestamp NOT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `mail_message_invitations_mail_message_id_unique` (`mail_message_id`),
+  KEY `mail_message_invitations_organization_id_foreign` (`organization_id`),
+  CONSTRAINT `mail_message_invitations_mail_message_id_foreign` FOREIGN KEY (`mail_message_id`) REFERENCES `mail_messages` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `mail_message_invitations_organization_id_foreign` FOREIGN KEY (`organization_id`) REFERENCES `organizations` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `mail_messages`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `mail_messages` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `organization_id` bigint(20) unsigned NOT NULL,
+  `mail_account_id` bigint(20) unsigned NOT NULL,
+  `mail_folder_id` bigint(20) unsigned NOT NULL,
+  `remote_id` varchar(255) NOT NULL,
+  `stable_key` varchar(255) NOT NULL,
+  `internet_message_id` varchar(255) DEFAULT NULL,
+  `in_reply_to` varchar(255) DEFAULT NULL,
+  `reference_ids` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`reference_ids`)),
+  `thread_key` varchar(64) DEFAULT NULL,
+  `subject` varchar(1000) DEFAULT NULL,
+  `from_address` varchar(320) DEFAULT NULL,
+  `from_name` varchar(255) DEFAULT NULL,
+  `reply_to_addresses` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`reply_to_addresses`)),
+  `to_addresses` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`to_addresses`)),
+  `cc_addresses` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`cc_addresses`)),
+  `bcc_addresses` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`bcc_addresses`)),
+  `sent_at` datetime DEFAULT NULL,
+  `received_at` datetime DEFAULT NULL,
+  `snippet` text DEFAULT NULL,
+  `is_read` tinyint(1) NOT NULL DEFAULT 0,
+  `is_flagged` tinyint(1) NOT NULL DEFAULT 0,
+  `has_attachments` tinyint(1) NOT NULL DEFAULT 0,
+  `size_bytes` bigint(20) unsigned DEFAULT NULL,
+  `sync_generation` int(10) unsigned NOT NULL DEFAULT 0,
+  `remote_deleted_at` datetime DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `mail_messages_folder_remote_uq` (`mail_folder_id`,`remote_id`),
+  KEY `mail_messages_organization_id_foreign` (`organization_id`),
+  KEY `mail_messages_account_stable_idx` (`mail_account_id`,`stable_key`),
+  KEY `mail_messages_folder_received_idx` (`mail_folder_id`,`received_at`),
+  KEY `mail_messages_account_thread_idx` (`mail_account_id`,`thread_key`),
+  KEY `mail_messages_account_unread_idx` (`mail_account_id`,`is_read`,`remote_deleted_at`,`mail_folder_id`),
+  KEY `mail_messages_account_msgid_idx` (`mail_account_id`,`internet_message_id`),
+  KEY `mail_messages_account_reply_idx` (`mail_account_id`,`in_reply_to`),
+  CONSTRAINT `mail_messages_mail_account_id_foreign` FOREIGN KEY (`mail_account_id`) REFERENCES `mail_accounts` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `mail_messages_mail_folder_id_foreign` FOREIGN KEY (`mail_folder_id`) REFERENCES `mail_folders` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `mail_messages_organization_id_foreign` FOREIGN KEY (`organization_id`) REFERENCES `organizations` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `mail_migration_items`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `mail_migration_items` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `organization_id` bigint(20) unsigned NOT NULL,
+  `mail_migration_run_id` bigint(20) unsigned NOT NULL,
+  `position` int(10) unsigned NOT NULL,
+  `identity_key` varchar(64) DEFAULT NULL,
+  `state` varchar(16) NOT NULL,
+  `is_selected` tinyint(1) NOT NULL DEFAULT 1,
+  `payload` longtext DEFAULT NULL,
+  `file_path` varchar(255) DEFAULT NULL,
+  `error_code` varchar(64) DEFAULT NULL,
+  `record_type` varchar(255) DEFAULT NULL,
+  `record_id` bigint(20) unsigned DEFAULT NULL,
+  `processed_at` timestamp NULL DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `mail_migration_items_position_unique` (`mail_migration_run_id`,`position`),
+  KEY `mail_migration_items_organization_id_foreign` (`organization_id`),
+  KEY `mail_migration_items_record_idx` (`record_type`,`record_id`),
+  KEY `mail_migration_items_state_idx` (`mail_migration_run_id`,`state`),
+  CONSTRAINT `mail_migration_items_mail_migration_run_id_foreign` FOREIGN KEY (`mail_migration_run_id`) REFERENCES `mail_migration_runs` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `mail_migration_items_organization_id_foreign` FOREIGN KEY (`organization_id`) REFERENCES `organizations` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `mail_migration_runs`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `mail_migration_runs` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `organization_id` bigint(20) unsigned NOT NULL,
+  `owner_user_id` bigint(20) unsigned NOT NULL,
+  `kind` varchar(16) NOT NULL,
+  `direction` varchar(16) NOT NULL,
+  `status` varchar(16) NOT NULL,
+  `source_format` varchar(16) DEFAULT NULL,
+  `mail_account_id` bigint(20) unsigned DEFAULT NULL,
+  `mail_folder_id` bigint(20) unsigned DEFAULT NULL,
+  `options` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`options`)),
+  `error_code` varchar(64) DEFAULT NULL,
+  `started_at` timestamp NULL DEFAULT NULL,
+  `finished_at` timestamp NULL DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `mail_migration_runs_owner_user_id_foreign` (`owner_user_id`),
+  KEY `mail_migration_runs_mail_account_id_foreign` (`mail_account_id`),
+  KEY `mail_migration_runs_mail_folder_id_foreign` (`mail_folder_id`),
+  KEY `mail_migration_runs_owner_idx` (`organization_id`,`owner_user_id`,`status`),
+  CONSTRAINT `mail_migration_runs_mail_account_id_foreign` FOREIGN KEY (`mail_account_id`) REFERENCES `mail_accounts` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `mail_migration_runs_mail_folder_id_foreign` FOREIGN KEY (`mail_folder_id`) REFERENCES `mail_folders` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `mail_migration_runs_organization_id_foreign` FOREIGN KEY (`organization_id`) REFERENCES `organizations` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `mail_migration_runs_owner_user_id_foreign` FOREIGN KEY (`owner_user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `mail_rule_applications`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `mail_rule_applications` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `organization_id` bigint(20) unsigned NOT NULL,
+  `mail_rule_id` bigint(20) unsigned NOT NULL,
+  `mail_account_id` bigint(20) unsigned NOT NULL,
+  `stable_key` varchar(255) NOT NULL,
+  `outcome` varchar(16) NOT NULL,
+  `error_code` varchar(64) DEFAULT NULL,
+  `applied_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `mail_rule_applications_rule_key_uq` (`mail_rule_id`,`stable_key`),
+  KEY `mail_rule_applications_organization_id_foreign` (`organization_id`),
+  KEY `mail_rule_applications_account_key_idx` (`mail_account_id`,`stable_key`),
+  CONSTRAINT `mail_rule_applications_mail_account_id_foreign` FOREIGN KEY (`mail_account_id`) REFERENCES `mail_accounts` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `mail_rule_applications_mail_rule_id_foreign` FOREIGN KEY (`mail_rule_id`) REFERENCES `mail_rules` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `mail_rule_applications_organization_id_foreign` FOREIGN KEY (`organization_id`) REFERENCES `organizations` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `mail_rules`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `mail_rules` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `organization_id` bigint(20) unsigned NOT NULL,
+  `mail_account_id` bigint(20) unsigned NOT NULL,
+  `owner_user_id` bigint(20) unsigned NOT NULL,
+  `kind` varchar(16) NOT NULL DEFAULT 'rule',
+  `name` varchar(120) NOT NULL,
+  `priority` smallint(5) unsigned NOT NULL DEFAULT 100,
+  `is_active` tinyint(1) NOT NULL DEFAULT 1,
+  `is_final` tinyint(1) NOT NULL DEFAULT 0,
+  `conditions` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`conditions`)),
+  `actions` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL CHECK (json_valid(`actions`)),
+  `checked_message_id` bigint(20) unsigned NOT NULL DEFAULT 0,
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `updated_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `mail_rules_organization_id_foreign` (`organization_id`),
+  KEY `mail_rules_created_by_foreign` (`created_by`),
+  KEY `mail_rules_updated_by_foreign` (`updated_by`),
+  KEY `mail_rules_account_kind_active_idx` (`mail_account_id`,`kind`,`is_active`,`priority`),
+  KEY `mail_rules_owner_kind_idx` (`owner_user_id`,`kind`),
+  CONSTRAINT `mail_rules_created_by_foreign` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `mail_rules_mail_account_id_foreign` FOREIGN KEY (`mail_account_id`) REFERENCES `mail_accounts` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `mail_rules_organization_id_foreign` FOREIGN KEY (`organization_id`) REFERENCES `organizations` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `mail_rules_owner_user_id_foreign` FOREIGN KEY (`owner_user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `mail_rules_updated_by_foreign` FOREIGN KEY (`updated_by`) REFERENCES `users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `mail_sender_rules`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `mail_sender_rules` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `organization_id` bigint(20) unsigned NOT NULL,
+  `sender_email` varchar(255) NOT NULL,
+  `customer_id` bigint(20) unsigned NOT NULL,
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `mail_sender_rules_sender_uq` (`organization_id`,`sender_email`),
+  KEY `mail_sender_rules_customer_fk` (`customer_id`),
+  KEY `mail_sender_rules_creator_fk` (`created_by`),
+  CONSTRAINT `mail_sender_rules_creator_fk` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `mail_sender_rules_customer_fk` FOREIGN KEY (`customer_id`) REFERENCES `customers` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `mail_sender_rules_organization_id_foreign` FOREIGN KEY (`organization_id`) REFERENCES `organizations` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `mail_template_attachments`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `mail_template_attachments` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `organization_id` bigint(20) unsigned NOT NULL,
+  `text_block_id` bigint(20) unsigned NOT NULL,
+  `filename` varchar(255) NOT NULL,
+  `mime` varchar(128) DEFAULT NULL,
+  `size_bytes` bigint(20) unsigned DEFAULT NULL,
+  `storage_path` varchar(1024) NOT NULL,
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `mail_template_attachments_organization_id_foreign` (`organization_id`),
+  KEY `mail_template_attachments_text_block_id_foreign` (`text_block_id`),
+  KEY `mail_template_attachments_created_by_foreign` (`created_by`),
+  CONSTRAINT `mail_template_attachments_created_by_foreign` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `mail_template_attachments_organization_id_foreign` FOREIGN KEY (`organization_id`) REFERENCES `organizations` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `mail_template_attachments_text_block_id_foreign` FOREIGN KEY (`text_block_id`) REFERENCES `text_blocks` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `mail_trust_events`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `mail_trust_events` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `organization_id` bigint(20) unsigned NOT NULL,
+  `integration_inbox_item_id` bigint(20) unsigned DEFAULT NULL,
+  `event` varchar(40) NOT NULL,
+  `actor_user_id` bigint(20) unsigned DEFAULT NULL,
+  `payload` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`payload`)),
+  `occurred_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `incoming_einvoice_id` bigint(20) unsigned DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `mte_item_fk` (`integration_inbox_item_id`),
+  KEY `mte_actor_fk` (`actor_user_id`),
+  KEY `mte_org_chrono_idx` (`organization_id`,`occurred_at`),
+  KEY `mte_incoming_fk` (`incoming_einvoice_id`),
+  CONSTRAINT `mail_trust_events_organization_id_foreign` FOREIGN KEY (`organization_id`) REFERENCES `organizations` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `mte_actor_fk` FOREIGN KEY (`actor_user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `mte_incoming_fk` FOREIGN KEY (`incoming_einvoice_id`) REFERENCES `incoming_einvoices` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `mte_item_fk` FOREIGN KEY (`integration_inbox_item_id`) REFERENCES `integration_inbox_items` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `maintenance_plan_templates`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -18777,6 +20001,64 @@ CREATE TABLE `order_confirmations` (
   CONSTRAINT `ocf_quote_fk` FOREIGN KEY (`quote_id`) REFERENCES `quotes` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `order_distribution_teams`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `order_distribution_teams` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `organization_id` bigint(20) unsigned NOT NULL,
+  `entry_type_id` bigint(20) unsigned NOT NULL,
+  `team_id` bigint(20) unsigned NOT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `order_distribution_teams_type_team_unique` (`entry_type_id`,`team_id`),
+  KEY `order_distribution_teams_team_id_foreign` (`team_id`),
+  KEY `order_distribution_teams_org_team_idx` (`organization_id`,`team_id`),
+  CONSTRAINT `order_distribution_teams_entry_type_id_foreign` FOREIGN KEY (`entry_type_id`) REFERENCES `entry_types` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `order_distribution_teams_organization_id_foreign` FOREIGN KEY (`organization_id`) REFERENCES `organizations` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `order_distribution_teams_team_id_foreign` FOREIGN KEY (`team_id`) REFERENCES `teams` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `order_document_requests`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `order_document_requests` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `organization_id` bigint(20) unsigned NOT NULL,
+  `diary_entry_id` bigint(20) unsigned NOT NULL,
+  `customer_document_expectation_id` bigint(20) unsigned DEFAULT NULL,
+  `title` varchar(160) NOT NULL,
+  `note` text DEFAULT NULL,
+  `is_important` tinyint(1) NOT NULL DEFAULT 0,
+  `status` varchar(16) NOT NULL DEFAULT 'expected',
+  `sort_order` smallint(5) unsigned NOT NULL DEFAULT 0,
+  `requested_at` datetime DEFAULT NULL,
+  `reminded_at` datetime DEFAULT NULL,
+  `reminder_count` smallint(5) unsigned NOT NULL DEFAULT 0,
+  `received_at` datetime DEFAULT NULL,
+  `received_via` varchar(16) DEFAULT NULL,
+  `document_id` bigint(20) unsigned DEFAULT NULL,
+  `is_park_trigger` tinyint(1) NOT NULL DEFAULT 0,
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `updated_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `order_document_requests_customer_document_expectation_id_foreign` (`customer_document_expectation_id`),
+  KEY `order_document_requests_document_id_foreign` (`document_id`),
+  KEY `order_document_requests_created_by_foreign` (`created_by`),
+  KEY `order_document_requests_updated_by_foreign` (`updated_by`),
+  KEY `order_doc_requests_entry_status_idx` (`diary_entry_id`,`status`),
+  KEY `order_doc_requests_org_status_idx` (`organization_id`,`status`),
+  CONSTRAINT `order_document_requests_created_by_foreign` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `order_document_requests_customer_document_expectation_id_foreign` FOREIGN KEY (`customer_document_expectation_id`) REFERENCES `customer_document_expectations` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `order_document_requests_diary_entry_id_foreign` FOREIGN KEY (`diary_entry_id`) REFERENCES `diary_entries` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `order_document_requests_document_id_foreign` FOREIGN KEY (`document_id`) REFERENCES `documents` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `order_document_requests_organization_id_foreign` FOREIGN KEY (`organization_id`) REFERENCES `organizations` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `order_document_requests_updated_by_foreign` FOREIGN KEY (`updated_by`) REFERENCES `users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `orgamax_connections`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -18976,6 +20258,51 @@ CREATE TABLE `overtime_requests` (
   CONSTRAINT `overtime_requests_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`),
   CONSTRAINT `ovr_dec_by_fk` FOREIGN KEY (`decided_by_user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL,
   CONSTRAINT `ovr_req_by_fk` FOREIGN KEY (`requested_by_user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `party_notice_acknowledgements`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `party_notice_acknowledgements` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `organization_id` bigint(20) unsigned NOT NULL,
+  `party_notice_id` bigint(20) unsigned NOT NULL,
+  `user_id` bigint(20) unsigned NOT NULL,
+  `notice_version` int(10) unsigned NOT NULL,
+  `acknowledged_at` timestamp NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `party_notice_acknowledgements_organization_id_foreign` (`organization_id`),
+  KEY `party_notice_acknowledgements_user_id_foreign` (`user_id`),
+  KEY `party_notice_acks_lookup_idx` (`party_notice_id`,`user_id`,`acknowledged_at`),
+  CONSTRAINT `party_notice_acknowledgements_organization_id_foreign` FOREIGN KEY (`organization_id`) REFERENCES `organizations` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `party_notice_acknowledgements_party_notice_id_foreign` FOREIGN KEY (`party_notice_id`) REFERENCES `party_notices` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `party_notice_acknowledgements_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `party_notices`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `party_notices` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `organization_id` bigint(20) unsigned NOT NULL,
+  `party_type` varchar(255) NOT NULL,
+  `party_id` bigint(20) unsigned NOT NULL,
+  `level` varchar(16) NOT NULL,
+  `body` text NOT NULL,
+  `valid_until` date DEFAULT NULL,
+  `version` int(10) unsigned NOT NULL DEFAULT 1,
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `updated_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `party_notices_organization_id_foreign` (`organization_id`),
+  KEY `party_notices_party_idx` (`party_type`,`party_id`),
+  KEY `party_notices_created_by_foreign` (`created_by`),
+  KEY `party_notices_updated_by_foreign` (`updated_by`),
+  CONSTRAINT `party_notices_created_by_foreign` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `party_notices_organization_id_foreign` FOREIGN KEY (`organization_id`) REFERENCES `organizations` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `party_notices_updated_by_foreign` FOREIGN KEY (`updated_by`) REFERENCES `users` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `passenger_concessions`;
@@ -19883,6 +21210,45 @@ CREATE TABLE `plugin_states` (
   UNIQUE KEY `plugin_states_plugin_id_organization_id_unique` (`plugin_id`,`organization_id`),
   KEY `plugin_states_organization_id_foreign` (`organization_id`),
   CONSTRAINT `plugin_states_organization_id_foreign` FOREIGN KEY (`organization_id`) REFERENCES `organizations` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `portal_change_requests`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `portal_change_requests` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `organization_id` bigint(20) unsigned NOT NULL,
+  `customer_id` bigint(20) unsigned NOT NULL,
+  `portal_user_id` bigint(20) unsigned DEFAULT NULL,
+  `kind` varchar(32) NOT NULL,
+  `status` varchar(16) NOT NULL DEFAULT 'submitted',
+  `previous_values` text NOT NULL,
+  `proposed_values` text NOT NULL,
+  `iban_last4` varchar(4) DEFAULT NULL,
+  `note` text DEFAULT NULL,
+  `confirmed_user_id` bigint(20) unsigned DEFAULT NULL,
+  `confirmed_at` datetime DEFAULT NULL,
+  `phone_verified_user_id` bigint(20) unsigned DEFAULT NULL,
+  `phone_verified_at` datetime DEFAULT NULL,
+  `decided_user_id` bigint(20) unsigned DEFAULT NULL,
+  `decision_reason` text DEFAULT NULL,
+  `is_drift_acknowledged` tinyint(1) NOT NULL DEFAULT 0,
+  `closed_at` datetime DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `portal_change_requests_portal_user_id_foreign` (`portal_user_id`),
+  KEY `portal_change_requests_confirmed_user_id_foreign` (`confirmed_user_id`),
+  KEY `portal_change_requests_phone_verified_user_id_foreign` (`phone_verified_user_id`),
+  KEY `portal_change_requests_decided_user_id_foreign` (`decided_user_id`),
+  KEY `portal_change_org_status_idx` (`organization_id`,`status`),
+  KEY `portal_change_customer_kind_idx` (`customer_id`,`kind`,`status`),
+  CONSTRAINT `portal_change_requests_confirmed_user_id_foreign` FOREIGN KEY (`confirmed_user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `portal_change_requests_customer_id_foreign` FOREIGN KEY (`customer_id`) REFERENCES `customers` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `portal_change_requests_decided_user_id_foreign` FOREIGN KEY (`decided_user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `portal_change_requests_organization_id_foreign` FOREIGN KEY (`organization_id`) REFERENCES `organizations` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `portal_change_requests_phone_verified_user_id_foreign` FOREIGN KEY (`phone_verified_user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `portal_change_requests_portal_user_id_foreign` FOREIGN KEY (`portal_user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `presence_statuses`;
@@ -22034,6 +23400,29 @@ CREATE TABLE `recipe_profiles` (
   CONSTRAINT `recprof_version_fk` FOREIGN KEY (`procedure_template_version_id`) REFERENCES `procedure_template_versions` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `recurrence_rule_occurrences`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `recurrence_rule_occurrences` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `organization_id` bigint(20) unsigned NOT NULL,
+  `recurrence_rule_id` bigint(20) unsigned NOT NULL,
+  `customer_id` bigint(20) unsigned DEFAULT NULL,
+  `period_key` varchar(16) NOT NULL,
+  `occurs_on` date NOT NULL,
+  `diary_entry_id` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `rro_rule_customer_period_unique` (`recurrence_rule_id`,`customer_id`,`period_key`),
+  KEY `recurrence_rule_occurrences_customer_id_foreign` (`customer_id`),
+  KEY `recurrence_rule_occurrences_diary_entry_id_foreign` (`diary_entry_id`),
+  KEY `rro_org_occurs_idx` (`organization_id`,`occurs_on`),
+  CONSTRAINT `recurrence_rule_occurrences_customer_id_foreign` FOREIGN KEY (`customer_id`) REFERENCES `customers` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `recurrence_rule_occurrences_diary_entry_id_foreign` FOREIGN KEY (`diary_entry_id`) REFERENCES `diary_entries` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `recurrence_rule_occurrences_organization_id_foreign` FOREIGN KEY (`organization_id`) REFERENCES `organizations` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `recurrence_rule_occurrences_recurrence_rule_id_foreign` FOREIGN KEY (`recurrence_rule_id`) REFERENCES `recurrence_rules` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `recurrence_rules`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -22042,10 +23431,14 @@ CREATE TABLE `recurrence_rules` (
   `organization_id` bigint(20) unsigned DEFAULT NULL,
   `project_id` bigint(20) unsigned DEFAULT NULL,
   `customer_id` bigint(20) unsigned DEFAULT NULL,
+  `customer_selection_kind` varchar(24) DEFAULT NULL,
+  `customer_selection` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`customer_selection`)),
   `entry_type_id` bigint(20) unsigned DEFAULT NULL,
+  `procedure_template_id` bigint(20) unsigned DEFAULT NULL,
   `assigned_user_id` bigint(20) unsigned DEFAULT NULL,
   `created_by` bigint(20) unsigned DEFAULT NULL,
   `name` varchar(160) NOT NULL,
+  `suggestion_key` varchar(64) DEFAULT NULL,
   `title_template` varchar(200) DEFAULT NULL,
   `content_template` text NOT NULL,
   `default_service_minutes` smallint(5) unsigned DEFAULT NULL,
@@ -22063,6 +23456,7 @@ CREATE TABLE `recurrence_rules` (
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
   PRIMARY KEY (`id`),
+  UNIQUE KEY `recurrence_rules_org_suggestion_unique` (`organization_id`,`suggestion_key`),
   KEY `recurrence_rules_customer_id_foreign` (`customer_id`),
   KEY `recurrence_rules_entry_type_id_foreign` (`entry_type_id`),
   KEY `recurrence_rules_assigned_user_id_foreign` (`assigned_user_id`),
@@ -22070,11 +23464,13 @@ CREATE TABLE `recurrence_rules` (
   KEY `recurrence_rules_organization_id_is_active_index` (`organization_id`,`is_active`),
   KEY `recurrence_rules_project_id_index` (`project_id`),
   KEY `recurrence_rules_last_generated_until_index` (`last_generated_until`),
+  KEY `recurrence_rules_procedure_template_id_foreign` (`procedure_template_id`),
   CONSTRAINT `recurrence_rules_assigned_user_id_foreign` FOREIGN KEY (`assigned_user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL,
   CONSTRAINT `recurrence_rules_created_by_foreign` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
   CONSTRAINT `recurrence_rules_customer_id_foreign` FOREIGN KEY (`customer_id`) REFERENCES `customers` (`id`) ON DELETE SET NULL,
   CONSTRAINT `recurrence_rules_entry_type_id_foreign` FOREIGN KEY (`entry_type_id`) REFERENCES `entry_types` (`id`) ON DELETE SET NULL,
   CONSTRAINT `recurrence_rules_organization_id_foreign` FOREIGN KEY (`organization_id`) REFERENCES `organizations` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `recurrence_rules_procedure_template_id_foreign` FOREIGN KEY (`procedure_template_id`) REFERENCES `procedure_templates` (`id`) ON DELETE SET NULL,
   CONSTRAINT `recurrence_rules_project_id_foreign` FOREIGN KEY (`project_id`) REFERENCES `projects` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
@@ -23903,6 +25299,30 @@ CREATE TABLE `self_billing_credits` (
   CONSTRAINT `sbc_supplier_fk` FOREIGN KEY (`supplier_id`) REFERENCES `suppliers` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `sender_bank_fingerprints`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `sender_bank_fingerprints` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `organization_id` bigint(20) unsigned NOT NULL,
+  `sender_email` text NOT NULL,
+  `sender_email_hash` varchar(64) NOT NULL,
+  `fingerprint` varchar(64) NOT NULL,
+  `key_id` varchar(16) NOT NULL,
+  `iban_last4` varchar(4) NOT NULL,
+  `is_change` tinyint(1) NOT NULL DEFAULT 0,
+  `first_seen_at` timestamp NOT NULL,
+  `verified_user_id` bigint(20) unsigned DEFAULT NULL,
+  `verified_at` timestamp NULL DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `sbf_sender_fingerprint_uq` (`organization_id`,`sender_email_hash`,`fingerprint`,`key_id`),
+  KEY `sbf_verified_user_fk` (`verified_user_id`),
+  CONSTRAINT `sbf_verified_user_fk` FOREIGN KEY (`verified_user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `sender_bank_fingerprints_organization_id_foreign` FOREIGN KEY (`organization_id`) REFERENCES `organizations` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `sepa_mandates`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -25203,6 +26623,25 @@ CREATE TABLE `strategic_objectives` (
   CONSTRAINT `strat_obj_created_by_fk` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
   CONSTRAINT `strat_obj_org_fk` FOREIGN KEY (`organization_id`) REFERENCES `organizations` (`id`) ON DELETE CASCADE,
   CONSTRAINT `strat_obj_owner_fk` FOREIGN KEY (`owner_user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `subject_visits`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `subject_visits` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `organization_id` bigint(20) unsigned NOT NULL,
+  `user_id` bigint(20) unsigned NOT NULL,
+  `subject_type` varchar(255) NOT NULL,
+  `subject_id` bigint(20) unsigned NOT NULL,
+  `visited_at` timestamp NOT NULL,
+  `previous_visited_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `subject_visits_unique` (`user_id`,`subject_type`,`subject_id`),
+  KEY `subject_visits_organization_id_foreign` (`organization_id`),
+  KEY `subject_visits_subject_idx` (`subject_type`,`subject_id`),
+  CONSTRAINT `subject_visits_organization_id_foreign` FOREIGN KEY (`organization_id`) REFERENCES `organizations` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `subject_visits_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `supplier_catalog_discount_groups`;
@@ -26563,6 +28002,7 @@ DROP TABLE IF EXISTS `text_blocks`;
 CREATE TABLE `text_blocks` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
   `organization_id` bigint(20) unsigned NOT NULL,
+  `owner_user_id` bigint(20) unsigned DEFAULT NULL,
   `key` varchar(60) NOT NULL,
   `name` varchar(120) NOT NULL,
   `slot` varchar(20) NOT NULL,
@@ -26581,8 +28021,11 @@ CREATE TABLE `text_blocks` (
   KEY `text_blocks_created_by_foreign` (`created_by`),
   KEY `text_blocks_updated_by_foreign` (`updated_by`),
   KEY `text_blocks_organization_id_slot_is_active_index` (`organization_id`,`slot`,`is_active`),
+  KEY `text_blocks_owner_user_id_foreign` (`owner_user_id`),
+  KEY `text_blocks_org_owner_idx` (`organization_id`,`owner_user_id`),
   CONSTRAINT `text_blocks_created_by_foreign` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
   CONSTRAINT `text_blocks_organization_id_foreign` FOREIGN KEY (`organization_id`) REFERENCES `organizations` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `text_blocks_owner_user_id_foreign` FOREIGN KEY (`owner_user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
   CONSTRAINT `text_blocks_updated_by_foreign` FOREIGN KEY (`updated_by`) REFERENCES `users` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
@@ -28310,6 +29753,41 @@ CREATE TABLE `weather_warnings` (
   CONSTRAINT `weatherwarn_org_fk` FOREIGN KEY (`organization_id`) REFERENCES `organizations` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `web_inquiry_forms`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `web_inquiry_forms` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `organization_id` bigint(20) unsigned NOT NULL,
+  `name` varchar(160) NOT NULL,
+  `public_key` varchar(48) NOT NULL,
+  `fields` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`fields`)),
+  `team_id` bigint(20) unsigned DEFAULT NULL,
+  `confirmation_text_block_id` bigint(20) unsigned DEFAULT NULL,
+  `decline_text_block_id` bigint(20) unsigned DEFAULT NULL,
+  `privacy_notice` text DEFAULT NULL,
+  `embed_origins` text DEFAULT NULL,
+  `is_active` tinyint(1) NOT NULL DEFAULT 0,
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `updated_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `web_inquiry_forms_public_key_unique` (`public_key`),
+  KEY `wif_team_fk` (`team_id`),
+  KEY `wif_confirm_tb_fk` (`confirmation_text_block_id`),
+  KEY `wif_decline_tb_fk` (`decline_text_block_id`),
+  KEY `wif_creator_fk` (`created_by`),
+  KEY `wif_updater_fk` (`updated_by`),
+  KEY `wif_org_active_idx` (`organization_id`,`is_active`),
+  CONSTRAINT `web_inquiry_forms_organization_id_foreign` FOREIGN KEY (`organization_id`) REFERENCES `organizations` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `wif_confirm_tb_fk` FOREIGN KEY (`confirmation_text_block_id`) REFERENCES `text_blocks` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `wif_creator_fk` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `wif_decline_tb_fk` FOREIGN KEY (`decline_text_block_id`) REFERENCES `text_blocks` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `wif_team_fk` FOREIGN KEY (`team_id`) REFERENCES `teams` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `wif_updater_fk` FOREIGN KEY (`updated_by`) REFERENCES `users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `webdav_connections`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -28731,6 +30209,32 @@ CREATE TABLE `work_centers` (
   CONSTRAINT `work_centers_organization_id_foreign` FOREIGN KEY (`organization_id`) REFERENCES `organizations` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `work_delegation_notes`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `work_delegation_notes` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `organization_id` bigint(20) unsigned NOT NULL,
+  `work_delegation_id` bigint(20) unsigned NOT NULL,
+  `subject_type` varchar(255) NOT NULL,
+  `subject_id` bigint(20) unsigned NOT NULL,
+  `note` text NOT NULL,
+  `created_by` bigint(20) unsigned NOT NULL,
+  `updated_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `wdn_subject_uq` (`work_delegation_id`,`subject_type`,`subject_id`),
+  KEY `work_delegation_notes_organization_id_foreign` (`organization_id`),
+  KEY `wdn_subject_idx` (`subject_type`,`subject_id`),
+  KEY `wdn_created_by_fk` (`created_by`),
+  KEY `wdn_updated_by_fk` (`updated_by`),
+  CONSTRAINT `wdn_created_by_fk` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `wdn_delegation_fk` FOREIGN KEY (`work_delegation_id`) REFERENCES `work_delegations` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `wdn_updated_by_fk` FOREIGN KEY (`updated_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `work_delegation_notes_organization_id_foreign` FOREIGN KEY (`organization_id`) REFERENCES `organizations` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `work_delegations`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -28748,6 +30252,7 @@ CREATE TABLE `work_delegations` (
   `created_by` bigint(20) unsigned DEFAULT NULL,
   `ended_at` datetime DEFAULT NULL,
   `ended_by` bigint(20) unsigned DEFAULT NULL,
+  `return_seen_at` timestamp NULL DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
   PRIMARY KEY (`id`),
@@ -28763,6 +30268,74 @@ CREATE TABLE `work_delegations` (
   CONSTRAINT `work_delegations_ended_by_foreign` FOREIGN KEY (`ended_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
   CONSTRAINT `work_delegations_organization_id_foreign` FOREIGN KEY (`organization_id`) REFERENCES `organizations` (`id`) ON DELETE CASCADE,
   CONSTRAINT `work_delegations_represented_user_id_foreign` FOREIGN KEY (`represented_user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `work_digest_deliveries`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `work_digest_deliveries` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `organization_id` bigint(20) unsigned NOT NULL,
+  `user_id` bigint(20) unsigned NOT NULL,
+  `digest_day` date NOT NULL,
+  `item_count` int(10) unsigned NOT NULL DEFAULT 0,
+  `sent_at` timestamp NULL DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `work_digest_deliveries_day_uq` (`user_id`,`digest_day`),
+  KEY `work_digest_deliveries_organization_id_foreign` (`organization_id`),
+  CONSTRAINT `work_digest_deliveries_organization_id_foreign` FOREIGN KEY (`organization_id`) REFERENCES `organizations` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `work_digest_deliveries_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `work_question_events`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `work_question_events` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `work_question_id` bigint(20) unsigned NOT NULL,
+  `event` varchar(40) NOT NULL,
+  `actor_user_id` bigint(20) unsigned DEFAULT NULL,
+  `payload` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`payload`)),
+  `occurred_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`id`),
+  KEY `wqe_actor_fk` (`actor_user_id`),
+  KEY `wqe_chrono_idx` (`work_question_id`,`occurred_at`),
+  CONSTRAINT `wqe_actor_fk` FOREIGN KEY (`actor_user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `wqe_question_fk` FOREIGN KEY (`work_question_id`) REFERENCES `work_questions` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `work_questions`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `work_questions` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `organization_id` bigint(20) unsigned NOT NULL,
+  `subject_type` varchar(255) NOT NULL,
+  `subject_id` bigint(20) unsigned NOT NULL,
+  `addressee_user_id` bigint(20) unsigned NOT NULL,
+  `question` text NOT NULL,
+  `status` varchar(16) NOT NULL,
+  `answer_kind` varchar(16) DEFAULT NULL,
+  `answer` text DEFAULT NULL,
+  `answerer_user_id` bigint(20) unsigned DEFAULT NULL,
+  `answered_at` timestamp NULL DEFAULT NULL,
+  `snoozed_until` timestamp NULL DEFAULT NULL,
+  `created_by` bigint(20) unsigned NOT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `work_questions_subject_idx` (`subject_type`,`subject_id`),
+  KEY `work_questions_addressee_user_id_foreign` (`addressee_user_id`),
+  KEY `work_questions_answerer_user_id_foreign` (`answerer_user_id`),
+  KEY `work_questions_created_by_foreign` (`created_by`),
+  KEY `work_questions_addressee_idx` (`organization_id`,`addressee_user_id`,`status`),
+  KEY `work_questions_asker_idx` (`organization_id`,`created_by`,`status`),
+  CONSTRAINT `work_questions_addressee_user_id_foreign` FOREIGN KEY (`addressee_user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `work_questions_answerer_user_id_foreign` FOREIGN KEY (`answerer_user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `work_questions_created_by_foreign` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `work_questions_organization_id_foreign` FOREIGN KEY (`organization_id`) REFERENCES `organizations` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `work_schedules`;
@@ -30006,3 +31579,41 @@ INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1167,'2027_05_13_1
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1168,'2027_05_14_100000_add_euer_category_to_advance_accounts',19);
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1169,'2027_05_14_100100_add_write_off_rate_template_accounts',20);
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1170,'2027_05_14_100200_add_dunning_block_kind_to_invoices',20);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1175,'2027_05_15_100000_create_mail_accounts_tables',21);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1176,'2027_05_15_100100_create_mail_folders_and_messages_tables',21);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1177,'2027_05_15_100200_create_mail_drafts_and_dispatches_tables',21);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1178,'2027_05_15_200000_add_private_network_opt_in_to_email_connections',21);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1179,'2027_05_16_400000_add_unread_index_to_mail_messages',22);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1180,'2027_05_17_100000_add_reading_cache_to_mail_tables',23);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1181,'2027_05_17_200000_add_reply_context_to_mail_drafts',23);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1182,'2027_05_17_400000_add_assignment_to_mail_message_handlings',23);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1183,'2027_05_18_100000_add_send_state_to_mail_dispatches',24);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1184,'2027_05_19_100000_create_calendar_shares_and_series_exceptions',25);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1185,'2027_05_19_200000_create_address_book_contacts_table',25);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1186,'2027_05_19_300000_create_mail_followup_links_table',25);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1187,'2027_05_19_400000_create_mail_categories_tables',25);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1188,'2027_05_20_100000_create_mail_invitation_tables',26);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1189,'2027_05_20_200000_create_mail_rules_tables',26);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1190,'2027_05_20_200100_add_valid_until_to_mail_members_and_calendar_shares',26);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1191,'2027_05_20_300000_add_compose_comfort_to_mail_tables',26);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1192,'2027_05_20_400000_create_mail_migration_tables',26);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1193,'2027_05_21_000000_add_parking_and_readiness_to_diary_entries',27);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1194,'2027_05_21_100000_create_order_document_tables',27);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1195,'2027_05_21_200000_add_customer_selection_to_recurrence_rules',27);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1196,'2027_05_21_200100_create_order_distribution_teams_table',27);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1197,'2027_05_21_300000_create_party_notices_and_subject_visits_tables',27);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1198,'2027_05_21_400000_create_work_questions_tables',27);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1199,'2027_05_21_410000_create_work_delegation_notes_table',27);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1200,'2027_05_22_200000_create_mail_trust_tables',28);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1201,'2027_05_22_300000_create_mail_filing_tables',28);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1202,'2027_05_22_400000_create_contact_areas_and_birth_dates',28);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1203,'2027_05_22_410000_create_circular_lists_table',28);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1204,'2027_05_22_500000_keep_ai_content_routing_neutral_for_existing_organizations',29);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1209,'2027_05_23_100000_create_customer_tax_notices_table',30);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1210,'2027_05_23_200000_create_portal_change_requests_table',30);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1211,'2027_05_23_300000_create_document_approval_requests_and_portal_stages',30);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1212,'2027_05_23_400000_create_web_inquiry_forms_and_lead_intake_links',30);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1213,'2027_05_24_100000_create_ai_instruction_library_and_document_summaries',31);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1214,'2027_05_24_200000_create_knowledge_radar_and_reading_deadlines',31);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1215,'2027_05_24_300000_add_mail_trust_and_requirements_check_to_incoming_einvoices',31);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1216,'2027_05_24_400000_create_attachment_file_texts_table',31);

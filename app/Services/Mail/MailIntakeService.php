@@ -13,16 +13,22 @@ declare(strict_types=1);
 namespace App\Services\Mail;
 
 use App\Enums\Integration\IntegrationInboxStatus;
+use App\Enums\Mail\MailTrustReason;
 use App\Models\Customer\Customer;
 use App\Models\Integration\IntegrationInboxItem;
-use App\Models\Mail\EmailConnection;
+use App\Models\Mail\{EmailConnection, MailSenderRule};
 use App\Models\Platform\Organization;
+use App\Models\Scopes\OrganizationScope;
 use App\Models\ServiceTicket\ServiceQueue;
 use App\Modules\ModuleRegistry;
 use App\Services\Integration\Match\{EntityMatcher, MatchStrategy};
 use App\Services\Integration\Profiles\CustomerMatchProfile;
-use App\Services\Mail\Contracts\{MailIntakeAnnotator, MailIntakeHandler};
+use App\Services\Licensing\ModuleExtensions;
+use App\Services\Mail\Contracts\{MailIntakeAnnotator, MailIntakeFiler, MailIntakeHandler};
+use App\Services\Mail\Trust\MailTrustInspector;
+use CommonToolkit\Helper\Data\EmailHelper;
 use Illuminate\Database\Eloquent\Model;
+use Throwable;
 
 /**
  * Nimmt eine geparste Eingangsnachricht in die Integrations-Inbox auf
@@ -30,6 +36,8 @@ use Illuminate\Database\Eloquent\Model;
  * die Message-ID (Unique-Index org+plugin+dedupe_key), Kunden-Zuordnung nur als
  * Vorschlag ({@see EntityMatcher}/{@see CustomerMatchProfile}; Treffer →
  * ambiguous, sonst unmatched), Herkunftsnachweis im `remote_snapshot` (DoD 056).
+ * Sichere Treffer legt danach ein {@see MailIntakeFiler} auf dem Weg von Hand
+ * ab, wenn die Organisation es eingeschaltet hat (Feature 215).
  */
 class MailIntakeService {
     public const string PLUGIN_ID = 'email';
@@ -47,7 +55,14 @@ class MailIntakeService {
      * @return 'created'|'skipped'|'ticket_message'|'einvoice'|'b2b_order'|'callreport'|'invoice_inquiry'
      */
     public function intake(Organization $organization, EmailConnection $connection, ParsedMessage $message): string {
-        foreach ($this->handlers() as $handler) {
+        // Phase 206: Echtheitsprüfung (Feature 214, MVP-2059) — einmal vor den Handlern. Bei
+        // Zweifel am Absender übernimmt kein Handler die Mail (Ticket-Antwort, E-Rechnung,
+        // Bestellung); sie wird ein Inbox-Fall mit Urteil und gesperrten Anhängen.
+        if ($message->trust === null) {
+            $message = app(MailTrustInspector::class)->inspected($organization, $connection, $message);
+        }
+        $handlers = $message->trust === null || MailTrustReason::blocksHandlers($message->trust->reasons) ? [] : $this->handlers();
+        foreach ($handlers as $handler) {
             $result = $handler->handle($organization, $connection, $message);
             if ($result !== null) {
                 return $result;
@@ -71,17 +86,7 @@ class MailIntakeService {
             return 'skipped'; // bereits gesehen (Message-ID)
         }
 
-        $candidates = $this->matcher->match($organization, $this->profile, [
-            'email' => $message->fromEmail,
-            'name' => $message->fromName,
-        ])->candidates();
-
-        // Zusätzliche Kandidaten aus Referenznummern in Betreff + Text
-        // (erhöht nur die Konfidenz, nie Auto-Zuordnung).
-        $candidates = $this->mergeCandidates(
-            $candidates,
-            $this->references->customerCandidates($organization, $message->subject . "\n" . $message->body),
-        );
+        $candidates = $this->customerCandidates($organization, $message->fromEmail, $message->fromName, $message->subject . "\n" . $message->body);
 
         $best = $candidates[0]['model'] ?? null;
 
@@ -123,7 +128,53 @@ class MailIntakeService {
             'occurred_at' => $message->receivedAt,
         ])->save();
 
+        // Phase 206: Mail-Ablage (Feature 215, MVP-2061) — nach Handlern und Annotatoren; ein
+        // Fehler lässt den Fall offen, hält aber den Abruf nicht an.
+        foreach (app(ModuleExtensions::class)->activeFor(MailIntakeFiler::class, $organization) as $filer) {
+            try {
+                app($filer)->file($organization, $connection, $message, $item);
+            } catch (Throwable $e) {
+                report($e);
+            }
+        }
+
         return 'created';
+    }
+
+    /**
+     * Kunden-Kandidaten einer Mail: Absender über Regel und Kundenprofil, dazu
+     * Referenznummern und Auftragskennungen aus Betreff und Text (erhöhen nur
+     * die Konfidenz). Auch die Übernahme aus dem Mailclient schlägt so vor (MVP-2044).
+     *
+     * @return list<array{model: Model, confidence: string, reasons: list<string>}>
+     */
+    public function customerCandidates(Organization $organization, string $fromEmail, string $fromName, string $text): array {
+        return $this->mergeCandidates(
+            [...$this->senderRuleCandidates($organization, $fromEmail), ...$this->matcher->match($organization, $this->profile, ['email' => $fromEmail, 'name' => $fromName])->candidates()],
+            $this->references->customerCandidates($organization, $text),
+        );
+    }
+
+    /**
+     * Phase 206: Mail-Ablage (Feature 215, MVP-2061) — gemerkte Korrektur
+     * Absender → Kunde aus dem Zurücknehmen einer Ablage.
+     *
+     * @return list<array{model: Model, confidence: string, reasons: list<string>}>
+     */
+    private function senderRuleCandidates(Organization $organization, string $fromEmail): array {
+        $sender = EmailHelper::normalize($fromEmail);
+        if ($sender === '') {
+            return [];
+        }
+        $rule = MailSenderRule::query()->withoutGlobalScope(OrganizationScope::class)
+            ->where('organization_id', $organization->id)
+            ->where('sender_email', $sender)
+            ->with(['customer' => static fn ($query) => $query->withoutGlobalScope(OrganizationScope::class)->where('organization_id', $organization->id)])
+            ->first();
+
+        return $rule?->customer instanceof Customer
+            ? [['model' => $rule->customer, 'confidence' => MatchStrategy::EXACT, 'reasons' => [MailSenderRule::REASON]]]
+            : [];
     }
 
     /** @return list<MailIntakeAnnotator> */

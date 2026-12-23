@@ -91,6 +91,8 @@ final class PdfGeneratorInventory {
         'app/Services/Knowledge/Pages/KnowledgePagePdfRenderer.php' => ['report'],
         // Leitungsbericht für den geplanten Versand (Feature 184); der Download nutzt RendersReportPdf.
         'app/Services/Reporting/ManagementReportPdf.php' => ['report'],
+        // Phase 206: Fragen und Übergabe — Übergabezettel einer Vertretung (Feature 202, MVP-2056).
+        'app/Services/DocumentDesign/Handover/HandoverSheetPdf.php' => ['report'],
         'app/Http/Controllers/Diary/DiaryCaseFileController.php' => ['case_file'],
         'app/Http/Controllers/Travel/PerDiemTripController.php' => ['report'],
         'app/Http/Controllers/CustomerPortal/DiaryDetailController.php' => ['report'],

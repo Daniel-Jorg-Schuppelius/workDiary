@@ -17,7 +17,7 @@ use App\Models\Mail\EmailConnection;
 use App\Plugins\Msgraph\Api\MsgraphMailClient;
 use App\Plugins\Msgraph\Models\MsgraphMailConnection;
 use App\Services\CloudIntake\StaleCheckpointException;
-use App\Services\Mail\{MailAttachment, MailboxCursor, MailboxGateway, ParsedMessage};
+use App\Services\Mail\{MailAttachment, MailHeaders, MailboxCursor, MailboxGateway, ParsedMessage};
 use CommonToolkit\Helper\Data\{EmailHelper, StringHelper};
 use Generator;
 use Illuminate\Support\Carbon;
@@ -153,7 +153,9 @@ class MsgraphMailboxGateway implements MailboxGateway {
 
         $body = (array) ($message['body'] ?? []);
         $content = (string) ($body['content'] ?? '');
+        $html = null;
         if (strcasecmp((string) ($body['contentType'] ?? ''), 'html') === 0) {
+            $html = $content !== '' ? $content : null;
             $content = StringHelper::htmlToText($content);
         }
 
@@ -161,9 +163,12 @@ class MsgraphMailboxGateway implements MailboxGateway {
         $inReplyTo = '';
         $references = [];
         $autoSubmitted = false;
+        // Echtheitsprüfung (Feature 214): Graph liefert die Kopfzeilen in der Reihenfolge des Kopfs, oben zuerst.
+        $pairs = [];
         foreach ((array) ($message['internetMessageHeaders'] ?? []) as $header) {
             $headerName = strtolower((string) (is_array($header) ? ($header['name'] ?? '') : ''));
             $value = trim((string) (is_array($header) ? ($header['value'] ?? '') : ''));
+            $pairs[] = [$headerName, $value];
             if ($headerName === 'in-reply-to') {
                 $inReplyTo = $value;
             } elseif ($headerName === 'references') {
@@ -188,6 +193,14 @@ class MsgraphMailboxGateway implements MailboxGateway {
                     content: $raw,
                     isInline: $attachment['isInline'],
                 );
+            }
+        }
+
+        $replyTo = [];
+        foreach ((array) ($message['replyTo'] ?? []) as $recipient) {
+            $address = EmailHelper::normalize((string) (is_array($recipient) ? (((array) ($recipient['emailAddress'] ?? []))['address'] ?? '') : ''));
+            if ($address !== '') {
+                $replyTo[] = $address;
             }
         }
 
@@ -216,6 +229,9 @@ class MsgraphMailboxGateway implements MailboxGateway {
             references: $references,
             isAutoSubmitted: $autoSubmitted,
             externalId: $graphId,
+            replyTo: array_values(array_unique($replyTo)),
+            headers: MailHeaders::fromPairs($pairs),
+            htmlBody: $html,
         );
     }
 }

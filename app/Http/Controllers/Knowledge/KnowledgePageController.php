@@ -12,14 +12,16 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Knowledge;
 
-use App\Enums\Knowledge\{KnowledgePageKind, KnowledgePageStatus};
+use App\Enums\Knowledge\{KnowledgePageKind, KnowledgePageStatus, KnowledgeSourceHitStatus};
+use App\Enums\User\Permission;
 use App\Http\Controllers\Concerns\ResolvesCurrentOrganization;
 use App\Http\Controllers\Controller;
-use App\Models\Knowledge\{ContentCollection, KnowledgeGlossaryTerm, KnowledgePage, KnowledgePageVersion, KnowledgeSection, KnowledgeSpace};
+use App\Models\Knowledge\{ContentCollection, KnowledgeGlossaryTerm, KnowledgePage, KnowledgePageVersion, KnowledgeSection, KnowledgeSourceHit, KnowledgeSourceProposal, KnowledgeSpace};
 use App\Models\Platform\User;
 use App\Services\Attachments\FileAttacher;
 use App\Services\Collections\ContentCollectionService;
 use App\Services\Knowledge\Pages\{KnowledgePageAccess, KnowledgePageContent, KnowledgePageDiff, KnowledgePageLinks, KnowledgePagePdfRenderer, KnowledgePageSearch, KnowledgePageService, KnowledgePageVisits, KnowledgeReadingService};
+use App\Services\Knowledge\Radar\KnowledgeRadarProposalService;
 use App\Support\{CarbonFmt, Sqid};
 use App\Support\Tz;
 use CommonToolkit\Helper\Data\StringHelper;
@@ -175,6 +177,10 @@ class KnowledgePageController extends Controller {
         $seen = $olderVersion ? null : $this->visits->record($page, $user);
         $shown = $this->access->displayedVersion($page, $user);
         $required = $this->readings->isRequiredFor($page, $user);
+        $confirmed = $required && $this->readings->hasConfirmedCurrent($page, $user);
+        $readingDue = $required && ! $confirmed
+            ? ($this->readings->dueDates($page, new Collection([$user]), $this->currentOrganization())[(int) $user->id] ?? null)
+            : null;
 
         return view('knowledge-pages.show', [
             'page' => $page,
@@ -189,7 +195,9 @@ class KnowledgePageController extends Controller {
             'children' => $this->access->scope($page->children()->getQuery(), $user)->orderBy('position')->orderBy('title')->get(['id', 'title', 'status', 'kind']),
             'links' => app(KnowledgePageLinks::class)->subjectsOf($page, $user),
             'readingRequired' => $required,
-            'readingConfirmed' => $required && $this->readings->hasConfirmedCurrent($page, $user),
+            'readingConfirmed' => $confirmed,
+            'readingDue' => $readingDue,
+            'radar' => Gate::allows('review', $page) ? $this->radar($page) : null,
             'glossary' => KnowledgeGlossaryTerm::query()->where('knowledge_page_id', $page->id)->orderBy('term')->get(),
             'isEditor' => $this->access->canEdit($user),
             'attachments' => $page->attachments->whereNull('meta_type')->values(),
@@ -437,6 +445,28 @@ class KnowledgePageController extends Controller {
         ];
     }
 
+    /**
+     * Wissens-Radar an der Seite (MVP-2078): offene Treffer, Drei-Quellen-Stand
+     * und ein offener Änderungsvorschlag — nur für Prüfende.
+     *
+     * @return array{hits: Collection<int, KnowledgeSourceHit>, publishers: list<string>, canPropose: bool, proposal: KnowledgeSourceProposal|null, proposalHtml: string, aiAllowed: bool, minPublishers: int}
+     */
+    private function radar(KnowledgePage $page): array {
+        $proposals = app(KnowledgeRadarProposalService::class);
+        $hits = $proposals->openHits($page);
+        $proposal = $proposals->openProposal($page);
+
+        return [
+            'hits' => $hits,
+            'publishers' => $proposals->publishers($hits),
+            'canPropose' => $proposal === null && $proposals->canPropose($page, $hits),
+            'proposal' => $proposal,
+            'proposalHtml' => $proposal !== null ? $this->content->html($page, (string) $proposal->body) : '',
+            'aiAllowed' => Gate::allows(Permission::AiUse->value),
+            'minPublishers' => KnowledgeRadarProposalService::MIN_PUBLISHERS,
+        ];
+    }
+
     /** @param  Builder<KnowledgePage>  $query */
     private function applyFilter(Builder $query, string $filter, User $user): void {
         $today = Tz::today();
@@ -447,9 +477,11 @@ class KnowledgePageController extends Controller {
                 ->whereColumn('knowledge_page_visits.knowledge_page_id', 'knowledge_pages.id')
                 ->where('knowledge_page_visits.user_id', $user->id)
                 ->whereColumn('knowledge_page_visits.seen_version', '<', $shownColumn)),
+            // Offene Treffer des Wissens-Radars (MVP-2078) machen die Prüfung ebenso fällig.
             'review' => $query->where(static fn (Builder $q) => $q
                 ->where('next_review_on', '<', \App\Support\Query\DateRange::dayAfter($today->addDays(14)))
-                ->orWhere('status', KnowledgePageStatus::Outdated->value)),
+                ->orWhere('status', KnowledgePageStatus::Outdated->value)
+                ->orWhereHas('radarHits', static fn (Builder $hit) => $hit->where('status', KnowledgeSourceHitStatus::Open->value))),
             'draft' => $query->where('status', KnowledgePageStatus::Draft->value),
             'emergency' => $query->where('is_emergency', true),
             default => null,

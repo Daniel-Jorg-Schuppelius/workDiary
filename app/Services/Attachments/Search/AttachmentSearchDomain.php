@@ -14,6 +14,7 @@ namespace App\Services\Attachments\Search;
 
 use App\Enums\User\Permission;
 use App\Models\Attachments\Attachment;
+use App\Models\Communication\CommunicationNote;
 use App\Models\Diary\DiaryEntry;
 use App\Models\Platform\User;
 use App\Services\Search\Contracts\SearchDomain;
@@ -23,8 +24,9 @@ use Illuminate\Support\Facades\{Gate, URL};
 
 /**
  * Anhang-Metadaten (Vollaudit M8) nach Dateiname, bei Mail-Dateien auch nach
- * Betreff, Absender und Text (Feature 204, `attachment_texts`): Anhänge
- * sichtbarer Aufträge und eigene Uploads als Vorauswahl, jeder Treffer
+ * Betreff, Absender und Text (Feature 204, `attachment_texts`), bei Anhängen
+ * abgelegter Mails nach ihrem Dateitext (MVP-2081, `attachment_file_texts`):
+ * Anhänge sichtbarer Aufträge und Notizen und eigene Uploads als Vorauswahl, jeder Treffer
  * zusätzlich durch die AttachmentPolicy (Policy des Trägers). Der Download
  * prüft die Signatur und die Policy, die Ansicht „Mail“ die Policy.
  */
@@ -63,6 +65,13 @@ final class AttachmentSearchDomain implements SearchDomain {
                             ->from('attachment_texts')
                             ->whereColumn('attachment_texts.attachment_id', 'attachments.id')
                             ->whereLikeEscaped('attachment_texts.text', $term);
+                    })
+                    // Phase 206: Volltext der Anhänge abgelegter Mails (MVP-2081).
+                    ->orWhereExists(function ($sub) use ($term): void {
+                        $sub->selectRaw('1')
+                            ->from('attachment_file_texts')
+                            ->whereColumn('attachment_file_texts.attachment_id', 'attachments.id')
+                            ->whereLikeEscaped('attachment_file_texts.text', $term);
                     });
             })
             ->whereNull('meta_type')
@@ -80,6 +89,15 @@ final class AttachmentSearchDomain implements SearchDomain {
                                         ->orWhere('diary_entries.assigned_user_id', $user->id));
                                 }
                             });
+                    })
+                    // Phase 206: Dateien an Notizen, die die Person sehen darf (MVP-2081).
+                    ->orWhere(function ($p) use ($user): void {
+                        $notes = CommunicationNote::query()->visibleTo($user)->select('communication_notes.id');
+                        if (! $user->can(Permission::CommunicationView->value)) {
+                            $notes->where('created_by_user_id', $user->id);
+                        }
+                        $p->where('attachable_type', MorphMap::alias(CommunicationNote::class))
+                            ->whereIn('attachable_id', $notes);
                     });
             });
         $filters->range($query, 'created_at');

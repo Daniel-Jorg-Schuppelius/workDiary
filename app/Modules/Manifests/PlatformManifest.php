@@ -81,6 +81,8 @@ final class PlatformManifest extends Manifest {
             'scheduled_job_runs',
             'scheduled_job_states',
             'security_advisories',
+            // Phase 206: Kundenhinweise (Feature 213, MVP-2055) — letzter Besuch je Person und Gegenstand.
+            'subject_visits',
             'support_access_grants',
             'system_settings',
             'team_user',
@@ -127,6 +129,10 @@ final class PlatformManifest extends Manifest {
             \App\Services\Classification\Contracts\ProfileInstallStep::class => [
                 \App\Services\Fields\Install\CustomFieldInstallStep::class,
                 \App\Services\Org\Install\SettingDefaultsInstallStep::class,
+            ],
+            // Phase 206: Kundenhinweise (Feature 213, MVP-2055) — Änderungen aus Audit und Journal in „Neu seit letztem Öffnen“.
+            \App\Services\Timeline\Contracts\SinceVisitSource::class => [
+                \App\Services\Timeline\SinceVisit\ActivitySinceVisitSource::class,
             ],
         ];
     }

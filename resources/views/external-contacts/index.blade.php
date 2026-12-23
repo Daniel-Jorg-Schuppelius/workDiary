@@ -23,9 +23,15 @@
             <x-slot:actions>
                 <x-icon-btn icon="add" tone="primary" size="sm" data-entry-modal-trigger
                             :href="route('external-contacts.create')" show-label>{{ __('external.contact.new') }}</x-icon-btn>
+                {{-- Persönliche und gemeinsame Kontakte stehen im Adressbuch (MVP-2086), nicht hier. --}}
+                <x-icon-btn icon="contacts" size="sm" placement="menu"
+                            :href="route('address-book.index')" show-label>{{ __('address_book.title') }}</x-icon-btn>
             </x-slot:actions>
         </x-page-toolbar>
     </x-slot:toolbar>
+
+    {{-- Arbeitsplatz-Leiste des Mailclients (Feature 209, MVP-2083); leer ohne eigenes Postfach. --}}
+    <x-mailclient.workspace-tabs />
 
     <x-table scroll="flex" :pinRows="true">
             <x-slot:head>

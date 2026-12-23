@@ -95,6 +95,10 @@
                             <x-status-badge tone="success" outline>{{ __('sepa.discount_used', ['percent' => \CommonToolkit\Helper\Data\NumberHelper::toGermanFormat((float) $item->discount_percent, 2)]) }}</x-status-badge>
                         @endif
                         {{ $item->deduction_reason }}
+                        {{-- Phase 206: Echtheitsurteil der Herkunfts-Mail (Feature 214, MVP-2096); Gelb ist nur ein Hinweis. --}}
+                        @if (($holds[$item->id] ?? null) === null)
+                            @include('finance.incoming-invoices._mail_trust_badge', ['incoming' => $item->incomingEInvoice])
+                        @endif
                         {{-- Sperre, die erst nach dem Zusammenstellen entstand: hier bestätigen statt Position entfernen und neu bilden. --}}
                         @if ($held = $holds[$item->id] ?? null)
                             <div class="flex flex-wrap items-center gap-2">

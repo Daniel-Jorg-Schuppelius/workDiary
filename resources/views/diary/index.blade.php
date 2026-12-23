@@ -27,6 +27,10 @@
             @if (auth()->user()?->can(\App\Enums\User\Permission::DiaryCreateForOthers->value) && auth()->user()?->can(\App\Enums\User\Permission::DiaryViewAny->value))
                 <x-button tone="outline" size="sm" icon="event_repeat" :href="route('diary.follow-up.index')">{{ __('diary.follow_up.bulk.title') }}</x-button>
             @endif
+            {{-- Phase 206: Unterlagen/Parken (Feature 211) — Liste „Wartet auf Kunde“. --}}
+            @can(\App\Enums\User\Permission::DiaryViewOwn->value)
+                <x-button tone="outline" size="sm" icon="hourglass_top" :href="route('diary.waiting')">{{ __('order_flow.waiting.title') }}</x-button>
+            @endcan
             <x-help-button topic="diary-entries.create" />
         </x-slot:extra>
     </x-filter-bar>

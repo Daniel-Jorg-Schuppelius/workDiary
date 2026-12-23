@@ -392,9 +392,10 @@
        Icon-Button (btn-xs = 1.5rem). Beispiel: „Produkte & Leistungen" hat
        in jeder Zeile Badges (→ hoch), „Kunden" meist nur Text (→ niedrig).
        `height` wirkt bei Tabellenzellen als MINIMUM; mehrzeilige Zellen
-       dürfen weiter wachsen. vertical-align zentriert den Inhalt. */
-    height: 2.75rem;
-    padding-block: 0.375rem;
+       dürfen weiter wachsen. vertical-align zentriert den Inhalt.
+       Der Wert hängt an der Darstellungsdichte (MVP-2080), die Regel nicht. */
+    height: var(--wd-table-row-h, 2.75rem);
+    padding-block: var(--wd-table-cell-py, 0.375rem);
     vertical-align: middle;
 }
 .table:not(.week-table) tbody tr {
@@ -402,6 +403,29 @@
        table-xs-Zeilen an); per-Zelle bleibt text-xs/text-sm möglich, da das
        die Zelle direkt adressiert. thead/tfoot bleiben unberührt. */
     font-size: 0.75rem;
+}
+/* ------------------------------------------------------------------ */
+/* Darstellungsdichte „kompakt“ (Feature 081, MVP-2080): Klasse am      */
+/* <body>, serverseitig gerendert. Nur Werte schrumpfen — Zeilenhöhe,   */
+/* Kartenpolster, Abstände; ohne Klasse gelten die Rückfallwerte oben.  */
+/* Ungelayert wie die Tabellenregel, damit Utilities (p-4, gap-4) nicht */
+/* gewinnen.                                                            */
+/* ------------------------------------------------------------------ */
+.density-compact {
+    --wd-table-row-h: 2.25rem;
+    --wd-table-cell-py: 0.25rem;
+    --sidebar-gap: 0.5rem;
+}
+.density-compact .wd-card.p-4 {
+    padding: 0.75rem;
+}
+.density-compact .wd-page-shell.gap-4 {
+    gap: 0.75rem;
+}
+@media (min-width: 768px) and (min-height: 481px) {
+    .density-compact .wd-page-fill > main {
+        --wd-main-pad: 1rem;
+    }
 }
 /* Gruppenkopf mit data-toggle-rows: Pfeil zeigt bei eingeklappter Gruppe nach rechts. */
 [data-toggle-rows] .material-symbols-outlined {
@@ -1624,6 +1648,10 @@
 .wd-calendar .fc .wd-calendar-event--accent:not(.fc-bg-event) {
     --wd-cal-tone: var(--color-accent);
     --wd-cal-mix: 20%;
+}
+/* Eigene Termine (MVP-2084) */
+.wd-calendar .fc .wd-calendar-event--primary:not(.fc-bg-event) {
+    --wd-cal-tone: var(--color-primary);
 }
 
 /* Liste: wie <x-table> — Tageszeile als Kopf, Zeilen mit Trennlinie */

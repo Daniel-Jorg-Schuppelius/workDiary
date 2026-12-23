@@ -1,7 +1,7 @@
 ---
 title: "Customer deadlines"
 topic: customers.deadlines
-version: 1
+version: 2
 keywords:
     - Customer deadlines
     - Deadlines
@@ -14,6 +14,13 @@ keywords:
     - Contribution statement
     - Counselling visit
     - Service scope
+    - Disclosure
+    - Deposit
+    - Annual financial statements
+    - Tax assessment
+    - Objection deadline
+    - Deemed notification
+    - Custom deadline
 audience: []
 related:
     - contacts.manage
@@ -94,6 +101,62 @@ the client files wage tax quarterly or annually, no monthly order completes
 that deadline: complete it by hand or with an **advance return** order with
 the product group wage tax for the quarter.
 
+## Disclosure of annual financial statements
+
+The tax advisory rule set tracks the **disclosure** of annual financial
+statements for customers obliged to disclose: corporations and commercial
+partnerships without a natural person as fully liable partner (§ 264a HGB,
+e.g. a GmbH & Co. KG). The deadline ends **one year after the balance sheet
+date** (§ 325(1a) HGB), even if that day is a Saturday, Sunday or public
+holiday – workDiary does not move it. A balance sheet date of 29.02. ends on
+28.02. of the following year. Micro-entities **deposit** instead of
+publishing (§ 326(2) HGB); the deadline is then called “deposit” and is the
+same.
+
+The deadline traits **Subject to disclosure**, **Size class** and **Balance
+sheet date** (DD.MM, empty 31.12.) control this. If “Subject to disclosure”
+is empty, workDiary only recognises a corporation where it is certain – from
+a commercial register number in division B (HRB) or from the legal form at
+the end of the name (GmbH, UG (haftungsbeschränkt), AG, SE, KGaA) – and only
+if the customer has the **annual financial statements** service. workDiary
+does not recognise a GmbH & Co. KG by itself: choose “Commercial partnership
+under § 264a HGB” there. You mark the disclosure as completed by hand.
+
+## Tax assessments and objection deadline
+
+**Record tax assessment** in the overview or in the customer cockpit opens a
+dialog: tax type (the organisation’s product groups), period, date of the
+assessment, the day it was **posted or made available** (empty: date of the
+assessment) and a note. workDiary calculates:
+
+- the **deemed notification** on the fourth day after posting (§ 122(2) and
+  (2a) AO; for assessments sent until 31.12.2024, on the third day). If it
+  falls on a Saturday, Sunday or public holiday, it is the next working day;
+- the **end of the objection period** one month after notification (§ 355(1)
+  AO), on the day with the same number or – if there is none – at the end of
+  the month, moved to the next working day.
+
+Public holidays apply at the tax office’s location from the deadline traits,
+otherwise the organisation’s region (the deadline is then marked). The
+objection deadline is a deadline in the same register as all customer
+deadlines – with calendar, work queue, reminder and early warning. On the
+deadline, workDiary shows the calculation, e.g. “Posted 27.11.2025 · notified
+01.12.2025 (four-day rule) · ends 02.01.2026 instead of 01.01.2026 because of
+New Year’s Day”. On request, a **review order** “Review tax assessment” is
+created for the customer and the responsible person, due when the advance
+warning starts.
+
+If **mail filing** recognises a tax assessment in a filed attachment, its log
+offers **Record tax assessment** prefilled. workDiary only reads the text
+already recognised in the background and never records anything by itself.
+
+## Custom deadlines
+
+**Custom deadline** creates a deadline freely: customer, title, date,
+advance warning in days (empty: organisation default), responsible person
+and note. It is part of the register as well. Recalculating the rule sets
+leaves tax assessments and custom deadlines untouched.
+
 ## Overview, reminders and deputies
 
 - **Customer deadlines** lists all deadlines with a traffic light (overdue,
@@ -113,8 +176,20 @@ deadlines; traits, service scope and all deadlines are maintained by those who
 have **Manage customer deadlines and deadline traits**. The responsible person
 also works on their own deadlines with the view permission.
 
+## Deadlines in the customer portal
+
+In the customer deadline settings, choose under **Show in the customer portal**
+which kinds of deadlines customers see under **What is coming up**. By default
+none are shown. Customers only see their own open deadlines of the chosen kinds
+and only with the “What is coming up” area release; tax assessments and custom
+deadlines do not appear there.
+
 ## What workDiary does not do
 
 It does not submit anything to ELSTER, DATEV or care insurers and does not keep
 books for customers. Agreed deadlines remain contract obligations, deadlines on
 equipment remain inspection plans.
+
+workDiary does not file annual financial statements with the company
+register and does not lodge objections; it records a tax assessment only when
+you do.

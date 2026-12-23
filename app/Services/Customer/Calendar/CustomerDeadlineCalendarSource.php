@@ -50,7 +50,7 @@ final class CustomerDeadlineCalendarSource implements CalendarEventSource {
             ->whereBetween('due_on', DateRange::days($start, $end))
             ->when(! $teamScope, fn ($q) => $q->whereIn('responsible_user_id', $this->actsFor->assigneeIds($user)))
             ->when($teamScope && $filterUserId !== null, static fn ($q) => $q->where('responsible_user_id', $filterUserId))
-            ->with('customer:id,name')
+            ->with(['customer:id,name', 'taxNotice:id,product_group_code'])
             ->orderBy('due_on')
             ->get();
 

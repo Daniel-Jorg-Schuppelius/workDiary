@@ -1,7 +1,7 @@
 ---
 title: "Fatture ricevute"
 topic: finance.incoming-invoices
-version: 18
+version: 19
 keywords:
     - più aliquote
     - fattura fornitore
@@ -497,3 +497,66 @@ Se lo strumento di lettura `zbarimg` non era disponibile alla ricezione, la
 scheda mostra «GiroCode non leggibile» con il pulsante «Leggi di nuovo»; dopo
 l’installazione il deploy recupera la lettura dei documenti aperti (`php
 artisan incoming-invoices:read-girocodes`).
+
+## Dati obbligatori della fattura
+
+Per le fatture che arrivano come PDF o immagine, la pagina di dettaglio
+mostra la scheda **Dati obbligatori della fattura (§ 14 UStG)**: una lista di
+controllo dei dati richiesti dal § 14, comma 4, della UStG — nome e
+indirizzo di emittente e destinatario, codice fiscale o partita IVA
+dell’emittente, data di emissione, numero della fattura, quantità e natura
+della prestazione, momento della prestazione, corrispettivo per aliquota,
+nonché aliquota e importo dell’imposta o l’indicazione di un’esenzione. Ogni
+dato è indicato come «trovato», «non trovato» o «incerto» insieme al valore
+letto. È incerta ad esempio una partita IVA con cifra di controllo errata, un
+indirizzo del destinatario diverso dai Suoi dati di venditore per le fatture
+elettroniche o un valore completato dall’IA. La lista non controlla
+l’indicazione sull’obbligo di conservazione (solo per prestazioni a privati).
+
+- **Fattura semplificata:** Fino a 250 € lordi il § 33 UStDV richiede solo
+  nome e indirizzo dell’emittente, data di emissione, quantità e natura della
+  prestazione, nonché corrispettivo e imposta in un’unica somma con
+  l’aliquota o l’indicazione di esenzione. Per inversione contabile, cessioni
+  intracomunitarie e importi in valuta estera vale la lista completa.
+- **Autofattura:** Se il documento è intitolato «Gutschrift», la prestazione
+  l’ha resa Lei; la lista controlla i ruoli di conseguenza e richiede la
+  parola «Gutschrift».
+- **Transizione alla fattura elettronica (§ 27, comma 38, UStG):** Per
+  fatture nazionali oltre 250 € con prestazione nel 2027 la lista segnala che
+  una fattura cartacea o PDF è ammessa solo se l’emittente nell’anno
+  precedente ha avuto un fatturato di al massimo 800 000 € o se la fattura
+  arriva tramite EDI. Per prestazioni dal 2028 avvisa. Senza data della
+  prestazione conta la data della fattura.
+- La lista è un’indicazione e non blocca nulla: approvazione, trasferimento e
+  pagamento procedono indipendentemente. Se la detrazione dell’IVA spetta lo
+  decide Lei o il Suo consulente fiscale.
+
+La lista nasce alla ricezione dal testo che il riconoscimento legge comunque.
+Se il testo manca, avvii il controllo con **Controllare i dati
+obbligatori**; viene eseguito in background con i limiti del riconoscimento
+del testo nel DMS (numero di pagine, dimensione del file). Se il documento
+riceve una nuova versione, il controllo viene ripetuto alla successiva
+apertura. Le fatture elettroniche (XRechnung, ZUGFeRD) non hanno questa
+lista; i loro dati li controlla la validazione.
+
+## Autenticità dell’e-mail di origine
+
+Se una fattura è arrivata per e-mail — tramite la casella delle fatture o
+«Acquisisci come fattura passiva» nella inbox di assegnazione —, riprende il
+giudizio di autenticità dell’e-mail. L’elenco contrassegna i giudizi gialli e
+rossi, la pagina di dettaglio mostra la scheda **Autenticità dell’e-mail di
+origine** con i motivi. Le parti di un PDF cumulativo suddiviso ereditano il
+giudizio.
+
+- **Rosso** blocca il pagamento: la proposta di pagamento non include la
+  fattura, una distinta che la contiene non può essere approvata e WorkDiary
+  controlla di nuovo prima dell’esecuzione. Con il diritto «Approvare una
+  distinta di pagamento» Lei rimuove il blocco tramite **Sblocca per il
+  pagamento**, preferibilmente dopo aver richiamato il mittente a un numero
+  che già conosce. Il motivo è obbligatorio; persona, momento e motivo
+  restano nel registro della verifica di autenticità e nel registro delle
+  modifiche. Lo sblocco vale solo per questo giudizio: se cambia, la fattura
+  è di nuovo bloccata.
+- **Giallo** è solo un’indicazione; il pagamento non è bloccato.
+- Le fatture caricate e quelle ricevute prima di questo aggiornamento non
+  hanno un giudizio.

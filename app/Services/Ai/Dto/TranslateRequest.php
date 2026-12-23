@@ -13,7 +13,7 @@ declare(strict_types=1);
 namespace App\Services\Ai\Dto;
 
 use App\Enums\Ai\AiVerb;
-use App\Services\Ai\Contracts\AiRequestInterface;
+use App\Services\Ai\Contracts\{AiRequestInterface, InstructedRequest};
 use App\Services\Ai\Dto\Concerns\HashesPayload;
 
 /**
@@ -24,7 +24,7 @@ use App\Services\Ai\Dto\Concerns\HashesPayload;
  * Ergebnis trägt diese Unterscheidung
  * ({@see AiTranslationResult::$deterministicTerminology}).
  */
-final class TranslateRequest implements AiRequestInterface {
+final class TranslateRequest implements AiRequestInterface, InstructedRequest {
     use HashesPayload;
 
     /**
@@ -39,6 +39,7 @@ final class TranslateRequest implements AiRequestInterface {
         public readonly string $format = 'text',
         public readonly string $formality = 'default',
         public readonly array $glossary = [],
+        public readonly ?AiInstructionText $instruction = null,
     ) {}
 
     public function verb(): AiVerb {
@@ -54,7 +55,11 @@ final class TranslateRequest implements AiRequestInterface {
             'format' => $this->format,
             'formality' => $this->formality,
             'glossary' => array_map(static fn (GlossaryEntry $e): array => $e->toArray(), $this->glossary),
-        ]);
+        ] + ($this->instruction !== null ? ['instruction' => $this->instruction->toArray()] : []));
+    }
+
+    public function instruction(): ?AiInstructionText {
+        return $this->instruction;
     }
 
     /** Übersetzungs-Budget zählt Zeichen (DeepL-/Azure-Preismodell). */
@@ -63,6 +68,6 @@ final class TranslateRequest implements AiRequestInterface {
     }
 
     public function mapTexts(\Closure $map): static {
-        return new self($map($this->text), $this->targetLanguage, $this->sourceLanguage, $this->format, $this->formality, $this->glossary);
+        return new self($map($this->text), $this->targetLanguage, $this->sourceLanguage, $this->format, $this->formality, $this->glossary, $this->instruction?->withText($map($this->instruction->text)));
     }
 }

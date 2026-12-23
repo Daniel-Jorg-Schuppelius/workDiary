@@ -367,6 +367,9 @@
                 @include('finance.incoming-invoices._supporting_documents', ['incoming' => $incoming])
                 {{-- GiroCode und Gegenprobe (Feature 208, MVP-1663). --}}
                 @include('finance.incoming-invoices._girocode', ['incoming' => $incoming])
+                {{-- Phase 206: Echtheitsurteil der Herkunfts-Mail (Feature 214, MVP-2096) und Pflichtangaben (Feature 208, MVP-2079). --}}
+                @include('finance.incoming-invoices._mail_trust', ['incoming' => $incoming])
+                @include('finance.incoming-invoices._requirements', ['incoming' => $incoming])
             @endif
 
             {{-- Eingangs-Validierung (MVP-166): getrennt von Original/Feldern. --}}

@@ -5,4 +5,5 @@
 return [
     // Begründete Ausnahmen
     'app/Services/DocumentDesign/PdfGeneratorInventory.php::coveredKindValues' => 'Prüfgrundlage des Gates PdfGeneratorRegistryRuleTest (Vollständigkeit gegen RenderDocumentKind), kein Laufzeitpfad',
+    // Mailclient (Feature 209): Vertrag und Abgleich aus Welle 1 (MVP-2034); die Aufrufer kommen in den Folgewellen.
 ];

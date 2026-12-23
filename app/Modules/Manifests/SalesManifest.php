@@ -61,6 +61,9 @@ final class SalesManifest extends Manifest {
             'quotes',
             'sales_discount_group_overrides',
             'sales_discount_groups',
+            // Phase 206: Website-Anfragen (Feature 219, MVP-2074/2075) — Anfrageformulare und Link zum Aufnahmebogen.
+            'lead_intake_links',
+            'web_inquiry_forms',
         ];
     }
 

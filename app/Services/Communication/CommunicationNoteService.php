@@ -11,6 +11,7 @@
 namespace App\Services\Communication;
 
 use App\Enums\Communication\{CommunicationDirection, CommunicationNoteType, CommunicationVisibility, ParticipantParty};
+use App\Models\Audit\AuditLog;
 use App\Models\Communication\CommunicationNote;
 use App\Models\Platform\{Organization, User};
 use App\Support\MorphMap;
@@ -46,6 +47,7 @@ class CommunicationNoteService {
             : null;
 
         $this->assertConsistency($type, $direction, $visibility, $confidential, $occurredAt, $dueAt, $notable instanceof Organization);
+        $this->assertPrivateRules($visibility, $confidential, $attributes['next_action_user_id'] ?? null, (int) $creator->id);
 
         $note = DB::transaction(function () use ($notable, $creator, $attributes, $type, $direction, $visibility, $confidential, $occurredAt, $dueAt): CommunicationNote {
             $note = CommunicationNote::query()->create([
@@ -87,7 +89,10 @@ class CommunicationNoteService {
         });
 
         // Telemetry-Light (Feature 036): aggregierter Org-Tageszähler, fire-and-forget.
-        app(\App\Services\Metrics\OperationsMetricsService::class)->increment('communications.created', (int) $note->organization_id);
+        // Private Notizen zählen nicht: die Kennzahl verriete sonst, wer wann privat notiert.
+        if (! $note->isPrivate()) {
+            app(\App\Services\Metrics\OperationsMetricsService::class)->increment('communications.created', (int) $note->organization_id);
+        }
 
         return $note;
     }
@@ -104,6 +109,12 @@ class CommunicationNoteService {
         $visibility = array_key_exists('visibility', $attributes)
             ? (CommunicationVisibility::tryFrom((string) $attributes['visibility']) ?? $note->visibility)
             : $note->visibility;
+        // Privat bleibt privat, und eine geteilte Notiz wird nie still zur persönlichen.
+        if (($visibility === CommunicationVisibility::Private) !== $note->isPrivate()) {
+            throw ValidationException::withMessages([
+                'visibility' => (string) __('communication.error.private_locked'),
+            ]);
+        }
         $confidential = array_key_exists('confidential', $attributes) ? (bool) $attributes['confidential'] : $note->confidential;
         $occurredAt = array_key_exists('occurred_at', $attributes) ? Carbon::parse((string) $attributes['occurred_at']) : $note->occurred_at;
         $dueAt = array_key_exists('next_action_due_at', $attributes)
@@ -111,6 +122,12 @@ class CommunicationNoteService {
             : $note->next_action_due_at;
 
         $this->assertConsistency($type, $direction, $visibility, $confidential, $occurredAt, $dueAt, $note->isOrganizationNote());
+        $this->assertPrivateRules(
+            $visibility,
+            $confidential,
+            array_key_exists('next_action_user_id', $attributes) ? $attributes['next_action_user_id'] : $note->next_action_user_id,
+            (int) $note->created_by_user_id,
+        );
 
         return DB::transaction(function () use ($note, $actor, $attributes, $type, $direction, $visibility, $confidential, $occurredAt, $dueAt): CommunicationNote {
             unset($actor);
@@ -233,7 +250,7 @@ class CommunicationNoteService {
             ]);
             $note->audit('communication.followup.completed', [
                 'actor_user_id' => $actor->id,
-                'next_action' => $note->next_action,
+                'next_action' => $note->isPrivate() ? AuditLog::REDACTED : $note->next_action,
             ]);
 
             return $note;
@@ -247,7 +264,7 @@ class CommunicationNoteService {
             // und die Begründung gemeinsam in der Hash-Kette landen.
             $note->audit('communication.deleted', [
                 'actor_user_id' => $actor->id,
-                'reason' => $reason,
+                'reason' => $note->isPrivate() && $reason !== null ? AuditLog::REDACTED : $reason,
             ]);
             $note->delete();
         });
@@ -373,6 +390,27 @@ class CommunicationNoteService {
         if ($nextActionDueAt !== null && ! $nextActionDueAt->gt($occurredAt)) {
             throw ValidationException::withMessages([
                 'next_action_due_at' => (string) __('communication.error.due_before_occurrence'),
+            ]);
+        }
+    }
+
+    /**
+     * Eine private Notiz ist ohnehin nur für die Verfasserin sichtbar: „vertraulich“
+     * gäbe sie Inhabern von confidential.manage frei, eine fremde Zuständigkeit der
+     * Folgeaktion zeigte sie dem Kollegen in Frist-Scan und Arbeitsvorrat.
+     */
+    private function assertPrivateRules(CommunicationVisibility $visibility, bool $confidential, mixed $nextActionUserId, int $authorId): void {
+        if ($visibility !== CommunicationVisibility::Private) {
+            return;
+        }
+        if ($confidential) {
+            throw ValidationException::withMessages([
+                'confidential' => (string) __('communication.error.private_confidential'),
+            ]);
+        }
+        if (filled($nextActionUserId) && (int) $nextActionUserId !== $authorId) {
+            throw ValidationException::withMessages([
+                'next_action_user_id' => (string) __('communication.error.private_assignee'),
             ]);
         }
     }

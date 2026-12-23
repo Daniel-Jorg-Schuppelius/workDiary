@@ -1341,6 +1341,7 @@ return [
         'failed' => 'ultima esecuzione fallita',
         'finalize' => 'finalizza e invia la fattura',
         'draft_only' => 'crea bozze',
+        'retroactive' => 'fattura in via posticipata (l’intervallo trascorso)',
         'execution' => [
             'paid' => 'La fattura :number del :date è pagata',
             'open' => 'La fattura :number del :date è aperta — verificare l’invio nel programma di contabilità',

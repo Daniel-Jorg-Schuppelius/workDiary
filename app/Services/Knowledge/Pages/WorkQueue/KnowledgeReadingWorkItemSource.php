@@ -23,7 +23,8 @@ use Illuminate\Support\Facades\Gate;
 /**
  * Offene Pflichtlektüre im Arbeitsvorrat (Feature 191, MVP-1666): je Seite,
  * deren freigegebene Fassung die Person noch nicht bestätigt hat — die
- * Einarbeitungsliste zuerst.
+ * Einarbeitungsliste zuerst. Überfälliges führt
+ * {@see KnowledgeReadingOverdueWorkItemSource} (MVP-2077).
  */
 final class KnowledgeReadingWorkItemSource implements WorkItemSource {
     public const string KEY = 'knowledge_reading';
@@ -48,6 +49,9 @@ final class KnowledgeReadingWorkItemSource implements WorkItemSource {
 
     public function items(User $viewer, Organization $organization): iterable {
         foreach ($this->readings->openFor($viewer) as $row) {
+            if ($row['overdue']) {
+                continue;
+            }
             $page = $row['page'];
             yield new WorkItem(
                 source: $this->key(),
@@ -55,6 +59,7 @@ final class KnowledgeReadingWorkItemSource implements WorkItemSource {
                 title: (string) __('knowledge_pages.work_queue.reading_item', ['title' => $page->title]),
                 url: route('knowledge.pages.show', $page),
                 detail: $row['onboarding'] ? (string) __('knowledge_pages.reading.onboarding') : $page->space?->title,
+                dueAt: $row['due_on'],
                 personal: true,
                 rank: $row['onboarding'] ? 0 : 1,
             );

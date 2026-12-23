@@ -442,6 +442,14 @@ class OrganizationLifecycleService {
         'learning_cmi5_packages' => ['path' => 'storage_path', 'dir' => true],
         'learning_scorm_packages' => ['path' => 'storage_path', 'dir' => true],
         'letterhead_assets' => ['path' => ['original_path', 'normalized_path'], 'disk' => 'disk'],
+        // Hochgeladene Anhänge von Mailentwürfen (Feature 209); Nachrichtenanhänge bleiben beim Anbieter.
+        'mail_draft_attachments' => ['path' => 'storage_path'],
+        // Gesendete Mails bis zur Ablage der Gesendet-Kopie (MVP-2041), verschlüsselt, höchstens sieben Tage.
+        'mail_dispatches' => ['path' => 'sent_mime_path'],
+        // Rohdateien eines Postfach-Umstiegs (MVP-2091), vorübergehend bis zum Ablauf des Laufs.
+        'mail_migration_items' => ['path' => 'file_path'],
+        // Feste Anhänge persönlicher und gemeinsamer Mailvorlagen (MVP-2090).
+        'mail_template_attachments' => ['path' => 'storage_path'],
         'media_renditions' => ['path' => 'path', 'disk' => 'disk'],
         'personnel_file_submissions' => ['path' => 'path', 'disk' => 'disk'],
         'privacy_attachments' => ['path' => 'path'],

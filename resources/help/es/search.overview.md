@@ -1,7 +1,7 @@
 ---
 title: "Búsqueda e investigación de actividades"
 topic: search.overview
-version: 4
+version: 5
 keywords:
     - búsqueda de texto completo
     - búsqueda global
@@ -69,6 +69,24 @@ colecciones, la barra de filtros ofrece además **Colección**, que incluye sus
 subcolecciones. Ambos filtros funcionan también sin término de búsqueda. Solo se
 cuentan las entradas que puede abrir, así que no aparecen etiquetas de
 contenidos confidenciales de otras personas.
+
+## Texto en archivos
+
+Los documentos y los adjuntos de los correos guardados también se encuentran
+por su contenido: PDF (páginas escaneadas mediante reconocimiento de texto),
+imágenes, archivos de texto y de Word. Los adjuntos de correo aparecen en el
+área **Adjuntos**: archivos de notas de correo de la entrada de correo o del
+buzón, así como los adjuntos de un archivo `.eml` o `.msg` guardado. Solo
+aparecen si usted puede ver la nota o el registro.
+
+- Se leen en segundo plano poco después de guardarse.
+- Los adjuntos bloqueados (comprobación de autenticidad del correo) no se leen.
+- Si un adjunto de correo también está guardado como documento en el módulo de
+  documentos, aparece una sola vez: como documento.
+- Documentos y adjuntos de correo comparten los mismos límites: los archivos de
+  más de 50 MB no se leen; con más de 100 páginas solo cuenta el texto que ya
+  contiene el PDF, sin reconocimiento de texto. La administración puede
+  ajustar ambos valores.
 
 ## Puntos de entrada
 

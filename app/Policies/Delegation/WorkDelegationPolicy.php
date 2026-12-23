@@ -16,6 +16,7 @@ use App\Enums\User\Permission;
 use App\Models\Delegation\WorkDelegation;
 use App\Models\Platform\User;
 use App\Policies\Concerns\HasAdminBypass;
+use App\Support\Tz;
 
 /**
  * Vertretungen (Feature 202, MVP-1647). Jede Person regelt ihre eigene
@@ -71,6 +72,25 @@ class WorkDelegationPolicy {
             && ! $member->isDeactivated()
             && (! $member->isGlobalAdmin() || $user->isGlobalAdmin())
             && ($user->isAdmin() || ($this->manage($user) && ! $member->isAdmin()));
+    }
+
+    // Phase 206: Fragen und Übergabe — Übergabezettel und „Während Sie weg waren“ (MVP-2056).
+
+    /** Übergabezettel sehen: Beteiligte, wer die Vertretung angelegt hat, und die Leitung. Die Zeilen filtert der Zettel nach den Rechten des Betrachters. */
+    public function viewSheet(User $user, WorkDelegation $delegation): bool {
+        return (int) $delegation->organization_id === (int) $user->organization_id
+            && (in_array((int) $user->id, [(int) $delegation->represented_user_id, (int) $delegation->deputy_user_id, (int) $delegation->created_by], true)
+                || $this->manage($user));
+    }
+
+    /** Übergabenotizen schreiben: vertretene Person, wer angelegt hat, Leitung — solange die Vertretung nicht vorbei ist. */
+    public function writeHandoverNote(User $user, WorkDelegation $delegation): bool {
+        if ($delegation->isEnded() || (int) $delegation->organization_id !== (int) $user->organization_id
+            || Tz::isDayOver($delegation->valid_until)) {
+            return false;
+        }
+
+        return in_array((int) $user->id, [(int) $delegation->represented_user_id, (int) $delegation->created_by], true) || $this->manage($user);
     }
 
     /** Anlass und Abwesenheit sehen: vertretene Person und Leitung. */

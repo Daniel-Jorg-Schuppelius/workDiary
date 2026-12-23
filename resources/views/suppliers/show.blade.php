@@ -61,6 +61,10 @@
         @endif
     </x-entity-header>
 
+    {{-- Phase 206: Kundenhinweise (Feature 213) --}}
+    <x-party-notices :subject="$supplier" />
+    <x-party-briefing :party="$supplier" />
+
     <x-identifier-issues :issues="$identifierIssues ?? []" />
 
     {{-- KPI-Kacheln (analog Kunden-Detailseite); nur mit aktivem Lager-Modul. --}}

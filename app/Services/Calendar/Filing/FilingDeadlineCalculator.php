@@ -37,8 +37,14 @@ use InvalidArgumentException;
  * (§ 28f Abs. 3 SGB IV). Bankarbeitstage: Montag bis Freitag ohne gesetzliche
  * Feiertage am Sitz der Einzugsstelle und ohne 24.12. und 31.12.; bei mehreren
  * Einzugsstellen gilt der früheste Termin.
+ *
+ * Offenlegung (MVP-2069): ein Jahr nach dem Abschlussstichtag ohne Werktagsregel.
+ * Einspruch (MVP-2070): Bekanntgabefiktion und Monatsfrist, beide nach § 108 Abs. 3 AO.
  */
 class FilingDeadlineCalculator {
+    /** § 122 Abs. 2 und 2a AO: vier statt drei Tage für Bescheide, die nach dem 31.12.2024 abgesandt wurden. */
+    private const string FOUR_DAY_FICTION_FROM = '2025-01-01';
+
     /**
      * Art. 97 § 36 Abs. 3 Nr. 1 und 2 EGAO: verlängerte Fristen beratener
      * Erklärungen der Besteuerungszeiträume 2020–2024 (Regelfall, Land- und
@@ -146,11 +152,65 @@ class FilingDeadlineCalculator {
         ));
     }
 
+    /**
+     * Offenlegung bzw. Hinterlegung des Jahresabschlusses (§ 325 Abs. 1a, § 326 Abs. 2 HGB):
+     * spätestens ein Jahr nach dem Stichtag (§ 188 Abs. 2 und 3 BGB). Keine Verschiebung auf
+     * den nächsten Werktag — § 108 Abs. 3 AO gilt im HGB nicht, und wer am Freitag offenlegt,
+     * ist nie zu spät.
+     */
+    public function disclosure(CarbonImmutable $balanceSheetDate): CarbonImmutable {
+        return $balanceSheetDate->startOfDay()->addYearNoOverflow();
+    }
+
+    /** Abschlussstichtag im Jahr; ein 29.02. ist außerhalb von Schaltjahren der 28.02. */
+    public function balanceSheetDate(int $year, int $month, int $day): CarbonImmutable {
+        $first = $this->date($year, $month, 1);
+
+        return $first->setDay(max(1, min($day, $first->daysInMonth)));
+    }
+
+    /**
+     * Einspruchsfrist eines Bescheids: Bekanntgabe am dritten bzw. vierten Tag nach der
+     * Aufgabe zur Post oder Bereitstellung (§ 122 Abs. 2 Nr. 1, Abs. 2a AO), auf einen
+     * Samstag, Sonntag oder Feiertag fallend am nächsten Werktag (BFH); Ende einen Monat
+     * nach der Bekanntgabe (§ 355 Abs. 1, § 108 Abs. 1 AO i. V. m. § 188 Abs. 2 und 3 BGB),
+     * dann § 108 Abs. 3 AO. Feiertage am Ort des Finanzamts.
+     */
+    public function objection(string $region, CarbonImmutable $postedOn): ObjectionDeadline {
+        $posted = $postedOn->startOfDay();
+        $days = $posted->toDateString() < self::FOUR_DAY_FICTION_FROM ? 3 : 4;
+        $notifiedBase = $posted->addDays($days);
+        $notified = $this->holidays->nextStatutoryBusinessDay($notifiedBase, $region);
+        $dueBase = $notified->addMonthNoOverflow();
+        $due = $this->holidays->nextStatutoryBusinessDay($dueBase, $region);
+
+        return new ObjectionDeadline(
+            postedOn: $posted,
+            fictionDays: $days,
+            notifiedBase: $notifiedBase,
+            notifiedOn: $notified,
+            notifiedShift: $this->skippedDays($region, $notifiedBase, $notified),
+            dueBase: $dueBase,
+            dueOn: $due,
+            dueShift: $this->skippedDays($region, $dueBase, $due),
+        );
+    }
+
     /** Nächster Werktag ab $date nach dem Kalender des Profils (§ 108 Abs. 3 AO). */
     public function nextBusinessDay(FilingProfile $profile, CarbonImmutable $date): CarbonImmutable {
         return $profile->holidayRegion === null
             ? $this->holidays->nextBusinessDay($date)
             : $this->holidays->nextStatutoryBusinessDay($date, $profile->holidayRegion);
+    }
+
+    /** @return list<string> Feiertagsname oder {@see ObjectionDeadline::WEEKEND} je übersprungenem Tag, ohne Wiederholung */
+    private function skippedDays(string $region, CarbonImmutable $from, CarbonImmutable $to): array {
+        $reasons = [];
+        for ($day = $from; $day->lessThan($to); $day = $day->addDay()) {
+            $reasons[] = $this->holidays->statutoryForYear($day->year, $region)[$day->toDateString()] ?? ObjectionDeadline::WEEKEND;
+        }
+
+        return array_values(array_unique($reasons));
     }
 
     private function annualReturnBase(FilingProfile $profile, int $year): CarbonImmutable {

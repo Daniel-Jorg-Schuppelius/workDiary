@@ -90,12 +90,14 @@ return [
     'blocked' => [
         'missing_iban' => 'IBAN fehlt',
         'zero_amount' => 'Betrag 0',
-        'iban_differs' => 'IBAN weicht vom Stammsatz ab',
+        'iban_differs' => 'IBAN weicht vom Stammsatz oder von den bisherigen Angaben des Absenders ab',
         'girocode_differs' => 'IBAN aus dem GiroCode ungeprüft — Bestätigung nötig',
         'bundle_unresolved' => 'Sammel-PDF noch nicht aufgeteilt',
         'disputed' => 'Offener Posten strittig',
         'already_paid' => 'Bereits bezahlt',
         'foreign_currency' => 'Fremdwährung — von Hand überweisen',
+        // Phase 206: Echtheitsprüfung (Feature 214, MVP-2096)
+        'mail_trust_red' => 'Echtheit der Herkunfts-Mail rot — Freigabe am Beleg nötig',
     ],
 
     'error' => [

@@ -10,6 +10,16 @@
 
 // KI-Assistenz (Feature 025, MVP-400/401).
 return [
+    // Phase 206: Antwortentwurf mit Vorgangsstand (MVP-2064)
+    'reply_draft' => [
+        'action' => 'Entwurf vorschlagen',
+        'title' => 'Die KI entwirft eine Antwort aus der Nachricht und dem Stand des Vorgangs. Gesendet wird erst mit Ihrem Klick.',
+        'badge' => 'KI-Entwurf',
+        'badge_hint' => 'Von der KI vorgeschlagen. Der Vermerk verschwindet, sobald Sie den Text ändern.',
+        'busy' => 'Entwurf wird erstellt …',
+        'replace_confirm' => 'Den vorhandenen Text durch den Entwurf ersetzen?',
+        'failed' => 'Der Entwurf konnte nicht erstellt werden.',
+    ],
     'covering' => [
         'suggest_mail' => 'Begleittext vorschlagen (KI)',
         'suggest_dunning' => 'Mahntext vorschlagen (KI)',
@@ -98,6 +108,10 @@ return [
     ],
     // Lesbare Bezeichnung je registrierter Einsatzstelle (config/ai.php).
     'capability_label' => [
+        // Phase 206: Ton-Ampel (MVP-2065)
+        'mail' => [
+            'tone_check' => 'Mail-Eingang: Ton-Ampel',
+        ],
         'learning' => [
             'course_outline' => 'Lernplattform: Kursgliederung entwerfen',
             'question_draft' => 'Lernplattform: Prüfungsfragen entwerfen',
@@ -130,6 +144,8 @@ return [
         ],
         'communication' => [
             'note_structure' => 'Kommunikation: Notiz strukturieren',
+            // Phase 206: KI im Mailweg (MVP-2064)
+            'reply_draft' => 'Kommunikation: Antwortentwurf mit Vorgangsstand',
         ],
         'dictation' => [
             'structure' => 'Diktat: in Formularfelder gliedern',
@@ -148,9 +164,19 @@ return [
         ],
         'dms' => [
             'classify_extract' => 'DMS: Dokumenttyp und Fristen erkennen',
+            // Phase 206: Kurzfassungen (MVP-2076)
+            'document_summary' => 'DMS: Kurzfassung eines Dokuments',
+        ],
+        // Phase 206: Kurzfassungen (MVP-2076)
+        'timeline' => [
+            'since_visit_summary' => 'Neu seit dem letzten Besuch: Kurzfassung',
         ],
         'import' => [
             'column_mapping' => 'Import: Spaltenzuordnung vorschlagen',
+        ],
+        // Phase 206: Wissens-Radar (Feature 191)
+        'knowledge' => [
+            'radar_proposal' => 'Wissensseiten: Änderungsvorschlag aus Fachquellen',
         ],
     ],
     'connect' => [
@@ -289,6 +315,9 @@ return [
         'connection_unusable' => 'Die Verbindung ":connection" ist derzeit nicht nutzbar: :error (Capability ":capability"). Nach dem Beheben die Verbindung einmal prüfen.',
         'connection_not_allowed' => 'Die angeforderte Provider-Verbindung #:id ist für diese Capability nicht zugelassen.',
         'all_failed' => 'Alle zugelassenen Provider-Verbindungen für ":capability" sind fehlgeschlagen.',
+        // Phase 206: KI-Weiche nach Inhalt (MVP-2058) und Antwortentwurf (MVP-2064)
+        'content_blocked' => 'Die Anfrage enthält :findings und steigt deshalb auf die Stufe „:level“. Dafür ist keine Verbindung mit Datenschutzfreigabe zugelassen (Fähigkeit „:capability“); sie geht an keinen Anbieter.',
+        'reply_draft_no_message' => 'Es gibt keine Nachricht, auf die die KI antworten könnte.',
         'budget_exceeded' => 'Das monatliche KI-Budget (:family: :limit Einheiten) dieser Organisation ist erschöpft.',
         'provider_not_implemented' => 'Für den KI-Provider ":provider" ist noch kein Adapter implementiert (folgt in MVP-407–410).',
         'unknown_capability' => 'KI-Capability ":capability" ist nicht registriert (config/ai.php).',
@@ -322,6 +351,7 @@ return [
         'portal_query_no_text' => 'Diese Rückfrage enthält keinen Text.',
         'communication_note_no_text' => 'Diese Notiz hat keinen Verlauf, den die KI strukturieren könnte.',
         'communication_note_confidential' => 'Als vertraulich markierte Notizen werden nicht an die KI übergeben.',
+        'document_confidential' => 'Vertrauliche Dokumente und Personalakten werden nicht an die KI übergeben.',
         'case_timeline_empty' => 'Für diesen Auftrag gibt es noch keine Verlaufsereignisse.',
         'case_narrative_empty' => 'Das Narrativ darf nicht leer sein.',
         'plan_actual_no_data' => 'Für dieses Projekt liegen im Zeitraum keine Zahlen vor.',
@@ -331,6 +361,9 @@ return [
         'document_text_unsupported' => 'Aus diesem Dateiformat lässt sich kein Text gewinnen (PDF, Bilder und Textdateien werden unterstützt).',
         'document_text_failed' => 'Die Textgewinnung aus der Datei ist fehlgeschlagen.',
         'document_text_empty' => 'Die Datei enthält keinen erkennbaren Text.',
+        // Phase 206: Volltext für Mail-Anhänge (MVP-2081) — gemeinsame Grenzen der Textgewinnung.
+        'document_text_too_large' => 'Die Datei ist zu groß für die Textgewinnung.',
+        'document_text_too_many_pages' => 'Das PDF hat zu viele Seiten für die Texterkennung (OCR) und keine Textebene.',
         'import_header_missing' => 'Die Kopfzeile dieses Import-Laufs lässt sich nicht lesen.',
         'suggestion_not_acceptable' => 'Dieser Vorschlag ist eine Lesehilfe und kann nicht übernommen werden.',
     ],
@@ -413,6 +446,17 @@ return [
         'description_approval' => 'Ist die Freigabe Pflicht, läuft keine KI-Fähigkeit über eine Verbindung ohne gültige Datenschutzfreigabe (AVV, Verarbeitung in der EU, keine Trainingsnutzung).',
         'legend_masking' => 'Maskierung',
         'description_masking' => 'IBAN, USt-IdNr., Steuernummer, Steuer-ID, E-Mail-Adressen und Telefonnummern ersetzt workDiary vor jeder Cloud-Verbindung durch Platzhalter wie [IBAN-1] und setzt sie in Entwürfen und Übersetzungen wieder ein. Kundennamen werden immer maskiert.',
+        // Phase 206: KI-Weiche nach Inhalt (MVP-2058)
+        'legend_routing' => 'Weiche nach Inhalt',
+        'description_routing' => 'Findet die Maskierung einen dieser Werte oder geht ein Dokument eines Kunden an die KI, steigt die Anfrage auf die gewählte Stufe. Dann nutzt workDiary nur Verbindungen mit Datenschutzfreigabe, bei „hoch“ nur lokale. Fehlt eine passende Verbindung, bricht die Anfrage mit Hinweis ab.',
+        'routing' => [
+            'none' => 'Keine Anhebung',
+            'level' => [
+                'low' => 'Niedrig (nur freigegebene Verbindungen)',
+                'medium' => 'Mittel (nur freigegebene Verbindungen)',
+                'high' => 'Hoch (nur lokale, freigegebene Verbindungen)',
+            ],
+        ],
         'field' => [
             'require_approval' => 'Nur freigegebene Verbindungen nutzen',
             'require_approval_help' => 'Verbindungen ohne gültige Freigabe stehen still, bis jemand mit dem Recht zur Datenschutzfreigabe sie prüft.',

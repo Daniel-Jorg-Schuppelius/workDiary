@@ -84,7 +84,11 @@
                             <span class="text-muted">—</span>
                         @endforelse
                     </td>
-                    <td class="text-right">
+                    <td class="text-right whitespace-nowrap">
+                        {{-- Phase 206: Fragen und Übergabe — Übergabezettel (MVP-2056). --}}
+                        @can('viewSheet', $delegation)
+                            <x-icon-btn icon="assignment" :href="route('delegations.sheet.show', $delegation)" :label="__('handover.action.sheet')" data-handover-link />
+                        @endcan
                         @can('end', $delegation)
                             <x-action-form :action="route('delegations.end', $delegation)" method="PATCH"
                                            :confirm="__('delegation.end_confirm')"

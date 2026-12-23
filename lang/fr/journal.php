@@ -72,6 +72,7 @@ return [
         'portal_submitted' => 'Déposé via le portail',
         'shredded' => 'Détruit',
         'subject_export_generated' => 'Export de la personne concernée généré',
+        'subject_export_private_records' => 'Entrées privées de tiers intégrées à la réponse',
         'contained' => 'Maîtrisé',
         'identity_check_started' => 'Justificatif d\'identité demandé',
         'info_requested' => 'Question posée',
@@ -188,6 +189,26 @@ return [
             'reviewerChanged' => 'Personne vérificatrice modifiée',
             'followUpCreated' => 'Créée comme période suivante',
             'importedFromPlan' => 'Importé dans le plan des prestations depuis une liste',
+            // Phase 206: Kundenfristen (Feature 197)
+            'createdFromTaxNotice' => 'Créée à partir d’un avis d’imposition enregistré',
+            // Phase 206: Routinen/Stapel
+            'taken' => 'Prise dans la pile « À attribuer »',
+            'returnedToStack' => 'Remise dans la pile « À attribuer »',
+            // Phase 206: Unterlagen/Parken
+            'parked' => 'Commande mise en attente',
+            'resumed' => 'Attente levée',
+            'parkDue' => 'Rappel échu : document reçu',
+            'documentReceived' => 'Document reçu',
+            'documentWaived' => 'Document sans objet',
+            'documentsRequested' => 'Documents demandés',
+            'documentsReminded' => 'Relance pour documents envoyée',
+            // Phase 206: Feature 218
+            'approvalPresented' => 'Document soumis pour validation',
+            'customerApproved' => 'Document validé par le client',
+            'approvalQuestioned' => 'Question du client sur la validation',
+            'approvalWithdrawn' => 'Soumission pour validation retirée',
+            'approvalChecksumFailed' => 'Validation refusée : somme de contrôle différente',
+            'approvalNotAdvanced' => 'Statut non avancé après la validation',
         ],
         'dispatch' => [
             'gap_fill_applied' => 'Proposition de créneau libre appliquée',
@@ -369,5 +390,32 @@ return [
         'deadline_advance_requested' => 'Déclaration demandée par anticipation',
         'deadline_waived' => 'Échéance sans objet',
         'deadline_reopened' => 'Échéance rouverte',
+    ],
+    // Phase 206: Fragen und Übergabe
+    'work-queue' => [
+        'question' => [
+            'asked' => 'Question posée',
+            'answered' => 'Question répondue',
+            'forwarded' => 'Question transmise',
+            'snoozed' => 'Reportée',
+            'withdrawn' => 'Question retirée',
+        ],
+    ],
+    // Phase 206: Echtheitsprüfung (Feature 214)
+    'mail' => [
+        'attachment' => ['released' => 'Pièce jointe bloquée débloquée'],
+        'iban' => ['verified' => 'Coordonnées bancaires vérifiées par téléphone'],
+        // Phase 206: Echtheitsurteil an der Eingangsrechnung (Feature 214, MVP-2096)
+        'invoice' => ['released' => 'Verdict d’authenticité rouge libéré pour le paiement'],
+    ],
+    // Phase 206: Mail-Ablage (Feature 215)
+    'communication' => [
+        'mail_filing' => [
+            'simulated' => 'Détecté en simulation',
+            'filed' => 'Classé automatiquement',
+            'acknowledged' => 'Marqué comme vu',
+            'undone' => 'Annulé',
+            'rule_saved' => 'Règle d’expéditeur enregistrée',
+        ],
     ],
 ];

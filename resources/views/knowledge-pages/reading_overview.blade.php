@@ -7,8 +7,8 @@
   License Uri  : https://www.gnu.org/licenses/agpl-3.0.html
 
   Pflichtlektüre einer Seite (Feature 191, MVP-1666): für wen sie gilt und
-  wer welche Fassung bestätigt hat. Variablen: $page, $rows, $roles, $teams,
-  $members.
+  wer welche Fassung bestätigt hat, mit Frist und Fälligkeit (MVP-2077).
+  Variablen: $page, $rows, $roles, $teams, $members.
 --}}
 @extends('layouts.app')
 
@@ -43,6 +43,9 @@
                             @if ($assignment->is_onboarding)
                                 <x-status-badge tone="info" size="xs" icon="school">{{ __('knowledge_pages.reading.onboarding') }}</x-status-badge>
                             @endif
+                            @if ($assignment->due_days !== null)
+                                <x-status-badge tone="neutral" size="xs" icon="event">{{ trans_choice('knowledge_pages.reading.due_days_badge', $assignment->due_days, ['days' => $assignment->due_days]) }}</x-status-badge>
+                            @endif
                         </span>
                         <x-action-form :action="route('knowledge.pages.assignments.destroy', [$page, $assignment])" method="DELETE"
                                        :confirm="__('knowledge_pages.confirm.unassign')" confirm-icon="group_remove" confirm-tone="warning"
@@ -54,7 +57,7 @@
             </ul>
         @endif
 
-        <form method="POST" action="{{ route('knowledge.pages.assignments.store', $page) }}" class="grid grid-cols-1 gap-2 border-t border-base-300 pt-3 md:grid-cols-5">
+        <form method="POST" action="{{ route('knowledge.pages.assignments.store', $page) }}" class="grid grid-cols-1 gap-2 border-t border-base-300 pt-3 md:grid-cols-6">
             @csrf
             <x-select-field name="kind" :label="__('knowledge_pages.reading.kind')" required>
                 @foreach (\App\Enums\Knowledge\KnowledgeAudienceKind::cases() as $kindCase)
@@ -79,6 +82,7 @@
                     <option value="{{ \App\Support\Sqid::encode(\App\Models\Platform\User::class, (int) $member->id) }}">{{ $member->name }}</option>
                 @endforeach
             </x-select-field>
+            <x-input-field name="due_days" type="number" min="1" :max="\App\Models\Knowledge\KnowledgePageAssignment::MAX_DUE_DAYS" :label="__('knowledge_pages.reading.due_days')" :hint="__('knowledge_pages.reading.due_days_hint')" />
             <div class="flex flex-col justify-end gap-2">
                 <x-checkbox-field name="is_onboarding" :label="__('knowledge_pages.reading.onboarding')" :toggle="false" />
                 <x-icon-btn icon="group_add" tone="primary" size="sm" type="submit" show-label>{{ __('knowledge_pages.reading.assign') }}</x-icon-btn>
@@ -93,6 +97,7 @@
                 <tr>
                     <th>{{ __('knowledge_pages.reading.person') }}</th>
                     <th>{{ __('knowledge_pages.reading.state') }}</th>
+                    <th>{{ __('knowledge_pages.reading.due_on') }}</th>
                     <th>{{ __('knowledge_pages.reading.confirmed_at') }}</th>
                 </tr>
             </x-slot:head>
@@ -108,10 +113,20 @@
                             <x-status-badge tone="ghost" size="sm">{{ __('knowledge_pages.reading.state_open') }}</x-status-badge>
                         @endif
                     </td>
+                    <td class="text-sm">
+                        @if ($row['due_on'] !== null)
+                            <span @class(['text-error font-medium' => $row['overdue']])>{{ $row['due_on']->fdate() }}</span>
+                            @if ($row['overdue'])
+                                <x-status-badge tone="error" size="xs">{{ __('knowledge_pages.reading.overdue') }}</x-status-badge>
+                            @endif
+                        @else
+                            —
+                        @endif
+                    </td>
                     <td class="text-sm">{{ $row['confirmed_at']?->fdatetime() ?? '—' }}</td>
                 </tr>
             @empty
-                <x-table.empty icon="group" :colspan="3" :title="__('knowledge_pages.reading.no_readers')" compact />
+                <x-table.empty icon="group" :colspan="4" :title="__('knowledge_pages.reading.no_readers')" compact />
             @endforelse
         </x-table>
     </x-card>

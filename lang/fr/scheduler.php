@@ -116,7 +116,9 @@ return [
         'calendly' => ['backfill' => 'Synchronisation des rendez-vous Calendly'],
         'ai' => ['maintenance' => 'Maintenance IA (santé des fournisseurs, nettoyage des suggestions)'],
         'archive' => ['run' => 'Exécution de l\'archivage'],
-        'knowledge_pages' => ['empty_trash' => 'Vider la corbeille des pages de connaissances après le délai'],
+        'knowledge_pages' => ['empty_trash' => 'Vider la corbeille des pages de connaissances après le délai', 'remind_readings' => 'Rappeler la lecture obligatoire arrivée à échéance (une fois par version)'],
+        // Phase 206: Wissens-Radar
+        'knowledge_sources' => ['fetch' => 'Consulter les sources spécialisées du radar de connaissances'],
         'learning' => [
             'close_stale_sessions' => 'Clôturer les sessions d’apprentissage abandonnées',
             'lti_rotate_keys' => 'Renouveler les clés de signature LTI',
@@ -196,6 +198,8 @@ return [
         ],
         'location' => ['purge_points' => 'Purger les points de localisation bruts', 'close_stale_visits' => 'Clôturer les visites de site orphelines'],
         'mail' => ['poll' => 'Relever la boîte mail entrante'],
+        'mailclient' => ['sync' => 'Synchroniser les boîtes du client de messagerie', 'prune_draft_uploads' => 'Client de messagerie : supprimer les pièces jointes de brouillons orphelines', 'prune_cache' => 'Client de messagerie : réduire le cache aux limites de conservation', 'sent_copies' => 'Client de messagerie : clarifier les envois incertains et classer les copies envoyées', 'send_scheduled' => 'Client de messagerie : transmettre les e-mails planifiés à l’heure d’envoi', 'prune_migrations' => 'Client de messagerie : supprimer les migrations expirées et leurs fichiers bruts', 'end_delegations' => 'Client de messagerie : mettre fin aux délégations de boîte et de calendrier expirées'],
+        'work_queue' => ['send_digests' => 'Envoyer le résumé quotidien de la file de travail à l’heure choisie'],
         'msgraph' => [
             'calendar-import' => 'Import bidirectionnel du calendrier',
             'publish' => 'Rapprochement de publication du calendrier Microsoft 365',

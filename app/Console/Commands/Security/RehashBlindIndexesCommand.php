@@ -15,6 +15,7 @@ namespace App\Console\Commands\Security;
 use App\Models\Applications\JobApplication;
 use App\Models\Contacts\ContactBankAccount;
 use App\Models\Finance\{BankAccount, BankTransaction, SepaMandate};
+use App\Models\Mail\SenderBankFingerprint;
 use App\Models\Platform\{SystemSetting, User};
 use App\Support\Crypto\{BlindIndex, PurposeKeywordIndex};
 use Illuminate\Console\Command;
@@ -76,6 +77,10 @@ class RehashBlindIndexesCommand extends Command {
 
         $total += $this->rehash('Durchwahlen', User::query()->whereNotNull('cti_extension'), 'cti_extension_hash',
             static fn (User $m): string => BlindIndex::of((string) $m->cti_extension), $dry);
+
+        // Phase 206: Echtheitsprüfung (Feature 214) — Absender der Bankverbindungs-Abdrücke.
+        $total += $this->rehash('Absender genannter Bankverbindungen', SenderBankFingerprint::query()->withoutGlobalScopes(), 'sender_email_hash',
+            static fn (SenderBankFingerprint $m): ?string => BlindIndex::ofEmail($m->sender_email), $dry);
 
         $this->newLine();
         $this->info($dry

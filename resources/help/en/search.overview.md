@@ -1,7 +1,7 @@
 ---
 title: "Search and activity research"
 topic: search.overview
-version: 4
+version: 5
 keywords:
     - full-text search
     - global search
@@ -64,6 +64,24 @@ a tag, the cross on the filter removes it again. If you may see collections, the
 filter bar also offers **Collection** — it includes its sub-collections. Both
 filters work without a search term too. Only entries you may open are counted,
 so tags of other people's confidential content do not appear.
+
+## Text in files
+
+Documents and the attachments of stored emails are also found by their
+content: PDF (scanned pages via text recognition), images, text and Word
+files. Email attachments appear in the area **Attachments** — files on email
+notes from the mail intake or the mailbox as well as the attachments of a
+stored `.eml` or `.msg` file. They only appear if you may see the note or the
+record.
+
+- They are read in the background shortly after being stored.
+- Blocked attachments (authenticity check of the email) are never read.
+- If an email attachment is also stored as a document in the documents
+  module, it appears only once — as the document.
+- Documents and email attachments share the same limits: files over 50 MB
+  are not read; with more than 100 pages only the text already contained in
+  the PDF counts, without text recognition. The administration can adjust
+  both values.
 
 ## Entry points
 

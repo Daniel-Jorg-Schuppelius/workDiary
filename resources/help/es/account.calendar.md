@@ -1,7 +1,7 @@
 ---
 title: "Calendario"
 topic: account.calendar
-version: 2
+version: 3
 keywords:
     - agenda
     - citas
@@ -36,3 +36,35 @@ Con el módulo de licitaciones, el calendario muestra los plazos de las licitaci
 ## Plazos de contratos
 
 Con el módulo de gestión de contratos, el calendario muestra las obligaciones abiertas e incumplidas de los contratos —incluido el plazo de preaviso—, el fin de los contratos de duración determinada, cada fecha de prórroga en los contratos con renovación automática y la revisión del índice. En su calendario aparecen las obligaciones y contratos de los que usted es responsable (una obligación sin responsable propio cuenta para el responsable del contrato); en la vista de equipo, todos los que puede ver, los contratos laborales solo con derechos de personal. El clic abre el contrato.
+
+## Citas propias
+
+Con «Cita» crea una cita en su calendario, también como serie. Cambia o
+cancela una sola repetición de una serie sin tocar el resto, o cambia la
+serie a partir de un día. Si otra persona ha cambiado la cita entretanto,
+WorkDiary se lo indica en lugar de sobrescribir.
+
+## Citas privadas
+
+Una cita privada solo la ven usted y las personas invitadas, ni siquiera
+la administración. Los demás ven como mucho que está ocupado. Las citas
+privadas no aparecen en ninguna suscripción de calendario de la
+organización ni en ninguna sincronización con otros calendarios.
+
+## Compartir el calendario
+
+Con «Compartir calendario» en el menú del calendario comparte su
+calendario con compañeras y compañeros, con los niveles «Solo
+disponibilidad», «Leer detalles» o «Editar». Quien puede editar cambia
+sus citas y crea otras nuevas en su calendario; las citas privadas siguen
+ocultas incluso entonces. Puede retirar un permiso en cualquier momento;
+surte efecto de inmediato.
+
+## Invitaciones desde correos y delegación
+
+Las invitaciones se responden en el cliente de correo, directamente en
+el mensaje. La cita se crea entonces como cita privada en su calendario;
+una aceptación provisional aparece como «Aceptado provisionalmente». Una
+delegación con plazo para su calendario la concede en el cliente de
+correo, en «Delegaciones». Funciona como un uso compartido y termina por
+sí sola con el día elegido.

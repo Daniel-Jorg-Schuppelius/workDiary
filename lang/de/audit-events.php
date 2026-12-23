@@ -201,9 +201,15 @@ return [
     ],
     'ai' => [
         'invoked' => 'KI aufgerufen',
+        // Phase 206: KI-Weiche nach Inhalt (MVP-2058)
+        'routing_blocked' => 'KI-Anfrage an der Weiche nach Inhalt gestoppt',
         'suggestion_decided' => 'KI-Vorschlag entschieden',
         'connection_approved' => 'KI-Verbindung datenschutzrechtlich freigegeben',
         'connection_approval_revoked' => 'Datenschutzfreigabe der KI-Verbindung widerrufen',
+        // Phase 206: Anweisungsbibliothek (MVP-2076)
+        'instruction_approved' => 'KI-Anweisung freigegeben',
+        'instruction_superseded' => 'KI-Anweisung durch neue Fassung abgelöst',
+        'instruction_withdrawn' => 'KI-Anweisung zurückgezogen',
     ],
     'archived' => 'Archiviert',
     'asset' => [
@@ -537,6 +543,9 @@ return [
         'einvoice_xml_exported' => 'E-Rechnungs-XML exportiert',
         'released_to_customer' => 'Dokument für Kunden freigegeben',
         'revoked_from_customer' => 'Kunden-Freigabe zurückgezogen',
+        // Phase 206: Feature 218
+        'presented_for_approval' => 'Fassung dem Kunden zur Freigabe vorgelegt',
+        'customer_approved' => 'Fassung vom Kunden freigegeben',
         'version' => [
             'added' => 'Dokumentversion hinzugefügt',
         ],
@@ -631,6 +640,8 @@ return [
         'mail_origin_refreshed' => 'Herkunfts-Mail nachgeladen',
         'mail_text_cleared' => 'Text der Herkunfts-Mail nach Frist geleert',
         'girocode_confirmed' => 'Abweichende GiroCode-IBAN bestätigt',
+        // Phase 206: Echtheitsprüfung (Feature 214, MVP-2096)
+        'mail_trust_released' => 'Rotes Echtheitsurteil für die Zahlung freigegeben',
         'candidate_linked' => 'Übergabe mit vorhandenem Beleg verknüpft',
         'candidate_dismissed' => 'Übergabe trotz Treffer neu angelegt',
         'direction_corrected' => 'Richtung des Eingangs korrigiert',
@@ -834,6 +845,11 @@ return [
         'exported' => 'Als PDF ausgegeben',
         'step_redacted' => 'Bild eines Schritts geschwärzt',
         'owner_transferred' => 'Verantwortung übertragen',
+        // Phase 206: Pflichtlektüre mit Frist, Wissens-Radar
+        'due_changed' => 'Lesefrist der Pflichtlektüre geändert',
+        'radar_proposed' => 'Änderungsvorschlag aus dem Wissens-Radar angelegt',
+        'radar_accepted' => 'Änderungsvorschlag aus dem Wissens-Radar übernommen',
+        'radar_discarded' => 'Änderungsvorschlag aus dem Wissens-Radar verworfen',
     ],
     'lead_intake' => [
         'stage_changed' => 'Stufe der Aufnahme geändert',
@@ -847,12 +863,19 @@ return [
         'pdf_downloaded' => 'PDF der Aufnahmeakte heruntergeladen',
         'pdf_archived' => 'PDF der Aufnahmeakte als Dokument abgelegt',
         'relationship_ended' => 'Ende der Geschäftsbeziehung gesetzt',
+        // Phase 206: Website-Anfragen
+        'link_created' => 'Link zum Aufnahmebogen erstellt',
+        'link_revoked' => 'Link zum Aufnahmebogen widerrufen',
+        'link_completed' => 'Aufnahmebogen vom Interessenten abgeschlossen',
     ],
     'lead' => [
         'quote_created' => 'Angebot aus dem Lead erstellt',
         'created' => 'Lead angelegt',
         'status_changed' => 'Lead-Status geändert',
         'converted' => 'Lead konvertiert',
+        // Phase 206: Website-Anfragen
+        'web_inquiry_accepted' => 'Website-Anfrage angenommen',
+        'web_inquiry_declined' => 'Website-Anfrage abgesagt',
     ],
     'license' => [
         'installed' => 'Lizenz installiert',
@@ -993,6 +1016,10 @@ return [
             'email_change_requested' => 'E-Mail-Änderung im Portal angefordert',
             'email_changed' => 'E-Mail-Adresse im Portal geändert',
             'email_change_blocked' => 'E-Mail-Änderung im Portal nicht ausgeführt',
+        ],
+        // Phase 206: Feature 218 (MVP-2097)
+        'changes' => [
+            'bank_notice_sent' => 'Hinweis zur Bankänderung an die bisherige Adresse gesendet',
         ],
         'query' => [
             'attachments_added' => 'Anhänge an Portal-Rückfrage hochgeladen',

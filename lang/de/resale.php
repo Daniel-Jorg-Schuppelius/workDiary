@@ -1341,6 +1341,7 @@ return [
         'failed' => 'letzte Ausführung fehlgeschlagen',
         'finalize' => 'stellt die Rechnung fertig und versendet sie',
         'draft_only' => 'erzeugt Entwürfe',
+        'retroactive' => 'rechnet rückwirkend ab (das abgelaufene Intervall)',
         'execution' => [
             'paid' => 'Rechnung :number vom :date ist bezahlt',
             'open' => 'Rechnung :number vom :date ist offen — Versand im Buchhaltungsprogramm prüfen',

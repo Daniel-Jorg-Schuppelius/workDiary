@@ -133,7 +133,11 @@ class OrglessUserDeniedTest extends TestCase {
                 // `221`: EFB-Formblatt (bill-of-quantities.efb, MVP-1056).
                 // 40 Zeichen: Meldungen des Shop-Rücksprungs (oci-carts.result, MVP-1071).
                 // `jahresliste`: Importvorlage des Leistungsplans (service-plan.import.template, MVP-1640).
-                foreach (['1', 'a', 'csv', 'block', 'timesheet', 'sign', str_repeat('a', 32), '221', str_repeat('a', 40), 'jahresliste'] as $candidate) {
+                // `reply`: Antwort im Mailclient (mailclient.drafts.respond, MVP-2040).
+                // `task`: Nachverfolgung aus einer Mail (mailclient.messages.followup.*, MVP-2087).
+                // `accepted`: Antwort auf eine Einladung (mailclient.messages.invitation.create, MVP-2085).
+                // `mail`: Art eines Umstiegs (mailclient.migration.create, MVP-2091).
+                foreach (['1', 'a', 'csv', 'block', 'timesheet', 'sign', str_repeat('a', 32), '221', str_repeat('a', 40), 'jahresliste', 'reply', 'task', 'accepted', 'mail'] as $candidate) {
                     if (! is_string($where) || preg_match('#^(?:' . $where . ')$#', $candidate) === 1) {
                         return $candidate;
                     }

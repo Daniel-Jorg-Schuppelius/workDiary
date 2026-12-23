@@ -105,4 +105,8 @@ return [
         'years_own' => 'eigene Frist der Organisation',
         'years_saved' => 'Frist für „:area“ gespeichert.',
     ],
+    'disclosure' => [
+        'notification_title' => 'Private Einträge in einer Datenschutzauskunft',
+        'notification' => 'Eine Auskunft nach Art. 15 DSGVO enthält private Einträge von Ihnen (Anzahl: :count; persönliches Adressbuch, private Notizen), weil sie Daten der betroffenen Person enthalten. Wer die Auskunft angefordert hat, erfahren Sie aus Datenschutzgründen nicht.',
+    ],
 ];

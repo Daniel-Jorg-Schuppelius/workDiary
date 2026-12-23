@@ -421,11 +421,18 @@ class NavigationRegistry {
                         ['route' => $indexRoute, 'label' => __('Arbeitsliste'), 'icon' => 'list_alt', 'modal' => false, 'matches' => [$indexRoute, 'diary.*']],
                         ['route' => 'week.index', 'label' => __('Wochenansicht'), 'icon' => 'calendar_view_week', 'modal' => false, 'matches' => ['week.index']],
                         // Kalender (Bereitschaft, Notdienst, Auftragsbuch): hing seit dem Kimai-Umbau an keinem Menü.
-                        ['route' => 'calendar.index', 'label' => __('Kalender'), 'icon' => 'calendar_month', 'modal' => false, 'matches' => ['calendar.index']],
+                        ['route' => 'calendar.index', 'label' => __('Kalender'), 'icon' => 'calendar_month', 'modal' => false, 'matches' => ['calendar.index', 'calendar.appointments.*', 'calendar.shares.*']],
                         ['route' => 'kanban.index', 'label' => __('Kanban'), 'icon' => 'view_kanban', 'modal' => false, 'matches' => ['kanban.index']],
                         // Leistungsplan je Kunde und Periode (Feature 199): im Menü für den ganzen Plan; die eigenen Zellen erreicht jede Person über „Meine Perioden“.
                         Gate::allows('viewAll', \App\Models\ServicePlan\CustomerServiceWaiver::class)
                             ? ['route' => 'service-plan.index', 'label' => __('service_plan.title'), 'icon' => 'calendar_view_month', 'modal' => false, 'matches' => ['service-plan.*']]
+                            : null,
+                        // Phase 206: Routinen/Stapel (Features 210, 212) — Routinen ohne Projekt; der Stapel „Zu vergeben“ nur mit Schalter der Organisation.
+                        Gate::allows(Permission::OrderRoutinesManage->value)
+                            ? ['route' => 'diary.routines.index', 'label' => __('order_routines.title'), 'icon' => 'event_repeat', 'modal' => false, 'matches' => ['diary.routines.*']]
+                            : null,
+                        $user instanceof User && $this->condition('diary.order-stack', $user, $user->organization)
+                            ? ['route' => 'diary.stack.index', 'label' => __('order_stack.title'), 'icon' => 'move_to_inbox', 'modal' => false, 'matches' => ['diary.stack.*']]
                             : null,
                         // Kundenfristen aus Regelsätzen (Feature 197): Übersicht aller Fristen; Kundenmodul ist Kern, sichtbar mit Leserecht.
                         Gate::allows('viewAny', \App\Models\Customer\CustomerDeadline::class)
@@ -438,6 +445,14 @@ class NavigationRegistry {
                         ['route' => 'attendance.index', 'label' => __('Stempeluhr'), 'icon' => 'punch_clock', 'modal' => false, 'matches' => ['attendance.*']],
                         // Feature 154: zentrale Notizen, auch ohne geöffnete Akte.
                         ['route' => 'communication-notes.index', 'label' => __('communication.title.notes'), 'icon' => 'sticky_note_2', 'modal' => false, 'matches' => ['communication-notes.*']],
+                        // Mailclient (Feature 209): eigene und freigegebene Postfächer.
+                        Gate::allows(Permission::MailClientUse->value)
+                            ? ['route' => 'mailclient.index', 'label' => __('mailclient.title'), 'icon' => 'mail', 'modal' => false, 'matches' => ['mailclient.*']]
+                            : null,
+                        // Adressbuch (MVP-2086): persönliche und gemeinsame Kontakte, auch ohne Mailclient.
+                        Gate::allows('viewAny', \App\Models\Contacts\AddressBookContact::class)
+                            ? ['route' => 'address-book.index', 'label' => __('address_book.title'), 'icon' => 'contacts', 'modal' => false, 'matches' => ['address-book.*']]
+                            : null,
                         // Genehmigungs-Eingang (Kernmodul „Freigaben“): Gegenstände aus Service Desk, Vertragsverhandlungen und Investitionsanträgen.
                         Gate::allows(Permission::ServiceRequestApprove->value)
                             ? ['route' => 'approvals.index', 'label' => __('Genehmigungen'), 'icon' => 'approval', 'modal' => false, 'matches' => ['approvals.*']]
@@ -2022,7 +2037,7 @@ class NavigationRegistry {
             : [
                 ['route' => $indexRoute, 'label' => __('Arbeitsliste'), 'icon' => 'list_alt', 'modal' => false, 'matches' => [$indexRoute, 'diary.*']],
                 ['route' => 'week.index', 'label' => __('Wochenansicht'), 'icon' => 'calendar_view_week', 'modal' => false, 'matches' => ['week.index']],
-                ['route' => 'calendar.index', 'label' => __('Kalender'), 'icon' => 'calendar_month', 'modal' => false, 'matches' => ['calendar.index']],
+                ['route' => 'calendar.index', 'label' => __('Kalender'), 'icon' => 'calendar_month', 'modal' => false, 'matches' => ['calendar.index', 'calendar.appointments.*', 'calendar.shares.*']],
                 ['route' => 'kanban.index', 'label' => __('Kanban'), 'icon' => 'view_kanban', 'modal' => false, 'matches' => ['kanban.index']],
                 ['route' => 'chat.index', 'label' => __('Chat'), 'icon' => 'forum', 'modal' => false, 'matches' => ['chat.*']],
                 ['route' => 'duty-plans.index', 'label' => __('Dienstpläne'), 'icon' => 'event_available', 'modal' => false, 'matches' => ['duty-plans.*']],
@@ -2031,6 +2046,8 @@ class NavigationRegistry {
                 ['route' => 'customers.index', 'label' => __('Kunden'), 'icon' => 'badge', 'modal' => false, 'matches' => ['customers.*']],
                 ['route' => 'customer-queries.index', 'label' => __('customer-query.title'), 'icon' => 'contact_support', 'modal' => false, 'matches' => ['customer-queries.*']],
                 ['route' => 'customer-intakes.index', 'label' => __('customer_intake.title'), 'icon' => 'move_to_inbox', 'modal' => false, 'matches' => ['customer-intakes.*']],
+                // Phase 206: Änderungsmeldungen (Feature 218)
+                ['route' => 'customer-change-requests.index', 'label' => __('portal_changes.title'), 'icon' => 'manage_accounts', 'modal' => false, 'matches' => ['customer-change-requests.*']],
                 // Feature 119: Rundschreiben sitzen beim Kundenstamm, nicht im Marketing.
                 ['route' => 'circulars.index', 'label' => __('circular.title'), 'icon' => 'campaign', 'modal' => false, 'matches' => ['circulars.*']],
                 ['route' => 'suppliers.index', 'label' => __('Lieferanten'), 'icon' => 'local_shipping', 'modal' => false, 'matches' => ['suppliers.*']],
@@ -2394,6 +2411,18 @@ class NavigationRegistry {
         }
         if (! $isLegacyMode) {
             $manageNavItems[] = ['route' => 'activity-categories.index', 'label' => __('Tätigkeitskategorien'), 'icon' => 'category', 'modal' => false];
+        }
+        // Phase 206: Ansprechpartner je Bereich und Geburtstage (Feature 217).
+        if (! $isLegacyMode && $user->can(Permission::CustomerContactAreasManage->value)) {
+            $manageNavItems[] = ['route' => 'admin.contact-areas.index', 'label' => __('contact_areas.title'), 'icon' => 'contacts', 'modal' => false, 'matches' => ['admin.contact-areas.*']];
+        }
+        // Phase 206: Anfrageformulare der Website (Feature 219).
+        if (! $isLegacyMode && $user->can(Permission::LeadsWebformManage->value)) {
+            $manageNavItems[] = ['route' => 'leads.web-forms.index', 'label' => __('web_inquiry.admin.title'), 'icon' => 'contact_mail', 'modal' => false, 'matches' => ['leads.web-forms.*']];
+        }
+        // Phase 206: Fachquellen des Wissens-Radars (Feature 191, MVP-2078).
+        if (! $isLegacyMode && $user->can(Permission::KnowledgeSourcesManage->value)) {
+            $manageNavItems[] = ['route' => 'knowledge.sources.index', 'label' => __('knowledge_pages.radar.sources_title'), 'icon' => 'rss_feed', 'modal' => false, 'matches' => ['knowledge.sources.*']];
         }
 
         return [$adminNavItems, $manageNavItems, $pluginPanelItems, $pluginPanelRoutes];

@@ -12,7 +12,7 @@ declare(strict_types=1);
 
 namespace App\Services\Invoicing\EInvoice;
 
-use CommonToolkit\Helper\Data\{CryptoHelper, StringHelper, XmlHelper};
+use CommonToolkit\Helper\Data\{CryptoHelper, EmailHelper, StringHelper, XmlHelper};
 use CommonToolkit\Helper\Data\NumberHelper;
 use CommonToolkit\Helper\FileSystem\{File, Folder};
 use CommonToolkit\Helper\FileSystem\FileTypes\TifFile;
@@ -606,6 +606,8 @@ class IncomingEInvoiceService {
             'to' => $to,
             'sha256' => $container->sha256,
             'received_at' => $container->received_at,
+            // Die Teile stammen aus derselben Mail: Urteil und Freigabe gelten weiter (MVP-2096).
+            'trust' => $container->only(\App\Services\Invoicing\Mail\IncomingInvoiceMailTrust::COLUMNS),
         ]);
 
         return ['status' => $stored['incoming']->exists ? 'created' : 'discarded', 'incoming' => $stored['incoming']->exists ? $stored['incoming'] : null];
@@ -644,10 +646,11 @@ class IncomingEInvoiceService {
             return $summary;
         }
 
-        ['summary' => $summary, 'extraction' => $extraction] = $this->unstructuredSummary($organization, $contents, $mime, $path, $name);
+        ['summary' => $summary, 'extraction' => $extraction, 'requirements' => $requirements] = $this->unstructuredSummary($organization, $contents, $mime, $path, $name);
         if ($summary !== null) {
             $summary['validation'] = null;
             $summary['recognition'] = \App\Enums\Invoicing\IncomingInvoiceRecognition::Extracted->value;
+            $summary[\App\Services\Invoicing\Requirements\IncomingInvoiceRequirements::SUMMARY_KEY] = $requirements;
 
             return $summary;
         }
@@ -657,6 +660,7 @@ class IncomingEInvoiceService {
             'extraction' => $extraction,
             'kind_hint' => $extraction['kind_hint'] ?? null,
             'reminder_for' => array_values((array) ($extraction['reminder_for'] ?? [])),
+            \App\Services\Invoicing\Requirements\IncomingInvoiceRequirements::SUMMARY_KEY => $requirements,
         ];
     }
 
@@ -665,7 +669,7 @@ class IncomingEInvoiceService {
      * Klärfall mit dem Original und leeren Werten.
      *
      * @param  array<string, mixed>|null  $summary
-     * @param  array{document: \App\Models\Document\Document, from: int, to: int, sha256: string, received_at: \Illuminate\Support\Carbon}|null  $partOf  Teil einer Sammel-PDF (MVP-1662)
+     * @param  array{document: \App\Models\Document\Document, from: int, to: int, sha256: string, received_at: \Illuminate\Support\Carbon, trust: array<string, mixed>}|null  $partOf  Teil einer Sammel-PDF (MVP-1662)
      * @return array{incoming: \App\Models\Invoicing\IncomingEInvoice, document: \App\Models\Document\Document}
      */
     private function persist(
@@ -682,6 +686,9 @@ class IncomingEInvoiceService {
     ): array {
         $organizationId = (int) $actor->organization_id;
         $summary ??= $this->unrecognizedSummary();
+        // Pflichtangaben (MVP-2079) kommen mit der Erkennung und stehen in eigener Spalte, nicht im Summary.
+        $requirements = is_array($summary[\App\Services\Invoicing\Requirements\IncomingInvoiceRequirements::SUMMARY_KEY] ?? null) ? $summary[\App\Services\Invoicing\Requirements\IncomingInvoiceRequirements::SUMMARY_KEY] : null;
+        unset($summary[\App\Services\Invoicing\Requirements\IncomingInvoiceRequirements::SUMMARY_KEY]);
         $recognition = \App\Enums\Invoicing\IncomingInvoiceRecognition::from((string) $summary['recognition']);
 
         ['summary' => $summary, 'classification' => $classification] = $this->enrich($actor->organization, $organizationId, $summary);
@@ -726,7 +733,7 @@ class IncomingEInvoiceService {
             $documents->addVersionFromContents($document, $actor, $contents, $originalName ?? ('e-rechnung-' . $sha256 . ($mime !== null && str_contains($mime, 'pdf') ? '.pdf' : '.xml')), $mime);
         }
 
-        $incoming = \App\Models\Invoicing\IncomingEInvoice::query()->create([
+        $incoming = \App\Models\Invoicing\IncomingEInvoice::query()->make([
             'organization_id' => $organizationId,
             'document_id' => $document->id,
             'sha256' => $sha256,
@@ -749,6 +756,11 @@ class IncomingEInvoiceService {
                 'source_sha256' => $partOf['sha256'],
             ]),
         ]);
+        // Echtheitsurteil der Herkunfts-Mail (MVP-2096) schon beim Anlegen: kein Zahlungsvorschlag sieht den Eingang ohne.
+        $incoming->forceFill([
+            ...($partOf['trust'] ?? \App\Services\Invoicing\Mail\IncomingInvoiceMailTrust::attributes($origin?->trust, $origin?->trustCheckedAt)),
+            'requirements_check' => $requirements !== null ? [...$requirements, 'document_version_id' => $document->current_version_id] : null,
+        ])->save();
         // Sammel-PDF und GiroCode (MVP-1662/1663): Stand für die Seitenarbeit im Job vormerken.
         $pages = self::previewMime($contents) !== null;
         if ($split !== null || $pages) {
@@ -1047,10 +1059,15 @@ class IncomingEInvoiceService {
 
         $organization = $incoming->organization;
         $summary = $this->analyzeFor($organization, $original['contents'], $original['mime'], $original['path'], $original['name']);
+        // Die Pflichtangaben (MVP-2079) lesen denselben Text mit.
+        $requirements = is_array($summary[\App\Services\Invoicing\Requirements\IncomingInvoiceRequirements::SUMMARY_KEY] ?? null)
+            ? ['requirements_check' => [...$summary[\App\Services\Invoicing\Requirements\IncomingInvoiceRequirements::SUMMARY_KEY], 'document_version_id' => $document->current_version_id]]
+            : [];
+        unset($summary[\App\Services\Invoicing\Requirements\IncomingInvoiceRequirements::SUMMARY_KEY]);
         if (self::isUnrecognized($summary)) {
             // Weiterhin Klärfall: nur Diagnose und Hinweise nachführen — sie zeigen den aktuellen Werkzeugstand.
             ['summary' => $enriched] = $this->enrich($organization, (int) $incoming->organization_id, $summary);
-            $incoming->forceFill(['summary' => [...(array) $incoming->summary, ...$enriched]])->save();
+            $incoming->forceFill(['summary' => [...(array) $incoming->summary, ...$enriched], ...$requirements])->save();
 
             return false;
         }
@@ -1064,6 +1081,7 @@ class IncomingEInvoiceService {
             'recognition' => $recognition,
             'summary' => $summary,
             ...\App\Models\Invoicing\IncomingEInvoice::columnsFromSummary($summary),
+            ...$requirements,
         ])->save();
         $incoming->audit('incoming_einvoice.reanalyzed', [
             'number' => $summary['number'],
@@ -1333,8 +1351,8 @@ class IncomingEInvoiceService {
             ],
         ), static fn (string $email): bool => str_contains($email, '@'))));
         $domains = array_values(array_unique(array_filter(
-            array_map(static fn (string $email): string => substr($email, strrpos($email, '@') + 1), $emails),
-            static fn (string $domain): bool => $domain !== '' && ! in_array($domain, IncomingInvoiceParties::SHARED_MAIL_DOMAINS, true),
+            array_map(static fn (string $email): string => EmailHelper::isFreeEmailProvider($email) ? '' : substr($email, strrpos($email, '@') + 1), $emails),
+            static fn (string $domain): bool => $domain !== '',
         )));
 
         return [
@@ -1615,7 +1633,9 @@ class IncomingEInvoiceService {
      * woran es scheiterte. Der Aussteller wird über die USt-IdNr. im Text
      * gesucht; die eigene zählt nicht.
      *
-     * @return array{summary: array<string, mixed>|null, extraction: array<string, mixed>}
+     * Die Pflichtangaben (MVP-2079) prüft sie aus demselben Text gleich mit.
+     *
+     * @return array{summary: array<string, mixed>|null, extraction: array<string, mixed>, requirements: array<string, mixed>|null}
      */
     private function unstructuredSummary(?\App\Models\Platform\Organization $organization, string $contents, ?string $mime, ?string $path, ?string $originalName): array {
         $extension = match (true) {
@@ -1626,18 +1646,21 @@ class IncomingEInvoiceService {
             default => null,
         };
         if ($extension === null) {
-            return ['summary' => null, 'extraction' => self::recognitionDiagnostics('format_not_supported', [], $mime ?? $originalName)];
+            return ['summary' => null, 'extraction' => self::recognitionDiagnostics('format_not_supported', [], $mime ?? $originalName), 'requirements' => null];
         }
         if ($organization === null) {
-            return ['summary' => null, 'extraction' => self::recognitionDiagnostics('not_attempted', [], $extension)];
+            return ['summary' => null, 'extraction' => self::recognitionDiagnostics('not_attempted', [], $extension), 'requirements' => null];
         }
         // Der E-Rechnungs-Zweig lief schon in analyzeFor(): hier nur noch Text, Tabellen, OCR, KI.
-        $extract = static fn (string $file): array => app(\App\Services\Invoicing\InvoicePdfImportService::class)->extract($file, $extension, $mime, $organization, structured: false);
+        $extract = static fn (string $file): array => app(\App\Services\Invoicing\InvoicePdfImportService::class)->extract($file, $extension, $mime, $organization, structured: false, withText: true);
         try {
             $result = $path !== null && File::isFile($path) ? $extract($path) : File::withTemp($contents, $extract, 'incoming-invoice-', $extension);
         } catch (FileNotWrittenException) {
-            return ['summary' => null, 'extraction' => self::recognitionDiagnostics('not_attempted', [], $extension)];
+            return ['summary' => null, 'extraction' => self::recognitionDiagnostics('not_attempted', [], $extension), 'requirements' => null];
         }
+        $text = is_string($result['text'] ?? null) ? $result['text'] : '';
+        unset($result['text']);
+        $requirements = app(\App\Services\Invoicing\Requirements\IncomingInvoiceRequirements::class)->fromText($organization, $text, \App\Services\Invoicing\Requirements\IncomingInvoiceRequirements::fieldsOf($result), \App\Services\Invoicing\Requirements\IncomingInvoiceRequirements::SOURCE_INTAKE);
         if (($result['number'] ?? null) === null || ($result['gross'] ?? null) === null) {
             $reason = match (true) {
                 (int) ($result['text_length'] ?? 0) === 0 => 'no_text',
@@ -1646,7 +1669,7 @@ class IncomingEInvoiceService {
                 default => 'no_gross',
             };
 
-            return ['summary' => null, 'extraction' => self::recognitionDiagnostics($reason, $result, $extension)];
+            return ['summary' => null, 'extraction' => self::recognitionDiagnostics($reason, $result, $extension), 'requirements' => $requirements];
         }
 
         $ownVat = \CommonToolkit\Helper\Data\VatNumberHelper::normalize(app(XRechnungGenerator::class)->sellerDataFor($organization)['vat_id']);
@@ -1663,7 +1686,7 @@ class IncomingEInvoiceService {
                 ->where('organization_id', $organization->id)->whereKey($templateSupplierId)->first();
         }
 
-        return ['extraction' => [], 'summary' => [
+        return ['extraction' => [], 'requirements' => $requirements, 'summary' => [
             'number' => $result['number'],
             'issue_date' => $result['issued_on'] ?? null,
             'due_date' => $result['due_on'] ?? null,

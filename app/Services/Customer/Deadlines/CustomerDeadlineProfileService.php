@@ -16,7 +16,7 @@ use App\Models\Customer\{Customer, CustomerDeadlineProfile};
 use App\Models\Platform\User;
 use App\Models\Scopes\OrganizationScope;
 use App\Services\Customer\Deadlines\Contracts\CustomerDeadlineRuleSet;
-use App\Services\Fields\{FieldDocument, FieldValidator, FieldValues};
+use App\Services\Fields\{FieldDocument, FieldExtensionRegistry, FieldValidator, FieldValues};
 use App\Support\{Formats, OrganizationContext};
 use App\Support\Tz;
 use Carbon\{CarbonImmutable, CarbonInterface};
@@ -34,6 +34,7 @@ final class CustomerDeadlineProfileService {
     public function __construct(
         private readonly FieldValidator $validator,
         private readonly CustomerDeadlineGenerator $generator,
+        private readonly FieldExtensionRegistry $fieldExtensions,
     ) {}
 
     /**
@@ -77,7 +78,7 @@ final class CustomerDeadlineProfileService {
      */
     public function save(Customer $customer, CustomerDeadlineRuleSet $ruleSet, array $traits, CarbonImmutable $validFrom, ?User $responsible, User $actor): CustomerDeadlineProfile {
         $schema = $ruleSet->traitSchema();
-        $document = new FieldDocument($schema, FieldValues::normalize($schema, $traits));
+        $document = new FieldDocument($schema, FieldValues::normalize($schema, $traits, $this->fieldExtensions));
         $validFrom = $validFrom->startOfDay();
 
         $later = $this->versions($customer, $ruleSet->key())

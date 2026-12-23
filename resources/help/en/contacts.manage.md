@@ -1,8 +1,9 @@
 ---
 title: "Customers & suppliers"
 topic: contacts.manage
-version: 21
+version: 22
 keywords:
+    - Customer notice
     - consumer
     - private customer
     - Delivery address
@@ -295,3 +296,21 @@ Like customers, suppliers have custom fields and documents.
 For suppliers, **Catalogues** (name, number of items, last import; with the warehouse read right) and **Performance** are added: the scorecard of the last twelve months with overall score, on-time delivery, complaint rate, price development, ISMS quality, recourse behaviour and lead time — each row opens the scorecard for the same period. Leasing and financing contracts with the supplier as lessor appear in the record with the right to the leasing files. Customers additionally show booked and requested **Appointments** (Calendly, appointment booking) to everyone who may open the “Appointment requests” page.
 
 **Accounting leads:** If, according to data ownership, the accounting software leads customer and supplier master data, the form shows a notice. You can still change everything, but the next synchronisation overwrites local changes — make lasting changes in the accounting program.
+
+## Notices and “New since your last visit”
+
+**Notices** record what everyone must know when dealing with a customer or supplier, such as “Written contact only” or “No work before the open invoice is settled”. There are three levels: **Stop**, **Caution** and **Info**. A notice appears at the top of the record and on the customer’s transactions (order, quote, invoice, ticket, project). If an expiry date is set, the notice no longer appears anywhere from the following day; you will find expired notices in the record under “Expired”, where you can extend or delete them. Notices never appear in the customer portal.
+
+People with the “Manage notices on customers and suppliers” right may create, change and delete notices; anyone who may see the customer or supplier may read them. WorkDiary stores the text encrypted.
+
+When you open the record for the first time in a day, a dialog shows the notices and, for customers, what is new since your last visit. If there are neither notices nor news, no dialog appears. You confirm a **Stop** notice with “Understood”; until then the dialog opens again on every visit. The confirmation applies to the day and to the version of the notice: if someone changes the level, text or expiry, it is due again. Who confirmed when is shown in the notice’s edit dialog. A notice blocks nothing; blocks belong on the transaction (dunning block, delivery block).
+
+**New since your last visit** shows, on the customer cockpit and in the order, new and completed orders, assigned emails, communication notes, new documents, replies and submissions from the customer portal and changes from the history, grouped by area; long areas are collapsed. The reference point is your last visit before today; without a visit, the completion of the last order (in the order: of the same type); otherwise 90 days. You can choose 7, 30 or 90 days instead. Only what you may see is shown; your own entries are hidden.
+
+## Contact persons by area and birthdays
+
+You can assign one or more **areas** to each contact person, such as accounting, payroll or invoices. People with the right “Manage contact person areas and the birthday switch” maintain the catalogue on the settings page under **Contact persons by area**; the tax advisory industry profile brings suggestions. An area is switched off, not deleted.
+
+Requesting and reminding about documents, sending invoices, dunning and circulars go to the contact person of the matching area; if nobody there has a valid e-mail address, to the main contact. The cockpit shows per area who is reached.
+
+**Birthdays** are off until the organisation switches them on on the same page. A date of birth can then be recorded for contact persons and for customers who are individuals. The tile “Birthdays this week” and the calendar show the day without the year, and only to people who may see the customer or supplier. Birthdays do not appear in calendar subscriptions. Anyone born on 29 February appears on 28 February in other years. Switching off deletes all stored dates of birth of the organisation.

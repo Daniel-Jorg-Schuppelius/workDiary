@@ -43,7 +43,18 @@ class EventReminderNotification extends DirectNotification {
             ->line(__('Folgende Veranstaltung steht an:'))
             ->line(\App\Support\MailText::plain($this->event->title))
             ->line(__('Beginn: :when', ['when' => $when]))
-            ->action(__('Veranstaltung öffnen'), route('events.show', $this->event));
+            ->action(__('Veranstaltung öffnen'), $this->url());
+    }
+
+    /** Persönliche Termine öffnen den Kalender am Tag des Termins — die Veranstaltungsseite gehört zum Vertriebsmodul (MVP-2084). */
+    private function url(): string {
+        if ($this->event->isPrivate() || ! $this->event->participants()->exists()) {
+            $day = Tz::day($this->event->started_at, $this->event->organization)->toDateString();
+
+            return route('calendar.index', ['view' => 'day', 'from' => $day, 'to' => $day]);
+        }
+
+        return route('events.show', $this->event);
     }
 
     /** @return array<string, mixed> */
@@ -57,7 +68,7 @@ class EventReminderNotification extends DirectNotification {
             'title_key' => self::TITLE_KEY,
             'title_params' => $titleParams,
             'started_at' => $startedAt,
-            'url' => route('events.show', $this->event),
+            'url' => $this->url(),
             'icon' => 'event',
         ];
 

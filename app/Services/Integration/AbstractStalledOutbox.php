@@ -15,6 +15,7 @@ namespace App\Services\Integration;
 use App\Enums\Integration\IntegrationOutboxStatus;
 use App\Models\Integration\IntegrationOutboxEntry;
 use App\Models\Inventory\InventoryOutboxEntry;
+use App\Models\MailClient\MailDispatch;
 use App\Services\Integration\Contracts\StalledOutbox;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\{Builder, Model};
@@ -44,7 +45,12 @@ abstract class AbstractStalledOutbox implements StalledOutbox {
     }
 
     /** @param TEntry $entry */
-    public function report(IntegrationOutboxEntry|InventoryOutboxEntry $entry, CarbonInterface $untouchedSince, string $reason, bool $neverSent): bool {
+    public function report(IntegrationOutboxEntry|InventoryOutboxEntry|MailDispatch $entry, CarbonInterface $untouchedSince, string $reason, bool $neverSent): bool {
+        // Versandaufträge meldet der Mailclient selbst (MailDispatchStalledOutbox).
+        if ($entry instanceof MailDispatch) {
+            return false;
+        }
+
         return DB::transaction(function () use ($entry, $untouchedSince, $reason, $neverSent): bool {
             if (! $this->giveUp($entry, $untouchedSince, $reason)) {
                 return false;

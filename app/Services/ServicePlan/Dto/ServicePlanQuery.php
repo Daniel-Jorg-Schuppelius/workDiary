@@ -47,6 +47,7 @@ final readonly class ServicePlanQuery {
         public array $services = [],
         public ?array $customerIds = null,
         public ?string $ruleSet = null,
+        public ?string $readiness = null,
     ) {}
 
     public function isYearView(): bool {

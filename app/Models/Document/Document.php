@@ -230,6 +230,11 @@ class Document extends Model {
         return MorphMap::is($this->documentable_type, User::class);
     }
 
+    /** Vertrauliche Dokumente und Personalakten gehen an keine KI, auch nicht an eine lokale. */
+    public function isExcludedFromAi(): bool {
+        return (bool) $this->confidential || $this->isPersonnelFile();
+    }
+
     /**
      * Fremdzugriff auf vertrauliche Dokumente auditieren (Vollaudit 2026-07,
      * N10): ein Verwalter öffnet das Dokument eines anderen Erfassers, lädt es

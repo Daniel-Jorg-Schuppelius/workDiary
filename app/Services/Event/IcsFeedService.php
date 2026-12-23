@@ -42,10 +42,10 @@ class IcsFeedService {
             ->orderBy('started_at')
             ->get();
 
-        // Termine der Module wie im Kalender, etwa Ausschreibungsfristen (MVP-1299).
+        // Termine der Module wie im Kalender, etwa Ausschreibungsfristen (MVP-1299); `feed: false` bleibt im System (Geburtstage, Feature 217).
         $moduleEvents = array_map(
             fn (array $event): IcsEvent => $this->toIcsModuleEvent($event),
-            app(CalendarEventService::class)->moduleEvents($from, $to, $user),
+            array_values(array_filter(app(CalendarEventService::class)->moduleEvents($from, $to, $user), static fn (array $event): bool => ($event['feed'] ?? true) !== false)),
         );
 
         return $this->build($events->all(), 'workDiary – Persönlicher Kalender', $moduleEvents);
@@ -308,6 +308,13 @@ class IcsFeedService {
             ->filter()
             ->implode(', ');
 
+        // Ganztägig als Datum in der Zeitzone des Termins; DTEND ist bei VALUE=DATE exklusiv (MVP-2084).
+        if ($event->is_all_day) {
+            $eventTz = Tz::isValid($event->timezone) && $event->timezone !== 'UTC' ? (string) $event->timezone : $tz->getName();
+            $start = CarbonImmutable::parse($event->started_at->copy()->setTimezone($eventTz)->format('Y-m-d'), $tz);
+            $end = CarbonImmutable::parse($event->ended_at->copy()->setTimezone($eventTz)->format('Y-m-d'), $tz)->addDay();
+        }
+
         $ics = IcsEvent::create($event->title)
             ->uniqueIdentifier($event->icsUid())
             ->startsAt($start->toDateTimeImmutable())
@@ -318,8 +325,12 @@ class IcsFeedService {
             // vergleicht das Dokument über einen Hash — mit wanderndem DTSTAMP
             // gälte jeder Termin bei JEDEM Lauf als geändert und würde erneut
             // hochgeladen (Befund 2026-08-21).
-            ->createdAt(($event->updated_at ?? $event->created_at ?? $start)->toDateTimeImmutable())
-            ->withoutTimezone(); // Zeiten in lokaler TZ persistiert
+            // Ohne withoutTimezone(): started_at ist UTC und wird mit „Z“ ausgegeben; eine
+            // schwebende Zeit läse der Kalender des Abonnenten als seine Ortszeit.
+            ->createdAt(($event->updated_at ?? $event->created_at ?? $start)->toDateTimeImmutable());
+        if ($event->is_all_day) {
+            $ics->fullDay();
+        }
 
         if (! empty($event->description)) {
             $ics->description($event->description);
@@ -330,7 +341,7 @@ class IcsFeedService {
         $ics->classification(match ($event->visibility) {
             EventVisibility::Public => Classification::Public,
             EventVisibility::External => Classification::Public,
-            EventVisibility::Internal => Classification::Private,
+            EventVisibility::Internal, EventVisibility::Private => Classification::Private,
         });
 
         return $ics;

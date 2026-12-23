@@ -19,6 +19,7 @@ use App\Models\Platform\{Organization, PluginSetting, User};
 use App\Models\Project\{Project, Task};
 use App\Models\Time\TimeEntry;
 use App\Plugins\Asana\Services\AsanaImportService;
+use App\Plugins\Jira\Api\JiraOAuthGrant;
 use App\Plugins\Jira\JiraPlugin;
 use App\Plugins\Jira\Models\JiraProjectLink;
 use App\Plugins\Jira\Services\JiraImportService;
@@ -26,6 +27,9 @@ use App\Plugins\PluginManager;
 use App\Plugins\Support\OAuthConnectionStatus;
 use App\Plugins\Support\TaskSync\{TaskImportAttachException, TaskImportBusyException};
 use App\Services\Integration\{DataOwnershipGuard, DataOwnershipResolver, InboxActionService};
+use GuzzleHttp\{Client as GuzzleClient, HandlerStack};
+use GuzzleHttp\Handler\MockHandler;
+use GuzzleHttp\Psr7\Response as Psr7Response;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Tests\Concerns\WithOrganization;
@@ -297,6 +301,9 @@ class TaskImportFlowTest extends TestCase {
         FakePluginHttp::fake(['*/project/search*' => FakePluginHttp::response(['values' => [], 'isLast' => true])]);
         $this->assertSame('ok', $plugin->healthCheck()->status);
 
+        // Die 401 löst eine Token-Erneuerung aus; ohne Attrappe ginge sie an den echten Atlassian-Endpunkt.
+        $tokenEndpoint = new MockHandler([new Psr7Response(400, ['Content-Type' => 'application/json'], (string) json_encode(['error' => 'invalid_grant']))]);
+        $this->app->singleton(JiraOAuthGrant::class, static fn (): JiraOAuthGrant => new JiraOAuthGrant(new GuzzleClient(['handler' => HandlerStack::create($tokenEndpoint)])));
         FakePluginHttp::fake(['*/project/search*' => FakePluginHttp::response(['message' => 'nope'], 401)]);
         $health = $plugin->healthCheck();
         $this->assertSame(['failing', 'auth'], [$health->status, $health->code]);

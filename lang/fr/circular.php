@@ -99,4 +99,38 @@ return [
     'reason' => [
         'no_email' => 'aucune adresse e-mail enregistrée',
     ],
+
+    // Phase 206: benannte Verteiler, Bereich und formatierter Text (Feature 119, MVP-2068).
+    'list' => [
+        'heading' => 'Listes de diffusion',
+        'field' => 'Liste de diffusion',
+        'none' => 'sans liste de diffusion (filtres ci-dessous)',
+        'hint' => 'Une liste de diffusion apporte ses filtres, les clients ajoutés et exclus ainsi que le domaine ; la circulaire la reprend à l’enregistrement.',
+        'name' => 'Nom',
+        'included' => 'Inclure en plus',
+        'included_hint' => 'Clients faisant partie de la liste indépendamment des filtres. Sans filtre, ils forment seuls le cercle.',
+        'excluded' => 'Exclure',
+        'excluded_hint' => 'Ces clients ne reçoivent jamais de circulaire via cette liste.',
+        'count' => ':count destinataires',
+        'new' => 'Nouvelle liste de diffusion',
+        'edit' => 'Modifier la liste de diffusion',
+        'delete' => 'Supprimer la liste de diffusion',
+        'delete_confirm' => 'Supprimer la liste de diffusion ? Les circulaires déjà créées conservent leurs destinataires.',
+        'saved' => 'Liste de diffusion enregistrée.',
+        'deleted' => 'Liste de diffusion supprimée.',
+        'empty' => 'Aucune liste de diffusion créée pour l’instant.',
+        'from' => 'Liste de diffusion : :name',
+    ],
+    'area' => [
+        'field' => 'Destinataire par client',
+        'main' => 'Contact principal',
+        'hint' => 'Avec un domaine, l’interlocuteur responsable reçoit l’e-mail ; à défaut, le contact principal.',
+        'shown' => 'Domaine : :area',
+    ],
+    'body_html_hint' => 'Gras, italique, listes et liens. Espaces réservés : :firma, :kunde, :ansprechpartner',
+    'insert' => [
+        'company' => 'Société',
+        'customer' => 'Client',
+        'contact' => 'Interlocuteur',
+    ],
 ];

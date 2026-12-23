@@ -12,9 +12,11 @@ declare(strict_types=1);
 
 namespace App\Services\Customer\Deadlines;
 
+use App\Enums\Classification\ClassificationDomain;
 use App\Enums\Customer\CustomerDeadlineStatus;
 use App\Models\Customer\CustomerDeadline;
 use App\Models\Platform\{Organization, User};
+use App\Services\Classification\ClassificationResolver;
 use App\Services\Delegation\ActsForResolver;
 use App\Support\Query\DateRange;
 use App\Support\Tz;
@@ -39,6 +41,7 @@ final class CustomerDeadlineOverview {
     public function __construct(
         private readonly CustomerDeadlineRuleSets $ruleSets,
         private readonly ActsForResolver $actsFor,
+        private readonly ClassificationResolver $classifications,
     ) {}
 
     /**
@@ -100,7 +103,8 @@ final class CustomerDeadlineOverview {
     }
 
     /**
-     * Offen und in der Vorwarnzeit des eigenen Regelsatzes fällig (ab heute).
+     * Offen und in der Vorwarnzeit des eigenen Regelsatzes fällig (ab heute);
+     * eine eigene Vorwarnung der Frist (`lead_days`) geht vor.
      *
      * @param  Builder<CustomerDeadline>  $query
      */
@@ -110,13 +114,24 @@ final class CustomerDeadlineOverview {
             $limits[$key] = DateRange::dayAfter($today->addDays($this->ruleSets->warnDays($organization, $key)));
         }
         $fallback = DateRange::dayAfter($today->addDays($this->ruleSets->defaultWarnDays($organization)));
+        $leads = [];
+        foreach (CustomerDeadline::query()->where('organization_id', $organization->id)->whereNotNull('lead_days')->distinct()->pluck('lead_days') as $days) {
+            $leads[(int) $days] = DateRange::dayAfter($today->addDays((int) $days));
+        }
         $query->open()
             ->where('due_on', '>=', DateRange::day($today))
-            ->where(static function (Builder $outer) use ($limits, $fallback): void {
-                foreach ($limits as $key => $limit) {
-                    $outer->orWhere(static fn (Builder $q) => $q->where('rule_set', $key)->where('due_on', '<', $limit));
+            ->where(static function (Builder $outer) use ($limits, $fallback, $leads): void {
+                $outer->where(static function (Builder $byRuleSet) use ($limits, $fallback): void {
+                    $byRuleSet->whereNull('lead_days')->where(static function (Builder $inner) use ($limits, $fallback): void {
+                        foreach ($limits as $key => $limit) {
+                            $inner->orWhere(static fn (Builder $q) => $q->where('rule_set', $key)->where('due_on', '<', $limit));
+                        }
+                        $inner->orWhere(static fn (Builder $q) => $q->whereNotIn('rule_set', array_keys($limits))->where('due_on', '<', $fallback));
+                    });
+                });
+                foreach ($leads as $days => $limit) {
+                    $outer->orWhere(static fn (Builder $q) => $q->where('lead_days', $days)->where('due_on', '<', $limit));
                 }
-                $outer->orWhere(static fn (Builder $q) => $q->whereNotIn('rule_set', array_keys($limits))->where('due_on', '<', $fallback));
             });
     }
 
@@ -131,12 +146,53 @@ final class CustomerDeadlineOverview {
         return ['from' => $due->startOfMonth()->toDateString(), 'to' => $due->endOfMonth()->toDateString()];
     }
 
-    /** Bezeichnung der Fristart über den Regelsatz; ohne aktives Modul der Schlüssel. */
+    /**
+     * Bezeichnung der Fristart über den Regelsatz; ohne aktives Modul der Schlüssel.
+     * Einspruchsfrist mit Steuerart, freie Frist mit ihrem Titel.
+     */
     public function kindLabel(Organization $organization, CustomerDeadline $deadline): string {
-        return $this->ruleSets->get($organization, $deadline->rule_set)?->kindLabel($deadline->kind) ?? $deadline->kind;
+        return match ($deadline->rule_set) {
+            CustomerDeadline::RULE_SET_CUSTOM => (string) ($deadline->title ?? __('customer_deadline.kind.custom')),
+            CustomerDeadline::RULE_SET_TAX_NOTICE => (string) __('customer_deadline.kind.objection_of', ['tax' => $this->taxLabel($organization, $deadline->taxNotice?->product_group_code)]),
+            default => $this->ruleSets->get($organization, $deadline->rule_set)?->kindLabel($deadline->kind) ?? $deadline->kind,
+        };
+    }
+
+    /** Titel einer Frist in Listen, Kalender und Arbeitsvorrat: Art und Periode; eine freie Frist nur mit ihrem Titel. */
+    public function title(Organization $organization, CustomerDeadline $deadline): string {
+        $label = $this->kindLabel($organization, $deadline);
+
+        return $deadline->rule_set === CustomerDeadline::RULE_SET_CUSTOM ? $label : $label . ' · ' . $deadline->period_key->label();
     }
 
     public function ruleSetLabel(Organization $organization, string $ruleSet): string {
+        if (in_array($ruleSet, CustomerDeadline::MANUAL_RULE_SETS, true)) {
+            return (string) __('customer_deadline.rule_set.' . $ruleSet);
+        }
+
         return $this->ruleSets->get($organization, $ruleSet)?->label() ?? $ruleSet;
+    }
+
+    /**
+     * Regelsätze und die Herkunft ohne Regelsatz (Bescheide, eigene Fristen) für den Filter.
+     *
+     * @return array<string, string>
+     */
+    public function ruleSetOptions(Organization $organization): array {
+        $options = array_map(static fn ($ruleSet): string => $ruleSet->label(), $this->ruleSets->available($organization));
+        foreach (CustomerDeadline::MANUAL_RULE_SETS as $key) {
+            $options[$key] = $this->ruleSetLabel($organization, $key);
+        }
+
+        return $options;
+    }
+
+    /** Steuerart eines Bescheids (Code der Produktgruppe) als Bezeichnung; unbekannt der Code. */
+    public function taxLabel(Organization $organization, ?string $code): string {
+        if ($code === null || $code === '') {
+            return '—';
+        }
+
+        return $this->classifications->resolveCode((int) $organization->id, ClassificationDomain::ProductGroup, $code)?->displayLabel() ?? $code;
     }
 }

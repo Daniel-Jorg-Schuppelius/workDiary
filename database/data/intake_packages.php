@@ -69,6 +69,10 @@ return [
             'deadline_traits' => ['home_care' => ['benefit' => 'benefit']],
             'classifications' => ['pflegegrad' => 'care_grade'],
         ],
+        // Füllt der Interessent über den befristeten Link selbst aus (Feature 219); der Pflegevertrag bleibt intern.
+        'external' => ['care_grade', 'care_grade_notice_on', 'benefit', 'power_of_attorney', 'attorney_name', 'legal_guardian', 'guardian_name',
+            'advance_directive', 'emergency_contacts', 'family_doctor',
+            'doc_care_notice', 'doc_power_of_attorney', 'doc_advance_directive', 'doc_medication_plan'],
     ],
 
     // B2B-Dienstleister (IT, Gebäudereinigung, Handwerk): Neukundenprüfung.
@@ -99,5 +103,7 @@ return [
         'transfer' => [
             'customer' => ['vat_id' => 'vat_id', 'payment_terms_days' => 'payment_terms_days'],
         ],
+        // Bonität, Zahlungsziel und Vorkasse prüft bzw. legt das Unternehmen fest (Feature 219).
+        'external' => ['vat_id', 'doc_register_extract'],
     ],
 ];

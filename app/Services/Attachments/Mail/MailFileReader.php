@@ -19,7 +19,7 @@ use App\Services\Attachments\FileAttacher;
 use App\Services\Attachments\Mail\Dto\{MailFileMessage, MailFilePart};
 use CommonToolkit\Entities\Mail\{Attachment as ToolkitAttachment, Message as ToolkitMessage, Recipient};
 use CommonToolkit\Exceptions\Parsers\{DocumentLimitExceededException, MalformedDocumentException};
-use CommonToolkit\Helper\Data\{DataUrlHelper, StringHelper};
+use CommonToolkit\Helper\Data\StringHelper;
 use CommonToolkit\Helper\FileSystem\File;
 use CommonToolkit\Parsers\{CompoundFileReader, EmlMessageParser, OutlookMessageParser};
 use Illuminate\Support\Facades\Storage;
@@ -47,21 +47,6 @@ final class MailFileReader {
     /** Längster gelesener Text je Mail (Zeichen); der Rest ist für Ansicht und Suche entbehrlich. */
     public const int MAX_TEXT_CHARS = 500_000;
 
-    /** Größter HTML-Teil für die abgeschottete Originaldarstellung. */
-    private const int MAX_FRAME_HTML_BYTES = 2 * 1024 * 1024;
-
-    /** Tags im HTML-Teil: der HTML5-Parser wird bei tiefer Verschachtelung quadratisch. */
-    private const int MAX_FRAME_HTML_TAGS = 50_000;
-
-    /** Größtes eingebettetes Bild (cid:), das als data:-URI in die HTML-Ansicht geht. */
-    private const int MAX_INLINE_IMAGE_BYTES = 2 * 1024 * 1024;
-
-    /** Alle eingebetteten Bilder einer HTML-Ansicht zusammen. */
-    private const int MAX_INLINE_IMAGES_TOTAL_BYTES = 10 * 1024 * 1024;
-
-    /** Elemente, die in der Originaldarstellung nichts zu suchen haben (Weiterleitung, Nachladen, Skript). */
-    private const string FRAME_REMOVED_ELEMENTS = 'meta, link, base, script, noscript, iframe, frame, frameset, object, embed, applet';
-
     /**
      * Grenzen des Lesers: Dateigröße höchstens `mail_files.max_kb` und nie mehr
      * als die Grenze für Anhänge ({@see FileAttacher::maxKb()}); Anzahl und
@@ -85,9 +70,11 @@ final class MailFileReader {
      * `.eml` Aufbau und Mail-Kopfzeile, beim `.msg` die Compound-File-Kennung.
      * Den Typ am Inhalt prüft der Aufrufer.
      *
+     * @param  string|null  $documentName  Name in Meldungen des Toolkits — nie ein Dateiname der Person
+     *
      * @throws MailFileUnreadableException
      */
-    public function precheck(string $bytes, MailFileFormat $format): void {
+    public function precheck(string $bytes, MailFileFormat $format, ?string $documentName = null): void {
         $limits = self::limits();
         if (strlen($bytes) > $limits['bytes']) {
             throw new MailFileUnreadableException(MailFileFailure::TooLarge);
@@ -105,7 +92,7 @@ final class MailFileReader {
         }
 
         try {
-            EmlMessageParser::assertStructure($bytes, $limits['bytes'], $limits['attachments'], $limits['depth']);
+            EmlMessageParser::assertStructure($bytes, $limits['bytes'], $limits['attachments'], $limits['depth'], $documentName);
         } catch (DocumentLimitExceededException $e) {
             throw new MailFileUnreadableException(self::limitFailure($e), $e);
         } catch (MalformedDocumentException $e) {
@@ -196,58 +183,20 @@ final class MailFileReader {
     }
 
     /**
-     * Original-HTML für den abgeschotteten Rahmen, bereinigt über den
-     * HTML5-Parser von PHP (Dom\HTMLDocument, wie ein Browser): `meta`
-     * (Weiterleitung, auch mit `>` im Attribut oder Zeichenreferenz), `link`,
-     * `base`, Skripte, `noscript`, eingebettete Rahmen und Objekte sowie alle
-     * Kommentare fallen weg. Eingebettete Bilder (`cid:`) werden data:-URIs,
-     * sofern sie als PNG/JPEG/GIF/WebP erkannt werden und klein genug sind.
-     * Fremdbilder, Formulare und Skripte sperren zusätzlich CSP und `sandbox`.
-     *
-     * Zu großes oder zu verschachteltes HTML → null (keine Originaldarstellung).
+     * Original-HTML für den abgeschotteten Rahmen ({@see MailHtmlFrame}); die
+     * eingebetteten Bilder kommen aus den gelesenen Teilen. Zu großes oder zu
+     * verschachteltes HTML → null (keine Originaldarstellung).
      */
     public function frameHtml(MailFileMessage $message): ?string {
-        $html = (string) $message->html;
-        if ($html === '' || strlen($html) > self::MAX_FRAME_HTML_BYTES || substr_count($html, '<') > self::MAX_FRAME_HTML_TAGS) {
+        return MailHtmlFrame::render((string) $message->html, static function (string $contentId) use ($message): ?array {
+            foreach ($message->attachments as $part) {
+                if ($part->contentId !== null && ! $part->isMessage() && strtolower($part->contentId) === $contentId) {
+                    return ['mime' => $part->mime, 'content' => $part->content];
+                }
+            }
+
             return null;
-        }
-
-        try {
-            $document = \Dom\HTMLDocument::createFromString($html, LIBXML_NOERROR, 'UTF-8');
-            foreach ($document->querySelectorAll(self::FRAME_REMOVED_ELEMENTS) as $element) {
-                $element->remove();
-            }
-            $comments = (new \Dom\XPath($document))->query('//comment()');
-            foreach ($comments as $comment) {
-                $comment->parentNode?->removeChild($comment);
-            }
-            $clean = $document->saveHtml();
-        } catch (Throwable) {
-            return null;
-        }
-
-        $images = [];
-        $budget = self::MAX_INLINE_IMAGES_TOTAL_BYTES;
-        foreach ($message->attachments as $part) {
-            if ($part->contentId === null || $part->isMessage() || ! str_starts_with($part->mime, 'image/') || ! $part->isPreviewable()) {
-                continue;
-            }
-            $size = strlen($part->content);
-            if ($size === 0 || $size > self::MAX_INLINE_IMAGE_BYTES || $size > $budget) {
-                continue;
-            }
-            $dataUrl = DataUrlHelper::encode($part->content, $part->mime);
-            if ($dataUrl !== false) {
-                $images[strtolower($part->contentId)] = $dataUrl;
-                $budget -= $size;
-            }
-        }
-
-        return (string) preg_replace_callback(
-            '/\bcid:([^\s"\'<>()&]+)/i',
-            static fn (array $m): string => $images[strtolower(rawurldecode($m[1]))] ?? $m[0],
-            $clean,
-        );
+        });
     }
 
     private function fromToolkit(ToolkitMessage $message, MailFileFormat $format): MailFileMessage {
@@ -295,8 +244,12 @@ final class MailFileReader {
         return self::filePart($attachment->getFilename(), $attachment->getContent(), (string) $attachment->getMimeType(), $attachment->isInline(), self::normalizeContentId($attachment->getContentId()));
     }
 
-    /** Datei-Anhang: bereinigter Name, Typ am Inhalt, Positivliste der Anhänge (sonst Download nur als `.bin`). */
-    private static function filePart(string $filename, string $content, string $claimedMime, bool $inline, ?string $contentId): MailFilePart {
+    /**
+     * Datei-Anhang: bereinigter Name, Typ am Inhalt, Positivliste der Anhänge
+     * (sonst Download nur als `.bin`). Auch für Anhänge, die der Mailclient
+     * auf Abruf vom Anbieter lädt.
+     */
+    public static function filePart(string $filename, string $content, string $claimedMime, bool $inline, ?string $contentId): MailFilePart {
         $name = FileAttacher::displayName($filename);
 
         return new MailFilePart(
@@ -322,11 +275,11 @@ final class MailFileReader {
 
     /**
      * Text der Ansicht: Klartext-Körper, sonst Text aus dem HTML; gekürzt auf
-     * {@see MAX_TEXT_CHARS}.
+     * {@see MAX_TEXT_CHARS}. Auch für Mailtexte des Mailclients.
      *
      * @return array{0: string, 1: bool, 2: bool} Text, aus HTML, gekürzt
      */
-    private static function bodyText(string $text, ?string $html): array {
+    public static function bodyText(string $text, ?string $html): array {
         $fromHtml = false;
         if (trim($text) === '' && $html !== null && trim($html) !== '') {
             $text = StringHelper::htmlToText($html);

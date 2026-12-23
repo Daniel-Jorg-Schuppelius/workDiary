@@ -164,6 +164,8 @@ return [
         'documents' => 'Dokumente',
         'knowledge' => 'Wissensbasis',
         'ideas' => 'Ideenlandkarten',
+        'mailclient' => 'E-Mail',
+        'calendar' => 'Kalender',
         'isms' => 'ISMS',
         'forms' => 'Formulare',
         'protocols' => 'Protokolle',
@@ -186,6 +188,8 @@ return [
         'ai.manage' => 'KI-Provider-Verbindungen und Capability-Routing verwalten',
         'ai.use' => 'KI-Vorschläge anfordern',
         'ai.approve' => 'Datenschutzfreigabe von KI-Verbindungen erteilen und widerrufen',
+        // Phase 206: Anweisungsbibliothek (MVP-2076)
+        'ai.instructions.approve' => 'KI-Anweisungen freigeben (nie die eigene Fassung)',
         'domain.provider.view' => 'DomainReselling-Verbindung und Health sehen',
         'domain.provider.manage' => 'DomainReselling-Verbindung konfigurieren/rotieren',
         'domain.viewAny' => 'Domain-Portfolio sehen',
@@ -275,6 +279,8 @@ return [
         'user.payroll.manage' => 'Personal-/Lohndaten verwalten',
         'user.import' => 'Benutzer importieren',
         'user.delegation.manage' => 'Vertretungen für andere anlegen und beenden',
+        // Phase 206: Fragen und Übergabe
+        'user.question.ask' => 'Fragen an Personen am Vorgang stellen',
         'wishes.manage' => 'Wünsche an die App beantworten und an den Plattformbetrieb weitergeben',
         'team.viewAny' => 'Teams ansehen',
         'team.view' => 'Team ansehen',
@@ -293,9 +299,15 @@ return [
         'customer.lexoffice.sync' => 'Kunden mit Lexoffice synchronisieren',
         'customer.deadline.view' => 'Kundenfristen ansehen',
         'customer.deadline.manage' => 'Kundenfristen und Fristmerkmale pflegen',
+        // Phase 206: Kundenhinweise (Feature 213).
+        'customer.notices.manage' => 'Hinweise an Kunden und Lieferanten pflegen',
+        // Phase 206: Ansprechpartner je Bereich (Feature 217).
+        'customer.contactAreas.manage' => 'Bereiche der Ansprechpartner und den Schalter für Geburtstage pflegen',
         'lead.intake.decide' => 'Aufnahmen entscheiden (annehmen, ablehnen, zweiter Blick) und Prüfpakete einstellen',
         'lead.intake.identity' => 'Aufnahmeakte: Ausweisangaben und Ausweiskopie sehen und erfassen',
         'lead.intake.health' => 'Aufnahmeakte: Gesundheitsangaben sehen und erfassen',
+        // Phase 206: Website-Anfragen (Feature 219)
+        'leads.webform.manage' => 'Anfrageformulare der Website verwalten',
         'foreignCustomer.viewAny' => 'Fremdkunden auflisten',
         'foreignCustomer.view' => 'Fremdkunde ansehen',
         'foreignCustomer.create' => 'Fremdkunde anlegen',
@@ -433,6 +445,11 @@ return [
         'order.cancel' => 'Aufträge stornieren',
         'order.review' => 'Aufträge prüfen (freigeben, Rückfrage)',
         'order.waiveReview' => 'Prüfpflicht am Auftrag abschalten',
+        // Phase 206: Routinen/Stapel
+        'order.routines.manage' => 'Routinen pflegen (wiederkehrende Aufträge ohne Projekt, auch je Kunde)',
+        'order.distribution.take' => 'Aufträge aus dem Stapel „Zu vergeben“ nehmen und zurückgeben',
+        // Phase 206: Unterlagen/Parken
+        'diary.documentChecklist.manage' => 'Datenblatt der erwarteten Unterlagen pflegen (je Kunde und Vorlagen, Erinnerungsvorschlag)',
         'diary.servicePlan.view' => 'Leistungsplan ansehen (alle Kunden, Export)',
         'diary.servicePlan.manage' => 'Leistungsplan pflegen („entfällt“, Perioden anlegen, Listen übernehmen, Kundenabgleich)',
 
@@ -545,6 +562,11 @@ return [
         'communication.delete' => 'Kommunikationsnotiz löschen',
         'communication.publishToCustomer' => 'Kommunikationsnotiz im Kundenportal freigeben',
         'communication.confidential.manage' => 'Vertrauliche Kommunikationsnotizen verwalten',
+        // Phase 206: Mail-Ablage (Feature 215)
+        'mail.auto_filing.undo' => 'Automatische Mail-Ablagen aller Personen sehen und zurücknehmen',
+        // Phase 206: Echtheitsprüfung (Feature 214)
+        'mail.attachments.release' => 'Gesperrte Mail-Anhänge freigeben',
+        'mail.bank_details.verify' => 'Bankverbindung aus einer Mail als telefonisch geprüft vermerken',
         'document.viewAny' => 'Alle Dokumente sehen',
         'document.view' => 'Dokument ansehen',
         'document.create' => 'Dokument hochladen',
@@ -566,11 +588,17 @@ return [
         'knowledge.page.edit' => 'Wissensseiten anlegen und bearbeiten',
         'knowledge.page.manage' => 'Wissensseiten verwalten (Bereiche, Pflichtlektüre, Glossar, Suchlücken, Freigabe)',
         'knowledge.page.forceDelete' => 'Wissensseiten endgültig löschen',
+        // Phase 206: Wissens-Radar (Feature 191)
+        'knowledge.sources.manage' => 'Fachquellen des Wissens-Radars verwalten',
         'collection.viewAny' => 'Sammlungen sehen',
         'collection.manage' => 'Sammlungen und Verweise pflegen',
         'ideas.viewAny' => 'Ideenlandkarten-Bereich sehen',
         'ideas.create' => 'Eigene Ideenlandkarten anlegen',
         'ideas.manageLifecycle' => 'Ideenlandkarten-Lebenszyklus verwalten (nur Metadaten)',
+        'mailclient.use' => 'Mailclient nutzen (eigene und freigegebene Postfächer)',
+        'mailclient.shared.create' => 'Gemeinsame Postfächer anlegen',
+        'mailclient.diagnostics.view' => 'Betriebsstand der Postfächer einsehen (ohne Inhalt)',
+        'calendar.event.create' => 'Eigene Termine im Kalender anlegen',
         'isms.viewAny' => 'ISMS-Register sehen (Risiken, Maßnahmen, SoA)',
         'isms.view' => 'ISMS-Eintrag ansehen',
         'isms.manage' => 'ISMS pflegen (Risiken, Maßnahmen, Katalog-Import)',
@@ -660,6 +688,8 @@ return [
         'customerPortal.intake.view' => 'Kundeneingänge einsehen',
         'customerPortal.intake.manage' => 'Kundeneingänge bearbeiten (Rückfragen, Angebot, Ablehnung)',
         'customerPortal.intake.handover' => 'Kundeneingänge in die Fachakte übernehmen',
+        // Phase 206: Änderungsmeldungen (Feature 218)
+        'portal.changes.decide' => 'Änderungsmeldungen aus dem Kundenportal prüfen und übernehmen',
         'customerPortal.diary.view' => 'Auftragsbuch im Kundenportal einsehen',
         'customerPortal.timeEntry.view' => 'Zeiteinträge im Kundenportal einsehen',
         'customerPortal.invoice.view' => 'Rechnungen im Kundenportal einsehen',

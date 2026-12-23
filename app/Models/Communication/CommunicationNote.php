@@ -53,7 +53,9 @@ use Illuminate\Database\Eloquent\Relations\{BelongsTo, HasMany, MorphTo};
  * @property int $created_by_user_id
  */
 class CommunicationNote extends Model {
-    use Auditable;
+    use Auditable {
+        auditRedact as private auditableRedact;
+    }
 
     use BelongsToOrganization;
     use HasAttachments;
@@ -94,6 +96,24 @@ class CommunicationNote extends Model {
         'next_action_due_at' => 'datetime',
         'next_action_completed_at' => 'datetime',
     ];
+
+    /** Textfelder, die bei privaten Notizen nie in die Audit-Kette gehen (MVP-2087). */
+    public const array PRIVATE_TEXT_FIELDS = ['subject', 'body', 'result', 'next_action'];
+
+    /**
+     * Die Audit-Kette steht zehn Jahre und ist Admins zugänglich; der Text einer
+     * privaten Notiz gehört allein der Verfasserin. Auch der Wechsel weg von
+     * „privat“ (Rohwert des Originals) schwärzt die Vorher-Werte.
+     *
+     * @return array<int, string>
+     */
+    protected function auditRedact(): array {
+        if ($this->isPrivate() || $this->getRawOriginal('visibility') === CommunicationVisibility::Private->value) {
+            return [...$this->auditableRedact(), ...self::PRIVATE_TEXT_FIELDS];
+        }
+
+        return $this->auditableRedact();
+    }
 
     /** @return MorphTo<Model, $this> */
     public function notable(): MorphTo {

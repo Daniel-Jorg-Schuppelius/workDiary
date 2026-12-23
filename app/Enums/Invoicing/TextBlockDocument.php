@@ -18,8 +18,9 @@ use App\Enums\DocumentDesign\RenderDocumentKind;
 
 /**
  * Belegart eines Textbausteins (Feature 186, MVP-2007). Die Werte entsprechen
- * {@see RenderDocumentKind}; dazu kommt die Übergabe ans Buchhaltungsprogramm,
- * die workDiary nicht selbst druckt.
+ * {@see RenderDocumentKind}; dazu kommen die Übergabe ans Buchhaltungsprogramm,
+ * die workDiary nicht selbst druckt, und Mailvorlagen des Mailclients
+ * (MVP-2090, formatierter Text, gemeinsam oder persönlich).
  */
 enum TextBlockDocument: string implements HasLabel {
     use HasOptions;
@@ -35,6 +36,13 @@ enum TextBlockDocument: string implements HasLabel {
     case PurchaseOrder = 'purchase_order';
     case ConstructionObstructionNotice = 'construction_obstruction_notice';
     case ConstructionConcernNotice = 'construction_concern_notice';
+    case Email = 'email';
+    // Phase 206: Unterlagen/Parken — Mails „Unterlagen anfordern“ und „Freundlich erinnern“ (MVP-2050/2051).
+    case DocumentRequest = 'document_request';
+    case DocumentReminder = 'document_reminder';
+    // Phase 206: Website-Anfragen (Feature 219, MVP-2074) — Eingangsbestätigung und Absage einer Website-Anfrage.
+    case WebInquiryConfirmation = 'web_inquiry_confirmation';
+    case WebInquiryDecline = 'web_inquiry_decline';
 
     public function label(): string {
         return RenderDocumentKind::tryFrom($this->value)?->label()
@@ -49,7 +57,11 @@ enum TextBlockDocument: string implements HasLabel {
             self::OrderConfirmation, self::DeliveryNote => [TextBlockSlot::Intro, TextBlockSlot::Closing, TextBlockSlot::Terms, TextBlockSlot::Mail],
             self::Dunning => [TextBlockSlot::Intro, TextBlockSlot::Closing, TextBlockSlot::Mail],
             self::BillingTransfer => [TextBlockSlot::Intro, TextBlockSlot::Closing],
-            self::PurchaseOrder, self::ConstructionObstructionNotice, self::ConstructionConcernNotice => [TextBlockSlot::Mail],
+            self::PurchaseOrder, self::ConstructionObstructionNotice, self::ConstructionConcernNotice, self::Email => [TextBlockSlot::Mail],
+            // Phase 206: Unterlagen/Parken
+            self::DocumentRequest, self::DocumentReminder => [TextBlockSlot::Mail],
+            // Phase 206: Website-Anfragen
+            self::WebInquiryConfirmation, self::WebInquiryDecline => [TextBlockSlot::Mail],
         };
     }
 }

@@ -6,15 +6,16 @@
   License      : AGPL-3.0-or-later
   License Uri  : https://www.gnu.org/licenses/agpl-3.0.html
 --}}
-{{-- Kundenfrist (Feature 197, MVP-1632): Angaben, Verlauf und Schritte. Variablen: $deadline, $kindLabel, $ruleSetLabel, $canUpdate. --}}
+{{-- Kundenfrist (Feature 197, MVP-1632): Angaben, Verlauf und Schritte. Variablen: $deadline, $title, $kindLabel, $ruleSetLabel, $canUpdate; Bescheid (MVP-2070): $notice, $taxLabel, $explanation, $noticeDocument. --}}
 @php
     $isOpen = $deadline->status->isOpen();
-    $actions = $isOpen ? ['complete', 'extend', 'advance', 'waive'] : ['reopen'];
+    // Eine Vorabanforderung (§ 149 Abs. 4 AO) gibt es nur bei Erklärungsfristen.
+    $actions = $isOpen ? ($deadline->isManual() ? ['complete', 'extend', 'waive'] : ['complete', 'extend', 'advance', 'waive']) : ['reopen'];
     $default = (string) old('action', $actions[0]);
 @endphp
 
 <x-modal
-    :title="$kindLabel . ' · ' . $deadline->period_key->label()"
+    :title="$title"
     :eyebrow="$deadline->customer?->name ?? __('customer_deadline.title')"
     icon="event_upcoming"
     tone="primary"
@@ -35,6 +36,12 @@
             <x-detail-grid.row :label="__('customer_deadline.column.due_on')">{{ $deadline->due_on->fdate() }}</x-detail-grid.row>
             <x-detail-grid.row :label="__('customer_deadline.column.original_due_on')">{{ $deadline->original_due_on->fdate() }}</x-detail-grid.row>
             <x-detail-grid.row :label="__('customer_deadline.column.responsible')">{{ $deadline->responsible?->name ?? '—' }}</x-detail-grid.row>
+            @if ($deadline->lead_days !== null)
+                <x-detail-grid.row :label="__('customer_deadline.custom.lead_days')">{{ __('customer_deadline.custom.lead_days_value', ['count' => $deadline->lead_days]) }}</x-detail-grid.row>
+            @endif
+            @if ($deadline->note)
+                <x-detail-grid.row :label="__('customer_deadline.custom.note')">{{ $deadline->note }}</x-detail-grid.row>
+            @endif
             @if ($deadline->advance_requested_on !== null)
                 <x-detail-grid.row :label="__('customer_deadline.column.advance_requested_on')">{{ $deadline->advance_requested_on->fdate() }}</x-detail-grid.row>
             @endif
@@ -52,6 +59,25 @@
             <p class="text-xs text-warning sm:col-span-2"><x-icon name="location_off" class="align-middle" /> {{ __('customer_deadline.region_assumed') }}</p>
         @endif
     </x-form-group>
+
+    @if ($notice !== null)
+        <x-form-group :legend="__('customer_deadline.notice.group_notice')" icon="gavel" tone="ghost" cols="2">
+            <x-detail-grid class="sm:col-span-2" data-tax-notice-facts>
+                <x-detail-grid.row :label="__('customer_deadline.notice.tax')">{{ $taxLabel }}</x-detail-grid.row>
+                <x-detail-grid.row :label="__('customer_deadline.notice.period')">{{ $notice->period_key->label() }}</x-detail-grid.row>
+                <x-detail-grid.row :label="__('customer_deadline.notice.issued_on')">{{ $notice->issued_on->fdate() }}</x-detail-grid.row>
+                <x-detail-grid.row :label="__('customer_deadline.notice.posted_on')">{{ $notice->posted_on->fdate() }}</x-detail-grid.row>
+                <x-detail-grid.row :label="__('customer_deadline.notice.notified_on')">{{ $notice->notified_on->fdate() }}</x-detail-grid.row>
+                @if ($notice->note)
+                    <x-detail-grid.row :label="__('customer_deadline.notice.note')">{{ $notice->note }}</x-detail-grid.row>
+                @endif
+                @if ($noticeDocument !== null)
+                    <x-detail-grid.row :label="__('customer_deadline.notice.document')"><a class="link link-hover" href="{{ route('documents.show', $noticeDocument) }}" target="_blank" rel="noopener">{{ $noticeDocument->title }}</a></x-detail-grid.row>
+                @endif
+            </x-detail-grid>
+            <p class="text-sm sm:col-span-2" data-tax-notice-explanation><x-icon name="calculate" class="align-middle" /> {{ $explanation }}</p>
+        </x-form-group>
+    @endif
 
     @if ($canUpdate)
         <x-form-group :legend="__('customer_deadline.dialog.step')" icon="task_alt" tone="primary" cols="2">

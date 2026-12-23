@@ -30,6 +30,7 @@ use App\Services\Invoicing\EInvoice\{IncomingEInvoiceService, IncomingInvoiceQue
 use App\Services\Invoicing\GiroCode\GiroCodeReader;
 use App\Services\Invoicing\IncomingInvoiceCoverage;
 use App\Services\Invoicing\Mail\IncomingMailOriginRefresher;
+use App\Services\Invoicing\Requirements\IncomingInvoiceRequirements;
 use App\Support\{CarbonFmt, ErrorText, SortableQuery, Sqid, Tz};
 use CommonToolkit\Helper\Data\CryptoHelper;
 use CommonToolkit\Helper\FileSystem\File;
@@ -544,6 +545,10 @@ class IncomingInvoiceController extends Controller {
         $splitContainer = $incoming?->isSplitBundle() ? $incoming : null;
         if ($splitContainer !== null) {
             $incoming = null;
+        }
+        // Neue Dokumentfassung (MVP-2079): die Pflichtangaben laufen für sie neu.
+        if ($incoming !== null) {
+            app(IncomingInvoiceRequirements::class)->refreshIfStale($incoming);
         }
 
         $version = $document->currentVersion;

@@ -51,6 +51,8 @@ class RawEchoRuleTest extends TestCase {
         'resources/views/help/site/page.blade.php' => 'Statische Doku-Website (MVP-971): Hilfetexte werden beim Einlesen escaped.',
         'resources/views/knowledge-pages/show.blade.php' => 'Wissensseite (Feature 191): KnowledgeMarkdownRenderer mit html_input=escape und ohne unsichere Links; Rahmen der Hinweiskästen escaped.',
         'resources/views/knowledge-pages/pdf.blade.php' => 'Wissensseite/Notfallhandbuch als PDF (Feature 191): dasselbe Markdown-HTML; Schritttext über nl2br(e(...)).',
+        // Phase 206: Wissens-Radar (Feature 191, MVP-2078).
+        'resources/views/knowledge-pages/_radar.blade.php' => 'Änderungsvorschlag des Wissens-Radars: derselbe KnowledgeMarkdownRenderer wie die Seite (html_input=escape, ohne unsichere Links).',
         'resources/views/mail/invoice.blade.php' => 'Vom Dokument-Renderer erzeugtes Mail-HTML.',
         'resources/views/mail/document.blade.php' => 'Vom Dokument-Renderer erzeugtes Mail-HTML.',
         'resources/views/account/two-factor.blade.php' => 'QR-SVG aus der eigenen TOTP-Bibliothek.',
@@ -61,6 +63,7 @@ class RawEchoRuleTest extends TestCase {
         // Plugin-Slots (das Plugin verantwortet sein Markup)
         'resources/views/events/_form_dialog.blade.php' => 'Plugin-Slot.',
         'resources/views/admin/plugins/_form_dialog.blade.php' => 'Plugin-Slot „plugin-settings.actions“ (gap-12, Vollscan 2026-11-02).',
+        'resources/views/mailclient/invitations/_panel.blade.php' => 'Plugin-Slot „event-form.aside“: Frei/Gebucht an der Einladung (MVP-2085).',
         'resources/views/attendances/index.blade.php' => 'Plugin-Slot.',
         'resources/views/invoices/show.blade.php' => 'Plugin-Slot.',
         'resources/views/assets/show.blade.php' => 'Plugin-Slot.',

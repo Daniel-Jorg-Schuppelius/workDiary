@@ -20,7 +20,8 @@ use Carbon\CarbonImmutable;
  * Plan, was wiederkehrend berechnet werden soll — Empfänger, Rhythmus,
  * nächste Ausführung, Positionen. Status und Intervall tragen die Begriffe
  * der Lexoffice-API (`ACTIVE`/`PAUSED`/`ENDED`, `WEEKLY` … `ANNUALLY`);
- * andere Quellen bilden darauf ab.
+ * andere Quellen bilden darauf ab. Eine rückwirkende Vorlage berechnet mit
+ * jeder Ausführung das abgelaufene Intervall, nicht das kommende.
  */
 final readonly class PlanTemplate {
     public const string STATUS_ACTIVE = 'ACTIVE';
@@ -59,6 +60,7 @@ final readonly class PlanTemplate {
         public ?string $lastError,
         public array $lines,
         public ?string $permalink,
+        public bool $retroactive = false,
     ) {}
 
     public static function keyOf(string $sourceKey, string $externalId): string {
@@ -71,6 +73,16 @@ final readonly class PlanTemplate {
 
     public function intervalMonths(): int {
         return self::INTERVAL_MONTHS[$this->interval] ?? 0;
+    }
+
+    /** Erster Tag des Zeitraums, den eine Ausführung an diesem Tag berechnet. */
+    public function billedFrom(CarbonImmutable $executedOn): CarbonImmutable {
+        if (! $this->retroactive) {
+            return $executedOn;
+        }
+        $months = $this->intervalMonths();
+
+        return $months > 0 ? $executedOn->subMonthsNoOverflow($months) : $executedOn->subDays(self::INTERVAL_DAYS[$this->interval] ?? 0);
     }
 
     /**

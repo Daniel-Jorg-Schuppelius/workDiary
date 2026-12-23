@@ -22,8 +22,9 @@ use App\Modules\ModuleRegistry;
 use App\Services\Integration\Profiles\{CustomerMatchProfile, SupplierMatchProfile};
 use App\Services\Invoicing\Contracts\IncomingPartyLookup;
 use App\Services\Invoicing\Dto\IncomingPartyCandidate;
+use App\Services\Invoicing\Mail\IncomingInvoiceMailTrust;
 use App\Services\Stammdaten\{ContactIdentity, ContactNumberAdopter, ContactPersons};
-use CommonToolkit\Helper\Data\{BankHelper, StringHelper};
+use CommonToolkit\Helper\Data\{BankHelper, EmailHelper, StringHelper};
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\{Cache, Log};
 use RuntimeException;
@@ -38,9 +39,6 @@ use Throwable;
 class IncomingInvoiceParties {
     public const int LOOKUP_TTL = 600;
 
-    /** Freie Postfächer: gleiche Domain heißt dort nicht gleiche Firma. */
-    public const array SHARED_MAIL_DOMAINS =['gmail.com', 'googlemail.com', 'web.de', 'gmx.de', 'gmx.net', 't-online.de', 'outlook.com', 'outlook.de', 'hotmail.com', 'hotmail.de', 'yahoo.com', 'yahoo.de', 'icloud.com', 'me.com', 'live.de', 'freenet.de', 'posteo.de', 'mail.de'];
-
     /** @var array<int, array{vat: string, tax_number: string, ibans: list<string>, emails: list<string>, domains: list<string>}> eigene Kennungen je Organisation, einmal je Anfrage */
     private array $ownMail = [];
 
@@ -53,21 +51,24 @@ class IncomingInvoiceParties {
     /**
      * Belegdaten der Gegenpartei als Stammsatzfelder (Vorbelegung, Neuanlage, Vergleich).
      *
+     * @param  bool  $forNewParty  Vorbelegung und Neuanlage: ohne Adresse und IBAN eines rot bewerteten, nicht freigegebenen Absenders
      * @return array{name: ?string, vat_id: ?string, email: ?string, iban: ?string, street: ?string, zip: ?string, city: ?string, country: ?string}
      */
-    public function fieldsOf(IncomingEInvoice $incoming): array {
+    public function fieldsOf(IncomingEInvoice $incoming, bool $forNewParty = false): array {
         $isPurchase = $incoming->direction !== DocumentDirection::Outgoing;
         $summary = (array) $incoming->summary;
         $address = (array) ($summary[$isPurchase ? 'seller_address' : 'buyer_address'] ?? []);
         $text = static fn (mixed $value): ?string => is_string($value) && trim($value) !== '' ? trim($value) : null;
         $country = $text($address['country'] ?? null);
+        // Rot und nicht freigegeben: Adresse und IBAN des Absenders würden sonst Partei-Domain und Stamm-IBAN (MVP-2096).
+        $untrusted = $forNewParty && IncomingInvoiceMailTrust::holds($incoming);
 
         return [
             'name' => $text($isPurchase ? $incoming->seller_name : $incoming->buyer_name),
             'vat_id' => $text($isPurchase ? $incoming->seller_vat_id : $incoming->buyer_vat_id),
-            'email' => $this->unlessOwn($incoming, $text($isPurchase ? ($summary['seller_email'] ?? $incoming->sender_email) : ($summary['buyer_email'] ?? null))),
+            'email' => $untrusted ? null : $this->unlessOwn($incoming, $text($isPurchase ? ($summary['seller_email'] ?? $incoming->sender_email) : ($summary['buyer_email'] ?? null))),
             // Eine IBAN nur aus dem GiroCode kommt erst nach ausdrücklicher Bestätigung in den Stamm (Feature 208, M3).
-            'iban' => $isPurchase && ! self::unconfirmedCodeIban($incoming) ? $text($incoming->creditor_iban) : null,
+            'iban' => $isPurchase && ! $untrusted && ! self::unconfirmedCodeIban($incoming) ? $text($incoming->creditor_iban) : null,
             'street' => $text($address['street'] ?? null),
             'zip' => $text($address['zip'] ?? null),
             'city' => $text($address['city'] ?? null),
@@ -92,7 +93,7 @@ class IncomingInvoiceParties {
             throw new RuntimeException('Eingang ohne Organisation.');
         }
 
-        return $this->create($organization, $incoming->direction !== DocumentDirection::Outgoing, [...$this->fieldsOf($incoming), ...$overrides]);
+        return $this->create($organization, $incoming->direction !== DocumentDirection::Outgoing, [...$this->fieldsOf($incoming, forNewParty: true), ...$overrides]);
     }
 
     /**
@@ -451,6 +452,7 @@ class IncomingInvoiceParties {
         }
         $domain = substr($email, $at + 1);
 
-        return $domain === '' || in_array($domain, self::SHARED_MAIL_DOMAINS, true) ? null : $domain;
+        // Freie Postfächer: gleiche Domain heißt dort nicht gleiche Firma.
+        return $domain === '' || EmailHelper::isFreeEmailProvider($email) ? null : $domain;
     }
 }

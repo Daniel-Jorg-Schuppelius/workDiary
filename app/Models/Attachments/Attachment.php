@@ -127,6 +127,13 @@ class Attachment extends Model {
             if ($attachment->mailFormat() !== null) {
                 app(\App\Services\Attachments\Mail\MailAttachmentContents::class)->queue($attachment);
             }
+            // Phase 206: Volltext für Mail-Anhänge (MVP-2081) — Fachmodule entscheiden, ob sie den Text lesen.
+            \App\Events\Attachments\AttachmentStored::dispatch(
+                (int) $attachment->id,
+                $attachment->organization_id !== null ? (int) $attachment->organization_id : null,
+                (string) $attachment->attachable_type,
+                (int) $attachment->attachable_id,
+            );
         });
         static::deleting(function (Attachment $attachment): void {
             if ($attachment->mailFormat() !== null) {
@@ -171,6 +178,15 @@ class Attachment extends Model {
      */
     public function extractedText(): \Illuminate\Database\Eloquent\Relations\HasOne {
         return $this->hasOne(AttachmentText::class);
+    }
+
+    /**
+     * Gelesener Dateitext, wenn der Anhang aus einer abgelegten Mail stammt (MVP-2081).
+     *
+     * @return \Illuminate\Database\Eloquent\Relations\HasOne<AttachmentFileText, $this>
+     */
+    public function fileText(): \Illuminate\Database\Eloquent\Relations\HasOne {
+        return $this->hasOne(AttachmentFileText::class);
     }
 
     public function humanSize(): string {

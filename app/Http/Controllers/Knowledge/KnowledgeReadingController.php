@@ -20,6 +20,7 @@ use App\Models\Platform\{Team, User};
 use App\Services\Knowledge\Pages\KnowledgeReadingService;
 use App\Services\Org\OrganizationRoles;
 use App\Support\Sqid;
+use CommonToolkit\Helper\Data\NumberHelper;
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
@@ -29,7 +30,7 @@ use Spatie\Permission\Models\Role;
 /**
  * Pflichtlektüre (Feature 191, MVP-1666): eigene offene Lektüre und
  * Einarbeitungsliste, Zuordnung je Seite und die Übersicht, wer welche
- * Fassung bestätigt hat.
+ * Fassung bestätigt hat. Frist und Liste „Überfällig“ seit MVP-2077.
  */
 class KnowledgeReadingController extends Controller {
     use ResolvesCurrentOrganization;
@@ -44,6 +45,18 @@ class KnowledgeReadingController extends Controller {
         return view('knowledge-pages.readings', [
             'open' => $this->readings->openFor($user),
             'onboarding' => $this->readings->onboardingFor($user),
+        ]);
+    }
+
+    /**
+     * Überfällige Pflichtlektüre (MVP-2077): nur Seiten, deren Bestätigungen
+     * die Person sehen darf (`manage` — wie die Übersicht je Seite).
+     */
+    public function overdue(): View {
+        Gate::authorize('viewAny', KnowledgePage::class);
+
+        return view('knowledge-pages.readings_overdue', [
+            'rows' => $this->readings->overdueFor($this->authUser()),
         ]);
     }
 
@@ -70,6 +83,7 @@ class KnowledgeReadingController extends Controller {
             'team' => ['nullable', 'string', 'max:64'],
             'user' => ['nullable', 'string', 'max:64'],
             'is_onboarding' => ['nullable', 'boolean'],
+            'due_days' => ['nullable', 'integer', 'min:1', 'max:' . KnowledgePageAssignment::MAX_DUE_DAYS],
         ]);
         $kind = KnowledgeAudienceKind::from((string) $data['kind']);
         $roleName = null;
@@ -87,7 +101,7 @@ class KnowledgeReadingController extends Controller {
             $userId = $id !== null ? User::query()->forOrganization($organization)->whereKey($id)->value('id') : null;
             abort_if($userId === null, 422);
         }
-        $this->readings->assign($page, $this->authUser(), $kind, $roleName, $teamId, $userId === null ? null : (int) $userId, (bool) ($data['is_onboarding'] ?? false));
+        $this->readings->assign($page, $this->authUser(), $kind, $roleName, $teamId, $userId === null ? null : (int) $userId, (bool) ($data['is_onboarding'] ?? false), NumberHelper::toIntOrNull($data['due_days'] ?? null));
 
         return back()->with('success', __('knowledge_pages.flash.assigned'));
     }

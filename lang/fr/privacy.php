@@ -103,4 +103,8 @@ return [
         'years_own' => 'durée propre à l\'organisation',
         'years_saved' => 'Durée de conservation pour « :area » enregistrée.',
     ],
+    'disclosure' => [
+        'notification_title' => 'Entrées privées dans une réponse au droit d’accès',
+        'notification' => 'Une réponse au titre de l’art. 15 RGPD contient des entrées privées vous appartenant (nombre : :count ; carnet d’adresses personnel, notes privées), car elles contiennent des données de la personne concernée. Pour des raisons de protection des données, vous ne saurez pas qui l’a demandée.',
+    ],
 ];

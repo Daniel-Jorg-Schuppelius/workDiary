@@ -40,6 +40,7 @@ return [
         'customer' => 'Kunde',
         'actions' => 'Aktionen',
         'direction_choose' => 'Bitte wählen',
+        'private' => 'Nur für mich (privat)',
     ],
 
     'action' => [
@@ -81,6 +82,9 @@ return [
         'organization_note_not_publishable' => 'Interne Notizen der Organisation können nicht für Kunden freigegeben werden.',
         'call_requires_external_direction' => 'Bei einem Telefonat bitte angeben, ob es eingehend oder ausgehend war.',
         'direction_required' => 'Bitte eine Richtung wählen.',
+        'private_locked' => 'Eine private Notiz bleibt privat, und eine geteilte Notiz wird nicht nachträglich privat.',
+        'private_confidential' => 'Eine private Notiz lässt sich nicht als vertraulich markieren; sie ist ohnehin nur für Sie sichtbar.',
+        'private_assignee' => 'Die Folgeaktion einer privaten Notiz kann nur Ihnen selbst zugeordnet werden.',
     ],
 
     'badge' => [
@@ -112,6 +116,8 @@ return [
 
         'tags' => 'Mehrere durch Komma trennen, z. B. Wartung, Heizung.',
         'customer_not_published' => 'Die Notiz erscheint in der Kundenakte, aber nicht im Kundenportal.',
+        'private' => 'Niemand sonst sieht die Notiz, auch die Administration nicht. Sie wird nie geteilt.',
+        'private_note' => 'Private Notiz: nur für Sie sichtbar. Sie bleibt privat.',
     ],
 
     'section' => [
@@ -172,5 +178,16 @@ return [
             'sent' => 'Die Antwort wurde gesendet und als Notiz abgelegt.',
             'failed' => 'Die Antwort konnte nicht gesendet werden. Details stehen im Protokoll.',
         ],
+    ],
+
+    'work_queue' => [
+        'source' => 'Wiedervorlagen aus Notizen',
+        'private' => 'Private Notiz',
+    ],
+
+    'privacy' => [
+        'authored' => 'Eigene Kommunikationsnotizen (auch private)',
+        'involved' => 'Notizen anderer, in denen Sie zuständig oder beteiligt sind',
+        'private_mentions' => 'Private Notizen anderer, in denen Sie als beteiligt genannt sind',
     ],
 ];

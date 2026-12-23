@@ -54,18 +54,61 @@ final class ActivityFeedService {
             $entries = $subject->journal()->reorder()->latest((string) $subject->journal()->getRelated()::column('occurred_at'))->latest('id')->with('actor:id,name')->limit($window)->get();
             $truncated = $truncated || $entries->count() >= $window;
             foreach ($entries as $entry) {
-                $items[] = new TimelineItem(
-                    id: 'journal:' . $entry->getTable() . ':' . $entry->getKey(),
-                    type: 'journal',
-                    icon: 'event_note',
-                    occurredAt: $entry->occurredAt(),
-                    actor: $entry->actor?->name,
-                    title: $entry->label(),
-                );
+                $items[] = $this->journalItem($entry);
             }
         }
 
         return $this->page($items, $limit, $offset, $truncated);
+    }
+
+    /**
+     * Änderungen und Journal-Ereignisse eines Objekts nach $since, ohne die der
+     * Person $exceptActorId — Bereich „Änderungen“ in „Neu seit letztem Öffnen“
+     * (Feature 213). `total` zählt bis zum Abfragefenster.
+     *
+     * @return array{items: list<TimelineItem>, total: int}
+     */
+    public function since(Model $subject, CarbonImmutable $since, ?int $exceptActorId, int $limit): array {
+        $window = $limit * self::BUFFER * 5;
+        $logs = AuditLog::query()
+            ->where('auditable_type', MorphMap::stableKey($subject::class))
+            ->where('auditable_id', $subject->getKey())
+            ->where('created_at', '>', $since)
+            ->when($exceptActorId !== null, static fn ($q) => $q->where(static fn ($own) => $own->whereNull('user_id')->orWhere('user_id', '!=', $exceptActorId)))
+            ->with('user:id,name')
+            ->latest('created_at')->latest('id')
+            ->limit($window)
+            ->get();
+        $items = array_map(fn (AuditLog $log): TimelineItem => $this->auditItem($log, withSubject: false), $this->withoutNoise($logs));
+
+        if (method_exists($subject, 'journal')) {
+            $journal = $subject->journal();
+            $related = $journal->getRelated();
+            $occurred = (string) $related::column('occurred_at');
+            $actor = $related::column('actor_user_id');
+            /** @var Collection<int, JournalEntry> $entries */
+            $entries = $journal->reorder()
+                ->where($occurred, '>', $since)
+                ->when($exceptActorId !== null && $actor !== null, static fn ($q) => $q->where(static fn ($own) => $own->whereNull($actor)->orWhere($actor, '!=', $exceptActorId)))
+                ->latest($occurred)->latest('id')->with('actor:id,name')->limit($window)->get();
+            foreach ($entries as $entry) {
+                $items[] = $this->journalItem($entry);
+            }
+        }
+        $page = $this->page($items, $limit, 0, false);
+
+        return ['items' => $page['items'], 'total' => count($items)];
+    }
+
+    private function journalItem(JournalEntry $entry): TimelineItem {
+        return new TimelineItem(
+            id: 'journal:' . $entry->getTable() . ':' . $entry->getKey(),
+            type: 'journal',
+            icon: 'event_note',
+            occurredAt: $entry->occurredAt(),
+            actor: $entry->actor?->name,
+            title: $entry->label(),
+        );
     }
 
     /**

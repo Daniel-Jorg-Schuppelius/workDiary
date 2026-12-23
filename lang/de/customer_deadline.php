@@ -15,6 +15,9 @@ return [
     'rule_set' => [
         'tax_advisory' => 'Steuerberatung',
         'home_care' => 'Ambulante Pflege',
+        // Phase 206: Offenlegung und Bescheide (Feature 197, MVP-2069/2070).
+        'tax_notice' => 'Bescheide',
+        'custom' => 'Eigene Fristen',
     ],
     'kind' => [
         'vat_advance' => 'Umsatzsteuer-Voranmeldung',
@@ -26,6 +29,12 @@ return [
         'contribution_statement' => 'Beitragsnachweis Sozialversicherung',
         'contribution_due' => 'Fälligkeit Sozialversicherungsbeiträge',
         'counselling_visit' => 'Beratungsbesuch § 37 Abs. 3 SGB XI',
+        // Phase 206: Offenlegung und Bescheide (Feature 197, MVP-2069/2070).
+        'annual_accounts_disclosure' => 'Offenlegung Jahresabschluss',
+        'annual_accounts_deposit' => 'Hinterlegung Jahresabschluss',
+        'objection' => 'Einspruchsfrist',
+        'objection_of' => 'Einspruchsfrist :tax',
+        'custom' => 'Eigene Frist',
     ],
     'trait' => [
         'vat_interval' => 'Umsatzsteuer-Voranmeldung',
@@ -42,6 +51,10 @@ return [
         'benefit' => 'Leistungsbezug',
         'quarterly_requested' => 'Beratung vierteljährlich gewünscht',
         'care_grade' => 'Pflegegrad',
+        // Phase 206: Offenlegung und Bescheide (Feature 197, MVP-2069/2070).
+        'disclosure' => 'Offenlegungspflichtig',
+        'size_class' => 'Größenklasse (§ 267 HGB)',
+        'balance_sheet_date' => 'Abschlussstichtag (TT.MM)',
     ],
     'trait_help' => [
         'vat_extension' => 'Verlängert nur die Umsatzsteuer-Voranmeldung um einen Monat, nicht Lohnsteuer-Anmeldung und Zusammenfassende Meldung.',
@@ -52,6 +65,10 @@ return [
         'contribution_states' => 'Sitz der Krankenkassen der Beschäftigten; gilt der früheste Termin aller Bundesländer.',
         'benefit' => 'Pflicht zum Beratungsbesuch besteht nur bei Pflegegeld und Pflegegrad 2 bis 5.',
         'quarterly_requested' => 'Nur bei Pflegegrad 4 und 5: Beratungsbesuch je Quartal statt je Halbjahr.',
+        // Phase 206: Offenlegung und Bescheide (Feature 197, MVP-2069/2070).
+        'disclosure' => 'Kapitalgesellschaft oder Personenhandelsgesellschaft ohne natürliche Person als Vollhafter (§ 264a HGB, etwa GmbH & Co. KG). Leer: workDiary erkennt eine Kapitalgesellschaft an Abteilung B des Handelsregisters oder an der Rechtsform im Namen, aber nur mit der Leistung Jahresabschluss.',
+        'size_class' => 'Kleinstkapitalgesellschaften hinterlegen, statt offenzulegen (§ 326 Abs. 2 HGB); die Frist ist dieselbe.',
+        'balance_sheet_date' => 'Leer: 31.12. Die Frist endet ein Jahr nach dem Stichtag, auch an einem Wochenende oder Feiertag (§ 325 Abs. 1a HGB).',
     ],
     'option' => [
         'interval' => [
@@ -72,6 +89,18 @@ return [
             'combination' => 'Kombinationsleistung',
             'in_kind' => 'Sachleistung',
         ],
+        // Phase 206: Offenlegung und Bescheide (Feature 197, MVP-2069/2070).
+        'disclosure' => [
+            'capital' => 'Kapitalgesellschaft',
+            'partnership_264a' => 'Personenhandelsgesellschaft nach § 264a HGB',
+            'none' => 'nicht offenlegungspflichtig',
+        ],
+        'size_class' => [
+            'micro' => 'Kleinst',
+            'small' => 'klein',
+            'medium' => 'mittelgroß',
+            'large' => 'groß',
+        ],
     ],
     'care_grade' => 'Pflegegrad :grade',
     'care_grade_missing' => 'nicht erfasst',
@@ -82,6 +111,10 @@ return [
         'until_before_from' => 'Das Ende liegt vor dem Beginn.',
         'entry_type_locked' => 'Die Eintragsart lässt sich nicht mehr ändern: an der Leistung hängen Aufträge, Angaben im Leistungsplan oder bearbeitete Fristen.',
         'service_in_use' => 'Die Leistung lässt sich nicht löschen: an ihr hängen Aufträge, Angaben im Leistungsplan oder bearbeitete Fristen. Beenden Sie die Leistung stattdessen.',
+        // Phase 206: Offenlegung und Bescheide (Feature 197, MVP-2069/2070).
+        'day_month' => 'Bitte Tag und Monat als TT.MM angeben, etwa 31.12.',
+        'period' => 'Bitte den Zeitraum als Jahr (2025), Halbjahr (2025-H1), Quartal (2025-Q1) oder Monat (2025-03) angeben.',
+        'tax_unknown' => 'Diese Steuerart ist nicht als Produktgruppe angelegt.',
     ],
     'flash' => [
         'complete' => 'Frist als erledigt vermerkt.',
@@ -95,6 +128,9 @@ return [
         'service_updated' => 'Leistung geändert; offene Fristen sind neu gerechnet.',
         'service_deleted' => 'Leistung gelöscht; offene Fristen sind neu gerechnet.',
         'settings_saved' => 'Einstellungen der Kundenfristen gespeichert.',
+        // Phase 206: Offenlegung und Bescheide (Feature 197, MVP-2069/2070).
+        'notice_recorded' => 'Bescheid erfasst. :explanation',
+        'custom_created' => 'Eigene Frist angelegt.',
     ],
     'column' => [
         'customer_number' => 'Kundennummer',
@@ -255,5 +291,55 @@ return [
     ],
     'demo' => [
         'completed_note' => 'Über das Kundenportal eingereicht (Demo).',
+    ],
+    // Phase 206: Offenlegung und Bescheide (Feature 197, MVP-2069/2070).
+    'derived' => [
+        'disclosure' => 'Offenlegung',
+        'capital_register' => 'Kapitalgesellschaft (Handelsregister Abteilung B)',
+        'capital_name' => 'Kapitalgesellschaft (Rechtsform im Namen)',
+    ],
+    'notice' => [
+        'title' => 'Bescheid erfassen',
+        'submit' => 'Bescheid erfassen',
+        'suggest' => 'Bescheid erfassen',
+        'group_notice' => 'Bescheid',
+        'group_follow_up' => 'Bearbeitung',
+        'customer_search' => 'Kunden suchen …',
+        'tax' => 'Steuerart',
+        'no_tax_hint' => 'Steuerarten sind die Produktgruppen der Organisation; noch ist keine angelegt.',
+        'period' => 'Zeitraum',
+        'period_hint' => 'Jahr (2025), Halbjahr (2025-H1), Quartal (2025-Q1) oder Monat (2025-03).',
+        'issued_on' => 'Datum des Bescheids',
+        'posted_on' => 'Aufgabe zur Post bzw. Bereitstellung',
+        'posted_on_hint' => 'Leer: Datum des Bescheids.',
+        'notified_on' => 'Bekanntgabe',
+        'note' => 'Notiz',
+        'document' => 'Dokument',
+        'from_filing' => 'Aus der Mail-Ablage:',
+        'calculation_hint' => 'workDiary rechnet die Bekanntgabe (vierter Tag nach der Aufgabe zur Post, bis 31.12.2024 dritter Tag) und das Ende der Einspruchsfrist einen Monat danach. Samstag, Sonntag und Feiertage am Ort des Finanzamts verschieben beides auf den nächsten Werktag.',
+        'review_order' => 'Prüfauftrag am Kunden anlegen',
+        'review_order_hint' => 'Auftrag „Bescheid prüfen“ für die zuständige Person, fällig zu Beginn der Vorwarnung.',
+        'review_title' => 'Bescheid prüfen: :tax :period',
+        'review_content' => 'Bekanntgabe am :notified, Einspruchsfrist bis :due.',
+        'review_blocked' => 'Der Prüfauftrag lässt sich so nicht anlegen: :reason Erfassen Sie den Bescheid ohne Prüfauftrag.',
+        'explain' => [
+            'posted' => 'Aufgabe :date',
+            'notified' => 'Bekanntgabe :date (:rule)',
+            'due' => 'Ende :date',
+            'shifted' => ':date statt :base wegen :reasons',
+            'weekend' => 'Wochenende',
+            'rule_3' => 'Dreitagesregel',
+            'rule_4' => 'Viertagesregel',
+        ],
+    ],
+    'custom' => [
+        'title' => 'Eigene Frist',
+        'submit' => 'Frist anlegen',
+        'group' => 'Frist',
+        'field_title' => 'Titel',
+        'lead_days' => 'Vorwarnung (Tage)',
+        'lead_days_hint' => 'Leer: Vorgabe der Organisation.',
+        'lead_days_value' => ':count Tage vorher',
+        'note' => 'Notiz',
     ],
 ];

@@ -13,9 +13,11 @@ declare(strict_types=1);
 namespace App\Services\Document\Mail;
 
 use App\Enums\Document\DocumentType;
+use App\Events\Document\MailAttachmentFiled;
 use App\Models\Document\Document;
 use App\Models\Integration\{ExternalReference, IntegrationInboxItem};
 use App\Models\Platform\User;
+use App\Services\Attachments\Mail\Dto\MailFilePart;
 use App\Services\Document\DocumentService;
 use App\Services\Mail\{MailAttachmentStore, MailIntakeService};
 use Illuminate\Database\Eloquent\Model;
@@ -23,9 +25,15 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 
-/** Beim Intake persistierte Mail-Anhänge ins DMS übernehmen (MVP-343), idempotent je Message-ID + Index. */
+/**
+ * Mail-Anhänge ins DMS übernehmen: beim Intake persistierte (MVP-343),
+ * idempotent je Message-ID + Index, und gewählte aus dem Mailclient (MVP-2044).
+ */
 class MailAttachmentsToDms {
     public const string DMS_EXTERNAL_TYPE = 'message-attachment';
+
+    /** Quelle der Erstversion im Dokument-Audit und Herkunft im Verweis. */
+    public const string MAILCLIENT_VERSION_SOURCE = 'mailclient';
 
     public function __construct(
         private readonly DocumentService $documents,
@@ -77,28 +85,14 @@ class MailAttachmentsToDms {
                 true, // programmatischer Upload → is_uploaded_file()-Check überspringen
             );
 
-            // Eingangs-E-Rechnung erkennen (Nachtrag 045b): XML/ZUGFeRD-PDF →
-            // Typ Rechnung + sprechender Titel; sonst wie bisher Typ Sonstiges.
-            $documentType = DocumentType::Other;
-            $title = (string) ($meta['original_name'] ?? 'anhang');
-            $parsedInvoice = app(\App\Services\Invoicing\EInvoice\IncomingEInvoiceService::class)->parse(
+            $document = $this->documents->create($documentable, $actor, $this->documentAttributes(
                 (string) Storage::disk($disk)->get($source),
                 $mime !== '' ? $mime : null,
+                (string) ($meta['original_name'] ?? 'anhang'),
                 Storage::disk($disk)->path($source),
-            );
-            if ($parsedInvoice !== null) {
-                $documentType = DocumentType::Invoice;
-                $title = (string) __('E-Rechnung :number — :seller', [
-                    'number' => $parsedInvoice->getId(),
-                    'seller' => $parsedInvoice->getSeller()->getName(),
-                ]);
-            }
-
-            $document = $this->documents->create($documentable, $actor, [
-                'title' => $title,
-                'document_type' => $documentType->value,
-                'description' => (string) __('mail.dms.origin', ['subject' => $subject, 'message_id' => $messageId]),
-            ], $upload);
+                $subject,
+                $messageId,
+            ), $upload);
 
             ExternalReference::query()->create([
                 'organization_id' => $item->organization_id,
@@ -110,10 +104,75 @@ class MailAttachmentsToDms {
                 'payload' => ['original_name' => $meta['original_name'] ?? null, 'message_id' => $messageId],
                 'synced_at' => now(),
             ]);
+            // Phase 206: Volltext für Mail-Anhänge (MVP-2081) — die Datei an der Notiz wird nicht ein zweites Mal gelesen.
+            MailAttachmentFiled::dispatch((int) $item->organization_id, $externalId, (string) ($meta['original_name'] ?? ''));
 
             $created[] = $document;
         }
 
         return $created;
+    }
+
+    /**
+     * Ein Anhang aus einem Postfach des Mailclients (MVP-2044) als Dokument am
+     * Ziel: gleiche E-Rechnungs-Erkennung und Herkunft wie beim Mail-Eingang.
+     * Den Inhalt hat der Aufrufer geladen und geprüft; ob dieselbe Mail am Ziel
+     * schon liegt, entscheidet er über die Notiz.
+     */
+    public function importContent(Model $documentable, User $actor, MailFilePart $file, string $externalId, string $messageId, string $subject, bool $confidential = false, ?DocumentType $type = null, ?string $description = null, string $source = self::MAILCLIENT_VERSION_SOURCE): Document {
+        $attributes = $this->documentAttributes($file->content, $file->mime !== '' ? $file->mime : null, $file->name, null, $subject, $messageId);
+        // Phase 206: Anhänge verteilen (Feature 215, MVP-2063) — gewählte Dokumentart und Herkunft mit Pfad im Archiv.
+        if ($type !== null) {
+            $attributes['document_type'] = $type->value;
+        }
+        if ($description !== null) {
+            $attributes['description'] = $description;
+        }
+        $document = $this->documents->createFromContents($documentable, $actor, [
+            ...$attributes,
+            'confidential' => $confidential,
+            'version_source' => $source,
+        ], $file->content, $file->name, $file->mime !== '' ? $file->mime : null);
+
+        ExternalReference::query()->create([
+            'organization_id' => $document->organization_id,
+            'plugin_id' => MailIntakeService::PLUGIN_ID,
+            'external_type' => self::DMS_EXTERNAL_TYPE,
+            'external_id' => $externalId,
+            'referenceable_type' => $document->getMorphClass(),
+            'referenceable_id' => $document->getKey(),
+            'payload' => ['original_name' => $file->name, 'message_id' => $messageId, 'source' => $source],
+            'synced_at' => now(),
+        ]);
+        // Phase 206: Volltext für Mail-Anhänge (MVP-2081).
+        MailAttachmentFiled::dispatch((int) $document->organization_id, $externalId, $file->name);
+
+        return $document;
+    }
+
+    /**
+     * Titel, Typ und Herkunftsvermerk: eine Eingangs-E-Rechnung (XML oder
+     * ZUGFeRD-PDF, Nachtrag 045b) wird Typ Rechnung mit sprechendem Titel,
+     * alles andere Typ Sonstiges unter dem Dateinamen.
+     *
+     * @return array{title: string, document_type: string, description: string}
+     */
+    private function documentAttributes(string $content, ?string $mime, string $name, ?string $path, string $subject, string $messageId): array {
+        $documentType = DocumentType::Other;
+        $title = $name;
+        $parsedInvoice = app(\App\Services\Invoicing\EInvoice\IncomingEInvoiceService::class)->parse($content, $mime, $path);
+        if ($parsedInvoice !== null) {
+            $documentType = DocumentType::Invoice;
+            $title = (string) __('E-Rechnung :number — :seller', [
+                'number' => $parsedInvoice->getId(),
+                'seller' => $parsedInvoice->getSeller()->getName(),
+            ]);
+        }
+
+        return [
+            'title' => $title,
+            'document_type' => $documentType->value,
+            'description' => (string) __('mail.dms.origin', ['subject' => $subject, 'message_id' => $messageId]),
+        ];
     }
 }

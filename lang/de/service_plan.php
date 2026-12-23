@@ -46,6 +46,11 @@ return [
         'unassigned' => 'Ohne Zuständigkeit',
         'state' => 'Stand',
         'all_states' => 'Jeder Stand',
+        // Phase 206: Startklar (MVP-2047)
+        'readiness' => 'Startklar',
+        'all_readiness' => 'Jede Ampel',
+        'readiness_ready' => 'Startklar',
+        'readiness_not_ready' => 'Unterlagen fehlen',
         'group' => 'Kundengruppe',
         'all_groups' => 'Alle Kundengruppen',
         'rule_set' => 'Merkmale aus Regelsatz',

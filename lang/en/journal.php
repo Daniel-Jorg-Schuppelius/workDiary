@@ -72,6 +72,7 @@ return [
         'portal_submitted' => 'Submitted via portal',
         'shredded' => 'Shredded',
         'subject_export_generated' => 'Data subject export generated',
+        'subject_export_private_records' => 'Private entries of others included in the report',
         'contained' => 'Contained',
         'identity_check_started' => 'Proof of identity requested',
         'info_requested' => 'Query sent',
@@ -188,6 +189,26 @@ return [
             'reviewerChanged' => 'Reviewer changed',
             'followUpCreated' => 'Created as next period',
             'importedFromPlan' => 'Imported into the service plan from a list',
+            // Phase 206: Kundenfristen (Feature 197)
+            'createdFromTaxNotice' => 'Created from a recorded tax assessment',
+            // Phase 206: Routinen/Stapel
+            'taken' => 'Taken from the “To assign” stack',
+            'returnedToStack' => 'Returned to the “To assign” stack',
+            // Phase 206: Unterlagen/Parken
+            'parked' => 'Order parked',
+            'resumed' => 'Parking ended',
+            'parkDue' => 'Follow-up due: document received',
+            'documentReceived' => 'Document received',
+            'documentWaived' => 'Document not required',
+            'documentsRequested' => 'Documents requested',
+            'documentsReminded' => 'Reminded about documents',
+            // Phase 206: Feature 218
+            'approvalPresented' => 'Document submitted for approval',
+            'customerApproved' => 'Document approved by the customer',
+            'approvalQuestioned' => 'Customer question about the approval',
+            'approvalWithdrawn' => 'Approval submission withdrawn',
+            'approvalChecksumFailed' => 'Approval rejected: checksum mismatch',
+            'approvalNotAdvanced' => 'Status not advanced after approval',
         ],
         'dispatch' => [
             'gap_fill_applied' => 'Gap-fill suggestion applied',
@@ -369,5 +390,32 @@ return [
         'deadline_advance_requested' => 'Return requested in advance',
         'deadline_waived' => 'Deadline waived',
         'deadline_reopened' => 'Deadline reopened',
+    ],
+    // Phase 206: Fragen und Übergabe
+    'work-queue' => [
+        'question' => [
+            'asked' => 'Question asked',
+            'answered' => 'Question answered',
+            'forwarded' => 'Question passed on',
+            'snoozed' => 'Postponed',
+            'withdrawn' => 'Question withdrawn',
+        ],
+    ],
+    // Phase 206: Echtheitsprüfung (Feature 214)
+    'mail' => [
+        'attachment' => ['released' => 'Blocked attachment released'],
+        'iban' => ['verified' => 'Bank details verified by phone'],
+        // Phase 206: Echtheitsurteil an der Eingangsrechnung (Feature 214, MVP-2096)
+        'invoice' => ['released' => 'Red authenticity verdict released for payment'],
+    ],
+    // Phase 206: Mail-Ablage (Feature 215)
+    'communication' => [
+        'mail_filing' => [
+            'simulated' => 'Detected in dry run',
+            'filed' => 'Filed automatically',
+            'acknowledged' => 'Marked as seen',
+            'undone' => 'Undone',
+            'rule_saved' => 'Sender rule saved',
+        ],
     ],
 ];

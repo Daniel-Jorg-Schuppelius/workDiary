@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace App\Services\Privacy\SubjectData;
 
 use App\Models\Platform\User;
+use CommonToolkit\Helper\Data\StringHelper;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -38,6 +39,8 @@ class UserMasterDataSection extends AbstractSubjectSection {
         $this->expect($subject, User::class);
         /** @var User $u */
         $u = $subject;
+        $notifications = $u->preferences['notifications'] ?? null;
+        $notifications = is_array($notifications) ? $notifications : [];
 
         return ['fields' => [
             'name' => $this->field(__('Name'), $u->name),
@@ -62,6 +65,9 @@ class UserMasterDataSection extends AbstractSubjectSection {
             'employment_start_date' => $this->field(__('Eintritt'), $this->date($u->employment_start_date)),
             'employment_end_date' => $this->field(__('Austritt'), $this->date($u->employment_end_date)),
             'payroll_hourly_wage' => $this->field(__('Stundenlohn (Lohn)'), $this->money($u->payroll_hourly_wage)),
+            // Tageskurzfassung (Feature 179): gespeicherte Wahl der Person, ohne Vorgabewerte.
+            'work_digest' => $this->field((string) __('work_digest.settings.enabled'), isset($notifications['work_digest']) ? StringHelper::parseBool($notifications['work_digest'], false) : null),
+            'work_digest_at' => $this->field((string) __('work_digest.settings.at'), $notifications['work_digest_at'] ?? null),
         ]];
     }
 

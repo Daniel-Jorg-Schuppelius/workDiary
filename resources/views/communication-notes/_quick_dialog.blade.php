@@ -54,6 +54,8 @@
                 </x-select-field>
             </div>
         </div>
+        {{-- Persönliche Schnellnotiz (MVP-2087): nur auf ausdrücklichen Wunsch, sonst gehört die Notiz der Organisation. --}}
+        <x-checkbox-field name="private" span="2" :toggle="false" :label="__('communication.field.private')" :hint="__('communication.hint.private')" />
     </x-form-group>
 
     <x-form-group :legend="__('communication.title.note')" icon="edit_note" tone="primary" cols="2">

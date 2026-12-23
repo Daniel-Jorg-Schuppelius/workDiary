@@ -12,7 +12,7 @@ declare(strict_types=1);
 
 namespace App\Services\Ai\Suggestions;
 
-use App\Enums\Ai\AiTextSuggestionStatus;
+use App\Enums\Ai\{AiInstructionCapability, AiTextSuggestionStatus};
 use App\Enums\Invoicing\{TextBlockDocument, TextBlockSlot};
 use App\Enums\Sales\QuoteStatus;
 use App\Models\Ai\AiTextSuggestion;
@@ -21,6 +21,7 @@ use App\Models\Sales\{Quote, QuoteItem};
 use App\Services\Ai\{AiInvocationService, AiMemoryService};
 use App\Services\Ai\Dto\{AiTranslationResult, TranslateRequest};
 use App\Services\Ai\Exceptions\AiException;
+use App\Services\Ai\Instructions\AiInstructionLibrary;
 use App\Services\Ai\Suggestions\Concerns\DecidesSuggestions;
 use App\Services\Ai\Support\CustomerNameMasker;
 use App\Services\Invoicing\TextBlocks\TextPlaceholders;
@@ -39,6 +40,10 @@ use Illuminate\Support\Carbon;
  * ist sie durch den Kundenstamm bestimmt. Übersetzungsprotokolle liegen im
  * php-translation-toolkit; app-seitig bleiben nur die Geschäftsregeln
  * (Maskierung, Gedächtnis-Glossar, Entwurfs-Sperre, nie Auto-Apply).
+ *
+ * Die freigegebene Standard-Anweisung „Übersetzung“ (MVP-2076) geht nur an
+ * Sprachmodelle; Zielsprache, Förmlichkeit und Glossar bleiben fest, und
+ * Übersetzungsdienste ohne Anweisungsfeld übersetzen wie bisher.
  */
 class DocumentTranslationSuggestionService {
     use DecidesSuggestions;
@@ -49,6 +54,7 @@ class DocumentTranslationSuggestionService {
         private readonly AiInvocationService $invocation,
         private readonly AiMemoryService $memory,
         private readonly CustomerNameMasker $masker,
+        private readonly AiInstructionLibrary $instructions,
     ) {}
 
     /** Positionstext eines Angebots-/AB-Entwurfs in die Belegsprache. */
@@ -159,6 +165,7 @@ class DocumentTranslationSuggestionService {
             sourceLanguage: $sourceLanguage,
             formality: 'more',
             glossary: $this->memory->glossaryFor($organization, self::CAPABILITY, $customerId, $target),
+            instruction: $this->instructions->resolve($organization, AiInstructionCapability::Translation),
         );
 
         $result = $this->invocation->invoke($organization, self::CAPABILITY, $request, $connectionId);

@@ -18,7 +18,7 @@ use App\Http\Controllers\Reporting\Concerns\WritesReportCsv;
 use App\Http\Requests\Customer\UpdateCustomerDeadlineRequest;
 use App\Models\Customer\{Customer, CustomerDeadline};
 use App\Models\Platform\User;
-use App\Services\Customer\Deadlines\{CustomerDeadlineOverview, CustomerDeadlineRuleSets, CustomerDeadlineService};
+use App\Services\Customer\Deadlines\{CustomerDeadlineOverview, CustomerDeadlineRuleSets, CustomerDeadlineService, CustomerManualDeadlineService};
 use App\Support\{Formats, SortableQuery, Sqid};
 use App\Support\Tz;
 use Carbon\CarbonImmutable;
@@ -51,6 +51,7 @@ class CustomerDeadlineController extends Controller {
         private readonly CustomerDeadlineOverview $overview,
         private readonly CustomerDeadlineRuleSets $ruleSets,
         private readonly CustomerDeadlineService $deadlines,
+        private readonly CustomerManualDeadlineService $manualDeadlines,
     ) {}
 
     public function index(Request $request): View|Response {
@@ -65,7 +66,7 @@ class CustomerDeadlineController extends Controller {
         $query->orderBy('customer_deadlines.id');
 
         if (in_array($request->string('export')->toString(), ['csv', 'xlsx'], true)) {
-            return $this->export($request, $query->with(['customer:id,name,number', 'responsible:id,name'])->get(), $filters);
+            return $this->export($request, $query->with(['customer:id,name,number', 'responsible:id,name', 'taxNotice:id,product_group_code'])->get(), $filters);
         }
 
         $available = $this->ruleSets->available($organization);
@@ -73,16 +74,19 @@ class CustomerDeadlineController extends Controller {
         foreach ($available as $ruleSet) {
             $kinds += $ruleSet->kinds();
         }
+        // Fristen ohne Regelsatz (MVP-2070): der Filter trifft `objection:…` und `custom:…` über das Präfix.
+        $kinds[CustomerDeadline::KIND_OBJECTION] = (string) __('customer_deadline.kind.objection');
+        $kinds[CustomerDeadline::KIND_CUSTOM] = (string) __('customer_deadline.kind.custom');
         $warnDays = [];
         foreach (array_keys($available) as $key) {
             $warnDays[$key] = $this->ruleSets->warnDays($organization, $key);
         }
 
         return view('customer-deadlines.index', [
-            'deadlines' => $query->with(['customer:id,name,number', 'responsible:id,name'])->paginate(self::PER_PAGE)->withQueryString(),
+            'deadlines' => $query->with(['customer:id,name,number', 'responsible:id,name', 'taxNotice:id,product_group_code'])->paginate(self::PER_PAGE)->withQueryString(),
             'counts' => $this->overview->counts($organization, $viewer, $filters, $today),
             'filters' => $filters,
-            'ruleSets' => array_map(static fn ($ruleSet): string => $ruleSet->label(), $available),
+            'ruleSets' => $this->overview->ruleSetOptions($organization),
             'enabledRuleSets' => $this->ruleSets->enabledKeys($organization),
             'kinds' => $kinds,
             'warnDays' => $warnDays,
@@ -101,11 +105,17 @@ class CustomerDeadlineController extends Controller {
         $this->assertSameOrganization($customerDeadline);
         Gate::authorize('view', $customerDeadline);
         $organization = $this->currentOrganization();
-        $customerDeadline->load(['customer:id,name,number', 'responsible:id,name', 'completer:id,name', 'diaryEntry', 'journal.actor']);
+        $customerDeadline->load(['customer:id,name,number', 'responsible:id,name', 'completer:id,name', 'diaryEntry', 'journal.actor', 'taxNotice.document']);
+        $notice = $customerDeadline->taxNotice;
 
         return view('customer-deadlines._dialog', [
             'deadline' => $customerDeadline,
+            'title' => $this->overview->title($organization, $customerDeadline),
             'kindLabel' => $this->overview->kindLabel($organization, $customerDeadline),
+            'notice' => $notice,
+            'taxLabel' => $notice !== null ? $this->overview->taxLabel($organization, $notice->product_group_code) : null,
+            'explanation' => $notice !== null ? $this->manualDeadlines->explain($this->manualDeadlines->objection($notice)) : null,
+            'noticeDocument' => $notice?->document !== null && Gate::allows('view', $notice->document) ? $notice->document : null,
             'ruleSetLabel' => $this->overview->ruleSetLabel($organization, $customerDeadline->rule_set),
             'canUpdate' => Gate::allows('update', $customerDeadline),
         ]);

@@ -142,7 +142,8 @@ class ExternalInvoiceController extends Controller {
                 ->where(fn ($q) => $q->where('organization_id', $externalInvoice->organization_id)->orWhereNull('organization_id'))
                 ->orderByDesc('is_default')->orderBy('name')->get(),
             'defaultTemplateId' => InvoiceMailTemplate::defaultFor((int) $externalInvoice->organization_id)->id,
-            'defaultTo' => $externalInvoice->customer === null ? '' : ($externalInvoice->customer->primaryContact()['email'] ?? $externalInvoice->customer->email ?? ''),
+            // Phase 206: Ansprechpartner des Bereichs Rechnungen, sonst Hauptkontakt (Feature 217).
+            'defaultTo' => $externalInvoice->customer === null ? '' : (\App\Services\Stammdaten\ContactPersons::recipientFor($externalInvoice->customer, \App\Models\Contacts\ContactArea::INVOICES)['email'] ?? ''),
             'checks' => [
                 DocumentDispatch::CHANNEL_EMAIL => $this->dispatches->preflight($externalInvoice, DocumentDispatch::CHANNEL_EMAIL, $kind, ['provider_not_sent' => true, 'redelivery' => true]),
                 DocumentDispatch::CHANNEL_PEPPOL => $this->dispatches->preflight($externalInvoice, DocumentDispatch::CHANNEL_PEPPOL, $kind, ['provider_not_sent' => true, 'redelivery' => true]),

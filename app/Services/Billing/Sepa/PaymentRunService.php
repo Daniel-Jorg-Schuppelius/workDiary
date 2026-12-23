@@ -22,6 +22,7 @@ use App\Models\Invoicing\{IncomingEInvoice, Invoice};
 use App\Models\Platform\User;
 use App\Services\Billing\FinancialFormatsSupport;
 use App\Services\Document\DocumentService;
+use App\Services\Invoicing\Mail\IncomingInvoiceMailTrust;
 use App\Support\{Setting, Tz};
 use Carbon\CarbonImmutable;
 use CommonToolkit\Helper\Data\CryptoHelper;
@@ -257,6 +258,24 @@ class PaymentRunService {
         return $holds;
     }
 
+    /**
+     * Positionen, deren Rechnung ein rotes Echtheitsurteil ohne Freigabe trägt (Feature 214, MVP-2096).
+     * Die Ausführung prüft diese Sperre erneut: das Urteil kann nach Vorschlag und Freigabe des Laufs kommen.
+     *
+     * @return array<int, array{invoice: IncomingEInvoice, hold: string}> Positions-ID → Rechnung und Sperrgrund
+     */
+    public function mailTrustHolds(PaymentRun $run): array {
+        $holds = [];
+        foreach ($run->items()->with(['incomingEInvoice', 'retention.incomingEInvoice'])->get() as $item) {
+            $invoice = $item->incomingEInvoice ?? $item->retention?->incomingEInvoice;
+            if ($invoice !== null && IncomingInvoiceMailTrust::holds($invoice)) {
+                $holds[(int) $item->id] = ['invoice' => $invoice, 'hold' => 'mail_trust_red'];
+            }
+        }
+
+        return $holds;
+    }
+
     /** Freigabe als eigener Schritt — wer zusammenstellt, gibt nicht zwingend frei. */
     public function release(PaymentRun $run, User $actor): PaymentRun {
         if (! $run->isDraft()) {
@@ -297,6 +316,11 @@ class PaymentRunService {
      * archivierte Datei zurück — GoBD: eine Datei, ein Hash, ein Vorgang.
      */
     public function export(PaymentRun $run, User $actor): string {
+        // Auch die archivierte Datei nicht: über sie läuft die EBICS-Einreichung eines schon erzeugten Laufs.
+        $held = array_values($this->mailTrustHolds($run))[0] ?? null;
+        if ($held !== null) {
+            throw new RuntimeException((string) __('sepa.error.position_held', ['number' => $held['invoice']->invoice_number ?? '—', 'reason' => __('sepa.blocked.' . $held['hold'])]));
+        }
         FinancialFormatsSupport::ensureAvailable();
 
         if ($run->isExported()) {

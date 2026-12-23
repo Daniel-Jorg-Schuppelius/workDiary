@@ -56,6 +56,14 @@ final class DiaryManifest extends Manifest {
             'open_issue_follow_ups',
             'open_issues',
             'recurrence_rules',
+            // Phase 206: Routinen/Stapel — Schlüssel Routine × Kunde × Periode, Teams je Eintragsart des Stapels.
+            'recurrence_rule_occurrences',
+            'order_distribution_teams',
+            // Phase 206: Unterlagen/Parken — Datenblatt je Kunde und Leistung, Anforderungsliste am Auftrag.
+            'customer_document_expectations',
+            'order_document_requests',
+            // Phase 206: Feature 218 (MVP-2073) — Vorlagen zur Kundenfreigabe mit Fassung und Prüfsumme.
+            'document_approval_requests',
             // Leistungsplan (Feature 199): „entfällt“, Unterlagen/Bemerkung je Zelle, Leistungsvorlagen.
             'customer_service_period_notes',
             'customer_service_waivers',
@@ -86,12 +94,22 @@ final class DiaryManifest extends Manifest {
                 \App\Services\Diary\WorkQueue\AssignedEntryWorkItemSource::class,
                 // Leistungsplan (Feature 199, MVP-1639): überfällige Perioden ohne Auftrag.
                 \App\Services\ServicePlan\WorkQueue\OverduePeriodWorkItemSource::class,
+                // Phase 206: Routinen/Stapel (Feature 212, MVP-2053) — Stapel „Zu vergeben“.
+                \App\Services\Diary\Distribution\OrderStackWorkItemSource::class,
+                // Phase 206: Unterlagen/Parken (MVP-2046/2050/2051) — Wiedervorlage, Antwort da, Erinnerungsvorschlag.
+                \App\Services\Diary\WorkQueue\ParkedOrderDueWorkItemSource::class,
+                \App\Services\Diary\WorkQueue\CustomerAnsweredWorkItemSource::class,
+                \App\Services\Diary\WorkQueue\DocumentReminderWorkItemSource::class,
             ],
             // Vertretung (Feature 202): zugewiesene Aufträge übernimmt die Vertretung.
             \App\Services\Delegation\Contracts\DelegableWork::class => [
                 \App\Services\Diary\WorkQueue\AssignedEntryWorkItemSource::class,
                 // Leistungsplan (Feature 199, Anschluss MVP-1648): Perioden der zuständigen Person.
                 \App\Services\ServicePlan\WorkQueue\OverduePeriodWorkItemSource::class,
+                // Phase 206: Unterlagen/Parken — Wiedervorlage, Antwort da und Erinnerung gehen mit.
+                \App\Services\Diary\WorkQueue\ParkedOrderDueWorkItemSource::class,
+                \App\Services\Diary\WorkQueue\CustomerAnsweredWorkItemSource::class,
+                \App\Services\Diary\WorkQueue\DocumentReminderWorkItemSource::class,
             ],
             // Endgültige Übergabe und Austritt (Feature 202/126): zugewiesene Aufträge an eine Nachfolge.
             \App\Services\Org\Contracts\OffboardingHandover::class => [
@@ -103,6 +121,8 @@ final class DiaryManifest extends Manifest {
             ],
             \App\Services\Notification\DeadlineScans\DeadlineScan::class => [
                 \App\Services\Diary\DeadlineScans\OpenIssueDeadlineScan::class,
+                // Phase 206: Unterlagen/Parken (MVP-2046) — Wiedervorlage geparkter Aufträge.
+                \App\Services\Diary\DeadlineScans\ParkedOrderDueScan::class,
             ],
             \App\Services\Search\Indexing\Sources\SearchSource::class => [
                 \App\Services\Diary\Search\DiaryEntrySource::class,
@@ -128,6 +148,8 @@ final class DiaryManifest extends Manifest {
                 \App\Services\ServicePlan\Cockpit\ServicePlanCockpitPanel::class,
                 // Feature 201 (MVP-1646): offene Merker an Aufträgen mit Periode.
                 \App\Services\Diary\Cockpit\PeriodOrderCarryForwardCockpitPanel::class,
+                // Phase 206: Unterlagen/Parken (Feature 211) — wartende Aufträge und Datenblatt des Kunden.
+                \App\Services\Diary\Cockpit\WaitingOrdersCockpitPanel::class,
             ],
             // Feature 198 (MVP-1636): Aufträge zur internen Prüfung im Genehmigungs-Eingang.
             \App\Services\Approval\Contracts\ApprovalInboxSubject::class => [
@@ -138,12 +160,35 @@ final class DiaryManifest extends Manifest {
                 \App\Services\Diary\Install\EntryTypeRuleInstallStep::class,
                 // Feature 199 (MVP-1674): Leistungsvorlagen — nach den Eintragsarten.
                 \App\Services\ServicePlan\Install\ServiceCatalogInstallStep::class,
+                // Phase 206: Routinen/Stapel (Feature 210, MVP-2048) — Routinen als Vorschläge, nach den Eintragsarten.
+                \App\Services\Recurrence\Install\RoutineSuggestionInstallStep::class,
+                // Phase 206: Unterlagen/Parken (MVP-2049) — Datenblatt-Vorlagen, nach Eintragsarten und Leistungskatalog.
+                \App\Services\Diary\Install\DocumentChecklistInstallStep::class,
+                // Phase 206: Feature 218 (MVP-2072/2073) — Portalstufen und Status nach Freigabe, nach den Eintragsarten.
+                \App\Services\Diary\Install\EntryTypePortalStagesInstallStep::class,
             ],
             // Feature 198/201: Periodenauftrag mit Prüfung und Merker zur Vorführung.
             \App\Services\Demo\Contracts\DemoBlock::class => [
                 \App\Services\Diary\Demo\PeriodOrderDemoBlock::class,
                 // Feature 199: Leistungsplan mit erfundenen Kunden.
                 \App\Services\ServicePlan\Demo\ServicePlanDemoBlock::class,
+            ],
+            // Phase 206: Kundenhinweise (Feature 213, MVP-2055) — neue und abgeschlossene Aufträge in „Neu seit letztem Öffnen“.
+            \App\Services\Timeline\Contracts\SinceVisitSource::class => [
+                \App\Services\Diary\SinceVisit\OrderSinceVisitSource::class,
+            ],
+            // Phase 206: Routinen/Stapel (Feature 210, MVP-2048) — geplante Routinetermine im Kalender.
+            \App\Services\Calendar\Contracts\CalendarEventSource::class => [
+                \App\Services\Recurrence\Calendar\RoutineCalendarSource::class,
+            ],
+            // Phase 206: Routinen/Stapel (Feature 212, MVP-2052) — Menüeintrag des Stapels nur mit Schalter und Recht.
+            \App\Services\Navigation\Contracts\NavigationCondition::class => [
+                \App\Services\Diary\Distribution\OrderStackNavigationCondition::class,
+            ],
+            // Phase 206: Fragen und Übergabe (MVP-2056) — offene Aufträge und „Wartet auf Kunde“ auf dem Übergabezettel.
+            \App\Services\Delegation\Contracts\HandoverSection::class => [
+                \App\Services\Diary\Handover\OpenOrdersHandoverSection::class,
+                \App\Services\Diary\Handover\WaitingForCustomerHandoverSection::class,
             ],
         ];
     }

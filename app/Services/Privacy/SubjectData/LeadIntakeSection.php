@@ -14,7 +14,7 @@ namespace App\Services\Privacy\SubjectData;
 
 use App\Models\Customer\Customer;
 use App\Models\Platform\User;
-use App\Models\Sales\{Lead, LeadIntake};
+use App\Models\Sales\{Lead, LeadIntake, LeadIntakeLink};
 use App\Services\Fields\FieldExtensionRegistry;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
@@ -78,6 +78,15 @@ class LeadIntakeSection extends AbstractSubjectSection {
                 $rows[] = [$topic => $field->label, $detail => $restriction !== null
                     ? (string) __('lead_intake.dsar.restricted', ['right' => $restriction])
                     : $values->display($field, app(FieldExtensionRegistry::class))];
+            }
+            // Phase 206: Links zum Aufnahmebogen (Feature 219) — nur Zeitpunkte, der Token ist nicht rückrechenbar.
+            foreach (LeadIntakeLink::query()->withoutGlobalScopes()->where('organization_id', $intake->organization_id)->where('lead_intake_id', $intake->id)->orderBy('id')->get() as $link) {
+                $rows[] = [$topic => (string) __('web_inquiry.dsar.link'), $detail => (string) __('web_inquiry.dsar.link_value', [
+                    'created' => (string) $this->str($link->created_at),
+                    'until' => (string) $this->str($link->expires_at),
+                    'completed' => $this->str($link->completed_at) ?? '—',
+                    'revoked' => $this->str($link->revoked_at) ?? '—',
+                ])];
             }
             $lists[(string) __('lead_intake.dsar.list_title', ['revision' => $intake->revision])] = $rows;
         }

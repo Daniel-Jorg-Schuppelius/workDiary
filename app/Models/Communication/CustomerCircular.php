@@ -28,6 +28,9 @@ use Illuminate\Support\Carbon;
  * @property int|null $created_by
  * @property int|null $approved_by
  * @property array<string, mixed>|null $filters
+ * @property int|null $circular_list_id
+ * @property string|null $body_html bereinigtes HTML (MVP-2068); ohne HTML gilt `body`
+ * @property-read CircularList|null $circularList
  */
 class CustomerCircular extends Model {
     use Auditable;
@@ -44,6 +47,9 @@ class CustomerCircular extends Model {
         // Vorlage (MVP-1285): wird nie versendet, nur kopiert.
         'is_template',
         'filters',
+        // Phase 206: Verteiler und formatierter Text (MVP-2068); `body` bleibt der Textteil.
+        'circular_list_id',
+        'body_html',
         'status',
         'sent_at',
         'created_by',
@@ -69,6 +75,11 @@ class CustomerCircular extends Model {
     /** @return HasMany<CustomerCircularRecipient, $this> */
     public function recipients(): HasMany {
         return $this->hasMany(CustomerCircularRecipient::class);
+    }
+
+    /** @return BelongsTo<CircularList, $this> Herkunft des Empfängerkreises; maßgeblich sind die Filter des Rundschreibens */
+    public function circularList(): BelongsTo {
+        return $this->belongsTo(CircularList::class);
     }
 
     /** @return BelongsTo<User, $this> */

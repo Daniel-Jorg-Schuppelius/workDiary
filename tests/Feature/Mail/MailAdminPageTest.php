@@ -94,7 +94,8 @@ final class MailAdminPageTest extends TestCase {
         $this->actingAs($this->admin)->get(route('admin.mail.connection.create', ['transport' => 'imap']))
             ->assertOk()
             ->assertSee('name="host"', false)
-            ->assertDontSee('name="mailbox_address"', false);
+            ->assertDontSee('name="mailbox_address"', false)
+            ->assertDontSee('name="is_topmost_auth_trusted"', false);
 
         $this->pluginSecret('msgraph', ['client_id' => 'cid', 'client_secret' => 'sec']);
         MsgraphMailConnection::query()->create([
@@ -107,7 +108,15 @@ final class MailAdminPageTest extends TestCase {
             ->assertSee('name="mailbox_address"', false)
             ->assertDontSee('name="host"', false)
             ->assertDontSee('name="password"', false)
-            ->assertSee('value="INBOX"', false);
+            ->assertSee('value="INBOX"', false)
+            ->assertSee('name="is_topmost_auth_trusted"', false);
+    }
+
+    public function test_imap_mailbox_never_trusts_the_topmost_line_without_authserv_id(): void {
+        $this->actingAs($this->admin)->post(route('admin.mail.connection.store'), $this->imapPayload(['is_topmost_auth_trusted' => '1']))
+            ->assertSessionHas('success');
+
+        $this->assertFalse((bool) EmailConnection::query()->firstOrFail()->is_topmost_auth_trusted);
     }
 
     public function test_edit_keeps_password_and_folder_change_restarts_the_cursor(): void {

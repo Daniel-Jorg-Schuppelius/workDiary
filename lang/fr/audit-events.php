@@ -201,9 +201,15 @@ return [
     ],
     'ai' => [
         'invoked' => 'IA invoquée',
+        // Phase 206: KI-Weiche nach Inhalt (MVP-2058)
+        'routing_blocked' => 'Demande d’IA arrêtée par l’aiguillage selon le contenu',
         'suggestion_decided' => 'Suggestion IA tranchée',
         'connection_approved' => 'Connexion IA validée pour la protection des données',
         'connection_approval_revoked' => 'Validation de protection des données de la connexion IA révoquée',
+        // Phase 206: Anweisungsbibliothek (MVP-2076)
+        'instruction_approved' => 'Instruction d’IA validée',
+        'instruction_superseded' => 'Instruction d’IA remplacée par une nouvelle version',
+        'instruction_withdrawn' => 'Instruction d’IA retirée',
     ],
     'archived' => 'Archivé',
     'asset' => [
@@ -537,6 +543,9 @@ return [
         'einvoice_xml_exported' => 'XML de facture électronique exporté',
         'released_to_customer' => 'Document mis à disposition du client',
         'revoked_from_customer' => 'Mise à disposition du client retirée',
+        // Phase 206: Feature 218
+        'presented_for_approval' => 'Version soumise au client pour validation',
+        'customer_approved' => 'Version validée par le client',
         'version' => [
             'added' => 'Version du document ajoutée',
         ],
@@ -631,6 +640,8 @@ return [
         'mail_origin_refreshed' => 'E-mail d’origine rechargé',
         'mail_text_cleared' => 'Texte de l’e-mail d’origine effacé après le délai',
         'girocode_confirmed' => 'IBAN différent du GiroCode confirmé',
+        // Phase 206: Echtheitsprüfung (Feature 214, MVP-2096)
+        'mail_trust_released' => 'Verdict d’authenticité rouge libéré pour le paiement',
         'candidate_linked' => 'Transmission liée à une pièce existante',
         'candidate_dismissed' => 'Transmission créée malgré une correspondance',
         'direction_corrected' => 'Direction du document corrigée',
@@ -834,6 +845,11 @@ return [
         'exported' => 'Exportée en PDF',
         'step_redacted' => 'Image d\'une étape caviardée',
         'owner_transferred' => 'Responsabilité transférée',
+        // Phase 206: Pflichtlektüre mit Frist, Wissens-Radar
+        'due_changed' => 'Délai de la lecture obligatoire modifié',
+        'radar_proposed' => 'Proposition de modification du radar de connaissances créée',
+        'radar_accepted' => 'Proposition de modification du radar de connaissances reprise',
+        'radar_discarded' => 'Proposition de modification du radar de connaissances écartée',
     ],
     'lead_intake' => [
         'stage_changed' => 'Étape de l\'admission modifiée',
@@ -847,12 +863,19 @@ return [
         'pdf_downloaded' => 'PDF du dossier d\'admission téléchargé',
         'pdf_archived' => 'PDF du dossier d\'admission classé comme document',
         'relationship_ended' => 'Fin de la relation d\'affaires enregistrée',
+        // Phase 206: Website-Anfragen
+        'link_created' => 'Lien vers le formulaire d\'admission créé',
+        'link_revoked' => 'Lien vers le formulaire d\'admission révoqué',
+        'link_completed' => 'Formulaire d\'admission complété par le prospect',
     ],
     'lead' => [
         'quote_created' => 'Devis créé à partir du lead',
         'created' => 'Lead créé',
         'status_changed' => 'Statut du lead modifié',
         'converted' => 'Lead converti',
+        // Phase 206: Website-Anfragen
+        'web_inquiry_accepted' => 'Demande web acceptée',
+        'web_inquiry_declined' => 'Demande web refusée',
     ],
     'license' => [
         'installed' => 'Licence installée',
@@ -993,6 +1016,10 @@ return [
             'email_change_requested' => 'Changement d’e-mail demandé dans le portail',
             'email_changed' => 'Adresse e-mail modifiée dans le portail',
             'email_change_blocked' => 'Changement d’e-mail dans le portail non exécuté',
+        ],
+        // Phase 206: Feature 218 (MVP-2097)
+        'changes' => [
+            'bank_notice_sent' => 'Avis de modification bancaire envoyé à l’adresse précédente',
         ],
         'query' => [
             'attachments_added' => 'Pièces jointes ajoutées à la question du portail',

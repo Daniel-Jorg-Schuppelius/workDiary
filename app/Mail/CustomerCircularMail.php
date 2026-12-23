@@ -16,6 +16,7 @@ use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\{Content, Envelope};
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\HtmlString;
 
 /**
  * Geschäftsmitteilung an einen Bestandskunden (Feature 119, MVP-608).
@@ -31,6 +32,8 @@ class CustomerCircularMail extends Mailable {
         public CustomerCircular $circular,
         public Customer $customer,
         public string $body,
+        // Bereinigtes, je Empfänger ausgefülltes HTML (MVP-2068); ohne HTML bleibt die Textmail.
+        public ?string $bodyHtml = null,
     ) {}
 
     public function envelope(): Envelope {
@@ -51,6 +54,14 @@ class CustomerCircularMail extends Mailable {
     }
 
     public function content(): Content {
+        if ($this->bodyHtml !== null) {
+            return new Content(view: 'mail.document', text: 'mail.document-text', with: [
+                'html' => $this->bodyHtml,
+                // Textteil ohne HTML-Escaping (`&` bleibt `&`).
+                'text' => new HtmlString($this->body),
+            ]);
+        }
+
         return new Content(markdown: 'mail.customer-circular', with: [
             'circular' => $this->circular,
             'customer' => $this->customer,

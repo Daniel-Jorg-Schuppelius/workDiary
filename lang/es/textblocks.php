@@ -97,6 +97,12 @@ return [
         'contact' => 'María Ejemplo',
         'subject' => 'Falta acceso a la obra',
         'project' => 'Proyecto de ejemplo',
+        // Phase 206: Unterlagen/Parken
+        'order' => 'Cierre anual 2026',
+        'document_1' => 'Extractos bancarios de diciembre',
+        'document_2' => 'Justificantes de caja',
+        // Phase 206: Website-Anfragen
+        'form' => 'Formulario web «Contacto»',
     ],
     'placeholder' => [
         'salutation' => 'Saludo a la persona de contacto',
@@ -128,5 +134,10 @@ return [
         'open_amount' => 'Importe pendiente',
         'claim_total' => 'Reclamación total',
         'pay_until' => 'Pagadero hasta',
+        // Phase 206: Unterlagen/Parken
+        'order_title' => 'Orden (título)',
+        'document_list' => 'Lista de documentos pendientes',
+        // Phase 206: Website-Anfragen
+        'form_name' => 'Formulario',
     ],
 ];

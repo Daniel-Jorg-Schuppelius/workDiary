@@ -10,12 +10,12 @@
 
 namespace Tests\Feature\Security;
 
+use App\Http\Middleware\ThrottleRequestsPerRoute;
 use App\Mail\TwoFactorCodeMail;
 use App\Models\Customer\Customer;
 use App\Models\Platform\User;
 use App\Services\Auth\EmailOtpService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\{Auth, Hash, Mail};
 use PragmaRX\Google2FAQRCode\Google2FA;
 use Spatie\Permission\PermissionRegistrar;
@@ -133,7 +133,7 @@ class TwoFactorHardeningTest extends TestCase {
     public function test_web_challenge_locks_out_after_repeated_wrong_codes(): void {
         // Route-Throttle entfernen, um den controller-eigenen 5-Versuch-Limiter
         // isoliert zu prüfen.
-        $this->withoutMiddleware(ThrottleRequests::class);
+        $this->withoutMiddleware(ThrottleRequestsPerRoute::class);
         [$user, $secret] = $this->webEnrolledUser();
 
         for ($i = 0; $i < 5; $i++) {

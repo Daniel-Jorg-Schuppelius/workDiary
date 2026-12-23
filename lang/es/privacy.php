@@ -103,4 +103,8 @@ return [
         'years_own' => 'plazo propio de la organización',
         'years_saved' => 'Plazo de conservación para «:area» guardado.',
     ],
+    'disclosure' => [
+        'notification_title' => 'Entradas privadas en una respuesta de acceso a datos',
+        'notification' => 'Una respuesta conforme al art. 15 RGPD contiene entradas privadas suyas (número: :count; libreta de direcciones personal, notas privadas), porque contienen datos del interesado. Por motivos de protección de datos no se le indica quién la solicitó.',
+    ],
 ];

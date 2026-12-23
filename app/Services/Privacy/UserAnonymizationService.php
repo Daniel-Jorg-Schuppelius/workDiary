@@ -15,6 +15,8 @@ namespace App\Services\Privacy;
 use App\Models\Attachments\Attachment;
 use App\Models\Hr\PersonnelFileSubmission;
 use App\Models\Platform\User;
+use App\Models\Timeline\SubjectVisit;
+use App\Models\WorkQueue\WorkDigestDelivery;
 use App\Services\Attachments\ImageMetaUploader;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -73,6 +75,9 @@ class UserAnonymizationService {
         // Projekt-Sollzeiten und Befunde unter Soll (Feature 194) tragen den Personenbezug.
         \App\Models\Project\ProjectTimeTarget::query()->withoutGlobalScopes()->where('user_id', $member->id)->delete();
         \App\Models\Project\ProjectTimeShortfall::query()->withoutGlobalScopes()->where('user_id', $member->id)->delete();
+        // Nutzungsspuren (Phase 206): letztes Öffnen von Vorgängen und Versandbuch der Tageskurzfassung.
+        SubjectVisit::query()->withoutGlobalScopes()->where('user_id', $member->id)->delete();
+        WorkDigestDelivery::query()->withoutGlobalScopes()->where('user_id', $member->id)->delete();
 
         // Avatar/Foto inkl. abgelegter Datei.
         $this->imageUploader->delete($member, Attachment::META_AVATAR);

@@ -24,8 +24,9 @@ class TaskPolicy {
         return true;
     }
 
+    /** Wie die Fläche, auf die die Aufgabe verlinkt: Projekt mit Projektrecht, sonst global oder eigene (MVP-2087). */
     public function view(User $user, Task $task): bool {
-        return true;
+        return $task->isVisibleTo($user);
     }
 
     public function create(User $user): bool {

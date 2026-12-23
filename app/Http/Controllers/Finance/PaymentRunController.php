@@ -242,7 +242,8 @@ class PaymentRunController extends Controller {
             // Gesperrte Positionen des Entwurfs mit dem Abdruck der gezeigten Lage — bestätigt wird am Lauf selbst.
             'holds' => array_map(
                 fn (array $held): array => [...$held, 'token' => $this->proposals->confirmationToken($held['invoice'])],
-                $run->isDraft() ? $this->runs->holds($run) : [],
+                // Freigegeben, noch nicht ausgeführt: nur die Echtheitssperre, sie prüft die Ausführung erneut (MVP-2096).
+                $run->isDraft() ? $this->runs->holds($run) : ($run->isReleased() ? $this->runs->mailTrustHolds($run) : []),
             ),
             'formatsAvailable' => FinancialFormatsSupport::isAvailable(),
             // EBICS (MVP-124): einreichbar, wenn das Konto einen freigeschalteten Zugang hat.

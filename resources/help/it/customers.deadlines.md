@@ -1,7 +1,7 @@
 ---
 title: "Scadenze dei clienti"
 topic: customers.deadlines
-version: 1
+version: 2
 keywords:
     - Scadenze dei clienti
     - Scadenze
@@ -13,6 +13,13 @@ keywords:
     - Prospetto dei contributi
     - Visita di consulenza
     - Ambito dei servizi
+    - Pubblicazione
+    - Deposito
+    - Bilancio d’esercizio
+    - Avviso fiscale
+    - Termine di ricorso
+    - Notifica
+    - Scadenza personalizzata
 audience: []
 related:
     - contacts.manage
@@ -94,6 +101,66 @@ trimestre o per anno, nessun ordine mensile completa la scadenza: la segni a
 mano oppure usi un ordine **dichiarazione anticipata** con il gruppo di
 prodotti imposta sui salari per il trimestre.
 
+## Pubblicazione del bilancio d’esercizio
+
+Il set di regole consulenza fiscale gestisce la **pubblicazione** del
+bilancio d’esercizio per i clienti obbligati: società di capitali e società
+di persone commerciali senza persona fisica come socio illimitatamente
+responsabile (§ 264a HGB, ad es. una GmbH & Co. KG). Il termine scade **un
+anno dopo la data di chiusura** (§ 325 co. 1a HGB), anche se quel giorno è
+sabato, domenica o festivo: workDiary non lo sposta. Una chiusura al 29.02.
+scade il 28.02. dell’anno successivo. Le microimprese **depositano** invece
+di pubblicare (§ 326 co. 2 HGB); il termine si chiama allora «deposito» ed è
+lo stesso.
+
+Lo determinano le caratteristiche **Soggetta a pubblicazione**, **Classe
+dimensionale** e **Data di chiusura** (GG.MM, vuoto 31.12.). Se «Soggetta a
+pubblicazione» resta vuoto, workDiary riconosce una società di capitali solo
+quando è certo – da un numero del registro delle imprese della sezione B
+(HRB) o dalla forma giuridica alla fine del nome (GmbH, UG
+(haftungsbeschränkt), AG, SE, KGaA) – e solo se il cliente ha la prestazione
+**bilancio d’esercizio**. workDiary non riconosce da sé una GmbH & Co. KG:
+scelga lì «Società di persone commerciale ai sensi del § 264a HGB». La
+pubblicazione si segna come eseguita a mano.
+
+## Avvisi fiscali e termine di ricorso
+
+**Registrare avviso fiscale** nella panoramica o nel cockpit del cliente apre
+una finestra: tipo di imposta (i gruppi di prodotti dell’organizzazione),
+periodo, data dell’avviso, giorno di **consegna alla posta o messa a
+disposizione** (vuoto: data dell’avviso) e una nota. workDiary calcola:
+
+- la **notifica** il quarto giorno dopo la consegna alla posta (§ 122 co. 2 e
+  2a AO; per gli avvisi spediti fino al 31.12.2024, il terzo giorno). Se cade
+  di sabato, domenica o in un giorno festivo, è il giorno lavorativo
+  successivo;
+- la **fine del termine di ricorso** un mese dopo la notifica (§ 355 co. 1
+  AO), nel giorno con lo stesso numero o – se manca – a fine mese, spostata al
+  giorno lavorativo successivo.
+
+I festivi valgono presso la sede dell’ufficio delle imposte secondo le
+caratteristiche, altrimenti quelli della regione dell’organizzazione (la
+scadenza viene allora segnalata). Il termine di ricorso è una scadenza nello
+stesso registro di tutte le scadenze dei clienti – con calendario, lavoro da
+svolgere, promemoria e allerta precoce. Sulla scadenza workDiary mostra il
+calcolo, ad es. «Consegna 27.11.2025 · notifica 01.12.2025 (regola dei
+quattro giorni) · fine 02.01.2026 invece del 01.01.2026 a causa di
+Capodanno». Su richiesta viene creato un **incarico di verifica** «Verificare
+avviso fiscale» per il cliente e la persona responsabile, in scadenza
+all’inizio del preavviso.
+
+Se l’**archiviazione e-mail** riconosce un avviso fiscale in un allegato
+archiviato, il suo registro offre **Registrare avviso fiscale** già
+compilato. workDiary legge solo il testo già riconosciuto in background e non
+registra mai nulla da sé.
+
+## Scadenze personalizzate
+
+**Scadenza personalizzata** crea una scadenza libera: cliente, titolo, data,
+preavviso in giorni (vuoto: valore dell’organizzazione), persona responsabile
+e nota. Anch’essa fa parte del registro. Il ricalcolo dei set di regole non
+tocca gli avvisi fiscali né le scadenze personalizzate.
+
 ## Panoramica, promemoria e sostituzioni
 
 - **Scadenze dei clienti** elenca tutte le scadenze con semaforo, filtri per
@@ -114,8 +181,19 @@ chi ha **Gestire le scadenze dei clienti e le relative caratteristiche**. La
 persona responsabile lavora sulle proprie scadenze anche con il permesso di
 lettura.
 
+## Scadenze nel portale clienti
+
+Nelle impostazioni delle scadenze dei clienti scelga in **Mostrare nel portale
+clienti** quali tipi di scadenze i clienti vedono in **In programma**. Per
+impostazione predefinita nessuno. I clienti vedono solo le proprie scadenze
+aperte dei tipi scelti e solo con l’abilitazione dell’area «In programma»; gli
+avvisi fiscali e le scadenze personalizzate non vi compaiono.
+
 ## Cosa workDiary non fa
 
 Non trasmette nulla a ELSTER, DATEV o alle casse di assistenza e non tiene la
 contabilità dei clienti. Le scadenze concordate restano obblighi contrattuali,
 quelle delle apparecchiature piani di controllo.
+
+workDiary non pubblica bilanci presso il registro delle imprese e non
+presenta ricorsi; registra un avviso fiscale solo se lo fa Lei.

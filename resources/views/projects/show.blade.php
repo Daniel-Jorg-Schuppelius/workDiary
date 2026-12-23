@@ -55,6 +55,9 @@
         </x-page-toolbar>
     </x-slot:toolbar>
 
+    {{-- Phase 206: Kundenhinweise (Feature 213) --}}
+    <x-party-notices :subject="$project" />
+
     @include('projects._tabs')
 
     <x-custom-fields-card :subject="$project" />

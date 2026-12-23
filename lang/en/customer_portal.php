@@ -158,6 +158,14 @@ return [
         'appointments' => 'Request appointments from free slots',
         'learning' => 'Released trainings',
         'queries' => 'Your queries and comments',
+        // Phase 206: Änderungsmeldungen (Feature 218)
+        'changes' => 'Report changes to your address, bank account and contact persons',
+        // Phase 206: Feature 218 (MVP-2072/2073)
+        'agenda' => 'Deadlines, appointments, documents and approvals at a glance',
+        'progress' => 'Progress of your orders by stage',
+        'checklist' => 'Upload requested documents',
+        'approvals' => 'Approve submitted documents or ask a question',
+        'callback' => 'Request a call back',
     ],
     'layout' => [
         'brand_subtitle' => 'Customer portal',

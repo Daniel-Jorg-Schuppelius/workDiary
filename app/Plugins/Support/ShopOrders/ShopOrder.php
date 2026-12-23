@@ -23,7 +23,9 @@ interface ShopOrder {
     /**
      * Bestellnummer, Shop-ID oder Käufer enthalten den Suchbegriff.
      *
-     * @param  Builder<\Illuminate\Database\Eloquent\Model>  $query
+     * @template TModel of \Illuminate\Database\Eloquent\Model
+     *
+     * @param  Builder<TModel>  $query
      */
     public static function whereMatching(Builder $query, string $term): void;
 }

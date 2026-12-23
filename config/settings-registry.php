@@ -489,6 +489,8 @@ return [
     'ai.privacy.require_approval' => ['type' => 'boolean', 'scopes' => ['system', 'organization']],
     'ai.privacy.approval_months' => ['type' => 'integer', 'scopes' => ['system', 'organization'], 'rules' => 'min:1|max:60'],
     'ai.privacy.mask_local' => ['type' => 'boolean', 'scopes' => ['system', 'organization']],
+    // --- Phase 206: KI-Weiche (Feature 025, MVP-2058): Stufe je Fundart (Schlüssel aus AiContentFinding → low|medium|high|null); fehlende Fundart → config('ai.content_routing') ---
+    'ai.content_routing' => ['type' => 'json', 'scopes' => ['system', 'organization'], 'rules' => 'nullable'],
 
     // --- Nutzungsabrechnung je Mandant (MVP-956): Einheitspreise des Betreibers ---
     'platform_billing.base_fee' => ['type' => 'decimal', 'scopes' => ['system'], 'rules' => 'nullable|min:0|max:100000', 'fallback' => 0],
@@ -503,6 +505,8 @@ return [
     'customer_deadlines.rule_sets' => ['type' => 'json', 'scopes' => ['organization'], 'rules' => 'nullable', 'fallback' => []],
     'customer_deadlines.warn_days' => ['type' => 'integer', 'scopes' => ['organization'], 'rules' => 'min:0|max:90', 'fallback' => 7],
     'customer_deadlines.warn_days_by_rule_set' => ['type' => 'json', 'scopes' => ['organization'], 'rules' => 'nullable', 'fallback' => []],
+    // Phase 206: Feature 218 (MVP-2072) — im Kundenportal gezeigte Fristarten (`<regelsatz>:<art>`), Vorgabe keine.
+    'customer_deadlines.portal_kinds' => ['type' => 'json', 'scopes' => ['organization'], 'rules' => 'nullable', 'fallback' => []],
 
     // --- Aufnahmeakte (Feature 200, MVP-1641–1643): eingeschaltete Prüfpakete (Schlüssel; Profil `intake_packages`
     // oder Einstellungsdialog der Aufnahmen), Paketdaten aus dem Profil, Aktualisierung je GwG-Risikostufe in Monaten
@@ -514,6 +518,32 @@ return [
 
     // --- Arbeitsvorrat (Feature 179, MVP-1670): ab so vielen Tagen ohne Bewegung gilt ein Vorgang als ruhend ---
     'work_queue.dormant_days' => ['type' => 'integer', 'scopes' => ['organization'], 'rules' => 'min:1|max:365', 'fallback' => 14],
+
+    // --- Phase 206: Routinen/Stapel (Feature 212, MVP-2052): Stapel „Zu vergeben“ mit „Nächsten nehmen“ je
+    // Organisation; Vorgabe aus, dann bleibt die Verteilung, wie sie ist ---
+    'orders.pull_distribution' => ['type' => 'boolean', 'scopes' => ['organization'], 'fallback' => false],
+
+    // --- Phase 206: Unterlagen/Parken (Feature 211, MVP-2051): nach so vielen Tagen ohne Antwort schlägt der
+    // Arbeitsvorrat „Freundlich erinnern“ vor; erinnert wird nur per Klick ---
+    'orders.reminder_after_days' => ['type' => 'integer', 'scopes' => ['organization'], 'rules' => 'min:1|max:365', 'fallback' => 14],
+
+    // --- Phase 206: Ansprechpartner je Bereich (Feature 217, MVP-2067): Geburtsdaten am Kunden als Person und an
+    // Ansprechpartnern mit Kachel und Kalender; Vorgabe aus. `service_managed`: nur ContactAreas schreibt, weil
+    // Abschalten die gespeicherten Daten löscht ---
+    'contacts.birthdays' => ['type' => 'boolean', 'scopes' => ['organization'], 'fallback' => false, 'service_managed' => true],
+
+    // --- Phase 206: Mail-Ablage (Feature 215, MVP-2061): aus | Probelauf | an, Vorgabe aus; ein Postfach kann
+    // abweichen (`email_connections.auto_filing`), aus gilt für alle. Schwelle des sicheren Treffers 85–100 ---
+    'mail.auto_filing' => ['type' => 'enum', 'scopes' => ['organization'], 'options_from' => [App\Enums\Mail\MailAutoFilingMode::class, 'values'], 'fallback' => 'off'],
+    'mail.auto_filing_threshold' => ['type' => 'integer', 'scopes' => ['organization'], 'rules' => 'min:85|max:100', 'fallback' => 85],
+
+    // --- Phase 206: KI im Mailweg (Feature 216, MVP-2065): Ton-Ampel eingehender Mails, Vorgabe aus ---
+    'mail.tone_check' => ['type' => 'boolean', 'scopes' => ['organization'], 'fallback' => false],
+
+    // --- Phase 206: Echtheitsprüfung (Feature 214, MVP-2082): weitere eigene Domains (registrierbare Endungen),
+    // unter denen die Organisation selbst schreibt. `service_managed`: nur der Dialog der Echtheitsprüfung schreibt,
+    // weil er Freemail- und Partei-Domains abweist und den Domain-Cache der Organisation verwirft ---
+    'mail.own_domains' => ['type' => 'json', 'scopes' => ['organization'], 'rules' => 'nullable', 'fallback' => [], 'service_managed' => true],
 
     // --- Wünsche an die App (Feature 206, MVP-1677): Herstellerkanal für selbst betriebene Installationen.
     // Eigener Opt-in nach der Regel aus Feature 036 (externer Versand nur mit Zustimmung), Vorgabe aus;

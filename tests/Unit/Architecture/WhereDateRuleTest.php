@@ -153,7 +153,6 @@ class WhereDateRuleTest extends TestCase {
         'app/Services/Privacy/ComplianceAnalysisService.php' => 2,
         'app/Services/Privacy/Retention/PrivacyRetentionPolicies.php' => 1,
         'app/Services/Procedure/ProcedureTemplateService.php' => 2,
-        'app/Services/Recurrence/RecurrenceGenerator.php' => 1,
         'app/Services/Reporting/PlanIstReportBuilder.php' => 4,
         'app/Services/Reporting/WorkBalanceCalculator.php' => 2,
         'app/Services/Schedule/ShiftRotationRoller.php' => 4,

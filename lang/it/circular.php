@@ -99,4 +99,38 @@ return [
     'reason' => [
         'no_email' => 'nessun indirizzo e-mail registrato',
     ],
+
+    // Phase 206: benannte Verteiler, Bereich und formatierter Text (Feature 119, MVP-2068).
+    'list' => [
+        'heading' => 'Liste di distribuzione',
+        'field' => 'Lista di distribuzione',
+        'none' => 'senza lista di distribuzione (filtri sotto)',
+        'hint' => 'Una lista di distribuzione porta filtri, clienti aggiunti ed esclusi e l’area; la circolare la adotta al salvataggio.',
+        'name' => 'Nome',
+        'included' => 'Includere inoltre',
+        'included_hint' => 'Clienti che appartengono alla lista indipendentemente dai filtri. Senza filtri formano da soli la cerchia.',
+        'excluded' => 'Escludere',
+        'excluded_hint' => 'Questi clienti non ricevono mai circolari tramite questa lista.',
+        'count' => ':count destinatari',
+        'new' => 'Nuova lista di distribuzione',
+        'edit' => 'Modifica lista di distribuzione',
+        'delete' => 'Elimina lista di distribuzione',
+        'delete_confirm' => 'Eliminare la lista di distribuzione? Le circolari già create mantengono i loro destinatari.',
+        'saved' => 'Lista di distribuzione salvata.',
+        'deleted' => 'Lista di distribuzione eliminata.',
+        'empty' => 'Nessuna lista di distribuzione creata finora.',
+        'from' => 'Lista di distribuzione: :name',
+    ],
+    'area' => [
+        'field' => 'Destinatario per cliente',
+        'main' => 'Contatto principale',
+        'hint' => 'Con un’area riceve l’e-mail il referente competente; senza, il contatto principale.',
+        'shown' => 'Area: :area',
+    ],
+    'body_html_hint' => 'Grassetto, corsivo, elenchi e link. Segnaposto: :firma, :kunde, :ansprechpartner',
+    'insert' => [
+        'company' => 'Azienda',
+        'customer' => 'Cliente',
+        'contact' => 'Referente',
+    ],
 ];

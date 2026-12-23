@@ -56,7 +56,7 @@ final class CustomerDeadlineWorkItemSource implements DelegableWork, WorkItemSou
         $until = Tz::today()->endOfWeek(CarbonImmutable::SUNDAY);
         $deadlines = $this->assigned($viewer, (int) $organization->id)
             ->where('due_on', '<', DateRange::dayAfter($until))
-            ->with('customer:id,name')
+            ->with(['customer:id,name', 'taxNotice:id,product_group_code'])
             ->orderBy('due_on')
             ->orderBy('id')
             ->get();
@@ -68,7 +68,7 @@ final class CustomerDeadlineWorkItemSource implements DelegableWork, WorkItemSou
             yield new WorkItem(
                 source: $this->key(),
                 key: $deadline->getMorphClass() . ':' . $deadline->id,
-                title: $this->overview->kindLabel($organization, $deadline) . ' · ' . $deadline->period_key->label(),
+                title: $this->overview->title($organization, $deadline),
                 url: route('customer-deadlines.index', ['customer' => $deadline->customer?->sqid, 'status' => 'open', ...CustomerDeadlineOverview::monthOf($deadline)]),
                 detail: $deadline->customer?->name,
                 dueAt: CarbonImmutable::instance($deadline->due_on)->startOfDay(),

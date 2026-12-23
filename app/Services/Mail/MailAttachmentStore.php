@@ -14,6 +14,7 @@ namespace App\Services\Mail;
 
 use App\Models\Integration\IntegrationInboxItem;
 use App\Models\Platform\Organization;
+use App\Services\Mail\Dto\MailTrustVerdict;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -30,6 +31,9 @@ use Illuminate\Support\Str;
  */
 class MailAttachmentStore {
     public const string DISK = 'local';
+
+    /** Freigegebene gesperrte Anhänge im Urteil des Snapshots (Feature 214). */
+    public const string RELEASED_KEY = 'released_attachments';
 
     /**
      * @return list<array<string, mixed>>  Metadaten je Anhang (`stored` = true|false)
@@ -87,16 +91,36 @@ class MailAttachmentStore {
 
     /**
      * Beim Intake abgelegte Anhänge eines Inbox-Eintrags (Snapshot-Metadaten
-     * mit `stored = true`).
+     * mit `stored = true`). Gesperrte und nicht freigegebene fehlen, außer
+     * eine Anzeige will sie ausdrücklich als gesperrt zeigen (Feature 214).
      *
      * @return list<array<string, mixed>>
      */
-    public function storedAttachments(IntegrationInboxItem $item): array {
-        $all = (array) (($item->remote_snapshot ?? [])['attachments'] ?? []);
+    public function storedAttachments(IntegrationInboxItem $item, bool $withBlocked = false): array {
+        $snapshot = (array) ($item->remote_snapshot ?? []);
+        $blocked = $withBlocked ? [] : self::blockedKeys($snapshot);
 
         return array_values(array_filter(
-            $all,
-            static fn ($a): bool => is_array($a) && ($a['stored'] ?? false) === true,
+            (array) ($snapshot['attachments'] ?? []),
+            static fn ($a): bool => is_array($a) && ($a['stored'] ?? false) === true && ! in_array((string) ($a['index'] ?? ''), $blocked, true),
         ));
+    }
+
+    /**
+     * Phase 206: Echtheitsprüfung (Feature 214, MVP-2059) — vom Urteil gesperrte
+     * Anhänge (Index im Snapshot), solange niemand sie freigegeben hat.
+     *
+     * @param  array<string, mixed>  $snapshot
+     * @return list<string>
+     */
+    public static function blockedKeys(array $snapshot): array {
+        $verdict = MailTrustVerdict::fromSnapshot($snapshot);
+        if ($verdict === null || $verdict->blockedAttachments === []) {
+            return [];
+        }
+        $trust = (array) $snapshot[MailTrustVerdict::SNAPSHOT_KEY];
+        $released = array_values(array_filter((array) ($trust[self::RELEASED_KEY] ?? []), 'is_string'));
+
+        return array_values(array_diff($verdict->blockedAttachments, $released));
     }
 }

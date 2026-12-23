@@ -18,10 +18,15 @@ return [
     'calendar.index' => 'Plan appointments, on-call duty, emergency services and orders in the calendar',
     'kanban.index' => 'See orders by processing status and move them along',
     'service-plan.index' => 'Track recurring services per customer and period with their status',
+    // Phase 206: Routinen/Stapel
+    'diary.routines.index' => 'Have recurring orders without a project created per customer and period',
+    'diary.stack.index' => 'Take over open orders without a responsible person, the next one with one click',
     'customer-deadlines.index' => 'Monitor statutory and recurring deadlines for all customers',
     'agile.reports.overview' => 'Review sprints, velocity and blockers across all agile boards',
     'attendance.index' => 'Clock in and out and check attendance',
     'communication-notes.index' => 'Record phone calls, conversations and decisions as notes',
+    'mailclient.index' => 'Read and answer your own and shared mailboxes',
+    'address-book.index' => 'Personal contacts and the shared address book',
     'approvals.index' => 'Approve or reject pending requests, changes and investments',
     'documents.index' => 'File and find versioned files with validity and reference',
     'form-submissions.index' => 'Fill in and view checklists and data capture forms from templates',
@@ -63,6 +68,8 @@ return [
     'customers.index' => 'Create and maintain customers and view their records',
     'leads.index' => 'Record prospects and develop them into customers',
     'leads.intakes.index' => 'Review and decide on new customers\' intake files by stage',
+    // Phase 206: Website-Anfragen (Feature 219)
+    'leads.web-forms.index' => 'Inquiry forms for your website whose submissions arrive as leads',
     'surveys.index' => 'Measure and analyse customer satisfaction via NPS and questionnaires',
     'circulars.index' => 'Write and send announcements to a filtered group of customers',
     'suppliers.index' => 'Create and maintain suppliers and view their records',
@@ -273,6 +280,8 @@ return [
     'chat.index' => 'Coordinate internally in channels and direct messages',
     'customer-queries.index' => 'Answer customers\' queries about records submitted to them',
     'customer-intakes.index' => 'Review and assign requests and orders from the customer portal',
+    // Phase 206: Änderungsmeldungen (Feature 218)
+    'customer-change-requests.index' => 'Review and apply reported addresses, bank accounts and contact details',
     'legacy.users.index' => 'View and maintain the employee list from the legacy system',
     'legacy.support.customers.index' => 'Manage customers\' access to the legacy system\'s support portal',
     'holidays.index' => 'Maintain public holidays and own rest days per year',
@@ -320,6 +329,8 @@ return [
     'finance.bank-accounts.index' => 'Maintain own bank accounts for matching incoming statements',
     'finance.tax-rules.index' => 'Maintain the catalogue of tax rates for invoicing',
     'admin.text-blocks.index' => 'Maintain introduction, terms, closing and email texts for documents',
+    // Phase 206: Ansprechpartner je Bereich (Feature 217).
+    'admin.contact-areas.index' => 'Contact person areas such as accounting, plus the birthday switch',
     'admin.invoice-mail-templates.index' => 'Subject and text of the emails that documents are sent with',
     'admin.text-corrections.index' => 'Have recurring spelling mistakes corrected automatically',
     'form-templates.index' => 'Assemble checklists and data capture forms from fields',
@@ -360,6 +371,8 @@ return [
     'admin.plugins.index' => 'Enable and configure plugins and connections to external systems',
     'admin.plugin-errors.index' => 'Review plugin errors from start-up, operation and connection checks',
     'admin.legacy-migration.index' => 'Import data from the legacy system, see status per data domain',
+    // Phase 206: Wissens-Radar (Feature 191)
+    'knowledge.sources.index' => 'Feeds that report new articles on the tags of your knowledge pages',
     'org.members.index' => 'Create employees, assign roles and maintain master data',
     'teams.index' => 'Form teams with members and team lead',
     'payroll.index' => 'Payroll-relevant master data, minimum wage and affected employees',

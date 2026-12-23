@@ -14,6 +14,7 @@ namespace Tests\Feature\Api;
 
 use App\Enums\Project\ProjectStatus;
 use App\Enums\Task\{TaskPriority, TaskStatus};
+use App\Enums\User\Permission;
 use App\Models\Platform\User;
 use App\Models\Project\{Project, Task};
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -114,6 +115,26 @@ class TaskApiTest extends TestCase {
             ->assertJsonCount(2, 'data')
             ->assertJsonPath('meta.per_page', 2)
             ->assertJsonPath('meta.total', 5);
+    }
+
+    public function test_index_follows_the_visibility_rule_of_show(): void {
+        $restricted = User::factory()->create(['organization_id' => $this->organization->id]);
+        $this->assertFalse($restricted->can(Permission::ProjectView->value));
+
+        $foreign = $this->makeTask($this->owner, ['title' => 'Fremde Projektaufgabe']);
+        $own = $this->makeTask($restricted, ['title' => 'Eigene Aufgabe']);
+        $global = $this->makeTask($this->owner, ['title' => 'Globale Aufgabe', 'is_global' => true]);
+
+        Sanctum::actingAs($restricted, ['*']);
+
+        $titles = collect($this->getJson(route('api.tasks.index'))->assertOk()->json('data'))->pluck('title')->all();
+        $this->assertEqualsCanonicalizing(['Eigene Aufgabe', 'Globale Aufgabe'], $titles);
+        $this->getJson(route('api.tasks.show', $foreign))->assertForbidden();
+        $this->getJson(route('api.tasks.show', $own))->assertOk();
+        $this->getJson(route('api.tasks.show', $global))->assertOk();
+
+        Sanctum::actingAs($this->owner, ['*']);
+        $this->getJson(route('api.tasks.index'))->assertOk()->assertJsonPath('meta.total', 3);
     }
 
     /**

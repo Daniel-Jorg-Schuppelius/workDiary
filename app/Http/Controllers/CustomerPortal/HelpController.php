@@ -48,6 +48,14 @@ class HelpController extends Controller {
         'intakes' => PortalCapability::Intakes,
         'learning' => PortalCapability::Learning,
         'insights' => PortalCapability::Insights,
+        // Phase 206: Änderungsmeldungen (Feature 218)
+        'changes' => PortalCapability::ChangeRequests,
+        // Phase 206: Feature 218 (MVP-2072/2073) — Was steht an, Stand, Rückruf, Unterlagen, Freigaben.
+        'agenda' => PortalCapability::Agenda,
+        'progress' => PortalCapability::Progress,
+        'callback' => PortalCapability::Callbacks,
+        'checklist' => PortalCapability::DocumentRequests,
+        'approvals' => PortalCapability::Approvals,
     ];
 
     public function __construct(

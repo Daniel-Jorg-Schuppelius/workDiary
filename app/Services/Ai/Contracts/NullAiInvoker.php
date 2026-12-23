@@ -17,7 +17,7 @@ use App\Services\Ai\Dto\AiInvocationResult;
 use App\Services\Ai\Exceptions\AiUnavailableException;
 
 final class NullAiInvoker implements AiInvoker {
-    public function invoke(Organization $organization, string $capabilityKey, AiRequestInterface $request, ?int $requestedConnectionId = null): AiInvocationResult {
+    public function invoke(Organization $organization, string $capabilityKey, AiRequestInterface $request, ?int $requestedConnectionId = null, array $declared = []): AiInvocationResult {
         throw AiUnavailableException::moduleInactive();
     }
 }

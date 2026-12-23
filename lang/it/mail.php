@@ -76,6 +76,8 @@ return [
         'processed_folder_placeholder' => 'facoltativa, ad es. Elaborate',
         'processed_folder_none' => 'non spostare',
         'active' => 'Attivo',
+        'private_network' => 'Consenti server nella rete interna',
+        'private_network_hint' => 'Solo per un server di posta nella propria rete o su questo computer, ad es. 192.168.… o localhost. Un server senza crittografia è consentito solo con questa opzione.',
     ],
 
     'action' => [
@@ -163,9 +165,20 @@ return [
         'transport_switched_off' => 'Il plugin del metodo di ricezione «:transport» è disattivato. Lo attivi; la prossima ricezione recupera i messaggi.',
         'folder_missing' => 'La cartella «:folder» non è stata trovata nella casella di posta.',
     ],
+    'host_guard' => [
+        'invalid_host' => '«:host» non è un nome di server valido.',
+        'internal' => 'Il server «:host» si trova in una rete interna.',
+        'unresolved' => 'Non è stato possibile risolvere il server «:host».',
+        'plaintext' => 'Senza crittografia è consentito solo un server nella propria rete; via Internet la password viaggerebbe in chiaro.',
+        'opt_in_hint' => 'Per un server nella propria rete attivi «:option».',
+        'port' => 'La porta deve essere compresa tra 1 e 65535.',
+        'encryption' => 'Crittografia sconosciuta; sono consentite SSL, STARTTLS e nessuna.',
+    ],
     'reference' => [
         'customer_number' => 'Numero cliente nel testo: :number',
         'invoice_number' => 'Numero fattura nel testo: :number',
         'project_number' => 'Numero progetto nel testo: :number',
+        // Phase 206: Mail-Ablage (Feature 215, MVP-2062)
+        'order_tag' => 'Riferimento dell’ordine: :title',
     ],
 ];

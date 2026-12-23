@@ -48,6 +48,16 @@
 
     @include('diary._lifecycle_panel', ['isDialog' => $isDialog])
 
+    {{-- Phase 206: Unterlagen/Parken (Features 210/211) — Startklar, Anforderungsliste, Parken; nur auf der Seite. --}}
+    @unless ($isDialog)
+        @include('diary.flow._panel', ['diary' => $diary])
+    @endunless
+
+    {{-- Phase 206: Feature 218 (MVP-2073) — Dokumente zur Kundenfreigabe; nur auf der Seite. --}}
+    @unless ($isDialog)
+        @include('diary.approvals._panel', ['diary' => $diary])
+    @endunless
+
     {{-- Merker für die nächste Periode (Feature 201) am Auftrag mit Periode; ohne Reihe kein Markup. --}}
     @if (! $isDialog && $diary->carryForwardPeriod() !== null)
         <div class="mb-6"><x-carry-forward-notes :subject="$diary" /></div>

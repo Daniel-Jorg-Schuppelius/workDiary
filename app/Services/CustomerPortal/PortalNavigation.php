@@ -69,6 +69,14 @@ final class PortalNavigation {
         // Schulungen: Bereichsfreigabe je Kunde (MVP-1236), das Lernmodul prüft allows() mit.
         $this->add($items, $customer, 'learning', 'documents', PortalCapability::Learning, (string) __('learning.title.portal'), 'school', 'customer.learning.index', ['customer.learning.*']);
         $this->add($items, $customer, 'queries', 'service', PortalCapability::Queries, (string) __('Rückfragen'), 'forum', 'customer.queries.index', ['customer.queries.*']);
+        // Phase 206: Änderungsmeldungen (Feature 218, MVP-2071)
+        $this->add($items, $customer, 'changes', 'service', PortalCapability::ChangeRequests, (string) __('portal_changes.portal.nav'), 'manage_accounts', 'customer.changes.index', ['customer.changes.*']);
+        // Phase 206: Feature 218 (MVP-2072/2073)
+        $this->add($items, $customer, 'agenda', 'orders', PortalCapability::Agenda, (string) __('portal_flow.nav.agenda'), 'event_note', 'customer.agenda.index', ['customer.agenda.*']);
+        $this->add($items, $customer, 'progress', 'orders', PortalCapability::Progress, (string) __('portal_flow.nav.progress'), 'timeline', 'customer.progress.index', ['customer.progress.*']);
+        $this->add($items, $customer, 'checklist', 'documents', PortalCapability::DocumentRequests, (string) __('portal_flow.nav.checklist'), 'checklist', 'customer.checklist.index', ['customer.checklist.*']);
+        $this->add($items, $customer, 'approvals', 'documents', PortalCapability::Approvals, (string) __('portal_flow.nav.approvals'), 'task_alt', 'customer.approvals.index', ['customer.approvals.*']);
+        $this->add($items, $customer, 'callback', 'service', PortalCapability::Callbacks, (string) __('portal_flow.nav.callback'), 'phone_callback', 'customer.callback.create', ['customer.callback.*']);
 
         return $items;
     }

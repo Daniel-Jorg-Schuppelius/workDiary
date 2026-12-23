@@ -90,12 +90,14 @@ return [
     'blocked' => [
         'missing_iban' => 'IBAN manquant',
         'zero_amount' => 'Montant nul',
-        'iban_differs' => 'IBAN différent des données de base',
+        'iban_differs' => 'IBAN différent des données de base ou des indications antérieures de l’expéditeur',
         'girocode_differs' => 'IBAN du GiroCode non vérifié — confirmation requise',
         'bundle_unresolved' => 'PDF groupé pas encore scindé',
         'disputed' => 'Poste ouvert litigieux',
         'already_paid' => 'Déjà payée',
         'foreign_currency' => 'Devise — virement à effectuer à la main',
+        // Phase 206: Echtheitsprüfung (Feature 214, MVP-2096)
+        'mail_trust_red' => 'Authenticité de l’e-mail d’origine rouge — libération sur la pièce requise',
     ],
 
     'error' => [

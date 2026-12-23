@@ -1,7 +1,7 @@
 ---
 title: "Knowledge pages"
 topic: knowledge.pages
-version: 1
+version: 2
 keywords:
     - knowledge base
     - wiki
@@ -17,6 +17,10 @@ keywords:
     - redact
     - OneNote
     - version
+    - deadline
+    - knowledge radar
+    - trade source
+    - feed
 audience: []
 modules:
     - module.knowledge
@@ -66,6 +70,33 @@ or a person – optionally as part of the **onboarding list**. Whoever must
 read it confirms with **Read and understood**; a newly approved version
 requires a new confirmation. The overview shows who confirmed which version.
 Your own reading is under **My reading** and in the work queue.
+
+With a **Deadline (days)** the reading falls due – counted from the
+assignment or from the approval of a new version, by your organisation's
+calendar day. On the last day of the deadline the app sends one reminder per
+version; after that the reading shows as overdue in the work queue. Those
+responsible see under **Overdue required reading** who has missed the
+deadline. Without a deadline nothing changes.
+
+## Knowledge radar
+
+Under **Trade sources** (settings, group **Data & interfaces**) you enter RSS
+or Atom feeds from trade publishers, authorities or associations, optionally
+with keywords as a pre-filter. Once a day the app fetches the active sources
+and compares new articles with the **tags** of approved pages. A match marks
+the page as **review due** and links the article; the responsible person sees
+this in the work queue and on the page in the **Knowledge radar** section.
+
+The radar never changes a page by itself. Only when there are open matches
+from **three different publishers** can you create a **change proposal** –
+with a source list or with an AI draft, provided a suitable AI connection is
+approved. **Accept** creates a new draft version that has to be approved like
+any other version; **Discard** leaves the page unchanged. Approving or
+**Still correct** closes the open matches.
+
+Only publicly reachable http(s) addresses are fetched, with size and time
+limits. Industry profiles suggest suitable sources; they arrive inactive and
+are only fetched once you switch them on.
 
 ## Finding
 

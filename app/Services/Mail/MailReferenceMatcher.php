@@ -13,50 +13,60 @@ declare(strict_types=1);
 namespace App\Services\Mail;
 
 use App\Models\Customer\Customer;
+use App\Models\Diary\DiaryEntry;
 use App\Models\Invoicing\Invoice;
 use App\Models\Platform\Organization;
 use App\Models\Project\Project;
+use App\Models\Scopes\OrganizationScope;
 use App\Services\Integration\Match\MatchStrategy;
-use App\Support\ReferenceTokens;
+use App\Support\{ReferenceTokens, SqidEncoder};
 
 /**
  * Betreff-/Referenz-Matching für eingehende Mails (Feature 056, MVP-117): sucht
  * in Betreff + Text nach Referenznummern (Kunden-, Rechnungs-, Projektnummer)
- * und löst sie auf den zugehörigen Kunden auf. Erhöht NUR die Match-Konfidenz
- * (Kandidatenvorschlag) — es findet nie eine automatische Zuordnung statt; die
- * Auflösung bleibt eine bewusste Entscheidung in der Integrations-Inbox.
+ * und nach der Kennung eines Auftrags ({@see OrderMailTag}, MVP-2062) und löst
+ * sie auf Kunde bzw. Auftrag auf.
+ *
+ * Nummern erhöhen nur die Konfidenz eines Vorschlags, denn sie sind erratbar
+ * und stehen in zitierten Verläufen. Die Kennung im Betreff ist dagegen ein
+ * sicherer Treffer der automatischen Ablage (Feature 215, MVP-2061), wenn sie
+ * genau einen Auftrag nennt und ihr Prüfwert passt; ob abgelegt wird,
+ * entscheidet die Ablage mit Echtheit, Absender und Einstellung.
  *
  * Mandantengrenze: alle Lookups sind org-gescopt — eine fremde Referenznummer
- * trifft in der eigenen Organisation nie.
+ * oder Kennung trifft in der eigenen Organisation nie.
  */
 class MailReferenceMatcher {
     /** Kappe gegen extrem lange Mails (Signaturen, Verläufe). */
     private const int MAX_TOKENS = 60;
 
     /**
-     * Kunden-Kandidaten aus den im Text gefundenen Referenznummern.
+     * Kunden-Kandidaten aus den im Text gefundenen Referenznummern und
+     * Auftragskennungen (auch zitierte — hier nur als Vorschlag).
      *
      * @return list<array{model: Customer, confidence: string, reasons: list<string>}>
      */
     public function customerCandidates(Organization $organization, string $text): array {
-        $tokens = ReferenceTokens::fromText($text, self::MAX_TOKENS);
-        if ($tokens === []) {
-            return [];
-        }
-
         /** @var array<int, list<string>> $reasonsByCustomer */
         $reasonsByCustomer = [];
 
-        foreach (Customer::query()->where('organization_id', $organization->id)->whereIn('number', $tokens)->get(['id', 'number']) as $customer) {
-            $reasonsByCustomer[(int) $customer->getKey()][] = (string) __('mail.reference.customer_number', ['number' => (string) $customer->number]);
+        foreach ($this->taggedOrders($organization, $text) as $order) {
+            if ($order->customer_id !== null) {
+                $reasonsByCustomer[(int) $order->customer_id][] = (string) __('mail.reference.order_tag', ['title' => self::orderLabel($order)]);
+            }
         }
 
-        foreach (Invoice::query()->where('organization_id', $organization->id)->whereNotNull('customer_id')->whereIn('number', $tokens)->get(['id', 'customer_id', 'number']) as $invoice) {
-            $reasonsByCustomer[(int) $invoice->customer_id][] = (string) __('mail.reference.invoice_number', ['number' => (string) $invoice->number]);
-        }
-
-        foreach (Project::query()->where('organization_id', $organization->id)->whereNotNull('customer_id')->whereIn('number', $tokens)->get(['id', 'customer_id', 'number']) as $project) {
-            $reasonsByCustomer[(int) $project->customer_id][] = (string) __('mail.reference.project_number', ['number' => (string) $project->number]);
+        $tokens = ReferenceTokens::fromText($text, self::MAX_TOKENS);
+        if ($tokens !== []) {
+            foreach (Customer::query()->where('organization_id', $organization->id)->whereIn('number', $tokens)->get(['id', 'number']) as $customer) {
+                $reasonsByCustomer[(int) $customer->getKey()][] = (string) __('mail.reference.customer_number', ['number' => (string) $customer->number]);
+            }
+            foreach (Invoice::query()->where('organization_id', $organization->id)->whereNotNull('customer_id')->whereIn('number', $tokens)->get(['id', 'customer_id', 'number']) as $invoice) {
+                $reasonsByCustomer[(int) $invoice->customer_id][] = (string) __('mail.reference.invoice_number', ['number' => (string) $invoice->number]);
+            }
+            foreach (Project::query()->where('organization_id', $organization->id)->whereNotNull('customer_id')->whereIn('number', $tokens)->get(['id', 'customer_id', 'number']) as $project) {
+                $reasonsByCustomer[(int) $project->customer_id][] = (string) __('mail.reference.project_number', ['number' => (string) $project->number]);
+            }
         }
 
         if ($reasonsByCustomer === []) {
@@ -74,5 +84,62 @@ class MailReferenceMatcher {
         }
 
         return $candidates;
+    }
+
+    /**
+     * Projekte, deren Nummer im Text steht — Vorschlag für die Übernahme aus dem
+     * Mailclient (MVP-2044), mit derselben Mandantengrenze wie die Kunden.
+     *
+     * @return list<Project>
+     */
+    public function projectCandidates(Organization $organization, string $text): array {
+        $tokens = ReferenceTokens::fromText($text, self::MAX_TOKENS);
+        if ($tokens === []) {
+            return [];
+        }
+
+        return array_values(Project::query()->where('organization_id', $organization->id)->whereIn('number', $tokens)
+            ->orderBy('name')
+            ->get(['id', 'name', 'number', 'customer_id', 'foreign_customer_id'])
+            ->all());
+    }
+
+    /**
+     * Der Auftrag hinter der Kennung im Betreff (MVP-2062): nur bei genau
+     * einem Auftrag der Organisation mit passendem Prüfwert. Fremde,
+     * gefälschte oder mehrere verschiedene Kennungen ergeben null.
+     */
+    public function order(Organization $organization, string $subject): ?DiaryEntry {
+        $orders = $this->taggedOrders($organization, $subject);
+
+        return count($orders) === 1 ? $orders[0] : null;
+    }
+
+    /**
+     * Aufträge der Organisation, deren Kennung mit gültigem Prüfwert im Text steht.
+     *
+     * @return list<DiaryEntry>
+     */
+    private function taggedOrders(Organization $organization, string $text): array {
+        $ids = [];
+        foreach (OrderMailTag::parse($text) as [$sqid, $mac]) {
+            $id = app(SqidEncoder::class)->decode(DiaryEntry::class, $sqid);
+            if ($id !== null && OrderMailTag::verify((int) $organization->id, $id, $mac)) {
+                $ids[$id] = true;
+            }
+        }
+        if ($ids === []) {
+            return [];
+        }
+
+        return array_values(DiaryEntry::query()->withoutGlobalScope(OrganizationScope::class)
+            ->where('organization_id', $organization->id)
+            ->whereKey(array_keys($ids))
+            ->get()
+            ->all());
+    }
+
+    private static function orderLabel(DiaryEntry $order): string {
+        return $order->title !== null && $order->title !== '' ? $order->title : '#' . $order->id;
     }
 }

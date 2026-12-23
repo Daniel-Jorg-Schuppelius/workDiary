@@ -1,7 +1,7 @@
 ---
 title: "Arbeitsvorrat"
 topic: work-queue.overview
-version: 6
+version: 7
 keywords:
     - Arbeitsvorrat
     - Offene Vorgänge
@@ -65,3 +65,7 @@ Quelle oder nur Ihnen persönlich zugewiesene Vorgänge ein. Die Kachel
 **In Vertretung:** Vertreten Sie gerade jemanden, stehen dessen zugewiesene Aufträge, Projektaufgaben und Service-Tickets zusätzlich in Ihrem Vorrat, gekennzeichnet „In Vertretung für …“ – nur aus Bereichen, die Sie selbst öffnen dürfen, und ohne Doppel. Mit dem Ende der Vertretung verschwinden sie wieder. Mehr unter „Vertretung bei Abwesenheit“.
 
 **Liegezeit:** Die Spalte „Liegezeit“ zeigt, seit wie vielen Tagen sich ein Vorgang nicht bewegt hat – gemeint ist die letzte Statusänderung, Notiz oder Zeitbuchung am Vorgang (bei Aufträgen auch Kommentare und gebuchte Zeiten, bei Aufgaben und Service-Tickets gebuchte Zeiten). Ab einer Schwelle markiert der Vorrat den Vorgang als **ruhend**; die Schwelle stellt, wer die Organisation bearbeiten darf, über **Einstellungen** ein (Vorgabe 14 Tage). Der Filter „Nur ruhende“ und die Sortierung nach Liegezeit holen liegengebliebene Vorgänge nach oben. Gebündelte Eingänge haben keine Liegezeit. Gemessen wird am Vorgang, nie je Person: Die Leitungssicht zeigt die Zahl der ruhenden Vorgänge im eigenen Vorrat und die Durchlaufzeit je Auftragsart, aber keine Auswertung einzelner Personen.
+
+**Fragen an mich:** Am Auftrag stellen Sie über **Frage stellen** einer Kollegin oder einem Kollegen eine interne Frage. Sie erscheint bei der gefragten Person im Arbeitsvorrat unter „Fragen an mich“ und als Benachrichtigung – mit Ihrem Namen, ohne Kundendaten. Beantwortet wird mit einem Klick (**Ja**, **Nein**), mit einer Notiz (**Mit Notiz antworten**), durch **Weitergeben** an eine andere Person oder mit **Später**; dann ruht die Frage bis zum nächsten Tag. Wer gefragt hat, erhält die Antwort als Benachrichtigung. Fragen sehen nur die Beteiligten, und nur, wenn sie den Auftrag selbst öffnen dürfen. Ist die gefragte Person vertreten, antwortet die Vertretung. Den Verlauf jeder Frage zeigt ihre Seite.
+
+**Tageskurzfassung per Mail:** Im Profil unter **Benachrichtigungen** schalten Sie eine tägliche Mail ein und wählen die Uhrzeit. Sie nennt je Quelle Ihres Arbeitsvorrats die Zahl der offenen Vorgänge und die Überschriften der dringendsten – nur, was Sie selbst sehen dürfen, und keine Zahlen zu anderen Personen. Die Uhrzeit gilt in Ihrer Zeitzone. Es kommt höchstens eine Mail am Tag; ohne offene Vorgänge entfällt sie.

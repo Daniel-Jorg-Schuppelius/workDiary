@@ -40,6 +40,7 @@ return [
         'customer' => 'Client',
         'actions' => 'Actions',
         'direction_choose' => 'Veuillez choisir',
+        'private' => 'Uniquement pour moi (privée)',
     ],
 
     'action' => [
@@ -81,6 +82,9 @@ return [
         'organization_note_not_publishable' => 'Les notes internes de l\'organisation ne peuvent pas être partagées avec les clients.',
         'call_requires_external_direction' => 'Pour un appel, veuillez indiquer s\'il était entrant ou sortant.',
         'direction_required' => 'Veuillez choisir une direction.',
+        'private_locked' => 'Une note privée reste privée, et une note partagée ne peut pas devenir privée après coup.',
+        'private_confidential' => 'Une note privée ne peut pas être marquée comme confidentielle ; elle n’est de toute façon visible que par vous.',
+        'private_assignee' => 'Le suivi d’une note privée ne peut être attribué qu’à vous-même.',
     ],
 
     'badge' => [
@@ -112,6 +116,8 @@ return [
 
         'tags' => 'Séparez-en plusieurs par des virgules, p. ex. maintenance, chauffage.',
         'customer_not_published' => 'La note apparaît dans la fiche client, mais pas dans le portail client.',
+        'private' => 'Personne d’autre ne voit la note, pas même l’administration. Elle n’est jamais partagée.',
+        'private_note' => 'Note privée : visible uniquement par vous. Elle reste privée.',
     ],
 
     'section' => [
@@ -172,5 +178,16 @@ return [
             'sent' => 'La réponse a été envoyée et classée comme note.',
             'failed' => 'La réponse n’a pas pu être envoyée. Les détails figurent dans le journal.',
         ],
+    ],
+
+    'work_queue' => [
+        'source' => 'Rappels issus des notes',
+        'private' => 'Note privée',
+    ],
+
+    'privacy' => [
+        'authored' => 'Propres notes de communication (y compris privées)',
+        'involved' => 'Notes d’autres personnes dont vous êtes responsable ou participant',
+        'private_mentions' => 'Notes privées d’autres personnes vous citant comme participant',
     ],
 ];

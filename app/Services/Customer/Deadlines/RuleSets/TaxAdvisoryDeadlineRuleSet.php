@@ -15,13 +15,15 @@ namespace App\Services\Customer\Deadlines\RuleSets;
 use App\Enums\Classification\ClassificationDomain;
 use App\Enums\Fields\FieldType;
 use App\Enums\Period\PeriodKind;
-use App\Models\Customer\Customer;
+use App\Models\Customer\{Customer, CustomerService};
 use App\Services\Calendar\Filing\{FilingDeadlineCalculator, FilingProfile};
 use App\Services\Classification\ClassificationResolver;
 use App\Services\Customer\Deadlines\Dto\DeadlineSpec;
+use App\Services\Customer\Deadlines\Fields\DayMonthField;
 use App\Services\Fields\{FieldDefinition, FieldSchema, FieldValues};
 use App\Support\{HolidayRegions, OrganizationContext};
 use App\Support\Period\PeriodKey;
+use CommonToolkit\Helper\Data\CompanyIdHelper;
 
 /**
  * Regelsatz Steuerberatung (Feature 197, MVP-1631 und MVP-1676) — Fristen der
@@ -42,7 +44,15 @@ use App\Support\Period\PeriodKey;
  *   der Nutzer an der Frist von Hand;
  * - Sozialversicherung für Kunden mit der Leistung `lohn`: Beitragsnachweis
  *   und Beitragsfälligkeit (§ 28f Abs. 3, § 23 Abs. 1 SGB IV), je Bundesland
- *   der Einzugsstellen, frühester Termin.
+ *   der Einzugsstellen, frühester Termin;
+ * - Offenlegung bzw. Hinterlegung (Kleinstkapitalgesellschaft) des
+ *   Jahresabschlusses ein Jahr nach dem Abschlussstichtag, ohne Werktagsregel
+ *   (§ 325 Abs. 1a, § 326 Abs. 2 HGB; MVP-2069). Pflichtig sind
+ *   Kapitalgesellschaften und Personenhandelsgesellschaften ohne natürliche
+ *   Person als Vollhafter (§ 264a HGB). Ohne Merkmal leitet der Regelsatz nur
+ *   die Kapitalgesellschaft ab — aus Abteilung B des Handelsregisters oder der
+ *   Rechtsform am Namensende — und nur mit Jahresabschluss im Leistungsumfang;
+ *   § 264a lässt sich am Namen nicht sicher erkennen.
  *
  * Feiertage am Ort des Finanzamts (§ 108 Abs. 3 AO); fehlt das Bundesland,
  * gilt die Region der Organisation und die Frist ist markiert. Der Merkmal
@@ -61,6 +71,21 @@ final class TaxAdvisoryDeadlineRuleSet extends AbstractCustomerDeadlineRuleSet {
 
     /** Präfix der Fristart Jahreserklärung; dahinter der Code der Steuerart (Produktgruppe). */
     public const string ANNUAL_RETURN = 'annual_return';
+
+    public const string ENTRY_ACCOUNTS = 'abschluss';
+
+    public const string DISCLOSURE = 'annual_accounts_disclosure';
+
+    public const string DEPOSIT = 'annual_accounts_deposit';
+
+    /** @var list<string> Merkmal „offenlegungspflichtig“: Kapitalgesellschaft, § 264a HGB, nein. */
+    private const array DISCLOSURE_DUTIES = ['capital', 'partnership_264a', 'none'];
+
+    /** @var list<string> Größenklassen nach § 267, § 267a HGB. */
+    private const array SIZE_CLASSES = ['micro', 'small', 'medium', 'large'];
+
+    /** Rechtsform einer Kapitalgesellschaft am Namensende; „& Co. KG“ endet auf KG und bleibt außen vor. */
+    private const string CAPITAL_COMPANY_SUFFIX = '/(?:\bg?GmbH|\bmbH|\bUG\s*\(haftungsbeschränkt\)|\bAG|\bSE|\bKGaA|\bAktiengesellschaft|\bGesellschaft mit beschränkter Haftung)\s*\.?$/u';
 
     /** @var list<string> */
     private const array INTERVALS = ['monthly', 'quarterly', 'annual', 'none'];
@@ -83,7 +108,7 @@ final class TaxAdvisoryDeadlineRuleSet extends AbstractCustomerDeadlineRuleSet {
 
     public function kinds(): array {
         $kinds = [];
-        foreach (['vat_advance', 'vat_special_prepayment', 'wage_tax', 'recapitulative', self::ANNUAL_RETURN, 'contribution_statement', 'contribution_due'] as $kind) {
+        foreach (['vat_advance', 'vat_special_prepayment', 'wage_tax', 'recapitulative', self::ANNUAL_RETURN, 'contribution_statement', 'contribution_due', self::DISCLOSURE, self::DEPOSIT] as $kind) {
             $kinds[$kind] = (string) __('customer_deadline.kind.' . $kind);
         }
 
@@ -117,22 +142,41 @@ final class TaxAdvisoryDeadlineRuleSet extends AbstractCustomerDeadlineRuleSet {
             $this->choice('tax_office_state', (string) __('customer_deadline.trait.tax_office_state'), $states, help: (string) __('customer_deadline.trait_help.tax_office_state')),
             $this->choice('contribution_states', (string) __('customer_deadline.trait.contribution_states'), $states, multi: true, help: (string) __('customer_deadline.trait_help.contribution_states')),
             $this->choice('document_channel', (string) __('customer_deadline.trait.document_channel'), $this->options('channel', self::CHANNELS)),
+            $this->choice('disclosure', (string) __('customer_deadline.trait.disclosure'), $this->options('disclosure', self::DISCLOSURE_DUTIES), help: (string) __('customer_deadline.trait_help.disclosure')),
+            $this->choice('size_class', (string) __('customer_deadline.trait.size_class'), $this->options('size_class', self::SIZE_CLASSES), help: (string) __('customer_deadline.trait_help.size_class')),
+            new FieldDefinition(key: 'balance_sheet_date', type: FieldType::Text, label: (string) __('customer_deadline.trait.balance_sheet_date'), help: (string) __('customer_deadline.trait_help.balance_sheet_date'), extension: DayMonthField::KEY, listed: true),
         ]);
     }
 
     public function derivedTraits(Customer $customer): array {
-        return [];
+        $source = $this->capitalCompanySource($customer);
+
+        return $source !== null
+            ? [(string) __('customer_deadline.derived.disclosure') => (string) __('customer_deadline.derived.capital_' . $source)]
+            : [];
+    }
+
+    /**
+     * Feiertage am Ort des Finanzamts (Merkmal `tax_office_state`), ohne das
+     * Merkmal die Region der Organisation — dann gilt die Frist als angenommen.
+     * Auch die Einspruchsfrist erfasster Bescheide rechnet damit (MVP-2070).
+     *
+     * @return array{0: string, 1: bool} Yasumi-Provider, angenommen
+     */
+    public function holidayRegion(Customer $customer, ?FieldValues $traits): array {
+        $state = $this->validRegion($traits?->get('tax_office_state'));
+
+        return [$state ?? $this->organizationRegion($customer), $state === null];
     }
 
     public function deadlines(Customer $customer, FieldValues $traits, int $year): array {
-        $state = $this->validRegion($traits->get('tax_office_state'));
-        $assumed = $state === null;
+        [$region, $assumed] = $this->holidayRegion($customer, $traits);
         $profile = new FilingProfile(
             vatInterval: $this->periodKind($traits->get('vat_interval')),
             vatExtension: $traits->get('vat_extension') === true,
             // Ohne Angabe beraten: der Kunde einer Kanzlei ist es in aller Regel (§ 149 Abs. 3 AO).
             taxAdvised: $traits->get('tax_advised') !== false,
-            holidayRegion: $state ?? $this->organizationRegion($customer),
+            holidayRegion: $region,
             agriculture: $traits->get('agriculture') === true,
             fiscalYearStartMonth: max(1, min(12, (int) ($traits->get('fiscal_year_start') ?? 1))),
         );
@@ -190,6 +234,11 @@ final class TaxAdvisoryDeadlineRuleSet extends AbstractCustomerDeadlineRuleSet {
             }
         }
 
+        $disclosure = $this->disclosureSpec($customer, $traits, $year);
+        if ($disclosure !== null) {
+            $specs[] = $disclosure;
+        }
+
         return $specs;
     }
 
@@ -213,6 +262,48 @@ final class TaxAdvisoryDeadlineRuleSet extends AbstractCustomerDeadlineRuleSet {
             'contribution_statement', 'contribution_due' => $entryTypeSlug === self::ENTRY_PAYROLL,
             default => false,
         };
+    }
+
+    /**
+     * Offenlegung des Jahresabschlusses, dessen Stichtag im Jahr liegt. Ohne
+     * ausdrückliches Merkmal nur für eine erkannte Kapitalgesellschaft mit
+     * Jahresabschluss im Leistungsumfang; erledigt wird von Hand.
+     */
+    private function disclosureSpec(Customer $customer, FieldValues $traits, int $year): ?DeadlineSpec {
+        $duty = $traits->get('disclosure');
+        if ($duty === 'none') {
+            return null;
+        }
+        $yearKey = PeriodKey::of(PeriodKind::Year, $year);
+        if (! in_array($duty, self::DISCLOSURE_DUTIES, true)) {
+            $accounts = $this->services($customer, self::ENTRY_ACCOUNTS, $year)
+                ->contains(static fn (CustomerService $service): bool => $service->coversPeriod($yearKey) && in_array($service->product_group_code, [null, 'jahresabschluss'], true));
+            if (! $accounts || $this->capitalCompanySource($customer) === null) {
+                return null;
+            }
+        }
+        [$month, $day] = DayMonthField::parse($traits->get('balance_sheet_date')) ?? [12, 31];
+        $kind = $traits->get('size_class') === 'micro' ? self::DEPOSIT : self::DISCLOSURE;
+
+        return new DeadlineSpec($kind, $yearKey, $this->calculator->disclosure($this->calculator->balanceSheetDate($year, $month, $day)), false);
+    }
+
+    /** Woran die Kapitalgesellschaft sicher erkennbar ist: `register` (HRB) oder `name` (Rechtsform am Namensende); sonst null. */
+    private function capitalCompanySource(Customer $customer): ?string {
+        if ($customer->is_consumer) {
+            return null;
+        }
+        // Die Registerangabe ist Freitext („HRB 12345, Amtsgericht Musterstadt“, BT-47).
+        if ((CompanyIdHelper::extractHRNumber(is_string($customer->register_number) ? $customer->register_number : null)['prefix'] ?? null) === 'HRB') {
+            return 'register';
+        }
+        foreach ([$customer->company, $customer->name] as $name) {
+            if (is_string($name) && preg_match(self::CAPITAL_COMPANY_SUFFIX, trim($name)) === 1) {
+                return 'name';
+            }
+        }
+
+        return null;
     }
 
     /** Turnus-Merkmal → Periodenart; „jährlich“ nur, wo es eine jährliche Anmeldung gibt (Lohnsteuer). */

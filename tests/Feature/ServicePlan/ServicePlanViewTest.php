@@ -13,7 +13,7 @@ declare(strict_types=1);
 namespace Tests\Feature\ServicePlan;
 
 use App\Enums\Delegation\WorkDelegationKind;
-use App\Enums\Diary\Status;
+use App\Enums\Diary\{OrderReadiness, Status};
 use App\Enums\Period\PeriodKind;
 use App\Enums\ServicePlan\ServicePlanCellState;
 use App\Enums\User\UserRole;
@@ -215,6 +215,31 @@ final class ServicePlanViewTest extends TestCase {
         $this->assertSame([(int) $first->id], array_map(static fn ($row): int => $row->customerId, $open->rows));
         $search = $this->plan($this->ben, 'service-plan.index', ['year' => '2025', 'q' => 'zweite']);
         $this->assertSame([(int) $second->id], array_map(static fn ($row): int => $row->customerId, $search->rows));
+    }
+
+    /** Startklar (MVP-2047): Filter nach Unterlagen am offenen Auftrag, leere Ampel zählt als startklar, Zelle zeigt die Ampel. */
+    public function test_readiness_filter_keeps_rows_whose_open_order_is_ready_or_waits_for_documents(): void {
+        $ready = $this->customer('Startklar Probe', 'K-601');
+        $partial = $this->customer('Teilweise Probe', 'K-602');
+        $plain = $this->customer('Ohne Ampel Probe', 'K-603');
+        $done = $this->customer('Erledigt Probe', 'K-604');
+        foreach ([$ready, $partial, $plain, $done] as $customer) {
+            $this->service($customer, $this->closing, PeriodKind::Year);
+        }
+        $this->order($ready, $this->closing, '2025', Status::InProgress, $this->anna)->forceFill(['readiness' => OrderReadiness::Ready])->save();
+        $this->order($partial, $this->closing, '2025', Status::InProgress, $this->anna)->forceFill(['readiness' => OrderReadiness::Partial])->save();
+        $this->order($plain, $this->closing, '2025', Status::Accepted, $this->anna);
+        $this->order($done, $this->closing, '2025', Status::Done, $this->anna)->forceFill(['readiness' => OrderReadiness::Ready])->save();
+
+        $ids = static fn (ServicePlanResult $result): array => array_map(static fn ($row): int => $row->customerId, $result->rows);
+        $this->assertEqualsCanonicalizing([(int) $ready->id, (int) $plain->id], $ids($this->plan($this->anna, 'service-plan.index', ['year' => '2025', 'readiness' => 'ready'])));
+        $this->assertSame([(int) $partial->id], $ids($this->plan($this->anna, 'service-plan.index', ['year' => '2025', 'readiness' => 'not_ready'])));
+        $this->assertSame([(int) $partial->id], $ids($this->plan($this->anna, 'service-plan.index', ['year' => '2025', 'readiness' => 'not_ready', 'state' => 'open'])));
+        $this->assertSame([], $ids($this->plan($this->anna, 'service-plan.index', ['year' => '2025', 'readiness' => 'ready', 'state' => 'done'])));
+        $this->assertCount(4, $this->plan($this->anna, 'service-plan.index', ['year' => '2025', 'readiness' => 'unbekannt'])->rows);
+        $this->actingAs($this->anna)->get(route('service-plan.index', ['year' => '2025', 'readiness' => 'not_ready']))
+            ->assertSee(OrderReadiness::Partial->label())
+            ->assertSee(__('service_plan.filter.readiness_not_ready'));
     }
 
     /** Ohne Leserecht des Plans: nur eigene Zellen, die anderen verdeckt; ohne Zugang zum Auftragsbuch nichts. */

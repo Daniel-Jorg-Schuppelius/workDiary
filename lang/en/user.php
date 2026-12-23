@@ -55,4 +55,11 @@ return [
         'pro_einsatz' => 'Per assignment',
         'einmalig' => 'One-time',
     ],
+    // Phase 206: Darstellungsdichte (Feature 081, MVP-2080).
+    'density' => [
+        'label' => 'Display density',
+        'hint' => 'Compact shows tables, cards and spacing tighter — more rows at a glance. Applies only to you.',
+        'normal' => 'Normal',
+        'compact' => 'Compact',
+    ],
 ];

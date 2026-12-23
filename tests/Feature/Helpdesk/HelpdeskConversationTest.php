@@ -326,7 +326,7 @@ final class HelpdeskConversationTest extends TestCase {
         $inbound = new ParsedMessage(
             messageId: '<antwort-7@kunde>',
             uid: 17,
-            fromEmail: 'fremd@example.org',
+            fromEmail: 'fremd@nachbarfirma.test',
             fromName: 'Kunde',
             subject: 'Re: Rückfrage',
             body: 'Hier die Info.',

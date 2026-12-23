@@ -125,6 +125,13 @@
             @endif
         </x-select-field>
 
+        {{-- Phase 206: Darstellungsdichte (MVP-2080). --}}
+        <x-select-field name="preferences[density]" :label="__('user.density.label')" :hint="__('user.density.hint')">
+            @foreach (\App\Enums\User\DisplayDensity::cases() as $density)
+                <option value="{{ $density->value }}" @selected(old('preferences.density', \App\Enums\User\DisplayDensity::of($user)->value) === $density->value)>{{ $density->label() }}</option>
+            @endforeach
+        </x-select-field>
+
         <div class="fieldset">
             <label for="preferences-locale" class="fieldset-label">{{ __('Sprache') }}</label>
             <x-locale-select id="preferences-locale" name="preferences[locale]"
@@ -196,6 +203,25 @@
                        :label="__('notification.field.quiet_to')"
                        type="time"
                        value="{{ old('preferences.notifications.quiet_to', $notifPrefs['quiet_to'] ?? '') }}" />
+
+        {{-- Phase 206: Fragen und Übergabe — Tageskurzfassung des Arbeitsvorrats (MVP-2057). --}}
+        <div class="fieldset">
+            <label class="label cursor-pointer justify-start gap-3">
+                <input type="hidden" name="preferences[notifications][work_digest]" value="0">
+                <input type="checkbox" name="preferences[notifications][work_digest]" value="1" class="toggle toggle-primary"
+                       aria-describedby="work-digest-hint"
+                       @checked(filter_var(old('preferences.notifications.work_digest', $notifPrefs['work_digest'] ?? false), FILTER_VALIDATE_BOOL))>
+                <span class="label-text">{{ __('work_digest.settings.enabled') }}</span>
+            </label>
+            <p id="work-digest-hint" class="mt-1 text-xs text-muted">{{ __('work_digest.settings.enabled_hint') }}</p>
+            @error('preferences.notifications.work_digest')<p class="mt-1 text-sm text-error">{{ $message }}</p>@enderror
+        </div>
+
+        <x-input-field name="preferences[notifications][work_digest_at]"
+                       :label="__('work_digest.settings.at')"
+                       :hint="__('work_digest.settings.at_hint')"
+                       type="time"
+                       value="{{ old('preferences.notifications.work_digest_at', $notifPrefs['work_digest_at'] ?? '') }}" />
 
         {{-- Opt-out der Neues-Gerät-Meldung (Feature 096, MVP-1612); das Abschalten wird auditiert. --}}
         <div class="fieldset md:col-span-2">

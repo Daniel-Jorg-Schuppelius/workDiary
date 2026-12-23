@@ -158,6 +158,14 @@ return [
         'appointments' => 'Demander un rendez-vous dans les créneaux libres',
         'learning' => 'Formations ouvertes',
         'queries' => 'Vos questions et commentaires',
+        // Phase 206: Änderungsmeldungen (Feature 218)
+        'changes' => 'Signaler un changement d’adresse, de coordonnées bancaires ou d’interlocuteurs',
+        // Phase 206: Feature 218 (MVP-2072/2073)
+        'agenda' => 'Échéances, rendez-vous, documents et validations en un coup d’œil',
+        'progress' => 'Avancement de vos dossiers par étape',
+        'checklist' => 'Déposer les documents demandés',
+        'approvals' => 'Valider les documents présentés ou poser une question',
+        'callback' => 'Demander à être rappelé',
     ],
     'layout' => [
         'brand_subtitle' => 'Portail client',

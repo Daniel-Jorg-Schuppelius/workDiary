@@ -1,7 +1,7 @@
 ---
 title: "KI-Dienste"
 topic: ai.services
-version: 6
+version: 7
 keywords:
     - Maskierung
     - AVV
@@ -18,6 +18,8 @@ keywords:
     - Texte umformulieren
     - Glossar
     - KI aktivieren
+    - Anweisungen
+    - Kurzfassung
 audience: []
 modules:
     - module.ai
@@ -112,3 +114,55 @@ Prüflauf und die Fehlermeldung nennen den Grund. Neue Organisationen starten
 mit eingeschaltetem Schalter. In Organisationen, die es schon vor dieser
 Version gab, bleibt er aus, bis ein Admin ihn einschaltet – bis dahin stehen die
 offenen Freigaben als Aufgabe im Arbeitsvorrat.
+
+**Weiche nach Inhalt:** Unter **Datenschutz** legen Sie je Fundart (Kundenname,
+IBAN, USt-IdNr., Steuernummer, Steuer-ID, E-Mail-Adresse, Telefonnummer,
+Dokument eines Kunden) eine Stufe fest. Enthält eine Anfrage einen solchen Wert,
+steigt sie auf diese Stufe: workDiary nutzt dann nur Verbindungen mit gültiger
+Datenschutzfreigabe, bei „hoch“ nur lokale. Ein Wechsel über diese Grenze
+findet nicht statt – fehlt eine passende Verbindung, bricht die Anfrage mit
+Hinweis ab. Das Audit-Protokoll nennt Anbieter, Stufe und Fundarten, nie die
+Werte selbst. Die Maskierung bleibt davon unberührt. Vorgabe ist „mittel“ für
+alle Fundarten. In Organisationen, die es schon vor dieser Version gab und in
+denen die Freigabepflicht ausgeschaltet ist, steht die Weiche zunächst auf
+neutral, bis ein Admin unter **Datenschutz** Stufen festlegt.
+
+**Antwortentwurf mit Vorgangsstand:** In der Antwort auf eine Mail im
+Mailclient, auf eine Kommunikationsnotiz, ein Ticket oder eine Rückfrage aus dem
+Kundenportal schlägt „Entwurf vorschlagen“ einen Text vor. Die KI erhält die
+Nachricht und den Stand des Vorgangs: Status und Fälligkeit des Auftrags, noch
+fehlende Unterlagen, Fristen des Kunden, die letzten Notizen und die
+Textbausteine der Organisation für Mails – jeweils nur, was Sie selbst sehen
+dürfen; vertrauliche und private Notizen nie. Kundennamen werden maskiert, die
+Anrede mit dem Namen des Ansprechpartners setzt workDiary erst danach ein.
+Genutzt wird die Fähigkeit „Kommunikation: Antwortentwurf mit Vorgangsstand“
+über die Weiche nach Inhalt; fehlt eine passende Verbindung, erscheint ein
+Hinweis statt eines Entwurfs. Der Entwurf trägt die Marke „KI-Entwurf“, bis Sie
+ihn ändern, und wird erst gesendet, wenn Sie selbst auf Senden klicken.
+
+**Anweisungen:** Unter **KI-Dienste → Anweisungen** legen Sie für
+Antwortentwurf, Kurzfassung und Übersetzung eigene Anweisungen an, etwa „Kurz,
+Fristen zuerst“. Eine Anweisung ersetzt Ton und Länge der eingebauten
+Anweisung; die festen Regeln zu Inhalt, Platzhaltern, Anrede und Datenschutz
+gelten immer weiter. Jede Änderung entsteht als Entwurf. Genutzt wird nur eine
+freigegebene Fassung, und freigeben darf nur eine andere Person mit dem Recht
+„KI-Anweisungen freigeben“ – nie, wer die Fassung geschrieben oder geändert
+hat. Offene Entwürfe stehen bei diesen Personen im Arbeitsvorrat. Je Fähigkeit
+ist eine freigegebene Anweisung der Standard; gibt es mehrere, wählen Sie am
+Knopf, welche gelten soll. Ohne freigegebene Anweisung gilt die eingebaute.
+Welche Fassung ein Ergebnis bestimmt hat, steht am Ergebnis und im
+Audit-Protokoll. Übersetzungsdienste wie DeepL kennen keine Anweisung; die
+Fassung gilt dort nicht und wird auch nicht genannt.
+
+**Kurzfassung eines Dokuments:** Auf der Seite eines Dokuments erzeugt
+„Kurzfassung erzeugen“ eine Zusammenfassung der aktuellen Version. Sie bleibt
+am Dokument gespeichert und ist für alle sichtbar, die das Dokument sehen
+dürfen. Kommt eine neue Version hinzu oder ändert sich die Anweisung, bleibt
+die Kurzfassung mit einem Hinweis stehen, bis jemand sie neu erzeugt.
+Vertrauliche Dokumente und Personalakten gehen nie an die KI. Dokumente eines
+Kunden laufen über die Weiche nach Inhalt (Fundart „Dokument eines Kunden“).
+
+**Kurzfassung „Neu seit dem letzten Besuch“:** Am Kunden und am Auftrag fasst
+„Kurzfassung“ im Kasten „Neu seit Ihrem letzten Besuch“ zusammen, was seit dem
+gewählten Bezugspunkt neu ist – nur aus dem, was Sie selbst sehen dürfen.
+Gespeichert wird nichts außer dem Eintrag im Audit-Protokoll.

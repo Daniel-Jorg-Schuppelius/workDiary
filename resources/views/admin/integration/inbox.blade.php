@@ -465,6 +465,12 @@
                                  unbekannte bleiben unverändert. --}}
                             <div class="text-sm text-muted">{{ __($item->display_subtitle) }}</div>
                         @endif
+                        {{-- Phase 206: Echtheitsprüfung (Feature 214) — Urteil, gesperrte Anhänge, genannte Bankverbindungen. --}}
+                        @if ($item->plugin_id === \App\Services\Mail\MailIntakeService::PLUGIN_ID)
+                            <x-mail-trust :item="$item" class="mt-1" />
+                            {{-- Phase 206: KI im Mailweg (Feature 216, MVP-2065) — Ton-Ampel der Mail. --}}
+                            <x-mail-tone :item="$item" class="mt-1" />
+                        @endif
                     </div>
 
                     {{-- Betroffener Zeiteintrag: ohne Datum/Zeit/Projekt ist ein
@@ -611,8 +617,8 @@
                                 {{-- Anhang-Übernahme ins DMS (MVP-343): nur wenn beim Intake
                                      Anhänge persistiert wurden; idempotent je Message-ID+Index. --}}
                                 @php
-                                    $mailHasStoredAttachments = collect((array) (($item->remote_snapshot ?? [])['attachments'] ?? []))
-                                        ->contains(fn ($a) => is_array($a) && ($a['stored'] ?? false) === true);
+                                    // Gesperrte Anhänge (Feature 214) zählen erst nach der Freigabe.
+                                    $mailHasStoredAttachments = app(\App\Services\Mail\MailAttachmentStore::class)->storedAttachments($item) !== [];
                                 @endphp
                                 @if ($mailHasStoredAttachments)
                                     <form method="POST" action="{{ route('admin.mail.inbox.import-dms') }}">
@@ -620,6 +626,11 @@
                                         <input type="hidden" name="item" value="{{ $item->sqid }}">
                                         <x-button type="submit" tone="outline">{{ __('mail.dms.action') }}</x-button>
                                     </form>
+                                @endif
+                                {{-- Phase 206: Anhänge verteilen (Feature 215, MVP-2063) — je Anhang ein Ziel; gesperrte stehen im Dialog als gesperrt. --}}
+                                @if (app(\App\Services\Mail\MailAttachmentStore::class)->storedAttachments($item, withBlocked: true) !== [])
+                                    <x-icon-btn icon="call_split" size="sm" tone="outline" show-label data-entry-modal-trigger
+                                                :href="route('admin.mail.inbox.distribute.dialog', ['item' => $item->sqid])">{{ __('mail_filing.distribute.action') }}</x-icon-btn>
                                 @endif
                                 {{-- Als Eingangsrechnung übernehmen (MVP-1144): auch aus Postfächern ohne Rechnungsschalter. --}}
                                 @if ($mailHasStoredAttachments && auth()->user()?->canManageBilling())

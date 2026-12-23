@@ -58,8 +58,8 @@ final class CustomerDeadlineProfileInstallTest extends TestCase {
 
         $result = app(BranchProfileInstaller::class)->install($this->organization->refresh(), 'steuerberater', $this->admin);
 
-        // v3: Leistungsort (MVP-1688); v6: Leistungsvorlagen des Leistungsplans (Feature 199, MVP-1674); v7: Prüfpaket GwG (Feature 200, MVP-1642); v8: Textbausteine (Feature 186, MVP-2013).
-        $this->assertSame(8, $result['version']);
+        // v3: Leistungsort (MVP-1688); v6: Leistungsvorlagen des Leistungsplans (Feature 199, MVP-1674); v7: Prüfpaket GwG (Feature 200, MVP-1642); v8: Textbausteine (Feature 186, MVP-2013); v9: Routinen und Unterlagen (Phase 206); v10: Bereiche der Ansprechpartner (Feature 217); v11: Portalstufen (Feature 218).
+        $this->assertSame(11, $result['version']);
         $this->assertSame(1, $result['created']['deadline_rule_sets'] ?? null);
         $this->assertSame(['home_care', 'tax_advisory'], $ruleSets->enabledKeys($this->organization->refresh()));
 

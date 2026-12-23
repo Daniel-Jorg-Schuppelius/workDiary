@@ -27,6 +27,8 @@
     @endif
 @endif
 <x-claim-open-link :params="['order' => $diary->sqid]" />
+{{-- Phase 206: Routinen/Stapel (Feature 212) — Auftrag mit Grund zurück in den Stapel „Zu vergeben“. --}}
+@include('diary.stack._give_back_button')
 @can('archive', $diary)
     @if ($diary->is_archived)
         <x-action-form :action="route('diary.restore', $diary)">

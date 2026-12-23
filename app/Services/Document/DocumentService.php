@@ -113,7 +113,8 @@ class DocumentService implements \App\Plugins\Support\Mirror\Contracts\DocumentV
                 'retention_until' => $attributes['retention_until'] ?? null,
             ]);
 
-            $this->addVersionFromContents($document, $creator, $contents, $originalName, $mime, $attributes['version_note'] ?? null, 'generated');
+            // `version_source` nennt im Audit, woher der Inhalt kam (etwa eine Übernahme aus dem Mailclient).
+            $this->addVersionFromContents($document, $creator, $contents, $originalName, $mime, $attributes['version_note'] ?? null, (string) ($attributes['version_source'] ?? 'generated'));
 
             return $document->fresh(['currentVersion']) ?? $document;
         });

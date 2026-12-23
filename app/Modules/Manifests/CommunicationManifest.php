@@ -46,6 +46,9 @@ final class CommunicationManifest extends Manifest {
             'communication_notes',
             'external_participant_events',
             'external_participants',
+            // Phase 206: Mail-Ablage (Feature 215, MVP-2061)
+            'mail_filing_events',
+            'mail_filings',
         ];
     }
 
@@ -57,6 +60,22 @@ final class CommunicationManifest extends Manifest {
     }
 
     /** @return array<class-string, list<class-string>> */
+    public function listeners(): array {
+        return [
+            // Phase 206: Volltext für Mail-Anhänge (MVP-2081).
+            \App\Events\Attachments\AttachmentStored::class => [
+                \App\Listeners\Communication\ReadMailAttachmentText::class,
+            ],
+            \App\Events\Attachments\MailFileRead::class => [
+                \App\Listeners\Communication\ReadMailAttachmentText::class,
+            ],
+            \App\Events\Document\MailAttachmentFiled::class => [
+                \App\Listeners\Communication\SkipFiledMailAttachmentText::class,
+            ],
+        ];
+    }
+
+    /** @return array<class-string, list<class-string>> */
     public function extensions(): array {
         return [
             \App\Services\Notification\DeadlineScans\DeadlineScan::class => [
@@ -64,6 +83,27 @@ final class CommunicationManifest extends Manifest {
             ],
             \App\Services\Search\Indexing\Sources\SearchSource::class => [
                 \App\Services\Communication\Search\CommunicationNoteSource::class,
+            ],
+            // Private Wiedervorlagen (MVP-2087) erinnern nur die Verfasserin; beim Austritt gehen private Notizen mit.
+            \App\Services\WorkQueue\Contracts\WorkItemSource::class => [
+                \App\Services\Communication\WorkQueue\CommunicationFollowupWorkItemSource::class,
+                // Phase 206: Mail-Ablage (Feature 215) — automatisch abgelegte Mails bei der zuständigen Person.
+                \App\Services\Communication\WorkQueue\MailFilingWorkItemSource::class,
+            ],
+            // Phase 206: Mail-Ablage (Feature 215, MVP-2061) — sichere Treffer nach den Annotatoren ablegen.
+            \App\Services\Mail\Contracts\MailIntakeFiler::class => [
+                \App\Services\Communication\Mail\AutoFiling\MailAutoFiler::class,
+            ],
+            \App\Services\Org\Contracts\OffboardingStep::class => [
+                \App\Services\Communication\Offboarding\PrivateNotesOffboardingStep::class,
+            ],
+            // Phase 206: Kundenhinweise (Feature 213, MVP-2055) — Mails und Notizen in „Neu seit letztem Öffnen“.
+            \App\Services\Timeline\Contracts\SinceVisitSource::class => [
+                \App\Services\Communication\SinceVisit\CommunicationNoteSinceVisitSource::class,
+            ],
+            // Phase 206: Fragen und Übergabe (MVP-2056) — offene Rückrufbitten der vertretenen Person.
+            \App\Services\Delegation\Contracts\HandoverSection::class => [
+                \App\Services\Communication\Handover\CallbackHandoverSection::class,
             ],
         ];
     }

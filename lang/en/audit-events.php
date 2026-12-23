@@ -201,9 +201,15 @@ return [
     ],
     'ai' => [
         'invoked' => 'AI invoked',
+        // Phase 206: KI-Weiche nach Inhalt (MVP-2058)
+        'routing_blocked' => 'AI request stopped by content routing',
         'suggestion_decided' => 'AI suggestion decided',
         'connection_approved' => 'AI connection approved for data protection',
         'connection_approval_revoked' => 'Data protection approval of AI connection revoked',
+        // Phase 206: Anweisungsbibliothek (MVP-2076)
+        'instruction_approved' => 'AI instruction approved',
+        'instruction_superseded' => 'AI instruction superseded by a new version',
+        'instruction_withdrawn' => 'AI instruction withdrawn',
     ],
     'archived' => 'Archived',
     'asset' => [
@@ -537,6 +543,9 @@ return [
         'einvoice_xml_exported' => 'E-invoice XML exported',
         'released_to_customer' => 'Document released to customer',
         'revoked_from_customer' => 'Customer release revoked',
+        // Phase 206: Feature 218
+        'presented_for_approval' => 'Version submitted to the customer for approval',
+        'customer_approved' => 'Version approved by the customer',
         'version' => [
             'added' => 'Document version added',
         ],
@@ -631,6 +640,8 @@ return [
         'mail_origin_refreshed' => 'Source email reloaded',
         'mail_text_cleared' => 'Source email text cleared after the retention period',
         'girocode_confirmed' => 'Different GiroCode IBAN confirmed',
+        // Phase 206: Echtheitsprüfung (Feature 214, MVP-2096)
+        'mail_trust_released' => 'Red authenticity verdict released for payment',
         'candidate_linked' => 'Handover linked to existing voucher',
         'candidate_dismissed' => 'Handover created despite a match',
         'direction_corrected' => 'Incoming document direction corrected',
@@ -834,6 +845,11 @@ return [
         'exported' => 'Exported as PDF',
         'step_redacted' => 'Step image redacted',
         'owner_transferred' => 'Responsibility transferred',
+        // Phase 206: Pflichtlektüre mit Frist, Wissens-Radar
+        'due_changed' => 'Required reading deadline changed',
+        'radar_proposed' => 'Change proposal from the knowledge radar created',
+        'radar_accepted' => 'Change proposal from the knowledge radar accepted',
+        'radar_discarded' => 'Change proposal from the knowledge radar discarded',
     ],
     'lead_intake' => [
         'stage_changed' => 'Intake stage changed',
@@ -847,12 +863,19 @@ return [
         'pdf_downloaded' => 'PDF of the intake file downloaded',
         'pdf_archived' => 'PDF of the intake file filed as document',
         'relationship_ended' => 'End of business relationship set',
+        // Phase 206: Website-Anfragen
+        'link_created' => 'Intake form link created',
+        'link_revoked' => 'Intake form link revoked',
+        'link_completed' => 'Intake form completed by the prospect',
     ],
     'lead' => [
         'quote_created' => 'Quote created from the lead',
         'created' => 'Lead created',
         'status_changed' => 'Lead status changed',
         'converted' => 'Lead converted',
+        // Phase 206: Website-Anfragen
+        'web_inquiry_accepted' => 'Website inquiry accepted',
+        'web_inquiry_declined' => 'Website inquiry declined',
     ],
     'license' => [
         'installed' => 'License installed',
@@ -993,6 +1016,10 @@ return [
             'email_change_requested' => 'Email change requested in portal',
             'email_changed' => 'Email address changed in portal',
             'email_change_blocked' => 'Email change in portal not executed',
+        ],
+        // Phase 206: Feature 218 (MVP-2097)
+        'changes' => [
+            'bank_notice_sent' => 'Bank change notice sent to the previous address',
         ],
         'query' => [
             'attachments_added' => 'Attachments uploaded to portal query',

@@ -1,7 +1,7 @@
 ---
 title: "Bandeja de conciliación"
 topic: admin.integration-inbox
-version: 7
+version: 8
 keywords:
     - bandeja de integraciones
     - conflictos de importación
@@ -13,6 +13,7 @@ keywords:
     - número desconocido
     - dispositivos desconocidos
     - consulta sobre factura
+    - comprobación de autenticidad
 audience: []
 related:
     - admin.integrations
@@ -100,3 +101,5 @@ La página está abierta a quienes pueden gestionar la facturación.
 **Reabierto:** Un caso «Soberanía de datos» aplicado se vuelve a abrir cuando la integración quiere escribir un nuevo estado de la misma operación; uno descartado sigue descartado. Si la soberanía vuelve a permitir la escritura, la siguiente sincronización cierra por sí misma los casos abiertos como aplicados. Los casos de revisión anteriores «gestionado por otro sistema» se convierten en casos «Soberanía de datos» en la siguiente sincronización.
 
 **Transferencia fallida:** WorkDiary no pudo enviar una operación al sistema conectado. Aquí no hay estado remoto. **Enviar de nuevo** lo intenta otra vez, **Descartar** cierra el caso. Si es seguro que no llegó nada (por ejemplo, porque la dirección se rechazó antes del envío), el botón envía de inmediato; en caso contrario le pedimos que lo compruebe antes en el otro sistema. El filtro de tipo «Transferencia fallida» muestra solo estos casos; ya no aparecen en «Conflicto de campo».
+
+**Autenticidad:** Cada correo de la entrada de correo lleva una clasificación – «Auténtico», «Revisar» o «Precaución» – con sus motivos, por ejemplo un origen no confirmado, un dominio de remitente que se confunde con uno conocido, una dirección de respuesta distinta, un enlace cuyo texto indica otra dirección que su destino o unos datos bancarios que el remitente no había indicado antes. WorkDiary no procesa por sí solo los correos con «Precaución» (ni ticket ni factura recibida); esperan aquí su decisión. Se exceptúa una advertencia que solo afecta a los datos bancarios: una factura (por ejemplo, reenviada) sigue entonces su curso, y el bloqueo de pago la retiene en la remesa mientras su IBAN no coincida. Los adjuntos ejecutables o camuflados (como «factura.pdf.exe» o un nombre con caracteres invisibles) quedan bloqueados, también como fichero dentro de un archivo ZIP: no se pueden descargar ni procesar hasta que alguien con el permiso «Liberar adjuntos de correo bloqueados» los libere; la liberación queda registrada y la advertencia se mantiene. Compruebe unos datos bancarios nuevos a través de un número de teléfono del remitente que ya conozca, nunca con los datos del correo, y después registre **Comprobado por teléfono**. Sin este registro, unos datos bancarios indicados por primera vez se consideran conocidos a los 30 días; unos modificados, nunca. Una factura recibida cuyo IBAN contradice lo indicado antes por el remitente o por otra dirección del mismo proveedor solo entra en una remesa de pago cuando el IBAN se ha confirmado en la factura. WorkDiary solo muestra los cuatro últimos dígitos del IBAN. Se consideran dominios propios los de sus buzones de entrada, sus cuentas de correo compartidas y la dirección de contacto para facturas electrónicas. Si su organización escribe también con una segunda terminación (por ejemplo «empresa.com» junto a «empresa.de»), introdúzcala en la página «Recepción de correo» en **Dominios propios** (solo administradores de la organización); de lo contrario, los correos de allí cuentan como imitación. La lista rechaza los proveedores de correo gratuito y los dominios de sus clientes o proveedores. También para los dominios introducidos la comprobación sigue avisando cuando un correo llega desde un servidor ajeno o indica datos bancarios.

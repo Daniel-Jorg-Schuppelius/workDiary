@@ -12,12 +12,13 @@ namespace App\Models\Project;
 
 use App\Casts\MoneyCast;
 use App\Enums\Task\{TaskPriority, TaskStatus};
+use App\Enums\User\Permission;
 use App\Models\Concerns\{BelongsToOrganization, HasAttachments, HasSqid, Searchable};
 use App\Models\Platform\{Team, User};
 use App\Models\Time\TimeEntry;
 use Database\Factories\Project\TaskFactory;
+use Illuminate\Database\Eloquent\{Builder, Model};
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\{BelongsTo, HasMany};
 use Illuminate\Support\Carbon;
 
@@ -147,6 +148,37 @@ class Task extends Model {
         $ids = array_values(array_unique(array_map('intval', $userIds)));
         $this->assignees()->sync($ids);
         $this->forceFill(['assigned_to' => $ids[0] ?? null])->save();
+    }
+
+    /**
+     * Was die Person öffnen kann (MVP-2087): mit Projektrecht alle Aufgaben,
+     * sonst die globalen und die eigenen (angelegt oder bearbeitet) — wie
+     * {@see \App\Policies\Project\TaskPolicy::view()}.
+     *
+     * @param  Builder<self>  $query
+     * @return Builder<self>
+     */
+    public function scopeVisibleTo(Builder $query, User $user): Builder {
+        if ($user->isAdmin() || $user->can(Permission::ProjectView->value)) {
+            return $query;
+        }
+
+        return $query->where(static fn (Builder $q) => $q->where('is_global', true)
+            ->orWhere('created_by', $user->id)
+            ->orWhere('assigned_to', $user->id)
+            ->orWhereHas('assignees', static fn (Builder $a) => $a->whereKey($user->id)));
+    }
+
+    /** Gegenstück zu {@see scopeVisibleTo()} für eine geladene Aufgabe. */
+    public function isVisibleTo(User $user): bool {
+        if ($user->isAdmin() || $user->can(Permission::ProjectView->value) || $this->is_global) {
+            return true;
+        }
+        if ((int) $this->created_by === (int) $user->id || (int) $this->assigned_to === (int) $user->id) {
+            return true;
+        }
+
+        return $this->assignees()->whereKey($user->id)->exists();
     }
 
     /** @return BelongsTo<User, $this> */

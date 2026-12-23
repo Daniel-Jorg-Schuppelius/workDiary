@@ -54,6 +54,7 @@ class CustomerMasterDataSection extends AbstractSubjectSection {
             'tax_number' => $this->field(__('Steuernummer'), $c->tax_number),
             'register_number' => $this->field(__('invoicing.register_number'), $c->register_number),
             'is_consumer' => $this->field(__('invoicing.consumer.recipient'), $c->is_consumer ? __('invoicing.consumer.yes') : __('invoicing.consumer.no')),
+            'birth_date' => $this->field(__('contact_areas.field.birth_date'), $this->date($c->birth_date)),
             'bank_account_holder' => $this->field(__('Kontoinhaber'), $c->bank_account_holder),
             'bank_iban' => $this->field(__('IBAN'), $c->bank_iban),
             'bank_bic' => $this->field(__('BIC'), $c->bank_bic),
@@ -63,12 +64,9 @@ class CustomerMasterDataSection extends AbstractSubjectSection {
         ]];
 
         // Ansprechpartner (JSON-Spalte): Vollausgabe als Liste, nicht Teil der CSV-Zeile.
-        $persons = $c->contact_persons ?? [];
+        $persons = $this->contactPersonList($c);
         if ($persons !== []) {
-            $result['lists'] = [__('Ansprechpartner') => array_values(array_map(
-                fn(array $p): array => array_map(fn(mixed $v): ?string => $this->str($v), $p),
-                $persons,
-            ))];
+            $result['lists'] = $persons;
         }
 
         return $result;

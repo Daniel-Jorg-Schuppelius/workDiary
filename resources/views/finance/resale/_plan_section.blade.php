@@ -56,7 +56,7 @@
                                 <span class="text-xs text-muted">{{ __('resale.plan.run.voucher', ['number' => $execution->voucherNumber ?? '—', 'date' => $execution->voucherDate->fdate()]) }}</span>
                             @endif
                         @endif
-                        <span class="text-xs text-muted">{{ $template->recipientName }}@if ($template->nextExecutionOn) · {{ __('resale.plan.next', ['date' => $template->nextExecutionOn->fdate()]) }}@endif · {{ $template->finalize ? __('resale.plan.finalize') : __('resale.plan.draft_only') }}</span>
+                        <span class="text-xs text-muted">{{ $template->recipientName }}@if ($template->nextExecutionOn) · {{ __('resale.plan.next', ['date' => $template->nextExecutionOn->fdate()]) }}@endif · {{ $template->finalize ? __('resale.plan.finalize') : __('resale.plan.draft_only') }}@if ($template->retroactive) · {{ __('resale.plan.retroactive') }}@endif</span>
                     </span>
                     @if ($template->permalink)
                         <x-external-link :url="$template->permalink" plain class="btn btn-ghost btn-xs" :title="__('resale.mirror.open_source', ['source' => __('resale.mirror.source_' . $template->sourceKey)])"><x-icon name="open_in_new" size="1rem" /></x-external-link>

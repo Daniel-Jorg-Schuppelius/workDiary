@@ -1,8 +1,9 @@
 ---
 title: "Kunden & Lieferanten"
 topic: contacts.manage
-version: 21
+version: 22
 keywords:
+    - Kundenhinweis
     - Verbraucher
     - Privatkunde
     - Lieferanschrift
@@ -306,3 +307,21 @@ Administration. Lieferanten haben wie Kunden eigene Felder und Dokumente.
 Beim Lieferanten kommen die **Kataloge** (Name, Zahl der Artikel, letzter Import; mit dem Leserecht des Lagers) und die **Leistung** hinzu: die Scorecard der letzten zwölf Monate mit Gesamt-Score, Termintreue, Reklamationsquote, Preisentwicklung, ISMS-Qualität, Regressverhalten und Durchlaufzeit — jede Zeile öffnet die Scorecard mit demselben Zeitraum. Leasing- und Finanzierungsverträge mit dem Lieferanten als Leasinggeber stehen mit dem Recht auf die Leasingakten in der Akte. Am Kunden erscheinen zusätzlich die gebuchten und angefragten **Termine** (Calendly, Terminbuchung) für alle, die die Seite „Terminanfragen“ öffnen dürfen.
 
 **Buchhaltung führt:** Führt laut Datenführerschaft die Buchhaltung die Stammdaten von Kunden und Lieferanten, zeigt das Formular einen Hinweis. Ändern lässt sich weiter alles, doch der nächste Abgleich überschreibt lokale Änderungen — dauerhaft ändern Sie die Daten im Buchhaltungsprogramm.
+
+## Hinweise und „Neu seit Ihrem letzten Besuch“
+
+**Hinweise** halten fest, was alle beim Kontakt mit einem Kunden oder Lieferanten wissen müssen, etwa „Bitte nur schriftlich“ oder „Keine Arbeiten vor Ausgleich der offenen Rechnung“. Es gibt drei Stufen: **Stopp**, **Achtung** und **Info**. Ein Hinweis steht oben in der Akte und auf den Vorgängen des Kunden (Auftrag, Angebot, Rechnung, Ticket, Projekt). Ist ein Ablaufdatum gesetzt, erscheint der Hinweis ab dem Folgetag nirgends mehr; abgelaufene Hinweise finden Sie in der Akte unter „Abgelaufen“ und können sie dort verlängern oder löschen. Im Kundenportal erscheinen Hinweise nie.
+
+Anlegen, ändern und löschen dürfen Personen mit dem Recht „Hinweise an Kunden und Lieferanten pflegen“; lesen darf, wer den Kunden bzw. Lieferanten sehen darf. Den Text speichert WorkDiary verschlüsselt.
+
+Beim ersten Öffnen der Akte am Tag zeigt ein Dialog die Hinweise und, beim Kunden, was seit Ihrem letzten Besuch neu ist. Gibt es weder Hinweise noch Neues, erscheint kein Dialog. Einen **Stopp**-Hinweis bestätigen Sie mit „Verstanden“; bis dahin öffnet sich der Dialog bei jedem Aufruf erneut. Die Bestätigung gilt für den Tag und die Fassung des Hinweises: Ändert jemand Stufe, Text oder Ablauf, ist sie neu fällig. Wer wann bestätigt hat, steht im Bearbeitungsdialog des Hinweises. Ein Hinweis sperrt nichts; Sperren gehören an den Vorgang (Mahnsperre, Liefersperre).
+
+**Neu seit Ihrem letzten Besuch** zeigt am Kunden-Cockpit und im Auftrag neue und abgeschlossene Aufträge, zugeordnete Mails, Kommunikationsnotizen, neue Dokumente, Antworten und Eingänge aus dem Kundenportal sowie Änderungen aus dem Verlauf, nach Bereich gruppiert; lange Bereiche sind zugeklappt. Bezugspunkt ist Ihr letzter Besuch vor heute, ohne Besuch der Abschluss des letzten Auftrags (im Auftrag: derselben Art), sonst 90 Tage. Sie können stattdessen 7, 30 oder 90 Tage wählen. Es erscheint nur, was Sie sehen dürfen; Ihre eigenen Einträge sind ausgeblendet.
+
+## Ansprechpartner je Bereich und Geburtstage
+
+Jedem Ansprechpartner können Sie einen oder mehrere **Bereiche** zuordnen, etwa Buchhaltung, Lohn oder Rechnungen. Den Katalog pflegen Personen mit dem Recht „Bereiche der Ansprechpartner und den Schalter für Geburtstage pflegen“ auf der Einstellungsseite unter **Ansprechpartner je Bereich**; das Branchenprofil Steuerberatung bringt Vorschläge mit. Ein Bereich wird abgeschaltet, nicht gelöscht.
+
+Unterlagen anfordern und erinnern, Rechnungsversand, Mahnungen und Rundschreiben gehen an den Ansprechpartner des passenden Bereichs; gibt es dort niemanden mit gültiger E-Mail-Adresse, an den Hauptkontakt. Das Cockpit zeigt je Bereich, wer erreicht wird.
+
+**Geburtstage** sind aus, bis die Organisation sie auf derselben Seite einschaltet. Dann lässt sich ein Geburtsdatum am Ansprechpartner und am Kunden als Person erfassen. Die Kachel „Geburtstage diese Woche“ und der Kalender zeigen den Tag ohne Jahr, und nur Personen, die den Kunden bzw. Lieferanten sehen dürfen. In Kalender-Abos erscheinen Geburtstage nicht. Wer am 29. Februar Geburtstag hat, erscheint in anderen Jahren am 28. Februar. Abschalten löscht alle gespeicherten Geburtsdaten der Organisation.

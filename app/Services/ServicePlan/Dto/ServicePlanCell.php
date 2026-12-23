@@ -12,7 +12,7 @@ declare(strict_types=1);
 
 namespace App\Services\ServicePlan\Dto;
 
-use App\Enums\Diary\Status;
+use App\Enums\Diary\{OrderReadiness, Status};
 use App\Enums\ServicePlan\ServicePlanCellState;
 use App\Support\Period\PeriodKey;
 use Carbon\CarbonImmutable;
@@ -46,6 +46,7 @@ final readonly class ServicePlanCell {
         public ?int $deadlineId = null,
         public bool $hidden = false,
         public int $span = 1,
+        public ?OrderReadiness $orderReadiness = null,
     ) {}
 
     /** Gilt die Leistung in dieser Periode? */
@@ -56,6 +57,19 @@ final readonly class ServicePlanCell {
     /** Zählt in Kacheln und Filtern (sichtbar und im Umfang)? */
     public function counts(): bool {
         return ! $this->hidden && $this->inScope();
+    }
+
+    /**
+     * Startklar-Filter (MVP-2047): offener Auftrag, dessen Unterlagen da sind
+     * (`ready`, leere Ampel zählt dazu) oder fehlen (`not_ready`).
+     */
+    public function matchesReadiness(string $filter): bool {
+        if (! $this->counts() || $this->orderId === null || $this->state->filterGroup() !== 'open') {
+            return false;
+        }
+        $ready = ($this->orderReadiness ?? OrderReadiness::Ready) === OrderReadiness::Ready;
+
+        return $filter === 'ready' ? $ready : ! $ready;
     }
 
     /** Filtergruppe der Zählkacheln einschließlich „überfällig“. */

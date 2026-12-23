@@ -15,6 +15,9 @@ return [
     'rule_set' => [
         'tax_advisory' => 'Conseil fiscal',
         'home_care' => 'Soins à domicile',
+        // Phase 206: Offenlegung und Bescheide (Feature 197, MVP-2069/2070).
+        'tax_notice' => 'Avis d’imposition',
+        'custom' => 'Échéances personnalisées',
     ],
     'kind' => [
         'vat_advance' => 'Déclaration anticipée de TVA',
@@ -26,6 +29,12 @@ return [
         'contribution_statement' => 'Relevé des cotisations sociales',
         'contribution_due' => 'Échéance des cotisations sociales',
         'counselling_visit' => 'Visite de conseil § 37, al. 3 SGB XI',
+        // Phase 206: Offenlegung und Bescheide (Feature 197, MVP-2069/2070).
+        'annual_accounts_disclosure' => 'Publication des comptes annuels',
+        'annual_accounts_deposit' => 'Dépôt des comptes annuels',
+        'objection' => 'Délai de réclamation',
+        'objection_of' => 'Délai de réclamation :tax',
+        'custom' => 'Échéance personnalisée',
     ],
     'trait' => [
         'vat_interval' => 'Déclaration anticipée de TVA',
@@ -42,6 +51,10 @@ return [
         'benefit' => 'Prestation perçue',
         'quarterly_requested' => 'Conseil trimestriel souhaité',
         'care_grade' => 'Niveau de dépendance',
+        // Phase 206: Offenlegung und Bescheide (Feature 197, MVP-2069/2070).
+        'disclosure' => 'Soumise à publication',
+        'size_class' => 'Catégorie de taille (§ 267 HGB)',
+        'balance_sheet_date' => 'Date de clôture (JJ.MM)',
     ],
     'trait_help' => [
         'vat_extension' => 'Ne prolonge d’un mois que la déclaration anticipée de TVA, ni la retenue sur salaires ni l’état récapitulatif.',
@@ -52,6 +65,10 @@ return [
         'contribution_states' => 'Siège des caisses maladie des salariés ; la date la plus précoce de tous les Länder s’applique.',
         'benefit' => 'La visite de conseil n’est obligatoire qu’avec l’allocation de soins et un niveau 2 à 5.',
         'quarterly_requested' => 'Niveaux 4 et 5 uniquement : visite de conseil chaque trimestre au lieu de chaque semestre.',
+        // Phase 206: Offenlegung und Bescheide (Feature 197, MVP-2069/2070).
+        'disclosure' => 'Société de capitaux ou société commerciale de personnes sans personne physique comme associé indéfiniment responsable (§ 264a HGB, p. ex. GmbH & Co. KG). Vide : workDiary reconnaît une société de capitaux à la section B du registre du commerce ou à la forme juridique dans le nom, mais uniquement avec la prestation comptes annuels.',
+        'size_class' => 'Les micro-entreprises déposent au lieu de publier (§ 326, al. 2 HGB) ; le délai est le même.',
+        'balance_sheet_date' => 'Vide : 31.12. Le délai prend fin un an après la date de clôture, même un week-end ou un jour férié (§ 325, al. 1a HGB).',
     ],
     'option' => [
         'interval' => [
@@ -72,6 +89,18 @@ return [
             'combination' => 'Prestation combinée',
             'in_kind' => 'Prestation en nature',
         ],
+        // Phase 206: Offenlegung und Bescheide (Feature 197, MVP-2069/2070).
+        'disclosure' => [
+            'capital' => 'Société de capitaux',
+            'partnership_264a' => 'Société commerciale de personnes selon § 264a HGB',
+            'none' => 'non soumise à publication',
+        ],
+        'size_class' => [
+            'micro' => 'micro',
+            'small' => 'petite',
+            'medium' => 'moyenne',
+            'large' => 'grande',
+        ],
     ],
     'care_grade' => 'Niveau de dépendance :grade',
     'care_grade_missing' => 'non saisi',
@@ -82,6 +111,10 @@ return [
         'until_before_from' => 'La fin précède le début.',
         'entry_type_locked' => 'Le type d’entrée ne peut plus être modifié : des ordres, des indications du plan de prestations ou des échéances traitées dépendent de cette prestation.',
         'service_in_use' => 'La prestation ne peut pas être supprimée : des ordres, des indications du plan de prestations ou des échéances traitées en dépendent. Terminez plutôt la prestation.',
+        // Phase 206: Offenlegung und Bescheide (Feature 197, MVP-2069/2070).
+        'day_month' => 'Veuillez indiquer le jour et le mois au format JJ.MM, p. ex. 31.12.',
+        'period' => 'Veuillez indiquer la période sous forme d’année (2025), de semestre (2025-H1), de trimestre (2025-Q1) ou de mois (2025-03).',
+        'tax_unknown' => 'Ce type d’impôt n’est pas créé comme groupe de produits.',
     ],
     'flash' => [
         'complete' => 'Échéance marquée comme faite.',
@@ -95,6 +128,9 @@ return [
         'service_updated' => 'Prestation modifiée ; les échéances ouvertes ont été recalculées.',
         'service_deleted' => 'Prestation supprimée ; les échéances ouvertes ont été recalculées.',
         'settings_saved' => 'Paramètres des échéances clients enregistrés.',
+        // Phase 206: Offenlegung und Bescheide (Feature 197, MVP-2069/2070).
+        'notice_recorded' => 'Avis d’imposition enregistré. :explanation',
+        'custom_created' => 'Échéance personnalisée créée.',
     ],
     'column' => [
         'customer_number' => 'Numéro client',
@@ -255,5 +291,55 @@ return [
     ],
     'demo' => [
         'completed_note' => 'Transmis via le portail client (démo).',
+    ],
+    // Phase 206: Offenlegung und Bescheide (Feature 197, MVP-2069/2070).
+    'derived' => [
+        'disclosure' => 'Publication',
+        'capital_register' => 'Société de capitaux (registre du commerce, section B)',
+        'capital_name' => 'Société de capitaux (forme juridique dans le nom)',
+    ],
+    'notice' => [
+        'title' => 'Enregistrer un avis d’imposition',
+        'submit' => 'Enregistrer l’avis',
+        'suggest' => 'Enregistrer l’avis d’imposition',
+        'group_notice' => 'Avis d’imposition',
+        'group_follow_up' => 'Traitement',
+        'customer_search' => 'Rechercher des clients …',
+        'tax' => 'Type d’impôt',
+        'no_tax_hint' => 'Les types d’impôt sont les groupes de produits de l’organisation ; aucun n’est encore créé.',
+        'period' => 'Période',
+        'period_hint' => 'Année (2025), semestre (2025-H1), trimestre (2025-Q1) ou mois (2025-03).',
+        'issued_on' => 'Date de l’avis',
+        'posted_on' => 'Remise à la poste ou mise à disposition',
+        'posted_on_hint' => 'Vide : date de l’avis.',
+        'notified_on' => 'Notification',
+        'note' => 'Note',
+        'document' => 'Document',
+        'from_filing' => 'Depuis le classement des e-mails :',
+        'calculation_hint' => 'workDiary calcule la notification (quatrième jour après la remise à la poste, troisième jour jusqu’au 31.12.2024) et la fin du délai de réclamation un mois plus tard. Les samedis, dimanches et jours fériés au siège du centre des impôts reportent les deux au jour ouvrable suivant.',
+        'review_order' => 'Créer une mission de vérification pour le client',
+        'review_order_hint' => 'Mission « Vérifier l’avis d’imposition » pour la personne responsable, échéance au début du préavis.',
+        'review_title' => 'Vérifier l’avis d’imposition : :tax :period',
+        'review_content' => 'Notification le :notified, délai de réclamation jusqu’au :due.',
+        'review_blocked' => 'La mission de vérification ne peut pas être créée ainsi : :reason Enregistrez l’avis sans mission de vérification.',
+        'explain' => [
+            'posted' => 'Remise :date',
+            'notified' => 'notification :date (:rule)',
+            'due' => 'fin :date',
+            'shifted' => ':date au lieu du :base en raison de :reasons',
+            'weekend' => 'week-end',
+            'rule_3' => 'règle des trois jours',
+            'rule_4' => 'règle des quatre jours',
+        ],
+    ],
+    'custom' => [
+        'title' => 'Échéance personnalisée',
+        'submit' => 'Créer l’échéance',
+        'group' => 'Échéance',
+        'field_title' => 'Titre',
+        'lead_days' => 'Préavis (jours)',
+        'lead_days_hint' => 'Vide : valeur par défaut de l’organisation.',
+        'lead_days_value' => ':count jours avant',
+        'note' => 'Note',
     ],
 ];

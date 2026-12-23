@@ -144,6 +144,10 @@ return [
     'origin' => [
         'from' => 'From :source',
         'open' => 'Open in :source',
+        // Herkunft ohne Plugin (Kernfunktion), Schlüssel = plugin_id der Fremdreferenz.
+        'core' => [
+            'migration' => 'Mailbox migration',
+        ],
     ],
 
     // Task imports Jira and Asana (feature 169, phase 157).

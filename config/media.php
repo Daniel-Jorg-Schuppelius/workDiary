@@ -44,4 +44,16 @@ return [
      * 2000 pt Kantenlänge bei 300 dpi (Sicherheitsprüfung Feature 208, H1).
      */
     'pdf_raster_max_pixels' => (int) env('PDF_RASTER_MAX_PIXELS', 70_000_000),
+
+    /*
+     * Textgewinnung für Suche und KI ({@see \App\Services\Document\DocumentTextExtractor}):
+     * dieselben Grenzen für Dokumente im DMS und Anhänge abgelegter Mails
+     * (MVP-2081). Größere Dateien werden nicht gelesen; PDFs mit mehr Seiten
+     * nur über ihre Textebene, ohne OCR — ein langer Scan hielte sonst die
+     * Medien-Warteschlange bis zum Zeitlimit fest.
+     */
+    'text_extraction' => [
+        'max_bytes' => (int) env('TEXT_EXTRACTION_MAX_MB', 50) * 1024 * 1024,
+        'max_ocr_pages' => (int) env('TEXT_EXTRACTION_MAX_OCR_PAGES', 100),
+    ],
 ];

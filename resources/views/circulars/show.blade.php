@@ -55,12 +55,19 @@
                 @if ($circular->portal_notice)
                     <x-status-badge tone="info" outline>{{ __('circular.portal_short') }}</x-status-badge>
                 @endif
+                @if ($circular->circularList !== null)
+                    <x-status-badge tone="info" outline>{{ __('circular.list.from', ['name' => $circular->circularList->name]) }}</x-status-badge>
+                @endif
+                @if ($areaLabel !== null)
+                    <x-status-badge tone="info" outline>{{ __('circular.area.shown', ['area' => $areaLabel]) }}</x-status-badge>
+                @endif
                 @if ($circular->isApproved())
                     <x-status-badge tone="success" outline>{{ __('circular.approved_by', ['name' => $circular->approvedBy?->name ?? '—']) }}</x-status-badge>
                 @elseif ($approvalRequired)
                     <x-status-badge tone="warning" outline>{{ __('circular.approval_pending') }}</x-status-badge>
                 @endif
             </div>
+            {{-- MVP-2068: angezeigt wird der Textteil; das HTML ist beim Speichern bereinigt und geht nur in die Mail. --}}
             <p class="mt-3 whitespace-pre-line text-sm">{{ $circular->body }}</p>
             @if ($circular->attachments->isNotEmpty())
                 <ul class="mt-3 flex flex-wrap gap-2 text-sm">
@@ -80,9 +87,13 @@
                 @endif
                 <ul class="mt-2 grid gap-1 text-sm sm:grid-cols-2">
                     @foreach ($audience as $customer)
+                        @php $recipient = $recipients[$customer->id] ?? null; @endphp
                         <li class="flex flex-wrap items-center gap-2">
                             <span class="font-medium">{{ $customer->name }}</span>
-                            <span class="text-muted">{{ $customer->email ?: __('circular.no_email') }}</span>
+                            <span class="text-muted">{{ $recipient['email'] ?? __('circular.no_email') }}</span>
+                            @if (($recipient['name'] ?? null) !== null && $recipient['name'] !== $customer->name)
+                                <span class="text-xs text-muted">{{ $recipient['name'] }}</span>
+                            @endif
                         </li>
                     @endforeach
                 </ul>

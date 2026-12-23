@@ -59,6 +59,9 @@ return [
     'AgileSprint' => 'Sprint',
     'AgileWorkItem' => 'Agiles Work-Item',
     'AiCapabilitySetting' => 'KI-Fähigkeitseinstellung',
+    // Phase 206: Anweisungsbibliothek (MVP-2076)
+    'AiInstruction' => 'KI-Anweisung',
+    'AiInstructionVersion' => 'Fassung einer KI-Anweisung',
     'AiMemoryEntry' => 'KI-Memory-Eintrag',
     'AiProviderConnection' => 'KI-Provider-Verbindung',
     'AiTextSuggestion' => 'KI-Textvorschlag',
@@ -281,6 +284,13 @@ return [
     'Holiday' => 'Feiertag',
     'IdeaMap' => 'Ideenlandkarte',
     'IdeaNode' => 'Ideen-Knoten',
+    'MailAccount' => 'Postfach (Mailclient)',
+    'MailAccountMember' => 'Postfach-Mitgliedschaft',
+    'CalendarShare' => 'Kalenderfreigabe',
+    'AddressBookContact' => 'Adressbuchkontakt',
+    'MailFollowUpLink' => 'Nachverfolgung einer Mail',
+    'MailCategory' => 'Mailkategorie',
+    'MailRule' => 'Mailregel',
     'ImportRun' => 'Importlauf',
     'ImportColumnMapping' => 'Spaltenzuordnung (Import)',
     'IncomingEInvoice' => 'Eingangsrechnung',
@@ -359,6 +369,8 @@ return [
     'KnowledgeSection' => 'Rubrik der Wissensseiten',
     'KnowledgePage' => 'Wissensseite',
     'KnowledgeGlossaryTerm' => 'Glossarbegriff',
+    // Phase 206: Wissens-Radar
+    'KnowledgeSource' => 'Fachquelle des Wissens-Radars',
     'Lead' => 'Lead',
     'LegacyArchiveDiaryEntry' => 'Legacy-Archiv-Eintrag',
     'LegacyDiaryEntry' => 'Legacy-Auftragsbuch-Eintrag',
@@ -641,6 +653,8 @@ return [
     'WooCommerceOrder' => 'WooCommerce-Bestellung',
     'WorkBalanceReportController' => 'Report-Export: Arbeitszeitsaldo',
     'WorkDelegation' => 'Vertretung',
+    // Phase 206: Fragen und Übergabe (MVP-2056).
+    'WorkDelegationNote' => 'Übergabenotiz',
     'AppWish' => 'Wunsch an die App',
     'CustomerService' => 'Leistungsumfang eines Kunden',
     'ServiceTemplate' => 'Leistungsvorlage',
@@ -649,6 +663,22 @@ return [
     'ServicePlanController' => 'Export: Leistungsplan',
     'CustomerDeadlineProfile' => 'Fristmerkmale eines Kunden',
     'CustomerDeadline' => 'Kundenfrist',
+    // Phase 206: Kundenfristen (Feature 197).
+    'CustomerTaxNotice' => 'Erfasster Bescheid',
+    // Phase 206: Kundenhinweise (Feature 213).
+    'PartyNotice' => 'Hinweis an Kunde oder Lieferant',
+    // Phase 206: Änderungsmeldungen aus dem Portal (Feature 218).
+    'PortalChangeRequest' => 'Änderungsmeldung aus dem Kundenportal',
+    // Phase 206: Ansprechpartner je Bereich (Feature 217) und Verteiler (Feature 119).
+    'ContactArea' => 'Bereich der Ansprechpartner',
+    'CircularList' => 'Verteiler',
+    // Phase 206: Unterlagen/Parken
+    'CustomerDocumentExpectation' => 'Erwartete Unterlage (Datenblatt)',
+    'OrderDocumentRequest' => 'Unterlage am Auftrag',
+    // Phase 206: Feature 218
+    'DocumentApprovalRequest' => 'Vorlage zur Kundenfreigabe',
+    // Phase 206: Website-Anfragen (Feature 219).
+    'WebInquiryForm' => 'Anfrageformular der Website',
     'LeadIntake' => 'Aufnahmeakte',
     'CustomerDeadlineController' => 'Export: Kundenfristen',
     'WorkSchedule' => 'Arbeitszeitplan',

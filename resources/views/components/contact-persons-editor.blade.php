@@ -21,6 +21,11 @@
     if (empty($contactPersons)) {
         $contactPersons = [['email' => '', 'phone' => '', 'primary' => true]];
     }
+    // Bereiche und Geburtsdatum (Feature 217). Abgeschaltete Bereiche gehen verdeckt mit, damit sie nicht verloren gehen.
+    $areaOrganization = \App\Support\OrganizationContext::current();
+    $areaCatalog = app(\App\Services\Contacts\ContactAreas::class);
+    $areaOptions = $areaOrganization !== null ? $areaCatalog->active($areaOrganization->id)->pluck('label', 'key')->all() : [];
+    $withBirthDate = $areaCatalog->birthdaysEnabled($areaOrganization);
 @endphp
 
 <div class="rounded-box border border-base-300 p-3" data-contact-persons>
@@ -64,8 +69,37 @@
                     <span>{{ __('Primär') }}</span>
                 </label>
                 <x-icon-btn icon="close" type="button" data-contact-remove class="sm:col-span-1" :label="__('Entfernen')" />
+                @php $personAreas = \App\Services\Stammdaten\ContactPersons::areaKeys($cp['areas'] ?? []); @endphp
+                <div class="flex flex-wrap items-center gap-x-4 gap-y-1 sm:col-span-12">
+                    <input type="hidden" name="contact_persons[{{ $i }}][areas][]" value="">
+                    @foreach ($personAreas as $hiddenArea)
+                        @continue(array_key_exists($hiddenArea, $areaOptions))
+                        <input type="hidden" name="contact_persons[{{ $i }}][areas][]" value="{{ $hiddenArea }}" data-contact-clone-drop>
+                    @endforeach
+                    @if ($areaOptions !== [])
+                        <span class="text-xs text-muted">{{ __('contact_areas.field.areas') }}:</span>
+                        @foreach ($areaOptions as $areaKey => $areaLabel)
+                            <label class="label cursor-pointer gap-1 text-xs">
+                                <input type="checkbox" name="contact_persons[{{ $i }}][areas][]" value="{{ $areaKey }}" class="checkbox checkbox-xs"
+                                       @checked(in_array($areaKey, $personAreas, true))>
+                                <span>{{ $areaLabel }}</span>
+                            </label>
+                        @endforeach
+                    @endif
+                    @if ($withBirthDate)
+                        <label class="label gap-2 text-xs sm:ml-auto">
+                            <span>{{ __('contact_areas.field.birth_date') }}</span>
+                            <input type="date" name="contact_persons[{{ $i }}][birth_date]" value="{{ $cp['birth_date'] ?? '' }}"
+                                   max="{{ \App\Support\Tz::today()->toDateString() }}" class="input input-bordered input-sm w-40">
+                        </label>
+                        @error('contact_persons.' . $i . '.birth_date')<p class="w-full text-error text-xs">{{ $message }}</p>@enderror
+                    @endif
+                </div>
             </div>
         @endforeach
     </div>
     @error('contact_persons')<p class="text-error text-sm mt-1">{{ $message }}</p>@enderror
+    @if ($withBirthDate)
+        <p class="mt-2 text-xs text-muted">{{ __('contact_areas.help.birth_date') }}</p>
+    @endif
 </div>

@@ -1,7 +1,7 @@
 ---
 title: "Pagine di conoscenza"
 topic: knowledge.pages
-version: 1
+version: 2
 keywords:
     - base di conoscenza
     - wiki
@@ -17,6 +17,10 @@ keywords:
     - oscurare
     - OneNote
     - versione
+    - scadenza
+    - radar della conoscenza
+    - fonte specializzata
+    - feed
 audience: []
 modules:
     - module.knowledge
@@ -69,6 +73,35 @@ inserimento**. Chi deve leggerla conferma con **Letto e compreso**; una nuova
 versione approvata richiede una nuova conferma. La panoramica mostra chi ha
 confermato quale versione. La Sua lettura si trova in **La mia lettura** e
 nella coda di lavoro.
+
+Con una **Scadenza (giorni)** la lettura diventa dovuta: contata
+dall'assegnazione o dall'approvazione di una nuova versione, secondo il giorno
+di calendario della Sua organizzazione. L'ultimo giorno della scadenza
+l'applicazione invia un solo promemoria per versione; dopo, la lettura compare
+come scaduta nella coda di lavoro. I responsabili vedono in **Lettura
+obbligatoria scaduta** chi ha superato la scadenza. Senza scadenza non cambia
+nulla.
+
+## Radar della conoscenza
+
+In **Fonti specializzate** (impostazioni, gruppo **Dati e interfacce**) Lei
+inserisce feed RSS o Atom di editori specializzati, autorità o associazioni,
+se lo desidera con termini filtro. Una volta al giorno l'applicazione consulta
+le fonti attive e confronta i nuovi articoli con le **parole chiave** delle
+pagine approvate. Una corrispondenza segnala la pagina come **verifica da
+fare** e collega l'articolo; la persona responsabile lo vede nella coda di
+lavoro e sulla pagina, nella sezione **Radar della conoscenza**.
+
+Il radar non modifica mai una pagina da solo. Solo quando ci sono
+corrispondenze aperte da **tre editori diversi** si può creare una **proposta
+di modifica** – con l'elenco delle fonti o con una bozza IA, purché sia
+approvata una connessione IA adatta. **Accettare** crea una nuova versione in
+bozza, da approvare come ogni altra versione; **Scartare** lascia la pagina
+invariata. Approvare o **Ancora valida** chiude le corrispondenze aperte.
+
+Vengono consultati solo indirizzi http(s) raggiungibili pubblicamente, con
+limiti di dimensione e di tempo. I profili di settore suggeriscono fonti
+adatte; arrivano inattive e vengono consultate solo quando Lei le attiva.
 
 ## Trovare
 

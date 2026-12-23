@@ -41,7 +41,8 @@ class EventCalendarSource implements CalendarSource {
 
         $items = [];
         foreach ($events as $event) {
-            $cancelled = $event->cancelled_at !== null;
+            // Private Termine verlassen workDiary nie (MVP-2084); als abgesagt entfernt der Publisher eine frühere Kopie.
+            $cancelled = $event->cancelled_at !== null || $event->isPrivate();
             $items[] = new CalendarPublishItem(
                 uid: $event->icsUid(),
                 objectName: 'event-' . $event->getKey() . '.ics',

@@ -13,7 +13,11 @@ declare(strict_types=1);
 namespace App\Services\Privacy\SubjectData;
 
 use App\Models\Contracts\CustomFieldSubject;
+use App\Models\Customer\Customer;
+use App\Models\Supplier\Supplier;
+use App\Services\Contacts\ContactAreas;
 use App\Services\Fields\{CustomFieldService, FieldSchema, RetiredFieldValues};
+use App\Services\Stammdaten\ContactPersons;
 use App\Support\{MorphMap, Tz};
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\{Builder, Model};
@@ -49,6 +53,32 @@ abstract class AbstractSubjectSection implements SubjectDataSection {
         }
 
         return $fields;
+    }
+
+    /**
+     * Ansprechpartner als Liste — Bereiche als Bezeichnung und Geburtsdatum
+     * (MVP-2066/2067) sind Teil der Auskunft, auch bei abgeschaltetem Schalter.
+     *
+     * @return array<string, list<array<string, string|null>>>
+     */
+    protected function contactPersonList(Customer|Supplier $party): array {
+        $persons = ContactPersons::normalizeAll((array) ($party->contact_persons ?? []));
+        if ($persons === []) {
+            return [];
+        }
+        $labels = app(ContactAreas::class)->labels((int) $party->organization_id);
+        $rows = array_map(function (array $person) use ($labels): array {
+            $areas = array_map(static fn (string $key): string => $labels[$key] ?? $key, $person['areas'] ?? []);
+            unset($person['areas']);
+            $row = array_map(fn (mixed $v): ?string => $this->str($v), $person);
+            if ($areas !== []) {
+                $row['areas'] = implode(', ', $areas);
+            }
+
+            return $row;
+        }, $persons);
+
+        return [__('Ansprechpartner') => $rows];
     }
 
     /** @return array{label: string, value: string|null} */
@@ -121,6 +151,39 @@ abstract class AbstractSubjectSection implements SubjectDataSection {
         }
 
         return $row;
+    }
+
+    /**
+     * Familie aus berechneten Zeilen (Nachschlagewerte, zusammengesetzte Spalten),
+     * wo {@see family()} nur Attribute lesen kann; Zeitraum aus dem Datum je Datensatz.
+     *
+     * @template TRecord
+     * @param  array<string, string>  $columns  Schlüssel → Beschriftung
+     * @param  iterable<TRecord>  $records
+     * @param  \Closure(TRecord): list<string|null>  $row
+     * @param  \Closure(TRecord): mixed  $date  Datumswert für den Zeitraum
+     * @param  array<string, int|string>  $details
+     * @return array{table: string, label: string, count: int, from: string|null, to: string|null, details?: array<string, int|string>, columns: array<string, string>, rows: list<list<string|null>>}
+     */
+    protected function rowFamily(string $table, string $label, array $columns, iterable $records, \Closure $row, \Closure $date, array $details = []): array {
+        $rows = [];
+        $from = null;
+        $to = null;
+        foreach ($records as $record) {
+            $rows[] = $row($record);
+            $day = $this->date($date($record));
+            if ($day !== null) {
+                $from = $from === null || $day < $from ? $day : $from;
+                $to = $to === null || $day > $to ? $day : $to;
+            }
+        }
+
+        $family = ['table' => $table, 'label' => $label, 'count' => count($rows), 'from' => $from, 'to' => $to];
+        if ($details !== []) {
+            $family['details'] = $details;
+        }
+
+        return [...$family, 'columns' => $columns, 'rows' => $rows];
     }
 
     private function dateString(mixed $value): ?string {

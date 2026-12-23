@@ -1,7 +1,7 @@
 ---
 title: "Notes de communication"
 topic: communication.notes
-version: 4
+version: 5
 keywords:
     - note téléphonique
     - compte rendu d'appel
@@ -32,6 +32,17 @@ d'intervention. La visibilité est par défaut **« Interne »** ; le partage
 **confidentielles** ne sont visibles que par l'auteur et l'admin. L'auteur
 peut modifier pendant 24 heures, ensuite seul l'admin ; la **suppression**
 (soft delete) est réservée aux admins.
+
+## Notes privées
+
+Une note privée n'est visible que par vous, pas même par
+l'administration. Elle n'apparaît dans aucune liste, recherche ou
+évaluation d'autres personnes, et sa relance ne rappelle que vous. Le
+journal des modifications ne contient aucun texte. Le caractère privé
+d'une note se fixe à la création ; il ne peut plus être modifié ensuite,
+dans aucun sens. Si une personne demande l'accès au titre de l'art. 15
+RGPD et qu'une note privée la concerne, la note figure dans la réponse ;
+vous recevez une notification sans contenu.
 
 ## E-mails sous forme de notes
 

@@ -792,6 +792,17 @@ Leerwerte und Ganzzahlen aus Eingaben: `StringHelper::trimToNull`,
 `NumberHelper::toIntOrNull`; Enum-Felder `Rule::enum(X::class)` (Gate
 `EnumValidationRuleTest`).
 
+## Drosselung zählt je Route (MVP-2092)
+
+`throttle:max,decay` zählt je Route und Grenze (Alias auf
+`App\Http\Middleware\ThrottleRequestsPerRoute`); Laravel allein legte alle so
+gedrosselten Routen auf einen Zähler je Person. Sollen mehrere Routen ein Budget
+teilen, nennt die Deklaration ein Präfix als drittes Argument
+(`throttle:20,1,install`); benannte Limiter (`throttle:login`) bleiben
+unverändert. Tests schalten die Drossel mit
+`withoutMiddleware(ThrottleRequestsPerRoute::class)` ab, nicht mit der
+Laravel-Klasse. Begründung: [adr-drosselung-je-route.md](../WorkDiary-Architecture/security/adr-drosselung-je-route.md).
+
 ## Verweise
 
 Die gesamte Entwicklungs-/Architekturdoku liegt im Schwester-Repo

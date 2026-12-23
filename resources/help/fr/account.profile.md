@@ -1,7 +1,7 @@
 ---
 title: "Profil & compte"
 topic: account.profile
-version: 5
+version: 6
 keywords:
     - paramètres
     - changer le mot de passe
@@ -15,6 +15,8 @@ keywords:
     - abonnement calendrier
     - flux ICS
     - format de date
+    - Densité d’affichage
+    - vue compacte
 audience: []
 related:
     - account.two-factor
@@ -40,6 +42,14 @@ la page d'accueil définie par votre organisation pour votre rôle s'applique.
 Le plus rapide pour passer en mode sombre est **Jeu de couleurs** dans le menu
 utilisateur (clic sur votre nom dans l'en-tête). Les détails figurent dans la
 rubrique **Interface et affichage**.
+
+## Densité d’affichage
+
+Sous **Préférences personnelles**, vous choisissez la **densité d’affichage** :
+**Normale** (par défaut) ou **Compacte**. La vue compacte resserre les lignes
+de tableau, les cartes et les espacements : davantage de lignes tiennent à
+l’écran, sans changer la taille du texte ni le contenu. Ce choix ne s’applique
+qu’à vous, sur chaque appareil où vous vous connectez.
 
 ## Signature e-mail
 

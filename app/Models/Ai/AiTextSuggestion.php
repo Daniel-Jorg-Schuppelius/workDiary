@@ -16,7 +16,7 @@ use App\Enums\Ai\AiTextSuggestionStatus;
 use App\Models\Concerns\{BelongsToOrganization, HasSqid};
 use Illuminate\Database\Eloquent\Factories\{Factory, HasFactory};
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\MorphTo;
+use Illuminate\Database\Eloquent\Relations\{BelongsTo, MorphTo};
 use Illuminate\Support\Carbon;
 
 /**
@@ -39,6 +39,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $provider
  * @property bool $fallback_used
  * @property bool $from_cache
+ * @property int|null $ai_instruction_version_id
  * @property Carbon|null $decided_at
  */
 class AiTextSuggestion extends Model {
@@ -60,6 +61,7 @@ class AiTextSuggestion extends Model {
         'provider',
         'fallback_used',
         'from_cache',
+        'ai_instruction_version_id',
         'created_by_user_id',
         'decided_by_user_id',
         'decided_at',
@@ -76,6 +78,16 @@ class AiTextSuggestion extends Model {
     /** @return MorphTo<Model, $this> */
     public function subject(): MorphTo {
         return $this->morphTo();
+    }
+
+    /** @return BelongsTo<AiInstructionVersion, $this> */
+    public function instructionVersion(): BelongsTo {
+        return $this->belongsTo(AiInstructionVersion::class, 'ai_instruction_version_id');
+    }
+
+    /** Benutzte Anweisungsfassung (MVP-2076) für die Herkunftszeile des Vorschlags. */
+    public function instructionLabel(): ?string {
+        return $this->ai_instruction_version_id !== null ? $this->instructionVersion?->label() : null;
     }
 
     public function isOpen(): bool {

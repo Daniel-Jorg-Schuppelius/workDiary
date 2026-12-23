@@ -40,6 +40,7 @@ return [
         'customer' => 'Customer',
         'actions' => 'Actions',
         'direction_choose' => 'Please select',
+        'private' => 'Only for me (private)',
     ],
 
     'action' => [
@@ -81,6 +82,9 @@ return [
         'organization_note_not_publishable' => 'Internal organization notes cannot be shared with customers.',
         'call_requires_external_direction' => 'For a phone call, please state whether it was inbound or outbound.',
         'direction_required' => 'Please choose a direction.',
+        'private_locked' => 'A private note stays private, and a shared note cannot be made private afterwards.',
+        'private_confidential' => 'A private note cannot be marked confidential; it is only visible to you anyway.',
+        'private_assignee' => 'The follow-up of a private note can only be assigned to yourself.',
     ],
 
     'badge' => [
@@ -112,6 +116,8 @@ return [
 
         'tags' => 'Separate several with commas, e.g. maintenance, heating.',
         'customer_not_published' => 'The note appears in the customer record, but not in the customer portal.',
+        'private' => 'Nobody else sees the note, not even administrators. It is never shared.',
+        'private_note' => 'Private note: visible only to you. It stays private.',
     ],
 
     'section' => [
@@ -172,5 +178,16 @@ return [
             'sent' => 'The reply was sent and filed as a note.',
             'failed' => 'The reply could not be sent. See the log for details.',
         ],
+    ],
+
+    'work_queue' => [
+        'source' => 'Follow-ups from notes',
+        'private' => 'Private note',
+    ],
+
+    'privacy' => [
+        'authored' => 'Own communication notes (including private ones)',
+        'involved' => 'Notes by others in which you are responsible or involved',
+        'private_mentions' => 'Private notes by others in which you are named as involved',
     ],
 ];

@@ -1,7 +1,7 @@
 ---
 title: "Perfil y cuenta"
 topic: account.profile
-version: 5
+version: 6
 keywords:
     - ajustes
     - cambiar contraseña
@@ -15,6 +15,8 @@ keywords:
     - suscripción de calendario
     - feed ICS
     - formato de fecha
+    - Densidad de visualización
+    - vista compacta
 audience: []
 related:
     - account.two-factor
@@ -39,6 +41,14 @@ página de inicio que su organización ha fijado para su rol.
 La forma más rápida de activar el modo oscuro es **Esquema de color** en el menú
 de usuario (clic en su nombre en la cabecera). Los detalles están en el tema
 **Interfaz y apariencia**.
+
+## Densidad de visualización
+
+En **Preferencias personales** elige la **densidad de visualización**:
+**Normal** (predeterminada) o **Compacta**. La vista compacta acerca filas de
+tablas, tarjetas y espacios: caben más filas en la pantalla sin cambiar el
+tamaño de letra ni el contenido. La elección solo se aplica a usted y en
+cualquier dispositivo en el que inicie sesión.
 
 ## Firma de correo
 

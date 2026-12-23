@@ -70,6 +70,10 @@ return Application::configure(basePath: dirname(__DIR__))
             // Online-Zahlung (MVP-1067): Zahlungslink und Webhook ohne Sitzung,
             // Begründung in routes/payments.php.
             Route::middleware('online-payment')->group(__DIR__ . '/../routes/payments.php');
+            // Phase 206: Website-Anfragen (Feature 219) — Anfrageformular ohne Sitzung (einbettbar),
+            // Aufnahmebogen über den befristeten Link mit eigener anonymer Sitzung.
+            Route::middleware('web-inquiry')->group(__DIR__ . '/../routes/web-inquiry.php');
+            Route::middleware('lead-intake-form')->group(__DIR__ . '/../routes/lead-intake-form.php');
         },
     )
     // Legacy-Commands liegen ausserhalb des Auto-Discovery-Pfads
@@ -287,6 +291,26 @@ return Application::configure(basePath: dirname(__DIR__))
             SecurityHeaders::class,
         ]);
 
+        // Phase 206: Website-Anfragen (Feature 219, MVP-2074/2075). Die eigenen Header laufen
+        // außen um SecurityHeaders und verschärfen nur (Einbettung je Formular, kein Referrer).
+        $middleware->group('web-inquiry', [
+            HandleDatabaseUnavailable::class,
+            \App\Http\Middleware\Sales\PublicLeadSurfaceHeaders::class,
+            SecurityHeaders::class,
+        ]);
+        $middleware->group('lead-intake-form', [
+            HandleDatabaseUnavailable::class,
+            \App\Http\Middleware\Sales\PublicLeadSurfaceHeaders::class,
+            // Eigenes Sitzungs-Cookie wie die anderen anonymen Portale (privacy-wb-1).
+            \App\Http\Middleware\UseAnonymousPortalSession::class,
+            \Illuminate\Cookie\Middleware\EncryptCookies::class,
+            \Illuminate\Session\Middleware\StartSession::class,
+            \Illuminate\View\Middleware\ShareErrorsFromSession::class,
+            \Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class,
+            \Illuminate\Routing\Middleware\SubstituteBindings::class,
+            SecurityHeaders::class,
+        ]);
+
         // SetOrganizationContext MUSS vor SubstituteBindings laufen, damit
         // der OrganizationScope beim Route-Model-Binding bereits greift —
         // sonst lädt Laravel {attachment} & Co. aus fremden Organisationen,
@@ -316,6 +340,8 @@ return Application::configure(basePath: dirname(__DIR__))
             // Frische Anmeldung für Anmeldemittel-Änderungen (Audit 2026-09-17, authflow-1):
             // `reauth` intern, `reauth:customer` im Portal.
             'reauth' => \App\Http\Middleware\RequireRecentAuthentication::class,
+            // `throttle:max,decay` zählt je Route statt auf einem Zähler je Person (MVP-2092).
+            'throttle' => \App\Http\Middleware\ThrottleRequestsPerRoute::class,
         ]);
 
         // Der Backup-Heartbeat muss auch im Wartungsmodus durchkommen: das

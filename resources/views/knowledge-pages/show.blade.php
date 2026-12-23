@@ -12,6 +12,7 @@
   Unterseiten, Verknüpfungen, Sammlungen, Verweise und Anhänge.
   Variablen: $page, $content, $html (sicher gerendertes Markdown), $steps,
   $changedSince, $children, $links, $readingRequired, $readingConfirmed,
+  $readingDue (Frist, MVP-2077), $radar (Wissens-Radar für Prüfende, MVP-2078),
   $glossary, $isEditor, $attachments.
 --}}
 @extends('layouts.app')
@@ -156,12 +157,23 @@
         </div>
     @endif
 
+    @if ($radar !== null && ($radar['hits']->isNotEmpty() || $radar['proposal'] !== null))
+        @include('knowledge-pages._radar')
+    @endif
+
     @if ($readingRequired && $page->status === $Status::Valid)
         <x-card as="section" id="knowledge-reading">
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <p class="flex items-center gap-2 text-sm">
                     <x-icon name="menu_book" class="text-primary" />
                     {{ $readingConfirmed ? __('knowledge_pages.reading.confirmed', ['version' => $page->approved_version]) : __('knowledge_pages.reading.required', ['version' => $page->approved_version]) }}
+                    @if ($readingDue !== null)
+                        @if (\App\Support\Tz::isDayOver($readingDue))
+                            <x-status-badge tone="error" size="xs" icon="event_busy">{{ __('knowledge_pages.reading.overdue_since', ['date' => $readingDue->fdate()]) }}</x-status-badge>
+                        @else
+                            <x-status-badge tone="neutral" size="xs" icon="event">{{ __('knowledge_pages.reading.due_until', ['date' => $readingDue->fdate()]) }}</x-status-badge>
+                        @endif
+                    @endif
                 </p>
                 @unless ($readingConfirmed)
                     <form method="POST" action="{{ route('knowledge.pages.confirm-read', $page) }}">

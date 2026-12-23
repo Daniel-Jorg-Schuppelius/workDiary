@@ -23,6 +23,12 @@
             <option value="{{ $state }}" @selected($filters['state'] === $state)>{{ __('service_plan.count.' . $state) }}</option>
         @endforeach
     </select>
+    <select name="readiness" class="select select-sm select-bordered w-44 shrink-0" aria-label="{{ __('service_plan.filter.readiness') }}">
+        <option value="">{{ __('service_plan.filter.all_readiness') }}</option>
+        @foreach (['ready', 'not_ready'] as $readiness)
+            <option value="{{ $readiness }}" @selected(($filters['readiness'] ?? null) === $readiness)>{{ __('service_plan.filter.readiness_' . $readiness) }}</option>
+        @endforeach
+    </select>
     @if ($customerGroups->isNotEmpty())
         <select name="group" class="select select-sm select-bordered w-44 shrink-0" aria-label="{{ __('service_plan.filter.group') }}">
             <option value="">{{ __('service_plan.filter.all_groups') }}</option>

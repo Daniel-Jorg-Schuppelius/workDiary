@@ -13,7 +13,7 @@ declare(strict_types=1);
 namespace App\Services\Ai\Dto;
 
 use App\Enums\Ai\AiVerb;
-use App\Services\Ai\Contracts\AiRequestInterface;
+use App\Services\Ai\Contracts\{AiRequestInterface, InstructedRequest};
 use App\Services\Ai\Dto\Concerns\HashesPayload;
 
 /**
@@ -22,7 +22,7 @@ use App\Services\Ai\Dto\Concerns\HashesPayload;
  * entgegen (Timeline-Events, Ticket-Threads, gebündelte Zeittexte),
  * auch wenn frühe Capabilities nur wenige Einträge senden.
  */
-final class SummarizeRequest implements AiRequestInterface {
+final class SummarizeRequest implements AiRequestInterface, InstructedRequest {
     use HashesPayload;
 
     /**
@@ -36,6 +36,7 @@ final class SummarizeRequest implements AiRequestInterface {
         public readonly ?string $period = null,
         public readonly array $styleRules = [],
         public readonly array $glossary = [],
+        public readonly ?AiInstructionText $instruction = null,
     ) {}
 
     public function verb(): AiVerb {
@@ -50,7 +51,11 @@ final class SummarizeRequest implements AiRequestInterface {
             'period' => $this->period,
             'style' => $this->styleRules,
             'glossary' => array_map(static fn (GlossaryEntry $e): array => $e->toArray(), $this->glossary),
-        ]);
+        ] + ($this->instruction !== null ? ['instruction' => $this->instruction->toArray()] : []));
+    }
+
+    public function instruction(): ?AiInstructionText {
+        return $this->instruction;
     }
 
     public function estimatedUnits(): int {
@@ -58,6 +63,6 @@ final class SummarizeRequest implements AiRequestInterface {
     }
 
     public function mapTexts(\Closure $map): static {
-        return new self(array_map($map, $this->items), $this->language, $this->period, $this->styleRules, $this->glossary);
+        return new self(array_map($map, $this->items), $this->language, $this->period, $this->styleRules, $this->glossary, $this->instruction?->withText($map($this->instruction->text)));
     }
 }

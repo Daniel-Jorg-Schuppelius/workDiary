@@ -56,4 +56,11 @@ return [
         'pro_einsatz' => 'Pro Einsatz',
         'einmalig' => 'Einmalig',
     ],
+    // Phase 206: Darstellungsdichte (Feature 081, MVP-2080).
+    'density' => [
+        'label' => 'Darstellungsdichte',
+        'hint' => 'Kompakt zeigt Tabellen, Karten und Abstände enger — mehr Zeilen auf einen Blick. Gilt nur für Sie.',
+        'normal' => 'Normal',
+        'compact' => 'Kompakt',
+    ],
 ];

@@ -118,6 +118,10 @@ final class UrlSafety {
         if (filter_var($literal, FILTER_VALIDATE_IP) === false && self::isNumericHostForm($literal)) {
             return false;
         }
+        // IPv6 mit Zonen-ID (`[fe80::1%25eth0]`) löst nicht auf, curl verbindet aber.
+        if (str_starts_with($host, '[') && filter_var($literal, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6) === false) {
+            return false;
+        }
 
         // Blockiert wird ausschließlich, was zu einem internen/privaten Ziel
         // auflöst. Ein nicht auflösbarer Host ist KEIN SSRF-Ziel (es gibt nichts
@@ -318,8 +322,9 @@ final class UrlSafety {
             return null;
         }
 
-        $host = trim((string) ($parts['host'] ?? ''), '[]');
-        if ($host === '') {
+        $rawHost = (string) ($parts['host'] ?? '');
+        $host = trim($rawHost, '[]');
+        if ($host === '' || (str_starts_with($rawHost, '[') && filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6) === false)) {
             return null;
         }
         if (filter_var($host, FILTER_VALIDATE_IP) !== false) {

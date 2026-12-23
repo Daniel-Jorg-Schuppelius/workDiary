@@ -1,7 +1,7 @@
 ---
 title: "Inbox di riconciliazione"
 topic: admin.integration-inbox
-version: 7
+version: 8
 keywords:
     - inbox integrazioni
     - conflitti di importazione
@@ -13,6 +13,7 @@ keywords:
     - numero sconosciuto
     - dispositivi sconosciuti
     - richiesta sulla fattura
+    - verifica di autenticità
 audience: []
 related:
     - admin.integrations
@@ -99,3 +100,5 @@ La pagina è aperta a chi è autorizzato a gestire la fatturazione.
 **Riaperto:** un caso «Titolarità dei dati» acquisito si riapre quando l’integrazione vuole scrivere un nuovo stato della stessa operazione; uno scartato resta scartato. Se la titolarità consente di nuovo la scrittura, la sincronizzazione successiva chiude da sola i casi aperti come acquisiti. I precedenti casi da verificare «gestito da un altro sistema» diventano casi «Titolarità dei dati» alla sincronizzazione successiva.
 
 **Trasferimento non riuscito:** WorkDiary non è riuscito a inviare un’operazione al sistema collegato. Qui non esiste uno stato remoto. **Invia di nuovo** ci riprova, **Scarta** chiude il caso. Se è certo che non è arrivato nulla (ad esempio perché l’indirizzo è stato respinto prima dell’invio), il pulsante invia subito; altrimenti Le chiediamo prima di verificare nell’altro sistema. Il filtro di tipo «Trasferimento non riuscito» mostra solo questi casi; non compaiono più sotto «Conflitto di campo».
+
+**Autenticità:** ogni e-mail della ricezione e-mail riporta una valutazione – «Autentica», «Da verificare» o «Attenzione» – con i relativi motivi, ad esempio un’origine non confermata, un dominio del mittente facilmente confondibile con uno noto, un indirizzo di risposta diverso, un link il cui testo indica un indirizzo diverso dalla sua destinazione o coordinate bancarie che il mittente non aveva mai indicato. WorkDiary non acquisisce di propria iniziativa le e-mail valutate «Attenzione» (nessun ticket, nessuna fattura passiva); attendono qui la Sua decisione. Fa eccezione un avviso che riguarda solo le coordinate bancarie: una fattura (ad esempio inoltrata) segue allora il suo percorso, e il blocco dei pagamenti la trattiene nel ciclo di pagamento finché il suo IBAN non corrisponde. Gli allegati eseguibili o camuffati (come «fattura.pdf.exe» o un nome con caratteri invisibili) sono bloccati, anche come file in un archivio ZIP: non possono essere né scaricati né acquisiti finché una persona con il permesso «Sbloccare allegati e-mail bloccati» non li sblocca; lo sblocco viene registrato e l’avviso resta visibile. Verifichi nuove coordinate bancarie tramite un numero di telefono del mittente che già conosce, mai con le indicazioni dell’e-mail, e registri poi **Verificate per telefono**. Senza questa annotazione, le coordinate bancarie indicate per la prima volta sono considerate note dopo 30 giorni, quelle modificate mai. Una fattura passiva il cui IBAN contraddice quanto indicato in precedenza dal mittente o da un altro indirizzo dello stesso fornitore entra in una distinta di pagamento solo quando l’IBAN è stato confermato sulla fattura. WorkDiary mostra solo le ultime quattro cifre dell’IBAN. Sono considerati domini propri quelli delle Sue caselle in entrata, dei Suoi account di posta condivisi e dell’indirizzo di contatto per le fatture elettroniche. Se la Sua organizzazione scrive anche con una seconda estensione (ad esempio «azienda.com» accanto a «azienda.de»), la inserisca nella pagina «Ricezione e-mail» alla voce **Domini propri** (solo amministratori dell’organizzazione); altrimenti le e-mail provenienti da lì valgono come imitazione. L’elenco rifiuta i provider di posta gratuita e i domini dei Suoi clienti o fornitori. Anche per i domini inseriti la verifica continua ad avvisare quando un’e-mail proviene da un server estraneo o indica coordinate bancarie.

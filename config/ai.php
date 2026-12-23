@@ -260,6 +260,54 @@ return [
             'memory_scopes' => [],
             'prompt_version' => 1,
         ],
+        // ── Phase 206: KI im Mailweg (Feature 216) ──
+        // MVP-2064: Antwortentwurf aus Nachricht und Vorgangsstand. Vertrauliche
+        // und private Notizen gehen nie mit; Kundennamen maskiert, die Anrede
+        // setzt workDiary lokal. Funde heben die Stufe über die Weiche (MVP-2058).
+        'communication.reply_draft' => [
+            'verb' => 'formulate',
+            'sensitivity' => 'medium',
+            'data_classes' => ['nachricht', 'vorgangsstand', 'unterlagenliste', 'kundenfristen', 'notizauszüge', 'textbausteine'],
+            'memory_scopes' => ['organization', 'customer', 'capability'],
+            'prompt_version' => 1,
+        ],
+        // MVP-2065: Ton-Ampel einer eingehenden Mail (Stufe + ein Satz Grund).
+        // Ergebnis je Mail, nie je Kunde; der Mailtext wird nicht gespeichert.
+        'mail.tone_check' => [
+            'verb' => 'extract',
+            'sensitivity' => 'medium',
+            'data_classes' => ['mailtext'],
+            'memory_scopes' => [],
+            'prompt_version' => 1,
+        ],
+        // Phase 206: Kurzfassungen (MVP-2076) auf Klick; beide nehmen die
+        // freigegebene Anweisung „Kurzfassung“, sonst die eingebaute.
+        // Dokumenttext: gespeichert je Dokument, gebunden an Version und Fassung.
+        'dms.document_summary' => [
+            'verb' => 'summarize',
+            'sensitivity' => 'medium',
+            'data_classes' => ['dokumenttext'],
+            'memory_scopes' => ['organization', 'capability'],
+            'prompt_version' => 1,
+        ],
+        // „Neu seit letztem Öffnen“ (Feature 213): nur Einträge, die die Person sieht; nicht gespeichert.
+        'timeline.since_visit_summary' => [
+            'verb' => 'summarize',
+            'sensitivity' => 'medium',
+            'data_classes' => ['verlaufseinträge', 'bezugszeitpunkt'],
+            'memory_scopes' => ['organization', 'capability'],
+            'prompt_version' => 1,
+        ],
+        // Phase 206: Wissens-Radar (Feature 191, MVP-2078) — Änderungsvorschlag
+        // erst ab drei Herausgebern; fester Auftrag, Kundennamen maskiert,
+        // die Quellenliste setzt workDiary selbst darunter.
+        'knowledge.radar_proposal' => [
+            'verb' => 'formulate',
+            'sensitivity' => 'medium',
+            'data_classes' => ['wissensseite', 'fachbeiträge'],
+            'memory_scopes' => ['organization', 'capability'],
+            'prompt_version' => 1,
+        ],
     ],
 
     /*
@@ -303,6 +351,25 @@ return [
         'require_approval' => true,
         'approval_months' => 12,
         'mask_local' => false,
+    ],
+
+    /*
+     * Weiche nach Inhalt (MVP-2058): Stufe, auf die eine Anfrage steigt, wenn
+     * die Maskierung diese Fundart findet oder der Aufrufer ein Dokument eines
+     * Kunden meldet; null = keine Anhebung. Jeder eingestellte Fund verlangt
+     * eine Verbindung mit Datenschutzfreigabe, `high` dazu eine lokale. Je
+     * Organisation überschreibbar (Dialog „Datenschutz“ der KI-Dienste).
+     */
+    'content_routing' => [
+        'customer_name' => 'medium',
+        'iban' => 'medium',
+        'vat_id' => 'medium',
+        'tax_number' => 'medium',
+        'tax_id' => 'medium',
+        'email' => 'medium',
+        'phone' => 'medium',
+        // Wie das Vorbild: Kundendokumente nur an Verbindungen mit Freigabe (EU, AVV); „high“ hieße nur lokal.
+        'customer_document' => 'medium',
     ],
 
     /* Ergebnis-Cache in Tagen (gleicher Input + Prompt-Version + Verbindung). */

@@ -43,6 +43,12 @@ final class SettingsDirectory {
         'finance.tax-rules.index' => ['billing.feed', 'finance.incoming-invoices.index'],
         'admin.text-blocks.index' => ['billing.feed', 'quotes.follow-ups.index', 'finance.dunning.index'],
         'admin.invoice-mail-templates.index' => ['billing.feed', 'finance.dunning.index'],
+        // Phase 206: Ansprechpartner je Bereich (Feature 217).
+        'admin.contact-areas.index' => ['customers.index', 'suppliers.index'],
+        // Phase 206: Anfrageformulare der Website (Feature 219).
+        'leads.web-forms.index' => ['leads.index'],
+        // Phase 206: Fachquellen des Wissens-Radars (Feature 191).
+        'knowledge.sources.index' => ['knowledge.pages.index'],
     ];
 
     public function __construct(private readonly NavigationRegistry $registry) {}
@@ -151,10 +157,13 @@ final class SettingsDirectory {
             ['key' => 'organization', 'icon' => 'corporate_fare', 'tone' => 'blue', 'routes' => ['admin.organizations.index', 'admin.organizations.edit', 'onboarding.index', 'admin.branding.edit', 'admin.document-design.index', 'admin.themes.index', 'admin.number-formats.index', 'admin.custom-fields.index', 'admin.search-synonyms.index', 'admin.scope.index', 'admin.workspaces.index', 'admin.demo.index']],
             ['key' => 'staff', 'icon' => 'group', 'tone' => 'violet', 'routes' => ['org.members.index', 'teams.index', 'payroll.index', 'qualifications.index']],
             ['key' => 'time', 'icon' => 'event', 'tone' => 'teal', 'routes' => ['holidays.index', 'shift-types.index', 'admin.shift-rotations.index', 'event-categories.index', 'admin.time-accounts.index', 'admin.time-dimensions.index', 'admin.terminals.index']],
-            ['key' => 'master', 'icon' => 'inventory_2', 'tone' => 'amber', 'routes' => ['admin.entry-types.index', 'activity-categories.index', 'admin.classifications.index', 'admin.classification-requirements.index', 'tags.index', 'materials.index', 'admin.branch-profiles.index', 'admin.expense-categories.index', 'admin.per-diem-rates.index']],
-            ['key' => 'rules', 'icon' => 'account_tree', 'tone' => 'pink', 'routes' => ['admin.automations.index', 'admin.notification-rules.index', 'admin.webhooks.index', 'form-templates.index', 'procedures.index', 'protocol-templates.index', 'admin.report-targets.index', 'whistleblowing.portal.edit']],
+            // Phase 206: Ansprechpartner je Bereich (Feature 217) als admin.contact-areas.index.
+            ['key' => 'master', 'icon' => 'inventory_2', 'tone' => 'amber', 'routes' => ['admin.entry-types.index', 'activity-categories.index', 'admin.classifications.index', 'admin.classification-requirements.index', 'tags.index', 'materials.index', 'admin.branch-profiles.index', 'admin.expense-categories.index', 'admin.per-diem-rates.index', 'admin.contact-areas.index']],
+            // Phase 206: Anfrageformulare der Website (Feature 219) als leads.web-forms.index.
+            ['key' => 'rules', 'icon' => 'account_tree', 'tone' => 'pink', 'routes' => ['admin.automations.index', 'admin.notification-rules.index', 'admin.webhooks.index', 'form-templates.index', 'procedures.index', 'protocol-templates.index', 'admin.report-targets.index', 'whistleblowing.portal.edit', 'leads.web-forms.index']],
             ['key' => 'finance', 'icon' => 'payments', 'tone' => 'green', 'routes' => ['finance.bank-accounts.index', 'finance.tax-rules.index', 'admin.surcharge-rules.index', 'admin.cost-center-rules.index', 'admin.wage-type-mappings.index', 'admin.text-blocks.index', 'admin.invoice-mail-templates.index', 'admin.text-corrections.index', 'admin.accounting-migration.index']],
-            ['key' => 'data', 'icon' => 'sync_alt', 'tone' => 'cyan', 'routes' => ['admin.data.index', 'admin.integration.inbox', 'admin.mail.index', 'admin.chat.index', 'admin.cti.index', 'admin.cloud-intake.index', 'admin.domain-provider.index', 'admin.ai.index', 'admin.data-ownership.index', 'admin.offline-sync.index', 'admin.legacy-migration.index']],
+            // Phase 206: Fachquellen des Wissens-Radars (Feature 191) als knowledge.sources.index.
+            ['key' => 'data', 'icon' => 'sync_alt', 'tone' => 'cyan', 'routes' => ['admin.data.index', 'admin.integration.inbox', 'admin.mail.index', 'admin.chat.index', 'admin.cti.index', 'admin.cloud-intake.index', 'admin.domain-provider.index', 'admin.ai.index', 'admin.data-ownership.index', 'admin.offline-sync.index', 'admin.legacy-migration.index', 'knowledge.sources.index']],
             ['key' => 'security', 'icon' => 'shield_lock', 'tone' => 'red', 'routes' => ['admin.access.index', 'admin.sso.index', 'admin.login-policy.index', 'admin.sessions.index', 'admin.security.index', 'admin.security-events.index', 'admin.privacy.index', 'admin.support.grants.index', 'audit.index', 'admin.audit-diff.index', 'activity.index', 'admin.integrity.index']],
             ['key' => 'operations', 'icon' => 'monitor_heart', 'tone' => 'slate', 'routes' => ['admin.operations.index', 'admin.scheduler.index', 'admin.maintenance-windows.index', 'admin.problem-reports.index', 'admin.diagnostics.index', 'admin.metrics.index', 'admin.backup.status', 'admin.backup-targets.index', 'admin.license.index', 'admin.billing-profile.show', 'admin.components.index', 'admin.settings.index', 'admin.support.report.index', 'admin.wishes.index', 'admin.ui-patterns.index']],
             ['key' => 'plugins', 'icon' => 'extension', 'tone' => 'indigo', 'routes' => ['admin.plugins.index', 'admin.plugin-errors.index']],

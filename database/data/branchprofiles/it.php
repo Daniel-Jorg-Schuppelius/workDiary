@@ -22,7 +22,8 @@ return [
     // v6: Eintragsart Wartung/Betreuung und Leistungsvorlage Monatsbetreuung (Feature 199, MVP-1674).
     // v7: Prüfpaket B2B-Neukunde der Aufnahmeakte, einschaltbar (Feature 200, MVP-1675).
     // v8: Textbausteine als Vorschläge (Feature 186).
-    'version' => 8,
+    // v9: Fachquellen des Wissens-Radars als abgeschaltete Vorschläge (Phase 206, Feature 191, MVP-2078).
+    'version' => 9,
     'settings' => ['invoicing.place_of_supply_kind' => 'catalog'],
     // Vorschlag für den Standard-Arbeitsbereich (MVP-840); nur Default, kein Zwang.
     'nav_focus_default' => 'service',
@@ -392,4 +393,9 @@ return [
     ],
     // Vorschläge für Belegtexte (MVP-2013): wählbar, nicht vorbelegt.
     'text_blocks' => [...require __DIR__ . '/../text-blocks/allgemein.php', ...require __DIR__ . '/../text-blocks/dienstleistung.php'],
+    // Phase 206: Wissens-Radar (MVP-2078) — öffentliche Feeds, abgeschaltet angelegt (geprüft 2026-12-21).
+    'knowledge_sources' => [
+        ['key' => 'bsi_wid_advisories', 'publisher' => 'BSI Warn- und Informationsdienst', 'feed_url' => 'https://wid.cert-bund.de/content/public/securityAdvisory/rss'],
+        ['key' => 'heise_security', 'publisher' => 'heise security', 'feed_url' => 'https://www.heise.de/security/rss/news-atom.xml'],
+    ],
 ];

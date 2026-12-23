@@ -207,15 +207,25 @@ final class WebhookTenantTest extends TestCase {
             ]);
         }
 
-        $payload = ['eventType' => 'voucher.changed', 'resourceId' => 'r-1', 'eventDate' => now()->toIso8601String()];
+        // Lexwares signiertes Beispiel (siehe LexofficeWebhookTest): die Signatur ist Pflicht.
+        $payload = '{"organizationId":"5b46f90f-2783-489a-9019-1111ff968645","eventType":"contact.created","resourceId":"9bb7c7c5-c7f9-41c1-abf9-82023f08bc43","eventDate":"2018-07-03T17:11:21.348+02:00"}';
+        $server = ['CONTENT_TYPE' => 'application/json', 'HTTP_X_LXO_SIGNATURE' => 'UYgOJSXMjHbX9kPv5bp9dVD1JR3s4+nqCeye0hhmyeTIY5WW8wZx+Lo7ZGCVVnwOwAuqUmBUg6GK'
+            . 'dyoexP5NTbzvw1uQZ7Sy2mTDk0uDGUru8ZjJYhen2B9SExXK4HkGxkp+FcVqP+EtVcaitY/mmFcl'
+            . 'SiXK++c4SFD1xT/mXwVCdismat93l+QCijQ9pMCS/BfDZmL7Yz/hmt/aBibtaE4qngrqNG0qV41T'
+            . 'DGnAKOhjVeAcHjPnrlOVIW72KMSaR7r/fVz3DAfjTwHbpaY0xeQWwL2l0M2LY1TXEwNNEbvsjsag'
+            . 'hnkwfMX1kL/R3qLAMnXEn1yYDcG7j/5jqhgPH/AxY8WDFkoXegFW9n0wv7CparKUupG9VEZoj9SE'
+            . 'gYMMxK1Z5mHwGRy2amAxX49Jz7zaPPp7+UQ3EW2GtGNkVtn1xYEOnmVFeaWfXYU5vIpFUktSprjo'
+            . 'gizYJHFvWjkpHsRcDlKZlNZ99fhfeiEHVGU9SXZSCBsXD81b3ln1qmS16Q18tGz7x9qdTydy9P2p'
+            . '15C2rEvr83YKgr08qW5VplCCxrTzFZtYIxJdJZvFGFMIQJw6r0wFXMHqcQSPMX8c6O7H+tZaRCoU'
+            . 'mveglRXAxTOYnT2e7RtIc6cM4pgI9C+0tciFhVImjsveEkJelmRKSuSGmi+jaTizP4Rfwc8e6Gs='];
 
         // Token von A gegen die Organisation von B: 404, nichts angestoßen.
-        $this->postJson("/api/webhooks/lexoffice/{$this->orgB->id}/token-A", $payload)->assertNotFound();
+        $this->call('POST', "/api/webhooks/lexoffice/{$this->orgB->id}/token-A", [], [], [], $server, $payload)->assertNotFound();
         Queue::assertNothingPushed();
         $this->assertSame(0, \App\Plugins\Lexoffice\Models\LexofficeWebhookDelivery::query()->count());
 
         // Eigenes Token: angenommen und der eigenen Organisation zugeschrieben.
-        $this->postJson("/api/webhooks/lexoffice/{$this->orgB->id}/token-B", $payload)->assertOk();
+        $this->call('POST', "/api/webhooks/lexoffice/{$this->orgB->id}/token-B", [], [], [], $server, $payload)->assertOk();
         $this->assertSame(
             (int) $this->orgB->id,
             (int) \App\Plugins\Lexoffice\Models\LexofficeWebhookDelivery::query()->firstOrFail()->organization_id,

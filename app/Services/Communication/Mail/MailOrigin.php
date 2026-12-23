@@ -16,6 +16,7 @@ use App\Enums\Communication\CommunicationDirection;
 use App\Models\Communication\CommunicationNote;
 use App\Models\Integration\ExternalReference;
 use App\Models\Invoicing\InvoiceInquiry;
+use App\Services\Mail\Dto\{MailToneVerdict, MailTrustVerdict};
 use App\Services\Mail\ParsedMessage;
 use Carbon\CarbonImmutable;
 use Throwable;
@@ -42,6 +43,10 @@ final readonly class MailOrigin {
         public ?string $mailbox,
         public ?string $replyTo,
         public ?InvoiceInquiry $inquiry,
+        // Phase 206: Echtheitsprüfung (Feature 214) — Urteil des Mail-Eingangs, nur bei eingegangenen Mails.
+        public ?MailTrustVerdict $trust = null,
+        // Phase 206: KI im Mailweg (Feature 216, MVP-2065) — Ton-Ampel des Mail-Eingangs.
+        public ?MailToneVerdict $tone = null,
     ) {}
 
     public static function fromNote(CommunicationNote $note, ?ExternalReference $reference, ?InvoiceInquiry $inquiry): ?self {
@@ -87,6 +92,8 @@ final readonly class MailOrigin {
                 mailbox: self::text($payload['mailbox'] ?? null),
                 replyTo: null,
                 inquiry: $inquiry,
+                trust: MailTrustVerdict::fromSnapshot($payload),
+                tone: MailToneVerdict::fromSnapshot($payload),
             );
         }
 

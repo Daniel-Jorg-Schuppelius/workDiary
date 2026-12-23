@@ -1,0 +1,400 @@
+<?php
+/*
+ * Created on   : Fri Dec 18 2026
+ * Author       : Daniel Jörg Schuppelius
+ * Author Uri   : https://schuppelius.org
+ * Filename     : mailclient_rules.php
+ * License      : AGPL-3.0-or-later
+ * License Uri  : https://www.gnu.org/licenses/agpl-3.0.html
+ */
+
+return [
+    'enum' => [
+        'kind' => [
+            'rule' => 'Regel',
+            'quick_action' => 'Schnellaktion',
+        ],
+        'field' => [
+            'from' => 'Absender',
+            'recipients' => 'Empfänger (An, Cc)',
+            'subject' => 'Betreff',
+            'has_attachments' => 'Hat Anhänge',
+        ],
+        'operator' => [
+            'contains' => 'enthält',
+            'not_contains' => 'enthält nicht',
+            'equals' => 'ist gleich',
+            'starts_with' => 'beginnt mit',
+            'ends_with' => 'endet mit',
+            'is_true' => 'ja',
+            'is_false' => 'nein',
+        ],
+        'action' => [
+            'file' => 'In die Fachakte ablegen',
+            'task' => 'Aufgabe anlegen',
+            'forward' => 'Weiterleiten',
+            'category' => 'Kategorie setzen',
+            'assign' => 'Zuweisen',
+            'done' => 'Als erledigt markieren',
+            'read' => 'Als gelesen markieren',
+            'flag' => 'Markieren',
+            'archive' => 'Archivieren',
+            'move' => 'Verschieben',
+        ],
+        'outcome' => [
+            'applied' => 'Ausgeführt',
+            'partial' => 'Teilweise ausgeführt',
+            'failed' => 'Fehlgeschlagen',
+        ],
+        'autoreply_mode' => [
+            'off' => 'Aus',
+            'scheduled' => 'Im Zeitraum',
+            'always' => 'Ohne Ende',
+        ],
+        'autoreply_audience' => [
+            'none' => 'Nur intern',
+            'contacts_only' => 'Intern und bekannte Kontakte',
+            'all' => 'Intern und alle Absender',
+        ],
+        'settings_state' => [
+            'available' => 'Verfügbar',
+            'consent_required' => 'Zustimmung nötig',
+            'unsupported' => 'Nicht verfügbar',
+        ],
+    ],
+
+    'nav' => [
+        'rules' => 'Regeln und Schnellaktionen',
+        'autoreply' => 'Abwesenheit',
+        'delegations' => 'Vertretungen',
+    ],
+
+    'field' => [
+        'name' => 'Name',
+        'kind' => 'Art',
+        'priority' => 'Reihenfolge',
+        'is_active' => 'Eingeschaltet',
+        'is_final' => 'Danach keine weitere Regel',
+        'match' => 'Bedingungen verknüpfen',
+        'conditions' => 'Bedingungen',
+        'condition_field' => 'Feld',
+        'condition_operator' => 'Vergleich',
+        'condition_value' => 'Wert',
+        'actions' => 'Wirkungen',
+        'file_customer_id' => 'Kunde',
+        'file_project_id' => 'Projekt',
+        'task_project_id' => 'Projekt der Aufgabe',
+        'task_due_days' => 'Fällig in Tagen',
+        'task_title' => 'Titel der Aufgabe',
+        'task_take_subject' => 'Betreff als Titel übernehmen',
+        'forward_to' => 'Weiterleiten an',
+        'category_id' => 'Kategorie',
+        'assign_user_id' => 'Zuweisen an',
+        'move_folder_id' => 'Zielordner',
+    ],
+
+    'rules' => [
+        'title' => 'Regeln und Schnellaktionen',
+        'back' => 'Zum Postfach',
+        'hint' => 'Regeln wirken auf neue Nachrichten im Posteingang, sobald das Postfach abgeglichen ist. Schnellaktionen lösen Sie an einer Nachricht selbst aus. Beides läuft in workDiary mit Ihren Rechten, nicht beim Anbieter.',
+        'workdiary_title' => 'In workDiary',
+        'owner' => 'von :name',
+        'never_run' => 'noch nicht ausgeführt',
+        'run_summary' => ':runs Läufe, davon :failures mit Fehler',
+        'column' => [
+            'name' => 'Name',
+            'actions_run' => 'Wirkungen',
+            'state' => 'Stand',
+            'runs' => 'Ausführungen',
+            'actions' => 'Aktionen',
+        ],
+        'state' => [
+            'active' => 'Eingeschaltet',
+            'inactive' => 'Ausgeschaltet',
+        ],
+        'badge' => [
+            'workdiary' => 'läuft in workDiary',
+            'workdiary_hint' => 'Diese Regel führt workDiary nach dem Abgleich aus; beim Anbieter ist sie nicht hinterlegt.',
+            'provider' => 'läuft beim Anbieter',
+            'final' => 'Ende der Kette',
+            'final_hint' => 'Nach dieser Regel prüft workDiary für die Nachricht keine weitere Regel.',
+        ],
+        'action' => [
+            'add_rule' => 'Regel anlegen',
+            'add_quick' => 'Schnellaktion anlegen',
+            'preview' => 'Probelauf für :name',
+            'edit' => ':name bearbeiten',
+            'activate' => ':name einschalten',
+            'deactivate' => ':name ausschalten',
+            'delete' => ':name löschen',
+            'delete_short' => 'Löschen',
+        ],
+        'confirm' => [
+            'delete' => 'Regel „:name“ löschen? Bereits ausgeführte Wirkungen bleiben bestehen.',
+        ],
+        'empty' => [
+            'title' => 'Noch keine Regeln',
+            'text' => 'Legen Sie eine Regel oder eine Schnellaktion an.',
+        ],
+    ],
+
+    'server' => [
+        'title' => 'Beim Anbieter',
+        'readonly_hint' => 'Diese Regeln führt der Anbieter selbst aus. workDiary zeigt sie nur an; ändern Sie sie beim Anbieter.',
+        'empty' => 'Beim Anbieter sind keine Regeln hinterlegt.',
+        'unnamed' => 'Regel ohne Namen',
+        'error' => 'Die Regeln beim Anbieter konnten nicht gelesen werden: :error',
+        'consent_hint' => 'Um Regeln und Abwesenheit beim Anbieter zu sehen, braucht workDiary eine zusätzliche Zustimmung für die Postfacheinstellungen.',
+        'unsupported' => [
+            'provider' => 'Dieser Anbieter stellt seine Regeln für workDiary nicht bereit. Regeln aus workDiary laufen trotzdem.',
+            'shared' => 'Für gemeinsame Postfächer liest workDiary die Regeln des Anbieters nicht. Regeln aus workDiary laufen trotzdem.',
+        ],
+        'state' => [
+            'active' => 'Eingeschaltet',
+            'inactive' => 'Ausgeschaltet',
+            'error' => 'Fehlerhaft',
+        ],
+        'action' => [
+            'consent' => 'Zustimmung erteilen',
+        ],
+    ],
+
+    'dialog' => [
+        'create_rule' => 'Regel anlegen',
+        'edit_rule' => 'Regel bearbeiten',
+        'create_quick_action' => 'Schnellaktion anlegen',
+        'edit_quick_action' => 'Schnellaktion bearbeiten',
+        'submit' => 'Speichern',
+        'hint' => [
+            'rule' => 'Die Regel wirkt nur auf Nachrichten, die nach dem Speichern im Posteingang ankommen. Jede Nachricht durchläuft sie höchstens einmal.',
+            'quick_action' => 'Die Schnellaktion erscheint im Menü einer Nachricht dieses Postfachs. Je Nachricht wird sie höchstens einmal ausgeführt.',
+        ],
+        'group' => [
+            'general' => 'Allgemein',
+            'conditions' => 'Bedingungen',
+            'actions' => 'Wirkungen',
+        ],
+        'priority_hint' => 'Kleinere Zahlen laufen zuerst.',
+        'final_hint' => 'Danach prüft workDiary für die Nachricht keine weitere Regel. Eine Regel, die verschiebt, beendet die Kette immer.',
+        'conditions_hint' => 'Leere Zeilen werden ignoriert. Groß- und Kleinschreibung spielen keine Rolle.',
+        'condition_row' => 'Bedingung :number',
+        'match' => [
+            'all' => 'Alle Bedingungen müssen zutreffen',
+            'any' => 'Eine Bedingung genügt',
+        ],
+        'actions_hint' => 'Zur Wahl stehen nur Wirkungen, die Sie in diesem Postfach selbst ausführen dürfen.',
+        'file_hint' => 'Ein gewähltes Projekt geht vor dem Kunden. Eine Nachricht wird nie doppelt abgelegt.',
+        'take_subject_hint' => 'Ohne diese Wahl steht der Betreff nicht in der Aufgabe.',
+        'forward_hint' => 'Nie an die Adresse dieses Postfachs. Weitergeleitet wird mit Ihrem Senderecht; ohne Senderecht ist die Wirkung nicht wählbar.',
+    ],
+
+    'preview' => [
+        'title' => 'Probelauf: :name',
+        'hint' => 'Geprüft wurden die jüngsten :count Nachrichten im Posteingang. Der Probelauf ändert nichts.',
+        'found' => 'Die Regel träfe auf :count Nachrichten zu.',
+        'empty' => 'Die Regel träfe auf keine der geprüften Nachrichten zu.',
+    ],
+
+    'error' => [
+        'forbidden' => 'Sie dürfen diese Regel nicht ändern.',
+        'not_owner' => 'Nur die Person, der die Regel gehört, kann sie ändern.',
+        'name' => 'Bitte geben Sie einen Namen an.',
+        'limit' => 'Sie haben die Höchstzahl an Regeln für dieses Postfach erreicht.',
+        'condition' => 'Eine Bedingung ist unvollständig oder passt nicht zum Feld.',
+        'condition_value' => 'Bei dieser Bedingung fehlt der Wert.',
+        'condition_limit' => 'Eine Regel hat höchstens zehn Bedingungen.',
+        'conditions_missing' => 'Eine Regel braucht mindestens eine Bedingung.',
+        'actions_missing' => 'Bitte wählen Sie mindestens eine Wirkung.',
+        'action' => 'Diese Wirkung ist nicht bekannt.',
+        'action_right' => 'Für die Wirkung „:action“ fehlt Ihnen das Recht in diesem Postfach.',
+        'forward_right' => 'Zum Weiterleiten fehlt Ihnen das Senderecht in diesem Postfach.',
+        'forward_address' => 'Bitte geben Sie eine gültige Adresse zum Weiterleiten an.',
+        'forward_loop' => 'Weiterleiten an die Adresse dieses Postfachs ist nicht möglich.',
+        'file_target' => 'Bitte wählen Sie einen Kunden oder ein Projekt, das Sie sehen dürfen.',
+        'task_project' => 'Bitte wählen Sie ein Projekt, in dem Sie Aufgaben anlegen dürfen.',
+        'task_title' => 'Bitte geben Sie einen Titel an oder übernehmen Sie den Betreff.',
+        'category' => 'Bitte wählen Sie eine Kategorie dieses Postfachs.',
+        'assignee' => 'Bitte wählen Sie eine Person mit Zugriff auf dieses Postfach.',
+        'move_folder' => 'Bitte wählen Sie einen Zielordner dieses Postfachs.',
+        'move_inbox' => 'Der Posteingang kann kein Ziel einer Regel sein.',
+        'move_conflict' => 'Verschieben und Archivieren schließen sich aus.',
+    ],
+
+    'run_error' => [
+        'forbidden' => 'Recht fehlt',
+        'refused' => 'abgewiesen',
+        'busy' => 'gerade in Bearbeitung, später erneut',
+        'error' => 'unerwarteter Fehler',
+        'target_missing' => 'Ziel nicht mehr vorhanden',
+        'forward_loop' => 'Weiterleitung an das eigene Postfach',
+        'confirmation_required' => 'Versand braucht eine Bestätigung',
+        'shared_only' => 'nur in gemeinsamen Postfächern',
+    ],
+
+    'flash' => [
+        'created' => [
+            'rule' => 'Regel „:name“ angelegt.',
+            'quick_action' => 'Schnellaktion „:name“ angelegt.',
+        ],
+        'updated' => '„:name“ gespeichert.',
+        'activated' => '„:name“ eingeschaltet.',
+        'deactivated' => '„:name“ ausgeschaltet.',
+        'deleted' => '„:name“ gelöscht.',
+        'quick' => [
+            'applied' => 'Schnellaktion „:name“ ausgeführt.',
+            'partial' => 'Schnellaktion „:name“ nur teilweise ausgeführt. :error',
+            'failed' => 'Schnellaktion „:name“ fehlgeschlagen. :error',
+            'already' => 'Schnellaktion „:name“ wurde für diese Nachricht schon ausgeführt.',
+        ],
+    ],
+
+    'autoreply' => [
+        'title' => 'Abwesenheit',
+        'card' => 'Abwesenheitsnotiz beim Anbieter',
+        'now' => [
+            'active' => 'Antwortet gerade',
+            'inactive' => 'Antwortet gerade nicht',
+        ],
+        'period' => ':from bis :until',
+        'no_period' => 'ohne Ende',
+        'always_hint' => 'Die Notiz ist ohne Ende eingeschaltet. In workDiary setzen Sie sie nur mit Zeitraum.',
+        'source_hint' => 'Angezeigt wird der Stand beim Anbieter zum Zeitpunkt des Seitenaufrufs.',
+        'consent_hint' => 'Um die Abwesenheit beim Anbieter zu lesen und zu setzen, braucht workDiary eine zusätzliche Zustimmung für die Postfacheinstellungen.',
+        'consent_manager' => 'Die Zustimmung kann nur erteilen, wer das Postfach verwaltet.',
+        'competing' => 'Für dieses Postfach ist die Urlaubsautomatik eingeschaltet. Sie setzt die Notiz aus dem Urlaubsantrag und kann eine hier gesetzte Notiz überschreiben – und umgekehrt.',
+        'unsupported' => [
+            'provider' => 'Dieser Anbieter stellt die Abwesenheit für workDiary nicht bereit. Setzen Sie sie direkt beim Anbieter; workDiary zeigt keine angeblich aktive Notiz an.',
+            'shared' => 'Für gemeinsame Postfächer setzt workDiary keine Abwesenheit. Setzen Sie sie direkt beim Anbieter.',
+        ],
+        'field' => [
+            'mode' => 'Abwesenheit',
+            'period' => 'Zeitraum',
+            'starts_at' => 'Beginn',
+            'ends_at' => 'Ende',
+            'audience' => 'Antwort an',
+            'internal_text' => 'Text für interne Absender',
+            'external_text' => 'Text für externe Absender',
+            'overwrite' => 'Trotzdem überschreiben',
+        ],
+        'action' => [
+            'edit' => 'Abwesenheit ändern',
+        ],
+        'dialog' => [
+            'title' => 'Abwesenheit ändern',
+            'submit' => 'Beim Anbieter speichern',
+            'hint' => 'Die Notiz wird beim Anbieter gesetzt und gilt nur im gewählten Zeitraum.',
+            'always_hint' => 'Beim Anbieter ist die Notiz derzeit ohne Ende eingeschaltet. Beim Speichern gilt der gewählte Zeitraum.',
+            'period_hint' => 'Ortszeit Ihrer Organisation; höchstens ein Jahr.',
+            'external_hint' => 'Wird nur verwendet, wenn die Antwort auch an externe Absender geht.',
+            'overwrite_hint' => 'Die Notiz wurde inzwischen an anderer Stelle geändert. Wählen Sie dies, um den Stand beim Anbieter zu ersetzen.',
+            'group' => [
+                'period' => 'Zeitraum',
+                'texts' => 'Antworttexte',
+            ],
+        ],
+        'error' => [
+            'forbidden' => 'Sie dürfen die Abwesenheit dieses Postfachs nicht ändern.',
+            'available' => 'Die Abwesenheit konnte nicht gesetzt werden.',
+            'consent_required' => 'Für die Abwesenheit fehlt die Zustimmung für die Postfacheinstellungen.',
+            'unsupported' => 'Dieser Anbieter stellt die Abwesenheit für workDiary nicht bereit.',
+            'period_required' => 'Bitte geben Sie Beginn und Ende an.',
+            'period_order' => 'Das Ende muss nach dem Beginn liegen.',
+            'period_past' => 'Das Ende liegt in der Vergangenheit.',
+            'period_long' => 'Der Zeitraum darf höchstens ein Jahr umfassen.',
+            'text_long' => 'Der Antworttext ist zu lang.',
+            'conflict' => 'Die Abwesenheit wurde inzwischen beim Anbieter geändert. Prüfen Sie den Stand und bestätigen Sie das Überschreiben.',
+            'provider' => 'Der Anbieter hat die Anfrage nicht angenommen: :error',
+        ],
+        'flash' => [
+            'off' => 'Abwesenheit beim Anbieter ausgeschaltet.',
+            'saved' => 'Abwesenheit beim Anbieter gesetzt.',
+        ],
+    ],
+
+    'colors' => [
+        'hint' => [
+            'available' => 'Outlook führt eigene Farben für Kategorien.',
+            'consent_required' => 'Um die Outlook-Farben zu übernehmen, braucht workDiary eine zusätzliche Zustimmung für die Postfacheinstellungen.',
+        ],
+        'action' => [
+            'adopt' => 'Outlook-Farben übernehmen',
+            'consent' => 'Zustimmung erteilen',
+        ],
+        'flash' => [
+            'adopted' => ':count Farben aus Outlook übernommen.',
+        ],
+    ],
+
+    'delegation' => [
+        'title' => 'Vertretungen',
+        'subtitle' => 'Postfach und Kalender, befristet',
+        'hint' => 'Eine Vertretung im Personalbereich gibt keinen Zugriff auf Postfach oder Kalender. Was gilt, steht ausdrücklich hier und endet mit Ablauf der Frist.',
+        'granted_title' => 'Von Ihnen erteilt',
+        'received_title' => 'Für Sie erteilt',
+        'expired' => 'abgelaufen',
+        'kind' => [
+            'mail' => 'Postfach',
+            'calendar' => 'Kalender',
+        ],
+        'column' => [
+            'kind' => 'Art',
+            'deputy' => 'Vertretung',
+            'from' => 'Erteilt von',
+            'scope' => 'Umfang',
+            'until' => 'Gilt bis',
+            'actions' => 'Aktionen',
+        ],
+        'action' => [
+            'add_mail' => 'Postfach-Vertretung',
+            'add_calendar' => 'Kalender-Vertretung',
+            'end' => 'Vertretung durch :name beenden',
+            'end_short' => 'Beenden',
+            'return' => 'Vertretung zurückgeben',
+        ],
+        'confirm' => [
+            'end' => 'Vertretung durch :name jetzt beenden? Der Zugriff endet sofort.',
+            'return' => 'Vertretung jetzt zurückgeben? Ihr Zugriff endet sofort.',
+        ],
+        'empty' => [
+            'granted' => 'Keine erteilten Vertretungen',
+            'granted_text' => 'Legen Sie eine befristete Vertretung für ein Postfach oder Ihren Kalender an.',
+            'received' => 'Keine Vertretungen für Sie',
+            'received_text' => 'Für Sie ist derzeit keine befristete Vertretung erteilt.',
+        ],
+        'field' => [
+            'type' => 'Art',
+            'user' => 'Vertretung',
+            'account' => 'Postfach',
+            'rights' => 'Rechte',
+            'level' => 'Umfang',
+            'valid_until' => 'Gilt bis einschließlich',
+        ],
+        'dialog' => [
+            'title_mail' => 'Postfach-Vertretung anlegen',
+            'title_calendar' => 'Kalender-Vertretung anlegen',
+            'submit' => 'Vertretung erteilen',
+            'group' => 'Vertretung',
+            'hint_mail' => 'Die Vertretung gilt für ein gemeinsames Postfach, das Sie verwalten. Verwalten kann sie nie.',
+            'hint_calendar' => 'Die Vertretung gilt für Ihren eigenen Kalender.',
+            'rights_hint' => 'Lesen ist immer dabei.',
+            'until_hint' => 'Der Zugriff endet am Ende dieses Tages in der Ortszeit Ihrer Organisation.',
+        ],
+        'error' => [
+            'personal_account' => 'Persönliche Postfächer haben nur ihre Eigentümerin oder ihren Eigentümer. Nutzen Sie ein gemeinsames Postfach.',
+            'forbidden' => 'Sie dürfen für dieses Postfach keine Vertretung erteilen.',
+            'self' => 'Sie können sich nicht selbst vertreten.',
+            'user' => 'Bitte wählen Sie eine aktive Person Ihrer Organisation.',
+            'account' => 'Bitte wählen Sie ein gemeinsames Postfach, das Sie verwalten.',
+            'module_right' => ':name darf den Mailclient nicht nutzen.',
+            'until_past' => 'Die Frist liegt in der Vergangenheit.',
+            'until_long' => 'Eine Vertretung gilt höchstens ein Jahr.',
+            'read_required' => 'Eine Vertretung braucht mindestens das Recht zu lesen.',
+            'already_member' => ':name hat bereits dauerhaften Zugriff auf dieses Postfach.',
+            'already_shared' => 'Ihr Kalender ist für :name bereits dauerhaft freigegeben.',
+        ],
+        'flash' => [
+            'granted' => 'Vertretung für :name erteilt.',
+            'ended' => 'Vertretung beendet.',
+        ],
+    ],
+];

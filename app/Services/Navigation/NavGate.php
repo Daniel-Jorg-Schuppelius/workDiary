@@ -53,6 +53,8 @@ class NavGate {
         'customers.*' => \App\Models\Customer\Customer::class,
         'customer-queries.*' => \App\Models\Customer\CustomerQuery::class,
         'customer-intakes.*' => \App\Models\Customer\CustomerIntake::class,
+        // Phase 206: Änderungsmeldungen (Feature 218)
+        'customer-change-requests.*' => \App\Models\Customer\PortalChangeRequest::class,
         'suppliers.*' => \App\Models\Supplier\Supplier::class,
         'projects.*' => \App\Models\Project\Project::class,
         'invoices.*' => \App\Models\Invoicing\Invoice::class,

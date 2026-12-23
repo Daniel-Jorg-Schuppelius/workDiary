@@ -1,7 +1,7 @@
 ---
 title: "Gérer les intégrations"
 topic: admin.integrations
-version: 6
+version: 7
 keywords:
     - interfaces
     - connecteurs
@@ -148,6 +148,30 @@ des boîtes Microsoft 365.
   ou image d’un e-mail devient une réception dans les factures entrantes. «
   Reprendre comme facture entrante » dans la boîte d’affectation reprend les
   factures d’autres boîtes.
+- **Contrôle d’authenticité :** Sous « Identifiant de votre propre service de
+  contrôle (authserv-id) », saisissez le nom par lequel votre serveur de
+  réception commence sa ligne « Authentication-Results ». Seule cette ligne
+  compte ; les lignes de contrôle qu’un expéditeur joint lui-même sont
+  ignorées. Sans cette indication, aucun e-mail n’est considéré comme
+  confirmé et aucune coordonnée bancaire ne devient connue avec le temps.
+  Pour Microsoft 365, dont la ligne de contrôle ne porte pas d’identifiant,
+  activez « Accepter la ligne de contrôle supérieure sans identifiant ». Ce
+  commutateur n’existe que là : avec IMAP, la ligne d’un expéditeur se
+  trouverait sinon en haut si votre serveur n’en écrit pas lui-même.
+- **Feu de tonalité :** Le bouton « Feu de tonalité » active l’évaluation des nouveaux
+  e-mails (désactivée par défaut). Chaque e-mail reçoit vert, jaune ou rouge
+  avec une phrase de motif – pour cet e-mail seulement, jamais pour le
+  client. L’évaluation utilise la capacité d’IA « Réception des e-mails : feu
+  de tonalité » via l’aiguillage de l’IA, avec un appel par e-mail. Sans
+  connexion adaptée, en cas de panne ou lorsque le budget de temps est
+  épuisé, des mots-clés comme « résiliation » ou « avocat » décident ; sans
+  correspondance, l’e-mail reste sans feu. Le rouge est signalé aussitôt par
+  la notification « E-mail reçu avec un feu de tonalité rouge » aux rôles de la
+  règle de notification (par défaut administration et comptabilité, qui peuvent ouvrir la boîte), sans
+  expéditeur ni objet. Les e-mails en jaune figurent dans le résumé
+  quotidien de toutes les personnes qui voient la boîte d’affectation. Le texte de l’e-mail n’est pas enregistré pour cela ; les
+  réponses automatiques et les e-mails à l’authenticité rouge ne reçoivent
+  pas de feu.
 
 ## Quelles intégrations existent
 

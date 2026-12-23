@@ -124,7 +124,18 @@ trait FiltersDiaryEntries {
             $query->where('period_key', $period->key());
         }
 
-        $filters = $request->only('status', 'mine', 'archived', 'tag', 'project', 'q', 'entry_type', 'mode', 'location', 'customer', 'user', 'without_excluded');
+        // Phase 206: Unterlagen/Parken (MVP-2046/2047) — Geparkte bis zur Wiedervorlage ausblenden, Startklar filtern.
+        if (! $request->boolean('parked')) {
+            $query->withoutParkedAway();
+        }
+        $readinessFilter = (string) $request->query('readiness', '');
+        if ($readinessFilter === 'none') {
+            $query->whereNull('readiness');
+        } elseif (($readiness = \App\Enums\Diary\OrderReadiness::tryFrom((int) $readinessFilter)) !== null) {
+            $query->where('readiness', $readiness->value);
+        }
+
+        $filters = $request->only('status', 'mine', 'archived', 'tag', 'project', 'q', 'entry_type', 'mode', 'location', 'customer', 'user', 'without_excluded', 'parked', 'readiness');
         $filters['period'] = $period?->key();
         $filters['from'] = $from;
         $filters['to'] = $to;
@@ -143,6 +154,8 @@ trait FiltersDiaryEntries {
         // organization_id, user_id, assigned_user_id und reviewer_user_id braucht die Karte für can('view').
         // period_key: Spalte „Periode“ (Feature 198).
         return ['id', 'organization_id', 'user_id', 'assigned_user_id', 'reviewer_user_id', 'customer_id', 'title', 'content', 'status', 'is_archived', 'start_at', 'end_at', 'created_at',
-            'mode', 'due_date', 'window_start_date', 'window_end_date', 'location_mode', 'period_key'];
+            'mode', 'due_date', 'window_start_date', 'window_end_date', 'location_mode', 'period_key',
+            // Phase 206: Unterlagen/Parken — Ampel, Parkvermerk und Warten in der Karte.
+            'readiness', 'park_reason', 'parked_until', 'waiting_since'];
     }
 }

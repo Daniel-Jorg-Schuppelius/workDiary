@@ -18,6 +18,8 @@ enum ParticipantStatus: string implements HasLabel {
 
     case Invited = 'invited';
     case Accepted = 'accepted';
+    // Vorläufig zugesagt, etwa auf eine Einladung per Mail (MVP-2085).
+    case Tentative = 'tentative';
     case Declined = 'declined';
     case Attended = 'attended';
     case NoShow = 'no_show';
@@ -34,6 +36,7 @@ enum ParticipantStatus: string implements HasLabel {
         return match ($this) {
             self::Invited => 'ghost',
             self::Accepted => 'info',
+            self::Tentative => 'warning',
             self::Declined => 'error',
             self::Attended => 'success',
             self::NoShow => 'warning',

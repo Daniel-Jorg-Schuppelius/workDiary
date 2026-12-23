@@ -37,6 +37,9 @@ enum NotificationEvent: string implements HasLabel {
     case CommunicationFollowupOverdue = 'communication.followupOverdue';
     /** Synchron: der Postfachabruf hat eine Rechnungsnachfrage als E-Mail-Notiz beim Kunden erfasst (Befund 2026-10-19). */
     case CommunicationMailReceived = 'communication.mailReceived';
+    // Phase 206: KI im Mailweg (Feature 216, MVP-2065)
+    /** Synchron: MailToneObserver — eingegangene Mail mit roter Ton-Ampel; nennt nur das Postfach, nie Absender, Betreff oder Grund. */
+    case CommunicationMailToneRed = 'communication.mailToneRed';
     /** Scanner: Dokument läuft innerhalb des Vorlaufs ab */
     case DocumentExpiringSoon = 'document.expiringSoon';
     /** Scanner: Dokument ist abgelaufen */
@@ -213,8 +216,16 @@ enum NotificationEvent: string implements HasLabel {
     case CustomerDeadlineOverdue = 'customer.deadlineOverdue';
     /** Scanner: Aufnahmeakten der zuständigen Person sind zu aktualisieren (GwG-Re-Identifizierung u. a., Feature 200, MVP-1643). */
     case LeadIntakeRefreshDue = 'leadIntake.refreshDue';
+    // Phase 206: Website-Anfragen (Feature 219, MVP-2074/2075) — Texte ohne Namen und ohne Angaben aus der Anfrage.
+    /** Synchron: WebInquiryIntake — neue Anfrage über ein Website-Formular; an jedes Mitglied des Zielteams. */
+    case LeadIntakeWebInquiryReceived = 'leadIntake.webInquiryReceived';
+    /** Synchron: LeadIntakeLinkService::complete() — Interessent hat den Aufnahmebogen abgeschlossen; an die zuständige Person. */
+    case LeadIntakeFormCompleted = 'leadIntake.formCompleted';
     /** Scanner: Wissensseiten der verantwortlichen Person sind zu prüfen bzw. ihre Gültigkeit endet — gebündelt je Person (Feature 191, MVP-1665). */
     case KnowledgePageReviewDue = 'knowledgePage.reviewDue';
+    // Phase 206: Wissen (Feature 191, MVP-2077)
+    /** Befehl knowledge-pages:remind-readings — befristete Pflichtlektüre ist fällig; einmal je Fassung, gebündelt je Person. */
+    case KnowledgePageReadingDue = 'knowledgePage.readingDue';
 
     // Feature 157 (MVP-822): Unterschrift oder Nachweis zu einer
     // Kundenvereinbarung eingegangen — Nachweise warten auf die Prüfung.
@@ -353,6 +364,20 @@ enum NotificationEvent: string implements HasLabel {
     case DiaryCompleted = 'diary.completed';
     /** Synchron: AttachmentObserver — neuer Anhang an einem Eintrag. */
     case DiaryAttachmentAdded = 'diary.attachmentAdded';
+    // Phase 206: Unterlagen/Parken (MVP-2046)
+    /** Scanner + synchron: ParkedOrderDueScan bzw. Eingang der Position — Wiedervorlage eines geparkten Auftrags fällig; an die zuständige Person. */
+    case DiaryParkDue = 'diary.parkDue';
+    // Phase 206: Fragen und Übergabe (MVP-2057)
+    /** Synchron: WorkQuestionService — interne Frage an eine Person am Vorgang (auch weitergegeben); Text ohne Frage und ohne Kundendaten. */
+    case WorkQuestionAsked = 'workQuestion.asked';
+    /** Synchron: WorkQuestionService — Antwort auf eine Frage an die fragende Person; Text ohne Antwort und ohne Kundendaten. */
+    case WorkQuestionAnswered = 'workQuestion.answered';
+    // Phase 206: Änderungsmeldungen (Feature 218, MVP-2071)
+    /** Synchron: PortalChangeRequests — Kunde hat Stammdaten im Portal gemeldet; nur an `portal.changes.decide`, Text ohne IBAN. */
+    case CustomerPortalChangeSubmitted = 'customer.portalChangeSubmitted';
+    // Phase 206: Feature 218 (MVP-2073)
+    /** Synchron: DocumentApprovals — Kunde hat ein vorgelegtes Dokument freigegeben; an die vorlegende Person, Text nur mit dem Auftragstitel. */
+    case DiaryCustomerApproved = 'diary.customerApproved';
     /** Synchron: EmergencyAssignmentObserver — Notdienst zugewiesen. */
     case EmergencyAssigned = 'emergency.assigned';
     /** Synchron: TimesheetObserver — Stundenzettel vom Kunden signiert. */
@@ -361,6 +386,10 @@ enum NotificationEvent: string implements HasLabel {
     case ChatMessage = 'chat.message';
     /** Scanner: chat:send-reminders — fällige Chat-Erinnerung. */
     case ChatReminder = 'chat.reminder';
+    /** Synchron: MailMessageHandlings — Mail im gemeinsamen Postfach zugewiesen (Feature 209, MVP-2043); ohne Mailinhalt, nie an die Vertretung. */
+    case MailClientAssigned = 'mailclient.assigned';
+    /** Synchron: SubjectDataExporter — private Einträge der Person stehen in einer Datenschutzauskunft (Feature 209); ohne Inhalt, nie an die Vertretung. */
+    case PrivacyPrivateRecordsDisclosed = 'privacy.privateRecordsDisclosed';
     /** Scanner: Wettervorhersage reißt eine Org-Schwelle für einen disponierten Einsatz (Feature 062, MVP-716) */
     case WeatherWarning = 'weather.warning';
 
@@ -385,6 +414,11 @@ enum NotificationEvent: string implements HasLabel {
             // Abend-Erinnerung: aufs Handy, nicht ins Mailpostfach vom nächsten Morgen.
             self::AttendanceOpenReminder,
             self::TimesheetSigned => [NotificationChannel::InApp->value, NotificationChannel::Push->value],
+            // Phase 206: Fragen und Übergabe — kurze Rückfrage, kein Mailpostfach.
+            self::WorkQuestionAsked,
+            self::WorkQuestionAnswered => [NotificationChannel::InApp->value, NotificationChannel::Push->value],
+            // Phase 206: KI im Mailweg — Rot geht sofort hinaus.
+            self::CommunicationMailToneRed => [NotificationChannel::InApp->value, NotificationChannel::Push->value],
             self::DiaryCompleted => [NotificationChannel::InApp->value],
             // Chat hat eigene Ungelesen-Zähler — kein In-App-Duplikat.
             self::ChatMessage,
@@ -413,6 +447,14 @@ enum NotificationEvent: string implements HasLabel {
         if ($this === self::WishSubmitted) {
             return false;
         }
+        // Phase 206: KI im Mailweg — eine eingegangene Mail betrifft keine Einzelperson.
+        if ($this === self::CommunicationMailToneRed) {
+            return false;
+        }
+        // Phase 206: Änderungsmeldungen — Empfänger sind die Prüfenden, nicht der Kunde.
+        if ($this === self::CustomerPortalChangeSubmitted) {
+            return false;
+        }
 
         return ! in_array($this, [self::TimeCorrectionRequested, self::OvertimeRequested, self::VacationRequested, self::MonthClosureSubmitted, self::IsmsCertificateExpiring, self::IsmsIncidentCritical, self::SafetyCriticalEvent, self::ProcedureDeviationEscalated, self::ProcedureSecondPersonRequested, self::ClaimPattern, self::ReportWarning, self::SafetyAssessmentReviewDue, self::ShiftExchangeRequested, self::CustomerQueryRaised, self::CustomerIntakeSubmitted, self::RentalRequested, self::AppointmentRequested, self::ShipmentDeliveryProblem, self::SlaQuotaWarning,
             // Domain-/Finanz-/Fristereignisse betreffen keine Einzelperson (Vollaudit 2026-07, W3.2).
@@ -439,6 +481,10 @@ enum NotificationEvent: string implements HasLabel {
             self::AuthDeviceApprovalRequested => [UserRole::Admin->value],
             // Wünsche an die App (Feature 206, MVP-1658): wer `wishes.manage` laut Seeder trägt.
             self::WishSubmitted => [UserRole::Admin->value, UserRole::Geschaeftsfuehrung->value],
+            // Phase 206: KI im Mailweg (MVP-2065) — an die Rollen, die den Eingang öffnen dürfen (canManageBilling).
+            self::CommunicationMailToneRed => [UserRole::Admin->value, UserRole::Buchhaltung->value],
+            // Phase 206: Änderungsmeldungen (MVP-2071) — die Rollen mit `portal.changes.decide` laut Seeder.
+            self::CustomerPortalChangeSubmitted => [UserRole::Admin->value, UserRole::Buchhaltung->value],
             self::TimeCorrectionRequested,
             self::OvertimeRequested,
             self::VacationRequested,
@@ -629,6 +675,10 @@ enum NotificationEvent: string implements HasLabel {
             self::CommunicationFollowupDueSoon,
             self::CommunicationFollowupOverdue => 'forward_to_inbox',
             self::CommunicationMailReceived => 'mark_email_unread',
+            // Phase 206: KI im Mailweg
+            self::CommunicationMailToneRed => 'sentiment_dissatisfied',
+            // Phase 206: Änderungsmeldungen
+            self::CustomerPortalChangeSubmitted => 'manage_accounts',
             self::DocumentExpiringSoon,
             self::DocumentExpired => 'folder_open',
             self::TimeCorrectionRequested,
@@ -679,7 +729,12 @@ enum NotificationEvent: string implements HasLabel {
             self::CustomerDeadlineDueSoon,
             self::CustomerDeadlineOverdue => 'event_upcoming',
             self::LeadIntakeRefreshDue => 'assignment_ind',
+            // Phase 206: Website-Anfragen
+            self::LeadIntakeWebInquiryReceived => 'contact_mail',
+            self::LeadIntakeFormCompleted => 'assignment_turned_in',
             self::KnowledgePageReviewDue => 'fact_check',
+            // Phase 206: Wissen (Feature 191)
+            self::KnowledgePageReadingDue => 'menu_book',
             self::ContractSignatureReceived => 'draw',
             self::ContractIndexationProposed => 'trending_up',
             self::InvoiceRecurringDraft => 'receipt_long',
@@ -700,6 +755,8 @@ enum NotificationEvent: string implements HasLabel {
             // Karten-Freigabe (Feature 054): Payload bewusst nur Titel + Link —
             // die IdeaMapPolicy greift beim Klick.
             self::IdeaMapShared => 'emoji_objects',
+            self::MailClientAssigned => 'forward_to_inbox',
+            self::PrivacyPrivateRecordsDisclosed => 'privacy_tip',
             self::ShipmentDeliveryProblem => 'local_shipping',
             self::CtiIncomingCall => 'ring_volume',
             self::TicketAssigned => 'confirmation_number',
@@ -761,6 +818,13 @@ enum NotificationEvent: string implements HasLabel {
             self::DiaryProblem => 'report',
             self::DiaryCompleted => 'task_alt',
             self::DiaryAttachmentAdded => 'attach_file',
+            // Phase 206: Unterlagen/Parken
+            self::DiaryParkDue => 'local_parking',
+            // Phase 206: Fragen und Übergabe
+            self::WorkQuestionAsked => 'contact_support',
+            self::WorkQuestionAnswered => 'mark_chat_read',
+            // Phase 206: Feature 218
+            self::DiaryCustomerApproved => 'task_alt',
             self::EmergencyAssigned => 'e911_emergency',
             self::TimesheetSigned => 'draw',
             self::ChatMessage => 'chat',
@@ -864,8 +928,16 @@ enum NotificationEvent: string implements HasLabel {
             self::CustomerDeadlineOverdue,
             // Aktualisierung der Aufnahmeakte (Feature 200).
             self::LeadIntakeRefreshDue,
+            // Phase 206: Website-Anfragen — abgeschlossener Aufnahmebogen der zuständigen Person.
+            self::LeadIntakeFormCompleted,
             self::QuoteFollowUpDue,
             self::QuoteExpiringWithoutReaction,
+            // Phase 206: Unterlagen/Parken — Wiedervorlage eines zugewiesenen Auftrags.
+            self::DiaryParkDue,
+            // Phase 206: Fragen und Übergabe — Rückfragen landen bei der Vertretung (Feature 202).
+            self::WorkQuestionAsked,
+            // Phase 206: Feature 218 — Kundenfreigabe eines vorgelegten Dokuments.
+            self::DiaryCustomerApproved,
         ], true);
     }
 }

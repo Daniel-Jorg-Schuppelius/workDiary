@@ -46,6 +46,7 @@ use Illuminate\Support\Carbon;
  * @property int|null $created_by
  * @property Carbon|null $ended_at
  * @property int|null $ended_by
+ * @property Carbon|null $return_seen_at
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
@@ -69,6 +70,7 @@ class WorkDelegation extends Model {
         'created_by',
         'ended_at',
         'ended_by',
+        'return_seen_at',
     ];
 
     /** @var array<string, string> */
@@ -77,7 +79,18 @@ class WorkDelegation extends Model {
         'valid_until' => 'date',
         'kind' => WorkDelegationKind::class,
         'ended_at' => 'datetime',
+        'return_seen_at' => 'datetime',
     ];
+
+    /**
+     * Phase 206: Fragen und Übergabe — „Während Sie weg waren“ gesehen (MVP-2056);
+     * ein Lesezeichen, keine fachliche Änderung.
+     *
+     * @return array<int, string>
+     */
+    protected function auditSilent(): array {
+        return ['return_seen_at'];
+    }
 
     protected static function booted(): void {
         // Der Resolver merkt sich die Vertretungen je Anfrage; jede Änderung verwirft das.

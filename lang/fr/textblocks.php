@@ -97,6 +97,12 @@ return [
         'contact' => 'Marie Exemple',
         'subject' => 'Accès au chantier impossible',
         'project' => 'Projet exemple',
+        // Phase 206: Unterlagen/Parken
+        'order' => 'Bilan annuel 2026',
+        'document_1' => 'Relevés bancaires de décembre',
+        'document_2' => 'Pièces de caisse',
+        // Phase 206: Website-Anfragen
+        'form' => 'Formulaire du site « Contact »',
     ],
     'placeholder' => [
         'salutation' => 'Formule d’appel de l’interlocuteur',
@@ -128,5 +134,10 @@ return [
         'open_amount' => 'Montant dû',
         'claim_total' => 'Montant total réclamé',
         'pay_until' => 'À payer avant le',
+        // Phase 206: Unterlagen/Parken
+        'order_title' => 'Commande (titre)',
+        'document_list' => 'Liste des documents manquants',
+        // Phase 206: Website-Anfragen
+        'form_name' => 'Formulaire',
     ],
 ];

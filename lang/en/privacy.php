@@ -103,4 +103,8 @@ return [
         'years_own' => 'organization\'s own period',
         'years_saved' => 'Retention period for “:area” saved.',
     ],
+    'disclosure' => [
+        'notification_title' => 'Private entries in a data subject access report',
+        'notification' => 'A report under Art. 15 GDPR includes private entries of yours (number: :count; personal address book, private notes) because they contain data about the data subject. For data protection reasons you are not told who requested it.',
+    ],
 ];

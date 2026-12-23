@@ -20,7 +20,7 @@ use App\Models\Integration\{ExternalReference, ExternalReferenceAlias, Integrati
 use App\Models\Platform\Organization;
 use App\Models\Supplier\Supplier;
 use App\Services\Integration\Match\{EntityMatcher, MatchProfile};
-use App\Services\Stammdaten\ContactDetailsWriter;
+use App\Services\Stammdaten\{ContactDetailsWriter, ContactPersons};
 use BackedEnum;
 use CommonToolkit\Enums\HashAlgorithm;
 use CommonToolkit\Helper\Data\{CryptoHelper, JsonHelper};
@@ -226,6 +226,10 @@ class IntegrationResolver {
             $local = $isShipping ? $shipping[$field] : $model->getAttribute($field);
             if ($local instanceof BackedEnum) {
                 $local = $local->value;
+            }
+            // Bereiche und Geburtsdatum (MVP-2066/2067) führt nur workDiary; sie sind keine Abweichung.
+            if ($field === 'contact_persons' && is_array($local)) {
+                $local = array_map(static fn (mixed $entry): mixed => is_array($entry) ? array_diff_key($entry, array_flip(ContactPersons::LOCAL_FIELDS)) : $entry, $local);
             }
             if (is_array($value) || is_array($local)) {
                 if ($local != $value) {

@@ -99,4 +99,38 @@ return [
     'reason' => [
         'no_email' => 'no e-mail address on file',
     ],
+
+    // Phase 206: benannte Verteiler, Bereich und formatierter Text (Feature 119, MVP-2068).
+    'list' => [
+        'heading' => 'Distribution lists',
+        'field' => 'Distribution list',
+        'none' => 'no distribution list (filters below)',
+        'hint' => 'A distribution list brings its filters, added and excluded customers and the area; the circular adopts it when saved.',
+        'name' => 'Name',
+        'included' => 'Also include',
+        'included_hint' => 'Customers who belong to the list regardless of the filters. Without filters they alone form the audience.',
+        'excluded' => 'Exclude',
+        'excluded_hint' => 'These customers never receive circulars sent via this list.',
+        'count' => ':count recipients',
+        'new' => 'New distribution list',
+        'edit' => 'Edit distribution list',
+        'delete' => 'Delete distribution list',
+        'delete_confirm' => 'Delete the distribution list? Circulars already created keep their audience.',
+        'saved' => 'Distribution list saved.',
+        'deleted' => 'Distribution list deleted.',
+        'empty' => 'No distribution list created yet.',
+        'from' => 'Distribution list: :name',
+    ],
+    'area' => [
+        'field' => 'Recipient per customer',
+        'main' => 'Main contact',
+        'hint' => 'With an area, the responsible contact person receives the email; without one, the main contact.',
+        'shown' => 'Area: :area',
+    ],
+    'body_html_hint' => 'Bold, italic, lists and links. Placeholders: :firma, :kunde, :ansprechpartner',
+    'insert' => [
+        'company' => 'Company',
+        'customer' => 'Customer',
+        'contact' => 'Contact person',
+    ],
 ];

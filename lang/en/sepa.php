@@ -90,12 +90,14 @@ return [
     'blocked' => [
         'missing_iban' => 'IBAN missing',
         'zero_amount' => 'Amount is 0',
-        'iban_differs' => 'IBAN differs from master data',
+        'iban_differs' => 'IBAN differs from master data or from what the sender stated before',
         'girocode_differs' => 'IBAN from the GiroCode unverified — confirmation required',
         'bundle_unresolved' => 'Combined PDF not split yet',
         'disputed' => 'Open item disputed',
         'already_paid' => 'Already paid',
         'foreign_currency' => 'Foreign currency — transfer manually',
+        // Phase 206: Echtheitsprüfung (Feature 214, MVP-2096)
+        'mail_trust_red' => 'Authenticity of the source email red — release on the document required',
     ],
 
     'error' => [

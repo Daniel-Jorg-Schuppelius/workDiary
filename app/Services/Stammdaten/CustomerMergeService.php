@@ -66,6 +66,8 @@ class CustomerMergeService extends AbstractEntityMergeService {
         // Rechnungsanschrift und Bankverbindung wandern als Satellit (MVP-1701), nicht über die Projektion.
         'homepage', 'address', 'timezone', 'color', 'hourly_rate', 'internal_rate', 'comment',
         'invoice_text', 'buyer_reference', 'debtor_no',
+        // Geburtsdatum (MVP-2067) geht sonst mit der Quelle verloren.
+        'birth_date',
         // Wahrheitswert: nie „leer“, also nur übernommen, wenn ausgewählt (MVP-1688).
         'is_consumer',
     ];

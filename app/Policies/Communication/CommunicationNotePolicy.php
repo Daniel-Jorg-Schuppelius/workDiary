@@ -16,15 +16,29 @@ use App\Models\Diary\DiaryEntry;
 use App\Models\Platform\User;
 use App\Policies\Concerns\HasAdminBypass;
 use App\Support\MorphMap;
+use Illuminate\Auth\Access\Response;
 
 /**
  * Zugriffsregeln für Kommunikationsnotizen (MVP-012, ../WorkDiary-Architecture/konzepte/kommunikationsnotizen.md §7):
  * - vertrauliche Notizen sehen nur Erfasser + Inhaber von communication.confidential.manage
  *   (Org-Admin via HasAdminBypass),
- * - bearbeiten darf der Erfasser < 24 h nach Anlage, danach nur der Org-Admin.
+ * - bearbeiten darf der Erfasser < 24 h nach Anlage, danach nur der Org-Admin,
+ * - private Notizen gehören allein der verfassenden Person, auch gegenüber dem
+ *   Org-Admin (MVP-2087): für alle anderen gibt es sie nicht.
  */
 class CommunicationNotePolicy {
-    use HasAdminBypass;
+    use HasAdminBypass {
+        before as adminBypass;
+    }
+
+    public function before(User $user, string $ability, mixed ...$arguments): Response|bool|null {
+        $note = $arguments[0] ?? null;
+        if ($note instanceof CommunicationNote && $note->isPrivate() && (int) $note->created_by_user_id !== (int) $user->id) {
+            return Response::denyAsNotFound();
+        }
+
+        return $this->adminBypass($user, $ability);
+    }
 
     public function viewAny(User $user): bool {
         return $user->can(P::CommunicationViewAny->value);

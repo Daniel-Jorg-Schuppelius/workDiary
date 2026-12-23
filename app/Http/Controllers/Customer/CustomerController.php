@@ -242,7 +242,10 @@ class CustomerController extends Controller {
             $query->with('customFieldValue');
         }
 
-        $rows = (static function () use ($query, $customFields): \Generator {
+        // Ansprechpartner je Bereich (MVP-2066); eigene Kopfzeile, damit der Import-Alias „Ansprechpartner“ eindeutig bleibt.
+        $areas = app(\App\Services\Contacts\ContactAreas::class);
+        $areaLabels = $areas->labels((int) Auth::user()?->organization_id);
+        $rows = (static function () use ($query, $customFields, $areas, $areaLabels): \Generator {
             /** @var Customer $c */
             foreach ($query->lazy(500) as $c) {
                 $shipping = $c->shippingAddressFields();
@@ -264,6 +267,7 @@ class CustomerController extends Controller {
                     $c->billable ? 'ja' : 'nein',
                     Tz::toLocal($c->archived_at)?->format('Y-m-d') ?? '',
                     Tz::toLocal($c->created_at)?->format('Y-m-d') ?? '',
+                    $areas->exportCell($c, $areaLabels),
                     ...$customFields->exportRow($c),
                 ];
             }
@@ -292,6 +296,7 @@ class CustomerController extends Controller {
             'Abrechenbar',
             'Archiviert',
             'Angelegt',
+            __('contact_areas.export.column'),
             ...array_column($customColumns, 'label'),
         ], $rows);
     }

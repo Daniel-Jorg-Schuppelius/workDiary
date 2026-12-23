@@ -39,13 +39,23 @@
                         $toH   = $end->toDateString() > $day->toDateString() ? 23 : max(6, min(23, $end->hour + $end->minute / 60));
                         $left  = (($fromH - 6) / 17) * 100;
                         $width = max(0.5, (($toH - $fromH) / 17) * 100);
+                        // Private Termine zeigen anderen nur „belegt“ (MVP-2084).
+                        $masked = $ev->isPrivate() && ! (auth()->user()?->can('view', $ev) ?? false);
                     @endphp
-                    <a href="{{ route('events.show', $ev) }}"
-                       class="absolute top-1 bottom-1 rounded px-1 text-xs text-white overflow-hidden whitespace-nowrap"
-                       style="left:{{ $left }}%;width:{{ $width }}%;background:{{ $ev->category?->color ?? 'var(--color-primary)' }}"
-                       title="{{ $ev->title }} ({{ $start->fdatetime() }} – {{ $end->fdatetime() }})">
-                        {{ $ev->title }}
-                    </a>
+                    @if ($masked)
+                        <span class="absolute top-1 bottom-1 rounded px-1 text-xs overflow-hidden whitespace-nowrap bg-neutral text-neutral-content"
+                              style="left:{{ $left }}%;width:{{ $width }}%"
+                              title="{{ __('calendar_sharing.busy') }} ({{ $start->fdatetime() }} – {{ $end->fdatetime() }})">
+                            {{ __('calendar_sharing.busy') }}
+                        </span>
+                    @else
+                        <a href="{{ route('events.show', $ev) }}"
+                           class="absolute top-1 bottom-1 rounded px-1 text-xs text-white overflow-hidden whitespace-nowrap"
+                           style="left:{{ $left }}%;width:{{ $width }}%;background:{{ $ev->category?->color ?? 'var(--color-primary)' }}"
+                           title="{{ $ev->title }} ({{ $start->fdatetime() }} – {{ $end->fdatetime() }})">
+                            {{ $ev->title }}
+                        </a>
+                    @endif
                 @endforeach
             </td>
         </tr>

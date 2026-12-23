@@ -28,5 +28,7 @@ final class AiInvocationResult {
         public readonly AiTextResult|AiClassificationResult|AiFindResult|AiTranslationResult|AiExtractionResult $result,
         public readonly bool $fallbackUsed = false,
         public readonly bool $fromCache = false,
+        // Angewandte Anweisungsfassung (MVP-2076); null ohne Anweisung oder bei Übersetzungsdiensten ohne Anweisungsfeld.
+        public readonly ?int $instructionVersionId = null,
     ) {}
 }

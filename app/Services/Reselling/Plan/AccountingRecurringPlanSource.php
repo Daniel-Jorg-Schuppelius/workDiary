@@ -30,9 +30,9 @@ use Illuminate\Support\Collection;
  * sevDesk Rechnungen vom Typ WKR). Die programmspezifische Deutung von
  * Status und Rhythmus trifft der Puller und legt sie normalisiert unter
  * `payload.plan` ab; Positionen liegen wie bei Rechnungen in
- * `accounting_voucher_lines`.
+ * `accounting_voucher_lines`. `retroactive` setzt bisher kein Puller.
  *
- * @phpstan-type PlanPayload array{status?: string, interval?: string, starts_on?: string|null, ends_on?: string|null, next_execution_on?: string|null, last_execution_on?: string|null, finalize?: bool, last_failed?: bool, last_error?: string|null, permalink?: string|null}
+ * @phpstan-type PlanPayload array{status?: string, interval?: string, starts_on?: string|null, ends_on?: string|null, next_execution_on?: string|null, last_execution_on?: string|null, finalize?: bool, last_failed?: bool, last_error?: string|null, permalink?: string|null, retroactive?: bool}
  */
 final class AccountingRecurringPlanSource implements RecurringPlanSource {
     public const string KEY = 'accounting';
@@ -126,6 +126,7 @@ final class AccountingRecurringPlanSource implements RecurringPlanSource {
             lastError: isset($plan['last_error']) ? (string) $plan['last_error'] : null,
             lines: $lines,
             permalink: isset($plan['permalink']) ? (string) $plan['permalink'] : null,
+            retroactive: ($plan['retroactive'] ?? false) === true,
         );
     }
 

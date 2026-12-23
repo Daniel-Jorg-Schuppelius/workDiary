@@ -1,7 +1,7 @@
 ---
 title: "Páginas de conocimiento"
 topic: knowledge.pages
-version: 1
+version: 2
 keywords:
     - base de conocimiento
     - wiki
@@ -17,6 +17,10 @@ keywords:
     - ennegrecer
     - OneNote
     - versión
+    - plazo
+    - radar de conocimiento
+    - fuente especializada
+    - feed
 audience: []
 modules:
     - module.knowledge
@@ -69,6 +73,34 @@ incorporación**. Quien debe leerla confirma con **Leído y entendido**; una
 versión aprobada nueva exige una nueva confirmación. La vista general muestra
 quién ha confirmado qué versión. Su propia lectura está en **Mi lectura** y en
 la cola de trabajo.
+
+Con un **Plazo (días)** la lectura vence: se cuenta desde la asignación o
+desde la aprobación de una nueva versión, según el día natural de su
+organización. El último día del plazo la aplicación envía un único
+recordatorio por versión; después la lectura aparece como vencida en la cola
+de trabajo. Los responsables ven en **Lectura obligatoria vencida** quién ha
+superado el plazo. Sin plazo, todo sigue igual.
+
+## Radar de conocimiento
+
+En **Fuentes especializadas** (ajustes, grupo **Datos e interfaces**) usted
+registra feeds RSS o Atom de editoriales especializadas, autoridades o
+asociaciones, si lo desea con términos de filtro. Una vez al día la aplicación
+consulta las fuentes activas y compara los artículos nuevos con las
+**etiquetas** de las páginas aprobadas. Una coincidencia marca la página como
+**revisión pendiente** y enlaza el artículo; la persona responsable lo ve en
+la cola de trabajo y en la página, en el apartado **Radar de conocimiento**.
+
+El radar nunca modifica una página por sí solo. Solo cuando hay coincidencias
+abiertas de **tres editores distintos** se puede crear una **propuesta de
+cambio**: con lista de fuentes o con un borrador de IA, siempre que haya una
+conexión de IA adecuada aprobada. **Aceptar** crea una nueva versión en
+borrador que debe aprobarse como cualquier otra; **Descartar** deja la página
+sin cambios. Aprobar o **Sigue vigente** cierra las coincidencias abiertas.
+
+Solo se consultan direcciones http(s) accesibles públicamente, con límites de
+tamaño y de tiempo. Los perfiles sectoriales sugieren fuentes adecuadas;
+llegan inactivas y solo se consultan cuando usted las activa.
 
 ## Encontrar
 

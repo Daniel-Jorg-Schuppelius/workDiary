@@ -12,12 +12,14 @@ declare(strict_types=1);
 
 namespace App\Models\Sales;
 
+use App\Casts\FieldDocumentCast;
 use App\Enums\Sales\{LeadSource, LeadStatus};
 use App\Models\Communication\CommunicationNote;
 use App\Models\Concerns\{Auditable, BelongsToOrganization, HasAttachments, HasContactAndBankDetails, HasCustomFields, HasSqid, HasStructuredContactName, HasTags};
 use App\Models\Contracts\{ContactDetailsHolder, ContactNameHolder, CustomFieldSubject};
 use App\Models\Customer\Customer;
-use App\Models\Platform\User;
+use App\Models\Platform\{Team, User};
+use App\Services\Fields\FieldDocument;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\{BelongsTo, MorphMany};
 use Illuminate\Support\Carbon;
@@ -51,9 +53,14 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $last_contact_at
  * @property Carbon|null $anonymized_at
  * @property int|null $created_by
+ * @property int|null $team_id Zielteam einer Website-Anfrage (Feature 219)
+ * @property int|null $web_inquiry_form_id
+ * @property FieldDocument|null $inquiry eingefrorene Website-Anfrage: Schema und Werte (Feature 219)
  */
 class Lead extends Model implements ContactDetailsHolder, ContactNameHolder, CustomFieldSubject {
-    use Auditable;
+    use Auditable {
+        auditRedact as private baseAuditRedact;
+    }
     use BelongsToOrganization;
     use HasAttachments;
     use HasContactAndBankDetails;
@@ -67,6 +74,8 @@ class Lead extends Model implements ContactDetailsHolder, ContactNameHolder, Cus
         'source', 'interest', 'status', 'discard_reason',
         'responsible_user_id', 'customer_id', 'last_contact_at',
         'anonymized_at', 'created_by',
+        // Website-Anfrage (Feature 219, MVP-2074)
+        'team_id', 'web_inquiry_form_id', 'inquiry',
     ];
 
     /** @var array<string, string> */
@@ -76,6 +85,7 @@ class Lead extends Model implements ContactDetailsHolder, ContactNameHolder, Cus
         'status' => LeadStatus::class,
         'last_contact_at' => 'datetime',
         'anonymized_at' => 'datetime',
+        'inquiry' => FieldDocumentCast::class,
     ];
 
     /** @return BelongsTo<Customer, $this> */
@@ -86,6 +96,21 @@ class Lead extends Model implements ContactDetailsHolder, ContactNameHolder, Cus
     /** @return BelongsTo<User, $this> */
     public function responsible(): BelongsTo {
         return $this->belongsTo(User::class, 'responsible_user_id');
+    }
+
+    /** @return BelongsTo<Team, $this> */
+    public function team(): BelongsTo {
+        return $this->belongsTo(Team::class);
+    }
+
+    /** @return BelongsTo<WebInquiryForm, $this> */
+    public function webInquiryForm(): BelongsTo {
+        return $this->belongsTo(WebInquiryForm::class);
+    }
+
+    /** Aus einem Anfrageformular der Website (Feature 219)? */
+    public function isWebInquiry(): bool {
+        return $this->web_inquiry_form_id !== null || $this->inquiry !== null;
     }
 
     /** @return MorphMany<CommunicationNote, $this> */
@@ -104,6 +129,16 @@ class Lead extends Model implements ContactDetailsHolder, ContactNameHolder, Cus
     /** Anzeigename: Firma, sonst Ansprechpartner, sonst Platzhalter. */
     public function displayName(): string {
         return trim((string) ($this->company ?: $this->contact_name)) ?: (string) __('Anonymisierter Lead');
+    }
+
+    /**
+     * Die Anfrage trägt alles, was der Absender eingegeben hat — das Protokoll
+     * vermerkt Änderungen, nicht den Inhalt.
+     *
+     * @return array<int, string>
+     */
+    protected function auditRedact(): array {
+        return [...$this->baseAuditRedact(), 'inquiry'];
     }
 
     /**

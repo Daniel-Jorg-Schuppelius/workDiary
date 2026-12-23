@@ -189,7 +189,7 @@ final class ResaleOverview {
         /** @var array<string, Money> $amounts */
         $amounts = [];
         foreach ($openAll as $period) {
-            if (self::isPlanned($period, $nextExecutions[(int) $period->subscription_id] ?? null)) {
+            if (self::isPlanned($period, $nextExecutions[(int) $period->subscription_id]['from'] ?? null)) {
                 $planned++;
 
                 continue;
@@ -275,11 +275,14 @@ final class ResaleOverview {
         );
     }
 
-    /** Periode, deren Serienvorlage ihre Ausführung für sie noch vor sich hat (Toleranz vor dem Beginn): geplant, nicht offen. */
-    public static function isPlanned(ResalePeriod $period, ?CarbonImmutable $nextExecution): bool {
-        return $nextExecution !== null
-            && ! $nextExecution->lessThan($period->starts_on->subDays(self::PLAN_TOLERANCE_DAYS))
-            && ! $nextExecution->greaterThan($period->ends_on);
+    /**
+     * Periode, deren Serienvorlage ihre Ausführung für sie noch vor sich hat (Toleranz vor dem Beginn): geplant, nicht offen.
+     * `$billedFrom` ist der erste Tag, den die nächste Ausführung berechnet ({@see RecurringPlans::nextExecutions()}).
+     */
+    public static function isPlanned(ResalePeriod $period, ?CarbonImmutable $billedFrom): bool {
+        return $billedFrom !== null
+            && ! $billedFrom->lessThan($period->starts_on->subDays(self::PLAN_TOLERANCE_DAYS))
+            && ! $billedFrom->greaterThan($period->ends_on);
     }
 
     /**

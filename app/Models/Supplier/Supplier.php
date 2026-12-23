@@ -12,7 +12,7 @@ namespace App\Models\Supplier;
 
 use App\Casts\{BicCast, GermanTaxNumberCast, IbanCast, VatNumberCast};
 use App\Enums\Numbering\NumberScope;
-use App\Models\Concerns\{Archivable, Auditable, BelongsToOrganization, GeneratesUniqueSlug, HasAttachments, HasCommunicationNotes, HasContactAndBankDetails, HasCustomFields, HasPartyDisplayLabel, HasPhoneSearchKeys, HasSequentialNumber, HasSqid, HasStructuredContactName, HasTags, MatchesIdentifiers, Searchable};
+use App\Models\Concerns\{Archivable, Auditable, BelongsToOrganization, GeneratesUniqueSlug, HasAttachments, HasCommunicationNotes, HasContactAndBankDetails, HasCustomFields, HasPartyDisplayLabel, HasPartyNotices, HasPhoneSearchKeys, HasSequentialNumber, HasSqid, HasStructuredContactName, HasTags, MatchesIdentifiers, Searchable};
 use App\Models\Contacts\ContactAddress;
 use App\Models\Contracts\{ContactDetailsHolder, ContactNameHolder, CustomFieldSubject};
 use App\Models\Integration\ExternalReference;
@@ -46,7 +46,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $contact_first_name
  * @property string|null $contact_middle_names
  * @property string|null $contact_last_name
- * @property array<int, array{salutation?: ?string, title?: ?string, first_name?: ?string, middle_names?: ?string, last_name?: ?string, name?: ?string, email?: ?string, phone?: ?string, primary?: bool}>|null $contact_persons
+ * @property array<int, array{salutation?: ?string, title?: ?string, first_name?: ?string, middle_names?: ?string, last_name?: ?string, name?: ?string, email?: ?string, phone?: ?string, primary?: bool, areas?: list<string>, birth_date?: ?string}>|null $contact_persons
  * @property string|null $email
  * @property string|null $phone
  * @property string|null $mobile
@@ -72,7 +72,9 @@ use Illuminate\Support\Carbon;
  */
 class Supplier extends Model implements ContactDetailsHolder, ContactNameHolder, CustomFieldSubject {
     use Archivable;
-    use Auditable;
+    use Auditable {
+        getAuditAttributes as private auditableAttributes;
+    }
     use BelongsToOrganization;
     use GeneratesUniqueSlug;
     use HasAttachments;
@@ -83,6 +85,8 @@ class Supplier extends Model implements ContactDetailsHolder, ContactNameHolder,
     /** @use HasFactory<Factory<static>> */
     use HasFactory;
     use HasPartyDisplayLabel;
+    // Phase 206: Kundenhinweise (Feature 213).
+    use HasPartyNotices;
 
     use HasPhoneSearchKeys;
     use HasSequentialNumber;
@@ -166,6 +170,13 @@ class Supplier extends Model implements ContactDetailsHolder, ContactNameHolder,
     protected static function booted(): void {
         self::registerSequentialNumberHook();
 
+        // Phase 206: Ansprechpartner je Bereich (Feature 217) — Bereiche und Geburtsdaten überstehen den Abgleich mit Fremdsystemen.
+        static::saving(static function (self $supplier): void {
+            if ($supplier->exists && $supplier->isDirty('contact_persons') && is_array($supplier->contact_persons)) {
+                $supplier->contact_persons = \App\Services\Stammdaten\ContactPersons::keepLocalFields((array) $supplier->getOriginal('contact_persons'), $supplier->contact_persons);
+            }
+        });
+
         // Bestellungen und Nachweise hängen per ON DELETE CASCADE am Lieferanten und gingen sonst mit.
         static::deleting(static fn(self $supplier) => app(\App\Services\Stammdaten\PartyDeletionGuard::class)->assertDeletable($supplier));
 
@@ -183,6 +194,16 @@ class Supplier extends Model implements ContactDetailsHolder, ContactNameHolder,
      */
     protected function resolveAuditEvent(string $event, array $changes): string {
         return $this->mapArchivedAtAuditEvent($event, $changes);
+    }
+
+    /**
+     * Geburtsdaten erscheinen im Audit nur geschwärzt (Feature 217).
+     *
+     * @param  array<string, mixed>  $attributes
+     * @return array<string, mixed>
+     */
+    public function getAuditAttributes(array $attributes): array {
+        return \App\Services\Stammdaten\ContactPersons::redactBirthDates($this->auditableAttributes($attributes));
     }
 
     /**

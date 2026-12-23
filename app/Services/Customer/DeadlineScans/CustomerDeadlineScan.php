@@ -70,7 +70,7 @@ final class CustomerDeadlineScan extends AbstractDeadlineScan {
             ->where('due_on', '<', DateRange::dayAfter($horizon))
             ->orderBy('due_on')
             ->get()
-            ->filter(fn (CustomerDeadline $deadline): bool => $deadline->due_on->toDateString() <= $today->addDays($this->ruleSets->warnDays($organization, $deadline->rule_set))->toDateString())
+            ->filter(fn (CustomerDeadline $deadline): bool => $deadline->due_on->toDateString() <= $today->addDays($deadline->lead_days ?? $this->ruleSets->warnDays($organization, $deadline->rule_set))->toDateString())
             ->values();
         foreach ($soon->groupBy(static fn (CustomerDeadline $deadline): string => (string) ($deadline->responsible_user_id ?? 0)) as $bundle) {
             $sent += $this->notifyBundle($dispatcher, NotificationEvent::CustomerDeadlineDueSoon, $bundle, 'warned_at');

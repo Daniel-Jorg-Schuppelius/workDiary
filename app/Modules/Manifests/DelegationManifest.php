@@ -57,6 +57,8 @@ final class DelegationManifest extends Manifest {
     public function tables(): array {
         return [
             'work_delegations',
+            // Phase 206: Fragen und Übergabe — Übergabenotiz je Vorgang (MVP-2056).
+            'work_delegation_notes',
         ];
     }
 
@@ -66,6 +68,14 @@ final class DelegationManifest extends Manifest {
             \App\Services\Demo\Contracts\DemoBlock::class => [
                 \App\Services\Delegation\Demo\DelegationDemoBlock::class,
             ],
+        ];
+    }
+
+    /** @return array<class-string, class-string> */
+    public function contracts(): array {
+        return [
+            // Phase 206: Fragen und Übergabe — Übergabezettel als PDF; die Erzeugung bindet das Dokumentdesign (MVP-2056).
+            \App\Services\Delegation\Contracts\HandoverSheetPdfRenderer::class => \App\Services\Delegation\Contracts\NullHandoverSheetPdfRenderer::class,
         ];
     }
 }

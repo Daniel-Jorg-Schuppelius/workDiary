@@ -173,7 +173,11 @@ class DocumentZipImportTest extends TestCase {
         $zip = (string) file_get_contents((string) $tmp);
         @unlink((string) $tmp);
 
-        $this->assertStringContainsString('evil.txt', $this->rejectedArchiveMessage($zip));
+        // Seit php-common-toolkit 2.21 nennt die Meldung die Nummer des Eintrags, nie seinen Namen.
+        $message = $this->rejectedArchiveMessage($zip);
+        $this->assertStringContainsString('Traversal', $message);
+        $this->assertStringContainsString('Eintrag 3', $message);
+        $this->assertStringNotContainsString('evil.txt', $message);
         $this->assertSame(0, Document::query()->count());
     }
 

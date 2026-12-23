@@ -1,7 +1,7 @@
 ---
 title: "Tipos de entrada"
 topic: catalog.entry-types
-version: 1
+version: 2
 keywords:
     - tipos de orden
     - tipos de intervención
@@ -31,3 +31,22 @@ dirección, planificación o ruta y si se permiten prioridad o ruta; el
 estado, la duración de servicio y la prioridad predeterminados se
 aplican al crear. Los tipos inactivos desaparecen de la selección; un
 tipo aún usado por entradas no puede borrarse — márquelo como inactivo.
+
+## En el portal del cliente
+
+En los tipos de entrada propios, el icono de la línea de tiempo abre el diálogo
+**En el portal del cliente**:
+
+- **Mostrar los encargos de este tipo en el portal como barra de etapas**: los
+  clientes ven en **¿En qué punto está mi asunto?** el título, la etapa y la
+  persona de contacto, sin notas ni importes. Además, el cliente necesita la
+  habilitación del área correspondiente.
+- **Etapas**: cada etapa agrupa uno o varios estados. Sin etapas propias se
+  aplica «Recibido → En curso → Terminado».
+- **Tras una aprobación del cliente**: estado al que pasa el encargo cuando se
+  aprueba un documento presentado (**En curso** o **Completado**), o **No
+  cambiar el estado**.
+
+El perfil sectorial de asesoría fiscal incluye etapas desde «Documentación
+recibida» hasta «Liquidación recibida»; usted mismo activa la visibilidad del
+tipo en el portal.

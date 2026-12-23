@@ -76,6 +76,8 @@ return [
         'processed_folder_placeholder' => 'optional, z. B. Verarbeitet',
         'processed_folder_none' => 'nicht verschieben',
         'active' => 'Aktiv',
+        'private_network' => 'Server im eigenen Netz zulassen',
+        'private_network_hint' => 'Nur für einen Mailserver im eigenen Netz oder auf diesem Rechner, z. B. 192.168.… oder localhost. Ohne Verschlüsselung ist ein Server nur damit erlaubt.',
     ],
 
     'action' => [
@@ -163,9 +165,20 @@ return [
         'transport_switched_off' => 'Das Plugin zum Abrufweg „:transport“ ist abgeschaltet. Schalten Sie es ein; der nächste Abruf holt die Nachrichten nach.',
         'folder_missing' => 'Der Ordner „:folder“ wurde im Postfach nicht gefunden.',
     ],
+    'host_guard' => [
+        'invalid_host' => '„:host“ ist kein gültiger Servername.',
+        'internal' => 'Der Server „:host“ liegt in einem internen Netz.',
+        'unresolved' => 'Der Server „:host“ ließ sich nicht auflösen.',
+        'plaintext' => 'Ohne Verschlüsselung ist nur ein Server im eigenen Netz erlaubt, über das Internet ginge das Passwort im Klartext.',
+        'opt_in_hint' => 'Für einen Server im eigenen Netz setzen Sie „:option“.',
+        'port' => 'Der Port muss zwischen 1 und 65535 liegen.',
+        'encryption' => 'Unbekannte Verschlüsselung; erlaubt sind SSL, STARTTLS und keine.',
+    ],
     'reference' => [
         'customer_number' => 'Kundennummer im Text: :number',
         'invoice_number' => 'Rechnungsnummer im Text: :number',
         'project_number' => 'Projektnummer im Text: :number',
+        // Phase 206: Mail-Ablage (Feature 215, MVP-2062)
+        'order_tag' => 'Kennung des Auftrags: :title',
     ],
 ];

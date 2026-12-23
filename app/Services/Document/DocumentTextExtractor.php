@@ -20,6 +20,7 @@ use App\Services\Attachments\Mail\MailFileReader;
 use CommonToolkit\Helper\FileSystem\{File as ToolkitFile, Folder};
 use CommonToolkit\Helper\Office\OfficeHelper;
 use Illuminate\Support\Facades\Storage;
+use PDFToolkit\Helper\PDFHelper;
 use PDFToolkit\Readers\TesseractReader;
 use PDFToolkit\Registries\PDFReaderRegistry;
 use Throwable;
@@ -29,6 +30,9 @@ use Throwable;
  * Bilder über Tesseract, Klartext direkt, Textverarbeitung (DOCX/DOC/ODT/RTF)
  * über LibreOffice (MVP-913), Mail-Dateien (`.eml`/`.msg`) über den
  * Mail-Leser (Feature 204). Andere Formate liefern keinen Text.
+ *
+ * Grenzen gelten für jeden Aufrufer gleich (MVP-2081, `media.text_extraction`):
+ * zu große Dateien werden nicht gelesen, lange PDFs nur über ihre Textebene.
  *
  * Lag bis MVP-819 privat im KI-Vorschlagsdienst; seit der Tätigkeitsindex
  * denselben Text braucht, steht die Extraktion an einer Stelle. Der Aufrufer
@@ -52,6 +56,9 @@ class DocumentTextExtractor {
      * @throws DocumentTextUnavailableException
      */
     public function extractFile(string $path, string $originalName, string $mime = ''): string {
+        if (ToolkitFile::exists($path) && ToolkitFile::size($path) > (int) config('media.text_extraction.max_bytes', 50 * 1024 * 1024)) {
+            throw new DocumentTextUnavailableException(DocumentTextFailure::TooLarge);
+        }
         $extension = mb_strtolower(pathinfo($originalName, PATHINFO_EXTENSION));
         $mime = mb_strtolower($mime);
 
@@ -70,9 +77,7 @@ class DocumentTextExtractor {
 
         try {
             $text = match (true) {
-                $extension === 'pdf' || $mime === 'application/pdf' => PDFReaderRegistry::getInstance()
-                    ->extractText($path, ['language' => 'deu+eng', 'qualityCheck' => true])
-                    ->getTextOrDefault(),
+                $extension === 'pdf' || $mime === 'application/pdf' => $this->pdfText($path),
                 in_array($extension, ['jpg', 'jpeg', 'png', 'tif', 'tiff'], true) || str_starts_with($mime, 'image/') => (string) (new TesseractReader)
                     ->extractTextFromImage($path, ['language' => 'deu+eng', 'qualityCheck' => true]),
                 in_array($extension, ['txt', 'md', 'csv'], true) || str_starts_with($mime, 'text/') => ToolkitFile::read($path),
@@ -92,6 +97,19 @@ class DocumentTextExtractor {
         }
 
         return $text;
+    }
+
+    /** Über der Seitengrenze nur die Textebene: ein Scan bleibt dann ungelesen, statt die OCR zu blockieren. */
+    private function pdfText(string $path): string {
+        $options = ['language' => 'deu+eng', 'qualityCheck' => true];
+        $maxPages = (int) config('media.text_extraction.max_ocr_pages', 100);
+        if ($maxPages > 0 && PDFHelper::getPageCount($path) > $maxPages) {
+            $text = trim(PDFReaderRegistry::getInstance()->extractTextOnly($path, $options)->getTextOrDefault());
+
+            return $text !== '' ? $text : throw new DocumentTextUnavailableException(DocumentTextFailure::TooManyPages);
+        }
+
+        return PDFReaderRegistry::getInstance()->extractText($path, $options)->getTextOrDefault();
     }
 
     /** @throws MailFileUnreadableException */

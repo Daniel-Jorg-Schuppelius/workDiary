@@ -72,6 +72,12 @@ import "./nav-directory.js";
 import "./period-tabs.js";
 import "./empty-next.js";
 import "./create-recent.js";
+import "./mail-compose.js";
+import "./rich-text-editor.js";
+// Phase 206: Antwortentwurf mit Vorgangsstand (Feature 216, MVP-2064)
+import "./reply-draft.js";
+// Phase 206: Kurzfassung „Neu seit letztem Öffnen“ (Feature 025, MVP-2076)
+import "./ai-summary.js";
 // facility-picker.js / tag-picker.js / work-schedule-form.js wurden in
 // alpine/components.js als Alpine.data-Komponenten überführt (CSP-konform).
 

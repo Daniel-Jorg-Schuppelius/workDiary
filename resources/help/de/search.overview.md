@@ -1,7 +1,7 @@
 ---
 title: "Suche und Tätigkeitsrecherche"
 topic: search.overview
-version: 4
+version: 5
 keywords:
     - Volltextsuche
     - globale Suche
@@ -65,6 +65,24 @@ Sammlungen sehen darf, findet außerdem **Sammlung** in der Filterleiste — sie
 schließt ihre Untersammlungen ein. Beide Filter reichen auch ohne Suchbegriff.
 Gezählt werden nur Einträge, die Sie öffnen dürfen; Schlagwörter vertraulicher
 Inhalte anderer erscheinen deshalb nicht.
+
+## Text in Dateien
+
+Dokumente und die Anhänge abgelegter Mails werden auch über ihren Inhalt
+gefunden: PDF (gescannte Seiten über Texterkennung), Bilder, Text- und
+Word-Dateien. Mail-Anhänge stehen im Bereich **Anhänge** — Dateien an
+E-Mail-Notizen aus dem Mail-Eingang oder dem Postfach ebenso wie die Anhänge
+einer abgelegten `.eml`- oder `.msg`-Datei. Sie erscheinen nur, wenn Sie die
+Notiz bzw. den Vorgang sehen dürfen.
+
+- Gelesen wird im Hintergrund, kurz nach dem Ablegen.
+- Gesperrte Anhänge (Echtheitsprüfung der Mail) werden nicht gelesen.
+- Liegt ein Mail-Anhang auch als Dokument im Dokumentenmodul, erscheint er
+  nur einmal — als Dokument.
+- Für Dokumente und Mail-Anhänge gelten dieselben Grenzen: Dateien über 50 MB
+  werden nicht gelesen; bei mehr als 100 Seiten zählt nur der Text, der schon
+  im PDF steht, ohne Texterkennung. Die Administration kann beide Werte
+  anpassen.
 
 ## Einstiege
 

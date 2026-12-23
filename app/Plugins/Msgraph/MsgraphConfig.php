@@ -10,8 +10,11 @@
 
 namespace App\Plugins\Msgraph;
 
+use App\Models\Platform\Organization;
+use App\Plugins\Msgraph\Api\MsgraphMailboxOAuth;
 use App\Plugins\Msgraph\Services\MsgraphMailScopes;
 use App\Plugins\Support\PluginSettingsResolver;
+use App\Services\Licensing\ModuleStatusResolver;
 use App\Support\OrganizationContext;
 use CommonToolkit\Helper\Data\{StringHelper, WebLinkHelper};
 
@@ -105,6 +108,11 @@ class MsgraphConfig {
             $sets[] = $config['onenote_scopes'];
         }
         $sets[] = implode(' ', MsgraphMailScopes::intakeScopesFor($organizationId ?? OrganizationContext::currentId()));
+        // Postfächer des Mailclients (Feature 209) nur, wenn die Organisation das Modul nutzt.
+        $organization = Organization::query()->find($organizationId ?? OrganizationContext::currentId());
+        if ($organization instanceof Organization && app(ModuleStatusResolver::class)->isActiveFor($organization, 'module.mailclient')) {
+            $sets[] = implode(' ', MsgraphMailboxOAuth::SHARED_SCOPES);
+        }
         foreach ($sets as $set) {
             foreach (StringHelper::words($set) as $scope) {
                 if ($scope !== '') {

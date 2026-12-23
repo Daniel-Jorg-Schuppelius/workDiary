@@ -90,12 +90,14 @@ return [
     'blocked' => [
         'missing_iban' => 'Falta el IBAN',
         'zero_amount' => 'Importe 0',
-        'iban_differs' => 'El IBAN difiere de los datos maestros',
+        'iban_differs' => 'El IBAN difiere de los datos maestros o de lo indicado antes por el remitente',
         'girocode_differs' => 'IBAN del GiroCode sin verificar — se requiere confirmación',
         'bundle_unresolved' => 'PDF agrupado aún no dividido',
         'disputed' => 'Partida abierta en disputa',
         'already_paid' => 'Ya pagada',
         'foreign_currency' => 'Moneda extranjera: transferir a mano',
+        // Phase 206: Echtheitsprüfung (Feature 214, MVP-2096)
+        'mail_trust_red' => 'Autenticidad del correo de origen en rojo: se requiere liberación en el documento',
     ],
 
     'error' => [

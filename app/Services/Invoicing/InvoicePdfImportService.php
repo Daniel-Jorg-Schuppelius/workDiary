@@ -49,10 +49,11 @@ class InvoicePdfImportService {
     /**
      * `$structured = false` überspringt den E-Rechnungs-Zweig — für Aufrufer,
      * die das Original schon erfolglos als E-Rechnung geparst haben.
+     * `$withText` legt den gelesenen Text unter `text` bei (Pflichtangaben, MVP-2079).
      *
      * @return array<string, mixed>
      */
-    public function extract(string $path, string $extension = 'pdf', ?string $mime = null, ?\App\Models\Platform\Organization $organization = null, bool $structured = true): array {
+    public function extract(string $path, string $extension = 'pdf', ?string $mime = null, ?\App\Models\Platform\Organization $organization = null, bool $structured = true, bool $withText = false): array {
         $extension = mb_strtolower($extension);
 
         $structuredResult = $structured ? $this->structuredExtract($path, $extension, $mime) : null;
@@ -94,6 +95,9 @@ class InvoicePdfImportService {
             || abs(array_sum(array_map(static fn (array $row): float => (float) $row['net'], $rows)) - (float) ($result['net'] ?? 0)) > 0.02
         )) {
             $result['tax_breakdown'] = [];
+        }
+        if ($withText) {
+            $result['text'] = $text;
         }
 
         return $result;
