@@ -111,6 +111,14 @@ final class UrlSafetyTest extends TestCase {
         $this->assertSame([], UrlSafety::pinnedResolution('http://192.168.0.5:8080/hook', true));
     }
 
+    public function test_a_name_resolving_into_a_blocked_range_is_rejected_and_pinned_to_nothing(): void {
+        UrlSafety::resolveHostsUsing(static fn (string $host): array => $host === 'api.github.com' ? ['64:ff9b::1414:7748'] : ['93.184.216.34']);
+
+        $this->assertFalse(UrlSafety::isPubliclyRoutableHttpUrl('https://api.github.com/user'));
+        $this->assertNull(UrlSafety::pinnedResolution('https://api.github.com/user'));
+        $this->assertTrue(UrlSafety::isPubliclyRoutableHttpUrl('https://gitlab.com/api/v4'));
+    }
+
     /**
      * Sicherheitsaudit 2026-09-17 (ssrf-7): CGNAT, NAT64, 6to4 und Teredo
      * gelten der PHP-Filterprüfung als öffentlich, führen aber ins interne Netz

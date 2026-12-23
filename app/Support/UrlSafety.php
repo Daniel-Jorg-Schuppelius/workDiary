@@ -23,6 +23,20 @@ use CommonToolkit\Helper\Data\{IPHelper, WebLinkHelper};
  * (gegen DNS-Rebinding).
  */
 final class UrlSafety {
+    /** @var (\Closure(string): list<string>)|null */
+    private static ?\Closure $resolver = null;
+
+    /**
+     * Ersetzt die DNS-Auflösung, `null` stellt sie wieder her. Für Tests: das
+     * Netz des Läufers soll das Urteil nicht ändern (GitHub-Läufer lösen
+     * `api.github.com` mal öffentlich, mal in einen gesperrten Bereich auf).
+     *
+     * @param  (\Closure(string): list<string>)|null  $resolver
+     */
+    public static function resolveHostsUsing(?\Closure $resolver): void {
+        self::$resolver = $resolver;
+    }
+
     /**
      * Schnelle Konfigurationszeit-Prüfung OHNE DNS-Auflösung (nicht blockierend):
      * gültiges http(s)-Ziel, dessen Host kein offensichtlich internes Ziel ist
@@ -404,6 +418,9 @@ final class UrlSafety {
         $host = trim($host, '[]'); // IPv6-Literale wie [::1]
         if (filter_var($host, FILTER_VALIDATE_IP) !== false) {
             return [$host];
+        }
+        if (self::$resolver !== null) {
+            return array_values(array_unique((self::$resolver)($host)));
         }
 
         $ips = [];

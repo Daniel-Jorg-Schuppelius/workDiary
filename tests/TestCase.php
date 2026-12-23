@@ -86,6 +86,23 @@ abstract class TestCase extends BaseTestCase {
             }
         });
 
+        // Die SSRF-Schranke prüft auch im Test, aber nicht gegen das DNS des Läufers:
+        // Loopback-Namen bleiben intern, reservierte Namen lösen nicht auf, alles
+        // andere ist eine feste öffentliche Adresse (Befund CI 2026-12-23).
+        \App\Support\UrlSafety::resolveHostsUsing(static function (string $host): array {
+            $host = strtolower(rtrim($host, '.'));
+            if ($host === 'localhost' || str_ends_with($host, '.localhost')) {
+                return ['127.0.0.1', '::1'];
+            }
+            foreach (['.invalid', '.test', '.example', '.local', '.internal', '.home.arpa'] as $reserved) {
+                if (str_ends_with($host, $reserved)) {
+                    return [];
+                }
+            }
+
+            return ['93.184.216.34'];
+        });
+
         // Anschrift und Bank von Kunde und Lieferant schreibt nur der Satellit (MVP-1700); die
         // Projektion zieht der Observer still nach. Ein direkter Schreibweg aus app/ bricht hier ab.
         foreach ([\App\Models\Customer\Customer::class, \App\Models\Supplier\Supplier::class] as $party) {
@@ -126,6 +143,7 @@ abstract class TestCase extends BaseTestCase {
 
     protected function tearDown(): void {
         DatabaseHealth::reset();
+        \App\Support\UrlSafety::resolveHostsUsing(null);
 
         parent::tearDown();
 
