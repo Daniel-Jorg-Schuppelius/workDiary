@@ -8,6 +8,23 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/)
 
 ## [Unreleased]
 
+## [1.15.1] - 2026-12-23
+
+### Behoben
+
+- Das Docker-Abbild ließ sich nicht mehr bauen: phpredis 6.4.0 fragt beim
+  Konfigurieren nach einem neuen Serialisierer, und der inzwischen
+  eingestellte Extension-Installer beantwortet die Frage nur bei genannter
+  Version. redis steht im `Dockerfile` jetzt fest auf 6.3.0.
+- Ohne gebaute Assets bettet das Layout `layout.css` ein; ein Kommentar darin
+  sah aus wie eine nicht gerenderte Blade-Komponente (`<x-table …>`) und
+  stand so im Seitenquelltext.
+
+### Hinweise zum Update
+
+- Keine Migration, keine neuen Umgebungsvariablen. Betroffen ist nur, wer das
+  Docker-Abbild selbst baut.
+
 ## [1.15.0] - 2026-12-23
 
 Phasen 206 bis 208 seit 1.14.2 (MVP-2034–2097): Mailclient mit persönlichen
