@@ -637,6 +637,7 @@ return [
         'mail_dispatches' => \App\Models\MailClient\MailDispatch::class,
         'mail_draft_attachments' => \App\Models\MailClient\MailDraftAttachment::class,
         'mail_drafts' => \App\Models\MailClient\MailDraft::class,
+        'mail_file_verdicts' => \App\Models\Mail\MailFileVerdict::class,
         'mail_filing_events' => \App\Models\Communication\MailFilingEvent::class,
         'mail_filings' => \App\Models\Communication\MailFiling::class,
         'mail_folders' => \App\Models\MailClient\MailFolder::class,

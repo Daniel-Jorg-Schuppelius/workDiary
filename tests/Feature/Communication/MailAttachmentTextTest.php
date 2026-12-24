@@ -23,14 +23,14 @@ use App\Models\Communication\CommunicationNote;
 use App\Models\Customer\Customer;
 use App\Models\Diary\DiaryEntry;
 use App\Models\Document\Document;
-use App\Models\Integration\IntegrationInboxItem;
+use App\Models\Integration\{ExternalReference, IntegrationInboxItem};
 use App\Models\Mail\EmailConnection;
 use App\Models\Platform\User;
 use App\Services\Attachments\FileAttacher;
 use App\Services\Attachments\Search\AttachmentSearchDomain;
 use App\Services\Communication\Mail\Distribution\MailAttachmentDistributor;
 use App\Services\Communication\Mail\MailToCommunicationNote;
-use App\Services\Document\DocumentTextExtractor;
+use App\Services\Document\{DocumentService, DocumentTextExtractor};
 use App\Services\Document\Mail\MailAttachmentsToDms;
 use App\Services\Mail\Dto\MailTrustVerdict;
 use App\Services\Mail\{MailAttachment, MailIntakeService, ParsedMessage};
@@ -184,6 +184,60 @@ final class MailAttachmentTextTest extends TestCase {
         $this->assertSame(1, Document::query()->withoutGlobalScopes()->where('documentable_id', $this->order->id)->count());
 
         $this->assertSame(AttachmentTextFailure::FiledAsDocument, $this->textOf($attachment)->failure_reason);
+    }
+
+    public function test_deleted_document_reopens_the_note_file(): void {
+        $item = $this->intake([new MailAttachment('aufmass.txt', 'text/plain', 'Aufmaß Kupferblech Traufe 12 m')]);
+        $note = $this->book($item);
+        $attachment = $note->attachments()->firstOrFail();
+        [$document] = app(MailAttachmentsToDms::class)->importAttachmentsToDms($item->refresh(), $this->admin, $this->customer);
+        $this->assertSame(AttachmentTextFailure::FiledAsDocument, $this->textOf($attachment)->failure_reason);
+
+        app(DocumentService::class)->delete($document, $this->admin);
+
+        $text = $this->textOf($attachment);
+        $this->assertNull($text->failure_reason);
+        $this->assertStringContainsString('Kupferblech', (string) $text->text);
+        $this->assertSame(['aufmass.txt'], $this->search($this->admin, 'Kupferblech'));
+    }
+
+    public function test_same_named_attachments_follow_their_own_document(): void {
+        $item = $this->intake([
+            new MailAttachment('aufmass.txt', 'text/plain', 'Aufmaß Kupferblech Traufe'),
+            new MailAttachment('aufmass.txt', 'text/plain', 'Aufmaß Zinkblech Ortgang'),
+        ]);
+        $note = $this->book($item);
+        $files = $note->attachments()->orderBy('id')->get();
+        $this->assertSame(['0', '1'], $files->pluck('mail_part_key')->all());
+
+        app(MailAttachmentsToDms::class)->importAttachmentsToDms($item->refresh(), $this->admin, $this->customer);
+        $this->assertSame(AttachmentTextFailure::FiledAsDocument, $this->textOf($files[0])->failure_reason);
+        $this->assertSame(AttachmentTextFailure::FiledAsDocument, $this->textOf($files[1])->failure_reason);
+
+        $second = ExternalReference::query()
+            ->forPlugin($this->organization->id, MailIntakeService::PLUGIN_ID, MailAttachmentsToDms::DMS_EXTERNAL_TYPE)
+            ->forExternalId($item->external_id . '#1')
+            ->firstOrFail();
+        app(DocumentService::class)->delete(Document::query()->withoutGlobalScopes()->findOrFail($second->referenceable_id), $this->admin);
+
+        $this->assertSame(AttachmentTextFailure::FiledAsDocument, $this->textOf($files[0])->failure_reason, 'Das erste Dokument liegt noch.');
+        $this->assertStringContainsString('Zinkblech', (string) $this->textOf($files[1])->text);
+        $this->assertSame(['aufmass.txt'], $this->search($this->admin, 'Zinkblech'));
+        $this->assertSame([], $this->search($this->admin, 'Kupferblech'));
+    }
+
+    public function test_same_named_note_files_without_part_key_are_not_guessed(): void {
+        $item = $this->intake([new MailAttachment('aufmass.txt', 'text/plain', 'Aufmaß Kupferblech Traufe')]);
+        $note = $this->book($item);
+        $first = $note->attachments()->firstOrFail();
+        $first->forceFill(['mail_part_key' => null])->save();
+        $copy = app(FileAttacher::class)->storeContent($note, 'Aufmaß Zinkblech Ortgang', 'aufmass.txt', 'text/plain', $this->admin->id, ['organization_id' => $note->organization_id]);
+
+        app(MailAttachmentsToDms::class)->importAttachmentsToDms($item->refresh(), $this->admin, $this->customer);
+
+        // Zwei Dateien gleichen Namens ohne Index: keine wird geraten, beide behalten ihren Text.
+        $this->assertNull($this->textOf($first)->failure_reason);
+        $this->assertNull($this->textOf($copy)->failure_reason);
     }
 
     public function test_attachments_of_a_filed_mail_file_are_read(): void {

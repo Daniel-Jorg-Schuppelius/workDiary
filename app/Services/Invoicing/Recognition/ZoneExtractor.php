@@ -173,7 +173,8 @@ final class ZoneExtractor {
                 ? DateHelper::parseWithCountryPreference($m[0], CountryCode::Germany)?->format('Y-m-d')
                 : null,
             'money' => self::money($raw),
-            'vat_id' => self::vatId($raw),
+            // Die Zone darf die Beschriftung enthalten; Länder ohne bekanntes Format nur als Rückfall (tk-06).
+            'vat_id' => VatNumberHelper::extractVatId($raw, unknownCountries: true),
             'id' => self::identifier($raw),
             default => mb_substr(preg_replace('/^[\s:#]+|[\s:;,]+$/u', '', $raw) ?? $raw, 0, 191),
         };
@@ -437,29 +438,6 @@ final class ZoneExtractor {
             }
 
             return ValueWords::isDate($word) ? null : mb_substr($word, 0, 64);
-        }
-
-        return null;
-    }
-
-    /**
-     * Die Zone darf die Beschriftung enthalten („USt-IdNr. DE 278 737 004“): erster Kandidat mit gültigem Format.
-     * Kandidaten überlappen („MWST CHE-…“ prüft auch „CHE-…“). Ein Rückfall gilt nur für Länder, deren Format
-     * das Toolkit nicht kennt — was `isVatId` für ein bekanntes Land ablehnt, ist keine USt-IdNr. (tk-06).
-     */
-    private static function vatId(string $raw): ?string {
-        preg_match_all('/(?=\b([A-Z]{2}[\s.\-]*(?:[A-Z0-9][\s.\-]*){6,14}))/u', $raw, $matches);
-        $candidates = array_map(VatNumberHelper::normalize(...), $matches[1]);
-        foreach ($candidates as $vat) {
-            if (VatNumberHelper::isVatId($vat)) {
-                return $vat;
-            }
-        }
-        $supported = VatNumberHelper::getSupportedCountries();
-        foreach ($candidates as $vat) {
-            if (preg_match('/^([A-Z]{2})[A-Z]?\d[A-Z0-9]{1,12}$/', $vat, $match) === 1 && ! in_array($match[1], $supported, true)) {
-                return $vat;
-            }
         }
 
         return null;

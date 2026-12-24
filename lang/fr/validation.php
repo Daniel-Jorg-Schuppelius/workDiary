@@ -2375,6 +2375,8 @@ return [
         'process_id' => 'processus métier',
         'process_name' => 'Processus',
         'processed_folder' => 'Dossier cible (traité)',
+        'sent_folder' => 'Dossier des envoyés',
+        'filing_folder_pattern' => 'Dossier par responsable',
         'processing_agreement_id' => 'CTST lié',
         'processor_id' => 'Sous-traitant',
         'produced_qty' => 'Produit',

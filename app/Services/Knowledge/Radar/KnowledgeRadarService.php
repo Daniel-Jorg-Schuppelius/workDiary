@@ -21,6 +21,7 @@ use App\Services\Platform\Feeds\FeedFetcher;
 use App\Support\UrlSafety;
 use Carbon\CarbonImmutable;
 use CommonToolkit\Entities\Feed\FeedItem;
+use CommonToolkit\Enums\SearchMode;
 use CommonToolkit\Exceptions\Parsers\{DocumentLimitExceededException, MalformedDocumentException};
 use CommonToolkit\Helper\Data\{CryptoHelper, StringHelper};
 use CommonToolkit\Parsers\FeedParser;
@@ -122,11 +123,11 @@ final class KnowledgeRadarService {
                 continue;
             }
             $text = $this->itemText($item);
-            if ($keywords !== [] && self::matches($text, $keywords) === []) {
+            if ($keywords !== [] && StringHelper::matchingKeywords($text, $keywords, SearchMode::WORD_START, minLength: self::MIN_TERM_LENGTH) === []) {
                 continue;
             }
             foreach ($pages as $page) {
-                $terms = self::matches($text, $this->termsOf($page));
+                $terms = StringHelper::matchingKeywords($text, $this->termsOf($page), SearchMode::WORD_START, minLength: self::MIN_TERM_LENGTH);
                 if ($terms === [] || ($published !== null && $page->reviewed_at !== null && $published < $page->reviewed_at)) {
                     continue;
                 }
@@ -159,27 +160,6 @@ final class KnowledgeRadarService {
 
             return $locked;
         });
-    }
-
-    /**
-     * Fundstellen als Wortanfang, ohne Groß-/Kleinschreibung.
-     *
-     * @param  list<string>  $needles
-     * @return list<string>
-     */
-    public static function matches(string $haystack, array $needles): array {
-        $found = [];
-        foreach ($needles as $needle) {
-            $needle = trim($needle);
-            if (mb_strlen($needle) < self::MIN_TERM_LENGTH) {
-                continue;
-            }
-            if (preg_match('/(?<![\p{L}\p{N}])' . preg_quote($needle, '/') . '/iu', $haystack) === 1) {
-                $found[] = $needle;
-            }
-        }
-
-        return array_values(array_unique($found));
     }
 
     /** Kurzer Fehlerschlüssel für die Quelle; Anzeige über {@see errorLabel()}. */

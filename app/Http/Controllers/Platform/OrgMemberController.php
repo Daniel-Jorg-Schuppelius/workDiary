@@ -433,14 +433,19 @@ class OrgMemberController extends Controller {
                 $successors[(string) $key] = $successor;
             }
         }
+        $kept = [];
         if ($successors !== []) {
-            app(\App\Services\Org\UserOffboardingService::class)->handOver($member, $successors, $auth);
+            $offboarding = app(\App\Services\Org\UserOffboardingService::class);
+            $kept = $offboarding->keptLabels($offboarding->handOver($member, $successors, $auth));
         }
 
-        return redirect()->toList('org.members.index')
+        $redirect = redirect()->toList('org.members.index')
             ->with('success', $member->fresh()?->isDeactivated()
                 ? __(':name ist ausgeschieden — das Konto ist deaktiviert, der Lizenzsitz ist frei.', ['name' => $member->name])
                 : __('Austritt von :name zum :date vorgemerkt.', ['name' => $member->name, 'date' => \Carbon\CarbonImmutable::parse($data['left_at'])->format('d.m.Y')]));
+
+        // Was die Nachfolge nicht übernehmen konnte, bleibt bei der Person (MVP-2106).
+        return $kept === [] ? $redirect : $redirect->with('warning', __('delegation.handover.kept', ['name' => $member->name, 'areas' => implode(', ', $kept)]));
     }
 
     public function destroy(User $member): RedirectResponse {

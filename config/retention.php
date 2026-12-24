@@ -199,6 +199,14 @@ return [
             'basis' => ['DE' => 'Art. 5 Abs. 1 lit. e DSGVO / §195 BGB (ab Abschluss)', 'AT' => 'Art. 5 DSGVO / §1489 ABGB', 'CH' => 'DSG (Zweckbindung) / OR Art. 128'],
         ],
 
+        // Phase 209: A — Änderungsmeldungen aus dem Kundenportal (Feature 218, MVP-2101): Korrespondenz
+        // zu Stammdaten, Anker ist der Abschluss (übernommen, abgelehnt, zurückgezogen). Die
+        // Genehmigungskette geht mit, das Audit bleibt (Hash-Kette).
+        'portal_change_requests' => [
+            'years' => ['DE' => 6, 'AT' => 7, 'CH' => 10],
+            'basis' => ['DE' => '§ 257 HGB, § 147 AO (Geschäftsbriefe, 6 J. ab Abschluss)', 'AT' => '§ 212 UGB (7 J.)', 'CH' => 'OR 958f (10 J.)'],
+        ],
+
         // Arbeitszeit-Rohdaten (attendances): ArbZG-Frist. NUR Ausweis, keine
         // Scan-Policy — lohn-/steuerrelevante Zeiten bleiben über exports/
         // gobd_financial (10 J.) gedeckt; das Fristende ist das MAX der

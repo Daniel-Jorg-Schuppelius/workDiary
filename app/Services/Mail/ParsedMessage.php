@@ -31,6 +31,8 @@ final class ParsedMessage {
      * @param  list<string>  $references  Message-IDs der References-Kette (Threading, 065)
      * @param  list<string>  $replyTo  Adressen aus Reply-To, normalisiert (Feature 214)
      * @param  list<array{fingerprint: string, last4: string, state: string}>  $trustIbans
+     * @param  list<string>  $to  Empfänger, normalisiert (Gesendet-Ordner, MVP-2109)
+     * @param  list<string>  $cc
      */
     public function __construct(
         public readonly string $messageId,
@@ -59,6 +61,9 @@ final class ParsedMessage {
         // den Bankverbindungen als Fingerabdruck (MVP-2060).
         public readonly ?MailTrustVerdict $trust = null,
         public readonly array $trustIbans = [],
+        // Phase 209: Gesendet-Ordner (MVP-2109) — die ausgehende Notiz nennt die Empfänger.
+        public readonly array $to = [],
+        public readonly array $cc = [],
     ) {}
 
     /**
@@ -126,6 +131,8 @@ final class ParsedMessage {
             htmlBody: $this->htmlBody,
             trust: $pick('trust'),
             trustIbans: $pick('trustIbans'),
+            to: $this->to,
+            cc: $this->cc,
         );
     }
 

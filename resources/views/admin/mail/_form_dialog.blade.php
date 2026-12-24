@@ -16,6 +16,8 @@
     $folderSelect = ! $imap || $folders !== [];
     $folderValue = (string) old('folder', $connection->folder ?: 'INBOX');
     $processedValue = (string) old('processed_folder', $connection->processed_folder);
+    $sentValue = (string) old('sent_folder', $connection->sent_folder);
+    $person = \App\Models\Mail\EmailConnection::FILING_FOLDER_PERSON;
     $folderChoices = static fn (string $current): array => $current === '' || in_array($current, $folders, true) ? $folders : [$current, ...$folders];
 @endphp
 <x-modal
@@ -79,11 +81,25 @@
                     <option value="{{ $path }}" @selected($path === $processedValue)>{{ $path }}</option>
                 @endforeach
             </x-select-field>
+            {{-- Phase 209: B — Gesendet-Ordner (MVP-2109). --}}
+            <x-select-field name="sent_folder" :label="__('mail.field.sent_folder')" data-mail-folder-list :hint="__('mail.field.sent_folder_hint')">
+                <option value="">{{ __('mail.field.sent_folder_none') }}</option>
+                @foreach ($folderChoices($sentValue) as $path)
+                    <option value="{{ $path }}" @selected($path === $sentValue)>{{ $path }}</option>
+                @endforeach
+            </x-select-field>
         @else
             <x-input-field name="folder" :label="__('mail.field.folder')" :value="$folderValue" required maxlength="190" />
             <x-input-field name="processed_folder" :label="__('mail.field.processed_folder')" :value="$processedValue"
                            :placeholder="__('mail.field.processed_folder_placeholder')" maxlength="190" />
+            <x-input-field name="sent_folder" :label="__('mail.field.sent_folder')" :value="$sentValue"
+                           :placeholder="__('mail.field.sent_folder_placeholder')" maxlength="190" :hint="__('mail.field.sent_folder_hint')" />
         @endif
+        {{-- Phase 209: B — Ordner je Bearbeiter (MVP-2110); leer = aus. --}}
+        <x-input-field name="filing_folder_pattern" :label="__('mail.field.filing_folder_pattern')"
+                       :value="old('filing_folder_pattern', $connection->filing_folder_pattern)" maxlength="190"
+                       :placeholder="__('mail.field.filing_folder_pattern_placeholder', ['placeholder' => $person])"
+                       :hint="__('mail.field.filing_folder_pattern_hint', ['placeholder' => $person])" />
         <x-input-field name="fetch_since" type="date" :label="__('mail.field.fetch_since')" :value="old('fetch_since', $connection->fetch_since?->toDateString())"
                        :max="\App\Support\Tz::today()->toDateString()" :hint="__('mail.field.fetch_since_hint')" span="2" />
         <p class="text-xs text-muted md:col-span-2" data-mail-folder-status>

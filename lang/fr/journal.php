@@ -198,6 +198,7 @@ return [
             'parked' => 'Commande mise en attente',
             'resumed' => 'Attente levée',
             'parkDue' => 'Rappel échu : document reçu',
+            'parkRestored' => 'Rappel rétabli comme avant la réception',
             'documentReceived' => 'Document reçu',
             'documentWaived' => 'Document sans objet',
             'documentsRequested' => 'Documents demandés',
@@ -390,6 +391,9 @@ return [
         'deadline_advance_requested' => 'Déclaration demandée par anticipation',
         'deadline_waived' => 'Échéance sans objet',
         'deadline_reopened' => 'Échéance rouverte',
+        // Phase 209: Bescheid bearbeiten und löschen (MVP-2111).
+        'notice_updated' => 'Avis d’imposition modifié',
+        'notice_deleted' => 'Avis d’imposition supprimé, échéance sans objet',
     ],
     // Phase 206: Fragen und Übergabe
     'work-queue' => [
@@ -397,6 +401,9 @@ return [
             'asked' => 'Question posée',
             'answered' => 'Question répondue',
             'forwarded' => 'Question transmise',
+            // Phase 209: Weitergabe beim Austritt und bei der Übergabe (MVP-2106).
+            'forwarded_offboarding' => 'Transmise au successeur lors du départ',
+            'forwarded_handover' => 'Transmise lors du transfert des responsabilités',
             'snoozed' => 'Reportée',
             'withdrawn' => 'Question retirée',
         ],
@@ -406,7 +413,12 @@ return [
         'attachment' => ['released' => 'Pièce jointe bloquée débloquée'],
         'iban' => ['verified' => 'Coordonnées bancaires vérifiées par téléphone'],
         // Phase 206: Echtheitsurteil an der Eingangsrechnung (Feature 214, MVP-2096)
-        'invoice' => ['released' => 'Verdict d’authenticité rouge libéré pour le paiement'],
+        'invoice' => [
+            'released' => 'Verdict d’authenticité rouge libéré pour le paiement',
+            // Phase 209: A (MVP-2098, MVP-2100)
+            'first_released' => 'Première libération d’un verdict d’authenticité rouge',
+            'verdict_inherited' => 'Verdict d’authenticité repris du fichier',
+        ],
     ],
     // Phase 206: Mail-Ablage (Feature 215)
     'communication' => [
@@ -416,6 +428,10 @@ return [
             'acknowledged' => 'Marqué comme vu',
             'undone' => 'Annulé',
             'rule_saved' => 'Règle d’expéditeur enregistrée',
+            // Phase 209: Ordner je Bearbeiter (MVP-2110)
+            'moved' => 'Déplacé sur le serveur dans le dossier de la personne responsable',
+            'move_failed' => 'Échec du déplacement sur le serveur',
+            'moved_back' => 'Remis en place sur le serveur',
         ],
     ],
 ];

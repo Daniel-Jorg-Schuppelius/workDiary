@@ -16,6 +16,7 @@ use App\Enums\Document\DocumentType;
 use App\Enums\Finance\PaymentRunStatus;
 use App\Enums\Invoicing\IncomingEInvoiceStatus;
 use App\Enums\Mail\MailTrustLevel;
+use App\Enums\User\UserRole;
 use App\Models\Audit\AuditLog;
 use App\Models\Document\Document;
 use App\Models\Finance\BankAccount;
@@ -37,6 +38,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
+use Spatie\Permission\PermissionRegistrar;
 use Tests\Concerns\WithOrganization;
 use Tests\TestCase;
 
@@ -326,5 +328,82 @@ final class IncomingInvoiceMailTrustTest extends TestCase {
         $this->assertTrue(IncomingInvoiceMailTrust::holds($foreign->refresh()));
         $this->assertSame(0, MailTrustEvent::query()->withoutGlobalScopes()->count());
         $this->actingAs($this->admin)->get(route('finance.incoming-invoices.index'))->assertOk()->assertDontSee('FREMD-4242');
+    }
+
+    // ── Vier Augen (MVP-2098) ───────────────────────────────────────────────
+
+    public function test_release_needs_a_second_person_when_there_is_one(): void {
+        $accountant = $this->userWithRole(UserRole::Buchhaltung->value, attributes: ['name' => 'Berta Beleg']);
+        $invoice = self::judge($this->payable('MP-9000'), MailTrustLevel::Red, ['lookalike_party_domain']);
+        $version = (string) IncomingInvoiceMailTrust::version($invoice);
+        $show = route('finance.incoming-invoices.show', $invoice->document);
+
+        $this->actingAs($this->admin)->post(route('finance.incoming-invoices.mail-trust.release', $invoice), ['version' => $version, 'note' => 'Rückruf unter bekannter Nummer.'])
+            ->assertSessionHas('success', __('mail_trust.invoice.flash.first_released'));
+        $invoice->refresh();
+        $this->assertTrue(IncomingInvoiceMailTrust::holds($invoice), 'Die erste Freigabe hebt die Sperre nicht.');
+        $this->assertSame((int) $this->admin->id, IncomingInvoiceMailTrust::firstReleaser($invoice));
+        $this->assertSame('mail_trust_red', app(PaymentProposalService::class)->paymentHold($invoice));
+        $this->assertSame(MailTrustEvent::INVOICE_FIRST_RELEASED, MailTrustEvent::query()->where('incoming_einvoice_id', $invoice->id)->sole()->event);
+        $this->assertTrue(AuditLog::query()->where('event', 'incoming_einvoice.mail_trust_first_released')->exists());
+
+        // Die erste Person sieht den Stand, aber kein Formular mehr.
+        $this->actingAs($this->admin)->get($show)->assertOk()
+            ->assertSee(__('mail_trust.invoice.awaiting_second_self'))
+            ->assertDontSee(__('mail_trust.invoice.release_action'))
+            ->assertDontSee(__('mail_trust.invoice.release_action_second'));
+        $this->actingAs($this->admin)->post(route('finance.incoming-invoices.mail-trust.release', $invoice), ['version' => $version, 'note' => 'Noch einmal.'])
+            ->assertSessionHas('error', __('mail_trust.invoice.flash.same_person'));
+        $this->assertTrue(IncomingInvoiceMailTrust::holds($invoice->refresh()));
+
+        $this->actingAs($accountant)->get($show)->assertOk()
+            ->assertSee(__('mail_trust.invoice.awaiting_second', ['name' => $this->admin->name]))
+            ->assertSee(__('mail_trust.invoice.release_action_second'));
+        $this->actingAs($accountant)->post(route('finance.incoming-invoices.mail-trust.release', $invoice), ['version' => $version, 'note' => 'Zweite Rückfrage bestätigt.'])
+            ->assertSessionHas('success', __('mail_trust.invoice.flash.released'));
+
+        $invoice->refresh();
+        $this->assertFalse(IncomingInvoiceMailTrust::holds($invoice));
+        $this->assertSame((int) $accountant->id, (int) $invoice->mail_trust_released_user_id);
+        $final = MailTrustEvent::query()->where('incoming_einvoice_id', $invoice->id)->where('event', MailTrustEvent::INVOICE_RELEASED)->sole();
+        $this->assertSame((int) $this->admin->id, (int) (($final->payload ?? [])['first_released_user_id'] ?? 0));
+        $this->assertArrayNotHasKey('sole_releaser', (array) $final->payload);
+        $this->actingAs($accountant)->get($show)->assertOk()
+            ->assertSee(__('journal.mail.invoice.first_released'))
+            ->assertSee(__('journal.mail.invoice.released'))
+            ->assertDontSee('data-mail-trust-sole', false);
+    }
+
+    public function test_sole_person_releases_alone_and_says_so(): void {
+        $invoice = self::judge($this->payable('MP-9100'), MailTrustLevel::Red, ['lookalike_party_domain']);
+        // Eine Person ohne das Recht ist keine zweite Person.
+        $this->orgUser();
+
+        $this->assertSame(IncomingInvoiceMailTrust::RELEASED, app(IncomingInvoiceMailTrust::class)->release($invoice, $this->admin, (string) IncomingInvoiceMailTrust::version($invoice), 'Rückruf unter bekannter Nummer.'));
+
+        $this->assertFalse(IncomingInvoiceMailTrust::holds($invoice->refresh()));
+        $event = MailTrustEvent::query()->where('incoming_einvoice_id', $invoice->id)->sole();
+        $this->assertSame(MailTrustEvent::INVOICE_RELEASED, $event->event);
+        $this->assertTrue((bool) (($event->payload ?? [])['sole_releaser'] ?? false));
+        $this->assertTrue((bool) ((AuditLog::query()->where('event', 'incoming_einvoice.mail_trust_released')->sole()->changes ?? [])['sole_releaser'] ?? false));
+        $this->actingAs($this->admin)->get(route('finance.incoming-invoices.show', $invoice->document))->assertOk()
+            ->assertSee('data-mail-trust-sole', false)
+            ->assertSee(__('mail_trust.invoice.sole_hint'));
+    }
+
+    public function test_a_first_release_lapses_with_a_new_verdict(): void {
+        $this->userWithRole(UserRole::Buchhaltung->value);
+        $invoice = self::judge($this->payable('MP-9200'), MailTrustLevel::Red, ['lookalike_party_domain']);
+        // Die Factories verstellen das Spatie-Team; im Request setzt es die Middleware.
+        app(PermissionRegistrar::class)->setPermissionsTeamId($this->organization->id);
+        $trust = app(IncomingInvoiceMailTrust::class);
+        $this->assertSame(IncomingInvoiceMailTrust::FIRST_RELEASED, $trust->release($invoice, $this->admin, (string) IncomingInvoiceMailTrust::version($invoice), 'Erste Rückfrage.'));
+
+        self::judge($invoice, MailTrustLevel::Red, ['lookalike_party_domain', 'reply_to_differs'], CarbonImmutable::now()->addMinute()->startOfSecond());
+        $this->assertNull(IncomingInvoiceMailTrust::firstReleaser($invoice->refresh()));
+
+        // Die neue Fassung beginnt wieder bei der ersten Freigabe, auch für dieselbe Person.
+        $this->assertSame(IncomingInvoiceMailTrust::FIRST_RELEASED, $trust->release($invoice, $this->admin, (string) IncomingInvoiceMailTrust::version($invoice), 'Neue Rückfrage.'));
+        $this->assertTrue(IncomingInvoiceMailTrust::holds($invoice->refresh()));
     }
 }

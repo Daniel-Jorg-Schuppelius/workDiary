@@ -80,6 +80,22 @@ final class KnowledgeRadarTest extends TestCase {
         $this->assertSame(0, app(KnowledgeRadarService::class)->fetch($source));
     }
 
+    /** Leerraum im Schlagwort passt auf jeden Leerraum, auch über die Zeile zwischen Titel und Zusammenfassung (MVP-2114). */
+    public function test_tag_with_spaces_matches_across_a_line_break(): void {
+        $page = $this->taggedPage('E-Rechnung', 'Elektronische Rechnung');
+        FakePluginHttp::fake([self::FEED => FakePluginHttp::response($this->rss([
+            ['Neu ab 2027: elektronische', 'https://fachquelle.example.test/c/1', 'Rechnung für alle Unternehmen.'],
+            ['Elektronische Rechnungsprüfung', 'https://fachquelle.example.test/c/2', 'Wortanfang genügt.'],
+            ['Nichtelektronische Rechnung', 'https://fachquelle.example.test/c/3', 'Kein Wortanfang.'],
+        ]), 200, ['Content-Type' => 'application/rss+xml'])]);
+
+        $this->assertSame(2, app(KnowledgeRadarService::class)->fetch($this->source()));
+        $this->assertEqualsCanonicalizing(
+            ['https://fachquelle.example.test/c/1', 'https://fachquelle.example.test/c/2'],
+            $page->radarHits()->pluck('url')->all(),
+        );
+    }
+
     public function test_atom_feed_and_source_keywords_filter_ahead(): void {
         $page = $this->taggedPage('Reisekosten', 'Reisekosten');
         FakePluginHttp::fake([self::FEED => FakePluginHttp::response(<<<XML

@@ -642,6 +642,9 @@ return [
         'girocode_confirmed' => 'Abweichende GiroCode-IBAN bestätigt',
         // Phase 206: Echtheitsprüfung (Feature 214, MVP-2096)
         'mail_trust_released' => 'Rotes Echtheitsurteil für die Zahlung freigegeben',
+        // Phase 209: A (MVP-2098, MVP-2100)
+        'mail_trust_first_released' => 'Rotes Echtheitsurteil erstmals freigegeben (wartet auf zweite Person)',
+        'mail_trust_inherited' => 'Echtheitsurteil über den Datei-Hash übernommen',
         'candidate_linked' => 'Übergabe mit vorhandenem Beleg verknüpft',
         'candidate_dismissed' => 'Übergabe trotz Treffer neu angelegt',
         'direction_corrected' => 'Richtung des Eingangs korrigiert',

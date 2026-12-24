@@ -76,6 +76,14 @@
                 @endif
             </x-detail-grid>
             <p class="text-sm sm:col-span-2" data-tax-notice-explanation><x-icon name="calculate" class="align-middle" /> {{ $explanation }}</p>
+            @can('manage', \App\Models\Customer\CustomerDeadline::class)
+                <div class="flex flex-wrap gap-2 sm:col-span-2" data-tax-notice-actions>
+                    <x-button tone="ghost" icon="edit" data-entry-modal-trigger :href="route('customer-deadlines.notices.edit', [$notice, 'dialog' => 1])">{{ __('customer_deadline.notice.edit.action') }}</x-button>
+                    @if ($isOpen)
+                        <x-button tone="ghost" icon="delete" class="text-error" data-entry-modal-trigger :href="route('customer-deadlines.notices.delete', [$notice, 'dialog' => 1])">{{ __('customer_deadline.notice.delete.action') }}</x-button>
+                    @endif
+                </div>
+            @endcan
         </x-form-group>
     @endif
 

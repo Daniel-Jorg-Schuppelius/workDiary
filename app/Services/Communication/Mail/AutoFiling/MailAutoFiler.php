@@ -26,14 +26,15 @@ use App\Models\Scopes\OrganizationScope;
 use App\Services\Communication\Mail\MailToCommunicationNote;
 use App\Services\Diary\Documents\OrderDocumentChecklist;
 use App\Services\Document\Mail\MailAttachmentsToDms;
-use App\Services\Mail\Contracts\MailIntakeFiler;
-use App\Services\Mail\Dto\{MailToneVerdict, MailTrustVerdict};
-use App\Services\Mail\{MailReferenceMatcher, OrderMailTag, ParsedMessage};
+use App\Services\Mail\Contracts\{MailIntakeFiler, RelocatesMailboxMessages};
+use App\Services\Mail\Dto\{MailToneVerdict, MailTrustVerdict, MailboxLocation};
+use App\Services\Mail\{MailReferenceMatcher, MailboxGateway, OrderMailTag, ParsedMessage};
 use App\Settings\SettingsRegistry;
 use App\Support\Tz;
 use CommonToolkit\Helper\Data\StringHelper;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Throwable;
 
 /**
  * Automatische Ablage im Mail-Eingang (Feature 215, MVP-2061). Legt nur sichere
@@ -41,7 +42,8 @@ use Illuminate\Support\Str;
  * mit genau einem passenden offenen Auftrag. Nie ohne grünes Echtheitsurteil,
  * nie bei automatisch erzeugten Mails, nie aus Rechnungs-, Gesprächs- oder
  * Ticketpostfächern. Abgelegt wird auf dem Weg von Hand: Notiz am Auftrag,
- * freie Anhänge ins DMS, passende Positionen als eingegangen.
+ * freie Anhänge ins DMS, passende Positionen als eingegangen. Auf Wunsch
+ * verschiebt er die Mail danach in den Ordner der zuständigen Person (MVP-2110).
  */
 final class MailAutoFiler implements MailIntakeFiler {
     public const string SETTING_MODE = 'mail.auto_filing';
@@ -68,6 +70,7 @@ final class MailAutoFiler implements MailIntakeFiler {
         private readonly MailToCommunicationNote $notes,
         private readonly MailAttachmentsToDms $dms,
         private readonly OrderDocumentChecklist $checklist,
+        private readonly MailboxGateway $mailbox,
     ) {}
 
     /** Stufe für ein Postfach; ohne Postfach die der Organisation. */
@@ -96,7 +99,7 @@ final class MailAutoFiler implements MailIntakeFiler {
 
         $mode === MailAutoFilingMode::DryRun
             ? $this->simulate($item, $connection, $decision)
-            : $this->fileFor($item, $connection, $decision);
+            : $this->fileFor($item, $connection, $decision, $message);
     }
 
     /** Sicherer Treffer oder null; schreibt nichts. */
@@ -159,13 +162,13 @@ final class MailAutoFiler implements MailIntakeFiler {
         });
     }
 
-    private function fileFor(IntegrationInboxItem $item, EmailConnection $connection, MailFilingDecision $decision): void {
+    private function fileFor(IntegrationInboxItem $item, EmailConnection $connection, MailFilingDecision $decision, ParsedMessage $message): void {
         $actor = User::query()->find($decision->recipientUserId);
         if (! $actor instanceof User) {
             return;
         }
 
-        DB::transaction(function () use ($item, $connection, $decision, $actor): void {
+        DB::transaction(function () use ($item, $connection, $decision, $actor, $message): void {
             // Erneut kurz vor dem Buchen: eine inzwischen von Hand übernommene Notiz gäbe die Buchung zurück, das Zurücknehmen löschte sie.
             if ($this->notes->notesForMail((int) $item->organization_id, (string) $item->external_id)->isNotEmpty()) {
                 return;
@@ -186,7 +189,38 @@ final class MailAutoFiler implements MailIntakeFiler {
                 'documents' => count($documents),
                 'positions' => count($positions),
             ]);
+            // Phase 209: B — der Server erst nach dem Commit, kein Netzaufruf unter der Sperre.
+            if ($connection->filingFolderFor($actor) !== null) {
+                DB::afterCommit(fn () => $this->moveToPerson($filing, $connection, $message, $actor));
+            }
         });
+    }
+
+    /**
+     * Phase 209 (MVP-2110): Die Mail auf dem Server in den Ordner der
+     * zuständigen Person. Scheitert das, bleibt sie im Eingang und der
+     * Verlauf der Ablage nennt es.
+     */
+    private function moveToPerson(MailFiling $filing, EmailConnection $connection, ParsedMessage $message, User $person): void {
+        $folder = $connection->filingFolderFor($person);
+        $gateway = $this->mailbox;
+        if ($folder === null || ! $gateway instanceof RelocatesMailboxMessages) {
+            return;
+        }
+        $from = new MailboxLocation((string) $connection->folder, $message->messageId, $message->uid > 0 ? $message->uid : null, $message->externalId);
+        try {
+            $location = $gateway->relocate($connection, $from, $folder);
+        } catch (Throwable $e) {
+            report($e);
+            $location = null;
+        }
+        if ($location === null) {
+            $filing->record(MailFilingEvent::MOVE_FAILED, ['folder' => $folder]);
+
+            return;
+        }
+        $filing->forceFill(['remote_folder' => $location->folder, 'remote_message_id' => $location->externalId])->save();
+        $filing->record(MailFilingEvent::MOVED, ['folder' => $location->folder]);
     }
 
     private function newFiling(IntegrationInboxItem $item, EmailConnection $connection, MailFilingDecision $decision, MailFilingStatus $status): MailFiling {
@@ -269,7 +303,7 @@ final class MailAutoFiler implements MailIntakeFiler {
     }
 
     /** Zuständige des Auftrags, sonst die heute gültige Kundenverantwortung; nur aktive Personen der Organisation. */
-    private function recipient(Organization $organization, DiaryEntry $order): ?User {
+    public function recipient(Organization $organization, DiaryEntry $order): ?User {
         $ids = $order->assigned_user_id !== null ? [(int) $order->assigned_user_id] : [];
         if ($order->customer_id !== null) {
             $responsible = CustomerDeadlineProfile::query()->withoutGlobalScope(OrganizationScope::class)

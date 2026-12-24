@@ -55,6 +55,11 @@ return [
         'remember_sender' => 'Absender künftig diesem Kunden zuordnen',
         'submit' => 'Zurücknehmen',
         'note_reason' => 'Automatische Ablage zurückgenommen',
+        // Phase 209: verkürzte Wiedervorlage und seither Ergänztes (MVP-2107)
+        'park_hint' => 'Hat der Eingang eine Wiedervorlage fällig gemacht, gilt wieder das Datum davor.',
+        'kept_intro' => 'Seither ergänzt, bleibt deshalb stehen:',
+        'kept_note' => 'die Notiz „:subject“ (Anhänge von Hand oder später geändert)',
+        'kept_document' => 'das Dokument „:title“ (neue Fassung)',
     ],
     'flash' => [
         'undone' => 'Die Ablage ist zurückgenommen. Der Fall steht wieder im Eingang.',

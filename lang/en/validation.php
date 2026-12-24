@@ -2409,6 +2409,8 @@ return [
         'process_id' => 'business process',
         'process_name' => 'Process',
         'processed_folder' => 'Target folder (processed)',
+        'sent_folder' => 'Sent folder',
+        'filing_folder_pattern' => 'Folder per assignee',
         'processing_agreement_id' => 'Linked DPA',
         'processor_id' => 'Processor',
         'produced_qty' => 'Produced',

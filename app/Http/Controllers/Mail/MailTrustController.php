@@ -14,6 +14,7 @@ namespace App\Http\Controllers\Mail;
 
 use App\Enums\Mail\MailTrustReason;
 use App\Enums\User\Permission;
+use App\Events\Mail\SenderBankDetailsVerified;
 use App\Http\Controllers\Concerns\{AuthorizesOrganizationManagement, ResolvesCurrentOrganization};
 use App\Http\Controllers\Controller;
 use App\Models\Integration\IntegrationInboxItem;
@@ -45,13 +46,14 @@ class MailTrustController extends Controller {
         $this->admin();
         $organization = $this->currentOrganization();
         $configured = OrganizationMailDomains::configuredDomains($organization);
+        $known = $domains->for($organization);
+        $unicode = static fn (string $domain): string => DomainHelper::toUnicode($domain) ?? $domain;
 
         return view('admin.mail._own_domains_dialog', [
-            'configured' => array_map(static fn (string $domain): string => DomainHelper::toUnicode($domain) ?? $domain, $configured),
-            'detected' => array_map(
-                static fn (string $domain): string => DomainHelper::toUnicode($domain) ?? $domain,
-                array_values(array_diff($domains->for($organization)['own'], $configured)),
-            ),
+            'configured' => array_map($unicode, $configured),
+            'detected' => array_map($unicode, array_values(array_diff($known['own'], $configured))),
+            // Phase 209: A — abgeleitete Domains, die auch eine Partei nutzt (MVP-2103).
+            'conflicts' => array_map($unicode, $known['conflicts']),
         ]);
     }
 
@@ -174,6 +176,8 @@ class MailTrustController extends Controller {
                 'iban_last4' => (string) ($ibans[$position]['last4'] ?? ''),
                 'sender_domain' => self::senderDomain($snapshot),
             ], $actor);
+            // Phase 209: A — Rechnungen aus dieser Mail verlieren die Zahlsperre mit (MVP-2099).
+            SenderBankDetailsVerified::dispatch((int) $item->organization_id, (int) $item->id, (string) ($snapshot['message_id'] ?? $item->external_id ?? ''), $print, (int) $actor->id);
 
             return 'verified';
         });

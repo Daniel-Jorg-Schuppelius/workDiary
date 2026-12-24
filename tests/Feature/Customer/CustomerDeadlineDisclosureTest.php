@@ -213,6 +213,47 @@ final class CustomerDeadlineDisclosureTest extends TestCase {
         ], $this->disclosures($customer, '2027'));
     }
 
+    /**
+     * § 325 Abs. 4 HGB (MVP-2112): kapitalmarktorientiert vier Monate. Die Gesellschaft gilt
+     * stets als groß (§ 267 Abs. 3 Satz 2 HGB) und legt offen; das Merkmal ist ausdrücklich,
+     * auch ohne Leistung Jahresabschluss, und wird nie abgeleitet.
+     */
+    public function test_a_capital_market_oriented_company_discloses_within_four_months(): void {
+        $listed = $this->customer(['name' => 'Börsenprobe AG', 'company' => 'Börsenprobe AG', 'register_number' => 'HRB 4711, Amtsgericht Musterstadt']);
+        $this->profile($listed, ['capital_market_oriented' => true, 'size_class' => 'micro']);
+        $this->sync($listed);
+        $this->assertSame([
+            TaxAdvisoryDeadlineRuleSet::DISCLOSURE . '|2026' => '2027-04-30',
+            TaxAdvisoryDeadlineRuleSet::DISCLOSURE . '|2027' => '2028-04-30',
+        ], $this->disclosures($listed));
+
+        // Neuer Stichtag: offene Fristen ziehen nach, Ende am Tag gleicher Zahl.
+        $this->profile($listed, ['capital_market_oriented' => true, 'balance_sheet_date' => '30.06']);
+        $this->sync($listed);
+        $this->assertSame([
+            TaxAdvisoryDeadlineRuleSet::DISCLOSURE . '|2026' => '2026-10-30',
+            TaxAdvisoryDeadlineRuleSet::DISCLOSURE . '|2027' => '2027-10-30',
+        ], $this->disclosures($listed));
+
+        $optedOut = $this->customer(['name' => 'Befreit Probe AG', 'company' => 'Befreit Probe AG']);
+        $this->profile($optedOut, ['capital_market_oriented' => true, 'disclosure' => 'none']);
+        $this->sync($optedOut, [2026]);
+        $this->assertSame([], $this->disclosures($optedOut), 'ausdrücklich nicht offenlegungspflichtig');
+
+        $plain = $this->customer(['name' => 'Ohne Börse GmbH', 'company' => 'Ohne Börse GmbH']);
+        $this->profile($plain, ['disclosure' => 'capital', 'size_class' => 'large']);
+        $this->sync($plain);
+        $this->assertSame([
+            TaxAdvisoryDeadlineRuleSet::DISCLOSURE . '|2026' => '2027-12-31',
+            TaxAdvisoryDeadlineRuleSet::DISCLOSURE . '|2027' => '2028-12-31',
+        ], $this->disclosures($plain), 'Gegenprobe: ohne Merkmal ein Jahr');
+
+        $set = app(CustomerDeadlineRuleSets::class)->get($this->organization, TaxAdvisoryDeadlineRuleSet::KEY);
+        $this->assertNotNull($set);
+        $this->assertNotNull($set->traitSchema()->get('capital_market_oriented'));
+        $this->assertSame([__('customer_deadline.derived.disclosure') => __('customer_deadline.derived.capital_register')], $set->derivedTraits($listed), 'abgeleitet wird nur die Kapitalgesellschaft');
+    }
+
     /** Ein Auftrag „Abschluss“ erledigt die Offenlegung nicht — erledigt wird von Hand. */
     public function test_the_disclosure_is_never_completed_by_an_order(): void {
         $set = app(CustomerDeadlineRuleSets::class)->get($this->organization, TaxAdvisoryDeadlineRuleSet::KEY);

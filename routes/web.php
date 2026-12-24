@@ -1747,6 +1747,12 @@ Route::middleware('auth')->group(function () {
         Route::post('kundenfristen/bescheid', [\App\Http\Controllers\Customer\CustomerManualDeadlineController::class, 'storeNotice'])->name('customer-deadlines.notices.store');
         Route::get('kundenfristen/eigene-frist', [\App\Http\Controllers\Customer\CustomerManualDeadlineController::class, 'createCustom'])->name('customer-deadlines.custom.create');
         Route::post('kundenfristen/eigene-frist', [\App\Http\Controllers\Customer\CustomerManualDeadlineController::class, 'storeCustom'])->name('customer-deadlines.custom.store');
+        // Phase 209: C — Bescheid bearbeiten und löschen (Feature 197, MVP-2111); vor der Parameter-Route.
+        Route::get('kundenfristen/bescheid/{customerTaxNotice}', [\App\Http\Controllers\Customer\CustomerManualDeadlineController::class, 'editNotice'])->name('customer-deadlines.notices.edit');
+        Route::put('kundenfristen/bescheid/{customerTaxNotice}', [\App\Http\Controllers\Customer\CustomerManualDeadlineController::class, 'updateNotice'])->name('customer-deadlines.notices.update');
+        Route::get('kundenfristen/bescheid/{customerTaxNotice}/loeschen', [\App\Http\Controllers\Customer\CustomerManualDeadlineController::class, 'deleteNotice'])->name('customer-deadlines.notices.delete');
+        Route::delete('kundenfristen/bescheid/{customerTaxNotice}', [\App\Http\Controllers\Customer\CustomerManualDeadlineController::class, 'destroyNotice'])->name('customer-deadlines.notices.destroy');
+        // Phase 209: C — Ende
         Route::get('kundenfristen/{customerDeadline}', [\App\Http\Controllers\Customer\CustomerDeadlineController::class, 'edit'])->name('customer-deadlines.edit');
         Route::post('kundenfristen/{customerDeadline}', [\App\Http\Controllers\Customer\CustomerDeadlineController::class, 'update'])->name('customer-deadlines.update');
         Route::get('customers/{customer}/billing/statements/{statement}', [\App\Http\Controllers\Customers\BillingStatementController::class, 'show'])->name('customers.billing.statements.show');
@@ -3805,6 +3811,9 @@ Route::middleware('auth')->group(function () {
             // Phase 206: Pflichtangaben prüfen (Feature 208, MVP-2079) und Echtheitsurteil freigeben (Feature 214, MVP-2096).
             Route::post('{incoming}/pflichtangaben-pruefen', [\App\Http\Controllers\Finance\IncomingInvoiceRequirementsController::class, 'check'])->middleware('throttle:10,1')->name('requirements.check');
             Route::post('{incoming}/echtheit-freigeben', [\App\Http\Controllers\Finance\IncomingInvoiceMailTrustController::class, 'release'])->middleware('throttle:30,1')->name('mail-trust.release');
+            // Phase 209: A — Bankverbindung der Rechnung telefonisch geprüft (Feature 214, MVP-2099), ohne Mail-Fall.
+            Route::post('{incoming}/bankverbindung-geprueft', [\App\Http\Controllers\Finance\IncomingInvoiceMailTrustController::class, 'verifyIban'])->middleware('throttle:30,1')->name('mail-trust.verify-iban');
+            // Phase 209: A — Ende
             Route::post('{incoming}/entscheiden', [\App\Http\Controllers\Finance\IncomingInvoiceController::class, 'decide'])->name('decide');
             Route::post('{incoming}/uebergeben', [\App\Http\Controllers\Finance\IncomingInvoiceController::class, 'transfer'])->name('transfer');
             Route::post('{incoming}/kein-doppel', [\App\Http\Controllers\Finance\IncomingInvoiceController::class, 'clearDuplicate'])->name('duplicate.clear');

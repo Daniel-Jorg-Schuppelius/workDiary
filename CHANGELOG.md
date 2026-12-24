@@ -8,6 +8,105 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/)
 
 ## [Unreleased]
 
+## [1.16.0] - 2026-12-24
+
+Phase 209 (MVP-2098–2117): Nachzug aus den Phasen 206 bis 208 mit
+Zahlungsschutz beim Echtheitsurteil, Ablage und Postfach, Ablauf, Fristen,
+fünf Bausteinen im php-common-toolkit 2.25 und einem neuen Installer für die
+PHP-Erweiterungen im Docker-Abbild.
+
+### Hinzugefügt
+
+- Eine rote Eingangsrechnung gibt erst eine zweite Person mit dem Recht zur
+  Zahlungsfreigabe frei. Gibt es keine zweite, gibt eine Person allein frei,
+  und das Journal vermerkt es (MVP-2098).
+- Eine telefonisch geprüfte Bankverbindung hebt die Sperre der Rechnungen aus
+  dieser Mail, wenn deren IBAN die geprüfte ist und sonst nichts gegen den
+  Absender spricht; die Prüfung geht auch direkt an der Rechnung (MVP-2099).
+- Das Echtheitsurteil hängt auch an der Datei: Wer eine Rechnung aus einer
+  geprüften Mail später ohne Mail hochlädt, bekommt dasselbe Urteil, und der
+  Upload meldet die Dublette. Eine Freigabe wird nicht übernommen (MVP-2100).
+- Abgeschlossene Änderungsmeldungen aus dem Kundenportal werden nach sechs
+  Jahren gelöscht (Österreich sieben, Schweiz zehn), samt ihrer
+  Genehmigungen (MVP-2101).
+- Der Mailclient zeigt in der Einzelansicht das Echtheitsurteil, das der
+  Mail-Eingang derselben Mail gegeben hat (MVP-2102).
+- Rückrufbitten gehen an die Vertretung, private und vertrauliche nicht; die
+  Vertretung darf sie erledigen (MVP-2105).
+- Bei der Übergabe und beim Austritt gehen offene Fragen an die Nachfolge,
+  wenn sie den Vorgang sehen darf; was bleibt, nennt der Dialog (MVP-2106).
+- Der Mail-Eingang liest auf Wunsch den Gesendet-Ordner: Eigene Mails mit
+  Auftragskennung im Betreff werden ausgehende Notizen am Auftrag (MVP-2109).
+- Abgelegte Mails lassen sich auf dem Server in einen Ordner je Bearbeiter
+  verschieben (Ordnermuster mit `{{name}}` je Verbindung, Vorgabe aus);
+  „Zurücknehmen“ holt sie zurück. Microsoft 365 braucht dafür
+  `Mail.ReadWrite` (MVP-2110).
+- Steuerbescheide lassen sich bearbeiten und, solange die Einspruchsfrist
+  offen ist, löschen (MVP-2111).
+- Kundenfristen: Merkmal „kapitalmarktorientiert (§ 264d HGB)“; die
+  Offenlegung ist dann nach vier Monaten fällig (§ 325 Abs. 4 HGB), mit der
+  Ausnahme nach § 327a HGB im Hilfetext (MVP-2112).
+
+### Geändert
+
+- Selbsttätig erkannte eigene Mail-Domains, die einem Kunden oder Lieferanten
+  gehören, zählen nicht mehr als eigen und erscheinen im Dialog als Konflikt
+  (MVP-2103).
+- „Zurücknehmen“ einer automatischen Ablage stellt eine verkürzte Parkfrist
+  des Auftrags wieder her; was seit der Ablage ergänzt wurde, bleibt und
+  steht im Dialog (MVP-2107).
+- Wird ein Dokument gelöscht, das aus einem Mail-Anhang entstand, liest der
+  Volltext die Notizdatei wieder; gleichnamige Anhänge werden einzeln
+  zugeordnet (MVP-2108).
+- Wissensradar, Pflichtangaben der Eingangsrechnung, PDF-Import, Trennung
+  von Sammel-PDFs und Anker-Zonen nutzen die neuen Bausteine des
+  php-common-toolkit 2.25: Wortanfang-Suche, USt-IdNr., Steuernummer,
+  Anschriftblock und Firmenname aus Rechnungstext. Erkannt werden jetzt auch
+  Absenderzeilen aus der Schweiz, die Straße in der PLZ-Zeile und
+  „Steuer-Nummer:“; ein Radar-Begriff mit Leerzeichen trifft auch über einen
+  Zeilenumbruch. Die Aussteller-USt-IdNr. zählt nur direkt hinter ihrer
+  Beschriftung (MVP-2114, MVP-2115).
+- Vergleich der Fassungen einer Wissensseite und Schwärzen in
+  Bildanleitungen laufen über das php-common-toolkit (MVP-2116).
+- Docker-Abbild: Die PHP-Erweiterungen installiert jetzt der Nachfolger des
+  eingestellten Installers (`ghcr.io/mlocati/install-php-extensions` 0.14),
+  redis ohne feste Fassung. Die CI baut das Abbild ganz und prüft die
+  Erweiterungen mit `php -m`; über „Run workflow“ baut sie ohne Cache neu
+  (MVP-2117).
+- php-common-toolkit 2.25 (Wortanfang-Suche, Angaben aus Rechnungstext,
+  Firmennamen, Zeilen-Diff, Bilder schwärzen, CSV nach RFC 4180).
+
+### Behoben
+
+- Besuche gelöschter Kunden, Lieferanten und Aufträge bleiben nicht mehr in
+  „Neu seit letztem Öffnen“ liegen; vorhandene Reste räumt eine Migration
+  ab (MVP-2104).
+- CSV-Zeitimporte (Toggl, Kimai, Clockify) leerten still die ganze Datei,
+  wenn ein Feld ein verdoppeltes Anführungszeichen direkt vor dem
+  Trennzeichen enthielt (`"Artikel ""A""; rot"`). Werte kommen jetzt
+  dekodiert an (`Haus "Nord"` statt `Haus ""Nord""`); die Schlüssel bleiben
+  gleich, ein erneuter Import erzeugt keine Dubletten und keinen
+  Scheinkonflikt (MVP-2113).
+
+### Sicherheit
+
+- spomky-labs/pki-framework 1.6.5 (genutzt von der WebAuthn-Anmeldung).
+
+### Hinweise zum Update
+
+- Sechs Migrationen (`2027_05_25_*`): Spalten für die erste Freigabe an der
+  Eingangsrechnung, Tabelle `mail_file_verdicts`, Gesendet-Ordner und
+  Ordnermuster an der Mail-Verbindung, Zielordner an der Ablage,
+  Anhangsschlüssel an Dateien, Aufräumen alter Besuche; unter MySQL/MariaDB
+  dazu der Fremdschlüssel vom Bescheid zur Frist mit `ON DELETE SET NULL`.
+- Wer den Ordner je Bearbeiter mit Microsoft 365 nutzt, gibt der App-
+  Registrierung die Berechtigung `Mail.ReadWrite`.
+- Organisationen mit mehr als einer Person mit dem Recht zur
+  Zahlungsfreigabe brauchen für rote Eingangsrechnungen jetzt zwei
+  Freigaben.
+- Vor dem Update per CSV importierte Zeiten behalten verdoppelte
+  Anführungszeichen im Text; neue Importe sind sauber.
+
 ## [1.15.1] - 2026-12-23
 
 ### Behoben

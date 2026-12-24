@@ -75,6 +75,14 @@ return [
         'processed_folder' => 'Carpeta de destino (procesados)',
         'processed_folder_placeholder' => 'opcional, p. ej. Procesados',
         'processed_folder_none' => 'no mover',
+        // Phase 209: B — Gesendet-Ordner (MVP-2109) und Ordner je Bearbeiter (MVP-2110).
+        'sent_folder' => 'Carpeta de enviados',
+        'sent_folder_none' => 'no archivar',
+        'sent_folder_placeholder' => 'opcional, p. ej. Sent',
+        'sent_folder_hint' => 'Los correos enviados con el código del encargo en el asunto se archivan como nota saliente en el encargo, a partir del día del ajuste.',
+        'filing_folder_pattern' => 'Carpeta por responsable',
+        'filing_folder_pattern_placeholder' => 'opcional, p. ej. Archivo/:placeholder',
+        'filing_folder_pattern_hint' => 'La consulta mueve en el servidor los correos archivados automáticamente a esta carpeta; :placeholder representa el nombre de la persona responsable. Déjelo vacío para no mover nada.',
         'active' => 'Activo',
         'private_network' => 'Permitir servidor de la red interna',
         'private_network_hint' => 'Solo para un servidor de correo de su propia red o de este equipo, p. ej. 192.168.… o localhost. Un servidor sin cifrado solo se permite con esta opción.',
@@ -93,6 +101,8 @@ return [
     'col' => [
         'purpose' => 'Uso',
         'fetch_since' => 'desde :date',
+        'sent_folder' => 'Enviados: :folder',
+        'filing_folder' => 'por responsable: :folder',
         'host' => 'Cuenta',
         'status' => 'Estado',
         'last_polled' => 'Última consulta',

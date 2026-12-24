@@ -300,7 +300,9 @@ class IncomingEInvoiceService {
      * quittiert nicht. Nur das Rechnungspostfach legt Klärfälle an
      * ({@see storeMessage()}), weil die Mail sonst in der allgemeinen Inbox landet.
      *
-     * @return array{status: 'created'|'discarded'|'duplicate'|'infected'|'unreadable', incoming: ?\App\Models\Invoicing\IncomingEInvoice, document: ?\App\Models\Document\Document}
+     * `inherited_trust` meldet eine Datei, die schon mit einer geprüften Mail kam (MVP-2100).
+     *
+     * @return array{status: 'created'|'discarded'|'duplicate'|'infected'|'unreadable', incoming: ?\App\Models\Invoicing\IncomingEInvoice, document: ?\App\Models\Document\Document, inherited_trust: ?\App\Models\Mail\MailFileVerdict}
      */
     public function storeIncoming(
         \App\Models\Platform\User $actor,
@@ -315,7 +317,7 @@ class IncomingEInvoiceService {
         $sha256 = CryptoHelper::hash($contents);
         $duplicate = $this->duplicateOf((int) $actor->organization_id, $sha256);
         if ($duplicate !== null) {
-            return ['status' => 'duplicate', 'incoming' => $duplicate, 'document' => null];
+            return ['status' => 'duplicate', 'incoming' => $duplicate, 'document' => null, 'inherited_trust' => null];
         }
         // Von Hand hochgeladen: eine früher als „keine Rechnung“ gelöschte Datei ist damit wieder zugelassen (MVP-1808).
         if ($source === 'upload') {
@@ -327,13 +329,13 @@ class IncomingEInvoiceService {
         // nach Hash/Dublette, vor dem Parsen. Alle Kanäle laufen hier durch,
         // deshalb sitzt die Prüfung im Dienst und nicht in einem Controller.
         if ($this->isInfected($contents, $mime, $path, $file)) {
-            return ['status' => 'infected', 'incoming' => null, 'document' => null];
+            return ['status' => 'infected', 'incoming' => null, 'document' => null, 'inherited_trust' => null];
         }
 
         $name = $originalName ?? $file?->getClientOriginalName();
         $summary = $this->analyze($actor, $contents, $mime, $path, $name);
         if (self::isUnrecognized($summary)) {
-            return ['status' => 'unreadable', 'incoming' => null, 'document' => null];
+            return ['status' => 'unreadable', 'incoming' => null, 'document' => null, 'inherited_trust' => null];
         }
 
         $stored = $this->persist($actor, $sha256, $contents, $mime, $source, $file, $name, $summary, $origin);
@@ -436,6 +438,7 @@ class IncomingEInvoiceService {
             }
         }
 
+        $incomingByHash = [];
         foreach ($leading as $lead) {
             $item = $lead['item'];
             $incoming = $this->persist($actor, $item['sha256'], $item['attachment']->content, $item['attachment']->mime, $source, null, $item['attachment']->filename, $item['summary'], $origin)['incoming'];
@@ -446,13 +449,24 @@ class IncomingEInvoiceService {
             }
             $result[self::isUnrecognized($item['summary']) ? 'unrecognized' : 'stored']++;
             $result['incomings'][] = $incoming;
+            $incomingByHash[$item['sha256']] ??= (int) $incoming->id;
             foreach ([...$lead['companions'], ...$companions] as $companion) {
+                $incomingByHash[CryptoHelper::hash($companion->content)] ??= (int) $incoming->id;
                 try {
                     app(\App\Services\Attachments\FileAttacher::class)->storeContent($incoming, $companion->content, $companion->filename, $companion->mime, (int) $actor->id);
                 } catch (\Illuminate\Validation\ValidationException) {
                     // Speicherkontingent erschöpft: der Eingang selbst bleibt, nur die Begleitdatei fehlt.
                     \Illuminate\Support\Facades\Log::warning('Begleitdatei über dem Speicherkontingent nicht abgelegt', ['incoming_id' => $incoming->id, 'file' => $companion->filename]);
                 }
+            }
+        }
+
+        // Phase 209: A — Urteil je Datei (MVP-2100), Leit- und Begleitdateien mit ihrem Eingang: ein späterer Upload ohne Mail erbt es.
+        if ($origin->trust !== null) {
+            $verdicts = app(\App\Services\Mail\Trust\MailFileVerdicts::class);
+            foreach ($attachments as $attachment) {
+                $hash = CryptoHelper::hash($attachment->content);
+                $verdicts->record($organizationId, $hash, $origin->trust, $origin->trustCheckedAt ?? now(), $incomingByHash[$hash] ?? null);
             }
         }
 
@@ -670,7 +684,7 @@ class IncomingEInvoiceService {
      *
      * @param  array<string, mixed>|null  $summary
      * @param  array{document: \App\Models\Document\Document, from: int, to: int, sha256: string, received_at: \Illuminate\Support\Carbon, trust: array<string, mixed>}|null  $partOf  Teil einer Sammel-PDF (MVP-1662)
-     * @return array{incoming: \App\Models\Invoicing\IncomingEInvoice, document: \App\Models\Document\Document}
+     * @return array{incoming: \App\Models\Invoicing\IncomingEInvoice, document: \App\Models\Document\Document, inherited_trust: ?\App\Models\Mail\MailFileVerdict}
      */
     private function persist(
         \App\Models\Platform\User $actor,
@@ -757,8 +771,11 @@ class IncomingEInvoiceService {
             ]),
         ]);
         // Echtheitsurteil der Herkunfts-Mail (MVP-2096) schon beim Anlegen: kein Zahlungsvorschlag sieht den Eingang ohne.
+        // Ohne geprüfte Mail erbt der Eingang das Urteil der Datei (MVP-2100), nie deren Freigabe.
+        $inherited = $partOf === null && $origin?->trust === null ? app(\App\Services\Mail\Trust\MailFileVerdicts::class)->for($organizationId, $sha256) : null;
+        $trust = $origin->trust ?? ($inherited !== null ? new \App\Services\Mail\Dto\MailTrustVerdict($inherited->level, array_values(array_filter((array) $inherited->reasons, 'is_string'))) : null);
         $incoming->forceFill([
-            ...($partOf['trust'] ?? \App\Services\Invoicing\Mail\IncomingInvoiceMailTrust::attributes($origin?->trust, $origin?->trustCheckedAt)),
+            ...($partOf['trust'] ?? \App\Services\Invoicing\Mail\IncomingInvoiceMailTrust::attributes($trust, $origin?->trust !== null ? $origin->trustCheckedAt : $inherited?->checked_at)),
             'requirements_check' => $requirements !== null ? [...$requirements, 'document_version_id' => $document->current_version_id] : null,
         ])->save();
         // Sammel-PDF und GiroCode (MVP-1662/1663): Stand für die Seitenarbeit im Job vormerken.
@@ -794,8 +811,11 @@ class IncomingEInvoiceService {
         if ($incoming->exists && $pages) {
             \App\Jobs\Invoicing\AnalyzeIncomingInvoicePagesJob::dispatch((int) $incoming->id, (int) $incoming->organization_id)->afterCommit();
         }
+        if ($inherited !== null && $incoming->exists) {
+            app(\App\Services\Invoicing\Mail\IncomingInvoiceMailTrust::class)->recordInherited($incoming, $inherited, $actor);
+        }
 
-        return ['incoming' => $incoming, 'document' => $document];
+        return ['incoming' => $incoming, 'document' => $document, 'inherited_trust' => $incoming->exists ? $inherited : null];
     }
 
     /**

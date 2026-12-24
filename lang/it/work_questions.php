@@ -70,6 +70,10 @@ return [
         'not_member' => 'Questa persona non fa (più) parte dell’organizzazione.',
         'cannot_see' => ':name non può aprire questa pratica.',
     ],
+    // Phase 209: offene Fragen beim Austritt (MVP-2106).
+    'offboarding' => [
+        'label' => '{1} Una domanda aperta rivolta alla persona|[2,*] :count domande aperte rivolte alla persona',
+    ],
     'since' => [
         'asked' => ':asker chiede a :addressee',
         'answered' => ':name risponde: :answer',

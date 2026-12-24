@@ -13,21 +13,24 @@ declare(strict_types=1);
 namespace Tests\Feature\Communication;
 
 use App\Enums\Communication\{MailFilingReason, MailFilingStatus};
-use App\Enums\Diary\{DocumentReceiptSource, DocumentRequestStatus, Mode, Status};
+use App\Enums\Diary\{DocumentReceiptSource, DocumentRequestStatus, Mode, ParkReason, Status};
 use App\Enums\Integration\IntegrationInboxStatus;
 use App\Enums\Mail\{MailAutoFilingMode, MailTrustLevel};
 use App\Models\Communication\{CommunicationNote, MailFiling, MailFilingEvent};
 use App\Models\Customer\{Customer, CustomerDeadlineProfile};
-use App\Models\Diary\DiaryEntry;
+use App\Models\Diary\{DiaryEntry, DiaryEntryEvent};
 use App\Models\Document\Document;
 use App\Models\Integration\{ExternalReference, IntegrationInboxItem};
 use App\Models\Mail\{EmailConnection, MailSenderRule};
 use App\Models\Platform\{Organization, User};
-use App\Services\Communication\Mail\AutoFiling\MailAutoFiler;
+use App\Services\Attachments\FileAttacher;
+use App\Services\Communication\Mail\AutoFiling\{MailAutoFiler, MailFilingActions};
 use App\Services\Communication\WorkQueue\MailFilingWorkItemSource;
 use App\Services\Diary\Documents\OrderDocumentChecklist;
+use App\Services\Diary\Parking\OrderParking;
+use App\Services\Document\DocumentService;
 use App\Services\Mail\Dto\MailTrustVerdict;
-use App\Services\Mail\{MailAttachment, MailIntakeService, OrderMailTag, ParsedMessage};
+use App\Services\Mail\{MailAttachment, MailIntakeService, MailboxGateway, OrderMailTag, ParsedMessage};
 use App\Services\Privacy\SubjectData\MailFilingSection;
 use App\Settings\SettingScope;
 use App\Support\{MorphMap, Setting};
@@ -37,6 +40,7 @@ use Illuminate\Support\Facades\Storage;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Spatie\Permission\PermissionRegistrar;
 use Tests\Concerns\WithOrganization;
+use Tests\Support\FakeMailboxGateway;
 use Tests\TestCase;
 
 /**
@@ -398,6 +402,177 @@ final class MailAutoFilingTest extends TestCase {
         $this->assertCount(1, app(\App\Services\Document\Mail\MailAttachmentsToDms::class)->importAttachmentsToDms($item->refresh(), $this->worker, $order));
 
         $this->actingAs($this->worker)->post(route('mail-filings.undo', $filing))->assertForbidden();
+    }
+
+    /** @return array{0: DiaryEntry, 1: \App\Models\Diary\OrderDocumentRequest} */
+    private function orderWaitingForStatements(): array {
+        $order = $this->order();
+        $position = app(OrderDocumentChecklist::class)->add($order, ['title' => 'Kontoauszüge Dezember'], $this->worker);
+        $position->forceFill(['status' => DocumentRequestStatus::Requested, 'requested_at' => now()])->save();
+        app(OrderParking::class)->park($order, $this->worker, ParkReason::WaitingDocuments, null, null, $position);
+
+        return [$order->refresh(), $position->refresh()];
+    }
+
+    public function test_undo_restores_the_follow_up_the_receipt_made_due(): void {
+        $this->mode(MailAutoFilingMode::On);
+        [$order, $position] = $this->orderWaitingForStatements();
+        $this->assertNull($order->parked_until);
+
+        $filing = $this->filed($this->intake($this->mail(OrderMailTag::append('Unterlagen', $order), [$this->pdf()])));
+        $this->assertNotNull($order->refresh()->parked_until, 'Der Eingang macht die Wiedervorlage fällig.');
+
+        app(MailFilingActions::class)->undo($filing, $this->worker);
+
+        $order->refresh();
+        $this->assertTrue($order->isParked());
+        $this->assertNull($order->parked_until, 'Wieder „bis zum Eingang“.');
+        $this->assertTrue($order->isParkedAway());
+        $restored = DiaryEntryEvent::query()->withoutGlobalScopes()->where('diary_entry_id', $order->id)->where('event', OrderParking::EVENT_RESTORED)->firstOrFail();
+        $this->assertSame((int) $filing->id, (int) data_get($restored->payload, 'mail_filing_id'));
+        $this->assertSame((int) $position->id, (int) data_get($restored->payload, 'position_id'));
+        $this->assertTrue((bool) data_get($filing->journal()->where('event', MailFilingEvent::UNDONE)->firstOrFail()->getAttribute('payload'), 'park_restored'));
+
+        // Geht die Position danach wieder ein, wird die Wiedervorlage erneut fällig.
+        $this->assertTrue($position->refresh()->is_park_trigger);
+    }
+
+    public function test_undo_leaves_a_follow_up_someone_changed_since(): void {
+        $this->mode(MailAutoFilingMode::On);
+        [$order] = $this->orderWaitingForStatements();
+        $filing = $this->filed($this->intake($this->mail(OrderMailTag::append('Unterlagen', $order), [$this->pdf()])));
+        app(OrderParking::class)->resume($order, $this->worker);
+
+        app(MailFilingActions::class)->undo($filing, $this->worker);
+
+        $this->assertFalse($order->refresh()->isParked());
+        $this->assertFalse(DiaryEntryEvent::query()->withoutGlobalScopes()->where('diary_entry_id', $order->id)->where('event', OrderParking::EVENT_RESTORED)->exists());
+    }
+
+    public function test_undo_keeps_what_was_supplemented_since_and_the_dialog_names_it(): void {
+        $this->mode(MailAutoFilingMode::On);
+        $order = $this->order();
+        $checklist = app(OrderDocumentChecklist::class);
+        $statements = $checklist->add($order, ['title' => 'Kontoauszuege Dezember'], $this->worker);
+        $receipts = $checklist->add($order, ['title' => 'Belege Dezember'], $this->worker);
+        foreach ([$statements, $receipts] as $position) {
+            $position->forceFill(['status' => DocumentRequestStatus::Requested, 'requested_at' => now()])->save();
+        }
+        $item = $this->intake($this->mail(OrderMailTag::append('Unterlagen', $order), [$this->pdf('kontoauszuege-dezember-2026.pdf'), $this->pdf('belege-dezember-2026.pdf')]));
+        $filing = $this->filed($item);
+        $this->assertSame(DocumentRequestStatus::Received, $statements->refresh()->status);
+        $this->assertSame(DocumentRequestStatus::Received, $receipts->refresh()->status);
+        $note = CommunicationNote::query()->withoutGlobalScopes()->findOrFail($filing->communication_note_id);
+        $revised = Document::query()->withoutGlobalScopes()->findOrFail($receipts->document_id);
+        $untouched = Document::query()->withoutGlobalScopes()->findOrFail($statements->document_id);
+
+        app(FileAttacher::class)->storeContent($note, '%PDF-1.7 Nachtrag', 'nachtrag.pdf', 'application/pdf', (int) $this->worker->id, ['organization_id' => $this->organization->id]);
+        app(DocumentService::class)->addVersionFromContents($revised, $this->worker, '%PDF-1.7 Belege korrigiert', 'belege-dezember.pdf', 'application/pdf', source: 'upload');
+
+        $this->actingAs($this->worker)->get(route('mail-filings.undo.dialog', $filing))
+            ->assertOk()
+            ->assertSee((string) __('mail_filing.undo.kept_intro'))
+            ->assertSee((string) $revised->title)
+            ->assertDontSee((string) $untouched->title);
+
+        app(MailFilingActions::class)->undo($filing, $this->worker);
+
+        $this->assertFalse(CommunicationNote::query()->withoutGlobalScopes()->withTrashed()->findOrFail($note->id)->trashed(), 'Die ergänzte Notiz bleibt.');
+        $this->assertFalse(Document::query()->withoutGlobalScopes()->withTrashed()->findOrFail($revised->id)->trashed(), 'Das überarbeitete Dokument bleibt.');
+        $this->assertTrue(Document::query()->withoutGlobalScopes()->withTrashed()->findOrFail($untouched->id)->trashed());
+        $this->assertSame(DocumentRequestStatus::Received, $receipts->refresh()->status, 'Die Position am bleibenden Dokument bleibt eingegangen.');
+        $this->assertSame((int) $revised->id, (int) $receipts->document_id);
+        $this->assertSame(DocumentRequestStatus::Requested, $statements->refresh()->status);
+        $payload = (array) $filing->journal()->where('event', MailFilingEvent::UNDONE)->firstOrFail()->getAttribute('payload');
+        $this->assertTrue((bool) ($payload['kept_note'] ?? false));
+        $this->assertSame([(int) $revised->id], array_map('intval', (array) ($payload['kept_documents'] ?? [])));
+        $this->assertSame(IntegrationInboxStatus::Open, $item->refresh()->status);
+    }
+
+    public function test_undo_keeps_a_note_changed_after_the_filing(): void {
+        $this->mode(MailAutoFilingMode::On);
+        $order = $this->order();
+        $filing = $this->filed($this->intake($this->mail(OrderMailTag::append('Unterlagen', $order))));
+        $note = CommunicationNote::query()->withoutGlobalScopes()->findOrFail($filing->communication_note_id);
+
+        Carbon::setTestNow(now()->addMinutes(5));
+        $note->forceFill(['body' => $note->body . ' Rückruf vereinbart.'])->save();
+
+        app(MailFilingActions::class)->undo($filing, $this->worker);
+
+        $this->assertFalse(CommunicationNote::query()->withoutGlobalScopes()->withTrashed()->findOrFail($note->id)->trashed());
+        $this->assertSame(MailFilingStatus::Undone, $filing->refresh()->status);
+    }
+
+    // ── Ordner je Bearbeiter (MVP-2110) ─────────────────────────────────────
+
+    private function fakeMailbox(): FakeMailboxGateway {
+        $gateway = new FakeMailboxGateway;
+        $this->app->instance(MailboxGateway::class, $gateway);
+        $this->worker->forceFill(['name' => 'Erika Beispiel'])->save();
+        $this->connection->forceFill(['filing_folder_pattern' => 'Ablage/' . EmailConnection::FILING_FOLDER_PERSON])->save();
+
+        return $gateway;
+    }
+
+    public function test_filed_mail_moves_to_the_folder_of_the_responsible_person_and_back_on_undo(): void {
+        $this->mode(MailAutoFilingMode::On);
+        $gateway = $this->fakeMailbox();
+        $this->connection->forceFill(['processed_folder' => 'Erledigt'])->save();
+        $message = $this->mail(OrderMailTag::append('Unterlagen', $this->order()));
+
+        $filing = $this->filed($this->intake($message));
+
+        $this->assertCount(1, $gateway->relocations);
+        $this->assertSame('INBOX', $gateway->relocations[0]['from']->folder);
+        $this->assertSame($message->uid, $gateway->relocations[0]['from']->uid);
+        $this->assertSame('Ablage/Erika Beispiel', $gateway->relocations[0]['folder']);
+        $this->assertSame('Ablage/Erika Beispiel', $filing->remote_folder);
+        $this->assertTrue($filing->journal()->where('event', MailFilingEvent::MOVED)->exists());
+
+        app(MailFilingActions::class)->undo($filing, $this->worker);
+
+        $this->assertCount(2, $gateway->relocations);
+        $this->assertSame('Ablage/Erika Beispiel', $gateway->relocations[1]['from']->folder);
+        $this->assertSame($message->messageId, $gateway->relocations[1]['from']->messageId);
+        $this->assertSame('Erledigt', $gateway->relocations[1]['folder'], 'Zurück dorthin, wo der Eingang sie sonst lässt.');
+        $this->assertNull($filing->refresh()->remote_folder);
+        $this->assertTrue($filing->journal()->where('event', MailFilingEvent::MOVED_BACK)->exists());
+    }
+
+    public function test_without_pattern_or_in_dry_run_nothing_is_moved(): void {
+        $this->mode(MailAutoFilingMode::DryRun);
+        $gateway = $this->fakeMailbox();
+        $this->filed($this->intake($this->mail(OrderMailTag::append('Unterlagen', $this->order()))));
+
+        $this->mode(MailAutoFilingMode::On);
+        $this->connection->forceFill(['filing_folder_pattern' => null])->save();
+        $filing = $this->filed($this->intake($this->mail(OrderMailTag::append('Weitere Unterlagen', $this->order()))));
+
+        $this->assertSame([], $gateway->relocations);
+        $this->assertNull($filing->remote_folder);
+    }
+
+    public function test_a_refused_move_leaves_the_mail_and_is_journaled(): void {
+        $this->mode(MailAutoFilingMode::On);
+        $gateway = $this->fakeMailbox();
+        $gateway->refusesRelocation = true;
+
+        $filing = $this->filed($this->intake($this->mail(OrderMailTag::append('Unterlagen', $this->order()))));
+
+        $this->assertSame(MailFilingStatus::Filed, $filing->status);
+        $this->assertNull($filing->remote_folder);
+        $this->assertTrue($filing->journal()->where('event', MailFilingEvent::MOVE_FAILED)->exists());
+    }
+
+    public function test_folder_pattern_uses_the_display_name_without_path_characters(): void {
+        $connection = new EmailConnection(['filing_folder_pattern' => ' /Ablage/' . EmailConnection::FILING_FOLDER_PERSON . '/ ']);
+        $person = new User(['name' => "Dr. Erika / Beispiel*\t\"Muster\""]);
+
+        $this->assertSame('Ablage/Dr. Erika Beispiel Muster', $connection->filingFolderFor($person));
+        $this->assertNull($connection->filingFolderFor(new User(['name' => '/**/'])));
+        $this->assertSame('Ablage/Team', (new EmailConnection(['filing_folder_pattern' => 'Ablage/Team']))->filingFolderFor($person));
+        $this->assertNull((new EmailConnection(['filing_folder_pattern' => '  ']))->filingFolderFor($person));
     }
 
     public function test_correction_books_at_the_right_customer_and_remembers_the_sender(): void {

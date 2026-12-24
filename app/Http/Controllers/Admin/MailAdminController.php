@@ -158,7 +158,7 @@ class MailAdminController extends Controller {
 
         $connection->forceFill([
             'fetch_since' => Carbon::parse((string) $data['fetch_since'])->startOfDay(),
-            'sync_cursor' => MailboxCursor::start($connection, true)->toArray(),
+            'sync_cursor' => MailboxCursor::stored($connection, MailboxCursor::start($connection, true)),
         ])->save();
         $connection->audit('mail.backfill_started', ['by_user_id' => (int) $admin->id, 'fetch_since' => $connection->fetch_since?->toDateString()]);
 
@@ -469,6 +469,9 @@ class MailAdminController extends Controller {
             'mailbox_address' => ['nullable', 'email', 'max:190'],
             'folder' => ['required', 'string', 'max:190'],
             'processed_folder' => ['nullable', 'string', 'max:190', 'different:folder'],
+            // Phase 209: B — Gesendet-Ordner (MVP-2109) und Ordner je Bearbeiter (MVP-2110).
+            'sent_folder' => ['nullable', 'string', 'max:190', 'different:folder', 'different:processed_folder'],
+            'filing_folder_pattern' => ['nullable', 'string', 'max:190', 'regex:/^[^\x00-\x1F\x7F*%"\\\\]*$/u'],
             'fetch_since' => ['nullable', 'date', 'before_or_equal:' . Tz::today()->toDateString()],
             'active' => ['nullable', 'boolean'],
             'einvoice_intake' => ['nullable', 'boolean'],
@@ -498,6 +501,8 @@ class MailAdminController extends Controller {
             'mailbox_address' => $imap || ! filled($data['mailbox_address'] ?? null) ? null : mb_strtolower(trim((string) $data['mailbox_address'])),
             'folder' => trim((string) $data['folder'], " \t/") ?: 'INBOX',
             'processed_folder' => filled($data['processed_folder'] ?? null) ? trim((string) $data['processed_folder'], " \t/") : null,
+            'sent_folder' => filled($data['sent_folder'] ?? null) ? trim((string) $data['sent_folder'], " \t/") : null,
+            'filing_folder_pattern' => filled($data['filing_folder_pattern'] ?? null) ? trim((string) $data['filing_folder_pattern'], " \t/") : null,
             'fetch_since' => filled($data['fetch_since'] ?? null) ? Carbon::parse((string) $data['fetch_since'])->startOfDay() : ($connection->fetch_since ?? Tz::today()),
             'active' => (bool) ($data['active'] ?? false),
             'einvoice_intake' => (bool) ($data['einvoice_intake'] ?? false),
@@ -535,6 +540,7 @@ class MailAdminController extends Controller {
         }
 
         $previousSince = $connection->fetch_since?->copy();
+        $sentChanged = $connection->exists && (string) $connection->sent_folder !== (string) $attributes['sent_folder'];
         $restart = $connection->exists && (
             ! self::sameFolder((string) $connection->folder, (string) $attributes['folder'])
             || $connection->mailbox_address !== $attributes['mailbox_address']
@@ -544,7 +550,11 @@ class MailAdminController extends Controller {
         $connection->forceFill($attributes)->save();
         if ($restart) {
             $backfill = $previousSince !== null && $attributes['fetch_since']->lessThan($previousSince);
-            $connection->forceFill(['sync_cursor' => MailboxCursor::start($connection, $backfill)->toArray()])->save();
+            $connection->forceFill(['sync_cursor' => MailboxCursor::stored($connection, MailboxCursor::start($connection, $backfill))])->save();
+        }
+        // Ein neu gewählter Gesendet-Ordner beginnt am Tag der Einstellung, auch wenn er früher schon einmal gewählt war.
+        if ($sentChanged) {
+            $connection->forceFill(['sync_cursor' => array_diff_key((array) ($connection->sync_cursor ?? []), [MailboxCursor::SENT_SLOT => true]) ?: null])->save();
         }
         $connection->audit('mail.connection_saved', ['by_user_id' => (int) $admin->id, 'active' => $connection->active]);
         OrganizationMailDomains::forget((int) $organization->id);

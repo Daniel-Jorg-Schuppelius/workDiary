@@ -80,6 +80,10 @@ final class WorkQueueManifest extends Manifest {
             \App\Services\Timeline\Contracts\SinceVisitSource::class => [
                 \App\Services\WorkQueue\Questions\WorkQuestionSinceVisitSource::class,
             ],
+            // Phase 209: offene Fragen an die austretende Person gehen an die Nachfolge (MVP-2106).
+            \App\Services\Org\Contracts\OffboardingHandover::class => [
+                \App\Services\WorkQueue\Questions\OpenQuestionsOffboardingHandover::class,
+            ],
         ];
     }
 }

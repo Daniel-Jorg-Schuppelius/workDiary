@@ -169,6 +169,10 @@ final class InvoicingManifest extends Manifest {
             \App\Events\Invoicing\IncomingInvoiceAssigned::class => [
                 \App\Listeners\Invoicing\TransferAssignedIncomingInvoice::class,
             ],
+            // Phase 209: A — telefonisch geprüfte Bankverbindung am Mail-Fall hebt die Zahlsperre der Rechnung (Feature 214, MVP-2099).
+            \App\Events\Mail\SenderBankDetailsVerified::class => [
+                \App\Listeners\Invoicing\ReleaseInvoicesOnVerifiedBankDetails::class,
+            ],
         ];
     }
 }

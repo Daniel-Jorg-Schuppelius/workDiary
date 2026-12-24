@@ -55,6 +55,11 @@ return [
         'remember_sender' => 'Assegnare d’ora in poi il mittente a questo cliente',
         'submit' => 'Annulla',
         'note_reason' => 'Archiviazione automatica annullata',
+        // Phase 209: verkürzte Wiedervorlage und seither Ergänztes (MVP-2107)
+        'park_hint' => 'Se la ricezione ha reso scaduta una ripresa, vale di nuovo la data precedente.',
+        'kept_intro' => 'Integrato nel frattempo, quindi resta:',
+        'kept_note' => 'la nota «:subject» (allegati aggiunti a mano o modificata in seguito)',
+        'kept_document' => 'il documento «:title» (nuova versione)',
     ],
     'flash' => [
         'undone' => 'L’archiviazione è stata annullata. Il caso è di nuovo nella ricezione.',

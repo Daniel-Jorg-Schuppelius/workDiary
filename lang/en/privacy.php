@@ -45,6 +45,8 @@ return [
         'personnel_files' => 'Personnel files (former employees)',
         'customer_master' => 'Customer master data (no transactions)',
         'customer_intakes' => 'Customer intakes (rejected or withdrawn)',
+        // Phase 209: A (MVP-2101)
+        'portal_change_requests' => 'Change reports from the customer portal (closed)',
         'time_records' => 'Raw working time data (attendance records)',
         'location_points' => 'Raw location data (GPS points)',
         'documents_general' => 'Documents (not relevant to tax or commercial law)',

@@ -54,6 +54,8 @@ return [
         // Phase 206: Offenlegung und Bescheide (Feature 197, MVP-2069/2070).
         'disclosure' => 'Subject to disclosure',
         'size_class' => 'Size class (§ 267 HGB)',
+        // Phase 209: Offenlegung kapitalmarktorientierter Gesellschaften (MVP-2112).
+        'capital_market_oriented' => 'Capital-market-oriented (§ 264d HGB)',
         'balance_sheet_date' => 'Balance sheet date (DD.MM)',
     ],
     'trait_help' => [
@@ -68,7 +70,9 @@ return [
         // Phase 206: Offenlegung und Bescheide (Feature 197, MVP-2069/2070).
         'disclosure' => 'Corporation, or commercial partnership without a natural person as fully liable partner (§ 264a HGB, e.g. GmbH & Co. KG). Empty: workDiary recognises a corporation from division B of the commercial register or from the legal form in the name, but only with the annual financial statements service.',
         'size_class' => 'Micro-entities deposit instead of publishing (§ 326(2) HGB); the deadline is the same.',
-        'balance_sheet_date' => 'Empty: 31.12. The deadline ends one year after the balance sheet date, even on a weekend or public holiday (§ 325(1a) HGB).',
+        // Phase 209: Offenlegung kapitalmarktorientierter Gesellschaften (MVP-2112).
+        'capital_market_oriented' => 'Securities of the company are admitted or applied for on an organised market (§ 264d HGB). It always counts as large (§ 267(3) sentence 2 HGB) and publishes within four months of the balance sheet date (§ 325(4) HGB). If it issues only debt securities with a minimum denomination of EUR 100,000, the four-month deadline does not apply (§ 327a HGB): leave this unset and choose the size class “large”. workDiary never derives this.',
+        'balance_sheet_date' => 'Empty: 31.12. The deadline ends one year after the balance sheet date, four months if capital-market-oriented, even on a weekend or public holiday (§ 325(1a) and (4) HGB).',
     ],
     'option' => [
         'interval' => [
@@ -130,6 +134,10 @@ return [
         'settings_saved' => 'Customer deadline settings saved.',
         // Phase 206: Offenlegung und Bescheide (Feature 197, MVP-2069/2070).
         'notice_recorded' => 'Tax assessment recorded. :explanation',
+        // Phase 209: Bescheid bearbeiten und löschen (MVP-2111).
+        'notice_updated' => 'Tax assessment updated. :explanation',
+        'notice_updated_kept' => 'Tax assessment updated. :explanation The deadline stays on :date (:status).',
+        'notice_deleted' => 'Tax assessment deleted; the objection deadline is waived.',
         'custom_created' => 'Custom deadline created.',
     ],
     'column' => [
@@ -330,6 +338,25 @@ return [
             'weekend' => 'weekend',
             'rule_3' => 'three-day rule',
             'rule_4' => 'four-day rule',
+        ],
+        // Phase 209: Bescheid bearbeiten und löschen (MVP-2111).
+        'edit' => [
+            'title' => 'Edit tax assessment',
+            'submit' => 'Save tax assessment',
+            'action' => 'Edit tax assessment',
+            'hint' => 'If the posting date changes, workDiary recalculates the notification with the holiday region used when the assessment was recorded. The objection deadline follows as long as it is open and not extended; an open review order follows as long as it still carries the generated details.',
+        ],
+        'delete' => [
+            'action' => 'Delete tax assessment',
+            'title' => 'Delete tax assessment',
+            'submit' => 'Delete tax assessment',
+            'consequences' => 'Consequences',
+            'waives' => 'The objection deadline is waived; the reason is kept in the deadline history.',
+            'audit' => 'The tax assessment is deleted; the audit trail is kept.',
+            'review_order' => 'The open review order remains:',
+            'reason' => 'Reason',
+            'reason_hint' => 'For example: recorded twice or for the wrong customer.',
+            'closed' => 'The objection deadline is no longer open. The tax assessment is kept as evidence.',
         ],
     ],
     'custom' => [

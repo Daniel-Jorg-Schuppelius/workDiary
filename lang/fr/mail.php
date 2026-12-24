@@ -75,6 +75,14 @@ return [
         'processed_folder' => 'Dossier cible (traité)',
         'processed_folder_placeholder' => 'facultatif, p. ex. Traité',
         'processed_folder_none' => 'ne pas déplacer',
+        // Phase 209: B — Gesendet-Ordner (MVP-2109) und Ordner je Bearbeiter (MVP-2110).
+        'sent_folder' => 'Dossier des envoyés',
+        'sent_folder_none' => 'ne pas classer',
+        'sent_folder_placeholder' => 'facultatif, p. ex. Sent',
+        'sent_folder_hint' => 'Les e-mails envoyés dont l’objet contient un identifiant de mission sont classés comme note sortante sur la mission, à partir du jour du réglage.',
+        'filing_folder_pattern' => 'Dossier par responsable',
+        'filing_folder_pattern_placeholder' => 'facultatif, p. ex. Classement/:placeholder',
+        'filing_folder_pattern_hint' => 'La relève déplace sur le serveur les e-mails classés automatiquement dans ce dossier ; :placeholder représente le nom de la personne responsable. Laissez vide pour ne rien déplacer.',
         'active' => 'Actif',
         'private_network' => 'Autoriser un serveur du réseau interne',
         'private_network_hint' => 'Uniquement pour un serveur de messagerie de votre propre réseau ou de cette machine, p. ex. 192.168.… ou localhost. Un serveur sans chiffrement n’est autorisé qu’avec cette option.',
@@ -93,6 +101,8 @@ return [
     'col' => [
         'purpose' => 'Utilisation',
         'fetch_since' => 'à partir du :date',
+        'sent_folder' => 'Envoyés : :folder',
+        'filing_folder' => 'par responsable : :folder',
         'host' => 'Compte',
         'status' => 'Statut',
         'last_polled' => 'Dernier relevé',

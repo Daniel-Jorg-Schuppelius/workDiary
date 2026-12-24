@@ -202,7 +202,8 @@ class MailToCommunicationNote {
                 (string) ($meta['original_name'] ?? 'anhang'),
                 $mime !== '' ? $mime : null,
                 $actor->id,
-                ['organization_id' => $note->organization_id],
+                // Phase 209 (MVP-2108): gleichnamige Anhänge bleiben dem richtigen DMS-Dokument zugeordnet.
+                ['organization_id' => $note->organization_id, 'mail_part_key' => (string) (int) ($meta['index'] ?? 0)],
             );
             $count++;
         }

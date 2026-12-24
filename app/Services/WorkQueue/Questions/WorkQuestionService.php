@@ -15,6 +15,7 @@ namespace App\Services\WorkQueue\Questions;
 use App\Enums\Notification\NotificationEvent;
 use App\Enums\WorkQueue\{WorkQuestionAnswer, WorkQuestionStatus};
 use App\Models\Platform\User;
+use App\Models\Scopes\OrganizationScope;
 use App\Models\WorkQueue\{WorkQuestion, WorkQuestionEvent};
 use App\Services\Concerns\AssertsValidatedTransition;
 use App\Services\Notification\NotificationDispatcher;
@@ -33,6 +34,11 @@ use Illuminate\Validation\ValidationException;
  */
 final class WorkQuestionService {
     use AssertsValidatedTransition;
+
+    /** Anlass im Journal einer Weitergabe beim Austritt bzw. bei der endgültigen Übergabe (MVP-2106). */
+    public const string CAUSE_OFFBOARDING = 'offboarding';
+
+    public const string CAUSE_HANDOVER = 'handover';
 
     public function __construct(private readonly NotificationDispatcher $notifier) {}
 
@@ -156,6 +162,58 @@ final class WorkQuestionService {
         return $forwarded;
     }
 
+    /**
+     * Offene Fragen an $member gehen an die Nachfolge — beim Austritt und bei der
+     * endgültigen Übergabe (MVP-2106). Weitergegeben wird nur, was die Nachfolge
+     * beantworten kann: Sie sieht den Vorgang und hat die Frage nicht selbst
+     * gestellt. Der Rest bleibt bei $member und zählt weiter mit. Anders als
+     * {@see forward()} darf die handelnde Person selbst die Nachfolge sein.
+     *
+     * @return int weitergegebene Fragen
+     */
+    public function handOverAddressed(User $member, User $successor, User $actor): int {
+        $cause = $member->left_at !== null ? self::CAUSE_OFFBOARDING : self::CAUSE_HANDOVER;
+        $ids = WorkQuestion::query()->withoutGlobalScope(OrganizationScope::class)
+            ->where('organization_id', (int) $member->organization_id)
+            ->where('addressee_user_id', (int) $member->id)
+            ->open()
+            ->orderBy('id')
+            ->pluck('id');
+
+        $moved = 0;
+        foreach ($ids as $id) {
+            $question = DB::transaction(function () use ($id, $member, $successor, $actor, $cause): ?WorkQuestion {
+                $locked = WorkQuestion::query()->withoutGlobalScope(OrganizationScope::class)->whereKey($id)->lockForUpdate()->first();
+                if ($locked === null || ! $locked->isOpen() || (int) $locked->addressee_user_id !== (int) $member->id
+                    || (int) $locked->created_by === (int) $successor->id) {
+                    return null;
+                }
+                $subject = $locked->subject;
+                if (! $subject instanceof Model || $this->cannotAnswer($subject, $successor) !== null) {
+                    return null;
+                }
+                $locked->update(['addressee_user_id' => (int) $successor->id, 'snoozed_until' => null]);
+                $locked->record(WorkQuestionEvent::FORWARDED, ['from_user_id' => (int) $member->id, 'to_user_id' => (int) $successor->id, 'cause' => $cause], $actor);
+
+                return $locked;
+            });
+            if ($question === null) {
+                continue;
+            }
+            $moved++;
+            if ((int) $successor->id !== (int) $actor->id) {
+                DB::afterCommit(function () use ($question, $successor): void {
+                    $asker = User::query()->find((int) $question->created_by);
+                    if ($asker instanceof User) {
+                        $this->notifyAsked($question, $asker, $successor);
+                    }
+                });
+            }
+        }
+
+        return $moved;
+    }
+
     /** „Später“: bis zum Beginn des nächsten Ortstags der handelnden Person aus dem Arbeitsvorrat. */
     public function snooze(WorkQuestion $question, User $actor): WorkQuestion {
         $until = CarbonImmutable::now(Tz::ofUser($actor))->addDay()->startOfDay()->utc();
@@ -209,12 +267,22 @@ final class WorkQuestionService {
         if ((int) $person->id === (int) $actor->id) {
             throw ValidationException::withMessages([$field => (string) __('work_questions.error.self')]);
         }
+        $reason = $this->cannotAnswer($subject, $person);
+        if ($reason !== null) {
+            throw ValidationException::withMessages([$field => $reason]);
+        }
+    }
+
+    /** Warum $person eine Frage zu $subject nicht bekommen kann; null, wenn sie es kann. */
+    private function cannotAnswer(Model $subject, User $person): ?string {
         if ((int) $person->organization_id !== (int) $subject->getAttribute('organization_id') || $person->isDeactivated() || $person->isCustomer()) {
-            throw ValidationException::withMessages([$field => (string) __('work_questions.error.not_member')]);
+            return (string) __('work_questions.error.not_member');
         }
         if (! Gate::forUser($person)->allows('view', $subject)) {
-            throw ValidationException::withMessages([$field => (string) __('work_questions.error.cannot_see', ['name' => (string) $person->name])]);
+            return (string) __('work_questions.error.cannot_see', ['name' => (string) $person->name]);
         }
+
+        return null;
     }
 
     private function notifyAsked(WorkQuestion $question, User $from, User $addressee): void {

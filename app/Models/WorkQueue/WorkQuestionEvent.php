@@ -14,12 +14,15 @@ namespace App\Models\WorkQueue;
 
 use App\Models\Journal\JournalEntry;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\Lang;
 
 /**
  * Verlauf einer Frage (Feature 179, MVP-2057): gestellt, beantwortet,
  * weitergegeben, auf später geschoben, zurückgezogen. Die Nutzlast nennt nur
- * Personen-IDs und die Antwortart, nie Frage- oder Antworttext. Labels unter
- * `journal.work-queue.<event>`.
+ * Personen-IDs, die Antwortart und den Anlass einer Weitergabe (`cause`,
+ * MVP-2106), nie Frage- oder Antworttext. Labels unter
+ * `journal.work-queue.<event>`, eine Weitergabe mit Anlass unter
+ * `journal.work-queue.question.forwarded_<cause>`.
  */
 class WorkQuestionEvent extends JournalEntry {
     public const string ASKED = 'question.asked';
@@ -46,6 +49,16 @@ class WorkQuestionEvent extends JournalEntry {
 
     /** @var array<string, string|null> */
     protected static array $journalColumns = ['occurred_at' => 'occurred_at'];
+
+    public function label(): string {
+        $cause = $this->payloadData()['cause'] ?? null;
+        $key = 'journal.work-queue.question.forwarded_' . (is_string($cause) ? $cause : '');
+        if ($this->getAttribute('event') === self::FORWARDED && is_string($cause) && Lang::has($key)) {
+            return (string) __($key);
+        }
+
+        return parent::label();
+    }
 
     /** @return BelongsTo<WorkQuestion, $this> */
     public function subject(): BelongsTo {

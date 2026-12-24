@@ -28,9 +28,11 @@ use Carbon\CarbonImmutable;
  * `$movedAt` ist „zuletzt bewegt“ (Feature 179, MVP-1670): letzte
  * Statusänderung, Notiz oder Zeitbuchung am Gegenstand — optional; ohne Wert
  * zeigt der Vorrat keine Liegezeit (etwa gebündelte Eingänge).
+ * `$delegable` false hält einen persönlich zugewiesenen Vorgang aus der
+ * Vertretung heraus, etwa eine private Wiedervorlage (MVP-2105).
  * Im Cache liegt nur die Array-Form ({@see toArray()}/{@see fromArray()}).
  *
- * @phpstan-type WorkItemArray array{source: string, key: string, title: string, url: string|null, detail: string|null, due_at: string|null, personal: bool, count: int, on_behalf_of: string|null, rank: int, moved_at: string|null}
+ * @phpstan-type WorkItemArray array{source: string, key: string, title: string, url: string|null, detail: string|null, due_at: string|null, personal: bool, count: int, on_behalf_of: string|null, rank: int, moved_at: string|null, delegable: bool}
  */
 final readonly class WorkItem {
     public function __construct(
@@ -45,11 +47,12 @@ final readonly class WorkItem {
         public ?string $onBehalfOf = null,
         public int $rank = 0,
         public ?CarbonImmutable $movedAt = null,
+        public bool $delegable = true,
     ) {}
 
     /** Derselbe Vorgang, gekennzeichnet „in Vertretung für …“ (Feature 202). */
     public function delegatedFor(string $name): self {
-        return new self($this->source, $this->key, $this->title, $this->url, $this->detail, $this->dueAt, $this->personal, $this->count, $name, $this->rank, $this->movedAt);
+        return new self($this->source, $this->key, $this->title, $this->url, $this->detail, $this->dueAt, $this->personal, $this->count, $name, $this->rank, $this->movedAt, $this->delegable);
     }
 
     public function urgency(CarbonImmutable $now): WorkItemUrgency {
@@ -110,6 +113,7 @@ final readonly class WorkItem {
             'on_behalf_of' => $this->onBehalfOf,
             'rank' => $this->rank,
             'moved_at' => $this->movedAt?->toIso8601String(),
+            'delegable' => $this->delegable,
         ];
     }
 
@@ -130,6 +134,7 @@ final readonly class WorkItem {
             onBehalfOf: is_string($data['on_behalf_of'] ?? null) ? $data['on_behalf_of'] : null,
             rank: (int) ($data['rank'] ?? 0),
             movedAt: is_string($movedAt) && $movedAt !== '' ? CarbonImmutable::parse($movedAt) : null,
+            delegable: (bool) ($data['delegable'] ?? true),
         );
     }
 }

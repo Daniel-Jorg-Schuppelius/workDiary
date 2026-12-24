@@ -67,6 +67,8 @@ return [
         'field' => 'Domains',
         'hint' => 'Eine Domain je Zeile, etwa firma.com. Freemail-Anbieter und Domains von Kunden oder Lieferanten sind nicht zulässig.',
         'detected' => 'Bereits als eigen erkannt (Eingangspostfächer, gemeinsame Mailkonten, Kontaktadresse für E-Rechnungen): :domains',
+        // Phase 209: A — abgeleitete Domains, die auch eine Partei nutzt (MVP-2103)
+        'conflicts' => 'Nicht als eigen gewertet, weil auch ein Kunde oder Lieferant sie nutzt: :domains. Ist die Domain Ihre eigene, steht beim Kunden oder Lieferanten vermutlich eine falsche Adresse; korrigieren Sie sie dort.',
         'saved' => 'Die eigenen Domains sind gespeichert.',
         'error' => [
             'invalid' => '„:domain“ ist keine gültige Domain.',
@@ -81,7 +83,7 @@ return [
         'new_party_untrusted' => 'Die Mail, mit der diese Rechnung kam, ist rot bewertet: E-Mail und IBAN des Absenders werden nicht vorbelegt. Tragen Sie sie nur nach einer Rückfrage über einen bekannten Weg ein.',
         'checked_at' => 'Geprüft am',
         'released_at' => 'Für die Zahlung freigegeben',
-        'held' => 'Die Mail, mit der diese Rechnung kam, ist rot bewertet. Der Zahllauf nimmt die Rechnung erst auf, wenn jemand mit dem Recht zur Zahlungsfreigabe sie freigibt — am besten nach einer Rückfrage beim Absender über einen bekannten Weg.',
+        'held' => 'Die Mail, mit der diese Rechnung kam, ist rot bewertet. Der Zahllauf nimmt die Rechnung erst auf, wenn zwei Personen mit dem Recht zur Zahlungsfreigabe sie freigeben — eine, wenn es keine zweite gibt. Fragen Sie am besten vorher beim Absender über einen bekannten Weg nach.',
         'yellow_hint' => 'Die Mail, mit der diese Rechnung kam, ist gelb bewertet. Das ist ein Hinweis; die Zahlung ist nicht gesperrt.',
         'released_hint' => 'Rot bewertet und für die Zahlung freigegeben. Ein neues rotes Urteil sperrt wieder.',
         'note' => 'Grund der Freigabe',
@@ -90,10 +92,33 @@ return [
         'release_confirm' => 'Rechnung trotz rot bewerteter Mail für die Zahlung freigeben? Die Freigabe steht mit Ihrem Namen und dem Grund im Journal.',
         'badge_released' => 'Echtheit: rot, freigegeben',
         'open' => 'Echtheit prüfen',
+        // Phase 209: A — vier Augen (MVP-2098), Prüfung der Bankverbindung (MVP-2099), Urteil über den Datei-Hash (MVP-2100)
+        'first_released_at' => 'Erste Freigabe',
+        'awaiting_second' => ':name hat diese Fassung freigegeben. Die Zahlung bleibt gesperrt, bis eine zweite Person mit dem Recht zur Zahlungsfreigabe ebenfalls freigibt.',
+        'awaiting_second_self' => 'Sie haben diese Fassung freigegeben. Die zweite Freigabe gibt eine andere Person mit dem Recht zur Zahlungsfreigabe.',
+        'release_action_second' => 'Zweite Freigabe erteilen',
+        'sole_hint' => 'Allein freigegeben: In der Organisation gibt es keine zweite Person mit dem Recht zur Zahlungsfreigabe.',
+        'iban_verified_hint' => 'Freigegeben über die telefonische Prüfung der Bankverbindung beim Absender.',
+        'verify_hint' => 'Rot ist die Rechnung nur wegen der Bankverbindung (IBAN …:last4). Haben Sie sie über eine bekannte Telefonnummer beim Absender bestätigt, hebt der Vermerk die Sperre; eine zweite Freigabe ist dann nicht nötig.',
+        'verify_action' => 'Bankverbindung telefonisch geprüft',
+        'verify_confirm' => 'Haben Sie die Bankverbindung über eine bekannte Telefonnummer beim Absender bestätigt? Danach gilt sie für diesen Absender als bekannt, und die Rechnung ist für die Zahlung freigegeben.',
+        'inherited_hint' => 'Diese Datei kam schon mit einer geprüften Mail. Das Urteil gilt auch für diesen Eingang; eine frühere Freigabe gilt hier nicht.',
         'flash' => [
             'released' => 'Die Rechnung ist für die Zahlung freigegeben.',
             'stale' => 'Das Urteil hat sich inzwischen geändert. Bitte prüfen Sie es erneut.',
             'not_held' => 'Diese Rechnung ist nicht wegen der Echtheit gesperrt.',
+            'first_released' => 'Ihre Freigabe ist vermerkt. Die Zahlung bleibt gesperrt, bis eine zweite Person mit dem Recht zur Zahlungsfreigabe freigibt.',
+            'same_person' => 'Sie haben diese Fassung schon freigegeben. Die zweite Freigabe muss eine andere Person geben.',
+            'iban_verified' => 'Die Bankverbindung ist als telefonisch geprüft vermerkt, die Rechnung ist für die Zahlung freigegeben.',
+            'not_verifiable' => 'Die Sperre beruht nicht allein auf der Bankverbindung; die Prüfung hebt sie hier nicht.',
+            'inherited' => 'Diese Datei kam am :date schon mit einer Mail (Echtheit: :level). Der Eingang übernimmt dieses Urteil; ist es rot, braucht die Zahlung eine neue Freigabe.',
+            'inherited_count' => ':count davon kamen schon mit einer Mail und übernehmen deren Echtheitsurteil.',
         ],
+    ],
+    // Phase 209: A — Urteil in der Einzelansicht des Mailclients (Feature 214, MVP-2102)
+    'mailclient' => [
+        'title' => 'Echtheit laut Mail-Eingang',
+        'hint' => 'Das Urteil stammt aus dem Mail-Eingang der Organisation, der dieselbe Mail geprüft hat. Der Mailclient prüft nicht selbst.',
+        'open' => 'Zum Vorgang',
     ],
 ];

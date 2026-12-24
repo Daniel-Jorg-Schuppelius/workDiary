@@ -21,6 +21,7 @@ use App\Services\Reselling\Mirror\{InvoiceMirror, MirrorLine};
 use App\Services\Reselling\Plan\PlanAudit;
 use Carbon\CarbonImmutable;
 use CommonToolkit\Enums\CurrencyCode;
+use CommonToolkit\Helper\Data\CompanyNameHelper;
 use CommonToolkit\ValueObjects\Money;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
@@ -710,7 +711,7 @@ final class RecipientReconciler {
         foreach ($companies as $company) {
             $companyTokens = NameTokenMatcher::significantTokens($company);
             foreach ($tokens as $entry) {
-                if (NameTokenMatcher::tokensMatch($companyTokens, $entry['tokens'])) {
+                if (CompanyNameHelper::tokensMatch($companyTokens, $entry['tokens'])) {
                     $counts[$company][$entry['recipient']] = ($counts[$company][$entry['recipient']] ?? 0) + 1;
                     $ids[$entry['recipient']] = $entry['recipient'];
                 }

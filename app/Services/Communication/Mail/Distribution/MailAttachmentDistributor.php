@@ -107,7 +107,7 @@ final class MailAttachmentDistributor {
             ->first();
         $snapshot = is_array($reference?->payload) ? $reference->payload : [];
         $messageId = (string) ($reference->external_id ?? '');
-        // Dateien an der Notiz kennen den Index der Mail nicht mehr: Sperre über den Namen.
+        // Sperre über den Index an der Datei (Phase 209, MVP-2108), bei älteren Dateien über den Namen.
         $blocked = MailAttachmentStore::blockedKeys($snapshot);
         $blockedNames = [];
         foreach ((array) ($snapshot['attachments'] ?? []) as $meta) {
@@ -123,7 +123,9 @@ final class MailAttachmentDistributor {
                 'mime' => (string) ($attachment->mime ?? ''),
                 'disk' => (string) $attachment->disk,
                 'path' => (string) $attachment->path,
-                'blocked' => in_array((string) $attachment->original_name, $blockedNames, true),
+                'blocked' => $attachment->mail_part_key !== null
+                    ? in_array($attachment->mail_part_key, $blocked, true)
+                    : in_array((string) $attachment->original_name, $blockedNames, true),
             ];
         }
 

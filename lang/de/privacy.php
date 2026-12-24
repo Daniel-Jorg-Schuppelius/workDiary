@@ -46,6 +46,8 @@ return [
         'personnel_files' => 'Personalakten (ausgeschiedene Mitarbeiter)',
         'customer_master' => 'Kundenstamm (ohne Geschäftsvorfälle)',
         'customer_intakes' => 'Kundeneingänge (abgelehnt oder zurückgenommen)',
+        // Phase 209: A (MVP-2101)
+        'portal_change_requests' => 'Änderungsmeldungen aus dem Kundenportal (abgeschlossen)',
         'time_records' => 'Arbeitszeit-Rohdaten (Anwesenheiten)',
         'location_points' => 'Standort-Rohdaten (GPS-Punkte)',
         'documents_general' => 'Dokumente (ohne Steuer-/Handelsrecht-Bezug)',

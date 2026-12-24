@@ -92,11 +92,12 @@ RUN set -eux; \
 # pcntl: queue:work-Signale (SIGTERM-Graceful), exif: Bild-Orientierung,
 # redis: Profil „redis" in compose.yml, inotify: optional (integrity:watch),
 # ftp: league/flysystem-ftp (FTP-Backupziele) verlangt ext-ftp im Lock-Check.
-# redis fest auf 6.3.0: Der Installer ist eingestellt und beantwortet die neue
-# phpser-Frage von phpredis 6.4.0 nur bei genannter Version (Upstream #1414).
-COPY --from=mlocati/php-extension-installer:latest /usr/bin/install-php-extensions /usr/local/bin/
+# Installer: Nachfolger des eingestellten mlocati/php-extension-installer,
+# Minor-Fassung fest (ändert sich fast täglich). Er übergibt Build-Optionen an
+# configure statt pecl-Fragen zu beantworten (phpredis 6.4: phpser).
+COPY --from=ghcr.io/mlocati/install-php-extensions:0.14 /usr/bin/install-php-extensions /usr/local/bin/
 RUN set -eux; \
-    install-php-extensions pdo_mysql pdo_pgsql intl gd zip bcmath opcache pcntl exif redis-6.3.0 ftp; \
+    install-php-extensions pdo_mysql pdo_pgsql intl gd zip bcmath opcache pcntl exif redis ftp; \
     if [ "$WD_WITH_INOTIFY" = "1" ]; then install-php-extensions inotify; fi
 
 COPY deploy/docker/php.ini /usr/local/etc/php/conf.d/zz-workdiary.ini

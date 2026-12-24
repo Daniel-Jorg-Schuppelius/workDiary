@@ -2375,6 +2375,8 @@ return [
         'process_id' => 'processo aziendale',
         'process_name' => 'Processo',
         'processed_folder' => 'Cartella di destinazione (elaborate)',
+        'sent_folder' => 'Cartella posta inviata',
+        'filing_folder_pattern' => 'Cartella per responsabile',
         'processing_agreement_id' => 'DPA collegato',
         'processor_id' => 'Responsabile del trattamento',
         'produced_qty' => 'Prodotto',

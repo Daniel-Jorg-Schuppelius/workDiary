@@ -144,6 +144,8 @@ final class TaxAdvisoryDeadlineRuleSet extends AbstractCustomerDeadlineRuleSet {
             $this->choice('document_channel', (string) __('customer_deadline.trait.document_channel'), $this->options('channel', self::CHANNELS)),
             $this->choice('disclosure', (string) __('customer_deadline.trait.disclosure'), $this->options('disclosure', self::DISCLOSURE_DUTIES), help: (string) __('customer_deadline.trait_help.disclosure')),
             $this->choice('size_class', (string) __('customer_deadline.trait.size_class'), $this->options('size_class', self::SIZE_CLASSES), help: (string) __('customer_deadline.trait_help.size_class')),
+            // Nie abgeleitet (MVP-2112): Kapitalmarktorientierung steht in keinem Stammdatum.
+            $this->flag('capital_market_oriented', (string) __('customer_deadline.trait.capital_market_oriented'), (string) __('customer_deadline.trait_help.capital_market_oriented')),
             new FieldDefinition(key: 'balance_sheet_date', type: FieldType::Text, label: (string) __('customer_deadline.trait.balance_sheet_date'), help: (string) __('customer_deadline.trait_help.balance_sheet_date'), extension: DayMonthField::KEY, listed: true),
         ]);
     }
@@ -268,14 +270,18 @@ final class TaxAdvisoryDeadlineRuleSet extends AbstractCustomerDeadlineRuleSet {
      * Offenlegung des Jahresabschlusses, dessen Stichtag im Jahr liegt. Ohne
      * ausdrückliches Merkmal nur für eine erkannte Kapitalgesellschaft mit
      * Jahresabschluss im Leistungsumfang; erledigt wird von Hand.
+     * Kapitalmarktorientiert (§ 264d HGB) ist eine ausdrückliche Angabe: die
+     * Gesellschaft gilt stets als groß (§ 267 Abs. 3 Satz 2 HGB), legt also
+     * offen, und zwar binnen vier Monaten (§ 325 Abs. 4 HGB).
      */
     private function disclosureSpec(Customer $customer, FieldValues $traits, int $year): ?DeadlineSpec {
         $duty = $traits->get('disclosure');
         if ($duty === 'none') {
             return null;
         }
+        $capitalMarket = $traits->get('capital_market_oriented') === true;
         $yearKey = PeriodKey::of(PeriodKind::Year, $year);
-        if (! in_array($duty, self::DISCLOSURE_DUTIES, true)) {
+        if (! $capitalMarket && ! in_array($duty, self::DISCLOSURE_DUTIES, true)) {
             $accounts = $this->services($customer, self::ENTRY_ACCOUNTS, $year)
                 ->contains(static fn (CustomerService $service): bool => $service->coversPeriod($yearKey) && in_array($service->product_group_code, [null, 'jahresabschluss'], true));
             if (! $accounts || $this->capitalCompanySource($customer) === null) {
@@ -283,9 +289,10 @@ final class TaxAdvisoryDeadlineRuleSet extends AbstractCustomerDeadlineRuleSet {
             }
         }
         [$month, $day] = DayMonthField::parse($traits->get('balance_sheet_date')) ?? [12, 31];
-        $kind = $traits->get('size_class') === 'micro' ? self::DEPOSIT : self::DISCLOSURE;
+        $kind = ! $capitalMarket && $traits->get('size_class') === 'micro' ? self::DEPOSIT : self::DISCLOSURE;
+        $months = $capitalMarket ? FilingDeadlineCalculator::CAPITAL_MARKET_DISCLOSURE_MONTHS : FilingDeadlineCalculator::DISCLOSURE_MONTHS;
 
-        return new DeadlineSpec($kind, $yearKey, $this->calculator->disclosure($this->calculator->balanceSheetDate($year, $month, $day)), false);
+        return new DeadlineSpec($kind, $yearKey, $this->calculator->disclosure($this->calculator->balanceSheetDate($year, $month, $day), $months), false);
     }
 
     /** Woran die Kapitalgesellschaft sicher erkennbar ist: `register` (HRB) oder `name` (Rechtsform am Namensende); sonst null. */

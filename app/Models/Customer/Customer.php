@@ -14,7 +14,7 @@ use App\Casts\{BicCast, GermanTaxNumberCast, IbanCast, MoneyCast, PercentageCast
 use App\Enums\Numbering\NumberScope;
 use App\Enums\Project\ProjectStatus;
 use App\Models\Asset\Asset;
-use App\Models\Concerns\{Archivable, Auditable, BelongsToOrganization, GeneratesUniqueSlug, HasAttachments, HasClassifications, HasCommunicationNotes, HasContactAndBankDetails, HasCustomFields, HasPartyDisplayLabel, HasPartyNotices, HasPhoneSearchKeys, HasPortalChangeRequests, HasSequentialNumber, HasSqid, HasStructuredContactName, HasTags, MatchesIdentifiers, Searchable};
+use App\Models\Concerns\{Archivable, Auditable, BelongsToOrganization, GeneratesUniqueSlug, HasAttachments, HasClassifications, HasCommunicationNotes, HasContactAndBankDetails, HasCustomFields, HasPartyDisplayLabel, HasPartyNotices, HasPhoneSearchKeys, HasPortalChangeRequests, HasSequentialNumber, HasSqid, HasStructuredContactName, HasSubjectVisits, HasTags, MatchesIdentifiers, Searchable};
 use App\Models\Contacts\ContactAddress;
 use App\Models\Contracts\{ContactDetailsHolder, ContactNameHolder, CustomFieldSubject};
 use App\Models\Facility\{Room, Site};
@@ -119,6 +119,8 @@ class Customer extends Model implements ContactDetailsHolder, ContactNameHolder,
     use HasSequentialNumber;
     use HasSqid;
     use HasStructuredContactName;
+    // Phase 209: Besuche für „Neu seit letztem Öffnen“ (MVP-2104).
+    use HasSubjectVisits;
     use HasTags;
     use MatchesIdentifiers;
     use Searchable;

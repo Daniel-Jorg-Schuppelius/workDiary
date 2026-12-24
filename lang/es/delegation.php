@@ -101,6 +101,8 @@ return [
         'single_records' => 'Los pedidos individuales se traspasan en la lista de pedidos con la selección «Cambiar responsable».',
         'help' => 'Ayuda',
         'flash' => '{0} No se ha traspasado nada.|{1} Se ha traspasado un elemento de :name.|[2,*] Se han traspasado :count elementos de :name.',
+        // Phase 209: Verbliebenes nach der Übergabe (MVP-2106).
+        'kept' => 'Se ha quedado con :name porque el sucesor no puede asumirlo: :areas.',
         'area' => [
             'assigned_orders' => '{1} Un pedido asignado|[2,*] :count pedidos asignados',
             'assigned_tasks' => '{1} Una tarea abierta|[2,*] :count tareas abiertas',

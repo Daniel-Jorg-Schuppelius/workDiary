@@ -91,7 +91,7 @@ class MailFilingController extends Controller {
         ]);
     }
 
-    public function undoDialog(MailFiling $filing): View {
+    public function undoDialog(MailFiling $filing, MailFilingActions $actions): View {
         Gate::authorize('undo', $filing);
         $filing->loadMissing(['customer:id,name', 'order', 'recipient:id,name', 'inboxItem']);
         $candidates = collect((array) ($filing->inboxItem->candidate_ids ?? []))
@@ -108,7 +108,13 @@ class MailFilingController extends Controller {
             ->sortBy(static fn (Customer $customer): int => in_array((int) $customer->id, $candidates, true) ? 0 : 1)
             ->values();
 
-        return view('communication.mail-filings._undo_dialog', ['filing' => $filing, 'customers' => $customers, 'candidates' => $candidates]);
+        return view('communication.mail-filings._undo_dialog', [
+            'filing' => $filing,
+            'customers' => $customers,
+            'candidates' => $candidates,
+            // Phase 209 (MVP-2107): seither Ergänztes bleibt stehen.
+            'kept' => $actions->supplemented($filing),
+        ]);
     }
 
     public function undo(Request $request, MailFiling $filing, MailFilingActions $actions): RedirectResponse {

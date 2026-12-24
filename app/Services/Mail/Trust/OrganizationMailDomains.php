@@ -29,24 +29,39 @@ use Illuminate\Support\Facades\Cache;
  * E-Rechnung, weitere eigene Domains aus der Einstellung, MVP-2082) und die von
  * Kunden und Lieferanten samt Ansprechpartnern.
  * Freemail-Anbieter zählen nicht — sonst wäre jeder Absender dort „eigen“
- * oder „bekannt“. Zwischengespeichert nur als Arrays von Domains.
+ * oder „bekannt“. Eine abgeleitete Domain, die auch eine Partei nutzt, wird
+ * nicht eigen (MVP-2103). Zwischengespeichert nur als Arrays von Domains.
  */
 final class OrganizationMailDomains {
     /** Weitere eigene Domains (MVP-2082); schreibt nur der Dialog der Echtheitsprüfung. */
     public const string OWN_DOMAINS_SETTING = 'mail.own_domains';
 
-    private const string CACHE_PREFIX = 'mail-trust-domains:2:';
+    private const string CACHE_PREFIX = 'mail-trust-domains:3:';
 
     private const int CACHE_SECONDS = 600;
 
-    /** @return array{own: list<string>, parties: list<string>} registrierbare Domains, ASCII */
+    /**
+     * `conflicts` sind selbsttätig abgeleitete Domains, die auch einem Kunden oder Lieferanten gehören
+     * (MVP-2103): Sie zählen nicht als eigen, wie bei der Eingabe von Hand.
+     *
+     * @return array{own: list<string>, parties: list<string>, conflicts: list<string>} registrierbare Domains, ASCII
+     */
     public function for(Organization $organization): array {
         $cached = Cache::get(self::CACHE_PREFIX . $organization->id);
-        if (is_array($cached) && is_array($cached['own'] ?? null) && is_array($cached['parties'] ?? null)) {
-            return ['own' => self::strings($cached['own']), 'parties' => self::strings($cached['parties'])];
+        if (is_array($cached) && is_array($cached['own'] ?? null) && is_array($cached['parties'] ?? null) && is_array($cached['conflicts'] ?? null)) {
+            return ['own' => self::strings($cached['own']), 'parties' => self::strings($cached['parties']), 'conflicts' => self::strings($cached['conflicts'])];
         }
 
-        $domains = ['own' => $this->ownDomains($organization), 'parties' => $this->partyDomains((int) $organization->id)];
+        $parties = $this->partyDomains((int) $organization->id);
+        $derived = $this->derivedOwnDomains($organization);
+        $conflicts = array_values(array_intersect($derived, $parties));
+        $own = array_values(array_diff($derived, $parties));
+        foreach (self::configuredDomains($organization) as $domain) {
+            if (! in_array($domain, $own, true)) {
+                $own[] = $domain;
+            }
+        }
+        $domains = ['own' => $own, 'parties' => $parties, 'conflicts' => $conflicts];
         Cache::put(self::CACHE_PREFIX . $organization->id, $domains, self::CACHE_SECONDS);
 
         return $domains;
@@ -67,8 +82,8 @@ final class OrganizationMailDomains {
         return DomainHelper::registrableDomain($domain);
     }
 
-    /** @return list<string> */
-    private function ownDomains(Organization $organization): array {
+    /** @return list<string> Domains aus Postfächern, gemeinsamen Mailkonten und der Kontaktadresse der E-Rechnung */
+    private function derivedOwnDomains(Organization $organization): array {
         $addresses = [(string) data_get((array) ($organization->settings ?? []), 'einvoice.contact_email', '')];
         foreach (EmailConnection::query()->withoutGlobalScopes()->where('organization_id', $organization->id)->get(['mailbox_address', 'username']) as $connection) {
             $addresses[] = (string) $connection->mailbox_address;
@@ -79,14 +94,7 @@ final class OrganizationMailDomains {
             $addresses[] = (string) $address;
         }
 
-        $domains = self::domainsOf($addresses);
-        foreach (self::configuredDomains($organization) as $domain) {
-            if (! in_array($domain, $domains, true)) {
-                $domains[] = $domain;
-            }
-        }
-
-        return $domains;
+        return self::domainsOf($addresses);
     }
 
     /** @return list<string> weitere eigene Domains aus der Einstellung, registrierbar und ASCII */

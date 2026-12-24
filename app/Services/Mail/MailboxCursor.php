@@ -13,6 +13,8 @@ declare(strict_types=1);
 namespace App\Services\Mail;
 
 use App\Models\Mail\EmailConnection;
+use App\Models\Platform\Organization;
+use App\Support\Tz;
 use Illuminate\Support\Carbon;
 
 /**
@@ -21,8 +23,11 @@ use Illuminate\Support\Carbon;
  * Ordner-ID und den nächsten Delta-Link. Ein Stand gilt nur für Ordner und
  * Postfachadresse, für die er entstand. `catchingUp` bleibt gesetzt, bis ein
  * Durchgang den aktuellen Stand erreicht; `processed` zählt seine Nachrichten.
+ * Der Stand des Gesendet-Ordners (MVP-2109) steht im selben Feld unter `sent`.
  */
 final class MailboxCursor {
+    public const string SENT_SLOT = 'sent';
+
     public function __construct(
         public readonly ?string $folder = null,
         public readonly ?string $mailbox = null,
@@ -40,6 +45,48 @@ final class MailboxCursor {
         $cursor = self::fromArray((array) ($connection->sync_cursor ?? []));
 
         return $cursor->belongsTo($connection) ? $cursor : self::start($connection);
+    }
+
+    /**
+     * Phase 209 (MVP-2109): Stand des Gesendet-Ordners; null, wenn keiner
+     * eingestellt ist. Ein neuer Stand beginnt am Tag der Einstellung — der
+     * Ordner wird nicht rückwirkend abgelegt.
+     */
+    public static function sentOf(EmailConnection $connection): ?self {
+        $folder = trim((string) $connection->sent_folder);
+        if ($folder === '') {
+            return null;
+        }
+        $data = (array) ($connection->sync_cursor ?? []);
+        $cursor = self::fromArray(is_array($data[self::SENT_SLOT] ?? null) ? $data[self::SENT_SLOT] : []);
+        if ($cursor->belongsTo($connection, $folder)) {
+            return $cursor;
+        }
+        $organization = Organization::query()->find($connection->organization_id);
+
+        return new self(
+            folder: $folder,
+            mailbox: self::normalizedMailbox($connection->mailbox_address),
+            resumeFrom: Tz::today($organization instanceof Organization ? $organization : null)->toDateString(),
+            catchingUp: true,
+        );
+    }
+
+    /**
+     * Inhalt für `sync_cursor`: der Eingangsstand oben, der Gesendet-Stand
+     * unter `sent`; was nicht übergeben wird, bleibt wie gespeichert.
+     *
+     * @return array<string, mixed>
+     */
+    public static function stored(EmailConnection $connection, ?self $inbox = null, ?self $sent = null): array {
+        $data = (array) ($connection->sync_cursor ?? []);
+        $result = $inbox?->toArray() ?? array_diff_key($data, [self::SENT_SLOT => true]);
+        $sentData = $sent?->toArray() ?? (is_array($data[self::SENT_SLOT] ?? null) ? $data[self::SENT_SLOT] : null);
+        if ($sentData !== null) {
+            $result[self::SENT_SLOT] = $sentData;
+        }
+
+        return $result;
     }
 
     /** Neuer Durchgang ab `fetch_since`; `backfill` markiert ein ausdrückliches Nachholen. */
@@ -87,9 +134,10 @@ final class MailboxCursor {
         ];
     }
 
-    public function belongsTo(EmailConnection $connection): bool {
+    /** Stand dieses Ordners (ohne Angabe: des Eingangsordners) und dieser Postfachadresse. */
+    public function belongsTo(EmailConnection $connection, ?string $folder = null): bool {
         return $this->folder !== null
-            && $this->folder === (string) $connection->folder
+            && $this->folder === ($folder ?? (string) $connection->folder)
             && $this->mailbox === self::normalizedMailbox($connection->mailbox_address);
     }
 

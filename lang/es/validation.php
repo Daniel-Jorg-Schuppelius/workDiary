@@ -2375,6 +2375,8 @@ return [
         'process_id' => 'proceso de negocio',
         'process_name' => 'Proceso',
         'processed_folder' => 'Carpeta de destino (procesados)',
+        'sent_folder' => 'Carpeta de enviados',
+        'filing_folder_pattern' => 'Carpeta por responsable',
         'processing_agreement_id' => 'CT vinculado',
         'processor_id' => 'Encargado del tratamiento',
         'produced_qty' => 'Producido',

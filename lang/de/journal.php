@@ -198,6 +198,7 @@ return [
             'parked' => 'Auftrag geparkt',
             'resumed' => 'Parken beendet',
             'parkDue' => 'Wiedervorlage fällig: Unterlage eingegangen',
+            'parkRestored' => 'Wiedervorlage wieder wie vor dem Eingang',
             'documentReceived' => 'Unterlage eingegangen',
             'documentWaived' => 'Unterlage entfällt',
             'documentsRequested' => 'Unterlagen angefordert',
@@ -390,6 +391,9 @@ return [
         'deadline_advance_requested' => 'Erklärung vorab angefordert',
         'deadline_waived' => 'Frist entfällt',
         'deadline_reopened' => 'Frist wieder geöffnet',
+        // Phase 209: Bescheid bearbeiten und löschen (MVP-2111).
+        'notice_updated' => 'Bescheid geändert',
+        'notice_deleted' => 'Bescheid gelöscht, Frist entfällt',
     ],
     // Phase 206: Fragen und Übergabe
     'work-queue' => [
@@ -397,6 +401,9 @@ return [
             'asked' => 'Frage gestellt',
             'answered' => 'Frage beantwortet',
             'forwarded' => 'Frage weitergegeben',
+            // Phase 209: Weitergabe beim Austritt und bei der Übergabe (MVP-2106).
+            'forwarded_offboarding' => 'Beim Austritt an die Nachfolge weitergegeben',
+            'forwarded_handover' => 'Bei der Übergabe der Zuständigkeiten weitergegeben',
             'snoozed' => 'Auf später geschoben',
             'withdrawn' => 'Frage zurückgezogen',
         ],
@@ -406,7 +413,12 @@ return [
         'attachment' => ['released' => 'Gesperrter Anhang freigegeben'],
         'iban' => ['verified' => 'Bankverbindung telefonisch geprüft'],
         // Phase 206: Echtheitsurteil an der Eingangsrechnung (Feature 214, MVP-2096)
-        'invoice' => ['released' => 'Rotes Echtheitsurteil für die Zahlung freigegeben'],
+        'invoice' => [
+            'released' => 'Rotes Echtheitsurteil für die Zahlung freigegeben',
+            // Phase 209: A (MVP-2098, MVP-2100)
+            'first_released' => 'Erste Freigabe eines roten Echtheitsurteils',
+            'verdict_inherited' => 'Echtheitsurteil über die Datei übernommen',
+        ],
     ],
     // Phase 206: Mail-Ablage (Feature 215)
     'communication' => [
@@ -416,6 +428,10 @@ return [
             'acknowledged' => 'Als gesehen markiert',
             'undone' => 'Zurückgenommen',
             'rule_saved' => 'Absender-Regel gespeichert',
+            // Phase 209: Ordner je Bearbeiter (MVP-2110)
+            'moved' => 'Auf dem Server in den Ordner der zuständigen Person verschoben',
+            'move_failed' => 'Verschieben auf dem Server gescheitert',
+            'moved_back' => 'Auf dem Server zurückverschoben',
         ],
     ],
 ];

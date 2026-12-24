@@ -15,6 +15,7 @@ use App\Models\Communication\CommunicationNote;
 use App\Models\Diary\DiaryEntry;
 use App\Models\Platform\User;
 use App\Policies\Concerns\HasAdminBypass;
+use App\Services\Delegation\ActsForResolver;
 use App\Support\MorphMap;
 use Illuminate\Auth\Access\Response;
 
@@ -98,23 +99,28 @@ class CommunicationNotePolicy {
         return $user->can(P::CommunicationConfidentialManage->value);
     }
 
-    /**
-     * Folgeaktion erledigen: Erfasser oder Verantwortlicher der Folgeaktion
-     * (Org-Admin via before()-Bypass).
-     */
     /** Antwort per E-Mail: lesen und Notizen anlegen dürfen; ob eine Mail dahintersteht, prüft der Dienst. */
     public function reply(User $user, CommunicationNote $note): bool {
         return $this->view($user, $note) && $this->create($user);
     }
 
+    /**
+     * Folgeaktion erledigen: Erfasser oder Verantwortlicher der Folgeaktion,
+     * auch wer die zuständige Person heute vertritt (MVP-2105; ohne Eintrag ist
+     * der Erfasser zuständig). Private Notizen schließt before() aus,
+     * vertrauliche brauchen weiter das Recht. Org-Admin via before()-Bypass.
+     */
     public function completeFollowup(User $user, CommunicationNote $note): bool {
         if (! $this->canSeeConfidential($user, $note)) {
             return false;
         }
+        if (! $user->can(P::CommunicationUpdate->value)) {
+            return false;
+        }
 
-        return $user->can(P::CommunicationUpdate->value)
-            && ((int) $note->created_by_user_id === (int) $user->id
-                || (int) $note->next_action_user_id === (int) $user->id);
+        return (int) $note->created_by_user_id === (int) $user->id
+            || (int) $note->next_action_user_id === (int) $user->id
+            || app(ActsForResolver::class)->actsFor($user, (int) ($note->next_action_user_id ?? $note->created_by_user_id));
     }
 
     private function canSeeConfidential(User $user, CommunicationNote $note): bool {

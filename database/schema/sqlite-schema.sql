@@ -1301,6 +1301,7 @@ CREATE TABLE IF NOT EXISTS "attachments"(
   "media_height" integer,
   "media_error" varchar,
   "media_processed_at" datetime,
+  "mail_part_key" varchar,
   foreign key("user_id") references "users"("id") on delete set null on update no action,
   foreign key("organization_id") references "organizations"("id") on delete set null
 );
@@ -12413,6 +12414,8 @@ CREATE TABLE IF NOT EXISTS "email_connections"(
   "authserv_ids" varchar,
   "is_topmost_auth_trusted" tinyint(1) not null default '0',
   "auto_filing" varchar,
+  "sent_folder" varchar,
+  "filing_folder_pattern" varchar,
   foreign key("created_by") references "users"("id") on delete set null on update no action,
   foreign key("organization_id") references "organizations"("id") on delete cascade on update no action
 );
@@ -27259,6 +27262,8 @@ CREATE TABLE IF NOT EXISTS "mail_filings"(
   "undone_at" datetime,
   "created_at" datetime,
   "updated_at" datetime,
+  "remote_folder" varchar,
+  "remote_message_id" varchar,
   foreign key("organization_id") references "organizations"("id") on delete cascade,
   foreign key("integration_inbox_item_id") references "integration_inbox_items"("id") on delete set null,
   foreign key("email_connection_id") references "email_connections"("id") on delete set null,
@@ -27770,6 +27775,39 @@ CREATE INDEX "kspr_page_status_idx" on "knowledge_source_proposals"(
   "knowledge_page_id",
   "status"
 );
+CREATE TABLE IF NOT EXISTS "mail_trust_events"(
+  "id" integer primary key autoincrement not null,
+  "organization_id" integer not null,
+  "integration_inbox_item_id" integer,
+  "event" varchar not null,
+  "actor_user_id" integer,
+  "payload" text,
+  "occurred_at" datetime not null default(CURRENT_TIMESTAMP),
+  "incoming_einvoice_id" integer,
+  foreign key("actor_user_id") references "users"("id") on delete set null on update no action,
+  foreign key("integration_inbox_item_id") references "integration_inbox_items"("id") on delete set null on update no action,
+  foreign key("organization_id") references "organizations"("id") on delete cascade on update no action,
+  foreign key("incoming_einvoice_id") references "incoming_einvoices"("id") on delete set null
+);
+CREATE INDEX "mte_org_chrono_idx" on "mail_trust_events"(
+  "organization_id",
+  "occurred_at"
+);
+CREATE TABLE IF NOT EXISTS "attachment_file_texts"(
+  "id" integer primary key autoincrement not null,
+  "organization_id" integer,
+  "attachment_id" integer not null,
+  "text" text,
+  "extracted_at" datetime,
+  "failure_reason" varchar,
+  "created_at" datetime,
+  "updated_at" datetime,
+  foreign key("organization_id") references "organizations"("id") on delete set null,
+  foreign key("attachment_id") references "attachments"("id") on delete cascade
+);
+CREATE UNIQUE INDEX "attachment_file_texts_attachment_unique" on "attachment_file_texts"(
+  "attachment_id"
+);
 CREATE TABLE IF NOT EXISTS "incoming_einvoices"(
   "id" integer primary key autoincrement not null,
   "organization_id" integer not null,
@@ -27839,21 +27877,25 @@ CREATE TABLE IF NOT EXISTS "incoming_einvoices"(
   "mail_trust_released_user_id" integer,
   "mail_trust_release_hash" varchar,
   "requirements_check" text,
-  foreign key("source_document_id") references "documents"("id") on delete restrict on update no action,
-  foreign key("girocode_confirmed_by") references "users"("id") on delete set null on update no action,
-  foreign key("duplicate_cleared_user_id") references "users"("id") on delete set null on update no action,
-  foreign key("duplicate_of_id") references "incoming_einvoices"("id") on delete set null on update no action,
-  foreign key("creditor_iban_confirmed_by") references "users"("id") on delete set null on update no action,
-  foreign key("paid_in_run_id") references "payment_runs"("id") on delete set null on update no action,
-  foreign key("decided_by") references "users"("id") on delete set null on update no action,
-  foreign key("document_id") references "documents"("id") on delete cascade on update no action,
-  foreign key("organization_id") references "organizations"("id") on delete cascade on update no action,
-  foreign key("transferred_by") references "users"("id") on delete set null on update no action,
-  foreign key("supplier_id") references "suppliers"("id") on delete set null on update no action,
-  foreign key("customer_id") references "customers"("id") on delete set null on update no action,
-  foreign key("matched_user_id") references "users"("id") on delete set null on update no action,
+  "mail_trust_first_released_user_id" integer,
+  "mail_trust_first_released_at" datetime,
+  "mail_trust_first_release_hash" varchar,
+  foreign key("mail_trust_released_user_id") references "users"("id") on delete set null on update no action,
   foreign key("template_id") references "incoming_invoice_templates"("id") on delete set null on update no action,
-  foreign key("mail_trust_released_user_id") references "users"("id") on delete set null
+  foreign key("matched_user_id") references "users"("id") on delete set null on update no action,
+  foreign key("customer_id") references "customers"("id") on delete set null on update no action,
+  foreign key("supplier_id") references "suppliers"("id") on delete set null on update no action,
+  foreign key("transferred_by") references "users"("id") on delete set null on update no action,
+  foreign key("organization_id") references "organizations"("id") on delete cascade on update no action,
+  foreign key("document_id") references "documents"("id") on delete cascade on update no action,
+  foreign key("decided_by") references "users"("id") on delete set null on update no action,
+  foreign key("paid_in_run_id") references "payment_runs"("id") on delete set null on update no action,
+  foreign key("creditor_iban_confirmed_by") references "users"("id") on delete set null on update no action,
+  foreign key("duplicate_of_id") references "incoming_einvoices"("id") on delete set null on update no action,
+  foreign key("duplicate_cleared_user_id") references "users"("id") on delete set null on update no action,
+  foreign key("girocode_confirmed_by") references "users"("id") on delete set null on update no action,
+  foreign key("source_document_id") references "documents"("id") on delete restrict on update no action,
+  foreign key("mail_trust_first_released_user_id") references "users"("id") on delete set null
 );
 CREATE INDEX "inc_einv_org_due_idx" on "incoming_einvoices"(
   "organization_id",
@@ -27896,38 +27938,24 @@ CREATE INDEX "ine_org_source_sha_idx" on "incoming_einvoices"(
   "organization_id",
   "source_sha256"
 );
-CREATE TABLE IF NOT EXISTS "mail_trust_events"(
+CREATE TABLE IF NOT EXISTS "mail_file_verdicts"(
   "id" integer primary key autoincrement not null,
   "organization_id" integer not null,
-  "integration_inbox_item_id" integer,
-  "event" varchar not null,
-  "actor_user_id" integer,
-  "payload" text,
-  "occurred_at" datetime not null default(CURRENT_TIMESTAMP),
+  "sha256" varchar not null,
+  "level" varchar not null,
+  "reasons" text,
+  "checked_at" datetime not null,
   "incoming_einvoice_id" integer,
-  foreign key("actor_user_id") references "users"("id") on delete set null on update no action,
-  foreign key("integration_inbox_item_id") references "integration_inbox_items"("id") on delete set null on update no action,
-  foreign key("organization_id") references "organizations"("id") on delete cascade on update no action,
-  foreign key("incoming_einvoice_id") references "incoming_einvoices"("id") on delete set null
-);
-CREATE INDEX "mte_org_chrono_idx" on "mail_trust_events"(
-  "organization_id",
-  "occurred_at"
-);
-CREATE TABLE IF NOT EXISTS "attachment_file_texts"(
-  "id" integer primary key autoincrement not null,
-  "organization_id" integer,
-  "attachment_id" integer not null,
-  "text" text,
-  "extracted_at" datetime,
-  "failure_reason" varchar,
+  "integration_inbox_item_id" integer,
   "created_at" datetime,
   "updated_at" datetime,
-  foreign key("organization_id") references "organizations"("id") on delete set null,
-  foreign key("attachment_id") references "attachments"("id") on delete cascade
+  foreign key("organization_id") references "organizations"("id") on delete cascade,
+  foreign key("incoming_einvoice_id") references "incoming_einvoices"("id") on delete set null,
+  foreign key("integration_inbox_item_id") references "integration_inbox_items"("id") on delete set null
 );
-CREATE UNIQUE INDEX "attachment_file_texts_attachment_unique" on "attachment_file_texts"(
-  "attachment_id"
+CREATE UNIQUE INDEX "mfv_org_hash_uq" on "mail_file_verdicts"(
+  "organization_id",
+  "sha256"
 );
 
 INSERT INTO migrations VALUES(1,'0001_01_01_000000_create_users_table',1);
@@ -29138,3 +29166,9 @@ INSERT INTO migrations VALUES(1209,'2027_05_24_100000_create_ai_instruction_libr
 INSERT INTO migrations VALUES(1210,'2027_05_24_200000_create_knowledge_radar_and_reading_deadlines',32);
 INSERT INTO migrations VALUES(1211,'2027_05_24_300000_add_mail_trust_and_requirements_check_to_incoming_einvoices',32);
 INSERT INTO migrations VALUES(1212,'2027_05_24_400000_create_attachment_file_texts_table',32);
+INSERT INTO migrations VALUES(1213,'2027_05_25_100000_add_first_mail_trust_release_to_incoming_einvoices',33);
+INSERT INTO migrations VALUES(1214,'2027_05_25_110000_create_mail_file_verdicts_table',33);
+INSERT INTO migrations VALUES(1215,'2027_05_25_200000_add_mail_part_key_to_attachments',33);
+INSERT INTO migrations VALUES(1216,'2027_05_25_210000_add_sent_and_filing_folders_to_mail_intake',33);
+INSERT INTO migrations VALUES(1217,'2027_05_25_300000_remove_orphaned_subject_visits',33);
+INSERT INTO migrations VALUES(1218,'2027_05_25_300100_null_tax_notice_on_customer_deadlines',33);

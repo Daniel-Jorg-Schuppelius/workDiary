@@ -75,6 +75,14 @@ return [
         'processed_folder' => 'Zielordner (verarbeitet)',
         'processed_folder_placeholder' => 'optional, z. B. Verarbeitet',
         'processed_folder_none' => 'nicht verschieben',
+        // Phase 209: B — Gesendet-Ordner (MVP-2109) und Ordner je Bearbeiter (MVP-2110).
+        'sent_folder' => 'Gesendet-Ordner',
+        'sent_folder_none' => 'nicht ablegen',
+        'sent_folder_placeholder' => 'optional, z. B. Sent',
+        'sent_folder_hint' => 'Verschickte Mails mit Auftragskennung im Betreff werden als ausgehende Notiz am Auftrag abgelegt, ab dem Tag der Einstellung.',
+        'filing_folder_pattern' => 'Ordner je Bearbeiter',
+        'filing_folder_pattern_placeholder' => 'optional, z. B. Ablage/:placeholder',
+        'filing_folder_pattern_hint' => 'Automatisch abgelegte Mails verschiebt der Abruf auf dem Server in diesen Ordner; :placeholder steht für den Namen der zuständigen Person. Leer lassen, um nichts zu verschieben.',
         'active' => 'Aktiv',
         'private_network' => 'Server im eigenen Netz zulassen',
         'private_network_hint' => 'Nur für einen Mailserver im eigenen Netz oder auf diesem Rechner, z. B. 192.168.… oder localhost. Ohne Verschlüsselung ist ein Server nur damit erlaubt.',
@@ -93,6 +101,8 @@ return [
     'col' => [
         'purpose' => 'Verwendung',
         'fetch_since' => 'ab :date',
+        'sent_folder' => 'Gesendet: :folder',
+        'filing_folder' => 'je Bearbeiter: :folder',
         'host' => 'Konto',
         'status' => 'Status',
         'last_polled' => 'Zuletzt abgerufen',

@@ -9,7 +9,7 @@
 
 {{-- Eine Nachricht: Kopf aus dem Zwischenspeicher (MVP-2038), Text, Anhänge, Vorschau und
      zusammengehörige Nachrichten (MVP-2039). Variablen: $message, $reading (MailReading),
-     $textOnly, $previewAttachment (MailAttachment|null). --}}
+     $textOnly, $previewAttachment (MailAttachment|null), $trust (Urteil des Mail-Eingangs oder null, MVP-2102). --}}
 
 @extends('layouts.app')
 
@@ -68,6 +68,19 @@
             @endforeach
         </x-detail-grid>
     </x-card>
+
+    {{-- Phase 209: A — Echtheitsurteil des Mail-Eingangs zur selben Mail (Feature 214, MVP-2102), ohne Aktionen. --}}
+    @if (($trust ?? null) !== null)
+        <x-card as="section" :title="__('mail_trust.mailclient.title')" :icon="$trust['verdict']->level->icon()" data-mail-client-trust="{{ $trust['verdict']->level->value }}">
+            <x-mail-trust :verdict="$trust['verdict']" />
+            <p class="mt-2 text-xs text-muted">{{ __('mail_trust.mailclient.hint') }}</p>
+            @if ($trust['url'] !== null)
+                <div class="mt-2 flex justify-end">
+                    <x-button :href="$trust['url']" tone="ghost" size="sm" icon="open_in_new">{{ __('mail_trust.mailclient.open') }}</x-button>
+                </div>
+            @endif
+        </x-card>
+    @endif
 
     @includeIf('mailclient.team._message', ['message' => $message])
     @includeIf('mailclient.invitations._panel', ['message' => $message])

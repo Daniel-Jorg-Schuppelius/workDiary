@@ -18,7 +18,7 @@ use App\Services\Invoicing\Recognition\ValueWords;
 use App\Support\ReferenceTokens;
 use CommonToolkit\Enums\{CountryCode, CurrencyCode};
 use CommonToolkit\Helper\Data\{AmountTokenizer, CurrencyHelper, DateHelper, NumberHelper};
-use CommonToolkit\Helper\Data\{StringHelper, XmlHelper};
+use CommonToolkit\Helper\Data\{StringHelper, VatNumberHelper, XmlHelper};
 use CommonToolkit\Helper\FileSystem\File;
 use CommonToolkit\Helper\FileSystem\FileTypes\ZipFile;
 use CommonToolkit\Helper\Shell;
@@ -239,16 +239,7 @@ class InvoicePdfImportService {
      * @param  array<string, mixed>  $result
      */
     private function augmentWithReferences(array &$result, string $text): void {
-        $vatIds = [];
-        if (preg_match_all('/\b[A-Z]{2}\s?[0-9A-Z][0-9A-Z ]{6,13}\b/', $text, $matches) > 0) {
-            foreach ($matches[0] as $candidate) {
-                $vat = \CommonToolkit\Helper\Data\VatNumberHelper::normalize($candidate);
-                if (\CommonToolkit\Helper\Data\VatNumberHelper::isVatId($vat)) {
-                    $vatIds[$vat] = true;
-                }
-            }
-        }
-        $result['vat_ids'] = array_keys($vatIds);
+        $result['vat_ids'] = VatNumberHelper::extractVatIds($text);
 
         $result['reference_tokens'] = ReferenceTokens::fromText($text, 200);
     }
@@ -272,17 +263,16 @@ class InvoicePdfImportService {
         }
         $result['payment'] = ['iban' => $iban, 'bic' => $bic];
 
-        $vat = $this->labeledValue($text, [
-            'USt[-\s]?IdNr\.?',
-            'USt[-\s]?ID',
-            'Umsatzsteuer-?Identifikationsnummer',
-            'VAT\s*(?:ID|number|no\.?)',
-        ], '[A-Z]{2}\s?[0-9A-Z][0-9A-Z ]{5,13}');
-        if ($vat !== null) {
-            $vat = \CommonToolkit\Helper\Data\VatNumberHelper::normalize($vat);
-            $result['seller_vat'] = \CommonToolkit\Helper\Data\VatNumberHelper::isVatId($vat) ? $vat : null;
-        } else {
-            $result['seller_vat'] = null;
+        $result['seller_vat'] = null;
+        $labeled = (int) preg_match_all('/(?:USt[-\s]?IdNr\.?|USt[-\s]?ID|Umsatzsteuer-?Identifikationsnummer|VAT\s*(?:ID|number|no\.?))\s*[:#]?\s*([^\n]+)/iu', $text, $matches);
+        foreach ($labeled > 0 ? $matches[1] : [] as $rest) {
+            $vat = VatNumberHelper::extractVatId($rest);
+            // Die Nummer steht direkt hinter der Beschriftung; „USt-IdNr. des Leistungsempfängers: …“ ist nicht die des Ausstellers.
+            if ($vat !== null && str_starts_with(VatNumberHelper::normalize($rest), $vat)) {
+                $result['seller_vat'] = $vat;
+
+                break;
+            }
         }
 
         $percentRaw = null;

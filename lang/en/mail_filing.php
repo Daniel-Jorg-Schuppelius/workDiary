@@ -55,6 +55,11 @@ return [
         'remember_sender' => 'Assign the sender to this customer from now on',
         'submit' => 'Undo',
         'note_reason' => 'Automatic filing undone',
+        // Phase 209: verkürzte Wiedervorlage und seither Ergänztes (MVP-2107)
+        'park_hint' => 'If the receipt made a follow-up due, the previous date applies again.',
+        'kept_intro' => 'Added to since, so it stays:',
+        'kept_note' => 'the note “:subject” (files added by hand or changed later)',
+        'kept_document' => 'the document “:title” (new version)',
     ],
     'flash' => [
         'undone' => 'The filing has been undone. The case is back in the intake.',

@@ -16,7 +16,7 @@ use App\Enums\Diary\{DispatchStatus, LocationMode, Mode, OrderReadiness, Priorit
 use App\Models\Asset\Asset;
 use App\Models\Classification\{Classification, EntryType};
 use App\Models\Communication\Comment;
-use App\Models\Concerns\{Auditable, BelongsToOrganization, HasAttachments, HasClassifications, HasCommunicationNotes, HasCustomFields, HasJournal, HasSqid, HasTags, Searchable};
+use App\Models\Concerns\{Auditable, BelongsToOrganization, HasAttachments, HasClassifications, HasCommunicationNotes, HasCustomFields, HasJournal, HasSqid, HasSubjectVisits, HasTags, Searchable};
 use App\Models\Contracts\{CustomFieldSubject, PeriodicOccurrence};
 use App\Models\Customer\Customer;
 use App\Models\Hr\Qualification;
@@ -117,6 +117,8 @@ class DiaryEntry extends Model implements CustomFieldSubject, PeriodicOccurrence
     /** @use HasFactory<DiaryEntryFactory> */
     use HasFactory;
     use HasSqid;
+    // Phase 209: Besuche für „Neu seit letztem Öffnen“ (MVP-2104).
+    use HasSubjectVisits;
     use HasTags;
     use Searchable;
 

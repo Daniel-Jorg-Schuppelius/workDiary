@@ -20,7 +20,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /**
  * Journal der Echtheitsprüfung (Feature 214, MVP-2059/2060): gesperrter
  * Anhang freigegeben, Bankverbindung telefonisch geprüft, rotes Urteil an
- * einer Eingangsrechnung für die Zahlung freigegeben (MVP-2096). Die Nutzlast nennt
+ * einer Eingangsrechnung für die Zahlung freigegeben (MVP-2096, vier Augen
+ * MVP-2098), Urteil über den Datei-Hash geerbt (MVP-2100). Die Nutzlast nennt
  * Anhangsschlüssel, Gründe, Absenderdomain und die letzten vier Stellen —
  * nie Betreff, Text, Dateiname oder IBAN. Bleibt stehen, wenn der Fall
  * gelöscht wird. Labels unter `journal.mail.<event>`.
@@ -32,8 +33,18 @@ class MailTrustEvent extends JournalEntry {
 
     public const string IBAN_VERIFIED = 'iban.verified';
 
-    /** Rotes Urteil an einer Eingangsrechnung für die Zahlung freigegeben (MVP-2096); ohne Inbox-Fall, mit `incoming_einvoice_id`. */
+    /**
+     * Rotes Urteil an einer Eingangsrechnung für die Zahlung freigegeben (MVP-2096), mit `incoming_einvoice_id`.
+     * Die Nutzlast nennt `sole_releaser` bei Alleinfreigabe (MVP-2098) und `via: iban_verified`, wenn die
+     * geprüfte Bankverbindung die Sperre hob (MVP-2099).
+     */
     public const string INVOICE_RELEASED = 'invoice.released';
+
+    /** Erste von zwei Freigaben eines roten Urteils (MVP-2098); die Zahlung bleibt gesperrt. */
+    public const string INVOICE_FIRST_RELEASED = 'invoice.first_released';
+
+    /** Eingang ohne geprüfte Mail hat das Urteil seiner Datei geerbt (MVP-2100). */
+    public const string VERDICT_INHERITED = 'invoice.verdict_inherited';
 
     public $timestamps = false;
 

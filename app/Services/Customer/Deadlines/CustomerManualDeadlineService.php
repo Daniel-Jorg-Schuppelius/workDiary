@@ -20,6 +20,7 @@ use App\Exceptions\ClassificationRequirementException;
 use App\Models\Customer\{Customer, CustomerDeadline, CustomerTaxNotice};
 use App\Models\Diary\DiaryEntry;
 use App\Models\Platform\{Organization, User};
+use App\Models\Scopes\OrganizationScope;
 use App\Services\Calendar\Filing\{FilingDeadlineCalculator, ObjectionDeadline};
 use App\Services\Classification\ClassificationRequirementValidator;
 use App\Services\Customer\Deadlines\RuleSets\TaxAdvisoryDeadlineRuleSet;
@@ -36,7 +37,8 @@ use Illuminate\Validation\ValidationException;
  * Register `customer_deadlines` mit festem Termin; Kalender, Arbeitsvorrat,
  * Fristscan und Frühwarnung lesen sie dort. Schritte danach (erledigt,
  * verlängert, entfällt) laufen wie bei jeder Frist über
- * {@see CustomerDeadlineService}.
+ * {@see CustomerDeadlineService}. Einen Bescheid bearbeiten und löschen
+ * (MVP-2111) gehört hierher, weil sich die Frist aus ihm errechnet.
  */
 final class CustomerManualDeadlineService {
     public function __construct(
@@ -46,6 +48,7 @@ final class CustomerManualDeadlineService {
         private readonly CustomerDeadlineRuleSets $ruleSets,
         private readonly ClassificationRequirementValidator $requirements,
         private readonly CustomerDeadlineOverview $overview,
+        private readonly CustomerDeadlineService $deadlines,
     ) {}
 
     /** Rechenweg eines erfassten Bescheids mit der beim Erfassen festgehaltenen Region. */
@@ -141,6 +144,93 @@ final class CustomerManualDeadlineService {
         });
     }
 
+    /**
+     * Bescheid bearbeiten (MVP-2111). Die Bekanntgabe rechnet mit der beim
+     * Erfassen festgehaltenen Region neu. Die Einspruchsfrist zieht nach,
+     * solange sie offen ist und ihr Termin nicht von Hand verschoben wurde;
+     * der ursprüngliche Termin folgt immer, Erledigtes behält seinen Termin. Ein
+     * offener Prüfauftrag zieht mit, soweit er noch die erzeugten Angaben trägt.
+     */
+    public function updateTaxNotice(CustomerTaxNotice $notice, string $productGroupCode, PeriodKey $period, CarbonImmutable $issuedOn, CarbonImmutable $postedOn, ?string $note, User $actor): CustomerTaxNotice {
+        $organization = Organization::query()->findOrFail($notice->organization_id);
+        $objection = $this->calculator->objection($notice->holiday_region, $postedOn);
+
+        return DB::transaction(function () use ($notice, $organization, $objection, $productGroupCode, $period, $issuedOn, $note, $actor): CustomerTaxNotice {
+            $notice = CustomerTaxNotice::query()->withoutGlobalScope(OrganizationScope::class)->whereKey($notice->getKey())->lockForUpdate()->firstOrFail();
+            $deadline = CustomerDeadline::query()->withoutGlobalScope(OrganizationScope::class)->where('customer_tax_notice_id', $notice->id)->lockForUpdate()->first();
+            $before = $this->noticeFacts($notice);
+            $previous = $this->objection($notice);
+
+            $notice->update([
+                'product_group_code' => $productGroupCode,
+                'period_key' => $period,
+                'issued_on' => $issuedOn->toDateString(),
+                'posted_on' => $objection->postedOn->toDateString(),
+                'notified_on' => $objection->notifiedOn->toDateString(),
+                'note' => $note,
+            ]);
+            $changed = array_keys(array_diff_assoc($this->noticeFacts($notice), $before));
+            if ($changed === [] || $deadline === null) {
+                return $notice;
+            }
+
+            $due = $objection->dueOn->toDateString();
+            $from = $deadline->due_on->toDateString();
+            $changes = [];
+            if ($deadline->period_key->key() !== $period->key()) {
+                $changes['period_key'] = $period;
+            }
+            if ($deadline->original_due_on->toDateString() !== $due) {
+                $changes['original_due_on'] = $due;
+                if ($deadline->status === CustomerDeadlineStatus::Open && $from === $deadline->original_due_on->toDateString()) {
+                    $changes += ['due_on' => $due, 'warned_at' => null, 'overdue_warned_at' => null];
+                }
+            }
+            if ($changes !== []) {
+                $deadline->update($changes);
+            }
+            $recalculated = isset($changes['due_on']);
+            $deadline->record('notice_updated', array_filter([
+                'fields' => $changed,
+                'from' => $recalculated ? $from : null,
+                'to' => $recalculated ? $due : null,
+            ], static fn (mixed $value): bool => $value !== null), $actor);
+
+            $this->followReviewOrder($notice, $before, $previous, $objection, $organization);
+
+            return $notice;
+        });
+    }
+
+    /**
+     * Bescheid löschen (MVP-2111), nur solange die Einspruchsfrist offen ist:
+     * Die Frist entfällt mit Grund im Journal und behält ihre Bezeichnung, der
+     * Bescheid wird gelöscht (sein Audit bleibt). Ein Prüfauftrag bleibt
+     * bestehen. Ist die Frist erledigt, ist der Bescheid ein Nachweis.
+     *
+     * @throws ValidationException wenn die Einspruchsfrist nicht mehr offen ist
+     */
+    public function deleteTaxNotice(CustomerTaxNotice $notice, string $reason, User $actor): void {
+        $organization = Organization::query()->findOrFail($notice->organization_id);
+
+        DB::transaction(function () use ($notice, $organization, $reason, $actor): void {
+            $notice = CustomerTaxNotice::query()->withoutGlobalScope(OrganizationScope::class)->whereKey($notice->getKey())->lockForUpdate()->firstOrFail();
+            $deadline = CustomerDeadline::query()->withoutGlobalScope(OrganizationScope::class)->where('customer_tax_notice_id', $notice->id)->lockForUpdate()->first();
+            if ($deadline !== null && ! $deadline->status->isOpen()) {
+                throw ValidationException::withMessages(['notice' => (string) __('customer_deadline.notice.delete.closed')]);
+            }
+            if ($deadline !== null) {
+                $deadline->setRelation('taxNotice', $notice);
+                $title = $this->overview->kindLabel($organization, $deadline);
+                $this->deadlines->waive($deadline, $reason, $actor, 'notice_deleted');
+                // Ohne Bezug, damit keine Kaskade Frist und Journal mitnimmt; die Bezeichnung bleibt lesbar.
+                CustomerDeadline::query()->withoutGlobalScope(OrganizationScope::class)->whereKey($deadline->getKey())
+                    ->update(['customer_tax_notice_id' => null, 'title' => $title]);
+            }
+            $notice->delete();
+        });
+    }
+
     /** Frei angelegte Kundenfrist mit Titel, Termin, eigener Vorwarnung und zuständiger Person. */
     public function createCustom(Customer $customer, string $title, CarbonImmutable $dueOn, ?int $leadDays, ?User $responsible, ?string $note, User $actor): CustomerDeadline {
         return DB::transaction(function () use ($customer, $title, $dueOn, $leadDays, $responsible, $note, $actor): CustomerDeadline {
@@ -169,15 +259,14 @@ final class CustomerManualDeadlineService {
     private function reviewOrder(Customer $customer, string $productGroupCode, PeriodKey $period, ObjectionDeadline $objection, User $assignee, User $actor): DiaryEntry {
         $organization = Organization::query()->findOrFail($customer->organization_id);
         $today = Tz::today($organization);
-        $due = $objection->dueOn->subDays($this->ruleSets->warnDays($organization, CustomerDeadline::RULE_SET_TAX_NOTICE));
-        $tax = $this->overview->taxLabel($organization, $productGroupCode);
+        $due = $this->reviewDue($organization, $objection);
 
         $order = new DiaryEntry([
             'user_id' => $actor->id,
             'customer_id' => $customer->id,
             'assigned_user_id' => $assignee->id,
-            'title' => (string) __('customer_deadline.notice.review_title', ['tax' => $tax, 'period' => $period->label()]),
-            'content' => (string) __('customer_deadline.notice.review_content', ['notified' => $objection->notifiedOn->format(Formats::date()), 'due' => $objection->dueOn->format(Formats::date())]),
+            'title' => $this->reviewTitle($organization, $productGroupCode, $period),
+            'content' => $this->reviewContent($objection),
             'status' => Status::Open,
             'mode' => Mode::Deadline,
             'due_date' => ($due->lessThan($today) ? $today : $due)->toDateString(),
@@ -193,5 +282,66 @@ final class CustomerManualDeadlineService {
         }
 
         return $order;
+    }
+
+    /**
+     * Prüfauftrag nachführen (MVP-2111): Titel, Text und Fälligkeit nur, solange
+     * sie noch die erzeugten Werte tragen — von Hand Geändertes bleibt.
+     *
+     * @param  array<string, string|null>  $before  Angaben vor der Änderung ({@see noticeFacts()})
+     */
+    private function followReviewOrder(CustomerTaxNotice $notice, array $before, ObjectionDeadline $previous, ObjectionDeadline $objection, Organization $organization): void {
+        if ($notice->diary_entry_id === null) {
+            return;
+        }
+        $order = DiaryEntry::query()->withoutGlobalScope(OrganizationScope::class)->whereKey($notice->diary_entry_id)->open()->lockForUpdate()->first();
+        if (! $order instanceof DiaryEntry) {
+            return;
+        }
+        $previousPeriod = PeriodKey::tryParse((string) $before['period_key']) ?? $notice->period_key;
+        $changes = [];
+        if ($order->title === $this->reviewTitle($organization, (string) $before['product_group_code'], $previousPeriod)) {
+            $changes['title'] = $this->reviewTitle($organization, $notice->product_group_code, $notice->period_key);
+        }
+        if ($order->content === $this->reviewContent($previous)) {
+            $changes['content'] = $this->reviewContent($objection);
+        }
+        $created = $order->created_at !== null ? Tz::day($order->created_at, $organization)->toDateString() : null;
+        if (in_array($order->due_date?->toDateString(), [$this->reviewDue($organization, $previous)->toDateString(), $created], true)) {
+            $due = $this->reviewDue($organization, $objection);
+            $today = Tz::today($organization);
+            $changes['due_date'] = ($due->lessThan($today) ? $today : $due)->toDateString();
+        }
+        if ($changes !== []) {
+            $order->update($changes);
+        }
+        if ($before['product_group_code'] !== $notice->product_group_code) {
+            $order->assignProductGroup($notice->product_group_code);
+        }
+    }
+
+    /** Beginn der Vorwarnung der Einspruchsfrist — Fälligkeit des Prüfauftrags vor der Untergrenze „heute“. */
+    private function reviewDue(Organization $organization, ObjectionDeadline $objection): CarbonImmutable {
+        return $objection->dueOn->subDays($this->ruleSets->warnDays($organization, CustomerDeadline::RULE_SET_TAX_NOTICE));
+    }
+
+    private function reviewTitle(Organization $organization, string $productGroupCode, PeriodKey $period): string {
+        return (string) __('customer_deadline.notice.review_title', ['tax' => $this->overview->taxLabel($organization, $productGroupCode), 'period' => $period->label()]);
+    }
+
+    private function reviewContent(ObjectionDeadline $objection): string {
+        return (string) __('customer_deadline.notice.review_content', ['notified' => $objection->notifiedOn->format(Formats::date()), 'due' => $objection->dueOn->format(Formats::date())]);
+    }
+
+    /** @return array<string, string|null> vergleichbare Angaben eines Bescheids */
+    private function noticeFacts(CustomerTaxNotice $notice): array {
+        return [
+            'product_group_code' => $notice->product_group_code,
+            'period_key' => $notice->period_key->key(),
+            'issued_on' => $notice->issued_on->toDateString(),
+            'posted_on' => $notice->posted_on->toDateString(),
+            'notified_on' => $notice->notified_on->toDateString(),
+            'note' => $notice->note,
+        ];
     }
 }

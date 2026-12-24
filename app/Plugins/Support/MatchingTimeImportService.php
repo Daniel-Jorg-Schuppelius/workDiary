@@ -230,8 +230,8 @@ abstract class MatchingTimeImportService {
             return 'unchanged'; // Altbestand ohne Fingerabdruck bleibt unberührt
         }
 
-        // Derselbe Fremdstand, nur in der alten CSV-Semantik gebildet (MVP-824): umschreiben statt „geändert“.
-        if ($entry->source === ImportedTimeEntry::SOURCE_CSV && $known === RemoteTimeFingerprint::ofWallTime($entry, Tz::ofOrganization($organization))) {
+        // Derselbe Fremdstand, nur in einer alten CSV-Semantik gebildet (MVP-824 Wanduhr, MVP-2113 verdoppelte Anführungszeichen): umschreiben statt „geändert“.
+        if ($entry->source === ImportedTimeEntry::SOURCE_CSV && in_array($known, [RemoteTimeFingerprint::ofWallTime($entry, Tz::ofOrganization($organization)), RemoteTimeFingerprint::ofEscapedQuotes($entry)], true)) {
             $reference->payload = array_merge((array) $reference->payload, ['fingerprint' => $current]);
             $reference->save();
 

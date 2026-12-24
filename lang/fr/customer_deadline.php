@@ -54,6 +54,8 @@ return [
         // Phase 206: Offenlegung und Bescheide (Feature 197, MVP-2069/2070).
         'disclosure' => 'Soumise à publication',
         'size_class' => 'Catégorie de taille (§ 267 HGB)',
+        // Phase 209: Offenlegung kapitalmarktorientierter Gesellschaften (MVP-2112).
+        'capital_market_oriented' => 'Orientée vers le marché des capitaux (§ 264d HGB)',
         'balance_sheet_date' => 'Date de clôture (JJ.MM)',
     ],
     'trait_help' => [
@@ -68,7 +70,9 @@ return [
         // Phase 206: Offenlegung und Bescheide (Feature 197, MVP-2069/2070).
         'disclosure' => 'Société de capitaux ou société commerciale de personnes sans personne physique comme associé indéfiniment responsable (§ 264a HGB, p. ex. GmbH & Co. KG). Vide : workDiary reconnaît une société de capitaux à la section B du registre du commerce ou à la forme juridique dans le nom, mais uniquement avec la prestation comptes annuels.',
         'size_class' => 'Les micro-entreprises déposent au lieu de publier (§ 326, al. 2 HGB) ; le délai est le même.',
-        'balance_sheet_date' => 'Vide : 31.12. Le délai prend fin un an après la date de clôture, même un week-end ou un jour férié (§ 325, al. 1a HGB).',
+        // Phase 209: Offenlegung kapitalmarktorientierter Gesellschaften (MVP-2112).
+        'capital_market_oriented' => 'Des titres de la société sont admis ou demandés sur un marché organisé (§ 264d HGB). Elle est toujours réputée grande (§ 267, al. 3, phrase 2 HGB) et publie dans les quatre mois suivant la date de clôture (§ 325, al. 4 HGB). Si elle n’émet que des titres de créance d’une valeur nominale unitaire d’au moins 100 000 euros, le délai de quatre mois ne s’applique pas (§ 327a HGB) : ne pas cocher et choisir la catégorie « grande ». workDiary ne le déduit jamais.',
+        'balance_sheet_date' => 'Vide : 31.12. Le délai prend fin un an après la date de clôture, quatre mois pour une société orientée vers le marché des capitaux, même un week-end ou un jour férié (§ 325, al. 1a et 4 HGB).',
     ],
     'option' => [
         'interval' => [
@@ -130,6 +134,10 @@ return [
         'settings_saved' => 'Paramètres des échéances clients enregistrés.',
         // Phase 206: Offenlegung und Bescheide (Feature 197, MVP-2069/2070).
         'notice_recorded' => 'Avis d’imposition enregistré. :explanation',
+        // Phase 209: Bescheid bearbeiten und löschen (MVP-2111).
+        'notice_updated' => 'Avis d’imposition modifié. :explanation',
+        'notice_updated_kept' => 'Avis d’imposition modifié. :explanation L’échéance reste au :date (:status).',
+        'notice_deleted' => 'Avis d’imposition supprimé ; le délai de réclamation est sans objet.',
         'custom_created' => 'Échéance personnalisée créée.',
     ],
     'column' => [
@@ -330,6 +338,25 @@ return [
             'weekend' => 'week-end',
             'rule_3' => 'règle des trois jours',
             'rule_4' => 'règle des quatre jours',
+        ],
+        // Phase 209: Bescheid bearbeiten und löschen (MVP-2111).
+        'edit' => [
+            'title' => 'Modifier l’avis d’imposition',
+            'submit' => 'Enregistrer l’avis d’imposition',
+            'action' => 'Modifier l’avis d’imposition',
+            'hint' => 'Si la date de remise à la poste change, workDiary recalcule la notification avec la région de jours fériés retenue lors de la saisie. Le délai de réclamation suit tant qu’il est ouvert et non prolongé ; une mission de vérification ouverte suit tant qu’elle porte encore les indications générées.',
+        ],
+        'delete' => [
+            'action' => 'Supprimer l’avis d’imposition',
+            'title' => 'Supprimer l’avis d’imposition',
+            'submit' => 'Supprimer l’avis d’imposition',
+            'consequences' => 'Conséquences',
+            'waives' => 'Le délai de réclamation est sans objet ; le motif figure dans l’historique de l’échéance.',
+            'audit' => 'L’avis d’imposition est supprimé, la piste d’audit est conservée.',
+            'review_order' => 'La mission de vérification ouverte est conservée :',
+            'reason' => 'Motif',
+            'reason_hint' => 'Par exemple : saisi deux fois ou pour le mauvais client.',
+            'closed' => 'Le délai de réclamation n’est plus ouvert. L’avis d’imposition est conservé comme justificatif.',
         ],
     ],
     'custom' => [

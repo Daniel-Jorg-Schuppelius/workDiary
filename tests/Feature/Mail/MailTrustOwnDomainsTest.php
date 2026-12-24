@@ -140,6 +140,23 @@ final class MailTrustOwnDomainsTest extends TestCase {
         $this->assertSame(['firma.onmicrosoft.com'], OrganizationMailDomains::configuredDomains($this->organization->refresh()));
     }
 
+    public function test_a_derived_domain_that_a_party_uses_is_no_own_domain(): void {
+        // MVP-2103: Ein Postfach unter der Domain eines Lieferanten machte sonst dessen Absender zu eigenen.
+        $connection = $this->connection();
+        Supplier::factory()->create(['organization_id' => $this->organization->id, 'name' => 'Baustoffe Kranich', 'email' => 'rechnung@firma.example']);
+        OrganizationMailDomains::forget((int) $this->organization->id);
+
+        $domains = app(OrganizationMailDomains::class)->for($this->organization);
+        $this->assertNotContains('firma.example', $domains['own']);
+        $this->assertSame(['firma.example'], $domains['conflicts']);
+        $this->assertNotContains('iban_own_domain', $this->reasons($connection, 'chef@firma.example', 'Bitte heute noch ' . self::OTHER_IBAN . ' anweisen.'));
+
+        $this->actingAs($this->orgAdmin())->get(route('admin.mail.own-domains.edit'))->assertOk()
+            ->assertSee('data-own-domain-conflicts', false)
+            ->assertSee(__('mail_trust.own_domains.conflicts', ['domains' => 'firma.example']))
+            ->assertDontSee(__('mail_trust.own_domains.detected', ['domains' => 'firma.example']));
+    }
+
     public function test_only_organization_admins_maintain_the_list(): void {
         $user = $this->orgUser();
 

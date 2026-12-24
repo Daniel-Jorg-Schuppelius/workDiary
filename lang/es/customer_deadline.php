@@ -54,6 +54,8 @@ return [
         // Phase 206: Offenlegung und Bescheide (Feature 197, MVP-2069/2070).
         'disclosure' => 'Obligada a publicar',
         'size_class' => 'Categoría de tamaño (§ 267 HGB)',
+        // Phase 209: Offenlegung kapitalmarktorientierter Gesellschaften (MVP-2112).
+        'capital_market_oriented' => 'Orientada al mercado de capitales (§ 264d HGB)',
         'balance_sheet_date' => 'Fecha de cierre (DD.MM)',
     ],
     'trait_help' => [
@@ -68,7 +70,9 @@ return [
         // Phase 206: Offenlegung und Bescheide (Feature 197, MVP-2069/2070).
         'disclosure' => 'Sociedad de capital o sociedad mercantil de personas sin persona física como socio de responsabilidad ilimitada (§ 264a HGB, p. ej. GmbH & Co. KG). Vacío: workDiary reconoce una sociedad de capital por la sección B del registro mercantil o por la forma jurídica en el nombre, pero solo con el servicio de cuentas anuales.',
         'size_class' => 'Las microempresas depositan en lugar de publicar (§ 326 apdo. 2 HGB); el plazo es el mismo.',
-        'balance_sheet_date' => 'Vacío: 31.12. El plazo termina un año después de la fecha de cierre, también en fin de semana o festivo (§ 325 apdo. 1a HGB).',
+        // Phase 209: Offenlegung kapitalmarktorientierter Gesellschaften (MVP-2112).
+        'capital_market_oriented' => 'Valores de la sociedad están admitidos o solicitados en un mercado organizado (§ 264d HGB). Se considera siempre grande (§ 267 apdo. 3 frase 2 HGB) y publica en los cuatro meses siguientes a la fecha de cierre (§ 325 apdo. 4 HGB). Si emite exclusivamente títulos de deuda con una denominación mínima de 100 000 euros, el plazo de cuatro meses no se aplica (§ 327a HGB): no marcar y elegir la clase de tamaño «grande». workDiary nunca lo deduce.',
+        'balance_sheet_date' => 'Vacío: 31.12. El plazo termina un año después de la fecha de cierre, cuatro meses si está orientada al mercado de capitales, también en fin de semana o festivo (§ 325 apdo. 1a y 4 HGB).',
     ],
     'option' => [
         'interval' => [
@@ -130,6 +134,10 @@ return [
         'settings_saved' => 'Configuración de los plazos de clientes guardada.',
         // Phase 206: Offenlegung und Bescheide (Feature 197, MVP-2069/2070).
         'notice_recorded' => 'Liquidación registrada. :explanation',
+        // Phase 209: Bescheid bearbeiten und löschen (MVP-2111).
+        'notice_updated' => 'Liquidación modificada. :explanation',
+        'notice_updated_kept' => 'Liquidación modificada. :explanation El plazo se mantiene el :date (:status).',
+        'notice_deleted' => 'Liquidación eliminada; el plazo de recurso no procede.',
         'custom_created' => 'Plazo propio creado.',
     ],
     'column' => [
@@ -330,6 +338,25 @@ return [
             'weekend' => 'fin de semana',
             'rule_3' => 'regla de tres días',
             'rule_4' => 'regla de cuatro días',
+        ],
+        // Phase 209: Bescheid bearbeiten und löschen (MVP-2111).
+        'edit' => [
+            'title' => 'Editar liquidación',
+            'submit' => 'Guardar liquidación',
+            'action' => 'Editar liquidación',
+            'hint' => 'Si cambia la entrega a correos, workDiary recalcula la notificación con la región de festivos usada al registrarla. El plazo de recurso se ajusta mientras esté abierto y no prorrogado; un encargo de revisión abierto se ajusta mientras conserve los datos generados.',
+        ],
+        'delete' => [
+            'action' => 'Eliminar liquidación',
+            'title' => 'Eliminar liquidación',
+            'submit' => 'Eliminar liquidación',
+            'consequences' => 'Consecuencias',
+            'waives' => 'El plazo de recurso no procede; el motivo queda en el historial del plazo.',
+            'audit' => 'La liquidación se elimina; el registro de auditoría se conserva.',
+            'review_order' => 'El encargo de revisión abierto se mantiene:',
+            'reason' => 'Motivo',
+            'reason_hint' => 'Por ejemplo: registrada dos veces o para el cliente equivocado.',
+            'closed' => 'El plazo de recurso ya no está abierto. La liquidación se conserva como justificante.',
         ],
     ],
     'custom' => [

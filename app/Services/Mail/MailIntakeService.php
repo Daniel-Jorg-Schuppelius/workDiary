@@ -24,8 +24,8 @@ use App\Modules\ModuleRegistry;
 use App\Services\Integration\Match\{EntityMatcher, MatchStrategy};
 use App\Services\Integration\Profiles\CustomerMatchProfile;
 use App\Services\Licensing\ModuleExtensions;
-use App\Services\Mail\Contracts\{MailIntakeAnnotator, MailIntakeFiler, MailIntakeHandler};
-use App\Services\Mail\Trust\MailTrustInspector;
+use App\Services\Mail\Contracts\{MailIntakeAnnotator, MailIntakeFiler, MailIntakeHandler, SentMailFiler};
+use App\Services\Mail\Trust\{MailFileVerdicts, MailTrustInspector};
 use CommonToolkit\Helper\Data\EmailHelper;
 use Illuminate\Database\Eloquent\Model;
 use Throwable;
@@ -127,6 +127,10 @@ class MailIntakeService {
             'display_subtitle' => $connection->einvoice_intake ? __('mail.inbox.invoice_mailbox', ['from' => $message->fromEmail]) : $message->fromEmail,
             'occurred_at' => $message->receivedAt,
         ])->save();
+        // Phase 209: A — Urteile je Datei (MVP-2100) kennen jetzt ihren Fall.
+        if ($message->trust !== null) {
+            app(MailFileVerdicts::class)->linkItem($item, $message->attachments);
+        }
 
         // Phase 206: Mail-Ablage (Feature 215, MVP-2061) — nach Handlern und Annotatoren; ein
         // Fehler lässt den Fall offen, hält aber den Abruf nicht an.
@@ -139,6 +143,25 @@ class MailIntakeService {
         }
 
         return 'created';
+    }
+
+    /**
+     * Phase 209: B — eine Mail aus dem Gesendet-Ordner (MVP-2109). Kein
+     * Inbox-Fall, keine Echtheitsprüfung, keine Handler: nur ein
+     * {@see SentMailFiler} legt sie ab. Ein Fehler hält den Abruf nicht an.
+     */
+    public function intakeSent(Organization $organization, EmailConnection $connection, ParsedMessage $message): bool {
+        foreach (app(ModuleExtensions::class)->activeFor(SentMailFiler::class, $organization) as $filer) {
+            try {
+                if (app($filer)->fileSent($organization, $connection, $message)) {
+                    return true;
+                }
+            } catch (Throwable $e) {
+                report($e);
+            }
+        }
+
+        return false;
     }
 
     /**

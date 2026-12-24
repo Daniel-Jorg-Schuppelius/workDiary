@@ -75,6 +75,14 @@ return [
         'processed_folder' => 'Target folder (processed)',
         'processed_folder_placeholder' => 'optional, e.g. Processed',
         'processed_folder_none' => 'do not move',
+        // Phase 209: B — Gesendet-Ordner (MVP-2109) und Ordner je Bearbeiter (MVP-2110).
+        'sent_folder' => 'Sent folder',
+        'sent_folder_none' => 'do not file',
+        'sent_folder_placeholder' => 'optional, e.g. Sent',
+        'sent_folder_hint' => 'Sent mails with an order tag in the subject are filed as an outgoing note on the order, starting on the day this is set.',
+        'filing_folder_pattern' => 'Folder per assignee',
+        'filing_folder_pattern_placeholder' => 'optional, e.g. Filed/:placeholder',
+        'filing_folder_pattern_hint' => 'The fetch moves automatically filed mails to this folder on the server; :placeholder stands for the name of the responsible person. Leave empty to move nothing.',
         'active' => 'Active',
         'private_network' => 'Allow server in own network',
         'private_network_hint' => 'Only for a mail server in your own network or on this machine, e.g. 192.168.… or localhost. A server without encryption is only allowed with this option.',
@@ -93,6 +101,8 @@ return [
     'col' => [
         'purpose' => 'Usage',
         'fetch_since' => 'from :date',
+        'sent_folder' => 'Sent: :folder',
+        'filing_folder' => 'per assignee: :folder',
         'host' => 'Account',
         'status' => 'Status',
         'last_polled' => 'Last polled',

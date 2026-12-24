@@ -37,6 +37,12 @@ final class OrderParking {
 
     public const string EVENT_DUE = 'order.parkDue';
 
+    /** Phase 209 (MVP-2107): eine durch den Eingang verkürzte Wiedervorlage wieder hergestellt. */
+    public const string EVENT_RESTORED = 'order.parkRestored';
+
+    /** Ereignisse, die den Stand des Parkens setzen; das jüngste gilt. */
+    private const array PARK_EVENTS = [self::EVENT_PARKED, self::EVENT_RESUMED, self::EVENT_DUE, self::EVENT_RESTORED];
+
     public function __construct(private readonly NotificationDispatcher $dispatcher) {}
 
     /**
@@ -102,9 +108,43 @@ final class OrderParking {
         if (! $position->is_park_trigger || ! $locked->isParkedAway($this->today($locked))) {
             return;
         }
+        // Phase 209 (MVP-2107): das alte Datum (leer = bis zum Eingang), damit ein Zurücknehmen es wieder setzen kann.
+        $previous = $locked->parked_until?->toDateString();
         $locked->forceFill(['parked_until' => $this->today($locked)->toDateString()])->save();
-        $event = $this->journal($locked, self::EVENT_DUE, ['position_id' => $position->id, 'position' => $position->title], null);
+        $event = $this->journal($locked, self::EVENT_DUE, ['position_id' => $position->id, 'position' => $position->title, 'previous_until' => $previous], null);
         DB::afterCommit(fn () => $this->notifyDue($locked->refresh(), $event));
+    }
+
+    /**
+     * Phase 209 (MVP-2107): Der Eingang der Position wird zurückgenommen — die
+     * Wiedervorlage, die er fällig gemacht hat, gilt wieder wie zuvor. Nur
+     * solange danach nichts anderes das Parken geändert hat; Einträge ohne
+     * gemerktes Datum (vor Phase 209) bleiben, wie sie sind.
+     *
+     * @param array<string, mixed> $context weitere Angaben für den Verlauf
+     */
+    public function restoreReleased(DiaryEntry $entry, OrderDocumentRequest $position, ?User $actor, array $context = []): bool {
+        return DB::transaction(function () use ($entry, $position, $actor, $context): bool {
+            $locked = $this->lock($entry);
+            if (! $locked->isParked()) {
+                return false;
+            }
+            $latest = DiaryEntryEvent::query()->withoutGlobalScopes()
+                ->where('diary_entry_id', $locked->id)
+                ->whereIn('event', self::PARK_EVENTS)
+                ->orderByDesc('id')
+                ->first();
+            $payload = (array) ($latest->payload ?? []);
+            if ($latest === null || $latest->event !== self::EVENT_DUE || (int) ($payload['position_id'] ?? 0) !== (int) $position->id
+                || ! array_key_exists('previous_until', $payload)) {
+                return false;
+            }
+            $until = is_string($payload['previous_until']) && $payload['previous_until'] !== '' ? $payload['previous_until'] : null;
+            $locked->forceFill(['parked_until' => $until])->save();
+            $this->journal($locked, self::EVENT_RESTORED, ['position_id' => $position->id, 'position' => $position->title, 'until' => $until] + $context, $actor);
+
+            return true;
+        });
     }
 
     /**
@@ -123,11 +163,11 @@ final class OrderParking {
         return $this->dispatcher->notify(NotificationEvent::DiaryParkDue, $subject, $affected, self::payload($entry), dedup: true);
     }
 
-    /** Jüngster Eintrag „geparkt“ oder „fällig“ des Auftrags. */
+    /** Jüngster Eintrag „geparkt“, „fällig“ oder „wieder hergestellt“ des Auftrags. */
     public function latestPark(DiaryEntry $entry): ?DiaryEntryEvent {
         return DiaryEntryEvent::query()->withoutGlobalScopes()
             ->where('diary_entry_id', $entry->id)
-            ->whereIn('event', [self::EVENT_PARKED, self::EVENT_DUE])
+            ->whereIn('event', [self::EVENT_PARKED, self::EVENT_DUE, self::EVENT_RESTORED])
             ->orderByDesc('id')
             ->first();
     }

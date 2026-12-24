@@ -14,6 +14,8 @@ use App\Legacy\Services\LegacySupportImportService;
 use App\Legacy\Support\LegacyClock;
 use App\Models\Diary\{DiaryEntry, EmergencyAssignment, OnCallShift};
 use App\Models\Platform\{Organization, User};
+use App\Models\Timeline\SubjectVisit;
+use App\Support\MorphMap;
 use CommonToolkit\Helper\Data\StringHelper as ToolkitStringHelper;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\{DB, Hash};
@@ -86,6 +88,8 @@ class LegacyImportCommand extends Command {
                 $this->line('  Bereitschaften gelöscht.');
             }
             if ($importDiary) {
+                // Die Massenlöschung feuert keine Model-Events; Besuche der Aufträge gehen mit (MVP-2104).
+                SubjectVisit::query()->where('subject_type', MorphMap::alias(DiaryEntry::class))->delete();
                 DiaryEntry::query()->delete();
                 $this->line('  Diary-Einträge gelöscht.');
             }

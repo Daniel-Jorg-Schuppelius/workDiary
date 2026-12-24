@@ -15,6 +15,8 @@ namespace App\Services\Mail;
 use App\Exceptions\MailboxUnavailableException;
 use App\Models\Mail\EmailConnection;
 use App\Plugins\Support\PluginTenantGate;
+use App\Services\Mail\Contracts\RelocatesMailboxMessages;
+use App\Services\Mail\Dto\MailboxLocation;
 use Generator;
 
 /**
@@ -22,7 +24,7 @@ use Generator;
  * Postfach den IMAP- oder Graph-Adapter (`email_connections.transport`).
  * Der Poll-/Intake-Kern kennt weiterhin nur das Interface.
  */
-class TransportSelectingMailboxGateway implements MailboxGateway {
+class TransportSelectingMailboxGateway implements MailboxGateway, RelocatesMailboxMessages {
     public function __construct(
         private readonly ImapMailboxGateway $imap,
         private readonly MailboxTransports $transports,
@@ -42,6 +44,13 @@ class TransportSelectingMailboxGateway implements MailboxGateway {
 
     public function find(EmailConnection $connection, string $messageId): ?ParsedMessage {
         return $this->gatewayFor($connection)->find($connection, $messageId);
+    }
+
+    /** Ein Transport ohne Verschieben (MVP-2110) lässt die Mail, wo sie ist. */
+    public function relocate(EmailConnection $connection, MailboxLocation $from, string $folder): ?MailboxLocation {
+        $gateway = $this->gatewayFor($connection);
+
+        return $gateway instanceof RelocatesMailboxMessages ? $gateway->relocate($connection, $from, $folder) : null;
     }
 
     private function gatewayFor(EmailConnection $connection): MailboxGateway {

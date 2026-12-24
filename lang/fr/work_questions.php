@@ -70,6 +70,10 @@ return [
         'not_member' => 'Cette personne ne fait pas (ou plus) partie de l’organisation.',
         'cannot_see' => ':name ne peut pas ouvrir ce dossier.',
     ],
+    // Phase 209: offene Fragen beim Austritt (MVP-2106).
+    'offboarding' => [
+        'label' => '{1} Une question ouverte adressée à la personne|[2,*] :count questions ouvertes adressées à la personne',
+    ],
     'since' => [
         'asked' => ':asker interroge :addressee',
         'answered' => ':name répond : :answer',

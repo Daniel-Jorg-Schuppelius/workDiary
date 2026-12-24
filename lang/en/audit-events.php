@@ -642,6 +642,9 @@ return [
         'girocode_confirmed' => 'Different GiroCode IBAN confirmed',
         // Phase 206: Echtheitsprüfung (Feature 214, MVP-2096)
         'mail_trust_released' => 'Red authenticity verdict released for payment',
+        // Phase 209: A (MVP-2098, MVP-2100)
+        'mail_trust_first_released' => 'Red authenticity verdict released for the first time (awaiting a second person)',
+        'mail_trust_inherited' => 'Authenticity verdict taken over via the file hash',
         'candidate_linked' => 'Handover linked to existing voucher',
         'candidate_dismissed' => 'Handover created despite a match',
         'direction_corrected' => 'Incoming document direction corrected',

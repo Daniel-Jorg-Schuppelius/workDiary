@@ -54,6 +54,8 @@ return [
         // Phase 206: Offenlegung und Bescheide (Feature 197, MVP-2069/2070).
         'disclosure' => 'Offenlegungspflichtig',
         'size_class' => 'Größenklasse (§ 267 HGB)',
+        // Phase 209: Offenlegung kapitalmarktorientierter Gesellschaften (MVP-2112).
+        'capital_market_oriented' => 'Kapitalmarktorientiert (§ 264d HGB)',
         'balance_sheet_date' => 'Abschlussstichtag (TT.MM)',
     ],
     'trait_help' => [
@@ -68,7 +70,9 @@ return [
         // Phase 206: Offenlegung und Bescheide (Feature 197, MVP-2069/2070).
         'disclosure' => 'Kapitalgesellschaft oder Personenhandelsgesellschaft ohne natürliche Person als Vollhafter (§ 264a HGB, etwa GmbH & Co. KG). Leer: workDiary erkennt eine Kapitalgesellschaft an Abteilung B des Handelsregisters oder an der Rechtsform im Namen, aber nur mit der Leistung Jahresabschluss.',
         'size_class' => 'Kleinstkapitalgesellschaften hinterlegen, statt offenzulegen (§ 326 Abs. 2 HGB); die Frist ist dieselbe.',
-        'balance_sheet_date' => 'Leer: 31.12. Die Frist endet ein Jahr nach dem Stichtag, auch an einem Wochenende oder Feiertag (§ 325 Abs. 1a HGB).',
+        // Phase 209: Offenlegung kapitalmarktorientierter Gesellschaften (MVP-2112).
+        'capital_market_oriented' => 'Wertpapiere der Gesellschaft sind an einem organisierten Markt zugelassen oder beantragt (§ 264d HGB). Sie gilt stets als groß (§ 267 Abs. 3 Satz 2 HGB) und legt binnen vier Monaten nach dem Stichtag offen (§ 325 Abs. 4 HGB). Begibt sie ausschließlich Schuldtitel mit einer Mindeststückelung von 100 000 Euro, gilt die Viermonatsfrist nicht (§ 327a HGB): dann nicht setzen und als Größenklasse „groß“ wählen. workDiary leitet das nie ab.',
+        'balance_sheet_date' => 'Leer: 31.12. Die Frist endet ein Jahr nach dem Stichtag, kapitalmarktorientiert nach vier Monaten, auch an einem Wochenende oder Feiertag (§ 325 Abs. 1a und 4 HGB).',
     ],
     'option' => [
         'interval' => [
@@ -130,6 +134,10 @@ return [
         'settings_saved' => 'Einstellungen der Kundenfristen gespeichert.',
         // Phase 206: Offenlegung und Bescheide (Feature 197, MVP-2069/2070).
         'notice_recorded' => 'Bescheid erfasst. :explanation',
+        // Phase 209: Bescheid bearbeiten und löschen (MVP-2111).
+        'notice_updated' => 'Bescheid geändert. :explanation',
+        'notice_updated_kept' => 'Bescheid geändert. :explanation Die Frist bleibt am :date (:status).',
+        'notice_deleted' => 'Bescheid gelöscht; die Einspruchsfrist entfällt.',
         'custom_created' => 'Eigene Frist angelegt.',
     ],
     'column' => [
@@ -330,6 +338,25 @@ return [
             'weekend' => 'Wochenende',
             'rule_3' => 'Dreitagesregel',
             'rule_4' => 'Viertagesregel',
+        ],
+        // Phase 209: Bescheid bearbeiten und löschen (MVP-2111).
+        'edit' => [
+            'title' => 'Bescheid bearbeiten',
+            'submit' => 'Bescheid speichern',
+            'action' => 'Bescheid bearbeiten',
+            'hint' => 'Ändert sich die Aufgabe zur Post, rechnet workDiary die Bekanntgabe mit der Feiertagsregion vom Erfassen neu. Die Einspruchsfrist zieht nach, solange sie offen und nicht verlängert ist; ein offener Prüfauftrag zieht mit, solange er die erzeugten Angaben trägt.',
+        ],
+        'delete' => [
+            'action' => 'Bescheid löschen',
+            'title' => 'Bescheid löschen',
+            'submit' => 'Bescheid löschen',
+            'consequences' => 'Folgen',
+            'waives' => 'Die Einspruchsfrist entfällt; der Grund steht im Verlauf der Frist.',
+            'audit' => 'Der Bescheid wird gelöscht, der Prüfpfad bleibt erhalten.',
+            'review_order' => 'Der offene Prüfauftrag bleibt bestehen:',
+            'reason' => 'Grund',
+            'reason_hint' => 'Etwa: doppelt erfasst oder beim falschen Kunden.',
+            'closed' => 'Die Einspruchsfrist ist nicht mehr offen. Der Bescheid bleibt als Nachweis erhalten.',
         ],
     ],
     'custom' => [

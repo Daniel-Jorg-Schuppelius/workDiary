@@ -101,6 +101,8 @@ return [
         'single_records' => 'Les commandes individuelles se transfèrent dans la liste des commandes via la sélection « Changer de responsable ».',
         'help' => 'Aide',
         'flash' => '{0} Rien n’a été transféré.|{1} Un élément de :name transféré.|[2,*] :count éléments de :name transférés.',
+        // Phase 209: Verbliebenes nach der Übergabe (MVP-2106).
+        'kept' => 'Resté chez :name, car le successeur ne peut pas le reprendre : :areas.',
         'area' => [
             'assigned_orders' => '{1} Une commande attribuée|[2,*] :count commandes attribuées',
             'assigned_tasks' => '{1} Une tâche ouverte|[2,*] :count tâches ouvertes',

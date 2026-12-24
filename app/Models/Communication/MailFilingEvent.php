@@ -17,7 +17,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * Protokoll „Automatisch abgelegt“ (Feature 215, MVP-2061): Probelauf,
- * Ablage, gesehen, zurückgenommen und eine gemerkte Regel Absender → Kunde.
+ * Ablage, gesehen, zurückgenommen, eine gemerkte Regel Absender → Kunde und
+ * das Verschieben auf dem Server.
  * Die Nutzlast nennt IDs, Grund und Urteile, nie den Mailtext. Labels unter
  * `journal.communication.<event>`.
  */
@@ -31,6 +32,13 @@ class MailFilingEvent extends JournalEntry {
     public const string UNDONE = 'mail_filing.undone';
 
     public const string RULE_SAVED = 'mail_filing.rule_saved';
+
+    /** Phase 209 (MVP-2110): auf dem Server in den Ordner der zuständigen Person verschoben bzw. beim Zurücknehmen zurück. */
+    public const string MOVED = 'mail_filing.moved';
+
+    public const string MOVE_FAILED = 'mail_filing.move_failed';
+
+    public const string MOVED_BACK = 'mail_filing.moved_back';
 
     public $timestamps = false;
 

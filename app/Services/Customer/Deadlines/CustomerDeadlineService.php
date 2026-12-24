@@ -91,8 +91,9 @@ final class CustomerDeadlineService {
         });
     }
 
-    public function waive(CustomerDeadline $deadline, string $reason, User $actor): CustomerDeadline {
-        return $this->transition($deadline, CustomerDeadlineStatus::Waived, $actor, 'deadline_waived', [], $reason);
+    /** `$event` nennt den Anlass im Journal, etwa `notice_deleted`, wenn der Bescheid der Einspruchsfrist gelöscht wird (MVP-2111). */
+    public function waive(CustomerDeadline $deadline, string $reason, User $actor, string $event = 'deadline_waived'): CustomerDeadline {
+        return $this->transition($deadline, CustomerDeadlineStatus::Waived, $actor, $event, [], $reason);
     }
 
     /** Erledigtes oder Entfallenes wieder öffnen (Grund Pflicht); der geltende Termin bleibt. */

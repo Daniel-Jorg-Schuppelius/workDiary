@@ -18,7 +18,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
- * Einspruchsfrist (MVP-2070) und Offenlegung (MVP-2069) gegen die eingefrorenen
+ * Einspruchsfrist (MVP-2070) und Offenlegung (MVP-2069, vier Monate MVP-2112) gegen die eingefrorenen
  * Fälle unter `tests/Fixtures/filing-deadlines` (Quellen dort).
  */
 final class ObjectionAndDisclosureDeadlineTest extends TestCase {
@@ -59,19 +59,23 @@ final class ObjectionAndDisclosureDeadlineTest extends TestCase {
         $this->assertSame([ObjectionDeadline::WEEKEND], $weekend->notifiedShift);
     }
 
-    /** @return iterable<string, array{0: int, 1: int, 2: int, 3: string}> */
+    /** @return iterable<string, array{0: int, 1: int, 2: int, 3: int, 4: string}> */
     public static function disclosureCases(): iterable {
         foreach (require dirname(__DIR__, 2) . '/Fixtures/filing-deadlines/annual-accounts-disclosure.php' as $case => $expected) {
-            [$year, $monthDay] = explode('|', $case);
+            [$year, $monthDay, $months] = array_pad(explode('|', $case), 3, (string) FilingDeadlineCalculator::DISCLOSURE_MONTHS);
             [$month, $day] = array_map('intval', explode('-', $monthDay));
-            yield $case => [(int) $year, $month, $day, $expected];
+            yield $case => [(int) $year, $month, $day, (int) $months, $expected];
         }
     }
 
     #[DataProvider('disclosureCases')]
-    public function test_disclosure_is_one_year_after_the_balance_sheet_date_without_shift(int $year, int $month, int $day, string $expected): void {
+    public function test_disclosure_ends_after_the_months_of_the_balance_sheet_date_without_shift(int $year, int $month, int $day, int $months, string $expected): void {
         $calculator = app(FilingDeadlineCalculator::class);
+        $balanceSheetDate = $calculator->balanceSheetDate($year, $month, $day);
 
-        $this->assertSame($expected, $calculator->disclosure($calculator->balanceSheetDate($year, $month, $day))->toDateString());
+        $this->assertSame($expected, $calculator->disclosure($balanceSheetDate, $months)->toDateString());
+        if ($months === FilingDeadlineCalculator::DISCLOSURE_MONTHS) {
+            $this->assertSame($expected, $calculator->disclosure($balanceSheetDate)->toDateString(), 'Vorgabe ein Jahr');
+        }
     }
 }

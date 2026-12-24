@@ -20,11 +20,11 @@ use App\Models\Knowledge\{ContentCollection, KnowledgeGlossaryTerm, KnowledgePag
 use App\Models\Platform\User;
 use App\Services\Attachments\FileAttacher;
 use App\Services\Collections\ContentCollectionService;
-use App\Services\Knowledge\Pages\{KnowledgePageAccess, KnowledgePageContent, KnowledgePageDiff, KnowledgePageLinks, KnowledgePagePdfRenderer, KnowledgePageSearch, KnowledgePageService, KnowledgePageVisits, KnowledgeReadingService};
+use App\Services\Knowledge\Pages\{KnowledgePageAccess, KnowledgePageContent, KnowledgePageLinks, KnowledgePagePdfRenderer, KnowledgePageSearch, KnowledgePageService, KnowledgePageVisits, KnowledgeReadingService};
 use App\Services\Knowledge\Radar\KnowledgeRadarProposalService;
 use App\Support\{CarbonFmt, Sqid};
 use App\Support\Tz;
-use CommonToolkit\Helper\Data\StringHelper;
+use CommonToolkit\Helper\Data\{DiffHelper, StringHelper};
 use Illuminate\Database\Eloquent\{Builder, Collection};
 use Illuminate\Http\{RedirectResponse, Request, Response};
 use Illuminate\Support\Facades\Gate;
@@ -314,7 +314,7 @@ class KnowledgePageController extends Controller {
     }
 
     /** Fassungen mit Vergleich zweier Fassungen (MVP-1664). */
-    public function versions(Request $request, KnowledgePage $page, KnowledgePageDiff $diff): View {
+    public function versions(Request $request, KnowledgePage $page): View {
         Gate::authorize('update', $page);
         $versions = $page->versions()->with(['creator:id,name', 'approver:id,name'])->get();
         $to = $versions->firstWhere('version', $request->integer('to') ?: $page->version) ?? $versions->first();
@@ -327,7 +327,7 @@ class KnowledgePageController extends Controller {
             'from' => $from,
             'to' => $to,
             'titleChanged' => $from !== null && $to !== null && $from->title !== $to->title,
-            'diff' => $from !== null && $to !== null ? $diff->lines($from->body, $to->body) : [],
+            'diff' => $from !== null && $to !== null ? DiffHelper::lines($from->body, $to->body) : [],
         ]);
     }
 

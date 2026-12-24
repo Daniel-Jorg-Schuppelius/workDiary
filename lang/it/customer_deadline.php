@@ -54,6 +54,8 @@ return [
         // Phase 206: Offenlegung und Bescheide (Feature 197, MVP-2069/2070).
         'disclosure' => 'Soggetta a pubblicazione',
         'size_class' => 'Classe dimensionale (§ 267 HGB)',
+        // Phase 209: Offenlegung kapitalmarktorientierter Gesellschaften (MVP-2112).
+        'capital_market_oriented' => 'Orientata al mercato dei capitali (§ 264d HGB)',
         'balance_sheet_date' => 'Data di chiusura (GG.MM)',
     ],
     'trait_help' => [
@@ -68,7 +70,9 @@ return [
         // Phase 206: Offenlegung und Bescheide (Feature 197, MVP-2069/2070).
         'disclosure' => 'Società di capitali o società di persone commerciale senza persona fisica come socio illimitatamente responsabile (§ 264a HGB, ad es. GmbH & Co. KG). Vuoto: workDiary riconosce una società di capitali dalla sezione B del registro delle imprese o dalla forma giuridica nel nome, ma solo con la prestazione bilancio d’esercizio.',
         'size_class' => 'Le microimprese depositano invece di pubblicare (§ 326 co. 2 HGB); il termine è lo stesso.',
-        'balance_sheet_date' => 'Vuoto: 31.12. Il termine scade un anno dopo la data di chiusura, anche di fine settimana o in un giorno festivo (§ 325 co. 1a HGB).',
+        // Phase 209: Offenlegung kapitalmarktorientierter Gesellschaften (MVP-2112).
+        'capital_market_oriented' => 'Titoli della società sono ammessi o richiesti su un mercato organizzato (§ 264d HGB). È sempre considerata grande (§ 267 co. 3 frase 2 HGB) e pubblica entro quattro mesi dalla data di chiusura (§ 325 co. 4 HGB). Se emette esclusivamente titoli di debito con taglio minimo di 100 000 euro, il termine di quattro mesi non si applica (§ 327a HGB): non selezionare e scegliere la classe dimensionale «grande». workDiary non lo deduce mai.',
+        'balance_sheet_date' => 'Vuoto: 31.12. Il termine scade un anno dopo la data di chiusura, quattro mesi se orientata al mercato dei capitali, anche di fine settimana o in un giorno festivo (§ 325 co. 1a e 4 HGB).',
     ],
     'option' => [
         'interval' => [
@@ -130,6 +134,10 @@ return [
         'settings_saved' => 'Impostazioni delle scadenze dei clienti salvate.',
         // Phase 206: Offenlegung und Bescheide (Feature 197, MVP-2069/2070).
         'notice_recorded' => 'Avviso fiscale registrato. :explanation',
+        // Phase 209: Bescheid bearbeiten und löschen (MVP-2111).
+        'notice_updated' => 'Avviso fiscale modificato. :explanation',
+        'notice_updated_kept' => 'Avviso fiscale modificato. :explanation La scadenza resta al :date (:status).',
+        'notice_deleted' => 'Avviso fiscale eliminato; il termine di ricorso non è più dovuto.',
         'custom_created' => 'Scadenza personalizzata creata.',
     ],
     'column' => [
@@ -330,6 +338,25 @@ return [
             'weekend' => 'fine settimana',
             'rule_3' => 'regola dei tre giorni',
             'rule_4' => 'regola dei quattro giorni',
+        ],
+        // Phase 209: Bescheid bearbeiten und löschen (MVP-2111).
+        'edit' => [
+            'title' => 'Modificare l’avviso fiscale',
+            'submit' => 'Salvare l’avviso fiscale',
+            'action' => 'Modificare l’avviso fiscale',
+            'hint' => 'Se cambia la consegna alla posta, workDiary ricalcola la notifica con la regione dei festivi usata alla registrazione. Il termine di ricorso segue finché è aperto e non prorogato; un incarico di verifica aperto segue finché riporta ancora i dati generati.',
+        ],
+        'delete' => [
+            'action' => 'Eliminare l’avviso fiscale',
+            'title' => 'Eliminare l’avviso fiscale',
+            'submit' => 'Eliminare l’avviso fiscale',
+            'consequences' => 'Conseguenze',
+            'waives' => 'Il termine di ricorso non è più dovuto; il motivo resta nella cronologia della scadenza.',
+            'audit' => 'L’avviso fiscale viene eliminato, la traccia di controllo resta.',
+            'review_order' => 'L’incarico di verifica aperto resta:',
+            'reason' => 'Motivo',
+            'reason_hint' => 'Ad esempio: registrato due volte o per il cliente sbagliato.',
+            'closed' => 'Il termine di ricorso non è più aperto. L’avviso fiscale resta come prova.',
         ],
     ],
     'custom' => [

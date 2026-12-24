@@ -30,6 +30,7 @@ use App\Models\Platform\{Organization, User};
 use App\Models\Project\Project;
 use App\Models\Protocol\{Protocol, ProtocolItem};
 use App\Models\Time\{TimeEntry, Timesheet};
+use App\Models\Timeline\SubjectVisit;
 use App\Modules\ModuleRegistry;
 use App\Services\Classification\BranchProfileInstaller;
 use App\Services\Demo\Contracts\{DemoBlock, DemoSeedContext};
@@ -427,6 +428,12 @@ class DemoSeederService {
                 ->where('organization_id', $organization->id)
                 ->where('subject_type', MorphMap::alias(DiaryEntry::class))
                 ->whereIn('subject_id', $diaryIds)
+                ->delete();
+
+            // Besuche an Aufträgen und Kunden (MVP-2104): die Löschung unten feuert keine Model-Events.
+            SubjectVisit::query()
+                ->where('organization_id', $organization->id)
+                ->whereIn('subject_type', [MorphMap::alias(DiaryEntry::class), MorphMap::alias(Customer::class)])
                 ->delete();
 
             MaterialUsage::query()->where('organization_id', $organization->id)->delete();

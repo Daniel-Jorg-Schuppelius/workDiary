@@ -642,6 +642,9 @@ return [
         'girocode_confirmed' => 'IBAN distinto del GiroCode confirmado',
         // Phase 206: Echtheitsprüfung (Feature 214, MVP-2096)
         'mail_trust_released' => 'Veredicto de autenticidad rojo liberado para el pago',
+        // Phase 209: A (MVP-2098, MVP-2100)
+        'mail_trust_first_released' => 'Veredicto de autenticidad rojo liberado por primera vez (pendiente de una segunda persona)',
+        'mail_trust_inherited' => 'Veredicto de autenticidad adoptado mediante el hash del archivo',
         'candidate_linked' => 'Entrega vinculada a un comprobante existente',
         'candidate_dismissed' => 'Entrega creada pese a una coincidencia',
         'direction_corrected' => 'Dirección del documento corregida',

@@ -15,6 +15,7 @@ namespace App\Services\Mail;
 use App\Models\Integration\IntegrationInboxItem;
 use App\Models\Platform\Organization;
 use App\Services\Mail\Dto\MailTrustVerdict;
+use App\Services\Mail\Trust\MailFileVerdicts;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -35,6 +36,8 @@ class MailAttachmentStore {
     /** Freigegebene gesperrte Anhänge im Urteil des Snapshots (Feature 214). */
     public const string RELEASED_KEY = 'released_attachments';
 
+    public function __construct(private readonly MailFileVerdicts $verdicts) {}
+
     /**
      * @return list<array<string, mixed>>  Metadaten je Anhang (`stored` = true|false)
      */
@@ -42,6 +45,10 @@ class MailAttachmentStore {
         $out = [];
         foreach ($message->attachments as $index => $attachment) {
             $out[] = $this->persistOne($organization, $index, $attachment);
+        }
+        // Phase 209: A — Urteil je Datei (MVP-2100), auch für abgelehnte Anhänge — sie lassen sich von Hand hochladen.
+        if ($message->trust !== null) {
+            $this->verdicts->recordAll((int) $organization->id, $message->attachments, $message->trust, now());
         }
 
         return $out;

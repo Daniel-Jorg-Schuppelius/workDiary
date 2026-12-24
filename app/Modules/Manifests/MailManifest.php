@@ -42,6 +42,8 @@ final class MailManifest extends Manifest {
             // Phase 206: Echtheitsprüfung (Feature 214, MVP-2059/2060)
             'mail_trust_events',
             'sender_bank_fingerprints',
+            // Phase 209: A — Urteil je Datei-Hash (Feature 214, MVP-2100).
+            'mail_file_verdicts',
             // Phase 206: Mail-Ablage (Feature 215) — Absender → Kunde aus Korrekturen.
             'mail_sender_rules',
         ];

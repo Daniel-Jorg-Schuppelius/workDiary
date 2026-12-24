@@ -55,6 +55,11 @@ return [
         'remember_sender' => 'Asignar en adelante el remitente a este cliente',
         'submit' => 'Deshacer',
         'note_reason' => 'Archivado automático deshecho',
+        // Phase 209: verkürzte Wiedervorlage und seither Ergänztes (MVP-2107)
+        'park_hint' => 'Si la recepción hizo vencer un seguimiento, vuelve a valer la fecha anterior.',
+        'kept_intro' => 'Completado desde entonces, por eso se mantiene:',
+        'kept_note' => 'la nota «:subject» (adjuntos añadidos a mano o modificada después)',
+        'kept_document' => 'el documento «:title» (nueva versión)',
     ],
     'flash' => [
         'undone' => 'El archivado se ha deshecho. El caso vuelve a estar en la entrada.',

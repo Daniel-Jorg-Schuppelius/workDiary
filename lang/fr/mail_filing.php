@@ -55,6 +55,11 @@ return [
         'remember_sender' => 'Attribuer désormais l’expéditeur à ce client',
         'submit' => 'Annuler',
         'note_reason' => 'Classement automatique annulé',
+        // Phase 209: verkürzte Wiedervorlage und seither Ergänztes (MVP-2107)
+        'park_hint' => 'Si la réception a rendu un rappel échu, la date précédente s’applique de nouveau.',
+        'kept_intro' => 'Complété depuis, donc conservé :',
+        'kept_note' => 'la note « :subject » (pièces jointes ajoutées à la main ou modifiée ensuite)',
+        'kept_document' => 'le document « :title » (nouvelle version)',
     ],
     'flash' => [
         'undone' => 'Le classement est annulé. Le cas est de nouveau dans la réception.',

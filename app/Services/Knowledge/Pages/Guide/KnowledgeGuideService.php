@@ -20,6 +20,7 @@ use App\Services\Attachments\FileAttacher;
 use App\Services\Knowledge\Pages\KnowledgePageService;
 use Carbon\CarbonImmutable;
 use CommonToolkit\Helper\Data\StringHelper;
+use CommonToolkit\Helper\Media\ImageRedactHelper;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\{DB, Storage};
 use Illuminate\Validation\ValidationException;
@@ -39,7 +40,6 @@ final class KnowledgeGuideService {
     public function __construct(
         private readonly KnowledgePageService $pages,
         private readonly FileAttacher $files,
-        private readonly GuideImageRedactor $redactor,
     ) {}
 
     public function addStep(KnowledgePage $page, User $actor, ?UploadedFile $image, ?string $body): KnowledgeGuideStep {
@@ -144,12 +144,12 @@ final class KnowledgeGuideService {
      * @param  list<array{x: float, y: float, w: float, h: float}>  $rects
      */
     private function redact(Attachment $image, array $rects): void {
-        if (! $this->redactor->supports($image->mime)) {
+        if (! ImageRedactHelper::supports($image->mime)) {
             throw ValidationException::withMessages(['redactions' => (string) __('knowledge_pages.guide.error.unsupported')]);
         }
         $disk = Storage::disk($image->disk);
         $bytes = $disk->get($image->path);
-        $redacted = is_string($bytes) ? $this->redactor->redact($bytes, (string) $image->mime, $rects) : null;
+        $redacted = is_string($bytes) ? ImageRedactHelper::redact($bytes, (string) $image->mime, $rects) : null;
         if ($redacted === null) {
             throw ValidationException::withMessages(['redactions' => (string) __('knowledge_pages.guide.error.redact_failed')]);
         }

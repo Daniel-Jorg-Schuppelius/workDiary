@@ -6,7 +6,8 @@
   License      : AGPL-3.0-or-later
   License Uri  : https://www.gnu.org/licenses/agpl-3.0.html
 --}}
-{{-- Weitere eigene Domains der Echtheitsprüfung (Feature 214, MVP-2082). Erwartet: $configured, $detected. --}}
+{{-- Weitere eigene Domains der Echtheitsprüfung (Feature 214, MVP-2082); Konflikte abgeleiteter Domains mit Partei-Domains (MVP-2103).
+     Erwartet: $configured, $detected, $conflicts. --}}
 <x-modal
     :title="__('mail_trust.own_domains.title')"
     :eyebrow="__('mail.title')"
@@ -25,6 +26,12 @@
                           :value="old('domains', implode(PHP_EOL, $configured))" />
         @if ($detected !== [])
             <p class="text-sm text-base-content/70">{{ __('mail_trust.own_domains.detected', ['domains' => implode(', ', $detected)]) }}</p>
+        @endif
+        @if (($conflicts ?? []) !== [])
+            <div role="alert" class="alert alert-warning text-sm" data-own-domain-conflicts>
+                <x-icon name="warning" />
+                <span>{{ __('mail_trust.own_domains.conflicts', ['domains' => implode(', ', $conflicts)]) }}</span>
+            </div>
         @endif
     </x-form-group>
 </x-modal>

@@ -198,6 +198,7 @@ return [
             'parked' => 'Ordine sospeso',
             'resumed' => 'Sospensione terminata',
             'parkDue' => 'Ripresa in scadenza: documento ricevuto',
+            'parkRestored' => 'Ripresa ripristinata come prima della ricezione',
             'documentReceived' => 'Documento ricevuto',
             'documentWaived' => 'Documento non necessario',
             'documentsRequested' => 'Documenti richiesti',
@@ -390,6 +391,9 @@ return [
         'deadline_advance_requested' => 'Dichiarazione richiesta in anticipo',
         'deadline_waived' => 'Scadenza non dovuta',
         'deadline_reopened' => 'Scadenza riaperta',
+        // Phase 209: Bescheid bearbeiten und löschen (MVP-2111).
+        'notice_updated' => 'Avviso fiscale modificato',
+        'notice_deleted' => 'Avviso fiscale eliminato, scadenza non dovuta',
     ],
     // Phase 206: Fragen und Übergabe
     'work-queue' => [
@@ -397,6 +401,9 @@ return [
             'asked' => 'Domanda posta',
             'answered' => 'Domanda con risposta',
             'forwarded' => 'Domanda inoltrata',
+            // Phase 209: Weitergabe beim Austritt und bei der Übergabe (MVP-2106).
+            'forwarded_offboarding' => 'Inoltrata al successore all’uscita',
+            'forwarded_handover' => 'Inoltrata al passaggio delle responsabilità',
             'snoozed' => 'Rinviata',
             'withdrawn' => 'Domanda ritirata',
         ],
@@ -406,7 +413,12 @@ return [
         'attachment' => ['released' => 'Allegato bloccato sbloccato'],
         'iban' => ['verified' => 'Coordinate bancarie verificate per telefono'],
         // Phase 206: Echtheitsurteil an der Eingangsrechnung (Feature 214, MVP-2096)
-        'invoice' => ['released' => 'Esito di autenticità rosso sbloccato per il pagamento'],
+        'invoice' => [
+            'released' => 'Esito di autenticità rosso sbloccato per il pagamento',
+            // Phase 209: A (MVP-2098, MVP-2100)
+            'first_released' => 'Primo sblocco di un esito di autenticità rosso',
+            'verdict_inherited' => 'Esito di autenticità ripreso dal file',
+        ],
     ],
     // Phase 206: Mail-Ablage (Feature 215)
     'communication' => [
@@ -416,6 +428,10 @@ return [
             'acknowledged' => 'Segnato come visto',
             'undone' => 'Annullato',
             'rule_saved' => 'Regola mittente salvata',
+            // Phase 209: Ordner je Bearbeiter (MVP-2110)
+            'moved' => 'Spostato sul server nella cartella della persona responsabile',
+            'move_failed' => 'Spostamento sul server non riuscito',
+            'moved_back' => 'Riportato indietro sul server',
         ],
     ],
 ];

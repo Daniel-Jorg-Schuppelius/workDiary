@@ -244,24 +244,47 @@ class UserOffboardingService {
 
     /**
      * Überträgt je gewähltem Abschnitt an die Nachfolge — beim Austritt und bei
-     * der endgültigen Übergabe ohne Austritt (Feature 202, MVP-1648).
+     * der endgültigen Übergabe ohne Austritt (Feature 202, MVP-1648). `kept`
+     * zählt, was danach noch bei der Person liegt, weil die Nachfolge es nicht
+     * übernehmen konnte (MVP-2106); {@see keptLabels()} nennt es.
      *
      * @param  array<string, User>  $successors  Abschnittsschlüssel → Nachfolge
-     * @return array<string, array{successor_user_id: int, count: int}> übertragene Anzahl je Abschnitt
+     * @return array<string, array{successor_user_id: int, count: int, kept: int}> übertragene und verbliebene Anzahl je Abschnitt
      */
     public function handOver(User $member, array $successors, User $actor): array {
         $result = [];
         foreach ($this->handoverProviders() as $provider) {
             $successor = $successors[$provider->key()] ?? null;
             if ($successor instanceof User && $successor->id !== $member->id) {
+                $count = $provider->handOver($member, $successor, $actor);
                 $result[$provider->key()] = [
                     'successor_user_id' => (int) $successor->id,
-                    'count' => $provider->handOver($member, $successor, $actor),
+                    'count' => $count,
+                    'kept' => $provider->count($member),
                 ];
             }
         }
 
         return $result;
+    }
+
+    /**
+     * Was nach einer Übergabe bei der Person blieb, je Abschnitt mit Anzahl
+     * („1 offene Frage“) — für die Rückmeldung an die handelnde Person.
+     *
+     * @param  array<string, array{kept?: int}>  $result  Ergebnis von {@see handOver()}
+     * @return list<string>
+     */
+    public function keptLabels(array $result): array {
+        $labels = [];
+        foreach ($this->handoverProviders() as $provider) {
+            $kept = (int) ($result[$provider->key()]['kept'] ?? 0);
+            if ($kept > 0) {
+                $labels[] = $provider->label($kept);
+            }
+        }
+
+        return $labels;
     }
 
     /** @return list<OffboardingHandover> */

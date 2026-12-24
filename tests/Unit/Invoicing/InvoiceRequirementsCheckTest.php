@@ -98,6 +98,18 @@ final class InvoiceRequirementsCheckTest extends TestCase {
         $this->assertSame(['found', 'no_master_address'], [array_column($withoutAddress['items'], null, 'key')['recipient']['status'], array_column($withoutAddress['items'], null, 'key')['recipient']['note']]);
     }
 
+    /** Bausteine aus dem Toolkit (MVP-2115): Land hinter dem Ort, Straße in der PLZ-Zeile, Beschriftung „Steuer-Nummer“. */
+    public function test_swiss_sender_line_street_on_the_zip_line_and_spelled_out_tax_number_label(): void {
+        $swiss = InvoiceRequirementsCheck::analyze("Beispiel Werkzeug AG · Seestrasse 3 · 8000 Zürich · Schweiz\n\nMusterfirma GmbH\nHauptstraße 1\n10115 Berlin\nRechnung", ['gross' => '476.00'], self::OWN);
+        $supplier = array_column($swiss['items'], null, 'key')['supplier'];
+        $this->assertSame(['found', 'Beispiel Werkzeug AG, Seestrasse 3, 8000 Zürich'], [$supplier['status'], $supplier['value']]);
+
+        $zipLine = InvoiceRequirementsCheck::analyze("Beispiel Bürotechnik GmbH\nLindenweg 4, 34117 Kassel\n\nMusterfirma GmbH\nHauptstraße 1\n10115 Berlin\nSteuer-Nummer: 21/815/08150", ['gross' => '476.00'], self::OWN);
+        $items = array_column($zipLine['items'], null, 'key');
+        $this->assertSame(['found', 'Beispiel Bürotechnik GmbH, Lindenweg 4, 34117 Kassel'], [$items['supplier']['status'], $items['supplier']['value']]);
+        $this->assertSame(['found', '21/815/08150'], [$items['tax_id']['status'], $items['tax_id']['value']]);
+    }
+
     public function test_only_own_tax_id_does_not_count_for_the_supplier(): void {
         $result = InvoiceRequirementsCheck::analyze("Rechnung\nIhre USt-IdNr.: DE271828180\nGesamtbetrag 476,00 EUR", ['gross' => '476.00'], self::OWN);
         $taxId = array_column($result['items'], null, 'key')['tax_id'];

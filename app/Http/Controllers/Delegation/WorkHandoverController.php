@@ -96,11 +96,14 @@ class WorkHandoverController extends Controller {
 
         $result = $this->delegations->handOverPermanently($member, $successors, $this->authUser());
         $count = array_sum(array_column($result, 'count'));
+        $kept = $this->offboarding->keptLabels($result);
 
         $list = $this->fromDelegations($request) ? 'delegations.index' : 'org.members.index';
-
-        return redirect()->toList($list)
+        $redirect = redirect()->toList($list)
             ->with('success', trans_choice('delegation.handover.flash', $count, ['count' => $count, 'name' => $member->name]));
+
+        // Was die Nachfolge nicht übernehmen konnte, bleibt bei der Person (MVP-2106).
+        return $kept === [] ? $redirect : $redirect->with('warning', __('delegation.handover.kept', ['name' => $member->name, 'areas' => implode(', ', $kept)]));
     }
 
     private function fromDelegations(Request $request): bool {

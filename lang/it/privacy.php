@@ -45,6 +45,8 @@ return [
         'personnel_files' => 'Fascicoli del personale (dipendenti cessati)',
         'customer_master' => 'Anagrafica clienti (senza operazioni)',
         'customer_intakes' => 'Richieste dei clienti (respinte o ritirate)',
+        // Phase 209: A (MVP-2101)
+        'portal_change_requests' => 'Modifiche segnalate dal portale clienti (chiuse)',
         'time_records' => 'Dati grezzi dell’orario di lavoro (presenze)',
         'location_points' => 'Dati grezzi di posizione (punti GPS)',
         'documents_general' => 'Documenti (senza rilevanza fiscale o commerciale)',

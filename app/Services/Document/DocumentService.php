@@ -11,6 +11,7 @@
 namespace App\Services\Document;
 
 use App\Enums\Document\{DocumentStatus, DocumentType};
+use App\Events\Document\DocumentDeleted;
 use App\Jobs\ExtractDocumentTextJob;
 use App\Models\Document\{Document, DocumentVersion};
 use App\Models\Platform\User;
@@ -382,6 +383,7 @@ class DocumentService implements \App\Plugins\Support\Mirror\Contracts\DocumentV
             // Auditable-`deleted` in der Hash-Kette landet.
             $document->audit('document.deleted', ['actor_user_id' => $actor->id]);
             $document->delete();
+            DocumentDeleted::dispatch((int) $document->organization_id, (int) $document->id);
         });
     }
 
@@ -404,6 +406,7 @@ class DocumentService implements \App\Plugins\Support\Mirror\Contracts\DocumentV
             $document->audit('document.purged', ['actor_user_id' => $actor?->id, 'reason' => $reason]);
             $document->forceFill(['current_version_id' => null])->saveQuietly();
             $document->forceDelete();
+            DocumentDeleted::dispatch((int) $document->organization_id, (int) $document->id);
         });
         foreach ($files as [$disk, $path]) {
             if ($path !== '') {

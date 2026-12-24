@@ -149,7 +149,7 @@ class MsgraphMailClient implements GraphSubscriptionClient {
     /** Feste Graph-Ordnernamen, die als erstes Pfadsegment direkt als ID gelten. */
     private const array WELL_KNOWN_FOLDERS = ['inbox', 'archive', 'deleteditems', 'drafts', 'junkemail', 'sentitems', 'msgfolderroot'];
 
-    private const string MESSAGE_FIELDS = 'id,internetMessageId,subject,from,replyTo,receivedDateTime,body,hasAttachments,internetMessageHeaders';
+    private const string MESSAGE_FIELDS = 'id,internetMessageId,subject,from,toRecipients,ccRecipients,replyTo,receivedDateTime,body,hasAttachments,internetMessageHeaders';
 
     /**
      * Eine Seite der Delta-Abfrage eines Ordners (nur neu hinzugekommene
@@ -283,10 +283,54 @@ class MsgraphMailClient implements GraphSubscriptionClient {
         ]);
     }
 
-    public function moveToFolder(?string $mailbox, string $messageId, string $folderId): void {
-        $this->api->postJson($this->mailboxBase($mailbox) . '/messages/' . rawurlencode($messageId) . '/move', [
+    /** Neue ID der verschobenen Nachricht (Graph vergibt sie je Ordner neu); null, wenn es scheiterte. */
+    public function moveToFolder(?string $mailbox, string $messageId, string $folderId): ?string {
+        $response = $this->api->postJson($this->mailboxBase($mailbox) . '/messages/' . rawurlencode($messageId) . '/move', [
             'destinationId' => $folderId,
         ]);
+        $id = $response->successful() ? $response->json('id') : null;
+
+        return is_string($id) && $id !== '' ? $id : null;
+    }
+
+    /**
+     * Phase 209 (MVP-2110): Ordner-ID zu einem Pfad wie {@see folderId()};
+     * fehlende Ordner werden angelegt (braucht Mail.ReadWrite).
+     */
+    public function ensureFolderId(?string $mailbox, string $path): string {
+        $existing = $this->folderId($mailbox, $path);
+        if ($existing !== null) {
+            return $existing;
+        }
+        $segments = array_values(array_filter(array_map('trim', explode('/', $path)), static fn (string $s): bool => $s !== ''));
+        $parent = null;
+        if ($segments !== [] && in_array(mb_strtolower($segments[0]), self::WELL_KNOWN_FOLDERS, true)) {
+            $parent = mb_strtolower(array_shift($segments));
+        }
+        foreach ($segments as $segment) {
+            $match = null;
+            foreach ($this->childFolders($mailbox, $parent) as $folder) {
+                if (mb_strtolower($folder['name']) === mb_strtolower($segment)) {
+                    $match = $folder['id'];
+
+                    break;
+                }
+            }
+            $parent = $match ?? $this->createFolder($mailbox, $parent, $segment);
+        }
+
+        return $parent ?? throw new RuntimeException('Graph-Ordner ohne Namen.');
+    }
+
+    private function createFolder(?string $mailbox, ?string $parentId, string $name): string {
+        $url = $this->mailboxBase($mailbox) . '/mailFolders' . ($parentId !== null ? '/' . rawurlencode($parentId) . '/childFolders' : '');
+        $response = $this->api->postJson($url, ['displayName' => $name]);
+        $id = $response->successful() ? $response->json('id') : null;
+        if (! is_string($id) || $id === '') {
+            throw new RuntimeException('Graph mailFolders anlegen fehlgeschlagen (HTTP ' . $response->status() . ').');
+        }
+
+        return $id;
     }
 
     /**

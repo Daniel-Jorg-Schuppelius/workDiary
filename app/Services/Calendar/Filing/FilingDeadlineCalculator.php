@@ -38,10 +38,17 @@ use InvalidArgumentException;
  * Feiertage am Sitz der Einzugsstelle und ohne 24.12. und 31.12.; bei mehreren
  * Einzugsstellen gilt der früheste Termin.
  *
- * Offenlegung (MVP-2069): ein Jahr nach dem Abschlussstichtag ohne Werktagsregel.
+ * Offenlegung (MVP-2069): ein Jahr nach dem Abschlussstichtag ohne Werktagsregel,
+ * kapitalmarktorientiert vier Monate (MVP-2112).
  * Einspruch (MVP-2070): Bekanntgabefiktion und Monatsfrist, beide nach § 108 Abs. 3 AO.
  */
 class FilingDeadlineCalculator {
+    /** § 325 Abs. 1a HGB: Offenlegung spätestens ein Jahr nach dem Abschlussstichtag. */
+    public const int DISCLOSURE_MONTHS = 12;
+
+    /** § 325 Abs. 4 HGB: kapitalmarktorientierte Kapitalgesellschaft (§ 264d HGB) längstens vier Monate. */
+    public const int CAPITAL_MARKET_DISCLOSURE_MONTHS = 4;
+
     /** § 122 Abs. 2 und 2a AO: vier statt drei Tage für Bescheide, die nach dem 31.12.2024 abgesandt wurden. */
     private const string FOUR_DAY_FICTION_FROM = '2025-01-01';
 
@@ -154,12 +161,12 @@ class FilingDeadlineCalculator {
 
     /**
      * Offenlegung bzw. Hinterlegung des Jahresabschlusses (§ 325 Abs. 1a, § 326 Abs. 2 HGB):
-     * spätestens ein Jahr nach dem Stichtag (§ 188 Abs. 2 und 3 BGB). Keine Verschiebung auf
-     * den nächsten Werktag — § 108 Abs. 3 AO gilt im HGB nicht, und wer am Freitag offenlegt,
-     * ist nie zu spät.
+     * spätestens ein Jahr nach dem Stichtag, kapitalmarktorientiert vier Monate (§ 325 Abs. 4
+     * HGB); Ende nach § 188 Abs. 2 und 3 BGB. Keine Verschiebung auf den nächsten Werktag —
+     * § 108 Abs. 3 AO gilt im HGB nicht, und wer am Freitag offenlegt, ist nie zu spät.
      */
-    public function disclosure(CarbonImmutable $balanceSheetDate): CarbonImmutable {
-        return $balanceSheetDate->startOfDay()->addYearNoOverflow();
+    public function disclosure(CarbonImmutable $balanceSheetDate, int $months = self::DISCLOSURE_MONTHS): CarbonImmutable {
+        return $balanceSheetDate->startOfDay()->addMonthsNoOverflow($months);
     }
 
     /** Abschlussstichtag im Jahr; ein 29.02. ist außerhalb von Schaltjahren der 28.02. */

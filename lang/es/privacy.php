@@ -45,6 +45,8 @@ return [
         'personnel_files' => 'Expedientes de personal (empleados que causaron baja)',
         'customer_master' => 'Datos maestros de clientes (sin operaciones)',
         'customer_intakes' => 'Entradas de clientes (rechazadas o retiradas)',
+        // Phase 209: A (MVP-2101)
+        'portal_change_requests' => 'Cambios comunicados desde el portal de clientes (cerrados)',
         'time_records' => 'Datos brutos de jornada (asistencias)',
         'location_points' => 'Datos brutos de ubicación (puntos GPS)',
         'documents_general' => 'Documentos (sin relevancia fiscal ni mercantil)',

@@ -642,6 +642,9 @@ return [
         'girocode_confirmed' => 'IBAN diverso del GiroCode confermato',
         // Phase 206: Echtheitsprüfung (Feature 214, MVP-2096)
         'mail_trust_released' => 'Esito di autenticità rosso sbloccato per il pagamento',
+        // Phase 209: A (MVP-2098, MVP-2100)
+        'mail_trust_first_released' => 'Esito di autenticità rosso sbloccato una prima volta (in attesa di una seconda persona)',
+        'mail_trust_inherited' => 'Esito di autenticità ripreso tramite l’hash del file',
         'candidate_linked' => 'Trasmissione collegata a un documento esistente',
         'candidate_dismissed' => 'Trasmissione creata nonostante una corrispondenza',
         'direction_corrected' => 'Direzione del documento corretta',

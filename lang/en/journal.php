@@ -198,6 +198,7 @@ return [
             'parked' => 'Order parked',
             'resumed' => 'Parking ended',
             'parkDue' => 'Follow-up due: document received',
+            'parkRestored' => 'Follow-up restored as before the receipt',
             'documentReceived' => 'Document received',
             'documentWaived' => 'Document not required',
             'documentsRequested' => 'Documents requested',
@@ -390,6 +391,9 @@ return [
         'deadline_advance_requested' => 'Return requested in advance',
         'deadline_waived' => 'Deadline waived',
         'deadline_reopened' => 'Deadline reopened',
+        // Phase 209: Bescheid bearbeiten und löschen (MVP-2111).
+        'notice_updated' => 'Tax assessment updated',
+        'notice_deleted' => 'Tax assessment deleted, deadline waived',
     ],
     // Phase 206: Fragen und Übergabe
     'work-queue' => [
@@ -397,6 +401,9 @@ return [
             'asked' => 'Question asked',
             'answered' => 'Question answered',
             'forwarded' => 'Question passed on',
+            // Phase 209: Weitergabe beim Austritt und bei der Übergabe (MVP-2106).
+            'forwarded_offboarding' => 'Passed on to the successor on leaving',
+            'forwarded_handover' => 'Passed on when responsibilities were handed over',
             'snoozed' => 'Postponed',
             'withdrawn' => 'Question withdrawn',
         ],
@@ -406,7 +413,12 @@ return [
         'attachment' => ['released' => 'Blocked attachment released'],
         'iban' => ['verified' => 'Bank details verified by phone'],
         // Phase 206: Echtheitsurteil an der Eingangsrechnung (Feature 214, MVP-2096)
-        'invoice' => ['released' => 'Red authenticity verdict released for payment'],
+        'invoice' => [
+            'released' => 'Red authenticity verdict released for payment',
+            // Phase 209: A (MVP-2098, MVP-2100)
+            'first_released' => 'First release of a red authenticity verdict',
+            'verdict_inherited' => 'Authenticity verdict taken over from the file',
+        ],
     ],
     // Phase 206: Mail-Ablage (Feature 215)
     'communication' => [
@@ -416,6 +428,10 @@ return [
             'acknowledged' => 'Marked as seen',
             'undone' => 'Undone',
             'rule_saved' => 'Sender rule saved',
+            // Phase 209: Ordner je Bearbeiter (MVP-2110)
+            'moved' => 'Moved on the server to the responsible person\'s folder',
+            'move_failed' => 'Moving on the server failed',
+            'moved_back' => 'Moved back on the server',
         ],
     ],
 ];

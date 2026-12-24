@@ -13,7 +13,7 @@ declare(strict_types=1);
 namespace App\Services\Invoicing\Requirements;
 
 use CommonToolkit\Enums\Month;
-use CommonToolkit\Helper\Data\{DateTokenizer, NumberHelper, StringHelper, TaxNumberHelper, VatNumberHelper};
+use CommonToolkit\Helper\Data\{AddressHelper, CompanyNameHelper, DateTokenizer, NumberHelper, StringHelper, TaxNumberHelper, VatNumberHelper};
 
 /**
  * Pflichtangaben einer Rechnung als PDF oder Bild (Feature 208, MVP-2079):
@@ -70,38 +70,8 @@ final class InvoiceRequirementsCheck {
 
     private const string LINE_HEADER = '/(?<![\p{L}])(?:Pos\.?|Position|Menge|Anzahl|Bezeichnung|Beschreibung|Artikel|Leistung)(?![\p{L}])/iu';
 
-    /** PLZ und Ort; vierstellige Postleitzahlen nur mit Länderkennung oder Länderzeile darunter. */
-    private const string POSTAL = '/(?<![\p{L}\d\/.\-])(?:(?<cc>D|DE|A|AT|CH|B|BE|L|LU|DK)-\s?)?(?<zip>\d{4,5})\s+(?<city>\p{Lu}[\p{L}.\-]*(?:[ ][\p{L}.\-()\/]+){0,3}?)(?=\s{2,}|\s*[·•|,;]|\s*$)/mu';
-
-    private const array COUNTRY_PREFIXES = ['D' => 'DE', 'DE' => 'DE', 'A' => 'AT', 'AT' => 'AT', 'CH' => 'CH', 'B' => 'BE', 'BE' => 'BE', 'L' => 'LU', 'LU' => 'LU', 'DK' => 'DK'];
-
-    private const array COUNTRY_LINES = [
-        'DE' => '/^(?:Deutschland|Germany)$/iu',
-        'AT' => '/^(?:Österreich|Oesterreich|Austria)$/iu',
-        'CH' => '/^(?:Schweiz|Switzerland|Suisse)$/iu',
-        'FR' => '/^(?:Frankreich|France)$/iu',
-        'IT' => '/^(?:Italien|Italia|Italy)$/iu',
-        'NL' => '/^(?:Niederlande|Nederland|Netherlands)$/iu',
-        'BE' => '/^(?:Belgien|Belgique|Belgium)$/iu',
-        'LU' => '/^(?:Luxemburg|Luxembourg)$/iu',
-        'DK' => '/^(?:Dänemark|Danmark|Denmark)$/iu',
-        'PL' => '/^(?:Polen|Polska|Poland)$/iu',
-        'ES' => '/^(?:Spanien|España|Spain)$/iu',
-    ];
-
     /** Wörter nach einer Zahl, die kein Ort sind („12 Stunden“, „250 Euro“). */
-    private const string NOT_A_CITY = '/^(?:Stk|Stück|Std|Stunden?|Euro|EUR|Tage?n?|Monate?n?|Lizenzen|Pauschal|Positionen|Seiten?|Kunden|Artikel)(?![\p{L}])/iu';
-
-    private const string STREET = '/(?:stra(?:ß|ss)e|str\.|weg|platz|allee|gasse|ring|damm|ufer|chaussee|markt|Postfach)|\d+\s*[a-zA-Z]?(?:\s*[-\/]\s*\d+\s*[a-zA-Z]?)?$/iu';
-
-    private const string NOT_A_NAME = '/^(?:Herrn?|Frau|Firma|z\.?\s?Hd\.?.*|Attn\.?.*|c\/o.*|An|To|Rechnungs(?:empfänger|anschrift|adresse)\s*:?)$/iu';
-
-    /** Rechtsformen und Füllwörter zählen beim Namensvergleich nicht. */
-    private const array LEGAL_FORMS = [
-        'gmbh', 'mbh', 'ag', 'kg', 'ohg', 'ug', 'gbr', 'ek', 'e', 'k', 'kfm', 'co', 'haftungsbeschraenkt', 'se', 'kgaa',
-        'partg', 'mbb', 'ev', 'v', 'ltd', 'inc', 'llc', 'sarl', 'sas', 'srl', 'spa', 'bv', 'nv', 'gesellschaft', 'mit',
-        'beschraenkter', 'haftung', 'und',
-    ];
+    private const array NOT_A_CITY = ['Stk', 'Stück', 'Std', 'Stunde', 'Stunden', 'Euro', 'EUR', 'Tag', 'Tage', 'Tagen', 'Monat', 'Monate', 'Monaten', 'Lizenzen', 'Pauschal', 'Positionen', 'Seite', 'Seiten', 'Kunden', 'Artikel'];
 
     /**
      * @param  array<string, mixed>  $fields  Werte der Erkennung: number, issued_on, net, tax, gross, tax_rate,
@@ -220,9 +190,11 @@ final class InvoiceRequirementsCheck {
         $ownCity = self::key((string) ($own['city'] ?? ''));
         $ownBlock = null;
         $foreign = [];
-        foreach (self::addressBlocks($lines) as $block) {
+        foreach (AddressHelper::extractBlocks($lines, self::NOT_A_CITY) as $found) {
+            // Ohne Länderhinweis gilt die Anschrift als deutsch.
+            $block = ['name' => $found['name'] ?? '', 'street' => $found['street'] ?? '', 'zip' => $found['zip'], 'city' => $found['city'], 'country' => $found['country'] ?? 'DE', 'inline' => $found['inline']];
             $isOwn = ($ownZip !== '' && $block['zip'] === $ownZip && self::key($block['city']) === $ownCity)
-                || ($ownName !== '' && $block['name'] !== '' && self::sameName($block['name'], $ownName));
+                || ($ownName !== '' && $block['name'] !== '' && CompanyNameHelper::sameCompany($block['name'], $ownName));
             if ($isOwn) {
                 $ownBlock ??= $block;
             } else {
@@ -270,7 +242,7 @@ final class InvoiceRequirementsCheck {
         $ownZip = trim((string) ($own['zip'] ?? ''));
         $ownStreet = self::streetKey((string) ($own['street'] ?? ''));
         if ($block !== null) {
-            $nameOk = $ownName === '' || ($block['name'] !== '' && self::sameName($block['name'], $ownName)) || self::mentions($text, $ownName);
+            $nameOk = $ownName === '' || ($block['name'] !== '' && CompanyNameHelper::sameCompany($block['name'], $ownName)) || CompanyNameHelper::mentionedIn($ownName, $text);
             $addressOk = $ownZip === '' || (
                 $block['zip'] === $ownZip
                 && self::key($block['city']) === self::key((string) ($own['city'] ?? ''))
@@ -283,7 +255,7 @@ final class InvoiceRequirementsCheck {
                 default => self::item($key, self::UNCERTAIN, self::formatBlock($block), 'text', 'address_differs'),
             };
         }
-        if ($ownName !== '' && self::mentions($text, $ownName)) {
+        if ($ownName !== '' && CompanyNameHelper::mentionedIn($ownName, $text)) {
             return self::item($key, self::UNCERTAIN, $ownName, 'text', 'address_missing');
         }
         if ($other !== null) {
@@ -291,105 +263,6 @@ final class InvoiceRequirementsCheck {
         }
 
         return self::item($key, self::MISSING);
-    }
-
-    /**
-     * Anschriften im Text: Absenderzeile („Name · Straße 1 · 12345 Ort“) oder
-     * Block aus Name, Straße und PLZ/Ort untereinander.
-     *
-     * @param  list<string>  $lines
-     * @return list<AddressBlock>
-     */
-    private static function addressBlocks(array $lines): array {
-        $blocks = [];
-        foreach ($lines as $index => $line) {
-            if (preg_match_all(self::POSTAL, $line, $matches, PREG_SET_ORDER | PREG_OFFSET_CAPTURE) < 1) {
-                continue;
-            }
-            foreach ($matches as $match) {
-                $city = trim((string) $match['city'][0]);
-                $zip = (string) $match['zip'][0];
-                $prefix = strtoupper($match['cc'][0]);
-                $country = self::COUNTRY_PREFIXES[$prefix] ?? null;
-                $next = self::nextLine($lines, $index);
-                foreach (self::COUNTRY_LINES as $code => $pattern) {
-                    if (preg_match($pattern, $next) === 1) {
-                        $country = $code;
-                    }
-                }
-                // Fünfstellig ohne Kennung ist eine deutsche PLZ; vierstellig braucht einen Hinweis aufs Ausland.
-                $valid = strlen($zip) === 5 ? in_array($country, [null, 'DE', 'FR', 'IT', 'ES', 'PL'], true) : $country !== null && $country !== 'DE';
-                if (! $valid || preg_match(self::NOT_A_CITY, $city) === 1) {
-                    continue;
-                }
-                $country ??= 'DE';
-
-                $before = trim(substr($line, 0, (int) $match[0][1]), " \t·•|,;-–");
-                $segments = $before === '' ? [] : array_values(array_filter(
-                    array_map('trim', preg_split('/\s*[·•|]\s*|\s*,\s*|\s+[-–]\s+|\s{3,}/u', $before) ?: []),
-                    static fn (string $segment): bool => $segment !== '',
-                ));
-                if (count($segments) >= 2) {
-                    $street = '';
-                    foreach (array_reverse($segments) as $segment) {
-                        if (preg_match(self::STREET, $segment) === 1) {
-                            $street = $segment;
-
-                            break;
-                        }
-                    }
-                    $name = $segments[0] !== $street ? $segments[0] : '';
-                    $blocks[] = ['name' => $name, 'street' => $street, 'zip' => $zip, 'city' => $city, 'country' => $country, 'inline' => true];
-
-                    continue;
-                }
-
-                [$name, $street] = self::blockAbove($lines, $index);
-                $blocks[] = ['name' => $name, 'street' => $street, 'zip' => $zip, 'city' => $city, 'country' => $country, 'inline' => false];
-            }
-        }
-
-        $unique = [];
-        foreach ($blocks as $block) {
-            $unique[self::blockKey($block)] ??= $block;
-        }
-
-        return array_values($unique);
-    }
-
-    /**
-     * Name und Straße über einer PLZ-Zeile (erste Spalte, höchstens vier Zeilen).
-     *
-     * @param  list<string>  $lines
-     * @return array{0: string, 1: string}
-     */
-    private static function blockAbove(array $lines, int $index): array {
-        $name = '';
-        $street = '';
-        for ($i = $index - 1, $seen = 0; $i >= 0 && $seen < 4; $i--) {
-            $cell = trim((string) (preg_split('/\s{3,}/u', trim($lines[$i]))[0] ?? ''));
-            if ($cell === '') {
-                if ($seen > 0) {
-                    break;
-                }
-
-                continue;
-            }
-            $seen++;
-            if ($street === '' && preg_match(self::STREET, $cell) === 1) {
-                $street = $cell;
-
-                continue;
-            }
-            if (preg_match('/\p{L}/u', $cell) !== 1 || preg_match(self::NOT_A_NAME, $cell) === 1) {
-                continue;
-            }
-            $name = $cell;
-
-            break;
-        }
-
-        return [$name, $street];
     }
 
     /** @param  list<string>  $lines */
@@ -411,8 +284,14 @@ final class InvoiceRequirementsCheck {
      * @return array{item: RequirementItem, foreign_country: ?string}
      */
     private static function taxId(string $text, array $own, bool $creditNote): array {
-        $vatIds = self::vatIds($text);
-        $taxNumbers = self::taxNumbers($text);
+        $vatIds = [];
+        foreach (VatNumberHelper::extractVatIds($text) as $vat) {
+            $vatIds[$vat] = VatNumberHelper::validateVatId($vat, strict: true);
+        }
+        $taxNumbers = [];
+        foreach (TaxNumberHelper::extractStNrs($text) as $raw) {
+            $taxNumbers[TaxNumberHelper::normalize($raw)] = $raw;
+        }
         $ownVat = VatNumberHelper::normalize(trim((string) ($own['vat_id'] ?? '')));
         $ownTaxNumber = TaxNumberHelper::normalize(trim((string) ($own['tax_number'] ?? '')));
 
@@ -434,52 +313,6 @@ final class InvoiceRequirementsCheck {
         };
 
         return ['item' => $item, 'foreign_country' => $foreignCountry];
-    }
-
-    /**
-     * USt-IdNr. im Text, normalisiert, mit Ergebnis der Prüfziffer. Überlappend
-     * gesucht, damit ein Wort davor („RECHNUNG DE…“) die Nummer nicht verschluckt.
-     *
-     * @return array<string, bool>
-     */
-    private static function vatIds(string $text): array {
-        $found = [];
-        if (preg_match_all('/(?<![A-Za-z0-9])(?=([A-Z]{2}[ ]?[0-9A-Z][0-9A-Z .]{1,18}))/', $text, $matches) < 1) {
-            return [];
-        }
-        foreach ($matches[1] as $window) {
-            $parts = array_values(array_filter(preg_split('/[ .]/', substr($window, 2)) ?: [], static fn (string $part): bool => $part !== ''));
-            for ($n = count($parts); $n >= 1; $n--) {
-                $candidate = VatNumberHelper::normalize(substr($window, 0, 2) . implode('', array_slice($parts, 0, $n)));
-                if (VatNumberHelper::isVatId($candidate)) {
-                    $found[$candidate] = VatNumberHelper::validateVatId($candidate, strict: true);
-
-                    break;
-                }
-            }
-        }
-
-        return $found;
-    }
-
-    /**
-     * Beschriftete Steuernummern (Ziffernfolge => Schreibweise im Text).
-     *
-     * @return array<string, string>
-     */
-    private static function taxNumbers(string $text): array {
-        $found = [];
-        if (preg_match_all('/(?<![\p{L}])(?:Steuer\s?-?\s?Nr\.?|Steuernummer|St\.?\s?-?\s?Nr\.?)\s*[:.]?\s*(\d[\d \/]{8,16}\d)/iu', $text, $matches) < 1) {
-            return [];
-        }
-        foreach ($matches[1] as $raw) {
-            $raw = trim($raw);
-            if (TaxNumberHelper::isStNr($raw)) {
-                $found[TaxNumberHelper::normalize($raw)] = $raw;
-            }
-        }
-
-        return $found;
     }
 
     /**
@@ -775,47 +608,6 @@ final class InvoiceRequirementsCheck {
 
     private static function streetKey(string $street): string {
         return str_replace(' ', '', (string) preg_replace('/str(?:asse)?(?![a-z])/', 'str', self::key($street)));
-    }
-
-    /** @return list<string> */
-    private static function nameTokens(string $name): array {
-        return array_values(array_filter(
-            explode(' ', self::key($name)),
-            static fn (string $token): bool => $token !== '' && ! in_array($token, self::LEGAL_FORMS, true),
-        ));
-    }
-
-    /** Alle Kernwörter des kürzeren Namens stehen im längeren, eines davon mit mindestens vier Zeichen. */
-    private static function sameName(string $a, string $b): bool {
-        $left = self::nameTokens($a);
-        $right = self::nameTokens($b);
-        [$short, $long] = count($left) <= count($right) ? [$left, $right] : [$right, $left];
-        if ($short === [] || array_diff($short, $long) !== []) {
-            return false;
-        }
-        foreach ($short as $token) {
-            if (strlen($token) >= 4) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    /** Nennt der Text den Namen (alle Kernwörter als Wörter)? */
-    private static function mentions(string $text, string $name): bool {
-        $tokens = self::nameTokens($name);
-        if ($tokens === []) {
-            return false;
-        }
-        $words = array_flip(explode(' ', self::key($text)));
-        foreach ($tokens as $token) {
-            if (! isset($words[$token])) {
-                return false;
-            }
-        }
-
-        return max(array_map('strlen', $tokens)) >= 4;
     }
 
     private static function text(mixed $value): ?string {

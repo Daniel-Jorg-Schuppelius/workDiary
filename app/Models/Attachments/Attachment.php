@@ -36,6 +36,7 @@ use Illuminate\Support\Carbon;
  * @property int|null $media_height
  * @property string|null $media_error
  * @property string|null $meta_type
+ * @property string|null $mail_part_key Teil der Mail, aus dem die Datei stammt (Index im Mail-Eingang)
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
@@ -66,6 +67,7 @@ class Attachment extends Model {
         'mime',
         'size',
         'meta_type',
+        'mail_part_key',
         'customer_visible',
         'media_state',
         'media_duration_seconds',

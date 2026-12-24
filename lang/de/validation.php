@@ -2375,6 +2375,8 @@ return [
         'process_id' => 'Geschäftsprozess',
         'process_name' => 'Prozess',
         'processed_folder' => 'Zielordner (verarbeitet)',
+        'sent_folder' => 'Gesendet-Ordner',
+        'filing_folder_pattern' => 'Ordner je Bearbeiter',
         'processing_agreement_id' => 'Verknüpftes AVV',
         'processor_id' => 'Auftragsverarbeiter',
         'produced_qty' => 'Produziert',

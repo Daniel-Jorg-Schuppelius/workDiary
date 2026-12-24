@@ -78,6 +78,12 @@
                     @if ($connection->processed_folder)
                         <span class="text-xs text-muted">→ {{ $connection->processed_folder }}</span>
                     @endif
+                    @if ($connection->sent_folder)
+                        <div class="text-xs text-muted">{{ __('mail.col.sent_folder', ['folder' => $connection->sent_folder]) }}</div>
+                    @endif
+                    @if ($connection->filing_folder_pattern)
+                        <div class="text-xs text-muted">{{ __('mail.col.filing_folder', ['folder' => $connection->filing_folder_pattern]) }}</div>
+                    @endif
                     <div class="text-xs text-muted">{{ __('mail.col.fetch_since', ['date' => $connection->fetch_since?->fdate() ?? '—']) }}</div>
                 </td>
                 <td>

@@ -72,6 +72,10 @@ final class CommunicationManifest extends Manifest {
             \App\Events\Document\MailAttachmentFiled::class => [
                 \App\Listeners\Communication\SkipFiledMailAttachmentText::class,
             ],
+            // Phase 209: B — gelöschtes DMS-Dokument, die Datei an der Notiz wird wieder gelesen (MVP-2108).
+            \App\Events\Document\DocumentDeleted::class => [
+                \App\Listeners\Communication\ReopenMailAttachmentText::class,
+            ],
         ];
     }
 
@@ -94,6 +98,10 @@ final class CommunicationManifest extends Manifest {
             \App\Services\Mail\Contracts\MailIntakeFiler::class => [
                 \App\Services\Communication\Mail\AutoFiling\MailAutoFiler::class,
             ],
+            // Phase 209: B — Gesendet-Ordner (MVP-2109): verschickte Mails mit Auftragskennung als ausgehende Notiz.
+            \App\Services\Mail\Contracts\SentMailFiler::class => [
+                \App\Services\Communication\Mail\AutoFiling\SentMailAutoFiler::class,
+            ],
             \App\Services\Org\Contracts\OffboardingStep::class => [
                 \App\Services\Communication\Offboarding\PrivateNotesOffboardingStep::class,
             ],
@@ -104,6 +112,10 @@ final class CommunicationManifest extends Manifest {
             // Phase 206: Fragen und Übergabe (MVP-2056) — offene Rückrufbitten der vertretenen Person.
             \App\Services\Delegation\Contracts\HandoverSection::class => [
                 \App\Services\Communication\Handover\CallbackHandoverSection::class,
+            ],
+            // Phase 209: Rückrufbitten bei der Vertretung (MVP-2105); private und vertrauliche Notizen bleiben.
+            \App\Services\Delegation\Contracts\DelegableWork::class => [
+                \App\Services\Communication\WorkQueue\CommunicationFollowupWorkItemSource::class,
             ],
         ];
     }

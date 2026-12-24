@@ -148,12 +148,15 @@ final class CustomerDeadlineOverview {
 
     /**
      * Bezeichnung der Fristart über den Regelsatz; ohne aktives Modul der Schlüssel.
-     * Einspruchsfrist mit Steuerart, freie Frist mit ihrem Titel.
+     * Einspruchsfrist mit Steuerart, freie Frist mit ihrem Titel. Nach dem
+     * Löschen des Bescheids trägt die Einspruchsfrist ihre Bezeichnung als Titel (MVP-2111).
      */
     public function kindLabel(Organization $organization, CustomerDeadline $deadline): string {
         return match ($deadline->rule_set) {
             CustomerDeadline::RULE_SET_CUSTOM => (string) ($deadline->title ?? __('customer_deadline.kind.custom')),
-            CustomerDeadline::RULE_SET_TAX_NOTICE => (string) __('customer_deadline.kind.objection_of', ['tax' => $this->taxLabel($organization, $deadline->taxNotice?->product_group_code)]),
+            CustomerDeadline::RULE_SET_TAX_NOTICE => $deadline->customer_tax_notice_id === null && $deadline->title !== null
+                ? $deadline->title
+                : (string) __('customer_deadline.kind.objection_of', ['tax' => $this->taxLabel($organization, $deadline->taxNotice?->product_group_code)]),
             default => $this->ruleSets->get($organization, $deadline->rule_set)?->kindLabel($deadline->kind) ?? $deadline->kind,
         };
     }

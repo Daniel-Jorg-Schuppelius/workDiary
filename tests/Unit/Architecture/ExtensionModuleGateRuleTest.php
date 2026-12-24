@@ -52,6 +52,8 @@ class ExtensionModuleGateRuleTest extends TestCase {
         'WorkDigestSection', 'HandoverSection',
         // Phase 206: Mail-Ablage (Feature 215, MVP-2061) — automatische Ablage nur aus aktiven Modulen.
         'MailIntakeFiler',
+        // Phase 209: B — Gesendet-Ordner (MVP-2109) nur aus aktiven Modulen ablegen.
+        'SentMailFiler',
     ];
 
     /** Dateien, die einen gefilterten Punkt roh lesen dürfen — mit Grund. */

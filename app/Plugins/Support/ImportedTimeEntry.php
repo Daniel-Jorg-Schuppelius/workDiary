@@ -70,11 +70,13 @@ final class ImportedTimeEntry {
     /**
      * Idempotenz-Schlüssel eines CSV-Eintrags. Activity und E-Mail fließen mit
      * ein, damit zwei Zeilen mit gleichem Projekt, aber verschiedener Tätigkeit/
-     * Person nicht kollidieren.
+     * Person nicht kollidieren. Gehasht wird die escapte Form der dekodierten
+     * Werte (`"` → `""`), wie sie der CSV-Leser bis MVP-2113 lieferte — sonst
+     * entstünden beim erneuten Import Dubletten.
      */
     public static function csvKey(string $start, string $end, ?string $client, ?string $project, ?string $activity, ?string $description, ?string $email): string {
         return 'csv:' . CryptoHelper::hash(
-            implode('|', [$start, $end, (string) $client, (string) $project, (string) $activity, (string) $description, (string) $email]),
+            str_replace('"', '""', implode('|', [$start, $end, (string) $client, (string) $project, (string) $activity, (string) $description, (string) $email])),
             HashAlgorithm::SHA1,
         );
     }

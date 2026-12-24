@@ -101,6 +101,8 @@ return [
         'single_records' => 'Einzelne Aufträge übergeben Sie in der Auftragsliste über die Auswahl „Zuständigkeit ändern“.',
         'help' => 'Hilfe',
         'flash' => '{0} Nichts übergeben.|{1} Ein Vorgang von :name übergeben.|[2,*] :count Vorgänge von :name übergeben.',
+        // Phase 209: Verbliebenes nach der Übergabe (MVP-2106).
+        'kept' => 'Bei :name geblieben, weil die Nachfolge es nicht übernehmen kann: :areas.',
         'area' => [
             'assigned_orders' => '{1} Ein zugewiesener Auftrag|[2,*] :count zugewiesene Aufträge',
             'assigned_tasks' => '{1} Eine offene Aufgabe|[2,*] :count offene Aufgaben',

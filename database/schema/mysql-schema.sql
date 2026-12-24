@@ -3112,6 +3112,7 @@ CREATE TABLE `attachments` (
   `media_error` varchar(255) DEFAULT NULL,
   `media_processed_at` timestamp NULL DEFAULT NULL,
   `meta_type` varchar(32) DEFAULT NULL,
+  `mail_part_key` varchar(64) DEFAULT NULL,
   `customer_visible` tinyint(1) NOT NULL DEFAULT 0,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
@@ -9117,7 +9118,7 @@ CREATE TABLE `customer_deadlines` (
   KEY `cd_responsible_idx` (`organization_id`,`responsible_user_id`,`due_on`),
   KEY `cd_tax_notice_fk` (`customer_tax_notice_id`),
   CONSTRAINT `cd_profile_fk` FOREIGN KEY (`customer_deadline_profile_id`) REFERENCES `customer_deadline_profiles` (`id`) ON DELETE SET NULL,
-  CONSTRAINT `cd_tax_notice_fk` FOREIGN KEY (`customer_tax_notice_id`) REFERENCES `customer_tax_notices` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `cd_tax_notice_fk` FOREIGN KEY (`customer_tax_notice_id`) REFERENCES `customer_tax_notices` (`id`) ON DELETE SET NULL,
   CONSTRAINT `customer_deadlines_completed_by_foreign` FOREIGN KEY (`completed_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
   CONSTRAINT `customer_deadlines_customer_id_foreign` FOREIGN KEY (`customer_id`) REFERENCES `customers` (`id`) ON DELETE CASCADE,
   CONSTRAINT `customer_deadlines_diary_entry_id_foreign` FOREIGN KEY (`diary_entry_id`) REFERENCES `diary_entries` (`id`) ON DELETE SET NULL,
@@ -11040,6 +11041,7 @@ CREATE TABLE `email_connections` (
   `password` text DEFAULT NULL,
   `folder` varchar(255) NOT NULL DEFAULT 'INBOX',
   `processed_folder` varchar(255) DEFAULT NULL,
+  `sent_folder` varchar(190) DEFAULT NULL,
   `fetch_since` date DEFAULT NULL,
   `sync_cursor` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`sync_cursor`)),
   `active` tinyint(1) NOT NULL DEFAULT 1,
@@ -11054,6 +11056,7 @@ CREATE TABLE `email_connections` (
   `einvoice_intake` tinyint(1) NOT NULL DEFAULT 0,
   `callreport_intake` tinyint(1) NOT NULL DEFAULT 0,
   `auto_filing` varchar(16) DEFAULT NULL,
+  `filing_folder_pattern` varchar(190) DEFAULT NULL,
   `authserv_ids` varchar(500) DEFAULT NULL,
   `is_topmost_auth_trusted` tinyint(1) NOT NULL DEFAULT 0,
   `subscription_id` varchar(190) DEFAULT NULL,
@@ -13183,6 +13186,9 @@ CREATE TABLE `incoming_einvoices` (
   `mail_trust_released_user_id` bigint(20) unsigned DEFAULT NULL,
   `mail_trust_release_hash` varchar(64) DEFAULT NULL,
   `requirements_check` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`requirements_check`)),
+  `mail_trust_first_released_user_id` bigint(20) unsigned DEFAULT NULL,
+  `mail_trust_first_released_at` timestamp NULL DEFAULT NULL,
+  `mail_trust_first_release_hash` varchar(64) DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `ine_org_hash_unique` (`organization_id`,`sha256`),
   KEY `ine_document_fk` (`document_id`),
@@ -13208,7 +13214,9 @@ CREATE TABLE `incoming_einvoices` (
   KEY `ine_source_document_fk` (`source_document_id`),
   KEY `incoming_einvoices_org_awaited_idx` (`organization_id`,`awaited_invoice_number_key`),
   KEY `iei_trust_released_user_fk` (`mail_trust_released_user_id`),
+  KEY `iei_trust_first_user_fk` (`mail_trust_first_released_user_id`),
   CONSTRAINT `fk_inc_einv_iban_confirmed_by` FOREIGN KEY (`creditor_iban_confirmed_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `iei_trust_first_user_fk` FOREIGN KEY (`mail_trust_first_released_user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL,
   CONSTRAINT `iei_trust_released_user_fk` FOREIGN KEY (`mail_trust_released_user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL,
   CONSTRAINT `incoming_einvoices_customer_id_foreign` FOREIGN KEY (`customer_id`) REFERENCES `customers` (`id`) ON DELETE SET NULL,
   CONSTRAINT `incoming_einvoices_matched_user_id_foreign` FOREIGN KEY (`matched_user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL,
@@ -18163,6 +18171,29 @@ CREATE TABLE `mail_drafts` (
   CONSTRAINT `mail_drafts_source_message_id_foreign` FOREIGN KEY (`source_message_id`) REFERENCES `mail_messages` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `mail_file_verdicts`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `mail_file_verdicts` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `organization_id` bigint(20) unsigned NOT NULL,
+  `sha256` char(64) NOT NULL,
+  `level` varchar(10) NOT NULL,
+  `reasons` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`reasons`)),
+  `checked_at` timestamp NOT NULL,
+  `incoming_einvoice_id` bigint(20) unsigned DEFAULT NULL,
+  `integration_inbox_item_id` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `mfv_org_hash_uq` (`organization_id`,`sha256`),
+  KEY `mfv_incoming_fk` (`incoming_einvoice_id`),
+  KEY `mfv_item_fk` (`integration_inbox_item_id`),
+  CONSTRAINT `mail_file_verdicts_organization_id_foreign` FOREIGN KEY (`organization_id`) REFERENCES `organizations` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `mfv_incoming_fk` FOREIGN KEY (`incoming_einvoice_id`) REFERENCES `incoming_einvoices` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `mfv_item_fk` FOREIGN KEY (`integration_inbox_item_id`) REFERENCES `integration_inbox_items` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `mail_filing_events`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -18200,6 +18231,8 @@ CREATE TABLE `mail_filings` (
   `subject` varchar(180) DEFAULT NULL,
   `document_ids` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`document_ids`)),
   `position_ids` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`position_ids`)),
+  `remote_folder` varchar(190) DEFAULT NULL,
+  `remote_message_id` varchar(255) DEFAULT NULL,
   `filed_at` timestamp NOT NULL,
   `acknowledged_at` timestamp NULL DEFAULT NULL,
   `undone_at` timestamp NULL DEFAULT NULL,
@@ -31617,3 +31650,9 @@ INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1213,'2027_05_24_1
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1214,'2027_05_24_200000_create_knowledge_radar_and_reading_deadlines',31);
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1215,'2027_05_24_300000_add_mail_trust_and_requirements_check_to_incoming_einvoices',31);
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1216,'2027_05_24_400000_create_attachment_file_texts_table',31);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1217,'2027_05_25_100000_add_first_mail_trust_release_to_incoming_einvoices',32);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1218,'2027_05_25_110000_create_mail_file_verdicts_table',32);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1219,'2027_05_25_200000_add_mail_part_key_to_attachments',32);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1220,'2027_05_25_210000_add_sent_and_filing_folders_to_mail_intake',32);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1221,'2027_05_25_300000_remove_orphaned_subject_visits',32);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1222,'2027_05_25_300100_null_tax_notice_on_customer_deadlines',32);

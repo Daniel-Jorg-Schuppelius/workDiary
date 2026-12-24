@@ -47,6 +47,8 @@ use Illuminate\Support\Carbon;
  * @property string|null $subject
  * @property list<int>|null $document_ids
  * @property list<int>|null $position_ids
+ * @property string|null $remote_folder Phase 209 (MVP-2110): Ordner, in den die Ablage die Mail auf dem Server verschoben hat
+ * @property string|null $remote_message_id Phase 209 (MVP-2110): Kennung der Mail dort (Graph vergibt beim Verschieben eine neue)
  * @property Carbon $filed_at
  * @property Carbon|null $acknowledged_at
  * @property Carbon|null $undone_at
@@ -74,6 +76,9 @@ class MailFiling extends Model {
         'subject',
         'document_ids',
         'position_ids',
+        // Phase 209: Ordner je Bearbeiter (Feature 215, MVP-2110)
+        'remote_folder',
+        'remote_message_id',
         'filed_at',
         'acknowledged_at',
         'undone_at',

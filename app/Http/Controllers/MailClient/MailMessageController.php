@@ -17,7 +17,7 @@ use App\Http\Controllers\Controller;
 use App\Models\MailClient\{MailAccount, MailAttachment, MailMessage};
 use App\Services\MailClient\Actions\MailMessageActions;
 use App\Services\MailClient\MailAccountAccess;
-use App\Services\MailClient\Reading\MailReader;
+use App\Services\MailClient\Reading\{MailReader, MailTrustLookup};
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -38,7 +38,7 @@ class MailMessageController extends Controller {
         private readonly MailMessageActions $actions,
     ) {}
 
-    public function show(Request $request, MailMessage $message): View {
+    public function show(Request $request, MailMessage $message, MailTrustLookup $trust): View {
         Gate::authorize('viewAny', MailAccount::class);
         $user = $this->authUser();
         abort_unless($message->remote_deleted_at === null && $this->access->allowsMessage($user, $message), 404);
@@ -62,6 +62,8 @@ class MailMessageController extends Controller {
             'reading' => $reading,
             'textOnly' => $request->query('ansicht') === 'text' || ! $reading->hasHtml(),
             'previewAttachment' => $previewAttachment,
+            // Phase 209: A — Urteil des Mail-Eingangs zur selben Mail (MVP-2102), nur hier, nie in Listen.
+            'trust' => $trust->for($message, $user),
         ]);
     }
 }

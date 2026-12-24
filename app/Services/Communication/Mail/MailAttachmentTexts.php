@@ -112,6 +112,52 @@ final class MailAttachmentTexts {
      * Mail verliert ihren eigenen Text, gleich ob sie schon gelesen war.
      */
     public function documentFiled(int $organizationId, string $documentExternalId, string $originalName): void {
+        $document = ExternalReference::query()
+            ->forPlugin($organizationId, MailIntakeService::PLUGIN_ID, MailAttachmentsToDms::DMS_EXTERNAL_TYPE)
+            ->forExternalId($documentExternalId)
+            ->first(['payload']);
+        $indexed = $this->indexed(is_array($document?->payload) ? $document->payload : []);
+
+        foreach ($this->noteFilesOf($organizationId, $documentExternalId, $originalName, $indexed) as [$attachment]) {
+            AttachmentFileText::query()->withoutGlobalScopes()->updateOrCreate(
+                ['attachment_id' => (int) $attachment->id],
+                ['organization_id' => $attachment->organization_id, 'text' => null, 'failure_reason' => AttachmentTextFailure::FiledAsDocument, 'extracted_at' => now()],
+            );
+        }
+    }
+
+    /**
+     * Phase 209 (MVP-2108): Das DMS-Dokument eines Mail-Anhangs ist gelöscht —
+     * die Datei an der Notiz wird wieder gelesen, sofern kein anderes Dokument
+     * derselben Mail sie abdeckt.
+     */
+    public function documentRemoved(int $organizationId, int $documentId): void {
+        $references = ExternalReference::query()
+            ->forPlugin($organizationId, MailIntakeService::PLUGIN_ID, MailAttachmentsToDms::DMS_EXTERNAL_TYPE)
+            ->forReferenceableType(Document::class)
+            ->where('referenceable_id', $documentId)
+            ->get(['external_id', 'payload']);
+
+        foreach ($references as $document) {
+            $payload = is_array($document->payload) ? $document->payload : [];
+            $files = $this->noteFilesOf($organizationId, (string) $document->external_id, (string) ($payload['original_name'] ?? ''), $this->indexed($payload));
+            foreach ($files as [$attachment, $mail]) {
+                $row = AttachmentFileText::query()->withoutGlobalScopes()->where('attachment_id', $attachment->id)->first();
+                if ($row?->failure_reason !== AttachmentTextFailure::FiledAsDocument || ($mail !== null && $this->filedAsDocument($attachment, $mail))) {
+                    continue;
+                }
+                $row->delete();
+                $this->queue($attachment);
+            }
+        }
+    }
+
+    /**
+     * Dateien an den Notizen der Mail, die das Dokument abdeckt.
+     *
+     * @return list<array{0: Attachment, 1: ?ExternalReference}>
+     */
+    private function noteFilesOf(int $organizationId, string $documentExternalId, string $originalName, bool $indexed): array {
         $mailIds = [];
         $offset = 0;
         while (($hash = strpos($documentExternalId, '#', $offset)) !== false) {
@@ -119,20 +165,30 @@ final class MailAttachmentTexts {
             $offset = $hash + 1;
         }
         if ($mailIds === []) {
-            return;
+            return [];
         }
 
+        $files = [];
         foreach ($this->notes->notesForMail($organizationId, ...$mailIds) as $note) {
-            $suffix = $this->suffixAfterMail($documentExternalId, $this->mailReference($note));
+            $reference = $this->mailReference($note);
+            $suffix = (string) $this->suffixAfterMail($documentExternalId, $reference);
             foreach ($note->attachments()->withoutGlobalScopes()->get() as $attachment) {
-                if ($attachment->mailFormat() === null && $this->matchesDocument($attachment, (string) $suffix, $originalName)) {
-                    AttachmentFileText::query()->withoutGlobalScopes()->updateOrCreate(
-                        ['attachment_id' => (int) $attachment->id],
-                        ['organization_id' => $attachment->organization_id, 'text' => null, 'failure_reason' => AttachmentTextFailure::FiledAsDocument, 'extracted_at' => now()],
-                    );
+                if ($attachment->mailFormat() === null && $this->matchesDocument($attachment, $suffix, $originalName, $indexed)) {
+                    $files[] = [$attachment, $reference];
                 }
             }
         }
+
+        return $files;
+    }
+
+    /**
+     * Verweise des Mail-Eingangs und des Verteilens zählen nach dem Index des Anhangs, der Mailclient nach seiner Teil-ID.
+     *
+     * @param array<array-key, mixed> $payload
+     */
+    private function indexed(array $payload): bool {
+        return ($payload['source'] ?? null) !== MailAttachmentsToDms::MAILCLIENT_VERSION_SOURCE;
     }
 
     /** @return array{0: ?string, 1: ?AttachmentTextFailure} */
@@ -236,12 +292,15 @@ final class MailAttachmentTexts {
         );
     }
 
-    /** Vom Urteil der Echtheitsprüfung gesperrt und nicht freigegeben; die Notiz kennt nur den Namen. */
+    /** Vom Urteil der Echtheitsprüfung gesperrt und nicht freigegeben; ohne Index an der Datei zählt der Name. */
     private function blockedByVerdict(Attachment $attachment, ?ExternalReference $reference): bool {
         $snapshot = is_array($reference?->payload) ? $reference->payload : [];
         $blocked = MailAttachmentStore::blockedKeys($snapshot);
         if ($blocked === []) {
             return false;
+        }
+        if ($attachment->mail_part_key !== null) {
+            return in_array($attachment->mail_part_key, $blocked, true);
         }
         foreach ((array) ($snapshot['attachments'] ?? []) as $meta) {
             if (is_array($meta) && in_array((string) ($meta['index'] ?? ''), $blocked, true)
@@ -279,7 +338,7 @@ final class MailAttachmentTexts {
 
         foreach ($documents as $document) {
             $payload = is_array($document->payload) ? $document->payload : [];
-            if ($this->matchesDocument($attachment, (string) $this->suffixAfterMail((string) $document->external_id, $reference), (string) ($payload['original_name'] ?? ''))
+            if ($this->matchesDocument($attachment, (string) $this->suffixAfterMail((string) $document->external_id, $reference), (string) ($payload['original_name'] ?? ''), $this->indexed($payload))
                 && Document::query()->withoutGlobalScope(OrganizationScope::class)->whereKey($document->referenceable_id)->exists()) {
                 return true;
             }
@@ -288,10 +347,25 @@ final class MailAttachmentTexts {
         return false;
     }
 
-    /** Verteilen nennt die Notiz-Datei (`note-<id>`), Mail-Eingang und Mailclient den Namen. */
-    private function matchesDocument(Attachment $attachment, string $suffix, string $originalName): bool {
-        return $suffix === 'note-' . $attachment->id
-            || ($originalName !== '' && $originalName === (string) $attachment->original_name);
+    /**
+     * Verteilen nennt die Notiz-Datei (`note-<id>`), der Mail-Eingang den Index
+     * des Anhangs — an der Datei seit Phase 209 als `mail_part_key` (MVP-2108).
+     * Ohne Schlüssel zählt der Name, aber nur, wenn er an der Notiz einmalig ist.
+     */
+    private function matchesDocument(Attachment $attachment, string $suffix, string $originalName, bool $indexed): bool {
+        if ($suffix === 'note-' . $attachment->id) {
+            return true;
+        }
+        if ($indexed && $attachment->mail_part_key !== null && ! str_starts_with($suffix, 'note-')) {
+            return $suffix === $attachment->mail_part_key;
+        }
+
+        return $originalName !== '' && $originalName === (string) $attachment->original_name
+            && Attachment::query()->withoutGlobalScopes()
+                ->where('attachable_type', $attachment->attachable_type)
+                ->where('attachable_id', $attachment->attachable_id)
+                ->where('original_name', $attachment->original_name)
+                ->count() === 1;
     }
 
     /** Teil des Dokumentverweises hinter `<Mail>#`, gleich in welcher Schreibweise der Message-ID. */

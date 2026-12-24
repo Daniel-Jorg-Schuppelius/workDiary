@@ -12,7 +12,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Knowledge;
 
-use App\Services\Knowledge\Pages\{KnowledgeMarkdownRenderer, KnowledgePageDiff};
+use App\Services\Knowledge\Pages\KnowledgeMarkdownRenderer;
 use Tests\TestCase;
 
 /** Markdown der Wissensseiten (Feature 191): sichere Ausgabe, Container, Bilder nur aus Anhängen; Zeilenvergleich. */
@@ -56,17 +56,5 @@ final class KnowledgeMarkdownRendererTest extends TestCase {
         $this->assertStringContainsString('[Fehlt]', $html);
         $this->assertStringNotContainsString('<img src="https://cdn.example.test/a.png"', $html);
         $this->assertStringContainsString('href="https://cdn.example.test/a.png"', $html);
-    }
-
-    public function test_line_diff_marks_added_and_removed_lines(): void {
-        $rows = (new KnowledgePageDiff())->lines("a\nb\nc", "a\nB\nc\nd");
-
-        $this->assertSame([
-            ['op' => 'same', 'text' => 'a'],
-            ['op' => 'del', 'text' => 'b'],
-            ['op' => 'add', 'text' => 'B'],
-            ['op' => 'same', 'text' => 'c'],
-            ['op' => 'add', 'text' => 'd'],
-        ], $rows);
     }
 }

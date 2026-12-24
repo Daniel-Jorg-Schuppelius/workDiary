@@ -45,6 +45,8 @@ return [
         'personnel_files' => 'Dossiers du personnel (salariés sortis)',
         'customer_master' => 'Fichier clients (sans opérations)',
         'customer_intakes' => 'Demandes clients (refusées ou retirées)',
+        // Phase 209: A (MVP-2101)
+        'portal_change_requests' => 'Modifications signalées depuis le portail client (clôturées)',
         'time_records' => 'Données brutes du temps de travail (présences)',
         'location_points' => 'Données brutes de localisation (points GPS)',
         'documents_general' => 'Documents (sans lien avec le droit fiscal ou commercial)',
