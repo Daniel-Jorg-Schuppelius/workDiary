@@ -29,20 +29,20 @@ use Illuminate\Support\Facades\Cache;
  * E-Rechnung, weitere eigene Domains aus der Einstellung, MVP-2082) und die von
  * Kunden und Lieferanten samt Ansprechpartnern.
  * Freemail-Anbieter zählen nicht — sonst wäre jeder Absender dort „eigen“
- * oder „bekannt“. Eine abgeleitete Domain, die auch eine Partei nutzt, wird
- * nicht eigen (MVP-2103). Zwischengespeichert nur als Arrays von Domains.
+ * oder „bekannt“. Eine Domain, die auch eine Partei nutzt, wird nicht eigen
+ * (MVP-2103, MVP-2119). Zwischengespeichert nur als Arrays von Domains.
  */
 final class OrganizationMailDomains {
     /** Weitere eigene Domains (MVP-2082); schreibt nur der Dialog der Echtheitsprüfung. */
     public const string OWN_DOMAINS_SETTING = 'mail.own_domains';
 
-    private const string CACHE_PREFIX = 'mail-trust-domains:3:';
+    private const string CACHE_PREFIX = 'mail-trust-domains:4:';
 
     private const int CACHE_SECONDS = 600;
 
     /**
-     * `conflicts` sind selbsttätig abgeleitete Domains, die auch einem Kunden oder Lieferanten gehören
-     * (MVP-2103): Sie zählen nicht als eigen, wie bei der Eingabe von Hand.
+     * `conflicts` sind abgeleitete oder eingetragene Domains, die auch einem Kunden oder Lieferanten gehören
+     * (MVP-2103, MVP-2119): Sie zählen nicht als eigen, wie bei der Eingabe von Hand.
      *
      * @return array{own: list<string>, parties: list<string>, conflicts: list<string>} registrierbare Domains, ASCII
      */
@@ -53,14 +53,10 @@ final class OrganizationMailDomains {
         }
 
         $parties = $this->partyDomains((int) $organization->id);
-        $derived = $this->derivedOwnDomains($organization);
-        $conflicts = array_values(array_intersect($derived, $parties));
-        $own = array_values(array_diff($derived, $parties));
-        foreach (self::configuredDomains($organization) as $domain) {
-            if (! in_array($domain, $own, true)) {
-                $own[] = $domain;
-            }
-        }
+        // Auch eine von Hand eingetragene Domain (MVP-2119): sie kann nach dem Speichern einer Partei zugeordnet worden sein.
+        $candidates = array_values(array_unique([...$this->derivedOwnDomains($organization), ...self::configuredDomains($organization)]));
+        $conflicts = array_values(array_intersect($candidates, $parties));
+        $own = array_values(array_diff($candidates, $parties));
         $domains = ['own' => $own, 'parties' => $parties, 'conflicts' => $conflicts];
         Cache::put(self::CACHE_PREFIX . $organization->id, $domains, self::CACHE_SECONDS);
 

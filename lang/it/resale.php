@@ -1125,6 +1125,7 @@ return [
             'no_rows' => 'Nessuna riga di dati trovata',
             'error' => [
                 'unknown_column' => 'Colonna sconosciuta «:column».',
+                'invalid_line' => 'Riga non leggibile: un campo con virgolette deve essere a sua volta tra virgolette, con quelle interne raddoppiate.',
                 'duplicate_column' => 'La colonna «:column» compare due volte.',
                 'position_missing' => 'Manca la colonna «position».',
                 'invalid_position' => 'Numero di posizione non valido.',

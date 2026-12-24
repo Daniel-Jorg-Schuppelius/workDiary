@@ -98,6 +98,8 @@ return [
         'foreign_currency' => 'Fremdwährung — von Hand überweisen',
         // Phase 206: Echtheitsprüfung (Feature 214, MVP-2096)
         'mail_trust_red' => 'Echtheit der Herkunfts-Mail rot — Freigabe am Beleg nötig',
+        'iban_changed' => 'IBAN seit dem Zusammenstellen geändert — Position neu aufnehmen',
+        'amount_changed' => 'Offener Betrag seit dem Zusammenstellen gesunken — Position neu aufnehmen',
     ],
 
     'error' => [
@@ -108,6 +110,7 @@ return [
         'four_eyes' => 'Vier-Augen-Prinzip: Wer den Zahllauf zusammengestellt hat, gibt ihn nicht selbst frei.',
         'girocode_unconfirmed' => 'Die Rechnung :number trägt einen GiroCode mit abweichender IBAN. Bestätigen Sie die Abweichung an der Position des Laufs oder entfernen Sie die Position.',
         'position_held' => 'Die Rechnung :number ist zur Zahlung gesperrt (:reason). Eine abweichende IBAN bestätigen Sie an der Position des Laufs; andere Gründe klären Sie am Beleg, oder Sie entfernen die Position.',
+        'position_held_released' => 'Die Rechnung :number ist zur Zahlung gesperrt (:reason). Klären Sie den Grund am Beleg; einen freigegebenen Lauf können Sie auch stornieren und neu zusammenstellen.',
         'confirmation_stale' => 'Die Lage hat sich seit dem Laden der Seite geändert — bitte prüfen und erneut bestätigen.',
         'exported_final' => 'Ein exportierter Zahllauf wird nicht mehr storniert.',
         'invalid_amount' => 'Der Zahlbetrag muss über 0 und darf nicht über dem Rechnungsbetrag liegen.',

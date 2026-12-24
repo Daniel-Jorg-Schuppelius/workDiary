@@ -25,6 +25,7 @@ use CommonToolkit\Helper\Data\CSV\StringHelper as CsvStringHelper;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\{Collection, Str};
 use Illuminate\Support\Facades\{Cache, Crypt, DB};
+use RuntimeException;
 
 /**
  * Lizenzbestand aus Einkaufspaketen (Feature 152, MVP-1024): die einzige
@@ -174,7 +175,7 @@ class LicenseStockService {
                 if ($current !== null && hash_equals($current->fingerprint, $fingerprint)) {
                     continue;
                 }
-                $this->assertUniqueKey($unit, $role, $fingerprint, $field);
+                $this->assertUniqueKey($unit, $role, $value, $field);
                 $changes[$role] = $current !== null ? 'changed' : 'added';
                 $writes[$role] = [$value, $fingerprint];
             }
@@ -475,6 +476,18 @@ class LicenseStockService {
     }
 
     /**
+     * Abdrücke, unter denen derselbe Schlüssel schon liegen kann (MVP-2122): Bis MVP-2113 kamen Anführungszeichen
+     * aus gequoteten CSV-Feldern verdoppelt an und wurden so gespeichert.
+     *
+     * @return list<string>
+     */
+    private static function storedFingerprints(string $value): array {
+        $fingerprint = self::fingerprint($value);
+
+        return str_contains($value, '"') ? [$fingerprint, self::fingerprint(str_replace('"', '""', $value))] : [$fingerprint];
+    }
+
+    /**
      * @return array{rows: list<array{line: int, position: int, added: int, complete: bool}>, errors: list<array{line: int, field: string, message: string}>, writes: list<array{0: int, 1: string, 2: string, 3: string}>}
      */
     private function analyzeImport(ResaleLicenseBatch $batch, string $csv): array {
@@ -490,7 +503,14 @@ class LicenseStockService {
         $delimiter = CsvStringHelper::detectDelimiter($headerLine, [';', ',', "\t"]);
         $roles = $batch->keyRoles();
         $columns = [];
-        foreach (CsvFacade::parseRows($headerLine, $delimiter)[0] ?? [] as $index => $cell) {
+        try {
+            $header = CsvFacade::parseRows($headerLine, $delimiter)[0] ?? [];
+        } catch (RuntimeException) {
+            $error(1, 'position', 'invalid_line');
+
+            return ['rows' => [], 'errors' => $errors, 'writes' => []];
+        }
+        foreach ($header as $index => $cell) {
             $name = mb_strtolower(trim((string) $cell));
             if ($name === '') {
                 continue;
@@ -521,8 +541,9 @@ class LicenseStockService {
         foreach (ResaleLicenseKey::query()->whereIn('unit_id', $units->modelKeys())->get(['unit_id', 'role', 'fingerprint']) as $key) {
             $existing[$key->unit_id][$key->role] = $key->fingerprint;
         }
+        // Auch andere Positionen desselben Pakets: die Datenbank fiele sonst erst beim Übernehmen auf, eine Altform gar nicht.
         $elsewhere = [];
-        foreach (ResaleLicenseKey::query()->where('product_id', $batch->product_id)->whereNotIn('unit_id', $units->modelKeys())->get(['role', 'fingerprint']) as $key) {
+        foreach (ResaleLicenseKey::query()->where('product_id', $batch->product_id)->get(['role', 'fingerprint']) as $key) {
             $elsewhere[$key->role][$key->fingerprint] = true;
         }
 
@@ -533,7 +554,14 @@ class LicenseStockService {
             if (trim($text) === '') {
                 continue;
             }
-            $cells = CsvFacade::parseRows($text, $delimiter)[0] ?? [];
+            try {
+                $cells = CsvFacade::parseRows($text, $delimiter)[0] ?? [];
+            } catch (RuntimeException) {
+                // Ein Anführungszeichen außerhalb eines gequoteten Felds: diese Zeile melden, nicht die Vorschau abbrechen.
+                $error($line, 'position', 'invalid_line');
+
+                continue;
+            }
             $values = [];
             foreach ($columns as $index => $target) {
                 $values[$target] = trim((string) ($cells[$index] ?? ''));
@@ -576,9 +604,10 @@ class LicenseStockService {
                     continue;
                 }
                 $seenKeys[$role['code']][$fingerprint] = $line;
+                $stored = self::storedFingerprints($value);
                 $current = $existing[$unit->id][$role['code']] ?? null;
                 if ($current !== null) {
-                    if (! hash_equals($current, $fingerprint)) {
+                    if (! in_array($current, $stored, true)) {
                         $error($line, $role['label'], $unit->activeAssignment !== null ? 'sold' : 'conflict', ['position' => $unit->position]);
                     }
 
@@ -589,7 +618,7 @@ class LicenseStockService {
 
                     continue;
                 }
-                if (isset($elsewhere[$role['code']][$fingerprint])) {
+                if (array_intersect_key($elsewhere[$role['code']] ?? [], array_flip($stored)) !== []) {
                     $error($line, $role['label'], 'duplicate_key');
 
                     continue;
@@ -639,11 +668,11 @@ class LicenseStockService {
         }
     }
 
-    private function assertUniqueKey(ResaleLicenseUnit $unit, string $role, string $fingerprint, string $field): void {
+    private function assertUniqueKey(ResaleLicenseUnit $unit, string $role, string $value, string $field): void {
         $taken = ResaleLicenseKey::query()
             ->where('product_id', $unit->batch->product_id)
             ->where('role', $role)
-            ->where('fingerprint', $fingerprint)
+            ->whereIn('fingerprint', self::storedFingerprints($value))
             ->where('unit_id', '!=', $unit->id)
             ->exists();
         if ($taken) {

@@ -8,6 +8,47 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/)
 
 ## [Unreleased]
 
+## [1.17.0] - 2026-12-24
+
+Phase 210 (MVP-2118–2122): die offenen Punkte aus Phase 209.
+
+### Hinzugefügt
+
+- `integration:repair-imported-time-quotes` setzt verdoppelte
+  Anführungszeichen in der Beschreibung per CSV importierter Zeiten zurück
+  (Altbestand vor 1.16.0). Abgerechnete Zeiten, solche an einem Stundenzettel
+  und Zeiten in freigegebenen Monaten bleiben; zuerst mit `--dry-run` prüfen
+  (MVP-2121).
+
+### Geändert
+
+- Freigabe und Ausführung eines Zahllaufs prüfen jede Position auf alle
+  Gründe des Zahlungsvorschlags: inzwischen bezahlt, offener Betrag gesunken,
+  strittiger Posten, Fremdwährung, fehlende oder geänderte IBAN, GiroCode,
+  Sammel-PDF und Echtheitsurteil. Bisher prüfte die Ausführung nur das
+  Echtheitsurteil. Eine an der Position bestätigte IBAN übernimmt der Entwurf.
+  Ein freigegebener Lauf behält seine IBAN; ändert sie sich, wird er
+  storniert und neu zusammengestellt (MVP-2118).
+- Eine von Hand eingetragene eigene Mail-Domain, die später ein Kunde oder
+  Lieferant nutzt, zählt nicht mehr als eigen und erscheint im Dialog als
+  Konflikt (MVP-2119).
+
+### Behoben
+
+- CSV-Zeitimporte fanden Kunden- und Projektzuordnungen nicht mehr, die vor
+  1.16.0 unter einem Namen mit Anführungszeichen gelernt wurden (MVP-2120).
+- Lizenzbestand: Ein Schlüssel, der vor 1.16.0 mit verdoppelten
+  Anführungszeichen gespeichert wurde, gilt beim erneuten Import als
+  derselbe. Eine unlesbare Zeile wird gemeldet, statt die Vorschau
+  abzubrechen. Ein Schlüssel, der schon an einer anderen Position desselben
+  Pakets steht, wird in der Vorschau abgewiesen (MVP-2122).
+
+### Hinweise zum Update
+
+- Keine Migration. Einmal
+  `scripts/artisan.sh integration:repair-imported-time-quotes --dry-run`
+  laufen lassen, die Liste prüfen, dann ohne `--dry-run`.
+
 ## [1.16.0] - 2026-12-24
 
 Phase 209 (MVP-2098–2117): Nachzug aus den Phasen 206 bis 208 mit

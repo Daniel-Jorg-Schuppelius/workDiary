@@ -222,6 +222,26 @@ class KimaiImportTest extends TestCase {
         $this->assertSame(RemoteTimeFingerprint::of($entry), $reference->refresh()->payload['fingerprint'] ?? null);
     }
 
+    /** Zuordnungen vor MVP-2113 merkten den Projektnamen mit verdoppelten Anführungszeichen (MVP-2120). */
+    public function test_a_mapping_learned_with_doubled_quotes_still_books(): void {
+        $config = $this->enableKimai();
+        $project = $this->customerWithProject('Beispielkunde', 'Instandhaltung');
+        ExternalReference::query()->create([
+            'organization_id' => $this->organization->id, 'plugin_id' => KimaiPlugin::ID, 'external_type' => KimaiImportService::EXT_TYPE_PROJECT,
+            'referenceable_type' => $project->getMorphClass(), 'referenceable_id' => $project->getKey(),
+            'external_id' => $this->groupKey('Beispielkunde', 'Haus ""Nord""'), 'synced_at' => now(),
+        ]);
+        $csv = <<<'CSV'
+        Datum,Von,Bis,Kunde,Projekt,Tätigkeit,Beschreibung,Abrechenbar
+        2026-05-26,09:00,10:30,Beispielkunde,"Haus ""Nord""",,Wartung,ja
+        CSV;
+
+        $result = $this->service()->importFromCsv($this->organization, $csv, $config);
+
+        $this->assertSame([1, 0], [$result['created'], $result['unmatched']]);
+        $this->assertSame('Haus "Nord" — Wartung', TimeEntry::query()->where('project_id', $project->id)->sole()->description);
+    }
+
     public function test_german_header_unmatched_entry_lands_in_inbox_grouped_by_activity(): void {
         $config = $this->enableKimai();
 

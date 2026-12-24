@@ -14,6 +14,7 @@ namespace App\Services\Billing\Sepa;
 
 use App\Enums\Invoicing\IncomingEInvoiceStatus;
 use App\Models\Accounting\AccountingOpenItem;
+use App\Models\Finance\PaymentRunItem;
 use App\Models\Invoicing\IncomingEInvoice;
 use App\Models\Platform\Organization;
 use App\Models\Supplier\Supplier;
@@ -27,6 +28,7 @@ use App\Support\Tz;
 use Carbon\CarbonImmutable;
 use CommonToolkit\Enums\CurrencyCode;
 use CommonToolkit\Helper\Data\{BankHelper, NumberHelper};
+use CommonToolkit\ValueObjects\Money;
 use Illuminate\Support\Collection;
 
 /**
@@ -229,6 +231,37 @@ class PaymentProposalService {
         }
 
         return null;
+    }
+
+    /**
+     * Was die Zahlung einer Position im Lauf jetzt anhält (MVP-2118): alle Gründe des Vorschlags, dazu eine
+     * seit dem Zusammenstellen geänderte IBAN und ein gesunkener offener Betrag (Zahlung, Einbehalt).
+     */
+    public function itemHold(PaymentRunItem $item): ?string {
+        $retention = $item->retention;
+        $invoice = $item->incomingEInvoice ?? $retention?->incomingEInvoice;
+        if ($invoice === null) {
+            return null;
+        }
+        $supplier = $this->supplierFor($invoice);
+        if ($retention !== null) {
+            [$iban] = $this->bankDetails($invoice, $supplier);
+            // Ausgezahlt wird der Einbehalt selbst: Zahlungen auf die Rechnung zählen hier nicht.
+            $reason = $this->blockingReason($invoice, $supplier, $iban, (float) $retention->amount, 0.0);
+        } else {
+            $proposal = $this->proposalFor($invoice);
+            $iban = $proposal['iban'];
+            $reason = $proposal['blocked'];
+            // Positionen lauten immer auf Euro; Fremdwährung hält blockingReason() vorher an.
+            if ($reason === null && Money::of((string) $item->amount, CurrencyCode::Euro)->greaterThan(Money::ofFloat($proposal['amount'], CurrencyCode::Euro))) {
+                $reason = 'amount_changed';
+            }
+        }
+        if ($reason === null && BankHelper::normalizeIBAN((string) $item->iban) !== BankHelper::normalizeIBAN((string) $iban)) {
+            $reason = 'iban_changed';
+        }
+
+        return $reason;
     }
 
     /**

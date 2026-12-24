@@ -98,6 +98,8 @@ return [
         'foreign_currency' => 'Moneda extranjera: transferir a mano',
         // Phase 206: Echtheitsprüfung (Feature 214, MVP-2096)
         'mail_trust_red' => 'Autenticidad del correo de origen en rojo: se requiere liberación en el documento',
+        'iban_changed' => 'IBAN modificado desde que se compuso la remesa: vuelva a incluir la posición',
+        'amount_changed' => 'El importe pendiente ha bajado desde que se compuso la remesa: vuelva a incluir la posición',
     ],
 
     'error' => [
@@ -108,6 +110,7 @@ return [
         'four_eyes' => 'Principio de los cuatro ojos: quien preparó la remesa no puede aprobarla por sí mismo.',
         'girocode_unconfirmed' => 'La factura :number lleva un GiroCode con un IBAN distinto. Confirme la diferencia en la posición de la remesa o quite la posición.',
         'position_held' => 'La factura :number está bloqueada para el pago (:reason). Confirme un IBAN distinto en la posición de la remesa; aclare los demás motivos en el documento o quite la posición.',
+        'position_held_released' => 'La factura :number está bloqueada para el pago (:reason). Aclare el motivo en el documento; una remesa liberada también puede anularse y componerse de nuevo.',
         'confirmation_stale' => 'La situación ha cambiado desde que se cargó la página — compruébela y confírmela de nuevo.',
         'exported_final' => 'Una remesa exportada ya no se anula.',
         'invalid_amount' => 'El importe a pagar debe ser mayor que 0 y no puede superar el importe facturado.',

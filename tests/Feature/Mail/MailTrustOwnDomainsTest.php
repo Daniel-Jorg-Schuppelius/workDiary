@@ -157,6 +157,24 @@ final class MailTrustOwnDomainsTest extends TestCase {
             ->assertDontSee(__('mail_trust.own_domains.detected', ['domains' => 'firma.example']));
     }
 
+    public function test_a_configured_domain_that_a_party_uses_later_is_no_own_domain(): void {
+        // MVP-2119: Die Prüfung beim Eintragen allein reicht nicht — die Partei kann danach angelegt werden.
+        $connection = $this->connection();
+        $this->actingAs($this->orgAdmin())->put(route('admin.mail.own-domains.update'), ['domains' => 'firma.test'])->assertSessionHas('success');
+        $this->organization->refresh();
+        $this->assertContains('firma.test', app(OrganizationMailDomains::class)->for($this->organization)['own']);
+
+        Supplier::factory()->create(['organization_id' => $this->organization->id, 'name' => 'Baustoffe Kranich', 'email' => 'rechnung@firma.test']);
+        OrganizationMailDomains::forget((int) $this->organization->id);
+
+        $domains = app(OrganizationMailDomains::class)->for($this->organization);
+        $this->assertNotContains('firma.test', $domains['own']);
+        $this->assertSame(['firma.test'], $domains['conflicts']);
+        $this->assertNotContains('iban_own_domain', $this->reasons($connection, 'chef@firma.test', 'Bitte heute noch ' . self::OTHER_IBAN . ' anweisen.'));
+        $this->actingAs($this->orgAdmin())->get(route('admin.mail.own-domains.edit'))->assertOk()
+            ->assertSee(__('mail_trust.own_domains.conflicts', ['domains' => 'firma.test']));
+    }
+
     public function test_only_organization_admins_maintain_the_list(): void {
         $user = $this->orgUser();
 

@@ -98,6 +98,8 @@ return [
         'foreign_currency' => 'Foreign currency — transfer manually',
         // Phase 206: Echtheitsprüfung (Feature 214, MVP-2096)
         'mail_trust_red' => 'Authenticity of the source email red — release on the document required',
+        'iban_changed' => 'IBAN changed since the run was compiled — add the item again',
+        'amount_changed' => 'Open amount fell since the run was compiled — add the item again',
     ],
 
     'error' => [
@@ -108,6 +110,7 @@ return [
         'four_eyes' => 'Four-eyes principle: whoever prepared the payment run cannot release it themselves.',
         'girocode_unconfirmed' => 'Invoice :number carries a GiroCode with a different IBAN. Confirm the difference at the item of the run or remove the item.',
         'position_held' => 'Invoice :number is blocked for payment (:reason). Confirm a differing IBAN at the item of the run; resolve other reasons at the document, or remove the item.',
+        'position_held_released' => 'Invoice :number is blocked for payment (:reason). Resolve the reason at the document; a released run can also be cancelled and compiled again.',
         'confirmation_stale' => 'The situation has changed since the page was loaded — please check and confirm again.',
         'exported_final' => 'An exported payment run is no longer cancelled.',
         'invalid_amount' => 'The payment amount must be above 0 and must not exceed the invoice amount.',

@@ -234,7 +234,7 @@ final class IncomingInvoiceMailTrustTest extends TestCase {
             $runs->export($run->refresh(), $this->admin);
             $this->fail('Die Ausführung hätte am roten Urteil scheitern müssen.');
         } catch (RuntimeException $e) {
-            $this->assertSame(__('sepa.error.position_held', ['number' => 'MP-5000', 'reason' => __('sepa.blocked.mail_trust_red')]), $e->getMessage());
+            $this->assertSame(__('sepa.error.position_held_released', ['number' => 'MP-5000', 'reason' => __('sepa.blocked.mail_trust_red')]), $e->getMessage());
         }
         $this->assertNull($run->refresh()->exported_at);
         $this->actingAs($this->admin)->get(route('finance.payment-runs.show', $run))->assertOk()->assertSee(__('sepa.blocked.mail_trust_red'));

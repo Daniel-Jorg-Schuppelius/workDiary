@@ -1125,6 +1125,7 @@ return [
             'no_rows' => 'No data lines found',
             'error' => [
                 'unknown_column' => 'Unknown column “:column”.',
+                'invalid_line' => 'Line cannot be read: a field containing quotation marks must itself be quoted, with the inner marks doubled.',
                 'duplicate_column' => 'Column “:column” appears twice.',
                 'position_missing' => 'The column “position” is missing.',
                 'invalid_position' => 'Not a valid position number.',

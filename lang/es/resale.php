@@ -1125,6 +1125,7 @@ return [
             'no_rows' => 'No se encontraron líneas de datos',
             'error' => [
                 'unknown_column' => 'Columna desconocida «:column».',
+                'invalid_line' => 'Línea ilegible: un campo con comillas debe ir entre comillas, con las comillas internas duplicadas.',
                 'duplicate_column' => 'La columna «:column» aparece dos veces.',
                 'position_missing' => 'Falta la columna «position».',
                 'invalid_position' => 'Número de posición no válido.',

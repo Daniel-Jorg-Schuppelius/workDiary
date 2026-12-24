@@ -234,9 +234,9 @@ class PaymentRunService {
     }
 
     /**
-     * Positionen, deren Rechnung inzwischen zur Zahlung gesperrt ist. GiroCode (MVP-1663): der Code wird im
-     * Hintergrund gelesen und kann nach dem Zusammenstellen eine abweichende IBAN melden. Gleiches gilt für
-     * Einbehalt-Auszahlungen (N1) und eine nach dem Zusammenstellen geänderte Rechnungs-IBAN.
+     * Positionen, die inzwischen nicht mehr so zahlbar sind (MVP-2118): alle Gründe des Vorschlags, dazu eine
+     * geänderte IBAN oder ein gesunkener offener Betrag. Freigabe und erste Ausführung prüfen sie erneut — ein
+     * GiroCode wird im Hintergrund gelesen, eine Zahlung kann der Bankabgleich nach dem Zusammenstellen buchen.
      *
      * @return array<int, array{invoice: IncomingEInvoice, hold: string}> Positions-ID → Rechnung und Sperrgrund (`sepa.blocked.*`)
      */
@@ -244,13 +244,8 @@ class PaymentRunService {
         $holds = [];
         foreach ($run->items()->with(['incomingEInvoice', 'retention.incomingEInvoice'])->get() as $item) {
             $invoice = $item->incomingEInvoice ?? $item->retention?->incomingEInvoice;
-            if ($invoice === null) {
-                continue;
-            }
-            $supplier = $this->proposals->supplierFor($invoice);
-            $hold = $this->proposals->paymentHold($invoice, $supplier)
-                ?? ($this->proposals->ibanDiffersFromMaster($invoice, $supplier) ? 'iban_differs' : null);
-            if ($hold !== null) {
+            $hold = $invoice !== null ? $this->proposals->itemHold($item) : null;
+            if ($invoice !== null && $hold !== null) {
                 $holds[(int) $item->id] = ['invoice' => $invoice, 'hold' => $hold];
             }
         }
@@ -259,12 +254,26 @@ class PaymentRunService {
     }
 
     /**
-     * Positionen, deren Rechnung ein rotes Echtheitsurteil ohne Freigabe trägt (Feature 214, MVP-2096).
-     * Die Ausführung prüft diese Sperre erneut: das Urteil kann nach Vorschlag und Freigabe des Laufs kommen.
+     * Sperren der jeweiligen Stufe: bis zur Datei alle Gründe, danach nur noch das rote Echtheitsurteil — nach
+     * der Ausführung ist „bereits bezahlt“ der Normalfall.
+     *
+     * @return array<int, array{invoice: IncomingEInvoice, hold: string}>
+     */
+    public function currentHolds(PaymentRun $run): array {
+        return match (true) {
+            $run->isExported() => $this->mailTrustHolds($run),
+            $run->isDraft(), $run->isReleased() => $this->holds($run),
+            default => [],
+        };
+    }
+
+    /**
+     * Positionen, deren Rechnung ein rotes Echtheitsurteil ohne Freigabe trägt (Feature 214, MVP-2096). Gilt
+     * auch für die archivierte Datei: über sie läuft die EBICS-Einreichung eines schon erzeugten Laufs.
      *
      * @return array<int, array{invoice: IncomingEInvoice, hold: string}> Positions-ID → Rechnung und Sperrgrund
      */
-    public function mailTrustHolds(PaymentRun $run): array {
+    private function mailTrustHolds(PaymentRun $run): array {
         $holds = [];
         foreach ($run->items()->with(['incomingEInvoice', 'retention.incomingEInvoice'])->get() as $item) {
             $invoice = $item->incomingEInvoice ?? $item->retention?->incomingEInvoice;
@@ -274,6 +283,25 @@ class PaymentRunService {
         }
 
         return $holds;
+    }
+
+    /**
+     * Entwurfspositionen der Rechnung zahlen auf die eben bestätigte Bankverbindung (MVP-2118). Ein
+     * freigegebener Lauf behält die freigegebene IBAN; dort sperrt die Änderung als `iban_changed`.
+     */
+    public function adoptConfirmedPayee(IncomingEInvoice $invoice): void {
+        $items = PaymentRunItem::query()
+            ->whereHas('run', fn ($run) => $run->where('status', PaymentRunStatus::Draft->value))
+            ->where(fn ($item) => $item->where('incoming_einvoice_id', $invoice->id)
+                ->orWhereHas('retention', fn ($retention) => $retention->where('incoming_einvoice_id', $invoice->id)))
+            ->get();
+        if ($items->isEmpty()) {
+            return;
+        }
+        $proposal = $this->proposals->proposalFor($invoice);
+        foreach ($items as $item) {
+            $item->forceFill(['iban' => $proposal['iban'], 'bic' => $proposal['bic']])->save();
+        }
     }
 
     /** Freigabe als eigener Schritt — wer zusammenstellt, gibt nicht zwingend frei. */
@@ -316,10 +344,9 @@ class PaymentRunService {
      * archivierte Datei zurück — GoBD: eine Datei, ein Hash, ein Vorgang.
      */
     public function export(PaymentRun $run, User $actor): string {
-        // Auch die archivierte Datei nicht: über sie läuft die EBICS-Einreichung eines schon erzeugten Laufs.
-        $held = array_values($this->mailTrustHolds($run))[0] ?? null;
+        $held = array_values($this->currentHolds($run))[0] ?? null;
         if ($held !== null) {
-            throw new RuntimeException((string) __('sepa.error.position_held', ['number' => $held['invoice']->invoice_number ?? '—', 'reason' => __('sepa.blocked.' . $held['hold'])]));
+            throw new RuntimeException((string) __($run->isDraft() ? 'sepa.error.position_held' : 'sepa.error.position_held_released', ['number' => $held['invoice']->invoice_number ?? '—', 'reason' => __('sepa.blocked.' . $held['hold'])]));
         }
         FinancialFormatsSupport::ensureAvailable();
 
