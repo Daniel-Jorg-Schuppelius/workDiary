@@ -61,15 +61,13 @@ Der `ConfigToolkit\CommandBuilder` escaped die eingesetzten Platzhalterwerte
 **selbst** (config-toolkit ≥ 0.5). Aufrufer (`PdfFile`, `TifFile`,
 `OfficeHelper`, `ImageCropHelper`, `MediaHelper`, …) übergeben daher **Rohwerte**.
 **Kein** caller-seitiges `escapeshellarg()` an Einzelwert-Platzhaltern (z. B.
-`[OUTPUT]`) ergänzen — das ist redundant. Ein Static-Audit meldet die scheinbare
-„Asymmetrie" (`TifFile::merge`: `[INPUT]` escaped, `[OUTPUT]` roh) fälschlich als
-Bug: **ist keiner.** `[OUTPUT]` (Einzelwert) bleibt roh, der CommandBuilder
-escaped ihn einmal; `[INPUT]` beim Multi-Datei-Merge muss pro Datei vor-escaped
-werden (sonst würden alle Dateien zu *einem* Token verklebt) — `CommandBuilder::isShellQuotedSequence()`
-erkennt die vor-escapte Sequenz und reicht sie mehrteilig durch. Also: bei
-Shell-Command-Findings zuerst prüfen, ob der Wert über den CommandBuilder läuft;
-wenn ja, Rohwerte übergeben, kein caller-Escaping (Ausnahme: bewusstes
-Multi-Wert-Vor-Escaping).
+`[OUTPUT]`) ergänzen. Seit config-toolkit 0.5.17 ist der strenge Modus Vorgabe:
+Jeder Zeichenkettenwert wird **genau ein** Argument, auch wenn er schon gequotet
+aussieht — ein vor-escapter Wert käme mitsamt den Anführungszeichen an. Mehrere
+Argumente an einem Platzhalter gehen als Liste hinein
+(`['[INPUT]' => ['/a.tif', '/b.tif']]`). `CommandBuilder::setStrictMode(false)`
+nicht verwenden. Bei Shell-Command-Findings zuerst prüfen, ob der Wert über den
+CommandBuilder läuft; wenn ja, Rohwert oder Liste übergeben, kein caller-Escaping.
 
 ## Morph-Map: Typwerte sind Aliase, nie Klassennamen (MVP-860)
 
