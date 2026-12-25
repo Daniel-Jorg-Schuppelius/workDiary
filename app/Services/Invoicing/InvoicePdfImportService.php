@@ -23,7 +23,8 @@ use CommonToolkit\Helper\FileSystem\File;
 use CommonToolkit\Helper\FileSystem\FileTypes\ZipFile;
 use CommonToolkit\Helper\Shell;
 use CommonToolkit\Parsers\XLSXDocumentParser;
-use ERechnungToolkit\Entities\Document as EInvoiceDocument;
+use CommonToolkit\ValueObjects\Money;
+use ERechnungToolkit\Entities\{Document as EInvoiceDocument, InvoiceLine};
 use ERechnungToolkit\Enums\{TaxCategory, UnitCode};
 use PDFToolkit\Enums\PDFTextVariant;
 use PDFToolkit\Helper\PDFTextProvider;
@@ -337,12 +338,12 @@ class InvoicePdfImportService {
         $position = 0;
         foreach ($document->getLines() as $line) {
             $position++;
-            $unitPrice = $line->getUnitPrice()->withScale(4);
+            ['quantity' => $quantity, 'unit' => $unit, 'unit_price' => $unitPrice] = $this->pricedQuantity($line);
             $netAmount = $line->getNetAmount()->withScale(2);
             // BR-24-Logik rückwärts: Differenz Menge × Preis − Zeilennetto ist
             // der Positionsrabatt — unabhängig davon, ob der Parser die
             // Line-Allowance schon liefert.
-            $discount = DocumentTotalsCalculator::lineNet($line->getQuantity(), $unitPrice)->withScale(2)->minus($netAmount);
+            $discount = DocumentTotalsCalculator::lineNet($quantity, $unitPrice)->withScale(2)->minus($netAmount);
             $description = trim($line->getItemName());
             $detail = trim((string) $line->getItemDescription());
             if ($detail !== '' && $detail !== $description) {
@@ -352,8 +353,8 @@ class InvoicePdfImportService {
             $lines[] = [
                 'position' => $position,
                 'description' => $description !== '' ? $description : (string) __('invoicing.service'),
-                'quantity' => NumberHelper::toUSFormat($line->getQuantity(), 3),
-                'unit' => $this->unitLabel($line->getUnitCode()),
+                'quantity' => $quantity,
+                'unit' => $unit,
                 'unit_price' => $unitPrice->getAmount(),
                 'tax_rate' => NumberHelper::toUSFormat($line->getTaxPercent(), 2),
                 'tax_category' => $line->getTaxCategory()->value,
@@ -449,17 +450,46 @@ class InvoicePdfImportService {
     }
 
     /**
+     * Menge und Einzelpreis ohne Preisbasismenge (BT-149), denn die eigene
+     * Position kennt keine: 1.000 Stück zu 12,50 je 100 werden 1.000 zu 0,125.
+     * Reichen vier Nachkommastellen dafür nicht, zählt die Position in
+     * Preiseinheiten (10 × „100 Stk“), statt einen Rundungsrest als Rabatt zu führen.
+     *
+     * @return array{quantity: string, unit: string, unit_price: Money}
+     */
+    private function pricedQuantity(InvoiceLine $line): array {
+        $quantity = NumberHelper::toUSFormat($line->getQuantity(), 3);
+        $unit = $this->unitLabel($line);
+        $price = $line->getUnitPrice();
+        $base = $line->getBaseQuantity() ?? 1.0;
+        $single = $price->withScale(12)->dividedBy($base);
+        if ($base !== 1.0 && ! $single->withScale(4)->withScale(12)->equals($single)) {
+            $packs = NumberHelper::toUSFormat($line->getQuantity() / $base, 6);
+            if (str_ends_with($packs, '000')) {
+                return [
+                    'quantity' => substr($packs, 0, -3),
+                    'unit' => NumberHelper::toGermanFormat($base, 3, trimTrailingZeros: true) . ' ' . $unit,
+                    'unit_price' => $price->withScale(4),
+                ];
+            }
+        }
+
+        return ['quantity' => $quantity, 'unit' => $unit, 'unit_price' => $single->withScale(4)];
+    }
+
+    /**
      * Anzeigeeinheit der importierten Position: Toolkit-Abkürzung
      * ({@see UnitCode::abbreviation()}), nur die deutschen Faktura-Schreibweisen
-     * bleiben bewusst abweichend (Vollscan 2026-08-23, C8).
+     * bleiben bewusst abweichend (Vollscan 2026-08-23, C8). Ein Code ohne
+     * eigenen Fall steht als Code da, nicht als Stück.
      */
-    private function unitLabel(UnitCode $code): string {
-        return match ($code) {
+    private function unitLabel(InvoiceLine $line): string {
+        return match ($line->getUnitCode()) {
             UnitCode::HOUR => 'Std.',
             UnitCode::JOB => 'pauschal',
             UnitCode::MINUTE => 'Min.',
             UnitCode::MONTH => 'Monat(e)',
-            default => $code->abbreviation(),
+            default => $line->getUnitAbbreviation(),
         };
     }
 

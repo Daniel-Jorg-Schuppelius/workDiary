@@ -288,6 +288,27 @@ final class InvoicePdfImportTest extends TestCase {
         $this->assertNotContains('totals_recalculated_mismatch', (array) data_get($invoice->import_metadata, 'extraction.warnings'));
     }
 
+    /** Preisbasismenge (BT-149): der Preis gilt je 100 Stück, ein Rabatt ist das nicht. */
+    public function test_price_base_quantity_is_no_line_discount(): void {
+        $lines = function (string $quantity, string $price, string $net): array {
+            $xml = (string) preg_replace(
+                ['~(<cbc:InvoicedQuantity unitCode=")HUR">[\d.]+~', '~(<cbc:LineExtensionAmount currencyID="EUR">)200\.00(?=</cbc:LineExtensionAmount>\s*<cac:(?:Item|InvoicePeriod))~', '~<cbc:PriceAmount currencyID="EUR">100\.00</cbc:PriceAmount>~'],
+                ['${1}KGM">' . $quantity, '${1}' . $net, '<cbc:PriceAmount currencyID="EUR">' . $price . '</cbc:PriceAmount><cbc:BaseQuantity unitCode="KGM">100</cbc:BaseQuantity>'],
+                (string) preg_replace('/(<c[ab]c:\w+) xmlns:cbc="[^"]+"/', '$1', $this->sampleXRechnungXml()),
+            );
+            $document = (new \ERechnungToolkit\Parsers\ERechnungParser)->parse($xml);
+
+            return app(\App\Services\Invoicing\InvoicePdfImportService::class)->mapStructured($document)['lines'][0];
+        };
+
+        $line = $lines('1000', '12.50', '125.00');
+        $this->assertSame(['1000.000', 'kg', '0.1250', null], [$line['quantity'], $line['unit'], $line['unit_price'], $line['discount_amount']]);
+
+        // 0,012345 je kg passt nicht in vier Stellen: die Position zählt in Preiseinheiten.
+        $line = $lines('1000', '1.2345', '12.35');
+        $this->assertSame(['10.000', '100 kg', '1.2345', null], [$line['quantity'], $line['unit'], $line['unit_price'], $line['discount_amount']]);
+    }
+
     public function test_plain_xml_that_is_no_einvoice_is_rejected(): void {
         $this->actingAs($this->admin)->post(route('invoices.pdf-import.store'), [
             'customer_id' => $this->customer->sqid,

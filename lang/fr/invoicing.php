@@ -542,6 +542,9 @@ return [
         'limit_label' => 'Plus grande facture électronique avec pièces (Mo)',
         'limit_hint' => 'Vide : limite du profil (standard 15 Mo, administration 10 Mo).',
     ],
+    'incoming_reader' => [
+        'notice' => 'Constaté à la lecture de la facture électronique, veuillez vérifier l’original : :hint',
+    ],
     'incoming_documents' => [
         'heading' => 'Pièces intégrées',
         'period' => 'Période de prestation',

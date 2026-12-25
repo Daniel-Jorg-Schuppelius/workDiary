@@ -114,6 +114,29 @@ class XRechnungGeneratorTest extends TestCase {
         return $invoice->fresh(['items', 'customer']);
     }
 
+    /** Einzelpreis (BT-146) mit allen Stellen: auf Cent gerundet entstand ein Rabatt, den niemand gewährt hat. */
+    public function test_unit_prices_with_four_decimals_are_not_rounded_to_cents(): void {
+        $invoice = $this->makeIssuedInvoice();
+        $invoice->items()->delete();
+        foreach ([['Schraube', '40.000', '1.6590'], ['Unterlegscheibe', '1000.000', '0.0040']] as $index => [$name, $quantity, $price]) {
+            $invoice->items()->create([
+                'organization_id' => $this->organization->id, 'service_date' => '2026-05-20', 'description' => $name,
+                'quantity' => $quantity, 'unit' => 'Stk.', 'unit_price' => $price, 'position' => $index + 1,
+            ]);
+        }
+        $invoice->load('items');
+        $invoice->recalculate();
+        $invoice->save();
+
+        $xml = (string) preg_replace('/ xmlns:cbc="[^"]+"/', '', app(XRechnungGenerator::class)->generate($invoice->fresh(['items', 'customer'])));
+
+        $this->assertStringContainsString('<cbc:PriceAmount currencyID="EUR">1.659</cbc:PriceAmount>', $xml);
+        $this->assertStringContainsString('<cbc:PriceAmount currencyID="EUR">0.004</cbc:PriceAmount>', $xml);
+        $this->assertStringContainsString('<cbc:LineExtensionAmount currencyID="EUR">66.36</cbc:LineExtensionAmount>', $xml);
+        $this->assertStringContainsString('<cbc:LineExtensionAmount currencyID="EUR">4.00</cbc:LineExtensionAmount>', $xml);
+        $this->assertStringNotContainsString('AllowanceCharge', $xml);
+    }
+
     /**
      * Whitebox 2026-07-10 (G6): gemischte Positions-Steuersätze (MVP-162)
      * dürfen den Preflight nicht mit totals_mismatch blockieren und müssen

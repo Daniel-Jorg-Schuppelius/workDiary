@@ -23,6 +23,7 @@ use ERechnungToolkit\Builders\ERechnungDocumentBuilder;
 use ERechnungToolkit\Entities\{Document, LeitwegId, PaymentTerms, Period};
 use ERechnungToolkit\Enums\{ERechnungProfile, InvoiceType, PaymentMeansCode, TaxCategory, UnitCode};
 use ERechnungToolkit\Generators\ZugferdPdfGenerator;
+use ERechnungToolkit\Helper\LineAmountCalculator;
 use ERechnungToolkit\Validators\DocumentRulesValidator;
 use Illuminate\Support\{Carbon, Str};
 use Illuminate\Validation\ValidationException;
@@ -624,7 +625,8 @@ class XRechnungGenerator {
                 unitCode: $this->unitCode((string) $item->unit),
                 netAmount: $item->amount ?? Money::zero($currency),
                 itemName: $name,
-                unitPrice: $item->unit_price?->withScale(2) ?? Money::zero($currency),
+                // BT-146 mit allen Stellen: gerundet passte Menge × Preis nicht zum Zeilennetto.
+                unitPrice: LineAmountCalculator::unitPrice($item->unit_price?->getAmount() ?? 0, $currency),
                 taxCategory: $itemCategory,
                 taxPercent: $itemRate,
                 itemDescription: mb_strlen($description) > 100 ? $description : null,
@@ -632,8 +634,8 @@ class XRechnungGenerator {
                 period: $this->linePeriod($item),
                 objectIdentifier: $objectIdentifiers[$item->id] ?? null,
             );
-            $lineDiscount = ($item->unit_price?->withScale(2) ?? Money::zero($currency))
-                ->times((float) $item->quantity)
+            $lineDiscount = DocumentTotalsCalculator::lineNet((string) $item->quantity, $item->unit_price, currency: $currency)
+                ->withScale($currency->getDefaultFractionDigits())
                 ->minus($item->amount ?? Money::zero($currency));
             if ($lineDiscount->isPositive()) {
                 $line->addAllowanceCharge(\ERechnungToolkit\Entities\AllowanceCharge::discount(
