@@ -104,7 +104,7 @@
                                 @if ($transfer)
                                     <x-status-badge :tone="$transfer->status->tone()" size="xs">{{ $transfer->status->label() }}</x-status-badge>
                                     @if ($transfer->error)
-                                        <span class="text-xs text-error">{{ $transfer->error }}</span>
+                                        <span @class(['text-xs', $transfer->status->tone() === 'error' ? 'text-error' : 'text-warning'])>{{ $transfer->error }}</span>
                                     @endif
                                 @else
                                     —

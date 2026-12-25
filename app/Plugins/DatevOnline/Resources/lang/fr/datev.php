@@ -52,6 +52,8 @@ return [
         'client_mismatch' => 'Le lot appartient à un autre conseiller ou mandant que celui connecté.',
         'file_missing' => 'Le fichier du lot est absent du stockage.',
         'transfer_failed' => 'DATEV n\'a pas accepté le lot ; les détails figurent dans la liste.',
+        'job_missing' => 'DATEV ne connaît pas ou plus cette tâche d\'importation. Veuillez vérifier dans DATEV si le lot a été importé.',
+        'result_unreadable' => 'DATEV n\'a pas renvoyé de résultat lisible. Veuillez vérifier dans DATEV si le lot a été importé.',
     ],
     'flash' => [
         'not_configured' => 'DATEV Online n\'est pas configuré : l\'ID client et le secret client manquent.',
@@ -65,6 +67,7 @@ return [
         'uploaded' => ':transferred pièces transférées, :failed échouées.',
         'batch_transferred' => 'Lot :no remis à DATEV ; DATEV traite l\'import.',
         'jobs_refreshed' => ':count imports terminés.',
+        'jobs_refresh_failed' => 'La demande de statut auprès de DATEV a échoué (:class). Les résultats déjà lus figurent dans la liste.',
     ],
     'page' => [
         'subtitle' => 'Transférer les lots comptables et les images de pièces directement vers DATEV Unternehmen online.',
