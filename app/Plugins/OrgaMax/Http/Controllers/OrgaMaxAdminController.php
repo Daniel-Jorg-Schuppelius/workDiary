@@ -301,7 +301,8 @@ class OrgaMaxAdminController extends Controller {
 
         $data = $request->validate([
             'amount' => ['required', 'numeric', 'min:0.01'],
-            'date' => ['required', 'date'],
+            // Der Tag geht so an orgaMAX, wie er hier steht; andere Schreibweisen weist das SDK erst im Worker ab.
+            'date' => ['required', 'date_format:Y-m-d'],
             'note' => ['nullable', 'string', 'max:190'],
         ]);
 

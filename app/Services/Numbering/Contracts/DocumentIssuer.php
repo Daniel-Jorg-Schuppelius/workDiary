@@ -34,7 +34,8 @@ interface DocumentIssuer {
      * (`ExternalReference`) und liefert die vergebene Nummer. Ein schon
      * übertragener Beleg wird nicht erneut angelegt.
      *
-     * @throws \RuntimeException wenn das Programm ablehnt oder keine Nummer liefert
+     * @throws \RuntimeException wenn der Beleg nicht übertragbar ist oder das Programm keine Nummer liefert
+     * @throws \APIToolkit\Exceptions\ApiException wenn das Programm ablehnt oder nicht antwortet
      */
     public function issue(Model $document, NumberScope $scope): IssuedDocument;
 }

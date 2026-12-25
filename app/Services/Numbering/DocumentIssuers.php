@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace App\Services\Numbering;
 
+use APIToolkit\Exceptions\ApiException;
 use App\Enums\Numbering\NumberScope;
 use App\Modules\ModuleRegistry;
 use App\Services\Numbering\Contracts\DocumentIssuer;
@@ -69,7 +70,12 @@ final class DocumentIssuers {
         }
         foreach ($this->forScope($scope) as $issuer) {
             if ($issuer->pluginId() === $source) {
-                return $issuer->issue($document, $scope)->number;
+                try {
+                    return $issuer->issue($document, $scope)->number;
+                } catch (ApiException $e) {
+                    // Keine RuntimeException: Ungehüllt liefe die Ablehnung des Programms an jedem Aufrufer vorbei.
+                    throw new RuntimeException($e->getMessage(), 0, $e);
+                }
             }
         }
 

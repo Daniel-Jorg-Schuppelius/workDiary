@@ -106,8 +106,8 @@ final class OrgaMaxDocumentIssuerTest extends TestCase {
         $this->assertSame(DocumentRelationKind::Counterpart, $relations['AN-1001']['kind'] ?? null);
     }
 
-    /** orgaMAX kennt ein Textfeld: Einleitung, Hinweis, Bedingungen und Schluss stehen untereinander (Feature 186). */
-    public function test_document_texts_go_into_the_single_notes_field(): void {
+    /** Einleitung über, Bedingungen und Schluss unter den Positionen (Feature 186); `notes` druckt orgaMAX nicht. */
+    public function test_document_texts_go_above_and_below_the_positions(): void {
         foreach ([[TextBlockSlot::Intro, 'Angebot {{document_number}} für {{customer_name}}:'], [TextBlockSlot::Terms, 'Zahlbar sofort.'], [TextBlockSlot::Closing, 'Viele Grüße']] as [$slot, $text]) {
             TextBlock::factory()->forSlot($slot, TextBlockDocument::Quote, ['de' => $text])->create(['organization_id' => $this->org->id, 'is_default' => true]);
         }
@@ -119,7 +119,10 @@ final class OrgaMaxDocumentIssuerTest extends TestCase {
 
         $quote = $this->sentQuote()['quote'];
 
-        $fake->assertSent(static fn (RequestInterface $request): bool => (json_decode((string) $request->getBody(), true)['notes'] ?? null) === "Angebot für Werft Nord GmbH:\n\nZahlbar sofort.\n\nViele Grüße");
+        $body = self::sentBody($fake, 'POST', '/offer');
+        $this->assertSame('Angebot für Werft Nord GmbH:', $body['introductionText'] ?? null);
+        $this->assertSame("Zahlbar sofort.\n\nViele Grüße", $body['conclusionText'] ?? null);
+        $this->assertArrayNotHasKey('notes', $body);
         $this->assertSame('Angebot AN-1001 für Werft Nord GmbH:', $quote->documentText(TextBlockSlot::Intro));
     }
 
@@ -139,7 +142,145 @@ final class OrgaMaxDocumentIssuerTest extends TestCase {
         $this->assertSame('AU-1001', $confirmation->number);
     }
 
-    public function test_invoice_goes_through_order_conversion_and_lock(): void {
+    /** OfferCreateData verlangt je Position alle Felder, auch leere; der gekürzte Titel verliert keinen Text. */
+    public function test_positions_carry_every_field_the_specification_requires(): void {
+        app(NumberSequenceService::class)->setFormat($this->org, NumberScope::Quote, ['source' => OrgaMaxPlugin::ID]);
+        $fake = $this->fake([
+            self::API . 'offer/501' => fn () => self::itemResponse(['id' => 501, 'number' => 'AN-1001']),
+            self::API . 'offer/' => fn () => self::itemResponse(['id' => 501, 'number' => 'AN-1001'], 201),
+        ]);
+        $long = 'Pumpe P-200 ' . str_repeat('mit Zubehör ', 30) . 'und Endprüfung';
+        $service = app(QuoteService::class);
+        $quote = $service->create(['customer_id' => $this->customer->id, 'valid_until' => now()->addWeeks(2)->toDateString()], [
+            ['description' => 'Pumpe P-100', 'quantity' => 2, 'unit' => 'Stk', 'unit_price' => 500, 'tax_rate' => '19.00'],
+            ['description' => $long, 'quantity' => 1, 'unit' => 'Stk', 'unit_price' => 80, 'tax_rate' => '7.00'],
+        ], $this->user);
+        $service->send($service->approve($quote, $this->user), $this->user);
+
+        $positions = (array) (self::sentBody($fake, 'POST', '/offer')['positions'] ?? []);
+        $this->assertCount(2, $positions);
+        foreach ($positions as $position) {
+            $this->assertEmpty(array_diff(['title', 'description', 'showDescription', 'amount', 'unit', 'priceNet', 'priceGross', 'vatPercent', 'discountPercent', 'metaData'], array_keys($position)));
+        }
+        $this->assertEquals(['Pumpe P-100', '', false, 500, 595, 0], [$positions[0]['title'], $positions[0]['description'], $positions[0]['showDescription'], $positions[0]['priceNet'], $positions[0]['priceGross'], $positions[0]['discountPercent']]);
+        $this->assertEquals([mb_substr($long, 0, 255), $long, true, 85.6], [$positions[1]['title'], $positions[1]['description'], $positions[1]['showDescription'], $positions[1]['priceGross']]);
+    }
+
+    /** Angenommen, aber ohne ID: Der Auftrag wird nachgelesen, die Umwandlung geht nicht noch einmal hinaus. */
+    public function test_conversion_without_invoice_id_is_read_back(): void {
+        $invoice = $this->draftInvoice();
+        $fake = $this->fake([
+            self::API . 'order/602/invoice' => fn () => FakePluginHttp::response('Ok'),
+            self::API . 'order/602' => fn () => self::itemResponse(['id' => 602, 'number' => 'AU-602']),
+            self::API . 'order?*' => fn () => self::listResponse([['id' => 602, 'number' => 'AU-602', 'invoiceId' => '701']]),
+            self::API . 'order/' => fn () => self::itemResponse(['id' => '602'], 201),
+            self::API . 'invoice/701/lock' => fn () => self::itemResponse(['id' => 701, 'number' => 'RE-1001', 'state' => 'locked']),
+        ]);
+
+        $this->actingAs($this->user)->post(route('invoices.issue', $invoice))->assertRedirect(route('invoices.show', $invoice));
+
+        $this->assertSame('RE-1001', $invoice->refresh()->number);
+        $this->assertSame(1, self::sentTo($fake, 'POST', '/order/602/invoice'));
+    }
+
+    /** Nennt orgaMAX die Rechnung noch nicht, bleibt der Entwurf stehen; der nächste Versuch liest wieder nur nach. */
+    public function test_executed_conversion_is_never_sent_twice(): void {
+        $invoice = $this->draftInvoice();
+        $invoiceId = null;
+        $fake = $this->fake([
+            self::API . 'order/602/invoice' => fn () => FakePluginHttp::response('', 204),
+            self::API . 'order/602' => fn () => self::itemResponse(['id' => 602, 'number' => 'AU-602']),
+            self::API . 'order?*' => function () use (&$invoiceId) {
+                return self::listResponse([['id' => 602, 'number' => 'AU-602', 'invoiceId' => $invoiceId]]);
+            },
+            self::API . 'order/' => fn () => self::itemResponse(['id' => '602'], 201),
+            self::API . 'invoice/701/lock' => fn () => self::itemResponse(['id' => 701, 'number' => 'RE-1001', 'state' => 'locked']),
+        ]);
+        $issue = fn () => $this->actingAs($this->user)->from(route('invoices.show', $invoice))->post(route('invoices.issue', $invoice));
+
+        foreach ([1, 2] as $attempt) {
+            $error = (string) $issue()->assertRedirect(route('invoices.show', $invoice))->getSession()->get('error');
+            $this->assertStringContainsString(__('orgamax::orgamax.error.converted_without_invoice', ['order' => '602']), $error, 'Versuch ' . $attempt);
+        }
+        $this->assertSame(InvoiceStatus::Draft, $invoice->refresh()->status);
+
+        $invoiceId = '701';
+        $issue();
+
+        $this->assertSame(['RE-1001', InvoiceStatus::Issued], [$invoice->refresh()->number, $invoice->status]);
+        $this->assertSame([1, 1], [self::sentTo($fake, 'POST', '/order'), self::sentTo($fake, 'POST', '/order/602/invoice')]);
+    }
+
+    /** Bleibt die Antwort aus, wartet der nächste Versuch die Frist ab und fragt dann zuerst nach. */
+    public function test_conversion_without_answer_is_looked_up_before_a_second_attempt(): void {
+        $invoice = $this->draftInvoice();
+        $fake = $this->fake([
+            self::API . 'order/602/invoice' => fn () => FakePluginHttp::response(['message' => 'boom'], 500),
+            self::API . 'order/602' => fn () => self::itemResponse(['id' => 602, 'number' => 'AU-602']),
+            self::API . 'order?*' => fn () => self::listResponse([['id' => 602, 'number' => 'AU-602', 'invoiceId' => '701']]),
+            self::API . 'order/' => fn () => self::itemResponse(['id' => '602'], 201),
+            self::API . 'invoice/701/lock' => fn () => self::itemResponse(['id' => 701, 'number' => 'RE-1001', 'state' => 'locked']),
+        ]);
+        $issue = fn () => $this->actingAs($this->user)->from(route('invoices.show', $invoice))->post(route('invoices.issue', $invoice));
+
+        foreach ([1, 2] as $attempt) {
+            $error = (string) $issue()->getSession()->get('error');
+            $this->assertStringContainsString(__('orgamax::orgamax.error.conversion_pending', ['order' => '602']), $error, 'Versuch ' . $attempt);
+        }
+        $this->assertSame(0, self::sentTo($fake, 'GET', '/order'));
+
+        Carbon::setTestNow('2026-10-13 10:05:00');
+        $issue();
+
+        $this->assertSame('RE-1001', $invoice->refresh()->number);
+        $this->assertSame(1, self::sentTo($fake, 'POST', '/order/602/invoice'));
+    }
+
+    /** Eine Ablehnung endet als Meldung am Entwurf, nicht als Serverfehler; danach darf die Umwandlung erneut hinaus. */
+    public function test_rejected_conversion_shows_an_error_and_can_be_sent_again(): void {
+        $invoice = $this->draftInvoice();
+        $calls = 0;
+        $fake = $this->fake([
+            self::API . 'order/602/invoice' => function () use (&$calls) {
+                return ++$calls === 1 ? FakePluginHttp::response(['message' => 'invalid'], 422) : self::itemResponse(['invoice' => ['id' => 701], 'order' => ['id' => 602]]);
+            },
+            self::API . 'order/602' => fn () => self::itemResponse(['id' => 602, 'number' => 'AU-602']),
+            self::API . 'order?*' => fn () => self::listResponse([['id' => 602, 'number' => 'AU-602']]),
+            self::API . 'order/' => fn () => self::itemResponse(['id' => '602'], 201),
+            self::API . 'invoice/701/lock' => fn () => self::itemResponse(['id' => 701, 'number' => 'RE-1001', 'state' => 'locked']),
+        ]);
+        $issue = fn () => $this->actingAs($this->user)->from(route('invoices.show', $invoice))->post(route('invoices.issue', $invoice));
+
+        $issue()->assertRedirect(route('invoices.show', $invoice))->assertSessionHas('error');
+        $issue();
+
+        $this->assertSame('RE-1001', $invoice->refresh()->number);
+        $this->assertSame([1, 2], [self::sentTo($fake, 'POST', '/order'), self::sentTo($fake, 'POST', '/order/602/invoice')]);
+    }
+
+    /** Gesperrt, aber ohne lesbare Nummer: Die Nummer kommt aus der Rechnung, die Sperre geht nicht noch einmal hinaus. */
+    public function test_number_is_read_back_when_the_lock_answer_is_unreadable(): void {
+        $invoice = $this->draftInvoice();
+        $reads = 0;
+        $fake = $this->fake([
+            self::API . 'order/602/invoice' => fn () => self::itemResponse(['invoice' => ['id' => 701], 'order' => ['id' => 602]]),
+            self::API . 'order/' => fn () => self::itemResponse(['id' => '602'], 201),
+            self::API . 'invoice/701/lock' => fn () => FakePluginHttp::response('Ok'),
+            self::API . 'invoice/701' => function () use (&$reads) {
+                return ++$reads === 1 ? FakePluginHttp::response(['message' => 'boom'], 500) : self::itemResponse(['id' => 701, 'number' => 'RE-1001', 'state' => 'locked']);
+            },
+        ]);
+        $issue = fn () => $this->actingAs($this->user)->from(route('invoices.show', $invoice))->post(route('invoices.issue', $invoice));
+
+        $issue()->assertSessionHas('error');
+        $this->assertSame(InvoiceStatus::Draft, $invoice->refresh()->status);
+        $issue();
+
+        $this->assertSame(['RE-1001', InvoiceStatus::Issued], [$invoice->refresh()->number, $invoice->status]);
+        $this->assertSame([1, 1], [self::sentTo($fake, 'POST', '/order/602/invoice'), self::sentTo($fake, 'PUT', '/invoice/701/lock')]);
+    }
+
+    private function draftInvoice(): Invoice {
         app(NumberSequenceService::class)->setFormat($this->org, NumberScope::Invoice, ['source' => OrgaMaxPlugin::ID]);
         $invoice = Invoice::create([
             'organization_id' => $this->org->id,
@@ -151,6 +292,26 @@ final class OrgaMaxDocumentIssuerTest extends TestCase {
             'created_by' => $this->user->id,
         ]);
         $invoice->items()->create(['description' => 'Beratung', 'quantity' => '3.00', 'unit' => 'h', 'unit_price' => '95.00', 'position' => 1]);
+
+        return $invoice;
+    }
+
+    private static function sentTo(FakePluginHttp $fake, string $method, string $path): int {
+        return count(array_filter($fake->recorded(), static fn (array $call): bool => $call['request']->getMethod() === $method
+            && rtrim($call['request']->getUri()->getPath(), '/') === '/openapi' . $path));
+    }
+
+    /** @return array<string, mixed> Body des einzigen passenden Aufrufs */
+    private static function sentBody(FakePluginHttp $fake, string $method, string $path): array {
+        $calls = array_values(array_filter($fake->recorded(), static fn (array $call): bool => $call['request']->getMethod() === $method
+            && rtrim($call['request']->getUri()->getPath(), '/') === '/openapi' . $path));
+        self::assertCount(1, $calls);
+
+        return (array) json_decode((string) $calls[0]['request']->getBody(), true);
+    }
+
+    public function test_invoice_goes_through_order_conversion_and_lock(): void {
+        $invoice = $this->draftInvoice();
         $fake = $this->fake([
             self::API . 'order/602/invoice' => fn () => self::itemResponse(['invoice' => ['id' => 701], 'order' => ['id' => 602]]),
             self::API . 'order/' => fn () => self::itemResponse(['id' => '602'], 201),
