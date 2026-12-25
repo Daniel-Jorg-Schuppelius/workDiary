@@ -275,6 +275,8 @@ final class MailDispatchOutcomeTest extends TestCase {
         $this->provider->fileResults = [new MailProviderUnavailableException('weg'), new MailProviderUnavailableException('weg')];
         $dispatch = $this->send();
         $orphan = app(SentMimeStore::class)->put((int) $this->organization->id, 'verwaist');
+        // Das Dateisystem kennt die gestellte Uhr nicht.
+        touch(Storage::disk('local')->path($orphan), now()->getTimestamp());
         $this->assertNotNull($dispatch->sent_mime_path);
 
         Carbon::setTestNow('2026-12-26 09:00:00');

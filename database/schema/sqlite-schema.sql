@@ -16090,30 +16090,6 @@ CREATE UNIQUE INDEX "competency_req_uq" on "competency_requirements"(
   "subject_kind",
   "subject_key"
 );
-CREATE TABLE IF NOT EXISTS "learning_scorm_packages"(
-  "id" integer primary key autoincrement not null,
-  "organization_id" integer not null,
-  "learning_unit_id" integer not null,
-  "title" varchar not null,
-  "version" varchar not null,
-  "storage_path" varchar not null,
-  "launch_href" varchar,
-  "manifest_hash" varchar not null,
-  "file_count" integer not null default '0',
-  "size_bytes" integer not null default '0',
-  "uploaded_by_user_id" integer,
-  "created_at" datetime,
-  "updated_at" datetime,
-  foreign key("organization_id") references "organizations"("id") on delete cascade,
-  foreign key("learning_unit_id") references "learning_units"("id") on delete cascade,
-  foreign key("uploaded_by_user_id") references "users"("id") on delete set null
-);
-CREATE UNIQUE INDEX "lrn_scorm_unit_uq" on "learning_scorm_packages"(
-  "learning_unit_id"
-);
-CREATE INDEX "lrn_scorm_org_idx" on "learning_scorm_packages"(
-  "organization_id"
-);
 CREATE TABLE IF NOT EXISTS "learning_scorm_states"(
   "id" integer primary key autoincrement not null,
   "organization_id" integer not null,
@@ -27957,6 +27933,30 @@ CREATE UNIQUE INDEX "mfv_org_hash_uq" on "mail_file_verdicts"(
   "organization_id",
   "sha256"
 );
+CREATE TABLE IF NOT EXISTS "learning_scorm_packages"(
+  "id" integer primary key autoincrement not null,
+  "organization_id" integer not null,
+  "learning_unit_id" integer not null,
+  "title" varchar not null,
+  "version" varchar not null,
+  "storage_path" varchar not null,
+  "launch_href" text,
+  "manifest_hash" varchar not null,
+  "file_count" integer not null default('0'),
+  "size_bytes" integer not null default('0'),
+  "uploaded_by_user_id" integer,
+  "created_at" datetime,
+  "updated_at" datetime,
+  foreign key("uploaded_by_user_id") references "users"("id") on delete set null on update no action,
+  foreign key("learning_unit_id") references "learning_units"("id") on delete cascade on update no action,
+  foreign key("organization_id") references "organizations"("id") on delete cascade on update no action
+);
+CREATE INDEX "lrn_scorm_org_idx" on "learning_scorm_packages"(
+  "organization_id"
+);
+CREATE UNIQUE INDEX "lrn_scorm_unit_uq" on "learning_scorm_packages"(
+  "learning_unit_id"
+);
 
 INSERT INTO migrations VALUES(1,'0001_01_01_000000_create_users_table',1);
 INSERT INTO migrations VALUES(2,'0001_01_01_000001_create_cache_table',1);
@@ -29172,3 +29172,4 @@ INSERT INTO migrations VALUES(1215,'2027_05_25_200000_add_mail_part_key_to_attac
 INSERT INTO migrations VALUES(1216,'2027_05_25_210000_add_sent_and_filing_folders_to_mail_intake',33);
 INSERT INTO migrations VALUES(1217,'2027_05_25_300000_remove_orphaned_subject_visits',33);
 INSERT INTO migrations VALUES(1218,'2027_05_25_300100_null_tax_notice_on_customer_deadlines',33);
+INSERT INTO migrations VALUES(1219,'2027_05_25_400000_widen_launch_href_of_learning_scorm_packages',34);
