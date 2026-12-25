@@ -19,6 +19,15 @@ test("Gliederung der Einstellungen folgt Klick, Blättern und Suche", async ({ p
     await expect(current).toHaveAttribute("href", "#settings-operations");
     await expect(page.locator("#settings-operations")).toBeInViewport();
 
+    // Der weiche Bildlauf nach dem Klick muss enden, sonst überschreibt er das Mausrad.
+    let last = -1;
+    await expect.poll(async () => {
+        const top = await page.locator(".wd-page-shell").first().evaluate((shell) => shell.scrollTop);
+        const still = top === last;
+        last = top;
+        return still;
+    }, { intervals: [200] }).toBe(true);
+
     // Die Seite steht schon am Ende: erst zurück, dann bis unten blättern.
     await page.mouse.move(1000, 600);
     await page.mouse.wheel(0, -20000);
