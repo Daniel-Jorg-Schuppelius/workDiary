@@ -8,6 +8,8 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/)
 
 ## [Unreleased]
 
+## [1.18.1] - 2026-12-26
+
 ### Geändert
 
 - SEPA-Dateien entstehen in den Fassungen der Deutschen Kreditwirtschaft:
@@ -34,7 +36,14 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/)
   API-Beschreibung ab.
 - SEPA-Lastschrift und Überweisung ohne BIC nennen das Institut mit
   `NOTPROVIDED`, wie es die Regeln der Deutschen Kreditwirtschaft verlangen
-  (mit php-financial-formats ab 2.7.1; ältere Stände schreiben es leer).
+  (mit php-financial-formats ab 2.7.2; ältere Stände schreiben es leer).
+
+### Hinweise zum Update
+
+- SEPA: Vor dem ersten echten Lauf in der neuen Fassung bei jeder Bank eine
+  Testdatei einreichen.
+- Installationen mit dem Zusatzmodul php-financial-formats: `^2.6` in
+  `composer.local.json` zieht 2.7.2 beim nächsten Deploy nach.
 
 ## [1.18.0] - 2026-12-25
 
