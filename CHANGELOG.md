@@ -29,6 +29,9 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/)
   und X94): Ein Preis je 100 oder 1.000 Stück galt als Einzelpreis. Ein Angebot
   setzte damit den Bestellpreis auf das Hundertfache. Verglichen wird jetzt auf
   vier Nachkommastellen, damit auch bei Cent-Artikeln eine Abweichung auffällt.
+- orgaMAX: Eine Zahlung unter dem offenen Betrag geht als Teilzahlung hinaus.
+  Bisher war sie als volle Zahlung gekennzeichnet; die weist orgaMAX laut
+  API-Beschreibung ab.
 - SEPA-Lastschrift und Überweisung ohne BIC nennen das Institut mit
   `NOTPROVIDED`, wie es die Regeln der Deutschen Kreditwirtschaft verlangen
   (mit php-financial-formats ab 2.7.1; ältere Stände schreiben es leer).
