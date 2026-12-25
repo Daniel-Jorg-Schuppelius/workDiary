@@ -8,6 +8,53 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/)
 
 ## [Unreleased]
 
+Paket-Vollscan 2026-12-25: php-api-toolkit 2.14.0, lexoffice-php-sdk 2.2.0,
+orgamax-php-sdk 1.3.0, datev-php-sdk 1.5.0 und php-elearning-toolkit 0.1.4
+samt den Anpassungen in der App.
+
+### Geändert
+
+- orgaMAX: Einleitung und Schlusstext eines Belegs gehen in die Textfelder
+  des Auftrags, Positionen tragen alle Pflichtfelder der API.
+- Lexoffice: Dateien, die Lexware wegen Format (nur PDF, JPG, PNG, XML) oder
+  Größe (5 MB) nicht annimmt, gehen nicht mehr hinaus. Rechnungseingang und
+  Auslage nennen sie, der Beleg gilt als übergeben. Fehlt an einer Auslage nur
+  der Anhang, bietet der Dialog „Dateien nachreichen“ an.
+- Lernpakete werden strenger geprüft: Führt der Startverweis aus dem Paket
+  hinaus oder liegen mehrere Paketbeschreibungen nebeneinander, erscheint eine
+  Meldung in der eigenen Sprache. cmi5-Kurse dürfen nur über die angemeldete
+  Person berichten.
+
+### Behoben
+
+- Nächtliche Abgleiche endeten beim ersten Fehler einer Fremd-API, statt mit
+  den übrigen Organisationen weiterzumachen: Der Fehler ließ sich nicht ins
+  Protokoll schreiben.
+- orgaMAX: Kommt die Antwort auf Umwandlung oder Sperre unlesbar zurück, liest
+  die App Rechnungs-ID und Nummer am Auftrag nach, statt den Vorgang zu
+  wiederholen. Lehnt orgaMAX das Ausstellen ab, erscheint eine Meldung statt
+  der Fehlerseite.
+- DATEV: Ein Import, den DATEV nicht mehr kennt oder zu dem es eine Woche lang
+  kein lesbares Ergebnis nennt, bleibt nicht dauerhaft offen. Er gilt als
+  übertragen, mit dem Hinweis, in DATEV nachzusehen. Scheitert die Abfrage
+  eines Imports, laufen die übrigen weiter.
+- Lexoffice: Bricht die Übergabe einer Auslage ab, heißt es jetzt, dass das
+  Ergebnis offen ist, statt dass kein Beleg entstanden sei. Kontakte mit den
+  Ländercodes `ES_CN` und `GR_69` zählen zu Spanien und Griechenland und
+  behalten den Code beim Übertragen.
+- SCORM: Startadressen über 500 Zeichen lassen sich speichern.
+
+### Sicherheit
+
+- Clients der Schnittstellen folgen einer Weiterleitung auf einen anderen Host
+  nur noch ohne Zugangsdaten und ohne Inhalt.
+- Clockify: Auch die einstellbare Adresse der Berichte wird gegen interne
+  Netze geprüft.
+
+### Hinweise zum Update
+
+- Eine Migration (`learning_scorm_packages.launch_href` wird `text`).
+
 ## [1.17.0] - 2026-12-24
 
 Phase 210 (MVP-2118–2122): die offenen Punkte aus Phase 209.
