@@ -8,6 +8,8 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/)
 
 ## [Unreleased]
 
+## [1.18.0] - 2026-12-25
+
 Paket-Vollscan 2026-12-25: php-api-toolkit 2.14.0, lexoffice-php-sdk 2.2.0,
 orgamax-php-sdk 1.3.0, datev-php-sdk 1.5.0, php-elearning-toolkit 0.1.4,
 php-common-toolkit 2.26.0, php-erechnung-toolkit 0.25.0 und php-pdf-toolkit
@@ -31,8 +33,8 @@ läuft in 1.28 und 2.6.
   Unbekannte Einheiten bleiben als Code stehen, statt zu Stück zu werden.
 - Texterkennung: Scheitert eine Seite, gilt die ganze Lesung als gescheitert,
   statt dass die Seite still im Text fehlt.
-- Bankimport: Eine QIF-Datei mit mehreren Konten ergibt je Konto einen Auszug,
-  Quicken-Dateien (QXF) behalten die Währung ihres Kontos.
+- Bankimport mit php-financial-formats 2.6: Eine QIF-Datei mit mehreren Konten
+  ergibt je Konto einen Auszug. QXF-Dateien behalten die Währung ihres Kontos.
 
 ### Behoben
 
@@ -58,8 +60,6 @@ läuft in 1.28 und 2.6.
   halben Cent standen als 0,00 im Beleg.
 - E-Rechnungen mit einem Preis je 100 oder 1.000 Stück werden beim Import
   richtig übernommen, statt einen hohen Positionsrabatt zu erfinden.
-- SEPA-Überweisungen nennen das Entgeltkennzeichen nur noch am Sammler; auf
-  beiden Ebenen zugleich lässt es die Deutsche Kreditwirtschaft nicht zu.
 - Mailentwurf, Mailvorlage und Rundschreiben: Text mit zu vielen
   Formatierungen ergibt eine Meldung am Feld statt einer Fehlerseite.
 
@@ -87,8 +87,8 @@ läuft in 1.28 und 2.6.
   Steht der Balken an der falschen Stelle, das Bild löschen, das Foto neu
   hochladen und dort schwärzen; das Original bewahrt die App nicht auf.
 - Installationen mit dem Zusatzmodul php-financial-formats setzen in
-  `composer.local.json` `^2.6`; 1.28 läuft weiter, liest aber nur das erste
-  Konto einer QIF-Datei.
+  `composer.local.json` `^2.6`; 1.28 läuft weiter, fasst aber die Konten einer
+  QIF-Datei in einem Auszug zusammen.
 
 ## [1.17.0] - 2026-12-24
 
