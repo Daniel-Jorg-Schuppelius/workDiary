@@ -27,6 +27,14 @@ use RuntimeException;
  * ohne das Paket bleibt die App lauffähig, nur der Export fehlt.
  */
 class SepaFileBuilder {
+    /**
+     * Fassungen nach Anlage 3 des DFÜ-Abkommens der Deutschen Kreditwirtschaft.
+     * Die Vorgabe des Pakets ist neuer (.12 und .11) und wird nicht überall angenommen.
+     */
+    private const string CREDIT_TRANSFER_NAMESPACE = 'urn:iso:std:iso:20022:tech:xsd:pain.001.001.09';
+
+    private const string DIRECT_DEBIT_NAMESPACE = 'urn:iso:std:iso:20022:tech:xsd:pain.008.001.08';
+
     public function build(PaymentRun $run, string $messageId): string {
         FinancialFormatsSupport::ensureAvailable();
 
@@ -73,7 +81,7 @@ class SepaFileBuilder {
 
         $document = $builder->endPaymentInstruction()->build();
 
-        return (new \CommonToolkit\FinancialFormats\Generators\ISO20022\Pain\Pain001Generator)->generate($document);
+        return (new \CommonToolkit\FinancialFormats\Generators\ISO20022\Pain\Pain001Generator(self::CREDIT_TRANSFER_NAMESPACE))->generate($document);
     }
 
     private function buildDirectDebit(PaymentRun $run, string $messageId): string {
@@ -132,7 +140,7 @@ class SepaFileBuilder {
 
         $document = $builder->endPaymentInstruction()->build();
 
-        return (new \CommonToolkit\FinancialFormats\Generators\ISO20022\Pain\Pain008Generator)->generate($document);
+        return (new \CommonToolkit\FinancialFormats\Generators\ISO20022\Pain\Pain008Generator(self::DIRECT_DEBIT_NAMESPACE))->generate($document);
     }
 
     private function money(PaymentRunItem $item): \CommonToolkit\ValueObjects\Money {
