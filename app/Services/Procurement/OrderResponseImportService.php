@@ -64,7 +64,7 @@ class OrderResponseImportService {
                 lineId: $line->getLineId(),
                 sellerItemId: $line->getSellersItemId(),
                 quantity: $line->getQuantity(),
-                unitPrice: $line->getUnitPrice()?->getAmount(),
+                unitPrice: OrderResponseLine::pricePerUnit($line->getUnitPrice(), $line->getBaseQuantity()),
                 deliveryDate: $line->getDeliveryDate()?->format('Y-m-d'),
             );
         }
@@ -99,7 +99,7 @@ class OrderResponseImportService {
                     $kinds[] = 'quantity';
                 }
                 $orderedPrice = $line->unit_price?->getAmount();
-                if ($price !== null && $orderedPrice !== null && NumberHelper::comparePrecise($price, $orderedPrice, 2) !== 0) {
+                if ($price !== null && $orderedPrice !== null && NumberHelper::comparePrecise($price, $orderedPrice, 4) !== 0) {
                     $kinds[] = 'price';
                 }
                 if ($delivery !== null && $order->expected_at !== null && $delivery !== $order->expected_at->format('Y-m-d')) {

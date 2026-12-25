@@ -441,6 +441,26 @@ class OrgaMaxActionsTest extends TestCase {
         $dispatcher->dispatch($entry3);
     }
 
+    /** Laut OpenAPI verlangt `payment` den vollen Betrag; ein Teilbetrag damit wird abgewiesen. */
+    public function test_payment_below_the_open_amount_is_reported_as_partial(): void {
+        $fake = FakePluginHttp::fake([
+            'https://api.orgamax.de/openapi/invoice/inv-1/payment*' => FakePluginHttp::response([]),
+            'https://api.orgamax.de/openapi/invoice/inv-1*' => self::itemResponse(['id' => 'inv-1', 'state' => 'locked', 'outstandingAmount' => 119.0]),
+        ]);
+        $dispatcher = app(OrgaMaxOutboxDispatcher::class);
+
+        $this->assertTrue($dispatcher->dispatch($this->makeEntry('payment.push', ['invoice_id' => 'inv-1', 'amount' => '50.00', 'date' => '2026-07-01'], 'part')));
+        $this->assertTrue($dispatcher->dispatch($this->makeEntry('payment.push', ['invoice_id' => 'inv-1', 'amount' => '119.00', 'date' => '2026-07-02'], 'full')));
+
+        foreach (['50' => 'partial', '119' => 'payment'] as $amount => $type) {
+            $fake->assertSent(function (RequestInterface $r) use ($amount, $type): bool {
+                $body = (array) json_decode((string) $r->getBody(), true);
+
+                return $r->getMethod() === 'POST' && (float) ($body['amount'] ?? 0) === (float) $amount && ($body['type'] ?? null) === $type;
+            });
+        }
+    }
+
     public function test_expense_push_is_blocked_until_receipt_pilot_confirmed(): void {
         FakePluginHttp::fake([]);
         $entry = $this->makeEntry('expense.push', ['expense_id' => 5], 'e1');

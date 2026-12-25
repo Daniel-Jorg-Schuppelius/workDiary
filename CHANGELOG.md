@@ -8,6 +8,34 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/)
 
 ## [Unreleased]
 
+### Geändert
+
+- SEPA-Dateien entstehen in den Fassungen der Deutschen Kreditwirtschaft:
+  Überweisungen als pain.001.001.09, Lastschriften als pain.008.001.08.
+  Bisher schrieb die App pain.001.001.12 und pain.008.001.11, die eine Bank
+  nicht annehmen muss.
+- Deploy mit dem Zusatzmodul php-financial-formats: Nur noch dieses Paket wird
+  nachgeladen, alle übrigen bleiben auf dem getesteten Stand. Server, die
+  zwischenzeitlich neuere Toolkits gezogen hatten, kehren dorthin zurück.
+- LibreTranslate auf einem fremden Host braucht https; localhost und das eigene
+  Netz bleiben ohne Verschlüsselung erreichbar. Der Verbindungstest nennt den
+  Grund.
+- Pakete: php-erechnung-toolkit 0.25.1, php-config-toolkit 0.5.17 (jeder Wert
+  eines Systembefehls ist genau ein Argument) und php-translation-toolkit 0.6.3.
+
+### Behoben
+
+- Auftragsbestätigung und Preisangebot eines Lieferanten (openTRANS, GAEB X97
+  und X94): Ein Preis je 100 oder 1.000 Stück galt als Einzelpreis. Ein Angebot
+  setzte damit den Bestellpreis auf das Hundertfache. Verglichen wird jetzt auf
+  vier Nachkommastellen, damit auch bei Cent-Artikeln eine Abweichung auffällt.
+- orgaMAX: Eine Zahlung unter dem offenen Betrag geht als Teilzahlung hinaus.
+  Bisher war sie als volle Zahlung gekennzeichnet; die weist orgaMAX laut
+  API-Beschreibung ab.
+- SEPA-Lastschrift und Überweisung ohne BIC nennen das Institut mit
+  `NOTPROVIDED`, wie es die Regeln der Deutschen Kreditwirtschaft verlangen
+  (mit php-financial-formats ab 2.7.1; ältere Stände schreiben es leer).
+
 ## [1.18.0] - 2026-12-25
 
 Paket-Vollscan 2026-12-25: php-api-toolkit 2.14.0, lexoffice-php-sdk 2.2.0,

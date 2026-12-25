@@ -289,10 +289,11 @@ export COMPOSER_CACHE_DIR="$PWD/storage/framework/cache/composer"
 # composer.lock (siehe AGENTS.md §9.1) — so läuft der Deploy auch für Installationen
 # OHNE Zugriff auf das private Repo. Liegt lokal eine composer.local.json (nur
 # zahlende Kunden mit Repo-Zugriff), wird das Modul zusätzlich aufgelöst; sonst
-# reproduzierbarer Install aus der Lock.
+# reproduzierbarer Install aus der Lock. Bewusst ohne --with-all-dependencies:
+# alle übrigen Pakete bleiben auf dem getesteten Stand der Lock.
 if [ -f composer.local.json ]; then
     echo "  composer.local.json erkannt → privates Zusatzmodul (php-financial-formats) wird mit aufgelöst"
-    run_composer update daniel-jorg-schuppelius/php-financial-formats --with-all-dependencies \
+    run_composer update daniel-jorg-schuppelius/php-financial-formats \
         --no-dev --optimize-autoloader --no-interaction
 else
     run_composer install --no-dev --optimize-autoloader --no-interaction

@@ -17,7 +17,7 @@ use App\Models\Inventory\Warehouse;
 use App\Models\Platform\User;
 use App\Models\Procurement\{PurchaseOrder, PurchaseOrderAdvice};
 use App\Models\Supplier\Supplier;
-use App\Services\Procurement\PurchaseOrderService;
+use App\Services\Procurement\{OrderResponseImportService, PurchaseOrderService};
 use CommonToolkit\Enums\CurrencyCode;
 use CommonToolkit\ValueObjects\Money;
 use DateTimeImmutable;
@@ -79,6 +79,22 @@ final class OpenTransSupplierDocumentsTest extends TestCase {
         $foreign->addLine(new OrderResponseLine('1', 1, UnitCode::PIECE));
         $this->actingAs($this->admin)->post(route('purchase-orders.confirmation.import', $this->order), ['confirmation_xml' => $this->upload('x.xml', (new OpenTransOrderResponseGenerator)->generate($foreign))])
             ->assertSessionHas('error');
+    }
+
+    /** Preis je 100 Stück: bestätigt wird der Einzelpreis, verglichen auf vier Nachkommastellen. */
+    public function test_confirmed_price_is_broken_down_by_the_price_quantity(): void {
+        $line = $this->order->lines()->sole();
+        $line->forceFill(['unit_price' => '0.0456'])->save();
+
+        foreach (['4.56' => ['0.0456', false], '4.12' => ['0.0412', true]] as $price => [$perUnit, $deviates]) {
+            $response = new OrderResponse((string) $this->order->number, new DateTimeImmutable('2026-10-01'), new Party('Wir'), new Party('Lieferant'), CurrencyCode::Euro);
+            $response->addLine(new OrderResponseLine('1', 10, UnitCode::PIECE, 'Schraube', Money::of((string) $price, CurrencyCode::Euro), baseQuantity: 100.0));
+
+            $result = app(OrderResponseImportService::class)->import((new OpenTransOrderResponseGenerator)->generate($response), $this->order->fresh());
+
+            $this->assertSame($perUnit, (string) $line->fresh()?->confirmed_unit_price);
+            $this->assertSame($deviates ? [['price']] : [], array_column($result['deviations'], 'kinds'));
+        }
     }
 
     public function test_dispatch_notification_becomes_an_advice(): void {

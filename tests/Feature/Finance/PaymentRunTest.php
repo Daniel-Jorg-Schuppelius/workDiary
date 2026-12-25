@@ -18,7 +18,10 @@ use App\Models\Invoicing\IncomingEInvoice;
 use App\Models\Platform\{Organization, User};
 use App\Services\Billing\FinancialFormatsSupport;
 use App\Services\Billing\Sepa\{PaymentProposalService, PaymentRunService};
+use App\Settings\SettingScope;
+use App\Support\Setting;
 use Carbon\CarbonImmutable;
+use DOMDocument;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use RuntimeException;
 use Tests\TestCase;
@@ -389,6 +392,38 @@ class PaymentRunTest extends TestCase {
         $again = $this->service()->export($exported, $this->admin);
         $this->assertSame($xml, $again);
         $this->assertSame($exported->message_id, $run->fresh()?->message_id);
+    }
+
+    /** Fassungen der Deutschen Kreditwirtschaft (Anlage 3 DFÜ-Abkommen), mit und ohne BIC schemagültig. */
+    public function test_export_writes_the_versions_banks_accept(): void {
+        if (! FinancialFormatsSupport::isAvailable()) {
+            $this->markTestSkipped('php-financial-formats nicht installiert.');
+        }
+        Setting::set('finance.sepa_creditor_id', 'DE98ZZZ09999999999', SettingScope::Organization, $this->org);
+        foreach (['COBADEFFXXX', null] as $bic) {
+            $invoice = $this->invoice(['creditor_bic' => $bic]);
+            $transfer = $this->service()->createFromProposals($this->account, $this->admin, [$invoice->id]);
+            $this->service()->release($transfer, $this->admin);
+            $this->assertSepaSchema('pain.001.001.09', $this->service()->export($transfer->refresh(), $this->admin));
+
+            $debit = $this->service()->createDirectDebit($this->account, $this->admin, $this->mandate(['bic' => $bic]), 250.00, 'Wartungspauschale 2026');
+            $this->service()->release($debit, $this->admin);
+            $this->assertSepaSchema('pain.008.001.08', $this->service()->export($debit->refresh(), $this->admin));
+        }
+    }
+
+    private function assertSepaSchema(string $version, string $xml): void {
+        $this->assertStringContainsString('xmlns="urn:iso:std:iso:20022:tech:xsd:' . $version . '"', $xml);
+        $schema = base_path('vendor/daniel-jorg-schuppelius/php-financial-formats/data/xsd/pain/' . $version . '.xsd');
+        $this->assertFileExists($schema);
+        $document = new DOMDocument;
+        $this->assertTrue($document->loadXML($xml));
+        $previous = libxml_use_internal_errors(true);
+        $valid = $document->schemaValidate($schema);
+        $errors = array_map(static fn (\LibXMLError $error): string => trim($error->message), libxml_get_errors());
+        libxml_clear_errors();
+        libxml_use_internal_errors($previous);
+        $this->assertTrue($valid, $version . ': ' . implode(' | ', $errors));
     }
 
     public function test_exported_run_cannot_be_cancelled(): void {

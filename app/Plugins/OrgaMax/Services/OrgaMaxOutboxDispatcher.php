@@ -318,15 +318,18 @@ class OrgaMaxOutboxDispatcher implements IntegrationOutboxDispatcher {
 
         // orgaMAX listet die Zahlungen einer Rechnung nicht: Der offene Betrag vor dem Aufruf ist der Vergleichswert.
         $outstanding = $invoices->get(new ID($invoiceId))?->getOutstandingAmount();
+        $open = $outstanding !== null ? Decimal::ofFloat($outstanding, 2) : null;
+        // `payment` nimmt orgaMAX nur über den vollen Betrag an, darunter verlangt es `partial`.
+        $type = PaymentType::tryFrom((string) ($payload['type'] ?? ''))
+            ?? ($open !== null && $amount->compareTo($open) < 0 ? PaymentType::PARTIAL : PaymentType::PAYMENT);
         $marker = $this->claim($marker, $entry, self::EXT_TYPE_PAYMENT, $key, ['source' => 'workdiary'] + $payload + [
-            'outstanding_before' => $outstanding !== null ? Decimal::ofFloat($outstanding, 2)->getValue() : null,
+            'outstanding_before' => $open?->getValue(),
         ]);
 
         try {
             $invoices->addPayment(new ID($invoiceId), new InvoicePayment([
                 'amount' => $amount->toFloat(),
-                // Teilzahlungen kennzeichnet der Aufrufer über `type` (Enum der API).
-                'type' => (PaymentType::tryFrom((string) ($payload['type'] ?? '')) ?? PaymentType::PAYMENT)->value,
+                'type' => $type->value,
                 'date' => (string) ($payload['date'] ?? ''),
             ]));
         } catch (Throwable $e) {
