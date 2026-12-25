@@ -180,6 +180,16 @@ class ReopenTimesCommandTest extends TestCase {
         $this->assertFalse((bool) $normal->fresh()->exported);
     }
 
+    public function test_zweistelliges_jahr_begrenzt_den_stichtag(): void {
+        $before = $this->closedEntry('2026-03-31');
+        $after = $this->closedEntry('2026-04-01');
+
+        $this->artisan('billing:reopen-times', ['--from' => '01.04.26', '--apply' => true])->assertSuccessful();
+
+        $this->assertTrue((bool) $before->fresh()->exported, '„26" ist 2026, nicht das Jahr 26: sonst fehlte die untere Grenze.');
+        $this->assertFalse((bool) $after->fresh()->exported);
+    }
+
     public function test_kundenfilter_und_audit(): void {
         $other = Customer::factory()->create(['organization_id' => $this->organization->id]);
         $otherProject = Project::factory()->create([

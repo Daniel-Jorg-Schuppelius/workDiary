@@ -52,7 +52,8 @@ trait ParsesImportValues {
         if ($parsed === null) {
             return null;
         }
-        $date = CarbonImmutable::instance($parsed)->startOfDay();
+        // Ein Zeitstempel mit Zone („2026-03-01T00:30:00+02:00“) meint den Tag, der dasteht.
+        $date = CarbonImmutable::instance($parsed)->shiftTimezone('UTC')->startOfDay();
 
         // Dreistellige Jahre („0202-02-01") überleben den Round-Trip — für Abos unplausibel.
         return $date->year >= 1900 && $date->year <= 2200 ? $date : null;
