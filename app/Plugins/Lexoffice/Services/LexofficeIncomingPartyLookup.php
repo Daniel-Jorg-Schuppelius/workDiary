@@ -75,7 +75,7 @@ final class LexofficeIncomingPartyLookup implements IncomingPartyLookup {
             street: self::text($billing['street'] ?? null),
             zip: self::text($billing['zip'] ?? null),
             city: self::text($billing['city'] ?? null),
-            country: self::text($billing['countryCode'] ?? null),
+            country: LexofficeMapper::countryFromRemote($billing['countryCode'] ?? null),
             contact: $company === '' ? LexofficeMapper::personFromRemote($contact) : null,
             persons: LexofficeMapper::contactPersonsFromRemote($contact),
         );

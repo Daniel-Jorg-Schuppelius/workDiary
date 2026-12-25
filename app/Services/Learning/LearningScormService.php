@@ -50,9 +50,11 @@ class LearningScormService {
         try {
             $extracted = $this->extractor->extract($zipPath, $absolute);
             $manifest = Manifest::fromXml($extracted->descriptorXml);
+            // Relativ zum Manifest: Viele Pakete sind als Ordner gezippt.
+            $launchHref = $extracted->resolve($manifest->launchHref ?? throw new PackageException('without_launch'));
         } catch (PackageException $e) {
             // Einen Fehler beim Entpacken räumt der Extractor selbst ab, ein
-            // unlesbares Manifest nach erfolgreichem Entpacken nicht.
+            // unbrauchbares Manifest nach erfolgreichem Entpacken nicht.
             try {
                 if (Folder::exists($absolute)) {
                     Folder::delete($absolute, true);
@@ -66,23 +68,6 @@ class LearningScormService {
                 'package' => (string) __('learning.errors.scorm.' . $e->reason),
             ]);
         }
-
-        if ($manifest->launchHref === null) {
-            try {
-                if (Folder::exists($absolute)) {
-                    Folder::delete($absolute, true);
-                }
-            } catch (\Throwable) {
-                // Best effort wie zuvor (symlink-sicher, Links werden nur entfernt).
-            }
-
-            throw ValidationException::withMessages([
-                'package' => (string) __('learning.errors.scorm.without_launch'),
-            ]);
-        }
-
-        // Relativ zum Manifest: Viele Pakete sind als Ordner gezippt.
-        $launchHref = $extracted->resolve($manifest->launchHref);
 
         // Ein Ersatzpaket löst das alte ab — der Zustand der Lernenden bleibt
         // an der Einheit, nicht am Paket.

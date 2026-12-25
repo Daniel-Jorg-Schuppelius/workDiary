@@ -8,6 +8,7 @@
  * License Uri  : https://www.gnu.org/licenses/agpl-3.0.html
  */
 
+use APIToolkit\Exceptions\ApiException;
 use App\Http\Middleware\{ApplyPortalPreview, AssignRequestId, AuthenticateScim, EnforceMaintenanceMode, EnforcePortalPreview, EnforceSupportImpersonation, EnforceTenantStatus, EnsureNewSystemAccess, EnsureValidLicense, ForcePasswordChange, HandleDatabaseUnavailable, PrepareInstaller, RedirectIfNotInstalled, RememberListUrl, RequireTwoFactorSetup, RequiresFeature, SecurityHeaders, SetLocale, SetOrganizationContext};
 use App\Legacy\Http\Middleware\{EnsureLegacyAccess, EnsureLegacyCallcenterAuthenticated, EnsureLegacySupportCustomer, EnsureLegacyWriteAllowed};
 use App\Support\DatabaseHealth;
@@ -388,6 +389,11 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withExceptions(function (Exceptions $exceptions): void {
         // Lizenzschlüssel (MVP-1024) nie als Old-Input in die Session schreiben.
         $exceptions->dontFlash(['license_keys']);
+
+        // Die ApiException der SDKs nimmt über ihr Protokoll-Trait jeden Methodennamen an (__call).
+        // Laravel hält sie deshalb für selbstmeldend und bräche in report() mit einer
+        // ReflectionException ab — ein Nachtlauf endete so beim ersten Fehler einer Organisation.
+        $exceptions->map(ApiException::class, static fn (ApiException $e): RuntimeException => new RuntimeException(class_basename($e) . ': ' . $e->getMessage(), (int) $e->getCode(), $e));
 
         // Ungültige/fehlende API-Tokens (Feature 096, MVP-443): fail2ban-Signal
         // nur für die Token-Oberflächen — Web-Session-Redirects bleiben still.

@@ -18,6 +18,7 @@ return [
     'no_party' => 'The document is not yet assigned to a party.',
     'contact_missing' => 'The contact :party could neither be found nor created in Lexware.',
     'contact_role' => 'Lexware rejects the contact :party because of its role. Please add the vendor or customer role in Lexware and then start the handover again.',
+    'files_rejected' => 'Lexware only accepts PDF, JPG, PNG and XML up to 5 MB. Please add by hand there: :files',
     'header_only' => [
         'no_category' => 'Handed over without amounts: no posting category is set for the party or in the settings.',
         'currency' => 'Handed over without amounts: Lexware only accepts vouchers in euros.',

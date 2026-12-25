@@ -131,6 +131,21 @@ class LexofficeContactSyncTest extends TestCase {
         $this->assertSame('Hauptstr. 1', $customer->address_street);
     }
 
+    /** Gebiete mit eigener Besteuerung zählen zu ihrem Land; die Spalte fasst nur zwei Zeichen. */
+    public function test_region_codes_are_stored_as_their_country(): void {
+        $customer = Customer::factory()->create(['organization_id' => $this->organization->id, 'name' => 'Isla SL', 'company' => 'Isla SL', 'vat_id' => 'ESX1234567X']);
+        $this->fakeContacts([[
+            'id' => 'lex-9',
+            'company' => ['name' => 'Isla SL', 'vatRegistrationId' => 'ESX1234567X'],
+            'addresses' => ['billing' => [['street' => 'Calle Mayor 1', 'zip' => '35001', 'city' => 'Las Palmas', 'countryCode' => 'ES_CN']]],
+        ]]);
+
+        (new LexofficeContactSync)->sync($this->organization, LexofficeMatchPolicy::LexofficeWins);
+
+        $this->assertSame('ES', $customer->refresh()->country);
+        $this->assertSame('ES', $customer->addresses()->sole()->country_code);
+    }
+
     public function test_manual_review_policy_records_conflict_without_changing_local(): void {
         $customer = Customer::factory()->create([
             'organization_id' => $this->organization->id,

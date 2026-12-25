@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "374cab1e98a3e836b1926980089e0665",
+    "content-hash": "39d87b3aa598e360193cee4275ba9779",
     "packages": [
         {
             "name": "aws/aws-crt-php",
@@ -625,27 +625,33 @@
         },
         {
             "name": "daniel-jorg-schuppelius/datev-php-sdk",
-            "version": "v1.4.1",
+            "version": "v1.5.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/Daniel-Jorg-Schuppelius/datev-php-sdk.git",
-                "reference": "829e90c81259999b3c91f431cd3d3b93dde0966a"
+                "reference": "88f9093796763044c2ea0b6f4a85cc04c250c935"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Daniel-Jorg-Schuppelius/datev-php-sdk/zipball/829e90c81259999b3c91f431cd3d3b93dde0966a",
-                "reference": "829e90c81259999b3c91f431cd3d3b93dde0966a",
+                "url": "https://api.github.com/repos/Daniel-Jorg-Schuppelius/datev-php-sdk/zipball/88f9093796763044c2ea0b6f4a85cc04c250c935",
+                "reference": "88f9093796763044c2ea0b6f4a85cc04c250c935",
                 "shasum": ""
             },
             "require": {
-                "daniel-jorg-schuppelius/php-api-toolkit": "^2.13",
+                "daniel-jorg-schuppelius/php-api-toolkit": "^2.14",
                 "dschuppelius/php-common-toolkit": "^2.14",
-                "php": ">=8.2 <8.6"
+                "ext-ctype": "*",
+                "ext-json": "*",
+                "ext-mbstring": "*",
+                "guzzlehttp/guzzle": "^7.10 || ^8.0",
+                "php": ">=8.2 <8.7",
+                "psr/http-message": "^1.1 || ^2.0",
+                "psr/log": "^3.0"
             },
             "require-dev": {
                 "laravel/pint": "^1.27",
                 "phpstan/phpstan": "^2.1",
-                "phpunit/phpunit": "^11.3@dev"
+                "phpunit/phpunit": "^11.5"
             },
             "type": "library",
             "autoload": {
@@ -666,33 +672,38 @@
             "description": "DATEV SDK for PHP",
             "support": {
                 "issues": "https://github.com/Daniel-Jorg-Schuppelius/datev-php-sdk/issues",
-                "source": "https://github.com/Daniel-Jorg-Schuppelius/datev-php-sdk/tree/v1.4.1"
+                "source": "https://github.com/Daniel-Jorg-Schuppelius/datev-php-sdk/tree/v1.5.0"
             },
-            "time": "2026-12-17T14:03:20+00:00"
+            "time": "2026-12-25T12:07:34+00:00"
         },
         {
             "name": "daniel-jorg-schuppelius/lexoffice-php-sdk",
-            "version": "v2.1.0",
+            "version": "v2.2.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/Daniel-Jorg-Schuppelius/lexoffice-php-sdk.git",
-                "reference": "d5e14de1ed1c69de6430cb2af348b920b33e8f8d"
+                "reference": "b3520d5c0633e24baf26406921d816dd1a5d8424"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Daniel-Jorg-Schuppelius/lexoffice-php-sdk/zipball/d5e14de1ed1c69de6430cb2af348b920b33e8f8d",
-                "reference": "d5e14de1ed1c69de6430cb2af348b920b33e8f8d",
+                "url": "https://api.github.com/repos/Daniel-Jorg-Schuppelius/lexoffice-php-sdk/zipball/b3520d5c0633e24baf26406921d816dd1a5d8424",
+                "reference": "b3520d5c0633e24baf26406921d816dd1a5d8424",
                 "shasum": ""
             },
             "require": {
-                "daniel-jorg-schuppelius/php-api-toolkit": "^2.13",
-                "dschuppelius/php-common-toolkit": "^1.34 || ^2.0",
-                "php": ">=8.2 <8.6"
+                "daniel-jorg-schuppelius/php-api-toolkit": "^2.14",
+                "dschuppelius/php-common-toolkit": "^2.14",
+                "dschuppelius/php-error-toolkit": "^2.4",
+                "ext-mbstring": "*",
+                "guzzlehttp/guzzle": "^7.10 || ^8.0",
+                "php": ">=8.2 <8.7",
+                "psr/http-message": "^1.1 || ^2.0",
+                "psr/log": "^3.0"
             },
             "require-dev": {
                 "laravel/pint": "^1.27",
                 "phpstan/phpstan": "^2.1",
-                "phpunit/phpunit": "^11.3"
+                "phpunit/phpunit": "^11.5"
             },
             "type": "library",
             "autoload": {
@@ -713,33 +724,40 @@
             "description": "Lexoffice SDK for PHP",
             "support": {
                 "issues": "https://github.com/Daniel-Jorg-Schuppelius/lexoffice-php-sdk/issues",
-                "source": "https://github.com/Daniel-Jorg-Schuppelius/lexoffice-php-sdk/tree/v2.1.0"
+                "source": "https://github.com/Daniel-Jorg-Schuppelius/lexoffice-php-sdk/tree/v2.2.0"
             },
-            "time": "2026-12-19T09:23:38+00:00"
+            "time": "2026-12-25T12:07:23+00:00"
         },
         {
             "name": "daniel-jorg-schuppelius/orgamax-php-sdk",
-            "version": "v1.2.8.1",
+            "version": "v1.3.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/Daniel-Jorg-Schuppelius/orgamax-php-sdk.git",
-                "reference": "f0b7688cd65d243a5718aa5343ab131845fed966"
+                "reference": "31aca4e1181c42acc35ba23419fa44e6c39458bb"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Daniel-Jorg-Schuppelius/orgamax-php-sdk/zipball/f0b7688cd65d243a5718aa5343ab131845fed966",
-                "reference": "f0b7688cd65d243a5718aa5343ab131845fed966",
+                "url": "https://api.github.com/repos/Daniel-Jorg-Schuppelius/orgamax-php-sdk/zipball/31aca4e1181c42acc35ba23419fa44e6c39458bb",
+                "reference": "31aca4e1181c42acc35ba23419fa44e6c39458bb",
                 "shasum": ""
             },
             "require": {
-                "daniel-jorg-schuppelius/php-api-toolkit": "^2.8",
+                "daniel-jorg-schuppelius/php-api-toolkit": "^2.14",
                 "dschuppelius/php-common-toolkit": "^1.20 || ^2.0",
-                "php": ">=8.2 <8.6"
+                "dschuppelius/php-error-toolkit": "^2.4",
+                "ext-ctype": "*",
+                "ext-json": "*",
+                "guzzlehttp/guzzle": "^7.10 || ^8.0",
+                "guzzlehttp/psr7": "^2.8 || ^3.0",
+                "php": ">=8.2 <8.7",
+                "psr/http-message": "^1.1 || ^2.0",
+                "psr/log": "^3.0"
             },
             "require-dev": {
                 "laravel/pint": "^1.27",
                 "phpstan/phpstan": "^2.1",
-                "phpunit/phpunit": "^11.3"
+                "phpunit/phpunit": "^11.5"
             },
             "type": "library",
             "autoload": {
@@ -760,36 +778,49 @@
             "description": "orgaMAX SDK for PHP",
             "support": {
                 "issues": "https://github.com/Daniel-Jorg-Schuppelius/orgamax-php-sdk/issues",
-                "source": "https://github.com/Daniel-Jorg-Schuppelius/orgamax-php-sdk/tree/v1.2.8.1"
+                "source": "https://github.com/Daniel-Jorg-Schuppelius/orgamax-php-sdk/tree/v1.3.0"
             },
-            "time": "2026-12-07T19:59:29+00:00"
+            "time": "2026-12-25T12:07:29+00:00"
         },
         {
             "name": "daniel-jorg-schuppelius/php-api-toolkit",
-            "version": "v2.13.0",
+            "version": "v2.14.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/Daniel-Jorg-Schuppelius/php-api-toolkit.git",
-                "reference": "aed6ee16554c5469688939858d6dd84b2e8c60f5"
+                "reference": "ca84bd0026250b947c541003784ed1ee094d8433"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Daniel-Jorg-Schuppelius/php-api-toolkit/zipball/aed6ee16554c5469688939858d6dd84b2e8c60f5",
-                "reference": "aed6ee16554c5469688939858d6dd84b2e8c60f5",
+                "url": "https://api.github.com/repos/Daniel-Jorg-Schuppelius/php-api-toolkit/zipball/ca84bd0026250b947c541003784ed1ee094d8433",
+                "reference": "ca84bd0026250b947c541003784ed1ee094d8433",
                 "shasum": ""
             },
             "require": {
                 "dschuppelius/php-common-toolkit": "^1.19 || ^2.0",
-                "dschuppelius/php-error-toolkit": "^2.4",
+                "dschuppelius/php-error-toolkit": "^2.9",
+                "ext-ctype": "*",
+                "ext-dom": "*",
+                "ext-json": "*",
+                "ext-mbstring": "*",
                 "guzzlehttp/guzzle": "^7.10 || ^8.0",
-                "php": ">=8.1 <8.6",
+                "guzzlehttp/promises": "^2.3 || ^3.0",
+                "guzzlehttp/psr7": "^2.8 || ^3.0",
+                "php": ">=8.2 <8.7",
+                "psr/http-client": "^1.0",
+                "psr/http-factory": "^1.0",
+                "psr/http-message": "^1.1 || ^2.0",
+                "psr/log": "^3.0",
                 "psr/simple-cache": "^1.0 || ^2.0 || ^3.0",
                 "ramsey/uuid": "^4.9"
             },
             "require-dev": {
                 "laravel/pint": "^1.27",
                 "phpstan/phpstan": "^2.1",
-                "phpunit/phpunit": "^11.3"
+                "phpunit/phpunit": "^11.5"
+            },
+            "suggest": {
+                "ext-openssl": "Signs client assertions (private_key_jwt) and encrypts token files (EncryptedFileTokenStore)"
             },
             "type": "library",
             "autoload": {
@@ -810,37 +841,39 @@
             "description": "Reused codes for my api php sdks",
             "support": {
                 "issues": "https://github.com/Daniel-Jorg-Schuppelius/php-api-toolkit/issues",
-                "source": "https://github.com/Daniel-Jorg-Schuppelius/php-api-toolkit/tree/v2.13.0"
+                "source": "https://github.com/Daniel-Jorg-Schuppelius/php-api-toolkit/tree/v2.14.0"
             },
-            "time": "2026-12-17T14:01:18+00:00"
+            "time": "2026-12-25T10:59:27+00:00"
         },
         {
             "name": "daniel-jorg-schuppelius/php-elearning-toolkit",
-            "version": "v0.1.3.1",
+            "version": "v0.1.4",
             "source": {
                 "type": "git",
                 "url": "https://github.com/Daniel-Jorg-Schuppelius/php-elearning-toolkit.git",
-                "reference": "65efcf661dcc18ead5b05c9c71e707334ef8bb14"
+                "reference": "3113fe7e5d63058d9795f31569e1259f160290c5"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Daniel-Jorg-Schuppelius/php-elearning-toolkit/zipball/65efcf661dcc18ead5b05c9c71e707334ef8bb14",
-                "reference": "65efcf661dcc18ead5b05c9c71e707334ef8bb14",
+                "url": "https://api.github.com/repos/Daniel-Jorg-Schuppelius/php-elearning-toolkit/zipball/3113fe7e5d63058d9795f31569e1259f160290c5",
+                "reference": "3113fe7e5d63058d9795f31569e1259f160290c5",
                 "shasum": ""
             },
             "require": {
                 "dschuppelius/php-common-toolkit": "^1.34 || ^2.0",
+                "ext-dom": "*",
                 "ext-json": "*",
+                "ext-mbstring": "*",
                 "ext-openssl": "*",
                 "ext-simplexml": "*",
                 "ext-zip": "*",
-                "php": ">=8.2 <8.6",
+                "php": ">=8.2 <8.7",
                 "web-token/jwt-library": "^4.0"
             },
             "require-dev": {
                 "laravel/pint": "^1.27",
                 "phpstan/phpstan": "^2.1",
-                "phpunit/phpunit": "^11.3"
+                "phpunit/phpunit": "^11.5"
             },
             "type": "library",
             "autoload": {
@@ -869,9 +902,9 @@
             ],
             "support": {
                 "issues": "https://github.com/Daniel-Jorg-Schuppelius/php-elearning-toolkit/issues",
-                "source": "https://github.com/Daniel-Jorg-Schuppelius/php-elearning-toolkit/tree/v0.1.3.1"
+                "source": "https://github.com/Daniel-Jorg-Schuppelius/php-elearning-toolkit/tree/v0.1.4"
             },
-            "time": "2026-09-19T10:52:33+00:00"
+            "time": "2026-12-25T12:07:40+00:00"
         },
         {
             "name": "daniel-jorg-schuppelius/php-erechnung-toolkit",
@@ -1840,20 +1873,20 @@
         },
         {
             "name": "dschuppelius/php-error-toolkit",
-            "version": "v2.8.7.2",
+            "version": "v2.9.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/DSchuppelius/php-error-toolkit.git",
-                "reference": "093432fdcdd99dfa2a0a579fdb624fe66b6d39a0"
+                "reference": "861f321467ff8f95ed8223936af48db4f0618332"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/DSchuppelius/php-error-toolkit/zipball/093432fdcdd99dfa2a0a579fdb624fe66b6d39a0",
-                "reference": "093432fdcdd99dfa2a0a579fdb624fe66b6d39a0",
+                "url": "https://api.github.com/repos/DSchuppelius/php-error-toolkit/zipball/861f321467ff8f95ed8223936af48db4f0618332",
+                "reference": "861f321467ff8f95ed8223936af48db4f0618332",
                 "shasum": ""
             },
             "require": {
-                "php": ">=8.1 <8.6",
+                "php": ">=8.2 <8.7",
                 "psr/log": "^3.0"
             },
             "require-dev": {
@@ -1898,7 +1931,7 @@
                 "issues": "https://github.com/DSchuppelius/php-error-toolkit/issues",
                 "source": "https://github.com/DSchuppelius/php-error-toolkit"
             },
-            "time": "2026-12-17T09:36:08+00:00"
+            "time": "2026-12-25T10:12:59+00:00"
         },
         {
             "name": "dschuppelius/php-translation-toolkit",

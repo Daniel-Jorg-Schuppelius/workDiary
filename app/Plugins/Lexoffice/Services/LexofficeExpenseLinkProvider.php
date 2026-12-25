@@ -25,6 +25,7 @@ use CommonToolkit\Helper\FileSystem\File;
 use Illuminate\Support\{Carbon, Collection};
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
+use Throwable;
 
 /**
  * Lexoffice als führendes Belegsystem der Auslagen (Feature 105 „Zuordnung",
@@ -109,7 +110,7 @@ class LexofficeExpenseLinkProvider implements ExpenseLinkProvider {
     public function voucherFor(Expense $expense): ?ExpenseVoucherRef {
         $voucher = $this->voucherModelFor($expense);
 
-        return $voucher instanceof LexofficeVoucher ? $this->toRef($voucher) : null;
+        return $voucher instanceof LexofficeVoucher ? $this->toRef($voucher, $this->referenceFor($expense)) : null;
     }
 
     /**
@@ -172,11 +173,11 @@ class LexofficeExpenseLinkProvider implements ExpenseLinkProvider {
         $existing = $this->voucherModelFor($expense);
         if ($existing instanceof LexofficeVoucher) {
             $reference = $this->referenceFor($expense);
-            if ($reference !== null && ($reference->payload['files_attached'] ?? true) === false) {
+            if ($reference !== null && self::filesPending($reference)) {
                 $this->attachFiles($expense, $existing, $reference);
             }
 
-            return $this->toRef($existing);
+            return $this->toRef($existing, $reference);
         }
 
         $result = (new LexofficeService((int) $expense->organization_id))->createExpenseVoucher($expense, (string) $categoryId);
@@ -203,12 +204,19 @@ class LexofficeExpenseLinkProvider implements ExpenseLinkProvider {
         $reference->forceFill(['payload' => ['pushed' => true, 'files_attached' => false]])->save();
         $this->attachFiles($expense, $voucher, $reference);
 
-        return $this->toRef($voucher);
+        return $this->toRef($voucher, $reference);
     }
 
+    /** Der Beleg steht schon und ist unwiderruflich — ein gescheiterter Anhang macht den Push nicht ungeschehen. */
     private function attachFiles(Expense $expense, LexofficeVoucher $voucher, ExternalReference $reference): void {
-        (new LexofficeService((int) $expense->organization_id))->attachVoucherFiles((string) $voucher->external_id, $this->localFilePaths($expense));
-        $reference->forceFill(['payload' => ['pushed' => true, 'files_attached' => true]])->save();
+        try {
+            $rejected = (new LexofficeService((int) $expense->organization_id))->attachVoucherFiles((string) $voucher->external_id, $this->localFiles($expense));
+        } catch (Throwable $e) {
+            report($e);
+
+            return;
+        }
+        $reference->forceFill(['payload' => ['pushed' => true, 'files_attached' => true] + ($rejected !== [] ? ['files_rejected' => $rejected] : [])])->save();
     }
 
     public function wasPushed(Expense $expense): bool {
@@ -316,7 +324,11 @@ class LexofficeExpenseLinkProvider implements ExpenseLinkProvider {
             ->first();
     }
 
-    private function toRef(LexofficeVoucher $voucher): ExpenseVoucherRef {
+    private static function filesPending(ExternalReference $reference): bool {
+        return ($reference->payload['files_attached'] ?? true) === false;
+    }
+
+    private function toRef(LexofficeVoucher $voucher, ?ExternalReference $reference = null): ExpenseVoucherRef {
         return new ExpenseVoucherRef(
             externalId: (string) $voucher->external_id,
             key: (string) $voucher->sqid,
@@ -326,6 +338,8 @@ class LexofficeExpenseLinkProvider implements ExpenseLinkProvider {
             currency: $voucher->currency,
             partyName: $voucher->supplier?->name,
             previewUrl: route('lexoffice.vouchers.preview', $voucher),
+            filesPending: $reference !== null && self::filesPending($reference),
+            rejectedFiles: array_values(array_filter((array) ($reference->payload['files_rejected'] ?? []), is_string(...))),
         );
     }
 
@@ -348,22 +362,22 @@ class LexofficeExpenseLinkProvider implements ExpenseLinkProvider {
     }
 
     /**
-     * Belegdateien als lokale Pfade für den Upload.
+     * Belegdateien mit lokalem Pfad für den Upload.
      *
-     * @return list<string>
+     * @return list<array{path: string, name: string}>
      */
-    private function localFilePaths(Expense $expense): array {
-        $paths = [];
+    private function localFiles(Expense $expense): array {
+        $files = [];
         foreach ($expense->attachments as $attachment) {
             $disk = Storage::disk($attachment->disk);
             if ($disk->exists($attachment->path)) {
                 $local = $disk->path($attachment->path);
                 if (File::isFile($local)) {
-                    $paths[] = $local;
+                    $files[] = ['path' => $local, 'name' => (string) ($attachment->original_name ?: basename($local))];
                 }
             }
         }
 
-        return $paths;
+        return $files;
     }
 }

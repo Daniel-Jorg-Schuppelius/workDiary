@@ -52,6 +52,8 @@ return [
         'client_mismatch' => 'El lote pertenece a un asesor o mandante distinto del conectado.',
         'file_missing' => 'Falta el archivo del lote en el almacenamiento.',
         'transfer_failed' => 'DATEV no ha aceptado el lote; los detalles figuran en la lista.',
+        'job_missing' => 'DATEV no conoce, o ya no conoce, esta tarea de importación. Compruebe en DATEV si el lote se ha importado.',
+        'result_unreadable' => 'DATEV no ha devuelto un resultado legible. Compruebe en DATEV si el lote se ha importado.',
     ],
     'flash' => [
         'not_configured' => 'DATEV Online no está configurado: faltan el ID y el secreto de cliente.',
@@ -65,6 +67,7 @@ return [
         'uploaded' => ':transferred justificantes transferidos, :failed fallidos.',
         'batch_transferred' => 'Lote :no entregado a DATEV; DATEV está procesando la importación.',
         'jobs_refreshed' => ':count importaciones finalizadas.',
+        'jobs_refresh_failed' => 'La consulta de estado en DATEV ha fallado (:class). Los resultados ya leídos figuran en la lista.',
     ],
     'page' => [
         'subtitle' => 'Transferir lotes contables e imágenes de justificantes directamente a DATEV Unternehmen online.',

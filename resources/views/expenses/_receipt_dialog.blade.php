@@ -77,6 +77,18 @@
                         </x-action-form>
                     @endif
                 </div>
+                @if (($wasPushed ?? false) && $linkedVoucher->filesPending)
+                    <div class="mt-3 flex items-center justify-between gap-3 text-sm">
+                        <p class="text-warning">{{ __('expenses.receipt.files_pending') }}</p>
+                        @if ($canLink)
+                            <x-action-form :action="route('expenses.push-voucher', $expense)">
+                                <x-icon-btn icon="attach_file" tone="primary" size="sm" type="submit" show-label>{{ __('expenses.receipt.files_retry') }}</x-icon-btn>
+                            </x-action-form>
+                        @endif
+                    </div>
+                @elseif (($wasPushed ?? false) && $linkedVoucher->rejectedFiles !== [])
+                    <p class="mt-3 text-sm text-warning">{{ __('expenses.receipt.files_rejected', ['files' => implode(', ', $linkedVoucher->rejectedFiles)]) }}</p>
+                @endif
                 @if ($wasPushed ?? false)
                     {{-- MVP-802: Korrektur nur per Gegenbeleg — der übergebene Beleg ist unveränderlich. --}}
                     <div class="mt-3 border-t border-base-300 pt-3 text-sm">

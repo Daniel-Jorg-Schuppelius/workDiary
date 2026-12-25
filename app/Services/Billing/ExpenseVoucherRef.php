@@ -23,6 +23,10 @@ use Illuminate\Support\Carbon;
  * Formularschlüssel, {@see $previewUrl} seine eigene Detailansicht).
  */
 final readonly class ExpenseVoucherRef {
+    /**
+     * @param  bool  $filesPending  Beleg steht, aber der Anhang ist gescheitert; ein erneuter Push holt ihn nach
+     * @param  list<string>  $rejectedFiles  Dateien, die das führende System nicht annimmt (Format, Größe)
+     */
     public function __construct(
         public string $externalId,
         public string $key,
@@ -32,6 +36,8 @@ final readonly class ExpenseVoucherRef {
         public ?CurrencyCode $currency = null,
         public ?string $partyName = null,
         public ?string $previewUrl = null,
+        public bool $filesPending = false,
+        public array $rejectedFiles = [],
     ) {}
 
     /** Betrag als float für die Formatierung in der View (0.0 = unbekannt). */

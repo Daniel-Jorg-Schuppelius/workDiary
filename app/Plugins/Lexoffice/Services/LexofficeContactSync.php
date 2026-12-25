@@ -603,7 +603,7 @@ class LexofficeContactSync implements OwnershipConflictReplay {
                     'street' => $this->nullIfBlank($addr['street'] ?? null),
                     'zip' => $this->nullIfBlank($addr['zip'] ?? null),
                     'city' => $this->nullIfBlank($addr['city'] ?? null),
-                    'country_code' => $addr['countryCode'] ?? null,
+                    'country_code' => LexofficeMapper::countryFromRemote($addr['countryCode'] ?? null),
                     'is_primary' => $primary,
                 ])->save();
             }

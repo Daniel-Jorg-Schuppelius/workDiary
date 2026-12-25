@@ -168,14 +168,13 @@ XML;
         $root = storage_path('app/learning/cmi5/' . $this->organization->id);
         $before = is_dir($root) ? (glob($root . '/*') ?: []) : [];
 
-        try {
-            app(LearningCmi5Service::class)->import($unit, $this->zip([
-                'cmi5.xml' => $this->structure('au1/index.html', '1.5'),
-                'au1/index.html' => '<html></html>',
-            ]), 'kurs.zip');
-            $this->fail('Ein ungültiger masteryScore darf nicht importiert werden.');
-        } catch (ValidationException $e) {
-            $this->assertSame([__('learning.errors.cmi5.invalid_mastery_score')], $e->errors()['package']);
+        foreach (['invalid_mastery_score' => $this->structure('au1/index.html', '1.5'), 'invalid_url' => $this->structure('../../index.html')] as $reason => $xml) {
+            try {
+                app(LearningCmi5Service::class)->import($unit, $this->zip(['cmi5.xml' => $xml, 'au1/index.html' => '<html></html>']), 'kurs.zip');
+                $this->fail('Der Kurs wurde nicht abgelehnt: ' . $reason);
+            } catch (ValidationException $e) {
+                $this->assertSame([__('learning.errors.cmi5.' . $reason)], $e->errors()['package']);
+            }
         }
 
         $this->assertSame($before, is_dir($root) ? (glob($root . '/*') ?: []) : []);

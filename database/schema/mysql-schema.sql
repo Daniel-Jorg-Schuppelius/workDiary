@@ -17046,7 +17046,7 @@ CREATE TABLE `learning_scorm_packages` (
   `title` varchar(180) NOT NULL,
   `version` varchar(12) NOT NULL,
   `storage_path` varchar(500) NOT NULL,
-  `launch_href` varchar(500) DEFAULT NULL,
+  `launch_href` text DEFAULT NULL,
   `manifest_hash` varchar(64) NOT NULL,
   `file_count` int(10) unsigned NOT NULL DEFAULT 0,
   `size_bytes` bigint(20) unsigned NOT NULL DEFAULT 0,
@@ -31656,3 +31656,4 @@ INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1219,'2027_05_25_2
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1220,'2027_05_25_210000_add_sent_and_filing_folders_to_mail_intake',32);
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1221,'2027_05_25_300000_remove_orphaned_subject_visits',32);
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1222,'2027_05_25_300100_null_tax_notice_on_customer_deadlines',32);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1223,'2027_05_25_400000_widen_launch_href_of_learning_scorm_packages',33);

@@ -10,12 +10,15 @@
 
 namespace Tests\Feature\Plugins;
 
+use App\Exceptions\UnsafeTargetException;
 use App\Models\Customer\Customer;
 use App\Models\Platform\{PluginSetting, User};
 use App\Models\Project\Project;
 use App\Models\Time\TimeEntry;
+use App\Plugins\Clockify\Api\ClockifyApiClient;
 use App\Plugins\Clockify\{ClockifyConfig, ClockifyPlugin};
 use App\Plugins\Clockify\Services\ClockifyImportService;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Psr\Http\Message\RequestInterface;
 use Tests\Concerns\WithOrganization;
@@ -118,7 +121,23 @@ class ClockifyApiTest extends TestCase {
             'external_id' => 'api:abc123',
         ]);
 
-        $fake->assertSent(fn (RequestInterface $r): bool => $r->getHeaderLine('X-Api-Key') === 'secret-key');
+        foreach (['api.clockify.me', 'reports.api.clockify.me'] as $host) {
+            $fake->assertSent(fn (RequestInterface $r): bool => $r->getUri()->getHost() === $host && $r->getHeaderLine('X-Api-Key') === 'secret-key');
+        }
+    }
+
+    /** Auch die einstellbare Berichtsadresse läuft durch die Schranke gegen Ziele im eigenen Netz. */
+    public function test_report_address_must_not_point_inwards(): void {
+        $this->enableClockifyApi(['workspace_id' => 'ws42']);
+        $fake = FakePluginHttp::fake();
+        $client = new ClockifyApiClient('secret-key', ClockifyConfig::DEFAULT_BASE_URL, 'http://127.0.0.1:8080', 'ws42');
+
+        try {
+            $client->getTimeEntries(CarbonImmutable::parse('2026-06-01'), CarbonImmutable::parse('2026-06-02'));
+            $this->fail('Interne Adresse wurde nicht abgewiesen.');
+        } catch (UnsafeTargetException) {
+            $fake->assertNothingSent();
+        }
     }
 
     public function test_api_import_uses_configured_workspace_and_is_idempotent(): void {

@@ -34,7 +34,8 @@ final class ScormPackageFiles {
 
         $base = storage_path('app/' . $package->storage_path);
         // Ohne Pfad nur bei SCORM die Startdatei; eine cmi5-AU nennt ihre Datei immer selbst.
-        $default = $package instanceof LearningScormPackage ? (string) $package->launch_href : '';
+        // Die Startadresse ist ein Verweis: kodiert und womöglich mit Parametern, die kein Teil des Dateinamens sind.
+        $default = $package instanceof LearningScormPackage ? rawurldecode((string) preg_replace('/[?#].*$/s', '', (string) $package->launch_href)) : '';
 
         if ($path === '' && $default === '') {
             return null;

@@ -133,17 +133,57 @@ final class ExpenseVoucherPushTest extends TestCase {
         ]);
         $push = app(LexofficeExpenseLinkProvider::class);
 
-        $this->assertThrows(static fn () => $push->pushVoucher($expense), \APIToolkit\Exceptions\ApiException::class);
+        // Der Beleg steht: kein „es wurde kein Beleg angelegt“, sondern der Hinweis auf die fehlende Datei.
+        $this->actingAs($this->admin)->post(route('expenses.push-voucher', $expense))
+            ->assertSessionHas('success')
+            ->assertSessionHas('warning', __('expenses.receipt.files_pending'));
         $this->assertSame(1, LexofficeVoucher::query()->count());
         $this->assertFalse($push->referenceFor($expense)?->payload['files_attached']);
+        $this->actingAs($this->admin)->get(route('expenses.receipt', $expense))->assertOk()->assertSee(__('expenses.receipt.files_retry'));
 
-        $push->pushVoucher($expense->fresh() ?? $expense);
+        $this->actingAs($this->admin)->post(route('expenses.push-voucher', $expense))->assertSessionHas('success')->assertSessionMissing('warning');
+        $this->assertSame(1, $expense->auditLogs()->where('event', 'expense.voucher_pushed')->count());
 
         $this->assertSame(2, $uploads);
         $this->assertTrue($push->referenceFor($expense)?->payload['files_attached']);
         $creates = array_filter($http->recorded(), static fn (array $call): bool => $call['request']->getMethod() === 'POST' && str_ends_with($call['request']->getUri()->getPath(), '/vouchers'));
         $this->assertCount(1, $creates);
         $http->assertNotSent(static fn ($request): bool => str_ends_with($request->getUri()->getPath(), '/v1/files'));
+    }
+
+    /** Was Lexware wegen Format oder Größe nie annimmt, wird genannt statt endlos wiederholt. */
+    public function test_files_lexware_does_not_accept_are_named(): void {
+        Storage::fake('local');
+        $http = FakePluginHttp::fake([
+            'https://api.lexware.io/v1/vouchers/*/files' => FakePluginHttp::response(['id' => 'file-1'], 202),
+            'https://api.lexware.io/v1/vouchers' => FakePluginHttp::response(['id' => 'voucher-new-1', 'resourceUri' => 'https://api.lexware.io/v1/vouchers/voucher-new-1'], 201),
+        ]);
+        $expense = $this->expense();
+        foreach (['quittung.pdf' => '%PDF-1.4 Quittung', 'foto.gif' => 'GIF89a', 'scan.pdf' => '%PDF-1.4 ' . str_repeat('x', 5 * 1024 * 1024)] as $name => $content) {
+            Storage::disk('local')->put('attachments/' . $name, $content);
+            $expense->attachments()->create([
+                'organization_id' => $this->organization->id, 'user_id' => $this->admin->id, 'disk' => 'local',
+                'path' => 'attachments/' . $name, 'original_name' => $name, 'mime' => 'application/octet-stream', 'size' => strlen($content),
+            ]);
+        }
+
+        $this->actingAs($this->admin)->post(route('expenses.push-voucher', $expense))
+            ->assertSessionHas('success')
+            ->assertSessionHas('warning', __('expenses.receipt.files_rejected', ['files' => 'foto.gif, scan.pdf']));
+
+        $uploads = array_filter($http->recorded(), static fn (array $call): bool => str_ends_with($call['request']->getUri()->getPath(), '/files'));
+        $this->assertCount(1, $uploads);
+        $this->actingAs($this->admin)->get(route('expenses.receipt', $expense))->assertOk()->assertSee('foto.gif, scan.pdf')->assertDontSee(__('expenses.receipt.files_retry'));
+    }
+
+    /** Nur eine Absage belegt, dass kein Beleg entstanden ist; nach einem Serverfehler ist es offen. */
+    public function test_message_tells_a_refusal_from_an_unclear_outcome(): void {
+        $expense = $this->expense();
+        foreach ([400 => __('Die Übergabe an die Buchhaltung ist fehlgeschlagen — es wurde kein Beleg angelegt.'), 500 => __('expenses.receipt.push_unclear')] as $status => $message) {
+            FakePluginHttp::fake(['https://api.lexware.io/v1/vouchers' => FakePluginHttp::response(['message' => 'nein'], $status)]);
+            $this->actingAs($this->admin)->post(route('expenses.push-voucher', $expense))->assertSessionHas('error', $message);
+        }
+        $this->assertSame(0, LexofficeVoucher::query()->count());
     }
 
     /** Der zweite Klick findet den Beleg des ersten — kein zweiter Beleg. */
