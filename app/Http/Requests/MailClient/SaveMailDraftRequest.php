@@ -17,6 +17,7 @@ use App\Http\Requests\BaseFormRequest;
 use App\Http\Requests\Concerns\DecodesSqidInputs;
 use App\Models\MailClient\{MailAccount, MailAttachment, MailDraft, MailMessage};
 use App\Models\Platform\User;
+use App\Rules\CleanableRichText;
 use App\Services\MailClient\Compose\Exceptions\InvalidMailAddressException;
 use App\Services\MailClient\Compose\{MailAddressList, MailDraftService};
 use App\Services\MailClient\Dto\MailAddress;
@@ -83,7 +84,7 @@ final class SaveMailDraftRequest extends BaseFormRequest {
         $rules = [
             'subject' => ['nullable', 'string', 'max:' . MailDraftService::MAX_SUBJECT_LENGTH, 'not_regex:/[\x00-\x1F\x7F]/'],
             'body_text' => ['nullable', 'string', 'max:' . MailDraftService::MAX_BODY_LENGTH],
-            'body_html' => ['nullable', 'string', 'max:' . MailDraftService::MAX_HTML_LENGTH],
+            'body_html' => ['nullable', 'string', 'max:' . MailDraftService::MAX_HTML_LENGTH, new CleanableRichText],
             'priority' => ['nullable', Rule::enum(MailPriority::class)],
             'is_read_receipt_requested' => ['nullable', 'boolean'],
             'attachments' => ['nullable', 'array', 'max:' . MailDraftService::MAX_ATTACHMENTS],

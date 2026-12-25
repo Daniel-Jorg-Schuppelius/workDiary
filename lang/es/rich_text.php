@@ -28,5 +28,8 @@ return [
         'cancel' => 'Cancelar',
         'invalid' => 'Solo se permiten direcciones https y direcciones de correo.',
     ],
+    'error' => [
+        'too_complex' => 'El texto contiene demasiados formatos o formatos anidados en exceso. Péguelo sin formato.',
+    ],
     'loading' => 'Cargando el editor …',
 ];

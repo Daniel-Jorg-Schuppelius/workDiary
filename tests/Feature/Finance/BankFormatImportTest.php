@@ -173,6 +173,35 @@ class BankFormatImportTest extends TestCase {
         $this->assertContains('RE-2026-0007', $credit->extracted_refs);
     }
 
+    public function test_qif_file_with_two_accounts_becomes_two_statements(): void {
+        if (! method_exists(\CommonToolkit\FinancialFormats\Entities\QIF\Document::class, 'getAccountDocuments')) {
+            $this->markTestSkipped('php-financial-formats trennt QIF-Konten ab 2.6.');
+        }
+
+        $qif = "!Account\nNGirokonto\nTBank\n^\n!Type:Bank\nD5/15/2026\nT119.00\nPMuster GmbH\n^\nD5/16/2026\nT-20.00\nPBank\n^\n"
+            . "!Account\nNKreditkarte\nTCCard\n^\n!Type:CCard\nD5/20/2026\nT-50.00\nPBuerobedarf AG\n^\n";
+        $statements = $this->importService()->importContent($qif, 'konten.qif', $this->organization->id);
+
+        $this->assertSame([2, 1], array_map(static fn ($statement): int => (int) $statement->tx_count, $statements));
+        $this->assertSame('Buerobedarf AG', $statements[1]->transactions()->firstOrFail()->counterparty_name);
+
+        // Mehrere Auszüge je Datei: dieselbe Datei gilt trotzdem als Dublette.
+        $this->expectException(BankImportException::class);
+        $this->expectExceptionMessage((string) __('bank.import.error.duplicate_file'));
+        $this->importService()->importContent($qif, 'konten.qif', $this->organization->id);
+    }
+
+    public function test_qxf_currency_of_the_account_is_kept(): void {
+        if (! method_exists(\CommonToolkit\FinancialFormats\Entities\QXF\Account::class, 'currencyCode')) {
+            $this->markTestSkipped('php-financial-formats liest die QXF-Währung ab 2.0.');
+        }
+
+        $qxf = str_replace('<TYPE>Bank</TYPE>', '<TYPE>Bank</TYPE><CURRENCY>CHF</CURRENCY>', (string) file_get_contents(base_path('tests/Fixtures/finance/qxf_sample.qxf')));
+        $statements = $this->importService()->importContent($qxf, 'konto.qxf', $this->organization->id);
+
+        $this->assertSame(['CHF', 'CHF'], $statements[0]->transactions()->get()->map(static fn ($tx): string => $tx->currency->value)->all());
+    }
+
     public function test_pain001_import_creates_announced_debits(): void {
         $statements = $this->importService()->import($this->fixtureFile('pain001_sample.xml', 'text/xml'), $this->organization->id);
 

@@ -378,6 +378,9 @@ class PaymentRunTest extends TestCase {
 
         $this->assertStringContainsString('CstmrCdtTrfInitn', $xml);
         $this->assertStringContainsString('DE89370400440532013000', $xml);
+        // Entgeltkennzeichen am Sammler, nicht zusätzlich an der Überweisung (DK Anlage 3).
+        $this->assertSame(1, substr_count($xml, '<ChrgBr>SLEV</ChrgBr>'));
+        $this->assertLessThan(strpos($xml, '<CdtTrfTxInf>'), strpos($xml, '<ChrgBr>'));
         $exported = $run->fresh();
         $this->assertSame(PaymentRunStatus::Exported, $exported?->status);
         $this->assertNotNull($exported?->document_id);

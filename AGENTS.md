@@ -262,7 +262,7 @@ ohne Zugriff. Einbindung läuft über `wikimedia/composer-merge-plugin`:
                 "canonical": false
             }
         },
-        "require": { "daniel-jorg-schuppelius/php-financial-formats": "^1.4" }
+        "require": { "daniel-jorg-schuppelius/php-financial-formats": "^2.6" }
     }
     ```
 

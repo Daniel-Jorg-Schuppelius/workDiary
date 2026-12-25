@@ -17,6 +17,7 @@ use App\Http\Controllers\Concerns\ResolvesCurrentOrganization;
 use App\Http\Controllers\Controller;
 use App\Models\Communication\{CircularList, CustomerCircular};
 use App\Models\Customer\Customer;
+use App\Rules\CleanableRichText;
 use App\Services\Communication\CustomerCircularService;
 use App\Services\Contacts\ContactAreas;
 use App\Services\Stammdaten\ContactPersons;
@@ -193,7 +194,7 @@ class CustomerCircularController extends Controller {
         $organizationId = $this->currentOrganization()->id;
         $data = $request->validate([
             'subject' => ['required', 'string', 'max:191'],
-            'body_html' => ['nullable', 'string', 'max:100000'],
+            'body_html' => ['nullable', 'string', 'max:100000', new CleanableRichText],
             'body' => ['nullable', 'required_without:body_html', 'string', 'max:20000'],
             'is_mandatory' => ['nullable', 'boolean'],
             'portal_notice' => ['nullable', 'boolean'],

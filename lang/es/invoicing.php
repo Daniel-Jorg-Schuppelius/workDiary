@@ -542,6 +542,9 @@ return [
         'limit_label' => 'Factura electrónica más grande con documentos (MB)',
         'limit_hint' => 'Vacío: límite del perfil (estándar 15 MB, administración 10 MB).',
     ],
+    'incoming_reader' => [
+        'notice' => 'Detectado al leer la factura electrónica; compruebe el original: :hint',
+    ],
     'incoming_documents' => [
         'heading' => 'Documentos incrustados',
         'period' => 'Periodo de prestación',

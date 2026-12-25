@@ -16,7 +16,7 @@ use App\Enums\Invoicing\{TextBlockDocument, TextBlockSlot};
 use App\Http\Requests\BaseFormRequest;
 use App\Models\MailClient\MailAccount;
 use App\Models\Platform\User;
-use App\Rules\KnownTextPlaceholders;
+use App\Rules\{CleanableRichText, KnownTextPlaceholders};
 use App\Services\MailClient\Compose\MailDraftService;
 use App\Services\MailClient\Compose\Templates\MailTemplates;
 use CommonToolkit\Helper\Data\HTML\{HTMLSanitizer, HTMLSanitizerPolicy};
@@ -41,7 +41,7 @@ final class SaveMailTemplateRequest extends BaseFormRequest {
     public function rules(): array {
         return [
             'name' => ['required', 'string', 'max:' . MailTemplates::MAX_NAME_LENGTH, 'not_regex:/[\x00-\x1F\x7F]/'],
-            'body_html' => ['required', 'string', 'max:' . MailTemplates::MAX_HTML_LENGTH, new KnownTextPlaceholders([TextBlockDocument::Email], TextBlockSlot::Mail)],
+            'body_html' => ['required', 'string', 'max:' . MailTemplates::MAX_HTML_LENGTH, new CleanableRichText, new KnownTextPlaceholders([TextBlockDocument::Email], TextBlockSlot::Mail)],
             'is_shared' => ['nullable', 'boolean'],
             'attachments' => ['nullable', 'array', 'max:' . MailTemplates::MAX_ATTACHMENTS],
             'attachments.*' => ['file', 'max:' . intdiv(MailDraftService::maxAttachmentBytes(), 1024)],

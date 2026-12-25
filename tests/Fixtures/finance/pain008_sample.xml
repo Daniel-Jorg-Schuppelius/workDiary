@@ -38,6 +38,13 @@
             <DtOfSgntr>2025-12-01</DtOfSgntr>
           </MndtRltdInf>
         </DrctDbtTx>
+        <DbtrAgt>
+          <FinInstnId>
+            <Othr>
+              <Id>NOTPROVIDED</Id>
+            </Othr>
+          </FinInstnId>
+        </DbtrAgt>
         <Dbtr>
           <Nm>Muster GmbH</Nm>
         </Dbtr>

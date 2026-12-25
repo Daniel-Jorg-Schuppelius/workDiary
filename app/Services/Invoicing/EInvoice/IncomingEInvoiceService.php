@@ -18,6 +18,7 @@ use CommonToolkit\Helper\FileSystem\{File, Folder};
 use CommonToolkit\Helper\FileSystem\FileTypes\TifFile;
 use ERechnungToolkit\Entities\Document as EInvoiceDocument;
 use ERechnungToolkit\Enums\ERechnungProfile;
+use ERechnungToolkit\Exceptions\UnsupportedCodeException;
 use ERechnungToolkit\Parsers\{ERechnungParser, ZugferdPdfParser};
 use ERechnungToolkit\Validators\{CiiSchemaValidator, UblSchemaValidator};
 use ERRORToolkit\Exceptions\FileSystem\FileNotWrittenException;
@@ -41,19 +42,34 @@ class IncomingEInvoiceService {
      * (lesbare) E-Rechnung ist — Aufrufer behandeln das als „normale Datei".
      */
     public function parse(string $contents, ?string $mime = null, ?string $path = null): ?EInvoiceDocument {
+        return $this->read($contents, $mime, $path)['document'];
+    }
+
+    /**
+     * Wie {@see parse()}, dazu die Hinweise des Lesers: Codes und Mengen, die
+     * er nicht zuordnen konnte, oder der Grund, warum eine E-Rechnung gar nicht
+     * lesbar ist (Belegwährung). Hinweise zu Anhängen gehören zu
+     * {@see IncomingSupportingDocuments} und fehlen hier.
+     *
+     * @return array{document: ?EInvoiceDocument, notices: list<string>}
+     */
+    private function read(string $contents, ?string $mime, ?string $path): array {
         $kind = self::contentKind($contents, $mime);
-        if ($kind === 'pdf') {
-            return $this->parsePdf($contents, $path);
-        }
-        if ($kind !== 'xml') {
-            return null;
+        if ($kind === null) {
+            return ['document' => null, 'notices' => []];
         }
 
+        $parser = $kind === 'pdf' ? new ZugferdPdfParser : new ERechnungParser;
         try {
-            return (new ERechnungParser)->parse($contents);
+            $document = $parser instanceof ZugferdPdfParser ? $this->parsePdf($parser, $contents, $path) : $parser->parse($contents);
+            $notices = $parser->getNotices();
+        } catch (UnsupportedCodeException $e) {
+            return ['document' => null, 'notices' => [$e->getMessage()]];
         } catch (Throwable) {
-            return null;
+            return ['document' => null, 'notices' => []];
         }
+
+        return ['document' => $document, 'notices' => array_values(array_filter($notices, static fn (string $notice): bool => ! str_starts_with($notice, 'Anhang ')))];
     }
 
     /**
@@ -232,7 +248,7 @@ class IncomingEInvoiceService {
             'buyer_address' => self::addressOf($buyer),
             'type_code' => $document->getInvoiceType()->value,
             'tax_breakdown' => array_map(static fn (\ERechnungToolkit\Entities\TaxSubtotal $subtotal): array => [
-                'category' => $subtotal->getCategory()->value,
+                'category' => $subtotal->getCategoryCode(),
                 'percent' => $subtotal->getPercent(),
                 'net' => $subtotal->getTaxableAmount()->getAmount(),
                 'tax' => $subtotal->getTaxAmount()->getAmount(),
@@ -649,9 +665,10 @@ class IncomingEInvoiceService {
      * @return array<string, mixed>
      */
     private function analyzeFor(?\App\Models\Platform\Organization $organization, string $contents, ?string $mime, ?string $path, ?string $name): array {
-        $parsed = $this->parse($contents, $mime, $path);
+        ['document' => $parsed, 'notices' => $readerNotices] = $this->read($contents, $mime, $path);
         if ($parsed !== null) {
             $summary = $this->summary($parsed);
+            $summary['reader_notices'] = $readerNotices;
             // Eingangs-Validierung (MVP-166): getrennt vom Original abgelegt.
             $xml = $this->extractXml($contents, $mime, $path);
             $summary['validation'] = $xml !== null ? $this->validateXml($xml, $parsed->getProfile()) : null;
@@ -663,6 +680,7 @@ class IncomingEInvoiceService {
         ['summary' => $summary, 'extraction' => $extraction, 'requirements' => $requirements] = $this->unstructuredSummary($organization, $contents, $mime, $path, $name);
         if ($summary !== null) {
             $summary['validation'] = null;
+            $summary['reader_notices'] = $readerNotices;
             $summary['recognition'] = \App\Enums\Invoicing\IncomingInvoiceRecognition::Extracted->value;
             $summary[\App\Services\Invoicing\Requirements\IncomingInvoiceRequirements::SUMMARY_KEY] = $requirements;
 
@@ -671,6 +689,7 @@ class IncomingEInvoiceService {
 
         return [
             ...$this->unrecognizedSummary(),
+            'reader_notices' => $readerNotices,
             'extraction' => $extraction,
             'kind_hint' => $extraction['kind_hint'] ?? null,
             'reminder_for' => array_values((array) ($extraction['reminder_for'] ?? [])),
@@ -1461,6 +1480,10 @@ class IncomingEInvoiceService {
             $notices[] = (string) __('Keine Rechnungsnummer im Beleg — die Auftrags- bzw. Bestellnummer :number vertritt sie, bitte am Original prüfen.', ['number' => (string) $summary['number']]);
         }
 
+        foreach ((array) ($summary['reader_notices'] ?? []) as $hint) {
+            $notices[] = (string) __('invoicing.incoming_reader.notice', ['hint' => (string) $hint]);
+        }
+
         $sellerVat = self::normalizedVat($summary['seller_vat'] ?? null);
         $isDomestic = $sellerVat === '' || str_starts_with($sellerVat, 'DE');
         $gross = is_numeric($summary['gross'] ?? null) ? (float) $summary['gross'] : 0.0;
@@ -1803,17 +1826,12 @@ class IncomingEInvoiceService {
         };
     }
 
-    private function parsePdf(string $contents, ?string $path): ?EInvoiceDocument {
-        $parser = new ZugferdPdfParser;
-        try {
-            // Mit bekanntem Pfad direkt, sonst puffert das Toolkit die Bytes selbst.
-            if ($path !== null && File::isFile($path)) {
-                return $parser->isAvailable() && $parser->isZugferdPdf($path) ? $parser->parseFile($path) : null;
-            }
-
-            return $parser->parseString($contents);
-        } catch (Throwable) {
-            return null;
+    private function parsePdf(ZugferdPdfParser $parser, string $contents, ?string $path): ?EInvoiceDocument {
+        // Mit bekanntem Pfad direkt, sonst puffert das Toolkit die Bytes selbst.
+        if ($path !== null && File::isFile($path)) {
+            return $parser->isAvailable() && $parser->isZugferdPdf($path) ? $parser->parseFile($path) : null;
         }
+
+        return $parser->parseString($contents);
     }
 }

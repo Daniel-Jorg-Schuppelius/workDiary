@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace App\Services\Mail\Trust;
 
+use CommonToolkit\Exceptions\Parsers\DocumentLimitExceededException;
 use CommonToolkit\Helper\Data\DomainHelper;
 use CommonToolkit\Parsers\HTMLDocumentParser;
 use Throwable;
@@ -39,6 +40,9 @@ final class MailLinkCheck {
         $html = mb_strcut($html, 0, self::MAX_HTML_BYTES, 'UTF-8');
         try {
             $anchors = HTMLDocumentParser::querySelectorAll($html, 'a');
+        } catch (DocumentLimitExceededException) {
+            // So verschachtelt schreibt kein Mailprogramm: nicht prüfbar gilt als auffällig.
+            return true;
         } catch (Throwable) {
             return false;
         }

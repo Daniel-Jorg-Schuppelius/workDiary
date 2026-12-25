@@ -65,8 +65,9 @@ class SepaFileBuilder {
                 // BIC ist im SEPA-Raum optional — eine erfundene wäre schlimmer
                 // als keine.
                 creditorAgent: $this->agent((string) ($item->bic ?? '')),
+                // Das Entgeltkennzeichen (SLEV) setzt der Builder am Sammler; auf
+                // beiden Ebenen zugleich ist es nach DK Anlage 3 nicht zulässig.
                 remittanceInformation: \CommonToolkit\FinancialFormats\Entities\ISO20022\Pain\RemittanceInformation::fromText((string) $item->reference),
-                chargeBearer: \CommonToolkit\FinancialFormats\Enums\Swift\Mt\ChargesCode::SLEV,
             ));
         }
 

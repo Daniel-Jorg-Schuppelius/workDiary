@@ -123,6 +123,18 @@ final class MailDraftComposeTest extends TestCase {
         $this->assertSame([['address' => 'empfang@example.test', 'name' => null]], $draft->to_addresses);
     }
 
+    public function test_html_with_too_many_tags_is_rejected_instead_of_failing(): void {
+        $anna = $this->orgUser();
+        $account = $this->accountOf($anna);
+
+        $this->actingAs($anna)->post(route('mailclient.drafts.store'), [
+            'account' => $account->sqid,
+            'body_html' => '<p>Guten Tag</p>' . str_repeat('<b>', 60_000),
+        ], self::AUTOSAVE)->assertUnprocessable()->assertJsonValidationErrors(['body_html' => __('rich_text.error.too_complex')]);
+
+        $this->assertSame(0, MailDraft::query()->count());
+    }
+
     public function test_missing_recipient_still_saves(): void {
         $anna = $this->orgUser();
         $account = $this->accountOf($anna);

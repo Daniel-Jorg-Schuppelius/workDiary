@@ -9,8 +9,10 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/)
 ## [Unreleased]
 
 Paket-Vollscan 2026-12-25: php-api-toolkit 2.14.0, lexoffice-php-sdk 2.2.0,
-orgamax-php-sdk 1.3.0, datev-php-sdk 1.5.0 und php-elearning-toolkit 0.1.4
-samt den Anpassungen in der App.
+orgamax-php-sdk 1.3.0, datev-php-sdk 1.5.0, php-elearning-toolkit 0.1.4,
+php-common-toolkit 2.26.0, php-erechnung-toolkit 0.25.0 und php-pdf-toolkit
+0.40.0 samt den Anpassungen in der App. Das Zusatzmodul php-financial-formats
+läuft in 1.28 und 2.6.
 
 ### Geändert
 
@@ -24,6 +26,13 @@ samt den Anpassungen in der App.
   hinaus oder liegen mehrere Paketbeschreibungen nebeneinander, erscheint eine
   Meldung in der eigenen Sprache. cmi5-Kurse dürfen nur über die angemeldete
   Person berichten.
+- Rechnungseingang: Was sich in einer E-Rechnung nicht zuordnen ließ, etwa
+  eine Mengeneinheit ohne gültigen Code, steht als Hinweis am Eingang.
+  Unbekannte Einheiten bleiben als Code stehen, statt zu Stück zu werden.
+- Texterkennung: Scheitert eine Seite, gilt die ganze Lesung als gescheitert,
+  statt dass die Seite still im Text fehlt.
+- Bankimport: Eine QIF-Datei mit mehreren Konten ergibt je Konto einen Auszug,
+  Quicken-Dateien (QXF) behalten die Währung ihres Kontos.
 
 ### Behoben
 
@@ -43,6 +52,16 @@ samt den Anpassungen in der App.
   Ländercodes `ES_CN` und `GR_69` zählen zu Spanien und Griechenland und
   behalten den Code beim Übertragen.
 - SCORM: Startadressen über 500 Zeichen lassen sich speichern.
+- E-Rechnung, Gutschriftverfahren und Bestellung nennen den Einzelpreis mit
+  allen Nachkommastellen. Bisher wurde er auf Cent gerundet: 40 × 1,659 ergab
+  einen Rabatt von 4 Cent, den niemand gewährt hatte, und Preise unter einem
+  halben Cent standen als 0,00 im Beleg.
+- E-Rechnungen mit einem Preis je 100 oder 1.000 Stück werden beim Import
+  richtig übernommen, statt einen hohen Positionsrabatt zu erfinden.
+- SEPA-Überweisungen nennen das Entgeltkennzeichen nur noch am Sammler; auf
+  beiden Ebenen zugleich lässt es die Deutsche Kreditwirtschaft nicht zu.
+- Mailentwurf, Mailvorlage und Rundschreiben: Text mit zu vielen
+  Formatierungen ergibt eine Meldung am Feld statt einer Fehlerseite.
 
 ### Sicherheit
 
@@ -50,10 +69,26 @@ samt den Anpassungen in der App.
   nur noch ohne Zugangsdaten und ohne Inhalt.
 - Clockify: Auch die einstellbare Adresse der Berichte wird gegen interne
   Netze geprüft.
+- Anleitungen in Wissensseiten: Fotos, die gespiegelt und gedreht gespeichert
+  sind (EXIF-Ausrichtung 5 und 7), wurden seit 1.16.0 an der falschen Stelle
+  geschwärzt, das Verdeckte blieb lesbar. Lässt sich ein Bild nicht drehen,
+  erscheint jetzt eine Meldung.
+- Mail-Echtheitsprüfung: Absichtlich tief verschachteltes HTML gilt als
+  auffällig, statt die Prüfung der Linkziele abzuschalten.
+- XML mit eigenen Dokumenttyp- oder Entity-Deklarationen und Tabellenblätter
+  mit übergroßem Inhalt werden beim Lesen abgewiesen.
 
 ### Hinweise zum Update
 
 - Eine Migration (`learning_scorm_packages.launch_href` wird `text`).
+- PHP braucht die Erweiterung `xmlreader` (unter Debian im Paket `php8.5-xml`
+  enthalten, im Docker-Image vorhanden).
+- Fotos, die seit 1.16.0 in Anleitungen geschwärzt wurden, einmal ansehen.
+  Steht der Balken an der falschen Stelle, das Bild löschen, das Foto neu
+  hochladen und dort schwärzen; das Original bewahrt die App nicht auf.
+- Installationen mit dem Zusatzmodul php-financial-formats setzen in
+  `composer.local.json` `^2.6`; 1.28 läuft weiter, liest aber nur das erste
+  Konto einer QIF-Datei.
 
 ## [1.17.0] - 2026-12-24
 
