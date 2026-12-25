@@ -320,7 +320,7 @@ class LexofficeWebhookTest extends TestCase {
 
         $this->assertSame([
             ['id' => 'sub-7', 'eventType' => 'delivery-note.status.changed', 'callbackUrl' => 'https://fremd.test/hook'],
-            ['id' => 'sub-8', 'eventType' => '', 'callbackUrl' => 'https://fremd.test/new'],
+            ['id' => 'sub-8', 'eventType' => 'something.new', 'callbackUrl' => 'https://fremd.test/new'],
         ], (new LexofficeWebhookService($this->organization->id))->subscriptions());
         $this->assertSame(['GET https://api.lexware.io/v1/event-subscriptions'], array_map(
             static fn (array $entry): string => $entry['request']->getMethod() . ' ' . $entry['request']->getUri(),

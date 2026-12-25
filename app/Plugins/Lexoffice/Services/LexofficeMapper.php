@@ -127,6 +127,11 @@ class LexofficeMapper {
         return array_filter($payload, static fn($v) => $v !== null && $v !== []);
     }
 
+    /** Land einer Anschrift aus Lexware; Gebietscodes wie `ES_CN` oder `GR_69` zählen zu ihrem Land. */
+    public static function countryFromRemote(mixed $code): ?string {
+        return is_string($code) && preg_match('/^([A-Z]{2})(?:_[A-Z0-9]+)?$/', trim($code), $matches) === 1 ? $matches[1] : null;
+    }
+
     /**
      * Baut die addresses-Struktur (billing + optionale shipping-Adressen aus
      * der contact_addresses-Relation).
