@@ -37,6 +37,9 @@ class ClockifyApiClient implements RemoteTimeWriter {
 
     private ?PluginApiClient $api = null;
 
+    /** Die Berichte liegen auf einem eigenen Host und bekommen deshalb eine eigene, eigens geprüfte Verbindung. */
+    private ?PluginApiClient $reports = null;
+
     public function __construct(
         private readonly ?string $apiKey,
         private readonly string $baseUrl,
@@ -89,7 +92,7 @@ class ClockifyApiClient implements RemoteTimeWriter {
         $page = 1;
 
         do {
-            $response = $this->api()->postJson(
+            $response = $this->reports()->postJson(
                 $this->url($this->reportsBaseUrl, '/workspaces/' . $workspaceId . '/reports/detailed'),
                 [
                     'dateRangeStart' => $from->utc()->format('Y-m-d\TH:i:s.v\Z'),
@@ -289,11 +292,17 @@ class ClockifyApiClient implements RemoteTimeWriter {
     }
 
     private function api(): PluginApiClient {
-        if ($this->api === null) {
-            $this->api = app(PluginHttpFactory::class)->client('clockify', rtrim($this->baseUrl, '/'));
-            $this->api->setAuthentication(new ApiKeyAuthentication((string) $this->apiKey, 'X-Api-Key'));
-        }
+        return $this->api ??= $this->connect($this->baseUrl);
+    }
 
-        return $this->api;
+    private function reports(): PluginApiClient {
+        return $this->reports ??= $this->connect($this->reportsBaseUrl);
+    }
+
+    private function connect(string $baseUrl): PluginApiClient {
+        $client = app(PluginHttpFactory::class)->client('clockify', rtrim($baseUrl, '/'));
+        $client->setAuthentication(new ApiKeyAuthentication((string) $this->apiKey, 'X-Api-Key'));
+
+        return $client;
     }
 }

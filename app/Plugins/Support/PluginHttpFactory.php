@@ -11,6 +11,7 @@
 namespace App\Plugins\Support;
 
 use APIToolkit\API\Authentication\OAuth2\{OAuth2AuthorizationCodeGrant, OAuth2ClientCredentialsGrant, OAuth2GrantAbstract, OAuth2PasswordGrant};
+use APIToolkit\API\Transport\RedirectGuard;
 use APIToolkit\Contracts\Abstracts\API\ClientAbstract;
 use App\Plugins\Contracts\SettingsField;
 use App\Plugins\PluginManager;
@@ -109,12 +110,13 @@ class PluginHttpFactory {
     /**
      * Transport der SDK-Clients mit denselben Schranken wie {@see PluginApiClient}
      * (Vollscan 2026-10-21): Verbindung an die geprüften Adressen des Hosts gebunden
-     * (sf-3) und jede Weiterleitung geprüft (ssrf-1). Der Test-Fake liefert hier
-     * den Mock-Handler.
+     * (sf-3), jede Weiterleitung geprüft (ssrf-1) und ohne Zugangsdaten, sobald sie
+     * den Host verlässt. Der Test-Fake liefert hier den Mock-Handler.
      */
     protected function sdkTransport(string $baseUrl, bool $allowPrivateNetwork = false): ?GuzzleClient {
         $config = [
             'base_uri' => rtrim($baseUrl, '/'),
+            'handler' => RedirectGuard::stack(),
             'allow_redirects' => ['max' => 5, 'strict' => true, 'referer' => false, 'on_redirect' => PluginApiClient::redirectGuard($allowPrivateNetwork)],
         ];
         if (! $allowPrivateNetwork) {
