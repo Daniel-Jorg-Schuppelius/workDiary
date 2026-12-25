@@ -1484,6 +1484,11 @@ class IncomingEInvoiceService {
             $notices[] = (string) __('invoicing.incoming_reader.notice', ['hint' => (string) $hint]);
         }
 
+        // Teil einer Sammel-PDF: was das Herauslösen der Seiten nicht übernehmen konnte.
+        foreach ((array) ($summary[\App\Services\Invoicing\Split\IncomingInvoiceSplitter::PART_NOTES] ?? []) as $note) {
+            $notices[] = (string) __('incoming_pdf.split.note.' . $note);
+        }
+
         $sellerVat = self::normalizedVat($summary['seller_vat'] ?? null);
         $isDomestic = $sellerVat === '' || str_starts_with($sellerVat, 'DE');
         $gross = is_numeric($summary['gross'] ?? null) ? (float) $summary['gross'] : 0.0;

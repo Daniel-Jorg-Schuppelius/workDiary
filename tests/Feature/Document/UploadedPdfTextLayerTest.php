@@ -12,10 +12,14 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Document;
 
+use App\Enums\Document\DocumentTextFailure;
+use App\Exceptions\DocumentTextUnavailableException;
 use App\Services\Document\DocumentTextExtractor;
 use App\Services\Invoicing\InvoicePdfImportService;
 use CommonToolkit\Helper\FileSystem\File;
 use Dompdf\Dompdf;
+use PDFToolkit\Registries\PDFReaderRegistry;
+use ReflectionProperty;
 use Tests\TestCase;
 
 /**
@@ -52,5 +56,32 @@ final class UploadedPdfTextLayerTest extends TestCase {
         $text = File::withTemp(self::pdf(), static fn (string $path): string => app(DocumentTextExtractor::class)->extractFile($path, 'rechnung.pdf', 'application/pdf'), 'php');
 
         $this->assertStringContainsString(self::HIDDEN, $text);
+    }
+
+    /** Kein OCR-Reader lief durch: der Nachlauf soll es erneut versuchen, „leer“ wäre endgültig. */
+    public function test_failed_text_recognition_is_not_reported_as_an_empty_document(): void {
+        $blank = new Dompdf;
+        $blank->loadHtml('<!doctype html><html lang="de"><body>&nbsp;</body></html>');
+        $blank->render();
+        $registry = PDFReaderRegistry::getInstance();
+        // Ohne einen einzigen Reader — wie auf einem Server ohne OCR-Werkzeug.
+        (new ReflectionProperty($registry, 'readerClasses'))->setValue($registry, []);
+
+        try {
+            $reason = File::withTemp((string) $blank->output(), static function (string $path): ?DocumentTextFailure {
+                try {
+                    app(DocumentTextExtractor::class)->extractFile($path, 'scan.pdf', 'application/pdf');
+                } catch (DocumentTextUnavailableException $e) {
+                    return $e->reason;
+                }
+
+                return null;
+            }, 'leer-', 'pdf');
+        } finally {
+            PDFReaderRegistry::resetInstance();
+        }
+
+        $this->assertSame(DocumentTextFailure::Failed, $reason);
+        $this->assertTrue($reason->retryable());
     }
 }

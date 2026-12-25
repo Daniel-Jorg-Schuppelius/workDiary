@@ -109,7 +109,10 @@ class DocumentTextExtractor {
             return $text !== '' ? $text : throw new DocumentTextUnavailableException(DocumentTextFailure::TooManyPages);
         }
 
-        return PDFReaderRegistry::getInstance()->extractText($path, $options)->getTextOrDefault();
+        $document = PDFReaderRegistry::getInstance()->extractText($path, $options);
+
+        // Gescheiterte Texterkennung (Zeitgrenze, Werkzeug fehlt) ist kein leeres Dokument: der Nachlauf versucht sie erneut.
+        return $document->ocrFailed() ? throw new DocumentTextUnavailableException(DocumentTextFailure::Failed) : $document->getTextOrDefault();
     }
 
     /** @throws MailFileUnreadableException */

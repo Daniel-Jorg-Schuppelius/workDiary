@@ -22,6 +22,7 @@ use CommonToolkit\Helper\FileSystem\FileTypes\ImageCropHelper;
 use CommonToolkit\Parsers\Payment\EpcQrParser;
 use Illuminate\Support\Facades\{DB, Log};
 use PDFToolkit\Helper\PDFHelper;
+use RuntimeException;
 use Throwable;
 
 /**
@@ -262,9 +263,12 @@ final class GiroCodeReader {
     /**
      * Seite für Seite, nur Seiten bis {@see IncomingInvoiceSplitter::MAX_PAGE_POINTS}:
      * das Toolkit rastert einen Bereich zusammenhängend, eine übergroße Seite
-     * dazwischen würde sonst mitgerastert.
+     * dazwischen würde sonst mitgerastert. Eine nicht lesbare Seite zählt erst,
+     * wenn die übrigen keinen GiroCode tragen: „kein GiroCode“ wäre dann geraten.
      *
      * @return array<int, list<array{type: string, data: string}>>|null null = alle Seiten zu groß
+     *
+     * @throws RuntimeException wenn eine Seite nicht lesbar war und die übrigen keinen GiroCode tragen
      */
     private function scanPdf(string $path): ?array {
         $pages = PDFHelper::getPageCount($path);
@@ -285,11 +289,16 @@ final class GiroCodeReader {
         }
 
         $found = [];
+        $failure = null;
         foreach ($targets as $page) {
-            $found += $this->codes->scanPdf($path, [$page], self::DPI);
+            try {
+                $found += $this->codes->scanPdf($path, [$page], self::DPI);
+            } catch (RuntimeException $e) {
+                $failure = $e;
+            }
         }
 
-        return $found;
+        return $failure !== null && self::evaluate($found)['status'] === self::NONE ? throw $failure : $found;
     }
 
     /** Freitext aus dem Code ohne Steuer- und Formatzeichen (Bidi, Nullbreite) — er wird angezeigt und verglichen. */

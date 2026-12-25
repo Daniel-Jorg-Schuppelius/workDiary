@@ -91,6 +91,11 @@ return [
             'pages' => 'Pages :from–:to',
             'protected' => 'The original cannot be deleted as long as parts exist.',
         ],
+        'note' => [
+            'annotations_lost' => 'Form fields, stamps or comments were lost while splitting — please compare with the original combined PDF.',
+            'damaged_source' => 'The combined PDF is damaged, content may be missing on these pages — please compare with the original.',
+            'source_rewritten' => 'The combined PDF could only be split after being rewritten, form fields or attachments may be missing — please compare with the original.',
+        ],
         'part_of' => 'Part of a combined PDF, pages :from–:to.',
         'open_original' => 'Open original',
     ],

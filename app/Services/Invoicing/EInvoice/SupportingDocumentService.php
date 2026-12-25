@@ -444,7 +444,7 @@ final class SupportingDocumentService {
     }
 
     /**
-     * Unterschriebene Stundenzettel als eine Datei; ohne pdfunite je Stundenzettel eine.
+     * Unterschriebene Stundenzettel als eine Datei; ohne Werkzeug zum Zusammenführen (qpdf, pdfunite, pdftk) je Stundenzettel eine.
      *
      * @return list<array{0: string, 1: string}> Inhalt und Name
      */
