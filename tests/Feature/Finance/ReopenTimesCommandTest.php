@@ -186,7 +186,7 @@ class ReopenTimesCommandTest extends TestCase {
 
         $this->artisan('billing:reopen-times', ['--from' => '01.04.26', '--apply' => true])->assertSuccessful();
 
-        $this->assertTrue((bool) $before->fresh()->exported, '„26" ist 2026, nicht das Jahr 26: sonst träfe es alle Zeiten.');
+        $this->assertTrue((bool) $before->fresh()->exported, '„26" ist 2026, nicht das Jahr 26: sonst fehlte die untere Grenze.');
         $this->assertFalse((bool) $after->fresh()->exported);
     }
 
