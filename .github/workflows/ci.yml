@@ -297,7 +297,7 @@ jobs:
                   }
               },
               "require": {
-                  "daniel-jorg-schuppelius/php-financial-formats": "^1.4"
+                  "daniel-jorg-schuppelius/php-financial-formats": "^2.6"
               }
           }
           JSON
