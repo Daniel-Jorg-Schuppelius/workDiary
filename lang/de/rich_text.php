@@ -28,5 +28,8 @@ return [
         'cancel' => 'Abbrechen',
         'invalid' => 'Erlaubt sind nur https-Adressen und E-Mail-Adressen.',
     ],
+    'error' => [
+        'too_complex' => 'Der Text enthält zu viele oder zu tief verschachtelte Formatierungen. Bitte fügen Sie ihn ohne Formatierung ein.',
+    ],
     'loading' => 'Editor wird geladen …',
 ];

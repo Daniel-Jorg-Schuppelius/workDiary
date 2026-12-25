@@ -306,6 +306,15 @@ class CustomerCircularTest extends TestCase {
         $this->assertSame(CustomerCircularStatus::Sent, $circular->fresh()?->status);
     }
 
+    public function test_html_with_too_many_tags_is_rejected_instead_of_failing(): void {
+        $this->actingAs($this->admin)->post(route('circulars.store'), [
+            'subject' => 'Wartungsfenster',
+            'body_html' => str_repeat('<', 60_000) . 'Am Samstag.',
+        ])->assertSessionHasErrors(['body_html' => __('rich_text.error.too_complex')]);
+
+        $this->assertSame(0, CustomerCircular::query()->count());
+    }
+
     public function test_approval_is_off_by_default(): void {
         Mail::fake();
         $this->customer(['name' => 'Alpha', 'email' => 'a@example.test']);

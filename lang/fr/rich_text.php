@@ -28,5 +28,8 @@ return [
         'cancel' => 'Annuler',
         'invalid' => 'Seules les adresses https et les adresses e-mail sont autorisées.',
     ],
+    'error' => [
+        'too_complex' => 'Le texte contient trop de mises en forme ou des mises en forme trop imbriquées. Veuillez le coller sans mise en forme.',
+    ],
     'loading' => 'Chargement de l’éditeur …',
 ];

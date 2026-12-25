@@ -28,5 +28,8 @@ return [
         'cancel' => 'Annulla',
         'invalid' => 'Sono ammessi solo indirizzi https e indirizzi e-mail.',
     ],
+    'error' => [
+        'too_complex' => 'Il testo contiene troppe formattazioni o formattazioni troppo annidate. Incollarlo senza formattazione.',
+    ],
     'loading' => 'Caricamento dell’editor …',
 ];

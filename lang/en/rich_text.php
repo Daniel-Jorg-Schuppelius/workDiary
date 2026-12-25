@@ -28,5 +28,8 @@ return [
         'cancel' => 'Cancel',
         'invalid' => 'Only https addresses and email addresses are allowed.',
     ],
+    'error' => [
+        'too_complex' => 'The text contains too many or too deeply nested formatting elements. Please paste it without formatting.',
+    ],
     'loading' => 'Loading editor …',
 ];

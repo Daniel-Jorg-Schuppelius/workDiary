@@ -250,6 +250,8 @@ final class MailTrustChecksTest extends TestCase {
 
         $padded = '<p><a href="https://login.angreifer.example/bank">https://www.bank.example/login</a></p><!--' . str_repeat('x', 2 * 1024 * 1024) . '-->';
         $this->assertTrue($check->mismatches($padded), 'Auffüllen über die Grenze schaltet die Prüfung nicht ab.');
+        $nested = str_repeat('<noscript><legend><script></blockquote>', 3_000) . '</script><a href="https://login.angreifer.example/bank">https://www.bank.example/login</a>';
+        $this->assertTrue($check->mismatches($nested), 'Verschachteln schaltet die Prüfung nicht ab.');
     }
 
     // ── Anhänge ─────────────────────────────────────────────────────────────
