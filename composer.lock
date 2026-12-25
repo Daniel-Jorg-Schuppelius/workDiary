@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "55ec7c9b67feca7d90f0da471c8a69d9",
+    "content-hash": "4c0a2de02919f2c5bafca8e7991f0201",
     "packages": [
         {
             "name": "aws/aws-crt-php",
@@ -1765,16 +1765,16 @@
         },
         {
             "name": "dschuppelius/php-common-toolkit",
-            "version": "v2.26.0",
+            "version": "v2.27.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/DSchuppelius/php-common-toolkit.git",
-                "reference": "7fcef668bfebadd914c6a8f36fb1dee401c515b5"
+                "reference": "809742af883d482f7653fd66e372c1fa4c4a546c"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/DSchuppelius/php-common-toolkit/zipball/7fcef668bfebadd914c6a8f36fb1dee401c515b5",
-                "reference": "7fcef668bfebadd914c6a8f36fb1dee401c515b5",
+                "url": "https://api.github.com/repos/DSchuppelius/php-common-toolkit/zipball/809742af883d482f7653fd66e372c1fa4c4a546c",
+                "reference": "809742af883d482f7653fd66e372c1fa4c4a546c",
                 "shasum": ""
             },
             "require": {
@@ -1821,7 +1821,7 @@
                 "issues": "https://github.com/DSchuppelius/php-common-toolkit/issues",
                 "source": "https://github.com/DSchuppelius/php-common-toolkit"
             },
-            "time": "2026-12-25T12:16:22+00:00"
+            "time": "2026-12-25T14:27:00+00:00"
         },
         {
             "name": "dschuppelius/php-config-toolkit",
@@ -1878,16 +1878,16 @@
         },
         {
             "name": "dschuppelius/php-error-toolkit",
-            "version": "v2.9.0",
+            "version": "v2.10.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/DSchuppelius/php-error-toolkit.git",
-                "reference": "861f321467ff8f95ed8223936af48db4f0618332"
+                "reference": "1f9ac91d2fdd6b3c75c5da27933477f48526d816"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/DSchuppelius/php-error-toolkit/zipball/861f321467ff8f95ed8223936af48db4f0618332",
-                "reference": "861f321467ff8f95ed8223936af48db4f0618332",
+                "url": "https://api.github.com/repos/DSchuppelius/php-error-toolkit/zipball/1f9ac91d2fdd6b3c75c5da27933477f48526d816",
+                "reference": "1f9ac91d2fdd6b3c75c5da27933477f48526d816",
                 "shasum": ""
             },
             "require": {
@@ -1936,7 +1936,7 @@
                 "issues": "https://github.com/DSchuppelius/php-error-toolkit/issues",
                 "source": "https://github.com/DSchuppelius/php-error-toolkit"
             },
-            "time": "2026-12-25T10:12:59+00:00"
+            "time": "2026-12-25T16:02:03+00:00"
         },
         {
             "name": "dschuppelius/php-translation-toolkit",
@@ -17177,5 +17177,5 @@
         "php": "^8.5"
     },
     "platform-dev": {},
-    "plugin-api-version": "2.9.0"
+    "plugin-api-version": "2.6.0"
 }

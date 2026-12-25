@@ -8,6 +8,20 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/)
 
 ## [Unreleased]
 
+### Geändert
+
+- Pakete: php-common-toolkit 2.27.0 und php-error-toolkit 2.10.0.
+
+### Behoben
+
+- `billing:reopen-times` liest ein zweistelliges Jahr (`--from=01.04.26`) als
+  2026. Bisher galt es als Jahr 26, und der Lauf traf alle Zeiten.
+- CSV-Importe: Zeitstempel mit Zeitzone, Sekundenbruchteilen oder ohne Sekunden
+  (`2026-07-01T08:00:00Z`) behalten ihren Text, statt unlesbar anzukommen.
+- Abo-Listen: Ein Datum mit Uhrzeit und Zeitzone behält seinen Kalendertag.
+- Spracherkennung: Scheitert ein Lauf, steht der bis dahin erkannte Text nicht
+  mehr im Protokoll.
+
 ## [1.18.1] - 2026-12-26
 
 ### Geändert
