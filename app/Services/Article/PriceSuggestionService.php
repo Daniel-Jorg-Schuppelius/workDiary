@@ -96,10 +96,10 @@ class PriceSuggestionService {
     /**
      * Vorschlag für einen Katalogartikel (Regel auflösen + berechnen).
      *
-     * @return array{rule: PricingMarginRule, price: string, margin: float, below_min: bool, labour?: string}|null
+     * @return array{rule: PricingMarginRule, price: string, margin: float, below_min: bool, labour?: string}|null null auch, wenn die Währungen von Katalog und Artikel abweichen
      */
     public function suggestForItem(SupplierCatalogItem $item): ?array {
-        if ($item->purchase_price === null) {
+        if ($item->purchase_price === null || $this->currencyMismatch($item) !== null) {
             return null;
         }
 
@@ -129,6 +129,20 @@ class PriceSuggestionService {
         }
 
         return ['rule' => $rule] + $suggestion;
+    }
+
+    /**
+     * Meldung, wenn Katalogpreis und verknüpfter Artikel in verschiedenen Währungen
+     * stehen: Der Vorschlag ginge sonst 1:1 als Verkaufspreis in den Artikel.
+     */
+    public function currencyMismatch(SupplierCatalogItem $item): ?string {
+        $article = $item->article;
+        $currency = $article->currency ?? CurrencyCode::Euro;
+        if ($article === null || $item->currency === $currency) {
+            return null;
+        }
+
+        return (string) __('procurement.margin.error.currency_mismatch', ['item' => $item->currency->value, 'article' => $currency->value]);
     }
 
     /**
@@ -185,7 +199,7 @@ class PriceSuggestionService {
 
         $suggestion = $this->suggestForItem($item);
         if ($suggestion === null) {
-            throw new RuntimeException((string) __('procurement.margin.error.no_suggestion'));
+            throw new RuntimeException($this->currencyMismatch($item) ?? (string) __('procurement.margin.error.no_suggestion'));
         }
 
         $article = Article::query()->find($item->article_id);

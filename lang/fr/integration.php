@@ -410,6 +410,9 @@ return [
         'accept_refused' => 'Non repris : :program gère ces données (:fields). L’état distant ne peut pas être repris ici.',
         'accept_kept' => 'Les autres champs ont été repris. Non repris (:fields) : :program gère ces données.',
     ],
+    'calendar' => [
+        'series_incomplete' => 'La règle de récurrence de cette série ne peut pas être résolue. Seules les dates indiquées par le calendrier sont proposées — veuillez créer les autres à la main.',
+    ],
     'ownership' => [
         'not_a_conflict' => 'Ce cas n’est pas un conflit de souveraineté des données.',
         'led_notice' => 'Les données de base des clients et fournisseurs sont gérées par :program. La prochaine synchronisation écrase les modifications faites ici — effectuez les modifications durables là-bas.',

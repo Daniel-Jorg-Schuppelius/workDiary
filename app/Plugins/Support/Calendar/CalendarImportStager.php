@@ -45,6 +45,9 @@ final class CalendarImportStager implements OwnershipConflictReplay {
     /** Lösch-Hinweis eines veröffentlichten Termins: nur Kenntnisnahme, kein Schreiben. */
     public const string DELETED_PREFIX = 'calendar-deleted:';
 
+    /** Merker im Snapshot: Die Serienregel ließ sich nicht auflösen, es fehlen Vorkommen. */
+    public const string UNRESOLVED_SERIES = 'series_unresolved';
+
     public const string OWNERSHIP_CASE = 'calendar.case';
 
     public const string OWNERSHIP_SERIES = 'calendar.series';

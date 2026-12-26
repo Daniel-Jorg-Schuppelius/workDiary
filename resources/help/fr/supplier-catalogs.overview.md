@@ -46,7 +46,8 @@ de modifications ne touchent pas l'existant (mode de traitement
 sélectionnable dans le dialogue d'import). Pour les fichiers de prix
 spécifiques au client, l'enregistrement de contrôle K est vérifié contre
 le numéro de client enregistré sur la source. Le jeu de caractères est
-généralement CP850. En sens inverse, la liste d'articles exporte votre
+généralement CP850. Les fichiers dont les prix sont en marks allemands
+sont refusés. En sens inverse, la liste d'articles exporte votre
 propre référentiel comme catalogue DATANORM ou fichier de prix DATPREIS
 (aussi par accès catalogue B2B avec prix client). La version 4 n'admet que
 deux décimales ; le fichier DATAINFO.TXT joint indique les prix arrondis.
@@ -78,6 +79,8 @@ La reprise dans l'article n'est jamais automatique : en mode direct,
 l'opérateur la reprend expressément ; en mode quatre yeux, une demande de
 validation est créée à la place, qu'une seconde personne doit approuver
 ou refuser.
+Si le catalogue et l'article sont dans des devises différentes, aucune
+suggestion n'est faite.
 
 **Accès boutique (OCI ou IDS-Connect) :** Les sources avec un accès
 boutique enregistré permettent de basculer directement vers la boutique

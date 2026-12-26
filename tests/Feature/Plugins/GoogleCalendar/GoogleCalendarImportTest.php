@@ -214,6 +214,22 @@ final class GoogleCalendarImportTest extends TestCase {
         Carbon::setTestNow();
     }
 
+    public function test_series_with_unresolvable_rule_is_marked_as_incomplete(): void {
+        Carbon::setTestNow('2026-08-19 08:00:00');
+        $connection = $this->connection();
+        FakePluginHttp::fake([self::EVENTS => FakePluginHttp::response([
+            'items' => [$this->remoteEvent(['id' => 'evt-rundgang', 'recurrence' => ['RRULE:FREQ=DAILY;BYHOUR=9,15;COUNT=6']])],
+            'nextSyncToken' => 'e',
+        ])]);
+
+        $this->assertSame(1, app(GoogleCalendarImportService::class)->run($connection->fresh())['proposals']);
+
+        $item = IntegrationInboxItem::query()->firstOrFail();
+        $this->assertTrue($item->remote_snapshot['series_unresolved'] ?? null);
+        $this->assertTrue(app(\App\Plugins\GoogleCalendar\Services\GoogleCalendarSeriesGroupBooker::class)->groups($this->organization)[0]['incomplete'] ?? null);
+        Carbon::setTestNow();
+    }
+
     public function test_stale_sync_token_triggers_exactly_one_full_pass(): void {
         $connection = $this->connection(['sync_token' => 'abgelaufen']);
         $calls = 0;

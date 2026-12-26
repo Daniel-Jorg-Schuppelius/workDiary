@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "0a9e74f1d206c104f4a73d49f56d888a",
+    "content-hash": "69b7f18cf5c6e383ea91ecf1e6ba3867",
     "packages": [
         {
             "name": "aws/aws-crt-php",
@@ -908,28 +908,33 @@
         },
         {
             "name": "daniel-jorg-schuppelius/php-erechnung-toolkit",
-            "version": "v0.27.0",
+            "version": "v0.28.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/Daniel-Jorg-Schuppelius/php-erechnung-toolkit.git",
-                "reference": "55716823cccf2a7392e0e5e4d11b2b6519f8629c"
+                "reference": "af624c7d8c87eebf326dffd36ccd5e57d66b7f32"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Daniel-Jorg-Schuppelius/php-erechnung-toolkit/zipball/55716823cccf2a7392e0e5e4d11b2b6519f8629c",
-                "reference": "55716823cccf2a7392e0e5e4d11b2b6519f8629c",
+                "url": "https://api.github.com/repos/Daniel-Jorg-Schuppelius/php-erechnung-toolkit/zipball/af624c7d8c87eebf326dffd36ccd5e57d66b7f32",
+                "reference": "af624c7d8c87eebf326dffd36ccd5e57d66b7f32",
                 "shasum": ""
             },
             "require": {
                 "dschuppelius/php-common-toolkit": "^2.29",
+                "dschuppelius/php-error-toolkit": "^2.10",
+                "ext-ctype": "*",
                 "ext-dom": "*",
+                "ext-iconv": "*",
                 "ext-libxml": "*",
+                "ext-mbstring": "*",
+                "ext-simplexml": "*",
                 "php": ">=8.2 <8.7",
                 "psr/http-client": "^1.0",
                 "psr/http-factory": "^1.0"
             },
             "require-dev": {
-                "daniel-jorg-schuppelius/php-pdf-toolkit": "^0.33.0 || ^0.34.0 || ^0.35.0",
+                "daniel-jorg-schuppelius/php-pdf-toolkit": "^0.35.0 || ^0.44.0",
                 "laravel/pint": "^1.27",
                 "nyholm/psr7": "^1.8",
                 "phpstan/phpstan": "^2.1",
@@ -980,35 +985,45 @@
                 "issues": "https://github.com/Daniel-Jorg-Schuppelius/php-erechnung-toolkit/issues",
                 "source": "https://github.com/Daniel-Jorg-Schuppelius/php-erechnung-toolkit"
             },
-            "time": "2026-12-26T14:41:58+00:00"
+            "time": "2026-12-26T20:05:02+00:00"
         },
         {
             "name": "daniel-jorg-schuppelius/php-pdf-toolkit",
-            "version": "v0.44.0",
+            "version": "v0.45.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/Daniel-Jorg-Schuppelius/php-pdf-toolkit.git",
-                "reference": "1a848a8f1b286e857ee3f434e2206f743d363983"
+                "reference": "84a180d459257c2f272f51bdfcde24076e1a0a5c"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Daniel-Jorg-Schuppelius/php-pdf-toolkit/zipball/1a848a8f1b286e857ee3f434e2206f743d363983",
-                "reference": "1a848a8f1b286e857ee3f434e2206f743d363983",
+                "url": "https://api.github.com/repos/Daniel-Jorg-Schuppelius/php-pdf-toolkit/zipball/84a180d459257c2f272f51bdfcde24076e1a0a5c",
+                "reference": "84a180d459257c2f272f51bdfcde24076e1a0a5c",
                 "shasum": ""
             },
             "require": {
                 "dompdf/dompdf": "^3.1",
                 "dschuppelius/php-common-toolkit": "^2.29",
+                "dschuppelius/php-config-toolkit": "^0.5.17",
+                "dschuppelius/php-error-toolkit": "^2.8.1",
+                "ext-dom": "*",
                 "ext-gd": "*",
+                "ext-intl": "*",
+                "ext-mbstring": "*",
+                "ext-simplexml": "*",
+                "ext-xmlreader": "*",
                 "php": ">=8.3 <8.7",
                 "setasign/fpdf": "^1.8",
                 "setasign/fpdi": "^2.3",
                 "tecnickcom/tcpdf": "^6.6 || ^7.0"
             },
             "require-dev": {
+                "ext-zlib": "*",
                 "laravel/pint": "^1.27",
                 "phpstan/phpstan": "^2.1",
-                "phpunit/phpunit": "^11.0"
+                "phpunit/phpunit": "^11.0",
+                "psr/log": "^3.0",
+                "symfony/process": "^6.4 || ^7.0 || ^8.0"
             },
             "type": "library",
             "autoload": {
@@ -1038,7 +1053,7 @@
                 "issues": "https://github.com/Daniel-Jorg-Schuppelius/php-pdf-toolkit/issues",
                 "source": "https://github.com/Daniel-Jorg-Schuppelius/php-pdf-toolkit"
             },
-            "time": "2026-12-26T13:51:27+00:00"
+            "time": "2026-12-26T20:49:39+00:00"
         },
         {
             "name": "darkaonline/l5-swagger",
@@ -1765,27 +1780,33 @@
         },
         {
             "name": "dschuppelius/php-common-toolkit",
-            "version": "v2.31.0",
+            "version": "v2.32.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/DSchuppelius/php-common-toolkit.git",
-                "reference": "2bf722fec2ae84f70b6378e91a0b5c5a2d841a0f"
+                "reference": "c74f2dfadb03743f1ab332db9ca3437926dd8150"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/DSchuppelius/php-common-toolkit/zipball/2bf722fec2ae84f70b6378e91a0b5c5a2d841a0f",
-                "reference": "2bf722fec2ae84f70b6378e91a0b5c5a2d841a0f",
+                "url": "https://api.github.com/repos/DSchuppelius/php-common-toolkit/zipball/c74f2dfadb03743f1ab332db9ca3437926dd8150",
+                "reference": "c74f2dfadb03743f1ab332db9ca3437926dd8150",
                 "shasum": ""
             },
             "require": {
                 "dschuppelius/php-config-toolkit": "^0.5.11",
+                "dschuppelius/php-error-toolkit": "^2.8.1",
                 "ext-bcmath": "*",
+                "ext-ctype": "*",
                 "ext-dom": "*",
+                "ext-iconv": "*",
                 "ext-intl": "*",
+                "ext-mbstring": "*",
+                "ext-simplexml": "*",
                 "ext-xmlreader": "*",
                 "ext-zip": "*",
                 "maxmind-db/reader": "^1.11",
                 "php": ">=8.2 <8.7",
+                "psr/log": "^3.0",
                 "symfony/process": "^6.4 || ^7.0 || ^8.0"
             },
             "require-dev": {
@@ -1794,8 +1815,9 @@
                 "phpunit/phpunit": "^11.0"
             },
             "suggest": {
-                "ext-exif": "EXIF-Drehung von JPEG vor dem Schwärzen anwenden (ImageRedactHelper)",
-                "ext-gd": "Bilder schwärzen (ImageRedactHelper)"
+                "ext-exif": "Nötig, um JPEG mit EXIF-Daten zu schwärzen (ImageRedactHelper)",
+                "ext-gd": "Bilder schwärzen (ImageRedactHelper)",
+                "ext-openssl": "Verschlüsseln, Signieren und RSA (CryptoHelper)"
             },
             "type": "library",
             "autoload": {
@@ -1821,25 +1843,26 @@
                 "issues": "https://github.com/DSchuppelius/php-common-toolkit/issues",
                 "source": "https://github.com/DSchuppelius/php-common-toolkit"
             },
-            "time": "2026-12-26T13:50:57+00:00"
+            "time": "2026-12-26T20:03:58+00:00"
         },
         {
             "name": "dschuppelius/php-config-toolkit",
-            "version": "v0.5.17",
+            "version": "v0.5.18",
             "source": {
                 "type": "git",
                 "url": "https://github.com/DSchuppelius/php-config-toolkit.git",
-                "reference": "ab04519150fc120ffec9ddd381ac2e739c1d86af"
+                "reference": "9a23d068dcf867a3f4aff94b96ddb7c9ff247df2"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/DSchuppelius/php-config-toolkit/zipball/ab04519150fc120ffec9ddd381ac2e739c1d86af",
-                "reference": "ab04519150fc120ffec9ddd381ac2e739c1d86af",
+                "url": "https://api.github.com/repos/DSchuppelius/php-config-toolkit/zipball/9a23d068dcf867a3f4aff94b96ddb7c9ff247df2",
+                "reference": "9a23d068dcf867a3f4aff94b96ddb7c9ff247df2",
                 "shasum": ""
             },
             "require": {
                 "dschuppelius/php-error-toolkit": "^2.8.1",
-                "php": ">=8.2 <8.7"
+                "php": ">=8.2 <8.7",
+                "psr/log": "^3.0"
             },
             "conflict": {
                 "daniel-jorg-schuppelius/php-pdf-toolkit": "<0.34.0",
@@ -1874,29 +1897,30 @@
                 "issues": "https://github.com/DSchuppelius/php-config-toolkit/issues",
                 "source": "https://github.com/DSchuppelius/php-config-toolkit"
             },
-            "time": "2026-12-25T10:13:07+00:00"
+            "time": "2026-12-26T19:54:15+00:00"
         },
         {
             "name": "dschuppelius/php-error-toolkit",
-            "version": "v2.11.0",
+            "version": "v2.12.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/DSchuppelius/php-error-toolkit.git",
-                "reference": "74ae4d6f60491f37fca5e0559a925ababa81a8d9"
+                "reference": "73211b0d3aae3e0f49a7ee0f013d43641d61ad66"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/DSchuppelius/php-error-toolkit/zipball/74ae4d6f60491f37fca5e0559a925ababa81a8d9",
-                "reference": "74ae4d6f60491f37fca5e0559a925ababa81a8d9",
+                "url": "https://api.github.com/repos/DSchuppelius/php-error-toolkit/zipball/73211b0d3aae3e0f49a7ee0f013d43641d61ad66",
+                "reference": "73211b0d3aae3e0f49a7ee0f013d43641d61ad66",
                 "shasum": ""
             },
             "require": {
+                "ext-mbstring": "*",
                 "php": ">=8.2 <8.7",
                 "psr/log": "^3.0"
             },
             "require-dev": {
-                "illuminate/container": "^10.0|^11.0|^12.0",
-                "illuminate/support": "^10.0|^11.0|^12.0",
+                "illuminate/container": "^10.0|^11.0|^12.0|^13.0",
+                "illuminate/support": "^10.0|^11.0|^12.0|^13.0",
                 "laravel/pint": "^1.27",
                 "phpstan/phpstan": "^2.1",
                 "phpunit/phpunit": "^11.0",
@@ -1936,24 +1960,24 @@
                 "issues": "https://github.com/DSchuppelius/php-error-toolkit/issues",
                 "source": "https://github.com/DSchuppelius/php-error-toolkit"
             },
-            "time": "2026-12-26T13:51:17+00:00"
+            "time": "2026-12-26T19:55:35+00:00"
         },
         {
             "name": "dschuppelius/php-translation-toolkit",
-            "version": "v0.7.0",
+            "version": "v0.8.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/DSchuppelius/php-translation-toolkit.git",
-                "reference": "4430bbc138e62548c23bd910d7d7e107ca2da737"
+                "reference": "462bc319f0e6b10b074e4036db886286dfcd4618"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/DSchuppelius/php-translation-toolkit/zipball/4430bbc138e62548c23bd910d7d7e107ca2da737",
-                "reference": "4430bbc138e62548c23bd910d7d7e107ca2da737",
+                "url": "https://api.github.com/repos/DSchuppelius/php-translation-toolkit/zipball/462bc319f0e6b10b074e4036db886286dfcd4618",
+                "reference": "462bc319f0e6b10b074e4036db886286dfcd4618",
                 "shasum": ""
             },
             "require": {
-                "daniel-jorg-schuppelius/php-api-toolkit": "^2.2",
+                "daniel-jorg-schuppelius/php-api-toolkit": "^2.14",
                 "dschuppelius/php-common-toolkit": "^2.29",
                 "ext-mbstring": "*",
                 "php": ">=8.2 <8.7"
@@ -1987,7 +2011,7 @@
                 "issues": "https://github.com/DSchuppelius/php-translation-toolkit/issues",
                 "source": "https://github.com/DSchuppelius/php-translation-toolkit"
             },
-            "time": "2026-12-26T13:51:22+00:00"
+            "time": "2026-12-26T20:51:42+00:00"
         },
         {
             "name": "ebics-api/ebics-client-php",

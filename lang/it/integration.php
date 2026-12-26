@@ -410,6 +410,9 @@ return [
         'accept_refused' => 'Non applicato: :program gestisce questi dati (:fields). Lo stato remoto non può essere applicato qui.',
         'accept_kept' => 'Gli altri campi sono stati applicati. Non applicato (:fields): :program gestisce questi dati.',
     ],
+    'calendar' => [
+        'series_incomplete' => 'La regola di ricorrenza di questa serie non può essere risolta. Vengono proposte solo le date indicate dal calendario; creare le altre a mano.',
+    ],
     'ownership' => [
         'not_a_conflict' => 'Il caso non è un conflitto di titolarità dei dati.',
         'led_notice' => 'I dati anagrafici di clienti e fornitori sono gestiti da :program. La prossima sincronizzazione sovrascrive le modifiche fatte qui: le modifiche durature vanno fatte lì.',

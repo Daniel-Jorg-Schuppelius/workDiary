@@ -410,6 +410,9 @@ return [
         'accept_refused' => 'No aplicado: :program gestiona estos datos (:fields). El estado remoto no puede aplicarse aquí.',
         'accept_kept' => 'Los demás campos se han aplicado. No aplicado (:fields): :program gestiona estos datos.',
     ],
+    'calendar' => [
+        'series_incomplete' => 'La regla de repetición de esta serie no se puede resolver. Solo se proponen las fechas que indica el propio calendario; cree las demás a mano.',
+    ],
     'ownership' => [
         'not_a_conflict' => 'El caso no es un conflicto de soberanía de datos.',
         'led_notice' => 'Los datos maestros de clientes y proveedores los gestiona :program. La próxima sincronización sobrescribe los cambios hechos aquí; realice los cambios permanentes allí.',

@@ -410,6 +410,9 @@ return [
         'accept_refused' => 'Nicht übernommen: :program führt diese Angaben (:fields). Der Fremdstand lässt sich hier nicht übernehmen.',
         'accept_kept' => 'Die übrigen Felder sind übernommen. Nicht übernommen (:fields): :program führt diese Angaben.',
     ],
+    'calendar' => [
+        'series_incomplete' => 'Die Wiederholungsregel dieser Serie lässt sich nicht auflösen. Vorgeschlagen sind nur die Termine, die der Kalender selbst nennt — weitere bitte von Hand anlegen.',
+    ],
     'ownership' => [
         'not_a_conflict' => 'Der Fall ist kein Führerschaftskonflikt.',
         'led_notice' => 'Die Stammdaten von Kunden und Lieferanten führt :program. Änderungen hier überschreibt der nächste Abgleich — dauerhaft ändern Sie sie dort.',

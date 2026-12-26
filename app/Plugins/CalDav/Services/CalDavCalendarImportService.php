@@ -18,6 +18,7 @@ use App\Plugins\CalDav\CalDavPlugin;
 use App\Plugins\CalDav\Contracts\CalDavGatewayFactory;
 use App\Plugins\CalDav\Models\CalDavConnection;
 use App\Plugins\Support\Calendar\{CalendarImportStager, RemoteCalendarPublishService};
+use App\Support\IcalSeries;
 use CommonToolkit\Entities\ICalendar\{Document, Event as CalendarEvent};
 use CommonToolkit\Parsers\ICalendarParser;
 use DateTimeImmutable;
@@ -247,6 +248,7 @@ class CalDavCalendarImportService {
             return [];
         }
 
+        $unresolved = IcalSeries::isUnresolved($group) ? [CalendarImportStager::UNRESOLVED_SERIES => true] : [];
         $out = [];
         foreach ($instances as $instance) {
             if (strtoupper((string) $instance->getEvent()->getText('STATUS')) === 'CANCELLED') {
@@ -254,7 +256,7 @@ class CalDavCalendarImportService {
             }
             $mapped = $this->map($instance->getEvent(), $instance->getStart(), $instance->getEnd());
             // Der Schlüssel trägt die UID; gelöscht meldet der Server nur den Objektnamen.
-            $snapshot = $mapped['snapshot'] + ['series_uid' => $group[0]->getUid(), 'series_title' => $mapped['snapshot']['subject'], 'object_name' => $objectName];
+            $snapshot = $mapped['snapshot'] + ['series_uid' => $group[0]->getUid(), 'series_title' => $mapped['snapshot']['subject'], 'object_name' => $objectName] + $unresolved;
             unset($snapshot['recurrence']);
             unset($mapped['attributes']['recurrence_rule']);
             $out[] = [

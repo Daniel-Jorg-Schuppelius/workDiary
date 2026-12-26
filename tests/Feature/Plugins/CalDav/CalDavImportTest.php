@@ -234,6 +234,24 @@ final class CalDavImportTest extends TestCase {
         Carbon::setTestNow();
     }
 
+    public function test_series_with_unresolvable_rule_is_marked_as_incomplete(): void {
+        Carbon::setTestNow('2026-08-19 08:00:00');
+        $this->bindGateway(new CalDavSyncPage([
+            $this->change('rundgang.ics', $this->ics('rundgang', 'Rundgang', '20260801T000000Z', rrule: 'FREQ=DAILY;BYHOUR=9,15;COUNT=6')),
+            $this->change('serie.ics', $this->ics('serie', 'Jour fixe', '20260801T000000Z', rrule: 'FREQ=WEEKLY;COUNT=2')),
+        ], [], 't'));
+
+        $result = app(CalDavCalendarImportService::class)->run($this->connection());
+
+        $this->assertSame(3, $result['proposals']);
+        $groups = app(\App\Plugins\CalDav\Services\CalDavSeriesGroupBooker::class)->groups($this->organization)->pluck('incomplete', 'group_key')->all();
+        $this->assertSame(['rundgang' => true, 'serie' => false], $groups);
+        $admin = \App\Models\Platform\User::factory()->admin()->create(['organization_id' => $this->organization->id]);
+        $html = (string) $this->actingAs($admin)->get(route('admin.integration.inbox'))->assertOk()->getContent();
+        $this->assertSame(1, substr_count($html, e(__('integration.calendar.series_incomplete'))));
+        Carbon::setTestNow();
+    }
+
     public function test_cancelled_occurrence_removes_its_open_proposal(): void {
         Carbon::setTestNow('2026-08-19 08:00:00');
         $connection = $this->connection();

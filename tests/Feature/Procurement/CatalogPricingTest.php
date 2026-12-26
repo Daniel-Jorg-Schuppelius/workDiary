@@ -191,4 +191,28 @@ final class CatalogPricingTest extends TestCase {
 
         $this->assertSame('160.0000', $article->fresh()->default_sale_price?->getAmount());
     }
+
+    public function test_no_suggestion_when_catalog_and_article_currency_differ(): void {
+        $this->rule(['markup_percent' => '50']);
+        $article = Article::factory()->create(['organization_id' => $this->organization->id, 'currency' => 'EUR', 'default_sale_price' => '7.0000']);
+        $item = $this->item();
+        $item->forceFill(['article_id' => $article->id, 'currency' => 'CHF'])->save();
+        $item = $item->fresh();
+        $this->assertNotNull($item);
+
+        $this->assertNull($this->pricing->suggestForItem($item));
+        $expected = __('procurement.margin.error.currency_mismatch', ['item' => 'CHF', 'article' => 'EUR']);
+        foreach ([
+            fn () => $this->pricing->applyToArticle($item),
+            fn () => app(\App\Services\Article\PriceApprovalService::class)->request($item, $this->admin),
+        ] as $attempt) {
+            try {
+                $attempt();
+                $this->fail('Preis in anderer Währung darf nicht übernommen werden.');
+            } catch (RuntimeException $e) {
+                $this->assertSame($expected, $e->getMessage());
+            }
+        }
+        $this->assertSame('7.0000', $article->fresh()?->default_sale_price?->getAmount());
+    }
 }

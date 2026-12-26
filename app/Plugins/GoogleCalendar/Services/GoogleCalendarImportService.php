@@ -20,6 +20,7 @@ use App\Plugins\GoogleCalendar\GoogleCalendarPlugin;
 use App\Plugins\GoogleCalendar\Models\GoogleCalendarConnection;
 use App\Plugins\Support\Calendar\{CalendarImportStager, RemoteCalendarPublishService};
 use App\Services\CloudIntake\StaleCheckpointException;
+use App\Support\IcalSeries;
 use CommonToolkit\Entities\ICalendar\Document;
 use CommonToolkit\Parsers\ICalendarParser;
 use DateTimeImmutable;
@@ -264,6 +265,7 @@ class GoogleCalendarImportService {
             return [];
         }
 
+        $unresolved = IcalSeries::isUnresolved($groups[0] ?? []) ? [CalendarImportStager::UNRESOLVED_SERIES => true] : [];
         $out = [];
         foreach ($instances as $instance) {
             $allDay = isset($item['start']['date']);
@@ -272,7 +274,9 @@ class GoogleCalendarImportService {
             if ($instance->getEnd() !== null) {
                 $copy['end'] = $allDay ? ['date' => $instance->getEnd()->format('Y-m-d')] : ['dateTime' => $instance->getEnd()->format(DATE_ATOM)];
             }
-            $out[] = $this->occurrence($copy, (string) $item['id'], CalendarImportStager::key((string) $item['id'], $instance->getRecurrenceStart()));
+            $occurrence = $this->occurrence($copy, (string) $item['id'], CalendarImportStager::key((string) $item['id'], $instance->getRecurrenceStart()));
+            $occurrence['snapshot'] += $unresolved;
+            $out[] = $occurrence;
         }
 
         return $out;

@@ -161,6 +161,7 @@ return [
             'transparent' => 'Evento «:event» contrassegnato come libero/assente ignorato.',
             'recurring' => 'Evento ricorrente «:event»: importata solo l\'istanza base.',
             'recurringOutside' => 'Evento ricorrente «:event»: nessuna occorrenza nel periodo scelto.',
+            'recurringUnresolved' => 'Evento ricorrente «:event»: la regola di ricorrenza non può essere risolta. Vengono importate solo le date indicate nel file.',
             'unsupportedEntity' => 'L\'importazione iCal non è supportata per questo tipo di importazione.',
         ],
     ],

@@ -15,6 +15,7 @@ namespace App\Services\Import\Source;
 use App\Enums\Import\ImportErrorCode;
 use App\Services\Import\{EntitySpec, ValidationIssue};
 use App\Services\Import\Source\Ical\IcalEvent;
+use App\Support\IcalSeries;
 use CommonToolkit\Entities\ICalendar\{Document, Event};
 use CommonToolkit\Helper\Data\EmailHelper;
 use CommonToolkit\Helper\FileSystem\File as ToolkitFile;
@@ -112,7 +113,10 @@ final class IcalImportSource implements ImportSource {
             }
 
             $occurrences = $this->occurrences($group);
-            if ($occurrences === []) {
+            if (IcalSeries::isUnresolved($group)) {
+                $series = $this->extract($master);
+                yield [$series, $this->skip('import.error.ical.recurringUnresolved', $series)];
+            } elseif ($occurrences === []) {
                 $outside = $this->extract($master);
                 yield [$outside, $this->skip('import.error.ical.recurringOutside', $outside)];
             }

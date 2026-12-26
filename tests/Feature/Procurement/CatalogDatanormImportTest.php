@@ -502,4 +502,22 @@ final class CatalogDatanormImportTest extends TestCase {
             SupplierCatalogItem::query()->where('external_no', '200001')->firstOrFail()->status
         );
     }
+
+    public function test_prices_in_german_marks_are_refused_without_touching_the_catalog(): void {
+        $files = [
+            'V4' => str_replace('04EUR', '04DM ', $this->datanormV4()),
+            'V5' => str_replace(';EUR;', ';DEM;', $this->datanormV5()),
+        ];
+
+        foreach ($files as $version => $content) {
+            try {
+                app(DatanormImportService::class)->import($this->source, $content);
+                $this->fail("{$version}: Import in D-Mark muss abbrechen.");
+            } catch (\RuntimeException $e) {
+                $this->assertSame(__('procurement.catalog.error.german_marks'), $e->getMessage(), $version);
+            }
+        }
+
+        $this->assertSame(0, SupplierCatalogItem::query()->count());
+    }
 }

@@ -43,7 +43,8 @@ Netto-Einkaufspreis gerechnet; Änderungsdateien lassen den Bestand
 unangetastet (Verarbeitungsmodus im Import-Dialog wählbar). Bei
 kundenindividuellen Preisdateien wird der K-Kontrollsatz gegen die an
 der Quelle hinterlegte Kundennummer geprüft. Der Zeichensatz ist
-üblicherweise CP850. Umgekehrt exportiert die Artikelliste den eigenen
+üblicherweise CP850. Dateien mit Preisen in D-Mark weist der Import ab.
+Umgekehrt exportiert die Artikelliste den eigenen
 Stamm als DATANORM-Katalog oder DATPREIS-Preisdatei (auch je
 B2B-Katalogzugang mit Kundenpreisen). Version 4 fasst nur zwei
 Nachkommastellen; welche Preise dafür gerundet wurden, steht in der
@@ -74,6 +75,7 @@ Verkaufspreisvorschläge direkt am Katalogartikel. Die Übernahme in den
 Artikel erfolgt nie automatisch: Im Direktmodus übernimmt sie der
 Bearbeiter ausdrücklich, im Vier-Augen-Modus entsteht stattdessen ein
 Freigabe-Antrag, den eine zweite Person genehmigen oder ablehnen muss.
+Führen Katalog und Artikel verschiedene Währungen, gibt es keinen Vorschlag.
 
 **Shop-Absprung (OCI oder IDS-Connect):** Quellen mit hinterlegtem
 Shop-Zugang erlauben den direkten Absprung in den Lieferanten-Webshop.

@@ -50,6 +50,7 @@ abstract class CalendarSeriesGroupBooker implements InboxGroupBooker {
                     'form' => 'calendar_series',
                     'group_key' => $uid,
                     'title' => (string) ($sorted->first()?->remote_snapshot['series_title'] ?? $sorted->first()->display_title ?? ''),
+                    'incomplete' => $sorted->contains(static fn (IntegrationInboxItem $item): bool => ($item->remote_snapshot[CalendarImportStager::UNRESOLVED_SERIES] ?? false) === true),
                     'count' => $sorted->count(),
                     'minutes' => array_sum(array_column($entries, 'minutes')),
                     'entries' => $entries,

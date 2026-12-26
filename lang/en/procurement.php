@@ -289,6 +289,7 @@ return [
         'error' => [
             'not_linked' => 'The catalog item is not linked to any internal article.',
             'no_suggestion' => 'There is no price suggestion for this article (no matching margin rule).',
+            'currency_mismatch' => 'No price suggestion: the catalogue price is in :item, but the article is kept in :article.',
         ],
         'flash' => [
             'created' => 'Margin rule created.',
@@ -332,6 +333,7 @@ return [
             'variant_mismatch' => 'The variant does not belong to the selected article.',
             'no_articles' => 'The DATANORM file contains no article records (record type A).',
             'customer_mismatch' => 'The DATANORM file is addressed to customer number :file, but the source expects :expected.',
+            'german_marks' => 'The DATANORM file states its prices in German marks. Please ask the supplier for a file in euro — prices are not converted.',
             'discontinue_guard' => 'Aborted: the import would discontinue :missing of :total existing items. If this really is a full catalog, please select the "full catalog" processing mode explicitly.',
             'invalid_xml' => 'The file is not valid XML.',
             'sftp_unavailable' => 'SFTP is not available (package flysystem-sftp-v3 required).',
@@ -506,6 +508,11 @@ return [
         'note' => 'Note',
     ],
 
+    'export' => [
+        'error' => [
+            'ugl' => 'This order cannot be exported as UGL: a quantity or price is negative or too large for the format. Please choose another format.',
+        ],
+    ],
     'flash' => [
         'unknown_unit' => 'This unit is not maintained for the article.',
         'created' => 'Purchase order created.',
