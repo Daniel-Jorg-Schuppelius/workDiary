@@ -91,6 +91,11 @@ return [
             'pages' => 'Pagine :from–:to',
             'protected' => 'L’originale non si può eliminare finché esistono parti.',
         ],
+        'note' => [
+            'annotations_lost' => 'Durante la suddivisione sono andati persi campi modulo, timbri o commenti — confrontare con il PDF cumulativo originale.',
+            'damaged_source' => 'Il PDF cumulativo è danneggiato, su queste pagine può mancare del contenuto — confrontare con l’originale.',
+            'source_rewritten' => 'Il PDF cumulativo è stato suddiviso solo dopo una riscrittura, possono mancare campi modulo o allegati — confrontare con l’originale.',
+        ],
         'part_of' => 'Parte di un PDF cumulativo, pagine :from–:to.',
         'open_original' => 'Aprire l’originale',
     ],

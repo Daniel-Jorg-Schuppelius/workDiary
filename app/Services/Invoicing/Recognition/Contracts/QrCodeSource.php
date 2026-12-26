@@ -14,6 +14,7 @@ namespace App\Services\Invoicing\Recognition\Contracts;
 
 use App\Services\Invoicing\Recognition\ToolkitQrCodeSource;
 use Illuminate\Container\Attributes\Bind;
+use RuntimeException;
 
 /**
  * Strichcodes und QR-Codes eines Belegs (Feature 208, MVP-1663): im Betrieb
@@ -30,9 +31,15 @@ interface QrCodeSource {
      *
      * @param  list<int>  $pages  Seiten (1-basiert), zusammenhängend gerastert von der kleinsten bis zur größten
      * @return array<int, list<array{type: string, data: string}>>
+     *
+     * @throws RuntimeException wenn sich eine der Seiten nicht rastern oder lesen ließ — „kein Code“ ist kein Fehler
      */
     public function scanPdf(string $pdfPath, array $pages, int $dpi): array;
 
-    /** @return list<array{type: string, data: string}> */
+    /**
+     * @return list<array{type: string, data: string}>
+     *
+     * @throws RuntimeException wenn sich das Bild nicht lesen ließ
+     */
     public function scanImage(string $imagePath): array;
 }

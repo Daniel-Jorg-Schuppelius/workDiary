@@ -15,6 +15,7 @@ namespace App\Services\Invoicing\Recognition;
 use App\Services\Invoicing\Recognition\Contracts\QrCodeSource;
 use PDFToolkit\Config\Config;
 use PDFToolkit\Helper\BarcodeHelper;
+use RuntimeException;
 
 /**
  * QR-Codes über `zbarimg` (pdf-toolkit, {@see BarcodeHelper}); der Befehl
@@ -32,10 +33,14 @@ final class ToolkitQrCodeSource implements QrCodeSource {
             return [];
         }
 
-        return BarcodeHelper::scanPages($pdfPath, $pages, $dpi);
+        $codes = BarcodeHelper::scanPages($pdfPath, $pages, $dpi, $failedPages);
+
+        return $failedPages === [] ? $codes : throw new RuntimeException('QR-Codes: Seite nicht lesbar');
     }
 
     public function scanImage(string $imagePath): array {
-        return BarcodeHelper::scanImage($imagePath);
+        $codes = BarcodeHelper::scanImage($imagePath, $failed);
+
+        return $failed ? throw new RuntimeException('QR-Codes: Bild nicht lesbar') : $codes;
     }
 }

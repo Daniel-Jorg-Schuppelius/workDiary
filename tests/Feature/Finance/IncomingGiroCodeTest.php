@@ -53,8 +53,8 @@ class IncomingGiroCodeTest extends TestCase {
 
     private User $admin;
 
-    /** @var array{available: bool, codes: array<int, list<array{type: string, data: string}>>, calls: list<list<int>>} */
-    private array $scan = ['available' => true, 'codes' => [], 'calls' => []];
+    /** @var array{available: bool, codes: array<int, list<array{type: string, data: string}>>, calls: list<list<int>>, unread: list<int>} */
+    private array $scan = ['available' => true, 'codes' => [], 'calls' => [], 'unread' => []];
 
     protected function setUp(): void {
         parent::setUp();
@@ -74,6 +74,9 @@ class IncomingGiroCodeTest extends TestCase {
                 if ($pages === []) {
                     return [];
                 }
+                if (array_intersect($pages, $this->test->scanState()['unread']) !== []) {
+                    throw new RuntimeException('Seite nicht lesbar');
+                }
 
                 return array_intersect_key($this->test->scanState()['codes'], array_flip(range(min($pages), max($pages))));
             }
@@ -84,7 +87,7 @@ class IncomingGiroCodeTest extends TestCase {
         });
     }
 
-    /** @return array{available: bool, codes: array<int, list<array{type: string, data: string}>>, calls: list<list<int>>} */
+    /** @return array{available: bool, codes: array<int, list<array{type: string, data: string}>>, calls: list<list<int>>, unread: list<int>} */
     public function scanState(): array {
         return $this->scan;
     }
@@ -249,6 +252,29 @@ class IncomingGiroCodeTest extends TestCase {
         $this->actingAs($this->admin)->get(route('finance.incoming-invoices.show', $incoming->document))->assertOk()
             ->assertSee(__('incoming_pdf.girocode.status.unreadable'))
             ->assertSee(__('incoming_pdf.girocode.reason.tool_missing'));
+    }
+
+    /** Eine nicht gelesene Seite könnte den Code tragen: „kein GiroCode“ wäre geraten. */
+    public function test_an_unreadable_page_is_not_reported_as_no_girocode(): void {
+        $this->supplier();
+        $this->scan['unread'] = [2];
+        $this->codesOnPage(1, ['https://example.org/portal']);
+
+        $incoming = $this->receive(self::pdf([self::invoiceHtml(), '<p>Anlage</p>']));
+
+        $this->assertSame(GiroCodeReader::UNREADABLE, data_get($incoming->girocode, 'status'));
+        $this->assertSame('scan_failed', data_get($incoming->girocode, 'reason'));
+    }
+
+    public function test_a_code_on_a_readable_page_counts_despite_an_unreadable_one(): void {
+        $this->supplier();
+        $this->scan['unread'] = [2];
+        $this->codesOnPage(1, [self::payload(self::MASTER_IBAN)]);
+
+        $incoming = $this->receive(self::pdf([self::invoiceHtml(), '<p>Anlage</p>']));
+
+        $this->assertSame(GiroCodeReader::FOUND, data_get($incoming->girocode, 'status'));
+        $this->assertSame(1, data_get($incoming->girocode, 'page'));
     }
 
     /** MVP-1807: der Stand „Lesewerkzeug fehlt“ heilte nie, auch nachdem zbarimg installiert war. */
