@@ -8,6 +8,8 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/)
 
 ## [Unreleased]
 
+## [1.18.2] - 2026-12-26
+
 ### Geändert
 
 - Pakete: php-common-toolkit 2.27.0 und php-error-toolkit 2.10.0.
