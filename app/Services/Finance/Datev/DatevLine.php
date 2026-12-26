@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace App\Services\Finance\Datev;
 
+use App\Services\Billing\FinancialFormatsSupport;
 use CommonToolkit\Entities\CSV\DataLine;
 use CommonToolkit\FinancialFormats\Builders\DATEV\BankTransactionBuilder;
 use CommonToolkit\FinancialFormats\Contracts\Abstracts\DATEV\HeaderLineAbstract;
@@ -28,6 +29,7 @@ final class DatevLine {
     private array $values;
 
     public function __construct(private readonly HeaderLineAbstract $header) {
+        FinancialFormatsSupport::ensureAvailable();
         $this->values = array_fill(0, $header->countFields(), '');
     }
 
