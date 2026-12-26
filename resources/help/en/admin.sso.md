@@ -44,7 +44,8 @@ asks for the organization identifier).
 signing certificate; provide the SP metadata URL to the IdP. Responses
 must carry signed assertions; IdP-initiated (unsolicited) sign-ins are
 rejected. For certificate rotation you can store a successor
-certificate in parallel.
+certificate in parallel. The identity provider must sign with SHA-256 or
+stronger; SHA-1 signatures are rejected.
 
 **Account linking:** An IdP identity is linked to a WorkDiary account
 exclusively via issuer + subject. SSO never creates accounts and never

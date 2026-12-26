@@ -166,6 +166,7 @@ return [
         'entra_issuer_not_tenant_specific' => 'Für Microsoft Entra ID muss der tenant-spezifische Issuer verwendet werden (https://login.microsoftonline.com/<Tenant-GUID>/v2.0) — nie common/organizations.',
         'entra_email_link_forbidden' => 'E-Mail-Erstverknüpfung ist für Microsoft Entra ID gesperrt: der email-Claim ist dort nicht verifiziert (nOAuth-Angriff). Identitäten vorab anlegen (SCIM/manuell) oder JIT nutzen.',
         'saml_invalid' => 'Die SAML-Antwort ist ungültig.',
+        'saml_sha1' => 'Der Identitätsanbieter signiert mit SHA-1. Dieses Verfahren wird nicht mehr angenommen; bitte dort die Signatur auf SHA-256 umstellen.',
         'saml_unsolicited' => 'Unaufgeforderte (IdP-initiierte) SAML-Antworten werden abgelehnt. Bitte die Anmeldung über WorkDiary starten.',
         'saml_no_nameid' => 'Die SAML-Antwort enthält keine NameID. Beim IdP (z. B. ADFS) eine NameID-Claim-Regel hinterlegen.',
         'saml_settings_invalid' => 'Die SAML-Konfiguration ist unvollständig oder ungültig.',

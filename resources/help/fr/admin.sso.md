@@ -47,7 +47,8 @@ signature du fournisseur d'identité ; fournissez l'URL des métadonnées
 SP à l'IdP. Les réponses doivent contenir des assertions signées ; les
 connexions initiées par l'IdP (non sollicitées) sont rejetées. Pour la
 rotation des certificats, vous pouvez enregistrer un certificat
-successeur en parallèle.
+successeur en parallèle. Le fournisseur d'identité doit signer avec
+SHA-256 ou plus fort ; les signatures SHA-1 sont rejetées.
 
 **Liaison de compte :** une identité IdP est liée à un compte
 WorkDiary exclusivement via issuer + subject. Le SSO ne crée jamais de
