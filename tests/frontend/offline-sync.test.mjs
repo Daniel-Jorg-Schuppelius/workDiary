@@ -36,6 +36,7 @@ class FakeRequest {
     constructor() {
         /** @type {(() => void) | null} */
         this.onsuccess = null;
+        /** @type {(() => void) | null} */
         this.onerror = null;
         this.result = undefined;
     }
@@ -120,7 +121,9 @@ class FakeTransaction {
         this._name = name;
         /** @type {(() => void) | null} */
         this.oncomplete = null;
+        /** @type {(() => void) | null} */
         this.onerror = null;
+        /** @type {Error | null} */
         this.error = null;
         queueMicrotask(() => this.oncomplete && this.oncomplete());
     }
