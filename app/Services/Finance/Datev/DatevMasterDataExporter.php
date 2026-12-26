@@ -19,8 +19,8 @@ use App\Services\Billing\FinancialFormatsSupport;
 use App\Support\Tz;
 use CommonToolkit\Entities\CSV\DataLine;
 use CommonToolkit\FinancialFormats\Builders\DATEV\V700\{DebitorsCreditorsDocumentBuilder, GLAccountDescriptionDocumentBuilder};
-use CommonToolkit\FinancialFormats\Entities\DATEV\Header\DebitorsCreditorsHeaderLine;
-use CommonToolkit\FinancialFormats\Enums\DATEV\HeaderFields\V700\{DebitorsCreditorsHeaderField as Field, MetaHeaderField as MetaField};
+use CommonToolkit\FinancialFormats\Entities\DATEV\Header\{DebitorsCreditorsHeaderLine, GLAccountDescriptionHeaderLine};
+use CommonToolkit\FinancialFormats\Enums\DATEV\HeaderFields\V700\{DebitorsCreditorsHeaderField as Field, GLAccountDescriptionHeaderField, MetaHeaderField as MetaField};
 use CommonToolkit\FinancialFormats\Generators\DATEV\DatevDocumentGenerator;
 
 /**
@@ -45,7 +45,6 @@ final class DatevMasterDataExporter {
         FinancialFormatsSupport::ensureAvailable();
 
         $fieldHeader = DebitorsCreditorsHeaderLine::createV700();
-        $fieldCount = $fieldHeader->countFields();
 
         $builder = new DebitorsCreditorsDocumentBuilder;
         // Der Builder-Default-MetaHeader trägt noch Buchungsstapel-Werte
@@ -72,7 +71,7 @@ final class DatevMasterDataExporter {
             ->get();
 
         foreach ($customers as $customer) {
-            $builder->addDataLine($this->debtorLine($fieldHeader, $fieldCount, $config, $customer));
+            $builder->addDataLine($this->debtorLine($fieldHeader, $config, $customer));
         }
 
         $document = $builder->build();
@@ -97,8 +96,7 @@ final class DatevMasterDataExporter {
         $add = static function (string $account, string $label) use (&$accounts): void {
             $account = trim($account);
             if ($account !== '' && ! isset($accounts[$account])) {
-                // DATEV-Kontenbeschriftung: max. 40 Zeichen.
-                $accounts[$account] = mb_substr(trim($label), 0, 40);
+                $accounts[$account] = $label;
             }
         };
 
@@ -129,12 +127,16 @@ final class DatevMasterDataExporter {
         $metaHeader->set(MetaField::Formatversion, 3);
         $metaHeader->set(MetaField::ErzeugtAm, Tz::now()->format('YmdHis') . '000');
         $builder->setMetaHeader($metaHeader);
-        $builder->setFieldHeader();
+        $fieldHeader = GLAccountDescriptionHeaderLine::createV700();
+        $builder->setFieldHeader($fieldHeader);
         $builder->setClient($config->advisorNumber, $config->clientNumber);
         $builder->setDescription('Sachkontenbeschriftungen');
 
         foreach ($accounts as $account => $label) {
-            $builder->addGLAccount((string) $account, $label);
+            $line = new DatevLine($fieldHeader);
+            $line->set(GLAccountDescriptionHeaderField::Konto, (string) $account);
+            $line->set(GLAccountDescriptionHeaderField::Kontenbeschriftung, $label, 40); // DATEV: max. 40 Zeichen
+            $builder->addDataLine($line->toDataLine());
         }
 
         $document = $builder->build();
@@ -143,39 +145,34 @@ final class DatevMasterDataExporter {
         return ['csv' => $csv, 'count' => count($accounts)];
     }
 
-    private function debtorLine(DebitorsCreditorsHeaderLine $fieldHeader, int $fieldCount, DatevBookingConfig $config, Customer $customer): DataLine {
-        $values = array_fill(0, $fieldCount, '');
-        $set = static function (Field $field, string $value) use (&$values, $fieldHeader): void {
-            $values[$fieldHeader->getFieldIndex($field)] = $value;
-        };
+    private function debtorLine(DebitorsCreditorsHeaderLine $fieldHeader, DatevBookingConfig $config, Customer $customer): DataLine {
+        $line = new DatevLine($fieldHeader);
 
-        $companyName = trim((string) ($customer->displayLabel()));
-        $set(Field::Konto, $config->debtorAccountFor($customer));
-        $set(Field::NameUnternehmen, mb_substr($companyName, 0, 50));
-        $set(Field::Adressattyp, '2'); // Unternehmen (natürliche Personen pflegt DATEV-seitig der Berater)
-        $set(Field::Kurzbezeichnung, mb_substr($companyName, 0, 15));
+        $companyName = $customer->displayLabel();
+        $line->set(Field::Konto, $config->debtorAccountFor($customer));
+        $line->set(Field::NameUnternehmen, $companyName, 50);
+        $line->set(Field::Adressattyp, '2'); // Unternehmen (natürliche Personen pflegt DATEV-seitig der Berater)
+        $line->set(Field::Kurzbezeichnung, $companyName, 15);
 
         // Toolkit statt Regex (Vollscan 2026-08-23, C21): VatNumber normalisiert
         // und prüft das Format; strict=false, weil DATEV auch ohne
         // Prüfziffern-Validierung importiert (die Regex tat das auch nicht).
         $vat = \CommonToolkit\ValueObjects\VatNumber::tryFrom((string) ($customer->vat_id ?? ''), strict: false);
         if ($vat !== null) {
-            $set(Field::EULand, $vat->getCountryCode());
-            $set(Field::EUUStID, $vat->getNationalNumber());
+            $line->set(Field::EULand, $vat->getCountryCode());
+            $line->set(Field::EUUStID, $vat->getNationalNumber());
         }
 
         if (trim((string) $customer->address_street) !== '') {
-            $set(Field::Adressart, 'STR');
-            $set(Field::Strasse, mb_substr(trim((string) $customer->address_street), 0, 36));
-            $set(Field::Postleitzahl, mb_substr(trim((string) $customer->address_zip), 0, 10));
-            $set(Field::Ort, mb_substr(trim((string) $customer->address_city), 0, 30));
-            $set(Field::Land, strtoupper(mb_substr(trim((string) ($customer->country ?? 'DE')), 0, 2)));
+            $line->set(Field::Adressart, 'STR');
+            $line->set(Field::Strasse, $customer->address_street, 36);
+            $line->set(Field::Postleitzahl, $customer->address_zip, 10);
+            $line->set(Field::Ort, $customer->address_city, 30);
+            $line->set(Field::Land, strtoupper($customer->country ?? 'DE'), 2);
         }
 
-        if (trim((string) $customer->number) !== '') {
-            $set(Field::Kundennummer, mb_substr(trim((string) $customer->number), 0, 15));
-        }
+        $line->set(Field::Kundennummer, $customer->number, 15);
 
-        return new DataLine($values, ';', '"');
+        return $line->toDataLine();
     }
 }

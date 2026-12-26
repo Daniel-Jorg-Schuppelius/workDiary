@@ -146,11 +146,9 @@ class DatanormImportService {
         $groups = $this->discountGroupMap($source);
         $currency = $catalog->getCurrency()->value;
         // Delta-Merge-Basis für extra_attributes (Vormerkungen nicht klobbern).
-        $existingExtras = $isDelta
-            ? $source->items()
-                ->whereIn('external_no', array_map(static fn (DatanormArticle $a): string => $a->getArticleNumber(), $catalog->getArticles()))
-                ->pluck('extra_attributes', 'external_no')
-            : collect();
+        $known = $isDelta
+            ? $this->itemsByNumber($source, array_map(static fn (DatanormArticle $a): string => $a->getArticleNumber(), $catalog->getArticles()))
+            : [];
         // G-Sätze (Bildverweise) je Anbindnummer — Artikel referenzieren sie
         // über ihre Grafiknummer (MVP-601).
         $graphics = [];
@@ -178,7 +176,7 @@ class DatanormImportService {
                 'list_price' => $prices['list'],
                 'price_type' => $hasPrice ? $prices['type'] : null,
                 'discount_group' => $article->getDiscountGroup(),
-                'price_unit_amount' => $hasPrice ? $article->getPriceUnitAmount() : null,
+                'price_unit_amount' => $article->getPriceUnitAmount(),
                 'unit' => $article->getUnit(),
                 'currency' => $currency,
                 'pack_size' => (string) $article->getMinPackagingAmount(),
@@ -191,7 +189,7 @@ class DatanormImportService {
                 // Elektro-Metadaten mergen statt ersetzen (Vormerkungen/Nachfolger bleiben).
                 if ($record['extra_attributes'] !== null) {
                     $record['extra_attributes'] = array_merge(
-                        (array) ($existingExtras->get($article->getArticleNumber()) ?? []),
+                        (array) (($known[$article->getArticleNumber()] ?? null)->extra_attributes ?? []),
                         $record['extra_attributes']
                     );
                 }
@@ -204,6 +202,9 @@ class DatanormImportService {
                 }
                 if ($record['tiers'] === []) {
                     $record['tiers'] = null;
+                }
+                if (! $hasPrice) {
+                    $record['price_unit_amount'] = null;
                 }
                 if ($article->getName() === '') {
                     $record['name'] = null;
@@ -333,14 +334,11 @@ class DatanormImportService {
      */
     private function applyPriceChanges(SupplierCatalogSource $source, DatanormCatalog $catalog, string $content): array {
         $groups = $this->discountGroupMap($source);
-        $items = $source->items()
-            ->whereIn('external_no', array_map(static fn ($c) => $c->getArticleNumber(), $catalog->getPriceChanges()))
-            ->get()
-            ->keyBy('external_no');
+        $items = $this->itemsByNumber($source, array_map(static fn ($c): string => $c->getArticleNumber(), $catalog->getPriceChanges()));
 
         $records = [];
         foreach ($catalog->getPriceChanges() as $change) {
-            $item = $items->get($change->getArticleNumber());
+            $item = $items[$change->getArticleNumber()] ?? null;
             if ($item === null) {
                 continue; // Preisänderung für unbekannten Artikel — ignorieren.
             }
@@ -387,6 +385,25 @@ class DatanormImportService {
         }
 
         return $this->upserter->persist($source, $records, $content, snapshot: false);
+    }
+
+    /**
+     * Preisrelevante Felder der genannten Artikel. In Blöcken abgefragt: Eine
+     * Preisdatei nennt leicht mehr Artikel, als MySQL Platzhalter je Abfrage
+     * nimmt (65.535).
+     *
+     * @param  list<string>  $numbers
+     * @return array<array-key, SupplierCatalogItem>
+     */
+    private function itemsByNumber(SupplierCatalogSource $source, array $numbers): array {
+        $items = [];
+        foreach (array_chunk($numbers, 1000) as $chunk) {
+            foreach ($source->items()->whereIn('external_no', $chunk)->get(['id', 'external_no', 'price_unit_amount', 'discount_group', 'extra_attributes']) as $item) {
+                $items[$item->external_no] = $item;
+            }
+        }
+
+        return $items;
     }
 
     // ------------------------------------------------------------------

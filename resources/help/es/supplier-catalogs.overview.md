@@ -1,7 +1,7 @@
 ---
 title: "Catálogos de proveedores"
 topic: supplier-catalogs.overview
-version: 4
+version: 5
 keywords:
     - DATANORM
     - BMEcat
@@ -48,7 +48,17 @@ cliente, el registro de control K se comprueba contra el número de
 cliente guardado en la fuente. El juego de caracteres suele ser CP850.
 En sentido inverso, la lista de artículos exporta el propio maestro como
 catálogo DATANORM o archivo de precios DATPREIS (también por acceso de
-catálogo B2B con precios del cliente).
+catálogo B2B con precios del cliente). La versión 4 solo admite dos
+decimales; el archivo DATAINFO.TXT adjunto indica qué precios se
+redondearon.
+
+**BMEcat en detalle:** Como precio de compra vale su precio de cliente
+(`net_customer`) o, si falta, el precio neto de lista (`net_list`). Los
+precios brutos de lista y los precios recomendados no se adoptan; si el
+archivo solo contiene esos, el artículo queda sin precio de compra. Los
+precios por 100 o por 1.000 se convierten a la unidad de pedido. Los
+archivos de cambios y de precios solo modifican los artículos que
+nombran; los que se comunican como eliminados quedan descatalogados.
 
 **Importación:** Cada ejecución resume cuántos artículos de catálogo se
 crearon, se actualizaron, cambiaron de precio o se marcaron como

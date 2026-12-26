@@ -4340,6 +4340,7 @@ CREATE TABLE IF NOT EXISTS "bill_of_quantities"(
   "is_framework" tinyint(1) not null default '0',
   "preamble" text,
   "is_bid_comment_permitted" tinyint(1),
+  "ordinal_mask" varchar,
   foreign key("organization_id") references "organizations"("id") on delete cascade,
   foreign key("project_id") references "projects"("id") on delete set null,
   foreign key("diary_entry_id") references "diary_entries"("id") on delete set null,
@@ -29173,3 +29174,4 @@ INSERT INTO migrations VALUES(1216,'2027_05_25_210000_add_sent_and_filing_folder
 INSERT INTO migrations VALUES(1217,'2027_05_25_300000_remove_orphaned_subject_visits',33);
 INSERT INTO migrations VALUES(1218,'2027_05_25_300100_null_tax_notice_on_customer_deadlines',33);
 INSERT INTO migrations VALUES(1219,'2027_05_25_400000_widen_launch_href_of_learning_scorm_packages',34);
+INSERT INTO migrations VALUES(1220,'2027_05_26_100000_add_ordinal_mask_to_bill_of_quantities',35);

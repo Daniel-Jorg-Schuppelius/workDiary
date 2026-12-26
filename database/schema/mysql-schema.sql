@@ -3684,6 +3684,7 @@ CREATE TABLE `bill_of_quantities` (
   `external_id` varchar(191) DEFAULT NULL,
   `gaeb_version` varchar(16) DEFAULT NULL,
   `source_format` varchar(16) DEFAULT NULL,
+  `ordinal_mask` varchar(32) DEFAULT NULL,
   `up_components` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`up_components`)),
   `totals` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`totals`)),
   `preamble` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`preamble`)),
@@ -31657,3 +31658,4 @@ INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1220,'2027_05_25_2
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1221,'2027_05_25_300000_remove_orphaned_subject_visits',32);
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1222,'2027_05_25_300100_null_tax_notice_on_customer_deadlines',32);
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1223,'2027_05_25_400000_widen_launch_href_of_learning_scorm_packages',33);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1224,'2027_05_26_100000_add_ordinal_mask_to_bill_of_quantities',34);

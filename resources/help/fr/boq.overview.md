@@ -1,7 +1,7 @@
 ---
 title: "Descriptifs de prestations GAEB"
 topic: boq.overview
-version: 3
+version: 4
 keywords:
     - DPGF
     - DQE
@@ -62,6 +62,11 @@ reste à réaliser montre ce qui est encore ouvert.
 GAEB-DA-XML dans une phase d'échange au choix (par défaut : attribution
 du marché). L'export est déterministe et journalisé avec un hachage du
 contenu — le même état produit de manière reproductible le même hachage.
+
+Si le LV est arrivé en GAEB 90, GAEB 2000 ou DA11, il repart dans ce
+format, avec la même structure des numéros de position. « En DA XML » le
+télécharge en DA XML ; cela aide aussi lorsqu'un numéro de position est
+trop long pour l'ancien format.
 
 ## Remarques préliminaires et contrôle avant remise
 

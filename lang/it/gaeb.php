@@ -255,6 +255,8 @@ return [
         'button' => 'Esporta GAEB',
         'title' => 'Esportazione GAEB',
         'phase' => 'Fase',
+        'as_xml' => 'Come DA XML',
+        'refused' => 'Il computo non rientra nel formato della gara: i numeri di posizione sono troppo lunghi o hanno troppi livelli. Esportarlo come DA XML.',
     ],
     'trade' => [
         'missing_own_address' => 'Manca il proprio indirizzo nei dati di fatturazione elettronica; senza di esso il file non identifica il committente.',

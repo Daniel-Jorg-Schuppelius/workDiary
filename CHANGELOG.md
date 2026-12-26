@@ -10,7 +10,40 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/)
 
 ### Geändert
 
-- Pakete: php-pdf-toolkit 0.42.0 und php-common-toolkit 2.29.1.
+- Pakete: php-erechnung-toolkit 0.26.0, php-pdf-toolkit 0.43.0,
+  php-common-toolkit 2.29.1 und php-translation-toolkit 0.6.4.
+- GAEB: Leistungsverzeichnisse aus GAEB 90, GAEB 2000 und DA11 gehen mit der
+  Aufteilung der Ordnungszahl zurück, mit der sie kamen. Dafür kommt eine
+  Datenbankspalte hinzu (Migration). Neben dem Export im Herkunftsformat gibt es
+  dort jetzt auch „Als DA XML“.
+- GAEB-Import: Was sich in der Datei nicht lesen ließ, steht unter „Befunde“.
+- BMEcat: Als Einkaufspreis gilt der Kundenpreis vor dem Nettolistenpreis;
+  Bruttolistenpreise und Preisempfehlungen werden nicht mehr übernommen.
+- DATANORM-Export: Preise mit mehr als zwei Nachkommastellen stehen in Version 5
+  je 10 oder 100 Einheiten und behalten so ihren Wert. In Version 4 werden sie
+  gerundet, die betroffenen Artikel nennt `DATAINFO.TXT`.
+- Texterkennung: Dunkle Fotos von Belegen, die bisher ohne Text blieben, werden
+  jetzt gelesen.
+
+### Behoben
+
+- Lieferantenkataloge mit mehr als 65.535 Artikeln ließen sich unter MySQL und
+  MariaDB nicht einlesen: Der Import brach am Ende ab.
+- DATEV-Dateien (Buchungsstapel, Debitoren, Kontenbeschriftungen): Ein Semikolon
+  oder Anführungszeichen im Kundennamen, Buchungstext oder Kategorienamen
+  verschob die Spalten, und eine Rechnungsnummer wie „25E0001“ wurde zur Zahl.
+  Textfelder stehen jetzt in Anführungszeichen.
+- BMEcat: Preise je 100 oder 1.000 Stück landeten ungeteilt am Artikel, ein
+  Preisfaktor fehlte. Beim nächsten vollen Import stimmen die Preise.
+- BMEcat: Änderungs- und Preisdateien (`T_UPDATE_PRODUCTS`, `T_UPDATE_PRICES`)
+  kündigten alle Artikel ab, die sie nicht nannten. Jetzt ändern sie nur, was sie
+  nennen, und als gelöscht gemeldete Artikel werden abgekündigt.
+- DATANORM: Ein Artikel ohne Preis brach den Import des ganzen Katalogs ab, und
+  eine Änderungsdatei, die nur Staffelpreise ändert, blieb ohne Wirkung.
+- GAEB-Export in alten Formaten: Umlaute stehen in der Codepage des Formats, und
+  eine Ordnungszahl, die das Format nicht fasst, ergibt eine Meldung statt eines
+  Serverfehlers.
+- GAEB-Kennwertkatalog: Beim Export blieben von vier Nachkommastellen nur zwei.
 
 ## [1.18.3] - 2026-12-26
 

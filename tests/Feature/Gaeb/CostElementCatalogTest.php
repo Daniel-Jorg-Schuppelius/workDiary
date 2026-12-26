@@ -127,7 +127,7 @@ final class CostElementCatalogTest extends TestCase {
     /** Der Export gibt zurück, was hereinkam — samt Spanne und Bauform. */
     public function test_export_survives_a_round_trip(): void {
         $catalog = app(CostElementCatalogService::class)
-            ->import($this->x50(), $this->organization->id, $this->admin);
+            ->import(str_replace('1450.0000', '1450.0125', $this->x50()), $this->organization->id, $this->admin);
 
         $xml = app(CostElementCatalogService::class)->export($catalog);
         $this->assertStringContainsString('<EleNo>300</EleNo>', $xml);
@@ -139,7 +139,7 @@ final class CostElementCatalogTest extends TestCase {
 
         $this->assertCount(1, $elements);
         $this->assertSame('300', $elements[0]->getNumber());
-        $this->assertSame(1450.0, $elements[0]->getUnitPriceAverage()?->toFloat());
+        $this->assertSame('1450.0125', $elements[0]->getUnitPriceAverage()?->getAmount());
         $this->assertSame(1200.0, $elements[0]->getUnitPriceFrom()?->toFloat());
         // Das Kind reist mit.
         $this->assertCount(1, $elements[0]->getChildren());
