@@ -8,6 +8,8 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/)
 
 ## [Unreleased]
 
+## [1.18.4] - 2026-12-26
+
 ### Geändert
 
 - Pakete: php-erechnung-toolkit 0.26.0, php-pdf-toolkit 0.43.0,
