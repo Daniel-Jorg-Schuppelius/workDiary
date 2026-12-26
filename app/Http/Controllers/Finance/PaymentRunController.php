@@ -18,11 +18,12 @@ use App\Http\Controllers\Controller;
 use App\Models\Finance\{BankAccount, PaymentRun, PaymentRunItem, SepaMandate};
 use App\Models\Invoicing\{IncomingEInvoice, Invoice};
 use App\Services\Billing\FinancialFormatsSupport;
-use App\Services\Billing\Sepa\{PaymentProposalService, PaymentRunService};
+use App\Services\Billing\Sepa\{PaymentProposalService, PaymentRunService, SepaText};
 use App\Services\Finance\Ebics\EbicsPaymentSubmission;
 use App\Services\Invoicing\DunningService;
 use App\Support\{ErrorText, Sqid};
 use Carbon\CarbonImmutable;
+use Closure;
 use Illuminate\Http\{RedirectResponse, Request, Response};
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
@@ -146,7 +147,12 @@ class PaymentRunController extends Controller {
             'bank_account' => ['required', 'string'],
             'mandate' => ['required', 'string'],
             'amount' => ['required', 'numeric', 'gt:0'],
-            'reference' => ['required', 'string', 'max:140'],
+            'reference' => ['required', 'string', 'max:' . SepaText::PURPOSE_LENGTH, static function (string $attribute, mixed $value, Closure $fail): void {
+                $length = SepaText::length(is_string($value) ? $value : null);
+                if ($length > SepaText::PURPOSE_LENGTH) {
+                    $fail((string) __('sepa.error.purpose_too_long', ['length' => $length]));
+                }
+            }],
             'execution_date' => ['nullable', 'date'],
             'invoice' => ['nullable', 'string', 'max:64'],
         ]);

@@ -31659,3 +31659,4 @@ INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1221,'2027_05_25_3
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1222,'2027_05_25_300100_null_tax_notice_on_customer_deadlines',32);
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1223,'2027_05_25_400000_widen_launch_href_of_learning_scorm_packages',33);
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1224,'2027_05_26_100000_add_ordinal_mask_to_bill_of_quantities',34);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1225,'2027_05_26_200000_recalculate_phone_search_keys',35);

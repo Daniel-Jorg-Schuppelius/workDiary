@@ -13,6 +13,7 @@
 @php
     /** @var \App\Models\Procurement\PurchaseOrder $order */
     /** @var array $result */
+    /** @var list<string> $notices Angaben der Datei, die der Leser nicht übernehmen konnte */
     $invoice = $result['invoice'];
     $money = fn ($v) => $v === null ? '—' : ($v instanceof \CommonToolkit\ValueObjects\Money ? $v->format() : \CommonToolkit\Helper\Data\NumberHelper::toGermanFormat((float) $v, 2, withThousandsSeparator: true) . ' €');
     $qty = fn ($v) => $v === null ? '—' : rtrim(rtrim(\CommonToolkit\Helper\Data\NumberHelper::toGermanFormat((float) $v, 3, withThousandsSeparator: true), '0'), ',');
@@ -31,6 +32,12 @@
         <x-icon :name="$result['ok'] ? 'check_circle' : 'warning'" />
         <span>{{ $result['ok'] ? __('procurement.reconcile.ok') : __('procurement.reconcile.has_discrepancies') }}</span>
     </div>
+    @foreach ($notices as $notice)
+        <div role="status" class="alert alert-info text-sm">
+            <x-icon name="info" />
+            <span>{{ $notice }}</span>
+        </div>
+    @endforeach
 
     {{-- Rechnungskopf --}}
     <x-card>

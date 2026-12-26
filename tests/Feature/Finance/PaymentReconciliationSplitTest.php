@@ -18,6 +18,7 @@ use App\Models\Invoicing\Invoice;
 use App\Models\Platform\{Organization, User};
 use App\Services\Billing\FinancialFormatsSupport;
 use App\Services\Finance\{BankImportException, BankImportService, MatchingService, ReconciliationService};
+use CommonToolkit\Helper\FileSystem\File;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -125,6 +126,17 @@ class PaymentReconciliationSplitTest extends TestCase {
         $this->assertNull(DB::table('bank_transactions')->where('id', $single->id)->value('transaction_details'));
         $this->assertFalse($single->hasSplitDetails());
         $this->assertSame([], app(MatchingService::class)->suggestSplitFor($single));
+    }
+
+    /** Sammler ohne Einzelbeträge: zulässig nach ISO 20022; die Buchung bleibt ganz, der Import läuft durch. */
+    public function test_batch_without_single_amounts_is_imported_as_one_transaction(): void {
+        $xml = (string) preg_replace('~(<TxDtls>.*?)\s*<Amt Ccy="EUR">[\d.]+</Amt>~s', '$1', File::read(base_path('tests/Fixtures/finance/camt053_batch_sample.xml')));
+        $this->assertStringNotContainsString('>119.00<', $xml);
+
+        $tx = $this->importService()->import(UploadedFile::fake()->createWithContent('camt053.xml', $xml), $this->organization->id)[0]->transactions()->firstOrFail();
+
+        $this->assertSame('269.00', $tx->amount);
+        $this->assertFalse($tx->hasSplitDetails());
     }
 
     /**
@@ -323,6 +335,7 @@ class PaymentReconciliationSplitTest extends TestCase {
         $details = $returnTx->transactionDetails();
         $this->assertSame('AC04', $details[0]['return_reason']);
         $this->assertSame('MS03', $details[1]['return_reason']);
+        $this->assertTrue($details[0]['is_return'] && $details[1]['is_return']);
 
         // Die UI bietet die Kompensation je Einzeltransaktion an.
         $this->get(route('finance.reconciliation.show', $returnTx->statement->sqid))
@@ -338,6 +351,10 @@ class PaymentReconciliationSplitTest extends TestCase {
         $this->assertContains('reference', $origins[0][0]['reasons']);
         $this->assertContains('mandate', $origins[0][0]['reasons']);
         $this->assertTrue($origins[1][0]['allocation']->is($originalTwo));
+        // Eine Rückgabe ohne genannten Grund bekommt denselben Vorschlag, Altbestand trägt nur den Grund.
+        $withoutReason = [[...$details[0], 'return_reason' => null], array_diff_key($details[1], ['is_return' => true])];
+        $probe = $returnTx->replicate()->forceFill(['transaction_details' => $withoutReason]);
+        $this->assertSame([0, 1], array_keys(app(MatchingService::class)->suggestReturnOriginsForDetails($probe)));
 
         // Verarbeitung je Zuordnung über den BESTEHENDEN processReturn-Pfad.
         app(ReconciliationService::class)->processReturn($returnTx, $originalOne, $details[0]['return_reason']);

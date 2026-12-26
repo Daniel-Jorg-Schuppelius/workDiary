@@ -85,7 +85,7 @@ final class MarketplacePurchasesReader {
                 continue;
             }
             $fields = array_values($parsed->getFields());
-            if (count($fields) > $headerCount && trim(implode('', array_map(static fn(FieldInterface $f): string => $f->getValue(), array_slice($fields, $headerCount)))) !== '') {
+            if (count($fields) > $headerCount && trim(implode('', array_map(static fn(FieldInterface $f): string => $f->getDecodedValue(), array_slice($fields, $headerCount)))) !== '') {
                 $issues[] = (string) __('resale_import.row.too_many_fields', ['line' => $line, 'expected' => $headerCount, 'found' => count($fields)]);
 
                 continue;
@@ -93,7 +93,7 @@ final class MarketplacePurchasesReader {
             $value = static function (string $column) use ($fields, $index): string {
                 $position = $index[$column] ?? null;
 
-                return $position === null || ! isset($fields[$position]) ? '' : trim($fields[$position]->getValue());
+                return $position === null || ! isset($fields[$position]) ? '' : trim($fields[$position]->getDecodedValue());
             };
 
             $companyName = $value('owner company name');

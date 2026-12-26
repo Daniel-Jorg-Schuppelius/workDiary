@@ -113,6 +113,16 @@ final class PurchaseOrderReconcileTest extends TestCase {
         $response->assertSee('RE-2026-9');
     }
 
+    /** Buchstabe im Mengenfeld: der Leser setzt 0 ein und sagt es; die Seite zeigt den Hinweis. */
+    public function test_unreadable_fields_are_named_on_the_page(): void {
+        $file = UploadedFile::fake()->createWithContent('invoice.ugl', str_replace('00000010000', '000000100O0', $this->uglFile()));
+
+        $this->actingAs($this->admin)
+            ->post(route('purchase-orders.reconcile-invoice', $this->makeOrder()), ['invoice_ugl' => $file])
+            ->assertOk()
+            ->assertSee('Position 1: Menge');
+    }
+
     public function test_upload_rejects_non_ugl_file(): void {
         $po = $this->makeOrder();
         $file = UploadedFile::fake()->createWithContent('garbage.ugl', 'kein ugl inhalt');

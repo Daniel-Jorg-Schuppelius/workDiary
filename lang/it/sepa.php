@@ -89,6 +89,8 @@ return [
 
     'blocked' => [
         'missing_iban' => 'IBAN mancante',
+        'invalid_iban' => 'IBAN non valido',
+        'missing_name' => 'Nome del beneficiario mancante',
         'zero_amount' => 'Importo 0',
         'iban_differs' => 'IBAN diverso dall’anagrafica o da quanto indicato finora dal mittente',
         'girocode_differs' => 'IBAN del GiroCode non verificato — conferma necessaria',
@@ -122,6 +124,9 @@ return [
         'item_without_mandate' => 'Una posizione di addebito senza mandato non può essere esportata.',
         'unavailable' => 'L’esportazione SEPA non è abilitata in questa installazione. Attivazione tramite :contact.',
         'invoice_not_collectable' => 'La fattura non appartiene al cliente del mandato o non è più aperta.',
+        'file_rejected' => 'La banca respingerebbe questo file: :reason',
+        'invalid_creditor_id' => 'L’identificativo del creditore non è valido: la struttura o le cifre di controllo non corrispondono.',
+        'purpose_too_long' => 'Nel set di caratteri SEPA la causale ha :length caratteri («ä» diventa «ae»); ne sono ammessi 140.',
     ],
 
     'mandate' => [

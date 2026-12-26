@@ -96,7 +96,7 @@ class PaymentRunService {
                     'payment_run_id' => $run->id,
                     'incoming_einvoice_id' => $invoice->id,
                     'supplier_id' => $proposal['supplier']?->id,
-                    'party_name' => mb_substr((string) ($invoice->seller_name ?? '—'), 0, 70),
+                    'party_name' => mb_substr($this->proposals->payeeName($invoice, $proposal['supplier']), 0, 70),
                     'iban' => $proposal['iban'],
                     'bic' => $proposal['bic'],
                     'amount' => $proposal['amount'],
@@ -107,7 +107,7 @@ class PaymentRunService {
                         $proposal['paid'] > 0 ? (string) __('sepa.partial_payment.deduction') : null,
                     ])) ?: null,
                     'reference' => $this->reference($invoice),
-                    'end_to_end_id' => $this->endToEndId($invoice),
+                    'end_to_end_id' => SepaText::identifier($invoice->invoice_number),
                 ]);
 
                 $invoice->forceFill(['paid_in_run_id' => $run->id])->save();
@@ -163,7 +163,7 @@ class PaymentRunService {
                 'bic' => $mandate->bic,
                 'amount' => round($amount, 2),
                 'reference' => mb_substr($reference, 0, 140),
-                'end_to_end_id' => mb_substr($mandate->reference, 0, 35),
+                'end_to_end_id' => SepaText::identifier($mandate->reference),
             ]);
 
             return $this->recalculate($run);
@@ -327,6 +327,10 @@ class PaymentRunService {
             && $run->created_by !== null && (int) $run->created_by === (int) $actor->id) {
             throw new RuntimeException((string) __('sepa.error.four_eyes'));
         }
+        // Probelauf: Was die Bank zurückwiese, gehört vor die Freigabe — ein freigegebener Lauf lässt sich nur noch stornieren.
+        if (FinancialFormatsSupport::isAvailable()) {
+            $this->files->build($run, $this->messageId($run));
+        }
 
         $run->forceFill([
             'status' => PaymentRunStatus::Released->value,
@@ -459,7 +463,8 @@ class PaymentRunService {
                 continue;
             }
             $proposal = $this->proposals->proposalFor($invoice);
-            if ($proposal['iban'] === null || $this->proposals->ibanDiffersFromMaster($invoice, $proposal['supplier'])
+            if (! $this->proposals->isPayable($invoice, $proposal['supplier'], $proposal['iban'])
+                || $this->proposals->ibanDiffersFromMaster($invoice, $proposal['supplier'])
                 // Einbehalt-Auszahlung wie die Rechnung (Feature 208, N1): GiroCode-Sperre und Sammel-PDF halten an.
                 || $this->proposals->paymentHold($invoice, $proposal['supplier']) !== null) {
                 continue;
@@ -469,13 +474,13 @@ class PaymentRunService {
                 'payment_run_id' => $run->id,
                 'incoming_invoice_retention_id' => $retention->id,
                 'supplier_id' => $proposal['supplier']?->id,
-                'party_name' => mb_substr((string) ($invoice->seller_name ?? '—'), 0, 70),
+                'party_name' => mb_substr($this->proposals->payeeName($invoice, $proposal['supplier']), 0, 70),
                 'iban' => $proposal['iban'],
                 'bic' => $proposal['bic'],
                 'amount' => (string) $retention->amount,
                 'gross_amount' => (string) $retention->amount,
-                'reference' => mb_substr((string) __('sepa.retention.reference', ['number' => (string) ($invoice->invoice_number ?? '—')]), 0, 140),
-                'end_to_end_id' => mb_substr('EB-' . $retention->id, 0, 35),
+                'reference' => SepaText::purpose((string) __('sepa.retention.reference', ['number' => (string) ($invoice->invoice_number ?? '')])),
+                'end_to_end_id' => SepaText::identifier('EB-' . $retention->id),
             ]);
             $retention->forceFill(['paid_in_run_id' => $run->id])->save();
         }
@@ -485,12 +490,6 @@ class PaymentRunService {
     private function reference(IncomingEInvoice $invoice): string {
         $number = trim((string) ($invoice->invoice_number ?? ''));
 
-        return mb_substr($number !== '' ? (string) __('sepa.reference', ['number' => $number]) : (string) __('sepa.reference_unknown'), 0, 140);
-    }
-
-    private function endToEndId(IncomingEInvoice $invoice): string {
-        $number = trim((string) ($invoice->invoice_number ?? ''));
-
-        return mb_substr($number !== '' ? $number : 'NOTPROVIDED', 0, 35);
+        return SepaText::purpose($number !== '' ? (string) __('sepa.reference', ['number' => $number]) : (string) __('sepa.reference_unknown'));
     }
 }

@@ -203,7 +203,7 @@ class ScheduleImportController extends Controller {
         // Toolkit-Parser inkl. Header-Zeile (hasHeader: false) — der Aufrufer
         // verarbeitet die Kopfzeile selbst, wie beim Spreadsheet-Pfad.
         foreach (CSVDocumentParser::streamRows($path, ';', hasHeader: false) as $line) {
-            $rows[] = array_map(static fn($field): string => (string) $field->getValue(), $line->getFields());
+            $rows[] = array_map(static fn($field): string => (string) $field->getDecodedValue(), $line->getFields());
         }
 
         return $rows;

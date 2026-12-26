@@ -596,34 +596,11 @@ XML;
      */
     public function test_x31_takeoff_becomes_measured_progress(): void {
         // Zwei Rechtecke: 2,000 × 3,000 und 1,000 × 1,000 = 7,000 m².
-        // Das Raster ist positionsgebunden (REB-VB 23.003), deshalb gebaut
-        // statt getippt: Kennzeichen Sp. 13, Formel 30-31, Werte à 7 ab Sp. 34.
-        $row = static function (string $kind, string $explanation, string $formula, array $values, string $address): string {
-            $line = str_repeat(' ', 12) . $kind . str_pad(mb_substr($explanation, 0, 9), 9)
-                . str_repeat(' ', 7) . str_pad($formula, 2) . '  ';
-            foreach (array_pad($values, 5, '') as $value) {
-                $line .= str_pad((string) $value, 7, ' ', STR_PAD_LEFT);
-            }
-            $line .= ' ' . $address;
-
-            return $line . str_repeat(' ', max(0, 80 - mb_strlen($line)));
-        };
-        $rows = [
-            $row('*', 'Aufmaß am 11 12 2020', '', [], '0001B0'),
-            $row(' ', 'Wand A', '04', ['2000', '3000'], '0001C0'),
-            $row(' ', 'Wand B', '04', ['1000', '1000'], '0001D0'),
-        ];
-        $items = '';
-        foreach ($rows as $row) {
-            $items .= '<QDetermItem><QTakeoff Row="' . htmlspecialchars($row, ENT_XML1) . '"/></QDetermItem>';
-        }
-
-        $xml = '<?xml version="1.0" encoding="UTF-8"?>'
-            . '<GAEB xmlns="http://www.gaeb.de/GAEB_DA_XML/DA31/3.3">'
-            . '<GAEBInfo><Version>3.3</Version><VersDate>2021-05</VersDate><Date>2026-01-01</Date></GAEBInfo>'
-            . '<QtyDeterm><DP>31</DP><BoQ ID="B1"><BoQBody><Itemlist>'
-            . '<Item ID="I1" RNoPart="0010"><QtyDeterm>' . $items . '</QtyDeterm></Item>'
-            . '</Itemlist></BoQBody></BoQ></QtyDeterm></GAEB>';
+        $xml = $this->takeoffXml([
+            $this->takeoffRow('*', 'Aufmaß am 11 12 2020', '', [], '0001B0'),
+            $this->takeoffRow(' ', 'Wand A', '04', ['2000', '3000'], '0001C0'),
+            $this->takeoffRow(' ', 'Wand B', '04', ['1000', '1000'], '0001D0'),
+        ]);
 
         $import = app(GaebImportService::class)->import($xml, 'aufmass.x31', $this->organization->id);
         $boq = BillOfQuantity::query()->findOrFail($import->bill_of_quantity_id);
@@ -635,5 +612,75 @@ XML;
         $this->assertSame('measurement', $progress[0]->source->value);
         // Der Kommentar zählt nicht mit - zwei Zeilen tragen die Menge.
         $this->assertStringContainsString('2', (string) $progress[0]->note);
+    }
+
+    /** Eine Aufmaßzeile ohne Ergebnis fehlt in der Menge und steht deshalb im Importprotokoll. */
+    public function test_takeoff_lines_without_a_result_are_reported(): void {
+        $rows = [
+            $this->takeoffRow(' ', 'Wand A', '04', ['2000', '3000'], '0001A0'),
+            $this->takeoffRow(' ', 'Wand B', '04', ['1O00', '1000'], '0001B0'),
+        ];
+
+        $import = app(GaebImportService::class)->import($this->takeoffXml($rows), 'teilweise.x31', $this->organization->id);
+        $progress = BillOfQuantity::query()->findOrFail($import->bill_of_quantity_id)->items()->firstOrFail()->progress()->sole();
+        $this->assertEqualsWithDelta(6.0, (float) (string) $progress->quantity, 0.0001);
+        $this->assertStringContainsString('ließen sich nicht rechnen', (string) $progress->note);
+        $this->assertStringContainsString('1O00', implode(' ', $import->fresh()->preflight['warnings']));
+
+        // Keine einzige Zeile lesbar: Es entsteht kein Fortschritt, der Hinweis bleibt.
+        $import = app(GaebImportService::class)->import($this->takeoffXml([$rows[1]]), 'unlesbar.x31', $this->organization->id);
+        $this->assertSame(0, BillOfQuantity::query()->findOrFail($import->bill_of_quantity_id)->items()->firstOrFail()->progress()->count());
+        $this->assertStringContainsString('1O00', implode(' ', $import->fresh()->preflight['warnings']));
+    }
+
+    /** Eine Zeile darf das Ergebnis einer späteren Position übernehmen (REB-VB 23.003, 2.2.6). */
+    public function test_a_takeoff_line_may_refer_to_a_later_item(): void {
+        $xml = $this->takeoffXml(
+            [$this->takeoffRow(' ', 'Estrich', '04', ['0002A0', '2000'], '0001A0')],
+            [$this->takeoffRow(' ', 'Fläche', '04', ['4000', '3000'], '0002A0')],
+        );
+
+        $import = app(GaebImportService::class)->import($xml, 'verweis.x31', $this->organization->id);
+        $items = BillOfQuantity::query()->findOrFail($import->bill_of_quantity_id)->items()->orderBy('reference_no')->get();
+
+        $this->assertStringNotContainsString('Aufmaß', implode(' ', $import->fresh()->preflight['warnings']));
+        $this->assertEqualsWithDelta(24.0, (float) (string) $items[0]->progress()->sole()->quantity, 0.0001);
+        $this->assertEqualsWithDelta(12.0, (float) (string) $items[1]->progress()->sole()->quantity, 0.0001);
+    }
+
+    /**
+     * Das Raster ist positionsgebunden (REB-VB 23.003), deshalb gebaut statt
+     * getippt: Kennzeichen Sp. 13, Formel 30-31, Werte à 7 ab Sp. 34.
+     *
+     * @param list<string> $values
+     */
+    private function takeoffRow(string $kind, string $explanation, string $formula, array $values, string $address): string {
+        $line = str_repeat(' ', 12) . $kind . mb_str_pad(mb_substr($explanation, 0, 9), 9)
+            . str_repeat(' ', 7) . str_pad($formula, 2) . '  ';
+        foreach (array_pad($values, 5, '') as $value) {
+            $line .= str_pad($value, 7, ' ', STR_PAD_LEFT);
+        }
+        $line .= ' ' . $address;
+
+        return $line . str_repeat(' ', max(0, 80 - mb_strlen($line)));
+    }
+
+    /** @param list<string> ...$items Aufmaßzeilen je Position */
+    private function takeoffXml(array ...$items): string {
+        $body = '';
+        foreach (array_values($items) as $index => $rows) {
+            $body .= sprintf('<Item ID="I%d" RNoPart="%04d"><QtyDeterm>', $index + 1, ($index + 1) * 10);
+            foreach ($rows as $row) {
+                $body .= '<QDetermItem><QTakeoff Row="' . htmlspecialchars($row, ENT_XML1) . '"/></QDetermItem>';
+            }
+            $body .= '</QtyDeterm></Item>';
+        }
+
+        return '<?xml version="1.0" encoding="UTF-8"?>'
+            . '<GAEB xmlns="http://www.gaeb.de/GAEB_DA_XML/DA31/3.3">'
+            . '<GAEBInfo><Version>3.3</Version><VersDate>2021-05</VersDate><Date>2026-01-01</Date></GAEBInfo>'
+            . '<QtyDeterm><DP>31</DP><BoQ ID="B1"><BoQBody><Itemlist>'
+            . $body
+            . '</Itemlist></BoQBody></BoQ></QtyDeterm></GAEB>';
     }
 }

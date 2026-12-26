@@ -104,6 +104,7 @@ return [
         'missing_issued_on' => 'Das Rechnungsdatum wurde nicht sicher erkannt.',
         'missing_net' => 'Der Nettobetrag wurde nicht sicher erkannt.',
         'totals_mismatch' => 'Netto, Steuer und Brutto sind im erkannten Text nicht schlüssig.',
+        'pages_unread' => 'Einzelne gescannte Seiten ließen sich nicht lesen; ihre Angaben fehlen. Bitte am Original prüfen.',
         'duplicate_number' => 'Die erkannte Rechnungsnummer existiert bereits; es wurde eine freie lokale Nummer verwendet.',
         'credit_note_source' => 'Das Quelldokument ist eine Gutschrift/Korrekturrechnung — bitte Belegart prüfen.',
         'prepaid_ignored' => 'Das Quelldokument enthält Anzahlungen (BT-113); diese wurden nicht übernommen.',

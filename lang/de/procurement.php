@@ -583,7 +583,7 @@ return [
         'totals' => 'Summen',
         'match_short' => 'Stimmt',
         'diff_short' => 'Abweichung',
-        'error' => ['parse' => 'Die Datei konnte nicht als UGL-Rechnung gelesen werden.'],
+        'error' => ['parse' => 'Die Datei konnte nicht als UGL-Rechnung gelesen werden: Kopfsatz (RGD) oder Rechnungsdatum fehlt.'],
     ],
 
     'advice' => [

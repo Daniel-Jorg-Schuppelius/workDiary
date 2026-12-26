@@ -140,7 +140,7 @@ class TaxRuleController extends Controller {
         $imported = 0;
         $errors = [];
         foreach ($rows as $index => $row) {
-            $parts = array_map(static fn($field): string => trim($field->getValue()), array_values($row->getFields()));
+            $parts = array_map(static fn($field): string => trim($field->getDecodedValue()), array_values($row->getFields()));
             if ($index === 0 && str_contains(strtolower(implode(';', $parts)), 'country')) {
                 continue; // Kopfzeile
             }

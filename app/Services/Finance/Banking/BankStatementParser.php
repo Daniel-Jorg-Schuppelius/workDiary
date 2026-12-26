@@ -188,8 +188,9 @@ final class BankStatementParser {
                     counterpartyIban: $entry->getCounterpartyIban(),
                     purpose: $purpose,
                     extractedRefs: $refs,
-                    isReversal: $entry->isReversal(),
-                    returnReason: $entry->getReturnReason()?->value,
+                    // Eine Rückgabe ohne genannten Grund (RtrInf ohne Rsn) bliebe sonst unerkannt.
+                    isReversal: $entry->isReversal() || ($entry->isReturn() && $entry->getReturnReasonCode() === null),
+                    returnReason: $entry->getReturnReasonCode(),
                     details: $this->camtTransactionDetails($entry),
                     creditorIdentifier: $this->creditorIdentifier($reference->getCreditorId()),
                 );
@@ -257,8 +258,9 @@ final class BankStatementParser {
                     counterpartyIban: $entry->getCounterpartyIban(),
                     purpose: $purpose,
                     extractedRefs: ReferenceExtractor::extract($purpose, $endToEnd),
-                    isReversal: $entry->isReversal(),
-                    returnReason: $entry->getReturnReason()?->value,
+                    // Eine Rückgabe ohne genannten Grund (RtrInf ohne Rsn) bliebe sonst unerkannt.
+                    isReversal: $entry->isReversal() || ($entry->isReturn() && $entry->getReturnReasonCode() === null),
+                    returnReason: $entry->getReturnReasonCode(),
                     creditorIdentifier: $creditor,
                 );
             }
@@ -659,6 +661,8 @@ final class BankStatementParser {
      * NUR wenn die Buchung mehrere TxDtls trägt, wird die Detail-Liste
      * mitgeführt — bei genau einem TxDtls bleibt das Verhalten byte-identisch
      * zum Bestand (Einzelwert-Accessors decken das erste TxDtls bereits ab).
+     * Nennt die Bank keine Einzelbeträge (bei Sammlern zulässig), bleibt es
+     * ebenfalls bei der einen Buchung: ohne Beträge gibt es nichts aufzuteilen.
      *
      * @return list<NormalizedTransactionDetail>
      */
@@ -669,14 +673,19 @@ final class BankStatementParser {
 
         $details = [];
         foreach ($entry->getTransactionDetails() as $detail) {
+            $amount = $detail->getSignedAmount();
+            if ($amount === null) {
+                return [];
+            }
             $details[] = new NormalizedTransactionDetail(
-                signedAmount: round($detail->getSignedAmount()->toFloat(), 2),
+                signedAmount: round($amount->toFloat(), 2),
                 endToEndId: $this->nullableRef($detail->getEndToEndId()),
                 mandateRef: $this->nullableRef($detail->getMandateId()),
                 counterpartyName: $detail->getCounterpartyName(),
                 counterpartyIban: $detail->getCounterpartyIban(),
                 purpose: $detail->getRemittanceInfo(),
-                returnReason: $detail->getReturnReason()?->value,
+                returnReason: $detail->getReturnReasonCode(),
+                isReturn: $detail->isReturn(),
                 creditorIdentifier: $this->creditorIdentifier($detail->getCreditorId()),
             );
         }

@@ -40,22 +40,29 @@ use Throwable;
  * Person, der Index hält ihn still fest und versucht es nicht erneut.
  */
 class DocumentTextExtractor {
-    /** @throws DocumentTextUnavailableException */
-    public function extract(DocumentVersion $version): string {
+    /**
+     * @param  list<int>  $unreadPages  Referenz: PDF-Seiten, die im Text fehlen, weil die Texterkennung an ihnen scheiterte
+     *
+     * @throws DocumentTextUnavailableException
+     */
+    public function extract(DocumentVersion $version, array &$unreadPages = []): string {
         $disk = Storage::disk((string) $version->disk);
         if (! $disk->exists((string) $version->path)) {
             throw new DocumentTextUnavailableException(DocumentTextFailure::VersionMissing);
         }
 
-        return $this->extractFile($disk->path((string) $version->path), (string) $version->original_name, (string) $version->mime);
+        return $this->extractFile($disk->path((string) $version->path), (string) $version->original_name, (string) $version->mime, $unreadPages);
     }
 
     /**
      * Text einer lokalen Datei (z. B. Upload), Format nach Dateiname/MIME.
      *
+     * @param  list<int>  $unreadPages  Referenz: wie bei {@see extract()}
+     *
      * @throws DocumentTextUnavailableException
      */
-    public function extractFile(string $path, string $originalName, string $mime = ''): string {
+    public function extractFile(string $path, string $originalName, string $mime = '', array &$unreadPages = []): string {
+        $unreadPages = [];
         if (ToolkitFile::exists($path) && ToolkitFile::size($path) > (int) config('media.text_extraction.max_bytes', 50 * 1024 * 1024)) {
             throw new DocumentTextUnavailableException(DocumentTextFailure::TooLarge);
         }
@@ -77,7 +84,7 @@ class DocumentTextExtractor {
 
         try {
             $text = match (true) {
-                $extension === 'pdf' || $mime === 'application/pdf' => $this->pdfText($path),
+                $extension === 'pdf' || $mime === 'application/pdf' => $this->pdfText($path, $unreadPages),
                 in_array($extension, ['jpg', 'jpeg', 'png', 'tif', 'tiff'], true) || str_starts_with($mime, 'image/') => (string) (new TesseractReader)
                     ->extractTextFromImage($path, ['language' => 'deu+eng', 'qualityCheck' => true]),
                 in_array($extension, ['txt', 'md', 'csv'], true) || str_starts_with($mime, 'text/') => ToolkitFile::read($path),
@@ -99,8 +106,12 @@ class DocumentTextExtractor {
         return $text;
     }
 
-    /** Über der Seitengrenze nur die Textebene: ein Scan bleibt dann ungelesen, statt die OCR zu blockieren. */
-    private function pdfText(string $path): string {
+    /**
+     * Über der Seitengrenze nur die Textebene: ein Scan bleibt dann ungelesen, statt die OCR zu blockieren.
+     *
+     * @param  list<int>  $unreadPages  Referenz: wie bei {@see extract()}
+     */
+    private function pdfText(string $path, array &$unreadPages): string {
         $options = ['language' => 'deu+eng', 'qualityCheck' => true];
         $maxPages = (int) config('media.text_extraction.max_ocr_pages', 100);
         if ($maxPages > 0 && PDFHelper::getPageCount($path) > $maxPages) {
@@ -112,7 +123,12 @@ class DocumentTextExtractor {
         $document = PDFReaderRegistry::getInstance()->extractText($path, $options);
 
         // Gescheiterte Texterkennung (Zeitgrenze, Werkzeug fehlt) ist kein leeres Dokument: der Nachlauf versucht sie erneut.
-        return $document->ocrFailed() ? throw new DocumentTextUnavailableException(DocumentTextFailure::Failed) : $document->getTextOrDefault();
+        if ($document->ocrFailed()) {
+            throw new DocumentTextUnavailableException(DocumentTextFailure::Failed);
+        }
+        $unreadPages = $document->unreadPages();
+
+        return $document->getTextOrDefault();
     }
 
     /** @throws MailFileUnreadableException */

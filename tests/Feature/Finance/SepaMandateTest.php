@@ -14,12 +14,14 @@ use App\Enums\Finance\{MandateKind, MandateStatus, PaymentRunKind};
 use App\Models\Customer\Customer;
 use App\Models\Finance\{BankAccount, SepaMandate};
 use App\Models\Platform\{Organization, User};
+use App\Rules\SepaCreditorId;
 use App\Services\Billing\FinancialFormatsSupport;
 use App\Services\Billing\Sepa\PaymentRunService;
-use App\Settings\SettingScope;
+use App\Settings\{SettingScope, SettingsRegistry};
 use App\Support\Setting;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Validator;
 use RuntimeException;
 use Tests\TestCase;
 
@@ -158,15 +160,58 @@ class SepaMandateTest extends TestCase {
         $this->service()->createDirectDebit($this->account, $this->admin, $mandate, 100.00, 'Test');
     }
 
-    public function test_direct_debit_export_needs_the_creditor_identifier(): void {
+    /** Der Probelauf bei der Freigabe findet den Fehler, solange der Lauf noch änderbar ist. */
+    public function test_direct_debit_release_needs_the_creditor_identifier(): void {
         if (! FinancialFormatsSupport::isAvailable()) {
             $this->markTestSkipped('php-financial-formats nicht installiert.');
         }
         $run = $this->service()->createDirectDebit($this->account, $this->admin, $this->mandate(), 100.00, 'Test');
-        $this->service()->release($run, $this->admin);
 
-        $this->expectException(RuntimeException::class);
-        $this->service()->export($run->refresh(), $this->admin);
+        try {
+            $this->service()->release($run, $this->admin);
+            $this->fail('Ein Einzug ohne Gläubiger-ID wurde freigegeben.');
+        } catch (RuntimeException $e) {
+            $this->assertSame(__('sepa.error.missing_creditor_id'), $e->getMessage());
+        }
+        $this->assertTrue($run->refresh()->isDraft());
+    }
+
+    public function test_creditor_identifier_is_checked_when_it_is_entered(): void {
+        $rule = new SepaCreditorId;
+        foreach (['DE98ZZZ09999999999' => true, 'de98 zzz 0999 9999 999' => true, 'DE99ZZZ09999999999' => false, 'DE98ZZZ' => false] as $value => $valid) {
+            $this->assertSame($valid, Validator::make(['id' => $value], ['id' => $rule])->passes(), (string) $value);
+        }
+        $definition = app(SettingsRegistry::class)->definition('finance.sepa_creditor_id');
+        $this->assertSame(SepaCreditorId::class, $definition->ruleClass);
+    }
+
+    /** SEPA weist eine Mandatsreferenz mit „/“ am Rand oder „//“ zurück. */
+    public function test_mandate_reference_follows_the_slash_rules(): void {
+        foreach (['/MND-1', 'MND-1/', 'MND//1'] as $reference) {
+            $this->actingAs($this->admin)->post(route('finance.mandates.store'), $this->mandateInput($reference))->assertSessionHasErrors('reference');
+        }
+        $this->actingAs($this->admin)->post(route('finance.mandates.store'), $this->mandateInput('MND/2026/1'))->assertSessionHasNoErrors();
+    }
+
+    /** Gezählt wird nach der Umschrift: 75 „ä“ sind 150 Zeichen in der Datei. */
+    public function test_purpose_is_measured_in_the_sepa_character_set(): void {
+        $input = ['bank_account' => $this->account->sqid, 'mandate' => $this->mandate()->sqid, 'amount' => '10.00'];
+
+        $this->actingAs($this->admin)->post(route('finance.payment-runs.direct-debit.store'), [...$input, 'reference' => str_repeat('ä', 75)])
+            ->assertSessionHasErrors(['reference' => __('sepa.error.purpose_too_long', ['length' => 150])]);
+        $this->actingAs($this->admin)->post(route('finance.payment-runs.direct-debit.store'), [...$input, 'reference' => str_repeat('ä', 70)])
+            ->assertSessionHasNoErrors();
+    }
+
+    /** @return array<string, string> */
+    private function mandateInput(string $reference): array {
+        return [
+            'customer_id' => $this->customer->sqid,
+            'reference' => $reference,
+            'kind' => MandateKind::Recurring->value,
+            'signed_on' => CarbonImmutable::today()->subDay()->toDateString(),
+            'iban' => 'DE89370400440532013000',
+        ];
     }
 
     public function test_direct_debit_export_creates_pain008(): void {

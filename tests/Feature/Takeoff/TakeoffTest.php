@@ -89,6 +89,22 @@ class TakeoffTest extends TestCase {
         $this->assertMatchesRegularExpression('/<QTakeoff Row="[^"]*10000[^"]*2500[^"]*"/', $result['xml']);
     }
 
+    /** Sechs Stellen fasst das Wertfeld; 1.500 m gekürzt ergäben beim Empfänger eine andere Menge. */
+    public function test_a_line_too_wide_for_the_x31_is_refused_with_its_place(): void {
+        $bill = BillOfQuantity::factory()->create(['organization_id' => $this->organization->id, 'status' => BoqItemStatus::Ordered->value]);
+        $item = BoqItem::factory()->create(['organization_id' => $this->organization->id, 'bill_of_quantity_id' => $bill->id, 'reference_no' => '01.0010', 'unit' => 'm2']);
+        $this->post(route('takeoffs.store'), ['carrier_type' => 'boq', 'carrier_id' => $bill->sqid, 'title' => 'Trasse'])->assertRedirect();
+        $takeoff = Takeoff::query()->firstOrFail();
+        foreach ([['10', '2,5'], ['4', '1500']] as $values) {
+            $this->post(route('takeoffs.lines.store', $takeoff), ['formula' => '04', 'values' => $values, 'boq_item_id' => $item->sqid])->assertRedirect();
+        }
+        $this->post(route('takeoffs.transition', $takeoff), ['status' => 'completed']);
+
+        $this->get(route('bill-of-quantities.export', [$bill, 'phase' => GaebPhase::QuantitySurvey->value, 'format' => 'daxml']))
+            ->assertRedirect(route('bill-of-quantities.show', $bill))
+            ->assertSessionHas('error', __('gaeb.export.takeoff_refused', ['ref' => '01.0010', 'row' => '2']));
+    }
+
     public function test_trade_presets_from_the_profile_offer_quick_lines(): void {
         app(BranchProfileInstaller::class)->install($this->organization, 'maler', $this->admin);
         $entry = DiaryEntry::factory()->create(['organization_id' => $this->organization->id, 'user_id' => $this->admin->id]);

@@ -89,6 +89,8 @@ return [
 
     'blocked' => [
         'missing_iban' => 'IBAN missing',
+        'invalid_iban' => 'IBAN invalid',
+        'missing_name' => 'Name of the payee missing',
         'zero_amount' => 'Amount is 0',
         'iban_differs' => 'IBAN differs from master data or from what the sender stated before',
         'girocode_differs' => 'IBAN from the GiroCode unverified — confirmation required',
@@ -122,6 +124,9 @@ return [
         'item_without_mandate' => 'A collection position without a mandate cannot be exported.',
         'unavailable' => 'The SEPA export is not enabled in this installation. Enable it via :contact.',
         'invoice_not_collectable' => 'The invoice does not belong to the mandate’s customer or is no longer open.',
+        'file_rejected' => 'The bank would reject this file: :reason',
+        'invalid_creditor_id' => 'The creditor identifier is invalid – the structure or the check digits do not match.',
+        'purpose_too_long' => 'In the SEPA character set the payment reference has :length characters (“ä” becomes “ae”); 140 are allowed.',
     ],
 
     'mandate' => [

@@ -71,6 +71,13 @@ final class CatalogCsvImportTest extends TestCase {
         $this->assertNotNull($this->source->fresh()->last_file_hash);
     }
 
+    /** Zollmaße stehen in Katalogen in Anführungszeichen mit verdoppeltem Zeichen: `"Rohr 1/2"" verzinkt"`. */
+    public function test_doubled_quotes_in_a_cell_are_decoded(): void {
+        $this->importer->import($this->source, "ArtNr;Bezeichnung;EK;EAN\nA-1;\"Rohr 1/2\"\" verzinkt; 6 m\";1,50;4001234567890", $this->mapping);
+
+        $this->assertSame('Rohr 1/2" verzinkt; 6 m', SupplierCatalogItem::query()->where('external_no', 'A-1')->firstOrFail()->name);
+    }
+
     public function test_reimport_same_file_is_idempotent(): void {
         $this->importer->import($this->source, $this->csv(), $this->mapping);
         $summary = $this->importer->import($this->source, $this->csv(), $this->mapping);

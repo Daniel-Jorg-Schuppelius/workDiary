@@ -37,7 +37,9 @@ return [
     'error' => ['external_billing' => 'Una aplicación externa gestiona la facturación de este cliente. La importación local está bloqueada.', 'duplicate' => 'Este archivo de factura ya fue importado.', 'no_text' => 'No se pudieron leer datos de factura del archivo.', 'xml_not_einvoice' => 'El archivo XML no es una factura electrónica legible (XRechnung UBL/CII).', 'unsupported_format' => 'Se admiten PDF, XML, DOCX, DOC, XLSX y XLS.', 'unreadable' => 'El archivo de factura está dañado o no se pudo leer de forma segura.', 'proforma' => 'Las facturas proforma solo pueden enviarse como PDF.'],
     'warning' => [
         'missing_number' => 'El número de factura no se reconoció de forma fiable.', 'missing_issued_on' => 'La fecha de factura no se reconoció de forma fiable.', 'missing_net' => 'El importe neto no se reconoció de forma fiable.',
-        'totals_mismatch' => 'Los importes neto, IVA y bruto reconocidos son incoherentes.', 'duplicate_number' => 'El número de factura reconocido ya existe; se usó un número local libre.',
+        'totals_mismatch' => 'Los importes neto, IVA y bruto reconocidos son incoherentes.',
+        'pages_unread' => 'No se pudieron leer algunas páginas escaneadas; faltan sus datos. Compruébelo en el original.',
+        'duplicate_number' => 'El número de factura reconocido ya existe; se usó un número local libre.',
         'credit_note_source' => 'El documento de origen es un abono/factura rectificativa — compruebe el tipo de documento.',
         'prepaid_ignored' => 'El documento de origen contiene anticipos (BT-113); no se importaron.',
         'charges_present' => 'El documento de origen contiene recargos a nivel de documento; no se importaron.',

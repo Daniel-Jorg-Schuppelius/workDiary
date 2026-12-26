@@ -181,7 +181,7 @@ class CatalogCsvImportService {
 
         $records = [];
         foreach ($document->getRows() as $row) {
-            $values = array_map(static fn ($field): string => $field->getValue(), array_values($row->getFields()));
+            $values = array_map(static fn ($field): string => $field->getDecodedValue(), array_values($row->getFields()));
             $names = $columns ?? array_map(static fn (int $i): string => 'col' . $i, array_keys($values));
 
             $record = [];

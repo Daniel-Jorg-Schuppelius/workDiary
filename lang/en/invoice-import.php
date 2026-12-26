@@ -37,7 +37,9 @@ return [
     'error' => ['external_billing' => 'An external application controls billing for this customer. Local invoice import is locked.', 'duplicate' => 'This invoice file has already been imported.', 'no_text' => 'No invoice data could be read from the file.', 'xml_not_einvoice' => 'The XML file is not a readable e-invoice (XRechnung UBL/CII).', 'unsupported_format' => 'PDF, XML, DOCX, DOC, XLSX and XLS are supported.', 'unreadable' => 'The invoice file is damaged or could not be read safely.', 'proforma' => 'Pro forma invoices can only be sent as PDF.'],
     'warning' => [
         'missing_number' => 'The invoice number was not recognised reliably.', 'missing_issued_on' => 'The invoice date was not recognised reliably.', 'missing_net' => 'The net amount was not recognised reliably.',
-        'totals_mismatch' => 'The recognised net, tax and gross amounts are inconsistent.', 'duplicate_number' => 'The recognised invoice number already exists; an available local number was used.',
+        'totals_mismatch' => 'The recognised net, tax and gross amounts are inconsistent.',
+        'pages_unread' => 'Some scanned pages could not be read; their data is missing. Please check the original.',
+        'duplicate_number' => 'The recognised invoice number already exists; an available local number was used.',
         'credit_note_source' => 'The source document is a credit note/corrective invoice — please check the document type.',
         'prepaid_ignored' => 'The source document contains prepaid amounts (BT-113); they were not imported.',
         'charges_present' => 'The source document contains document-level charges; they were not imported.',

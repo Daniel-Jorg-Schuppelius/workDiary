@@ -583,7 +583,7 @@ return [
         'totals' => 'Totaux',
         'match_short' => 'Correspond',
         'diff_short' => 'Écart',
-        'error' => ['parse' => 'Le fichier n\'a pas pu être lu comme facture UGL.'],
+        'error' => ['parse' => 'Le fichier n\'a pas pu être lu comme facture UGL : l\'enregistrement d\'en-tête (RGD) ou la date de facture manque.'],
     ],
 
     'advice' => [

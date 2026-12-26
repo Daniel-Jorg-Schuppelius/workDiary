@@ -229,11 +229,12 @@ class ClubTeamTest extends TestCase {
 
     public function test_imported_fixtures_change_nothing_before_acceptance_and_reimport_creates_no_duplicates(): void {
         $team = $this->team($this->football(), 'Erste Herren');
-        $csv = "Datum;Zeit;Gegner;Heim;Spielort;Wettbewerb\n05.09.2026;15:00;SV Nord;H;Sportplatz Nord;Kreisliga\n12.09.2026;14:30;TuS Süd;A;Waldstadion;Kreisliga\n19.09.2026;15:00;FC West;H;;Kreisliga\n";
+        $csv = "Datum;Zeit;Gegner;Heim;Spielort;Wettbewerb\n05.09.2026;15:00;SV Nord;H;Sportplatz Nord;Kreisliga\n12.09.2026;14:30;TuS Süd;A;Waldstadion;Kreisliga\n19.09.2026;15:00;\"FC \"\"West\"\"\";H;;Kreisliga\n";
         $summary = $this->matchService()->importProposals($team, $this->admin, ClubMatchProposalSource::Csv, $csv, 'Europe/Berlin');
         $this->assertSame(3, $summary['created']);
         $this->assertSame([], $summary['errors']);
         $this->assertSame(0, Event::query()->whereHas('clubMatch')->count(), 'Vorschläge legen nichts an.');
+        $this->assertTrue(ClubMatchProposal::query()->where('opponent_name', 'FC "West"')->exists(), 'Anführungszeichen im Namen stehen einfach.');
 
         $proposal = ClubMatchProposal::query()->where('opponent_name', 'TuS Süd')->firstOrFail();
         $this->assertFalse($proposal->is_home);

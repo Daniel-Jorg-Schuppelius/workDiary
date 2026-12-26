@@ -17,6 +17,8 @@ use App\Models\Finance\{PaymentRun, PaymentRunItem};
 use App\Services\Billing\FinancialFormatsSupport;
 use App\Support\Setting;
 use Carbon\CarbonImmutable;
+use CommonToolkit\Helper\Data\BankHelper;
+use InvalidArgumentException;
 use RuntimeException;
 
 /**
@@ -38,9 +40,15 @@ class SepaFileBuilder {
     public function build(PaymentRun $run, string $messageId): string {
         FinancialFormatsSupport::ensureAvailable();
 
-        return $run->kind === PaymentRunKind::DirectDebit
-            ? $this->buildDirectDebit($run, $messageId)
-            : $this->buildCreditTransfer($run, $messageId);
+        try {
+            return $run->kind === PaymentRunKind::DirectDebit
+                ? $this->buildDirectDebit($run, $messageId)
+                : $this->buildCreditTransfer($run, $messageId);
+        } catch (InvalidArgumentException $e) {
+            // Das Paket prüft vor dem Schreiben und nennt Feld und Position, nie eine Kontonummer.
+            // Ohne previous: ErrorText ersetzte den Fachtext sonst durch den Verweis aufs Protokoll.
+            throw new RuntimeException((string) __('sepa.error.file_rejected', ['reason' => $e->getMessage()]));
+        }
     }
 
     private function buildCreditTransfer(PaymentRun $run, string $messageId): string {
@@ -50,7 +58,7 @@ class SepaFileBuilder {
             throw new RuntimeException((string) __('sepa.error.account_without_iban'));
         }
 
-        $debtorName = trim((string) ($account->account_holder ?? $account->label ?? ''));
+        $debtorName = trim((string) ($account?->account_holder ?: $account?->label));
         $builder = new \CommonToolkit\FinancialFormats\Builders\ISO20022\Pain\Pain001DocumentBuilder;
         $builder = $builder
             ->setMessageId($messageId)
@@ -59,20 +67,20 @@ class SepaFileBuilder {
                 $messageId . '-PMT',
                 new \CommonToolkit\FinancialFormats\Entities\ISO20022\Pain\PartyIdentification(name: $debtorName),
                 new \CommonToolkit\FinancialFormats\Entities\ISO20022\Pain\AccountIdentification(iban: $debtorIban),
-                $this->agent((string) ($account->bic ?? '')),
+                $this->agent($account?->bic),
             )
             ->setRequestedExecutionDate($this->executionDate($run));
 
         foreach ($run->items as $item) {
             $builder = $builder->addTransaction(new \CommonToolkit\FinancialFormats\Entities\ISO20022\Pain\Type1\CreditTransferTransaction(
-                paymentId: \CommonToolkit\FinancialFormats\Entities\ISO20022\Pain\PaymentIdentification::fromEndToEndId($this->endToEndId($item)),
+                paymentId: \CommonToolkit\FinancialFormats\Entities\ISO20022\Pain\PaymentIdentification::fromEndToEndId(SepaText::identifier($item->end_to_end_id)),
                 amount: $this->money($item),
                 currency: \CommonToolkit\Enums\CurrencyCode::Euro,
                 creditor: \CommonToolkit\FinancialFormats\Entities\ISO20022\Pain\PartyIdentification::fromName((string) $item->party_name),
                 creditorAccount: \CommonToolkit\FinancialFormats\Entities\ISO20022\Pain\AccountIdentification::fromIban((string) $item->iban),
                 // BIC ist im SEPA-Raum optional — eine erfundene wäre schlimmer
                 // als keine.
-                creditorAgent: $this->agent((string) ($item->bic ?? '')),
+                creditorAgent: $this->agent($item->bic),
                 // Das Entgeltkennzeichen (SLEV) setzt der Builder am Sammler; auf
                 // beiden Ebenen zugleich ist es nach DK Anlage 3 nicht zulässig.
                 remittanceInformation: \CommonToolkit\FinancialFormats\Entities\ISO20022\Pain\RemittanceInformation::fromText((string) $item->reference),
@@ -98,7 +106,7 @@ class SepaFileBuilder {
             throw new RuntimeException((string) __('sepa.error.missing_creditor_id'));
         }
 
-        $creditorName = trim((string) ($account->account_holder ?? $account->label ?? ''));
+        $creditorName = trim((string) ($account?->account_holder ?: $account?->label));
         $first = $run->items->first();
         $sequence = $first?->mandate?->isFirstCollection()
             ? \CommonToolkit\FinancialFormats\Enums\ISO20022\Pain\SequenceType::FIRST
@@ -116,7 +124,7 @@ class SepaFileBuilder {
                 new \CommonToolkit\FinancialFormats\Entities\ISO20022\Pain\AccountIdentification(iban: $creditorIban),
                 $creditorId,
                 $sequence,
-                $this->agent((string) ($account->bic ?? '')),
+                $this->agent($account?->bic),
             )
             ->setRequestedCollectionDate($this->executionDate($run));
 
@@ -127,13 +135,13 @@ class SepaFileBuilder {
             }
 
             $builder = $builder->addTransaction(\CommonToolkit\FinancialFormats\Entities\ISO20022\Pain\Type8\DirectDebitTransaction::sepa(
-                endToEndId: $this->endToEndId($item),
+                endToEndId: SepaText::identifier($item->end_to_end_id),
                 amount: $this->money($item),
                 mandateId: (string) $mandate->reference,
                 mandateDate: new \DateTimeImmutable((string) CarbonImmutable::parse($mandate->signed_on)->toDateString()),
                 debtorName: (string) $item->party_name,
                 debtorIban: (string) $item->iban,
-                debtorBic: ($item->bic ?? '') !== '' ? (string) $item->bic : null,
+                debtorBic: $this->bic($item->bic),
                 remittanceInfo: (string) $item->reference,
             ));
         }
@@ -147,18 +155,19 @@ class SepaFileBuilder {
         return \CommonToolkit\ValueObjects\Money::of((string) $item->amount, \CommonToolkit\Enums\CurrencyCode::Euro);
     }
 
-    private function agent(string $bic): ?object {
-        $bic = trim($bic);
+    private function agent(?string $bic): ?object {
+        $bic = $this->bic($bic);
 
-        return $bic === ''
+        return $bic === null
             ? null
             : \CommonToolkit\FinancialFormats\Entities\ISO20022\Pain\FinancialInstitution::fromBic($bic);
     }
 
-    private function endToEndId(PaymentRunItem $item): string {
-        $id = trim((string) ($item->end_to_end_id ?? ''));
+    /** Ein falsch gelesener BIC lehnte die ganze Datei ab; ohne BIC findet die Bank das Konto über die IBAN. */
+    private function bic(?string $bic): ?string {
+        $bic = BankHelper::normalizeBIC((string) $bic);
 
-        return $id === '' ? 'NOTPROVIDED' : $id;
+        return $bic !== null && BankHelper::isBIC($bic) ? $bic : null;
     }
 
     private function executionDate(PaymentRun $run): \DateTimeImmutable {

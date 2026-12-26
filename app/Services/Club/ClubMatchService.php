@@ -645,28 +645,34 @@ class ClubMatchService {
         $teamName = mb_strtolower(trim($team->name));
         foreach ($document->getRows() as $index => $line) {
             $lineNo = $index + 2;
+            // Inhalt der Zelle; HeaderLine::getValueByIndex() ließe verdoppelte Anführungszeichen stehen.
+            $cell = static function (int $column) use ($line): ?string {
+                $value = $line->getField($column)?->getDecodedValue();
+
+                return $value === null ? null : trim($value);
+            };
             $raw = [];
             foreach ($header->getColumnNames() as $i => $name) {
-                $raw[$name] = $header->getValueByIndex($line, $i);
+                $raw[$name] = $cell($i);
             }
-            $start = $this->parseLocalDateTime($header->getValueByIndex($line, $dateIdx), $timeIdx !== null ? $header->getValueByIndex($line, $timeIdx) : null, $tz);
+            $start = $this->parseLocalDateTime($cell($dateIdx), $timeIdx !== null ? $cell($timeIdx) : null, $tz);
             if ($start === null) {
                 $errors[] = (string) __('club.matches.error.import_row_date', ['line' => $lineNo]);
 
                 continue;
             }
-            $end = $endIdx !== null ? $this->parseLocalDateTime($header->getValueByIndex($line, $dateIdx), $header->getValueByIndex($line, $endIdx), $tz) : null;
+            $end = $endIdx !== null ? $this->parseLocalDateTime($cell($dateIdx), $cell($endIdx), $tz) : null;
             $isHome = true;
             $opponent = null;
             if ($opponentIdx !== null) {
-                $opponent = $header->getValueByIndex($line, $opponentIdx);
+                $opponent = $cell($opponentIdx);
                 if ($homeFlagIdx !== null) {
-                    $isHome = StringHelper::parseBool((string) $header->getValueByIndex($line, $homeFlagIdx), null, self::HOME_WORDS, self::AWAY_WORDS) ?? true;
+                    $isHome = StringHelper::parseBool((string) $cell($homeFlagIdx), null, self::HOME_WORDS, self::AWAY_WORDS) ?? true;
                 }
             }
             if (($opponent === null || $opponent === '') && $homeTeamIdx !== null && $awayTeamIdx !== null) {
-                $home = (string) $header->getValueByIndex($line, $homeTeamIdx);
-                $away = (string) $header->getValueByIndex($line, $awayTeamIdx);
+                $home = (string) $cell($homeTeamIdx);
+                $away = (string) $cell($awayTeamIdx);
                 if ($teamName !== '' && str_contains(mb_strtolower($away), $teamName) && ! str_contains(mb_strtolower($home), $teamName)) {
                     $isHome = false;
                     $opponent = $home;
@@ -683,9 +689,9 @@ class ClubMatchService {
                 'starts_at' => $start,
                 'ends_at' => $end !== null && $end->gt($start) ? $end : null,
                 'opponent_name' => $opponent,
-                'competition' => $competitionIdx !== null ? StringHelper::trimToNull($header->getValueByIndex($line, $competitionIdx)) : null,
+                'competition' => $competitionIdx !== null ? StringHelper::trimToNull($cell($competitionIdx)) : null,
                 'is_home' => $isHome,
-                'venue' => $venueIdx !== null ? StringHelper::trimToNull($header->getValueByIndex($line, $venueIdx)) : null,
+                'venue' => $venueIdx !== null ? StringHelper::trimToNull($cell($venueIdx)) : null,
                 'raw' => $raw,
             ];
         }

@@ -34,8 +34,9 @@ propre autorisation.
 fournisseurs ouvertes validées pour paiement. Pour chacune, la date
 d’exécution la plus avantageuse est proposée — la date d’escompte tant
 qu’elle est atteignable, sinon l’échéance. Le montant est alors déjà réduit
-de l’escompte. Chaque position est décochable ; une facture sans IBAN
-s’affiche comme bloquée et n’entre pas dans l’ordre. Ce que le rapprochement
+de l’escompte. Chaque position est décochable ; une facture sans IBAN,
+avec un IBAN non valide ou sans nom du bénéficiaire s’affiche comme bloquée et
+n’entre pas dans l’ordre. Ce que le rapprochement
 connaît déjà comme payé n’est pas proposé une seconde fois : un paiement partiel
 réduit le montant, une facture entièrement payée disparaît. Les factures en devise
 sont bloquées, car le virement SEPA est en euros ; effectuez-les dans le programme
@@ -52,7 +53,10 @@ groupé dont les limites de facture ne sont pas encore décidées n’est pas pa
 **Trois étapes :** composer (brouillon) → valider → exporter. La validation
 est un droit distinct : qui compose l’ordre n’a pas nécessairement le droit
 de le valider. Après l’export, l’ordre est immuable ; l’annulation n’est
-possible qu’avant et rend les factures de nouveau payables.
+possible qu’avant et rend les factures de nouveau payables. Avant la validation,
+workDiary vérifie qu’un fichier valide peut être produit ; sinon, l’ordre reste un
+brouillon et le message en donne la raison. Les accents et caractères spéciaux des
+noms et des motifs sont transcrits pour la banque (« ä » devient « ae »).
 
 **Retenue :** Des positions peuvent être ramenées à un montant inférieur tant
 que l’ordre est un brouillon — par exemple pour une retenue de garantie
