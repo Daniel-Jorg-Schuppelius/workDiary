@@ -8,6 +8,8 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/)
 
 ## [Unreleased]
 
+## [1.18.6] - 2026-12-27
+
 ### Geändert
 
 - Pakete: php-common-toolkit 2.32.0, php-erechnung-toolkit 0.28.0,
