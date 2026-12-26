@@ -8,6 +8,22 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/)
 
 ## [Unreleased]
 
+### Geändert
+
+- Paket php-pdf-toolkit 0.41.0: Beim Aufteilen und Zusammenführen von PDFs
+  bleiben Formularfelder, Stempel, Kommentare und Lesezeichen erhalten.
+- Sammel-PDF im Rechnungseingang: Gehen beim Aufteilen trotzdem Felder oder
+  Stempel verloren oder ist die Datei beschädigt, steht das am Teil.
+
+### Behoben
+
+- Dokumente: Eine gescheiterte Texterkennung galt als leeres Dokument und wurde
+  nie wiederholt. Sie gilt jetzt als gescheitert, und
+  `search:extract-texts --retry-failed` versucht sie erneut.
+- GiroCode im Rechnungseingang: Ließ sich eine Seite nicht lesen, stand dort
+  „Kein GiroCode gefunden“. Jetzt steht dort „GiroCode nicht lesbar“, sofern
+  keine andere Seite einen Code trägt.
+
 ## [1.18.2] - 2026-12-26
 
 ### Geändert
