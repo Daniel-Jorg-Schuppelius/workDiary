@@ -8,6 +8,10 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/)
 
 ## [Unreleased]
 
+### Geändert
+
+- Pakete: php-pdf-toolkit 0.42.0 und php-common-toolkit 2.29.1.
+
 ## [1.18.3] - 2026-12-26
 
 ### Geändert
