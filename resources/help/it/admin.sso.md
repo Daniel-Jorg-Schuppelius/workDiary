@@ -45,7 +45,9 @@ pagina di accesso (che richiede l'identificativo dell'organizzazione).
 provider di identità; fornisca all'IdP l'URL dei metadata SP. Le
 risposte devono contenere assertion firmate; gli accessi avviati
 dall'IdP (non richiesti) vengono rifiutati. Per la rotazione dei
-certificati può memorizzare un certificato successore in parallelo.
+certificati può memorizzare un certificato successore in parallelo. Il
+provider di identità deve firmare con SHA-256 o superiore; le firme
+SHA-1 vengono rifiutate.
 
 **Collegamento account:** un'identità IdP viene collegata a un account
 WorkDiary esclusivamente tramite issuer + subject. L'SSO non crea mai

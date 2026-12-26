@@ -46,6 +46,8 @@ Identitätsanbieters; die SP-Metadata-URL stellen Sie dem IdP bereit.
 Antworten müssen signierte Assertions tragen; vom IdP initiierte
 (unaufgeforderte) Anmeldungen werden abgelehnt. Für die
 Zertifikatsrotation können Sie ein Folgezertifikat parallel hinterlegen.
+Der Identitätsanbieter muss mit SHA-256 oder stärker signieren;
+SHA-1-Signaturen werden abgelehnt.
 
 **Kontoverknüpfung:** Eine IdP-Identität wird ausschließlich über
 Issuer + Subject mit einem WorkDiary-Konto verknüpft. SSO legt nie

@@ -166,6 +166,7 @@ return [
         'entra_issuer_not_tenant_specific' => 'Microsoft Entra ID exige l’issuer spécifique au tenant (https://login.microsoftonline.com/<GUID-du-tenant>/v2.0) — jamais common/organizations.',
         'entra_email_link_forbidden' => 'La liaison initiale par e-mail est bloquée pour Microsoft Entra ID : son claim e-mail n’est pas vérifié (attaque nOAuth). Provisionnez les identités à l’avance (SCIM/manuel) ou utilisez le JIT.',
         'saml_invalid' => 'La réponse SAML est invalide.',
+        'saml_sha1' => 'Le fournisseur d’identité signe avec SHA-1. Cet algorithme n’est plus accepté ; veuillez y passer la signature à SHA-256.',
         'saml_unsolicited' => 'Les réponses SAML non sollicitées (initiées par l’IdP) sont rejetées. Veuillez démarrer la connexion depuis WorkDiary.',
         'saml_no_nameid' => 'La réponse SAML ne contient pas de NameID. Configurez une règle de claim NameID chez l’IdP (p. ex. ADFS).',
         'saml_settings_invalid' => 'La configuration SAML est incomplète ou invalide.',

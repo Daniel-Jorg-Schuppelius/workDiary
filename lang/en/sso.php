@@ -166,6 +166,7 @@ return [
         'entra_issuer_not_tenant_specific' => 'Microsoft Entra ID requires the tenant-specific issuer (https://login.microsoftonline.com/<tenant-guid>/v2.0) — never common/organizations.',
         'entra_email_link_forbidden' => 'First-login e-mail linking is blocked for Microsoft Entra ID: its email claim is unverified (nOAuth attack). Pre-provision identities (SCIM/manual) or use JIT.',
         'saml_invalid' => 'The SAML response is invalid.',
+        'saml_sha1' => 'The identity provider signs with SHA-1. This algorithm is no longer accepted; please switch its signature to SHA-256.',
         'saml_unsolicited' => 'Unsolicited (IdP-initiated) SAML responses are rejected. Please start the sign-in from WorkDiary.',
         'saml_no_nameid' => 'The SAML response contains no NameID. Configure a NameID claim rule at the IdP (e.g. ADFS).',
         'saml_settings_invalid' => 'The SAML configuration is incomplete or invalid.',
