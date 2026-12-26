@@ -583,7 +583,7 @@ return [
         'totals' => 'Totals',
         'match_short' => 'Match',
         'diff_short' => 'Discrepancy',
-        'error' => ['parse' => 'The file could not be read as a UGL invoice.'],
+        'error' => ['parse' => 'The file could not be read as a UGL invoice: header record (RGD) or invoice date is missing.'],
     ],
 
     'advice' => [

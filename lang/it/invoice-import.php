@@ -37,7 +37,9 @@ return [
     'error' => ['external_billing' => 'Un\'applicazione esterna gestisce la fatturazione di questo cliente. L\'importazione locale è bloccata.', 'duplicate' => 'Questo file fattura è già stato importato.', 'no_text' => 'Non è stato possibile leggere dati fattura dal file.', 'xml_not_einvoice' => 'Il file XML non è una fattura elettronica leggibile (XRechnung UBL/CII).', 'unsupported_format' => 'Sono supportati PDF, XML, DOCX, DOC, XLSX e XLS.', 'unreadable' => 'Il file fattura è danneggiato o non è stato possibile leggerlo in sicurezza.', 'proforma' => 'Le fatture pro forma possono essere inviate solo come PDF.'],
     'warning' => [
         'missing_number' => 'Il numero fattura non è stato riconosciuto in modo affidabile.', 'missing_issued_on' => 'La data fattura non è stata riconosciuta in modo affidabile.', 'missing_net' => 'L\'importo netto non è stato riconosciuto in modo affidabile.',
-        'totals_mismatch' => 'Gli importi netto, IVA e lordo riconosciuti sono incoerenti.', 'duplicate_number' => 'Il numero fattura riconosciuto esiste già; è stato usato un numero locale libero.',
+        'totals_mismatch' => 'Gli importi netto, IVA e lordo riconosciuti sono incoerenti.',
+        'pages_unread' => 'Alcune pagine scansionate non sono state lette; i loro dati mancano. Verificare sull’originale.',
+        'duplicate_number' => 'Il numero fattura riconosciuto esiste già; è stato usato un numero locale libero.',
         'credit_note_source' => 'Il documento di origine è una nota di credito/fattura rettificativa — verificare il tipo di documento.',
         'prepaid_ignored' => 'Il documento di origine contiene acconti (BT-113); non sono stati importati.',
         'charges_present' => 'Il documento di origine contiene maggiorazioni a livello documento; non sono state importate.',

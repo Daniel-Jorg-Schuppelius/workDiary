@@ -17,8 +17,12 @@ use App\Models\Customer\Customer;
 use App\Models\Document\Document;
 use App\Models\Invoicing\Invoice;
 use App\Models\Platform\{Organization, User};
-use App\Services\Invoicing\EInvoice\XRechnungGenerator;
+use App\Services\Invoicing\EInvoice\{IncomingEInvoiceService, XRechnungGenerator};
+use CommonToolkit\Enums\CurrencyCode;
+use DateTimeImmutable;
 use Dompdf\Dompdf;
+use ERechnungToolkit\Entities\{Document as EInvoiceDocument, Party};
+use ERechnungToolkit\Enums\InvoiceType;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -307,6 +311,32 @@ final class InvoicePdfImportTest extends TestCase {
         // 0,012345 je kg passt nicht in vier Stellen: die Position zählt in Preiseinheiten.
         $line = $lines('1000', '1.2345', '12.35');
         $this->assertSame(['10.000', '100 kg', '1.2345', null], [$line['quantity'], $line['unit'], $line['unit_price'], $line['discount_amount']]);
+    }
+
+    /** Factoring: das Konto des Zahlungsempfängers gilt ganz, ohne die BIC des Verkäufers dazu. */
+    public function test_payment_account_belongs_to_the_payee_when_it_has_one(): void {
+        $payment = static function (?Party $payee): array {
+            $document = new EInvoiceDocument(
+                id: 'RE-1',
+                issueDate: new DateTimeImmutable('2026-12-15'),
+                invoiceType: InvoiceType::INVOICE,
+                seller: new Party('Beispiel Bürotechnik GmbH', iban: 'DE89370400440532013000', bic: 'COBADEFFXXX'),
+                buyer: new Party('Muster GmbH'),
+                currency: CurrencyCode::Euro,
+                payee: $payee,
+            );
+            $summary = app(IncomingEInvoiceService::class)->summary($document);
+            $payment = app(\App\Services\Invoicing\InvoicePdfImportService::class)->mapStructured($document)['payment'];
+
+            self::assertSame($payment, ['iban' => $summary['creditor_iban'], 'bic' => $summary['creditor_bic']]);
+
+            return $payment;
+        };
+
+        $seller = ['iban' => 'DE89 3704 0044 0532 0130 00', 'bic' => 'COBADEFFXXX'];
+        $this->assertSame($seller, $payment(null));
+        $this->assertSame($seller, $payment(new Party('Factoring Bank AG')));
+        $this->assertSame(['iban' => 'NL91 ABNA 0417 1643 00', 'bic' => null], $payment(new Party('Factoring Bank AG', iban: 'NL91ABNA0417164300')));
     }
 
     public function test_plain_xml_that_is_no_einvoice_is_rejected(): void {

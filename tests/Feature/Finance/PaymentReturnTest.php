@@ -20,6 +20,7 @@ use App\Services\Billing\FinancialFormatsSupport;
 use App\Services\Finance\{BankImportException, BankImportService, MatchingService, ReconciliationService};
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Concerns\WithOrganization;
 use Tests\TestCase;
 
@@ -110,6 +111,28 @@ class PaymentReturnTest extends TestCase {
         $this->assertSame('AC04', $tx->return_reason);
         $this->assertTrue($tx->isReturnCandidate());
         $this->assertSame('MANDATE-0815', $tx->mandate_ref);
+    }
+
+    /** Auch ein Grund außerhalb der ISO-Liste, ein bankeigener oder gar keiner macht den Umsatz zum Rückläufer. */
+    #[DataProvider('unlistedReasons')]
+    public function test_return_without_a_listed_reason_is_still_a_return(string $rtrInf, ?string $expected): void {
+        $xml = (string) preg_replace('#<RtrInf>.*</RtrInf>#s', $rtrInf, $this->fixtureFile('camt053_return_sample.xml')->getContent(), 1, $count);
+        $this->assertSame(1, $count);
+
+        $statements = app(BankImportService::class)->import(UploadedFile::fake()->createWithContent('auszug.xml', $xml), $this->organization->id);
+
+        $tx = $statements[0]->transactions()->firstOrFail();
+        $this->assertSame($expected, $tx->return_reason);
+        $this->assertTrue($tx->isReturnCandidate());
+    }
+
+    /** @return array<string, array{0: string, 1: string|null}> */
+    public static function unlistedReasons(): array {
+        return [
+            'Code außerhalb der Liste' => ['<RtrInf><Rsn><Cd>XT99</Cd></Rsn></RtrInf>', 'XT99'],
+            'bankeigener Grund' => ['<RtrInf><Rsn><Prtry>KONTO GESPERRT</Prtry></Rsn></RtrInf>', 'KONTO GESPERRT'],
+            'kein Grund' => ['<RtrInf><AddtlInf>Rueckgabe</AddtlInf></RtrInf>', null],
+        ];
     }
 
     public function test_process_return_compensates_original_and_reopens_invoice(): void {

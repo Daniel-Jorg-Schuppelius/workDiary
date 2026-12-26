@@ -32,8 +32,9 @@ lanza en el programa bancario con su propia autorización.
 abiertas aprobadas para el pago. Para cada una se propone la fecha de
 ejecución más ventajosa — la fecha de descuento mientras sea alcanzable y, en
 otro caso, el vencimiento. El importe ya viene entonces reducido por el
-descuento. Cada posición puede desmarcarse; una factura sin IBAN se muestra
-como bloqueada y no entra en la remesa. Lo que la conciliación ya conoce como
+descuento. Cada posición puede desmarcarse; una factura sin IBAN, con un IBAN
+no válido o sin el nombre del beneficiario se muestra como bloqueada y no entra en
+la remesa. Lo que la conciliación ya conoce como
 pagado no se propone de nuevo: un pago parcial reduce el importe y una factura
 pagada por completo desaparece. Las facturas en moneda extranjera están bloqueadas
 porque la transferencia SEPA se hace en euros; transfiéralas en el programa
@@ -50,7 +51,10 @@ agrupado cuyos límites de factura aún no se han decidido no se paga.
 **Tres pasos:** componer (borrador) → aprobar → exportar. La aprobación es un
 permiso propio: quien compone la remesa no tiene por qué poder aprobarla.
 Tras la exportación la remesa es inmutable; la anulación solo es posible
-antes y devuelve las facturas al estado pagadero.
+antes y devuelve las facturas al estado pagadero. Antes de la aprobación,
+workDiary comprueba si se puede generar un fichero válido; si no, la remesa sigue
+en borrador y el mensaje indica el motivo. Los acentos y caracteres especiales de
+nombres y conceptos se transcriben para el banco («ä» pasa a ser «ae»).
 
 **Deducción:** Algunas posiciones pueden fijarse a un importe menor mientras
 la remesa sea un borrador — por ejemplo, ante una retención por defectos

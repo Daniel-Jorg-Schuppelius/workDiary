@@ -89,6 +89,8 @@ return [
 
     'blocked' => [
         'missing_iban' => 'IBAN manquant',
+        'invalid_iban' => 'IBAN non valide',
+        'missing_name' => 'Nom du bénéficiaire manquant',
         'zero_amount' => 'Montant nul',
         'iban_differs' => 'IBAN différent des données de base ou des indications antérieures de l’expéditeur',
         'girocode_differs' => 'IBAN du GiroCode non vérifié — confirmation requise',
@@ -122,6 +124,9 @@ return [
         'item_without_mandate' => 'Une position de prélèvement sans mandat ne peut pas être exportée.',
         'unavailable' => 'L’export SEPA n’est pas activé dans cette installation. Activation via :contact.',
         'invoice_not_collectable' => 'La facture n’appartient pas au client du mandat ou n’est plus ouverte.',
+        'file_rejected' => 'La banque rejetterait ce fichier : :reason',
+        'invalid_creditor_id' => 'L’identifiant créancier SEPA n’est pas valide – la structure ou la clé de contrôle ne correspond pas.',
+        'purpose_too_long' => 'Dans le jeu de caractères SEPA, le motif du paiement compte :length caractères (« ä » devient « ae ») ; 140 sont autorisés.',
     ],
 
     'mandate' => [

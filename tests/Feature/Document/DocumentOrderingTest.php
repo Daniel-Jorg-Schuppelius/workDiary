@@ -15,11 +15,11 @@ use App\Enums\Search\SearchSourceType;
 use App\Jobs\ExtractDocumentTextJob;
 use App\Models\Classification\Tag;
 use App\Models\Customer\Customer;
-use App\Models\Document\{Document, DocumentVersionText};
+use App\Models\Document\{Document, DocumentVersion, DocumentVersionText};
 use App\Models\Platform\User;
 use App\Models\Project\Project;
 use App\Models\Search\SearchDocument;
-use App\Services\Document\DocumentService;
+use App\Services\Document\{DocumentService, DocumentTextExtractor};
 use App\Services\Search\Indexing\SearchIndexer;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -148,6 +148,25 @@ final class DocumentOrderingTest extends TestCase {
         $this->assertNull($record->text);
         $this->assertSame(DocumentTextFailure::VersionMissing, $record->failure_reason);
         $this->assertNotNull($record->extracted_at, 'Der Versuch ist vermerkt — ein zweiter Lauf startet keine neue OCR.');
+    }
+
+    public function test_text_with_unread_pages_is_kept_and_read_again_later(): void {
+        config(['search.indexing' => true]);
+        $document = $this->document('Brief mit Anlage');
+        $extractor = new class extends DocumentTextExtractor {
+            public function extract(DocumentVersion $version, array &$unreadPages = []): string {
+                $unreadPages = [2];
+
+                return 'Anschreiben, dahinter eine gescannte Anlage';
+            }
+        };
+
+        (new ExtractDocumentTextJob((int) $document->currentVersion->id))->handle($extractor, app(SearchIndexer::class));
+
+        $record = DocumentVersionText::query()->where('document_version_id', $document->currentVersion->id)->firstOrFail();
+        $this->assertSame('Anschreiben, dahinter eine gescannte Anlage', $record->text);
+        $this->assertSame(DocumentTextFailure::Failed, $record->failure_reason);
+        $this->assertTrue($record->failure_reason->retryable());
     }
 
     public function test_the_document_list_filters_by_tag(): void {

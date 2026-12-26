@@ -89,6 +89,8 @@ return [
 
     'blocked' => [
         'missing_iban' => 'IBAN fehlt',
+        'invalid_iban' => 'IBAN ungültig',
+        'missing_name' => 'Name des Zahlungsempfängers fehlt',
         'zero_amount' => 'Betrag 0',
         'iban_differs' => 'IBAN weicht vom Stammsatz oder von den bisherigen Angaben des Absenders ab',
         'girocode_differs' => 'IBAN aus dem GiroCode ungeprüft — Bestätigung nötig',
@@ -122,6 +124,9 @@ return [
         'item_without_mandate' => 'Eine Einzugsposition ohne Mandat kann nicht ausgegeben werden.',
         'unavailable' => 'Der SEPA-Export ist in dieser Installation nicht freigeschaltet. Freischaltung über :contact.',
         'invoice_not_collectable' => 'Die Rechnung gehört nicht zum Kunden des Mandats oder ist nicht mehr offen.',
+        'file_rejected' => 'Die Bank würde diese Datei zurückweisen: :reason',
+        'invalid_creditor_id' => 'Die Gläubiger-Identifikationsnummer ist ungültig – Aufbau oder Prüfziffer stimmt nicht.',
+        'purpose_too_long' => 'Der Verwendungszweck hat im SEPA-Zeichensatz :length Zeichen (aus „ä“ wird „ae“), erlaubt sind 140.',
     ],
 
     'mandate' => [

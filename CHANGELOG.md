@@ -8,6 +8,67 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/)
 
 ## [Unreleased]
 
+### Geändert
+
+- Pakete: php-common-toolkit 2.31.0, php-erechnung-toolkit 0.27.0,
+  php-pdf-toolkit 0.44.0, php-translation-toolkit 0.7.0, php-error-toolkit
+  2.11.0 und das optionale php-financial-formats 2.8.0. Wer das Finanzpaket
+  nutzt, braucht für diese Version den Stand 2.8; der Deploy holt ihn selbst.
+- Übersetzung mit eigener Terminologie: Ein Begriff gilt nur noch als ganzes
+  Wort. „Rechnung“ wirkt nicht mehr in „Rechnungen“; solche Formen brauchen
+  einen eigenen Eintrag.
+- Zahlläufe: Vor der Freigabe wird die SEPA-Datei zur Probe erzeugt. Würde die
+  Bank sie zurückweisen, bleibt der Lauf Entwurf, und die Meldung nennt den
+  Grund. Rechnungen mit ungültiger IBAN oder ohne Namen des Zahlungsempfängers
+  sind im Zahlungsvorschlag gesperrt.
+- Lastschriften: Mandatsreferenz und Gläubiger-Identifikationsnummer werden schon
+  bei der Eingabe geprüft, der Verwendungszweck auf seine Länge nach der
+  Umschrift in den SEPA-Zeichensatz.
+
+### Sicherheit
+
+- Protokolle: Zugangsdaten in Meldungen der Pakete stehen geschwärzt im Log, und
+  ein Zeilenumbruch in einer fremden Angabe täuscht keinen eigenen Eintrag vor.
+- PDF-Anhänge und Texterkennung haben Grenzen: Eine kleine PDF-Datei kann den
+  Server nicht mehr mit riesigen Anhängen oder tausenden Seiten belegen.
+- Carbon 3.17 schließt zwei gemeldete Lücken (GHSA-5cvh-686p-h46c,
+  GHSA-3hfg-7jjg-93f8).
+
+### Behoben
+
+- Zahlläufe: Gedankenstriche, Umlaute und Schrägstriche in Belegnummern und
+  Verwendungszwecken konnten die ganze SEPA-Datei ungültig machen.
+- Kontoauszug: Rücklastschriften mit einem Rückgabegrund, den workDiary nicht
+  kennt, oder ganz ohne Grund werden als Rückgabe erkannt.
+- Kontoauszug: Eine Sammelbuchung ohne Einzelbeträge brach den Import der ganzen
+  CAMT-Datei ab. Sie wird jetzt als eine Buchung übernommen.
+- Rechnungseingang und Dokumente: Steht vor einem Scan ein Anschreiben mit
+  Textebene, werden auch die gescannten Seiten gelesen. Lässt sich eine Seite
+  nicht lesen, steht das am Beleg.
+- Rechnungseingang: Lässt sich eine E-Rechnung nicht lesen, weil etwa das
+  Rechnungsdatum fehlt, nennt der Beleg den Grund. Hat ein abweichender
+  Zahlungsempfänger eine eigene IBAN, gelten IBAN und BIC beide von ihm; bisher
+  konnte die BIC des Verkäufers dazugeraten.
+- GAEB: Aufmaßzeilen, die sich nicht rechnen lassen, stehen mit dem Grund im
+  Importprotokoll, auch wenn die ganze Position dadurch ohne Menge bleibt.
+- GAEB-Aufmaß (X31, DA11): Mengen mit mehrzeiligen Ansätzen, Zwischensummen oder
+  Verweisen auf spätere Zeilen und Positionen stimmten nicht, ebenso die Formeln
+  Tangenteneck, Pythagoras, Wurzel und die Mittelwerte. Schon importierte Mengen
+  bleiben unverändert; betroffene Dateien bitte neu einlesen.
+- GAEB-Export X31 und DA11: Lange Ansätze stehen auf mehreren Zeilen, bisher
+  fielen Werte ab dem sechsten weg. Passt ein Wert nicht in das Format, nennt die
+  Meldung Position und Zeile, statt ihn gekürzt auszugeben.
+- Einkauf: Beim Abgleich einer UGL-Rechnung mit der Bestellung nennt die Seite
+  Felder, die sich nicht lesen ließen. Bisher zählten sie als null.
+- Belegdateien ohne lesbares Datum (Bestellung, Auftragsbestätigung, Lieferschein,
+  Rechnung) werden abgewiesen. Bisher galt der Tag des Imports als Belegdatum.
+- CSV-Importe (Lieferantenkataloge, Steuerregeln, Wartungspläne, Dienstpläne,
+  Dokumentlisten, Klassifikationen, Marktplatzkäufe, Spielpläne):
+  Anführungszeichen im Text kamen doppelt an, aus „Rohr 1/2"“ wurde
+  „Rohr 1/2""“.
+- Anrufer-Erkennung: Nummern in der Schreibweise „+49 (0) 30 …“ wurden keinem
+  Kunden zugeordnet. Der Bestand wird beim Update neu berechnet (Migration).
+
 ## [1.18.4] - 2026-12-26
 
 ### Geändert

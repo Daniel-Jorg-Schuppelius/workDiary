@@ -14,6 +14,7 @@ use App\Models\Customer\{Customer, ForeignCustomer};
 use App\Models\Platform\Organization;
 use App\Services\Contacts\PhoneNumberMatcher;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\Concerns\WithOrganization;
 use Tests\TestCase;
 
@@ -82,6 +83,17 @@ class PhoneNumberMatcherTest extends TestCase {
         // falschen Kunden, und das fiele niemandem auf.
         $customer->update(['phone' => 'Durchwahl erfragen']);
         $this->assertNull($customer->fresh()?->phone_e164);
+    }
+
+    /** „(0)“ hinter der Ländervorwahl gehört nicht zur Nummer; der Bestand trug „+49030…“ als Schlüssel. */
+    public function test_trunk_zero_after_the_country_code_is_dropped_also_in_existing_records(): void {
+        $customer = Customer::factory()->create(['organization_id' => $this->organization->id, 'phone' => '+49 (0) 30 111 222 33', 'mobile' => null]);
+        $this->assertSame('+493011122233', $customer->fresh()?->phone_e164);
+        DB::table('customers')->where('id', $customer->id)->update(['phone_e164' => '+4903011122233']);
+
+        (require database_path('migrations/2027_05_26_200000_recalculate_phone_search_keys.php'))->up();
+
+        $this->assertSame($customer->id, $this->matcher()->match((int) $this->organization->id, '+493011122233', [Customer::class])?->id);
     }
 
     public function test_mobile_numbers_are_matched_too(): void {

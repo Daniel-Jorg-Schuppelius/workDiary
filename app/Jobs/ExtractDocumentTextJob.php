@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace App\Jobs;
 
+use App\Enums\Document\DocumentTextFailure;
 use App\Enums\Search\SearchSourceType;
 use App\Exceptions\DocumentTextUnavailableException;
 use App\Models\Document\{DocumentVersion, DocumentVersionText};
@@ -59,9 +60,11 @@ class ExtractDocumentTextJob implements ShouldQueue {
             return;
         }
 
+        $unreadPages = [];
         try {
-            $text = $extractor->extract($version);
-            $failure = null;
+            $text = $extractor->extract($version, $unreadPages);
+            // Fehlen einzelne Seiten, zählt der Text trotzdem; mit dem Grund holt der Nachlauf sie nach.
+            $failure = $unreadPages === [] ? null : DocumentTextFailure::Failed;
         } catch (DocumentTextUnavailableException $e) {
             $text = null;
             $failure = $e->reason;

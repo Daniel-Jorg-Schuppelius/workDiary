@@ -47,9 +47,10 @@ class SaveSepaMandateRequest extends FormRequest {
         return [
             'customer_id' => ['required', new ExistsInCurrentOrganization('customers')],
             // Die Mandatsreferenz ist der Schlüssel gegenüber der Bank —
-            // SEPA lässt nur 35 Zeichen aus einem engen Zeichenvorrat zu.
+            // SEPA lässt nur 35 Zeichen aus einem engen Zeichenvorrat zu,
+            // keinen Schrägstrich am Rand und keinen doppelten.
             'reference' => [
-                'required', 'string', 'max:35', 'regex:/^[A-Za-z0-9\+\?\/\-:\(\)\.,\x27 ]+$/',
+                'required', 'string', 'max:35', 'regex:/^(?!\/)(?!.*\/\/)[A-Za-z0-9\+\?\/\-:\(\)\.,\x27 ]+(?<!\/)$/D',
                 Rule::unique('sepa_mandates', 'reference')->where('organization_id', $this->currentOrganizationId()),
             ],
             'kind' => ['required', Rule::enum(MandateKind::class)],

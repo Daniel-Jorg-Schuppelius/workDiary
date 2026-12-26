@@ -16,12 +16,13 @@ use CommonToolkit\Helper\Data\{CryptoHelper, EmailHelper, StringHelper, XmlHelpe
 use CommonToolkit\Helper\Data\NumberHelper;
 use CommonToolkit\Helper\FileSystem\{File, Folder};
 use CommonToolkit\Helper\FileSystem\FileTypes\TifFile;
-use ERechnungToolkit\Entities\Document as EInvoiceDocument;
+use ERechnungToolkit\Entities\{Document as EInvoiceDocument, Party};
 use ERechnungToolkit\Enums\ERechnungProfile;
-use ERechnungToolkit\Exceptions\UnsupportedCodeException;
+use ERechnungToolkit\Exceptions\{MalformedXmlException, UnsupportedFormatException};
 use ERechnungToolkit\Parsers\{ERechnungParser, ZugferdPdfParser};
 use ERechnungToolkit\Validators\{CiiSchemaValidator, UblSchemaValidator};
 use ERRORToolkit\Exceptions\FileSystem\FileNotWrittenException;
+use RuntimeException;
 use SimpleXMLElement;
 use Throwable;
 
@@ -48,7 +49,7 @@ class IncomingEInvoiceService {
     /**
      * Wie {@see parse()}, dazu die Hinweise des Lesers: Codes und Mengen, die
      * er nicht zuordnen konnte, oder der Grund, warum eine E-Rechnung gar nicht
-     * lesbar ist (Belegwährung). Hinweise zu Anhängen gehören zu
+     * lesbar ist (Belegwährung, Rechnungsdatum). Hinweise zu Anhängen gehören zu
      * {@see IncomingSupportingDocuments} und fehlen hier.
      *
      * @return array{document: ?EInvoiceDocument, notices: list<string>}
@@ -63,7 +64,10 @@ class IncomingEInvoiceService {
         try {
             $document = $parser instanceof ZugferdPdfParser ? $this->parsePdf($parser, $contents, $path) : $parser->parse($contents);
             $notices = $parser->getNotices();
-        } catch (UnsupportedCodeException $e) {
+        } catch (UnsupportedFormatException|MalformedXmlException) {
+            return ['document' => null, 'notices' => []];
+        } catch (RuntimeException $e) {
+            // Unbekannter Code oder fehlende Pflichtangabe (Rechnungsdatum): Der Leser nennt die Stelle.
             return ['document' => null, 'notices' => [$e->getMessage()]];
         } catch (Throwable) {
             return ['document' => null, 'notices' => []];
@@ -227,6 +231,7 @@ class IncomingEInvoiceService {
     public function summary(EInvoiceDocument $document): array {
         $seller = $document->getSeller();
         $buyer = $document->getBuyer();
+        $creditor = self::creditor($document);
 
         return [
             'number' => $document->getId(),
@@ -263,10 +268,8 @@ class IncomingEInvoiceService {
             'order_reference' => $document->getOrderReference(),
             'buyer_reference' => $document->getBuyerReference(),
             'project_reference' => $document->getProjectReference(),
-            // MVP-609: Zahlungsdaten aus dem Original. Der Payee gewinnt vor
-            // dem Verkäufer — genau dafür gibt es das Feld (Factoring).
-            'creditor_iban' => $document->getPayee()?->getIban() ?? $document->getSeller()->getIban(),
-            'creditor_bic' => $document->getPayee()?->getBic() ?? $document->getSeller()->getBic(),
+            'creditor_iban' => $creditor->getIban(),
+            'creditor_bic' => $creditor->getBic(),
             'discount_percent' => $document->getPaymentTerms()?->getDiscountPercent(),
             'discount_days' => $document->getPaymentTerms()?->getDiscountDays(),
             // Feature 196: Leistungszeitraum (BG-14), Lieferdatum (BT-72) und Objektkennung (BT-18).
@@ -277,6 +280,16 @@ class IncomingEInvoiceService {
             'delivery_date' => $document->getDeliveryDate()?->format('Y-m-d'),
             'invoiced_object' => $document->getInvoicedObjectIdentifier(),
         ];
+    }
+
+    /**
+     * Partei, auf deren Konto die Zahlung geht: ein abweichender Zahlungsempfänger (BG-10, etwa eine
+     * Factoring-Bank) vor dem Verkäufer. IBAN und BIC kommen immer von derselben Partei.
+     */
+    public static function creditor(EInvoiceDocument $document): Party {
+        $payee = $document->getPayee();
+
+        return $payee?->getIban() !== null ? $payee : $document->getSeller();
     }
 
     /**
@@ -1404,7 +1417,7 @@ class IncomingEInvoiceService {
     }
 
     /** @return array{street: ?string, zip: ?string, city: ?string, country: ?string} */
-    private static function addressOf(\ERechnungToolkit\Entities\Party $party): array {
+    private static function addressOf(Party $party): array {
         $address = $party->getPostalAddress();
         $street = trim(implode(' ', array_filter([$address?->getStreetName(), $address?->getBuildingNumber()])));
 
@@ -1478,6 +1491,10 @@ class IncomingEInvoiceService {
         // Marktplatzrechnung ohne Rechnungsnummer: die Auftrags- bzw. Bestellnummer vertritt sie (MVP-1251, E9).
         if ((($summary['extraction']['hints']['number'] ?? null) === 'order_reference') && ($summary['number'] ?? null) !== null) {
             $notices[] = (string) __('Keine Rechnungsnummer im Beleg — die Auftrags- bzw. Bestellnummer :number vertritt sie, bitte am Original prüfen.', ['number' => (string) $summary['number']]);
+        }
+
+        if (in_array('pages_unread', (array) ($summary['extraction']['warnings'] ?? []), true)) {
+            $notices[] = (string) __('invoice-import.warning.pages_unread');
         }
 
         foreach ((array) ($summary['reader_notices'] ?? []) as $hint) {

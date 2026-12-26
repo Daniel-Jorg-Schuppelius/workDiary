@@ -400,7 +400,7 @@ class ClassificationController extends Controller {
                     continue;
                 }
 
-                $value = isset($fields[$index]) ? trim((string) $fields[$index]->getValue()) : null;
+                $value = isset($fields[$index]) ? trim((string) $fields[$index]->getDecodedValue()) : null;
                 $row[$header] = $value === '' ? null : $value;
             }
 

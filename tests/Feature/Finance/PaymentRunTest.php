@@ -16,6 +16,7 @@ use App\Models\Document\Document;
 use App\Models\Finance\{BankAccount, PaymentRun};
 use App\Models\Invoicing\IncomingEInvoice;
 use App\Models\Platform\{Organization, User};
+use App\Models\Supplier\Supplier;
 use App\Services\Billing\FinancialFormatsSupport;
 use App\Services\Billing\Sepa\{PaymentProposalService, PaymentRunService};
 use App\Settings\SettingScope;
@@ -195,6 +196,58 @@ class PaymentRunTest extends TestCase {
     }
 
     /** E3 (Vollscan 2026-08-23): Rechnungs-IBAN ≠ Stammsatz ⇒ Blocker statt stiller Übernahme. */
+    /** Eine falsch gelesene IBAN oder ein fehlender Name ließe die Bank die ganze Datei zurückweisen. */
+    public function test_invalid_iban_and_missing_payee_name_are_blocked(): void {
+        $proposals = app(PaymentProposalService::class);
+
+        $this->assertSame('invalid_iban', $proposals->proposalFor($this->invoice(['creditor_iban' => 'DE88370400440532013000']))['blocked']);
+        foreach ([null, '', '—'] as $name) {
+            $this->assertSame('missing_name', $proposals->proposalFor($this->invoice(['seller_name' => $name]))['blocked']);
+        }
+    }
+
+    /** Ohne Verkäufername zählt der zugeordnete Lieferant. */
+    public function test_supplier_name_stands_in_for_a_missing_seller_name(): void {
+        $supplier = Supplier::factory()->create(['organization_id' => $this->org->id, 'name' => 'Holz Muster KG']);
+        $invoice = $this->invoice(['seller_name' => null, 'supplier_id' => $supplier->id]);
+
+        $run = $this->service()->createFromProposals($this->account, $this->admin, [$invoice->id]);
+
+        $this->assertSame('Holz Muster KG', $run->items()->firstOrFail()->party_name);
+    }
+
+    /** Belegnummern stehen im SEPA-Zeichensatz am Lauf, wie die Datei sie trägt. */
+    public function test_references_are_written_in_the_sepa_character_set(): void {
+        $invoice = $this->invoice(['invoice_number' => '/RE–2026//Nr. 7 ä/', 'creditor_bic' => 'KEINBIC']);
+
+        $run = $this->service()->createFromProposals($this->account, $this->admin, [$invoice->id]);
+
+        $item = $run->items()->firstOrFail();
+        $this->assertSame('RE-2026/Nr. 7 ae', $item->end_to_end_id);
+        $this->assertStringContainsString('/RE-2026//Nr. 7 ae/', (string) $item->reference);
+
+        if (FinancialFormatsSupport::isAvailable()) {
+            $this->service()->release($run, $this->admin);
+            $xml = $this->service()->export($run->refresh(), $this->admin);
+            $this->assertStringContainsString('<EndToEndId>RE-2026/Nr. 7 ae</EndToEndId>', $xml);
+            $this->assertStringNotContainsString('KEINBIC', $xml);
+        }
+    }
+
+    /** Was die Bank zurückwiese, fällt bei der Freigabe auf; der Lauf bleibt ein Entwurf. */
+    public function test_release_rejects_a_run_the_bank_would_refuse(): void {
+        if (! FinancialFormatsSupport::isAvailable()) {
+            $this->markTestSkipped('php-financial-formats nicht installiert.');
+        }
+        $run = $this->service()->createFromProposals($this->account, $this->admin, [$this->invoice()->id]);
+        $this->account->forceFill(['iban' => 'DE03120300000000202051'])->save();
+
+        $this->actingAs($this->admin)->post(route('finance.payment-runs.release', $run))
+            ->assertSessionHas('error', static fn (string $message): bool => str_contains($message, 'IBAN') && ! str_contains($message, '00202051'));
+
+        $this->assertTrue($run->refresh()->isDraft());
+    }
+
     public function test_deviating_invoice_iban_blocks_until_confirmed(): void {
         $supplier = \App\Models\Supplier\Supplier::factory()->create([
             'organization_id' => $this->org->id,

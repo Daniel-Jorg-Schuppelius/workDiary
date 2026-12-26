@@ -520,7 +520,7 @@ class MatchingService {
 
     /**
      * Rückläufer-Kandidaten je Einzeltransaktion einer Sammel-Rücklastschrift
-     * (Toolkit-Folgepaket 2): nur Details mit ISO-Rückgabegrund (isReturn)
+     * (Toolkit-Folgepaket 2): nur Rückgaben (is_return bzw. Rückgabegrund)
      * werden betrachtet; je Detail läuft {@see suggestReturnOrigins} mit
      * Betrag, EndToEndId und Mandatsreferenz DES DETAILS, sodass
      * {@see ReconciliationService::processReturn()} je ursprünglicher
@@ -531,8 +531,8 @@ class MatchingService {
     public function suggestReturnOriginsForDetails(BankTransaction $returnTransaction, int $limit = 5): array {
         $result = [];
         foreach ($returnTransaction->transactionDetails() as $index => $detail) {
-            $reason = $detail['return_reason'] ?? null;
-            if (! is_string($reason) || $reason === '') {
+            // Altbestand trägt nur den Grund, neue Einträge auch das Kennzeichen (eine Rückgabe braucht keinen Grund).
+            if (($detail['is_return'] ?? false) !== true && ($detail['return_reason'] ?? '') === '') {
                 continue;
             }
 

@@ -583,7 +583,7 @@ return [
         'totals' => 'Totali',
         'match_short' => 'Corrisponde',
         'diff_short' => 'Discrepanza',
-        'error' => ['parse' => 'Impossibile leggere il file come fattura UGL.'],
+        'error' => ['parse' => 'Impossibile leggere il file come fattura UGL: manca il record di testata (RGD) o la data della fattura.'],
     ],
 
     'advice' => [

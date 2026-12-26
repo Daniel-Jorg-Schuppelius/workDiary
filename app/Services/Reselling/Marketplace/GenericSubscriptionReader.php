@@ -231,7 +231,7 @@ final class GenericSubscriptionReader {
 
                 continue;
             }
-            $values = array_map(static fn(FieldInterface $field): string => $field->getValue(), array_values($parsed->getFields()));
+            $values = array_map(static fn(FieldInterface $field): string => $field->getDecodedValue(), array_values($parsed->getFields()));
             if (count($values) > count($headers) && trim(implode('', array_slice($values, count($headers)))) !== '') {
                 $skipped[(int) $line] = (string) __('resale_import.row.too_many_fields', ['line' => $line, 'expected' => count($headers), 'found' => count($values)]);
                 $rows[(int) $line] = null;

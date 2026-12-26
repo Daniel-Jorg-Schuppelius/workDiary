@@ -318,8 +318,9 @@ class PurchaseOrderController extends Controller {
 
         $content = File::read((string) $request->file('invoice_ugl')?->getRealPath());
 
+        $parser = new UglInvoiceParser;
         try {
-            $invoice = (new UglInvoiceParser)->parse($content);
+            $invoice = $parser->parse($content);
         } catch (RuntimeException) {
             return back()->with('error', __('procurement.reconcile.error.parse'));
         }
@@ -327,6 +328,7 @@ class PurchaseOrderController extends Controller {
         return view('purchase-orders.invoice-reconciliation', [
             'order' => $purchaseOrder,
             'result' => $reconciler->reconcile($purchaseOrder, $invoice),
+            'notices' => $parser->getNotices(),
         ]);
     }
 

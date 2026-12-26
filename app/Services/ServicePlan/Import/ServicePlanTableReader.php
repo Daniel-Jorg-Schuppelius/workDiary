@@ -72,7 +72,7 @@ final class ServicePlanTableReader {
         $lines = [];
         $number = 0;
         foreach (CSVDocumentParser::streamRows($path, CSVDocumentParser::detectDelimiter($path), hasHeader: false) as $line) {
-            $lines[++$number] = array_values(array_map(static fn ($field): string => (string) $field->getValue(), $line->getFields()));
+            $lines[++$number] = array_values(array_map(static fn ($field): string => (string) $field->getDecodedValue(), $line->getFields()));
         }
 
         return $lines;

@@ -81,7 +81,7 @@ final class DocumentZipImportService implements ZipImporter {
         $number = 0;
         foreach ($document->getRows() as $line) {
             $number++;
-            $values = array_values(array_map(static fn($field): string => (string) $field->getValue(), $line->getFields()));
+            $values = array_values(array_map(static fn($field): string => (string) $field->getDecodedValue(), $line->getFields()));
             $rows[] = ['number' => $number, 'data' => HeaderMapper::apply($values, $headerMap)];
         }
 

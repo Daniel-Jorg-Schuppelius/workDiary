@@ -16,8 +16,10 @@ use App\Enums\Document\DocumentTextFailure;
 use App\Exceptions\DocumentTextUnavailableException;
 use App\Services\Document\DocumentTextExtractor;
 use App\Services\Invoicing\InvoicePdfImportService;
-use CommonToolkit\Helper\FileSystem\File;
+use CommonToolkit\Helper\FileSystem\{File, Folder};
 use Dompdf\Dompdf;
+use PDFToolkit\Helper\{PDFPageHelper, RasterLimit};
+use PDFToolkit\Readers\TesseractReader;
 use PDFToolkit\Registries\PDFReaderRegistry;
 use ReflectionProperty;
 use Tests\TestCase;
@@ -30,11 +32,29 @@ use Tests\TestCase;
 final class UploadedPdfTextLayerTest extends TestCase {
     private const string HIDDEN = 'Textebene-Kennung-7Q4';
 
+    /** Eine Textseite, dahinter die Rechnung aus {@see pdf()} $scans-mal als Seitenbild. */
+    private static function letterWithScans(int $scans): string {
+        $image = Folder::withTemp(static function (string $dir): string {
+            File::write($dir . '/rechnung.pdf', self::pdf());
+
+            return base64_encode(File::read(PDFPageHelper::renderPages($dir . '/rechnung.pdf', $dir, dpi: 200)[0]));
+        }, 'scan-');
+
+        $dompdf = new Dompdf;
+        $dompdf->loadHtml('<!doctype html><html lang="de"><head><style>@page { margin: 0 } img { width: 210mm; page-break-before: always }</style></head><body>'
+            . '<p style="margin: 25mm">Guten Tag, anbei die Rechnung für den Monat Dezember.</p>'
+            . str_repeat('<img src="data:image/png;base64,' . $image . '" alt="">', $scans)
+            . '</body></html>');
+        $dompdf->render();
+
+        return (string) $dompdf->output();
+    }
+
     private static function pdf(): string {
         $dompdf = new Dompdf;
         $dompdf->loadHtml('<!doctype html><html lang="de"><body>'
             . '<p>Beispiel Bürotechnik GmbH · Lindenweg 4 · 34117 Kassel</p>'
-            . '<p>Rechnung</p><p>Rechnungsnummer: RE-2026-0815</p><p>Rechnungsdatum: 15.12.2026</p>'
+            . '<p>Rechnung</p><p>Rechnungsnummer: RE-2026-0483</p><p>Rechnungsdatum: 15.12.2026</p>'
             . '<p>Nettobetrag 400,00 EUR</p><p>zzgl. 19 % USt 76,00 EUR</p><p>Gesamtbetrag 476,00 EUR</p>'
             . '<p style="color:#ffffff">' . self::HIDDEN . '</p>'
             . '</body></html>');
@@ -49,13 +69,48 @@ final class UploadedPdfTextLayerTest extends TestCase {
         $this->assertSame('pdftotext', $result['reader']);
         $this->assertFalse($result['ocr_used']);
         $this->assertStringContainsString(self::HIDDEN, (string) $result['text']);
-        $this->assertSame('RE-2026-0815', $result['number']);
+        $this->assertSame('RE-2026-0483', $result['number']);
     }
 
     public function test_document_text_reads_the_text_layer_of_an_upload_without_extension(): void {
         $text = File::withTemp(self::pdf(), static fn (string $path): string => app(DocumentTextExtractor::class)->extractFile($path, 'rechnung.pdf', 'application/pdf'), 'php');
 
         $this->assertStringContainsString(self::HIDDEN, $text);
+    }
+
+    /** Anschreiben mit Textebene, Rechnung als Scan: bis pdf-toolkit 0.43 fehlte die gescannte Seite im Text. */
+    public function test_a_scanned_invoice_behind_a_cover_letter_is_read(): void {
+        if (! (new TesseractReader)->isAvailable()) {
+            $this->markTestSkipped('tesseract fehlt');
+        }
+
+        $result = File::withTemp(self::letterWithScans(1), static fn (string $path): array => app(InvoicePdfImportService::class)->extract($path, 'pdf', 'application/pdf', withText: true), 'brief-', 'pdf');
+
+        $this->assertStringContainsString('anbei die Rechnung', (string) $result['text']);
+        $this->assertSame('RE-2026-0483', $result['number']);
+        $this->assertSame('476.00', $result['gross']);
+        $this->assertTrue($result['ocr_used']);
+        $this->assertNotContains('pages_unread', $result['warnings']);
+    }
+
+    public function test_unread_pages_are_named_and_keep_the_remaining_text(): void {
+        RasterLimit::configureMaxPages(1);
+        $unread = [];
+
+        try {
+            [$result, $text] = File::withTemp(self::letterWithScans(2), static function (string $path) use (&$unread): array {
+                return [
+                    app(InvoicePdfImportService::class)->extract($path, 'pdf', 'application/pdf'),
+                    app(DocumentTextExtractor::class)->extractFile($path, 'brief.pdf', 'application/pdf', $unread),
+                ];
+            }, 'brief-', 'pdf');
+        } finally {
+            RasterLimit::reset();
+        }
+
+        $this->assertContains('pages_unread', $result['warnings']);
+        $this->assertStringContainsString('anbei die Rechnung', $text);
+        $this->assertSame([2, 3], $unread);
     }
 
     /** Kein OCR-Reader lief durch: der Nachlauf soll es erneut versuchen, „leer“ wäre endgültig. */

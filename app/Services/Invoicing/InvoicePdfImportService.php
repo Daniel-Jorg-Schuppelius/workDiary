@@ -26,6 +26,7 @@ use CommonToolkit\Parsers\XLSXDocumentParser;
 use CommonToolkit\ValueObjects\Money;
 use ERechnungToolkit\Entities\{Document as EInvoiceDocument, InvoiceLine};
 use ERechnungToolkit\Enums\{TaxCategory, UnitCode};
+use PDFToolkit\Entities\PDFDocument;
 use PDFToolkit\Enums\PDFTextVariant;
 use PDFToolkit\Helper\PDFTextProvider;
 use PDFToolkit\Registries\PDFReaderRegistry;
@@ -62,8 +63,9 @@ class InvoicePdfImportService {
             return $structuredResult;
         }
 
+        $unreadPages = [];
         [$text, $reader, $ocrUsed, $rows, $alignedText] = match ($extension) {
-            'pdf' => $this->pdfContent($path),
+            'pdf' => $this->pdfContent($path, $unreadPages),
             'docx' => $this->docxContent($path),
             'xlsx' => $this->xlsxContent($path),
             'doc' => [$this->legacyWordText($path), 'catdoc', false, [], null],
@@ -79,6 +81,9 @@ class InvoicePdfImportService {
         $result['ocr_used'] = $ocrUsed;
         $result['text_length'] = mb_strlen($text);
         $result['source_format'] = $extension;
+        if ($unreadPages !== []) {
+            $result['warnings'][] = 'pages_unread';
+        }
         $this->augmentWithLines($result, $rows, $alignedText);
         $this->augmentWithPaymentData($result, $text);
         $this->augmentWithReferences($result, $text);
@@ -393,6 +398,8 @@ class InvoicePdfImportService {
             ];
         }
 
+        $creditor = IncomingEInvoiceService::creditor($document);
+
         $monetary = $document->getMonetaryTotal();
         $documentDiscount = $monetary !== null && $monetary->getAllowanceTotalAmount()->isPositive()
             ? $monetary->getAllowanceTotalAmount()->withScale(2)->getAmount()
@@ -431,10 +438,7 @@ class InvoicePdfImportService {
                 'name' => $document->getSeller()->getName(),
                 'vat_id' => $document->getSeller()->getVatId(),
             ],
-            'payment' => [
-                'iban' => $document->getSeller()->getIban(),
-                'bic' => $document->getSeller()->getBic(),
-            ],
+            'payment' => ['iban' => $creditor->getIban(), 'bic' => $creditor->getBic()],
             'skonto' => $skonto,
             'payment_terms_days' => $terms?->getNetPaymentDays(),
             'document_discount' => $documentDiscount,
@@ -508,14 +512,20 @@ class InvoicePdfImportService {
         return [$text ?? '', $text !== null ? 'tesseract' : null, $text !== null, [], null];
     }
 
-    /** @return array{0: string, 1: ?string, 2: bool, 3: list<list<mixed>>, 4: ?string} */
-    private function pdfContent(string $path): array {
+    /**
+     * @param  list<int>  $unreadPages  Referenz: gescannte Seiten, an denen die Texterkennung scheiterte
+     * @return array{0: string, 1: ?string, 2: bool, 3: list<list<mixed>>, 4: ?string}
+     */
+    private function pdfContent(string $path, array &$unreadPages): array {
         $document = PDFReaderRegistry::getInstance()->extractText($path, [
             'language' => 'deu+eng',
             'qualityCheck' => true,
         ]);
         $text = $document->getTextOrDefault();
         $ocrUsed = $document->isScanned;
+        $unreadPages = $document->unreadPages();
+        // Trägt nur ein Teil der Seiten Text (Anschreiben vor einem Scan), nennt das Dokument die nachgelesenen Seiten.
+        $scanOnly = $ocrUsed && $document->getMeta(PDFDocument::META_OCR_PAGES) === null;
 
         // Spaltentreuer Zweittext (bbox-basiert) als Input der Positions-
         // erkennung — Fehlschläge sind kein Importfehler, nur weniger Komfort.
@@ -523,7 +533,11 @@ class InvoicePdfImportService {
         $provider = null;
         try {
             $provider = new PDFTextProvider($path);
-            $aligned = $ocrUsed ? $provider->ocrRowAlignedText() : $provider->rowAlignedText();
+            $aligned = $scanOnly ? null : $provider->rowAlignedText();
+            // Die Textebene trägt die genaueren Werte; alle Seiten per OCR zu lesen lohnt nur, wenn dort keine Positionen stehen.
+            if ($ocrUsed && ($aligned === null || (new InvoiceLineDetector)->detectFromAlignedText($aligned) === null)) {
+                $aligned = $provider->ocrRowAlignedText() ?? $aligned;
+            }
         } catch (Throwable) {
             $aligned = null;
         }

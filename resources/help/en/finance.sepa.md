@@ -32,8 +32,8 @@ triggered in the banking program under its own authorisation.
 payment. For each one the most economical execution date is proposed — the
 discount date while it is still reachable, otherwise the due date. The
 payment amount is then already reduced by the discount. Every position can be
-deselected; an invoice without an IBAN is shown as blocked and is not taken
-into the run. What the payment reconciliation already knows as paid is not
+deselected; an invoice without an IBAN, with an invalid IBAN or without the
+payee’s name is shown as blocked and is not taken into the run. What the payment reconciliation already knows as paid is not
 proposed again: a partial payment reduces the amount, a fully paid invoice drops
 out. Invoices in foreign currency are blocked because a SEPA transfer is in
 euros; transfer them in the banking program.
@@ -49,7 +49,10 @@ boundaries have not been decided yet is not paid.
 **Three steps:** compile (draft) → release → export. Releasing is a separate
 right: whoever compiles the run need not be allowed to release it. After the
 export the run is immutable; cancelling is possible only before that and
-makes the invoices payable again.
+makes the invoices payable again. Before the release, workDiary checks whether a
+valid file can be produced; if not, the run stays a draft and the message names
+the reason. Umlauts and special characters in names and remittance information
+are transliterated for the bank (“ä” becomes “ae”).
 
 **Deduction:** Individual positions can be set to a lower amount while the
 run is a draft — for a defect retention towards the supplier, for instance. A

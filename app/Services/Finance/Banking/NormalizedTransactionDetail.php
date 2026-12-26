@@ -31,9 +31,11 @@ final class NormalizedTransactionDetail {
         public readonly ?string $counterpartyName,
         public readonly ?string $counterpartyIban,
         public readonly ?string $purpose,
-        /** ISO-20022-Rückgabegrund je Detail (RtrInf/Rsn/Cd, z. B. AC04). */
+        /** Rückgabegrund je Detail, wie die Bank ihn schreibt (RtrInf/Rsn, z. B. AC04). */
         public readonly ?string $returnReason,
         /** Gläubiger-ID je Detail (Feature 207, MVP-1660). */
         public readonly ?string $creditorIdentifier = null,
+        /** Rückgabe (RtrInf), auch ohne genannten Grund. */
+        public readonly bool $isReturn = false,
     ) {}
 }

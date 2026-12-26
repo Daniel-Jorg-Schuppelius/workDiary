@@ -21,11 +21,9 @@ class BankAccountFactory extends Factory {
 
     /** @return array<string, mixed> */
     public function definition(): array {
-        $iban = 'DE' . $this->faker->numerify('################') . $this->faker->numerify('####');
-
         return [
             'label' => $this->faker->company() . ' Geschäftskonto',
-            'iban' => substr($iban, 0, 22),
+            'iban' => $this->faker->iban('DE'),
             'bic' => 'COBADEFFXXX',
             'account_holder' => $this->faker->company(),
             'datev_account_no' => (string) $this->faker->numberBetween(1200, 1299),

@@ -25,6 +25,7 @@ use App\Support\{ErrorText, MorphMap, SqidEncoder};
 use CommonToolkit\Helper\Data\NumberHelper;
 use CommonToolkit\Helper\FileSystem\File;
 use ERechnungToolkit\Enums\GaebFormat;
+use ERechnungToolkit\Exceptions\TakeoffRecordException;
 use ERechnungToolkit\Helper\Gaeb\GaebCharset;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\{RedirectResponse, Request, Response};
@@ -841,6 +842,11 @@ class BillOfQuantityController extends Controller {
 
         try {
             $result = $this->exportService->export($billOfQuantity, $phase, Auth::user()?->id, $format);
+        } catch (TakeoffRecordException $e) {
+            // Gekürzt ergäbe der Wert beim Empfänger eine andere Menge.
+            return redirect()
+                ->route('bill-of-quantities.show', $billOfQuantity)
+                ->with('error', (string) __('gaeb.export.takeoff_refused', ['ref' => (string) $e->getItem(), 'row' => (string) $e->getRow()]));
         } catch (\InvalidArgumentException $e) {
             // Die alten Formate fassen nicht jede Ordnungszahl; gekürzt zeigte sie auf eine andere Position.
             throw_if($format === GaebFormat::DaXml, $e);

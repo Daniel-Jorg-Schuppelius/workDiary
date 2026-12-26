@@ -19,7 +19,7 @@ use App\Models\Club\{ClubFeeAccount, ClubFeeClaim, ClubFeeDunning, ClubFeePaymen
 use App\Models\Document\DocumentDispatch;
 use App\Models\Finance\{BankAccount, BankTransaction, PaymentAllocation, PaymentRun, PaymentRunItem, SepaMandate};
 use App\Models\Platform\{Organization, User};
-use App\Services\Billing\Sepa\PaymentRunService;
+use App\Services\Billing\Sepa\{PaymentRunService, SepaText};
 use App\Services\Concerns\AssertsStatusTransition;
 use App\Support\Query\DateRange;
 use App\Support\Tz;
@@ -471,9 +471,9 @@ class ClubFeePaymentService {
                     'iban' => $mandate->iban,
                     'bic' => $mandate->bic,
                     'amount' => $row['amount']->getAmount(),
-                    'reference' => mb_substr((string) __('club.fees.label.collection_reference', ['number' => $claim->number]), 0, 140),
+                    'reference' => SepaText::purpose((string) __('club.fees.label.collection_reference', ['number' => $claim->number])),
                     // Jeder Versuch erhält eine neue, eindeutige Referenz.
-                    'end_to_end_id' => mb_substr($claim->number . '-' . $attempt, 0, 35),
+                    'end_to_end_id' => SepaText::identifier($claim->number . '-' . $attempt),
                 ]);
                 $claim->update(['payment_run_item_id' => $item->id, 'collection_attempts' => $attempt]);
                 $claim->audit('club.fee.collectionScheduled', ['run_id' => $run->id, 'attempt' => $attempt, 'amount' => $row['amount']->getAmount()]);

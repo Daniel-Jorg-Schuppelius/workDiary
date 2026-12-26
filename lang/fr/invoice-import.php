@@ -37,7 +37,9 @@ return [
     'error' => ['external_billing' => 'Une application externe gère la facturation de ce client. L\'import local de factures est verrouillé.', 'duplicate' => 'Ce fichier de facture a déjà été importé.', 'no_text' => 'Aucune donnée de facture n\'a pu être lue dans le fichier.', 'xml_not_einvoice' => 'Le fichier XML n\'est pas une facture électronique lisible (XRechnung UBL/CII).', 'unsupported_format' => 'PDF, XML, DOCX, DOC, XLSX et XLS sont pris en charge.', 'unreadable' => 'Le fichier de facture est endommagé ou n\'a pas pu être lu en toute sécurité.', 'proforma' => 'Les factures pro forma ne peuvent être envoyées qu\'en PDF.'],
     'warning' => [
         'missing_number' => 'Le numéro de facture n\'a pas été reconnu de façon fiable.', 'missing_issued_on' => 'La date de facture n\'a pas été reconnue de façon fiable.', 'missing_net' => 'Le montant net n\'a pas été reconnu de façon fiable.',
-        'totals_mismatch' => 'Les montants net, TVA et brut reconnus sont incohérents.', 'duplicate_number' => 'Le numéro de facture reconnu existe déjà ; un numéro local libre a été utilisé.',
+        'totals_mismatch' => 'Les montants net, TVA et brut reconnus sont incohérents.',
+        'pages_unread' => 'Certaines pages numérisées n’ont pas pu être lues ; leurs données manquent. Veuillez vérifier l’original.',
+        'duplicate_number' => 'Le numéro de facture reconnu existe déjà ; un numéro local libre a été utilisé.',
         'credit_note_source' => 'Le document source est un avoir/une facture rectificative — vérifiez le type de document.',
         'prepaid_ignored' => 'Le document source contient des acomptes (BT-113) ; ils n\'ont pas été repris.',
         'charges_present' => 'Le document source contient des majorations au niveau du document ; elles n\'ont pas été reprises.',

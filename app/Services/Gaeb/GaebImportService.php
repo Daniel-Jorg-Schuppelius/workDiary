@@ -188,7 +188,11 @@ class GaebImportService {
             ]);
 
             $sectionMap = $this->persistSections($boq, $organizationId, $parsed);
-            $this->persistItems($boq, $import, $organizationId, $parsed, $sectionMap, $options['created_by'] ?? null);
+            $takeoffWarnings = $this->persistItems($boq, $import, $organizationId, $parsed, $sectionMap, $options['created_by'] ?? null);
+            if ($takeoffWarnings !== []) {
+                $report['warnings'] = [...$report['warnings'], ...$takeoffWarnings];
+                $import->update(['preflight' => $report]);
+            }
             $this->recordAward($boq, $import, $options['created_by'] ?? null);
 
             return $import;
@@ -376,13 +380,15 @@ class GaebImportService {
 
     /**
      * @param array<string, int> $sectionMap
+     * @return list<string> Hinweise fürs Importprotokoll
      */
-    private function persistItems(BillOfQuantity $boq, GaebImport $import, int $organizationId, GaebBoq $parsed, array $sectionMap, ?int $createdBy = null): void {
+    private function persistItems(BillOfQuantity $boq, GaebImport $import, int $organizationId, GaebBoq $parsed, array $sectionMap, ?int $createdBy = null): array {
         $phase = GaebPhase::fromCode($parsed->getPhaseCode());
 
-        // Aufmaß-Adressen gelten dokumentweit: Eine Position darf die
-        // Zwischensumme einer anderen übernehmen (REB 23.003 Ausgabe 2009).
-        $takeoffResults = [];
+        // Aufmaß-Adressen gelten dokumentweit: Eine Position darf die Zwischensumme
+        // einer anderen übernehmen, auch einer späteren (REB 23.003 Ausgabe 2009).
+        $surveys = $this->takeoff->document($parsed);
+        $warnings = [];
 
         foreach ($parsed->getItems() as $item) {
             $sectionRef = $item->getSectionReference();
@@ -451,29 +457,37 @@ class GaebImportService {
             $this->persistAssignments($boq, $organizationId, $created, $item->getCatalogAssignments());
             $this->persistCostApproaches($organizationId, $created, $item->getCostApproaches());
             $this->persistSplits($boq, $organizationId, $created, $item->getQuantitySplits());
-            $this->persistTakeoff($created, $item, $createdBy, $takeoffResults);
+            $warning = $this->persistTakeoff($created, $item, $createdBy, $surveys[$item->getReference()]);
+            if ($warning !== null) {
+                $warnings[] = $warning;
+            }
         }
+
+        return $warnings;
     }
 
     /**
      * Aufmaß aus der X31 als Mengenfortschritt (MVP-571). Die Ansätze werden
      * **nachgerechnet**, nicht übernommen: Bei der Mengenermittlung gilt die
-     * selbst errechnete Summe (GAEB-Regel). Zeilen mit einer Formel, die das
-     * Rechenwerk nicht kennt, landen als Hinweis in der Notiz — die Menge wäre
-     * sonst still zu klein.
+     * selbst errechnete Summe (GAEB-Regel). Zeilen, die das Rechenwerk nicht
+     * rechnen kann (unbekannte Formel, unlesbarer Wert), stehen in der Notiz und
+     * im Importprotokoll — die Menge wäre sonst still zu klein.
      *
-     * @param array<string, float> $results Zwischenergebnisse der bisherigen
-     *                                      Positionen, fortgeschrieben
+     * @param array{quantity: float, lines: int, skipped: list<string>, results: array<string, float>} $result
+     * @return string|null Hinweis fürs Importprotokoll, wenn Zeilen ohne Ergebnis blieben
      */
-    private function persistTakeoff(BoqItem $created, GaebItem $item, ?int $createdBy, array &$results): void {
+    private function persistTakeoff(BoqItem $created, GaebItem $item, ?int $createdBy, array $result): ?string {
         if ($item->getTakeoffLines() === []) {
-            return;
+            return null;
         }
 
-        $result = $this->takeoff->total($item, $results);
-        $results = $result['results'];
+        $warning = $result['skipped'] === [] ? null : (string) __('gaeb.preflight.takeoff_skipped', [
+            'ref' => $item->getReference(),
+            'count' => count($result['skipped']),
+            'reason' => $result['skipped'][0],
+        ]);
         if ($result['lines'] === 0) {
-            return;
+            return $warning;
         }
 
         $note = __('gaeb.progress.from_takeoff', ['lines' => $result['lines']]);
@@ -486,6 +500,8 @@ class GaebImportService {
             'note' => $note,
             'created_by' => $createdBy,
         ]);
+
+        return $warning;
     }
 
     /**

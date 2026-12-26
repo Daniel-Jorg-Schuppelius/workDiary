@@ -309,6 +309,7 @@ class BankImportService {
                 'counterparty_iban_hash' => BlindIndex::ofIban($detail->counterpartyIban),
                 'purpose' => $detail->purpose,
                 'return_reason' => $detail->returnReason,
+                'is_return' => $detail->isReturn,
             ];
         }
 

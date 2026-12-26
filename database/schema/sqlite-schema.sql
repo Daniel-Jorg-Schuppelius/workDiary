@@ -29175,3 +29175,4 @@ INSERT INTO migrations VALUES(1217,'2027_05_25_300000_remove_orphaned_subject_vi
 INSERT INTO migrations VALUES(1218,'2027_05_25_300100_null_tax_notice_on_customer_deadlines',33);
 INSERT INTO migrations VALUES(1219,'2027_05_25_400000_widen_launch_href_of_learning_scorm_packages',34);
 INSERT INTO migrations VALUES(1220,'2027_05_26_100000_add_ordinal_mask_to_bill_of_quantities',35);
+INSERT INTO migrations VALUES(1221,'2027_05_26_200000_recalculate_phone_search_keys',36);

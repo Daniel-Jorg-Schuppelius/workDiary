@@ -33,8 +33,9 @@ eigener Autorisierung.
 noch offenen Eingangsrechnungen. Je Rechnung wird das wirtschaftlichste
 Ausführungsdatum vorgeschlagen — der Skontotermin, solange er erreichbar
 ist, sonst der Fälligkeitstag. Der Zahlbetrag ist dann bereits um das Skonto
-gemindert. Jede Position ist abwählbar; eine Rechnung ohne IBAN wird als
-gesperrt angezeigt und nicht in den Lauf genommen. Was der Zahlungsabgleich schon
+gemindert. Jede Position ist abwählbar; eine Rechnung ohne IBAN, mit ungültiger
+IBAN oder ohne Namen des Zahlungsempfängers wird als gesperrt angezeigt und nicht
+in den Lauf genommen. Was der Zahlungsabgleich schon
 als bezahlt kennt, wird nicht noch einmal vorgeschlagen: Eine Teilzahlung mindert
 den Betrag, eine vollständig bezahlte Rechnung entfällt. Rechnungen in
 Fremdwährung sind gesperrt, weil die SEPA-Überweisung auf Euro lautet; überweisen
@@ -52,7 +53,10 @@ gezahlt.
 **Drei Schritte:** zusammenstellen (Entwurf) → freigeben → exportieren. Die
 Freigabe ist ein eigenes Recht: Wer den Lauf zusammenstellt, muss ihn nicht
 freigeben dürfen. Nach dem Export ist der Lauf unveränderlich; ein Storno ist
-nur davor möglich und gibt die Rechnungen wieder frei.
+nur davor möglich und gibt die Rechnungen wieder frei. Vor der Freigabe prüft
+workDiary, ob sich eine gültige Datei erzeugen lässt; andernfalls bleibt der Lauf
+Entwurf, und die Meldung nennt den Grund. Umlaute und Sonderzeichen in Namen und
+Verwendungszweck werden für die Bank umgeschrieben (aus „ä“ wird „ae“).
 
 **Kürzung:** Einzelne Positionen lassen sich im Entwurf auf einen geringeren
 Betrag setzen — etwa bei einem Mängeleinbehalt gegenüber dem Lieferanten. Ein

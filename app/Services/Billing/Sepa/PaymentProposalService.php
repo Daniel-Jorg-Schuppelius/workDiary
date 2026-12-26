@@ -133,6 +133,12 @@ class PaymentProposalService {
         if ($iban === null || $iban === '') {
             return 'missing_iban';
         }
+        if (! self::isValidIban($iban)) {
+            return 'invalid_iban';
+        }
+        if (! SepaText::hasName($this->payeeName($invoice, $supplier))) {
+            return 'missing_name';
+        }
         if ($amount <= 0) {
             return 'zero_amount';
         }
@@ -279,6 +285,22 @@ class PaymentProposalService {
             (string) $this->supplierFor($invoice)?->id,
             (string) $invoice->id,
         ]));
+    }
+
+    /** Zahlungsempfänger: der Verkäufer der Rechnung, sonst der Name des zugeordneten Lieferanten. */
+    public function payeeName(IncomingEInvoice $invoice, ?Supplier $supplier): string {
+        $name = trim((string) ($invoice->seller_name ?? ''));
+
+        return $name !== '' ? $name : trim((string) ($supplier->name ?? ''));
+    }
+
+    /** Name und gültige IBAN — ohne sie lehnt die Bank die ganze Datei ab. */
+    public function isPayable(IncomingEInvoice $invoice, ?Supplier $supplier, ?string $iban): bool {
+        return $iban !== null && self::isValidIban($iban) && SepaText::hasName($this->payeeName($invoice, $supplier));
+    }
+
+    private static function isValidIban(string $iban): bool {
+        return BankHelper::checkIBAN(BankHelper::normalizeIBAN($iban) ?? '');
     }
 
     /** @return array{0: string|null, 1: string|null} */

@@ -32,8 +32,8 @@ pagamento viene disposto nel programma bancario con la sua autorizzazione.
 approvate per il pagamento. Per ognuna viene proposta la data di esecuzione
 più conveniente — la data dello sconto finché è raggiungibile, altrimenti la
 scadenza. L’importo è allora già ridotto dello sconto. Ogni posizione è
-deselezionabile; una fattura senza IBAN viene mostrata come bloccata e non
-entra nella distinta. Ciò che la riconciliazione conosce già come pagato non viene
+deselezionabile; una fattura senza IBAN, con un IBAN non valido o senza il nome
+del beneficiario viene mostrata come bloccata e non entra nella distinta. Ciò che la riconciliazione conosce già come pagato non viene
 riproposto: un pagamento parziale riduce l’importo, una fattura interamente pagata
 scompare. Le fatture in valuta estera sono bloccate, perché il bonifico SEPA è in
 euro; le bonifichi nel programma bancario.
@@ -50,7 +50,10 @@ viene pagato.
 **Tre passaggi:** comporre (bozza) → approvare → esportare. L’approvazione è
 un diritto a sé: chi compone la distinta non deve necessariamente poterla
 approvare. Dopo l’esportazione la distinta è immutabile; l’annullamento è
-possibile solo prima e rende le fatture di nuovo pagabili.
+possibile solo prima e rende le fatture di nuovo pagabili. Prima dell’approvazione
+workDiary verifica se si può generare un file valido; in caso contrario la distinta
+resta una bozza e il messaggio indica il motivo. Accenti e caratteri speciali in
+nomi e causali vengono traslitterati per la banca («ä» diventa «ae»).
 
 **Detrazione:** Singole posizioni possono essere ridotte finché la distinta è
 una bozza — ad esempio per una ritenuta a garanzia verso il fornitore. Un
