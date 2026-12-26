@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "f2142728ee279cff2831e6931c5c86b6",
+    "content-hash": "47a6441c5ce940d059786f94b134d2fa",
     "packages": [
         {
             "name": "aws/aws-crt-php",
@@ -984,21 +984,21 @@
         },
         {
             "name": "daniel-jorg-schuppelius/php-pdf-toolkit",
-            "version": "v0.41.0",
+            "version": "v0.42.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/Daniel-Jorg-Schuppelius/php-pdf-toolkit.git",
-                "reference": "e3f766ed7ca59236b4e7164a681adbc642a1dd78"
+                "reference": "e59c8fb28e5f3e924ed54c93f832702d1e184742"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Daniel-Jorg-Schuppelius/php-pdf-toolkit/zipball/e3f766ed7ca59236b4e7164a681adbc642a1dd78",
-                "reference": "e3f766ed7ca59236b4e7164a681adbc642a1dd78",
+                "url": "https://api.github.com/repos/Daniel-Jorg-Schuppelius/php-pdf-toolkit/zipball/e59c8fb28e5f3e924ed54c93f832702d1e184742",
+                "reference": "e59c8fb28e5f3e924ed54c93f832702d1e184742",
                 "shasum": ""
             },
             "require": {
                 "dompdf/dompdf": "^3.1",
-                "dschuppelius/php-common-toolkit": "^2.9",
+                "dschuppelius/php-common-toolkit": "^2.29",
                 "ext-gd": "*",
                 "php": ">=8.3 <8.7",
                 "setasign/fpdf": "^1.8",
@@ -1038,7 +1038,7 @@
                 "issues": "https://github.com/Daniel-Jorg-Schuppelius/php-pdf-toolkit/issues",
                 "source": "https://github.com/Daniel-Jorg-Schuppelius/php-pdf-toolkit"
             },
-            "time": "2026-12-25T17:07:09+00:00"
+            "time": "2026-12-26T02:42:16+00:00"
         },
         {
             "name": "darkaonline/l5-swagger",
@@ -1765,16 +1765,16 @@
         },
         {
             "name": "dschuppelius/php-common-toolkit",
-            "version": "v2.27.0",
+            "version": "v2.29.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/DSchuppelius/php-common-toolkit.git",
-                "reference": "809742af883d482f7653fd66e372c1fa4c4a546c"
+                "reference": "47c6e65e683fc1eb58f6fcf4a9072f0bbc410b9f"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/DSchuppelius/php-common-toolkit/zipball/809742af883d482f7653fd66e372c1fa4c4a546c",
-                "reference": "809742af883d482f7653fd66e372c1fa4c4a546c",
+                "url": "https://api.github.com/repos/DSchuppelius/php-common-toolkit/zipball/47c6e65e683fc1eb58f6fcf4a9072f0bbc410b9f",
+                "reference": "47c6e65e683fc1eb58f6fcf4a9072f0bbc410b9f",
                 "shasum": ""
             },
             "require": {
@@ -1821,7 +1821,7 @@
                 "issues": "https://github.com/DSchuppelius/php-common-toolkit/issues",
                 "source": "https://github.com/DSchuppelius/php-common-toolkit"
             },
-            "time": "2026-12-25T14:27:00+00:00"
+            "time": "2026-12-26T02:15:01+00:00"
         },
         {
             "name": "dschuppelius/php-config-toolkit",
