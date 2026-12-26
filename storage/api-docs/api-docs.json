@@ -127,8 +127,8 @@
                         "required": false,
                         "schema": {
                             "type": "integer",
-                            "default": 25,
-                            "maximum": 100
+                            "maximum": 100,
+                            "default": 25
                         }
                     }
                 ],
@@ -318,9 +318,9 @@
                         "required": false,
                         "schema": {
                             "type": "integer",
-                            "default": 120,
+                            "minimum": 1,
                             "maximum": 300,
-                            "minimum": 1
+                            "default": 120
                         }
                     }
                 ],
@@ -395,23 +395,23 @@
                     }
                 ],
                 "requestBody": {
-                    "required": true,
                     "content": {
                         "multipart/form-data": {
                             "schema": {
-                                "required": [
-                                    "file"
-                                ],
+                                "type": "object",
                                 "properties": {
                                     "file": {
                                         "type": "string",
                                         "format": "binary"
                                     }
                                 },
-                                "type": "object"
+                                "required": [
+                                    "file"
+                                ]
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "201": {
@@ -558,10 +558,10 @@
                 "summary": "Einstempeln",
                 "operationId": "b9e586060b624a3880a68dc9a2f66bb4",
                 "requestBody": {
-                    "required": false,
                     "content": {
                         "application/json": {
                             "schema": {
+                                "type": "object",
                                 "properties": {
                                     "lat": {
                                         "type": "number",
@@ -583,11 +583,11 @@
                                         "nullable": true,
                                         "maxLength": 1000
                                     }
-                                },
-                                "type": "object"
+                                }
                             }
                         }
-                    }
+                    },
+                    "required": false
                 },
                 "responses": {
                     "201": {
@@ -623,10 +623,10 @@
                 "summary": "Ausstempeln",
                 "operationId": "023cdbfeb9affb051e9b8076c941cbd3",
                 "requestBody": {
-                    "required": false,
                     "content": {
                         "application/json": {
                             "schema": {
+                                "type": "object",
                                 "properties": {
                                     "lat": {
                                         "type": "number",
@@ -651,14 +651,14 @@
                                     "break_minutes": {
                                         "type": "integer",
                                         "nullable": true,
-                                        "maximum": 600,
-                                        "minimum": 0
+                                        "minimum": 0,
+                                        "maximum": 600
                                     }
-                                },
-                                "type": "object"
+                                }
                             }
                         }
-                    }
+                    },
+                    "required": false
                 },
                 "responses": {
                     "200": {
@@ -706,23 +706,23 @@
                     }
                 ],
                 "requestBody": {
-                    "required": true,
                     "content": {
                         "application/json": {
                             "schema": {
-                                "required": [
-                                    "body"
-                                ],
+                                "type": "object",
                                 "properties": {
                                     "body": {
                                         "type": "string",
                                         "maxLength": 65535
                                     }
                                 },
-                                "type": "object"
+                                "required": [
+                                    "body"
+                                ]
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "201": {
@@ -770,23 +770,23 @@
                     }
                 ],
                 "requestBody": {
-                    "required": true,
                     "content": {
                         "application/json": {
                             "schema": {
-                                "required": [
-                                    "body"
-                                ],
+                                "type": "object",
                                 "properties": {
                                     "body": {
                                         "type": "string",
                                         "maxLength": 65535
                                     }
                                 },
-                                "type": "object"
+                                "required": [
+                                    "body"
+                                ]
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -875,14 +875,14 @@
                 ],
                 "requestBody": {
                     "description": "Providerspezifisches Anruf-Ereignis (z. B. sipgate)",
-                    "required": false,
                     "content": {
                         "application/json": {
                             "schema": {
                                 "type": "object"
                             }
                         }
-                    }
+                    },
+                    "required": false
                 },
                 "responses": {
                     "200": {
@@ -949,14 +949,14 @@
                 "summary": "Kunde anlegen",
                 "operationId": "05089f633eadb677aafc9f3d471e7d3e",
                 "requestBody": {
-                    "required": true,
                     "content": {
                         "application/json": {
                             "schema": {
                                 "$ref": "#/components/schemas/CustomerInput"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "201": {
@@ -1018,14 +1018,14 @@
                     }
                 ],
                 "requestBody": {
-                    "required": true,
                     "content": {
                         "application/json": {
                             "schema": {
                                 "$ref": "#/components/schemas/CustomerInput"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -1156,8 +1156,8 @@
                         "required": false,
                         "schema": {
                             "type": "integer",
-                            "default": 20,
-                            "maximum": 100
+                            "maximum": 100,
+                            "default": 20
                         }
                     }
                 ],
@@ -1187,14 +1187,10 @@
                 "summary": "Auftrag anlegen",
                 "operationId": "d8f988f91e5341334dcdb684bb9a5121",
                 "requestBody": {
-                    "required": true,
                     "content": {
                         "application/json": {
                             "schema": {
-                                "required": [
-                                    "content",
-                                    "status"
-                                ],
+                                "type": "object",
                                 "properties": {
                                     "content": {
                                         "type": "string",
@@ -1224,9 +1220,9 @@
                                     },
                                     "period_key": {
                                         "type": "string",
-                                        "example": "2026-Q1",
                                         "nullable": true,
-                                        "maxLength": 10
+                                        "maxLength": 10,
+                                        "example": "2026-Q1"
                                     },
                                     "start_at": {
                                         "type": "string",
@@ -1239,18 +1235,22 @@
                                         "nullable": true
                                     },
                                     "tag_ids": {
-                                        "description": "Tag-Sqids",
                                         "type": "array",
+                                        "description": "Tag-Sqids",
                                         "items": {
                                             "type": "string",
                                             "example": "k7Qx2Ab"
                                         }
                                     }
                                 },
-                                "type": "object"
+                                "required": [
+                                    "content",
+                                    "status"
+                                ]
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "201": {
@@ -1335,14 +1335,10 @@
                     }
                 ],
                 "requestBody": {
-                    "required": true,
                     "content": {
                         "application/json": {
                             "schema": {
-                                "required": [
-                                    "content",
-                                    "status"
-                                ],
+                                "type": "object",
                                 "properties": {
                                     "content": {
                                         "type": "string",
@@ -1372,9 +1368,9 @@
                                     },
                                     "period_key": {
                                         "type": "string",
-                                        "example": "2026-Q1",
                                         "nullable": true,
-                                        "maxLength": 10
+                                        "maxLength": 10,
+                                        "example": "2026-Q1"
                                     },
                                     "start_at": {
                                         "type": "string",
@@ -1387,18 +1383,22 @@
                                         "nullable": true
                                     },
                                     "tag_ids": {
-                                        "description": "Tag-Sqids",
                                         "type": "array",
+                                        "description": "Tag-Sqids",
                                         "items": {
                                             "type": "string",
                                             "example": "k7Qx2Ab"
                                         }
                                     }
                                 },
-                                "type": "object"
+                                "required": [
+                                    "content",
+                                    "status"
+                                ]
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -1594,8 +1594,8 @@
                         "required": false,
                         "schema": {
                             "type": "integer",
-                            "default": 20,
-                            "maximum": 100
+                            "maximum": 100,
+                            "default": 20
                         }
                     }
                 ],
@@ -1773,8 +1773,8 @@
                         "required": false,
                         "schema": {
                             "type": "integer",
-                            "maximum": 12,
-                            "minimum": 1
+                            "minimum": 1,
+                            "maximum": 12
                         }
                     }
                 ],
@@ -1833,18 +1833,14 @@
                 "description": "POST /api/hooks {event, target_url} — 201 + id + einmaliges Secret.",
                 "operationId": "4ef7475d5ce6c8874d902cd4e7d503b7",
                 "requestBody": {
-                    "required": true,
                     "content": {
                         "application/json": {
                             "schema": {
-                                "required": [
-                                    "event",
-                                    "target_url"
-                                ],
+                                "type": "object",
                                 "properties": {
                                     "event": {
-                                        "description": "Ereignis aus /hooks/events",
                                         "type": "string",
+                                        "description": "Ereignis aus /hooks/events",
                                         "example": "sla.breached"
                                     },
                                     "target_url": {
@@ -1853,10 +1849,14 @@
                                         "maxLength": 2048
                                     }
                                 },
-                                "type": "object"
+                                "required": [
+                                    "event",
+                                    "target_url"
+                                ]
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "201": {
@@ -2049,8 +2049,8 @@
                         "required": false,
                         "schema": {
                             "type": "integer",
-                            "default": 25,
-                            "maximum": 100
+                            "maximum": 100,
+                            "default": 25
                         }
                     },
                     {
@@ -2183,8 +2183,8 @@
                         "required": false,
                         "schema": {
                             "type": "integer",
-                            "default": 25,
-                            "maximum": 100
+                            "maximum": 100,
+                            "default": 25
                         }
                     }
                 ],
@@ -2334,8 +2334,8 @@
                         "required": false,
                         "schema": {
                             "type": "integer",
-                            "default": 25,
-                            "maximum": 100
+                            "maximum": 100,
+                            "default": 25
                         }
                     }
                 ],
@@ -2439,8 +2439,8 @@
                         "required": false,
                         "schema": {
                             "type": "integer",
-                            "default": 25,
-                            "maximum": 100
+                            "maximum": 100,
+                            "default": 25
                         }
                     }
                 ],
@@ -2519,8 +2519,8 @@
                         "required": false,
                         "schema": {
                             "type": "integer",
-                            "default": 25,
-                            "maximum": 100
+                            "maximum": 100,
+                            "default": 25
                         }
                     }
                 ],
@@ -2612,28 +2612,28 @@
                 ],
                 "requestBody": {
                     "description": "Einzelpunkt, Liste oder Batch unter points",
-                    "required": false,
                     "content": {
                         "application/json": {
                             "schema": {
+                                "type": "object",
                                 "properties": {
                                     "lat": {
                                         "type": "number",
                                         "format": "float"
                                     },
                                     "lng": {
-                                        "description": "Alias: lon, longitude",
                                         "type": "number",
-                                        "format": "float"
+                                        "format": "float",
+                                        "description": "Alias: lon, longitude"
                                     },
                                     "tst": {
-                                        "description": "OwnTracks Unix-Zeitstempel",
                                         "type": "integer",
+                                        "description": "OwnTracks Unix-Zeitstempel",
                                         "nullable": true
                                     },
                                     "timestamp": {
-                                        "description": "Traccar/OsmAnd Zeitstempel",
                                         "type": "string",
+                                        "description": "Traccar/OsmAnd Zeitstempel",
                                         "nullable": true
                                     },
                                     "recorded_at": {
@@ -2642,22 +2642,22 @@
                                         "nullable": true
                                     },
                                     "accuracy_m": {
-                                        "description": "Alias: acc, accuracy",
                                         "type": "number",
+                                        "description": "Alias: acc, accuracy",
                                         "nullable": true
                                     },
                                     "points": {
-                                        "description": "Generischer Batch",
                                         "type": "array",
+                                        "description": "Generischer Batch",
                                         "items": {
                                             "type": "object"
                                         }
                                     }
-                                },
-                                "type": "object"
+                                }
                             }
                         }
-                    }
+                    },
+                    "required": false
                 },
                 "responses": {
                     "200": {
@@ -2684,14 +2684,10 @@
                 "description": "Punktueller Browser-Stempel: nimmt EINEN aktuellen Standort des\nangemeldeten Nutzers (navigator.geolocation) entgegen. Auth über die\nSession/Sanctum, nicht über ein Geräte-Token.",
                 "operationId": "45ad11690a75e914e89b90aac9a9740d",
                 "requestBody": {
-                    "required": true,
                     "content": {
                         "application/json": {
                             "schema": {
-                                "required": [
-                                    "lat",
-                                    "lng"
-                                ],
+                                "type": "object",
                                 "properties": {
                                     "lat": {
                                         "type": "number",
@@ -2707,10 +2703,14 @@
                                         "minimum": 0
                                     }
                                 },
-                                "type": "object"
+                                "required": [
+                                    "lat",
+                                    "lng"
+                                ]
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -2858,8 +2858,8 @@
                         "required": false,
                         "schema": {
                             "type": "integer",
-                            "default": 20,
-                            "maximum": 100
+                            "maximum": 100,
+                            "default": 20
                         }
                     }
                 ],
@@ -2945,29 +2945,29 @@
                     }
                 ],
                 "requestBody": {
-                    "required": true,
                     "content": {
                         "application/json": {
                             "schema": {
-                                "required": [
-                                    "checkpoint"
-                                ],
+                                "type": "object",
                                 "properties": {
                                     "checkpoint": {
-                                        "description": "Checkpoint-Token",
                                         "type": "string",
+                                        "description": "Checkpoint-Token",
                                         "maxLength": 64
                                     },
                                     "scanned_at": {
-                                        "description": "Scanzeit des Geräts bei offline erfassten Scans (höchstens zwei Minuten voraus, nicht vor dem Rundgangsbeginn)",
                                         "type": "string",
-                                        "format": "date-time"
+                                        "format": "date-time",
+                                        "description": "Scanzeit des Geräts bei offline erfassten Scans (höchstens zwei Minuten voraus, nicht vor dem Rundgangsbeginn)"
                                     }
                                 },
-                                "type": "object"
+                                "required": [
+                                    "checkpoint"
+                                ]
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -3210,8 +3210,8 @@
                         "required": false,
                         "schema": {
                             "type": "integer",
-                            "default": 25,
-                            "maximum": 100
+                            "maximum": 100,
+                            "default": 25
                         }
                     }
                 ],
@@ -3336,8 +3336,8 @@
                         "required": false,
                         "schema": {
                             "type": "integer",
-                            "default": 25,
-                            "maximum": 100
+                            "maximum": 100,
+                            "default": 25
                         }
                     }
                 ],
@@ -3436,24 +3436,17 @@
                 "summary": "Push-Subscription registrieren",
                 "operationId": "12194162d2704a222fefac4e63570218",
                 "requestBody": {
-                    "required": true,
                     "content": {
                         "application/json": {
                             "schema": {
-                                "required": [
-                                    "endpoint",
-                                    "keys"
-                                ],
+                                "type": "object",
                                 "properties": {
                                     "endpoint": {
                                         "type": "string",
                                         "maxLength": 500
                                     },
                                     "keys": {
-                                        "required": [
-                                            "p256dh",
-                                            "auth"
-                                        ],
+                                        "type": "object",
                                         "properties": {
                                             "p256dh": {
                                                 "type": "string"
@@ -3462,19 +3455,26 @@
                                                 "type": "string"
                                             }
                                         },
-                                        "type": "object"
+                                        "required": [
+                                            "p256dh",
+                                            "auth"
+                                        ]
                                     },
                                     "contentEncoding": {
                                         "type": "string",
-                                        "example": "aesgcm",
                                         "nullable": true,
-                                        "maxLength": 32
+                                        "maxLength": 32,
+                                        "example": "aesgcm"
                                     }
                                 },
-                                "type": "object"
+                                "required": [
+                                    "endpoint",
+                                    "keys"
+                                ]
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "201": {
@@ -3507,20 +3507,20 @@
                 "summary": "Push-Subscription entfernen",
                 "operationId": "b12df6f7dcfdf7ac909919ae091a6d2a",
                 "requestBody": {
-                    "required": false,
                     "content": {
                         "application/json": {
                             "schema": {
+                                "type": "object",
                                 "properties": {
                                     "endpoint": {
                                         "type": "string",
                                         "maxLength": 500
                                     }
-                                },
-                                "type": "object"
+                                }
                             }
                         }
-                    }
+                    },
+                    "required": false
                 },
                 "responses": {
                     "200": {
@@ -3625,36 +3625,33 @@
                 "summary": "Stoppuhr starten",
                 "operationId": "eb1f8c230c878e3b7d7bf6e1bf8706af",
                 "requestBody": {
-                    "required": true,
                     "content": {
                         "application/json": {
                             "schema": {
-                                "required": [
-                                    "project_id"
-                                ],
+                                "type": "object",
                                 "properties": {
                                     "project_id": {
-                                        "description": "Sqid",
                                         "type": "string",
+                                        "description": "Sqid",
                                         "example": "k7Qx2Ab"
                                     },
                                     "task_id": {
-                                        "description": "Sqid",
                                         "type": "string",
-                                        "example": "k7Qx2Ab",
-                                        "nullable": true
+                                        "description": "Sqid",
+                                        "nullable": true,
+                                        "example": "k7Qx2Ab"
                                     },
                                     "diary_entry_id": {
-                                        "description": "Sqid",
                                         "type": "string",
-                                        "example": "k7Qx2Ab",
-                                        "nullable": true
+                                        "description": "Sqid",
+                                        "nullable": true,
+                                        "example": "k7Qx2Ab"
                                     },
                                     "timesheet_id": {
-                                        "description": "Sqid",
                                         "type": "string",
-                                        "example": "k7Qx2Ab",
-                                        "nullable": true
+                                        "description": "Sqid",
+                                        "nullable": true,
+                                        "example": "k7Qx2Ab"
                                     },
                                     "description": {
                                         "type": "string",
@@ -3662,10 +3659,13 @@
                                         "maxLength": 500
                                     }
                                 },
-                                "type": "object"
+                                "required": [
+                                    "project_id"
+                                ]
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "201": {
@@ -3750,8 +3750,8 @@
                         "required": false,
                         "schema": {
                             "type": "integer",
-                            "default": 25,
-                            "maximum": 100
+                            "maximum": 100,
+                            "default": 25
                         }
                     }
                 ],
@@ -3853,13 +3853,10 @@
                 "summary": "Tag anlegen",
                 "operationId": "c2812b6e11418dc90bfd41147c2c78c9",
                 "requestBody": {
-                    "required": true,
                     "content": {
                         "application/json": {
                             "schema": {
-                                "required": [
-                                    "name"
-                                ],
+                                "type": "object",
                                 "properties": {
                                     "name": {
                                         "type": "string",
@@ -3871,10 +3868,13 @@
                                         "maxLength": 16
                                     }
                                 },
-                                "type": "object"
+                                "required": [
+                                    "name"
+                                ]
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "201": {
@@ -3919,13 +3919,10 @@
                     }
                 ],
                 "requestBody": {
-                    "required": true,
                     "content": {
                         "application/json": {
                             "schema": {
-                                "required": [
-                                    "name"
-                                ],
+                                "type": "object",
                                 "properties": {
                                     "name": {
                                         "type": "string",
@@ -3937,10 +3934,13 @@
                                         "maxLength": 16
                                     }
                                 },
-                                "type": "object"
+                                "required": [
+                                    "name"
+                                ]
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -4182,23 +4182,23 @@
                     }
                 ],
                 "requestBody": {
-                    "required": true,
                     "content": {
                         "application/json": {
                             "schema": {
+                                "type": "object",
                                 "properties": {
                                     "badge_uid": {
-                                        "description": "Badge-Kennung (Alias: badge, credential)",
-                                        "type": "string"
+                                        "type": "string",
+                                        "description": "Badge-Kennung (Alias: badge, credential)"
                                     },
                                     "personnel_number": {
-                                        "description": "Personalnummer — mit pin statt badge_uid (MVP-803)",
                                         "type": "string",
+                                        "description": "Personalnummer — mit pin statt badge_uid (MVP-803)",
                                         "nullable": true
                                     },
                                     "pin": {
-                                        "description": "Terminal-PIN (4–8 Ziffern); nach 5 Fehlversuchen 15 Minuten gesperrt",
                                         "type": "string",
+                                        "description": "Terminal-PIN (4–8 Ziffern); nach 5 Fehlversuchen 15 Minuten gesperrt",
                                         "nullable": true
                                     },
                                     "event": {
@@ -4207,13 +4207,13 @@
                                     },
                                     "event_type": {
                                         "type": "string",
-                                        "default": "work",
                                         "enum": [
                                             "work",
                                             "break",
                                             "homeoffice",
                                             "errand"
-                                        ]
+                                        ],
+                                        "default": "work"
                                     },
                                     "occurred_at": {
                                         "type": "string",
@@ -4221,20 +4221,20 @@
                                         "nullable": true
                                     },
                                     "event_id": {
-                                        "description": "Idempotenz-Schlüssel",
                                         "type": "string",
+                                        "description": "Idempotenz-Schlüssel",
                                         "nullable": true
                                     },
                                     "queued": {
-                                        "description": "Offline-Pufferstand des Terminals",
                                         "type": "integer",
+                                        "description": "Offline-Pufferstand des Terminals",
                                         "nullable": true
                                     }
-                                },
-                                "type": "object"
+                                }
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -4260,18 +4260,15 @@
                 "summary": "Ticket anlegen",
                 "operationId": "0f82fdde1437d948b90892e1b714a1cc",
                 "requestBody": {
-                    "required": true,
                     "content": {
                         "application/json": {
                             "schema": {
-                                "required": [
-                                    "title"
-                                ],
+                                "type": "object",
                                 "properties": {
                                     "title": {
                                         "type": "string",
-                                        "maxLength": 255,
-                                        "minLength": 2
+                                        "minLength": 2,
+                                        "maxLength": 255
                                     },
                                     "description": {
                                         "type": "string",
@@ -4301,10 +4298,13 @@
                                         "nullable": true
                                     }
                                 },
-                                "type": "object"
+                                "required": [
+                                    "title"
+                                ]
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "201": {
@@ -4397,13 +4397,10 @@
                     }
                 ],
                 "requestBody": {
-                    "required": true,
                     "content": {
                         "application/json": {
                             "schema": {
-                                "required": [
-                                    "work_date"
-                                ],
+                                "type": "object",
                                 "properties": {
                                     "work_date": {
                                         "type": "string",
@@ -4431,10 +4428,13 @@
                                         "maxLength": 5000
                                     }
                                 },
-                                "type": "object"
+                                "required": [
+                                    "work_date"
+                                ]
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "201": {
@@ -4522,13 +4522,10 @@
                     }
                 ],
                 "requestBody": {
-                    "required": true,
                     "content": {
                         "application/json": {
                             "schema": {
-                                "required": [
-                                    "work_date"
-                                ],
+                                "type": "object",
                                 "properties": {
                                     "work_date": {
                                         "type": "string",
@@ -4556,10 +4553,13 @@
                                         "maxLength": 5000
                                     }
                                 },
-                                "type": "object"
+                                "required": [
+                                    "work_date"
+                                ]
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -4689,18 +4689,14 @@
                     }
                 ],
                 "requestBody": {
-                    "required": true,
                     "content": {
                         "application/json": {
                             "schema": {
-                                "required": [
-                                    "signature",
-                                    "customer_name"
-                                ],
+                                "type": "object",
                                 "properties": {
                                     "signature": {
-                                        "description": "Unterschrift (Data-URL)",
-                                        "type": "string"
+                                        "type": "string",
+                                        "description": "Unterschrift (Data-URL)"
                                     },
                                     "customer_name": {
                                         "type": "string",
@@ -4718,10 +4714,14 @@
                                         "maxLength": 255
                                     }
                                 },
-                                "type": "object"
+                                "required": [
+                                    "signature",
+                                    "customer_name"
+                                ]
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -4852,10 +4852,10 @@
                 ],
                 "requestBody": {
                     "description": "Entweder start_time/end_time (bzw. started_at/ended_at) oder minutes angeben",
-                    "required": true,
                     "content": {
                         "application/json": {
                             "schema": {
+                                "type": "object",
                                 "properties": {
                                     "date": {
                                         "type": "string",
@@ -4864,13 +4864,13 @@
                                     },
                                     "start_time": {
                                         "type": "string",
-                                        "example": "08:00",
-                                        "nullable": true
+                                        "nullable": true,
+                                        "example": "08:00"
                                     },
                                     "end_time": {
                                         "type": "string",
-                                        "example": "16:30",
-                                        "nullable": true
+                                        "nullable": true,
+                                        "example": "16:30"
                                     },
                                     "started_at": {
                                         "type": "string",
@@ -4883,17 +4883,17 @@
                                         "nullable": true
                                     },
                                     "minutes": {
-                                        "description": "Höchstens 1440 (24 h); bei kind=machine bis 44640 (31 Tage)",
                                         "type": "integer",
+                                        "description": "Höchstens 1440 (24 h); bei kind=machine bis 44640 (31 Tage)",
                                         "nullable": true,
-                                        "maximum": 44640,
-                                        "minimum": 0
+                                        "minimum": 0,
+                                        "maximum": 44640
                                     },
                                     "break_minutes": {
                                         "type": "integer",
                                         "nullable": true,
-                                        "maximum": 480,
-                                        "minimum": 0
+                                        "minimum": 0,
+                                        "maximum": 480
                                     },
                                     "kind": {
                                         "type": "string",
@@ -4906,10 +4906,10 @@
                                         ]
                                     },
                                     "task_id": {
-                                        "description": "Sqid",
                                         "type": "string",
-                                        "example": "k7Qx2Ab",
-                                        "nullable": true
+                                        "description": "Sqid",
+                                        "nullable": true,
+                                        "example": "k7Qx2Ab"
                                     },
                                     "description": {
                                         "type": "string",
@@ -4917,24 +4917,24 @@
                                         "maxLength": 500
                                     },
                                     "tag_ids": {
-                                        "description": "Tag-Sqids",
                                         "type": "array",
+                                        "description": "Tag-Sqids",
                                         "items": {
                                             "type": "string",
                                             "example": "k7Qx2Ab"
                                         }
                                     },
                                     "new_tags": {
-                                        "description": "Neue Tags, kommagetrennt",
                                         "type": "string",
+                                        "description": "Neue Tags, kommagetrennt",
                                         "nullable": true,
                                         "maxLength": 500
                                     }
-                                },
-                                "type": "object"
+                                }
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "201": {
@@ -4993,10 +4993,10 @@
                 ],
                 "requestBody": {
                     "description": "Entweder start_time/end_time (bzw. started_at/ended_at) oder minutes angeben",
-                    "required": true,
                     "content": {
                         "application/json": {
                             "schema": {
+                                "type": "object",
                                 "properties": {
                                     "date": {
                                         "type": "string",
@@ -5005,13 +5005,13 @@
                                     },
                                     "start_time": {
                                         "type": "string",
-                                        "example": "08:00",
-                                        "nullable": true
+                                        "nullable": true,
+                                        "example": "08:00"
                                     },
                                     "end_time": {
                                         "type": "string",
-                                        "example": "16:30",
-                                        "nullable": true
+                                        "nullable": true,
+                                        "example": "16:30"
                                     },
                                     "started_at": {
                                         "type": "string",
@@ -5024,17 +5024,17 @@
                                         "nullable": true
                                     },
                                     "minutes": {
-                                        "description": "Höchstens 1440 (24 h); bei kind=machine bis 44640 (31 Tage)",
                                         "type": "integer",
+                                        "description": "Höchstens 1440 (24 h); bei kind=machine bis 44640 (31 Tage)",
                                         "nullable": true,
-                                        "maximum": 44640,
-                                        "minimum": 0
+                                        "minimum": 0,
+                                        "maximum": 44640
                                     },
                                     "break_minutes": {
                                         "type": "integer",
                                         "nullable": true,
-                                        "maximum": 480,
-                                        "minimum": 0
+                                        "minimum": 0,
+                                        "maximum": 480
                                     },
                                     "kind": {
                                         "type": "string",
@@ -5047,10 +5047,10 @@
                                         ]
                                     },
                                     "task_id": {
-                                        "description": "Sqid",
                                         "type": "string",
-                                        "example": "k7Qx2Ab",
-                                        "nullable": true
+                                        "description": "Sqid",
+                                        "nullable": true,
+                                        "example": "k7Qx2Ab"
                                     },
                                     "description": {
                                         "type": "string",
@@ -5058,24 +5058,24 @@
                                         "maxLength": 500
                                     },
                                     "tag_ids": {
-                                        "description": "Tag-Sqids",
                                         "type": "array",
+                                        "description": "Tag-Sqids",
                                         "items": {
                                             "type": "string",
                                             "example": "k7Qx2Ab"
                                         }
                                     },
                                     "new_tags": {
-                                        "description": "Neue Tags, kommagetrennt",
                                         "type": "string",
+                                        "description": "Neue Tags, kommagetrennt",
                                         "nullable": true,
                                         "maxLength": 500
                                     }
-                                },
-                                "type": "object"
+                                }
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -5213,27 +5213,22 @@
                     }
                 ],
                 "requestBody": {
-                    "required": true,
                     "content": {
                         "application/json": {
                             "schema": {
-                                "required": [
-                                    "description",
-                                    "quantity",
-                                    "unit"
-                                ],
+                                "type": "object",
                                 "properties": {
                                     "material_id": {
-                                        "description": "Sqid",
                                         "type": "string",
-                                        "example": "k7Qx2Ab",
-                                        "nullable": true
+                                        "description": "Sqid",
+                                        "nullable": true,
+                                        "example": "k7Qx2Ab"
                                     },
                                     "article_variant_id": {
-                                        "description": "Sqid der Variante des lagergeführten Artikels; leer = Standardvariante",
                                         "type": "string",
-                                        "example": "k7Qx2Ab",
-                                        "nullable": true
+                                        "description": "Sqid der Variante des lagergeführten Artikels; leer = Standardvariante",
+                                        "nullable": true,
+                                        "example": "k7Qx2Ab"
                                     },
                                     "description": {
                                         "type": "string",
@@ -5241,8 +5236,8 @@
                                     },
                                     "quantity": {
                                         "type": "number",
-                                        "maximum": 99999.999,
-                                        "minimum": 0.001
+                                        "minimum": 0.001,
+                                        "maximum": 99999.999
                                     },
                                     "unit": {
                                         "type": "string",
@@ -5256,19 +5251,24 @@
                                     "tax_rate": {
                                         "type": "number",
                                         "nullable": true,
-                                        "maximum": 100,
-                                        "minimum": 0
+                                        "minimum": 0,
+                                        "maximum": 100
                                     },
                                     "allow_negative": {
-                                        "description": "Lagergeführter Artikel: Abgang in den Negativbestand zulassen (Recht inventory.negative)",
                                         "type": "boolean",
+                                        "description": "Lagergeführter Artikel: Abgang in den Negativbestand zulassen (Recht inventory.negative)",
                                         "nullable": true
                                     }
                                 },
-                                "type": "object"
+                                "required": [
+                                    "description",
+                                    "quantity",
+                                    "unit"
+                                ]
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "201": {
@@ -5326,27 +5326,22 @@
                     }
                 ],
                 "requestBody": {
-                    "required": true,
                     "content": {
                         "application/json": {
                             "schema": {
-                                "required": [
-                                    "description",
-                                    "quantity",
-                                    "unit"
-                                ],
+                                "type": "object",
                                 "properties": {
                                     "material_id": {
-                                        "description": "Sqid",
                                         "type": "string",
-                                        "example": "k7Qx2Ab",
-                                        "nullable": true
+                                        "description": "Sqid",
+                                        "nullable": true,
+                                        "example": "k7Qx2Ab"
                                     },
                                     "article_variant_id": {
-                                        "description": "Sqid der Variante des lagergeführten Artikels; leer = Standardvariante",
                                         "type": "string",
-                                        "example": "k7Qx2Ab",
-                                        "nullable": true
+                                        "description": "Sqid der Variante des lagergeführten Artikels; leer = Standardvariante",
+                                        "nullable": true,
+                                        "example": "k7Qx2Ab"
                                     },
                                     "description": {
                                         "type": "string",
@@ -5354,8 +5349,8 @@
                                     },
                                     "quantity": {
                                         "type": "number",
-                                        "maximum": 99999.999,
-                                        "minimum": 0.001
+                                        "minimum": 0.001,
+                                        "maximum": 99999.999
                                     },
                                     "unit": {
                                         "type": "string",
@@ -5369,19 +5364,24 @@
                                     "tax_rate": {
                                         "type": "number",
                                         "nullable": true,
-                                        "maximum": 100,
-                                        "minimum": 0
+                                        "minimum": 0,
+                                        "maximum": 100
                                     },
                                     "allow_negative": {
-                                        "description": "Lagergeführter Artikel: Abgang in den Negativbestand zulassen (Recht inventory.negative)",
                                         "type": "boolean",
+                                        "description": "Lagergeführter Artikel: Abgang in den Negativbestand zulassen (Recht inventory.negative)",
                                         "nullable": true
                                     }
                                 },
-                                "type": "object"
+                                "required": [
+                                    "description",
+                                    "quantity",
+                                    "unit"
+                                ]
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -5516,8 +5516,8 @@
                         "required": false,
                         "schema": {
                             "type": "integer",
-                            "default": 25,
-                            "maximum": 100
+                            "maximum": 100,
+                            "default": 25
                         }
                     }
                 ],
@@ -5590,18 +5590,16 @@
     "components": {
         "schemas": {
             "CustomerInput": {
+                "type": "object",
                 "description": "Kunde anlegen oder ändern; weitere Felder wie im Kundendialog. Beim Ändern gelten nur gesendete Felder, fehlende bleiben unverändert; neu angelegt gelten die Vorgaben (EUR, abrechenbar).",
-                "required": [
-                    "name"
-                ],
                 "properties": {
                     "name": {
                         "type": "string",
                         "maxLength": 200
                     },
                     "currency": {
-                        "description": "fehlt das Feld, bleibt die Währung; neu angelegt EUR",
                         "type": "string",
+                        "description": "fehlt das Feld, bleibt die Währung; neu angelegt EUR",
                         "example": "EUR"
                     },
                     "number": {
@@ -5620,14 +5618,14 @@
                         "maxLength": 64
                     },
                     "register_number": {
-                        "description": "Registerangabe, etwa „HRB 12345, Amtsgericht Musterstadt“ (BT-47 der E-Rechnung)",
                         "type": "string",
+                        "description": "Registerangabe, etwa „HRB 12345, Amtsgericht Musterstadt“ (BT-47 der E-Rechnung)",
                         "nullable": true,
                         "maxLength": 200
                     },
                     "is_consumer": {
-                        "description": "Verbraucher statt Unternehmen (Leistungsort nach § 3a UStG); fehlt das Feld, bleibt der Wert, neu angelegt gilt Unternehmen",
-                        "type": "boolean"
+                        "type": "boolean",
+                        "description": "Verbraucher statt Unternehmen (Leistungsort nach § 3a UStG); fehlt das Feld, bleibt der Wert, neu angelegt gilt Unternehmen"
                     },
                     "email": {
                         "type": "string",
@@ -5640,8 +5638,8 @@
                         "maxLength": 64
                     },
                     "address_street": {
-                        "description": "Rechnungsanschrift; fehlende Felder bleiben unverändert",
                         "type": "string",
+                        "description": "Rechnungsanschrift; fehlende Felder bleiben unverändert",
                         "nullable": true,
                         "maxLength": 255
                     },
@@ -5656,13 +5654,13 @@
                         "maxLength": 128
                     },
                     "country": {
-                        "description": "ISO 3166-1 alpha-2",
                         "type": "string",
+                        "description": "ISO 3166-1 alpha-2",
                         "nullable": true
                     },
                     "bank_account_holder": {
-                        "description": "Bankverbindung; fehlende Felder bleiben unverändert",
                         "type": "string",
+                        "description": "Bankverbindung; fehlende Felder bleiben unverändert",
                         "nullable": true,
                         "maxLength": 200
                     },
@@ -5682,8 +5680,8 @@
                         "maxLength": 200
                     },
                     "shipping_street": {
-                        "description": "Abweichende Lieferanschrift; fehlende Felder bleiben unverändert, alle leer = keine",
                         "type": "string",
+                        "description": "Abweichende Lieferanschrift; fehlende Felder bleiben unverändert, alle leer = keine",
                         "nullable": true,
                         "maxLength": 255
                     },
@@ -5703,18 +5701,20 @@
                         "maxLength": 128
                     },
                     "shipping_country": {
-                        "description": "ISO 3166-1 alpha-2",
                         "type": "string",
+                        "description": "ISO 3166-1 alpha-2",
                         "nullable": true
                     },
                     "billable": {
-                        "description": "abrechenbar; fehlt das Feld, bleibt der Wert, neu angelegt true",
-                        "type": "boolean"
+                        "type": "boolean",
+                        "description": "abrechenbar; fehlt das Feld, bleibt der Wert, neu angelegt true"
                     },
                     "contact_persons": {
-                        "description": "weitere Ansprechpartner als ganze Liste; fehlt das Feld, bleiben sie, [] oder null leert sie",
                         "type": "array",
+                        "description": "weitere Ansprechpartner als ganze Liste; fehlt das Feld, bleiben sie, [] oder null leert sie",
+                        "nullable": true,
                         "items": {
+                            "type": "object",
                             "properties": {
                                 "salutation": {
                                     "type": "string",
@@ -5740,42 +5740,37 @@
                                 "primary": {
                                     "type": "boolean"
                                 }
-                            },
-                            "type": "object"
-                        },
-                        "nullable": true
+                            }
+                        }
                     }
                 },
-                "type": "object"
+                "required": [
+                    "name"
+                ]
             },
             "Money": {
+                "type": "object",
                 "description": "Geldbetrag.",
-                "required": [
-                    "amount",
-                    "currency"
-                ],
                 "properties": {
                     "amount": {
-                        "description": "JSON-Form der Toolkit-Wertobjekte (jsonSerialize). Die API gibt Beträge,\nMengen und Prozentsätze einheitlich so aus (Entscheid 2026-09-19); nicht\ngesetzte Werte sind null. Dezimalwerte stehen als String, damit keine\nNachkommastelle durch float verloren geht.",
                         "type": "string",
                         "pattern": "^-?\\d+(\\.\\d+)?$",
                         "example": "85.00"
                     },
                     "currency": {
-                        "description": "ISO 4217",
                         "type": "string",
+                        "description": "ISO 4217",
                         "example": "EUR"
                     }
                 },
-                "type": "object"
+                "required": [
+                    "amount",
+                    "currency"
+                ]
             },
             "Quantity": {
+                "type": "object",
                 "description": "Menge mit Einheit.",
-                "required": [
-                    "value",
-                    "scale",
-                    "unit"
-                ],
                 "properties": {
                     "value": {
                         "type": "string",
@@ -5783,8 +5778,8 @@
                         "example": "2.500"
                     },
                     "scale": {
-                        "description": "Nachkommastellen",
                         "type": "integer",
+                        "description": "Nachkommastellen",
                         "example": 3
                     },
                     "unit": {
@@ -5792,14 +5787,15 @@
                         "example": "Stk"
                     }
                 },
-                "type": "object"
-            },
-            "Percentage": {
-                "description": "Prozentsatz (19 % = value \"19.00\").",
                 "required": [
                     "value",
-                    "scale"
-                ],
+                    "scale",
+                    "unit"
+                ]
+            },
+            "Percentage": {
+                "type": "object",
+                "description": "Prozentsatz (19 % = value \"19.00\").",
                 "properties": {
                     "value": {
                         "type": "string",
@@ -5807,20 +5803,23 @@
                         "example": "19.00"
                     },
                     "scale": {
-                        "description": "Nachkommastellen",
                         "type": "integer",
+                        "description": "Nachkommastellen",
                         "example": 2
                     }
                 },
-                "type": "object"
+                "required": [
+                    "value",
+                    "scale"
+                ]
             }
         },
         "securitySchemes": {
             "bearerAuth": {
                 "type": "http",
                 "description": "Sanctum Personal Access Token. Erstellung unter /profile/api-tokens.",
-                "bearerFormat": "sanctum",
-                "scheme": "bearer"
+                "scheme": "bearer",
+                "bearerFormat": "sanctum"
             }
         }
     },

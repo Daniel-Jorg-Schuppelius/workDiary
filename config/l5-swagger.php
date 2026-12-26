@@ -130,6 +130,8 @@ return [
              * @link https://zircote.github.io/swagger-php/reference/processors.html
              */
             'default_processors_configuration' => [
+                // Ab Version 12 entfallen Schemas ohne `$ref`; Money, Quantity und Percentage beschreiben die Werte trotzdem.
+                'cleanup.enabled' => false,
             /** Example */
             /**
              * 'operationId.hash' => true,
