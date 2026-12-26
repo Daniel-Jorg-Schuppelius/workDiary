@@ -196,6 +196,7 @@ return [
         'canvas_a11y_hint' => 'Barrierefreie Bearbeitung in der Gliederung.',
         'export_svg' => 'Als SVG-Bild exportieren',
         'export_png' => 'Als PNG-Bild exportieren',
+        'export_failed' => 'Das Bild ließ sich nicht erzeugen. Bitte erneut versuchen oder den PDF-Export nutzen.',
         'history' => 'Verlauf',
         'history_empty' => 'Noch keine Änderungen.',
         'presence_suffix' => 'bearbeitet gerade',

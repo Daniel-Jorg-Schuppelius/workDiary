@@ -196,6 +196,7 @@ return [
         'canvas_a11y_hint' => 'Modifica accessibile nella vista struttura.',
         'export_svg' => 'Esporta come immagine SVG',
         'export_png' => 'Esporta come immagine PNG',
+        'export_failed' => 'Impossibile creare l’immagine. Riprovare o usare l’esportazione PDF.',
         'history' => 'Cronologia',
         'history_empty' => 'Ancora nessuna modifica.',
         'presence_suffix' => 'sta modificando',

@@ -199,6 +199,7 @@
             'labels' => [
                 'new_node' => __('ideas.editor.new_node'),
                 'confirm_delete_node' => __('ideas.editor.confirm_delete_node'),
+                'export_failed' => __('ideas.editor.export_failed'),
                 'delete' => __('ideas.editor.delete'),
                 'convert_task' => __('ideas.editor.convert_task'),
                 'convert_project' => __('ideas.editor.convert_project'),
@@ -345,12 +346,12 @@
                 <span x-show="busy" class="opacity-60">{{ __('ideas.editor.saving') }}</span>
                 <span x-show="error" class="text-error" x-text="error"></span>
                 <div class="ml-auto flex items-center gap-1">
-                    {{-- Bild-Export (MVP-138): Mind Elixir rendert clientseitig --}}
-                    <x-button tone="ghost" size="xs" icon="image" icon-size="1rem" x-on:click="exportSvg()"
+                    {{-- Bild-Export (MVP-138): der Browser rechnet das Bild aus den Kartendaten --}}
+                    <x-button tone="ghost" size="xs" icon="image" icon-size="1rem" x-on:click="exportImage('svg')"
                             title="{{ __('ideas.editor.export_svg') }}">
                         SVG
                     </x-button>
-                    <x-button tone="ghost" size="xs" icon="photo" icon-size="1rem" x-on:click="exportPng()"
+                    <x-button tone="ghost" size="xs" icon="photo" icon-size="1rem" x-on:click="exportImage('png')"
                             title="{{ __('ideas.editor.export_png') }}">
                         PNG
                     </x-button>
@@ -366,9 +367,12 @@
             </template>
             {{-- Höhe wird per JS auf den Restplatz bis zum Viewport-Ende gesetzt
                  (fitHeight); min-h-96 ist die Smartphone-Untergrenze/Fallback. --}}
-            {{-- Mind Elixir rendert Beschriftungen in diesen Knoten: Alpine bleibt draußen. --}}
-            <x-card padding="p-0" class="overflow-hidden min-h-96" x-ref="meHost" x-ignore role="application"
-                    aria-label="{{ __('ideas.editor.canvas') }}"></x-card>
+            {{-- Mind Elixir rendert Beschriftungen in den inneren Knoten: Alpine bleibt dort
+                 draußen. x-ignore gehört nicht neben x-ref, sonst liest Alpine die Referenz nicht. --}}
+            <x-card padding="p-0" class="overflow-hidden min-h-96" x-ref="meHost" role="application"
+                    aria-label="{{ __('ideas.editor.canvas') }}">
+                <div x-ignore data-idea-canvas class="h-full"></div>
+            </x-card>
         </div>
 
         {{-- Knoten-Detail (Notiz, Farbe, Status) --}}

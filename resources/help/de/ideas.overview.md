@@ -56,7 +56,9 @@ welcher Arbeit geführt hat.
 
 **Import & Export:** Bestehende Mindmaps lassen sich aus FreeMind- oder
 OPML-Dateien importieren; Karten können als JSON, OPML, Markdown oder PDF
-exportiert werden — etwa zur Weitergabe außerhalb des Systems.
+exportiert werden — etwa zur Weitergabe außerhalb des Systems. In der Ansicht
+„Karte“ speichern „SVG“ und „PNG“ die Mindmap als Bild, so wie sie gerade zu
+sehen ist: Zugeklappte Zweige bleiben zugeklappt.
 
 **Kommentare an Knoten:** Im Detailbereich eines Knotens öffnet „Kommentare“ den Faden zu diesem Knoten; die Zahl daneben zeigt, wie viele es gibt. Kommentieren kann jede Person, die die Karte sehen darf.
 

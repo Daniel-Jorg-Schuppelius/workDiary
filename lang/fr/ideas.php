@@ -196,6 +196,7 @@ return [
         'canvas_a11y_hint' => 'Édition accessible dans la vue plan.',
         'export_svg' => 'Exporter en image SVG',
         'export_png' => 'Exporter en image PNG',
+        'export_failed' => 'L’image n’a pas pu être créée. Veuillez réessayer ou utiliser l’export PDF.',
         'history' => 'Historique',
         'history_empty' => 'Aucune modification pour le moment.',
         'presence_suffix' => 'modifie actuellement',
