@@ -10,6 +10,13 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/)
 
 ### Geändert
 
+- Pakete: php-common-toolkit 2.31.0, php-erechnung-toolkit 0.27.0,
+  php-pdf-toolkit 0.44.0, php-translation-toolkit 0.7.0, php-error-toolkit
+  2.11.0 und das optionale php-financial-formats 2.8.0. Wer das Finanzpaket
+  nutzt, braucht für diese Version den Stand 2.8; der Deploy holt ihn selbst.
+- Übersetzung mit eigener Terminologie: Ein Begriff gilt nur noch als ganzes
+  Wort. „Rechnung“ wirkt nicht mehr in „Rechnungen“; solche Formen brauchen
+  einen eigenen Eintrag.
 - Zahlläufe: Vor der Freigabe wird die SEPA-Datei zur Probe erzeugt. Würde die
   Bank sie zurückweisen, bleibt der Lauf Entwurf, und die Meldung nennt den
   Grund. Rechnungen mit ungültiger IBAN oder ohne Namen des Zahlungsempfängers
@@ -17,6 +24,15 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/)
 - Lastschriften: Mandatsreferenz und Gläubiger-Identifikationsnummer werden schon
   bei der Eingabe geprüft, der Verwendungszweck auf seine Länge nach der
   Umschrift in den SEPA-Zeichensatz.
+
+### Sicherheit
+
+- Protokolle: Zugangsdaten in Meldungen der Pakete stehen geschwärzt im Log, und
+  ein Zeilenumbruch in einer fremden Angabe täuscht keinen eigenen Eintrag vor.
+- PDF-Anhänge und Texterkennung haben Grenzen: Eine kleine PDF-Datei kann den
+  Server nicht mehr mit riesigen Anhängen oder tausenden Seiten belegen.
+- Carbon 3.17 schließt zwei gemeldete Lücken (GHSA-5cvh-686p-h46c,
+  GHSA-3hfg-7jjg-93f8).
 
 ### Behoben
 
