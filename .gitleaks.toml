@@ -27,4 +27,8 @@ paths = [
 regexes = [
   # Zeichensatz der Startpasswörter im Kundenportal (PortalAccessService::START_PASSWORD_ALPHABET).
   '''ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789''',
+  # Indexname einer Migration und zwei Klassennamen in Methodensignaturen.
+  '''^lrn_cmi5_sess_fetch_uq$''',
+  '''^IntegrationOutboxService$''',
+  '''^B2bCatalogItem$''',
 ]

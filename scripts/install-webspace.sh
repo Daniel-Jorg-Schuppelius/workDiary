@@ -169,7 +169,9 @@ if [[ "$SKIP_COMPOSER" -eq 0 ]]; then
     log "Installiere PHP-Abhaengigkeiten"
     # Composer-Cache in die Site legen: ISPConfig-Home (.../webNNN) ist immutable.
     export COMPOSER_CACHE_DIR="$PWD/storage/framework/cache/composer"
-    run_composer install --no-dev --prefer-dist --optimize-autoloader --no-interaction
+    # shellcheck source=lib/financial-formats.sh
+    source scripts/lib/financial-formats.sh
+    install_app_dependencies --no-dev --prefer-dist --optimize-autoloader --no-interaction
 fi
 
 if [[ -z "$(env_get APP_KEY)" ]]; then

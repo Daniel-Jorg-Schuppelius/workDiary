@@ -288,16 +288,16 @@ export COMPOSER_CACHE_DIR="$PWD/storage/framework/cache/composer"
 # Das private Zusatzmodul php-financial-formats ist NICHT Teil der committeten
 # composer.lock (siehe AGENTS.md §9.1) — so läuft der Deploy auch für Installationen
 # OHNE Zugriff auf das private Repo. Liegt lokal eine composer.local.json (nur
-# zahlende Kunden mit Repo-Zugriff), wird das Modul zusätzlich aufgelöst; sonst
-# reproduzierbarer Install aus der Lock. Bewusst ohne --with-all-dependencies:
-# alle übrigen Pakete bleiben auf dem getesteten Stand der Lock.
-if [ -f composer.local.json ]; then
-    echo "  composer.local.json erkannt → privates Zusatzmodul (php-financial-formats) wird mit aufgelöst"
-    run_composer update daniel-jorg-schuppelius/php-financial-formats \
-        --no-dev --optimize-autoloader --no-interaction
-else
-    run_composer install --no-dev --optimize-autoloader --no-interaction
-fi
+# zahlende Kunden mit Repo-Zugriff), kommt das Modul in genau dem Stand aus
+# scripts/financial-formats.pin dazu; sonst reproduzierbarer Install aus der Lock.
+# Die Funktionen erst hier laden: Der Hard-Reset oben hat ihren Stand gebracht.
+# shellcheck source=scripts/lib/financial-formats.sh
+source scripts/lib/financial-formats.sh
+install_app_dependencies --no-dev --optimize-autoloader --no-interaction
+# Nur ein Hinweis: Ein Abbruch ließe die Site wegen einer frisch gemeldeten
+# Lücke im Wartungsmodus stehen — auch beim Deploy, der sie schließen soll.
+run_composer audit --locked --no-dev --no-interaction \
+    || echo "  ⚠ Sicherheitsmeldungen zu installierten Paketen (oder Abfrage gescheitert) — siehe oben." >&2
 
 echo "→ Systemwerkzeuge der Toolkits (pdftotext, tesseract, ocrmypdf, Java …)"
 if [ "${DEPLOY_TOOLS_BY_ROOT:-0}" = "1" ]; then

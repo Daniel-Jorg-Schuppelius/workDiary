@@ -299,12 +299,21 @@ ein. Alle anderen Installationen laufen ohne das Modul; die betroffenen Features
 (DATEV-Export, Bankimport) zeigen statt eines Fehlers einen Hinweis auf die
 Freischaltbarkeit (`finance.datev.error.unavailable`, `bank.import.error.unavailable`).
 
-**Deploy:** `deploy.sh` ist zahler-bewusst — liegt eine `composer.local.json` vor,
-wird das Modul zusätzlich aufgelöst (`composer update daniel-jorg-schuppelius/php-financial-formats`);
-sonst läuft ein reproduzierbarer `composer install` aus der (paketfreien) Lock.
-Bewusst ohne `--with-all-dependencies`: alle übrigen Pakete bleiben auf dem
-getesteten Stand der Lock. Braucht das Modul einen neueren Toolkit-Stand, wird
-zuerst die Lock der App angehoben.
+**Deploy:** `deploy.sh` ist zahler-bewusst — nennt eine `composer.local.json` das
+Modul, installiert `scripts/lib/financial-formats.sh` es zusätzlich; sonst läuft
+ein reproduzierbarer `composer install` aus der (paketfreien) Lock. Bewusst ohne
+`--with-all-dependencies`: alle übrigen Pakete bleiben auf dem getesteten Stand
+der Lock. Braucht das Modul einen neueren Toolkit-Stand, wird zuerst die Lock der
+App angehoben.
+
+**Fester Stand:** Welche Fassung des Moduls Deploy und CI installieren, steht mit
+Version und Commit in `scripts/financial-formats.pin`. Ein neues Tag des Moduls
+kommt erst auf die Server, wenn der Pin angehoben und eingecheckt ist (vorher die
+Finance-Suite mit dem Paket laufen lassen). Zeigt das Tag auf einen anderen
+Commit oder löst Composer das Modul nicht auf, bricht der Deploy vor dem
+Installieren ab. Das Merge-Plugin steht deshalb in `require`: Der Deploy
+installiert mit `--no-dev`, und ohne das Plugin übergeht Composer die
+`composer.local.json` ohne Fehlermeldung.
 
 **Absicherung (dreistufig):**
 

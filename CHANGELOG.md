@@ -8,6 +8,20 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/)
 
 ## [Unreleased]
 
+### Sicherheit
+
+- Deploy: Das private Finanzmodul (php-financial-formats) kommt nur noch in dem
+  Stand auf den Server, der zu dieser Version geprüft ist, nicht mehr in der
+  jeweils neuesten Fassung. Zeigt das Tag auf einen anderen Commit, bricht der
+  Deploy ab. Danach meldet er bekannte Sicherheitslücken der installierten Pakete.
+
+### Behoben
+
+- Deploy: Das Finanzmodul fehlte nach einem Deploy, wenn auf dem Server keine
+  Entwicklungspakete lagen, und der Deploy meldete trotzdem Erfolg. DATEV-Export
+  und Bankimport waren dann nicht verfügbar. Es wird jetzt immer mit installiert,
+  sobald die `composer.local.json` es einbindet.
+
 ## [1.18.5] - 2026-12-26
 
 ### Geändert

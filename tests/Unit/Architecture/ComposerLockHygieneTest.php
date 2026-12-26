@@ -95,4 +95,15 @@ class ComposerLockHygieneTest extends TestCase {
             'composer.json soll "' . self::PRIVATE_PACKAGE . '" als suggest-Eintrag dokumentieren (AGENTS.md §9.1).'
         );
     }
+
+    /**
+     * Der Deploy installiert mit `--no-dev`. Stünde das Merge-Plugin in
+     * require-dev, überginge Composer die composer.local.json und entfernte das
+     * Modul vom Server, ohne einen Fehler zu melden.
+     */
+    public function test_merge_plugin_kommt_auch_ohne_dev_pakete_mit(): void {
+        $lock = json_decode((string) file_get_contents(dirname(__DIR__, 3) . '/composer.lock'), true);
+
+        $this->assertContains('wikimedia/composer-merge-plugin', array_column($lock['packages'], 'name'));
+    }
 }

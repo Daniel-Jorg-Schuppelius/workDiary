@@ -1,0 +1,7 @@
+# Geprüfter Stand des privaten Zusatzmoduls daniel-jorg-schuppelius/php-financial-formats.
+# Es darf nicht in die composer.lock (AGENTS.md §9.1); Deploy und CI installieren
+# deshalb genau diese Version und brechen ab, wenn das Tag auf einen anderen
+# Commit zeigt. Anheben: beide Zeilen ändern, Finance-Suite mit dem Paket laufen
+# lassen, einchecken. Commit eines Tags: git rev-parse 'v2.8.0^{commit}'
+version=2.8.0
+reference=83ea1ac53e83f5f8bdf13b7c847f4a2fda79b12a
