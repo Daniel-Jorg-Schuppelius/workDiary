@@ -8,6 +8,8 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/)
 
 ## [Unreleased]
 
+## [1.18.3] - 2026-12-26
+
 ### Geändert
 
 - Paket php-pdf-toolkit 0.41.0: Beim Aufteilen und Zusammenführen von PDFs
