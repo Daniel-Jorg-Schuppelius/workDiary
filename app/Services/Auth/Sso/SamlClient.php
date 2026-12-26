@@ -19,11 +19,14 @@ use ErrorException;
 use Illuminate\Support\Facades\{Cache, Log};
 use InvalidArgumentException;
 use OneLogin\Saml2\{AuthnRequest, Response, Settings, Utils};
+use RobRichards\XMLSecLibs\XMLSecurityDSig;
 
 /**
  * SAML-2.0-Service-Provider für den SSO-Login (Feature 057, MVP-121) auf
- * onelogin/php-saml ≥ 4.6.0 (xmlseclibs ≥ 4.0.2 gepinnt — Signature-Wrapping-
- * und Schlüsselverwechslungs-Lücken der Reihe 3). Pflicht-Settings laut Anbindungs-Recherche: strict,
+ * onelogin/php-saml ≥ 4.6.0. php-saml verlangt noch xmlseclibs 4, diese Reihe wird
+ * aber nicht mehr gepflegt; composer.json bindet deshalb 5.0.3 unter einem Alias ein,
+ * bis php-saml selbst umstellt. Reihe 5 nimmt keine SHA-1-Signaturen mehr an.
+ * Pflicht-Settings laut Anbindungs-Recherche: strict,
  * wantAssertionsSigned (Response-Signatur allein schützt nicht gegen
  * Assertion-Austausch), AudienceRestriction, InResponseTo (unsolicited/
  * IdP-initiated wird abgelehnt), eigener Replay-Cache für Assertion-IDs,
@@ -85,7 +88,7 @@ class SamlClient {
                 'error' => $response->getErrorException()?->getMessage(),
             ]);
 
-            throw new SsoLoginException(__('sso.error.saml_invalid'));
+            throw new SsoLoginException(__($this->isSignedWithSha1($response) ? 'sso.error.saml_sha1' : 'sso.error.saml_invalid'));
         }
 
         $this->rejectReplay($connection, $response);
@@ -192,18 +195,28 @@ class SamlClient {
     }
 
     private function assertionId(Response $response): ?string {
+        return $this->firstValue($response, '//saml:Assertion/@ID', ['saml' => 'urn:oasis:names:tc:SAML:2.0:assertion']);
+    }
+
+    /** Signatur- oder Digestverfahren mit SHA-1: Der Betreiber muss den Identitätsanbieter umstellen. */
+    private function isSignedWithSha1(Response $response): bool {
+        return $this->firstValue(
+            $response,
+            '//ds:SignedInfo//@Algorithm[contains(., "sha1")]',
+            ['ds' => XMLSecurityDSig::XMLDSIGNS],
+        ) !== null;
+    }
+
+    /** @param array<string, string> $namespaces */
+    private function firstValue(Response $response, string $xpath, array $namespaces): ?string {
         try {
-            $id = trim((string) XmlHelper::xpathFirst(
-                (string) $response->document->saveXML(),
-                '//saml:Assertion/@ID',
-                ['saml' => 'urn:oasis:names:tc:SAML:2.0:assertion'],
-            ));
+            $value = trim((string) XmlHelper::xpathFirst((string) $response->document->saveXML(), $xpath, $namespaces));
         } catch (InvalidArgumentException|ErrorException) {
-            // Ungültiges XML: keine Assertion-ID (Aufrufer lehnt ab).
+            // Ungültiges XML: kein Wert (Aufrufer lehnt ab).
             return null;
         }
 
-        return $id !== '' ? $id : null;
+        return $value !== '' ? $value : null;
     }
 
     /** E-Mail aus üblichen Attribut-Claims; NameID im E-Mail-Format als Fallback. */

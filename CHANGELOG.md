@@ -37,6 +37,12 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/)
   Server nicht mehr mit riesigen Anhängen oder tausenden Seiten belegen.
 - Carbon 3.17 schließt zwei gemeldete Lücken (GHSA-5cvh-686p-h46c,
   GHSA-3hfg-7jjg-93f8).
+- SAML-Anmeldung: Eine präparierte Antwort konnte den Server ohne Anmeldung lange
+  rechnen lassen (xmlseclibs, GHSA-c6f7-963g-57x7). Betroffen waren
+  Organisationen mit aktiver SAML-Verbindung. **Vor dem Update prüfen:**
+  Antworten mit SHA-1-Signatur werden jetzt abgelehnt. Signiert der
+  Identitätsanbieter noch so, stellen Sie ihn zuerst auf SHA-256 um; bei aktiver
+  SSO-Pflicht kommt sonst nur noch das Notfallkonto hinein.
 
 ### Behoben
 

@@ -37,7 +37,7 @@
         "opis/json-schema": "^2.6",
         "phpoffice/phpspreadsheet": "^5.7",
         "pragmarx/google2fa-qrcode": "^4.0",
-        "robrichards/xmlseclibs": "^4.0.2",
+        "robrichards/xmlseclibs": "5.0.3 as 4.0.99",
         "sabre/vobject": "^4.6",
         "setasign/fpdf": "^1.8",
         "simshaun/recurr": "^6.0",

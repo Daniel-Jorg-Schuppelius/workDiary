@@ -15,6 +15,8 @@ use App\Models\Auth\{SsoConnection, SsoIdentity};
 use App\Models\Platform\{Organization, OrganizationSsoDomain, User};
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use OneLogin\Saml2\Utils;
+use phpseclib3\File\X509;
+use phpseclib3\Math\BigInteger;
 use RobRichards\XMLSecLibs\{XMLSecurityDSig, XMLSecurityKey};
 use Tests\Concerns\WithOrganization;
 use Tests\TestCase;
@@ -69,6 +71,9 @@ final class SamlLoginTest extends TestCase {
      *     signAssertion?: bool,
      *     keyFile?: string,
      *     assertionId?: string,
+     *     signatureAlgorithm?: string,
+     *     digestAlgorithm?: string,
+     *     embeddedCertificate?: string,
      * } $options
      */
     private function samlResponse(array $options = []): string {
@@ -104,7 +109,13 @@ final class SamlLoginTest extends TestCase {
         if ($options['signAssertion'] ?? true) {
             $key = (string) file_get_contents(base_path('tests/Fixtures/sso/' . ($options['keyFile'] ?? 'idp_key.pem')));
             $cert = (string) file_get_contents(base_path('tests/Fixtures/sso/' . (($options['keyFile'] ?? 'idp_key.pem') === 'idp_key_next.pem' ? 'idp_cert_next.pem' : 'idp_cert.pem')));
-            $assertion = Utils::addSign($assertion, $key, $cert, XMLSecurityKey::RSA_SHA256, XMLSecurityDSig::SHA256);
+            $assertion = Utils::addSign(
+                $assertion,
+                $key,
+                $cert,
+                $options['signatureAlgorithm'] ?? XMLSecurityKey::RSA_SHA256,
+                $options['digestAlgorithm'] ?? XMLSecurityDSig::SHA256,
+            );
 
             // addSign hängt die Signatur bei Assertions VOR den Issuer —
             // das SAML-Schema verlangt sie danach. Verschieben ist sicher:
@@ -115,6 +126,10 @@ final class SamlLoginTest extends TestCase {
             $issuer = $dom->getElementsByTagNameNS('urn:oasis:names:tc:SAML:2.0:assertion', 'Issuer')->item(0);
             if ($signature !== null && $issuer !== null && $issuer->parentNode !== null) {
                 $issuer->parentNode->insertBefore($signature, $issuer->nextSibling);
+            }
+            $embedded = $dom->getElementsByTagNameNS(XMLSecurityDSig::XMLDSIGNS, 'X509Certificate')->item(0);
+            if (isset($options['embeddedCertificate']) && $embedded !== null) {
+                $embedded->textContent = $options['embeddedCertificate']; // KeyInfo gehört nicht zum signierten Teil
             }
             $assertion = (string) $dom->saveXML($dom->documentElement);
         }
@@ -181,6 +196,40 @@ final class SamlLoginTest extends TestCase {
         // Mit dem Rotations-Schlüssel signiert, aber NUR das Erstzertifikat hinterlegt.
         $this->postAcs($this->samlResponse(['keyFile' => 'idp_key_next.pem']))->assertRedirect(route('login'));
         $this->assertGuest();
+    }
+
+    public function test_sha1_signature_is_rejected_with_a_reason(): void {
+        $this->linkUser();
+
+        $this->postAcs($this->samlResponse([
+            'signatureAlgorithm' => XMLSecurityKey::RSA_SHA1,
+            'digestAlgorithm' => XMLSecurityDSig::SHA1,
+        ]))->assertRedirect(route('login'))->assertSessionHasErrors(['username' => __('sso.error.saml_sha1')]);
+        $this->assertGuest();
+    }
+
+    /** Das mitgeschickte Zertifikat liest die Bibliothek vor der Signaturprüfung (GHSA-c6f7-963g-57x7). */
+    public function test_oversized_embedded_certificate_is_rejected(): void {
+        $this->linkUser();
+
+        $x509 = new X509;
+        $certificate = $x509->loadX509((string) file_get_contents(base_path('tests/Fixtures/sso/idp_cert.pem')));
+        $this->assertIsArray($certificate);
+        $certificate['tbsCertificate']['serialNumber'] = new BigInteger(str_repeat("\x5a", 4096), 256);
+        $oversized = base64_encode((string) $x509->saveX509($certificate, X509::FORMAT_DER));
+
+        $this->postAcs($this->samlResponse(['embeddedCertificate' => $oversized]))
+            ->assertRedirect(route('login'))
+            ->assertSessionHasErrors(['username' => __('sso.error.saml_invalid')]);
+        $this->assertGuest();
+    }
+
+    private function linkUser(): void {
+        SsoIdentity::query()->create([
+            'sso_connection_id' => $this->connection->id,
+            'user_id' => User::factory()->create(['organization_id' => $this->organization->id])->id,
+            'subject' => 'user@example.org',
+        ]);
     }
 
     public function test_certificate_rotation_accepts_successor_certificate(): void {

@@ -46,7 +46,9 @@ inician la sesión a través de la URL de inicio SSO o del enlace
 firma del proveedor de identidad; facilite al IdP la URL de metadatos
 del SP. Las respuestas deben contener aserciones firmadas; los accesos
 iniciados por el IdP (no solicitados) se rechazan. Para la rotación de
-certificados puede guardar un certificado sucesor en paralelo.
+certificados puede guardar un certificado sucesor en paralelo. El
+proveedor de identidad debe firmar con SHA-256 o superior; las firmas
+SHA-1 se rechazan.
 
 **Vinculación de cuentas:** una identidad del IdP se vincula a una
 cuenta de WorkDiary exclusivamente mediante issuer + subject. El SSO
