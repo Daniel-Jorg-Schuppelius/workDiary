@@ -18,12 +18,13 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\File;
 use Illuminate\Validation\ValidationException;
-use Tests\Concerns\WithOrganization;
+use Tests\Concerns\{IsolatesStoragePath, WithOrganization};
 use Tests\TestCase;
 use ZipArchive;
 
 /** cmi5-Kurse importieren (Feature 149). */
 class Cmi5ImportTest extends TestCase {
+    use IsolatesStoragePath;
     use RefreshDatabase;
     use WithOrganization;
 

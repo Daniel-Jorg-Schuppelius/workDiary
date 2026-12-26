@@ -16,6 +16,7 @@ use App\Enums\Procurement\CatalogItemStatus;
 use App\Models\Supplier\{SupplierCatalogItem, SupplierCatalogItemPrice, SupplierCatalogSource};
 use CommonToolkit\Enums\HashAlgorithm;
 use CommonToolkit\Helper\Data\{CryptoHelper, JsonHelper};
+use CommonToolkit\ValueObjects\{Decimal, Money};
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -58,7 +59,6 @@ class CatalogItemUpserter {
                     continue; // Datensatz ohne Schlüssel wird übersprungen.
                 }
                 $summary['rows']++;
-                $seen[] = $externalNo;
 
                 // Attribute deterministisch in den Hash (Array-Werte, MVP-541):
                 // ksort macht ihn unabhängig von der Mapping-Reihenfolge.
@@ -82,6 +82,7 @@ class CatalogItemUpserter {
                     $item->raw_hash = $hash;
                     $item->last_seen_at = $now;
                     $item->save();
+                    $seen[$item->id] = true;
                     $this->snapshotPrice($item, $now);
                     $this->syncTiers($item, $tiers);
                     $summary['created']++;
@@ -89,6 +90,7 @@ class CatalogItemUpserter {
                     continue;
                 }
 
+                $seen[$item->id] = true;
                 $item->last_seen_at = $now;
 
                 if ($snapshot && $item->raw_hash === $hash) {
@@ -113,7 +115,7 @@ class CatalogItemUpserter {
                     // und raw_hash bleibt der des letzten Voll-Snapshots — sonst
                     // kippte der Hash bei jedem Wechsel der Dateiart hin und her
                     // (aufgeblähte „updated"-Zähler ohne fachliche Änderung).
-                    if (! $this->deltaChanged($item, $values)) {
+                    if (! $this->deltaChanged($item, $values) && ! $this->tiersChanged($item, $tiers)) {
                         if ($item->status === CatalogItemStatus::Discontinued) {
                             $item->status = CatalogItemStatus::New;
                         }
@@ -158,21 +160,10 @@ class CatalogItemUpserter {
             }
 
             if ($snapshot) {
-                // Verknüpfte, nicht mehr gelistete Artikel werden NICHT still abgekündigt,
-                // sondern als Konflikt markiert (lokale Referenz vorhanden).
-                SupplierCatalogItem::query()
-                    ->where('supplier_catalog_source_id', $source->id)
-                    ->when($seen !== [], fn ($q) => $q->whereNotIn('external_no', $seen))
-                    ->whereNotNull('article_id')
-                    ->where('status', '!=', CatalogItemStatus::Conflict->value)
-                    ->update(['status' => CatalogItemStatus::Conflict->value]);
-
-                $summary['discontinued'] = SupplierCatalogItem::query()
-                    ->where('supplier_catalog_source_id', $source->id)
-                    ->when($seen !== [], fn ($q) => $q->whereNotIn('external_no', $seen))
-                    ->whereNull('article_id')
-                    ->where('status', '!=', CatalogItemStatus::Discontinued->value)
-                    ->update(['status' => CatalogItemStatus::Discontinued->value]);
+                $summary['discontinued'] = $this->discontinue(array_values(array_filter(
+                    $source->items()->pluck('id')->all(),
+                    static fn (int $id): bool => ! isset($seen[$id])
+                )));
             }
 
             $source->forceFill([
@@ -189,6 +180,33 @@ class CatalogItemUpserter {
                 'discontinued' => (int) $summary['discontinued'],
             ];
         });
+    }
+
+    /**
+     * Kündigt Katalogartikel ab. Verknüpfte werden NICHT still abgekündigt,
+     * sondern als Konflikt markiert (lokale Referenz vorhanden).
+     *
+     * @param  list<int>  $itemIds
+     * @return int abgekündigte Artikel, ohne die Konflikte
+     */
+    public function discontinue(array $itemIds): int {
+        $discontinued = 0;
+        // Große Kataloge führen mehr Artikel, als MySQL Platzhalter je Abfrage nimmt (65.535).
+        foreach (array_chunk($itemIds, 1000) as $ids) {
+            SupplierCatalogItem::query()
+                ->whereIn('id', $ids)
+                ->whereNotNull('article_id')
+                ->where('status', '!=', CatalogItemStatus::Conflict->value)
+                ->update(['status' => CatalogItemStatus::Conflict->value]);
+
+            $discontinued += SupplierCatalogItem::query()
+                ->whereIn('id', $ids)
+                ->whereNull('article_id')
+                ->where('status', '!=', CatalogItemStatus::Discontinued->value)
+                ->update(['status' => CatalogItemStatus::Discontinued->value]);
+        }
+
+        return $discontinued;
     }
 
     /**
@@ -215,6 +233,30 @@ class CatalogItemUpserter {
         }
 
         return false;
+    }
+
+    /**
+     * Ob ein Delta-Record die Staffeln ändert; null heißt „nicht übertragen".
+     *
+     * @param  list<array{min_qty: mixed, unit_price: mixed}>|null  $tiers
+     */
+    private function tiersChanged(SupplierCatalogItem $item, ?array $tiers): bool {
+        if ($tiers === null) {
+            return false;
+        }
+
+        $parts = static function (iterable $rows): array {
+            $out = [];
+            foreach ($rows as $row) {
+                $price = $row['unit_price'] instanceof Money ? $row['unit_price']->getAmount() : $row['unit_price'];
+                $out[] = Decimal::ofNullable((string) $row['min_qty'], self::SCALE)?->getValue() . ':' . Decimal::ofNullable((string) $price, self::SCALE)?->getValue();
+            }
+            sort($out);
+
+            return $out;
+        };
+
+        return $parts($tiers) !== $parts($item->priceTiers()->get());
     }
 
     /** Identitätsänderung: beide GTIN gesetzt und unterschiedlich (Neuvergabe ≠ Anreicherung). */

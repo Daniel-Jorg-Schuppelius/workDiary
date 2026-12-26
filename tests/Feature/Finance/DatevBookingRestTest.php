@@ -237,7 +237,7 @@ class DatevBookingRestTest extends TestCase {
     }
 
     public function test_gl_account_export_produces_category20_extf(): void {
-        $category = ExpenseCategory::factory()->create(['organization_id' => $this->organization->id, 'label' => 'Reisekosten']);
+        $category = ExpenseCategory::factory()->create(['organization_id' => $this->organization->id, 'label' => 'Reisekosten; Kfz']);
         $this->organization->update([
             'settings' => array_replace((array) $this->organization->settings, [
                 'datev' => [
@@ -264,7 +264,7 @@ class DatevBookingRestTest extends TestCase {
         $accounts = array_column(array_slice($lines, 2), 1, 0);
         $this->assertSame('Erlöse', $accounts['8400']);
         $this->assertSame('Erlöse steuerfrei', $accounts['8125']);
-        $this->assertSame('Reisekosten', $accounts['4980']);
+        $this->assertSame('Reisekosten; Kfz', $accounts['4980']);
     }
 
     public function test_gl_account_export_route_downloads_and_audits(): void {

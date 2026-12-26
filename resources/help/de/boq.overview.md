@@ -1,7 +1,7 @@
 ---
 title: "GAEB-Leistungsverzeichnisse"
 topic: boq.overview
-version: 3
+version: 4
 keywords:
     - LV
     - LV importieren
@@ -61,6 +61,11 @@ noch offen ist.
 wählbaren Austauschphase herunterladen (Standard: Auftragserteilung).
 Der Export ist deterministisch und wird mit Inhalts-Hash protokolliert —
 derselbe Stand ergibt reproduzierbar denselben Hash.
+
+Kam das LV in GAEB 90, GAEB 2000 oder als DA11, geht es in diesem Format
+zurück, mit derselben Aufteilung der Ordnungszahlen. „Als DA XML“ lädt es
+stattdessen als DA XML; das hilft auch, wenn eine Ordnungszahl für das
+alte Format zu lang ist.
 
 ## Vorbemerkungen und Prüfung vor der Abgabe
 

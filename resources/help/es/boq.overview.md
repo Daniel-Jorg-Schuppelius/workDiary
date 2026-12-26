@@ -1,7 +1,7 @@
 ---
 title: "Presupuestos de obra GAEB"
 topic: boq.overview
-version: 3
+version: 4
 keywords:
     - mediciones
     - importar mediciones
@@ -64,6 +64,11 @@ GAEB-DA-XML en una fase de intercambio seleccionable (estándar:
 adjudicación del encargo). La exportación es determinista y se registra
 con un hash de contenido — el mismo estado produce de forma reproducible
 el mismo hash.
+
+Si el LV llegó en GAEB 90, GAEB 2000 o como DA11, se devuelve en ese
+formato, con la misma estructura de los números de posición. «Como DA XML»
+lo descarga en su lugar como DA XML; también ayuda cuando un número de
+posición es demasiado largo para el formato antiguo.
 
 ## Observaciones preliminares y comprobación antes de la entrega
 

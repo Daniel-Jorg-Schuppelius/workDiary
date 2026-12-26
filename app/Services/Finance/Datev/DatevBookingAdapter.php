@@ -20,7 +20,7 @@ use CommonToolkit\FinancialFormats\Entities\DATEV\Header\BookingBatchHeaderLine;
 use CommonToolkit\FinancialFormats\Enums\DATEV\HeaderFields\V700\BookingBatchHeaderField as F;
 use CommonToolkit\FinancialFormats\Generators\DATEV\DatevDocumentGenerator;
 use CommonToolkit\FinancialFormats\Parsers\DatevDocumentParser;
-use CommonToolkit\Helper\Data\{NumberHelper, StringHelper};
+use CommonToolkit\Helper\Data\NumberHelper;
 use DateTimeImmutable;
 use Throwable;
 
@@ -86,7 +86,6 @@ final class DatevBookingAdapter {
         FinancialFormatsSupport::ensureAvailable();
 
         $fieldHeader = BookingBatchHeaderLine::createV700();
-        $fieldCount = $fieldHeader->countFields();
 
         $builder = new BookingDocumentBuilder();
         $builder->setFieldHeader($fieldHeader);
@@ -95,7 +94,7 @@ final class DatevBookingAdapter {
         $builder->setDescription($this->clip($description, 30));
 
         foreach ($rows as $row) {
-            $builder->addBooking($this->buildLine($fieldHeader, $fieldCount, $locked, $row));
+            $builder->addBooking($this->buildLine($fieldHeader, $locked, $row));
         }
 
         $document = $builder->build();
@@ -173,65 +172,40 @@ final class DatevBookingAdapter {
      *
      * @param  BookingLine  $row
      */
-    private function buildLine(
-        BookingBatchHeaderLine $header,
-        int $fieldCount,
-        bool $locked,
-        array $row,
-    ): DataLine {
-        $values = array_fill(0, $fieldCount, '');
-
-        $set = static function (F $field, string $value) use (&$values, $header): void {
-            $index = $header->getFieldIndex($field);
-            if ($index >= 0) {
-                $values[$index] = $value;
-            }
-        };
+    private function buildLine(BookingBatchHeaderLine $header, bool $locked, array $row): DataLine {
+        $line = new DatevLine($header);
 
         // Betrag als Decimal-String (Journal-Pfad, C1) oder Float (Alt-Pfad) —
         // beide enden im DATEV-Komma-Format ohne Tausendertrenner.
-        $set(F::Umsatz, is_string($row['amount'])
+        $line->set(F::Umsatz, is_string($row['amount'])
             ? NumberHelper::toGermanFormat(NumberHelper::absPrecise($row['amount']), 2)
             : NumberHelper::toGermanFormat(abs($row['amount']), 2));
-        $set(F::SollHabenKennzeichen, $row['soll_haben']);
-        $set(F::Konto, $row['account']);
-        $set(F::Gegenkonto, $row['contra_account']);
-        if ($row['tax_key'] !== null && $row['tax_key'] !== '') {
-            $set(F::BUSchluessel, $row['tax_key']);
-        }
-        $set(F::Belegdatum, $row['date']->format('dm'));
-        $set(F::Belegfeld1, $this->clip($row['document_ref'], 36));
-        $set(F::Buchungstext, $this->clip($row['text'], 60));
-        $set(F::Festschreibung, $locked ? '1' : '0');
+        $line->set(F::SollHabenKennzeichen, $row['soll_haben']);
+        $line->set(F::Konto, $row['account']);
+        $line->set(F::Gegenkonto, $row['contra_account']);
+        $line->set(F::BUSchluessel, $row['tax_key']);
+        $line->set(F::Belegdatum, $row['date']->format('dm'));
+        $line->set(F::Belegfeld1, $row['document_ref'], 36);
+        $line->set(F::Buchungstext, $row['text'], 60);
+        $line->set(F::Festschreibung, $locked ? '1' : '0');
         if (($row['is_reversal'] ?? false) === true) {
-            $set(F::Generalumkehr, '1');
+            $line->set(F::Generalumkehr, '1');
         }
 
-        // Kanzlei-Felder (Feature 135): nur setzen, wenn ein Wert vorliegt.
-        // Die DataLine schreibt ungequotet — Trennzeichen/Anführungszeichen
-        // im Wert würden die Zeile zerreißen, deshalb werden sie entfernt.
-        $costCenter1 = $this->plain($row['cost_center1'] ?? null, 8);
-        if ($costCenter1 !== '') {
-            $set(F::KOST1, $costCenter1);
-        }
-        $costCenter2 = $this->plain($row['cost_center2'] ?? null, 8);
-        if ($costCenter2 !== '') {
-            $set(F::KOST2, $costCenter2);
-        }
-        $documentLink = $this->plain($row['document_link'] ?? null, 210);
-        if ($documentLink !== '') {
-            $set(F::Beleglink, $documentLink);
-        }
+        // Kanzlei-Felder (Feature 135): ohne Wert bleiben sie leer.
+        $line->set(F::KOST1, $row['cost_center1'] ?? null, 8);
+        $line->set(F::KOST2, $row['cost_center2'] ?? null, 8);
+        $line->set(F::Beleglink, $row['document_link'] ?? null, 210);
         if (($row['due_on'] ?? null) instanceof DateTimeImmutable) {
-            $set(F::ZugeordneteFaelligkeit, $row['due_on']->format('dmY'));
+            $line->set(F::ZugeordneteFaelligkeit, $row['due_on']->format('dmY'));
         }
         $discount = $this->discountAmount($row['discount_amount'] ?? null);
         if ($discount !== null) {
-            $set(F::Skonto, $discount);
-            $set(F::SkontoTyp, (string) ($row['discount_type'] ?? self::DISCOUNT_TYPE_SALES));
+            $line->set(F::Skonto, $discount);
+            $line->set(F::SkontoTyp, (string) ($row['discount_type'] ?? self::DISCOUNT_TYPE_SALES));
         }
 
-        return new DataLine($values, ';', '"');
+        return $line->toDataLine();
     }
 
     /**
@@ -249,13 +223,6 @@ final class DatevBookingAdapter {
             : NumberHelper::toGermanFormat(abs($amount), 2);
 
         return preg_match('/^[1-9]\d{0,7},\d{2}$/', $formatted) === 1 ? $formatted : null;
-    }
-
-    /** Freitextfeld ohne CSV-Sonderzeichen, auf die DATEV-Feldlänge gekürzt. */
-    private function plain(?string $value, int $max): string {
-        $clean = str_replace([';', '"', "\r", "\n"], ' ', (string) $value);
-
-        return $this->clip(StringHelper::collapseWhitespace($clean), $max);
     }
 
     /**

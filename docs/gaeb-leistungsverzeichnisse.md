@@ -38,7 +38,11 @@ Langtexte, Mengen und Einheiten, Bieterergänzungen, Einheitspreisanteile sowie
 
 Das **Herkunftsformat** wird mitgespeichert. Beim späteren Export ist es die
 Voreinstellung, damit die Antwortdatei in derselben Generation zurückgeht, in der
-die Ausschreibung kam.
+die Ausschreibung kam. GAEB 90, GAEB 2000 und DA11 schreiben die Ordnungszahl
+ohne Trennzeichen; deshalb merkt sich die Anwendung auch deren Aufteilung (etwa
+`1122PPPPI`) und schreibt sie genauso zurück.
+
+Was sich in der Datei nicht lesen ließ, steht nach dem Import unter „Befunde“.
 
 ### Wiederholter Import derselben Ausschreibung
 
@@ -74,7 +78,13 @@ kennt. Die Anwendung **protokolliert** das und zeigt es vor dem Download an:
 | GAEB 2000   | BIM-GUIDs, Teile der Katalogzuordnungen                      |
 | GAEB 90     | Katalogzuordnungen (inkl. DIN 276), Teilmengen, längere Texte |
 
-Wenn die Vergabestelle DA XML akzeptiert, ist DA XML die verlustfreie Wahl.
+Wenn die Vergabestelle DA XML akzeptiert, ist DA XML die verlustfreie Wahl. Bei
+einem Leistungsverzeichnis aus einem alten Format bietet die LV-Ansicht dafür
+**Als DA XML** an.
+
+Passt eine Ordnungszahl nicht in die Aufteilung der alten Datei, etwa weil ein
+Nachtrag eine zusätzliche Ebene brachte, lehnt der Export das alte Format ab: Eine
+gekürzte Nummer zeigte auf eine andere Position.
 
 ## Aufmaß (Mengenermittlung)
 

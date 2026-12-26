@@ -88,6 +88,19 @@ final class DatevMasterDataExportTest extends TestCase {
         $this->assertSame('K-1001', $data[98]);                                  // Kunden-/Lief.-Nr. (Pos. 99)
     }
 
+    public function test_free_text_keeps_the_columns_in_place(): void {
+        $this->makeCustomer(['name' => 'Gasthaus "Zur Post"; Müller', 'company' => 'Gasthaus "Zur Post"; Müller', 'address_zip' => '01067', 'number' => '25E0001']);
+
+        $result = app(DatevMasterDataExporter::class)->generateDebtors($this->organization, DatevBookingConfig::forOrganization($this->organization->refresh()));
+
+        $lines = preg_split('/\r?\n/', trim(mb_convert_encoding($result['csv'], 'UTF-8', 'ISO-8859-1')));
+        $data = str_getcsv($lines[2], ';', '"', '');
+        $this->assertCount(count(str_getcsv($lines[1], ';', '"', '')), $data);
+        $this->assertSame("Gasthaus 'Zur Post'; Müller", $data[1]);
+        $this->assertSame('01067', $data[17]);
+        $this->assertSame('25E0001', $data[98]);
+    }
+
     public function test_explicit_debtor_no_wins_over_number_range(): void {
         $customer = $this->makeCustomer(['debtor_no' => '10077']);
 

@@ -25,6 +25,7 @@ use App\Support\{ErrorText, MorphMap, SqidEncoder};
 use CommonToolkit\Helper\Data\NumberHelper;
 use CommonToolkit\Helper\FileSystem\File;
 use ERechnungToolkit\Enums\GaebFormat;
+use ERechnungToolkit\Helper\Gaeb\GaebCharset;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\{RedirectResponse, Request, Response};
 use Illuminate\Support\Facades\{Auth, Gate};
@@ -826,7 +827,7 @@ class BillOfQuantityController extends Controller {
         ]);
     }
 
-    public function export(Request $request, BillOfQuantity $billOfQuantity): Response {
+    public function export(Request $request, BillOfQuantity $billOfQuantity): Response|RedirectResponse {
         $this->canView();
         abort_unless($billOfQuantity->organization_id === $this->currentOrganization()->id, 404);
 
@@ -836,7 +837,19 @@ class BillOfQuantityController extends Controller {
         $wanted = $request->query('format');
         $format = is_string($wanted) ? GaebFormat::tryFrom($wanted) : null;
 
-        $result = $this->exportService->export($billOfQuantity, $phase, Auth::user()?->id, $format);
+        $format ??= $this->exportService->sourceFormat($billOfQuantity);
+
+        try {
+            $result = $this->exportService->export($billOfQuantity, $phase, Auth::user()?->id, $format);
+        } catch (\InvalidArgumentException $e) {
+            // Die alten Formate fassen nicht jede Ordnungszahl; gekürzt zeigte sie auf eine andere Position.
+            throw_if($format === GaebFormat::DaXml, $e);
+            report($e);
+
+            return redirect()
+                ->route('bill-of-quantities.show', $billOfQuantity)
+                ->with('error', (string) __('gaeb.export.refused'));
+        }
 
         // Endung und Inhaltstyp folgen dem geschriebenen Format, nicht der
         // Annahme, es sei XML: Ein GAEB-90-Export als „.x86" wäre schlicht
@@ -850,7 +863,11 @@ class BillOfQuantityController extends Controller {
         );
 
         return response($result['xml'], 200, [
-            'Content-Type' => $result['format'] === GaebFormat::DaXml ? 'application/xml' : 'text/plain; charset=utf-8',
+            'Content-Type' => match (GaebCharset::codepage($result['format'])) {
+                null => 'application/xml',
+                'CP850' => 'text/plain; charset=ibm850',
+                default => 'text/plain; charset=windows-1252',
+            },
             'Content-Disposition' => 'attachment; filename="' . $filename . '"',
         ]);
     }

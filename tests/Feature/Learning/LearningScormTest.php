@@ -19,7 +19,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\File;
 use Illuminate\Validation\ValidationException;
-use Tests\Concerns\WithOrganization;
+use Tests\Concerns\{IsolatesStoragePath, WithOrganization};
 use Tests\TestCase;
 use ZipArchive;
 
@@ -32,6 +32,7 @@ use ZipArchive;
  * „bestanden".
  */
 class LearningScormTest extends TestCase {
+    use IsolatesStoragePath;
     use RefreshDatabase;
     use WithOrganization;
 

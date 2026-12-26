@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "47a6441c5ce940d059786f94b134d2fa",
+    "content-hash": "ce8cb03c99c52c1511f55227d43c75a9",
     "packages": [
         {
             "name": "aws/aws-crt-php",
@@ -908,16 +908,16 @@
         },
         {
             "name": "daniel-jorg-schuppelius/php-erechnung-toolkit",
-            "version": "v0.25.1",
+            "version": "v0.26.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/Daniel-Jorg-Schuppelius/php-erechnung-toolkit.git",
-                "reference": "952aab2546eb0c80e2f766054156a206b6b047ab"
+                "reference": "1d9bca8dd88989cb85b013e2aee5cc781d29e7af"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Daniel-Jorg-Schuppelius/php-erechnung-toolkit/zipball/952aab2546eb0c80e2f766054156a206b6b047ab",
-                "reference": "952aab2546eb0c80e2f766054156a206b6b047ab",
+                "url": "https://api.github.com/repos/Daniel-Jorg-Schuppelius/php-erechnung-toolkit/zipball/1d9bca8dd88989cb85b013e2aee5cc781d29e7af",
+                "reference": "1d9bca8dd88989cb85b013e2aee5cc781d29e7af",
                 "shasum": ""
             },
             "require": {
@@ -980,20 +980,20 @@
                 "issues": "https://github.com/Daniel-Jorg-Schuppelius/php-erechnung-toolkit/issues",
                 "source": "https://github.com/Daniel-Jorg-Schuppelius/php-erechnung-toolkit"
             },
-            "time": "2026-12-25T16:53:54+00:00"
+            "time": "2026-12-25T18:33:03+00:00"
         },
         {
             "name": "daniel-jorg-schuppelius/php-pdf-toolkit",
-            "version": "v0.42.0",
+            "version": "v0.43.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/Daniel-Jorg-Schuppelius/php-pdf-toolkit.git",
-                "reference": "e59c8fb28e5f3e924ed54c93f832702d1e184742"
+                "reference": "6da237ec8960391beb47177c1fbab353eb7f479f"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Daniel-Jorg-Schuppelius/php-pdf-toolkit/zipball/e59c8fb28e5f3e924ed54c93f832702d1e184742",
-                "reference": "e59c8fb28e5f3e924ed54c93f832702d1e184742",
+                "url": "https://api.github.com/repos/Daniel-Jorg-Schuppelius/php-pdf-toolkit/zipball/6da237ec8960391beb47177c1fbab353eb7f479f",
+                "reference": "6da237ec8960391beb47177c1fbab353eb7f479f",
                 "shasum": ""
             },
             "require": {
@@ -1038,7 +1038,7 @@
                 "issues": "https://github.com/Daniel-Jorg-Schuppelius/php-pdf-toolkit/issues",
                 "source": "https://github.com/Daniel-Jorg-Schuppelius/php-pdf-toolkit"
             },
-            "time": "2026-12-26T02:42:16+00:00"
+            "time": "2026-12-26T05:38:07+00:00"
         },
         {
             "name": "darkaonline/l5-swagger",
@@ -1940,16 +1940,16 @@
         },
         {
             "name": "dschuppelius/php-translation-toolkit",
-            "version": "v0.6.3",
+            "version": "v0.6.4",
             "source": {
                 "type": "git",
                 "url": "https://github.com/DSchuppelius/php-translation-toolkit.git",
-                "reference": "fcc62e6dbf4330db9a07f5fdf43155e8b7d64062"
+                "reference": "24cba39e1e9b3b7629bafbd6ddc519a68004ac4e"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/DSchuppelius/php-translation-toolkit/zipball/fcc62e6dbf4330db9a07f5fdf43155e8b7d64062",
-                "reference": "fcc62e6dbf4330db9a07f5fdf43155e8b7d64062",
+                "url": "https://api.github.com/repos/DSchuppelius/php-translation-toolkit/zipball/24cba39e1e9b3b7629bafbd6ddc519a68004ac4e",
+                "reference": "24cba39e1e9b3b7629bafbd6ddc519a68004ac4e",
                 "shasum": ""
             },
             "require": {
@@ -1987,7 +1987,7 @@
                 "issues": "https://github.com/DSchuppelius/php-translation-toolkit/issues",
                 "source": "https://github.com/DSchuppelius/php-translation-toolkit"
             },
-            "time": "2026-12-25T10:13:16+00:00"
+            "time": "2026-12-25T22:30:29+00:00"
         },
         {
             "name": "ebics-api/ebics-client-php",

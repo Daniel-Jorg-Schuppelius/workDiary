@@ -255,6 +255,8 @@ return [
         'button' => 'GAEB exportieren',
         'title' => 'GAEB-Export',
         'phase' => 'Phase',
+        'as_xml' => 'Als DA XML',
+        'refused' => 'Das Leistungsverzeichnis passt nicht in das Format der Ausschreibung: Die Ordnungszahlen sind dafür zu lang oder zu tief gegliedert. Bitte exportieren Sie es als DA XML.',
     ],
     'trade' => [
         'missing_own_address' => 'Die eigene Anschrift fehlt in den E-Rechnungs-Stammdaten; ohne sie weist die Datei den Besteller nicht aus.',

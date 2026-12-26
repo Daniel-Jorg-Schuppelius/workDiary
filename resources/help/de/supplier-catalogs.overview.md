@@ -1,7 +1,7 @@
 ---
 title: "Lieferantenkataloge"
 topic: supplier-catalogs.overview
-version: 4
+version: 5
 keywords:
     - DATANORM
     - BMEcat
@@ -45,7 +45,17 @@ kundenindividuellen Preisdateien wird der K-Kontrollsatz gegen die an
 der Quelle hinterlegte Kundennummer geprüft. Der Zeichensatz ist
 üblicherweise CP850. Umgekehrt exportiert die Artikelliste den eigenen
 Stamm als DATANORM-Katalog oder DATPREIS-Preisdatei (auch je
-B2B-Katalogzugang mit Kundenpreisen).
+B2B-Katalogzugang mit Kundenpreisen). Version 4 fasst nur zwei
+Nachkommastellen; welche Preise dafür gerundet wurden, steht in der
+beiliegenden DATAINFO.TXT.
+
+**BMEcat im Detail:** Als Einkaufspreis gilt Ihr Kundenpreis
+(`net_customer`), sonst der Nettolistenpreis (`net_list`).
+Bruttolistenpreise und Preisempfehlungen werden nicht übernommen; nennt
+die Datei nur diese, bleibt der Artikel ohne Einkaufspreis. Preise je 100
+oder 1.000 rechnet der Import auf die Bestelleinheit um. Änderungs- und
+Preisdateien ändern nur die Artikel, die sie nennen; als gelöscht
+gemeldete Artikel gelten danach als ausgelaufen.
 
 **Import:** Jeder Lauf fasst zusammen, wie viele Katalogartikel neu
 angelegt, aktualisiert, im Preis geändert oder als ausgelaufen markiert

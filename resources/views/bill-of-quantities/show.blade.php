@@ -18,6 +18,9 @@
             <x-icon-btn icon="price_change" tone="primary" size="sm" :href="route('bill-of-quantities.pricing', $bill)" show-label>{{ __('gaeb.pricing.button') }}</x-icon-btn>
         @endcan
         <x-icon-btn icon="download" size="sm" :href="route('bill-of-quantities.export', $bill)" show-label>{{ __('gaeb.export.button') }}</x-icon-btn>
+        @if ($bill->source_format !== null && $bill->source_format !== \ERechnungToolkit\Enums\GaebFormat::DaXml->value)
+            <x-icon-btn icon="download" size="sm" :href="route('bill-of-quantities.export', [$bill, 'format' => \ERechnungToolkit\Enums\GaebFormat::DaXml->value])" show-label>{{ __('gaeb.export.as_xml') }}</x-icon-btn>
+        @endif
         {{-- MVP-1056: EFB-Preisblätter für öffentliche Auftraggeber --}}
         <x-icon-btn icon="picture_as_pdf" size="sm" :href="route('bill-of-quantities.efb', [$bill, '221'])" show-label>{{ __('gaeb.efb.221.button') }}</x-icon-btn>
         <x-icon-btn icon="picture_as_pdf" size="sm" :href="route('bill-of-quantities.efb', [$bill, '223'])" show-label>{{ __('gaeb.efb.223.button') }}</x-icon-btn>

@@ -68,6 +68,7 @@ class BoqDocumentFactory {
             costTypes: $this->costTypes($boq),
             preamble: $boq->preamble ?? [],
             bidCommentPermitted: $boq->is_bid_comment_permitted,
+            ordinalMask: $boq->ordinal_mask,
         );
     }
 

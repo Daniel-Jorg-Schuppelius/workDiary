@@ -10,6 +10,8 @@
 
 namespace Tests\Feature\Procurement;
 
+use App\Enums\Procurement\CatalogItemStatus;
+use App\Models\Article\Article;
 use App\Models\Platform\User;
 use App\Models\Supplier\{Supplier, SupplierCatalogItem, SupplierCatalogSource};
 use App\Services\Procurement\BMEcatImportService;
@@ -175,6 +177,108 @@ XML;
         $item = SupplierCatalogItem::query()->where('external_no', 'TR-1')->firstOrFail();
         $this->assertSame(2, $item->priceTiers()->count()); // keine Duplikate
         $this->assertSame('1.7000', $item->priceTiers()->where('min_qty', '10.0000')->firstOrFail()->unit_price?->getAmount());
+    }
+
+    /** @param array<string, string> $articles Artikelnummer => Inhalt des ARTICLE-Elements */
+    private function catalog(array $articles, string $transaction = 'T_NEW_CATALOG', string $mode = 'new'): string {
+        $xml = '';
+        foreach ($articles as $number => $body) {
+            $xml .= '<ARTICLE mode="' . $mode . '"><SUPPLIER_AID>' . $number . '</SUPPLIER_AID>' . $body . '</ARTICLE>';
+        }
+
+        return '<?xml version="1.0" encoding="UTF-8"?><BMECAT version="1.2"><' . $transaction . '>' . $xml . '</' . $transaction . '></BMECAT>';
+    }
+
+    private function details(string $name): string {
+        return '<ARTICLE_DETAILS><DESCRIPTION_SHORT>' . $name . '</DESCRIPTION_SHORT></ARTICLE_DETAILS>';
+    }
+
+    private function price(string $amount, string $type = 'net_list', string $extra = ''): string {
+        return '<ARTICLE_PRICE price_type="' . $type . '"><PRICE_AMOUNT>' . $amount . '</PRICE_AMOUNT>' . $extra . '</ARTICLE_PRICE>';
+    }
+
+    private function item(string $number): SupplierCatalogItem {
+        return SupplierCatalogItem::query()->where('external_no', $number)->firstOrFail();
+    }
+
+    /** Preis je 100 Stück: am Artikel steht der Preis je Bestelleinheit, auch in der Staffel. */
+    public function test_a_price_per_quantity_becomes_a_price_per_order_unit(): void {
+        $quantity = '<ARTICLE_ORDER_DETAILS><ORDER_UNIT>C62</ORDER_UNIT><PRICE_QUANTITY>100</PRICE_QUANTITY></ARTICLE_ORDER_DETAILS>';
+        app(BMEcatImportService::class)->import($this->source, $this->catalog([
+            'Q-1' => $this->details('Schraube') . $quantity . '<ARTICLE_PRICE_DETAILS>'
+                . $this->price('45.00') . $this->price('40.00', extra: '<LOWER_BOUND>1000</LOWER_BOUND>') . '</ARTICLE_PRICE_DETAILS>',
+            'Q-2' => $this->details('Dübel') . '<ARTICLE_PRICE_DETAILS>' . $this->price('10.00', extra: '<PRICE_FACTOR>0.8</PRICE_FACTOR>') . '</ARTICLE_PRICE_DETAILS>',
+        ]));
+
+        $this->assertSame('0.4500', $this->item('Q-1')->purchase_price?->getAmount());
+        $this->assertSame(100, $this->item('Q-1')->price_unit_amount);
+        $this->assertSame('0.4000', $this->item('Q-1')->priceTiers()->firstOrFail()->unit_price?->getAmount());
+        $this->assertSame('8.0000', $this->item('Q-2')->purchase_price?->getAmount());
+    }
+
+    /** Kundenpreis vor Listenpreis; Bruttolistenpreis und Preisempfehlung sind nie der Einkaufspreis. */
+    public function test_the_purchase_price_follows_the_price_type(): void {
+        app(BMEcatImportService::class)->import($this->source, $this->catalog([
+            'T-1' => $this->details('A') . '<ARTICLE_PRICE_DETAILS>' . $this->price('119.00', 'gros_list') . $this->price('100.00')
+                . $this->price('80.00', 'net_customer') . $this->price('95.00', 'net_list', '<LOWER_BOUND>10</LOWER_BOUND>')
+                . $this->price('75.00', 'net_customer', '<LOWER_BOUND>10</LOWER_BOUND>') . '</ARTICLE_PRICE_DETAILS>',
+            'T-2' => $this->details('B') . '<ARTICLE_PRICE_DETAILS>' . $this->price('119.00', 'gros_list') . '</ARTICLE_PRICE_DETAILS>',
+        ]));
+
+        $this->assertSame('80.0000', $this->item('T-1')->purchase_price?->getAmount());
+        $this->assertSame(['75.0000'], $this->item('T-1')->priceTiers()->get()->map(fn ($tier): ?string => $tier->unit_price?->getAmount())->all());
+        $this->assertNull($this->item('T-2')->purchase_price);
+    }
+
+    /** Ohne lesbare Bezugsmenge bleibt der Preis unbekannt statt um den Faktor 100 falsch. */
+    public function test_a_price_with_an_unknown_reference_quantity_is_not_guessed(): void {
+        app(BMEcatImportService::class)->import($this->source, $this->catalog([
+            'U-1' => $this->details('Kabel') . '<ARTICLE_ORDER_DETAILS><PRICE_QUANTITY>pro Ring</PRICE_QUANTITY></ARTICLE_ORDER_DETAILS>'
+                . '<ARTICLE_PRICE_DETAILS>' . $this->price('45.00') . '</ARTICLE_PRICE_DETAILS>',
+        ]));
+
+        $this->assertNull($this->item('U-1')->purchase_price);
+        $this->assertSame(0, $this->item('U-1')->price_unit_amount);
+    }
+
+    /** Eine Preisdatei nennt die Bezugsmenge nicht: es gilt die gespeicherte, und der übrige Bestand bleibt. */
+    public function test_a_price_update_keeps_the_catalog_and_uses_the_stored_quantity(): void {
+        $service = app(BMEcatImportService::class);
+        $quantity = '<ARTICLE_ORDER_DETAILS><PRICE_QUANTITY>100</PRICE_QUANTITY></ARTICLE_ORDER_DETAILS>';
+        $service->import($this->source, $this->catalog([
+            'P-1' => $this->details('Schraube') . $quantity . '<ARTICLE_PRICE_DETAILS>' . $this->price('45.00') . '</ARTICLE_PRICE_DETAILS>',
+            'P-2' => $this->details('Mutter') . '<ARTICLE_PRICE_DETAILS>' . $this->price('3.00') . '</ARTICLE_PRICE_DETAILS>',
+        ]));
+
+        $summary = $service->import($this->source, $this->catalog([
+            'P-1' => '<ARTICLE_PRICE_DETAILS>' . $this->price('50.00') . '</ARTICLE_PRICE_DETAILS>',
+            'P-9' => '<ARTICLE_PRICE_DETAILS>' . $this->price('1.00') . '</ARTICLE_PRICE_DETAILS>',
+        ], 'T_UPDATE_PRICES', 'update'));
+
+        $this->assertSame(['rows' => 1, 'created' => 0, 'updated' => 1, 'unchanged' => 0, 'price_changed' => 1, 'discontinued' => 0], $summary);
+        $this->assertSame('0.5000', $this->item('P-1')->purchase_price?->getAmount());
+        $this->assertSame('Schraube', $this->item('P-1')->name);
+        $this->assertNotSame(CatalogItemStatus::Discontinued, $this->item('P-2')->status);
+        $this->assertSame(0, SupplierCatalogItem::query()->where('external_no', 'P-9')->count());
+    }
+
+    /** Eine Änderungsdatei meldet nur Geändertes; ausgelistete Artikel fallen weg, verknüpfte werden zum Konflikt. */
+    public function test_a_product_update_applies_deletions_and_leaves_the_rest(): void {
+        $service = app(BMEcatImportService::class);
+        $price = '<ARTICLE_PRICE_DETAILS>' . $this->price('2.00') . $this->price('1.80', extra: '<LOWER_BOUND>10</LOWER_BOUND>') . '</ARTICLE_PRICE_DETAILS>';
+        $service->import($this->source, $this->catalog(array_fill_keys(['D-1', 'D-2', 'D-3', 'D-4'], $this->details('Artikel') . $price)));
+        $this->item('D-2')->forceFill(['article_id' => Article::factory()->create(['organization_id' => $this->organization->id])->id])->save();
+
+        $deleted = $service->import($this->source, $this->catalog(['D-1' => $this->details('Artikel'), 'D-2' => $this->details('Artikel')], 'T_UPDATE_PRODUCTS', 'delete'));
+        // Nur die Staffel ist neu — auch das ist eine Änderung.
+        $changed = $service->import($this->source, $this->catalog(['D-3' => str_replace('1.80', '1.70', $this->details('Artikel') . $price)], 'T_UPDATE_PRODUCTS', 'update'));
+
+        $this->assertSame(1, $deleted['discontinued']);
+        $this->assertSame(CatalogItemStatus::Discontinued, $this->item('D-1')->status);
+        $this->assertSame(CatalogItemStatus::Conflict, $this->item('D-2')->status);
+        $this->assertSame(1, $changed['updated']);
+        $this->assertSame('1.7000', $this->item('D-3')->priceTiers()->firstOrFail()->unit_price?->getAmount());
+        $this->assertSame(CatalogItemStatus::New, $this->item('D-4')->status);
     }
 
     public function test_bmecat_upload_route(): void {

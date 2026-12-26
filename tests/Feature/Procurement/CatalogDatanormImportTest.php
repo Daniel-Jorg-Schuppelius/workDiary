@@ -109,6 +109,19 @@ final class CatalogDatanormImportTest extends TestCase {
         $this->assertSame('179.9500', $tiers[0]->unit_price?->getAmount());
     }
 
+    /** Ein Artikel „Preis auf Anfrage" kommt ohne Preis in den Bestand. */
+    public function test_an_article_without_a_price_is_imported(): void {
+        app(DatanormImportService::class)->import($this->source, implode("\r\n", [
+            'V;050;A;20260816;EUR;Eigenkatalog Test;;TESTCO;;;;;;;;',
+            'A;N;200009;Sonderanfertigung;;PCE;2;100;;;HK;Flat;;;;;;;;;1;;0;;;;;;;',
+            'E;3;;',
+        ]) . "\r\n");
+
+        $item = SupplierCatalogItem::query()->where('external_no', '200009')->firstOrFail();
+        $this->assertNull($item->purchase_price);
+        $this->assertSame(100, $item->price_unit_amount);
+    }
+
     public function test_reimport_is_idempotent(): void {
         app(DatanormImportService::class)->import($this->source, $this->datanormV4());
         $summary = app(DatanormImportService::class)->import($this->source, $this->datanormV4());

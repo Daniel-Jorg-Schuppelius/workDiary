@@ -11,7 +11,7 @@
 namespace Tests\Feature\Gaeb;
 
 use App\Enums\Gaeb\{BoqChangeOrderInitiator, BoqChangeOrderPhase, BoqChangeOrderStatus, BoqItemStatus, BoqItemType, BoqProgressSource, GaebPhase};
-use App\Models\Gaeb\{BillOfQuantity, BoqItem};
+use App\Models\Gaeb\{BillOfQuantity, BoqExport, BoqItem, GaebImport};
 use App\Models\Platform\User;
 use App\Services\Gaeb\{BoqCostingService, BoqExportService, BoqProgressService, BoqWorkflowException, BoqWorkflowService, GaebImportService};
 use CommonToolkit\ValueObjects\Money;
@@ -459,6 +459,64 @@ final class BoqLifecycleTest extends TestCase {
         $this->assertStringContainsString('<?xml', $asXml['xml']);
         $this->assertSame([], $asXml['losses']);
         $this->assertNull($asXml['export']->losses);
+    }
+
+    /** Umlaute der alten Formate stehen in deren Codepage, und die Antwort sagt, in welcher. */
+    public function test_old_formats_are_delivered_in_their_code_page_and_ordinal_layout(): void {
+        $boq = $this->gaeb90Boq(['1111       N', '12Tür- und Fensterarbeiten', '211111 010 NNN         00000051300m2  ', '25Türen einbauen'], '11223PPPP');
+        $this->assertSame('11223PPPP', $boq->ordinal_mask);
+
+        $this->actingAs($this->manager());
+        $response = $this->get(route('bill-of-quantities.export', $boq))->assertOk();
+        $this->assertSame('text/plain; charset=ibm850', $response->headers->get('content-type'));
+        $content = (string) $response->getContent();
+        $this->assertStringContainsString(mb_convert_encoding('Türen einbauen', 'CP850', 'UTF-8'), $content);
+        $this->assertStringContainsString('11223PPPP', explode("\r\n", $content)[0]);
+
+        $this->get(route('bill-of-quantities.show', $boq))
+            ->assertSee(route('bill-of-quantities.export', [$boq, 'format' => 'daxml']), false);
+        $this->get(route('bill-of-quantities.export', [$boq, 'format' => 'daxml']))
+            ->assertOk()->assertHeader('content-type', 'application/xml');
+    }
+
+    /** Eine Ordnungszahl, die GAEB 90 nicht fasst, ergibt eine Meldung — gekürzt zeigte sie auf eine andere Position. */
+    public function test_an_ordinal_that_does_not_fit_is_refused_with_a_message(): void {
+        $boq = $this->gaeb90Boq(['211111  10 NNN         00000051300m2  ', '25Boden loesen']);
+        $boq->items()->firstOrFail()->forceFill(['reference_no' => '11.11.11.11.11.12345'])->save();
+
+        $this->actingAs($this->manager())->get(route('bill-of-quantities.export', $boq))
+            ->assertRedirect(route('bill-of-quantities.show', $boq))
+            ->assertSessionHas('error', __('gaeb.export.refused'));
+        $this->assertSame(0, BoqExport::query()->count());
+    }
+
+    /** Was der Leser nicht deuten konnte, steht im Protokoll des Imports. */
+    public function test_reader_warnings_reach_the_import_report(): void {
+        $warnings = $this->gaeb90Import(['211111  10 NNN         0000X051300m2  ', '25Boden loesen'])->preflight['warnings'] ?? [];
+
+        $this->assertNotEmpty(array_filter($warnings, static fn (string $warning): bool => str_contains($warning, 'ist keine Zahl')));
+    }
+
+    private function manager(): User {
+        app(PermissionRegistrar::class)->setPermissionsTeamId($this->organization->id);
+
+        return User::factory()->admin()->create(['organization_id' => $this->organization->id]);
+    }
+
+    /** @param list<string> $records */
+    private function gaeb90Boq(array $records, string $mask = '1122PPPPI'): BillOfQuantity {
+        return BillOfQuantity::query()->findOrFail($this->gaeb90Import($records, $mask)->bill_of_quantity_id);
+    }
+
+    /** @param list<string> $records Sätze zwischen Vor- und Schlusssatz */
+    private function gaeb90Import(array $records, string $mask = '1122PPPPI'): GaebImport {
+        $lines = [str_pad('00', 10) . '83' . str_pad('Musterprojekt', 50) . $mask . '90', ...$records, '99' . str_repeat(' ', 66) . '000001'];
+        $file = '';
+        foreach ($lines as $index => $line) {
+            $file .= mb_convert_encoding(mb_str_pad(mb_substr($line, 0, 74), 74), 'CP850', 'UTF-8') . str_pad((string) ($index + 1), 6, '0', STR_PAD_LEFT) . "\r\n";
+        }
+
+        return app(GaebImportService::class)->import($file, 'vergabe.d83', $this->organization->id);
     }
 
     /**

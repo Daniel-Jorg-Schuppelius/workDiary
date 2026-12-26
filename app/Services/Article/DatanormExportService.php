@@ -34,15 +34,21 @@ use ERechnungToolkit\Generators\DatanormGenerator;
  * wahlweise als rabattfähiger Listenpreis (Kennzeichen 1) oder als Nettopreis
  * (Kennzeichen 2). Artikelnummern über 15 Zeichen lässt DATANORM nicht zu;
  * solche Artikel werden übersprungen und gemeldet.
+ *
+ * Preise unter einem Cent: Version 5 nennt die Preiseinheit in jedem Satz, der
+ * Generator hebt sie deshalb an (0,0042 je Stück → 0,42 je 100). In Version 4
+ * steht sie nur in der Artikeldatei; eine Preisdatei bezöge sich auf eine
+ * Einheit, die sie nicht nennt. Dort bleibt es beim Preis je Einheit mit zwei
+ * Nachkommastellen, und die gerundeten Artikel stehen in DATAINFO.TXT.
  */
 class DatanormExportService {
     public function __construct(private readonly DatanormGenerator $generator = new DatanormGenerator) {}
 
     /**
-     * @return array{files: array<string, string>, articles: int, skipped: list<string>}
+     * @return array{files: array<string, string>, articles: int, skipped: list<string>, rounded: list<string>}
      */
     public function export(Organization $organization, DatanormVersion $version, DatanormPriceIndicator $priceIndicator): array {
-        ['catalog' => $catalog, 'skipped' => $skipped] = $this->buildCatalog($organization, $version, $priceIndicator);
+        ['catalog' => $catalog, 'skipped' => $skipped, 'rounded' => $rounded] = $this->buildCatalog($organization, $version, $priceIndicator);
 
         $files = ['DATANORM.001' => $this->generator->generateArticleFile($catalog, $version)];
         if ($catalog->getProductGroups() !== []) {
@@ -53,9 +59,9 @@ class DatanormExportService {
             // W9: Verkaufs-Rabattgruppen → RAB-Datei (nur beim Listenpreis-Export).
             $files['DATANORM.RAB'] = $this->generator->generateDiscountGroupFile($catalog, $version);
         }
-        $files['DATAINFO.TXT'] = $this->dataInfo($organization, $version, 'DATANORM.001', count($catalog->getArticles()), $skipped);
+        $files['DATAINFO.TXT'] = $this->dataInfo($organization, $version, 'DATANORM.001', count($catalog->getArticles()), $skipped, $rounded);
 
-        return ['files' => $files, 'articles' => count($catalog->getArticles()), 'skipped' => $skipped];
+        return ['files' => $files, 'articles' => count($catalog->getArticles()), 'skipped' => $skipped, 'rounded' => $rounded];
     }
 
     /**
@@ -65,7 +71,7 @@ class DatanormExportService {
      * dessen effektiven Nettopreisen (Feature 099, `custom_price`), inklusive
      * K-Kontrollsatz mit der Kundennummer.
      *
-     * @return array{files: array<string, string>, articles: int, skipped: list<string>}
+     * @return array{files: array<string, string>, articles: int, skipped: list<string>, rounded: list<string>}
      */
     public function exportPrices(Organization $organization, DatanormVersion $version, DatanormPriceIndicator $priceIndicator, ?B2bCatalogAccess $access = null, ?\DateTimeInterface $since = null): array {
         $creator = $this->creatorData($organization);
@@ -86,6 +92,7 @@ class DatanormExportService {
         );
 
         $skipped = [];
+        $rounded = [];
         if ($access !== null) {
             $customer = $access->customer;
             if ($customer !== null) {
@@ -104,7 +111,7 @@ class DatanormExportService {
                 ->where('customer_id', (int) $access->customer_id)
                 ->get()
                 ->keyBy('sales_discount_group_id');
-            $access->items()->with('article.salesDiscountGroup')->get()->each(function (B2bCatalogItem $item) use ($catalog, $version, $overrides, &$skipped): void {
+            $access->items()->with('article.salesDiscountGroup')->get()->each(function (B2bCatalogItem $item) use ($catalog, $version, $overrides, &$skipped, &$rounded): void {
                 $article = $item->article;
                 if ($article === null) {
                     return;
@@ -113,7 +120,7 @@ class DatanormExportService {
                 if ($price === null) {
                     return;
                 }
-                $this->appendPriceChange($catalog, $version, $skipped, (string) $article->number, DatanormPriceIndicator::NetPrice, $price);
+                $this->appendPriceChange($catalog, $version, $skipped, $rounded, (string) $article->number, DatanormPriceIndicator::NetPrice, $price);
             });
         } else {
             // W10: „Änderungen seit Datum" — nur Artikel/Varianten, deren VK
@@ -137,16 +144,16 @@ class DatanormExportService {
                         continue;
                     }
                 }
-                $this->appendPriceChange($catalog, $version, $skipped, $entry['number'], $priceIndicator, $entry['price']);
+                $this->appendPriceChange($catalog, $version, $skipped, $rounded, $entry['number'], $priceIndicator, $entry['price']);
             }
         }
 
         $files = [
             'DATPREIS.001' => $this->generator->generatePriceFile($catalog, $version),
-            'DATAINFO.TXT' => $this->dataInfo($organization, $version, 'DATPREIS.001', count($catalog->getPriceChanges()), $skipped),
+            'DATAINFO.TXT' => $this->dataInfo($organization, $version, 'DATPREIS.001', count($catalog->getPriceChanges()), $skipped, $rounded),
         ];
 
-        return ['files' => $files, 'articles' => count($catalog->getPriceChanges()), 'skipped' => $skipped];
+        return ['files' => $files, 'articles' => count($catalog->getPriceChanges()), 'skipped' => $skipped, 'rounded' => $rounded];
     }
 
     /**
@@ -181,9 +188,33 @@ class DatanormExportService {
     }
 
     /**
-     * @param  list<string>  $skipped
+     * Preis in der Genauigkeit, die das Format trägt (siehe Klassenkommentar);
+     * was dabei gerundet wird, landet in `$rounded`.
+     *
+     * @param  list<string>  $rounded
      */
-    private function appendPriceChange(DatanormCatalog $catalog, DatanormVersion $version, array &$skipped, string $number, DatanormPriceIndicator $priceIndicator, Money $price): void {
+    private function transferPrice(?Money $price, DatanormVersion $version, string $number, array &$rounded): ?Money {
+        if ($price === null) {
+            return null;
+        }
+        $exact = $price->withScale(4);
+        // Preisfeld mit acht Stellen: bis 9.999,99 fasst es den Preis je 100, der vier Nachkommastellen exakt trägt.
+        if ($version === DatanormVersion::V5 && $exact->lessThan(Money::of('10000', $exact->getCurrency(), 4))) {
+            return $exact;
+        }
+        $written = $exact->withScale(2);
+        if ($written->withScale(4)->getAmount() !== $exact->getAmount() && ! in_array($number, $rounded, true)) {
+            $rounded[] = $number;
+        }
+
+        return $written;
+    }
+
+    /**
+     * @param  list<string>  $skipped
+     * @param  list<string>  $rounded
+     */
+    private function appendPriceChange(DatanormCatalog $catalog, DatanormVersion $version, array &$skipped, array &$rounded, string $number, DatanormPriceIndicator $priceIndicator, Money $price): void {
         if (mb_strlen($number) > 15) {
             $skipped[] = $number;
 
@@ -192,7 +223,7 @@ class DatanormExportService {
         $catalog->addPriceChange(new DatanormPriceChange(
             articleNumber: $number,
             priceIndicator: $priceIndicator,
-            price: $price->withScale(2),
+            price: $this->transferPrice($price, $version, $number, $rounded),
             priceUnitAmount: $version === DatanormVersion::V5 ? 1 : null
         ));
     }
@@ -229,10 +260,11 @@ class DatanormExportService {
     }
 
     /**
-     * @return array{catalog: DatanormCatalog, skipped: list<string>}
+     * @return array{catalog: DatanormCatalog, skipped: list<string>, rounded: list<string>}
      */
     private function buildCatalog(Organization $organization, DatanormVersion $version, DatanormPriceIndicator $priceIndicator): array {
         $skipped = [];
+        $rounded = [];
         $creator = $this->creatorData($organization);
 
         $catalog = new DatanormCatalog(
@@ -300,7 +332,7 @@ class DatanormExportService {
 
             $variants = $article->variants->filter(static fn (ArticleVariant $v): bool => $v->sku !== null && $v->sku !== '');
             if ($variants->isEmpty()) {
-                $this->appendArticle($catalog, $version, $priceIndicator, $textCounter, $skipped, (string) $article->number, $article->name, $article->description, $article->base_unit, $article->default_sale_price, $article->gtin, $mainCode, $subCode, $discountCode, $article, withTiers: true);
+                $this->appendArticle($catalog, $version, $priceIndicator, $textCounter, $skipped, $rounded, (string) $article->number, $article->name, $article->description, $article->base_unit, $article->default_sale_price, $article->gtin, $mainCode, $subCode, $discountCode, $article, withTiers: true);
 
                 continue;
             }
@@ -311,6 +343,7 @@ class DatanormExportService {
                     $priceIndicator,
                     $textCounter,
                     $skipped,
+                    $rounded,
                     (string) $variant->sku,
                     trim($article->name . ' ' . $variant->option_signature),
                     $article->description,
@@ -328,7 +361,7 @@ class DatanormExportService {
             }
         }
 
-        return ['catalog' => $catalog, 'skipped' => $skipped];
+        return ['catalog' => $catalog, 'skipped' => $skipped, 'rounded' => $rounded];
     }
 
     /**
@@ -396,8 +429,9 @@ class DatanormExportService {
 
     /**
      * @param  list<string>  $skipped
+     * @param  list<string>  $rounded
      */
-    private function appendArticle(DatanormCatalog $catalog, DatanormVersion $version, DatanormPriceIndicator $priceIndicator, int &$textCounter, array &$skipped, string $number, string $name, ?string $description, ?string $unit, ?Money $price, ?string $gtin, ?string $mainGroupCode = null, ?string $subGroupCode = null, ?string $discountGroupCode = null, ?Article $source = null, bool $withTiers = false): void {
+    private function appendArticle(DatanormCatalog $catalog, DatanormVersion $version, DatanormPriceIndicator $priceIndicator, int &$textCounter, array &$skipped, array &$rounded, string $number, string $name, ?string $description, ?string $unit, ?Money $price, ?string $gtin, ?string $mainGroupCode = null, ?string $subGroupCode = null, ?string $discountGroupCode = null, ?Article $source = null, bool $withTiers = false): void {
         if (mb_strlen($number) > 15) {
             $skipped[] = $number;
 
@@ -411,7 +445,7 @@ class DatanormExportService {
             unit: UnitCodeMapper::toDatanorm($unit),
             priceIndicator: $priceIndicator,
             priceUnitAmount: 1,
-            price: $price?->withScale(2),
+            price: $this->transferPrice($price, $version, $number, $rounded),
             discountGroup: $discountGroupCode,
             mainProductGroup: $mainGroupCode,
             productGroup: $subGroupCode
@@ -433,7 +467,7 @@ class DatanormExportService {
         }
 
         if ($source !== null) {
-            $this->appendElectroMetadata($article, $source, $withTiers, $priceIndicator);
+            $this->appendElectroMetadata($article, $source, $withTiers, $priceIndicator, $version, $rounded);
         }
 
         $catalog->addArticle($article);
@@ -442,8 +476,10 @@ class DatanormExportService {
     /**
      * Elektro-Metadaten des eigenen Artikels (MVP-605): Staffelpreise und
      * Kupferzuschlag werden Z-Sätze, die Montagezeit ein C/ARBA-Satz.
+     *
+     * @param  list<string>  $rounded
      */
-    private function appendElectroMetadata(DatanormArticle $target, Article $source, bool $withTiers, DatanormPriceIndicator $priceIndicator): void {
+    private function appendElectroMetadata(DatanormArticle $target, Article $source, bool $withTiers, DatanormPriceIndicator $priceIndicator, DatanormVersion $version, array &$rounded): void {
         $currency = $source->currency ?? CurrencyCode::Euro;
 
         if ($withTiers) {
@@ -462,7 +498,7 @@ class DatanormExportService {
                 $target->addScalePrice(new \ERechnungToolkit\Entities\Datanorm\DatanormScalePrice(
                     articleNumber: $target->getArticleNumber(),
                     indicator: \ERechnungToolkit\Entities\Datanorm\DatanormScalePrice::INDICATOR_SCALE_PRICE,
-                    amount: Money::of((string) $tier->unit_price, $currency, 4)->withScale(2),
+                    amount: $this->transferPrice(Money::of((string) $tier->unit_price, $currency, 4), $version, $target->getArticleNumber(), $rounded),
                     percent: null,
                     isDiscount: false,
                     priceIndicator: $priceIndicator,
@@ -541,8 +577,9 @@ class DatanormExportService {
 
     /**
      * @param  list<string>  $skipped
+     * @param  list<string>  $rounded
      */
-    private function dataInfo(Organization $organization, DatanormVersion $version, string $filename, int $articles, array $skipped): string {
+    private function dataInfo(Organization $organization, DatanormVersion $version, string $filename, int $articles, array $skipped, array $rounded): string {
         $lines = [
             'DATANORM-Export ' . $organization->name,
             'Erstellt mit workDiary am ' . Tz::today()->format('d.m.Y'),
@@ -552,6 +589,9 @@ class DatanormExportService {
         ];
         if ($skipped !== []) {
             $lines[] = 'Nicht exportiert (Artikelnummer laenger als 15 Zeichen): ' . implode(', ', array_slice($skipped, 0, 20));
+        }
+        if ($rounded !== []) {
+            $lines[] = 'Preis auf zwei Nachkommastellen gerundet (' . count($rounded) . ' Artikel): ' . implode(', ', array_slice($rounded, 0, 20));
         }
 
         return implode("\r\n", $lines) . "\r\n";
