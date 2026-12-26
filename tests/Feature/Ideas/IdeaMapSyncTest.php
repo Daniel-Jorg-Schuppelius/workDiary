@@ -107,6 +107,37 @@ final class IdeaMapSyncTest extends TestCase {
         $this->assertNotNull(IdeaNode::find($keep->id));
     }
 
+    public function test_sync_restores_a_node_that_undo_brings_back(): void {
+        $branch = $this->nodes->create($this->map, $this->root, 'Zweig');
+        $leaf = $this->nodes->create($this->map, $branch, 'Blatt');
+
+        $this->actingAs($this->owner)->postJson(route('ideas.maps.sync', $this->map), $this->tree([]))->assertOk();
+        $this->assertSame(1, $this->map->nodes()->count());
+
+        // Rückgängig: derselbe Baum wie vor dem Löschen, mit den alten Sqids.
+        $this->actingAs($this->owner)->postJson(route('ideas.maps.sync', $this->map), $this->tree([
+            ['sqid' => $branch->sqid, 'title' => 'Zweig', 'children' => [
+                ['sqid' => $leaf->sqid, 'title' => 'Blatt', 'children' => []],
+            ]],
+        ]))->assertOk()->assertJsonPath('created', []);
+
+        $this->assertSame($branch->id, $leaf->fresh()?->parent_id);
+        $this->assertNotNull($branch->fresh());
+        $this->assertSame(3, $this->map->nodes()->withTrashed()->count());
+    }
+
+    public function test_sync_rejects_a_deleted_node_of_another_map(): void {
+        $otherMap = $this->maps->create($this->organization, $this->owner, 'Fremd');
+        $foreign = $this->nodes->create($otherMap, $otherMap->rootNode()->firstOrFail(), 'Fremdknoten');
+        $this->nodes->deleteSubtree($foreign);
+
+        $this->actingAs($this->owner)->postJson(route('ideas.maps.sync', $this->map), $this->tree([
+            ['sqid' => $foreign->sqid, 'title' => 'Hijack', 'children' => []],
+        ]))->assertStatus(422);
+
+        $this->assertSoftDeleted($foreign);
+    }
+
     public function test_stale_lock_version_returns_409_with_current_tree(): void {
         $this->actingAs($this->owner)->postJson(route('ideas.maps.sync', $this->map), $this->tree([
             ['client_id' => 'c1', 'title' => 'X', 'children' => []],

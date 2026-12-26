@@ -32,8 +32,9 @@ use RuntimeException;
  *  1. karten-weite optimistische Sperre (`idea_maps.lock_version`) atomar
  *     inkrementieren; 0 betroffene Zeilen → {@see IdeaMapConflictException} (409);
  *  2. eingehenden Baum rekursiv durchlaufen: bekannte Knoten (per Sqid)
- *     aktualisieren, neue anlegen (Sqid zurückgeben), Reihenfolge/Position/
- *     Elternschaft aus der Baumstruktur übernehmen;
+ *     aktualisieren, gelöschte wiederherstellen („Rückgängig“ im Canvas), neue
+ *     anlegen (Sqid zurückgeben), Reihenfolge/Position/Elternschaft aus der
+ *     Baumstruktur übernehmen;
  *  3. aktive Knoten, die im Baum fehlen, wiederherstellbar soft-löschen;
  *  4. auf Kartenebene auditieren.
  *
@@ -245,7 +246,7 @@ class IdeaMapSyncService {
 
         if ($sqid !== null) {
             $id = $this->sqids->decode(IdeaNode::class, $sqid);
-            $node = $id !== null ? ($existing[$id] ?? null) : null;
+            $node = $id !== null ? ($existing[$id] ?? $this->restoreTrashed($map, $id)) : null;
             if (! $node instanceof IdeaNode) {
                 throw new RuntimeException((string) __('ideas.error.foreign_node'));
             }
@@ -277,6 +278,18 @@ class IdeaMapSyncService {
             $ctx['created'][$clientId] = $node->sqid;
             $ctx['refToId'][$clientId] = $node->id; // Endpunkt-Auflösung für Links
         }
+
+        return $node;
+    }
+
+    /**
+     * „Rückgängig“ bringt im Canvas auch Knoten zurück, deren Löschung schon
+     * gespeichert ist. Ein fremdes Löschen kommt hier nicht an: Es hätte die
+     * Kartenversion erhöht, und der Sync wäre an der Sperre gescheitert.
+     */
+    private function restoreTrashed(IdeaMap $map, int $id): ?IdeaNode {
+        $node = $map->nodes()->onlyTrashed()->find($id);
+        $node?->restore();
 
         return $node;
     }

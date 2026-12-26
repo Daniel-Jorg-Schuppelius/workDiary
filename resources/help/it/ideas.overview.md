@@ -60,7 +60,8 @@ condotto a quale lavoro.
 **Import ed export:** le mind map esistenti possono essere importate da
 file FreeMind o OPML; le mappe possono essere esportate come JSON,
 OPML, Markdown o PDF — ad esempio per la condivisione al di fuori del
-sistema.
+sistema. Nella vista «Mappa», «SVG» e «PNG» salvano la mind map come immagine,
+così come appare: i rami compressi restano compressi.
 
 **Commenti sui nodi:** Nel dettaglio di un nodo, «Commenti» apre la discussione di quel nodo; il numero accanto indica quanti ce ne sono. Può commentare chiunque possa vedere la mappa.
 

@@ -58,7 +58,8 @@ trazable qué idea condujo a qué trabajo.
 **Importación y exportación:** Los mapas mentales existentes pueden
 importarse desde archivos FreeMind u OPML; los mapas pueden exportarse
 como JSON, OPML, Markdown o PDF — por ejemplo para compartirlos fuera
-del sistema.
+del sistema. En la vista «Mapa», «SVG» y «PNG» guardan el mapa mental como
+imagen, tal como se ve: las ramas contraídas siguen contraídas.
 
 **Comentarios en nodos:** En el detalle de un nodo, «Comentarios» abre el hilo de ese nodo; el número al lado indica cuántos hay. Puede comentar cualquier persona que pueda ver el mapa.
 

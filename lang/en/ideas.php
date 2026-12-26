@@ -196,6 +196,7 @@ return [
         'canvas_a11y_hint' => 'Accessible editing in the outline view.',
         'export_svg' => 'Export as SVG image',
         'export_png' => 'Export as PNG image',
+        'export_failed' => 'The image could not be created. Please try again or use the PDF export.',
         'history' => 'History',
         'history_empty' => 'No changes yet.',
         'presence_suffix' => 'currently editing',

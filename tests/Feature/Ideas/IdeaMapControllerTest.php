@@ -72,7 +72,7 @@ final class IdeaMapControllerTest extends TestCase {
 
         $this->actingAs($this->owner)->get(route('ideas.show', $map))->assertOk()->assertSee('Private Karte')
             // Sicherheitsaudit 2026-09-17: Mind Elixir rendert in diesen Knoten, Alpine bleibt draußen.
-            ->assertSee('x-ref="meHost" x-ignore', false);
+            ->assertSee('<div x-ignore data-idea-canvas', false);
         $this->actingAs($this->owner)->get(route('ideas.index'))->assertOk()->assertSee('Private Karte');
 
         $this->actingAs($this->owner)->put(route('ideas.update', $map), [

@@ -24,6 +24,10 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/)
 - Lastschriften: Mandatsreferenz und Gläubiger-Identifikationsnummer werden schon
   bei der Eingabe geprüft, der Verwendungszweck auf seine Länge nach der
   Umschrift in den SEPA-Zeichensatz.
+- Ideenlandkarten: Die Ansicht „Karte“ läuft mit Mind Elixir 6. SVG- und PNG-Bild
+  entstehen aus den Kartendaten, jetzt mit den Beschriftungen von
+  Querverbindungen und Klammern und in Farben, die auch andere Programme lesen.
+  Die Karte folgt dem Hell-/Dunkel-Umschalter.
 
 ### Sicherheit
 
@@ -36,6 +40,12 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/)
 
 ### Behoben
 
+- Ideenlandkarten: Die Ansicht „Karte“ blieb seit 1.0.0 leer. Die Gliederung war
+  nicht betroffen.
+- Ideenlandkarten: „Rückgängig“ und „Wiederholen“ werden gespeichert, auch wenn
+  die Löschung schon gespeichert war; bisher ließ sich die Karte danach bis zum
+  Neuladen nicht mehr speichern. Eine Änderung während eines laufenden
+  Speicherns geht nicht mehr verloren.
 - Zahlläufe: Gedankenstriche, Umlaute und Schrägstriche in Belegnummern und
   Verwendungszwecken konnten die ganze SEPA-Datei ungültig machen.
 - Kontoauszug: Rücklastschriften mit einem Rückgabegrund, den workDiary nicht

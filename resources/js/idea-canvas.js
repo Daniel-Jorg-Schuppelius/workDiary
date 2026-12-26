@@ -8,7 +8,8 @@
 // Sqid der Server zurückliefert.
 // Mind Elixir wird dynamisch importiert (Code-Splitting): das Paket landet in
 // einem eigenen Vite-Chunk und lädt erst beim Öffnen des Canvas, nicht im
-// Haupt-Bundle aller Seiten.
+// Haupt-Bundle aller Seiten. Den Bildexport rechnet eine zweite, ebenfalls erst
+// beim Klick geladene Bibliothek aus den Kartendaten (lib/idea-image.js).
 //
 // Sicht-Synchronisation ohne F5: nach erfolgreichem Sync meldet der Canvas
 // "idea-map-synced" (die Gliederung lädt den Serverbaum nach); umgekehrt setzt
@@ -17,13 +18,15 @@
 
 import { getJson, postJson } from "./lib/http.js";
 import { escHtml } from "./lib/html.js";
+import { rgbOf, svgToPng } from "./lib/idea-image.js";
 
 const DEBOUNCE_MS = 1200;
 
 /** @typedef {import("./idea-editor.js").IdeaMapConfig} IdeaMapConfig */
 /** @typedef {import("./idea-editor.js").IdeaNode} IdeaNode */
-/** @typedef {import("mind-elixir").MindElixirInstance} MindElixirInstance */
+/** @typedef {import("mind-elixir").default} MindElixirInstance */
 /** @typedef {typeof import("mind-elixir").default} MindElixirClass */
+/** @typedef {import("mind-elixir").MindElixirData} MindElixirData */
 /** @typedef {import("mind-elixir").NodeObj} NodeObj */
 
 /** @typedef {{color: string, status: string | null}} IdeaNodeMeta Knoten-`metadata`, die hydrate() setzt */
@@ -41,6 +44,14 @@ const DEBOUNCE_MS = 1200;
  */
 
 /**
+ * Was der Server von der Karte speichert (Zuklappen, Blickwinkel und Farben gehören nicht dazu).
+ * @typedef {Object} IdeaMapContent
+ * @property {CanonicalNode} tree
+ * @property {Array<{from: string, to: string, label: string | null}>} links
+ * @property {Array<{parent: string, start: number, end: number, label: string | null}>} summaries
+ */
+
+/**
  * Antwort von IdeaNodeController::sync (200: lock_version + created, sonst message/errors).
  * @typedef {Object} IdeaSyncResponse
  * @property {number} lock_version
@@ -53,10 +64,8 @@ const DEBOUNCE_MS = 1200;
 export function registerIdeaCanvas(Alpine) {
     Alpine.data("ideaCanvas", (/** @type {string} */ configElId) => ({
         cfg: /** @type {IdeaMapConfig} */ ({}),
-        // Alpine bildet `this.me` strukturell nach (InferInterceptors); Methoden
-        // mit `this: MindElixir` brauchen daher am Aufruf den Cast auf die Instanz.
         /** @type {MindElixirInstance | null} */
-        me: null, // Mind-Elixir-Instanz
+        me: null, // Mind-Elixir-Instanz; gelesen wird sie über mind()
         /** @type {MindElixirClass | null} */
         ME: null, // Mind-Elixir-Konstruktor (dynamisch geladen)
         lockVersion: 1,
@@ -64,6 +73,7 @@ export function registerIdeaCanvas(Alpine) {
         knownSqids: new Set(), // ids, die bereits echte Sqids sind (bestehende Knoten)
         /** @type {Record<string, string>} */
         idMap: {}, // Mind-Elixir-id (neu) → vom Server vergebene Sqid
+        savedContent: "", // zuletzt gespeicherter Inhalt als JSON
         /** @type {number | undefined} */
         saveTimer: undefined,
         busy: false,
@@ -92,8 +102,15 @@ export function registerIdeaCanvas(Alpine) {
             window.addEventListener("resize", () => {
                 if (!this.mounted) return;
                 this.fitHeight();
-                /** @type {MindElixirInstance | null} */ (this.me)?.toCenter?.();
+                this.mind()?.toCenter();
             });
+        },
+
+        // Alpine reicht `this.me` nur als Proxy heraus. Mind Elixir vergleicht seine
+        // Knoten aber auf Identität und bekommt deshalb immer die Instanz selbst.
+        /** @returns {MindElixirInstance | null} */
+        mind() {
+            return /** @type {MindElixirInstance | null} */ (Alpine.raw(this.me));
         },
 
         // Wird bei jedem Wechsel auf den Canvas-Tab aufgerufen: mountet einmalig
@@ -112,7 +129,7 @@ export function registerIdeaCanvas(Alpine) {
             await this.mount();
             this.$nextTick(() => {
                 this.fitHeight();
-                /** @type {MindElixirInstance | null} */ (this.me)?.toCenter?.();
+                this.mind()?.toCenter();
             });
         },
 
@@ -167,13 +184,14 @@ export function registerIdeaCanvas(Alpine) {
             const locale =
                 /** @type {Record<string, import("mind-elixir/i18n").LangPack | undefined>} */ (i18n)[lang] || i18n.en;
 
-            const host = this.$refs.meHost;
             this.fitHeight(); // Container-Höhe VOR init setzen, damit ME korrekt layoutet
-            this.me = new MindElixir({
+            const host = /** @type {HTMLElement} */ (
+                this.$refs.meHost.querySelector("[data-idea-canvas]")
+            );
+            const mind = new MindElixir({
                 el: host,
                 direction: MindElixir.SIDE,
-                editable: !!this.cfg.can_update,
-                draggable: !!this.cfg.can_update,
+                editable: !!this.cfg.can_update, // gilt auch für das Ziehen von Knoten
                 contextMenu: this.cfg.can_update
                     ? { focus: true, link: true, locale }
                     : false,
@@ -181,29 +199,32 @@ export function registerIdeaCanvas(Alpine) {
                 keypress: !!this.cfg.can_update,
                 allowUndo: true, // Undo/Redo aus der Bibliothek
                 newTopicName: this.cfg.labels?.new_node || undefined,
-                // Mind Elixir setzt Beschriftungen von Querverbindungen und
-                // Zusammenfassungen per innerHTML; der Hook macht sie zu Text.
+                // Mind Elixir setzt mit diesem Hook alle Beschriftungen per innerHTML;
+                // er macht sie zu Text.
                 markdown: (text) => String(escHtml(text ?? "")),
+                // Von Anfang an, sonst zeichnet Mind Elixir die Äste in eigenen Farben.
+                theme: this.theme(),
             });
-
-            const data = this.hydrate();
-            /** @type {MindElixirInstance} */ (this.me).init(data);
-            this.applyTheme();
+            this.me = mind;
+            await mind.init(this.hydrate());
+            this.savedContent = JSON.stringify(this.content(mind.getData()));
 
             if (this.cfg.can_update) {
-                // Jede undo-fähige Änderung (add/remove/move/edit) stößt einen
-                // gedrosselten Whole-Map-Sync an.
-                this.me.bus.addListener("operation", () => this.scheduleSave());
+                // Jede Änderung stößt einen gedrosselten Whole-Map-Sync an. Rückgängig
+                // und Wiederholen melden sich nur über "refresh".
+                mind.bus.addListener("operation", () => this.scheduleSave());
+                mind.bus.addListener("refresh", () => this.scheduleSave());
             }
 
-            // Theme dem System-Hell/Dunkel-Wechsel nachführen.
-            window
-                .matchMedia?.("(prefers-color-scheme: dark)")
-                ?.addEventListener?.("change", () => this.applyTheme());
+            // Dem Hell-/Dunkel-Umschalter der App folgen.
+            new MutationObserver(() => mind.changeTheme(this.theme())).observe(
+                document.documentElement,
+                { attributes: true, attributeFilter: ["data-theme"] },
+            );
         },
 
         // ── Hydrate: Server-Baum → Mind-Elixir-Daten ────────────────────
-        /** @returns {import("mind-elixir").MindElixirData} */
+        /** @returns {MindElixirData} */
         hydrate() {
             const nodes = this.cfg.nodes || [];
             /** @type {Record<string, IdeaNode[]>} */
@@ -292,7 +313,8 @@ export function registerIdeaCanvas(Alpine) {
         },
 
         // Liest die konkrete Farbe einer DaisyUI-Utility-Klasse über eine
-        // unsichtbare Sonde (robust über DaisyUI-Versionen/Theme hinweg).
+        // unsichtbare Sonde (robust über DaisyUI-Versionen/Theme hinweg), als
+        // rgb(): DaisyUI rechnet in oklch(), das der Bildexport nicht versteht.
         /**
          * @param {string} utility
          * @returns {string | null}
@@ -307,13 +329,15 @@ export function registerIdeaCanvas(Alpine) {
             const value = utility.startsWith("text-")
                 ? cs.color
                 : cs.backgroundColor;
+            const visible = value && value !== "rgba(0, 0, 0, 0)";
+            const rgb = visible ? rgbOf(probe, value) : null;
             probe.remove();
-            return value && value !== "rgba(0, 0, 0, 0)" ? value : null;
+            return rgb;
         },
 
         // ── Theming-Bridge: DaisyUI → Mind-Elixir-Theme ─────────────────
-        applyTheme() {
-            if (!this.me) return;
+        /** @returns {import("mind-elixir").Theme} */
+        theme() {
             const base100 = this.cssColor("bg-base-100");
             const base200 = this.cssColor("bg-base-200");
             const baseContent = this.cssColor("text-base-content");
@@ -321,16 +345,10 @@ export function registerIdeaCanvas(Alpine) {
             const primaryContent = this.cssColor("text-primary-content");
             const accent = this.cssColor("bg-accent") || primary;
 
-            const dark =
-                document.documentElement
-                    .getAttribute("data-theme")
-                    ?.includes("dark") ||
-                window.matchMedia?.("(prefers-color-scheme: dark)")?.matches;
-
-            // cssColor() kann null liefern; das geht wie bisher unverändert an Mind Elixir.
-            const theme = /** @type {import("mind-elixir").Theme} */ ({
+            // cssColor() kann null liefern; das geht unverändert an Mind Elixir.
+            return /** @type {import("mind-elixir").Theme} */ ({
                 name: "workdiary",
-                type: dark ? "dark" : "light",
+                type: document.documentElement.dataset.scheme === "dark" ? "dark" : "light",
                 palette: [
                     primary,
                     accent,
@@ -351,10 +369,6 @@ export function registerIdeaCanvas(Alpine) {
                     "--root-border-color": primary,
                 },
             });
-            // Mind Elixir übernimmt das Theme über die Daten bzw. changeTheme.
-            if (typeof this.me.changeTheme === "function") {
-                /** @type {MindElixirInstance} */ (this.me).changeTheme(theme, false);
-            }
         },
 
         // ── Sync: Mind-Elixir-Daten → Server ────────────────────────────
@@ -364,30 +378,24 @@ export function registerIdeaCanvas(Alpine) {
         },
 
         async save() {
-            if (!this.me || this.busy) return;
+            const mind = this.mind();
+            if (!mind) return;
+            if (this.busy) {
+                this.scheduleSave(); // Änderung während des laufenden Speicherns
+                return;
+            }
+            const data = mind.getData();
+            const content = this.content(data);
+            // Zuklappen, Fokus oder ein geöffnetes Textfeld ändern keinen Inhalt. Ein
+            // Speichern würde nur die Kartenversion hochzählen und andere aussperren.
+            if (JSON.stringify(content) === this.savedContent) return;
+
             this.busy = true;
             this.error = null;
-            const data = /** @type {MindElixirInstance} */ (this.me).getData();
-            const tree = this.toCanonical(data.nodeData);
-            // Querverbindungen mitschicken (leeres Array = alle löschen). Endpunkte
-            // über nodeRef, damit auch im selben Sync neu angelegte Knoten passen.
-            const links = (data.arrows || []).map((a) => ({
-                from: this.nodeRef(a.from),
-                to: this.nodeRef(a.to),
-                label: a.label || null,
-            }));
-            const summaries = (data.summaries || []).map((s) => ({
-                parent: this.nodeRef(s.parent),
-                start: s.start,
-                end: s.end,
-                label: s.label || null,
-            }));
             try {
                 const res = await postJson(this.cfg.urls.sync, {
                     lock_version: this.lockVersion,
-                    tree,
-                    links,
-                    summaries,
+                    ...content,
                 });
                 const json = /** @type {IdeaSyncResponse} */ (res.data ?? {});
                 if (res.status === 409) {
@@ -409,6 +417,7 @@ export function registerIdeaCanvas(Alpine) {
                         this.knownSqids.add(sqid);
                     },
                 );
+                this.savedContent = JSON.stringify(this.content(data));
                 // Gliederung nachziehen (kein F5 nötig): sie lädt den
                 // Serverbaum sofort bzw. beim nächsten Tab-Wechsel.
                 window.dispatchEvent(new CustomEvent("idea-map-synced"));
@@ -417,6 +426,29 @@ export function registerIdeaCanvas(Alpine) {
             } finally {
                 this.busy = false;
             }
+        },
+
+        // Querverbindungen und Klammern gehen immer mit (leeres Array = alle löschen).
+        // Endpunkte über nodeRef, damit auch im selben Sync neu angelegte Knoten passen.
+        /**
+         * @param {MindElixirData} data
+         * @returns {IdeaMapContent}
+         */
+        content(data) {
+            return {
+                tree: this.toCanonical(data.nodeData),
+                links: (data.arrows || []).map((a) => ({
+                    from: this.nodeRef(a.from),
+                    to: this.nodeRef(a.to),
+                    label: a.label || null,
+                })),
+                summaries: (data.summaries || []).map((s) => ({
+                    parent: this.nodeRef(s.parent),
+                    start: s.start,
+                    end: s.end,
+                    label: s.label || null,
+                })),
+            };
         },
 
         // Baut den kanonischen Sync-Baum. Bekannte Knoten → {sqid}, neue → {client_id}.
@@ -439,15 +471,28 @@ export function registerIdeaCanvas(Alpine) {
             };
         },
 
-        // ── Export (MVP-138): Mind Elixir rendert SVG/PNG clientseitig ──
-        exportSvg() {
-            if (!this.me) return;
-            this.download(/** @type {MindElixirInstance} */ (this.me).exportSvg(), this.exportName("svg"));
-        },
-        async exportPng() {
-            if (!this.me) return;
-            const blob = await /** @type {MindElixirInstance} */ (this.me).exportPng();
-            if (blob) this.download(blob, this.exportName("png"));
+        // ── Export (MVP-138): clientseitig aus den Kartendaten ──
+        // Gezeichnet wird, was zu sehen ist: zugeklappte Äste bleiben zu, in der
+        // Fokusansicht nur der gewählte Ast.
+        /** @param {"svg" | "png"} format */
+        async exportImage(format) {
+            const mind = this.mind();
+            if (!mind) return;
+            this.error = null;
+            try {
+                const { renderSvg } = await import("@erseco/mind-elixir-export-svg");
+                const { svg, width, height } = await renderSvg({
+                    ...mind.getData(),
+                    nodeData: mind.nodeData,
+                });
+                const blob = format === "png"
+                    ? await svgToPng(svg, width, height)
+                    : new Blob([svg], { type: "image/svg+xml;charset=utf-8" });
+                this.download(blob, this.exportName(format));
+            } catch (e) {
+                console.error(e);
+                this.error = this.cfg.labels.export_failed;
+            }
         },
         /** @param {string} ext */
         exportName(ext) {
@@ -496,10 +541,11 @@ export function registerIdeaCanvas(Alpine) {
         // clearHistory verhindert, dass Undo in den alten Stand zurückführt.
         async refresh() {
             if (!(await this.refetchTree())) return;
-            // refresh() läuft nur nach mount(), dort ist me gesetzt.
-            /** @type {MindElixirInstance} */ (this.me).refresh(this.hydrate());
-            /** @type {MindElixirInstance} */ (this.me).clearHistory?.();
-            this.applyTheme();
+            const mind = this.mind();
+            if (!mind) return;
+            mind.refresh(this.hydrate());
+            mind.clearHistory?.();
+            this.savedContent = JSON.stringify(this.content(mind.getData()));
         },
 
         async reloadFromConflict() {

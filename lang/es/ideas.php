@@ -196,6 +196,7 @@ return [
         'canvas_a11y_hint' => 'Edición accesible en la vista de esquema.',
         'export_svg' => 'Exportar como imagen SVG',
         'export_png' => 'Exportar como imagen PNG',
+        'export_failed' => 'No se pudo crear la imagen. Inténtelo de nuevo o use la exportación PDF.',
         'history' => 'Historial',
         'history_empty' => 'Aún no hay cambios.',
         'presence_suffix' => 'editando ahora',

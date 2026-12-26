@@ -109,6 +109,47 @@ trait ScansSourceTree {
     }
 
     /**
+     * Ersetzt {{ … }} sowie @js(…)/@json(…) (balancierte Klammern) durch
+     * Leerzeichen — Zeilenumbrüche bleiben, damit Zeilennummern stimmen.
+     */
+    protected function neutralizeBladePhp(string $source): string {
+        $out = '';
+        $length = strlen($source);
+        $i = 0;
+        while ($i < $length) {
+            if (substr($source, $i, 2) === '{{') {
+                $end = strpos($source, '}}', $i + 2);
+                $end = $end === false ? $length : $end + 2;
+                $out .= preg_replace('/[^\n]/', ' ', substr($source, $i, $end - $i));
+                $i = $end;
+                continue;
+            }
+            if (preg_match('/\G@(?:js|json)\s*\(/', $source, $m, 0, $i) === 1) {
+                $depth = 0;
+                $j = $i + strlen($m[0]) - 1;
+                for (; $j < $length; $j++) {
+                    if ($source[$j] === '(') {
+                        $depth++;
+                    } elseif ($source[$j] === ')') {
+                        $depth--;
+                        if ($depth === 0) {
+                            $j++;
+                            break;
+                        }
+                    }
+                }
+                $out .= preg_replace('/[^\n]/', ' ', substr($source, $i, $j - $i));
+                $i = $j;
+                continue;
+            }
+            $out .= $source[$i];
+            $i++;
+        }
+
+        return $out;
+    }
+
+    /**
      * @param  array<string, string>  $allowList  Pfad-Präfix (repo-relativ) → Begründung
      */
     protected function isAllowListed(string $relative, array $allowList): bool {
