@@ -8,6 +8,25 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/)
 
 ## [Unreleased]
 
+### Geändert
+
+- Pakete: php-common-toolkit 2.32.0, php-erechnung-toolkit 0.28.0,
+  php-pdf-toolkit 0.45.0, php-translation-toolkit 0.8.0, php-error-toolkit
+  2.12.0, php-config-toolkit 0.5.18 und das optionale php-financial-formats
+  2.9.0; der Deploy holt das Finanzpaket selbst.
+- DATANORM-Import: Dateien mit Preisen in D-Mark werden abgewiesen. Bisher
+  galten die Beträge unverändert als Euro.
+- Preisvorschläge aus Lieferantenkatalogen: Steht der Katalogpreis in einer
+  anderen Währung als der Artikel, gibt es keinen Vorschlag mehr, und die
+  Übernahme nennt den Grund. Bisher ging der Betrag 1:1 in den Verkaufspreis.
+- Kalenderimporte (Datei, CalDAV, Google): Lässt sich die Wiederholungsregel
+  einer Serie nicht auflösen, etwa bei zwei Terminen am Tag, weist ein Hinweis
+  darauf hin, dass nur die im Kalender genannten Termine ankommen.
+- Peppol-Versand: Mehr fehlerhafte Rechnungen werden vor dem Versand gesperrt,
+  zum Beispiel wenn die Summen um einen Cent abweichen.
+- Steuer-Identifikationsnummern werden strenger geprüft. Gespeicherte Werte
+  bleiben erhalten, es kann mehr Hinweise geben.
+
 ### Sicherheit
 
 - Deploy: Das private Finanzmodul (php-financial-formats) kommt nur noch in dem
@@ -21,6 +40,12 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/)
   Entwicklungspakete lagen, und der Deploy meldete trotzdem Erfolg. DATEV-Export
   und Bankimport waren dann nicht verfügbar. Es wird jetzt immer mit installiert,
   sobald die `composer.local.json` es einbindet.
+- Rechnungseingang: Enthielt eine PDF neben digitalen auch gescannte Seiten,
+  etwa angehängte AGB, lasen die Erkennung nach Lieferantenvorlage und das
+  Trennen von Sammel-PDFs das ganze Dokument über die Texterkennung. Digitale
+  Seiten kommen wieder aus der eingebetteten Schrift. Betroffen war 1.18.5.
+- Bestellungen: Der UGL-Export zeigt eine Meldung statt eines Serverfehlers,
+  wenn eine Menge oder ein Preis negativ oder zu groß für das Format ist.
 
 ## [1.18.5] - 2026-12-26
 
