@@ -36,6 +36,7 @@ use Illuminate\Support\Carbon;
  * @property int|null $media_height
  * @property string|null $media_error
  * @property string|null $meta_type
+ * @property string|null $mail_part_key Teil der Mail, aus dem die Datei stammt (Index im Mail-Eingang)
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
@@ -66,6 +67,7 @@ class Attachment extends Model {
         'mime',
         'size',
         'meta_type',
+        'mail_part_key',
         'customer_visible',
         'media_state',
         'media_duration_seconds',
@@ -127,6 +129,13 @@ class Attachment extends Model {
             if ($attachment->mailFormat() !== null) {
                 app(\App\Services\Attachments\Mail\MailAttachmentContents::class)->queue($attachment);
             }
+            // Phase 206: Volltext für Mail-Anhänge (MVP-2081) — Fachmodule entscheiden, ob sie den Text lesen.
+            \App\Events\Attachments\AttachmentStored::dispatch(
+                (int) $attachment->id,
+                $attachment->organization_id !== null ? (int) $attachment->organization_id : null,
+                (string) $attachment->attachable_type,
+                (int) $attachment->attachable_id,
+            );
         });
         static::deleting(function (Attachment $attachment): void {
             if ($attachment->mailFormat() !== null) {
@@ -171,6 +180,15 @@ class Attachment extends Model {
      */
     public function extractedText(): \Illuminate\Database\Eloquent\Relations\HasOne {
         return $this->hasOne(AttachmentText::class);
+    }
+
+    /**
+     * Gelesener Dateitext, wenn der Anhang aus einer abgelegten Mail stammt (MVP-2081).
+     *
+     * @return \Illuminate\Database\Eloquent\Relations\HasOne<AttachmentFileText, $this>
+     */
+    public function fileText(): \Illuminate\Database\Eloquent\Relations\HasOne {
+        return $this->hasOne(AttachmentFileText::class);
     }
 
     public function humanSize(): string {

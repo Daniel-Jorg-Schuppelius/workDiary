@@ -52,7 +52,7 @@ final class GaebOrderResponseReader implements PurchaseOrderGaebResponseReader {
                 lineId: null,
                 sellerItemId: $item->getSupplierArticleNo() ?? $item->getCatalogArticleNo(),
                 quantity: is_numeric($item->getQuantity()) ? (float) $item->getQuantity() : null,
-                unitPrice: $item->getPrice()?->getAmount(),
+                unitPrice: OrderResponseLine::pricePerUnit($item->getPrice(), $item->getPriceBasis()),
                 deliveryDate: $item->getDeliveryDate() ?? $delivery,
             ), $order->getItems()),
         );

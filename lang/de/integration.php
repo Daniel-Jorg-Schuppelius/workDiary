@@ -144,6 +144,10 @@ return [
     'origin' => [
         'from' => 'Aus :source',
         'open' => 'In :source öffnen',
+        // Herkunft ohne Plugin (Kernfunktion), Schlüssel = plugin_id der Fremdreferenz.
+        'core' => [
+            'migration' => 'Postfach-Umstieg',
+        ],
     ],
 
     // Aufgabenimporte Jira und Asana (Feature 169, Phase 157).

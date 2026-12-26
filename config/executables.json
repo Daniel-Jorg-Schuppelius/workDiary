@@ -17,7 +17,7 @@
         "qpdf": {
             "path": "qpdf",
             "required": true,
-            "description": "PDF entschlüsseln, prüfen und drehen (common-toolkit pdf-decrypt/-check, pdf-toolkit qpdf-rotate)",
+            "description": "PDF entschlüsseln, prüfen und drehen (common-toolkit pdf-decrypt/-check, pdf-toolkit qpdf-rotate/-merge)",
             "package": "qpdf",
             "arguments": []
         },

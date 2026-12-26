@@ -72,6 +72,10 @@ class SaveCustomerRequest extends BaseFormRequest {
             'is_reverse_charge_recipient' => ['sometimes', 'boolean', 'declined_if:is_consumer,true'],
             // Verbraucher (MVP-1688): Leistungsort nach § 3a Abs. 1/4 UStG; fehlt das Feld (API), bleibt der Wert.
             'is_consumer' => ['sometimes', 'boolean'],
+            // Phase 206: Geburtsdatum des Kunden als Person (Feature 217) nur mit Schalter; fehlt das Feld, bleibt der Wert.
+            'birth_date' => $this->birthdaysEnabled()
+                ? ['sometimes', 'nullable', 'date_format:Y-m-d', 'before_or_equal:' . \App\Support\Tz::today()->toDateString()]
+                : ['exclude'],
             // E-Rechnung (Feature 045): Leitweg-ID/Käuferreferenz (BT-10).
             'buyer_reference' => ['nullable', 'string', 'max:64'],
             // Registerangabe (BT-47, MVP-1686), Freitext wie die eigene Angabe der Organisation.

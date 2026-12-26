@@ -69,7 +69,7 @@ class CommunicationNoteSuggestionService {
      * ausreichender Konfidenz füllt (dann entsteht kein Vorschlag).
      */
     public function structure(CommunicationNote $note, ?User $user, ?int $connectionId = null): ?AiTextSuggestion {
-        $this->assertUsable($note);
+        $this->assertUsable($note, $user);
 
         $organization = $this->organizationOf($note);
         $body = trim((string) $note->body);
@@ -126,7 +126,7 @@ class CommunicationNoteSuggestionService {
      */
     public function applyValue(AiTextSuggestion $suggestion, User $user, string $field): void {
         $note = $this->openNoteOf($suggestion);
-        $this->assertUsable($note);
+        $this->assertUsable($note, $user);
 
         $entries = self::structuredValues($suggestion);
         $match = null;
@@ -177,8 +177,14 @@ class CommunicationNoteSuggestionService {
         return $entries;
     }
 
-    /** Vertrauliche Notizen und gelöschte Notizen sind gesperrt. */
-    private function assertUsable(CommunicationNote $note): void {
+    /**
+     * Vertrauliche und gelöschte Notizen sind gesperrt, private für alle außer
+     * der Verfasserin (MVP-2087) — wie eine fehlende Notiz, auch für Admins.
+     */
+    private function assertUsable(CommunicationNote $note, ?User $user): void {
+        if ($note->isPrivate() && (int) $note->created_by_user_id !== (int) $user?->getKey()) {
+            throw new AiException((string) __('ai.error.suggestion_subject_missing'));
+        }
         if ($note->confidential) {
             throw new AiException((string) __('ai.error.communication_note_confidential'));
         }

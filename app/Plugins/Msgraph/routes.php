@@ -113,3 +113,11 @@ Route::middleware(['web', 'auth', 'access.new', \App\Http\Middleware\EnforcePlan
     Route::post('admin/backup-targets/microsoft/oauth/start', [\App\Plugins\Msgraph\Http\Controllers\MsgraphBackupTargetController::class, 'startOAuth'])->name('admin.backup-targets.microsoft.oauth.start');
     Route::get('admin/backup-targets/microsoft/oauth/callback', [\App\Plugins\Msgraph\Http\Controllers\MsgraphBackupTargetController::class, 'oauthCallback'])->name('admin.backup-targets.microsoft.oauth.callback');
 });
+
+// ── Mailclient (Feature 209) ─────────────────────────────────────────────
+// Benutzergebundene Postfach-Anmeldung (MVP-2036); `mailclient.*` fällt unter
+// das Modul-Gate des Mailclients, das Verwaltungsrecht prüft der Controller.
+Route::middleware(['web', 'auth', 'access.new', \App\Http\Middleware\EnforcePlanModules::class])->group(function (): void {
+    Route::post('mail/accounts/{account}/msgraph/connect', [\App\Plugins\Msgraph\MailClient\MsgraphMailboxAuthorizationController::class, 'start'])->name('mailclient.msgraph.oauth.start');
+    Route::get('mail/msgraph/oauth/callback', [\App\Plugins\Msgraph\MailClient\MsgraphMailboxAuthorizationController::class, 'callback'])->name('mailclient.msgraph.oauth.callback');
+});

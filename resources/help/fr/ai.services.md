@@ -1,7 +1,7 @@
 ---
 title: "Services d'IA"
 topic: ai.services
-version: 6
+version: 7
 keywords:
     - masquage
     - contrat de sous-traitance
@@ -17,6 +17,8 @@ keywords:
     - reformuler
     - glossaire
     - activer les fonctions IA
+    - instructions
+    - résumé
 audience: []
 modules:
     - module.ai
@@ -119,3 +121,63 @@ raison. Les nouvelles organisations démarrent avec l’interrupteur activé. Da
 les organisations qui existaient avant cette version, il reste désactivé
 jusqu’à ce qu’un administrateur l’active – d’ici là, les validations en
 attente apparaissent comme tâches dans la file de travail.
+
+**Aiguillage selon le contenu :** Sous **Protection des données**, vous fixez
+un niveau pour chaque type de constat (nom de client, IBAN, n° de TVA, numéro
+fiscal, identifiant fiscal, adresse e-mail, téléphone, document d’un client).
+Si une demande contient une telle valeur, elle passe à ce niveau : workDiary
+n’utilise alors que des connexions disposant d’une validation de protection des
+données valide et, pour « élevé », uniquement des connexions locales. Aucun
+repli au-delà de cette limite – si aucune connexion adaptée n’existe, la demande
+s’arrête avec un message. Le journal d’audit indique le fournisseur, le niveau
+et les types de constat, jamais les valeurs. Le masquage reste inchangé. Le
+niveau par défaut est « moyen » pour tous les types de constat. Dans les
+organisations qui existaient avant cette version et dont l’obligation de
+validation est désactivée, l’aiguillage reste d’abord neutre jusqu’à ce qu’un
+administrateur fixe des niveaux sous **Protection des données**.
+
+**Brouillon de réponse avec l’état du dossier :** Dans la réponse à un
+e-mail du client de messagerie, à une note de communication, à un ticket ou à
+une question du portail client, « Proposer un brouillon » suggère un texte.
+L’IA reçoit le message et l’état du dossier : statut et échéance de la mission,
+pièces encore manquantes, échéances du client, dernières notes et blocs de
+texte de l’organisation pour les e-mails – chaque fois uniquement ce que vous
+pouvez voir vous-même, jamais les notes confidentielles ou privées. Les noms
+des clients sont masqués ; workDiary insère la formule d’appel avec le nom de
+l’interlocuteur seulement ensuite. La capacité « Communication : brouillon de
+réponse avec l’état du dossier » passe par l’aiguillage selon le contenu ; sans
+connexion adaptée, un avis s’affiche à la place d’un brouillon. Le brouillon
+porte la marque « Brouillon IA » jusqu’à ce que vous le modifiiez et n’est
+envoyé que lorsque vous cliquez vous-même sur Envoyer.
+
+**Instructions :** Sous **Services d'IA → Instructions**, vous créez vos
+propres instructions pour les brouillons de réponse, les résumés et les
+traductions, par exemple « Court, échéances d’abord ». Une instruction
+remplace le style et la longueur de l’instruction intégrée ; les règles fixes
+sur le contenu, les espaces réservés, la formule d’appel et la protection des
+données continuent toujours de s’appliquer. Chaque modification est créée
+comme brouillon. Seule une version validée est utilisée, et seule une autre
+personne disposant du droit « Valider les instructions d’IA » peut la valider
+– jamais celle qui a rédigé ou modifié la version. Les brouillons en attente
+apparaissent dans la file de travail de ces personnes. Pour chaque fonction,
+une instruction validée est celle par défaut ; s’il y en a plusieurs, vous
+choisissez près du bouton laquelle s’applique. Sans instruction validée,
+l’instruction intégrée s’applique. Le résultat et le journal d’audit
+indiquent quelle version l’a déterminé. Les services de traduction comme
+DeepL ne connaissent pas d’instructions ; la version ne s’y applique pas et
+n’est pas indiquée.
+
+**Résumé d’un document :** Sur la page d’un document, « Créer un résumé »
+résume la version actuelle. Le résumé est enregistré avec le document et
+visible par toute personne autorisée à voir le document. Si une nouvelle
+version est ajoutée ou si l’instruction change, le résumé reste affiché avec
+un avertissement jusqu’à ce que quelqu’un le recrée. Les documents
+confidentiels et les dossiers du personnel ne sont jamais transmis à l’IA. Les
+documents d’un client passent par l’aiguillage selon le contenu (type de
+constat « Document d’un client »).
+
+**Résumé de « Nouveau depuis votre dernière visite » :** Sur les clients et
+les missions, « Résumé » dans l’encadré « Nouveau depuis votre dernière
+visite » résume les nouveautés depuis le point de référence choisi –
+uniquement à partir de ce que vous pouvez voir vous-même. Rien n’est
+enregistré, hormis l’entrée dans le journal d’audit.

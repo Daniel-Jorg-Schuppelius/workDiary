@@ -374,6 +374,9 @@
         </x-page-toolbar>
     </x-slot:toolbar>
 
+    {{-- Phase 206: Kundenhinweise (Feature 213) --}}
+    <x-party-notices :subject="$invoice" />
+
     @if ($numberIssuer !== null)
         <div role="status" class="alert alert-info text-sm">
             <x-icon name="tag" />

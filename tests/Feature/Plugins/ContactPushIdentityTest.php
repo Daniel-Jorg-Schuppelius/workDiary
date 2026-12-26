@@ -126,6 +126,25 @@ class ContactPushIdentityTest extends TestCase {
         $this->assertSame('10001', $customer->fresh()?->accounting_number);
     }
 
+    /** WorkDiary führt nur das Land; das Gebiet mit eigener Besteuerung bleibt in Lexware stehen. */
+    public function test_lexoffice_keeps_the_region_code_of_an_address_in_the_same_country(): void {
+        $address = ['address_street' => 'Calle Mayor 1', 'address_zip' => '35001', 'address_city' => 'Las Palmas'];
+        foreach (['ES' => 'ES_CN', 'PT' => 'PT'] as $country => $sent) {
+            $customer = $this->customer($address + ['country' => $country, 'number' => 'K-' . $country]);
+            $this->link($customer, LexofficePlugin::ID, self::LEX_LINKED);
+            $fake = FakePluginHttp::fake([
+                'https://api.lexware.io/v1/contacts/*' => fn () => FakePluginHttp::response(['id' => self::LEX_LINKED, 'resourceUri' => 'x', 'version' => 3,
+                    'addresses' => ['billing' => [['street' => 'Calle Mayor 1', 'zip' => '35001', 'city' => 'Las Palmas', 'countryCode' => 'ES_CN']]]]),
+            ]);
+
+            app(LexofficePlugin::class)->pushContact($customer);
+
+            $fake->assertSent(fn (RequestInterface $r): bool => $r->getMethod() === 'PUT'
+                && data_get(json_decode((string) $r->getBody(), true), 'addresses.billing.0.countryCode') === $sent);
+            ExternalReference::query()->delete();
+        }
+    }
+
     public function test_lexoffice_does_not_overwrite_a_foreign_contact_found_by_email(): void {
         $customer = $this->customer();
         // E-Mail- und Namenssuche treffen dasselbe Muster: je Anfrage eine frische Antwort (das SDK spult den Body nicht zurück).

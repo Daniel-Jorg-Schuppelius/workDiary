@@ -133,16 +133,22 @@ trait MatchesTimeImportTargets {
             return null;
         }
 
-        $ref = ExternalReference::query()
-            ->forPlugin($organization, $this->pluginId(), $externalType)
-            ->forExternalId($externalId)
-            ->first();
-
-        if ($ref?->referenceable instanceof Model) {
-            return $ref->referenceable;
+        // CSV-Importe vor MVP-2113 merkten Namen mit verdoppelten Anführungszeichen (MVP-2120).
+        $keys = str_contains($externalId, '"') ? [$externalId, str_replace('"', '""', $externalId)] : [$externalId];
+        foreach ($keys as $key) {
+            $ref = ExternalReference::query()
+                ->forPlugin($organization, $this->pluginId(), $externalType)
+                ->forExternalId($key)
+                ->first();
+            $model = $ref?->referenceable instanceof Model
+                ? $ref->referenceable
+                : ExternalReferenceAlias::resolveModel($organization->id, $this->pluginId(), $externalType, $key);
+            if ($model instanceof Model) {
+                return $model;
+            }
         }
 
-        return ExternalReferenceAlias::resolveModel($organization->id, $this->pluginId(), $externalType, $externalId);
+        return null;
     }
 
     public function suggestCustomer(Organization $organization, ?string $clientName): ?Customer {

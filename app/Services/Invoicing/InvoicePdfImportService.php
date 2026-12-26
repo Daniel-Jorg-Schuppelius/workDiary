@@ -18,12 +18,13 @@ use App\Services\Invoicing\Recognition\ValueWords;
 use App\Support\ReferenceTokens;
 use CommonToolkit\Enums\{CountryCode, CurrencyCode};
 use CommonToolkit\Helper\Data\{AmountTokenizer, CurrencyHelper, DateHelper, NumberHelper};
-use CommonToolkit\Helper\Data\{StringHelper, XmlHelper};
+use CommonToolkit\Helper\Data\{StringHelper, VatNumberHelper, XmlHelper};
 use CommonToolkit\Helper\FileSystem\File;
 use CommonToolkit\Helper\FileSystem\FileTypes\ZipFile;
 use CommonToolkit\Helper\Shell;
 use CommonToolkit\Parsers\XLSXDocumentParser;
-use ERechnungToolkit\Entities\Document as EInvoiceDocument;
+use CommonToolkit\ValueObjects\Money;
+use ERechnungToolkit\Entities\{Document as EInvoiceDocument, InvoiceLine};
 use ERechnungToolkit\Enums\{TaxCategory, UnitCode};
 use PDFToolkit\Enums\PDFTextVariant;
 use PDFToolkit\Helper\PDFTextProvider;
@@ -49,10 +50,11 @@ class InvoicePdfImportService {
     /**
      * `$structured = false` überspringt den E-Rechnungs-Zweig — für Aufrufer,
      * die das Original schon erfolglos als E-Rechnung geparst haben.
+     * `$withText` legt den gelesenen Text unter `text` bei (Pflichtangaben, MVP-2079).
      *
      * @return array<string, mixed>
      */
-    public function extract(string $path, string $extension = 'pdf', ?string $mime = null, ?\App\Models\Platform\Organization $organization = null, bool $structured = true): array {
+    public function extract(string $path, string $extension = 'pdf', ?string $mime = null, ?\App\Models\Platform\Organization $organization = null, bool $structured = true, bool $withText = false): array {
         $extension = mb_strtolower($extension);
 
         $structuredResult = $structured ? $this->structuredExtract($path, $extension, $mime) : null;
@@ -94,6 +96,9 @@ class InvoicePdfImportService {
             || abs(array_sum(array_map(static fn (array $row): float => (float) $row['net'], $rows)) - (float) ($result['net'] ?? 0)) > 0.02
         )) {
             $result['tax_breakdown'] = [];
+        }
+        if ($withText) {
+            $result['text'] = $text;
         }
 
         return $result;
@@ -235,16 +240,7 @@ class InvoicePdfImportService {
      * @param  array<string, mixed>  $result
      */
     private function augmentWithReferences(array &$result, string $text): void {
-        $vatIds = [];
-        if (preg_match_all('/\b[A-Z]{2}\s?[0-9A-Z][0-9A-Z ]{6,13}\b/', $text, $matches) > 0) {
-            foreach ($matches[0] as $candidate) {
-                $vat = \CommonToolkit\Helper\Data\VatNumberHelper::normalize($candidate);
-                if (\CommonToolkit\Helper\Data\VatNumberHelper::isVatId($vat)) {
-                    $vatIds[$vat] = true;
-                }
-            }
-        }
-        $result['vat_ids'] = array_keys($vatIds);
+        $result['vat_ids'] = VatNumberHelper::extractVatIds($text);
 
         $result['reference_tokens'] = ReferenceTokens::fromText($text, 200);
     }
@@ -268,17 +264,16 @@ class InvoicePdfImportService {
         }
         $result['payment'] = ['iban' => $iban, 'bic' => $bic];
 
-        $vat = $this->labeledValue($text, [
-            'USt[-\s]?IdNr\.?',
-            'USt[-\s]?ID',
-            'Umsatzsteuer-?Identifikationsnummer',
-            'VAT\s*(?:ID|number|no\.?)',
-        ], '[A-Z]{2}\s?[0-9A-Z][0-9A-Z ]{5,13}');
-        if ($vat !== null) {
-            $vat = \CommonToolkit\Helper\Data\VatNumberHelper::normalize($vat);
-            $result['seller_vat'] = \CommonToolkit\Helper\Data\VatNumberHelper::isVatId($vat) ? $vat : null;
-        } else {
-            $result['seller_vat'] = null;
+        $result['seller_vat'] = null;
+        $labeled = (int) preg_match_all('/(?:USt[-\s]?IdNr\.?|USt[-\s]?ID|Umsatzsteuer-?Identifikationsnummer|VAT\s*(?:ID|number|no\.?))\s*[:#]?\s*([^\n]+)/iu', $text, $matches);
+        foreach ($labeled > 0 ? $matches[1] : [] as $rest) {
+            $vat = VatNumberHelper::extractVatId($rest);
+            // Die Nummer steht direkt hinter der Beschriftung; „USt-IdNr. des Leistungsempfängers: …“ ist nicht die des Ausstellers.
+            if ($vat !== null && str_starts_with(VatNumberHelper::normalize($rest), $vat)) {
+                $result['seller_vat'] = $vat;
+
+                break;
+            }
         }
 
         $percentRaw = null;
@@ -343,12 +338,12 @@ class InvoicePdfImportService {
         $position = 0;
         foreach ($document->getLines() as $line) {
             $position++;
-            $unitPrice = $line->getUnitPrice()->withScale(4);
+            ['quantity' => $quantity, 'unit' => $unit, 'unit_price' => $unitPrice] = $this->pricedQuantity($line);
             $netAmount = $line->getNetAmount()->withScale(2);
             // BR-24-Logik rückwärts: Differenz Menge × Preis − Zeilennetto ist
             // der Positionsrabatt — unabhängig davon, ob der Parser die
             // Line-Allowance schon liefert.
-            $discount = DocumentTotalsCalculator::lineNet($line->getQuantity(), $unitPrice)->withScale(2)->minus($netAmount);
+            $discount = DocumentTotalsCalculator::lineNet($quantity, $unitPrice)->withScale(2)->minus($netAmount);
             $description = trim($line->getItemName());
             $detail = trim((string) $line->getItemDescription());
             if ($detail !== '' && $detail !== $description) {
@@ -358,8 +353,8 @@ class InvoicePdfImportService {
             $lines[] = [
                 'position' => $position,
                 'description' => $description !== '' ? $description : (string) __('invoicing.service'),
-                'quantity' => NumberHelper::toUSFormat($line->getQuantity(), 3),
-                'unit' => $this->unitLabel($line->getUnitCode()),
+                'quantity' => $quantity,
+                'unit' => $unit,
                 'unit_price' => $unitPrice->getAmount(),
                 'tax_rate' => NumberHelper::toUSFormat($line->getTaxPercent(), 2),
                 'tax_category' => $line->getTaxCategory()->value,
@@ -455,17 +450,46 @@ class InvoicePdfImportService {
     }
 
     /**
+     * Menge und Einzelpreis ohne Preisbasismenge (BT-149), denn die eigene
+     * Position kennt keine: 1.000 Stück zu 12,50 je 100 werden 1.000 zu 0,125.
+     * Reichen vier Nachkommastellen dafür nicht, zählt die Position in
+     * Preiseinheiten (10 × „100 Stk“), statt einen Rundungsrest als Rabatt zu führen.
+     *
+     * @return array{quantity: string, unit: string, unit_price: Money}
+     */
+    private function pricedQuantity(InvoiceLine $line): array {
+        $quantity = NumberHelper::toUSFormat($line->getQuantity(), 3);
+        $unit = $this->unitLabel($line);
+        $price = $line->getUnitPrice();
+        $base = $line->getBaseQuantity() ?? 1.0;
+        $single = $price->withScale(12)->dividedBy($base);
+        if ($base !== 1.0 && ! $single->withScale(4)->withScale(12)->equals($single)) {
+            $packs = NumberHelper::toUSFormat($line->getQuantity() / $base, 6);
+            if (str_ends_with($packs, '000')) {
+                return [
+                    'quantity' => substr($packs, 0, -3),
+                    'unit' => NumberHelper::toGermanFormat($base, 3, trimTrailingZeros: true) . ' ' . $unit,
+                    'unit_price' => $price->withScale(4),
+                ];
+            }
+        }
+
+        return ['quantity' => $quantity, 'unit' => $unit, 'unit_price' => $single->withScale(4)];
+    }
+
+    /**
      * Anzeigeeinheit der importierten Position: Toolkit-Abkürzung
      * ({@see UnitCode::abbreviation()}), nur die deutschen Faktura-Schreibweisen
-     * bleiben bewusst abweichend (Vollscan 2026-08-23, C8).
+     * bleiben bewusst abweichend (Vollscan 2026-08-23, C8). Ein Code ohne
+     * eigenen Fall steht als Code da, nicht als Stück.
      */
-    private function unitLabel(UnitCode $code): string {
-        return match ($code) {
+    private function unitLabel(InvoiceLine $line): string {
+        return match ($line->getUnitCode()) {
             UnitCode::HOUR => 'Std.',
             UnitCode::JOB => 'pauschal',
             UnitCode::MINUTE => 'Min.',
             UnitCode::MONTH => 'Monat(e)',
-            default => $code->abbreviation(),
+            default => $line->getUnitAbbreviation(),
         };
     }
 

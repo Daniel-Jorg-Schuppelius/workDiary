@@ -12,14 +12,16 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Ai;
 
+use App\Enums\Ai\{AiContentFinding, AiSensitivity};
 use App\Http\Controllers\Concerns\ResolvesCurrentOrganization;
 use App\Http\Controllers\Controller;
 use App\Models\Ai\AiProviderConnection;
-use App\Services\Ai\AiConnectionPrivacy;
+use App\Services\Ai\{AiConnectionPrivacy, AiContentRouting};
 use App\Services\Attachments\FileAttacher;
 use App\Settings\{SettingScope, SettingsRegistry};
 use Illuminate\Http\{RedirectResponse, Request, UploadedFile};
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 /**
@@ -28,12 +30,13 @@ use Illuminate\View\View;
  * Trainingsnutzung, geprüft am/von) und die Einstellungen der Organisation —
  * nur freigegebene Verbindungen, Frist der Freigabe, Maskierung auch vor
  * lokalen Verbindungen. Alles unter `ai.approve`; Freigabe, Widerruf und
- * Einstellungen sind auditiert (Modell bzw. Organisation).
+ * Einstellungen sind auditiert (Modell bzw. Organisation). Dazu die Weiche
+ * nach Inhalt (MVP-2058): Stufe je Fundart.
  */
 class AiPrivacyController extends Controller {
     use ResolvesCurrentOrganization;
 
-    public function edit(AiConnectionPrivacy $privacy): View {
+    public function edit(AiConnectionPrivacy $privacy, AiContentRouting $routing): View {
         Gate::authorize('approve', AiProviderConnection::class);
         $organization = $this->currentOrganization();
 
@@ -41,6 +44,7 @@ class AiPrivacyController extends Controller {
             'requireApproval' => $privacy->requiresApproval($organization),
             'approvalMonths' => $privacy->approvalMonths($organization),
             'maskLocal' => $privacy->masksLocal($organization),
+            'contentRouting' => $routing->levels($organization),
         ]);
     }
 
@@ -51,6 +55,8 @@ class AiPrivacyController extends Controller {
             'require_approval' => ['nullable', 'boolean'],
             'approval_months' => ['required', 'integer', 'min:1', 'max:60'],
             'mask_local' => ['nullable', 'boolean'],
+            'content_routing' => ['nullable', 'array:' . implode(',', AiContentFinding::values())],
+            'content_routing.*' => ['nullable', Rule::enum(AiSensitivity::class)],
         ]);
 
         $organization = $this->currentOrganization();
@@ -58,6 +64,15 @@ class AiPrivacyController extends Controller {
         $registry->set(AiConnectionPrivacy::SETTING_REQUIRE_APPROVAL, (bool) ($data['require_approval'] ?? false), SettingScope::Organization, $organization, $userId);
         $registry->set(AiConnectionPrivacy::SETTING_APPROVAL_MONTHS, (int) $data['approval_months'], SettingScope::Organization, $organization, $userId);
         $registry->set(AiConnectionPrivacy::SETTING_MASK_LOCAL, (bool) ($data['mask_local'] ?? false), SettingScope::Organization, $organization, $userId);
+        if ($request->has('content_routing')) {
+            // Jede Fundart ausdrücklich, auch „keine Anhebung“: sonst griffe für sie wieder die Vorgabe.
+            $routing = [];
+            foreach (AiContentFinding::cases() as $finding) {
+                $value = $data['content_routing'][$finding->value] ?? null;
+                $routing[$finding->value] = is_string($value) && $value !== '' ? $value : null;
+            }
+            $registry->set(AiContentRouting::SETTING, $routing, SettingScope::Organization, $organization, $userId);
+        }
 
         return redirect()->route('admin.ai.index')->with('success', __('ai.privacy.flash.settings_saved'));
     }

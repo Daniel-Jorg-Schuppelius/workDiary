@@ -1,8 +1,9 @@
 ---
 title: "Clientes & proveedores"
 topic: contacts.manage
-version: 21
+version: 22
 keywords:
+    - Aviso de cliente
     - consumidor
     - particular
     - Dirección de entrega
@@ -310,3 +311,21 @@ campos propios y documentos.
 En el proveedor se añaden los **Catálogos** (nombre, número de artículos, última importación; con el derecho de lectura del almacén) y el **Rendimiento**: el scorecard de los últimos doce meses con puntuación global, puntualidad, tasa de reclamaciones, evolución de precios, calidad ISMS, comportamiento ante recursos y plazo de entrega; cada fila abre el scorecard con el mismo periodo. Los contratos de leasing y financiación con el proveedor como arrendador aparecen en la ficha con el derecho a los expedientes de leasing. En el cliente aparecen además las **Citas** reservadas y solicitadas (Calendly, reserva de citas) para quienes pueden abrir la página «Solicitudes de cita».
 
 **Lidera la contabilidad:** si, según la titularidad de datos, la contabilidad gestiona los datos maestros de clientes y proveedores, el formulario muestra un aviso. Todo sigue siendo editable, pero la próxima sincronización sobrescribe los cambios locales; haga los cambios permanentes en el programa contable.
+
+## Avisos y «Novedades desde su última visita»
+
+Los **avisos** recogen lo que todos deben saber al tratar con un cliente o proveedor, por ejemplo «Solo por escrito» o «Ningún trabajo antes de saldar la factura pendiente». Hay tres niveles: **Alto**, **Atención** e **Información**. Un aviso aparece en la parte superior de la ficha y en las operaciones del cliente (pedido, oferta, factura, ticket, proyecto). Si se fija una fecha de caducidad, el aviso deja de aparecer a partir del día siguiente; los avisos caducados se encuentran en la ficha en «Caducados», donde puede prorrogarlos o eliminarlos. Los avisos nunca aparecen en el portal de clientes.
+
+Pueden crear, modificar y eliminar avisos las personas con el derecho «Gestionar los avisos sobre clientes y proveedores»; puede leerlos quien puede ver al cliente o proveedor. WorkDiary guarda el texto cifrado.
+
+Al abrir la ficha por primera vez en el día, un diálogo muestra los avisos y, en el cliente, las novedades desde su última visita. Si no hay avisos ni novedades, no aparece ningún diálogo. Un aviso **Alto** se confirma con «Entendido»; hasta entonces el diálogo se abre en cada visita. La confirmación vale para el día y para la versión del aviso: si alguien cambia el nivel, el texto o la caducidad, vuelve a ser necesaria. Quién confirmó y cuándo figura en el diálogo de edición del aviso. Un aviso no bloquea nada; los bloqueos pertenecen a la operación (bloqueo de reclamación, bloqueo de entrega).
+
+**Novedades desde su última visita** muestra en el cockpit del cliente y en el pedido los pedidos nuevos y cerrados, los correos asignados, las notas de comunicación, los documentos nuevos, las respuestas y entradas del portal de clientes y los cambios del historial, agrupados por área; las áreas largas aparecen plegadas. El punto de referencia es su última visita antes de hoy; sin visita, el cierre del último pedido (en el pedido: del mismo tipo); en otro caso, 90 días. Puede elegir en su lugar 7, 30 o 90 días. Solo aparece lo que usted puede ver; sus propias entradas quedan ocultas.
+
+## Personas de contacto por área y cumpleaños
+
+A cada persona de contacto puede asignarle una o varias **áreas**, por ejemplo contabilidad, nóminas o facturas. El catálogo lo gestionan las personas con el permiso «Gestionar las áreas de las personas de contacto y la opción de cumpleaños» en la página de ajustes, en **Personas de contacto por área**; el perfil sectorial de asesoría fiscal aporta propuestas. Un área se desactiva, no se elimina.
+
+La solicitud y el recordatorio de documentos, el envío de facturas, las reclamaciones y las circulares van a la persona de contacto del área correspondiente; si allí no hay nadie con una dirección de correo válida, al contacto principal. El cockpit muestra por área a quién se llega.
+
+Los **cumpleaños** están desactivados hasta que la organización los active en la misma página. Entonces puede registrarse una fecha de nacimiento en la persona de contacto y en el cliente que sea persona física. El mosaico «Cumpleaños de esta semana» y el calendario muestran el día sin el año, y solo a las personas que pueden ver al cliente o proveedor. Los cumpleaños no aparecen en las suscripciones de calendario. Quien cumple años el 29 de febrero aparece el 28 de febrero en los demás años. Desactivarlos elimina todas las fechas de nacimiento guardadas de la organización.

@@ -30,6 +30,7 @@ use App\Services\Invoicing\EInvoice\{IncomingEInvoiceService, IncomingInvoiceQue
 use App\Services\Invoicing\GiroCode\GiroCodeReader;
 use App\Services\Invoicing\IncomingInvoiceCoverage;
 use App\Services\Invoicing\Mail\IncomingMailOriginRefresher;
+use App\Services\Invoicing\Requirements\IncomingInvoiceRequirements;
 use App\Support\{CarbonFmt, ErrorText, SortableQuery, Sqid, Tz};
 use CommonToolkit\Helper\Data\CryptoHelper;
 use CommonToolkit\Helper\FileSystem\File;
@@ -248,6 +249,11 @@ class IncomingInvoiceController extends Controller {
             if ($count('discarded') > 0) {
                 $message .= ' ' . __(':count laut Posteingangsregel verworfen.', ['count' => $count('discarded')]);
             }
+            // Phase 209: A — Dateien, die schon mit einer geprüften Mail kamen, erben deren Urteil (MVP-2100).
+            $inherited = count(array_filter($results, static fn (array $r): bool => $r['inherited_trust'] !== null));
+            if ($inherited > 0) {
+                $message .= ' ' . __('mail_trust.invoice.flash.inherited_count', ['count' => $inherited]);
+            }
 
             return redirect()->toList('finance.incoming-invoices.index')->with('success', $message);
         }
@@ -271,10 +277,19 @@ class IncomingInvoiceController extends Controller {
             return back()->with('error', __('Die Datei ist keine lesbare Rechnung (XRechnung, ZUGFeRD oder PDF/Bild mit erkennbarer Nummer und Summe).'));
         }
 
-        return redirect()->route('finance.incoming-invoices.show', $result['document'])
+        $redirect = redirect()->route('finance.incoming-invoices.show', $result['document'])
             ->with('success', __((bool) data_get($incoming->summary, 'unstructured') ? 'Rechnung :number aus PDF bzw. Bild erkannt — bitte die Werte prüfen.' : 'E-Rechnung :number erfasst und im DMS abgelegt.', [
                 'number' => (string) data_get($incoming->summary, 'number'),
             ]));
+        // Phase 209: A — Dublette einer Mail-Datei: das Urteil der Mail gilt auch hier (MVP-2100).
+        if ($result['inherited_trust'] !== null) {
+            $redirect->with('warning', __('mail_trust.invoice.flash.inherited', [
+                'date' => CarbonFmt::orgTz($result['inherited_trust']->checked_at)->isoFormat('L LT'),
+                'level' => $result['inherited_trust']->level->label(),
+            ]));
+        }
+
+        return $redirect;
     }
 
     /**
@@ -544,6 +559,10 @@ class IncomingInvoiceController extends Controller {
         $splitContainer = $incoming?->isSplitBundle() ? $incoming : null;
         if ($splitContainer !== null) {
             $incoming = null;
+        }
+        // Neue Dokumentfassung (MVP-2079): die Pflichtangaben laufen für sie neu.
+        if ($incoming !== null) {
+            app(IncomingInvoiceRequirements::class)->refreshIfStale($incoming);
         }
 
         $version = $document->currentVersion;

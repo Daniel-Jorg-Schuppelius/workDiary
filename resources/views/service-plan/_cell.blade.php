@@ -21,6 +21,9 @@
            title="{{ $cell->orderStatus?->label() ?? $cell->state->label() }}">
             <span class="flex items-center gap-1">
                 <x-status-badge size="xs" :tone="$cell->state->tone()">{{ $cell->state->label() }}</x-status-badge>
+                @if ($cell->orderReadiness !== null && $cell->state->isPending())
+                    <x-icon :name="$cell->orderReadiness->icon()" :class="'text-' . $cell->orderReadiness->tone()" :title="$cell->orderReadiness->label()" />
+                @endif
                 @if ($cell->documentsReceivedOn !== null)
                     <x-icon name="inventory_2" class="text-success" :title="__('service_plan.cell.documents_received', ['date' => $cell->documentsReceivedOn->fdate()])" />
                 @endif

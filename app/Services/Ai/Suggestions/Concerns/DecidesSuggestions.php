@@ -76,6 +76,7 @@ trait DecidesSuggestions {
             'provider' => $result->provider->value,
             'fallback_used' => $result->fallbackUsed,
             'from_cache' => $result->fromCache,
+            'ai_instruction_version_id' => $result->instructionVersionId,
             'created_by_user_id' => $user?->getKey(),
         ]);
     }

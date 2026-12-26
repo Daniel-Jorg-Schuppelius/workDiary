@@ -301,6 +301,71 @@ return [
             'expected_runtime_minutes' => 3,
         ],
 
+        // --- Mailclient: Postfächer abgleichen (Feature 209, MVP-2038) ---
+        // Reiht nur fällige Konten ein (Grundtakt fünf Minuten, Backoff nach
+        // Fehlschlägen); abgerufen wird in der Queue (SyncMailAccountJob).
+        'mailclient.sync' => [
+            'command' => 'mailclient:sync',
+            'cadence' => ['type' => 'everyFiveMinutes'],
+            'allowed' => ['everyFiveMinutes', 'everyFifteenMinutes', 'everyThirtyMinutes'],
+            'criticality' => 'integration',
+            'expected_runtime_minutes' => 1,
+        ],
+        // Mailclient: Entwurfsanhänge ohne Entwurf löschen (MVP-2040, Schonfrist 24 Stunden).
+        'mailclient.prune_draft_uploads' => [
+            'command' => 'mailclient:prune-draft-uploads',
+            'cadence' => ['type' => 'dailyAt', 'time' => '03:35'],
+            'allowed' => ['dailyAt', 'weeklyOn'],
+            'criticality' => 'housekeeping',
+            'expected_runtime_minutes' => 2,
+        ],
+        // Mailclient: ungeklärte Versände über den Gesendet-Ordner klären, Gesendet-Kopien
+        // nachträglich ablegen, gesicherte Mails verfallen lassen (MVP-2041).
+        'mailclient.sent_copies' => [
+            'command' => 'mailclient:sent-copies',
+            'cadence' => ['type' => 'everyFiveMinutes'],
+            'allowed' => ['everyFiveMinutes', 'everyFifteenMinutes'],
+            'criticality' => 'integration',
+            'expected_runtime_minutes' => 1,
+        ],
+        // Mailclient: Zwischenspeicher auf die Aufbewahrungsgrenzen zurückschneiden (MVP-2045),
+        // läuft auch bei abgeschaltetem Modul.
+        'mailclient.prune_cache' => [
+            'command' => 'mailclient:prune-cache',
+            'cadence' => ['type' => 'dailyAt', 'time' => '03:38'],
+            'allowed' => ['dailyAt', 'weeklyOn'],
+            'criticality' => 'housekeeping',
+            'expected_runtime_minutes' => 5,
+        ],
+        // Mailclient: geplante Mails zur Sendezeit übergeben (MVP-2090); kurze Verzögerungen
+        // laufen als verzögerter Job, dieser Lauf übernimmt die längeren.
+        'mailclient.send_scheduled' => [
+            'command' => 'mailclient:send-scheduled',
+            'guard' => \App\Scheduling\Guards\MailDispatchesDue::class,
+            'cadence' => ['type' => 'everyMinute'],
+            'allowed' => ['everyMinute', 'everyFiveMinutes'],
+            'criticality' => 'integration',
+            'expected_runtime_minutes' => 1,
+        ],
+        // Mailclient: abgelaufene Umstiegsläufe und Rohdateien löschen (MVP-2091),
+        // läuft auch bei abgeschaltetem Modul.
+        'mailclient.prune_migrations' => [
+            'command' => 'mailclient:prune-migrations',
+            'cadence' => ['type' => 'dailyAt', 'time' => '03:41'],
+            'allowed' => ['dailyAt', 'weeklyOn'],
+            'criticality' => 'housekeeping',
+            'expected_runtime_minutes' => 2,
+        ],
+        // Mailclient: abgelaufene Vertretungen beenden (MVP-2089); der Zugriff endet schon mit
+        // der Frist, der Lauf gibt Zuweisungen und Anmeldung frei. Auch bei abgeschaltetem Modul.
+        'mailclient.end_delegations' => [
+            'command' => 'mailclient:end-delegations',
+            'cadence' => ['type' => 'hourly'],
+            'allowed' => ['hourly', 'everyFifteenMinutes'],
+            'criticality' => 'housekeeping',
+            'expected_runtime_minutes' => 1,
+        ],
+
         // Vollaudit 2026-07 (H13): Domainverwaltung (Feature 083) — Bestands-
         // Sync und Provider-Ereignisse liefen nie automatisch.
         'domain.sync' => [
@@ -644,6 +709,22 @@ return [
             'criticality' => 'housekeeping',
             'expected_runtime_minutes' => 2,
         ],
+        // Phase 206: fällige Pflichtlektüre einmal je Fassung erinnern (Feature 191, MVP-2077).
+        'knowledge_pages.remind_readings' => [
+            'command' => 'knowledge-pages:remind-readings',
+            'cadence' => ['type' => 'dailyAt', 'time' => '07:25'],
+            'allowed' => ['dailyAt', 'hourly'],
+            'criticality' => 'core',
+            'expected_runtime_minutes' => 2,
+        ],
+        // Phase 206: Wissens-Radar — Fachquellen je Organisation abrufen, ein Job je Organisation (MVP-2078).
+        'knowledge_sources.fetch' => [
+            'command' => 'knowledge-sources:fetch',
+            'cadence' => ['type' => 'dailyAt', 'time' => '05:25'],
+            'allowed' => ['dailyAt', 'hourly'],
+            'criticality' => 'integration',
+            'expected_runtime_minutes' => 2,
+        ],
         // Teile abgebrochener Uploads (MVP-1265) nach einem Tag entfernen.
         'uploads.prune_chunks' => [
             'command' => 'uploads:prune-chunks',
@@ -680,6 +761,16 @@ return [
             'guard' => \App\Scheduling\Guards\EventRemindersDue::class,
             'cadence' => ['type' => 'everyFiveMinutes'],
             'allowed' => ['everyFiveMinutes', 'everyFifteenMinutes'],
+            'criticality' => 'core',
+            'expected_runtime_minutes' => 2,
+        ],
+        // Tageskurzfassung des Arbeitsvorrats (Feature 179, MVP-2057): zur gewählten Ortszeit der
+        // Person, höchstens einmal je Ortstag (Versandbuch work_digest_deliveries); ein verpasster
+        // Lauf holt die Mail am selben Tag nach.
+        'work_queue.send_digests' => [
+            'command' => 'work-queue:send-digests',
+            'cadence' => ['type' => 'everyFifteenMinutes'],
+            'allowed' => ['everyFifteenMinutes', 'everyThirtyMinutes', 'hourly'],
             'criticality' => 'core',
             'expected_runtime_minutes' => 2,
         ],

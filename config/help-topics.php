@@ -44,6 +44,9 @@ return [
         'investment-proposal.public',
         'supplier-questionnaire.public',
         'sustainability-excerpt.public',
+        // Phase 206: Website-Anfragen (Feature 219) — Anfrageformular und Aufnahmelink.
+        'web-inquiry.*',
+        'lead-intake-form.*',
         'dsar.*',
         'legal.*',
         // PunchOut-Katalog und OCI-Rücksprung laufen im Einkaufssystem des
@@ -348,6 +351,8 @@ return [
         'kanban.*' => 'work.overview',
         'tasks.global.*' => 'work.overview',
         'chat.*' => 'communication.chat',
+        'mailclient.*' => 'communication.mail',
+        'address-book.*' => 'communication.mail',
 
         // Arbeitsliste und Auftragsbuch
         'duties.index' => 'duties.overview',
@@ -362,6 +367,15 @@ return [
         // Periodenaufträge mit interner Prüfung (Feature 198).
         'diary.review-queue' => 'diary-entries.review',
         'diary.follow-up.*' => 'diary-entries.follow-up',
+        // Phase 206: Routinen/Stapel (Features 210, 212).
+        'diary.routines.*' => 'diary-entries.follow-up',
+        'diary.stack.*' => 'diary-entries.create',
+        // Phase 206: Unterlagen/Parken (Features 210, 211).
+        'diary.waiting*' => 'diary-entries.edit',
+        'diary.document-checklists.*' => 'diary-entries.edit',
+        'diary.documents.*' => 'diary-entries.edit',
+        // Phase 206: Feature 218 (MVP-2073) — Dokument zur Kundenfreigabe vorlegen.
+        'diary.approvals.*' => 'diary-entries.edit',
         // Leistungsplan je Kunde und Periode (Feature 199): Sichten und Zelle, Import und Kundenabgleich.
         'service-plan.import.*' => 'service-plan.import',
         'service-plan.reconcile.*' => 'service-plan.import',
@@ -416,6 +430,8 @@ return [
         'expense-approvals.*' => 'travel-expenses.manage',
         'approvals.*' => 'approvals.inbox',
         'work-queue.*' => 'work-queue.overview',
+        // Phase 206: Fragen und Übergabe — Frage an eine Person (MVP-2057).
+        'work-questions.*' => 'work-queue.overview',
         // Vertretung bei Abwesenheit (Feature 202). Die Merker (Feature 201) haben nur
         // Schreibwege; ihr Topic `carry-forward.notes` verlinkt die Komponente am Träger.
         'delegations.*' => 'delegations.manage',
@@ -499,6 +515,8 @@ return [
         // Kundenportal & Freigaben (Feature 012): interne Rückfragen-Liste.
         'customer-queries.*' => 'customer.queries',
         'customer-intakes.*' => 'customer.intakes',
+        // Phase 206: Änderungsmeldungen (Feature 218)
+        'customer-change-requests.*' => 'customer.change-requests',
 
         // Prozedurvorlagen-Designer (Feature 026): Listenseite + Editor.
         'procedures.*' => 'procedures.designer',
@@ -616,12 +634,15 @@ return [
         'knowledge.gaps.*' => 'knowledge.pages',
         'knowledge.spaces.*' => 'knowledge.pages',
         'knowledge.sections.*' => 'knowledge.pages',
+        'knowledge.sources.*' => 'knowledge.pages',
         'knowledge.*' => 'knowledge.articles',
         'collections.*' => 'knowledge.collections',
         'references.*' => 'knowledge.collections',
         'knowledge-hub.*' => 'knowledge.collections',
         'knowledge-imports.*' => 'knowledge.collections',
         'communication-notes.*' => 'communication.notes',
+        // Phase 206: Mail-Ablage (Feature 215) — Protokoll „Automatisch abgelegt“.
+        'mail-filings.*' => 'communication.mail-filing',
 
         // Stammdaten und operative Fachmodule
         // Sonderkonditionen & Abrechnungskonto (Feature 098) — VOR customers.*.
@@ -632,6 +653,9 @@ return [
         'customer-deadlines.*' => 'customers.deadlines',
         // Aufnahmeakte am Lead (Feature 200) — VOR leads.*.
         'leads.intakes.*' => 'sales.lead-intakes',
+        // Phase 206: Website-Anfragen (Feature 219) — VOR leads.*.
+        'leads.web-forms.*' => 'sales.web-inquiries',
+        'leads.web-inquiry.*' => 'sales.web-inquiries',
         'leads.*' => 'sales.leads',
         'access-media.*' => 'access.media',
         'surveys.*' => 'sales.surveys',
@@ -639,6 +663,8 @@ return [
         'appointments.*' => 'appointments.inbox',
         'customers.*' => 'contacts.manage',
         'suppliers.*' => 'contacts.manage',
+        // Phase 206: Kundenhinweise (Feature 213) — Hinweise und Tagesdialog an Kunde und Lieferant.
+        'party-notices.*' => 'contacts.manage',
         'projects.*' => 'projects.manage',
         // Wiederkehrende Rechnungen (Phase 38, MVP-415)
         'invoice-schedules.*' => 'invoices.schedules',
@@ -818,6 +844,8 @@ return [
         'admin.offline-sync.*' => 'admin.offline-sync',
         'admin.text-blocks.*' => 'admin.text-blocks',
         'admin.invoice-mail-templates.*' => 'admin.invoice-mail-templates',
+        // Phase 206: Ansprechpartner je Bereich (Feature 217).
+        'admin.contact-areas.*' => 'admin.contact-areas',
         // B2B-Katalogverwaltung (Feature 099, MVP-797).
         'b2b-catalog.*' => 'admin.b2b-catalog',
         'admin.plugins.*' => 'admin.plugins',
@@ -871,6 +899,8 @@ return [
         'customer.housing.*' => 'customer-portal.rentals',
         'customer.queries.*' => 'customer-portal.queries',
         'customer.intakes.*' => 'customer-portal.intakes',
+        // Phase 206: Änderungsmeldungen (Feature 218)
+        'customer.changes.*' => 'customer-portal.changes',
         'customer.assets.*' => 'customer-portal.assets',
         'customer.profile.*' => 'customer-portal.access',
         'customer.invitation.*' => 'customer-portal.access',
@@ -878,6 +908,12 @@ return [
         'customer.login' => 'customer-portal.access',
         'customer.2fa.*' => 'customer-portal.access',
         'customer.two-factor.*' => 'customer-portal.access',
+        // Phase 206: Feature 218 (MVP-2072/2073) — Was steht an, Stand, Rückruf, Unterlagen, Freigaben.
+        'customer.agenda.*' => 'customer-portal.agenda',
+        'customer.progress.*' => 'customer-portal.progress',
+        'customer.callback.*' => 'customer-portal.callback',
+        'customer.checklist.*' => 'customer-portal.checklist',
+        'customer.approvals.*' => 'customer-portal.approvals',
 
         // Anmeldung, Registrierung, Setup-Assistent und Altsystem-Brücke
         'login' => 'auth.login',

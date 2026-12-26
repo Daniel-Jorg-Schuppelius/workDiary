@@ -376,6 +376,27 @@ final class IncomingEInvoiceTest extends TestCase {
             ->assertSee('ER-2026-0042');
     }
 
+    /** Was der Leser nicht zuordnen konnte, steht am Eingang statt still ersetzt zu werden. */
+    public function test_reader_notices_are_shown_at_the_incoming_invoice(): void {
+        $xml = str_replace('unitCode="HUR"', 'unitCode="Std."', $this->sampleXml());
+
+        $result = app(IncomingEInvoiceService::class)->storeIncoming($this->admin, $xml, 'application/xml');
+
+        $this->assertSame('created', $result['status']);
+        $notices = (array) data_get($result['incoming']?->summary, 'notices');
+        $this->assertCount(1, $notices);
+        $this->assertStringContainsString('Mengeneinheit ist kein Code nach UN/ECE Rec 20', $notices[0]);
+        $this->actingAs($this->admin)->get(route('finance.incoming-invoices.show', $result['document']))->assertOk()->assertSee($notices[0]);
+    }
+
+    /** Ohne abbildbare Belegwährung hinge jeder Betrag an einer geratenen: keine E-Rechnung, kein Fehler. */
+    public function test_invoice_in_an_unknown_currency_is_not_read(): void {
+        $xml = str_replace(['currencyID="EUR"', '>EUR<'], ['currencyID="QQQ"', '>QQQ<'], $this->sampleXml());
+
+        $this->assertNull(app(IncomingEInvoiceService::class)->parse($xml, 'application/xml'));
+        $this->assertSame('unreadable', app(IncomingEInvoiceService::class)->storeIncoming($this->admin, $xml, 'application/xml')['status']);
+    }
+
     public function test_upload_rejects_non_einvoice(): void {
         $file = UploadedFile::fake()->createWithContent('brief.xml', '<?xml version="1.0"?><brief>Hallo</brief>');
 

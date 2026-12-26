@@ -22,6 +22,7 @@ use App\Models\Customer\Customer;
 use App\Models\Platform\User;
 use App\Models\Sales\Lead;
 use App\Services\Sales\LeadService;
+use App\Services\Sales\WebInquiry\WebInquiryLeads;
 use App\Support\{ErrorText, SqidEncoder, TagInput};
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Support\Facades\{Auth, Gate};
@@ -82,12 +83,12 @@ class LeadController extends Controller {
         ]);
     }
 
-    public function show(Lead $lead): View {
+    public function show(Lead $lead, WebInquiryLeads $inquiries): View {
         Gate::authorize(Permission::CustomerView->value);
         $this->assertSameOrganization($lead);
 
         return view('leads.show', [
-            'lead' => $lead->load(['responsible:id,name', 'customer:id,name,slug', 'tags']),
+            'lead' => $lead->load(['responsible:id,name', 'customer:id,name,slug', 'tags', 'team:id,name', 'webInquiryForm:id,name']),
             'attachments' => $lead->attachments()->get(),
             'quotes' => $lead->quotes()->orderByDesc('id')->get(['id', 'organization_id', 'customer_id', 'number', 'status', 'total', 'created_at', 'decided_at']),
             'history' => $this->service->history($lead),
@@ -95,6 +96,8 @@ class LeadController extends Controller {
             // Kandidaten NUR im offenen Zustand - nach der Konvertierung gibt
             // es nichts mehr zu warnen.
             'duplicates' => $lead->status->isFinal() ? collect() : $this->service->duplicateCandidates($lead),
+            // Phase 206: Website-Anfrage (Feature 219) — weitere Leads mit derselben Adresse
+            'inquiryDuplicates' => $lead->isWebInquiry() && ! $lead->status->isFinal() ? $inquiries->duplicateLeads($lead) : collect(),
         ]);
     }
 

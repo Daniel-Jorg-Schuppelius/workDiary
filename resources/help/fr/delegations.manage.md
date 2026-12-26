@@ -1,7 +1,7 @@
 ---
 title: "Remplacement pendant une absence"
 topic: delegations.manage
-version: 2
+version: 3
 keywords:
     - Remplacement
     - Suppléant
@@ -110,3 +110,13 @@ cochez les commandes, choisissez la nouvelle personne dans la barre et cliquez
 sur **Changer de responsable**. Les commandes que vous ne pouvez pas modifier
 et celles pour lesquelles il manque à la nouvelle personne une qualification
 obligatoire sont ignorées.
+
+## Fiche de passation
+
+Après la création d’un remplacement, la **fiche de passation** s’ouvre ; le remplaçant y accède depuis la notification, toutes les personnes concernées depuis l’icône de la liste des remplacements. Elle montre l’état actuel de la personne remplacée : commandes ouvertes avec statut et note de travail, commandes en attente du client, échéances clients sur la période (sans date de fin, les 14 prochains jours), demandes de rappel ouvertes et questions ouvertes. **En PDF** télécharge le même contenu.
+
+Tant que le remplacement court, la personne remplacée, la personne qui a créé le remplacement et la direction peuvent ajouter une **note de passation** à chaque dossier. Chacun ne voit sur la fiche que ce qu’il peut ouvrir lui-même ; les autres entrées sont seulement comptées. Le remplacement n’accorde aucun droit supplémentaire.
+
+## Pendant votre absence
+
+Une fois votre remplacement terminé, l’en-tête affiche une fois l’avis **Pendant votre absence**. La page liste ce qui s’est passé sur vos commandes depuis le début du remplacement, regroupé par commande – modifications, e-mails et notes, documents, questions et réponses. Vos propres actions sont masquées et vous ne voyez que ce que vous pouvez voir vous-même. Après ouverture ou **Masquer**, l’avis disparaît.

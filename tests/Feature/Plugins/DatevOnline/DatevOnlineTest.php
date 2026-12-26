@@ -132,6 +132,84 @@ final class DatevOnlineTest extends TestCase {
         $this->assertSame(DatevTransferStatus::Succeeded, $transfer->refresh()->status);
     }
 
+    /** @param array<string, mixed> $attributes */
+    private function pendingJob(string $reference, array $attributes = []): DatevOnlineTransfer {
+        $batch = DatevBookingBatch::factory()->exported()->create(['organization_id' => $this->organization->id, 'advisor_number' => 29098, 'client_number' => 55003]);
+
+        return DatevOnlineTransfer::query()->create($attributes + [
+            'organization_id' => $this->organization->id,
+            'kind' => DatevTransferKind::Extf,
+            'source_type' => $batch->getMorphClass(),
+            'source_id' => $batch->id,
+            'datev_client_number' => '29098-55003',
+            'datev_reference' => $reference,
+            'status' => DatevTransferStatus::Pending,
+            'attempts' => 1,
+            'transferred_at' => now()->subHour(),
+        ]);
+    }
+
+    /** Ein Ergebnis, das DATEV anders nennt als dokumentiert, darf weder ewig offen bleiben noch zur zweiten Buchung führen. */
+    public function test_unreadable_job_result_is_closed_after_a_week_without_allowing_a_second_import(): void {
+        $this->connection();
+        $transfer = $this->pendingJob('job-1');
+        $http = FakePluginHttp::fake([self::EXTF . '/jobs/job-1' => ['id' => 'job-1', 'result' => 'completed_with_remarks']]);
+
+        $this->actingAs($this->admin)->post(route('admin.datev-online.jobs.refresh'))->assertSessionHas('success', __('datev-online::datev.flash.jobs_refreshed', ['count' => 0]));
+        $this->assertSame(DatevTransferStatus::Pending, $transfer->refresh()->status);
+        $this->assertNotNull($transfer->checked_at);
+
+        $this->travel(8)->days();
+        $this->actingAs($this->admin)->post(route('admin.datev-online.jobs.refresh'));
+        $this->assertSame(DatevTransferStatus::Transferred, $transfer->refresh()->status);
+        $this->assertSame(__('datev-online::datev.error.result_unreadable'), $transfer->error);
+
+        $this->actingAs($this->admin)->post(route('admin.datev-online.batches.transfer', $transfer->source_id));
+        $http->assertNotSent(static fn (RequestInterface $request): bool => str_ends_with((string) $request->getUri(), '/import'));
+    }
+
+    public function test_job_still_running_stays_open(): void {
+        $this->connection();
+        $transfer = $this->pendingJob('job-1', ['transferred_at' => now()->subDays(20)]);
+        FakePluginHttp::fake([self::EXTF . '/jobs/job-1' => ['id' => 'job-1', 'result' => 'pending']]);
+
+        $this->actingAs($this->admin)->post(route('admin.datev-online.jobs.refresh'));
+        $this->assertSame(DatevTransferStatus::Pending, $transfer->refresh()->status);
+    }
+
+    /** Ein gescheiterter Abruf hält die übrigen Importe nicht auf; einen unbekannten Auftrag fragt niemand mehr ab. */
+    public function test_one_failing_job_does_not_block_the_others(): void {
+        $this->connection();
+        $broken = $this->pendingJob('job-1');
+        $gone = $this->pendingJob('job-2');
+        $rejected = $this->pendingJob('job-3');
+        FakePluginHttp::fake([
+            self::EXTF . '/jobs/job-1' => FakePluginHttp::response(['title' => 'Bad Request'], 400),
+            self::EXTF . '/jobs/job-2' => FakePluginHttp::response(['title' => 'Not Found'], 404),
+            self::EXTF . '/jobs/job-3' => ['id' => 'job-3', 'result' => 'failed', 'validation_details' => ['title' => 'Stapel abgelehnt', 'detail' => 'Konto fehlt']],
+        ]);
+
+        $this->actingAs($this->admin)->post(route('admin.datev-online.jobs.refresh'))->assertSessionHas('error', __('datev-online::datev.flash.jobs_refresh_failed', ['class' => 'BadRequestException']));
+        $this->assertSame(DatevTransferStatus::Pending, $broken->refresh()->status);
+        $this->assertSame(DatevTransferStatus::Transferred, $gone->refresh()->status);
+        $this->assertSame(__('datev-online::datev.error.job_missing'), $gone->error);
+        $this->assertSame(DatevTransferStatus::Failed, $rejected->refresh()->status);
+        $this->assertSame('Stapel abgelehnt Konto fehlt', $rejected->error);
+    }
+
+    public function test_accepted_batch_without_job_number_is_transferred_with_a_hint(): void {
+        Storage::fake(DatevBookingService::DISK);
+        Storage::disk(DatevBookingService::DISK)->put('exports/finance/datev/test.csv', "\"EXTF\";700;21\n");
+        $this->connection();
+        $batch = DatevBookingBatch::factory()->exported()->create(['organization_id' => $this->organization->id, 'advisor_number' => 29098, 'client_number' => 55003]);
+        FakePluginHttp::fake([self::EXTF . '/import' => FakePluginHttp::response(null, 202)]);
+
+        $this->actingAs($this->admin)->post(route('admin.datev-online.batches.transfer', $batch))->assertSessionHas('success');
+        $transfer = DatevOnlineTransfer::query()->firstOrFail();
+        $this->assertSame(DatevTransferStatus::Transferred, $transfer->status);
+        $this->assertSame(__('datev-online::datev.error.job_missing'), $transfer->error);
+    }
+
     /**
      * Die Stapelliste blättert; der DATEV-Stand je Stapel bleibt sichtbar, auch
      * wenn danach viele Belege übertragen wurden (früher: Fenster der letzten 200).

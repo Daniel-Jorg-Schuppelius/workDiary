@@ -144,6 +144,10 @@ return [
     'origin' => [
         'from' => 'Da :source',
         'open' => 'Apri in :source',
+        // Herkunft ohne Plugin (Kernfunktion), Schlüssel = plugin_id der Fremdreferenz.
+        'core' => [
+            'migration' => 'Migrazione della posta',
+        ],
     ],
 
     // Importazioni di attività Jira e Asana (funzionalità 169, fase 157).

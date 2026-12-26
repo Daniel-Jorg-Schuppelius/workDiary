@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace App\Modules\Manifests;
 
 use App\Enums\Modules\ModuleKind;
+use App\Enums\User\PermissionGroup;
 use App\Modules\Manifest;
 
 /** Modul „Termine und Kalender“ (MVP-861). Zuordnung von Tabellen, Ordnern und Routen — bei Änderungen `php artisan modules:check`. */
@@ -44,12 +45,20 @@ final class CalendarManifest extends Manifest {
         return [
             'appointment_requests',
             'availability_windows',
+            'calendar_shares',
             'event_categories',
             'event_reminders',
             'event_room',
             'event_user',
             'events',
             'holidays',
+        ];
+    }
+
+    /** @return list<PermissionGroup> */
+    public function permissionGroups(): array {
+        return [
+            PermissionGroup::Calendar,
         ];
     }
 
@@ -82,6 +91,10 @@ final class CalendarManifest extends Manifest {
             // Termine am Lead und am Kunden (MVP-1617).
             \App\Services\Cockpit\Contracts\CockpitPanel::class => [
                 \App\Services\Calendar\Cockpit\AppointmentRequestCockpitPanel::class,
+            ],
+            // Austritt (MVP-2084): eigene Freigaben und private Termine der Person.
+            \App\Services\Org\Contracts\OffboardingStep::class => [
+                \App\Services\Calendar\Lifecycle\CalendarOffboardingStep::class,
             ],
         ];
     }

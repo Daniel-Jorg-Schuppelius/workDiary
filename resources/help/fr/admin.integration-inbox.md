@@ -1,7 +1,7 @@
 ---
 title: "Boîte de rapprochement"
 topic: admin.integration-inbox
-version: 7
+version: 8
 keywords:
     - boîte des intégrations
     - conflits import
@@ -13,6 +13,7 @@ keywords:
     - numéro inconnu
     - appareils inconnus
     - demande sur facture
+    - contrôle d’authenticité
 audience: []
 related:
     - admin.integrations
@@ -99,3 +100,5 @@ La page est ouverte aux personnes autorisées à gérer la facturation.
 **Rouvert :** un cas « Souveraineté des données » repris se rouvre lorsque l’intégration veut écrire un nouvel état de la même opération ; un cas rejeté reste rejeté. Si la souveraineté autorise à nouveau l’écriture, la synchronisation suivante clôt elle-même les cas ouverts comme repris. Les anciens cas à vérifier « géré par un autre système » deviennent des cas « Souveraineté des données » à la synchronisation suivante.
 
 **Transfert échoué :** WorkDiary n’a pas pu envoyer une opération au système connecté. Il n’y a pas d’état distant ici. **Renvoyer** fait une nouvelle tentative, **Rejeter** clôt le cas. S’il est certain que rien n’est arrivé (par exemple parce que l’adresse a été refusée avant l’envoi), le bouton envoie aussitôt ; sinon, nous vous demandons d’abord de vérifier dans l’autre système. Le filtre de type « Transfert échoué » n’affiche que ces cas ; ils n’apparaissent plus sous « Conflit de champ ».
+
+**Authenticité :** chaque e-mail de la réception des e-mails porte une évaluation – « Authentique », « À vérifier » ou « Prudence » – avec ses motifs, par exemple une origine non confirmée, un domaine d’expéditeur qui ressemble à s’y méprendre à un domaine connu, une adresse de réponse différente, un lien dont le texte indique une autre adresse que sa cible ou des coordonnées bancaires que l’expéditeur n’avait pas encore indiquées. WorkDiary ne reprend pas de lui-même les e-mails évalués « Prudence » (ni ticket ni facture entrante) ; ils attendent ici votre décision. Exception : un avertissement qui ne concerne que les coordonnées bancaires. Une facture (transférée, par exemple) suit alors son chemin, et le blocage de paiement la retient dans le lot de paiement tant que son IBAN ne correspond pas. Les pièces jointes exécutables ou déguisées (comme « facture.pdf.exe » ou un nom contenant des caractères invisibles) sont bloquées, y compris comme fichier dans une archive ZIP : elles ne peuvent être ni téléchargées ni reprises tant qu’une personne disposant du droit « Débloquer des pièces jointes d’e-mail bloquées » ne les a pas débloquées ; le déblocage est journalisé et l’avertissement reste affiché. Vérifiez de nouvelles coordonnées bancaires à l’aide d’un numéro de téléphone de l’expéditeur que vous connaissez déjà, jamais à l’aide des indications de l’e-mail, puis enregistrez **Vérifiées par téléphone**. Sans cette mention, des coordonnées bancaires indiquées pour la première fois sont considérées comme connues après 30 jours, des coordonnées modifiées jamais. Une facture entrante dont l’IBAN contredit les indications antérieures de l’expéditeur ou d’une autre adresse du même fournisseur n’est reprise dans un ordre de paiement qu’une fois l’IBAN confirmé sur la facture. WorkDiary n’affiche que les quatre derniers caractères de l’IBAN. Sont considérés comme vos domaines ceux de vos boîtes de réception, de vos comptes de messagerie partagés et de l’adresse de contact pour les factures électroniques. Si votre organisation écrit aussi sous une seconde terminaison (par exemple « societe.com » à côté de « societe.de »), saisissez-la sur la page « Réception d'e-mails » sous **Domaines propres** (administrateurs de l’organisation uniquement) ; sinon, les e-mails venant de là sont considérés comme une imitation. La liste refuse les fournisseurs de messagerie gratuite et les domaines de vos clients ou fournisseurs. Pour les domaines saisis aussi, la vérification continue d’avertir lorsqu’un e-mail provient d’un serveur étranger ou indique des coordonnées bancaires.

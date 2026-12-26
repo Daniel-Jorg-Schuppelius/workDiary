@@ -89,6 +89,17 @@ final class UrlSafetyTest extends TestCase {
         $this->assertNull(UrlSafety::tolerantPinnedResolution('ftp://example.com/api', $unresolved));
     }
 
+    /** Sicherheitsprüfung Welle 4 (Phase 206): IPv6 mit Zonen-ID löst nicht auf, curl verbindet aber. */
+    public function test_ipv6_zone_ids_are_rejected(): void {
+        foreach (['http://[::1%25lo]/', 'http://[fe80::1%25eth0]:8080/feed', 'http://[::ffff:127.0.0.1%251]/'] as $url) {
+            $this->assertFalse(UrlSafety::isPubliclyRoutableHttpUrl($url), $url);
+            $unresolved = false;
+            $this->assertNull(UrlSafety::tolerantPinnedResolution($url, $unresolved), $url);
+            $this->assertNull(UrlSafety::pinnedResolution($url), $url);
+        }
+        $this->assertTrue(UrlSafety::isPubliclyRoutableHttpUrl('https://[2606:4700:4700::1111]/'));
+    }
+
     public function test_pinned_resolution_is_fail_closed(): void {
         $this->assertNull(UrlSafety::pinnedResolution('https://kein-eintrag.invalid/hook'));
         $this->assertNull(UrlSafety::pinnedResolution('https://127.0.0.1/hook'));
@@ -98,6 +109,14 @@ final class UrlSafetyTest extends TestCase {
         $this->assertSame([], UrlSafety::pinnedResolution('https://93.184.216.34/hook'));
         // Ausdrücklich freigegebenes internes Ziel bleibt erreichbar.
         $this->assertSame([], UrlSafety::pinnedResolution('http://192.168.0.5:8080/hook', true));
+    }
+
+    public function test_a_name_resolving_into_a_blocked_range_is_rejected_and_pinned_to_nothing(): void {
+        UrlSafety::resolveHostsUsing(static fn (string $host): array => $host === 'api.github.com' ? ['64:ff9b::1414:7748'] : ['93.184.216.34']);
+
+        $this->assertFalse(UrlSafety::isPubliclyRoutableHttpUrl('https://api.github.com/user'));
+        $this->assertNull(UrlSafety::pinnedResolution('https://api.github.com/user'));
+        $this->assertTrue(UrlSafety::isPubliclyRoutableHttpUrl('https://gitlab.com/api/v4'));
     }
 
     /**

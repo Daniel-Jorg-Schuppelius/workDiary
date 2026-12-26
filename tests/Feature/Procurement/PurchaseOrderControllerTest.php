@@ -116,6 +116,18 @@ final class PurchaseOrderControllerTest extends TestCase {
         $this->assertStringContainsString('urn:fdc:peppol.eu:poacc:trns:order:3', $response->getContent());
     }
 
+    public function test_order_xml_keeps_all_decimals_of_the_unit_price(): void {
+        $orders = app(PurchaseOrderService::class);
+        $po = $orders->createDraft($this->organization, $this->supplier, $this->warehouse);
+        $orders->addLine($po, $this->article, '40', ['unit_price' => '1.659']);
+        $orders->submit($po);
+
+        $xml = (string) $this->actingAs($this->admin)->get(route('purchase-orders.order-xml', $po))->assertOk()->getContent();
+
+        $this->assertStringContainsString('>1.659</cbc:PriceAmount>', $xml);
+        $this->assertStringContainsString('>66.36</cbc:LineExtensionAmount>', $xml);
+    }
+
     public function test_download_order_xml_orderx_format(): void {
         $orders = app(PurchaseOrderService::class);
         $po = $orders->createDraft($this->organization, $this->supplier, $this->warehouse);

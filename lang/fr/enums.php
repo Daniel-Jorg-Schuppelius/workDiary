@@ -27,6 +27,11 @@ return [
         // Datenschutz der KI-Verbindungen (MVP-1671/1672)
         'mask_kind' => ['iban' => 'IBAN', 'vat_id' => 'Numéro de TVA', 'tax_number' => 'Numéro fiscal', 'tax_id' => 'Identifiant fiscal', 'email' => 'Adresse e-mail', 'phone' => 'Numéro de téléphone'],
         'approval_state' => ['approved' => 'Validée', 'expiring' => 'Expire bientôt', 'expired' => 'Expirée', 'missing' => 'Non validée'],
+        // Phase 206: KI-Weiche nach Inhalt (MVP-2058)
+        'content_finding' => ['customer_name' => 'Noms de clients', 'iban' => 'IBAN', 'vat_id' => 'Numéro de TVA', 'tax_number' => 'Numéro fiscal', 'tax_id' => 'Identifiant fiscal', 'email' => 'Adresses e-mail', 'phone' => 'Numéros de téléphone', 'customer_document' => 'Document d’un client'],
+        // Phase 206: Anweisungsbibliothek (MVP-2076)
+        'instruction_status' => ['draft' => 'Brouillon', 'approved' => 'Validée', 'superseded' => 'Remplacée', 'withdrawn' => 'Retirée'],
+        'instruction_capability' => ['reply_draft' => 'Brouillon de réponse', 'summary' => 'Résumé', 'translation' => 'Traduction'],
     ],
     'domain' => [
         'environment' => ['ote' => 'OT&E (test/pilote)', 'production' => 'Production'],
@@ -103,6 +108,7 @@ return [
             'internal' => 'Interne',
             'external' => 'Externe',
             'public' => 'Public',
+            'private' => 'Privé',
         ],
         'participant' => [
             'role' => [
@@ -114,6 +120,7 @@ return [
             'status' => [
                 'invited' => 'Invité',
                 'accepted' => 'Accepté',
+                'tentative' => 'Accepté provisoirement',
                 'declined' => 'Refusé',
                 'attended' => 'Présent',
                 'no_show' => 'Absent',
@@ -158,6 +165,24 @@ return [
             'confirmed' => 'Confirmé',
             'enRoute' => 'En route',
             'done' => 'Terminé',
+        ],
+        // Phase 206: Unterlagen/Parken
+        'park_reason' => [
+            'waiting_documents' => 'En attente de documents',
+            'waiting_third_party' => 'En attente de tiers',
+            'deferred' => 'Reportée',
+            'other' => 'Autre',
+        ],
+        'document_request_status' => [
+            'expected' => 'Attendu',
+            'requested' => 'Demandé',
+            'received' => 'Reçu',
+            'waived' => 'Sans objet',
+        ],
+        'document_receipt_source' => [
+            'manual' => 'à la main',
+            'mail' => 'classement des e-mails',
+            'portal' => 'portail client',
         ],
     ],
     'sickness' => [
@@ -515,6 +540,8 @@ return [
                 'followupDueSoon' => 'Action de suivi bientôt due',
                 'followupOverdue' => 'Action de suivi en retard',
                 'mailReceived' => 'E-mail reçu pour un client',
+                // Phase 206: KI im Mailweg (MVP-2065)
+                'mailToneRed' => 'E-mail reçu avec un feu de tonalité rouge',
             ],
             'document' => [
                 'expiringSoon' => 'Document expirant bientôt',
@@ -588,12 +615,19 @@ return [
                 'intakeActivity' => 'Nouvelle activité sur une demande client',
                 'deadlineDueSoon' => 'Échéances clients proches',
                 'deadlineOverdue' => 'Échéances clients dépassées',
+                // Phase 206: Änderungsmeldungen (Feature 218)
+                'portalChangeSubmitted' => 'Le client a signalé une modification de ses données',
             ],
             'leadIntake' => [
                 'refreshDue' => 'Des dossiers d\'admission sont à mettre à jour',
+                // Phase 206: Website-Anfragen
+                'webInquiryReceived' => 'Nouvelle demande via le site web',
+                'formCompleted' => 'Formulaire d\'admission complété par le prospect',
             ],
             'knowledgePage' => [
                 'reviewDue' => 'Des pages de connaissances sont à contrôler',
+                // Phase 206: Wissen (Feature 191)
+                'readingDue' => 'Une lecture obligatoire arrive à échéance',
             ],
             'ideaMap' => [
                 'shared' => 'Carte d\'idées partagée avec vous',
@@ -687,6 +721,15 @@ return [
                 'problem' => 'Entrée du journal en problème',
                 'completed' => 'Entrée du journal terminée',
                 'attachmentAdded' => 'Nouvelle pièce jointe dans le journal',
+                // Phase 206: Unterlagen/Parken
+                'parkDue' => 'Rappel d’une commande mise en attente échu',
+                // Phase 206: Feature 218
+                'customerApproved' => 'Le client a validé un document soumis',
+            ],
+            // Phase 206: Fragen und Übergabe
+            'workQuestion' => [
+                'asked' => 'Question pour vous',
+                'answered' => 'Réponse à votre question',
             ],
             'emergency' => ['assigned' => 'Astreinte attribuée'],
             'timesheet' => ['signed' => 'Feuille d’heures signée'],
@@ -694,6 +737,8 @@ return [
                 'message' => 'Message de chat',
                 'reminder' => 'Rappel de chat',
             ],
+            'mailclient' => ['assigned' => 'E-mail attribué dans une boîte aux lettres partagée'],
+            'privacy' => ['privateRecordsDisclosed' => 'Entrées privées intégrées à une réponse au droit d’accès'],
         ],
         'channel' => [
             'inApp' => 'Dans l’application',
@@ -868,6 +913,9 @@ return [
             'customer' => 'Client',
             'thirdParty' => 'Tiers',
         ],
+        // Phase 206: Mail-Ablage (Feature 215)
+        'mail_filing_status' => ['simulated' => 'Simulation', 'filed' => 'Classé', 'acknowledged' => 'Vu', 'undone' => 'Annulé'],
+        'mail_filing_reason' => ['order_tag' => 'Référence dans l’objet', 'sender' => 'Expéditeur'],
     ],
     'knowledge' => [
         // Interne Wissensdatenbank (Feature 191).
@@ -875,6 +923,9 @@ return [
         'page_kind' => ['page' => 'Page', 'guide' => 'Guide illustré'],
         'audience_kind' => ['all' => 'Tous', 'role' => 'Rôle', 'team' => 'Équipe', 'user' => 'Personne'],
         'marker_kind' => ['arrow' => 'Flèche', 'number' => 'Numéro', 'frame' => 'Cadre', 'text' => 'Texte'],
+        // Phase 206: Wissens-Radar (Feature 191)
+        'source_hit_status' => ['open' => 'Ouvert', 'done' => 'Traité', 'discarded' => 'Écarté'],
+        'source_proposal_status' => ['open' => 'Ouverte', 'accepted' => 'Reprise', 'discarded' => 'Écartée'],
         'status' => [
             'draft' => 'Brouillon',
             'published' => 'Publié',
@@ -2234,6 +2285,13 @@ return [
         ],
         'text_block_document' => [
             'billing_transfer' => 'Transmission à la comptabilité',
+            'email' => 'Modèle d’e-mail',
+            // Phase 206: Unterlagen/Parken
+            'document_request' => 'Demander des documents',
+            'document_reminder' => 'Relance pour documents',
+            // Phase 206: Website-Anfragen
+            'web_inquiry_confirmation' => 'Accusé de réception d\'une demande web',
+            'web_inquiry_decline' => 'Refus d\'une demande web',
         ],
         'self-billing-status' => [
             'draft' => 'Brouillon',
@@ -2458,6 +2516,9 @@ return [
         'category' => ['approval' => 'Validations', 'inbox' => 'Boîtes de réception', 'task' => 'Tâches', 'reminder' => 'Rappels'],
         'urgency' => ['overdue' => 'En retard', 'due_soon' => 'Bientôt dû', 'open' => 'Ouvert'],
         'due' => ['overdue' => 'En retard', 'today' => 'Dû aujourd’hui', 'week' => 'Dû cette semaine', 'none' => 'Sans échéance'],
+        // Phase 206: Fragen und Übergabe
+        'question_status' => ['open' => 'Ouverte', 'answered' => 'Répondue', 'withdrawn' => 'Retirée'],
+        'question_answer' => ['yes' => 'Oui', 'no' => 'Non', 'note' => 'Note'],
     ],
     // Lager (MVP-1626)
     'inventory' => [
@@ -2488,9 +2549,54 @@ return [
     // Kundenfristen aus Regelsätzen (Feature 197)
     'customer' => [
         'customer_deadline_status' => ['open' => 'Ouverte', 'completed' => 'Faite', 'extended' => 'Prolongée', 'waived' => 'Sans objet'],
+        // Phase 206: Kundenhinweise (Feature 213).
+        'party_notice_level' => ['stop' => 'Stop', 'warning' => 'Attention', 'info' => 'Info'],
+        // Phase 206: Änderungsmeldungen aus dem Kundenportal (Feature 218).
+        'portal_change_kind' => ['address' => 'Adresse', 'shipping_address' => 'Adresse de livraison', 'bank_account' => 'Coordonnées bancaires', 'contact' => 'Coordonnées', 'contact_persons' => 'Interlocuteurs'],
+        'portal_change_status' => ['submitted' => 'Signalée', 'confirmed' => 'Première confirmation', 'adopted' => 'Appliquée', 'rejected' => 'Refusée', 'withdrawn' => 'Retirée'],
     ],
     // Plan des prestations par client et période (Feature 199)
     'service_plan' => [
         'service_plan_cell_state' => ['missing' => 'Manquant', 'optional' => 'Facultatif', 'planned' => 'Créé', 'accepted' => 'Accepté', 'in_progress' => 'En cours', 'waiting' => 'En attente', 'review' => 'En vérification', 'done' => 'Terminé', 'waived' => 'Sans objet', 'none' => 'Hors périmètre'],
+    ],
+    // Phase 206: Routinen/Stapel (Feature 210, MVP-2048) — sélection des clients d’une routine.
+    'recurrence' => [
+        'routine_customer_selection' => ['filter' => 'Filtre de clients enregistré', 'deadline_trait' => 'Caractéristique d’un ensemble de règles d’échéances', 'service' => 'Prestation du plan des prestations'],
+    ],
+    // Phase 206: Mail-Eingang (Features 214 und 216) — Echtheit und Ton-Ampel.
+    'mail' => [
+        'trust_level' => ['green' => 'Authentique', 'yellow' => 'À vérifier', 'red' => 'Prudence'],
+        'tone_level' => ['green' => 'Aimable', 'yellow' => 'Tendu', 'red' => 'Mécontent'],
+        // Phase 206: Mail-Ablage (Feature 215)
+        'auto_filing_mode' => ['off' => 'Désactivé', 'dry_run' => 'Simulation', 'on' => 'Activé'],
+        // Phase 206: Echtheitsprüfung (Feature 214) — Gründe des Urteils.
+        'trust_reason' => [
+            'auth_not_configured' => 'Origine non vérifiée (boîte sans service de contrôle)',
+            'auth_missing' => 'Aucune évaluation de votre propre serveur de messagerie',
+            'auth_unconfirmed' => 'Origine non confirmée',
+            'auth_failed' => 'Échec du contrôle de l’origine (DMARC)',
+            'auth_domain_mismatch' => 'Le domaine contrôlé diffère de l’expéditeur',
+            'own_domain_foreign_server' => 'Votre propre domaine, mais envoyé depuis un serveur tiers',
+            'server_spam' => 'Marqué comme spam par le serveur de messagerie',
+            'multiple_from' => 'Plusieurs lignes d’expéditeur',
+            'lookalike_own_domain' => 'L’expéditeur ressemble à votre propre domaine',
+            'lookalike_party_domain' => 'L’expéditeur imite un domaine connu',
+            'similar_party_domain' => 'L’expéditeur ressemble à un domaine connu',
+            'display_name_address' => 'Adresse tierce dans le nom affiché',
+            'display_name_known_address' => 'Adresse connue dans le nom affiché d’un autre expéditeur',
+            'reply_to_differs' => 'Les réponses vont à une autre adresse',
+            'reply_to_differs_known' => 'Les réponses vont à une adresse tierce (client ou propre domaine)',
+            'link_mismatch' => 'Le lien mène ailleurs que ce qui est affiché',
+            'attachment_executable' => 'Pièce jointe exécutable (bloquée)',
+            'attachment_disguised' => 'Pièce jointe déguisée (bloquée)',
+            'attachment_archive' => 'Archive en pièce jointe',
+            'attachment_macro' => 'Document avec macros en pièce jointe',
+            'attachment_html' => 'Fichier HTML en pièce jointe',
+            'attachment_onenote' => 'Fichier OneNote en pièce jointe',
+            'iban_changed' => 'Nouvelles coordonnées bancaires d’un expéditeur connu',
+            'iban_own_domain' => 'Coordonnées bancaires dans un e-mail de votre propre domaine',
+            'iban_first' => 'Coordonnées bancaires mentionnées pour la première fois',
+            'check_failed' => 'Contrôle impossible',
+        ],
     ],
 ];

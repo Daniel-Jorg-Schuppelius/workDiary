@@ -131,7 +131,8 @@
         <x-input-field name="next_action_due_at" type="datetime-local" :label="__('communication.field.next_action_due_at')" :value="$dueDefault" />
         <x-select-field name="next_action_user_id" :label="__('communication.field.next_action_user')">
             <option value="">—</option>
-            @foreach ($users as $user)
+            {{-- Die Folgeaktion einer privaten Notiz gehört nur der Verfasserin. --}}
+            @foreach ($note?->isPrivate() ? $users->where('id', $note->created_by_user_id) : $users as $user)
                 <option value="{{ $user->sqid }}" @selected((string) old('next_action_user_id', \App\Support\Sqid::encode(\App\Models\Platform\User::class, $note?->next_action_user_id)) === $user->sqid)>{{ $user->name }}</option>
             @endforeach
         </x-select-field>
@@ -141,7 +142,10 @@
         // Interne Organisationsnotizen (Feature 154) haben keinen Kunden, dem sie gezeigt werden könnten.
         $canPublishToCustomer = $canPublishToCustomer && ! ($note?->isOrganizationNote() ?? false);
     @endphp
-    @if ($canPublishToCustomer || $canManageConfidential)
+    @if ($note?->isPrivate())
+        {{-- Privat bleibt privat (MVP-2087): keine Schalter, die sie teilen könnten. --}}
+        <p class="text-sm text-muted" data-communication-note-private>{{ __('communication.hint.private_note') }}</p>
+    @elseif ($canPublishToCustomer || $canManageConfidential)
         <x-form-group :legend="__('communication.field.visibility')" icon="visibility" tone="ghost" cols="2">
             @if ($canPublishToCustomer)
                 <label class="flex items-center gap-2">

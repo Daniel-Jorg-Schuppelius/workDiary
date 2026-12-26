@@ -326,7 +326,11 @@ class CommunicationNoteController extends Controller {
         /** @var User $actor */
         $actor = Auth::user();
 
-        $this->service->update($note, $actor, $this->serviceAttributes($data));
+        // Ohne Sichtbarkeitsfeld (privat, oder ohne Freigaberecht) bleibt sie, wie sie ist.
+        $this->service->update($note, $actor, [
+            ...$this->serviceAttributes($data),
+            'visibility' => $data['visibility'] ?? $note->visibility->value,
+        ]);
 
         return redirect()
             ->back()
@@ -436,9 +440,10 @@ class CommunicationNoteController extends Controller {
         /** @var User $creator */
         $creator = Auth::user();
 
+        // Privat nur auf ausdrücklichen Wunsch; sonst bleibt es eine Notiz der Organisation.
         $note = $this->service->create($notable, $creator, [
             ...$this->serviceAttributes([...$data, 'direction' => $direction->value]),
-            'visibility' => CommunicationVisibility::Internal->value,
+            'visibility' => ! empty($data['private']) ? CommunicationVisibility::Private->value : CommunicationVisibility::Internal->value,
         ]);
 
         return redirect()
@@ -485,10 +490,11 @@ class CommunicationNoteController extends Controller {
         }
 
         if ($quickCapture) {
-            // Richtung ergänzt storeFromQuickCapture() je nach Art; eine Sichtbarkeit nimmt die Schnellerfassung nicht an.
+            // Richtung ergänzt storeFromQuickCapture() je nach Art; statt einer Sichtbarkeit nur den Schalter „privat“.
             $rules['direction'] = ['nullable', 'string', Rule::enum(CommunicationDirection::class)];
             $rules['storage'] = ['required', 'string', 'in:' . self::STORAGE_INTERNAL . ',' . self::STORAGE_CUSTOMER];
             $rules['customer_id'] = ['nullable', 'required_if:storage,' . self::STORAGE_CUSTOMER, 'integer', new \App\Rules\ExistsInCurrentOrganization('customers')];
+            $rules['private'] = ['nullable', 'boolean'];
             unset($rules['visibility']);
         }
 

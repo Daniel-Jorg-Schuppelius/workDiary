@@ -94,8 +94,8 @@ class DunningRunController extends Controller {
                 $this->dunning->dunInvoice($invoice, [
                     'apply_defaults' => true,
                     'send_mail' => true,
-                    // Rechnungs-E-Mail: primärer Ansprechpartner, sonst Kundenadresse.
-                    'email' => (string) ($invoice->customer->primaryContact()['email'] ?? $invoice->customer->email ?? ''),
+                    // Rechnungs-E-Mail: Ansprechpartner des Bereichs Rechnungen, sonst Hauptkontakt (Feature 217).
+                    'email' => (string) (\App\Services\Stammdaten\ContactPersons::recipientFor($invoice->customer, \App\Models\Contacts\ContactArea::INVOICES)['email'] ?? ''),
                 ]);
                 $done++;
             } catch (DunningException $e) {

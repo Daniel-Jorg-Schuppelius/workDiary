@@ -51,6 +51,21 @@ final class RemoteTimeFingerprint {
     }
 
     /**
+     * Abdruck in der Semantik vor MVP-2113: der CSV-Leser ließ verdoppelte
+     * Anführungszeichen stehen („Haus ""Nord""“). Erkennt Bestandsabdrücke,
+     * damit die dekodierten Werte keinen Scheinkonflikt auslösen.
+     */
+    public static function ofEscapedQuotes(ImportedTimeEntry $entry): string {
+        return self::fromParts(
+            $entry->startedAt,
+            $entry->endedAt,
+            str_replace('"', '""', (string) $entry->description),
+            $entry->projectId,
+            $entry->billable,
+        );
+    }
+
+    /**
      * Gleiche Bildung aus Einzelteilen — für den frisch geholten Fremdstand,
      * der noch nicht durch die Import-Normalisierung gelaufen ist.
      */

@@ -1,8 +1,9 @@
 ---
 title: "Create the next period"
 topic: diary-entries.follow-up
-version: 2
+version: 3
 keywords:
+    - Routine
     - next period
     - next year
     - following year
@@ -47,3 +48,26 @@ deadlines do not count. Without a matching deadline the due date stays empty.
 There is at most one order per customer, entry type, product group and period.
 If it already exists, the existing order is named instead of creating a second
 one. Cancelled orders do not count.
+
+## Routines: orders per customer and period
+
+Under **Routines** (Capture menu) you create recurring orders without a
+project. A routine applies to a fixed customer or to a **customer
+selection**:
+
+- a saved filter of the customer list (copied when saving),
+- a characteristic of a deadline rule set, such as “Permanent extension: yes”,
+- a service from the service plan.
+
+With a customer selection, exactly one order is created per customer and
+period, even if the run starts several times; a deleted order does not come
+back. A routine with a selection does not catch up on past dates. The
+**customer responsibility** from the customer deadlines is responsible,
+otherwise the person of the routine; if neither exists, the order goes to the
+“To assign” stack. A procedure template starts its run on the order when it
+is created.
+
+**Who is affected?** shows before the first run which customers get an order
+on the next date and who becomes responsible. Planned dates also appear in
+the calendar. Industry profiles supply routines as inactive suggestions; they
+only become active once you edit and enable them.

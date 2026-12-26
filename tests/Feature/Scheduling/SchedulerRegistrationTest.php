@@ -65,6 +65,14 @@ class SchedulerRegistrationTest extends TestCase {
         // Vollaudit 2026-07 (H10/H13/N17): E-Mail-Eingang, Domain-Sync/-Events,
         // zyklische Inventur — liefen vorher nie automatisch.
         'mail:poll' => ['4,9,14,19,24,29,34,39,44,49,54,59 * * * *', true, true],
+        // Mailclient-Abgleich (Feature 209, MVP-2038).
+        'mailclient:sync' => ['4,9,14,19,24,29,34,39,44,49,54,59 * * * *', true, true],
+        'mailclient:prune-draft-uploads' => ['35 3 * * *', true, true],
+        'mailclient:prune-cache' => ['38 3 * * *', true, true],
+        'mailclient:sent-copies' => ['4,9,14,19,24,29,34,39,44,49,54,59 * * * *', true, true],
+        'mailclient:send-scheduled' => ['* * * * *', true, true],
+        'mailclient:prune-migrations' => ['41 3 * * *', true, true],
+        'mailclient:end-delegations' => ['54 * * * *', true, true],
         'domain:sync' => ['40 4 * * *', true, true],
         'domain:sync-prices' => ['50 4 * * *', true, true],
         'domain:events' => ['20,50 * * * *', true, true],
@@ -106,6 +114,9 @@ class SchedulerRegistrationTest extends TestCase {
         // Teil-Uploads (MVP-1265).
         // Papierkorb der Wissensseiten (Feature 191, MVP-1664).
         'knowledge-pages:empty-trash' => ['10 4 * * *', true, true],
+        // Phase 206: Pflichtlektüre mit Frist, Wissens-Radar (Feature 191, MVP-2077/2078).
+        'knowledge-pages:remind-readings' => ['25 7 * * *', true, true],
+        'knowledge-sources:fetch' => ['25 5 * * *', true, true],
         'uploads:prune-chunks' => ['15 4 * * *', true, true],
         // MVP-803: Abend-Erinnerung bei offener Stempelung.
         'attendance:remind-open' => ['0 19 * * *', true, true],
@@ -222,6 +233,8 @@ class SchedulerRegistrationTest extends TestCase {
         'notifications:scan-deadlines' => ['51 * * * *', true, true],
         'org:offboard-due' => ['10 0 * * *', true, true],
         'travel-logs:lock-due' => ['20 0 * * *', true, true],
+        // Phase 206 (MVP-2057): Tageskurzfassung, je Person zur eigenen Uhrzeit.
+        'work-queue:send-digests' => ['9,24,39,54 * * * *', true, true],
         'tickets:scan-sla-breaches' => ['1,6,11,16,21,26,31,36,41,46,51,56 * * * *', true, true],
         'lexoffice:sync-contacts' => ['19 * * * *', true, true],
         'lexoffice:sync-articles' => ['44 * * * *', true, true],

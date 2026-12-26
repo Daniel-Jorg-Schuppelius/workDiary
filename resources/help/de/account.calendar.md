@@ -1,7 +1,7 @@
 ---
 title: "Kalender"
 topic: account.calendar
-version: 2
+version: 3
 keywords:
     - Terminkalender
     - Termine
@@ -44,3 +44,35 @@ Mit dem Modul Ausschreibungen zeigt der Kalender die Fristen offener Ausschreibu
 ## Vertragsfristen
 
 Mit dem Modul Vertragsverwaltung zeigt der Kalender die offenen und versäumten Pflichten der Verträge — darunter die Kündigungsfrist —, das Vertragsende befristeter Verträge, bei automatischer Verlängerung jeden Verlängerungstermin, und die Indexprüfung. In Ihrem Kalender stehen die Pflichten und Verträge, für die Sie verantwortlich sind (eine Pflicht ohne eigene Zuständigkeit zählt für die verantwortliche Person des Vertrags), in der Teamansicht alle, die Sie sehen dürfen; Arbeitsverträge nur mit Personalrecht. Der Klick öffnet den Vertrag.
+
+## Eigene Termine
+
+Mit „Termin“ legen Sie einen Termin in Ihrem Kalender an, auch als
+Serie. Ein einzelnes Vorkommen einer Serie ändern oder sagen Sie ab, ohne
+die übrige Serie zu berühren, oder Sie ändern die Serie ab einem Tag.
+Hat jemand anderes den Termin inzwischen geändert, weist WorkDiary Sie
+darauf hin, statt zu überschreiben.
+
+## Private Termine
+
+Einen privaten Termin sehen nur Sie und die eingeladenen Personen, auch
+die Administration nicht. Alle anderen sehen höchstens, dass Sie belegt
+sind. Private Termine erscheinen in keinem Kalender-Abo der Organisation
+und in keinem Abgleich mit anderen Kalendern.
+
+## Kalender freigeben
+
+Über „Kalender freigeben“ im Menü des Kalenders geben Sie Ihren Kalender
+für Kolleginnen und Kollegen frei, mit den Stufen „Nur Verfügbarkeit“,
+„Details lesen“ oder „Bearbeiten“. Wer bearbeiten darf, ändert Ihre
+Termine und legt neue in Ihrem Kalender an; private Termine bleiben auch
+dann verborgen. Eine Freigabe entziehen Sie jederzeit; das wirkt sofort.
+
+## Einladungen aus E-Mails und Vertretung
+
+Einladungen beantworten Sie im Mailclient direkt an der Mail. Der Termin
+entsteht dann als privater Termin in Ihrem Kalender; eine vorläufige
+Zusage steht als „Vorläufig zugesagt“ darin. Eine befristete
+Vertretung für Ihren Kalender geben Sie im Mailclient unter
+„Vertretungen“. Sie wirkt wie eine Freigabe und endet mit dem gewählten
+Tag von selbst.

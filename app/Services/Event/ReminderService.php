@@ -163,11 +163,23 @@ class ReminderService {
             return collect();
         }
 
-        return $event->participants()
+        $recipients = $event->participants()
             ->wherePivotIn('status', [
                 ParticipantStatus::Invited->value,
                 ParticipantStatus::Accepted->value,
+                ParticipantStatus::Tentative->value,
             ])
             ->get();
+
+        // Persönliche Termine (privat oder ohne Teilnehmende) erinnern die verantwortliche Person (MVP-2084).
+        $personal = $event->isPrivate() || ! $event->participants()->exists();
+        if ($personal && $event->responsible_user_id !== null && ! $recipients->contains('id', $event->responsible_user_id)) {
+            $owner = User::find($event->responsible_user_id);
+            if ($owner !== null && ! $owner->isDeactivated()) {
+                $recipients->push($owner);
+            }
+        }
+
+        return $recipients;
     }
 }

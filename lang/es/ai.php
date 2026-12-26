@@ -10,6 +10,16 @@
 
 // Asistencia de IA (característica 025, MVP-400/401).
 return [
+    // Phase 206: Antwortentwurf mit Vorgangsstand (MVP-2064)
+    'reply_draft' => [
+        'action' => 'Proponer borrador',
+        'title' => 'La IA redacta una respuesta a partir del mensaje y del estado del expediente. Solo se envía cuando usted hace clic.',
+        'badge' => 'Borrador de IA',
+        'badge_hint' => 'Propuesto por la IA. La indicación desaparece en cuanto modifique el texto.',
+        'busy' => 'Creando borrador …',
+        'replace_confirm' => '¿Sustituir el texto existente por el borrador?',
+        'failed' => 'No se ha podido crear el borrador.',
+    ],
     'covering' => [
         'suggest_mail' => 'Sugerir texto de acompañamiento (IA)',
         'suggest_dunning' => 'Sugerir texto de reclamación (IA)',
@@ -98,6 +108,10 @@ return [
     ],
     // Etiqueta legible por caso de uso registrado (config/ai.php).
     'capability_label' => [
+        // Phase 206: Ton-Ampel (MVP-2065)
+        'mail' => [
+            'tone_check' => 'Entrada de correo: semáforo de tono',
+        ],
         'learning' => [
             'course_outline' => 'Plataforma de formación: esbozar el índice del curso',
             'question_draft' => 'Plataforma de formación: redactar preguntas de examen',
@@ -130,6 +144,8 @@ return [
         ],
         'communication' => [
             'note_structure' => 'Comunicación: estructurar la nota',
+            // Phase 206: KI im Mailweg (MVP-2064)
+            'reply_draft' => 'Comunicación: borrador de respuesta con estado del expediente',
         ],
         'dictation' => [
             'structure' => 'Dictado: repartir en campos del formulario',
@@ -148,9 +164,19 @@ return [
         ],
         'dms' => [
             'classify_extract' => 'DMS: detectar tipo de documento y plazos',
+            // Phase 206: Kurzfassungen (MVP-2076)
+            'document_summary' => 'DMS: resumen de un documento',
+        ],
+        // Phase 206: Kurzfassungen (MVP-2076)
+        'timeline' => [
+            'since_visit_summary' => 'Novedades desde la última visita: resumen',
         ],
         'import' => [
             'column_mapping' => 'Importación: proponer la asignación de columnas',
+        ],
+        // Phase 206: Wissens-Radar (Feature 191)
+        'knowledge' => [
+            'radar_proposal' => 'Páginas de conocimiento: propuesta de cambio a partir de fuentes especializadas',
         ],
     ],
     'connect' => [
@@ -289,6 +315,9 @@ return [
         'connection_unusable' => 'La conexión ":connection" no es utilizable actualmente: :error (capacidad ":capability"). Tras solucionarlo, pruebe la conexión una vez.',
         'connection_not_allowed' => 'La conexión de proveedor solicitada #:id no está permitida para esta capacidad.',
         'all_failed' => 'Todas las conexiones de proveedor permitidas para ":capability" han fallado.',
+        // Phase 206: KI-Weiche nach Inhalt (MVP-2058) und Antwortentwurf (MVP-2064)
+        'content_blocked' => 'La solicitud contiene :findings y por ello sube al nivel «:level». No hay ninguna conexión con aprobación de protección de datos permitida para ello (capacidad «:capability»); no se envía a ningún proveedor.',
+        'reply_draft_no_message' => 'No hay ningún mensaje al que la IA pueda responder.',
         'budget_exceeded' => 'El presupuesto mensual de IA (:family: :limit unidades) de esta organización está agotado.',
         'provider_not_implemented' => 'Para el proveedor de IA ":provider" todavía no hay ningún adaptador implementado (llegará en MVP-407–410).',
         'unknown_capability' => 'La capacidad de IA ":capability" no está registrada (config/ai.php).',
@@ -322,6 +351,7 @@ return [
         'portal_query_no_text' => 'Esta consulta no contiene texto.',
         'communication_note_no_text' => 'Esta nota no tiene un desarrollo que la IA pueda estructurar.',
         'communication_note_confidential' => 'Las notas marcadas como confidenciales nunca se entregan a la IA.',
+        'document_confidential' => 'Los documentos confidenciales y los expedientes de personal no se envían a la IA.',
         'case_timeline_empty' => 'Este pedido aún no tiene eventos de historial.',
         'case_narrative_empty' => 'El resumen no puede estar vacío.',
         'plan_actual_no_data' => 'No hay cifras para este proyecto en el periodo seleccionado.',
@@ -331,6 +361,9 @@ return [
         'document_text_unsupported' => 'De este formato no se puede extraer texto (se admiten PDF, imágenes y archivos de texto).',
         'document_text_failed' => 'La extracción de texto del archivo ha fallado.',
         'document_text_empty' => 'El archivo no contiene texto reconocible.',
+        // Phase 206: texto completo de adjuntos de correo (MVP-2081) — límites comunes de la extracción de texto.
+        'document_text_too_large' => 'El archivo es demasiado grande para extraer texto.',
+        'document_text_too_many_pages' => 'El PDF tiene demasiadas páginas para el reconocimiento de texto (OCR) y no tiene capa de texto.',
         'import_header_missing' => 'No se puede leer la fila de encabezado de esta importación.',
         'suggestion_not_acceptable' => 'Esta propuesta es una ayuda de lectura y no se puede aplicar.',
     ],
@@ -413,6 +446,17 @@ return [
         'description_approval' => 'Si la aprobación es obligatoria, ninguna capacidad de IA se ejecuta a través de una conexión sin una aprobación de protección de datos válida (contrato de encargo del tratamiento, tratamiento en la UE, sin uso para entrenamiento).',
         'legend_masking' => 'Enmascaramiento',
         'description_masking' => 'Antes de cada conexión en la nube, workDiary sustituye IBAN, números de IVA, números fiscales, identificadores fiscales, direcciones de correo y números de teléfono por marcadores como [IBAN-1] y los restituye en borradores y traducciones. Los nombres de clientes se enmascaran siempre.',
+        // Phase 206: KI-Weiche nach Inhalt (MVP-2058)
+        'legend_routing' => 'Desvío según el contenido',
+        'description_routing' => 'Si el enmascaramiento encuentra uno de estos valores o se envía a la IA un documento de un cliente, la solicitud sube al nivel elegido. Entonces workDiary solo utiliza conexiones con aprobación de protección de datos y, con «alto», solo locales. Si falta una conexión adecuada, la solicitud se interrumpe con un aviso.',
+        'routing' => [
+            'none' => 'Sin elevación',
+            'level' => [
+                'low' => 'Bajo (solo conexiones aprobadas)',
+                'medium' => 'Medio (solo conexiones aprobadas)',
+                'high' => 'Alto (solo conexiones locales aprobadas)',
+            ],
+        ],
         'field' => [
             'require_approval' => 'Usar solo conexiones aprobadas',
             'require_approval_help' => 'Las conexiones sin aprobación válida quedan detenidas hasta que alguien con el derecho de aprobación de protección de datos las revise.',

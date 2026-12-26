@@ -14,6 +14,7 @@ namespace App\Models\Invoicing;
 
 use App\Enums\Invoicing\{TextBlockDocument, TextBlockSlot};
 use App\Models\Concerns\{Auditable, BelongsToOrganization, HasSqid, Searchable};
+use App\Models\Invoicing\Scopes\SharedTextBlockScope;
 use App\Models\Platform\User;
 use Illuminate\Database\Eloquent\Factories\{Factory, HasFactory};
 use Illuminate\Database\Eloquent\Model;
@@ -26,8 +27,13 @@ use Illuminate\Support\Carbon;
  * {@see \App\Services\Invoicing\TextBlocks\TextPlaceholders}. Änderungen gelten
  * ab dem nächsten Beleg — vorbelegte Texte sind Kopien.
  *
+ * Persönliche Mailvorlagen (MVP-2090) tragen eine Eigentümerin; sie bleiben
+ * über den globalen Scope {@see SharedTextBlockScope} aus Verwaltung, Export
+ * und Belegen heraus.
+ *
  * @property int $id
  * @property int $organization_id
+ * @property int|null $owner_user_id persönliche Mailvorlage; leer = gemeinsam
  * @property string $key
  * @property string $name
  * @property TextBlockSlot $slot
@@ -43,7 +49,9 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $updated_at
  */
 class TextBlock extends Model {
-    use Auditable;
+    use Auditable {
+        auditRedact as private baseAuditRedact;
+    }
     use BelongsToOrganization;
 
     /** @use HasFactory<Factory<static>> */
@@ -54,6 +62,7 @@ class TextBlock extends Model {
 
     protected $fillable = [
         'organization_id',
+        'owner_user_id',
         'key',
         'name',
         'slot',
@@ -85,6 +94,19 @@ class TextBlock extends Model {
         'sort_order' => 0,
     ];
 
+    protected static function booted(): void {
+        static::addGlobalScope(new SharedTextBlockScope);
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function owner(): BelongsTo {
+        return $this->belongsTo(User::class, 'owner_user_id');
+    }
+
+    public function isPersonal(): bool {
+        return $this->owner_user_id !== null;
+    }
+
     /** @return BelongsTo<User, $this> */
     public function creator(): BelongsTo {
         return $this->belongsTo(User::class, 'created_by');
@@ -112,6 +134,15 @@ class TextBlock extends Model {
         }
 
         return null;
+    }
+
+    /**
+     * Mailvorlagen sind Mailtext: Die Änderung wird protokolliert, der Inhalt nicht.
+     *
+     * @return array<int, string>
+     */
+    protected function auditRedact(): array {
+        return $this->appliesTo(TextBlockDocument::Email) ? [...$this->baseAuditRedact(), 'texts'] : $this->baseAuditRedact();
     }
 
     /** @return list<string> */

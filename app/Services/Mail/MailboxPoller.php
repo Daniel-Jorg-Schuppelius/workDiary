@@ -72,6 +72,11 @@ final class MailboxPoller {
                 }
             }
             $this->store($connection, $messages->getReturn(), $start, $processed, true);
+            // Phase 209: B — Gesendet-Ordner (MVP-2109); ein Fehler dort lässt den Eingang gelten.
+            $sentError = $this->pollSent($organization, $connection);
+            if ($sentError !== null) {
+                $warnings[MailboxCursor::SENT_SLOT] = $sentError;
+            }
 
             if ($warnings !== []) {
                 $connection->recordConnectionFailure(implode(' ', $warnings));
@@ -90,9 +95,40 @@ final class MailboxPoller {
         }
     }
 
+    /**
+     * Selbst verschickte Mails nur lesen, nie markieren oder verschieben;
+     * abgelegt wird über den {@see MailIntakeService}. null oder die Meldung.
+     */
+    private function pollSent(Organization $organization, EmailConnection $connection): ?string {
+        $start = MailboxCursor::sentOf($connection);
+        if ($start === null) {
+            return null;
+        }
+        $read = 0;
+        try {
+            $messages = $this->gateway->fetch($connection, $start, max(1, (int) config('mail_intake.poll.batch', 25)));
+            foreach ($messages as $message) {
+                $this->intake->intakeSent($organization, $connection, $this->withDetectedMimeTypes($message));
+                $read++;
+                if ($message->cursorAfter !== null) {
+                    $this->storeSent($connection, $message->cursorAfter->with(['processed' => $start->processed + $read]));
+                }
+            }
+            $this->storeSent($connection, $messages->getReturn()->with(['processed' => $start->processed + $read]));
+
+            return null;
+        } catch (Throwable $e) {
+            return $e->getMessage();
+        }
+    }
+
+    private function storeSent(EmailConnection $connection, MailboxCursor $cursor): void {
+        $connection->forceFill(['sync_cursor' => MailboxCursor::stored($connection, sent: $cursor)])->saveQuietly();
+    }
+
     /** Stand ohne Modell-Ereignisse schreiben: Betriebszustand, kein Audit je Mail. */
     private function store(EmailConnection $connection, MailboxCursor $cursor, MailboxCursor $start, int $processed, bool $finished = false): void {
-        $attributes = ['sync_cursor' => $cursor->with(['processed' => $start->processed + $processed])->toArray()];
+        $attributes = ['sync_cursor' => MailboxCursor::stored($connection, $cursor->with(['processed' => $start->processed + $processed]))];
         if ($finished) {
             $attributes['last_polled_at'] = Carbon::now();
         }

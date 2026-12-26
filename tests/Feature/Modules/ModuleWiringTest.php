@@ -128,15 +128,23 @@ class ModuleWiringTest extends TestCase {
         $registry = app(ModuleRegistry::class);
         $keys = array_map(static fn (string $class): string => app($class)->key(), $registry->extensions(\App\Services\Navigation\Contracts\NavigationCondition::class));
         sort($keys);
-        $this->assertSame(['accounting.local_ledger', 'knowledge.hub', 'passenger.profile', 'print.profile'], $keys);
+        $this->assertSame(['accounting.local_ledger', 'diary.order-stack', 'knowledge.hub', 'passenger.profile', 'print.profile'], $keys);
         $steps = $registry->extensions(\App\Services\Org\Contracts\OffboardingStep::class);
         sort($steps);
         $this->assertSame([
             \App\Services\Access\Offboarding\AccessMediaOffboardingStep::class,
             // Phase 177 (MVP-1669): Selbstauskunft am Anwesenheits-Board endet mit dem Austritt.
             \App\Services\Attendance\Offboarding\PresenceStatusOffboardingStep::class,
+            // Feature 209 (MVP-2084, -2087, -2086): Kalenderfreigaben, private Notizen, persönliches Adressbuch.
+            \App\Services\Calendar\Lifecycle\CalendarOffboardingStep::class,
+            \App\Services\Communication\Offboarding\PrivateNotesOffboardingStep::class,
+            \App\Services\Contacts\AddressBook\AddressBookOffboardingStep::class,
             \App\Services\Crisis\Offboarding\CrisisDeputyOffboardingStep::class,
             \App\Services\Hr\Offboarding\PersonnelFileOffboardingStep::class,
+            // Feature 209 (MVP-2045): Postfächer der ausgetretenen Person trennen oder übergeben.
+            \App\Services\MailClient\Lifecycle\MailClientOffboardingStep::class,
+            // Feature 209 (MVP-2091): Umstiegsläufe samt Rohdateien der Person verwerfen.
+            \App\Services\MailClient\Migration\MailMigrationOffboardingStep::class,
         ], $steps);
     }
 }

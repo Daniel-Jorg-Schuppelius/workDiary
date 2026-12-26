@@ -34,7 +34,7 @@ class SupplierMasterDataSection extends AbstractSubjectSection {
         /** @var Supplier $s */
         $s = $subject;
 
-        return ['fields' => [
+        $result = ['fields' => [
             'number' => $this->field(__('Lieferantennummer'), $s->number),
             'vendor_number' => $this->field(__('Kreditorennummer'), $s->vendor_number),
             'name' => $this->field(__('Name'), $s->name),
@@ -58,5 +58,12 @@ class SupplierMasterDataSection extends AbstractSubjectSection {
             'comment' => $this->field(__('Notizen'), $s->comment),
             ...$this->customFields($s),
         ]];
+
+        $persons = $this->contactPersonList($s);
+        if ($persons !== []) {
+            $result['lists'] = $persons;
+        }
+
+        return $result;
     }
 }

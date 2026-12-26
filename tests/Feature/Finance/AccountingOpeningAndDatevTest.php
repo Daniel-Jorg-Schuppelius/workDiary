@@ -251,7 +251,7 @@ class AccountingOpeningAndDatevTest extends TestCase {
         $this->assertSame(1, $result['rows']);
 
         foreach ([2] as $index) {
-            $fields = explode(';', $lines[$index]);
+            $fields = str_getcsv($lines[$index], ';', '"', '');
             $this->assertSame('2,38', $fields[12], 'Skonto');
             $this->assertSame('KST7', $fields[36], 'KOST1');
             $this->assertSame('18012026', $fields[92], 'Fälligkeit aus dem offenen Posten');

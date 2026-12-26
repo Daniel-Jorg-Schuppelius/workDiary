@@ -45,7 +45,7 @@ Allowlist der Regel — Geschäftsregel oder belegter Unterschied, nicht Bequeml
 | php-api-toolkit | `APIToolkit\` | HTTP-/API-Client-Fundament (Basis der SDKs): `ClientAbstract` mit Retry/Backoff/Retry-After und injizierbarem Guzzle, Auth inkl. OAuth2 (PKCE/Revocation), `CursorPaginator`, typisierte HTTP-Exceptions — Plugins beziehen ihre Clients über `App\Plugins\Support\PluginHttpFactory` (`client()`/`sdkClient()`/`clientCredentialsGrant()`); die frühere `PluginHttp`-Klasse existiert nicht mehr |
 | php-error-toolkit | `ERRORToolkit\` | Logging-Fundament aller Toolkits: `LoggerRegistry` (+ Laravel-Bridge: auto-discovertes ServiceProvider leitet Toolkit-Logs in den Laravel-Log-Channel, ENV `ERROR_TOOLKIT_LOG_CHANNEL`), `ErrorLog`-Trait, Datei-/Konsolen-Logger, FileSystem-Exceptions |
 | php-translation-toolkit | `TranslationToolkit\` | Maschinelle Übersetzung: `TranslationService` (Cache→Provider→Usage-Listener), Provider DeepL/Azure Translator/LibreTranslate inkl. Glossar-Erzwingung, `TranslationRegistry`. Die Adapter unter `app/Services/Ai/Providers/` (Basis `AbstractTranslationAdapter`) verbinden nur noch `AiProviderConnection`/`TranslateRequest` mit dem Toolkit — **Übersetzungsprotokolle gehören ins Toolkit**, app-seitig bleiben Geschäftsregeln (DeepL-Free-Sperre, Gedächtnis-Glossar, Budget, Fehler-Redaktion) |
-| php-elearning-toolkit | `ELearningToolkit\` | E-Learning-Standards ohne Laravel: SCORM 1.2/2004 (Manifest, sicheres Entpacken, Abschlussregel), xAPI 1.0.3 (Statement-Validierung), cmi5 (Kursstruktur, Start-URL, LaunchData, Statement-Regeln, LMS-Statements), LTI 1.3 (JWT, Login, Launch-Prüfung, Deep Linking) — reguläre Abhängigkeit (`^0.1.2`); Betrieb (Inhalts-Host, LRS, Schlüsselablage) bleibt unter `App\Services\Learning` |
+| php-elearning-toolkit | `ELearningToolkit\` | E-Learning-Standards ohne Laravel: SCORM 1.2/2004 (Manifest, sicheres Entpacken, Abschlussregel), xAPI 1.0.3 (Statement-Validierung), cmi5 (Kursstruktur, Start-URL, LaunchData, Statement-Regeln, LMS-Statements), LTI 1.3 (JWT, Login, Launch-Prüfung, Deep Linking) — reguläre Abhängigkeit (`^0.1.4`); Betrieb (Inhalts-Host, LRS, Schlüsselablage) bleibt unter `App\Services\Learning` |
 
 ### Bewusst app-lokal (nicht erneut vorschlagen)
 
@@ -61,15 +61,13 @@ Der `ConfigToolkit\CommandBuilder` escaped die eingesetzten Platzhalterwerte
 **selbst** (config-toolkit ≥ 0.5). Aufrufer (`PdfFile`, `TifFile`,
 `OfficeHelper`, `ImageCropHelper`, `MediaHelper`, …) übergeben daher **Rohwerte**.
 **Kein** caller-seitiges `escapeshellarg()` an Einzelwert-Platzhaltern (z. B.
-`[OUTPUT]`) ergänzen — das ist redundant. Ein Static-Audit meldet die scheinbare
-„Asymmetrie" (`TifFile::merge`: `[INPUT]` escaped, `[OUTPUT]` roh) fälschlich als
-Bug: **ist keiner.** `[OUTPUT]` (Einzelwert) bleibt roh, der CommandBuilder
-escaped ihn einmal; `[INPUT]` beim Multi-Datei-Merge muss pro Datei vor-escaped
-werden (sonst würden alle Dateien zu *einem* Token verklebt) — `CommandBuilder::isShellQuotedSequence()`
-erkennt die vor-escapte Sequenz und reicht sie mehrteilig durch. Also: bei
-Shell-Command-Findings zuerst prüfen, ob der Wert über den CommandBuilder läuft;
-wenn ja, Rohwerte übergeben, kein caller-Escaping (Ausnahme: bewusstes
-Multi-Wert-Vor-Escaping).
+`[OUTPUT]`) ergänzen. Seit config-toolkit 0.5.17 ist der strenge Modus Vorgabe:
+Jeder Zeichenkettenwert wird **genau ein** Argument, auch wenn er schon gequotet
+aussieht — ein vor-escapter Wert käme mitsamt den Anführungszeichen an. Mehrere
+Argumente an einem Platzhalter gehen als Liste hinein
+(`['[INPUT]' => ['/a.tif', '/b.tif']]`). `CommandBuilder::setStrictMode(false)`
+nicht verwenden. Bei Shell-Command-Findings zuerst prüfen, ob der Wert über den
+CommandBuilder läuft; wenn ja, Rohwert oder Liste übergeben, kein caller-Escaping.
 
 ## Morph-Map: Typwerte sind Aliase, nie Klassennamen (MVP-860)
 
@@ -791,6 +789,17 @@ nie aus dem Nutzer (`OrgIdFromUserRuleTest`, auch `$this->authUser()->`).
 Leerwerte und Ganzzahlen aus Eingaben: `StringHelper::trimToNull`,
 `NumberHelper::toIntOrNull`; Enum-Felder `Rule::enum(X::class)` (Gate
 `EnumValidationRuleTest`).
+
+## Drosselung zählt je Route (MVP-2092)
+
+`throttle:max,decay` zählt je Route und Grenze (Alias auf
+`App\Http\Middleware\ThrottleRequestsPerRoute`); Laravel allein legte alle so
+gedrosselten Routen auf einen Zähler je Person. Sollen mehrere Routen ein Budget
+teilen, nennt die Deklaration ein Präfix als drittes Argument
+(`throttle:20,1,install`); benannte Limiter (`throttle:login`) bleiben
+unverändert. Tests schalten die Drossel mit
+`withoutMiddleware(ThrottleRequestsPerRoute::class)` ab, nicht mit der
+Laravel-Klasse. Begründung: [adr-drosselung-je-route.md](../WorkDiary-Architecture/security/adr-drosselung-je-route.md).
 
 ## Verweise
 

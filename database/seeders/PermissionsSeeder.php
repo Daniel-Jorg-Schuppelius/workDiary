@@ -223,6 +223,11 @@ class PermissionsSeeder extends Seeder {
                 if ($p === PermissionEnum::ResellingKeysView) {
                     return false;
                 }
+                // Betriebsstand der Postfächer (Feature 209) ist Admin-Sache;
+                // `mailclient.use` kommt über $ownWork.
+                if (str_starts_with($value, 'mailclient.')) {
+                    return false;
+                }
                 if (str_ends_with($value, '.viewAny') || str_ends_with($value, '.view') || str_ends_with($value, '.viewOwn')) {
                     return true;
                 }
@@ -247,6 +252,8 @@ class PermissionsSeeder extends Seeder {
                     // Aufnahmeakte (Feature 200): Annahme ist Sache der Leitung bzw. des Berufsträgers.
                     // Die engen Sichtrechte (Ausweis, Gesundheit) vergibt die Organisation einzeln.
                     PermissionEnum::LeadIntakeDecide->value,
+                    // Phase 206: Website-Anfragen (Feature 219) — Anfrageformulare der Website pflegen.
+                    PermissionEnum::LeadsWebformManage->value,
                     PermissionEnum::ClassificationList->value,
                     // Geschäftsführung darf — wie die Personalverwaltung —
                     // Personal-/Lohndaten und das Arbeitszeit-Modell pflegen.
@@ -394,6 +401,10 @@ class PermissionsSeeder extends Seeder {
             // Kundenfristen (Feature 197): Übersicht, Fristmerkmale und Leistungsumfang.
             PermissionEnum::CustomerDeadlineView,
             PermissionEnum::CustomerDeadlineManage,
+            // Phase 206: Kundenhinweise (Feature 213) an Kunde und Lieferant pflegen.
+            PermissionEnum::CustomerNoticesManage,
+            // Phase 206: Ansprechpartner je Bereich (Feature 217) — Bereiche und Geburtstagsschalter.
+            PermissionEnum::CustomerContactAreasManage,
             PermissionEnum::ProjectViewAny,
             PermissionEnum::ProjectView,
             PermissionEnum::ProjectCreate,
@@ -441,9 +452,14 @@ class PermissionsSeeder extends Seeder {
             // Interne Prüfung (Feature 198): die Teamleitung prüft und darf die Prüfpflicht abschalten.
             PermissionEnum::OrderReview,
             PermissionEnum::OrderWaiveReview,
+            // Phase 206: Routinen/Stapel — die Teamleitung pflegt Routinen und nimmt selbst aus dem Stapel.
+            PermissionEnum::OrderRoutinesManage,
+            PermissionEnum::OrderDistributionTake,
             // Leistungsplan (Feature 199): ganzer Plan, „entfällt“, Perioden anlegen, Listen übernehmen.
             PermissionEnum::DiaryServicePlanView,
             PermissionEnum::DiaryServicePlanManage,
+            // Phase 206: Unterlagen/Parken — Datenblatt der erwarteten Unterlagen pflegen.
+            PermissionEnum::DiaryDocumentChecklistManage,
             // Disposition / Einsatzplanung (Feature 028): Teamleitung disponiert
             // Aufträge (Konfliktwarnungen, Status, Fahrzeug-Reservierung).
             PermissionEnum::DispatchViewAny,
@@ -531,6 +547,8 @@ class PermissionsSeeder extends Seeder {
             PermissionEnum::CommunicationCreate,
             PermissionEnum::CommunicationUpdate,
             PermissionEnum::CommunicationPublishToCustomer,
+            // Phase 206: Mail-Ablage (Feature 215) — automatische Ablagen des Teams zurücknehmen.
+            PermissionEnum::MailAutoFilingUndo,
             // Dokumente (MVP-031): Teamleitung verwaltet inkl. Archivieren,
             // OHNE endgültiges Löschen (bleibt Admin).
             PermissionEnum::DocumentViewAny,
@@ -552,6 +570,8 @@ class PermissionsSeeder extends Seeder {
             // (Bereiche, Pflichtlektüre, Glossar), endgültiges Löschen bleibt Admin.
             PermissionEnum::KnowledgePageEdit,
             PermissionEnum::KnowledgePageManage,
+            // Phase 206: Wissens-Radar (Feature 191) — Teamleitung pflegt die Fachquellen.
+            PermissionEnum::KnowledgeSourcesManage,
             // Ideenlandkarten (Feature 054): eigene Karten anlegen; Inhalte
             // regeln Eigentum + Freigaben (IdeaMapPolicy), nicht das Recht.
             PermissionEnum::IdeasViewAny,
@@ -767,6 +787,8 @@ class PermissionsSeeder extends Seeder {
             // Leistungsplan (Feature 199): Fibu/Lohn je Monat und Jahresarbeiten der Kunden führen.
             PermissionEnum::DiaryServicePlanView,
             PermissionEnum::DiaryServicePlanManage,
+            // Phase 206: Unterlagen/Parken — Datenblatt der erwarteten Unterlagen pflegen.
+            PermissionEnum::DiaryDocumentChecklistManage,
             PermissionEnum::CommunicationViewAny,
             PermissionEnum::CommunicationView,
             // Dokumente (MVP-031): nur lesend (z. B. Verträge, Versicherungen).
@@ -783,6 +805,10 @@ class PermissionsSeeder extends Seeder {
             // Kundenfristen (Feature 197): Steuer- und Beitragstermine der Kunden führen.
             PermissionEnum::CustomerDeadlineView,
             PermissionEnum::CustomerDeadlineManage,
+            // Phase 206: Kundenhinweise (Feature 213) an Kunde und Lieferant pflegen.
+            PermissionEnum::CustomerNoticesManage,
+            // Phase 206: Ansprechpartner je Bereich (Feature 217) — Bereiche und Geburtstagsschalter.
+            PermissionEnum::CustomerContactAreasManage,
             // Portalzugänge der Kunden verwalten (MVP-510) + Sichtbarkeiten (MVP-511).
             PermissionEnum::CustomerPortalAccessManage,
             PermissionEnum::CustomerPortalVisibilityManage,
@@ -868,6 +894,12 @@ class PermissionsSeeder extends Seeder {
             // zusammenstellen und freigeben.
             PermissionEnum::FinancePaymentRun,
             PermissionEnum::FinancePaymentRelease,
+            // Phase 206: Echtheitsprüfung (Feature 214) — Bankverbindung aus einer Mail nach Rückruf
+            // als geprüft vermerken. Gesperrte Anhänge gibt nur der Admin frei.
+            PermissionEnum::MailBankDetailsVerify,
+            // Phase 206: Änderungsmeldungen (Feature 218) — Stammdaten aus dem Portal prüfen und
+            // übernehmen; eine Bankverbindung braucht eine zweite, andere Person mit diesem Recht.
+            PermissionEnum::PortalChangesDecide,
             // DATEV-Buchungsstapel (Feature 045, Priorität 2): buchungsreife
             // Belege exportieren. Die Buchhaltungs-Konfiguration (Konten,
             // Steuerschlüssel, Beraternummer) bleibt über finance.config dem
@@ -940,6 +972,8 @@ class PermissionsSeeder extends Seeder {
             PermissionEnum::OrderComplete,
             PermissionEnum::OrderHandover,
             PermissionEnum::OrderCancel,
+            // Phase 206: Routinen/Stapel — aus dem Stapel „Zu vergeben“ nehmen.
+            PermissionEnum::OrderDistributionTake,
             PermissionEnum::VacationRequest,
             PermissionEnum::AttendanceManage,
             // Dienstplan-Intelligenz (Feature 007): Mitarbeitende beantragen
@@ -1037,6 +1071,8 @@ class PermissionsSeeder extends Seeder {
             PermissionEnum::OrderComplete,
             PermissionEnum::OrderHandover,
             PermissionEnum::OrderCancel,
+            // Phase 206: Routinen/Stapel — aus dem Stapel „Zu vergeben“ nehmen.
+            PermissionEnum::OrderDistributionTake,
             PermissionEnum::TourViewAny,
             PermissionEnum::TravelLogViewAny,
             PermissionEnum::TravelLogManage,
@@ -1258,6 +1294,12 @@ class PermissionsSeeder extends Seeder {
             PermissionEnum::OpenIssueUpdate,
             // Leistungen aus dem Servicekatalog bestellt jede interne Person für sich (MVP-1549).
             PermissionEnum::ServiceCatalogRequest,
+            // Eigenes Postfach (Feature 209); fremde öffnet nur eine Mitgliedschaft.
+            PermissionEnum::MailClientUse,
+            // Eigene Termine im Kalender (Feature 209, MVP-2084).
+            PermissionEnum::CalendarEventCreate,
+            // Phase 206: Fragen und Übergabe — Frage an eine Person am Vorgang (MVP-2057).
+            PermissionEnum::UserQuestionAsk,
         ];
 
         return [

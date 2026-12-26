@@ -248,7 +248,9 @@ class ClubExamTest extends TestCase {
         $offer = $this->offer(null, ['examiner_user_ids' => [$examiner->id]]);
         $candidate = $this->exams()->admit($this->exams()->addCandidate($offer, $member, $this->yellow, $this->admin), $this->admin);
 
-        $this->actingAs($this->admin)->get(route('club.exams.index'))->assertOk()->assertSee('Gürtelprüfung');
+        // Das Angebot liegt zehn Tage voraus, zum Monatsende also außerhalb der Vorgabe „dieser Monat“.
+        $today = CarbonImmutable::now('Europe/Berlin');
+        $this->actingAs($this->admin)->get(route('club.exams.index', ['from' => $today->toDateString(), 'to' => $today->addDays(30)->toDateString()]))->assertOk()->assertSee('Gürtelprüfung');
         $this->actingAs($this->admin)->get(route('club.exams.index', ['period' => 'range']))->assertOk();
         $this->actingAs($this->admin)->get(route('club.exams.show', $offer))->assertOk()->assertSee($member->fullName())->assertSee($examiner->name);
         $this->actingAs($this->admin)->get(route('club.exams.create'))->assertOk()->assertSee('name="target_grade_ids[]"', false);

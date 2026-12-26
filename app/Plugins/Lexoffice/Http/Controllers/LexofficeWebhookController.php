@@ -16,9 +16,14 @@ use App\Http\Controllers\Controller;
 use App\Plugins\Lexoffice\Jobs\{SyncContactsJob, SyncVouchersJob};
 use App\Plugins\Lexoffice\LexofficeConfig;
 use App\Plugins\Lexoffice\Models\LexofficeWebhookDelivery;
-use App\Plugins\Support\{RecordsWebhookDeliveries, WebhookSignature};
+use App\Plugins\Support\{PluginTenantGate, RecordsWebhookDeliveries, WebhookSignature};
 use CommonToolkit\Helper\Data\CryptoHelper;
 use Illuminate\Http\{JsonResponse, Request};
+use InvalidArgumentException;
+use JsonException;
+use Lexoffice\API\WebhookSignature as LexwareSignature;
+use Lexoffice\Entities\EventSubscriptions\WebhookCallback;
+use UnexpectedValueException;
 
 /**
  * Sessionloser Lexoffice-Webhook-Endpunkt (Audit 2026-08, Welle 1.3).
@@ -26,10 +31,9 @@ use Illuminate\Http\{JsonResponse, Request};
  *  1. URL-Token je Organisation (Lexoffice erlaubt keine eigenen Header —
  *     das Secret steckt als Pfadsegment in der Callback-URL), Konstantzeit-
  *     Vergleich; 404 statt 401/403, keine Auskunft über Existenz/Zustand.
- *  2. Optional zusätzlich RSA-Prüfung des `X-Lxo-Signature`-Headers
- *     (base64, SHA-512 über den Raw-Body) gegen den konfigurierten
- *     Lexoffice-Public-Key — wenn ein Key hinterlegt ist, ist die Prüfung
- *     Pflicht (kein Fail-Open).
+ *  2. RSA-Signatur des `X-Lxo-Signature`-Headers ist Pflicht. Geprüft wird
+ *     gegen den Lexware-Schlüssel aus der SDK; `webhook_public_key` ersetzt
+ *     ihn nur, wenn Lexware den Schlüssel wechselt, bevor die SDK nachzieht.
  *  3. Deduplizierung über den Inhalts-Hash, persistiert VOR der Verarbeitung.
  * Der Webhook ist nur IMPULS: er stößt die vorhandenen idempotenten
  * Pull-Syncs als unique Queue-Jobs an (Burst-Dedup über ShouldBeUnique) und
@@ -49,26 +53,26 @@ class LexofficeWebhookController extends Controller {
 
         $raw = (string) $request->getContent();
 
-        // RSA-Signatur (Defense-in-Depth): nur prüfbar, wenn der Public Key
-        // hinterlegt ist — dann aber verbindlich.
-        $publicKey = is_string($config['webhook_public_key']) ? trim($config['webhook_public_key']) : '';
-        if ($publicKey !== '' && ! $this->rsaSignatureValid($raw, (string) $request->header('X-Lxo-Signature', ''), $publicKey)) {
+        if (! LexwareSignature::verify($raw, $request->headers->get(LexwareSignature::HEADER), $config['webhook_public_key'])) {
             return response()->json(['status' => 'invalid_signature'], 403);
         }
         // Gesperrter Mandant: nichts verarbeiten (Entscheidung 2026-10-05) — erst nach der Signaturprüfung, kein Rückschluss von außen.
-        if (\App\Plugins\Support\PluginTenantGate::blocks($organization)) {
-            return \App\Plugins\Support\PluginTenantGate::refusal();
+        if (PluginTenantGate::blocks($organization)) {
+            return PluginTenantGate::refusal();
         }
 
-        /** @var array<string, mixed> $payload */
-        $payload = (array) json_decode($raw, true);
-        $eventType = isset($payload['eventType']) ? (string) $payload['eventType'] : '';
-        $resourceId = isset($payload['resourceId']) ? (string) $payload['resourceId'] : '';
+        try {
+            $callback = WebhookCallback::fromJson($raw);
+        } catch (JsonException|InvalidArgumentException|UnexpectedValueException) {
+            $callback = null; // signiert, aber unlesbar: protokollieren, nichts anstoßen
+        }
+        $eventType = $callback?->getEventTypeName() ?? '';
+        $resourceId = $callback?->getResourceId()?->getValue();
 
         $delivery = $this->recordDelivery(fn (): LexofficeWebhookDelivery => LexofficeWebhookDelivery::query()->create([
             'delivery_hash' => CryptoHelper::hash($raw),
             'event_type' => $eventType !== '' ? $eventType : null,
-            'resource_id' => $resourceId !== '' ? $resourceId : null,
+            'resource_id' => is_string($resourceId) && $resourceId !== '' ? $resourceId : null,
             'organization_id' => $organization,
             'received_at' => now(),
         ]));
@@ -87,22 +91,5 @@ class LexofficeWebhookController extends Controller {
         $delivery->forceFill(['processed_at' => now()])->save();
 
         return response()->json(['status' => 'queued']);
-    }
-
-    /** base64-RSA-SHA512-Signatur des Raw-Bodys gegen den Lexoffice-Public-Key. */
-    private function rsaSignatureValid(string $payload, string $provided, string $publicKeyPem): bool {
-        if ($provided === '') {
-            return false;
-        }
-        $signature = base64_decode($provided, true);
-        if ($signature === false) {
-            return false;
-        }
-        $key = openssl_pkey_get_public($publicKeyPem);
-        if ($key === false) {
-            return false; // unbrauchbarer Key = fail closed
-        }
-
-        return openssl_verify($payload, $signature, $key, OPENSSL_ALGO_SHA512) === 1;
     }
 }

@@ -38,6 +38,8 @@ final readonly class TemplateExecution {
         public ?string $sourceKey = null,
         public ?string $voucherKey = null,
         public ?string $previewUrl = null,
+        /** Beginn des Leistungszeitraums der Rechnung, falls sie einen trägt. */
+        public ?CarbonImmutable $serviceFrom = null,
     ) {}
 
     public function label(): string {

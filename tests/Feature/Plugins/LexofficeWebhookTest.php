@@ -14,9 +14,12 @@ use App\Models\Platform\PluginSetting;
 use App\Plugins\Lexoffice\Exceptions\LexofficeApiException;
 use App\Plugins\Lexoffice\Jobs\{SyncContactsJob, SyncVouchersJob};
 use App\Plugins\Lexoffice\LexofficePlugin;
+use App\Plugins\Lexoffice\Models\LexofficeWebhookDelivery;
 use App\Plugins\Lexoffice\Services\LexofficeWebhookService;
+use CommonToolkit\Helper\Data\CryptoHelper;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Testing\TestResponse;
 use Psr\Http\Message\RequestInterface;
 use Tests\Concerns\{WithOrganization, WithPluginSecrets};
 use Tests\Support\FakePluginHttp;
@@ -24,7 +27,7 @@ use Tests\TestCase;
 
 /**
  * Lexoffice-Webhook-Empfang (Audit 2026-08, Welle 1.3): URL-Token-Auth,
- * optionale RSA-Signaturprüfung, Persist-before-process-Dedup und
+ * Pflicht-Signaturprüfung, Persist-before-process-Dedup und
  * Impuls-Semantik (unique Sync-Jobs, nie Daten aus dem Payload).
  */
 class LexofficeWebhookTest extends TestCase {
@@ -34,6 +37,22 @@ class LexofficeWebhookTest extends TestCase {
 
     private const string SECRET = 'test-webhook-token-123456';
 
+    /** Lexwares Beispiel (developers.lexware.io/webhookSignature/public), signiert mit dem Schlüssel der SDK. */
+    private const string LEXWARE_SAMPLE = '{"organizationId":"5b46f90f-2783-489a-9019-1111ff968645","eventType":"contact.created","resourceId":"9bb7c7c5-c7f9-41c1-abf9-82023f08bc43","eventDate":"2018-07-03T17:11:21.348+02:00"}';
+
+    private const string LEXWARE_SAMPLE_SIGNATURE = 'UYgOJSXMjHbX9kPv5bp9dVD1JR3s4+nqCeye0hhmyeTIY5WW8wZx+Lo7ZGCVVnwOwAuqUmBUg6GK'
+        . 'dyoexP5NTbzvw1uQZ7Sy2mTDk0uDGUru8ZjJYhen2B9SExXK4HkGxkp+FcVqP+EtVcaitY/mmFcl'
+        . 'SiXK++c4SFD1xT/mXwVCdismat93l+QCijQ9pMCS/BfDZmL7Yz/hmt/aBibtaE4qngrqNG0qV41T'
+        . 'DGnAKOhjVeAcHjPnrlOVIW72KMSaR7r/fVz3DAfjTwHbpaY0xeQWwL2l0M2LY1TXEwNNEbvsjsag'
+        . 'hnkwfMX1kL/R3qLAMnXEn1yYDcG7j/5jqhgPH/AxY8WDFkoXegFW9n0wv7CparKUupG9VEZoj9SE'
+        . 'gYMMxK1Z5mHwGRy2amAxX49Jz7zaPPp7+UQ3EW2GtGNkVtn1xYEOnmVFeaWfXYU5vIpFUktSprjo'
+        . 'gizYJHFvWjkpHsRcDlKZlNZ99fhfeiEHVGU9SXZSCBsXD81b3ln1qmS16Q18tGz7x9qdTydy9P2p'
+        . '15C2rEvr83YKgr08qW5VplCCxrTzFZtYIxJdJZvFGFMIQJw6r0wFXMHqcQSPMX8c6O7H+tZaRCoU'
+        . 'mveglRXAxTOYnT2e7RtIc6cM4pgI9C+0tciFhVImjsveEkJelmRKSuSGmi+jaTizP4Rfwc8e6Gs=';
+
+    /** @var array{private_key: string, public_key: string}|null */
+    private static ?array $signingKeys = null;
+
     protected function setUp(): void {
         parent::setUp();
         $this->setUpOrganization();
@@ -41,12 +60,35 @@ class LexofficeWebhookTest extends TestCase {
         Queue::fake();
     }
 
-    /** @param array<string, mixed> $extra */
+    /** @return array{private_key: string, public_key: string} */
+    private static function signingKeys(): array {
+        return self::$signingKeys ??= CryptoHelper::generateRsaKeyPair();
+    }
+
+    /**
+     * Ohne `webhook_public_key` in `$extra` gilt ein Testschlüssel statt des Lexware-Schlüssels.
+     *
+     * @param array<string, mixed> $extra
+     */
     private function enableLexoffice(array $extra = []): void {
         $this->pluginSecret('lexoffice', array_merge([
             'api_key' => 'lex-key',
             'webhook_secret' => self::SECRET,
+            'webhook_public_key' => self::signingKeys()['public_key'],
         ], $extra));
+    }
+
+    /**
+     * Signiert mit dem Testschlüssel, sofern keine Signatur mitgegeben ist.
+     *
+     * @param array<string, string>|string $payload
+     * @return TestResponse<\Illuminate\Http\Response>
+     */
+    private function deliver(array|string $payload, string $token = self::SECRET, ?string $signature = null): TestResponse {
+        $raw = is_string($payload) ? $payload : (string) json_encode($payload);
+        $signature ??= CryptoHelper::rsaSign($raw, self::signingKeys()['private_key'], 'SHA512');
+
+        return $this->call('POST', $this->url($token), [], [], [], ['CONTENT_TYPE' => 'application/json', 'HTTP_X_LXO_SIGNATURE' => $signature], $raw);
     }
 
     /** @return array<string, string> */
@@ -66,7 +108,7 @@ class LexofficeWebhookTest extends TestCase {
     public function test_voucher_event_queues_voucher_sync_and_records_delivery(): void {
         $this->enableLexoffice();
 
-        $this->postJson($this->url(), $this->payload('voucher.changed'))
+        $this->deliver($this->payload('voucher.changed'))
             ->assertOk()
             ->assertJson(['status' => 'queued']);
 
@@ -81,8 +123,8 @@ class LexofficeWebhookTest extends TestCase {
     public function test_contact_and_payment_events_route_to_their_jobs(): void {
         $this->enableLexoffice();
 
-        $this->postJson($this->url(), $this->payload('contact.changed', 'c-1'))->assertOk();
-        $this->postJson($this->url(), $this->payload('payment.changed', 'p-1'))->assertOk();
+        $this->deliver($this->payload('contact.changed', 'c-1'))->assertOk();
+        $this->deliver($this->payload('payment.changed', 'p-1'))->assertOk();
 
         Queue::assertPushed(SyncContactsJob::class, 1);
         Queue::assertPushed(SyncVouchersJob::class, 1);
@@ -92,53 +134,92 @@ class LexofficeWebhookTest extends TestCase {
         $this->enableLexoffice();
         $payload = $this->payload('voucher.changed');
 
-        $this->postJson($this->url(), $payload)->assertOk()->assertJson(['status' => 'queued']);
-        $this->postJson($this->url(), $payload)->assertOk()->assertJson(['status' => 'duplicate']);
+        $this->deliver($payload)->assertOk()->assertJson(['status' => 'queued']);
+        $this->deliver($payload)->assertOk()->assertJson(['status' => 'duplicate']);
 
         Queue::assertPushed(SyncVouchersJob::class, 1);
-        $this->assertSame(1, \App\Plugins\Lexoffice\Models\LexofficeWebhookDelivery::query()->count());
+        $this->assertSame(1, LexofficeWebhookDelivery::query()->count());
     }
 
     public function test_wrong_token_or_disabled_plugin_yields_404_without_traces(): void {
         $this->enableLexoffice();
 
-        $this->postJson($this->url('falsches-token'), $this->payload('voucher.changed'))->assertNotFound();
+        $this->deliver($this->payload('voucher.changed'), 'falsches-token')->assertNotFound();
 
         PluginSetting::query()->where('plugin_id', LexofficePlugin::ID)->update(['enabled' => false]);
-        $this->postJson($this->url(), $this->payload('voucher.changed'))->assertNotFound();
+        $this->deliver($this->payload('voucher.changed'))->assertNotFound();
 
         Queue::assertNothingPushed();
-        $this->assertSame(0, \App\Plugins\Lexoffice\Models\LexofficeWebhookDelivery::query()->count());
+        $this->assertSame(0, LexofficeWebhookDelivery::query()->count());
     }
 
-    public function test_rsa_signature_is_enforced_when_public_key_is_configured(): void {
-        $key = openssl_pkey_new(['private_key_bits' => 2048, 'private_key_type' => OPENSSL_KEYTYPE_RSA]);
-        $this->assertNotFalse($key);
-        $details = openssl_pkey_get_details($key);
-        $this->enableLexoffice(['webhook_public_key' => (string) $details['key']]);
-
+    /** Auch ohne eigenen Schlüssel: ohne gültige Lexware-Signatur wird nichts angenommen. */
+    public function test_signature_is_mandatory_without_an_own_key(): void {
+        $this->enableLexoffice(['webhook_public_key' => '']);
         $payload = $this->payload('voucher.changed');
-        $raw = (string) json_encode($payload);
 
-        // Ohne/mit falscher Signatur: 403, nichts verarbeitet.
-        $this->call('POST', $this->url(), [], [], [], ['CONTENT_TYPE' => 'application/json', 'HTTP_X_LXO_SIGNATURE' => base64_encode('falsch')], $raw)
-            ->assertForbidden();
+        $this->postJson($this->url(), $payload)->assertForbidden()->assertJson(['status' => 'invalid_signature']);
+        $this->deliver($payload, signature: base64_encode('falsch'))->assertForbidden();
+        $this->deliver($payload, signature: 'kein base64!')->assertForbidden();
+        $this->deliver($payload)->assertForbidden(); // Testschlüssel ist nicht der von Lexware
+
         Queue::assertNothingPushed();
+        $this->assertSame(0, LexofficeWebhookDelivery::query()->count());
+    }
 
-        // Korrekt signiert: angenommen.
-        openssl_sign($raw, $signature, $key, OPENSSL_ALGO_SHA512);
-        $this->call('POST', $this->url(), [], [], [], ['CONTENT_TYPE' => 'application/json', 'HTTP_X_LXO_SIGNATURE' => base64_encode($signature)], $raw)
-            ->assertOk();
-        Queue::assertPushed(SyncVouchersJob::class, 1);
+    public function test_lexware_sample_is_accepted_with_the_bundled_key(): void {
+        $this->enableLexoffice(['webhook_public_key' => '']);
+
+        $this->deliver(self::LEXWARE_SAMPLE, signature: self::LEXWARE_SAMPLE_SIGNATURE)
+            ->assertOk()
+            ->assertJson(['status' => 'queued']);
+
+        Queue::assertPushed(SyncContactsJob::class, 1);
+        $this->assertDatabaseHas('lexoffice_webhook_deliveries', [
+            'organization_id' => $this->organization->id,
+            'event_type' => 'contact.created',
+            'resource_id' => '9bb7c7c5-c7f9-41c1-abf9-82023f08bc43',
+        ]);
+    }
+
+    /** Ein eigener Schlüssel ersetzt den Lexware-Schlüssel, statt ihn zu ergänzen. */
+    public function test_own_key_replaces_the_bundled_one(): void {
+        $this->enableLexoffice();
+
+        $this->deliver(self::LEXWARE_SAMPLE, signature: self::LEXWARE_SAMPLE_SIGNATURE)->assertForbidden();
+        $this->deliver(self::LEXWARE_SAMPLE)->assertOk();
+
+        Queue::assertPushed(SyncContactsJob::class, 1);
+    }
+
+    public function test_body_changed_after_signing_is_rejected(): void {
+        $this->enableLexoffice();
+        $signed = (string) json_encode($this->payload('voucher.changed'));
+        $signature = CryptoHelper::rsaSign($signed, self::signingKeys()['private_key'], 'SHA512');
+
+        $this->deliver(str_replace('voucher.changed', 'contact.changed', $signed), signature: $signature)->assertForbidden();
+        $this->deliver((string) json_encode($this->payload('voucher.changed'), JSON_PRETTY_PRINT), signature: $signature)->assertForbidden();
+
+        Queue::assertNothingPushed();
     }
 
     public function test_unknown_event_is_recorded_but_queues_nothing(): void {
         $this->enableLexoffice();
 
-        $this->postJson($this->url(), $this->payload('invoice.created'))->assertOk();
+        $this->deliver($this->payload('invoice.created'))->assertOk();
 
         Queue::assertNothingPushed();
         $this->assertDatabaseHas('lexoffice_webhook_deliveries', ['event_type' => 'invoice.created']);
+    }
+
+    public function test_signed_but_unreadable_body_is_recorded_without_impulse(): void {
+        $this->enableLexoffice();
+
+        $this->deliver('kein json')->assertOk();
+        $this->deliver('{"eventType":"voucher.changed","eventDate":"kaputt"}')->assertOk();
+
+        Queue::assertNothingPushed();
+        $this->assertSame(2, LexofficeWebhookDelivery::query()->whereNull('event_type')->count());
     }
 
     public function test_webhooks_command_generates_secret_and_creates_subscriptions(): void {
@@ -239,7 +320,7 @@ class LexofficeWebhookTest extends TestCase {
 
         $this->assertSame([
             ['id' => 'sub-7', 'eventType' => 'delivery-note.status.changed', 'callbackUrl' => 'https://fremd.test/hook'],
-            ['id' => 'sub-8', 'eventType' => '', 'callbackUrl' => 'https://fremd.test/new'],
+            ['id' => 'sub-8', 'eventType' => 'something.new', 'callbackUrl' => 'https://fremd.test/new'],
         ], (new LexofficeWebhookService($this->organization->id))->subscriptions());
         $this->assertSame(['GET https://api.lexware.io/v1/event-subscriptions'], array_map(
             static fn (array $entry): string => $entry['request']->getMethod() . ' ' . $entry['request']->getUri(),

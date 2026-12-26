@@ -28,7 +28,6 @@ use Illuminate\Support\Collection;
 use Lexoffice\API\Client;
 use Lexoffice\API\Endpoints\{ContactsEndpoint, ProfileEndpoint, VouchersEndpoint};
 use Lexoffice\Entities\Contacts\Contact;
-use Lexoffice\Entities\Files\File as LexofficeFile;
 use Lexoffice\Entities\Vouchers\Voucher;
 use RuntimeException;
 
@@ -116,6 +115,7 @@ class LexofficeService {
             $existingId = (string) $existing['id'];
             $payload['version'] = (int) ($existing['version'] ?? 0);
             $payload['id'] = $existingId;
+            $payload = self::keepRegionCodes($payload, $existing);
 
             try {
                 $resource = $contacts->update(new ID($existingId), Contact::fromJson(JsonHelper::encode($payload)));
@@ -141,6 +141,29 @@ class LexofficeService {
         }
 
         return ['id' => $id, 'number' => $this->contactNumber($this->fetchContact($id) ?? [], $party)];
+    }
+
+    /**
+     * Lexware unterscheidet Gebiete mit eigener Besteuerung (`ES_CN` Kanarische
+     * Inseln, `GR_69` Berg Athos), WorkDiary führt nur das Land. Solange das Land
+     * der Anschrift gleich bleibt, geht der Gebietscode unverändert zurück.
+     *
+     * @param  array<string, mixed>  $payload
+     * @param  array<string, mixed>  $existing  Kontakt, wie Lexware ihn führt
+     * @return array<string, mixed>
+     */
+    private static function keepRegionCodes(array $payload, array $existing): array {
+        foreach (['billing', 'shipping'] as $kind) {
+            foreach (array_keys((array) data_get($payload, 'addresses.' . $kind, [])) as $index) {
+                $path = 'addresses.' . $kind . '.' . $index . '.countryCode';
+                $region = (string) data_get($existing, $path, '');
+                if (str_starts_with($region, data_get($payload, $path) . '_')) {
+                    data_set($payload, $path, $region);
+                }
+            }
+        }
+
+        return $payload;
     }
 
     /**
@@ -325,18 +348,18 @@ class LexofficeService {
         $resource = (new VouchersEndpoint($this->client()))->create(Voucher::fromJson(JsonHelper::encode($payload)));
         $id = $resource->getId()->toString();
         if ($id === '') {
-            throw new RuntimeException('Lexoffice voucher create returned no id.');
+            throw new RuntimeException((string) __('expenses.receipt.push_unclear'));
         }
 
         return ['external_id' => $id, 'payload' => $payload];
     }
 
-    /** @param  list<string>  $filePaths  lokale Pfade der Belegdateien */
-    public function attachVoucherFiles(string $voucherId, array $filePaths): void {
-        $endpoint = new VouchersEndpoint($this->client());
-        foreach ($filePaths as $filePath) {
-            $endpoint->addFile(new \APIToolkit\Entities\ID($voucherId), new LexofficeFile(['filePath' => $filePath]));
-        }
+    /**
+     * @param  list<array{path: string, name: string}>  $files  lokale Belegdateien
+     * @return list<string> Namen der Dateien, die Lexware nicht annimmt
+     */
+    public function attachVoucherFiles(string $voucherId, array $files): array {
+        return LexofficeVoucherUpload::attach(new VouchersEndpoint($this->client()), $voucherId, $files);
     }
 
     /**

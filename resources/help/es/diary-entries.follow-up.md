@@ -1,8 +1,9 @@
 ---
 title: "Crear el periodo siguiente"
 topic: diary-entries.follow-up
-version: 2
+version: 3
 keywords:
+    - Rutina
     - periodo siguiente
     - año siguiente
     - orden periódica
@@ -48,3 +49,26 @@ vencimiento queda vacío.
 Por cliente, tipo de entrada, grupo de productos y periodo hay como máximo una
 orden. Si ya existe, se indica la existente en lugar de crear una segunda. Las
 órdenes canceladas no cuentan.
+
+## Rutinas: pedidos por cliente y periodo
+
+En **Rutinas** (menú Registro) usted crea pedidos recurrentes sin proyecto.
+Una rutina se aplica a un cliente fijo o a una **selección de clientes**:
+
+- un filtro guardado de la lista de clientes (se copia al guardar),
+- una característica de un conjunto de reglas de plazos, por ejemplo
+  «Prórroga permanente: sí»,
+- un servicio del plan de servicios.
+
+Con selección de clientes se crea exactamente un pedido por cliente y
+periodo, aunque la ejecución se inicie varias veces; un pedido eliminado no
+vuelve. Una rutina con selección no recupera fechas pasadas. Es responsable
+el **responsable del cliente** según los plazos del cliente; si no, la persona
+de la rutina; si no hay ninguno, el pedido va a la pila «Por asignar». Una
+plantilla de procedimiento inicia su ejecución en el pedido al crearlo.
+
+**¿A quién afecta?** muestra antes de la primera ejecución qué clientes
+reciben un pedido en la próxima fecha y quién será responsable. Las fechas
+previstas aparecen también en el calendario. Los perfiles sectoriales aportan
+rutinas como sugerencias inactivas; solo se activan cuando usted las edita y
+las activa.

@@ -136,6 +136,9 @@ enum Permission: string implements HasLabel {
         // Die eigene Vertretung regelt jede Person ohne dieses Recht. Seit
         // MVP-1648 auch: Zuständigkeiten aktiver Mitglieder endgültig übergeben.
     case UserDelegationManage = 'user.delegation.manage';
+        // Phase 206: Fragen und Übergabe (Feature 179, MVP-2057) — interne Frage an eine
+        // Person am Vorgang stellen. Antworten darf die gefragte Person ohne eigenes Recht.
+    case UserQuestionAsk = 'user.question.ask';
         // Wünsche an die App (Feature 206, MVP-1658/1659): Status und Antwort
         // setzen, Wünsche ohne Personenbezug an den Plattformbetrieb weitergeben.
         // Äußern und abstimmen darf jedes Mitglied ohne eigenes Recht.
@@ -162,12 +165,18 @@ enum Permission: string implements HasLabel {
         // (Fristmerkmale, Leistungsumfang, alle Fristen bearbeiten); die zuständige Person — auch in Vertretung — bearbeitet ihre Fristen mit dem Leserecht.
     case CustomerDeadlineView = 'customer.deadline.view';
     case CustomerDeadlineManage = 'customer.deadline.manage';
+        // Phase 206: Kundenhinweise (Feature 213) — Hinweise an Kunde und Lieferant pflegen; lesen nach dem Leserecht der Partei.
+    case CustomerNoticesManage = 'customer.notices.manage';
+        // Phase 206: Ansprechpartner je Bereich (Feature 217) — Bereichskatalog und Schalter für Geburtstage pflegen.
+    case CustomerContactAreasManage = 'customer.contactAreas.manage';
         // Aufnahmeakte am Lead (Feature 200): entscheiden (Annahme/Ablehnung, Prüfpakete einstellen) und die enge
         // Sicht auf Ausweisangaben und Ausweiskopie (§ 8 Abs. 2 GwG) bzw. Gesundheitsangaben (Art. 9 DSGVO) — beide
         // erben nicht die Kundenrechte; den Bogen füllt aus, wer den Lead bearbeiten darf.
     case LeadIntakeDecide = 'lead.intake.decide';
     case LeadIntakeIdentity = 'lead.intake.identity';
     case LeadIntakeHealth = 'lead.intake.health';
+        // Phase 206: Website-Anfragen (Feature 219, MVP-2074) — Anfrageformulare der Website pflegen (Felder, Zielteam, Einbettung).
+    case LeadsWebformManage = 'leads.webform.manage';
 
         // ── Fremdkunden (Endkunden) ────────────────────────────────────────
     case ForeignCustomerViewAny = 'foreignCustomer.viewAny';
@@ -389,6 +398,13 @@ enum Permission: string implements HasLabel {
     // Interne Prüfung (Feature 198, MVP-1635): prüfen (freigeben, Rückfrage) und Prüfpflicht am Auftrag abschalten.
     case OrderReview = 'order.review';
     case OrderWaiveReview = 'order.waiveReview';
+    // Phase 206: Routinen/Stapel (Features 210, 212) — Routinen ohne Projekt pflegen (MVP-2048);
+    // aus dem Stapel „Zu vergeben“ den nächsten Auftrag nehmen und eigene zurückgeben (MVP-2052/2053).
+    case OrderRoutinesManage = 'order.routines.manage';
+    case OrderDistributionTake = 'order.distribution.take';
+    // Phase 206: Unterlagen/Parken (Feature 211, MVP-2049/2051) — Datenblatt der erwarteten Unterlagen
+    // und Vorlagen pflegen, Erinnerungsvorschlag einstellen.
+    case DiaryDocumentChecklistManage = 'diary.documentChecklist.manage';
 
         // ── Disposition / Einsatzplanung (Feature 028) ─────────────────────
     case DispatchViewAny = 'dispatch.viewAny';
@@ -523,6 +539,13 @@ enum Permission: string implements HasLabel {
     case CommunicationDelete = 'communication.delete';
     case CommunicationPublishToCustomer = 'communication.publishToCustomer';
     case CommunicationConfidentialManage = 'communication.confidential.manage';
+        // Phase 206: Mail-Ablage (Feature 215, MVP-2061) — automatische Ablagen aller Personen sehen und
+        // zurücknehmen; die zuständige Person sieht ihre eigenen ohne dieses Recht.
+    case MailAutoFilingUndo = 'mail.auto_filing.undo';
+        // Phase 206: Echtheitsprüfung (Feature 214, MVP-2059/2060) — gesperrte Anhänge freigeben
+        // und eine Bankverbindung als telefonisch geprüft vermerken.
+    case MailAttachmentsRelease = 'mail.attachments.release';
+    case MailBankDetailsVerify = 'mail.bank_details.verify';
 
         // ── Dokumentenmanagement (MVP-031) ─────────────────────────────────
     case DocumentViewAny = 'document.viewAny';
@@ -554,6 +577,8 @@ enum Permission: string implements HasLabel {
     case KnowledgePageEdit = 'knowledge.page.edit';
     case KnowledgePageManage = 'knowledge.page.manage';
     case KnowledgePageForceDelete = 'knowledge.page.forceDelete';
+    // Phase 206: Wissens-Radar (Feature 191, MVP-2078) — Fachquellen der Organisation pflegen.
+    case KnowledgeSourcesManage = 'knowledge.sources.manage';
 
         // ── Ideenlandkarten (Feature 054, MVP-104) ─────────────────────────
         // Inhaltszugriff läuft über Eigentum + Freigaben (IdeaMapPolicy); diese
@@ -561,6 +586,17 @@ enum Permission: string implements HasLabel {
     case IdeasViewAny = 'ideas.viewAny';
     case IdeasCreate = 'ideas.create';
     case IdeasManageLifecycle = 'ideas.manageLifecycle';
+
+        // ── Mailclient (Feature 209, MVP-2034) ─────────────────────────────
+        // Postfachinhalt öffnet nur die Mitgliedschaft (MailAccountAccess); diese
+        // Rechte steuern Nutzung, gemeinsame Postfächer und Betriebsstand ohne Inhalt.
+    case MailClientUse = 'mailclient.use';
+    case MailClientSharedCreate = 'mailclient.shared.create';
+    case MailClientDiagnosticsView = 'mailclient.diagnostics.view';
+
+        // ── Kalender (Feature 209, MVP-2084) ───────────────────────────────
+        // Eigene Termine; Veranstaltungen mit Räumen und Zertifikat bleiben bei Admin und Schulungsleitung.
+    case CalendarEventCreate = 'calendar.event.create';
 
         // ── ISMS / ISO-27001-Auditbereitschaft (Feature 044) ───────────────
     case IsmsViewAny = 'isms.viewAny';
@@ -694,6 +730,8 @@ enum Permission: string implements HasLabel {
     case CustomerPortalIntakeView = 'customerPortal.intake.view';
     case CustomerPortalIntakeManage = 'customerPortal.intake.manage';
     case CustomerPortalIntakeHandover = 'customerPortal.intake.handover';
+        // Phase 206: Änderungsmeldungen (Feature 218, MVP-2071) — Meldungen aus dem Portal prüfen und in den Stamm übernehmen.
+    case PortalChangesDecide = 'portal.changes.decide';
         // ── Kunden-Rückfragen (Feature 012, intern) ─────────────
     case ProtocolCustomerQueryManage = 'protocol.customerQuery.manage';
         // ── Webhooks / Integrationen (Feature 008) ──────────────
@@ -857,6 +895,8 @@ enum Permission: string implements HasLabel {
         // Verbindungen einstellen (MVP-1671/1672) — getrennt von `ai.manage`,
         // damit die Datenschutzprüfung nicht bei der KI-Verwaltung liegen muss.
     case AiApprove = 'ai.approve';
+        // Phase 206: Anweisungsbibliothek (MVP-2076) — Fassungen freigeben; nie die eigene.
+    case AiInstructionsApprove = 'ai.instructions.approve';
 
     public function label(): string {
         // Slugs enthalten Punkte — __()/trans() würde sie als verschachtelten
@@ -880,6 +920,8 @@ enum Permission: string implements HasLabel {
             str_starts_with($this->value, 'customer.') => PermissionGroup::Customers,
             // Aufnahmeakte am Lead (Feature 200): Leads laufen über die Kundenrechte.
             str_starts_with($this->value, 'lead.') => PermissionGroup::Customers,
+            // Phase 206: Website-Anfragen (Feature 219) — Anfrageformulare gehören zu den Leads.
+            str_starts_with($this->value, 'leads.') => PermissionGroup::Customers,
             str_starts_with($this->value, 'foreignCustomer.') => PermissionGroup::Customers,
             str_starts_with($this->value, 'supplier.') => PermissionGroup::Customers,
             str_starts_with($this->value, 'permit.') => PermissionGroup::Customers,
@@ -937,10 +979,14 @@ enum Permission: string implements HasLabel {
             str_starts_with($this->value, 'notificationRule.') => PermissionGroup::Organization,
             str_starts_with($this->value, 'webhook.') => PermissionGroup::Organization,
             str_starts_with($this->value, 'communication.') => PermissionGroup::Communication,
+            // Phase 206: Mail-Ablage (Feature 215)
+            str_starts_with($this->value, 'mail.') => PermissionGroup::Communication,
             str_starts_with($this->value, 'document.') => PermissionGroup::Documents,
             str_starts_with($this->value, 'knowledge.') => PermissionGroup::Knowledge,
             str_starts_with($this->value, 'collection.') => PermissionGroup::Knowledge,
             str_starts_with($this->value, 'ideas.') => PermissionGroup::Ideas,
+            str_starts_with($this->value, 'mailclient.') => PermissionGroup::MailClient,
+            str_starts_with($this->value, 'calendar.') => PermissionGroup::Calendar,
             str_starts_with($this->value, 'isms.') => PermissionGroup::Isms,
             str_starts_with($this->value, 'formTemplate.'), str_starts_with($this->value, 'formSubmission.') => PermissionGroup::Forms,
             str_starts_with($this->value, 'slaContract.') => PermissionGroup::Customers,
@@ -951,6 +997,8 @@ enum Permission: string implements HasLabel {
             str_starts_with($this->value, 'externalParticipant.') => PermissionGroup::Protocols,
             str_starts_with($this->value, 'procedure.') => PermissionGroup::Procedures,
             str_starts_with($this->value, 'customerPortal.') => PermissionGroup::CustomerPortal,
+            // Phase 206: Änderungsmeldungen (Feature 218)
+            str_starts_with($this->value, 'portal.') => PermissionGroup::CustomerPortal,
             str_starts_with($this->value, 'tender.'), str_starts_with($this->value, 'recruiting.') => PermissionGroup::Applications,
             str_starts_with($this->value, 'crisis.') => PermissionGroup::Crisis,
             str_starts_with($this->value, 'sustainability.') => PermissionGroup::Sustainability,

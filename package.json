@@ -22,7 +22,7 @@
         "laravel-vite-plugin": "^3.2.1",
         "tailwindcss": "^4.0.0",
         "typescript": "^7.0.2",
-        "vite": "^8.3.5"
+        "vite": "^8.3.8"
     },
     "dependencies": {
         "@alpinejs/csp": "^3.17.5",
@@ -33,6 +33,18 @@
         "@fullcalendar/list": "^6.1.22",
         "@fullcalendar/timegrid": "^6.1.22",
         "@sgratzl/chartjs-chart-boxplot": "^4.4.5",
+        "@tiptap/core": "^3.35.3",
+        "@tiptap/extension-bold": "^3.35.3",
+        "@tiptap/extension-document": "^3.35.3",
+        "@tiptap/extension-hard-break": "^3.35.3",
+        "@tiptap/extension-italic": "^3.35.3",
+        "@tiptap/extension-link": "^3.35.3",
+        "@tiptap/extension-list": "^3.35.3",
+        "@tiptap/extension-paragraph": "^3.35.3",
+        "@tiptap/extension-text": "^3.35.3",
+        "@tiptap/extension-underline": "^3.35.3",
+        "@tiptap/extensions": "^3.35.3",
+        "@tiptap/pm": "^3.35.3",
         "alpinejs": "^3.17.5",
         "chart.js": "^4.6.1",
         "chartjs-plugin-zoom": "^2.2.0",

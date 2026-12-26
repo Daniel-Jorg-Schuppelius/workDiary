@@ -1,7 +1,7 @@
 ---
 title: "Ricerca e ricerca delle attività"
 topic: search.overview
-version: 4
+version: 5
 keywords:
     - ricerca full-text
     - ricerca globale
@@ -65,6 +65,25 @@ la crocetta sul filtro lo rimuove. Se può vedere le raccolte, la barra dei
 filtri offre anche **Raccolta**, che include le sue sottoraccolte. Entrambi i
 filtri funzionano anche senza termine di ricerca. Vengono contate solo le voci
 che può aprire, quindi i tag di contenuti riservati di altri non compaiono.
+
+## Testo nei file
+
+I documenti e gli allegati delle e-mail archiviate si trovano anche in base al
+loro contenuto: PDF (pagine scansionate tramite riconoscimento del testo),
+immagini, file di testo e Word. Gli allegati delle e-mail compaiono nell’area
+**Allegati**: file delle note e-mail provenienti dalla posta in arrivo o dalla
+casella di posta, nonché gli allegati di un file `.eml` o `.msg` archiviato.
+Compaiono solo se Lei può vedere la nota o la pratica.
+
+- La lettura avviene in background, poco dopo l’archiviazione.
+- Gli allegati bloccati (verifica di autenticità dell’e-mail) non vengono mai
+  letti.
+- Se un allegato è archiviato anche come documento nel modulo Documenti,
+  compare una sola volta: come documento.
+- Documenti e allegati condividono gli stessi limiti: i file oltre 50 MB non
+  vengono letti; oltre 100 pagine conta solo il testo già presente nel PDF,
+  senza riconoscimento del testo. L’amministrazione può modificare entrambi i
+  valori.
 
 ## Punti di accesso
 

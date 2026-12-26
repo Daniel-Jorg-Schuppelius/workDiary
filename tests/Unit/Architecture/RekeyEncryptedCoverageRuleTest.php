@@ -31,9 +31,13 @@ class RekeyEncryptedCoverageRuleTest extends TestCase {
         'app/Casts/Concerns/EncryptsAtRest.php' => 'Cast-Option `encrypted` (Kennungs- und Wertobjekt-Casts); die Ableitung erkennt sie über EncryptedCasts::covers()',
         'app/Http/Controllers/B2bCatalog/B2bPunchoutController.php' => 'transienter Session-Token, nicht persistiert',
         'app/Services/Applications/CareerFormState.php' => 'transienter Formular-Token, nicht persistiert',
+        // Phase 206: Website-Anfragen (Feature 219).
+        'app/Services/Sales/WebInquiry/WebInquiryFormState.php' => 'transienter Formular-Zeitstempel des Anfrageformulars, nicht persistiert',
         'app/Services/Shipping/CarrierTokenCache.php' => 'Cache-Eintrag — nach Rotation schlicht neu geholt',
         'app/Models/Platform/SystemSetting.php' => 'in DIRECT_USERS registriert (value, is_sensitive=1)',
         'app/Services/Reselling/License/LicenseStockService.php' => 'CSV-Vorschau des Schlüsselimports, 30 Minuten im Cache — nach Rotation lädt der Nutzer die Datei neu',
+        'app/Services/MailClient/Migration/MailMigrationFiles.php' => 'Rohdateien eines Postfach-Umstiegs bis zum Ablauf des Laufs; ohne alten Schlüssel scheitert nach einem Schlüsseltausch nur der einzelne Eintrag (stored_missing)',
+        'app/Services/MailClient/Send/SentMimeStore.php' => 'Gesendete Mail bis zur Ablage der Gesendet-Kopie (höchstens 7 Tage); ohne alten Schlüssel scheitert nach einem Schlüsseltausch nur die Ablage (mime_missing), nie der Versand',
     ];
 
     public function test_direct_crypt_users_are_registered_or_transient(): void {

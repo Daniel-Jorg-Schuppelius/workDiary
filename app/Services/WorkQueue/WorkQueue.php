@@ -40,8 +40,8 @@ use Throwable;
  *
  * Vertretung (Feature 202, MVP-1647): Vertritt der Nutzer heute jemanden
  * ({@see ActsForResolver}), kommen aus den Quellen, die zugleich
- * {@see DelegableWork} sind, die persönlich zugewiesenen Vorgänge der
- * vertretenen Person dazu — gekennzeichnet „in Vertretung für …“, nur wenn der
+ * {@see DelegableWork} sind, die persönlich zugewiesenen und delegierbaren
+ * Vorgänge der vertretenen Person dazu — gekennzeichnet „in Vertretung für …“, nur wenn der
  * Nutzer die Fläche der Quelle selbst öffnen darf, und ohne Doppel: hat er
  * denselben Gegenstand (`morph:id`) selbst, bleibt seine Zeile.
  */
@@ -53,7 +53,8 @@ final class WorkQueue {
 
     // 3: WorkItem trägt den Abarbeitungsrang (Feature 198).
     // 4: WorkItem trägt „zuletzt bewegt“ (Feature 179, MVP-1670).
-    private const int CACHE_VERSION = 4;
+    // 5: WorkItem trägt „delegierbar“ (MVP-2105).
+    private const int CACHE_VERSION = 5;
 
     /** Organisationseinstellung: ab so vielen Tagen ohne Bewegung gilt ein Vorgang als ruhend (MVP-1670). */
     public const string SETTING_DORMANT_DAYS = 'work_queue.dormant_days';
@@ -196,7 +197,8 @@ final class WorkQueue {
 
     /**
      * Persönlich zugewiesene Vorgänge der Personen, die der Nutzer heute
-     * vertritt — nur aus delegierbaren Quellen, die der Nutzer selbst öffnen darf.
+     * vertritt — nur aus delegierbaren Quellen, die der Nutzer selbst öffnen darf,
+     * und ohne Vorgänge, die die Quelle als nicht delegierbar kennzeichnet.
      *
      * @param  array<string, WorkItemSource>  $sources  für den Nutzer verfügbare Quellen
      * @param  array<string, int>  $overflow
@@ -216,7 +218,7 @@ final class WorkQueue {
                 try {
                     $theirs = [];
                     foreach ($source->items($principal, $organization) as $item) {
-                        if ($item->personal) {
+                        if ($item->personal && $item->delegable) {
                             $theirs[] = $item->delegatedFor((string) $principal->name);
                         }
                     }

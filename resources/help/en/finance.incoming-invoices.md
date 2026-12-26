@@ -1,7 +1,7 @@
 ---
 title: "Incoming invoices"
 topic: finance.incoming-invoices
-version: 18
+version: 19
 keywords:
     - several tax rates
     - supplier invoice
@@ -461,3 +461,59 @@ If the reading tool `zbarimg` was not available on receipt, the card shows
 “GiroCode not readable” with the button “Read again”; after installation the
 deploy catches up on open documents (`php artisan incoming-invoices:read-
 girocodes`).
+
+## Mandatory invoice details
+
+For invoices that arrive as a PDF or image, the detail page shows the card
+**Mandatory invoice details (§ 14 UStG)**: a checklist of the details required
+by § 14(4) UStG — name and address of issuer and recipient, tax number or VAT
+ID of the issuer, issue date, invoice number, quantity and type of the supply,
+time of supply, consideration by tax rate, and tax rate and tax amount or the
+note on a tax exemption. Each detail is marked “found”, “not found” or
+“uncertain” together with the value read. Uncertain is, for example, a VAT ID
+with a wrong check digit, a recipient address that differs from your seller
+data for e-invoices, or a value added by the AI. The list does not check the
+note on the retention obligation (only for supplies to private individuals).
+
+- **Small-amount invoice:** Up to €250 gross, § 33 UStDV only requires name
+  and address of the issuer, issue date, quantity and type of the supply, and
+  consideration and tax in one sum with the tax rate or the exemption note.
+  For reverse charge, intra-community supplies and amounts in a foreign
+  currency, the full list applies.
+- **Credit note:** If the document is headed “Gutschrift” (self-billing),
+  you rendered the supply; the list checks the roles accordingly and requires
+  the word “Gutschrift”.
+- **Transition to e-invoicing (§ 27(38) UStG):** For domestic invoices above
+  €250 with a supply in 2027, the list points out that a paper or PDF invoice
+  is then only permitted if the issuer's turnover in the previous year was at
+  most €800,000 or the invoice comes via EDI. For supplies from 2028 it warns.
+  Without a supply date, the invoice date counts.
+- The list is a hint and blocks nothing: approval, transfer and payment run
+  independently. Whether the input tax deduction holds is up to you or your
+  tax adviser.
+
+The list is created on receipt from the text that recognition reads anyway.
+If there is no text, start the check with **Check mandatory details**; it
+runs in the background within the limits of text recognition in the DMS
+(number of pages, file size). If the document gets a new version, the check
+runs again the next time it is opened. E-invoices (XRechnung, ZUGFeRD) have
+no such list; validation checks their details.
+
+## Authenticity of the source email
+
+If an invoice came by email — via the invoice mailbox or “Take over as
+incoming invoice” in the assignment inbox — it takes over the authenticity
+verdict of the email. The list marks yellow and red verdicts, and the detail
+page shows the card **Authenticity of the source email** with the reasons.
+Parts of a split combined PDF inherit the verdict.
+
+- **Red** blocks payment: the payment proposal does not include the invoice,
+  a payment run containing it cannot be released, and WorkDiary checks again
+  before execution. With the right “Release a payment run” you lift the block
+  via **Release for payment** — ideally after calling the sender back on a
+  number you already know. A reason is required; person, time and reason are
+  recorded in the authenticity check log and in the change log. The release
+  only applies to this verdict: if it changes, the invoice is blocked again.
+- **Yellow** is only a hint; payment is not blocked.
+- Uploaded invoices and invoices received before this update carry no
+  verdict.

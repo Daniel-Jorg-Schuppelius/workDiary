@@ -184,6 +184,22 @@ class AiWave3AssistanceTest extends TestCase {
         $this->assertSame(0, $this->fake->callCount());
     }
 
+    public function test_confidential_document_is_never_analyzed(): void {
+        $this->enable(DocumentMetadataSuggestionService::CAPABILITY, local: true);
+        $document = $this->documentWithText();
+        $document->forceFill(['confidential' => true])->save();
+
+        $this->actingAs($this->admin)
+            ->from(route('documents.show', $document))
+            ->post(route('ai.assist.document', $document))
+            ->assertSessionHas('error', __('ai.error.document_confidential'));
+
+        $this->assertSame(0, $this->fake->callCount());
+        $this->actingAs($this->admin)->get(route('documents.show', $document))
+            ->assertOk()
+            ->assertDontSee(route('ai.assist.document', $document), false);
+    }
+
     // ── (h) import.column_mapping ────────────────────────────────────────────
 
     private function importRun(string $csv): ImportRun {

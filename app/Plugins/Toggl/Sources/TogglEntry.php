@@ -74,14 +74,16 @@ final class TogglEntry {
      * Baut den Idempotenz-Schlüssel für einen CSV-Eintrag (keine Toggl-ID
      * vorhanden). Die E-Mail fließt mit ein (MVP-509), damit zwei Mitarbeiter
      * mit identischer Zeit/Projekt/Beschreibung nicht zu EINEM Eintrag
-     * kollabieren.
+     * kollabieren. Gehasht wird die escapte Form der dekodierten Werte
+     * (`"` → `""`), wie sie der CSV-Leser bis MVP-2113 lieferte — sonst
+     * entstünden beim erneuten Import Dubletten.
      */
     public static function csvKey(string $start, string $end, ?string $client, ?string $project, ?string $description, ?string $email): string {
-        return 'csv:' . CryptoHelper::hash(implode('|', [$start, $end, (string) $client, (string) $project, (string) $description, (string) $email]), HashAlgorithm::SHA1);
+        return 'csv:' . CryptoHelper::hash(str_replace('"', '""', implode('|', [$start, $end, (string) $client, (string) $project, (string) $description, (string) $email])), HashAlgorithm::SHA1);
     }
 
-    /** Alt-Schlüssel ohne E-Mail (Importe vor MVP-509) — nur für die Dedupe-Migration. */
+    /** Alt-Schlüssel ohne E-Mail (Importe vor MVP-509) — nur für die Dedupe-Migration; escapt wie {@see csvKey()}. */
     public static function legacyCsvKey(string $start, string $end, ?string $client, ?string $project, ?string $description): string {
-        return 'csv:' . CryptoHelper::hash(implode('|', [$start, $end, (string) $client, (string) $project, (string) $description]), HashAlgorithm::SHA1);
+        return 'csv:' . CryptoHelper::hash(str_replace('"', '""', implode('|', [$start, $end, (string) $client, (string) $project, (string) $description])), HashAlgorithm::SHA1);
     }
 }

@@ -1,7 +1,7 @@
 ---
 title: "Circolari ai clienti"
 topic: circulars.overview
-version: 1
+version: 2
 keywords:
     - mailing
     - invio massivo
@@ -17,6 +17,7 @@ audience: []
 related:
     - contacts.manage
     - invoices.manage
+    - admin.contact-areas
 ---
 
 Le circolari sono comunicazioni commerciali a un gruppo filtrato di clienti
@@ -46,3 +47,11 @@ inventa nulla.
 ## Modelli e allegato
 
 Nel creare una circolare si può allegare un **file** che accompagna ogni e-mail. **Salva come modello** (menu della circolare) crea una copia con testo, filtri, opzioni e allegati. I modelli compaiono sopra l’elenco; **Crea dal modello** apre la finestra già compilata e riprende gli allegati del modello. Un modello non viene mai inviato.
+
+## Liste di distribuzione, area e formattazione
+
+Una **lista di distribuzione** è una cerchia di destinatari con un nome: filtri clienti, clienti inclusi ed esclusi espressamente e, se lo desidera, un'area dei referenti. Le liste compaiono sopra la tabella con il numero attuale di destinatari. Scegliere una lista nel creare una circolare ne riprende lo stato del momento; le modifiche successive alla lista non cambiano una circolare già creata. Una lista accoglie solo clienti, mai fornitori o altri contatti.
+
+**Area:** Se è scelta un'area (ad esempio *Contabilità*), la mail va al referente con quell'area; se un cliente non ne ha, al contatto principale. L'anteprima mostra per ogni cliente l'indirizzo a cui la mail sarà effettivamente inviata.
+
+**Formattazione:** Il testo si compone nell'editor (paragrafi, evidenziazioni, elenchi, link). Al salvataggio viene ripulito; ogni mail contiene inoltre una parte di solo testo. Ogni destinatario riceve una mail propria, senza copia nascosta, affinché la prova per destinatario sia corretta.

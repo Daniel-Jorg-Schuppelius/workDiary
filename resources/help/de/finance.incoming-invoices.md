@@ -1,7 +1,7 @@
 ---
 title: "Rechnungseingang"
 topic: finance.incoming-invoices
-version: 18
+version: 19
 keywords:
     - Mehrere Steuersätze
     - Eingangsrechnung
@@ -476,3 +476,63 @@ Stand beim Eingang das Lesewerkzeug `zbarimg` nicht bereit, zeigt die Karte
 „GiroCode nicht lesbar“ mit dem Knopf „Erneut lesen“; nach der Installation
 holt der Deploy die Lesung für offene Eingänge nach (`php artisan incoming-
 invoices:read-girocodes`).
+
+## Pflichtangaben
+
+Für Rechnungen, die als PDF oder Bild eingehen, zeigt die Detailseite die
+Karte **Pflichtangaben (§ 14 UStG)**: eine Prüfliste der Angaben nach § 14
+Abs. 4 UStG — Name und Anschrift von Aussteller und Empfänger, Steuernummer
+oder USt-IdNr. des Ausstellers, Ausstellungsdatum, Rechnungsnummer, Menge und
+Art der Leistung, Leistungszeitpunkt, Entgelt nach Steuersätzen sowie
+Steuersatz und Steuerbetrag oder der Hinweis auf eine Steuerbefreiung. Je
+Angabe steht „gefunden“, „nicht gefunden“ oder „unsicher“ mit dem gelesenen
+Wert. Unsicher ist etwa eine USt-IdNr. mit falscher Prüfziffer, eine
+Empfängeranschrift, die von Ihren Verkäuferdaten für E-Rechnungen abweicht,
+oder ein Wert, den die KI ergänzt hat. Den Hinweis auf die
+Aufbewahrungspflicht (nur bei Leistungen an Privatpersonen) prüft die Liste
+nicht.
+
+- **Kleinbetragsrechnung:** Bis 250 € brutto genügen nach § 33 UStDV Name und
+  Anschrift des Ausstellers, Ausstellungsdatum, Menge und Art der Leistung
+  sowie Entgelt und Steuer in einer Summe mit dem Steuersatz bzw. dem
+  Befreiungshinweis. Bei Reverse Charge, innergemeinschaftlichen Lieferungen
+  und Beträgen in fremder Währung gilt die volle Liste.
+- **Gutschrift:** Ist der Beleg als „Gutschrift“ überschrieben, haben Sie die
+  Leistung erbracht; die Liste prüft die Rollen entsprechend und verlangt das
+  Wort „Gutschrift“.
+- **Übergang zur E-Rechnung (§ 27 Abs. 38 UStG):** Bei inländischen
+  Rechnungen über 250 € mit Leistung im Jahr 2027 weist die Liste darauf hin,
+  dass eine Papier- oder PDF-Rechnung dann nur zulässig ist, wenn der
+  Aussteller im Vorjahr höchstens 800 000 € Umsatz hatte oder die Rechnung
+  per EDI kommt. Ab Leistungen im Jahr 2028 warnt sie. Ohne Leistungsdatum
+  zählt das Rechnungsdatum.
+- Die Liste ist ein Hinweis und sperrt nichts: Freigabe, Übergabe und
+  Zahlung laufen unabhängig davon. Ob der Vorsteuerabzug trägt, entscheiden
+  Sie bzw. Ihre Steuerberatung.
+
+Die Liste entsteht beim Eingang aus dem Text, den die Erkennung ohnehin
+liest. Fehlt der Text, stoßen Sie die Prüfung mit **Pflichtangaben prüfen**
+an; sie läuft im Hintergrund mit den Grenzen der Texterkennung im DMS
+(Seitenzahl, Dateigröße). Erhält das Dokument eine neue Fassung, läuft die
+Prüfung beim nächsten Öffnen neu. E-Rechnungen (XRechnung, ZUGFeRD) haben
+keine solche Liste; ihre Angaben prüft die Validierung.
+
+## Echtheit der Herkunfts-Mail
+
+Kam eine Rechnung per Mail — über das Rechnungspostfach oder „Als
+Eingangsrechnung übernehmen“ in der Zuordnungs-Inbox —, übernimmt sie das
+Echtheitsurteil der Mail. Die Liste kennzeichnet gelbe und rote Urteile, die
+Detailseite zeigt die Karte **Echtheit der Herkunfts-Mail** mit den Gründen.
+Teile einer aufgeteilten Sammel-PDF erben das Urteil.
+
+- **Rot** sperrt die Zahlung: Der Zahlungsvorschlag nimmt die Rechnung nicht
+  auf, ein Zahllauf mit ihr lässt sich nicht freigeben, und vor der
+  Ausführung prüft WorkDiary erneut. Mit dem Recht „Zahllauf freigeben“
+  heben Sie die Sperre über **Für die Zahlung freigeben** auf — am besten
+  nach einem Rückruf beim Absender unter einer Ihnen bekannten Nummer. Der
+  Grund ist Pflicht; Person, Zeitpunkt und Grund stehen im Protokoll der
+  Echtheitsprüfung und im Änderungsprotokoll. Die Freigabe gilt nur für
+  dieses Urteil: Ändert es sich, ist die Rechnung wieder gesperrt.
+- **Gelb** ist nur ein Hinweis; die Zahlung ist nicht gesperrt.
+- Hochgeladene Rechnungen und Rechnungen, die vor diesem Update eingegangen
+  sind, tragen kein Urteil.

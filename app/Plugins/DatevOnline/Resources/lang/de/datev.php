@@ -52,6 +52,8 @@ return [
         'client_mismatch' => 'Der Stapel gehört zu einem anderen Berater oder Mandanten als dem verbundenen.',
         'file_missing' => 'Die Stapeldatei fehlt im Speicher.',
         'transfer_failed' => 'DATEV hat den Stapel nicht angenommen; Einzelheiten stehen in der Liste.',
+        'job_missing' => 'DATEV kennt den Importauftrag nicht oder nicht mehr. Bitte in DATEV prüfen, ob der Stapel importiert ist.',
+        'result_unreadable' => 'DATEV nennt kein lesbares Ergebnis. Bitte in DATEV prüfen, ob der Stapel importiert ist.',
     ],
     'flash' => [
         'not_configured' => 'DATEV-Online ist nicht eingerichtet: Client-ID und Client-Secret fehlen.',
@@ -65,6 +67,7 @@ return [
         'uploaded' => ':transferred Belege übertragen, :failed fehlgeschlagen.',
         'batch_transferred' => 'Stapel :no an DATEV übergeben; DATEV verarbeitet den Import.',
         'jobs_refreshed' => ':count Importe abgeschlossen.',
+        'jobs_refresh_failed' => 'Die Abfrage bei DATEV ist gescheitert (:class). Bereits gelesene Ergebnisse stehen in der Liste.',
     ],
     'page' => [
         'subtitle' => 'Buchungsstapel und Belegbilder direkt an DATEV Unternehmen online übertragen.',

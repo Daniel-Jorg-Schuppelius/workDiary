@@ -12,6 +12,8 @@ declare(strict_types=1);
 
 namespace App\Services\Invoicing\EInvoice;
 
+use App\Services\Mail\Dto\MailTrustVerdict;
+use Carbon\CarbonInterface;
 use CommonToolkit\Helper\Data\StringHelper;
 
 /** Herkunft eines Rechnungseingangs aus dem Postfach (MVP-1107): Absender und Message-ID; seit MVP-1811 auch Absendername, Empfangszeit und Postfach. */
@@ -33,6 +35,9 @@ final class IncomingOrigin {
         public readonly ?string $mailbox = null,
         // Text der Mail (MVP-1812), zum Nachsehen neben dem Original.
         public readonly ?string $body = null,
+        // Echtheitsurteil der Mail und Zeitpunkt der Prüfung (MVP-2096); null = ungeprüfte Herkunft, kein Urteil am Eingang.
+        public readonly ?MailTrustVerdict $trust = null,
+        public readonly ?CarbonInterface $trustCheckedAt = null,
     ) {}
 
     /**

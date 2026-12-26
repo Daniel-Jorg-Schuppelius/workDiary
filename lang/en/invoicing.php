@@ -542,6 +542,9 @@ return [
         'limit_label' => 'Largest e-invoice with documents (MB)',
         'limit_hint' => 'Empty: limit of the profile (standard 15 MB, authority 10 MB).',
     ],
+    'incoming_reader' => [
+        'notice' => 'Noticed while reading the e-invoice, please check the original: :hint',
+    ],
     'incoming_documents' => [
         'heading' => 'Embedded documents',
         'period' => 'Service period',

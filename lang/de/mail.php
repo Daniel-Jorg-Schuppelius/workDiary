@@ -75,7 +75,17 @@ return [
         'processed_folder' => 'Zielordner (verarbeitet)',
         'processed_folder_placeholder' => 'optional, z. B. Verarbeitet',
         'processed_folder_none' => 'nicht verschieben',
+        // Phase 209: B — Gesendet-Ordner (MVP-2109) und Ordner je Bearbeiter (MVP-2110).
+        'sent_folder' => 'Gesendet-Ordner',
+        'sent_folder_none' => 'nicht ablegen',
+        'sent_folder_placeholder' => 'optional, z. B. Sent',
+        'sent_folder_hint' => 'Verschickte Mails mit Auftragskennung im Betreff werden als ausgehende Notiz am Auftrag abgelegt, ab dem Tag der Einstellung.',
+        'filing_folder_pattern' => 'Ordner je Bearbeiter',
+        'filing_folder_pattern_placeholder' => 'optional, z. B. Ablage/:placeholder',
+        'filing_folder_pattern_hint' => 'Automatisch abgelegte Mails verschiebt der Abruf auf dem Server in diesen Ordner; :placeholder steht für den Namen der zuständigen Person. Leer lassen, um nichts zu verschieben.',
         'active' => 'Aktiv',
+        'private_network' => 'Server im eigenen Netz zulassen',
+        'private_network_hint' => 'Nur für einen Mailserver im eigenen Netz oder auf diesem Rechner, z. B. 192.168.… oder localhost. Ohne Verschlüsselung ist ein Server nur damit erlaubt.',
     ],
 
     'action' => [
@@ -91,6 +101,8 @@ return [
     'col' => [
         'purpose' => 'Verwendung',
         'fetch_since' => 'ab :date',
+        'sent_folder' => 'Gesendet: :folder',
+        'filing_folder' => 'je Bearbeiter: :folder',
         'host' => 'Konto',
         'status' => 'Status',
         'last_polled' => 'Zuletzt abgerufen',
@@ -163,9 +175,20 @@ return [
         'transport_switched_off' => 'Das Plugin zum Abrufweg „:transport“ ist abgeschaltet. Schalten Sie es ein; der nächste Abruf holt die Nachrichten nach.',
         'folder_missing' => 'Der Ordner „:folder“ wurde im Postfach nicht gefunden.',
     ],
+    'host_guard' => [
+        'invalid_host' => '„:host“ ist kein gültiger Servername.',
+        'internal' => 'Der Server „:host“ liegt in einem internen Netz.',
+        'unresolved' => 'Der Server „:host“ ließ sich nicht auflösen.',
+        'plaintext' => 'Ohne Verschlüsselung ist nur ein Server im eigenen Netz erlaubt, über das Internet ginge das Passwort im Klartext.',
+        'opt_in_hint' => 'Für einen Server im eigenen Netz setzen Sie „:option“.',
+        'port' => 'Der Port muss zwischen 1 und 65535 liegen.',
+        'encryption' => 'Unbekannte Verschlüsselung; erlaubt sind SSL, STARTTLS und keine.',
+    ],
     'reference' => [
         'customer_number' => 'Kundennummer im Text: :number',
         'invoice_number' => 'Rechnungsnummer im Text: :number',
         'project_number' => 'Projektnummer im Text: :number',
+        // Phase 206: Mail-Ablage (Feature 215, MVP-2062)
+        'order_tag' => 'Kennung des Auftrags: :title',
     ],
 ];

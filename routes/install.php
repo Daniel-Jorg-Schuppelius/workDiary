@@ -21,8 +21,8 @@ use Illuminate\Support\Facades\Route;
 
 // throttle: der Wizard ist unauthentifiziert erreichbar, solange die
 // Installation läuft — ein Scanner soll ihn nicht durchprobieren können
-// (Sicherheitsscan 2026-08-23, S-16).
-Route::middleware([RedirectIfInstalled::class, 'throttle:20,1'])
+// (Sicherheitsscan 2026-08-23, S-16). Ein Budget für alle Schritte, nicht je Route.
+Route::middleware([RedirectIfInstalled::class, 'throttle:20,1,install'])
     ->prefix('install')
     ->name('install.')
     ->group(function (): void {

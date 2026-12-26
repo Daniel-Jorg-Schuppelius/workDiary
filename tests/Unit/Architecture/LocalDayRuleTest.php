@@ -98,6 +98,8 @@ final class LocalDayRuleTest extends TestCase {
         'resources/views/access-media/show.blade.php' => 'Tageseingabe (Rückgabe erwartet), gespeichert als Mitternacht UTC.',
         'resources/views/key-handovers/index.blade.php' => 'Tageseingabe (Rückgabe erwartet), gespeichert als Mitternacht UTC.',
         'resources/views/events/_form_dialog.blade.php' => 'Tageseingabe (Serienende), gespeichert als Mitternacht UTC.',
+        'resources/views/calendar/appointments/_form_dialog.blade.php' => 'Tageseingabe (Serienende), gespeichert als Mitternacht UTC.',
+        'app/Services/Event/RecurrenceService.php' => 'Serienende ist ein Kalendertag (Mitternacht UTC); die Grenze gilt in der Zeitzone der Serie.',
         'resources/views/per-diem-trips/_form_body.blade.php' => 'Fahrtenbuch: Gespeichert ist die Ortszeit der Fahrt.',
         'resources/views/isms/incidents/' => 'Tageseingaben (festgestellt, eingetreten), gespeichert als Mitternacht UTC.',
         'resources/views/admin/b2b-catalog/index.blade.php' => 'Belegdatum des Partners ohne Zeitzone.',

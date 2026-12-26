@@ -17,6 +17,8 @@
 
 @section('content')
 <x-index-page overflow="clip" :subtitle="__('work-queue.subtitle')">
+    {{-- Arbeitsplatz-Leiste des Mailclients (Feature 209, MVP-2083); leer ohne eigenes Postfach. --}}
+    <x-mailclient.workspace-tabs />
     @if ($canConfigure)
         <x-slot:actions>
             <x-icon-btn icon="tune" tone="ghost" size="sm"

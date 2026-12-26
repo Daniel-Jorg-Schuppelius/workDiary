@@ -506,8 +506,8 @@ class AccountingReverseChargeTest extends TestCase {
 
         $this->assertSame(1, $result['rows']);
         $this->assertSame(['1190.00', '1190.00'], [$result['debit'], $result['credit']]);
-        $row = explode(';', explode("\n", $result['content'])[2]);
-        $this->assertSame(['1000,00', 'S', '4900', '1600', '94'], [$row[0], $row[1], $row[6], $row[7], trim($row[8], '"')]);
+        $row = str_getcsv(explode("\n", $result['content'])[2], ';', '"', '');
+        $this->assertSame(['1000,00', 'S', '4900', '1600', '94'], [$row[0], $row[1], $row[6], $row[7], $row[8]]);
         $roundtrip = app(\App\Services\Finance\Datev\DatevBookingAdapter::class)->validateRoundtrip($result['content'], \App\Services\Finance\Datev\DatevBookingConfig::forOrganization($this->org), 1);
         $this->assertTrue($roundtrip['ok'], json_encode($roundtrip) ?: '');
     }

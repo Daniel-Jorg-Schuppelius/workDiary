@@ -144,7 +144,7 @@ final class WorkDelegationService {
      * `user.workHandedOver` mit der Anzahl je Bereich.
      *
      * @param  array<string, User>  $successors  Bereichsschlüssel → Nachfolge
-     * @return array<string, array{successor_user_id: int, count: int}>
+     * @return array<string, array{successor_user_id: int, count: int, kept: int}>
      */
     public function handOverPermanently(User $member, array $successors, User $actor): array {
         $organizationId = (int) $member->organization_id;
@@ -243,7 +243,8 @@ final class WorkDelegationService {
             'title' => (string) __($key, $params),
             'title_key' => $key,
             'title_params' => $params,
-            'url' => route('delegations.index'),
+            // Phase 206: Fragen und Übergabe — die Vertretung landet auf dem Übergabezettel (MVP-2056).
+            'url' => route('delegations.sheet.show', $delegation),
         ]);
     }
 

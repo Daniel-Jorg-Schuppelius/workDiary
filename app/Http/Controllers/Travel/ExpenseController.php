@@ -10,6 +10,7 @@
 
 namespace App\Http\Controllers\Travel;
 
+use APIToolkit\Exceptions\ApiException;
 use App\Enums\Expense\{ExpenseStatus, PaymentMethod};
 use App\Http\Controllers\Concerns\{ResolvesCurrentOrganization, ResolvesGlobalDateRange};
 use App\Http\Controllers\Controller;
@@ -247,19 +248,32 @@ class ExpenseController extends Controller {
     public function pushVoucher(Expense $expense, ExpenseLinkProviderResolver $providers): RedirectResponse {
         Gate::authorize('link', $expense);
 
+        $provider = $providers->current();
+        $retry = $provider->wasPushed($expense);
         try {
-            $voucher = $providers->current()->pushVoucher($expense);
+            $voucher = $provider->pushVoucher($expense);
         } catch (\RuntimeException $e) {
             return back()->with('error', ErrorText::for($e));
         } catch (\Throwable $e) {
             report($e);
+            // Nur eine Absage (4xx) belegt, dass nichts entstanden ist; nach Abbruch oder Serverfehler ist es offen.
+            $refused = $e instanceof ApiException && intdiv($e->getResponse()?->getStatusCode() ?? 0, 100) === 4;
 
-            return back()->with('error', __('Die Übergabe an die Buchhaltung ist fehlgeschlagen — es wurde kein Beleg angelegt.'));
+            return back()->with('error', $refused
+                ? __('Die Übergabe an die Buchhaltung ist fehlgeschlagen — es wurde kein Beleg angelegt.')
+                : __('expenses.receipt.push_unclear'));
+        }
+        if (! $retry) {
+            $expense->audit('expense.voucher_pushed', ['external_id' => $voucher->externalId]);
         }
 
-        $expense->audit('expense.voucher_pushed', ['external_id' => $voucher->externalId]);
+        $response = back()->with('success', __('Auslage als Beleg übergeben (ID :id). Ab jetzt führt der Beleg.', ['id' => $voucher->externalId]));
 
-        return back()->with('success', __('Auslage als Beleg übergeben (ID :id). Ab jetzt führt der Beleg.', ['id' => $voucher->externalId]));
+        return match (true) {
+            $voucher->filesPending => $response->with('warning', __('expenses.receipt.files_pending')),
+            $voucher->rejectedFiles !== [] => $response->with('warning', __('expenses.receipt.files_rejected', ['files' => implode(', ', $voucher->rejectedFiles)])),
+            default => $response,
+        };
     }
 
     /**

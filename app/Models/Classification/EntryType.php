@@ -10,7 +10,7 @@
 
 namespace App\Models\Classification;
 
-use App\Enums\Diary\Priority;
+use App\Enums\Diary\{Priority, Status};
 use App\Enums\Period\PeriodKind;
 use App\Models\Concerns\{Auditable, BelongsToOrganization, HasSqid};
 use App\Models\Diary\DiaryEntry;
@@ -41,6 +41,9 @@ use Illuminate\Support\Carbon;
  * @property Priority|null $default_priority
  * @property array<int, mixed>|null $requires_period Periodenarten, von denen eine beim Anlegen Pflicht ist (Feature 198)
  * @property bool $requires_review Prüfpflicht vor dem Abschluss (Feature 198)
+ * @property bool $is_portal_visible Aufträge erscheinen im Kundenportal als Stufenbalken (Feature 218)
+ * @property array<int, mixed>|null $portal_stages Stufen aus dem Status: Liste aus `label` und `statuses` (Status-Slugs)
+ * @property int|null $approval_next_status Status nach einer Kundenfreigabe (Feature 218)
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
@@ -83,6 +86,9 @@ class EntryType extends Model {
         'default_priority',
         'requires_period',
         'requires_review',
+        'is_portal_visible',
+        'portal_stages',
+        'approval_next_status',
     ];
 
     /** @var array<string, string> */
@@ -100,6 +106,9 @@ class EntryType extends Model {
         'default_priority' => Priority::class,
         'requires_period' => 'array',
         'requires_review' => 'boolean',
+        'is_portal_visible' => 'boolean',
+        'portal_stages' => 'array',
+        'approval_next_status' => 'integer',
     ];
 
     /** @return HasMany<DiaryEntry, $this> */
@@ -139,6 +148,45 @@ class EntryType extends Model {
         }
 
         return $kinds;
+    }
+
+    /**
+     * Stufen im Kundenportal (Feature 218): eingestellte Liste, sonst die
+     * allgemeine Vorgabe. Unbekannte Status-Slugs und leere Stufen entfallen.
+     *
+     * @return list<array{label: string, statuses: list<string>}>
+     */
+    public function portalStages(): array {
+        $known = array_map(static fn (Status $status): string => $status->slug(), Status::cases());
+        $stages = [];
+        foreach ((array) ($this->portal_stages ?? []) as $row) {
+            $label = is_array($row) ? trim((string) ($row['label'] ?? '')) : '';
+            $statuses = is_array($row) ? array_values(array_intersect(array_map('strval', (array) ($row['statuses'] ?? [])), $known)) : [];
+            if ($label !== '' && $statuses !== []) {
+                $stages[] = ['label' => mb_substr($label, 0, 60), 'statuses' => array_values(array_unique($statuses))];
+            }
+        }
+
+        return $stages !== [] ? $stages : self::defaultPortalStages();
+    }
+
+    /** @return list<array{label: string, statuses: list<string>}> */
+    public static function defaultPortalStages(): array {
+        return [
+            ['label' => (string) __('portal_flow.stages.default.received'), 'statuses' => ['planned', 'accepted']],
+            ['label' => (string) __('portal_flow.stages.default.working'), 'statuses' => ['in_progress', 'waiting_customer', 'waiting_material', 'in_review', 'review_queried', 'review_approved']],
+            ['label' => (string) __('portal_flow.stages.default.done'), 'statuses' => ['completed', 'accepted_final', 'invoiced']],
+        ];
+    }
+
+    /** Hat die Eintragsart eigene Stufen statt der Vorgabe? */
+    public function hasOwnPortalStages(): bool {
+        return ! empty($this->portal_stages);
+    }
+
+    /** Status, auf den eine Kundenfreigabe den Auftrag setzt; null = bleibt. */
+    public function approvalNextStatus(): ?Status {
+        return $this->approval_next_status !== null ? Status::tryFrom((int) $this->approval_next_status) : null;
     }
 
     /** Flag-Sammlung als Array fürs Frontend (Alpine x-data). */

@@ -77,6 +77,9 @@ interface ExpenseLinkProvider {
 
     /**
      * Legt die genehmigte Auslage als Einkaufsbeleg im führenden System an.
+     * Steht der Beleg und scheitert nur der Anhang, wirft der Aufruf nicht: Der
+     * Verweis nennt es ({@see ExpenseVoucherRef::$filesPending}), ein weiterer
+     * Aufruf holt die Dateien nach.
      *
      * @throws RuntimeException wenn ein Wächter verletzt ist
      */

@@ -19,4 +19,5 @@ return [
     'App\\Plugins\\Lexoffice\\Enums\\LexofficeHandoverStatus::Failed' => 'Setzt erst die automatische Übergabe (MVP-834, blockiert bis zum Herstellernachweis „Paket A“, Feature 158); der manuelle Weg kennt nur ausstehend, exportiert, bestätigt — das Filter bietet nur diese an',
     'App\\Plugins\\Lexoffice\\Enums\\LexofficeHandoverStatus::NeedsReview' => 'Setzt erst die automatische Übergabe (MVP-834, blockiert bis zum Herstellernachweis „Paket A“, Feature 158); der manuelle Weg kennt nur ausstehend, exportiert, bestätigt — das Filter bietet nur diese an',
     'App\\Plugins\\Lexoffice\\Enums\\LexofficeHandoverStatus::Transferred' => 'Setzt erst die automatische Übergabe (MVP-834, blockiert bis zum Herstellernachweis „Paket A“, Feature 158); der manuelle Weg kennt nur ausstehend, exportiert, bestätigt — das Filter bietet nur diese an',
+    // Mailclient (Feature 209): Lebenszyklen aus Welle 1 (MVP-2034), Setzer in den Folgewellen von Phase 207.
 ];

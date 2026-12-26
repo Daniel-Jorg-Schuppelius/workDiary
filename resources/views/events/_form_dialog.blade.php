@@ -66,6 +66,10 @@
     @if ($isDialog)
         <input type="hidden" name="_dialog_url" value="{{ $dialogUrl }}">
     @endif
+    @if ($isEdit)
+        {{-- Stand beim Öffnen: hat jemand anderes inzwischen geändert, lehnt das Speichern ab (MVP-2084). --}}
+        <input type="hidden" name="version" value="{{ old('version', $event->version()) }}">
+    @endif
 
     {{-- Basis -------------------------------------------------------------- --}}
     <x-form-group :legend="__('Basis')" icon="event" tone="primary" cols="2">

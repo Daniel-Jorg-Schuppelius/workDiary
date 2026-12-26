@@ -10,22 +10,25 @@
 
 namespace App\Http\Controllers\Calendar;
 
+use App\Enums\Calendar\CalendarShareLevel;
 use App\Http\Controllers\Concerns\ResolvesGlobalDateRange;
 use App\Http\Controllers\Controller;
+use App\Models\Calendar\Event;
 use App\Models\Platform\User;
 use App\Services\Calendar\{CalendarEventService, CalendarPeriods, HolidayService};
 use App\Support\{Sqid, Tz};
 use Carbon\CarbonImmutable;
 use Illuminate\Http\{JsonResponse, Request};
-use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\{Auth, Gate};
 use Illuminate\View\View;
 
 class CalendarController extends Controller {
     use ResolvesGlobalDateRange;
 
     /** Zeitraum aus der Kopfzeile; die Reiter wählen darin Monat, Woche oder Tag. */
-    public function index(Request $request, HolidayService $holidays): View {
+    public function index(Request $request, HolidayService $holidays, CalendarEventService $service): View {
         [$from, $to] = $this->globalDateRangeBounds();
+        $user = $this->authUser();
 
         $requestedView = (string) $request->query('view', '');
         $view = in_array($requestedView, CalendarPeriods::VIEWS, true) ? $requestedView : CalendarPeriods::defaultView($from, $to);
@@ -41,11 +44,48 @@ class CalendarController extends Controller {
             }
         }
 
+        // Ebenen (MVP-2084): ohne Auswahl alle; die Auswahl reist als `layers[]` in Reitern und Datenabruf mit.
+        $shared = $service->sharedLayers($user);
+        $labels = [
+            CalendarEventService::LAYER_OWN => __('calendar_sharing.layer.own'),
+            CalendarEventService::LAYER_DUTY => __('calendar_sharing.layer.duty'),
+            CalendarEventService::LAYER_MODULES => __('calendar_sharing.layer.modules'),
+        ];
+        foreach ($shared as $key => $layer) {
+            $labels[$key] = $layer['user']->name . ' · ' . $layer['level']->label();
+        }
+        $active = $this->requestedLayers($request);
+        $active = $active === null ? null : array_values(array_intersect(array_keys($labels), $active));
+        $shown = $active ?? array_keys($labels);
+        $layers = [];
+        foreach ($labels as $key => $label) {
+            $on = in_array($key, $shown, true);
+            $next = $on ? array_values(array_diff($shown, [$key])) : [...$shown, $key];
+            $layers[] = [
+                'key' => $key,
+                'label' => $label,
+                'active' => $on,
+                'shared' => isset($shared[$key]),
+                // Leere Auswahl bleibt leer, statt auf „alle“ zurückzufallen.
+                'href' => route('calendar.index', [
+                    'view' => $view,
+                    'period' => $periods['active']['key'],
+                    'layers' => count($next) === count($labels) ? null : ($next === [] ? ['none'] : $next),
+                ]),
+            ];
+        }
+        $layerParam = $active === null ? [] : ['layers' => $active === [] ? ['none'] : $active];
+
         return view('calendar.index', [
             'view' => $view,
             'periods' => $periods,
             'holidayNames' => $holidayNames,
             'workHours' => (array) config('app.work_hours'),
+            'layers' => $layers,
+            'layerParam' => $layerParam,
+            // Eigene Termine mit Recht, fremde mit Freigabe „bearbeiten“.
+            'canCreate' => Gate::allows('createAppointment', Event::class)
+                || array_filter($shared, static fn (array $layer): bool => $layer['level']->covers(CalendarShareLevel::Edit)) !== [],
         ]);
     }
 
@@ -65,7 +105,7 @@ class CalendarController extends Controller {
         $rawFilterUser = (string) $request->query('user', '');
         $filterUserId = Sqid::decodeOrNumeric(User::class, $rawFilterUser);
 
-        $events = $service->events($start, $end, $user, $teamScope, $filterUserId);
+        $events = $service->events($start, $end, $user, $teamScope, $filterUserId, $this->requestedLayers($request));
 
         // Der Kalender zeigt die Wanduhr der Anzeige-Zeitzone; ganztägige Termine tragen nur ein Datum.
         $wallClock = static fn (?string $at): ?string => $at !== null && str_contains($at, 'T')
@@ -76,5 +116,12 @@ class CalendarController extends Controller {
             static fn (array $event): array => [...$event, 'start' => $wallClock($event['start']), 'end' => $wallClock($event['end'])],
             $events,
         ));
+    }
+
+    /** @return list<string>|null null = alle Ebenen */
+    private function requestedLayers(Request $request): ?array {
+        $layers = $request->query('layers');
+
+        return is_array($layers) ? array_values(array_filter($layers, 'is_string')) : null;
     }
 }

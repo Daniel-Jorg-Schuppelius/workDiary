@@ -16,10 +16,10 @@ use App\Enums\Sales\{LeadSource, LeadStatus};
 use App\Models\Calendar\AppointmentRequest;
 use App\Models\Customer\Customer;
 use App\Models\Platform\User;
-use App\Models\Sales\Lead;
+use App\Models\Sales\{Lead, LeadIntake, LeadIntakeLink};
 use App\Services\Licensing\ModuleExtensions;
 use App\Services\Sales\Contracts\LeadConversionCheck;
-use App\Services\Sales\Intake\LeadIntakeRetention;
+use App\Services\Sales\Intake\{LeadIntakeLinkService, LeadIntakeRetention};
 use App\Services\Stammdaten\ContactDetailsWriter;
 use Illuminate\Support\{Carbon, Collection};
 use Illuminate\Support\Facades\DB;
@@ -56,6 +56,9 @@ class LeadService {
         ])->save();
 
         $lead->audit('lead.status_changed', ['to' => $to->value, 'reason' => $reason]);
+        if ($to->isFinal()) {
+            app(LeadIntakeLinkService::class)->closeForLead($lead);
+        }
 
         return $lead;
     }
@@ -216,6 +219,7 @@ class LeadService {
             'customer_id' => $customer->id,
             'existing' => $existing !== null,
         ]);
+        app(LeadIntakeLinkService::class)->closeForLead($lead, $actor);
 
         foreach ($checks as $check) {
             array_push($this->conversionNotices, ...$check->converted($lead, $customer, $existing === null, $actor));
@@ -249,18 +253,31 @@ class LeadService {
     public function anonymize(Lead $lead): void {
         // Aufnahmeakten (Feature 200): mit laufender Aufbewahrung (GwG) bleiben sie, sonst gehen sie mit.
         app(LeadIntakeRetention::class)->onLeadAnonymized($lead);
+        // Links zum Aufnahmebogen (Feature 219) — auch an einer aufbewahrten Akte führen sie nirgends mehr hin.
+        LeadIntakeLink::query()->withoutGlobalScopes()
+            ->where('organization_id', $lead->organization_id)
+            ->whereIn('lead_intake_id', LeadIntake::query()->withoutGlobalScopes()->where('lead_id', $lead->id)->select('id'))
+            ->delete();
         $lead->addresses()->delete();
         // Anhänge, eigene Felder und Schlagworte (Feature 182) können personenbezogen sein.
         $lead->attachments()->get()->each->delete();
         $lead->customFieldValue()->delete();
         $lead->tags()->detach();
-        $lead->communicationNotes()->update(['subject' => (string) __('Anonymisiert'), 'body' => null]);
+        // `body` ist NOT NULL — null brach die Anonymisierung jedes Leads mit Notiz auf MariaDB ab.
+        $lead->communicationNotes()->update(['subject' => (string) __('Anonymisiert'), 'body' => '']);
         $lead->forceFill([
             'company' => null,
             'contact_name' => null,
+            'contact_salutation' => null,
+            'contact_title' => null,
+            'contact_first_name' => null,
+            'contact_middle_names' => null,
+            'contact_last_name' => null,
             'email' => null,
             'phone' => null,
             'interest' => null,
+            // Eingefrorene Website-Anfrage (Feature 219): Schema und Werte gehen mit.
+            'inquiry' => null,
             'anonymized_at' => Carbon::now(),
         ])->save();
     }

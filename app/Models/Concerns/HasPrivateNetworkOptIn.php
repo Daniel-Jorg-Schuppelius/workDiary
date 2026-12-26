@@ -33,6 +33,11 @@ trait HasPrivateNetworkOptIn {
             return false;
         }
 
-        return (bool) $this->getAttribute('allow_private_network');
+        return (bool) $this->getAttribute($this->privateNetworkOptInColumn());
+    }
+
+    /** Neue Tabellen führen die Freigabe nach Spaltenkonvention als `is_private_network_allowed`. */
+    protected function privateNetworkOptInColumn(): string {
+        return 'allow_private_network';
     }
 }

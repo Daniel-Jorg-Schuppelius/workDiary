@@ -21,8 +21,8 @@ use Carbon\CarbonImmutable;
  * Ausführungsstand je Serienvorlage aus dem Belegspiegel (MVP-1441): jede
  * Rechnung kennt die Vorlage, aus der sie entstand. Ist die nächste Ausführung
  * bekannt, gilt die Rechnung im Fenster um „nächste minus Intervall“ als die der
- * letzten Ausführung; sonst (pausierte Vorlage) die jüngste. Das Datum der
- * letzten Ausführung liefert Lexoffice trotz Doku nicht mit.
+ * letzten Ausführung; sonst (pausierte Vorlage) die jüngste. Der Spiegel bleibt
+ * Maßstab, weil erst er Belegnummer und Zahlstand kennt.
  */
 final class TemplateExecutions {
     public const int LOOKBACK_MONTHS = 15;
@@ -80,7 +80,7 @@ final class TemplateExecutions {
             }
             $states[$key] = $best === null
                 ? new TemplateExecution(TemplateExecution::MISSING, null, null, $expected)
-                : new TemplateExecution($best['paid'] ? TemplateExecution::PAID : TemplateExecution::OPEN, $best['number'], $best['date'], $expected, $best['line']->sourceKey, $best['line']->voucherKey, $best['line']->previewUrl);
+                : new TemplateExecution($best['paid'] ? TemplateExecution::PAID : TemplateExecution::OPEN, $best['number'], $best['date'], $expected, $best['line']->sourceKey, $best['line']->voucherKey, $best['line']->previewUrl, $best['line']->serviceFrom);
         }
 
         return $states;

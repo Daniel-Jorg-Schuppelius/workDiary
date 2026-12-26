@@ -1,8 +1,9 @@
 ---
 title: "Clienti & fornitori"
 topic: contacts.manage
-version: 21
+version: 22
 keywords:
+    - Avviso cliente
     - consumatore
     - privato
     - Indirizzo di consegna
@@ -308,3 +309,21 @@ clienti, i fornitori hanno campi personalizzati e documenti.
 Per il fornitore si aggiungono i **Cataloghi** (nome, numero di articoli, ultima importazione; con il diritto di lettura del magazzino) e le **Prestazioni**: la scorecard degli ultimi dodici mesi con punteggio complessivo, puntualità, tasso di reclami, andamento dei prezzi, qualità ISMS, comportamento nei regressi e tempo di consegna — ogni riga apre la scorecard sullo stesso periodo. I contratti di leasing e finanziamento con il fornitore come locatore compaiono nella scheda con il diritto ai fascicoli di leasing. Per il cliente compaiono inoltre gli **Appuntamenti** prenotati e richiesti (Calendly, prenotazione appuntamenti) per chi può aprire la pagina «Richieste di appuntamento».
 
 **Guida la contabilità:** se, secondo la titolarità dei dati, la contabilità gestisce i dati anagrafici di clienti e fornitori, il modulo mostra un avviso. Si può ancora modificare tutto, ma la prossima sincronizzazione sovrascrive le modifiche locali: le modifiche durature vanno fatte nel programma contabile.
+
+## Avvisi e «Novità dalla sua ultima visita»
+
+Gli **avvisi** riportano ciò che tutti devono sapere nel trattare con un cliente o un fornitore, ad esempio «Solo per iscritto» o «Nessun lavoro prima del saldo della fattura aperta». Esistono tre livelli: **Stop**, **Attenzione** e **Info**. Un avviso compare in cima alla scheda e sulle operazioni del cliente (ordine, offerta, fattura, ticket, progetto). Se è impostata una data di scadenza, dal giorno successivo l’avviso non compare più da nessuna parte; gli avvisi scaduti si trovano nella scheda sotto «Scaduti», dove può prorogarli o eliminarli. Gli avvisi non compaiono mai nel portale clienti.
+
+Possono creare, modificare ed eliminare avvisi le persone con il diritto «Gestire gli avvisi su clienti e fornitori»; può leggerli chi può vedere il cliente o il fornitore. WorkDiary salva il testo cifrato.
+
+Alla prima apertura della scheda nella giornata, una finestra di dialogo mostra gli avvisi e, per il cliente, le novità dalla sua ultima visita. Se non ci sono né avvisi né novità, non compare alcuna finestra. Un avviso **Stop** si conferma con «Ho capito»; fino ad allora la finestra si riapre a ogni visita. La conferma vale per la giornata e per la versione dell’avviso: se qualcuno cambia livello, testo o scadenza, va ripetuta. Chi ha confermato e quando è indicato nella finestra di modifica dell’avviso. Un avviso non blocca nulla; i blocchi appartengono all’operazione (blocco solleciti, blocco consegne).
+
+**Novità dalla sua ultima visita** mostra nel cockpit del cliente e nell’ordine gli ordini nuovi e conclusi, le e-mail assegnate, le note di comunicazione, i nuovi documenti, le risposte e gli invii dal portale clienti e le modifiche dalla cronologia, raggruppati per area; le aree lunghe sono chiuse. Il punto di riferimento è la sua ultima visita prima di oggi; senza visita, la conclusione dell’ultimo ordine (nell’ordine: dello stesso tipo); altrimenti 90 giorni. Può scegliere invece 7, 30 o 90 giorni. Compare solo ciò che può vedere; le sue voci sono nascoste.
+
+## Referenti per area e compleanni
+
+A ogni referente può assegnare una o più **aree**, ad esempio contabilità, paghe o fatture. Il catalogo lo gestiscono le persone con il permesso «Gestire le aree dei referenti e l’opzione dei compleanni» nella pagina delle impostazioni, alla voce **Referenti per area**; il profilo di settore della consulenza fiscale porta delle proposte. Un’area si disattiva, non si elimina.
+
+La richiesta e il sollecito di documenti, l’invio delle fatture, i solleciti di pagamento e le circolari vanno al referente dell’area corrispondente; se lì nessuno ha un indirizzo e-mail valido, al contatto principale. Il cockpit mostra per area chi viene raggiunto.
+
+I **compleanni** sono disattivati finché l’organizzazione non li attiva nella stessa pagina. Si può allora registrare una data di nascita per i referenti e per i clienti persone fisiche. Il riquadro «Compleanni di questa settimana» e il calendario mostrano il giorno senza l’anno, e solo alle persone che possono vedere il cliente o il fornitore. I compleanni non compaiono negli abbonamenti al calendario. Chi è nato il 29 febbraio compare il 28 febbraio negli altri anni. La disattivazione elimina tutte le date di nascita salvate dell’organizzazione.

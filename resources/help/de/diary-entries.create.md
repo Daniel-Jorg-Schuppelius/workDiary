@@ -1,8 +1,9 @@
 ---
 title: "Auftrag anlegen"
 topic: diary-entries.create
-version: 6
+version: 7
 keywords:
+    - Zu vergeben
     - neuer Auftrag
     - Auftrag erfassen
     - Auftragseintrag
@@ -61,6 +62,18 @@ nachvollziehbar ab.
 
 ![Arbeitsliste des Auftragsbuchs mit Statuszählern und Einträgen](media/auftraege/arbeitsliste.png)
 *Die Arbeitsliste: Statuszähler oben, darunter die Aufträge mit Status und Aktionen.*
+
+## Stapel „Zu vergeben“
+
+Ist der Stapel in der Organisation eingeschaltet, liegen offene Aufträge ohne
+Zuständige unter **Zu vergeben** — ohne geparkte Aufträge und ohne Aufträge in
+Prüfung. Die Reihenfolge: Frist, dann Startklar, dann seit wann der Auftrag
+beginnen kann. **Nächsten nehmen** macht Sie für den ersten Auftrag zuständig,
+den Sie nehmen dürfen; zwei Personen bekommen nie denselben. Ist einer
+Eintragsart ein Team zugeordnet, nehmen nur dessen Mitglieder. Über **Zurück in
+den Stapel** geben Sie einen Auftrag mit Grund zurück; Nehmen und Zurückgeben
+stehen im Verlauf. Den Stapel schaltet ein, wer die Organisation bearbeitet
+(**Stapel einstellen**); ausgeschaltet bleibt die Verteilung, wie sie ist.
 
 ## Beispiel aus der Praxis
 

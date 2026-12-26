@@ -16,7 +16,7 @@ use App\Enums\Applications\ApplicationOpportunityStatus;
 use App\Enums\Gaeb\{BoqItemStatus, BoqItemType, BoqProgressSource, GaebImportStatus, GaebPhase};
 use App\Models\Applications\ApplicationOpportunity;
 use App\Models\Gaeb\{BillOfQuantity, BoqCatalog, BoqCatalogAssignment, BoqChangeOrder, BoqItem, BoqItemPriceSnapshot, BoqItemQuantitySplit, BoqSection, GaebImport};
-use CommonToolkit\Helper\Data\CryptoHelper;
+use CommonToolkit\Helper\Data\{CryptoHelper, StringHelper};
 use CommonToolkit\ValueObjects\Money;
 use ERechnungToolkit\Entities\Gaeb\{GaebBoq, GaebCatalogAssignment, GaebItem, GaebQuantitySplit, GaebTotals};
 use ERechnungToolkit\Enums\GaebFormat;
@@ -75,7 +75,7 @@ class GaebImportService {
         }
 
         $report = $this->preflight->check($parsed);
-        $report['warnings'] = array_merge($report['warnings'], $this->vendorRecordWarnings($content, $format));
+        $report['warnings'] = array_merge($report['warnings'], $parsed->getWarnings(), $this->vendorRecordWarnings($content, $format));
 
         if (!$report['ok']) {
             return GaebImport::query()->create([
@@ -133,6 +133,7 @@ class GaebImportService {
                 'gaeb_version' => $parsed->getVersion(),
                 // Die Gegenseite erwartet das Herkunftsformat zurück (D6).
                 'source_format' => $format->value,
+                'ordinal_mask' => $this->ordinalMask($parsed),
                 'up_components' => $this->mapUpComponents($parsed),
                 'totals' => $this->mapTotals($parsed->getTotals()),
                 'preamble' => $parsed->getPreamble() !== [] ? $parsed->getPreamble() : null,
@@ -149,6 +150,7 @@ class GaebImportService {
                 $boq->update([
                     'preamble' => $parsed->getPreamble() !== [] ? $parsed->getPreamble() : null,
                     'is_bid_comment_permitted' => $parsed->isBidCommentPermitted() ?? $boq->is_bid_comment_permitted,
+                    'ordinal_mask' => $this->ordinalMask($parsed) ?? $boq->ordinal_mask,
                 ]);
                 // Reimport ohne Ausführungsbezug: alte Struktur ersetzen.
                 $boq->items()->delete();
@@ -191,6 +193,13 @@ class GaebImportService {
 
             return $import;
         });
+    }
+
+    /** Aufteilung der Ordnungszahl; eine überlange Angabe gilt als keine — gekürzt meinte sie eine andere. */
+    private function ordinalMask(GaebBoq $parsed): ?string {
+        $mask = StringHelper::trimToNull($parsed->getOrdinalMask());
+
+        return $mask !== null && mb_strlen($mask) <= 32 ? $mask : null;
     }
 
     /**

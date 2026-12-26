@@ -101,6 +101,8 @@ return [
         'single_records' => 'I singoli ordini si passano nell’elenco ordini con la selezione «Cambia responsabile».',
         'help' => 'Guida',
         'flash' => '{0} Nulla è stato passato.|{1} Un elemento di :name passato.|[2,*] :count elementi di :name passati.',
+        // Phase 209: Verbliebenes nach der Übergabe (MVP-2106).
+        'kept' => 'Rimasto a :name perché il successore non può prenderlo in carico: :areas.',
         'area' => [
             'assigned_orders' => '{1} Un ordine assegnato|[2,*] :count ordini assegnati',
             'assigned_tasks' => '{1} Un’attività aperta|[2,*] :count attività aperte',

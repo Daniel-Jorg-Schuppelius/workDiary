@@ -223,6 +223,17 @@ Route::prefix('customer-portal')->name('customer.')->group(function (): void {
             Route::get('/queries/{query}/attachments/{attachment}/download', [\App\Http\Controllers\CustomerPortal\QueryController::class, 'downloadAttachment'])->name('queries.attachments.download');
         });
 
+        // Phase 206: Änderungsmeldungen (Feature 218, MVP-2071): eigene Capability (Default-Deny).
+        // Eine Meldung ändert nie den Stamm; jede Meldung nur mit frischer Anmeldung (Anschrift und Kontakt
+        // lenken Rechnungen und den Rückruf vor einer Bankänderung um). Feste Pfade vor {kind}.
+        Route::middleware('portal.capability:change_requests')->controller(\App\Http\Controllers\CustomerPortal\ChangeRequestController::class)->group(function (): void {
+            Route::get('/aenderungen', 'index')->name('changes.index');
+            Route::post('/aenderungen/bank_account', 'storeBank')->middleware(['throttle:6,1', 'reauth:customer'])->name('changes.store-bank');
+            Route::post('/aenderungen/{changeRequest}/zurueckziehen', 'withdraw')->middleware('throttle:12,1')->name('changes.withdraw');
+            Route::post('/aenderungen/{kind}', 'store')->whereIn('kind', ['address', 'shipping_address', 'contact', 'contact_persons'])
+                ->middleware(['throttle:6,1', 'reauth:customer'])->name('changes.store');
+        });
+
         // Anfragen und Aufträge (Feature 162, MVP-1074–1077): eigene Capability
         // (Default-Deny). Feste Pfade vor /anfragen/{intake}.
         Route::middleware('portal.capability:intakes')->controller(\App\Http\Controllers\CustomerPortal\IntakeController::class)->group(function (): void {
@@ -273,6 +284,30 @@ Route::prefix('customer-portal')->name('customer.')->group(function (): void {
             Route::get('/documents', [DocumentController::class, 'index'])->name('documents.index');
             Route::get('/documents/{document}/download/{version?}', [DocumentController::class, 'download'])->name('documents.download');
         });
+
+        // Phase 206: Feature 218 (MVP-2072/2073) — „Was steht an“, Stufenbalken, Rückruf,
+        // Unterlagen-Checkliste und Freigaben; je Fläche eine Capability (Default-Deny).
+        Route::get('/was-steht-an', [\App\Http\Controllers\CustomerPortal\PortalFlowController::class, 'agenda'])
+            ->middleware('portal.capability:agenda')->name('agenda.index');
+        Route::get('/stand', [\App\Http\Controllers\CustomerPortal\PortalFlowController::class, 'progress'])
+            ->middleware('portal.capability:progress')->name('progress.index');
+        Route::middleware('portal.capability:callbacks')->group(function (): void {
+            Route::get('/rueckruf', [\App\Http\Controllers\CustomerPortal\PortalFlowController::class, 'callback'])->name('callback.create');
+            Route::post('/rueckruf', [\App\Http\Controllers\CustomerPortal\PortalFlowController::class, 'storeCallback'])
+                ->middleware('throttle:5,60')->name('callback.store');
+        });
+        Route::middleware('portal.capability:document_requests')->group(function (): void {
+            Route::get('/unterlagen', [\App\Http\Controllers\CustomerPortal\PortalChecklistController::class, 'index'])->name('checklist.index');
+            Route::post('/unterlagen/{position}', [\App\Http\Controllers\CustomerPortal\PortalChecklistController::class, 'upload'])
+                ->middleware('throttle:30,1')->name('checklist.upload');
+        });
+        Route::middleware('portal.capability:approvals')->controller(\App\Http\Controllers\CustomerPortal\PortalApprovalController::class)->group(function (): void {
+            Route::get('/freigaben', 'index')->name('approvals.index');
+            Route::get('/freigaben/{approval}/datei', 'file')->name('approvals.file');
+            Route::post('/freigaben/{approval}/freigeben', 'approve')->middleware('throttle:12,1')->name('approvals.approve');
+            Route::post('/freigaben/{approval}/frage', 'ask')->middleware('throttle:12,1')->name('approvals.ask');
+        });
+        // Ende Phase 206: Feature 218
 
         // Profil + E-Mail-Selbständerung (MVP-712).
         Route::get('/profile', [\App\Http\Controllers\CustomerPortal\ProfileController::class, 'show'])->name('profile.show');

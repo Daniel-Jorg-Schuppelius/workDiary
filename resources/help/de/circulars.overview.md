@@ -1,7 +1,7 @@
 ---
 title: "Kundenrundschreiben"
 topic: circulars.overview
-version: 1
+version: 2
 keywords:
     - Rundmail
     - Serienmail
@@ -19,6 +19,7 @@ audience: []
 related:
     - contacts.manage
     - invoices.manage
+    - admin.contact-areas
 ---
 
 Rundschreiben sind Geschäftsmitteilungen an einen gefilterten Kundenkreis —
@@ -46,3 +47,11 @@ erfunden.
 ## Vorlagen und Anhang
 
 Einem Rundschreiben kann beim Anlegen eine **Datei** beiliegen, die jede Mail mitbringt. **Als Vorlage speichern** (Menü des Rundschreibens) legt eine Kopie mit Text, Filtern, Schaltern und Anhängen an. Vorlagen stehen über der Liste; **Aus Vorlage anlegen** öffnet den Dialog vorbelegt, und die Anhänge der Vorlage kommen mit. Eine Vorlage selbst wird nie versendet.
+
+## Verteiler, Bereich und Formatierung
+
+Ein **Verteiler** ist ein benannter Empfängerkreis: Kundenfilter, ausdrücklich aufgenommene und ausgeschlossene Kunden und auf Wunsch ein Bereich der Ansprechpartner. Verteiler stehen über der Liste mit ihrer aktuellen Empfängerzahl. Beim Anlegen eines Rundschreibens übernimmt die Auswahl eines Verteilers dessen Stand; spätere Änderungen am Verteiler ändern ein angelegtes Rundschreiben nicht. Ein Verteiler nimmt nur Kunden auf, nie Lieferanten oder andere Kontakte.
+
+**Bereich:** Ist ein Bereich gewählt (etwa *Buchhaltung*), geht die Mail an den Ansprechpartner mit diesem Bereich; hat ein Kunde keinen, an den Hauptkontakt. Die Vorschau zeigt je Kunde die Adresse, an die tatsächlich gesendet wird.
+
+**Formatierung:** Der Text wird im Editor gestaltet (Absätze, Hervorhebungen, Listen, Links). Beim Speichern wird er bereinigt; jede Mail enthält zusätzlich einen reinen Textteil. Jeder Empfänger erhält eine eigene Mail — keine Blindkopie, damit der Nachweis je Empfänger stimmt.

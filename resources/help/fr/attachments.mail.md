@@ -1,7 +1,7 @@
 ---
 title: "Enregistrer et consulter des e-mails"
 topic: attachments.mail
-version: 2
+version: 3
 keywords:
     - enregistrer un e-mail
     - e-mail sur un dossier
@@ -72,3 +72,9 @@ l’expéditeur et le texte sont repris dans la recherche (domaine **Pièces
 jointes**) : vous trouvez l’e-mail grâce à un mot de l’objet ou du texte. Si un
 e-mail est enregistré comme document dans le module Documents, son texte fait
 également partie de la recherche de documents.
+
+Le contenu de ses pièces jointes est également consultable par la recherche
+(PDF avec reconnaissance de texte, images, fichiers texte et Word), sauf les
+pièces jointes bloquées et avec les mêmes limites que dans le module
+Documents. Il en va de même pour les fichiers des notes d’e-mail issues de la
+réception des e-mails ou de la boîte aux lettres.

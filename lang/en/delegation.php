@@ -101,6 +101,8 @@ return [
         'single_records' => 'Hand over individual orders in the order list via the “Change responsibility” selection.',
         'help' => 'Help',
         'flash' => '{0} Nothing handed over.|{1} One item of :name handed over.|[2,*] :count items of :name handed over.',
+        // Phase 209: Verbliebenes nach der Übergabe (MVP-2106).
+        'kept' => 'Stayed with :name because the successor cannot take it over: :areas.',
         'area' => [
             'assigned_orders' => '{1} One assigned order|[2,*] :count assigned orders',
             'assigned_tasks' => '{1} One open task|[2,*] :count open tasks',

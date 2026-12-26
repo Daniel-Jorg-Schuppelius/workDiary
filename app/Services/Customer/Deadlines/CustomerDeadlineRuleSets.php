@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace App\Services\Customer\Deadlines;
 
+use App\Models\Customer\CustomerDeadline;
 use App\Models\Platform\Organization;
 use App\Services\Customer\Deadlines\Contracts\CustomerDeadlineRuleSet;
 use App\Services\Licensing\ModuleExtensions;
@@ -53,7 +54,8 @@ final class CustomerDeadlineRuleSets {
         $out = [];
         foreach ($this->extensions->activeFor(CustomerDeadlineRuleSet::class, $organization) as $class) {
             $ruleSet = app($class);
-            if ($ruleSet instanceof CustomerDeadlineRuleSet) {
+            // Reservierte Schlüssel gehören Bescheiden und freien Fristen; ein Regelsatz darunter würde sie abgleichen und löschen.
+            if ($ruleSet instanceof CustomerDeadlineRuleSet && ! in_array($ruleSet->key(), CustomerDeadline::MANUAL_RULE_SETS, true)) {
                 $out[$ruleSet->key()] = $ruleSet;
             }
         }
@@ -157,4 +159,36 @@ final class CustomerDeadlineRuleSets {
         }
         $this->settings->set(self::SETTING_WARN_DAYS_BY_RULE_SET, $overrides, SettingScope::Organization, $organization);
     }
+
+    // Phase 206: Feature 218 (MVP-2072)
+    /** Fristarten, die das Kundenportal unter „Was steht an“ zeigt: `<regelsatz>:<art>`, Vorgabe keine. */
+    public const string SETTING_PORTAL_KINDS = 'customer_deadlines.portal_kinds';
+
+    /** @return list<string> */
+    public function portalKinds(Organization|int $organization): array {
+        $value = SettingsRegistry::organizationValue($organization instanceof Organization ? $organization : Organization::query()->findOrFail($organization), self::SETTING_PORTAL_KINDS);
+
+        return array_values(array_filter(is_array($value) ? $value : [], 'is_string'));
+    }
+
+    /**
+     * Ist die Fristart im Portal freigegeben? Zusammengesetzte Arten (`annual_return:est`) zählen über ihre Grundart.
+     *
+     * @param list<string> $released
+     */
+    public static function isPortalKind(array $released, string $ruleSet, string $kind): bool {
+        return in_array($ruleSet . ':' . explode(':', $kind, 2)[0], $released, true);
+    }
+
+    /** @param list<string> $keys */
+    public function savePortalKinds(Organization $organization, array $keys): void {
+        $allowed = [];
+        foreach ($this->available($organization) as $set) {
+            foreach (array_keys($set->kinds()) as $kind) {
+                $allowed[] = $set->key() . ':' . explode(':', (string) $kind, 2)[0];
+            }
+        }
+        $this->settings->set(self::SETTING_PORTAL_KINDS, array_values(array_unique(array_intersect($keys, $allowed))), SettingScope::Organization, $organization);
+    }
+    // Ende Phase 206: Feature 218
 }

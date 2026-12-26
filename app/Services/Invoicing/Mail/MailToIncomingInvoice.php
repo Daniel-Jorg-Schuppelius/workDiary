@@ -18,6 +18,7 @@ use App\Models\Invoicing\IncomingEInvoice;
 use App\Models\Platform\User;
 use App\Services\Integration\InboxActionService;
 use App\Services\Invoicing\EInvoice\{IncomingEInvoiceService, IncomingOrigin};
+use App\Services\Mail\Dto\MailTrustVerdict;
 use App\Services\Mail\{MailAttachment, MailAttachmentStore, MailIntakeService};
 use Illuminate\Support\Facades\Storage;
 
@@ -32,6 +33,7 @@ final class MailToIncomingInvoice {
     public function __construct(
         private readonly IncomingEInvoiceService $invoices,
         private readonly InboxActionService $actions,
+        private readonly MailAttachmentStore $store,
     ) {}
 
     /**
@@ -40,10 +42,8 @@ final class MailToIncomingInvoice {
     public function import(IntegrationInboxItem $item, User $actor): array {
         $snapshot = (array) ($item->remote_snapshot ?? []);
         $attachments = [];
-        foreach ((array) ($snapshot['attachments'] ?? []) as $meta) {
-            if (! is_array($meta) || ($meta['stored'] ?? false) !== true) {
-                continue;
-            }
+        // Vom Echtheits-Urteil gesperrte Anhänge erst nach Freigabe (Feature 214).
+        foreach ($this->store->storedAttachments($item) as $meta) {
             $disk = (string) ($meta['disk'] ?? MailAttachmentStore::DISK);
             $path = (string) ($meta['stored_path'] ?? '');
             if ($path === '' || ! Storage::disk($disk)->exists($path)) {
@@ -68,6 +68,9 @@ final class MailToIncomingInvoice {
             $text('received_at'),
             $text('mailbox'),
             $text('body'),
+            // Rote Mails übernimmt kein Handler (MVP-2059); von Hand übernommen trägt die Rechnung dasselbe Urteil (MVP-2096).
+            MailTrustVerdict::fromSnapshot($snapshot),
+            $item->created_at,
         ));
 
         $incoming = $result['incomings'][0] ?? null;

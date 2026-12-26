@@ -90,12 +90,16 @@ return [
     'blocked' => [
         'missing_iban' => 'IBAN mancante',
         'zero_amount' => 'Importo 0',
-        'iban_differs' => 'IBAN diverso dall’anagrafica',
+        'iban_differs' => 'IBAN diverso dall’anagrafica o da quanto indicato finora dal mittente',
         'girocode_differs' => 'IBAN del GiroCode non verificato — conferma necessaria',
         'bundle_unresolved' => 'PDF cumulativo non ancora diviso',
         'disputed' => 'Partita aperta contestata',
         'already_paid' => 'Già pagata',
         'foreign_currency' => 'Valuta estera — bonifico manuale',
+        // Phase 206: Echtheitsprüfung (Feature 214, MVP-2096)
+        'mail_trust_red' => 'Autenticità dell’e-mail di origine rossa — sblocco sul documento necessario',
+        'iban_changed' => 'IBAN modificato dopo la composizione della distinta — reinserisca la posizione',
+        'amount_changed' => 'Importo aperto diminuito dopo la composizione della distinta — reinserisca la posizione',
     ],
 
     'error' => [
@@ -106,6 +110,7 @@ return [
         'four_eyes' => 'Principio dei quattro occhi: chi ha preparato la distinta non può approvarla da solo.',
         'girocode_unconfirmed' => 'La fattura :number riporta un GiroCode con IBAN diverso. Confermi la differenza sulla posizione della distinta oppure rimuova la posizione.',
         'position_held' => 'La fattura :number è bloccata per il pagamento (:reason). Confermi un IBAN diverso sulla posizione della distinta; chiarisca gli altri motivi sul documento oppure rimuova la posizione.',
+        'position_held_released' => 'La fattura :number è bloccata per il pagamento (:reason). Chiarisca il motivo sul documento; una distinta sbloccata può anche essere annullata e composta di nuovo.',
         'confirmation_stale' => 'La situazione è cambiata da quando la pagina è stata caricata — verifichi e confermi di nuovo.',
         'exported_final' => 'Una distinta esportata non viene più annullata.',
         'invalid_amount' => 'L’importo da pagare deve essere superiore a 0 e non può superare l’importo fatturato.',

@@ -7,8 +7,8 @@
   License Uri  : https://www.gnu.org/licenses/agpl-3.0.html
 
   Meine Lektüre (Feature 191, MVP-1666): offene Pflichtlektüre (je
-  freigegebener Fassung) und die Einarbeitungsliste mit Fortschritt.
-  Variablen: $open, $onboarding.
+  freigegebener Fassung, Überfälliges zuerst, MVP-2077) und die
+  Einarbeitungsliste mit Fortschritt. Variablen: $open, $onboarding.
 --}}
 @extends('layouts.app')
 
@@ -39,7 +39,14 @@
                             <a class="link link-hover truncate font-medium" href="{{ route('knowledge.pages.show', $row['page']) }}">{{ $row['page']->title }}</a>
                             <span class="text-xs text-muted">{{ $row['page']->space?->title }}</span>
                         </span>
-                        <span class="text-xs text-muted">
+                        <span class="flex items-center gap-2 text-xs text-muted">
+                            @if ($row['due_on'] !== null)
+                                @if ($row['overdue'])
+                                    <x-status-badge tone="error" size="xs" icon="event_busy">{{ __('knowledge_pages.reading.overdue_since', ['date' => $row['due_on']->fdate()]) }}</x-status-badge>
+                                @else
+                                    <x-status-badge tone="neutral" size="xs" icon="event">{{ __('knowledge_pages.reading.due_until', ['date' => $row['due_on']->fdate()]) }}</x-status-badge>
+                                @endif
+                            @endif
                             {{ $row['confirmed_version'] !== null
                                 ? __('knowledge_pages.reading.new_version', ['old' => $row['confirmed_version'], 'version' => $row['page']->approved_version])
                                 : __('knowledge_pages.version.label', ['version' => $row['page']->approved_version]) }}

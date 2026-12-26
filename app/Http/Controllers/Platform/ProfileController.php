@@ -11,6 +11,7 @@
 namespace App\Http\Controllers\Platform;
 
 use App\Enums\Notification\NotificationEvent;
+use App\Enums\User\DisplayDensity;
 use App\Http\Controllers\Concerns\ManagesUserContactDetails;
 use App\Http\Controllers\Controller;
 use App\Models\Attachments\Attachment;
@@ -65,7 +66,12 @@ class ProfileController extends Controller {
             'preferences.notifications.mail_enabled' => ['nullable', 'boolean'],
             'preferences.notifications.quiet_from' => ['nullable', 'date_format:H:i'],
             'preferences.notifications.quiet_to' => ['nullable', 'date_format:H:i'],
+            // Phase 206: Fragen und Übergabe — Tageskurzfassung des Arbeitsvorrats (MVP-2057).
+            'preferences.notifications.' . \App\Services\WorkQueue\Digest\WorkDigest::PREF_ENABLED => ['nullable', 'boolean'],
+            'preferences.notifications.' . \App\Services\WorkQueue\Digest\WorkDigest::PREF_AT => ['nullable', 'date_format:H:i'],
             'preferences.security_new_device_alert' => ['nullable', 'boolean'],
+            // Phase 206: Darstellungsdichte (MVP-2080) — nur gesendet ersetzt sie die bisherige Wahl.
+            'preferences.' . DisplayDensity::PREFERENCE_KEY => ['nullable', Rule::enum(DisplayDensity::class)],
             'avatar' => ['nullable', 'file'],
             'remove_avatar' => ['nullable', 'boolean'],
             // CTI-Anrufer-Pop-up (MVP-118): eigene Durchwahl als Opt-in.

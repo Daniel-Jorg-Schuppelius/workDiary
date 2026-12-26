@@ -1125,6 +1125,7 @@ return [
             'no_rows' => 'Aucune ligne de données trouvée',
             'error' => [
                 'unknown_column' => 'Colonne inconnue « :column ».',
+                'invalid_line' => 'Ligne illisible : un champ contenant des guillemets doit lui-même être entre guillemets, les guillemets internes doublés.',
                 'duplicate_column' => 'La colonne « :column » apparaît deux fois.',
                 'position_missing' => 'La colonne « position » manque.',
                 'invalid_position' => 'Numéro de position non valide.',
@@ -1341,6 +1342,7 @@ return [
         'failed' => 'dernière exécution échouée',
         'finalize' => 'finalise et envoie la facture',
         'draft_only' => 'crée des brouillons',
+        'retroactive' => 'facture à terme échu (l’intervalle écoulé)',
         'execution' => [
             'paid' => 'La facture :number du :date est payée',
             'open' => 'La facture :number du :date est ouverte — vérifier l’envoi dans le logiciel de comptabilité',

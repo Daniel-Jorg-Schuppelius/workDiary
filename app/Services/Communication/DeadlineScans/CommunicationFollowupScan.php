@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace App\Services\Communication\DeadlineScans;
 
+use App\Enums\Communication\CommunicationVisibility;
 use App\Enums\Notification\NotificationEvent;
 use App\Models\Communication\CommunicationNote;
 use App\Models\Platform\User;
@@ -23,6 +24,10 @@ use Illuminate\Support\Carbon;
 /**
  * Wiedervorlagen aus Kommunikationsnotizen (MVP-018): fällige/überfällige
  * next_action an den Zuständigen (Fallback Ersteller) + Eskalation.
+ *
+ * Private Notizen bleiben draußen (MVP-2087): der Dispatcher stellt auch an
+ * Rollen, Vertretung, Eskalation und Webhooks zu. Ihre Wiedervorlage zeigt nur
+ * der Arbeitsvorrat der Verfasserin ({@see \App\Services\Communication\WorkQueue\CommunicationFollowupWorkItemSource}).
  */
 class CommunicationFollowupScan extends AbstractDeadlineScan {
     public function key(): string {
@@ -34,7 +39,8 @@ class CommunicationFollowupScan extends AbstractDeadlineScan {
         $dueDays = $options->dueDays;
         $pending = static fn() => CommunicationNote::query()
             ->whereNotNull('next_action_due_at')
-            ->whereNull('next_action_completed_at');
+            ->whereNull('next_action_completed_at')
+            ->where('visibility', '!=', CommunicationVisibility::Private->value);
 
         return $this->runScan($dispatcher, [
             'affected' => fn(CommunicationNote $note): ?User => $this->noteAffected($note),

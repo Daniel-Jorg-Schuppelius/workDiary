@@ -138,6 +138,9 @@
         </x-page-toolbar>
     </x-slot:toolbar>
 
+    {{-- Phase 206: Kundenhinweise (Feature 213) --}}
+    <x-party-notices :subject="$quote" />
+
     @include('customer-intakes._origin', ['subject' => $quote])
 
     @if ($previousVersion !== null || $newerVersions->isNotEmpty() || $invoices->isNotEmpty())
@@ -332,6 +335,7 @@
                                 :provider="$aiTranslations[$item->id]->provider"
                                 :fallback="$aiTranslations[$item->id]->fallback_used"
                                 :cached="$aiTranslations[$item->id]->from_cache"
+                                :instruction="$aiTranslations[$item->id]->instructionLabel()"
                                 :accept-action="route('ai.assist.accept', $aiTranslations[$item->id])"
                                 :reject-action="route('ai.assist.reject', $aiTranslations[$item->id])"
                                 :capability="$aiTranslations[$item->id]->capability"

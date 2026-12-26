@@ -1,7 +1,7 @@
 ---
 title: "Profile & Account"
 topic: account.profile
-version: 5
+version: 6
 keywords:
     - user settings
     - change password
@@ -15,6 +15,8 @@ keywords:
     - ICS feed
     - date format
     - working time model
+    - Display density
+    - compact view
 audience: []
 related:
     - account.two-factor
@@ -47,6 +49,13 @@ for time accounts and reports. The calendar subscription provides your
 appointments as an ICS feed that you can subscribe to in an external
 calendar. You can regenerate or revoke the access link at any time, for
 example after losing a device.
+
+## Display density
+
+Under **Personal preferences** you choose the **display density**: **Normal**
+(default) or **Compact**. Compact moves table rows, cards and spacing closer
+together — more rows fit on the screen without changing font size or
+content. The choice applies only to you and on every device you sign in on.
 
 ## E-mail signature
 

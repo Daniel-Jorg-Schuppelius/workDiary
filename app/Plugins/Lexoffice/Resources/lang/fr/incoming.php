@@ -18,6 +18,7 @@ return [
     'no_party' => 'Le document n’est encore attribué à aucune partie.',
     'contact_missing' => 'Le contact :party n’a pu être ni trouvé ni créé dans Lexware.',
     'contact_role' => 'Lexware refuse le contact :party en raison de son rôle. Veuillez ajouter le rôle fournisseur ou client dans Lexware, puis relancer le transfert.',
+    'files_rejected' => 'Lexware n’accepte que PDF, JPG, PNG et XML jusqu’à 5 Mo. Veuillez y ajouter à la main : :files',
     'header_only' => [
         'no_category' => 'Transféré sans montants : aucune catégorie comptable n’est définie pour la partie ni dans les paramètres.',
         'currency' => 'Transféré sans montants : Lexware n’accepte que des justificatifs en euros.',

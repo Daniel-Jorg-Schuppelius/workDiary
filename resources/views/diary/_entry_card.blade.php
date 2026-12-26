@@ -41,6 +41,16 @@
             @if ($entry->is_archived)
                 <x-status-badge tone="neutral">{{ __('Archiviert') }}</x-status-badge>
             @endif
+            {{-- Phase 206: Unterlagen/Parken (Features 210/211) — Ampel, Parkvermerk, Warten auf den Kunden. --}}
+            @if ($entry->readiness !== null)
+                <x-status-badge :tone="$entry->readiness->tone()" :icon="$entry->readiness->icon()" outline :title="__('order_flow.filter.readiness')">{{ $entry->readiness->label() }}</x-status-badge>
+            @endif
+            @if ($entry->park_reason !== null)
+                <x-status-badge :tone="$entry->isParkedAway() ? 'neutral' : 'warning'" icon="local_parking" outline :title="$entry->park_reason->label()">{{ $entry->isParkedAway() ? __('order_flow.park.badge') : __('order_flow.park.due') }}</x-status-badge>
+            @endif
+            @if ($entry->waiting_since !== null)
+                <x-status-badge tone="info" icon="hourglass_top" outline>{{ __('order_flow.waiting.badge') }}</x-status-badge>
+            @endif
             <span class="text-sm text-base-content/70">{{ $entry->user?->name ?? '—' }}</span>
         </div>
         {{-- Titel und Text sieht jeder in der Liste; den Kunden nur, wer den Auftrag öffnen darf (MVP-1968). --}}

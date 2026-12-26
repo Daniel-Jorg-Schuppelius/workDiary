@@ -1,7 +1,7 @@
 ---
 title: "Computi metrici GAEB"
 topic: boq.overview
-version: 3
+version: 4
 keywords:
     - computo metrico
     - importare computo
@@ -66,6 +66,11 @@ GAEB-DA-XML in una fase di scambio selezionabile (predefinita:
 conferimento dell'incarico). L'esportazione è deterministica e viene
 protocollata con hash del contenuto — lo stesso stato produce in modo
 riproducibile lo stesso hash.
+
+Se il computo è arrivato in GAEB 90, GAEB 2000 o come DA11, torna in quel
+formato, con la stessa struttura dei numeri di posizione. «Come DA XML» lo
+scarica invece come DA XML; è utile anche quando un numero di posizione è
+troppo lungo per il vecchio formato.
 
 ## Premesse e controllo prima della consegna
 

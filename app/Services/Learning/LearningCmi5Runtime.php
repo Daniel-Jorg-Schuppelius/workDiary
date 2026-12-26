@@ -92,7 +92,10 @@ final class LearningCmi5Runtime {
         );
     }
 
+    /** Mit dem Lernenden der Registrierung: Die Regeln weisen damit Statements über andere Personen ab (cmi5 9.2). */
     public function session(LearningCmi5Session $session, LearningCmi5Unit $au, LearningCmi5Registration $registration, ?LearningCmi5AuState $state): Session {
+        $learner = $registration->enrollment?->user;
+
         return new Session(
             registration: $registration->registration,
             activityId: $au->activity_id,
@@ -107,6 +110,8 @@ final class LearningCmi5Runtime {
             initialized: $session->initialized_at !== null,
             terminated: $session->terminated_at !== null,
             abandoned: $session->abandoned_at !== null,
+            actorHomePage: $learner instanceof User ? self::homePage() : null,
+            actorName: $learner instanceof User ? $learner->sqid : null,
         );
     }
 

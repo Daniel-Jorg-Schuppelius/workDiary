@@ -1,7 +1,7 @@
 ---
 title: "Storing and viewing emails"
 topic: attachments.mail
-version: 2
+version: 3
 keywords:
     - store email
     - email on a record
@@ -67,3 +67,8 @@ Anyone who may see the record can see a stored email. Subject, sender and
 text go into the search (area **Attachments**): you find the email by a word
 from the subject or the text. If an email is stored as a document in the
 documents module, its text is also part of the document search.
+
+The content of its attachments is searchable too — PDF with text recognition,
+images, text and Word files — except for blocked attachments and with the
+same limits as in the documents module. The same applies to files on email
+notes from the mail intake or the mailbox.

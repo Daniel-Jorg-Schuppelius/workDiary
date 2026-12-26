@@ -12,12 +12,13 @@ declare(strict_types=1);
 
 namespace App\Services\Ai;
 
+use App\Enums\Ai\AiFamily;
 use App\Models\Ai\AiProviderConnection;
 use App\Models\Audit\AuditLog;
 use App\Models\Platform\Organization;
 use App\Services\Ai\Contracts\AiInvoker;
-use App\Services\Ai\Contracts\{AiRequestInterface, LlmProviderInterface, TranslatesTextInterface};
-use App\Services\Ai\Dto\{AiCapability, AiClassificationResult, AiExtractionResult, AiFindResult, AiInvocationResult, AiTextResult, AiTranslationResult, ClassifyRequest, ExplainRequest, ExtractRequest, FindRequest, FormulateRequest, SummarizeRequest, TranslateRequest};
+use App\Services\Ai\Contracts\{AiRequestInterface, InstructedRequest, LlmProviderInterface, TranslatesTextInterface};
+use App\Services\Ai\Dto\{AiCapability, AiClassificationResult, AiContentRoute, AiExtractionResult, AiFindResult, AiInstructionText, AiInvocationResult, AiTextResult, AiTranslationResult, ClassifyRequest, ExplainRequest, ExtractRequest, FindRequest, FormulateRequest, SummarizeRequest, TranslateRequest};
 use App\Services\Ai\Exceptions\{AiException, AiUnavailableException};
 use App\Services\Ai\Support\SensitiveDataMask;
 use App\Support\MorphMap;
@@ -39,6 +40,15 @@ use Throwable;
  * Steuer-IDs, E-Mail und Telefon vor dem Anbieter durch Platzhalter ersetzt
  * werden. Cache-Schlüssel und Cache-Wert beziehen sich auf die maskierte
  * Anfrage bzw. Antwort; die Rückersetzung geschieht erst beim Zurückgeben.
+ *
+ * Weiche nach Inhalt (MVP-2058): Vor dem Routing bestimmt
+ * {@see AiContentRouting} aus den Funden der Maskierung die Stufe der
+ * Anfrage; das Audit nennt Anbieter und Grund (Stufe und Fundarten), ein
+ * Abbruch an der Weiche wird als `ai.routing_blocked` festgehalten.
+ *
+ * Anweisungsbibliothek (MVP-2076): Trägt die Anfrage eine freigegebene
+ * Anweisung, vermerken Audit und Ergebnis deren Fassung; angewandt gilt sie
+ * nur bei Sprachmodellen.
  */
 class AiInvocationService implements AiInvoker {
     /** Cache-Art je Ergebnisklasse: kurze Schlüssel statt Klassennamen im Cache. */
@@ -57,6 +67,7 @@ class AiInvocationService implements AiInvoker {
         private readonly AiProviderFactory $providers,
         private readonly AiConnectionChoice $choice,
         private readonly AiConnectionPrivacy $privacy,
+        private readonly AiContentRouting $contentRouting,
     ) {}
 
     public function invoke(
@@ -64,6 +75,7 @@ class AiInvocationService implements AiInvoker {
         string $capabilityKey,
         AiRequestInterface $request,
         ?int $requestedConnectionId = null,
+        array $declared = [],
     ): AiInvocationResult {
         $capability = $this->registry->get($capabilityKey);
 
@@ -77,8 +89,18 @@ class AiInvocationService implements AiInvoker {
 
         // Wahl aus der Vorschlagskomponente (MVP-1590), wenn der Aufrufer keine Verbindung nennt.
         $requestedConnectionId ??= $this->choice->for($capabilityKey);
-        $candidates = $this->resolver->resolveCandidates($organization, $capabilityKey, $requestedConnectionId);
+        $route = $this->contentRouting->route($organization, $capability, $request, $declared);
+        try {
+            $candidates = $this->resolver->resolveCandidates($organization, $capabilityKey, $requestedConnectionId, $route);
+        } catch (AiUnavailableException $e) {
+            if ($e->reason === AiUnavailableException::REASON_CONTENT_BLOCKED) {
+                $this->auditBlocked($organization, $capability, $route);
+            }
 
+            throw $e;
+        }
+
+        $instruction = $request instanceof InstructedRequest ? $request->instruction() : null;
         $lastError = null;
         foreach ($candidates as $index => $connection) {
             // Je Kandidat neu: ein Fallback von lokal auf Cloud maskiert, der umgekehrte Weg nicht.
@@ -88,7 +110,7 @@ class AiInvocationService implements AiInvoker {
 
             $cached = $this->fromCache(Cache::get($cacheKey));
             if ($cached !== null) {
-                return $this->wrap($organization, $capability, $connection, $mask?->restoreResult($cached) ?? $cached, $index > 0, true, $requestedConnectionId, $mask);
+                return $this->wrap($organization, $capability, $connection, $mask?->restoreResult($cached) ?? $cached, $index > 0, true, $requestedConnectionId, $mask, $route, $instruction);
             }
 
             $this->budget->assertWithinBudget($organization, $connection->family, $sent->estimatedUnits());
@@ -116,7 +138,7 @@ class AiInvocationService implements AiInvoker {
             // Im Cache liegt die maskierte Antwort — kein Klartext der Platzhalter.
             Cache::put($cacheKey, $this->cacheable($result), now()->addDays(max(1, (int) config('ai.cache_ttl_days', 7))));
 
-            return $this->wrap($organization, $capability, $connection, $mask?->restoreResult($result) ?? $result, $index > 0, false, $requestedConnectionId, $mask);
+            return $this->wrap($organization, $capability, $connection, $mask?->restoreResult($result) ?? $result, $index > 0, false, $requestedConnectionId, $mask, $route, $instruction);
         }
 
         if ($lastError !== null && ! $lastError instanceof AiException) {
@@ -162,7 +184,11 @@ class AiInvocationService implements AiInvoker {
         bool $fromCache,
         ?int $requestedConnectionId = null,
         ?SensitiveDataMask $mask = null,
+        ?AiContentRoute $route = null,
+        ?AiInstructionText $instruction = null,
     ): AiInvocationResult {
+        // Anweisungsfeld haben nur Sprachmodelle; Übersetzungsdienste lassen die Anweisung weg (MVP-2076).
+        $appliedInstruction = $instruction !== null && $connection->family === AiFamily::Llm ? $instruction->versionId : null;
         // Audit ohne Prompt-/Antwort-Klartext (Feature 025, Leitprinzip 8);
         // Cache-Treffer erzeugen keinen neuen Provider-Kontakt und werden
         // nicht erneut auditiert.
@@ -185,6 +211,10 @@ class AiInvocationService implements AiInvoker {
                     'chosen_connection_id' => $requestedConnectionId,
                     // Maskierung (MVP-1671): null = nicht angewandt (lokal), sonst nur Anzahl je Art — nie Werte.
                     'masked' => $mask?->counts(),
+                    // Weiche nach Inhalt (MVP-2058): Stufe und Fundarten, nie Werte.
+                    'routing' => $route?->toAudit(),
+                    // Anweisungsbibliothek (MVP-2076): Fassung und ob der Anbieter sie bekam, nie der Text.
+                    'instruction' => $instruction !== null ? ['version_id' => $instruction->versionId, 'applied' => $appliedInstruction !== null] : null,
                 ],
             ]);
         }
@@ -196,7 +226,25 @@ class AiInvocationService implements AiInvoker {
             result: $result,
             fallbackUsed: $fallbackUsed,
             fromCache: $fromCache,
+            instructionVersionId: $appliedInstruction,
         );
+    }
+
+    /** Abbruch an der Weiche nach Inhalt: Fähigkeit und Grund, ohne Text und ohne Werte. */
+    private function auditBlocked(Organization $organization, AiCapability $capability, AiContentRoute $route): void {
+        $actor = Auth::user();
+        AuditLog::create([
+            'organization_id' => $organization->id,
+            'user_id' => $actor instanceof \App\Models\Platform\User ? (int) $actor->getKey() : null,
+            'event' => 'ai.routing_blocked',
+            'auditable_type' => MorphMap::stableKey($organization::class),
+            'auditable_id' => $organization->getKey(),
+            'changes' => [
+                'capability' => $capability->key,
+                'verb' => $capability->verb->value,
+                'routing' => $route->toAudit(),
+            ],
+        ]);
     }
 
     /**

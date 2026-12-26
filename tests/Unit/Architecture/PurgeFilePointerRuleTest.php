@@ -37,6 +37,7 @@ class PurgeFilePointerRuleTest extends TestCase {
         'cloud_document_routes.test_path' => 'Beispielpfad beim Cloud-Anbieter, gegen den die Route vor dem Start geprüft wird.',
         'supplier_catalog_sources.remote_path' => 'Pfad auf dem Server des Lieferanten.',
         'learning_certificates.pdf_path' => 'Wird nicht beschrieben; das PDF entsteht beim Abruf.',
+        'mail_folders.path' => 'Ordnerpfad im Postfach beim Mailanbieter (IMAP/Graph).',
     ];
 
     /** @var array<string, string> Tabellen ohne `organization_id` => wie ihre Dateien erfasst werden */

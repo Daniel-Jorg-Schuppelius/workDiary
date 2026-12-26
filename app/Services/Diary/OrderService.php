@@ -52,7 +52,7 @@ class OrderService {
         ], $reason);
     }
 
-    public function start(DiaryEntry $entry, User $actor): DiaryEntry {
+    public function start(DiaryEntry $entry, ?User $actor): DiaryEntry {
         return $this->transition($entry, $actor, 'start', Status::InProgress, [
             'started_at' => $entry->started_at ?? CarbonImmutable::now(),
         ]);
@@ -72,7 +72,7 @@ class OrderService {
         ], $note, ['reason' => $reason]);
     }
 
-    public function resume(DiaryEntry $entry, User $actor): DiaryEntry {
+    public function resume(DiaryEntry $entry, ?User $actor): DiaryEntry {
         $now = CarbonImmutable::now();
         $waitSeconds = $entry->paused_at
             ? max(0, $entry->paused_at->diffInSeconds($now))
@@ -88,10 +88,10 @@ class OrderService {
         ], payload: ['wait_seconds' => $waitSeconds]);
     }
 
-    public function complete(DiaryEntry $entry, User $actor, string $summary): DiaryEntry {
+    public function complete(DiaryEntry $entry, ?User $actor, string $summary): DiaryEntry {
         $completed = $this->transition($entry, $actor, 'complete', Status::Completed, [
             'completed_at' => CarbonImmutable::now(),
-            'completed_by_user_id' => $actor->id,
+            'completed_by_user_id' => $actor?->id,
             'completion_summary' => $summary,
         ], $summary);
         \App\Events\Diary\OrderCompleted::dispatch((int) $completed->organization_id, (int) $completed->id);
@@ -275,6 +275,27 @@ class OrderService {
             'cancelled_by_user_id' => $actor->id,
             'cancellation_reason' => $reason,
         ], $reason);
+    }
+
+    /** Phase 206: Feature 218 — Ziele, auf die eine Kundenfreigabe den Auftrag setzen darf. */
+    public const array CUSTOMER_APPROVAL_TARGETS = [Status::InProgress, Status::Done];
+
+    /**
+     * Nach der Kundenfreigabe eines vorgelegten Dokuments (MVP-2073) auf den in
+     * der Eintragsart eingestellten Status, nur über einen erlaubten Schritt
+     * des Statuswegs. Ohne passenden Schritt bleibt der Auftrag, wie er ist.
+     *
+     * @throws InvalidOrderTransitionException wenn die Prüfung des Schritts scheitert
+     */
+    public function advanceAfterCustomerApproval(DiaryEntry $entry, Status $target, string $note): ?DiaryEntry {
+        $actions = $entry->status->allowedActions((bool) $entry->requires_review);
+
+        return match (true) {
+            $target === Status::InProgress && in_array('start', $actions, true) => $this->start($entry, null),
+            $target === Status::InProgress && in_array('resume', $actions, true) => $this->resume($entry, null),
+            $target === Status::Done && in_array('complete', $actions, true) => $this->complete($entry, null, $note),
+            default => null,
+        };
     }
 
     /**

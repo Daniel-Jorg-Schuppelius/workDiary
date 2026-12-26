@@ -18,10 +18,15 @@ return [
     'calendar.index' => 'Planificar citas, guardias, servicios de urgencias y encargos en el calendario',
     'kanban.index' => 'Ver los encargos por estado de tramitación y hacerlos avanzar',
     'service-plan.index' => 'Seguir el estado de los servicios periódicos por cliente y periodo',
+    // Phase 206: Routinen/Stapel
+    'diary.routines.index' => 'Crear pedidos recurrentes sin proyecto por cliente y periodo',
+    'diary.stack.index' => 'Asumir pedidos abiertos sin responsable, el siguiente con un clic',
     'customer-deadlines.index' => 'Vigilar los plazos legales y periódicos de todos los clientes',
     'agile.reports.overview' => 'Ver sprints, velocidad y bloqueos de todos los tableros ágiles',
     'attendance.index' => 'Fichar entradas y salidas y comprobar las presencias',
     'communication-notes.index' => 'Anotar llamadas, conversaciones y decisiones',
+    'mailclient.index' => 'Leer y responder los buzones propios y compartidos',
+    'address-book.index' => 'Contactos personales y la libreta de direcciones común',
     'approvals.index' => 'Aprobar o rechazar solicitudes, cambios e inversiones pendientes',
     'documents.index' => 'Archivar y encontrar archivos versionados con vigencia y referencia',
     'form-submissions.index' => 'Rellenar y consultar listas de comprobación y formularios de plantillas',
@@ -63,6 +68,8 @@ return [
     'customers.index' => 'Crear y mantener clientes y consultar sus operaciones',
     'leads.index' => 'Registrar clientes potenciales y convertirlos en clientes',
     'leads.intakes.index' => 'Revisar y resolver por fase los expedientes de alta de nuevos clientes',
+    // Phase 206: Website-Anfragen (Feature 219)
+    'leads.web-forms.index' => 'Formularios de consulta para su sitio web cuyos envíos llegan como leads',
     'surveys.index' => 'Medir y analizar la satisfacción de clientes con NPS y cuestionarios',
     'circulars.index' => 'Redactar y enviar comunicados a un grupo filtrado de clientes',
     'suppliers.index' => 'Crear y mantener proveedores y consultar sus operaciones',
@@ -273,6 +280,8 @@ return [
     'chat.index' => 'Coordinarse internamente en canales y mensajes directos',
     'customer-queries.index' => 'Responder consultas de clientes sobre asuntos que se les han presentado',
     'customer-intakes.index' => 'Revisar y asignar solicitudes y encargos del portal de clientes',
+    // Phase 206: Änderungsmeldungen (Feature 218)
+    'customer-change-requests.index' => 'Revisar y aplicar direcciones, cuentas bancarias y datos de contacto comunicados',
     'legacy.users.index' => 'Consultar y mantener la lista de empleados del sistema antiguo',
     'legacy.support.customers.index' => 'Gestionar accesos de clientes al portal de soporte del sistema antiguo',
     'holidays.index' => 'Mantener festivos oficiales y días de descanso propios por año',
@@ -320,6 +329,8 @@ return [
     'finance.bank-accounts.index' => 'Mantener cuentas bancarias propias para asignar los extractos recibidos',
     'finance.tax-rules.index' => 'Mantener el catálogo de tipos impositivos para la facturación',
     'admin.text-blocks.index' => 'Mantener introducción, condiciones, cierre y textos de correo de los documentos',
+    // Phase 206: Ansprechpartner je Bereich (Feature 217).
+    'admin.contact-areas.index' => 'Áreas de las personas de contacto, como contabilidad, y la opción de cumpleaños',
     'admin.invoice-mail-templates.index' => 'Asunto y texto de los correos con los que se envían los documentos',
     'admin.text-corrections.index' => 'Hacer corregir automáticamente las erratas recurrentes',
     'form-templates.index' => 'Componer listas de comprobación y formularios de registro a partir de campos',
@@ -360,6 +371,8 @@ return [
     'admin.plugins.index' => 'Activar y configurar plugins y conexiones con sistemas externos',
     'admin.plugin-errors.index' => 'Revisar errores de plugins en arranque, funcionamiento y prueba de conexión',
     'admin.legacy-migration.index' => 'Traspasar datos del sistema antiguo, ver el estado por área de datos',
+    // Phase 206: Wissens-Radar (Feature 191)
+    'knowledge.sources.index' => 'Feeds con artículos nuevos sobre las etiquetas de las páginas de conocimiento',
     'org.members.index' => 'Crear empleados, asignar roles y mantener datos maestros',
     'teams.index' => 'Formar equipos con miembros y responsable de equipo',
     'payroll.index' => 'Datos maestros de nómina, salario mínimo y empleados afectados',

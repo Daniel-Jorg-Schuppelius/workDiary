@@ -35,6 +35,35 @@ final class CustomerNameMasker {
             return $text;
         }
 
+        foreach ($this->patterns($organization) as $pattern) {
+            $text = preg_replace($pattern, self::PLACEHOLDER, $text) ?? $text;
+        }
+
+        return $text;
+    }
+
+    /**
+     * Steht ein Name aus dem Kundenstamm im Text oder hat ein Dienst ihn schon
+     * maskiert? Grundlage der Weiche nach Inhalt (MVP-2058).
+     */
+    public function contains(Organization $organization, string $text): bool {
+        if (trim($text) === '') {
+            return false;
+        }
+        if (str_contains($text, self::PLACEHOLDER)) {
+            return true;
+        }
+        foreach ($this->patterns($organization) as $pattern) {
+            if (preg_match($pattern, $text) === 1) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** @return list<string> Suchmuster je 200 Namen, längste zuerst */
+    private function patterns(Organization $organization): array {
         $names = Customer::query()
             ->withoutGlobalScopes()
             ->where('organization_id', $organization->id)
@@ -46,11 +75,11 @@ final class CustomerNameMasker {
             ->sortByDesc(static fn(string $n): int => mb_strlen($n))
             ->values();
 
+        $patterns = [];
         foreach ($names->chunk(200) as $chunk) {
-            $pattern = '/(?:' . $chunk->map(static fn(string $n): string => preg_quote($n, '/'))->implode('|') . ')/iu';
-            $text = preg_replace($pattern, self::PLACEHOLDER, $text) ?? $text;
+            $patterns[] = '/(?:' . $chunk->map(static fn(string $n): string => preg_quote($n, '/'))->implode('|') . ')/iu';
         }
 
-        return $text;
+        return $patterns;
     }
 }

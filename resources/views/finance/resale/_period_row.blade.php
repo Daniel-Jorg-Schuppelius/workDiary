@@ -53,7 +53,7 @@
         @php
             // Serienvorlage läuft noch für diese Periode (Phase 163, MVP-1431): kein Alarm, nur ein Hinweis.
             $plannedOn = isset($plannedNext[$subscription->id]) && $period->status->isDue()
-                && \App\Services\Reselling\Register\ResaleOverview::isPlanned($period, $plannedNext[$subscription->id]) ? $plannedNext[$subscription->id] : null;
+                && \App\Services\Reselling\Register\ResaleOverview::isPlanned($period, $plannedNext[$subscription->id]['from']) ? $plannedNext[$subscription->id]['on'] : null;
         @endphp
         @if ($plannedOn !== null)
             <x-status-badge size="xs" tone="info" outline class="ml-1" :label="__('resale.periods.planned', ['date' => $plannedOn->fdate()])" />

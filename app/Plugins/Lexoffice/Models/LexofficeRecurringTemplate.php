@@ -108,4 +108,11 @@ class LexofficeRecurringTemplate extends Model {
     public function lexofficePermalink(): string {
         return 'https://app.lexoffice.de/permalink/recurring-templates/edit/' . $this->external_id;
     }
+
+    /** „Lieferzeitraum rückwirkend“; steht nur im gespiegelten Eintrag, erst ab lexoffice-php-sdk 2.1. */
+    public function isRetroactive(): bool {
+        $settings = $this->payload['recurringTemplateSettings'] ?? null;
+
+        return is_array($settings) && ($settings['retroactiveInvoice'] ?? false) === true;
+    }
 }

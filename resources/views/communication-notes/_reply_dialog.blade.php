@@ -31,7 +31,8 @@
     </x-form-group>
 
     <x-form-group :legend="__('communication.reply.body_legend')" icon="edit_note" tone="primary">
-        <x-textarea-field name="body" :label="__('communication.reply.body')" rows="8" required :value="old('body')" />
+        <x-textarea-field name="body" id="note-reply-body" :label="__('communication.reply.body')" rows="8" required :value="old('body')" />
+        <x-ai-reply-draft :url="route('ai.assist.reply-draft.note', $note)" target="#note-reply-body" />
     </x-form-group>
 
     <x-form-group :legend="__('communication.reply.signature_legend')" icon="draw" tone="ghost" cols="1">

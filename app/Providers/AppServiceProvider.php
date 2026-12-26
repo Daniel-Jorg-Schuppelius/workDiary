@@ -682,6 +682,8 @@ class AppServiceProvider extends ServiceProvider {
         // Aufgehobene Zahlungszuordnung → Gegenbuchung im lokalen Hauptbuch
         // (Feature 125, MVP-674). Ohne aktivierte Buchhaltung passiert nichts.
         \App\Support\Database\DeferredObservers::observe(\App\Models\Finance\PaymentAllocation::class, \App\Observers\PaymentAllocationAccountingObserver::class);
+        // Phase 206: KI im Mailweg (Feature 216, MVP-2065) — rote Ton-Ampel sofort melden, sobald der Fall steht.
+        \App\Support\Database\DeferredObservers::observe(\App\Models\Integration\IntegrationInboxItem::class, \App\Observers\MailToneObserver::class);
         // Supplier/ForeignCustomer: Audit-Logging via Auditable-Trait, kein Observer mehr (A1).
         \App\Support\Database\DeferredObservers::observe(EmergencyAssignment::class, EmergencyAssignmentObserver::class);
         \App\Support\Database\DeferredObservers::observe(DiaryEntry::class, DiaryEntryObserver::class);
@@ -720,6 +722,8 @@ class AppServiceProvider extends ServiceProvider {
         // Feature 068: Bewerbungs-/Ausschreibungsmodul (getrennte Rechtebereiche).
         Gate::policy(\App\Models\Ai\AiProviderConnection::class, \App\Policies\Ai\AiProviderConnectionPolicy::class);
         Gate::policy(\App\Models\Ai\AiMemoryEntry::class, \App\Policies\Ai\AiMemoryEntryPolicy::class);
+        // Phase 206: Anweisungsbibliothek (MVP-2076).
+        Gate::policy(\App\Models\Ai\AiInstruction::class, \App\Policies\Ai\AiInstructionPolicy::class);
         Gate::policy(\App\Models\Applications\ApplicationOpportunity::class, \App\Policies\Applications\ApplicationOpportunityPolicy::class);
         Gate::policy(\App\Models\Applications\JobRequisition::class, \App\Policies\Applications\JobRequisitionPolicy::class);
         Gate::policy(\App\Models\Applications\JobApplication::class, \App\Policies\Applications\JobApplicationPolicy::class);
@@ -1328,6 +1332,10 @@ class AppServiceProvider extends ServiceProvider {
             \App\Dashboard\Widgets\KanbanStatusWidget::class,
             // Interne Prüfung der Aufträge (Feature 198, MVP-1636).
             \App\Dashboard\Widgets\OrderReviewWidget::class,
+            // Phase 206: Routinen/Stapel (Feature 212, MVP-2053) — Stapel „Zu vergeben“, nur mit Schalter.
+            \App\Dashboard\Widgets\OrderStackWidget::class,
+            // Phase 206: Ansprechpartner je Bereich (Feature 217, MVP-2067) — Geburtstage diese Woche, nur mit Schalter.
+            \App\Dashboard\Widgets\BirthdaysWidget::class,
             // Aufnahmen je Stufe (Feature 200, MVP-1641).
             \App\Dashboard\Widgets\LeadIntakesWidget::class,
             // Leistungsplan: offene Perioden der zuständigen Person (Feature 199, MVP-1639).

@@ -19,7 +19,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\File;
 use Illuminate\Validation\ValidationException;
-use Tests\Concerns\WithOrganization;
+use Tests\Concerns\{IsolatesStoragePath, WithOrganization};
 use Tests\TestCase;
 use ZipArchive;
 
@@ -32,6 +32,7 @@ use ZipArchive;
  * „bestanden".
  */
 class LearningScormTest extends TestCase {
+    use IsolatesStoragePath;
     use RefreshDatabase;
     use WithOrganization;
 
@@ -186,6 +187,40 @@ class LearningScormTest extends TestCase {
 
         $this->expectException(ValidationException::class);
         $this->scorm()->import($unit, $zip);
+    }
+
+    /** Die Parameter des Eintrags gehören zur Startadresse, aber nicht zum Dateinamen. */
+    public function test_startadresse_traegt_die_parameter_des_eintrags(): void {
+        $parameters = '?modul=' . str_repeat('a', 900);
+        $unit = $this->scormUnit(str_replace('identifierref="R1"', 'identifierref="R1" parameters="' . $parameters . '"', $this->manifest12()));
+        $enrollment = $this->enrolledLearner($unit);
+
+        $this->assertSame('index.html' . $parameters, $unit->scormPackage?->launch_href);
+        $ids = ['enrollment' => $enrollment->sqid, 'unit' => $unit->sqid];
+        $this->actingAs($enrollment->user)->get(route('learning.my.scorm.play', $ids))->assertOk()->assertSee('scorm/inhalt/index.html' . $parameters, false);
+        $this->actingAs($enrollment->user)->get(route('learning.my.scorm.asset', $ids))->assertOk();
+    }
+
+    /** Ein Startverweis aus dem Paket hinaus und zwei gleichrangige Manifeste werden mit Text abgelehnt und hinterlassen nichts. */
+    public function test_unbrauchbare_pakete_werden_mit_text_abgelehnt(): void {
+        $course = $this->courses()->createCourse($this->organization, null, ['title' => 'SCORM-Kurs']);
+        $unit = $this->courses()->addUnit($course, ['title' => 'Modul', 'kind' => LearningUnitKind::Scorm->value]);
+        $root = storage_path('app/learning/scorm/' . $this->organization->id);
+        $folders = static fn (): array => is_dir($root) ? (glob($root . '/*') ?: []) : [];
+        $before = $folders();
+
+        foreach ([
+            'path_escape' => ['imsmanifest.xml' => str_replace('sco" href="index.html"', 'sco" href="../../index.html"', $this->manifest12())],
+            'manifest_ambiguous' => ['a/imsmanifest.xml' => $this->manifest12(), 'b/imsmanifest.xml' => $this->manifest12()],
+        ] as $reason => $files) {
+            try {
+                $this->scorm()->import($unit, $this->makeZip($files + ['index.html' => '<html></html>']));
+                $this->fail('Das Paket wurde nicht abgelehnt: ' . $reason);
+            } catch (ValidationException $e) {
+                $this->assertSame([__('learning.errors.scorm.' . $reason)], $e->errors()['package']);
+            }
+        }
+        $this->assertSame($before, $folders());
     }
 
     public function test_import_packt_ausfuehrbare_dateien_nicht_aus(): void {

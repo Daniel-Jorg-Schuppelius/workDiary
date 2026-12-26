@@ -45,6 +45,8 @@ return [
         'personnel_files' => 'Expedientes de personal (empleados que causaron baja)',
         'customer_master' => 'Datos maestros de clientes (sin operaciones)',
         'customer_intakes' => 'Entradas de clientes (rechazadas o retiradas)',
+        // Phase 209: A (MVP-2101)
+        'portal_change_requests' => 'Cambios comunicados desde el portal de clientes (cerrados)',
         'time_records' => 'Datos brutos de jornada (asistencias)',
         'location_points' => 'Datos brutos de ubicación (puntos GPS)',
         'documents_general' => 'Documentos (sin relevancia fiscal ni mercantil)',
@@ -102,5 +104,9 @@ return [
         'years_default' => 'Vacío = valor por defecto de la jurisdicción (:years años)',
         'years_own' => 'plazo propio de la organización',
         'years_saved' => 'Plazo de conservación para «:area» guardado.',
+    ],
+    'disclosure' => [
+        'notification_title' => 'Entradas privadas en una respuesta de acceso a datos',
+        'notification' => 'Una respuesta conforme al art. 15 RGPD contiene entradas privadas suyas (número: :count; libreta de direcciones personal, notas privadas), porque contienen datos del interesado. Por motivos de protección de datos no se le indica quién la solicitó.',
     ],
 ];

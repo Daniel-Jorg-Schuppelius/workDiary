@@ -57,7 +57,8 @@
         $aiView = app(\App\Services\Ai\Contracts\SuggestionView::class);
         $aiDmsUsable = $aiView->capabilityUsable(\App\Services\Ai\Suggestions\DocumentMetadataSuggestionService::CAPABILITY)
             && \Illuminate\Support\Facades\Gate::allows('update', $document)
-            && $document->currentVersion !== null;
+            && $document->currentVersion !== null
+            && ! $document->isExcludedFromAi();
         $aiDms = $aiDmsUsable
             ? $aiView->openSuggestionsFor($document->getMorphClass(), collect([$document]), \App\Services\Ai\Suggestions\DocumentMetadataSuggestionService::CAPABILITY)->get($document->id)
             : null;
@@ -88,6 +89,11 @@
             ])
         @endif
     </x-card>
+
+    {{-- Phase 206: Kurzfassung auf Klick (Feature 025, MVP-2076), nur mit KI-Modul. --}}
+    @if (app(\App\Services\Licensing\FeatureFlagResolver::class)->isEnabled('module.ai'))
+        @include('ai._document_summary', ['document' => $document])
+    @endif
 
     <x-card :title="__('Versionen')" icon="history" :count="$document->versions->count()">
         @if ($document->versions->isEmpty())

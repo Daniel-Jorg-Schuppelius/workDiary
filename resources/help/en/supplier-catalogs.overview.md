@@ -1,7 +1,7 @@
 ---
 title: "Supplier catalogues"
 topic: supplier-catalogs.overview
-version: 4
+version: 5
 keywords:
     - DATANORM
     - BMEcat
@@ -43,7 +43,17 @@ the import dialog). For customer-specific price files the K control
 record is checked against the customer number stored on the source. The
 character set is usually CP850. In the other direction the article list
 exports your own master data as a DATANORM catalogue or DATPREIS price
-file (also per B2B catalogue access with customer prices).
+file (also per B2B catalogue access with customer prices). Version 4 holds
+only two decimal places; the enclosed DATAINFO.TXT lists the prices that
+were rounded for it.
+
+**BMEcat in detail:** The purchase price is your customer price
+(`net_customer`), otherwise the net list price (`net_list`). Gross list
+prices and recommended retail prices are not used; if the file contains
+only those, the item stays without a purchase price. Prices per 100 or
+1,000 are converted to the order unit. Update and price files change only
+the items they name; items reported as deleted are then marked as
+discontinued.
 
 **Import:** Every run summarises how many catalogue items were newly
 created, updated, changed in price or marked as discontinued. Catalogue

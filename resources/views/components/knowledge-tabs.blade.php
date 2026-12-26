@@ -54,7 +54,7 @@
             'when' => $tabsShows('knowledge_page'),
             'route' => $tabsTypes->listRoute('knowledge_page'),
             'params' => $tabsCarry('knowledge_page'),
-            'routeIs' => ['knowledge.pages.*', 'knowledge.readings.*', 'knowledge.glossary.*', 'knowledge.gaps.*'],
+            'routeIs' => ['knowledge.pages.*', 'knowledge.readings.*', 'knowledge.glossary.*', 'knowledge.gaps.*', 'knowledge.sources.*'],
             'icon' => 'auto_stories',
             'label' => __('knowledge_pages.title'),
         ],
@@ -63,7 +63,7 @@
             'route' => $tabsTypes->listRoute('knowledge_article'),
             'params' => $tabsCarry('knowledge_article'),
             // Ohne die Wissensseiten, die ebenfalls unter knowledge.* liegen.
-            'active' => request()->routeIs('knowledge.*') && ! request()->routeIs('knowledge.pages.*', 'knowledge.readings.*', 'knowledge.glossary.*', 'knowledge.gaps.*', 'knowledge.spaces.*', 'knowledge.sections.*'),
+            'active' => request()->routeIs('knowledge.*') && ! request()->routeIs('knowledge.pages.*', 'knowledge.readings.*', 'knowledge.glossary.*', 'knowledge.gaps.*', 'knowledge.spaces.*', 'knowledge.sections.*', 'knowledge.sources.*'),
             'icon' => 'school',
             'label' => __('knowledge.title.index'),
         ],

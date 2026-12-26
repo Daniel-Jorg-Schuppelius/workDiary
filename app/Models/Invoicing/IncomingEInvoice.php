@@ -88,6 +88,16 @@ use Illuminate\Support\Facades\Storage;
  * @property array<string, mixed>|null $girocode
  * @property \Illuminate\Support\Carbon|null $girocode_confirmed_at
  * @property int|null $girocode_confirmed_by
+ * @property \App\Enums\Mail\MailTrustLevel|null $mail_trust_level Echtheitsurteil der Herkunfts-Mail (MVP-2096)
+ * @property list<string>|null $mail_trust_reasons Gründe als Schlüssel von {@see \App\Enums\Mail\MailTrustReason}
+ * @property \Illuminate\Support\Carbon|null $mail_trust_checked_at
+ * @property \Illuminate\Support\Carbon|null $mail_trust_released_at
+ * @property int|null $mail_trust_released_user_id
+ * @property string|null $mail_trust_release_hash Fassung des Urteils, die freigegeben wurde
+ * @property int|null $mail_trust_first_released_user_id Erste von zwei Freigaben (MVP-2098)
+ * @property \Illuminate\Support\Carbon|null $mail_trust_first_released_at
+ * @property string|null $mail_trust_first_release_hash Fassung, die die erste Person freigegeben hat
+ * @property array<string, mixed>|null $requirements_check Prüfliste der Pflichtangaben (MVP-2079)
  */
 class IncomingEInvoice extends Model {
     use Auditable {
@@ -179,6 +189,13 @@ class IncomingEInvoice extends Model {
         'girocode' => 'encrypted:array',
         'mail_body' => 'encrypted',
         'girocode_confirmed_at' => 'datetime',
+        // Echtheitsurteil (MVP-2096) und Prüfliste der Pflichtangaben (MVP-2079); nur über forceFill geschrieben.
+        'mail_trust_level' => \App\Enums\Mail\MailTrustLevel::class,
+        'mail_trust_reasons' => 'array',
+        'mail_trust_checked_at' => 'datetime',
+        'mail_trust_released_at' => 'datetime',
+        'mail_trust_first_released_at' => 'datetime',
+        'requirements_check' => 'array',
     ];
 
     protected static function booted(): void {
@@ -207,6 +224,15 @@ class IncomingEInvoice extends Model {
         }
 
         return $audited;
+    }
+
+    /**
+     * Die Prüfliste der Pflichtangaben lässt sich jederzeit neu bilden; sie gehört nicht in die Hash-Kette.
+     *
+     * @return array<int, string>
+     */
+    protected function auditSilent(): array {
+        return ['requirements_check'];
     }
 
     /** Belegart-Hinweis der Erkennung (MVP-1216): reminder, delivery_note, order_confirmation, quote, shipping_label. */
@@ -446,6 +472,16 @@ class IncomingEInvoice extends Model {
     /** @return BelongsTo<User, $this> */
     public function matchedUser(): BelongsTo {
         return $this->belongsTo(User::class, 'matched_user_id');
+    }
+
+    /** @return BelongsTo<User, $this> Wer ein rotes Echtheitsurteil für die Zahlung freigegeben hat (MVP-2096) */
+    public function mailTrustReleasedUser(): BelongsTo {
+        return $this->belongsTo(User::class, 'mail_trust_released_user_id');
+    }
+
+    /** @return BelongsTo<User, $this> Erste von zwei Freigaben eines roten Urteils (MVP-2098) */
+    public function mailTrustFirstReleasedUser(): BelongsTo {
+        return $this->belongsTo(User::class, 'mail_trust_first_released_user_id');
     }
 
     /** @return HasMany<IncomingEInvoiceTransfer, $this> Übergaben je Buchhaltungsziel (MVP-1111) */

@@ -119,8 +119,10 @@
             array_keys($_shortcutTargets),
             $_shortcutTargets,
         ));
+        // Phase 206: Darstellungsdichte (MVP-2080) — serverseitig gesetzt, damit nichts nach dem ersten Zeichnen springt; „normal“ setzt keine Klasse.
+        $_densityClass = \App\Enums\User\DisplayDensity::of(Auth::user() instanceof \App\Models\Platform\User ? Auth::user() : null)->bodyClass();
     @endphp
-    <body class="min-h-screen text-base-content {{ $_bodyMode === 'legacy' ? 'bg-base-200' : 'bg-linear-to-b from-base-200 to-base-300' }}{{ $_helpRail ? ' help-rail' : '' }}" data-mode="{{ $_bodyMode }}"@if ($_helpContextTopic) data-help-context="{{ $_helpContextTopic }}"@endif{!! $_shortcutAttrs !!}>
+    <body class="min-h-screen text-base-content {{ $_bodyMode === 'legacy' ? 'bg-base-200' : 'bg-linear-to-b from-base-200 to-base-300' }}{{ $_helpRail ? ' help-rail' : '' }}{{ $_densityClass !== null ? ' ' . $_densityClass : '' }}" data-mode="{{ $_bodyMode }}"@if ($_helpContextTopic) data-help-context="{{ $_helpContextTopic }}"@endif{!! $_shortcutAttrs !!}>
         {{-- Gemerkte Sidebar-Zustände vor dem ersten Rendern setzen: aus den
              Modulskripten kämen sie zu spät, und die Breiten-Transition liefe bei
              jedem Seitenwechsel sichtbar ab. Schreiber: layout.js, help-drawer.js. --}}

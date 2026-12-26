@@ -22,7 +22,26 @@
         $wdName = static fn ($d, $person): string => $d->valid_until !== null
             ? (string) __('delegation.banner.person_until', ['name' => $person->name, 'date' => $d->valid_until->fdate()])
             : (string) $person->name;
+        // Phase 206: Fragen und Übergabe — einmaliger Rückkehr-Hinweis „Während Sie weg waren“ (MVP-2056).
+        $wdReturn = $wdUser instanceof \App\Models\Platform\User && ! $wdUser->isCustomer()
+            ? app(\App\Services\Delegation\Handover\ReturnSummary::class)->pendingFor($wdUser)
+            : null;
     @endphp
+    @if ($wdReturn !== null)
+        <div role="status" class="border-b border-success/40 bg-success/10 px-4 py-1.5 text-xs" data-delegation-return>
+            <div class="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-1">
+                <span class="inline-flex items-center gap-2">
+                    <x-icon name="waving_hand" class="text-base" />
+                    {{ __('handover.return.banner', ['name' => $wdReturn->deputy?->name ?? '—']) }}
+                    <a href="{{ route('delegations.return.show', $wdReturn) }}" class="link link-hover font-medium">{{ __('handover.return.banner_open') }}</a>
+                </span>
+                <form method="POST" action="{{ route('delegations.return.dismiss', $wdReturn) }}" class="inline">
+                    @csrf
+                    <button type="submit" class="link link-hover text-muted">{{ __('handover.return.dismiss') }}</button>
+                </form>
+            </div>
+        </div>
+    @endif
     @if ($wdRepresents->isNotEmpty() || $wdDeputies->isNotEmpty())
         <div role="status" class="border-b border-info/40 bg-info/10 px-4 py-1.5 text-xs" data-delegation-banner>
             <div class="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-1">

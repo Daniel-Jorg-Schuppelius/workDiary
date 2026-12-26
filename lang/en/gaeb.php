@@ -255,6 +255,8 @@ return [
         'button' => 'Export GAEB',
         'title' => 'GAEB export',
         'phase' => 'Phase',
+        'as_xml' => 'As DA XML',
+        'refused' => 'The bill of quantities does not fit into the format of the tender: its item numbers are too long or have too many levels. Please export it as DA XML.',
     ],
     'trade' => [
         'missing_own_address' => 'Your own address is missing from the e-invoicing master data; without it the file does not name the buyer.',

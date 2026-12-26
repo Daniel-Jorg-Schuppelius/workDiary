@@ -151,6 +151,8 @@ return [
         'documents' => 'Documentos',
         'knowledge' => 'Base de conocimientos',
         'ideas' => 'Mapas de ideas',
+        'mailclient' => 'Correo electrónico',
+        'calendar' => 'Calendario',
         'isms' => 'SGSI',
         'forms' => 'Formularios',
         'protocols' => 'Protocolos',
@@ -172,6 +174,8 @@ return [
         'ai.manage' => 'Gestionar conexiones de proveedores de IA y el enrutamiento de capacidades',
         'ai.use' => 'Solicitar sugerencias de IA',
         'ai.approve' => 'Conceder y revocar la aprobación de protección de datos de conexiones de IA',
+        // Phase 206: Anweisungsbibliothek (MVP-2076)
+        'ai.instructions.approve' => 'Aprobar instrucciones de IA (nunca la versión propia)',
         'domain.provider.view' => 'Ver conexión DomainReselling y estado',
         'domain.provider.manage' => 'Configurar/rotar la conexión DomainReselling',
         'domain.viewAny' => 'Ver la cartera de dominios',
@@ -259,6 +263,8 @@ return [
         'user.payroll.manage' => 'Gestionar los datos de personal y nómina',
         'user.import' => 'Importar usuarios',
         'user.delegation.manage' => 'Crear y finalizar sustituciones para otras personas',
+        // Phase 206: Fragen und Übergabe
+        'user.question.ask' => 'Hacer preguntas a personas sobre un asunto',
         'wishes.manage' => 'Responder a los deseos sobre la aplicación y reenviarlos a la operación de la plataforma',
         'team.viewAny' => 'Ver los equipos',
         'team.view' => 'Ver un equipo',
@@ -276,9 +282,15 @@ return [
         'customer.lexoffice.sync' => 'Sincronizar los clientes con Lexoffice',
         'customer.deadline.view' => 'Ver los plazos de clientes',
         'customer.deadline.manage' => 'Gestionar los plazos de clientes y sus características',
+        // Phase 206: Kundenhinweise (Feature 213).
+        'customer.notices.manage' => 'Gestionar los avisos sobre clientes y proveedores',
+        // Phase 206: Ansprechpartner je Bereich (Feature 217).
+        'customer.contactAreas.manage' => 'Gestionar las áreas de las personas de contacto y la opción de cumpleaños',
         'lead.intake.decide' => 'Decidir admisiones (aceptar, rechazar, segunda revisión) y configurar paquetes de verificación',
         'lead.intake.identity' => 'Expediente de admisión: ver y registrar datos de identidad y copia del documento',
         'lead.intake.health' => 'Expediente de admisión: ver y registrar datos de salud',
+        // Phase 206: Website-Anfragen (Feature 219)
+        'leads.webform.manage' => 'Gestionar los formularios de consulta del sitio web',
         'foreignCustomer.viewAny' => 'Listar los clientes externos',
         'foreignCustomer.view' => 'Ver un cliente externo',
         'foreignCustomer.create' => 'Crear un cliente externo',
@@ -405,6 +417,11 @@ return [
         'order.cancel' => 'Cancelar órdenes',
         'order.review' => 'Revisar órdenes (aprobar, consultar)',
         'order.waiveReview' => 'Suprimir la revisión obligatoria de una orden',
+        // Phase 206: Routinen/Stapel
+        'order.routines.manage' => 'Gestionar rutinas (órdenes recurrentes sin proyecto, también por cliente)',
+        'order.distribution.take' => 'Tomar órdenes de la pila «Por asignar» y devolverlas',
+        // Phase 206: Unterlagen/Parken
+        'diary.documentChecklist.manage' => 'Gestionar la ficha de documentos esperados (por cliente y plantillas, propuesta de recordatorio)',
         'diary.servicePlan.view' => 'Ver el plan de servicios (todos los clientes, exportación)',
         'diary.servicePlan.manage' => 'Gestionar el plan de servicios («no procede», crear periodos, importar listas, comparar clientes)',
         'dutyPlan.viewAny' => 'Listar los planes de turnos',
@@ -510,6 +527,11 @@ return [
         'communication.delete' => 'Eliminar una nota de comunicación',
         'communication.publishToCustomer' => 'Publicar una nota de comunicación en el portal del cliente',
         'communication.confidential.manage' => 'Gestionar las notas de comunicación confidenciales',
+        // Phase 206: Mail-Ablage (Feature 215)
+        'mail.auto_filing.undo' => 'Ver y deshacer los archivados automáticos de correos de todas las personas',
+        // Phase 206: Echtheitsprüfung (Feature 214)
+        'mail.attachments.release' => 'Liberar adjuntos de correo bloqueados',
+        'mail.bank_details.verify' => 'Marcar los datos bancarios de un correo como comprobados por teléfono',
         'document.viewAny' => 'Ver todos los documentos',
         'document.view' => 'Ver un documento',
         'document.create' => 'Subir un documento',
@@ -531,11 +553,17 @@ return [
         'knowledge.page.edit' => 'Crear y editar páginas de conocimiento',
         'knowledge.page.manage' => 'Gestionar páginas de conocimiento (áreas, lectura obligatoria, glosario, lagunas de búsqueda, aprobación)',
         'knowledge.page.forceDelete' => 'Eliminar páginas de conocimiento definitivamente',
+        // Phase 206: Wissens-Radar (Feature 191)
+        'knowledge.sources.manage' => 'Gestionar las fuentes especializadas del radar de conocimiento',
         'collection.viewAny' => 'Ver colecciones',
         'collection.manage' => 'Gestionar colecciones y referencias',
         'ideas.viewAny' => 'Ver el área de mapas de ideas',
         'ideas.create' => 'Crear mapas de ideas propios',
         'ideas.manageLifecycle' => 'Gestionar el ciclo de vida de los mapas (solo metadatos)',
+        'mailclient.use' => 'Usar el cliente de correo (buzones propios y compartidos)',
+        'mailclient.shared.create' => 'Crear buzones compartidos',
+        'mailclient.diagnostics.view' => 'Ver el estado operativo de los buzones (sin contenido)',
+        'calendar.event.create' => 'Crear citas propias en el calendario',
         'isms.viewAny' => 'Ver registros del SGSI (riesgos, medidas, DdA)',
         'isms.view' => 'Ver entrada del SGSI',
         'isms.manage' => 'Gestionar el SGSI (riesgos, medidas, importación del catálogo)',
@@ -625,6 +653,8 @@ return [
         'customerPortal.intake.view' => 'Ver entradas de clientes',
         'customerPortal.intake.manage' => 'Gestionar entradas de clientes (consultas, presupuesto, rechazo)',
         'customerPortal.intake.handover' => 'Transferir entradas de clientes al expediente operativo',
+        // Phase 206: Änderungsmeldungen (Feature 218)
+        'portal.changes.decide' => 'Revisar y aplicar cambios comunicados desde el portal del cliente',
         'customerPortal.diary.view' => 'Ver el diario en el portal del cliente',
         'customerPortal.timeEntry.view' => 'Ver los registros de tiempo en el portal del cliente',
         'customerPortal.invoice.view' => 'Ver las facturas en el portal del cliente',

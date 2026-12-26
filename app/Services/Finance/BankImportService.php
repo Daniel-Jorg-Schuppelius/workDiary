@@ -81,7 +81,8 @@ class BankImportService {
 
         if (BankStatement::query()
             ->where('organization_id', $organizationId)
-            ->where('file_hash', $fileHash)
+            // Eine Datei mit mehreren Auszügen liegt je Auszug mit Anhang vor.
+            ->whereIn('file_hash', [$fileHash, $fileHash . '-0'])
             ->exists()
         ) {
             throw new BankImportException('duplicateFile', (string) __('bank.import.error.duplicate_file'), [

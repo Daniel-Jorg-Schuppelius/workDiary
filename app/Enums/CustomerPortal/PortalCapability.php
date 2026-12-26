@@ -78,6 +78,27 @@ enum PortalCapability: string implements HasLabel {
     /** Auswertungen (Phase 154, MVP-1242): Kennzahlen und Verläufe nur aus freigegebenen Bereichen. */
     case Insights = 'insights';
 
+    // Phase 206: Feature 218 (MVP-2072/2073)
+    /** „Was steht an“: freigegebene Fristen, Termine, angeforderte Unterlagen, offene Freigaben. */
+    case Agenda = 'agenda';
+
+    /** „Wo steht meine Sache?“: Stufenbalken je Auftrag mit im Portal freigegebener Eintragsart. */
+    case Progress = 'progress';
+
+    /** Rückrufbitte an die zuständige Person. */
+    case Callbacks = 'callbacks';
+
+    /** Angeforderte Unterlagen eines Auftrags als Checkliste mit Upload je Position. */
+    case DocumentRequests = 'document_requests';
+
+    /** Dokumente zur Freigabe (genau eine Fassung mit Prüfsumme). */
+    case Approvals = 'approvals';
+    // Ende Phase 206: Feature 218
+
+    // Phase 206: Änderungsmeldungen (Feature 218, MVP-2071)
+    /** Anschrift, Bankverbindung, Kontaktdaten und Ansprechpartner melden — nie direkt in den Stamm. */
+    case ChangeRequests = 'change_requests';
+
     public function label(): string {
         return (string) match ($this) {
             self::Diary => __('enums.customer_portal.portal_capability.diary'),
@@ -98,6 +119,10 @@ enum PortalCapability: string implements HasLabel {
             self::Intakes => __('customer_intake.portal.capability'),
             self::Learning => __('enums.customer_portal.portal_capability.learning'),
             self::Insights => __('enums.customer_portal.portal_capability.insights'),
+            // Phase 206: Feature 218
+            self::Agenda, self::Progress, self::Callbacks, self::DocumentRequests, self::Approvals => __('portal_flow.capability.' . $this->value),
+            // Phase 206: Änderungsmeldungen
+            self::ChangeRequests => __('portal_changes.capability'),
         };
     }
 
@@ -115,6 +140,8 @@ enum PortalCapability: string implements HasLabel {
             self::Subscriptions => 'module.reselling',
             self::Agreements => 'module.contracts',
             self::Learning => 'module.lms',
+            // Phase 206: Feature 218 — Upload und Freigabe legen DMS-Dokumente an.
+            self::DocumentRequests, self::Approvals => 'module.documents',
             default => null,
         };
     }

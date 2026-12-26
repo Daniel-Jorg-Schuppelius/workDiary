@@ -21,7 +21,7 @@ use App\Models\Protocol\ProtocolTemplate;
 use App\Models\Sales\LeadIntake;
 use App\Services\Fields\{FieldDefinition, FieldSchema, FieldValues};
 use App\Services\Protocol\ProtocolService;
-use App\Services\Sales\Intake\Contracts\{ActsOnIntakeAcceptance, ChecksIntakeBeforeAcceptance, IntakeCheckPackage};
+use App\Services\Sales\Intake\Contracts\{ActsOnIntakeAcceptance, ChecksIntakeBeforeAcceptance, IntakeCheckPackage, OffersExternalIntake};
 use App\Services\Sales\Intake\Dto\IntakeRetentionRule;
 use App\Services\Sales\Intake\{IntakeKeys, IntakePackages};
 
@@ -52,7 +52,7 @@ use App\Services\Sales\Intake\{IntakeKeys, IntakePackages};
  * Anhaltspunkte geprüft wurden. Die Annahme legt den Vermerk
  * `STB_GELDWAESCHE_VERMERK` an.
  */
-final class GwgIntakeCheckPackage implements ActsOnIntakeAcceptance, ChecksIntakeBeforeAcceptance, IntakeCheckPackage {
+final class GwgIntakeCheckPackage implements ActsOnIntakeAcceptance, ChecksIntakeBeforeAcceptance, IntakeCheckPackage, OffersExternalIntake {
     public const string KEY = 'gwg';
 
     /** Katalogcode der Vorlage im Profil Steuerberatung (`database/data/protocol_templates.php`). */
@@ -164,6 +164,20 @@ final class GwgIntakeCheckPackage implements ActsOnIntakeAcceptance, ChecksIntak
 
     public function transfer(): array {
         return [];
+    }
+
+    /**
+     * Angaben zur Person und die Ausweiskopie (Feature 219, MVP-2075); Art und
+     * Daten der Prüfung, Transparenzregister, Verdacht und Risiko erhebt die
+     * Kanzlei selbst.
+     */
+    public function externalFields(): array {
+        return [
+            'party_kind', 'first_name', 'last_name', 'birth_place', 'birth_date', 'nationality', 'home_address',
+            'company_name', 'legal_form', 'register_number', 'seat_address', 'representatives',
+            'beneficial_owners', 'pep_status', 'pep_details', 'purpose',
+            IntakeKeys::DOCUMENT_PREFIX . 'id_copy',
+        ];
     }
 
     /**

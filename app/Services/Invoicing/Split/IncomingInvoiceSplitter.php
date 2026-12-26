@@ -31,6 +31,7 @@ use CommonToolkit\Helper\FileSystem\{File, Folder};
 use ERRORToolkit\Exceptions\FileSystem\FileNotWrittenException;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\{Cache, DB, Log, Storage};
+use PDFToolkit\Enums\PdfToolNote;
 use PDFToolkit\Helper\{PDFHelper, PDFSplitHelper};
 use RuntimeException;
 use Throwable;
@@ -116,6 +117,9 @@ final class IncomingInvoiceSplitter {
 
     /** Prüfung gescheitert; gilt als eine Rechnung. */
     public const string FAILED = 'failed';
+
+    /** Schlüssel im Summary eines Teils: Hinweise vom Herauslösen der Seiten ({@see partNotes()}). */
+    public const string PART_NOTES = 'split_notes';
 
     /** @var list<string> Zustände, in denen Übergabe und Zahlung warten */
     public const array HOLDING = [self::PENDING, self::PROPOSED, self::SPLITTING];
@@ -483,6 +487,22 @@ final class IncomingInvoiceSplitter {
     }
 
     /**
+     * Was beim Herauslösen verloren gehen kann und am Teil stehen muss: ein
+     * fehlendes Formularfeld oder ein Stempel ändert, was die Rechnung sagt.
+     *
+     * @param  list<PdfToolNote>  $notes
+     * @return list<string> Schlüssel unter `incoming_pdf.split.note`
+     */
+    public static function partNotes(array $notes): array {
+        return array_values(array_unique(array_filter(array_map(static fn (PdfToolNote $note): ?string => match ($note) {
+            PdfToolNote::AnnotationsLost => 'annotations_lost',
+            PdfToolNote::DamagedSource => 'damaged_source',
+            PdfToolNote::SourceRewritten => 'source_rewritten',
+            default => null,
+        }, $notes))));
+    }
+
+    /**
      * @param  list<int>  $starts
      * @return array{created: list<IncomingEInvoice>, duplicates: int, discarded: int}
      */
@@ -524,14 +544,14 @@ final class IncomingInvoiceSplitter {
             foreach ($starts as $index => $from) {
                 $to = ($starts[$index + 1] ?? ($pages + 1)) - 1;
                 $target = $directory . DIRECTORY_SEPARATOR . 'part-' . ($index + 1) . '.pdf';
-                if (! PDFSplitHelper::extractPages($source, $target, $from, $to) || ! File::isFile($target)) {
+                if (! PDFSplitHelper::extractPages($source, $target, $from, $to, $toolNotes) || ! File::isFile($target)) {
                     throw new RuntimeException((string) __('incoming_pdf.split.error.extract_failed', ['from' => $from, 'to' => $to]));
                 }
                 $total += File::size($target);
                 if ($total > $budget) {
                     throw new RuntimeException((string) __('incoming_pdf.split.error.parts_too_large'));
                 }
-                $prepared[] = ['from' => $from, 'to' => $to, 'path' => $target, 'name' => sprintf('%s-S%d-%d.pdf', $baseName, $from, $to), 'summary' => []];
+                $prepared[] = ['from' => $from, 'to' => $to, 'path' => $target, 'name' => sprintf('%s-S%d-%d.pdf', $baseName, $from, $to), 'notes' => self::partNotes($toolNotes), 'summary' => []];
             }
             // Wie beim Upload: die Teile zählen gegen das Speicherkontingent der Organisation.
             $organization = Organization::query()->withoutGlobalScopes()->findOrFail($organizationId);
@@ -541,7 +561,7 @@ final class IncomingInvoiceSplitter {
             foreach ($prepared as $index => $part) {
                 $contents = File::read($part['path']);
                 if (! $service->isKnownFile($organizationId, (string) CryptoHelper::hash($contents))) {
-                    $prepared[$index]['summary'] = $service->analyzePart($actor, $contents, $part['name']);
+                    $prepared[$index]['summary'] = [...$service->analyzePart($actor, $contents, $part['name']), self::PART_NOTES => $part['notes']];
                 }
                 unset($contents);
             }

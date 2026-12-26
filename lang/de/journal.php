@@ -72,6 +72,7 @@ return [
         'portal_submitted' => 'Über das Portal eingereicht',
         'shredded' => 'Vernichtet',
         'subject_export_generated' => 'Betroffenenauskunft erzeugt',
+        'subject_export_private_records' => 'Private Einträge Dritter in die Auskunft aufgenommen',
         'contained' => 'Eingedämmt',
         'identity_check_started' => 'Identitätsnachweis angefordert',
         'info_requested' => 'Rückfrage gestellt',
@@ -188,6 +189,27 @@ return [
             'reviewerChanged' => 'Prüfende Person geändert',
             'followUpCreated' => 'Als Folgeperiode angelegt',
             'importedFromPlan' => 'Aus einer Liste in den Leistungsplan übernommen',
+            // Phase 206: Kundenfristen (Feature 197)
+            'createdFromTaxNotice' => 'Aus einem erfassten Bescheid angelegt',
+            // Phase 206: Routinen/Stapel
+            'taken' => 'Aus dem Stapel „Zu vergeben“ genommen',
+            'returnedToStack' => 'Zurück in den Stapel „Zu vergeben“',
+            // Phase 206: Unterlagen/Parken
+            'parked' => 'Auftrag geparkt',
+            'resumed' => 'Parken beendet',
+            'parkDue' => 'Wiedervorlage fällig: Unterlage eingegangen',
+            'parkRestored' => 'Wiedervorlage wieder wie vor dem Eingang',
+            'documentReceived' => 'Unterlage eingegangen',
+            'documentWaived' => 'Unterlage entfällt',
+            'documentsRequested' => 'Unterlagen angefordert',
+            'documentsReminded' => 'An Unterlagen erinnert',
+            // Phase 206: Feature 218
+            'approvalPresented' => 'Dokument zur Freigabe vorgelegt',
+            'customerApproved' => 'Dokument vom Kunden freigegeben',
+            'approvalQuestioned' => 'Frage des Kunden zur Freigabe',
+            'approvalWithdrawn' => 'Vorlage zur Freigabe zurückgezogen',
+            'approvalChecksumFailed' => 'Freigabe abgewiesen: Prüfsumme stimmt nicht',
+            'approvalNotAdvanced' => 'Status nach Freigabe nicht weitergesetzt',
         ],
         'dispatch' => [
             'gap_fill_applied' => 'Leerzeit-Vorschlag übernommen',
@@ -369,5 +391,47 @@ return [
         'deadline_advance_requested' => 'Erklärung vorab angefordert',
         'deadline_waived' => 'Frist entfällt',
         'deadline_reopened' => 'Frist wieder geöffnet',
+        // Phase 209: Bescheid bearbeiten und löschen (MVP-2111).
+        'notice_updated' => 'Bescheid geändert',
+        'notice_deleted' => 'Bescheid gelöscht, Frist entfällt',
+    ],
+    // Phase 206: Fragen und Übergabe
+    'work-queue' => [
+        'question' => [
+            'asked' => 'Frage gestellt',
+            'answered' => 'Frage beantwortet',
+            'forwarded' => 'Frage weitergegeben',
+            // Phase 209: Weitergabe beim Austritt und bei der Übergabe (MVP-2106).
+            'forwarded_offboarding' => 'Beim Austritt an die Nachfolge weitergegeben',
+            'forwarded_handover' => 'Bei der Übergabe der Zuständigkeiten weitergegeben',
+            'snoozed' => 'Auf später geschoben',
+            'withdrawn' => 'Frage zurückgezogen',
+        ],
+    ],
+    // Phase 206: Echtheitsprüfung (Feature 214)
+    'mail' => [
+        'attachment' => ['released' => 'Gesperrter Anhang freigegeben'],
+        'iban' => ['verified' => 'Bankverbindung telefonisch geprüft'],
+        // Phase 206: Echtheitsurteil an der Eingangsrechnung (Feature 214, MVP-2096)
+        'invoice' => [
+            'released' => 'Rotes Echtheitsurteil für die Zahlung freigegeben',
+            // Phase 209: A (MVP-2098, MVP-2100)
+            'first_released' => 'Erste Freigabe eines roten Echtheitsurteils',
+            'verdict_inherited' => 'Echtheitsurteil über die Datei übernommen',
+        ],
+    ],
+    // Phase 206: Mail-Ablage (Feature 215)
+    'communication' => [
+        'mail_filing' => [
+            'simulated' => 'Im Probelauf erkannt',
+            'filed' => 'Automatisch abgelegt',
+            'acknowledged' => 'Als gesehen markiert',
+            'undone' => 'Zurückgenommen',
+            'rule_saved' => 'Absender-Regel gespeichert',
+            // Phase 209: Ordner je Bearbeiter (MVP-2110)
+            'moved' => 'Auf dem Server in den Ordner der zuständigen Person verschoben',
+            'move_failed' => 'Verschieben auf dem Server gescheitert',
+            'moved_back' => 'Auf dem Server zurückverschoben',
+        ],
     ],
 ];

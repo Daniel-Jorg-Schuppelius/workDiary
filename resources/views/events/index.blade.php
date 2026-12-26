@@ -24,6 +24,8 @@
 
 @section('content')
     <x-index-page overflow="clip" :subtitle="__('Veranstaltungen und Termine planen und verwalten.')">
+        {{-- Arbeitsplatz-Leiste des Mailclients (Feature 209, MVP-2083); leer ohne eigenes Postfach. --}}
+        <x-mailclient.workspace-tabs />
         <x-slot:actions>
             @can(\App\Enums\User\Permission::OrganizationUpdate->value)
                 <x-icon-btn icon="rss_feed" tone="ghost" size="sm" :href="route('events.feed.show')" show-label>

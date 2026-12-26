@@ -21,6 +21,8 @@
 
 @section('content')
 <x-index-page overflow="clip" :subtitle="__('Kunden des Mandanten verwalten.')">
+    {{-- Arbeitsplatz-Leiste des Mailclients (Feature 209, MVP-2083); leer ohne eigenes Postfach. --}}
+    <x-mailclient.workspace-tabs />
     <x-slot:actions>
         {{-- Kundenfristen (Feature 197): Übersicht aller Fristen aus den Regelsätzen. --}}
         @can('viewAny', \App\Models\Customer\CustomerDeadline::class)

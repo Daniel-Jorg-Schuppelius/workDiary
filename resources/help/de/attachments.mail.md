@@ -1,7 +1,7 @@
 ---
 title: "Mails ablegen und ansehen"
 topic: attachments.mail
-version: 2
+version: 3
 keywords:
     - Mail ablegen
     - E-Mail an Vorgang
@@ -67,3 +67,8 @@ Eine abgelegte Mail sieht, wer den Vorgang sehen darf. Betreff, Absender und
 Text gehen in die Suche (Bereich **Anhänge**): Sie finden die Mail über ein
 Wort aus dem Betreff oder dem Text. Wird eine Mail im Dokumentenmodul als
 Dokument abgelegt, ist ihr Text ebenso in der Dokumentsuche.
+
+Auch der Inhalt ihrer Anhänge ist durchsuchbar — PDF mit Texterkennung,
+Bilder, Text- und Word-Dateien —, mit Ausnahme gesperrter Anhänge und mit
+denselben Grenzen wie im Dokumentenmodul. Dasselbe gilt für Dateien an
+E-Mail-Notizen aus dem Mail-Eingang oder dem Postfach.

@@ -78,6 +78,9 @@
             </x-page-toolbar>
         </x-slot:toolbar>
 
+        {{-- Arbeitsplatz-Leiste des Mailclients (Feature 209, MVP-2083); leer ohne eigenes Postfach. --}}
+        <x-mailclient.workspace-tabs />
+
         {{-- Flash (Status sitzt jetzt als Badge in der Toolbar). --}}
         <x-validation-errors first tone="warning" />
         @if ($monthLocked)

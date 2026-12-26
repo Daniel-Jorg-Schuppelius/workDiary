@@ -47,7 +47,7 @@ abhängige Funktion — die App startet trotzdem.
 | ------------------------------------------------ | ------------------------------------------------------------------- | -------- |
 | `poppler-utils`                                  | `pdf_executables.json` (pdfinfo), pdf-toolkit (pdftotext, pdftoppm, pdfdetach, pdfunite) | ja |
 | `mupdf-tools`                                    | `pdf_executables.json` valid-pdf (mutool)                           | ja       |
-| `qpdf`                                           | `pdf_executables.json` pdf-decrypt/-encrypt/-check, pdf-toolkit Rotation | ja  |
+| `qpdf`                                           | `pdf_executables.json` pdf-decrypt/-encrypt/-check, pdf-toolkit Rotation und Zusammenführen | ja  |
 | `imagemagick`                                    | `image_executables.json`, `tiff_executables.json`, pdf-toolkit Deskew | ja     |
 | `libtiff-tools`                                  | `tiff_executables.json` (tiff2pdf, tiffcp, tiffinfo)                | ja       |
 | `ghostscript`                                    | pdf-toolkit gs (Crop/Resize), Abhängigkeit von ocrmypdf             | ja       |

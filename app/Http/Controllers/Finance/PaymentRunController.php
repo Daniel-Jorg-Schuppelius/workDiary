@@ -218,6 +218,7 @@ class PaymentRunController extends Controller {
             if ($giroCode) {
                 app(\App\Services\Invoicing\GiroCode\GiroCodeCheck::class)->confirm($invoice, $actor, $supplier);
             }
+            $this->runs->adoptConfirmedPayee($invoice);
 
             return 'confirmed';
         });
@@ -239,10 +240,10 @@ class PaymentRunController extends Controller {
         return view('finance.payment-runs.show', [
             'run' => $run->load(['items.incomingEInvoice', 'items.mandate', 'bankAccount', 'releasedBy']),
             'canRelease' => Gate::allows(Permission::FinancePaymentRelease->value),
-            // Gesperrte Positionen des Entwurfs mit dem Abdruck der gezeigten Lage — bestätigt wird am Lauf selbst.
+            // Gesperrte Positionen mit dem Abdruck der gezeigten Lage — bestätigt wird am Lauf selbst.
             'holds' => array_map(
                 fn (array $held): array => [...$held, 'token' => $this->proposals->confirmationToken($held['invoice'])],
-                $run->isDraft() ? $this->runs->holds($run) : [],
+                $this->runs->currentHolds($run),
             ),
             'formatsAvailable' => FinancialFormatsSupport::isAvailable(),
             // EBICS (MVP-124): einreichbar, wenn das Konto einen freigeschalteten Zugang hat.

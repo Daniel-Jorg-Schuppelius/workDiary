@@ -48,6 +48,16 @@ final class PartyDeletionGuard {
             'customer_deadline_profiles', 'customer_deadlines', 'customer_services',
             // Leistungsplan (Feature 199): „entfällt“ sowie Unterlagen/Bemerkung je Zelle hängen am Kunden.
             'customer_service_period_notes', 'customer_service_waivers',
+            // Phase 206: Unterlagen/Parken (MVP-2049) — Datenblatt der erwarteten Unterlagen des Kunden.
+            'customer_document_expectations',
+            // Phase 206: Mail-Ablage (MVP-2061) — gemerkte Regel Absender → Kunde aus einem Zurücknehmen.
+            'mail_sender_rules',
+            // Phase 206: Änderungsmeldungen (Feature 218) — Prüffälle aus dem Portal, Freigaben räumt HasPortalChangeRequests ab.
+            'portal_change_requests',
+            // Phase 206: Freigaben (Feature 218, MVP-2073) — Vorlagen mit Frage und Entscheidung des Kunden.
+            'document_approval_requests',
+            // Phase 206: Bescheide (MVP-2070) — erfasste Bescheide samt Einspruchsfrist; das Dokument im DMS bleibt.
+            'customer_tax_notices',
         ],
         'suppliers' => [
             'article_supplies', 'invoice_sender_rules', 'pricing_margin_rules', 'resale_provider_suppliers', 'supplier_catalog_items',

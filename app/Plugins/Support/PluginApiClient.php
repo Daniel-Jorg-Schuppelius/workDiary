@@ -46,6 +46,9 @@ class PluginApiClient extends ClientAbstract {
 
     private bool $pinResolved = false;
 
+    /** Ohne Adressbindung nicht abrufen, auch wenn der Host gerade nicht auflöst (fremde Ziele wie Feeds). */
+    private bool $requiresPin = false;
+
     public function __construct(string $pluginId, string $baseUrl, ?GuzzleClient $httpClient = null, bool $allowPrivateNetwork = false) {
         // Vor parent::__construct(): dort entsteht der Guzzle-Client aus buildClientConfig().
         $this->privateNetworkAllowed = $allowPrivateNetwork;
@@ -67,6 +70,15 @@ class PluginApiClient extends ClientAbstract {
             $this->setTimeout(10.0);
             $this->setMaxRetries(3);
         }
+    }
+
+    /**
+     * Für Ziele, die ein Dritter bestimmt: Löst der Host nicht auf, unterbleibt der
+     * Abruf, statt wie bei Plugin-Verbindungen ungebunden zu laufen. Ein
+     * injizierter Transport (Tests) bindet weiterhin nicht.
+     */
+    public function requirePinnedConnection(): void {
+        $this->requiresPin = true;
     }
 
     /**
@@ -208,6 +220,13 @@ class PluginApiClient extends ClientAbstract {
             $unresolved = false;
             $this->pin = UrlSafety::tolerantPinnedResolution($this->getBaseUrl(), $unresolved);
             $this->pinResolved = true;
+            if ($unresolved && $this->requiresPin) {
+                // Leere Antworten bei der Prüfung, danach eine interne Adresse beim Verbinden: DNS-Rebinding.
+                $this->pin = null;
+                $this->pinResolved = false;
+
+                throw new PluginApiException('Der Host löst gerade nicht auf; ohne Adressbindung wird nicht abgerufen.', 0, (string) parse_url($this->getBaseUrl(), PHP_URL_HOST));
+            }
             if ($unresolved) {
                 Log::warning('Plugin-Abruf ohne Adressbindung: der Host löst gerade nicht auf.', ['host' => (string) parse_url($this->getBaseUrl(), PHP_URL_HOST)]);
             }

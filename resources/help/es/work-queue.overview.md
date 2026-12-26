@@ -1,7 +1,7 @@
 ---
 title: "Cola de trabajo"
 topic: work-queue.overview
-version: 6
+version: 7
 keywords:
     - Cola de trabajo
     - Elementos abiertos
@@ -67,3 +67,7 @@ los elementos más urgentes.
 **En sustitución:** Si está sustituyendo a alguien, sus pedidos, tareas de proyecto y tickets de servicio asignados aparecen también en su cola, marcados «En sustitución de …», solo de áreas que usted mismo puede abrir y sin duplicados. Desaparecen al terminar la sustitución. Más información en «Sustitución durante una ausencia».
 
 **Tiempo sin movimiento:** La columna «Tiempo sin movimiento» muestra cuántos días lleva un elemento sin moverse, es decir, desde el último cambio de estado, nota o registro de tiempo en el elemento (en los pedidos también comentarios y tiempos registrados; en tareas y tickets de servicio, tiempos registrados). A partir de un umbral, la cola marca el elemento como **inactivo**; quien puede editar la organización ajusta el umbral en **Ajustes** (valor predeterminado 14 días). El filtro «Solo inactivos» y la ordenación por tiempo sin movimiento suben los elementos estancados. Las entradas agrupadas no tienen tiempo sin movimiento. Se mide por elemento, nunca por persona: la vista de dirección muestra el número de elementos inactivos en su propia cola y el tiempo de ciclo por tipo de pedido, pero ninguna evaluación de personas concretas.
+
+**Preguntas para mí:** En un pedido, con **Hacer una pregunta** usted plantea una pregunta interna a un compañero o una compañera. Aparece en la cola de trabajo de esa persona en «Preguntas para mí» y como notificación, con su nombre y sin datos del cliente. Se responde con un clic (**Sí**, **No**), con una nota (**Responder con una nota**), con **Transferir** a otra persona o con **Más tarde**; la pregunta queda en espera hasta el día siguiente. Quien preguntó recibe la respuesta como notificación. Solo ven una pregunta las personas implicadas, y solo si pueden abrir el pedido por sí mismas. Si la persona preguntada está sustituida, responde la sustitución. La página de cada pregunta muestra su historial.
+
+**Resumen diario por correo:** En su perfil, en **Notificaciones**, active un correo diario y elija la hora. Indica por cada fuente de su cola de trabajo el número de elementos abiertos y los títulos de los más urgentes: solo lo que usted puede ver y ninguna cifra sobre otras personas. La hora se aplica en su zona horaria. Recibe como máximo un correo al día; sin elementos abiertos no se envía.

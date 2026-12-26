@@ -8,6 +8,746 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/)
 
 ## [Unreleased]
 
+## [1.18.4] - 2026-12-26
+
+### Geändert
+
+- Pakete: php-erechnung-toolkit 0.26.0, php-pdf-toolkit 0.43.0,
+  php-common-toolkit 2.29.1 und php-translation-toolkit 0.6.4.
+- GAEB: Leistungsverzeichnisse aus GAEB 90, GAEB 2000 und DA11 gehen mit der
+  Aufteilung der Ordnungszahl zurück, mit der sie kamen. Dafür kommt eine
+  Datenbankspalte hinzu (Migration). Neben dem Export im Herkunftsformat gibt es
+  dort jetzt auch „Als DA XML“.
+- GAEB-Import: Was sich in der Datei nicht lesen ließ, steht unter „Befunde“.
+- BMEcat: Als Einkaufspreis gilt der Kundenpreis vor dem Nettolistenpreis;
+  Bruttolistenpreise und Preisempfehlungen werden nicht mehr übernommen.
+- DATANORM-Export: Preise mit mehr als zwei Nachkommastellen stehen in Version 5
+  je 10 oder 100 Einheiten und behalten so ihren Wert. In Version 4 werden sie
+  gerundet, die betroffenen Artikel nennt `DATAINFO.TXT`.
+- Texterkennung: Dunkle Fotos von Belegen, die bisher ohne Text blieben, werden
+  jetzt gelesen.
+
+### Behoben
+
+- Lieferantenkataloge mit mehr als 65.535 Artikeln ließen sich unter MySQL und
+  MariaDB nicht einlesen: Der Import brach am Ende ab.
+- DATEV-Dateien (Buchungsstapel, Debitoren, Kontenbeschriftungen): Ein Semikolon
+  oder Anführungszeichen im Kundennamen, Buchungstext oder Kategorienamen
+  verschob die Spalten, und eine Rechnungsnummer wie „25E0001“ wurde zur Zahl.
+  Textfelder stehen jetzt in Anführungszeichen.
+- BMEcat: Preise je 100 oder 1.000 Stück landeten ungeteilt am Artikel, ein
+  Preisfaktor fehlte. Beim nächsten vollen Import stimmen die Preise.
+- BMEcat: Änderungs- und Preisdateien (`T_UPDATE_PRODUCTS`, `T_UPDATE_PRICES`)
+  kündigten alle Artikel ab, die sie nicht nannten. Jetzt ändern sie nur, was sie
+  nennen, und als gelöscht gemeldete Artikel werden abgekündigt.
+- DATANORM: Ein Artikel ohne Preis brach den Import des ganzen Katalogs ab, und
+  eine Änderungsdatei, die nur Staffelpreise ändert, blieb ohne Wirkung.
+- GAEB-Export in alten Formaten: Umlaute stehen in der Codepage des Formats, und
+  eine Ordnungszahl, die das Format nicht fasst, ergibt eine Meldung statt eines
+  Serverfehlers.
+- GAEB-Kennwertkatalog: Beim Export blieben von vier Nachkommastellen nur zwei.
+
+## [1.18.3] - 2026-12-26
+
+### Geändert
+
+- Paket php-pdf-toolkit 0.41.0: Beim Aufteilen und Zusammenführen von PDFs
+  bleiben Formularfelder, Stempel, Kommentare und Lesezeichen erhalten.
+- Sammel-PDF im Rechnungseingang: Gehen beim Aufteilen trotzdem Felder oder
+  Stempel verloren oder ist die Datei beschädigt, steht das am Teil.
+
+### Behoben
+
+- Dokumente: Eine gescheiterte Texterkennung galt als leeres Dokument und wurde
+  nie wiederholt. Sie gilt jetzt als gescheitert, und
+  `search:extract-texts --retry-failed` versucht sie erneut.
+- GiroCode im Rechnungseingang: Ließ sich eine Seite nicht lesen, stand dort
+  „Kein GiroCode gefunden“. Jetzt steht dort „GiroCode nicht lesbar“, sofern
+  keine andere Seite einen Code trägt.
+
+## [1.18.2] - 2026-12-26
+
+### Geändert
+
+- Pakete: php-common-toolkit 2.27.0 und php-error-toolkit 2.10.0.
+
+### Behoben
+
+- `billing:reopen-times` liest ein zweistelliges Jahr (`--from=01.04.26`) als
+  2026. Bisher galt es als Jahr 26, und der Lauf hatte keine untere Grenze.
+  Zeiten auf gültigen Rechnungen und Übergaben waren geschützt.
+- CSV-Importe: Zeitstempel mit Zeitzone, Sekundenbruchteilen oder ohne Sekunden
+  (`2026-07-01T08:00:00Z`) behalten ihren Text, statt unlesbar anzukommen.
+- Abo-Listen: Ein Datum mit Uhrzeit und Zeitzone behält seinen Kalendertag.
+- Spracherkennung: Scheitert ein Lauf, steht der bis dahin erkannte Text nicht
+  mehr im Protokoll.
+
+## [1.18.1] - 2026-12-26
+
+### Geändert
+
+- SEPA-Dateien entstehen in den Fassungen der Deutschen Kreditwirtschaft:
+  Überweisungen als pain.001.001.09, Lastschriften als pain.008.001.08.
+  Bisher schrieb die App pain.001.001.12 und pain.008.001.11, die eine Bank
+  nicht annehmen muss.
+- Deploy mit dem Zusatzmodul php-financial-formats: Nur noch dieses Paket wird
+  nachgeladen, alle übrigen bleiben auf dem getesteten Stand. Server, die
+  zwischenzeitlich neuere Toolkits gezogen hatten, kehren dorthin zurück.
+- LibreTranslate auf einem fremden Host braucht https; localhost und das eigene
+  Netz bleiben ohne Verschlüsselung erreichbar. Der Verbindungstest nennt den
+  Grund.
+- Pakete: php-erechnung-toolkit 0.25.1, php-config-toolkit 0.5.17 (jeder Wert
+  eines Systembefehls ist genau ein Argument) und php-translation-toolkit 0.6.3.
+
+### Behoben
+
+- Auftragsbestätigung und Preisangebot eines Lieferanten (openTRANS, GAEB X97
+  und X94): Ein Preis je 100 oder 1.000 Stück galt als Einzelpreis. Ein Angebot
+  setzte damit den Bestellpreis auf das Hundertfache. Verglichen wird jetzt auf
+  vier Nachkommastellen, damit auch bei Cent-Artikeln eine Abweichung auffällt.
+- orgaMAX: Eine Zahlung unter dem offenen Betrag geht als Teilzahlung hinaus.
+  Bisher war sie als volle Zahlung gekennzeichnet; die weist orgaMAX laut
+  API-Beschreibung ab.
+- SEPA-Lastschrift und Überweisung ohne BIC nennen das Institut mit
+  `NOTPROVIDED`, wie es die Regeln der Deutschen Kreditwirtschaft verlangen
+  (mit php-financial-formats ab 2.7.2; ältere Stände schreiben es leer).
+
+### Hinweise zum Update
+
+- SEPA: Vor dem ersten echten Lauf in der neuen Fassung bei jeder Bank eine
+  Testdatei einreichen.
+- Installationen mit dem Zusatzmodul php-financial-formats: `^2.6` in
+  `composer.local.json` zieht 2.7.2 beim nächsten Deploy nach.
+
+## [1.18.0] - 2026-12-25
+
+Paket-Vollscan 2026-12-25: php-api-toolkit 2.14.0, lexoffice-php-sdk 2.2.0,
+orgamax-php-sdk 1.3.0, datev-php-sdk 1.5.0, php-elearning-toolkit 0.1.4,
+php-common-toolkit 2.26.0, php-erechnung-toolkit 0.25.0 und php-pdf-toolkit
+0.40.0 samt den Anpassungen in der App. Das Zusatzmodul php-financial-formats
+läuft in 1.28 und 2.6.
+
+### Geändert
+
+- orgaMAX: Einleitung und Schlusstext eines Belegs gehen in die Textfelder
+  des Auftrags, Positionen tragen alle Pflichtfelder der API.
+- Lexoffice: Dateien, die Lexware wegen Format (nur PDF, JPG, PNG, XML) oder
+  Größe (5 MB) nicht annimmt, gehen nicht mehr hinaus. Rechnungseingang und
+  Auslage nennen sie, der Beleg gilt als übergeben. Fehlt an einer Auslage nur
+  der Anhang, bietet der Dialog „Dateien nachreichen“ an.
+- Lernpakete werden strenger geprüft: Führt der Startverweis aus dem Paket
+  hinaus oder liegen mehrere Paketbeschreibungen nebeneinander, erscheint eine
+  Meldung in der eigenen Sprache. cmi5-Kurse dürfen nur über die angemeldete
+  Person berichten.
+- Rechnungseingang: Was sich in einer E-Rechnung nicht zuordnen ließ, etwa
+  eine Mengeneinheit ohne gültigen Code, steht als Hinweis am Eingang.
+  Unbekannte Einheiten bleiben als Code stehen, statt zu Stück zu werden.
+- Texterkennung: Scheitert eine Seite, gilt die ganze Lesung als gescheitert,
+  statt dass die Seite still im Text fehlt.
+- Bankimport mit php-financial-formats 2.6: Eine QIF-Datei mit mehreren Konten
+  ergibt je Konto einen Auszug. QXF-Dateien behalten die Währung ihres Kontos.
+
+### Behoben
+
+- Nächtliche Abgleiche endeten beim ersten Fehler einer Fremd-API, statt mit
+  den übrigen Organisationen weiterzumachen: Der Fehler ließ sich nicht ins
+  Protokoll schreiben.
+- orgaMAX: Kommt die Antwort auf Umwandlung oder Sperre unlesbar zurück, liest
+  die App Rechnungs-ID und Nummer am Auftrag nach, statt den Vorgang zu
+  wiederholen. Lehnt orgaMAX das Ausstellen ab, erscheint eine Meldung statt
+  der Fehlerseite.
+- DATEV: Ein Import, den DATEV nicht mehr kennt oder zu dem es eine Woche lang
+  kein lesbares Ergebnis nennt, bleibt nicht dauerhaft offen. Er gilt als
+  übertragen, mit dem Hinweis, in DATEV nachzusehen. Scheitert die Abfrage
+  eines Imports, laufen die übrigen weiter.
+- Lexoffice: Bricht die Übergabe einer Auslage ab, heißt es jetzt, dass das
+  Ergebnis offen ist, statt dass kein Beleg entstanden sei. Kontakte mit den
+  Ländercodes `ES_CN` und `GR_69` zählen zu Spanien und Griechenland und
+  behalten den Code beim Übertragen.
+- SCORM: Startadressen über 500 Zeichen lassen sich speichern.
+- E-Rechnung, Gutschriftverfahren und Bestellung nennen den Einzelpreis mit
+  allen Nachkommastellen. Bisher wurde er auf Cent gerundet: 40 × 1,659 ergab
+  einen Rabatt von 4 Cent, den niemand gewährt hatte, und Preise unter einem
+  halben Cent standen als 0,00 im Beleg.
+- E-Rechnungen mit einem Preis je 100 oder 1.000 Stück werden beim Import
+  richtig übernommen, statt einen hohen Positionsrabatt zu erfinden.
+- Mailentwurf, Mailvorlage und Rundschreiben: Text mit zu vielen
+  Formatierungen ergibt eine Meldung am Feld statt einer Fehlerseite.
+
+### Sicherheit
+
+- Clients der Schnittstellen folgen einer Weiterleitung auf einen anderen Host
+  nur noch ohne Zugangsdaten und ohne Inhalt.
+- Clockify: Auch die einstellbare Adresse der Berichte wird gegen interne
+  Netze geprüft.
+- Anleitungen in Wissensseiten: Fotos, die gespiegelt und gedreht gespeichert
+  sind (EXIF-Ausrichtung 5 und 7), wurden seit 1.16.0 an der falschen Stelle
+  geschwärzt, das Verdeckte blieb lesbar. Lässt sich ein Bild nicht drehen,
+  erscheint jetzt eine Meldung.
+- Mail-Echtheitsprüfung: Absichtlich tief verschachteltes HTML gilt als
+  auffällig, statt die Prüfung der Linkziele abzuschalten.
+- XML mit eigenen Dokumenttyp- oder Entity-Deklarationen und Tabellenblätter
+  mit übergroßem Inhalt werden beim Lesen abgewiesen.
+
+### Hinweise zum Update
+
+- Eine Migration (`learning_scorm_packages.launch_href` wird `text`).
+- PHP braucht die Erweiterung `xmlreader` (unter Debian im Paket `php8.5-xml`
+  enthalten, im Docker-Image vorhanden).
+- Fotos, die seit 1.16.0 in Anleitungen geschwärzt wurden, einmal ansehen.
+  Steht der Balken an der falschen Stelle, das Bild löschen, das Foto neu
+  hochladen und dort schwärzen; das Original bewahrt die App nicht auf.
+- Installationen mit dem Zusatzmodul php-financial-formats setzen in
+  `composer.local.json` `^2.6`; 1.28 läuft weiter, fasst aber die Konten einer
+  QIF-Datei in einem Auszug zusammen.
+
+## [1.17.0] - 2026-12-24
+
+Phase 210 (MVP-2118–2122): die offenen Punkte aus Phase 209.
+
+### Hinzugefügt
+
+- `integration:repair-imported-time-quotes` setzt verdoppelte
+  Anführungszeichen in der Beschreibung per CSV importierter Zeiten zurück
+  (Altbestand vor 1.16.0). Abgerechnete Zeiten, solche an einem Stundenzettel
+  und Zeiten in freigegebenen Monaten bleiben; zuerst mit `--dry-run` prüfen
+  (MVP-2121).
+
+### Geändert
+
+- Freigabe und Ausführung eines Zahllaufs prüfen jede Position auf alle
+  Gründe des Zahlungsvorschlags: inzwischen bezahlt, offener Betrag gesunken,
+  strittiger Posten, Fremdwährung, fehlende oder geänderte IBAN, GiroCode,
+  Sammel-PDF und Echtheitsurteil. Bisher prüfte die Ausführung nur das
+  Echtheitsurteil. Eine an der Position bestätigte IBAN übernimmt der Entwurf.
+  Ein freigegebener Lauf behält seine IBAN; ändert sie sich, wird er
+  storniert und neu zusammengestellt (MVP-2118).
+- Eine von Hand eingetragene eigene Mail-Domain, die später ein Kunde oder
+  Lieferant nutzt, zählt nicht mehr als eigen und erscheint im Dialog als
+  Konflikt (MVP-2119).
+
+### Behoben
+
+- CSV-Zeitimporte fanden Kunden- und Projektzuordnungen nicht mehr, die vor
+  1.16.0 unter einem Namen mit Anführungszeichen gelernt wurden (MVP-2120).
+- Lizenzbestand: Ein Schlüssel, der vor 1.16.0 mit verdoppelten
+  Anführungszeichen gespeichert wurde, gilt beim erneuten Import als
+  derselbe. Eine unlesbare Zeile wird gemeldet, statt die Vorschau
+  abzubrechen. Ein Schlüssel, der schon an einer anderen Position desselben
+  Pakets steht, wird in der Vorschau abgewiesen (MVP-2122).
+
+### Hinweise zum Update
+
+- Keine Migration. Einmal
+  `scripts/artisan.sh integration:repair-imported-time-quotes --dry-run`
+  laufen lassen, die Liste prüfen, dann ohne `--dry-run`.
+
+## [1.16.0] - 2026-12-24
+
+Phase 209 (MVP-2098–2117): Nachzug aus den Phasen 206 bis 208 mit
+Zahlungsschutz beim Echtheitsurteil, Ablage und Postfach, Ablauf, Fristen,
+fünf Bausteinen im php-common-toolkit 2.25 und einem neuen Installer für die
+PHP-Erweiterungen im Docker-Abbild.
+
+### Hinzugefügt
+
+- Eine rote Eingangsrechnung gibt erst eine zweite Person mit dem Recht zur
+  Zahlungsfreigabe frei. Gibt es keine zweite, gibt eine Person allein frei,
+  und das Journal vermerkt es (MVP-2098).
+- Eine telefonisch geprüfte Bankverbindung hebt die Sperre der Rechnungen aus
+  dieser Mail, wenn deren IBAN die geprüfte ist und sonst nichts gegen den
+  Absender spricht; die Prüfung geht auch direkt an der Rechnung (MVP-2099).
+- Das Echtheitsurteil hängt auch an der Datei: Wer eine Rechnung aus einer
+  geprüften Mail später ohne Mail hochlädt, bekommt dasselbe Urteil, und der
+  Upload meldet die Dublette. Eine Freigabe wird nicht übernommen (MVP-2100).
+- Abgeschlossene Änderungsmeldungen aus dem Kundenportal werden nach sechs
+  Jahren gelöscht (Österreich sieben, Schweiz zehn), samt ihrer
+  Genehmigungen (MVP-2101).
+- Der Mailclient zeigt in der Einzelansicht das Echtheitsurteil, das der
+  Mail-Eingang derselben Mail gegeben hat (MVP-2102).
+- Rückrufbitten gehen an die Vertretung, private und vertrauliche nicht; die
+  Vertretung darf sie erledigen (MVP-2105).
+- Bei der Übergabe und beim Austritt gehen offene Fragen an die Nachfolge,
+  wenn sie den Vorgang sehen darf; was bleibt, nennt der Dialog (MVP-2106).
+- Der Mail-Eingang liest auf Wunsch den Gesendet-Ordner: Eigene Mails mit
+  Auftragskennung im Betreff werden ausgehende Notizen am Auftrag (MVP-2109).
+- Abgelegte Mails lassen sich auf dem Server in einen Ordner je Bearbeiter
+  verschieben (Ordnermuster mit `{{name}}` je Verbindung, Vorgabe aus);
+  „Zurücknehmen“ holt sie zurück. Microsoft 365 braucht dafür
+  `Mail.ReadWrite` (MVP-2110).
+- Steuerbescheide lassen sich bearbeiten und, solange die Einspruchsfrist
+  offen ist, löschen (MVP-2111).
+- Kundenfristen: Merkmal „kapitalmarktorientiert (§ 264d HGB)“; die
+  Offenlegung ist dann nach vier Monaten fällig (§ 325 Abs. 4 HGB), mit der
+  Ausnahme nach § 327a HGB im Hilfetext (MVP-2112).
+
+### Geändert
+
+- Selbsttätig erkannte eigene Mail-Domains, die einem Kunden oder Lieferanten
+  gehören, zählen nicht mehr als eigen und erscheinen im Dialog als Konflikt
+  (MVP-2103).
+- „Zurücknehmen“ einer automatischen Ablage stellt eine verkürzte Parkfrist
+  des Auftrags wieder her; was seit der Ablage ergänzt wurde, bleibt und
+  steht im Dialog (MVP-2107).
+- Wird ein Dokument gelöscht, das aus einem Mail-Anhang entstand, liest der
+  Volltext die Notizdatei wieder; gleichnamige Anhänge werden einzeln
+  zugeordnet (MVP-2108).
+- Wissensradar, Pflichtangaben der Eingangsrechnung, PDF-Import, Trennung
+  von Sammel-PDFs und Anker-Zonen nutzen die neuen Bausteine des
+  php-common-toolkit 2.25: Wortanfang-Suche, USt-IdNr., Steuernummer,
+  Anschriftblock und Firmenname aus Rechnungstext. Erkannt werden jetzt auch
+  Absenderzeilen aus der Schweiz, die Straße in der PLZ-Zeile und
+  „Steuer-Nummer:“; ein Radar-Begriff mit Leerzeichen trifft auch über einen
+  Zeilenumbruch. Die Aussteller-USt-IdNr. zählt nur direkt hinter ihrer
+  Beschriftung (MVP-2114, MVP-2115).
+- Vergleich der Fassungen einer Wissensseite und Schwärzen in
+  Bildanleitungen laufen über das php-common-toolkit (MVP-2116).
+- Docker-Abbild: Die PHP-Erweiterungen installiert jetzt der Nachfolger des
+  eingestellten Installers (`ghcr.io/mlocati/install-php-extensions` 0.14),
+  redis ohne feste Fassung. Die CI baut das Abbild ganz und prüft die
+  Erweiterungen mit `php -m`; über „Run workflow“ baut sie ohne Cache neu
+  (MVP-2117).
+- php-common-toolkit 2.25 (Wortanfang-Suche, Angaben aus Rechnungstext,
+  Firmennamen, Zeilen-Diff, Bilder schwärzen, CSV nach RFC 4180).
+
+### Behoben
+
+- Besuche gelöschter Kunden, Lieferanten und Aufträge bleiben nicht mehr in
+  „Neu seit letztem Öffnen“ liegen; vorhandene Reste räumt eine Migration
+  ab (MVP-2104).
+- CSV-Zeitimporte (Toggl, Kimai, Clockify) leerten still die ganze Datei,
+  wenn ein Feld ein verdoppeltes Anführungszeichen direkt vor dem
+  Trennzeichen enthielt (`"Artikel ""A""; rot"`). Werte kommen jetzt
+  dekodiert an (`Haus "Nord"` statt `Haus ""Nord""`); die Schlüssel bleiben
+  gleich, ein erneuter Import erzeugt keine Dubletten und keinen
+  Scheinkonflikt (MVP-2113).
+
+### Sicherheit
+
+- spomky-labs/pki-framework 1.6.5 (genutzt von der WebAuthn-Anmeldung).
+
+### Hinweise zum Update
+
+- Sechs Migrationen (`2027_05_25_*`): Spalten für die erste Freigabe an der
+  Eingangsrechnung, Tabelle `mail_file_verdicts`, Gesendet-Ordner und
+  Ordnermuster an der Mail-Verbindung, Zielordner an der Ablage,
+  Anhangsschlüssel an Dateien, Aufräumen alter Besuche; unter MySQL/MariaDB
+  dazu der Fremdschlüssel vom Bescheid zur Frist mit `ON DELETE SET NULL`.
+- Wer den Ordner je Bearbeiter mit Microsoft 365 nutzt, gibt der App-
+  Registrierung die Berechtigung `Mail.ReadWrite`.
+- Organisationen mit mehr als einer Person mit dem Recht zur
+  Zahlungsfreigabe brauchen für rote Eingangsrechnungen jetzt zwei
+  Freigaben.
+- Vor dem Update per CSV importierte Zeiten behalten verdoppelte
+  Anführungszeichen im Text; neue Importe sind sauber.
+
+## [1.15.1] - 2026-12-23
+
+### Behoben
+
+- Das Docker-Abbild ließ sich nicht mehr bauen: phpredis 6.4.0 fragt beim
+  Konfigurieren nach einem neuen Serialisierer, und der inzwischen
+  eingestellte Extension-Installer beantwortet die Frage nur bei genannter
+  Version. redis steht im `Dockerfile` jetzt fest auf 6.3.0.
+- Ohne gebaute Assets bettet das Layout `layout.css` ein; ein Kommentar darin
+  sah aus wie eine nicht gerenderte Blade-Komponente (`<x-table …>`) und
+  stand so im Seitenquelltext.
+
+### Hinweise zum Update
+
+- Keine Migration, keine neuen Umgebungsvariablen. Betroffen ist nur, wer das
+  Docker-Abbild selbst baut.
+
+## [1.15.0] - 2026-12-23
+
+Phasen 206 bis 208 seit 1.14.2 (MVP-2034–2097): Mailclient mit persönlichen
+und Team-Postfächern, Kalender und Adressbuch (Feature 209); aus dem zweiten
+Kanzlei-Abgleich der Ablauf am Auftrag, Echtheitsprüfung und Ablage
+eingehender Mails, Fristen, Kundenportal und Website-Anfragen, KI und Wissen
+(Features 210–219). Lexoffice-Webhooks nur noch mit Signatur. Abhängigkeiten
+aktualisiert (php-common-toolkit 2.24, php-pdf-toolkit 0.39,
+lexoffice-php-sdk 2.1, Laravel 13.49, league/commonmark 2.11.1).
+
+### Hinzugefügt
+
+- Mailclient (neues Modul „E-Mail“): persönliche und gemeinsame Postfächer
+  mit Rechten je Postfach (Lesen, Bearbeiten, Senden, Verwalten). Auch die
+  Administration sieht ein Postfach nur mit eigenem Recht (MVP-2034).
+- Postfächer verbinden über Microsoft 365 oder IMAP/SMTP, mit
+  Verbindungstest; interne Netzadressen sind gesperrt (MVP-2035, MVP-2036,
+  MVP-2037).
+- Postfachliste mit Ordnern, Filter, Suche und Zeitraum; Lesen mit
+  abgeschottetem HTML, Anhänge auf Abruf, Gespräche (MVP-2038, MVP-2039).
+- Schreiben mit Entwürfen, Signatur und Zitat; Antworten, Weiterleiten und
+  ein Postausgang, der jede Mail genau einmal übergibt (MVP-2040, MVP-2041).
+- Gelesen, markiert, archivieren, verschieben und Papierkorb beim Anbieter;
+  endgültig gelöscht wird nie (MVP-2042).
+- Gemeinsame Bearbeitung: Zuständigkeit, Stand, Arbeitsvorrat und eine
+  Warnung, wenn jemand anderes gerade antwortet (MVP-2043).
+- Mails und Anhänge bewusst in die Akte von Kunde, Lieferant oder Vorgang
+  übernehmen (MVP-2044).
+- Trennen, Serverwechsel, Aufbewahrung, Diagnose und Übergabe beim Austritt
+  (MVP-2045).
+- Arbeitsplatz-Leiste mit Mail, Heute, Kalender, Kontakten, Arbeitsvorrat
+  und Notizen sowie Aktionen an der Mail: Termin, Aufgabe, Wiedervorlage,
+  Notiz, Kontakt (MVP-2083).
+- Kalender: private Termine, Freigaben in drei Stufen, Serien mit Ausnahmen;
+  im Termin-Dialog lässt sich ein Raum buchen (MVP-2084).
+- Einladungen aus Mails annehmen, mit Vorbehalt annehmen oder ablehnen; die
+  Antwort geht an den Organisator zurück (MVP-2085).
+- Adressbuch persönlich und gemeinsam, Import und Export als vCard und CSV,
+  Empfängervorschläge (MVP-2086).
+- Private Notizen, Aufgaben und Wiedervorlagen aus einer Mail (MVP-2087).
+- Kategorien mit Abgleich zu Outlook, Suchordner, Favoriten und ein
+  Suchbereich „E-Mails“ (MVP-2088).
+- Regeln und Schnellaktionen, Abwesenheitsnotiz (Microsoft 365) und
+  befristete Vertretung für Postfach und Kalender (MVP-2089).
+- Formatierter Text, Vorlagen, Priorität, Lesebestätigung, „Später senden“
+  und „Rückgängig“ (MVP-2090).
+- Umstieg je Person: Mails, Kontakte, Kalender, Aufgaben und Notizen
+  übernehmen, mit Vorschau; Export als ZIP (MVP-2091).
+- Abnahme „Ein Arbeitstag ohne Outlook“ als automatischer Test und im Browser
+  (MVP-2092).
+- Auskunft nach Art. 15 DSGVO: Termine, Teilnahmen, Freigaben, Verfügbarkeiten
+  und Terminanfragen, Postfächer mit Rechten, Regeln, Vorlagen und
+  Umstiegsläufe; zwischengespeicherte Mails als Liste ohne Text, für Externe
+  die Mails mit ihrer Adresse (MVP-2093).
+- Der Umstieg liest mbox-Dateien (auch im ZIP) und Aufgaben aus .ics-Dateien
+  (VTODO) mit Fälligkeit, Erledigt-Status und Wiedererkennung über die UID
+  (MVP-2095).
+- Aufträge parken: mit Grund, Notiz und Wiedervorlage an einem Tag oder bis
+  eine erwartete Unterlage eingeht. Geparkte Aufträge verschwinden aus den
+  Listen und kommen als „Wiedervorlage fällig“ zurück (MVP-2046).
+- Startklar-Ampel am Auftrag aus den erwarteten Unterlagen. Sie sperrt
+  nichts; „Meine Aufträge“ und der Stapel „Zu vergeben“ ordnen Startklare
+  nach oben, der Leistungsplan filtert danach (MVP-2047).
+- Seite „Routinen“: wiederkehrende Aufträge ohne Projekt, auf Wunsch für
+  eine Kundenauswahl (Filtervorlage, Fristen-Merkmal oder Leistung), je Kunde
+  und Periode genau einmal, mit Vorschau und im Kalender (MVP-2048).
+- Erwartete Unterlagen je Kunde und Leistung als Datenblatt, daraus die
+  Anforderungsliste am Auftrag; „Vorjahr übernehmen“ (MVP-2049).
+- „Unterlagen anfordern“ per Mail und Liste „Wartet auf Kunde“ mit
+  Wartezeit in Tagen; eine Antwort markiert die Zeile (MVP-2050).
+- „Freundlich erinnern“ einzeln oder gesammelt je Kunde, nur per Klick; nach
+  einstellbarer Wartezeit schlägt der Arbeitsvorrat die Erinnerung vor
+  (MVP-2051).
+- Stapel „Zu vergeben“ mit „Nächsten nehmen“ und „Zurückgeben“ mit Grund;
+  je Organisation einschaltbar, mit Teams und Kachel (MVP-2052, MVP-2053).
+- Kundenhinweise Stopp, Achtung und Info an Kunde und Lieferant mit Banner
+  und Tagesdialog (MVP-2054).
+- „Neu seit letztem Öffnen“ an Kunde und Auftrag (MVP-2055).
+- Übergabezettel beim Anlegen einer Vertretung, als Seite und PDF, mit
+  Übergabenotiz je Vorgang; nach der Rückkehr einmal „Während du weg warst“
+  (MVP-2056).
+- Frage an eine Person am Vorgang mit schnellen Antworten, Quelle „Fragen an
+  mich“ und Tageskurzfassung des Arbeitsvorrats per Mail zur gewählten
+  Uhrzeit (MVP-2057).
+- KI-Weiche nach Inhalt: Findet die Maskierung Kundennamen, IBANs, Steuer-
+  oder Personenkennungen oder geht ein Kundendokument an die KI, steigt die
+  Stufe der Anfrage je Fundart. Dann gehen nur Verbindungen mit
+  Datenschutzfreigabe, bei „hoch“ nur lokale; sonst bricht die Anfrage mit
+  Hinweis ab (MVP-2058).
+- Echtheitsprüfung im Mail-Eingang: DMARC bzw. compauth zählt nur aus der
+  Bewertung des eigenen Mailservers (authserv-id am Postfach), dazu
+  Spam-Urteil, eigene Domain von fremdem Server, ähnliche Domains,
+  Adresse im Anzeigenamen, abweichendes Reply-To und Links mit anderem Ziel.
+  Ausführbare und getarnte Anhänge bleiben gesperrt, bis jemand mit dem Recht
+  „Gesperrte Mail-Anhänge freigeben“ sie freigibt (MVP-2059).
+- Bankverbindung bei bekanntem Absender: Eine neue IBAN eines bekannten
+  Absenders oder eine fremde IBAN aus der eigenen Domain macht die Mail rot,
+  eine erstmals genannte gelb. Bekannt wird eine IBAN nach 30 Tagen oder mit
+  dem Vermerk „Telefonisch geprüft“, ein Wechsel nur mit Vermerk.
+  Gespeichert werden nur Fingerabdruck und letzte vier Stellen. Widerspricht
+  die IBAN einer Eingangsrechnung den bisherigen Angaben des Absenders, hält
+  der Zahllauf sie zurück (MVP-2060).
+- Automatische Ablage im Mail-Eingang (aus, Probelauf, an; je Organisation
+  und Postfach) für sichere Treffer über Auftragskennung oder eindeutigen
+  Absender, nur bei grüner Echtheit. Die Zuständige sieht die Ablage im
+  Arbeitsvorrat; „Zurücknehmen“ stellt Fall, Notiz, Dokumente und Position
+  wieder her und merkt sich auf Wunsch die Korrektur (MVP-2061).
+- Mails aus einem Auftrag tragen eine fälschungssichere Kennung im Betreff;
+  Antworten finden ihren Auftrag in der eigenen Organisation wieder
+  (MVP-2062).
+- „Anhänge verteilen“ an Mail und Kommunikationsnotiz: je Anhang Kunde,
+  Auftrag oder Position der Unterlagenliste, ZIP-Inhalte einzeln mit
+  Grenzen; verschachtelte Archive werden nicht entpackt (MVP-2063).
+- „Entwurf vorschlagen“ in Antworten auf Mail, Notiz, Ticket und
+  Portal-Rückfrage mit Stand des Vorgangs, fehlenden Unterlagen und Fristen,
+  soweit die Person sie sehen darf; Anrede lokal, gesendet wird nur per Klick
+  (MVP-2064).
+- Ton-Ampel für eingehende Mails, je Mail mit einem Satz Begründung, ohne
+  den Mailtext zu speichern; ohne KI entscheiden Stichwörter. Rot meldet
+  sofort, Gelb steht in der Tageskurzfassung (MVP-2065).
+- Ansprechpartner je Bereich mit Katalog je Organisation; Unterlagen,
+  Rechnungen, Mahnungen und Rundschreiben gehen an den Bereich, sonst an den
+  Hauptkontakt (MVP-2066).
+- Geburtstage an Ansprechpartnern und Kunden als Person, nur mit
+  eingeschaltetem Schalter: Kachel „Geburtstage diese Woche“ und Kalender ohne
+  Jahr; Abschalten löscht die Daten (MVP-2067).
+- Benannte Verteiler für Rundschreiben mit Aufnahmen, Ausschlüssen und
+  Bereich, formatierter Text mit bereinigtem HTML; weiter eine Mail je
+  Empfänger (MVP-2068).
+- Kundenfrist „Offenlegung Jahresabschluss“ (bei Kleinstkapitalgesellschaften
+  „Hinterlegung“) zwölf Monate nach dem Abschlussstichtag (§§ 325, 326 HGB),
+  mit den Merkmalen offenlegungspflichtig, Größenklasse und Stichtag; ohne
+  Verschiebung auf Werktage (MVP-2069).
+- „Bescheid erfassen“ am Kunden: Einspruchsfrist nach §§ 122, 355 und 108
+  AO (Bekanntgabe am vierten Tag, bis 2024 am dritten, Feiertage am Ort des
+  Finanzamts) mit Rechenweg in der Oberfläche und Prüfauftrag. Eigene
+  Kundenfristen mit Titel, Vorwarnung und Zuständiger im selben Register. Die
+  Protokollseite der automatischen Ablage schlägt erkannte Bescheide zum
+  Erfassen vor (MVP-2070).
+- Änderungsmeldungen im Kundenportal für Anschrift, Lieferanschrift,
+  Bankverbindung, Kontaktdaten und Ansprechpartner. Jede Meldung ist ein
+  Prüffall mit Vorher und Nachher; übernommen wird erst nach Bestätigung,
+  eine Bankverbindung nur mit einer zweiten Person. Der Kunde sieht den Stand
+  und kann zurückziehen (MVP-2071).
+- Im Kundenportal: Rückrufbitte als Folgeaufgabe der Kundenverantwortung,
+  „Was steht an“ (freigegebene Fristarten, Termine, angeforderte Unterlagen,
+  offene Freigaben) und „Wo steht meine Sache?“ mit Stufen je Eintragsart
+  (MVP-2072).
+- Unterlagen-Checkliste im Portal mit Upload je Position; der Eingang beendet
+  das Parken „bis Unterlage eingeht“. „Zur Freigabe vorlegen“ am Auftrag legt
+  genau eine Fassung eines Dokuments vor, im Portal oder per Mail mit
+  Kennung im Betreff; der Kunde gibt frei oder fragt nach (MVP-2073).
+- Anfrageformulare für die eigene Website, auch eingebettet: Eine Anfrage
+  wird ein Lead mit Herkunft „Website“, eingefrorenen Angaben,
+  Dublettenhinweis und Eingangsbestätigung aus einem Textbaustein. Im Lead
+  „Annehmen“ öffnet die Aufnahmeakte, „Absagen“ schickt eine Mail aus einem
+  Textbaustein (MVP-2074).
+- Aufnahmebogen über einen befristeten, widerrufbaren Link: Der Interessent
+  füllt die freigegebenen Felder der Prüfpakete aus und lädt Unterlagen hoch;
+  Prüfung und Entscheidung bleiben intern (MVP-2075).
+- Anweisungsbibliothek für die KI (KI → Anweisungen): eigene Anweisungen für
+  Antwortentwurf, Kurzfassung und Übersetzung in Fassungen. Eine Fassung gilt
+  erst nach Freigabe durch eine zweite Person mit dem Recht
+  `ai.instructions.approve`; ersetzbar ist nur der Stil, feste Regeln und
+  Ausgabeform bleiben. Kurzfassung am DMS-Dokument (gespeichert, mit Hinweis,
+  sobald Dokument oder Anweisung neuer sind) und an „Neu seit dem letzten
+  Öffnen“ (nur angezeigt) (MVP-2076).
+- Pflichtlektüre mit Frist: Bei der Zuweisung lässt sich eine Frist in Tagen
+  setzen; am letzten Tag kommt eine Erinnerung, überfällige Lektüre steht im
+  Arbeitsvorrat und in der Liste „Überfällig“ (MVP-2077).
+- Wissens-Radar (Einstellungen → Daten & Schnittstellen → Fachquellen): RSS-
+  und Atom-Quellen werden täglich gelesen. Ein Treffer zu den Schlagwörtern
+  einer Wissensseite markiert sie als „Prüfung fällig“; berichten drei
+  verschiedene Herausgeber, gibt es einen Änderungsvorschlag (auf Wunsch mit
+  KI-Entwurf), übernommen als Entwurfsfassung der Seite (MVP-2078).
+- Pflichtangaben einer Eingangsrechnung als PDF oder Bild nach § 14 Abs. 4
+  UStG und § 33 UStDV, mit Hinweis zur Übergangsregel für Papier- und
+  PDF-Rechnungen ab 2027; nur ein Hinweis am Beleg, keine Sperre (MVP-2079).
+- Darstellungsdichte „Kompakt“ im Profil: Tabellen, Karten und Abstände
+  enger, je Person (MVP-2080).
+- Anhänge abgelegter Mails werden im Volltext durchsucht, auch gescannte
+  über Texterkennung (MVP-2081).
+- Weitere eigene Domains (Einstellungen → E-Mail-Eingang): eine zweite
+  Endung der Organisation gilt im Mail-Eingang nicht als Nachahmung der
+  eigenen Domain (MVP-2082).
+
+### Geändert
+
+- Formatierter Text in Mails und Vorlagen wird über php-common-toolkit 2.21
+  bereinigt; der Textteil nennt die Ziele von Links. Ein Link `mailto:` ohne
+  Adresse wird verworfen (MVP-2094).
+- Gedrosselte Seiten zählen jede für sich; bisher teilten sich alle
+  gedrosselten Aufrufe einer Person ein Budget, sodass nach wenigen Schritten
+  „Jetzt abrufen“ mit „Zu viele Anfragen“ antwortete (MVP-2092).
+- Fristen tragen in Liste und Kalender Art und Periode im Titel; eine eigene
+  Vorwarnung je Frist geht der Vorwarnung des Regelsatzes vor.
+- Die Neuigkeiten der Hilfe-Leiste liest der Feed-Parser aus
+  php-common-toolkit 2.23 (auch RSS 1.0); Zeitangaben stehen in UTC.
+- Die Offenlegungsfrist erkennt eine GmbH auch an einer Registerangabe mit
+  Gericht („HRB 12345, Amtsgericht Musterstadt“), nicht nur an der bloßen
+  Nummer.
+- Die Neuigkeiten der Hilfe-Leiste folgen geprüften Weiterleitungen (höchstens
+  drei, jedes Ziel einzeln geprüft) statt bei einer Weiterleitung leer zu
+  bleiben.
+- Textextraktion für DMS, KI und Mail-Anhänge mit gemeinsamen Grenzen:
+  höchstens 50 MB je Datei und 100 Seiten Texterkennung, darüber nur die
+  Textebene (`TEXT_EXTRACTION_MAX_MB`, `TEXT_EXTRACTION_MAX_OCR_PAGES`).
+- Der Rechnungseingang erkennt freie Postfächer über die Liste des
+  php-common-toolkit statt über eine eigene kürzere Liste. Eine Mail von
+  `gmx.com`, `posteo.net`, `zoho.com` oder einem anderen dort geführten
+  Anbieter ordnet die Rechnung nicht mehr über die Domain einer Partei zu.
+- Laravel 13.49.0 und weitere Abhängigkeiten auf den neuesten Patch- und
+  Nebenstand, darunter die tc-lib-pdf-Reihe mit TCPDF 7.1, Carbon 3.16 und
+  lexoffice-php-sdk 2.1.
+
+### Behoben
+
+- Der Kalender-Feed gab Termine mit Uhrzeit ohne Zeitzone aus; sie gehen
+  jetzt in UTC hinaus (MVP-2085).
+- Private Notizen standen mit Inhalt im Audit-Log (MVP-2087).
+- Serienvorlagen aus Lexoffice tragen das Datum der letzten Ausführung; die
+  SDK verwarf das Feld bisher, die Angabe blieb leer (lexoffice-php-sdk 2.1.0).
+- Rückwirkende Lexoffice-Serienvorlagen („Lieferzeitraum rückwirkend“)
+  berechnen mit jeder Ausführung das abgelaufene Intervall. Der
+  Rechnungsvorschlag bot das Intervall vor der ersten Ausführung trotzdem an,
+  die laufende Periode stand als offen statt geplant, und der Abrechnungslauf
+  im Vorlagenblock zeigte auf die folgende Periode. Der Abrechnungslauf richtet
+  sich jetzt nach dem Leistungszeitraum der Rechnung, wenn sie einen trägt.
+- Die Anonymisierung eines Leads mit Kommunikationsnotizen brach auf MariaDB
+  ab, weil der Notiztext auf `null` gesetzt wurde.
+- Hochgeladene PDF-Dateien mit Textebene wurden per OCR gelesen statt aus der
+  Textebene: im Rechnungseingang, beim Rechnungsimport, im Belegscan und beim
+  Verfahrensimport. Ein Upload liegt ohne Dateiendung, und das pdf-toolkit
+  hielt die Datei deshalb für einen Scan. Die OCR verlas dabei Zeichen
+  („Hauptstrake“ statt „Hauptstraße“) und konnte Beträge verlesen. Mails und
+  abgelegte Dokumente waren nicht betroffen. Behoben im php-pdf-toolkit 0.39,
+  das PDF-Dateien am Dateikopf erkennt statt an der Endung.
+
+### Sicherheit
+
+- Nach der Übernahme einer Bankänderung aus dem Kundenportal geht eine Mail an
+  die bisher hinterlegte Adresse des Kunden (IBAN nur mit den letzten vier
+  Stellen); kam diese Adresse selbst über das Portal, auch an die Adresse davor
+  (MVP-2097).
+- phpseclib 3.0.60 (13 Hinweise vom 21.12.2026 zu 3.0.59, darunter X.509 über
+  AIA und SFTP-Dateinamen).
+- league/commonmark 2.11.1: Ein kleines Markdown-Dokument mit vielen Tabellen
+  oder einem Inhaltsverzeichnis mit langen, oft wiederholten Überschriften
+  konnte sehr viel Speicher belegen (GHSA-3jp3-hwvj-8g9p). Markdown rendern
+  Hilfe, Wissensseiten und die Markdown-Mails.
+- Die Linkprüfung im Mail-Eingang liest den ganzen Linktext, auch den Text
+  zwischen Formatierungen; `Login bei <b>Ihrer</b> Bank: www.bank.example` mit
+  fremdem Ziel war bisher unauffällig.
+- Mails mit Zweifel am Absender (Authentifizierung fehlgeschlagen, ähnliche
+  Domain, eigene Domain von fremdem Server, gefährlicher Anhang) übernimmt
+  kein Handler mehr automatisch als Ticket-Antwort, Eingangsrechnung oder
+  Bestellung; sie bleiben ein Fall im Eingang. Eine Warnung allein zur
+  Bankverbindung hält eine Rechnung nicht auf, dafür greift die Zahlsperre.
+- Sicherheitsprüfung des Mail-Eingangs (Phase 206): Anhänge mit unsichtbaren
+  Format- oder Steuerzeichen im Namen (etwa `rechnung.js` mit Nullbreite)
+  und Namen wie `rechnung.pdf:x.js` gelten als getarnt bzw. ausführbar und
+  sind gesperrt; dieselbe Prüfung gilt für Dateien in ZIP-Archiven beim
+  Verteilen. Scheitert die Echtheitsprüfung, bleiben gefährliche Anhänge
+  trotzdem gesperrt. Mehrere Adressen in einer From-Zeile sind rot; die
+  Linkprüfung liest bei großen Mails den Anfang statt nichts.
+- „Oberste Prüfzeile ohne Kennung annehmen“ gilt nur noch für Microsoft 365;
+  bei IMAP stünde sonst eine vom Absender mitgeschickte Zeile oben.
+- Die Zahlsperre vergleicht eine Rechnungs-IBAN auch mit den bekannten
+  Verbindungen aller Adressen des Lieferanten, nicht nur der Absenderadresse.
+- Der KI-Antwortentwurf übergibt vertrauliche, gelöschte und fremde private
+  Notizen nicht an die KI. Persönliche Mailkonten machen keine Domain mehr
+  zur „eigenen“ der Organisation.
+- Lexoffice-Webhooks werden nur noch mit gültiger Lexware-Signatur
+  (`X-Lxo-Signature`) angenommen, sonst mit 403 abgewiesen. Geprüft wird gegen
+  den Lexware-Schlüssel aus lexoffice-php-sdk 2.1.0. Bisher genügte ohne
+  hinterlegten Schlüssel das Token in der Callback-Adresse.
+- Portalmeldungen ändern den Stamm nie direkt; eine neue Bankverbindung
+  braucht zwei verschiedene Personen und im Portal eine frische Anmeldung. Der
+  Vermerk „Telefonisch geprüft“ wirkt im Absenderabgleich erst mit der
+  Übernahme und nie für Adressen, die auch ein Lieferant führt.
+- Eine Kundenfreigabe gilt genau der vorgelegten Fassung; die Prüfsumme wird
+  vor der Freigabe erneut gegen die Datei geprüft.
+- Das Website-Formular läuft ohne Sitzung und ohne Dienste Dritter
+  (verstecktes Feld, Mindestzeit, Drosselung je Adresse und Formular); es
+  lässt sich nur in eingetragene Domains einbetten. Der Link zum Aufnahmebogen
+  wird nur als Hash gespeichert.
+- Sicherheitsprüfung der Portal- und Formularwege (Phase 206): Gegen das
+  Formularbudget zählen nur angelegte Leads, damit Bots das Formular nicht für
+  Menschen schließen; IPv6-Adressen zählen je /64-Netz. Die
+  Eingangsbestätigung zählt je Postfach (`name+zusatz@` gilt als `name@`)
+  und je Formular höchstens 100 am Tag.
+- Für den Rückruf vor einer Bankänderung bietet die Prüfseite keine Nummer
+  mehr an, die über eine Portalmeldung in den Stamm kam; der Hinweis auf eine
+  frische Kontaktänderung rechnet ab der Bankmeldung. Jede Portalmeldung
+  verlangt eine frische Anmeldung. Erhält eine Person mit Bereichen (etwa
+  Rechnungen) eine neue Mailadresse, warnt die Prüfseite.
+- Der Aufnahmebogen-Link schließt, sobald der Lead umgewandelt oder verworfen
+  ist oder der Vertrieb abgeschaltet wird. Uploads der Checkliste gehen nur an
+  offene Aufträge und je Position nacheinander. Die Auskunft einer Portalperson
+  zeigt die frühere IBAN des Kunden nur verdeckt.
+- Das Echtheitsurteil der Mail steht an der Eingangsrechnung. Eine rote
+  Rechnung geht in keinen Zahlungsvorschlag und keinen Zahllauf, bis eine
+  Person mit dem Recht zur Zahlungsfreigabe sie mit Begründung freigibt. Die
+  Freigabe gilt nur für das Urteil und die Empfänger-IBAN, die sie gesehen
+  hat; ein neues rotes Urteil oder eine andere IBAN sperrt wieder (MVP-2096).
+- Vertrauliche Dokumente und Personalakten gehen auch an die DMS-Analyse
+  (Klassifizieren und Auslesen) nicht mehr an die KI, wie schon an die
+  Kurzfassung.
+- Fachquellen werden nur von öffentlichen Adressen gelesen; jede Weiterleitung
+  wird neu geprüft, die Verbindung an die geprüfte Adresse gebunden, und
+  Antworten über der Größengrenze werden abgebrochen.
+- Sicherheitsprüfung von Feed-Abruf, Zahlsperre und eigenen Domains
+  (Phase 206): Feeds werden nur unkomprimiert gelesen, weil eine gepackte
+  Antwort die Größengrenze umging (30 KB wurden 30 MB). Löst der Host eines
+  Feeds nicht auf, unterbleibt der Abruf, statt ungebunden zu laufen. Adressen
+  mit IPv6-Zonen-ID (`[fe80::1%25eth0]`) gelten nirgends mehr als öffentlich.
+- Unter gemeinsamen Plattformdomains wie `onmicrosoft.com` zählt jeder
+  Mandant für sich: Ein eigenes Postfach unter `firma.onmicrosoft.com` machte
+  bisher jeden fremden Microsoft-365-Tenant zur eigenen Domain, und eine neue
+  Bankverbindung aus dessen Mails fiel nicht auf. Die Regel kommt aus
+  php-common-toolkit 2.24 und gilt auch für die Ähnlichkeitsprüfung: Ein
+  Doppelgänger eines Tenants unter derselben Plattform fällt jetzt auf.
+- Ein Feed in UTF-16 mit Entity-Deklarationen wird abgewiesen; bisher sah die
+  Prüfung Entities nur in ASCII-kompatiblen Kodierungen (php-common-toolkit
+  2.24).
+- Aus einer rot bewerteten, nicht freigegebenen Eingangsrechnung übernimmt
+  „Neu aus Belegdaten“ weder E-Mail noch IBAN des Absenders. Scheitert die
+  Ähnlichkeitsprüfung der Absenderdomain, ist das Urteil gelb statt still
+  ohne Prüfung.
+- Die Volltextsuche in Mail-Anhängen findet nur Anhänge an Notizen, die die
+  Person sehen darf; gesperrte Anhänge (ausführbar, getarnt) werden nicht
+  ausgelesen.
+
+### Hinweise zum Update
+
+- 18 Migrationen für Mailclient, Kalender und Adressbuch.
+- Neue, optionale Umgebungsvariablen `MAILCLIENT_CACHE_*` für den
+  Zwischenspeicher der Postfächer (siehe `.env.example`).
+- Einmal `php artisan communication-notes:redact-private-audit` ausführen.
+- Der CalDAV-Spiegel veröffentlicht einmal alle Termine neu.
+- `LEXOFFICE_WEBHOOK_PUBLIC_KEY` bleibt leer. Ein dort gesetzter Schlüssel
+  ersetzt den Lexware-Schlüssel und ist nur für einen Schlüsselwechsel bei
+  Lexware vor dem nächsten SDK-Update gedacht.
+- Sieben Migrationen für Parken, Unterlagen, Routinen, Stapel,
+  Kundenhinweise, Fragen und Übergabe (Phase 206).
+- Neuer geplanter Befehl `work-queue:send-digests` (alle 15 Minuten) für
+  die Tageskurzfassung.
+- Branchenprofil Steuerberatung Version 11: bringt Routinen als inaktive
+  Vorschläge, Unterlagen-Checklisten, Ansprechpartner-Bereiche und
+  Portalstufen der Eintragsarten mit; vorhandene Einträge bleiben.
+- Fünf Migrationen für Echtheitsprüfung, Mail-Ablage, Ansprechpartner-Bereiche,
+  Geburtstage, Verteiler und die KI-Weiche nach Inhalt (Phase 206).
+- KI-Weiche nach Inhalt: Vorgabe ist „mittel“ für alle Fundarten. Wo die
+  Freigabepflicht ausgeschaltet ist, setzt das Update die Weiche auf neutral;
+  Stufen legt ein Admin unter KI → Datenschutz fest.
+- Die Echtheitsprüfung bestätigt eine Mail erst, wenn am Eingangspostfach die
+  authserv-id des eigenen Mailservers eingetragen ist (bei Microsoft 365:
+  oberste Prüfzeile annehmen). Bis dahin stehen Mails auf „Prüfen“, und die
+  automatische Ablage legt nichts ab.
+- Ton-Ampel, automatische Ablage und Geburtstage sind nach dem Update aus.
+- `composer install` hebt php-common-toolkit auf 2.24 (Prüfung von
+  Authentication-Results und ähnlichen Domains für den Mail-Eingang; RSS-/Atom-
+  Parser, Registernummer aus Freitext, Mischtext in HTML-Links, Subadressen;
+  DOCTYPE-Prüfung nach dem Parsen, Tenants gemeinsamer Plattformen, mehr
+  Freemail-Anbieter), php-pdf-toolkit auf 0.39 (PDF am Dateikopf erkannt;
+  dazwischen 0.35–0.38 mit besserer Leerzeichen-Erkennung im Textauszug),
+  phpseclib auf 3.0.60, league/commonmark auf 2.11.1 und Laravel auf 13.49.0.
+- Vier Migrationen für Bescheide, Änderungsmeldungen, Kundenfreigaben,
+  Portalstufen und Website-Anfragen (Phase 206).
+- Neue Bereichsfreigaben im Portal (Was steht an, Stand, Rückruf, Unterlagen,
+  Freigaben, Änderungsmeldungen) sind aus, bis sie je Kunde freigegeben
+  werden. Neue Rechte: `portal.changes.decide` (Buchhaltung) und
+  `leads.webform.manage` (Geschäftsführung).
+- Vier Migrationen für Anweisungsbibliothek und Kurzfassungen, Pflichtlektüre
+  mit Frist und Wissens-Radar, Echtheitsurteil und Pflichtangaben an der
+  Eingangsrechnung sowie Volltext für Mail-Anhänge (Phase 206).
+- Neue geplante Befehle `knowledge-sources:fetch` (05:25) und
+  `knowledge-pages:remind-readings` (07:25).
+- Nach dem Deploy die Anhänge schon abgelegter Mails in Häppchen auslesen:
+  `php artisan communication:extract-mail-attachment-texts --limit=200`
+  (wiederholen, bis nichts mehr offen ist).
+- Neue Rechte: `ai.instructions.approve` (nur Admin) und
+  `knowledge.sources.manage` (Teamleitung). Die KI-Fähigkeiten
+  „Kurzfassung am Dokument“ und „Kurzfassung seit dem letzten Öffnen“ sind aus,
+  bis ein Admin sie einschaltet.
+- Branchenprofil IT-Service / Managed Services Version 9: zwei Fachquellen
+  (BSI-Warn- und Informationsdienst, heise security) als inaktive Vorschläge.
+- Eingangsrechnungen von vor dem Update tragen kein Echtheitsurteil und werden
+  nicht gesperrt; das Urteil entsteht für neue Mails.
+
 ## [1.14.2] - 2026-12-17
 
 ### Sicherheit

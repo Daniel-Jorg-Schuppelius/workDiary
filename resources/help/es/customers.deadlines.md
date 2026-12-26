@@ -1,7 +1,7 @@
 ---
 title: "Plazos de clientes"
 topic: customers.deadlines
-version: 1
+version: 2
 keywords:
     - Plazos de clientes
     - Plazos
@@ -13,6 +13,13 @@ keywords:
     - Justificante de cotizaciones
     - Visita de asesoramiento
     - Alcance de servicios
+    - Publicación
+    - Depósito
+    - Cuentas anuales
+    - Liquidación
+    - Plazo de recurso
+    - Notificación
+    - Plazo propio
 audience: []
 related:
     - contacts.manage
@@ -96,6 +103,63 @@ trimestre o por año, ninguna orden mensual cumple ese plazo: márquelo a mano o
 use una orden de **declaración anticipada** con el grupo de productos impuesto
 sobre salarios para el trimestre.
 
+## Publicación de las cuentas anuales
+
+El conjunto de reglas de asesoría fiscal lleva la **publicación** de las
+cuentas anuales de los clientes obligados: sociedades de capital y sociedades
+mercantiles de personas sin persona física como socio de responsabilidad
+ilimitada (§ 264a HGB, p. ej. una GmbH & Co. KG). El plazo termina **un año
+después de la fecha de cierre** (§ 325 apdo. 1a HGB), aunque ese día sea
+sábado, domingo o festivo: workDiary no lo traslada. Una fecha de cierre del
+29.02. termina el 28.02. del año siguiente. Las microempresas **depositan**
+en lugar de publicar (§ 326 apdo. 2 HGB); el plazo se llama entonces
+«depósito» y es el mismo.
+
+Lo determinan las características **Obligada a publicar**, **Categoría de
+tamaño** y **Fecha de cierre** (DD.MM, vacío 31.12.). Si «Obligada a
+publicar» queda vacío, workDiary solo reconoce una sociedad de capital cuando
+es seguro –por un número de registro mercantil de la sección B (HRB) o por
+la forma jurídica al final del nombre (GmbH, UG (haftungsbeschränkt), AG, SE,
+KGaA)– y solo si el cliente tiene el servicio de **cuentas anuales**.
+workDiary no reconoce por sí solo una GmbH & Co. KG: elija allí «Sociedad
+mercantil de personas según § 264a HGB». La publicación se marca como
+realizada a mano.
+
+## Liquidaciones y plazo de recurso
+
+**Registrar liquidación** en el resumen o en el cockpit del cliente abre un
+diálogo: tipo de impuesto (los grupos de productos de la organización),
+período, fecha de la liquidación, día de **entrega a correos o puesta a
+disposición** (vacío: fecha de la liquidación) y una nota. workDiary calcula:
+
+- la **notificación** el cuarto día tras la entrega a correos (§ 122 apdos. 2
+  y 2a AO; para liquidaciones enviadas hasta el 31.12.2024, el tercer día).
+  Si cae en sábado, domingo o festivo, es el siguiente día hábil;
+- el **fin del plazo de recurso** un mes después de la notificación (§ 355
+  apdo. 1 AO), el día del mismo número o –si no existe– el último día del
+  mes, trasladado al siguiente día hábil.
+
+Los festivos se aplican en la sede de la oficina tributaria según las
+características; si falta, la región de la organización (el plazo queda
+marcado). El plazo de recurso figura en el mismo registro que todos los
+plazos de cliente, con calendario, tareas pendientes, aviso y alerta
+temprana. En el plazo, workDiary muestra el cálculo, p. ej. «Entrega
+27.11.2025 · notificación 01.12.2025 (regla de cuatro días) · fin 02.01.2026
+en lugar de 01.01.2026 por Año Nuevo». Si lo desea, se crea un **encargo de
+revisión** «Revisar liquidación» para el cliente y la persona responsable,
+con vencimiento al inicio del preaviso.
+
+Si el **archivo de correo** reconoce una liquidación en un adjunto archivado,
+su registro ofrece **Registrar liquidación** ya rellenado. workDiary solo lee
+el texto ya reconocido en segundo plano y nunca registra nada por sí solo.
+
+## Plazos propios
+
+**Plazo propio** crea un plazo libre: cliente, título, fecha, preaviso en
+días (vacío: valor de la organización), persona responsable y nota. También
+figura en el registro. El recálculo de los conjuntos de reglas no toca las
+liquidaciones ni los plazos propios.
+
 ## Resumen, avisos y sustituciones
 
 - **Plazos de clientes** muestra todos los plazos con semáforo, filtros por
@@ -115,8 +179,19 @@ clientes**; características, servicios y todos los plazos los gestiona quien
 tenga **Gestionar los plazos de clientes y sus características**. La persona
 responsable trabaja también con sus propios plazos con el permiso de lectura.
 
+## Plazos en el portal del cliente
+
+En la configuración de los plazos de clientes, elija en **Mostrar en el portal
+del cliente** qué tipos de plazos ven los clientes en **Qué hay pendiente**. Por
+defecto no se muestra ninguno. Los clientes solo ven sus propios plazos
+abiertos de los tipos elegidos y solo con la habilitación del área «Qué hay
+pendiente»; las liquidaciones y los plazos propios no aparecen allí.
+
 ## Lo que workDiary no hace
 
 No envía nada a ELSTER, DATEV ni a las cajas de dependencia y no lleva la
 contabilidad de los clientes. Los plazos pactados siguen siendo obligaciones
 contractuales; los de equipos, planes de inspección.
+
+workDiary no publica cuentas anuales en el registro de empresas ni presenta
+recursos; solo registra una liquidación cuando usted lo hace.

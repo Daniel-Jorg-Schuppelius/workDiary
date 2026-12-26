@@ -18,8 +18,10 @@ use App\Mail\CustomerCircularMail;
 use App\Models\Communication\{CustomerCircular, CustomerCircularRecipient};
 use App\Models\Customer\Customer;
 use App\Models\Platform\User;
+use App\Services\Stammdaten\ContactPersons;
 use App\Support\Setting;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\{DB, Mail};
 use RuntimeException;
@@ -41,28 +43,54 @@ class CustomerCircularService {
 
     /**
      * Empfängerkreis auflösen — über die BESTEHENDEN Kundenfilter, kein
-     * zweiter Filtermechanismus.
+     * zweiter Filtermechanismus. Ein Verteiler (MVP-2068) ergänzt Kunden von
+     * Hand (`include`) und nimmt welche aus (`exclude`); ohne Filterkriterium
+     * bilden die ergänzten Kunden allein den Kreis. Es sind immer nur Kunden
+     * der eigenen Organisation.
      *
      * @param array<string, mixed> $filters
      * @return Collection<int, Customer>
      */
     public function audience(array $filters, bool $mandatory = false): Collection {
-        $query = Customer::query()->whereNull('archived_at');
+        return $this->audienceQuery($filters, $mandatory)->orderBy('name')->get();
+    }
 
+    /**
+     * @param array<string, mixed> $filters
+     * @return Builder<Customer>
+     */
+    public function audienceQuery(array $filters, bool $mandatory = false): Builder {
+        $include = self::customerIds($filters['include'] ?? []);
+        $exclude = self::customerIds($filters['exclude'] ?? []);
         $search = trim((string) ($filters['search'] ?? ''));
-        if ($search !== '') {
-            $query->search($search);
-        }
-        if (filled($filters['city'] ?? null)) {
-            $query->where('address_city', $filters['city']);
-        }
-        if (filled($filters['zip_prefix'] ?? null)) {
-            // whereLikeEscaped statt rohem LIKE: sonst wirkt ein `%` aus der
-            // Eingabe als Platzhalter (App-Konvention).
-            $query->whereLikeEscaped('address_zip', (string) $filters['zip_prefix'], 'prefix');
-        }
-        if (! empty($filters['with_active_projects'])) {
-            $query->whereHas('projects', fn ($q) => $q->whereNull('archived_at'));
+        $hasCriteria = $search !== '' || filled($filters['city'] ?? null) || filled($filters['zip_prefix'] ?? null) || ! empty($filters['with_active_projects']);
+
+        $query = Customer::query()->whereNull('archived_at');
+        $query->where(function (Builder $circle) use ($filters, $search, $hasCriteria, $include): void {
+            if ($hasCriteria || $include === []) {
+                $circle->where(function (Builder $match) use ($filters, $search): void {
+                    if ($search !== '') {
+                        $match->search($search);
+                    }
+                    if (filled($filters['city'] ?? null)) {
+                        $match->where('address_city', $filters['city']);
+                    }
+                    if (filled($filters['zip_prefix'] ?? null)) {
+                        // whereLikeEscaped statt rohem LIKE: sonst wirkt ein `%` aus der
+                        // Eingabe als Platzhalter (App-Konvention).
+                        $match->whereLikeEscaped('address_zip', (string) $filters['zip_prefix'], 'prefix');
+                    }
+                    if (! empty($filters['with_active_projects'])) {
+                        $match->whereHas('projects', fn ($q) => $q->whereNull('archived_at'));
+                    }
+                });
+            }
+            if ($include !== []) {
+                $circle->orWhereIn('id', $include);
+            }
+        });
+        if ($exclude !== []) {
+            $query->whereNotIn('id', $exclude);
         }
 
         // Werbe-Opt-out gilt IMMER — außer bei Pflichtmitteilungen, und die
@@ -71,7 +99,7 @@ class CustomerCircularService {
             $query->where('no_bulk_mail', false);
         }
 
-        return $query->orderBy('name')->get();
+        return $query;
     }
 
     /**
@@ -170,6 +198,8 @@ class CustomerCircularService {
                 'organization_id' => $circular->organization_id,
                 'subject' => $circular->subject,
                 'body' => $circular->body,
+                'body_html' => $circular->body_html,
+                'circular_list_id' => $circular->circular_list_id,
                 'is_mandatory' => $circular->is_mandatory,
                 'portal_notice' => $circular->portal_notice,
                 'filters' => $circular->filters,
@@ -221,8 +251,14 @@ class CustomerCircularService {
     }
 
     private function sendTo(CustomerCircular $circular, Customer $customer, User $actor): void {
-        $email = $this->emailOf($customer);
-        $body = $this->personalize((string) $circular->body, $customer);
+        // Empfänger nach Bereich, sonst Hauptkontakt (Feature 217) — dieselbe Wahl wie überall.
+        $recipient = ContactPersons::recipientFor($customer, self::area($circular));
+        $email = (string) ($recipient['email'] ?? '');
+        $values = $this->placeholders($customer, $recipient);
+        $body = strtr((string) $circular->body, $values);
+        $html = $circular->body_html !== null && $circular->body_html !== ''
+            ? strtr($circular->body_html, array_map(static fn (string $value): string => e($value), $values))
+            : null;
 
         if ($email === '') {
             // Ohne Adresse ist der Kunde NICHT erreicht — das ist die
@@ -233,7 +269,7 @@ class CustomerCircularService {
         }
 
         try {
-            Mail::to($email)->send(new CustomerCircularMail($circular, $customer, $body));
+            Mail::to($email)->send(new CustomerCircularMail($circular, $customer, $body, $html));
         } catch (Throwable $e) {
             $this->recordRecipient($circular, $customer, $email, CustomerCircularRecipientStatus::Failed, class_basename($e));
 
@@ -285,30 +321,30 @@ class CustomerCircularService {
         });
     }
 
-    /**
-     * Adresse des Kunden: eigenes Feld vor der Ansprechpartnerliste, dort der
-     * als primär markierte Eintrag vor dem ersten mit Adresse.
-     */
-    private function emailOf(Customer $customer): string {
-        $direct = trim((string) ($customer->email ?? ''));
-        if ($direct !== '') {
-            return $direct;
-        }
+    /** Bereich des Kreises, wie ihn das Rundschreiben beim Anlegen übernommen hat. */
+    public static function area(CustomerCircular $circular): ?string {
+        $area = $circular->filters['area'] ?? null;
 
-        $persons = collect((array) ($customer->contact_persons ?? []))
-            ->filter(fn (array $person): bool => filled($person['email'] ?? null));
-
-        $primary = $persons->first(fn (array $person): bool => ! empty($person['primary'])) ?? $persons->first();
-
-        return trim((string) ($primary['email'] ?? ''));
+        return is_string($area) && $area !== '' ? $area : null;
     }
 
-    /** Platzhalter der Anrede — bewusst wenige und ohne Fallback-Erfindung. */
-    private function personalize(string $body, Customer $customer): string {
-        return strtr($body, [
+    /**
+     * Platzhalter der Anrede — bewusst wenige und ohne Fallback-Erfindung.
+     * `:ansprechpartner` ist die Person, an die die Mail geht.
+     *
+     * @param array<string, mixed>|null $recipient
+     * @return array<string, string>
+     */
+    private function placeholders(Customer $customer, ?array $recipient): array {
+        return [
             ':firma' => (string) ($customer->company ?? $customer->name ?? ''),
             ':kunde' => (string) ($customer->name ?? ''),
-            ':ansprechpartner' => (string) ($customer->contact_name ?? ''),
-        ]);
+            ':ansprechpartner' => $recipient !== null ? (string) ($recipient['name'] ?? '') : (string) ($customer->contact_name ?? ''),
+        ];
+    }
+
+    /** @return list<int> */
+    private static function customerIds(mixed $ids): array {
+        return array_values(array_unique(array_filter(array_map(static fn (mixed $id): int => is_numeric($id) ? (int) $id : 0, is_array($ids) ? $ids : []))));
     }
 }

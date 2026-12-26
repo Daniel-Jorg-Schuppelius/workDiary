@@ -49,8 +49,6 @@ final class InvoiceBoundaryDetector {
 
     private const string PAGE_MARKER = '/\b(?:Seite|Page|Blatt)\s*(\d{1,3})\s*(?:von|of|\/)\s*(\d{1,3})\b/iu';
 
-    private const string VAT_CANDIDATE = '/\b[A-Z]{2}\s?[0-9A-Z][0-9A-Z ]{6,13}\b/';
-
     public function __construct(private readonly InvoicePdfImportService $import) {}
 
     /**
@@ -197,13 +195,8 @@ final class InvoiceBoundaryDetector {
      */
     private static function identifiers(string $text): array {
         $ids = [];
-        if (preg_match_all(self::VAT_CANDIDATE, $text, $matches) > 0) {
-            foreach ($matches[0] as $candidate) {
-                $vat = VatNumberHelper::normalize($candidate);
-                if (VatNumberHelper::isVatId($vat)) {
-                    $ids[$vat] = true;
-                }
-            }
+        foreach (VatNumberHelper::extractVatIds($text) as $vat) {
+            $ids[$vat] = true;
         }
         foreach (BankHelper::extractIBANs($text, true, true) as $iban) {
             $ids[$iban] = true;

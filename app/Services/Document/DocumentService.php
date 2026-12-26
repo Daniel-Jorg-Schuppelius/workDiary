@@ -11,6 +11,7 @@
 namespace App\Services\Document;
 
 use App\Enums\Document\{DocumentStatus, DocumentType};
+use App\Events\Document\DocumentDeleted;
 use App\Jobs\ExtractDocumentTextJob;
 use App\Models\Document\{Document, DocumentVersion};
 use App\Models\Platform\User;
@@ -113,7 +114,8 @@ class DocumentService implements \App\Plugins\Support\Mirror\Contracts\DocumentV
                 'retention_until' => $attributes['retention_until'] ?? null,
             ]);
 
-            $this->addVersionFromContents($document, $creator, $contents, $originalName, $mime, $attributes['version_note'] ?? null, 'generated');
+            // `version_source` nennt im Audit, woher der Inhalt kam (etwa eine Übernahme aus dem Mailclient).
+            $this->addVersionFromContents($document, $creator, $contents, $originalName, $mime, $attributes['version_note'] ?? null, (string) ($attributes['version_source'] ?? 'generated'));
 
             return $document->fresh(['currentVersion']) ?? $document;
         });
@@ -381,6 +383,7 @@ class DocumentService implements \App\Plugins\Support\Mirror\Contracts\DocumentV
             // Auditable-`deleted` in der Hash-Kette landet.
             $document->audit('document.deleted', ['actor_user_id' => $actor->id]);
             $document->delete();
+            DocumentDeleted::dispatch((int) $document->organization_id, (int) $document->id);
         });
     }
 
@@ -403,6 +406,7 @@ class DocumentService implements \App\Plugins\Support\Mirror\Contracts\DocumentV
             $document->audit('document.purged', ['actor_user_id' => $actor?->id, 'reason' => $reason]);
             $document->forceFill(['current_version_id' => null])->saveQuietly();
             $document->forceDelete();
+            DocumentDeleted::dispatch((int) $document->organization_id, (int) $document->id);
         });
         foreach ($files as [$disk, $path]) {
             if ($path !== '') {

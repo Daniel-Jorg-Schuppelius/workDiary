@@ -24,6 +24,8 @@ function renumber(rows) {
 
 /** @param {ParentNode} row */
 function clearInputs(row) {
+    // Verdeckt mitgeführte Werte der Ursprungszeile (abgeschaltete Bereiche) gehören nicht in die neue Zeile.
+    row.querySelectorAll('[data-contact-clone-drop]').forEach(el => el.remove());
     row.querySelectorAll('input').forEach(inp => {
         if (inp.type === 'checkbox') { inp.checked = false; }
         else if (inp.type !== 'hidden') { inp.value = ''; }

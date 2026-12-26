@@ -1,8 +1,9 @@
 ---
 title: "Creating an order"
 topic: diary-entries.create
-version: 6
+version: 7
 keywords:
+    - To assign
     - new order
     - new job
     - create job
@@ -61,6 +62,18 @@ transitions map the order lifecycle traceably.
 
 ![Order book work list with status counters and entries](media/auftraege/arbeitsliste.png)
 *The work list: status counters on top, below the orders with status and actions.*
+
+## “To assign” stack
+
+If the stack is enabled in the organization, open orders without a
+responsible person are listed under **To assign** — without parked orders and
+without orders under review. The order: deadline, then readiness, then since
+when the order can start. **Take next** makes you responsible for the first
+order you may take; two people never get the same one. If a team is assigned
+to an entry type, only its members take those orders. With **Back to the
+stack** you return an order with a reason; taking and returning appear in the
+history. Whoever edits the organization enables the stack (**Stack
+settings**); when disabled, distribution stays as it is.
 
 ## Practical example
 

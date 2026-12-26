@@ -1,7 +1,7 @@
 ---
 title: "GAEB bills of quantities"
 topic: boq.overview
-version: 3
+version: 4
 keywords:
     - BoQ
     - import BoQ
@@ -58,6 +58,11 @@ items, and the remaining-work view shows what is still open.
 selectable exchange phase (default: award). The export is deterministic
 and is logged with a content hash — the same state reproducibly yields
 the same hash.
+
+If the BoQ came in GAEB 90, GAEB 2000 or as DA11, it goes back in that
+format, with the same layout of the item numbers. “As DA XML” downloads
+it as DA XML instead; this also helps when an item number is too long for
+the old format.
 
 ## Preliminary notes and check before submission
 

@@ -24,7 +24,12 @@
         </div>
         <x-card padding="p-0" class="min-h-0 flex-1 overflow-hidden">
             <div class="h-full overflow-auto p-6 md:p-8 space-y-6">
+                {{-- Phase 206: Kundenhinweise (Feature 213) --}}
+                <x-party-notices :subject="$diary" />
+                <x-since-last-visit :subject="$diary" />
                 @include('diary._show_body', ['isDialog' => false])
+                {{-- Phase 206: Fragen und Übergabe (MVP-2057) --}}
+                <x-work-questions :subject="$diary" />
                 @include('diary._dispatch_panel')
                 @include('external-participants._panel', ['subject' => $diary, 'externalType' => 'diary'])
                 @includeWhen(isset($procedureRuns), 'diary._procedure_panel')

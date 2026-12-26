@@ -21,7 +21,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /**
  * Pflichtlektüre (Feature 191, MVP-1666): die Seite ist für alle internen
  * Mitglieder, eine Rolle, ein Team oder eine Person zu lesen. `is_onboarding`
- * nimmt sie in die Einarbeitungsliste auf.
+ * nimmt sie in die Einarbeitungsliste auf. `due_days` ist die Frist in Tagen
+ * nach der Zuweisung bzw. nach der Freigabe einer neuen Fassung (MVP-2077),
+ * leer heißt ohne Frist.
  *
  * @property int $id
  * @property int $organization_id
@@ -31,6 +33,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int|null $team_id
  * @property int|null $user_id
  * @property bool $is_onboarding
+ * @property int|null $due_days
  * @property int|null $created_by
  */
 class KnowledgePageAssignment extends Model {
@@ -45,6 +48,7 @@ class KnowledgePageAssignment extends Model {
         'team_id',
         'user_id',
         'is_onboarding',
+        'due_days',
         'created_by',
     ];
 
@@ -52,7 +56,11 @@ class KnowledgePageAssignment extends Model {
     protected $casts = [
         'kind' => KnowledgeAudienceKind::class,
         'is_onboarding' => 'boolean',
+        'due_days' => 'integer',
     ];
+
+    /** Längste Frist in Tagen (ein Jahr). */
+    public const int MAX_DUE_DAYS = 365;
 
     /** @return BelongsTo<KnowledgePage, $this> */
     public function page(): BelongsTo {

@@ -11,7 +11,8 @@
   Aufnahmeakte am Lead (Feature 200, MVP-1641–1644). Variablen: $lead, $intake,
   $schema/$values (nur, was die Person sehen darf), $hiddenAnswered (Art → Anzahl),
   $hiddenCount, $documents (Feldschlüssel → Anhänge), $documentFields, $versions,
-  $canEdit, $canDecide, $canRefresh, $canArchive, $autosave, $acceptanceErrors.
+  $canEdit, $canDecide, $canRefresh, $canArchive, $autosave, $acceptanceErrors,
+  $intakeLinks, $canLink (Link zum Aufnahmebogen, Feature 219).
   Der Bogen nutzt <x-field-form> aus Feature 203 (Speichern je Feld,
   Gesprächsmodus); nach der Entscheidung bleibt er nur lesbar.
 --}}
@@ -231,6 +232,11 @@
                     @endif
                 </x-detail-grid>
             </x-card>
+
+            {{-- Phase 206: Link zum Aufnahmebogen (Feature 219) --}}
+            @if ($canLink || $intakeLinks !== [])
+                @include('leads.intakes._link_card')
+            @endif
 
             @if ($versions->count() > 1)
                 <x-card as="section" :title="__('lead_intake.versions.title')" icon="history" padding="p-0">

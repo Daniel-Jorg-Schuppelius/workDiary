@@ -127,7 +127,7 @@ final class CostElementCatalogService {
 
         $money = fn (?string $value): ?\CommonToolkit\ValueObjects\Money => $value === null
             ? null
-            : \CommonToolkit\ValueObjects\Money::of($value, \CommonToolkit\Enums\CurrencyCode::from($catalog->currency));
+            : \CommonToolkit\ValueObjects\Money::of($value, \CommonToolkit\Enums\CurrencyCode::from($catalog->currency), 4);
 
         return new GaebCostElement(
             description: $element->label,

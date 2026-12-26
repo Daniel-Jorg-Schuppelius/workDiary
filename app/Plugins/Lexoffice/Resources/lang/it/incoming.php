@@ -18,6 +18,7 @@ return [
     'no_party' => 'Il documento non è ancora assegnato a nessuna parte.',
     'contact_missing' => 'Il contatto :party non è stato né trovato né creato in Lexware.',
     'contact_role' => 'Lexware rifiuta il contatto :party a causa del suo ruolo. Aggiunga in Lexware il ruolo di fornitore o cliente e poi avvii di nuovo la consegna.',
+    'files_rejected' => 'Lexware accetta solo PDF, JPG, PNG e XML fino a 5 MB. Aggiungere lì a mano: :files',
     'header_only' => [
         'no_category' => 'Consegnato senza importi: per la parte e nelle impostazioni non è indicata alcuna categoria contabile.',
         'currency' => 'Consegnato senza importi: Lexware accetta giustificativi solo in euro.',

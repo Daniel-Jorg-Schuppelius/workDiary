@@ -21,6 +21,8 @@
 
 @section('content')
 <x-index-page overflow="clip" :subtitle="__('Lieferanten des Mandanten verwalten.')">
+    {{-- Arbeitsplatz-Leiste des Mailclients (Feature 209, MVP-2083); leer ohne eigenes Postfach. --}}
+    <x-mailclient.workspace-tabs />
     <x-slot:actions>
         @can('export', App\Models\Supplier\Supplier::class)
             <x-icon-btn icon="download" size="sm"

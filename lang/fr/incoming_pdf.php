@@ -91,6 +91,11 @@ return [
             'pages' => 'Pages :from–:to',
             'protected' => 'L’original ne peut pas être supprimé tant que des parties existent.',
         ],
+        'note' => [
+            'annotations_lost' => 'Des champs de formulaire, tampons ou commentaires ont été perdus lors de la division — veuillez comparer avec le PDF groupé original.',
+            'damaged_source' => 'Le PDF groupé est endommagé, du contenu peut manquer sur ces pages — veuillez comparer avec l’original.',
+            'source_rewritten' => 'Le PDF groupé n’a pu être divisé qu’après réécriture, des champs de formulaire ou pièces jointes peuvent manquer — veuillez comparer avec l’original.',
+        ],
         'part_of' => 'Partie d’un PDF groupé, pages :from–:to.',
         'open_original' => 'Ouvrir l’original',
     ],

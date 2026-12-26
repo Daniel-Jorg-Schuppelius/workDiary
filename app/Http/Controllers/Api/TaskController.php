@@ -35,7 +35,7 @@ class TaskController extends Controller {
     )]
     public function index(Request $request): AnonymousResourceCollection {
         Gate::authorize('viewAny', Task::class);
-        $query = Task::query();
+        $query = Task::query()->visibleTo($this->authUser());
         if ($projectId = Sqid::decode(Project::class, $request->query('project'))) {
             $query->where('project_id', $projectId);
         }

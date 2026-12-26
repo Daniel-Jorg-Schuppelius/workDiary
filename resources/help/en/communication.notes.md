@@ -1,7 +1,7 @@
 ---
 title: "Communication notes"
 topic: communication.notes
-version: 4
+version: 5
 keywords:
     - phone note
     - call log
@@ -53,6 +53,16 @@ Important rules:
 
 Next steps: recurring solutions from phone calls are worth an article
 in the **knowledge base**.
+
+## Private notes
+
+A private note is visible only to you, not even to the administration.
+It appears in no lists, search or reports of others, and its follow-up
+reminds only you. The change log contains no text. Whether a note is
+private is set when you create it; it cannot be changed later in either
+direction. If a person requests access under Art. 15 GDPR and a private
+note concerns them, the note is included in the report; you receive a
+notification without content.
 
 ## E-mails as notes
 

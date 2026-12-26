@@ -44,6 +44,9 @@ class CustomerDeadlineSettingsController extends Controller {
             'enabled' => $this->ruleSets->enabledKeys($organization),
             'warnDays' => $this->ruleSets->defaultWarnDays($organization),
             'byRuleSet' => $this->ruleSets->warnDaysByRuleSet($organization),
+            // Phase 206: Feature 218 — Fristarten im Kundenportal.
+            'portalKindOptions' => $this->portalKindOptions($organization),
+            'portalKinds' => $this->ruleSets->portalKinds($organization),
         ]);
     }
 
@@ -57,6 +60,9 @@ class CustomerDeadlineSettingsController extends Controller {
             'warn_days' => ['required', 'integer', 'min:0', 'max:' . CustomerDeadlineRuleSets::MAX_WARN_DAYS],
             'warn_days_by_rule_set' => ['nullable', 'array'],
             'warn_days_by_rule_set.*' => ['nullable', 'integer', 'min:0', 'max:' . CustomerDeadlineRuleSets::MAX_WARN_DAYS],
+            // Phase 206: Feature 218
+            'portal_kinds' => ['nullable', 'array'],
+            'portal_kinds.*' => ['string', 'max:120'],
         ]);
 
         $this->ruleSets->setEnabled($organization, array_values(array_map('strval', (array) ($data['rule_sets'] ?? []))));
@@ -67,8 +73,22 @@ class CustomerDeadlineSettingsController extends Controller {
             }
         }
         $this->ruleSets->saveWarnDays($organization, (int) $data['warn_days'], $overrides);
+        $this->ruleSets->savePortalKinds($organization, array_values(array_map('strval', (array) ($data['portal_kinds'] ?? []))));
         $this->generator->syncOrganization($organization->refresh());
 
         return back()->with('success', __('customer_deadline.flash.settings_saved'));
+    }
+
+    // Phase 206: Feature 218 (MVP-2072)
+    /** @return array<string, array<string, string>> Regelsatz-Bezeichnung → (`<regelsatz>:<art>` → Bezeichnung) */
+    private function portalKindOptions(\App\Models\Platform\Organization $organization): array {
+        $options = [];
+        foreach ($this->ruleSets->available($organization) as $set) {
+            foreach ($set->kinds() as $kind => $label) {
+                $options[$set->label()][$set->key() . ':' . explode(':', (string) $kind, 2)[0]] = (string) $label;
+            }
+        }
+
+        return $options;
     }
 }

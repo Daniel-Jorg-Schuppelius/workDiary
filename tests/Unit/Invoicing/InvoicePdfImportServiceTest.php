@@ -230,6 +230,29 @@ final class InvoicePdfImportServiceTest extends TestCase {
         }
     }
 
+    /** USt-IdNr. über das Toolkit (MVP-2115): angeklebter Folgetext, Belegnummer mit Bindestrich, Beschriftung des Empfängers. */
+    public function test_it_finds_vat_ids_and_takes_the_seller_vat_only_right_behind_its_label(): void {
+        $path = tempnam(sys_get_temp_dir(), 'invoice-xlsx-') . '.xlsx';
+        $builder = (new \CommonToolkit\Builders\XLSXDocumentBuilder)
+            ->sheet('Rechnung')
+            ->addRows([
+                ['Rechnung RE-2026-0815'],
+                ['USt-IdNr. des Leistungsempfängers: DE271828180'],
+                ['USt-IdNr.: DE 123 456 788'],
+                ['Beispiel Bürotechnik GmbH, DE314159262Amtsgericht Musterstadt'],
+                ['Gesamtbetrag', 119.00, 'EUR'],
+            ]);
+        \CommonToolkit\Generators\XLSX\XLSXGenerator::toFile($builder->build(), $path);
+
+        try {
+            $result = (new InvoicePdfImportService)->extract($path, 'xlsx');
+            self::assertSame('DE123456788', $result['seller_vat']);
+            self::assertEqualsCanonicalizing(['DE271828180', 'DE123456788', 'DE314159262'], $result['vat_ids']);
+        } finally {
+            @unlink($path);
+        }
+    }
+
     public function test_it_reads_labels_and_values_from_separate_blocks_and_from_header_rows(): void {
         $service = new InvoicePdfImportService;
 

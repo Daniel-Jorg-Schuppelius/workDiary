@@ -542,6 +542,9 @@ return [
         'limit_label' => 'Größte E-Rechnung mit Unterlagen (MB)',
         'limit_hint' => 'Leer: Grenze des Profils (Standard 15 MB, Behörde 10 MB).',
     ],
+    'incoming_reader' => [
+        'notice' => 'Beim Lesen der E-Rechnung aufgefallen, bitte am Original prüfen: :hint',
+    ],
     'incoming_documents' => [
         'heading' => 'Eingebettete Unterlagen',
         'period' => 'Leistungszeitraum',

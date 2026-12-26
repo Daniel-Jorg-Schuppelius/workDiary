@@ -91,6 +91,11 @@ return [
             'pages' => 'Páginas :from–:to',
             'protected' => 'El original no se puede eliminar mientras existan partes.',
         ],
+        'note' => [
+            'annotations_lost' => 'Al dividir se perdieron campos de formulario, sellos o comentarios: compárelo con el PDF agrupado original.',
+            'damaged_source' => 'El PDF agrupado está dañado y puede faltar contenido en estas páginas: compárelo con el original.',
+            'source_rewritten' => 'El PDF agrupado solo pudo dividirse tras reescribirlo y pueden faltar campos de formulario o adjuntos: compárelo con el original.',
+        ],
         'part_of' => 'Parte de un PDF agrupado, páginas :from–:to.',
         'open_original' => 'Abrir original',
     ],

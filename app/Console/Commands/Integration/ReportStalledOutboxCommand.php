@@ -48,7 +48,8 @@ class ReportStalledOutboxCommand extends Command {
             foreach ($outbox->stalled($untouchedSince) as $entry) {
                 $neverSent = $entry->status->value === IntegrationOutboxStatus::Pending->value && (int) $entry->attempts === 0;
                 $reason = (string) __('integration.outbox.stalled_reason', ['status' => $entry->status->label()]);
-                $this->line(sprintf('Org #%d / %s / %s #%d: %s seit %s (%s).', $entry->organization_id, $entry->plugin_id ?? $entry->getTable(), $entry->operation, $entry->id, $entry->status->value, $entry->updated_at?->toDateTimeString(), $neverSent ? 'nicht gesendet' : 'Ausgang unklar'));
+                // Der Versandauftrag des Mailclients hat weder Plugin noch Operation.
+                $this->line(sprintf('Org #%d / %s / %s #%d: %s seit %s (%s).', $entry->organization_id, $entry->getAttribute('plugin_id') ?? $entry->getTable(), $entry->getAttribute('operation') ?? 'send', $entry->id, $entry->status->value, $entry->updated_at?->toDateTimeString(), $neverSent ? 'nicht gesendet' : 'Ausgang unklar'));
                 if ($dryRun || $outbox->report($entry, $untouchedSince, $reason, $neverSent)) {
                     $reported++;
                 }

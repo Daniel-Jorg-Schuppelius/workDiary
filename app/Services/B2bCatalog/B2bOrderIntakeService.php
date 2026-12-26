@@ -231,8 +231,9 @@ class B2bOrderIntakeService {
                 'gtin' => $line->getStandardItemId(),
                 'name' => $line->getItemName(),
                 'quantity' => $line->getQuantity(),
-                'unit' => $line->getUnitCode()->value,
+                'unit' => $line->getUnitCodeValue(),
                 'unit_price' => $line->getUnitPrice()->getAmount(),
+                'price_quantity' => $line->getBaseQuantity() ?? 1.0, // Preis gilt je so viele Einheiten
                 'net_amount' => $line->getNetAmount()->getAmount(),
             ];
         }

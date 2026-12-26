@@ -361,7 +361,8 @@ class InvoiceController extends Controller {
         return view('invoices._dun_dialog', [
             'invoice' => $invoice,
             'nextLevel' => $nextLevel,
-            'defaultTo' => $invoice->customer->primaryContact()['email'] ?? $invoice->customer->email ?? '',
+            // Phase 206: Ansprechpartner des Bereichs Rechnungen, sonst Hauptkontakt (Feature 217).
+            'defaultTo' => \App\Services\Stammdaten\ContactPersons::recipientFor($invoice->customer, \App\Models\Contacts\ContactArea::INVOICES)['email'] ?? '',
             'defaultFee' => $step['fee'] > 0 ? NumberHelper::toUSFormat($step['fee'], 2) : null,
             'defaultPayUntil' => Tz::today($invoice->organization)->addDays($step['pay_days'])->toDateString(),
             'interest' => $interest,
@@ -1076,9 +1077,8 @@ class InvoiceController extends Controller {
             ->get();
 
         $defaultTemplate = InvoiceMailTemplate::defaultFor($invoice->organization_id);
-        $defaultTo = $invoice->customer->primaryContact()['email']
-            ?? $invoice->customer->email
-            ?? '';
+        // Phase 206: Ansprechpartner des Bereichs Rechnungen, sonst Hauptkontakt (Feature 217).
+        $defaultTo = \App\Services\Stammdaten\ContactPersons::recipientFor($invoice->customer, \App\Models\Contacts\ContactArea::INVOICES)['email'] ?? '';
 
         return view('invoices._send_dialog', [
             'invoice' => $invoice,

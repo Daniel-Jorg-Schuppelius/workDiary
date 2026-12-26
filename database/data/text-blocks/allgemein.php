@@ -183,4 +183,33 @@ return [
             'it' => "{{salutation}},\n\nLa fattura {{invoice_number}} è ancora aperta nonostante più solleciti. Le fissiamo un ultimo termine al {{pay_until}}. Se entro tale data non riceveremo {{claim_total}} {{currency}}, avvieremo le vie legali.",
         ],
     ],
+    // Phase 206: Unterlagen/Parken (Feature 211, MVP-2050/2051) — die Erinnerung nennt bewusst keine Frist.
+    [
+        'code' => 'unterlagen_anfordern',
+        'name' => 'Unterlagen anfordern',
+        'name_i18n' => ['en' => 'Request documents', 'fr' => 'Demander des documents', 'es' => 'Solicitar documentos', 'it' => 'Richiedere documenti'],
+        'slot' => 'mail',
+        'documents' => ['document_request'],
+        'texts' => [
+            'de' => "{{salutation}},\n\nfür {{order_title}} benötigen wir noch die folgenden Unterlagen:\n\n{{document_list}}\n\nSie können sie uns einfach als Antwort auf diese Mail senden. Vielen Dank!",
+            'en' => "{{salutation}},\n\nFor {{order_title}} we still need the following documents:\n\n{{document_list}}\n\nYou can simply send them to us as a reply to this email. Thank you!",
+            'fr' => "{{salutation}},\n\nPour {{order_title}}, il nous manque encore les documents suivants :\n\n{{document_list}}\n\nVous pouvez simplement nous les envoyer en réponse à cet e-mail. Merci beaucoup !",
+            'es' => "{{salutation}},\n\npara {{order_title}} todavía necesitamos los siguientes documentos:\n\n{{document_list}}\n\nPuede enviárnoslos simplemente como respuesta a este correo. ¡Muchas gracias!",
+            'it' => "{{salutation}},\n\nper {{order_title}} abbiamo ancora bisogno dei seguenti documenti:\n\n{{document_list}}\n\nPuò inviarceli semplicemente rispondendo a questa e-mail. Grazie mille!",
+        ],
+    ],
+    [
+        'code' => 'unterlagen_erinnern',
+        'name' => 'Freundlich an Unterlagen erinnern',
+        'name_i18n' => ['en' => 'Friendly document reminder', 'fr' => 'Rappel amical pour documents', 'es' => 'Recordatorio amable de documentos', 'it' => 'Promemoria cortese per documenti'],
+        'slot' => 'mail',
+        'documents' => ['document_reminder'],
+        'texts' => [
+            'de' => "{{salutation}},\n\nwir möchten Sie freundlich an die noch offenen Unterlagen erinnern:\n\n{{document_list}}\n\nFalls Sie sie schon gesendet haben, betrachten Sie diese Mail bitte als gegenstandslos.",
+            'en' => "{{salutation}},\n\nWe would like to kindly remind you of the documents still outstanding:\n\n{{document_list}}\n\nIf you have already sent them, please disregard this email.",
+            'fr' => "{{salutation}},\n\nNous nous permettons de vous rappeler les documents encore manquants :\n\n{{document_list}}\n\nSi vous les avez déjà envoyés, veuillez ne pas tenir compte de cet e-mail.",
+            'es' => "{{salutation}},\n\nnos permitimos recordarle amablemente los documentos que aún faltan:\n\n{{document_list}}\n\nSi ya nos los ha enviado, le rogamos que ignore este correo.",
+            'it' => "{{salutation}},\n\ndesideriamo ricordarLe cortesemente i documenti ancora mancanti:\n\n{{document_list}}\n\nSe li ha già inviati, La preghiamo di non considerare questa e-mail.",
+        ],
+    ],
 ];

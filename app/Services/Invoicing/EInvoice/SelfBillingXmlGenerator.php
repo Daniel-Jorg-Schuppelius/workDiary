@@ -14,10 +14,10 @@ namespace App\Services\Invoicing\EInvoice;
 
 use App\Models\Invoicing\SelfBillingCredit;
 use App\Support\Tz;
-use CommonToolkit\ValueObjects\Money;
 use ERechnungToolkit\Builders\ERechnungDocumentBuilder;
 use ERechnungToolkit\Entities\InvoiceLine;
 use ERechnungToolkit\Enums\{ERechnungProfile, InvoiceType, PaymentMeansCode, TaxCategory, UnitCode};
+use ERechnungToolkit\Helper\LineAmountCalculator;
 use Illuminate\Support\Str;
 
 /**
@@ -106,7 +106,7 @@ class SelfBillingXmlGenerator {
                 unitCode: UnitCode::fromText((string) $line->unit, UnitCode::UNIT_H87) ?? UnitCode::PIECE,
                 netAmount: $line->netAmount(),
                 itemName: Str::limit($description, 100, '…'),
-                unitPrice: $line->unitPrice()?->withScale(2) ?? Money::zero($currency),
+                unitPrice: LineAmountCalculator::unitPrice($line->unitPrice()?->getAmount() ?? 0, $currency),
                 taxCategory: $percent > 0 ? TaxCategory::STANDARD : TaxCategory::ZERO_RATED,
                 taxPercent: $percent,
                 itemDescription: mb_strlen($description) > 100 ? $description : null,

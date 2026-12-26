@@ -194,6 +194,24 @@ final class LicenseStockServiceTest extends TestCase {
         $this->assertStringContainsString('position;key_1;key_2', $this->stock->importTemplate($batch));
     }
 
+    public function test_csv_import_reads_quotes_and_names_an_unreadable_line(): void {
+        $batch = $this->batch('P-1', 3);
+        $preview = $this->stock->previewImport($batch, "position;key_1\n1;\"SN\"\"7\"\n2;SN\"8\n", $this->actor);
+        $this->assertNull($preview['token']);
+        $this->assertSame([[3, __('resale.license.import.error.invalid_line')]], array_map(static fn (array $e): array => [$e['line'], $e['message']], $preview['errors']));
+
+        // MVP-2122: Bis MVP-2113 wurde ein Anführungszeichen aus einem gequoteten Feld verdoppelt gespeichert.
+        $unit = $this->unit($batch, 1);
+        ResaleLicenseKey::query()->create([
+            'organization_id' => $unit->organization_id, 'unit_id' => $unit->id, 'product_id' => $batch->product_id, 'role' => 'key_1',
+            'value' => 'SN""7', 'fingerprint' => LicenseStockService::fingerprint('SN""7'), 'created_by' => $this->actor->id, 'updated_by' => $this->actor->id,
+        ]);
+        $repeat = $this->stock->previewImport($batch, "position;key_1\n1;\"SN\"\"7\"\n", $this->actor);
+        $this->assertSame([[], 0], [$repeat['errors'], $repeat['changes']], 'Derselbe Schlüssel, kein Widerspruch.');
+        $elsewhere = $this->stock->previewImport($batch, "position;key_1\n2;\"SN\"\"7\"\n", $this->actor);
+        $this->assertSame([__('resale.license.import.error.duplicate_key')], array_column($elsewhere['errors'], 'message'));
+    }
+
     public function test_returns_block_and_corrections_keep_the_history(): void {
         $batch = $this->batch('P-1', 2);
         $this->fill($batch, 1, 2);

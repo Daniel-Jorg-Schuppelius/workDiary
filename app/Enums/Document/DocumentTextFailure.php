@@ -29,6 +29,12 @@ enum DocumentTextFailure: string {
     /** Auslesen selbst ist gescheitert (Toolkit-Fehler, defekte Datei). */
     case Failed = 'failed';
 
+    /** Datei größer als `media.text_extraction.max_bytes` (MVP-2081). */
+    case TooLarge = 'too_large';
+
+    /** PDF ohne Textebene mit mehr Seiten als `media.text_extraction.max_ocr_pages` — keine OCR (MVP-2081). */
+    case TooManyPages = 'too_many_pages';
+
     /**
      * Kann ein zweiter Versuch etwas ändern? Die Datei kann zurückkehren und
      * ein fehlendes Werkzeug nachinstalliert werden; Format und leeres
@@ -37,7 +43,7 @@ enum DocumentTextFailure: string {
     public function retryable(): bool {
         return match ($this) {
             self::VersionMissing, self::Failed => true,
-            self::Unsupported, self::Empty => false,
+            self::Unsupported, self::Empty, self::TooLarge, self::TooManyPages => false,
         };
     }
 
@@ -56,6 +62,8 @@ enum DocumentTextFailure: string {
             self::Unsupported => 'ai.error.document_text_unsupported',
             self::Empty => 'ai.error.document_text_empty',
             self::Failed => 'ai.error.document_text_failed',
+            self::TooLarge => 'ai.error.document_text_too_large',
+            self::TooManyPages => 'ai.error.document_text_too_many_pages',
         };
     }
 }

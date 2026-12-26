@@ -13,6 +13,7 @@
     'assets' => ['resources/css/app.css', 'resources/js/app.js'],
     'icons' => false,
     'referrer' => null,
+    'csrf' => false,
 ])
 
 {{--
@@ -30,6 +31,7 @@
       - assets : Vite-Einträge (z. B. zusätzlich resources/js/signature.js)
       - icons  : Icon-Schrift vorladen, wenn die Seite Icons rendert
       - referrer : strengere Referrer-Policy als die der Anwendung (z. B. no-referrer)
+      - csrf   : CSRF-Token als Meta für Skript-Anfragen (Speichern je Feld); nur mit Sitzung
 --}}
 <!doctype html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" data-theme="light">
@@ -39,6 +41,9 @@
 <meta name="robots" content="noindex,nofollow">
 @if ($referrer !== null)
 <meta name="referrer" content="{{ $referrer }}">
+@endif
+@if ($csrf)
+<meta name="csrf-token" content="{{ csrf_token() }}">
 @endif
 <title>{{ $title }}</title>
 @include('partials.font-bootstrap', ['icons' => (bool) $icons])

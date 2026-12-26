@@ -22,6 +22,8 @@
 
 @section('content')
     <x-index-page overflow="clip" :subtitle="__('communication.subtitle.notes')">
+        {{-- Arbeitsplatz-Leiste des Mailclients (Feature 209, MVP-2083); leer ohne eigenes Postfach. --}}
+        <x-mailclient.workspace-tabs />
         <x-slot:actions>
             @can('create', \App\Models\Communication\CommunicationNote::class)
                 <x-icon-btn icon="add_comment" tone="primary" size="sm" data-entry-modal-trigger
@@ -29,6 +31,11 @@
                     {{ __('communication.action.create') }}
                 </x-icon-btn>
             @endcan
+            {{-- Phase 206: Mail-Ablage (Feature 215) — nur sichtbar, wenn schon etwas abgelegt oder simuliert wurde. --}}
+            @if (\Illuminate\Support\Facades\Gate::allows('viewAny', \App\Models\Communication\MailFiling::class)
+                && \App\Models\Communication\MailFiling::query()->exists())
+                <x-icon-btn icon="auto_mode" size="sm" :href="route('mail-filings.index')" show-label>{{ __('mail_filing.action.list') }}</x-icon-btn>
+            @endif
         </x-slot:actions>
 
         @if ($openNote)
@@ -122,7 +129,7 @@
                                 <x-status-badge :tone="$kindTone" size="sm">{{ $note->notableKindLabel() }}</x-status-badge>
                                 @if ($note->confidential)
                                     <x-status-badge tone="error" size="sm">{{ __('communication.badge.confidential') }}</x-status-badge>
-                                @elseif ($note->visibility === \App\Enums\Communication\CommunicationVisibility::Customer)
+                                @elseif ($note->visibility !== \App\Enums\Communication\CommunicationVisibility::Internal)
                                     <x-status-badge :tone="$note->visibility->tone()" size="sm">{{ $note->visibility->label() }}</x-status-badge>
                                 @endif
                                 @unless ($note->isOrganizationNote())

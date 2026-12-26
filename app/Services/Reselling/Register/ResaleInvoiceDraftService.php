@@ -198,8 +198,8 @@ final class ResaleInvoiceDraftService {
     /**
      * Lizenzen aktiver Serienvorlagen für diese Periode — auch ohne vorherige Auswahl
      * (Positionen einer Übergabe entstehen später aus den Perioden-IDs). Endet die Periode
-     * vor der ersten Ausführung einer Vorlage (Toleranz wie im Überblick), berechnet diese
-     * sie nie: Sie zählt nicht, die Nachberechnung bleibt im Entwurf (Pilot 2026-11-02).
+     * vor dem Zeitraum der ersten Ausführung einer Vorlage (Toleranz wie im Überblick), berechnet
+     * diese sie nie: Sie zählt nicht, die Nachberechnung bleibt im Entwurf (Pilot 2026-11-02).
      */
     private function plannedLicences(ResalePeriod $period): int {
         $organizationId = (int) $period->organization_id;

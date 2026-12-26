@@ -1,7 +1,7 @@
 ---
 title: "Gestire le integrazioni"
 topic: admin.integrations
-version: 6
+version: 7
 keywords:
     - interfacce
     - connettori
@@ -144,6 +144,30 @@ In Amministrazione → Ricezione e-mail collega caselle IMAP e caselle Microsoft
   di un’e-mail diventa un’entrata tra le fatture in entrata. «Acquisisci come
   fattura in entrata» nella inbox di associazione acquisisce le fatture da
   altre caselle.
+- **Verifica di autenticità:** in «Identificativo del proprio servizio di
+  verifica (authserv-id)» inserisca il nome con cui il Suo server di
+  ricezione inizia la riga «Authentication-Results». Conta solo questa riga;
+  le righe di verifica che un mittente invia da sé vengono ignorate. Senza
+  questa indicazione nessuna e-mail è considerata confermata e nessuna
+  coordinata bancaria diventa nota con il tempo. Per Microsoft 365, la cui
+  riga di verifica non porta un identificativo, attivi «Accettare la riga di
+  verifica più in alto senza identificativo». Questo interruttore esiste solo
+  lì: con IMAP la riga di un mittente starebbe altrimenti in cima, se il Suo
+  server non ne scrive una propria.
+- **Semaforo del tono:** Il pulsante «Semaforo del tono» attiva la
+  valutazione delle nuove e-mail (disattivata per impostazione predefinita).
+  Ogni e-mail riceve verde, giallo o rosso con una frase di motivazione, solo
+  per quell’e-mail e mai per il cliente. La valutazione usa la capacità di IA
+  «Posta in arrivo: semaforo del tono» tramite l’instradamento dell’IA, con
+  una chiamata per e-mail. Senza una connessione adatta, in caso di guasto o
+  con il budget di tempo esaurito decidono parole chiave come «disdetta» o
+  «avvocato»; senza corrispondenza l’e-mail resta senza semaforo. Il rosso
+  viene segnalato subito con la notifica «E-mail ricevuta con semaforo del
+  tono rosso» ai ruoli della regola di notifica (per impostazione predefinita
+  amministrazione e contabilità, che possono aprire la Inbox), senza mittente né oggetto. Le e-mail in giallo
+  compaiono nel riepilogo giornaliero di chi vede la Inbox. Il testo dell’e-mail non viene salvato
+  a questo scopo; le risposte automatiche e le e-mail con autenticità rossa
+  non ricevono il semaforo.
 
 ## Quali integrazioni esistono
 

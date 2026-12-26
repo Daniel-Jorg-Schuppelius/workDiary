@@ -164,6 +164,8 @@ return [
         'documents' => 'Documents',
         'knowledge' => 'Knowledge base',
         'ideas' => 'Idea maps',
+        'mailclient' => 'Email',
+        'calendar' => 'Calendar',
         'isms' => 'ISMS',
         'forms' => 'Forms',
         'protocols' => 'Protocols',
@@ -186,6 +188,8 @@ return [
         'ai.manage' => 'Manage AI provider connections and capability routing',
         'ai.use' => 'Request AI suggestions',
         'ai.approve' => 'Grant and revoke data protection approval of AI connections',
+        // Phase 206: Anweisungsbibliothek (MVP-2076)
+        'ai.instructions.approve' => 'Approve AI instructions (never your own version)',
         'domain.provider.view' => 'See DomainReselling connection and health',
         'domain.provider.manage' => 'Configure/rotate DomainReselling connection',
         'domain.viewAny' => 'See domain portfolio',
@@ -275,6 +279,8 @@ return [
         'user.payroll.manage' => 'Manage personnel & payroll data',
         'user.import' => 'Import users',
         'user.delegation.manage' => 'Create and end deputyships for others',
+        // Phase 206: Fragen und Übergabe
+        'user.question.ask' => 'Ask people questions on a work item',
         'wishes.manage' => 'Answer wishes for the app and forward them to platform operations',
         'team.viewAny' => 'View teams',
         'team.view' => 'View team',
@@ -293,9 +299,15 @@ return [
         'customer.lexoffice.sync' => 'Sync customers with Lexoffice',
         'customer.deadline.view' => 'View customer deadlines',
         'customer.deadline.manage' => 'Manage customer deadlines and deadline traits',
+        // Phase 206: Kundenhinweise (Feature 213).
+        'customer.notices.manage' => 'Manage notices on customers and suppliers',
+        // Phase 206: Ansprechpartner je Bereich (Feature 217).
+        'customer.contactAreas.manage' => 'Manage contact person areas and the birthday switch',
         'lead.intake.decide' => 'Decide intakes (accept, reject, second review) and configure check packages',
         'lead.intake.identity' => 'Intake file: view and record identity details and ID copy',
         'lead.intake.health' => 'Intake file: view and record health details',
+        // Phase 206: Website-Anfragen (Feature 219)
+        'leads.webform.manage' => 'Manage website inquiry forms',
         'foreignCustomer.viewAny' => 'List foreign customers',
         'foreignCustomer.view' => 'View foreign customer',
         'foreignCustomer.create' => 'Create foreign customer',
@@ -433,6 +445,11 @@ return [
         'order.cancel' => 'Cancel orders',
         'order.review' => 'Review orders (approve, query)',
         'order.waiveReview' => 'Waive the review requirement on an order',
+        // Phase 206: Routinen/Stapel
+        'order.routines.manage' => 'Manage routines (recurring orders without a project, also per customer)',
+        'order.distribution.take' => 'Take orders from the “To be assigned” stack and return them',
+        // Phase 206: Unterlagen/Parken
+        'diary.documentChecklist.manage' => 'Manage the expected documents sheet (per customer and templates, reminder suggestion)',
         'diary.servicePlan.view' => 'View service plan (all customers, export)',
         'diary.servicePlan.manage' => 'Manage service plan (“not required”, create periods, import lists, compare customers)',
 
@@ -545,6 +562,11 @@ return [
         'communication.delete' => 'Delete communication note',
         'communication.publishToCustomer' => 'Publish communication note to customer portal',
         'communication.confidential.manage' => 'Manage confidential communication notes',
+        // Phase 206: Mail-Ablage (Feature 215)
+        'mail.auto_filing.undo' => 'See and undo automatic mail filings of all people',
+        // Phase 206: Echtheitsprüfung (Feature 214)
+        'mail.attachments.release' => 'Release blocked mail attachments',
+        'mail.bank_details.verify' => 'Mark bank details from a mail as verified by phone',
         'document.viewAny' => 'See all documents',
         'document.view' => 'View document',
         'document.create' => 'Upload document',
@@ -566,11 +588,17 @@ return [
         'knowledge.page.edit' => 'Create and edit knowledge pages',
         'knowledge.page.manage' => 'Manage knowledge pages (areas, required reading, glossary, search gaps, approval)',
         'knowledge.page.forceDelete' => 'Delete knowledge pages permanently',
+        // Phase 206: Wissens-Radar (Feature 191)
+        'knowledge.sources.manage' => 'Manage the specialist sources of the knowledge radar',
         'collection.viewAny' => 'See collections',
         'collection.manage' => 'Maintain collections and references',
         'ideas.viewAny' => 'See idea maps area',
         'ideas.create' => 'Create own idea maps',
         'ideas.manageLifecycle' => 'Manage idea map lifecycle (metadata only)',
+        'mailclient.use' => 'Use the mail client (own and shared mailboxes)',
+        'mailclient.shared.create' => 'Create shared mailboxes',
+        'mailclient.diagnostics.view' => 'View mailbox operating status (no content)',
+        'calendar.event.create' => 'Create own appointments in the calendar',
         'isms.viewAny' => 'See ISMS registers (risks, controls, SoA)',
         'isms.view' => 'View ISMS entry',
         'isms.manage' => 'Manage ISMS (risks, controls, catalogue import)',
@@ -660,6 +688,8 @@ return [
         'customerPortal.intake.view' => 'View customer intakes',
         'customerPortal.intake.manage' => 'Manage customer intakes (queries, quote, rejection)',
         'customerPortal.intake.handover' => 'Hand over customer intakes to the operational record',
+        // Phase 206: Änderungsmeldungen (Feature 218)
+        'portal.changes.decide' => 'Review and apply change reports from the customer portal',
         'customerPortal.diary.view' => 'View diary in customer portal',
         'customerPortal.timeEntry.view' => 'View time entries in customer portal',
         'customerPortal.invoice.view' => 'View invoices in customer portal',

@@ -39,6 +39,7 @@ return [
             'module.liegenschaften',
             'module.auswertungen_team',
             'module.chat',
+            'module.mailclient',
             'module.datenschutz',
             'module.documents',
             'module.knowledge',
@@ -73,6 +74,7 @@ return [
             'module.liegenschaften',
             'module.auswertungen_team',
             'module.chat',
+            'module.mailclient',
             'module.datenschutz',
             'module.documents',
             'module.knowledge',
@@ -139,7 +141,7 @@ return [
         ],
         'buero_dienstleistung' => [
             'label' => 'Büro & Dienstleistung',
-            'description' => 'Kern plus Kanban, Planung, Vertrieb, Dokumente, Formulare, Wissensbasis, Chat und Team-Auswertungen.',
+            'description' => 'Kern plus Kanban, Planung, Vertrieb, Dokumente, Formulare, Wissensbasis, Chat, E-Mail und Team-Auswertungen.',
             'modules' => [
                 'module.kanban',
                 'module.planung',
@@ -148,6 +150,7 @@ return [
                 'module.forms',
                 'module.knowledge',
                 'module.chat',
+                'module.mailclient',
                 'module.auswertungen_team',
             ],
         ],
@@ -296,6 +299,7 @@ return [
         'module.liegenschaften' => true,
         'module.auswertungen_team' => true, // nur Auswertungen, keine Primaerdaten
         'module.chat' => true,
+        'module.mailclient' => false,       // Zwischenspeicher eines Servers (der führt); Löschen regelt die Aufbewahrung (MVP-2045), Massenlöschen ließe Entwurfsdateien verwaisen
         'module.datenschutz' => false,      // VVT/Vorfaelle → Rechenschaft/Nachweis (Art. 5 Abs. 2)
         'module.documents' => false,        // Vertraege/Zertifikate/Nachweise → Aufbewahrungspflichten (GoBD/§147 AO)
         'module.knowledge' => true,         // org-eigenes Betriebswissen, keine gesetzliche Aufbewahrung

@@ -21,7 +21,10 @@ return [
     // v6: Leistungsvorlagen für den Leistungsplan (Feature 199, MVP-1674).
     // v7: Prüfpaket GwG der Aufnahmeakte eingeschaltet (Feature 200, MVP-1642).
     // v8: Textbausteine als Vorschläge (Feature 186).
-    'version' => 8,
+    // v9: Routinen als inaktive Vorschläge und Unterlagen-Checklisten (Phase 206, MVP-2048/2049).
+    // v10: Bereiche der Ansprechpartner (Phase 206, Feature 217, MVP-2066).
+    // v11: Portalstufen und Status nach Kundenfreigabe (Phase 206, Feature 218, MVP-2072/2073).
+    'version' => 11,
     'settings' => ['invoicing.place_of_supply_kind' => 'catalog'],
     // Vorschlag für den Standard-Arbeitsbereich (MVP-840); nur Default, kein Zwang.
     'nav_focus_default' => 'finance',
@@ -121,6 +124,24 @@ return [
     // Feature 197: Steuer- und Beitragstermine der Kunden (USt-VA, Sondervorauszahlung, LSt-Anmeldung,
     // ZM, Jahreserklärungen je Leistung, Sozialversicherung bei der Leistung `lohn`); ergänzt nur.
     'deadline_rule_sets' => ['tax_advisory'],
+    // Phase 206: Routinen/Stapel (Feature 210, MVP-2048) — Routinen je Kunde als inaktive Vorschläge; ergänzt nur.
+    'order_routines' => [
+        ['key' => 'vat_extension_renewal', 'name' => 'Dauerfristverlängerung und Sondervorauszahlung',
+            'title_template' => 'Sondervorauszahlung {year} – {customer}',
+            'content_template' => 'Dauerfristverlängerung prüfen und Sondervorauszahlung anmelden.',
+            'frequency' => 'yearly', 'bymonth' => 1, 'bymonthday' => 15,
+            'selection' => ['kind' => 'deadline_trait', 'rule_set' => 'tax_advisory', 'trait' => 'vat_extension', 'value' => '1', 'label' => 'Dauerfristverlängerung: ja']],
+        ['key' => 'payroll_year_end', 'name' => 'Lohn: Jahreswechsel vorbereiten',
+            'title_template' => 'Jahreswechsel Lohn {year} – {customer}',
+            'content_template' => 'Stammdaten, Beitragssätze und Jahresmeldungen für den Jahreswechsel prüfen.',
+            'frequency' => 'yearly', 'bymonth' => 11, 'bymonthday' => 15,
+            'selection' => ['kind' => 'service', 'entry_type' => 'lohn', 'label' => 'Lohnabrechnung']],
+        ['key' => 'annual_accounts_disclosure', 'name' => 'Jahresabschluss: Offenlegung',
+            'title_template' => 'Offenlegung {year} – {customer}',
+            'content_template' => 'Offenlegung des Jahresabschlusses im Unternehmensregister prüfen.',
+            'frequency' => 'yearly', 'bymonth' => 10, 'bymonthday' => 1,
+            'selection' => ['kind' => 'service', 'entry_type' => 'abschluss', 'product_group' => 'jahresabschluss', 'label' => 'Jahresabschluss']],
+    ],
     // Feature 200 (MVP-1642): Aufnahmeakte mit Prüfpaket Geldwäschegesetz (Klasse GwgIntakeCheckPackage);
     // ohne Annahme kein Umwandeln des Leads. Ergänzt nur.
     'intake_packages' => ['gwg'],
@@ -146,6 +167,69 @@ return [
             'label_i18n' => ['en' => 'Payroll', 'es' => 'Nóminas', 'fr' => 'Paie', 'it' => 'Paghe']],
         ['entry_type' => 'voranmeldung', 'product_group' => 'umsatzsteuer', 'period_kind' => 'month', 'mandatory' => true, 'label' => 'Umsatzsteuer-Voranmeldung',
             'label_i18n' => ['en' => 'VAT advance return', 'es' => 'Declaración previa del IVA', 'fr' => 'Déclaration de TVA', 'it' => 'Liquidazione IVA periodica']],
+    ],
+    // Phase 206: Unterlagen/Parken (Feature 211, MVP-2049) — Vorlagen des Unterlagen-Datenblatts je Leistung;
+    // gelten, solange ein Kunde kein eigenes Datenblatt hat. Ergänzt nur fehlende Codes.
+    'document_checklists' => [
+        ['code' => 'est_wage_statement', 'entry_type' => 'steuererklaerung', 'product_group' => 'einkommensteuer', 'period_kind' => 'year', 'important' => true,
+            'title' => 'Lohnsteuerbescheinigung',
+            'title_i18n' => ['en' => 'Annual wage tax statement', 'es' => 'Certificado de retenciones salariales', 'fr' => 'Attestation annuelle de salaire', 'it' => 'Certificazione unica dei redditi da lavoro']],
+        ['code' => 'est_insurance', 'entry_type' => 'steuererklaerung', 'product_group' => 'einkommensteuer', 'period_kind' => 'year',
+            'title' => 'Nachweise Versicherungen und Vorsorge',
+            'title_i18n' => ['en' => 'Insurance and pension statements', 'es' => 'Justificantes de seguros y previsión', 'fr' => 'Justificatifs d’assurance et de prévoyance', 'it' => 'Attestazioni assicurative e previdenziali']],
+        ['code' => 'est_donations', 'entry_type' => 'steuererklaerung', 'product_group' => 'einkommensteuer', 'period_kind' => 'year',
+            'title' => 'Spendenbescheinigungen',
+            'title_i18n' => ['en' => 'Donation receipts', 'es' => 'Certificados de donaciones', 'fr' => 'Reçus de dons', 'it' => 'Ricevute delle donazioni']],
+        ['code' => 'est_previous_notice', 'entry_type' => 'steuererklaerung', 'product_group' => 'einkommensteuer',
+            'title' => 'Steuerbescheid des Vorjahres',
+            'title_i18n' => ['en' => 'Previous year’s tax assessment', 'es' => 'Liquidación del año anterior', 'fr' => 'Avis d’imposition de l’année précédente', 'it' => 'Avviso di accertamento dell’anno precedente']],
+        ['code' => 'ja_bank_statements', 'entry_type' => 'abschluss', 'product_group' => 'jahresabschluss', 'period_kind' => 'year', 'important' => true,
+            'title' => 'Kontoauszüge zum Bilanzstichtag',
+            'title_i18n' => ['en' => 'Bank statements at the balance sheet date', 'es' => 'Extractos bancarios a la fecha de cierre', 'fr' => 'Relevés bancaires à la date de clôture', 'it' => 'Estratti conto alla data di chiusura']],
+        ['code' => 'ja_inventory', 'entry_type' => 'abschluss', 'product_group' => 'jahresabschluss', 'period_kind' => 'year', 'important' => true,
+            'title' => 'Inventurliste',
+            'title_i18n' => ['en' => 'Stocktaking list', 'es' => 'Lista de inventario', 'fr' => 'Liste d’inventaire', 'it' => 'Elenco d’inventario']],
+        ['code' => 'ja_open_items', 'entry_type' => 'abschluss', 'product_group' => 'jahresabschluss', 'period_kind' => 'year',
+            'title' => 'Offene Posten Forderungen und Verbindlichkeiten',
+            'title_i18n' => ['en' => 'Open items for receivables and payables', 'es' => 'Partidas abiertas de cobros y pagos', 'fr' => 'Postes ouverts clients et fournisseurs', 'it' => 'Partite aperte di crediti e debiti']],
+        ['code' => 'eur_receipts', 'entry_type' => 'abschluss', 'product_group' => 'eur', 'period_kind' => 'year', 'important' => true,
+            'title' => 'Belege der Einnahmen und Ausgaben',
+            'title_i18n' => ['en' => 'Income and expense receipts', 'es' => 'Justificantes de ingresos y gastos', 'fr' => 'Pièces de recettes et de dépenses', 'it' => 'Documenti di entrate e uscite']],
+        ['code' => 'fibu_month_receipts', 'entry_type' => 'fibu', 'important' => true,
+            'title' => 'Belege und Kontoauszüge des Monats',
+            'title_i18n' => ['en' => 'Receipts and bank statements of the month', 'es' => 'Justificantes y extractos del mes', 'fr' => 'Pièces et relevés du mois', 'it' => 'Documenti ed estratti conto del mese']],
+        ['code' => 'lohn_changes', 'entry_type' => 'lohn',
+            'title' => 'Änderungen bei Beschäftigten (Eintritt, Austritt, Stunden)',
+            'title_i18n' => ['en' => 'Employee changes (joiners, leavers, hours)', 'es' => 'Cambios de personal (altas, bajas, horas)', 'fr' => 'Changements du personnel (entrées, sorties, heures)', 'it' => 'Variazioni del personale (assunzioni, cessazioni, ore)']],
+    ],
+    // Phase 206: Ansprechpartner je Bereich (Feature 217, MVP-2066) — Empfängerwahl beim Anfordern von Unterlagen
+    // (`accounting` vorausgewählt) und beim Rechnungsversand (`invoices`). Ergänzt nur fehlende Schlüssel.
+    'contact_areas' => [
+        ['key' => 'accounting', 'label' => 'Buchhaltung',
+            'label_i18n' => ['en' => 'Accounting', 'es' => 'Contabilidad', 'fr' => 'Comptabilité', 'it' => 'Contabilità']],
+        ['key' => 'payroll', 'label' => 'Lohn',
+            'label_i18n' => ['en' => 'Payroll', 'es' => 'Nóminas', 'fr' => 'Paie', 'it' => 'Paghe']],
+        ['key' => 'invoices', 'label' => 'Rechnungen',
+            'label_i18n' => ['en' => 'Invoices', 'es' => 'Facturas', 'fr' => 'Factures', 'it' => 'Fatture']],
+        ['key' => 'management', 'label' => 'Geschäftsführung',
+            'label_i18n' => ['en' => 'Management', 'es' => 'Dirección', 'fr' => 'Direction', 'it' => 'Direzione']],
+    ],
+    // Phase 206: Stufenbalken im Kundenportal und Status nach Kundenfreigabe (Feature 218, MVP-2072/2073).
+    // Füllt nur leere Einstellungen; im Portal sichtbar schaltet die Kanzlei die Eintragsart selbst.
+    'entry_type_portal_stages' => [
+        ['entry_types' => ['steuererklaerung', 'abschluss'], 'approval_next_status' => 'completed',
+            'stages' => [
+                ['label' => 'Unterlagen eingegangen', 'statuses' => ['planned', 'accepted'],
+                    'label_i18n' => ['en' => 'Documents received', 'es' => 'Documentación recibida', 'fr' => 'Documents reçus', 'it' => 'Documenti ricevuti']],
+                ['label' => 'In Arbeit', 'statuses' => ['in_progress', 'waiting_customer', 'waiting_material'],
+                    'label_i18n' => ['en' => 'In progress', 'es' => 'En curso', 'fr' => 'En cours', 'it' => 'In lavorazione']],
+                ['label' => 'In Prüfung', 'statuses' => ['in_review', 'review_queried', 'review_approved'],
+                    'label_i18n' => ['en' => 'Under review', 'es' => 'En revisión', 'fr' => 'En vérification', 'it' => 'In verifica']],
+                ['label' => 'Beim Finanzamt', 'statuses' => ['completed'],
+                    'label_i18n' => ['en' => 'With the tax office', 'es' => 'En la Agencia Tributaria', 'fr' => 'Auprès de l’administration fiscale', 'it' => 'Presso l’ufficio delle imposte']],
+                ['label' => 'Bescheid da', 'statuses' => ['accepted_final', 'invoiced'],
+                    'label_i18n' => ['en' => 'Assessment received', 'es' => 'Liquidación recibida', 'fr' => 'Avis reçu', 'it' => 'Avviso ricevuto']],
+            ]],
     ],
     'classification_requirements' => [
         [

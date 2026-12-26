@@ -135,6 +135,23 @@ class DockerArtifactsTest extends TestCase {
         $this->assertMatchesRegularExpression('/npm run build\b/', $dockerfile);
     }
 
+    /**
+     * Der Installer ändert sich fast täglich: feste Fassung statt `latest`,
+     * und keine Rückkehr zum eingestellten mlocati/php-extension-installer.
+     */
+    public function test_extension_installer_is_the_pinned_successor(): void {
+        $dockerfile = $this->stripComments((string) file_get_contents($this->repoRoot() . '/Dockerfile'));
+
+        $this->assertMatchesRegularExpression('#^COPY --from=ghcr\.io/mlocati/install-php-extensions:\d+\.\d+(\.\d+)? /usr/bin/install-php-extensions #m', $dockerfile);
+        $this->assertStringNotContainsString('mlocati/php-extension-installer', $dockerfile);
+
+        $workflow = (string) file_get_contents($this->repoRoot() . '/.github/workflows/ci.yml');
+        foreach (['pdo_mysql', 'pdo_pgsql', 'intl', 'gd', 'zip', 'bcmath', 'opcache', 'pcntl', 'exif', 'redis', 'ftp'] as $extension) {
+            $this->assertMatchesRegularExpression('/install-php-extensions [^\n]*\b' . $extension . '\b/', $dockerfile, "Dockerfile installiert $extension nicht.");
+            $this->assertStringContainsString($extension === 'opcache' ? '"Zend OPcache"' : $extension, $workflow, "CI prüft $extension nicht mit php -m.");
+        }
+    }
+
     /** @return list<string> */
     private function dockerExampleKeys(): array {
         $example = (string) file_get_contents($this->repoRoot() . '/.env.docker.example');

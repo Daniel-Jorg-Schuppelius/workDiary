@@ -1,7 +1,7 @@
 ---
 title: "Coda di lavoro"
 topic: work-queue.overview
-version: 6
+version: 7
 keywords:
     - Coda di lavoro
     - Elementi aperti
@@ -66,3 +66,7 @@ mostra gli elementi più urgenti.
 **In sostituzione:** Se sta sostituendo qualcuno, i suoi ordini, compiti di progetto e ticket di assistenza assegnati compaiono anche nella Sua coda, contrassegnati «In sostituzione di …», solo dalle aree che può aprire Lei stesso e senza doppioni. Scompaiono al termine della sostituzione. Vedere «Sostituzione durante un’assenza».
 
 **Tempo di giacenza:** La colonna «Tempo di giacenza» indica da quanti giorni un elemento non si muove, cioè dall’ultimo cambio di stato, nota o registrazione del tempo sull’elemento (per gli ordini anche commenti e tempi registrati, per attività e ticket di assistenza i tempi registrati). Oltre una soglia la coda contrassegna l’elemento come **inattivo**; chi può modificare l’organizzazione imposta la soglia in **Impostazioni** (predefinito 14 giorni). Il filtro «Solo inattivi» e l’ordinamento per tempo di giacenza portano in alto gli elementi fermi. Le entrate raggruppate non hanno tempo di giacenza. Si misura per elemento, mai per persona: la vista di direzione mostra il numero di elementi inattivi nella propria coda e il tempo di attraversamento per tipo di ordine, ma nessuna valutazione delle singole persone.
+
+**Domande per me:** Su un ordine, con **Fare una domanda** Lei pone una domanda interna a una collega o a un collega. La domanda compare nella coda di lavoro della persona interpellata sotto «Domande per me» e come notifica, con il Suo nome e senza dati del cliente. Si risponde con un clic (**Sì**, **No**), con una nota (**Rispondere con una nota**), con **Inoltrare** a un’altra persona o con **Più tardi**; la domanda resta allora in sospeso fino al giorno successivo. Chi ha posto la domanda riceve la risposta come notifica. Vedono una domanda solo le persone coinvolte, e solo se possono aprire l’ordine personalmente. Se la persona interpellata è sostituita, risponde il sostituto. La pagina di ogni domanda ne mostra la cronologia.
+
+**Riepilogo giornaliero via e-mail:** Nel Suo profilo, in **Notifiche**, attivi un’e-mail giornaliera e scelga l’orario. Indica per ogni fonte della Sua coda di lavoro il numero di elementi aperti e i titoli dei più urgenti: solo ciò che Lei può vedere e nessun dato su altre persone. L’orario vale nel Suo fuso orario. Riceve al massimo un’e-mail al giorno; senza elementi aperti non viene inviata.

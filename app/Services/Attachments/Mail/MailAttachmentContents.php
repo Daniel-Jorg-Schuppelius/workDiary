@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace App\Services\Attachments\Mail;
 
 use App\Enums\Attachments\MailFileFailure;
+use App\Events\Attachments\MailFileRead;
 use App\Exceptions\MailFileUnreadableException;
 use App\Jobs\Attachments\ReadMailAttachmentJob;
 use App\Models\Attachments\{Attachment, AttachmentText};
@@ -143,6 +144,9 @@ final class MailAttachmentContents {
             'extracted_at' => now(),
             'failure_reason' => null,
         ])->save();
+
+        // Phase 206: Volltext für Mail-Anhänge (MVP-2081) — die Teile liegen jetzt einzeln vor.
+        MailFileRead::dispatch((int) $attachment->id, $attachment->organization_id !== null ? (int) $attachment->organization_id : null);
     }
 
     /** Abbruch des Jobs (Zeitlimit, Absturz): offene Lesung als abgebrochen festhalten. */

@@ -17,7 +17,9 @@ use App\Models\Mail\EmailConnection;
 use App\Plugins\Msgraph\Api\MsgraphMailClient;
 use App\Plugins\Msgraph\Models\MsgraphMailConnection;
 use App\Services\CloudIntake\StaleCheckpointException;
-use App\Services\Mail\{MailAttachment, MailboxCursor, MailboxGateway, ParsedMessage};
+use App\Services\Mail\Contracts\RelocatesMailboxMessages;
+use App\Services\Mail\Dto\MailboxLocation;
+use App\Services\Mail\{MailAttachment, MailHeaders, MailboxCursor, MailboxGateway, ParsedMessage};
 use CommonToolkit\Helper\Data\{EmailHelper, StringHelper};
 use Generator;
 use Illuminate\Support\Carbon;
@@ -30,9 +32,10 @@ use Throwable;
  * (delegiert). Abgerufen wird nach Stand über die Delta-Abfrage des Ordners
  * (MVP-1139), der Ordner per Pfad (MVP-1140), auf Wunsch aus einem
  * freigegebenen Postfach (MVP-1141). Verarbeitete Nachrichten werden als
- * gelesen gekennzeichnet bzw. verschoben — nie gelöscht.
+ * gelesen gekennzeichnet bzw. verschoben — nie gelöscht. Seit Phase 209 auch
+ * der Gesendet-Ordner und das Verschieben in den Ordner der Person (MVP-2110).
  */
-class MsgraphMailboxGateway implements MailboxGateway {
+class MsgraphMailboxGateway implements MailboxGateway, RelocatesMailboxMessages {
     /** @var array<string, string> aufgelöste Verarbeitet-Ordner je Postfach und Pfad */
     private array $processedFolders = [];
 
@@ -52,8 +55,8 @@ class MsgraphMailboxGateway implements MailboxGateway {
         $client = $this->client($connection);
         $mailbox = $connection->mailbox_address;
 
-        $folderId = $cursor->folderId ?? $client->folderId($mailbox, (string) $connection->folder)
-            ?? throw new MailboxFolderMissingException((string) $connection->folder);
+        $path = $cursor->folder ?? (string) $connection->folder;
+        $folderId = $cursor->folderId ?? $client->folderId($mailbox, $path) ?? throw new MailboxFolderMissingException($path);
         $cursor = $cursor->with(['folderId' => $folderId]);
 
         $remaining = max(1, $limit);
@@ -122,6 +125,36 @@ class MsgraphMailboxGateway implements MailboxGateway {
         return $this->client($connection)->folderPaths($connection->mailbox_address);
     }
 
+    /** Graph vergibt beim Verschieben eine neue ID; ist die gemerkte überholt, gilt die Internet-Message-ID. */
+    public function relocate(EmailConnection $connection, MailboxLocation $from, string $folder): ?MailboxLocation {
+        $client = $this->client($connection);
+        $mailbox = $connection->mailbox_address;
+        $bare = trim($from->messageId, "<> \t");
+        $lookup = function () use ($client, $mailbox, $bare): ?string {
+            $found = $bare === '' ? null : $client->findByInternetMessageId($mailbox, '<' . $bare . '>');
+            $id = is_array($found) ? (string) ($found['id'] ?? '') : '';
+
+            return $id !== '' ? $id : null;
+        };
+
+        $id = $from->externalId !== null && $from->externalId !== '' ? $from->externalId : $lookup();
+        if ($id === null) {
+            return null;
+        }
+        $target = $client->ensureFolderId($mailbox, $folder);
+        $moved = $client->moveToFolder($mailbox, $id, $target);
+        if ($moved === null) {
+            $current = $lookup();
+            $moved = $current !== null && $current !== $id ? $client->moveToFolder($mailbox, $current, $target) : null;
+        }
+        if ($moved === null) {
+            return null;
+        }
+        $client->markRead($mailbox, $moved);
+
+        return new MailboxLocation(trim($folder, " /\t"), $from->messageId, externalId: $moved);
+    }
+
     /**
      * Graph-Mail-Verbindung der Organisation. Fehlt sie oder das nötige Recht,
      * steht die Meldung am Postfach (MVP-1141) statt eines HTTP-Fehlers.
@@ -153,7 +186,9 @@ class MsgraphMailboxGateway implements MailboxGateway {
 
         $body = (array) ($message['body'] ?? []);
         $content = (string) ($body['content'] ?? '');
+        $html = null;
         if (strcasecmp((string) ($body['contentType'] ?? ''), 'html') === 0) {
+            $html = $content !== '' ? $content : null;
             $content = StringHelper::htmlToText($content);
         }
 
@@ -161,9 +196,12 @@ class MsgraphMailboxGateway implements MailboxGateway {
         $inReplyTo = '';
         $references = [];
         $autoSubmitted = false;
+        // Echtheitsprüfung (Feature 214): Graph liefert die Kopfzeilen in der Reihenfolge des Kopfs, oben zuerst.
+        $pairs = [];
         foreach ((array) ($message['internetMessageHeaders'] ?? []) as $header) {
             $headerName = strtolower((string) (is_array($header) ? ($header['name'] ?? '') : ''));
             $value = trim((string) (is_array($header) ? ($header['value'] ?? '') : ''));
+            $pairs[] = [$headerName, $value];
             if ($headerName === 'in-reply-to') {
                 $inReplyTo = $value;
             } elseif ($headerName === 'references') {
@@ -216,6 +254,24 @@ class MsgraphMailboxGateway implements MailboxGateway {
             references: $references,
             isAutoSubmitted: $autoSubmitted,
             externalId: $graphId,
+            replyTo: self::addresses($message['replyTo'] ?? []),
+            headers: MailHeaders::fromPairs($pairs),
+            htmlBody: $html,
+            to: self::addresses($message['toRecipients'] ?? []),
+            cc: self::addresses($message['ccRecipients'] ?? []),
         );
+    }
+
+    /** @return list<string> normalisierte Adressen einer Graph-Empfängerliste */
+    private static function addresses(mixed $list): array {
+        $out = [];
+        foreach ((array) $list as $recipient) {
+            $address = EmailHelper::normalize((string) (is_array($recipient) ? (((array) ($recipient['emailAddress'] ?? []))['address'] ?? '') : ''));
+            if ($address !== '') {
+                $out[] = $address;
+            }
+        }
+
+        return array_values(array_unique($out));
     }
 }

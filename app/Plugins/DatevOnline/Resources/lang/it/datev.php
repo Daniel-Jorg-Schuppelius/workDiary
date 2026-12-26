@@ -52,6 +52,8 @@ return [
         'client_mismatch' => 'Il lotto appartiene a un consulente o mandante diverso da quello connesso.',
         'file_missing' => 'Il file del lotto manca nell\'archivio.',
         'transfer_failed' => 'DATEV non ha accettato il lotto; i dettagli sono nella lista.',
+        'job_missing' => 'DATEV non conosce, o non conosce più, questo processo di importazione. Verificare in DATEV se il lotto è stato importato.',
+        'result_unreadable' => 'DATEV non ha restituito un risultato leggibile. Verificare in DATEV se il lotto è stato importato.',
     ],
     'flash' => [
         'not_configured' => 'DATEV Online non è configurato: mancano ID client e segreto client.',
@@ -65,6 +67,7 @@ return [
         'uploaded' => ':transferred giustificativi trasferiti, :failed non riusciti.',
         'batch_transferred' => 'Lotto :no consegnato a DATEV; DATEV sta elaborando l\'importazione.',
         'jobs_refreshed' => ':count importazioni concluse.',
+        'jobs_refresh_failed' => 'La richiesta di stato a DATEV non è riuscita (:class). I risultati già letti sono nella lista.',
     ],
     'page' => [
         'subtitle' => 'Trasferire lotti contabili e immagini dei giustificativi direttamente a DATEV Unternehmen online.',

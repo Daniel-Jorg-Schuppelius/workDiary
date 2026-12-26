@@ -1,7 +1,7 @@
 ---
 title: "Pages de connaissances"
 topic: knowledge.pages
-version: 1
+version: 2
 keywords:
     - base de connaissances
     - wiki
@@ -17,6 +17,10 @@ keywords:
     - caviarder
     - OneNote
     - version
+    - délai
+    - radar de connaissances
+    - source spécialisée
+    - flux
 audience: []
 modules:
     - module.knowledge
@@ -70,6 +74,36 @@ la **liste d'intégration**. Les personnes concernées confirment avec **Lu et
 compris** ; une nouvelle version validée exige une nouvelle confirmation. La
 vue d'ensemble montre qui a confirmé quelle version. Votre propre lecture se
 trouve sous **Ma lecture** et dans la file de travail.
+
+Avec un **Délai (jours)**, la lecture arrive à échéance : compté à partir de
+l'attribution ou de la validation d'une nouvelle version, selon le jour
+calendaire de votre organisation. Le dernier jour du délai, l'application
+envoie un seul rappel par version ; ensuite, la lecture apparaît en retard
+dans la file de travail. Les responsables voient sous **Lecture obligatoire en
+retard** qui a dépassé le délai. Sans délai, rien ne change.
+
+## Radar de connaissances
+
+Sous **Sources spécialisées** (paramètres, groupe **Données et interfaces**),
+vous saisissez des flux RSS ou Atom d'éditeurs spécialisés, d'autorités ou
+d'associations, si vous le souhaitez avec des termes filtrants. Une fois par
+jour, l'application consulte les sources actives et compare les nouveaux
+articles aux **mots-clés** des pages validées. Une correspondance signale la
+page comme **contrôle à faire** et renvoie vers l'article ; la personne
+responsable le voit dans la file de travail et sur la page, dans la section
+**Radar de connaissances**.
+
+Le radar ne modifie jamais une page de lui-même. Ce n'est qu'en présence de
+correspondances ouvertes de **trois éditeurs différents** qu'une **proposition
+de modification** peut être créée – avec la liste des sources ou avec un
+brouillon IA, à condition qu'une connexion IA adaptée soit approuvée.
+**Reprendre** crée une nouvelle version en brouillon, à valider comme toute
+autre version ; **Écarter** laisse la page inchangée. Valider ou **Toujours à
+jour** clôt les correspondances ouvertes.
+
+Seules les adresses http(s) accessibles publiquement sont consultées, avec des
+limites de taille et de durée. Les profils sectoriels proposent des sources
+adaptées ; elles arrivent inactives et ne sont consultées qu'une fois activées.
 
 ## Trouver
 

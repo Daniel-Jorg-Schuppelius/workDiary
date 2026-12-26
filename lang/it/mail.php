@@ -75,7 +75,17 @@ return [
         'processed_folder' => 'Cartella di destinazione (elaborate)',
         'processed_folder_placeholder' => 'facoltativa, ad es. Elaborate',
         'processed_folder_none' => 'non spostare',
+        // Phase 209: B — Gesendet-Ordner (MVP-2109) und Ordner je Bearbeiter (MVP-2110).
+        'sent_folder' => 'Cartella posta inviata',
+        'sent_folder_none' => 'non archiviare',
+        'sent_folder_placeholder' => 'facoltativa, ad es. Sent',
+        'sent_folder_hint' => 'Le e-mail inviate con il codice dell’incarico nell’oggetto vengono archiviate come nota in uscita sull’incarico, a partire dal giorno dell’impostazione.',
+        'filing_folder_pattern' => 'Cartella per responsabile',
+        'filing_folder_pattern_placeholder' => 'facoltativa, ad es. Archivio/:placeholder',
+        'filing_folder_pattern_hint' => 'Il recupero sposta sul server le e-mail archiviate automaticamente in questa cartella; :placeholder indica il nome della persona responsabile. Lasci vuoto per non spostare nulla.',
         'active' => 'Attivo',
+        'private_network' => 'Consenti server nella rete interna',
+        'private_network_hint' => 'Solo per un server di posta nella propria rete o su questo computer, ad es. 192.168.… o localhost. Un server senza crittografia è consentito solo con questa opzione.',
     ],
 
     'action' => [
@@ -91,6 +101,8 @@ return [
     'col' => [
         'purpose' => 'Utilizzo',
         'fetch_since' => 'dal :date',
+        'sent_folder' => 'Inviate: :folder',
+        'filing_folder' => 'per responsabile: :folder',
         'host' => 'Account',
         'status' => 'Stato',
         'last_polled' => 'Ultima interrogazione',
@@ -163,9 +175,20 @@ return [
         'transport_switched_off' => 'Il plugin del metodo di ricezione «:transport» è disattivato. Lo attivi; la prossima ricezione recupera i messaggi.',
         'folder_missing' => 'La cartella «:folder» non è stata trovata nella casella di posta.',
     ],
+    'host_guard' => [
+        'invalid_host' => '«:host» non è un nome di server valido.',
+        'internal' => 'Il server «:host» si trova in una rete interna.',
+        'unresolved' => 'Non è stato possibile risolvere il server «:host».',
+        'plaintext' => 'Senza crittografia è consentito solo un server nella propria rete; via Internet la password viaggerebbe in chiaro.',
+        'opt_in_hint' => 'Per un server nella propria rete attivi «:option».',
+        'port' => 'La porta deve essere compresa tra 1 e 65535.',
+        'encryption' => 'Crittografia sconosciuta; sono consentite SSL, STARTTLS e nessuna.',
+    ],
     'reference' => [
         'customer_number' => 'Numero cliente nel testo: :number',
         'invoice_number' => 'Numero fattura nel testo: :number',
         'project_number' => 'Numero progetto nel testo: :number',
+        // Phase 206: Mail-Ablage (Feature 215, MVP-2062)
+        'order_tag' => 'Riferimento dell’ordine: :title',
     ],
 ];

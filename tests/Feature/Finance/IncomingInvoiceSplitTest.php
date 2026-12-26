@@ -14,7 +14,7 @@ use App\Enums\Invoicing\IncomingEInvoiceStatus;
 use App\Models\Invoicing\IncomingEInvoice;
 use App\Models\Platform\User;
 use App\Services\Document\DocumentService;
-use App\Services\Invoicing\EInvoice\IncomingInvoiceTransferGate;
+use App\Services\Invoicing\EInvoice\{IncomingEInvoiceService, IncomingInvoiceTransferGate};
 use App\Services\Invoicing\GiroCode\GiroCodeReader;
 use App\Services\Invoicing\Recognition\Contracts\QrCodeSource;
 use App\Services\Invoicing\Split\IncomingInvoiceSplitter;
@@ -25,6 +25,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
+use PDFToolkit\Enums\PdfToolNote;
 use PDFToolkit\Helper\{PDFHelper, PDFSplitHelper};
 use Tests\Concerns\WithOrganization;
 use Tests\TestCase;
@@ -180,6 +181,26 @@ class IncomingInvoiceSplitTest extends TestCase {
         $this->upload($pdf, 'nochmal.pdf')->assertSessionHas('error');
         $this->assertSame(4, IncomingEInvoice::query()->count(), 'Drei Teile und der Sammel-Eingang als Nachweis.');
         $this->assertSame(3, IncomingEInvoice::query()->openForWork()->count());
+    }
+
+    /** Fehlt nach dem Aufteilen ein Stempel oder Formularfeld, steht das am Teil. */
+    public function test_losses_while_extracting_pages_are_shown_at_the_part(): void {
+        $notes = IncomingInvoiceSplitter::partNotes([PdfToolNote::AnnotationsLost, PdfToolNote::SharedResources, PdfToolNote::DamagedSource, PdfToolNote::AnnotationsLost]);
+        $this->assertSame(['annotations_lost', 'damaged_source'], $notes);
+
+        $pdf = $this->threeInvoices();
+        $this->upload($pdf)->assertRedirect();
+        $container = IncomingEInvoice::query()->sole();
+        $service = app(IncomingEInvoiceService::class);
+        $part = self::render([self::invoice('MP-1001', 'Malerbetrieb Pinsel', 'DE987654321', '119,00')]);
+        $summary = [...$service->analyzePart($this->admin, $part, 'teil.pdf'), IncomingInvoiceSplitter::PART_NOTES => $notes];
+
+        $stored = $service->storePart($this->admin, $container, $part, $summary, 'teil.pdf', 1, 1);
+
+        $this->assertSame('created', $stored['status']);
+        $this->get(route('finance.incoming-invoices.show', $stored['incoming']?->document))->assertOk()
+            ->assertSee(__('incoming_pdf.split.note.annotations_lost'))
+            ->assertSee(__('incoming_pdf.split.note.damaged_source'));
     }
 
     public function test_reuploaded_part_is_a_duplicate_by_hash_and_by_number_and_sender(): void {

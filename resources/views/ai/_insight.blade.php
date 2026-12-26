@@ -29,6 +29,7 @@
     :provider="$suggestion->provider"
     :fallback="$suggestion->fallback_used"
     :cached="$suggestion->from_cache"
+    :instruction="$suggestion->instructionLabel()"
     :accept-action="$insightAccept"
     :reject-action="route('ai.assist.reject', $suggestion)"
     :capability="$suggestion->capability"

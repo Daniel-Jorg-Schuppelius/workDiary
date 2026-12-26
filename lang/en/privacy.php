@@ -45,6 +45,8 @@ return [
         'personnel_files' => 'Personnel files (former employees)',
         'customer_master' => 'Customer master data (no transactions)',
         'customer_intakes' => 'Customer intakes (rejected or withdrawn)',
+        // Phase 209: A (MVP-2101)
+        'portal_change_requests' => 'Change reports from the customer portal (closed)',
         'time_records' => 'Raw working time data (attendance records)',
         'location_points' => 'Raw location data (GPS points)',
         'documents_general' => 'Documents (not relevant to tax or commercial law)',
@@ -102,5 +104,9 @@ return [
         'years_default' => 'Empty = default of the legal region (:years years)',
         'years_own' => 'organization\'s own period',
         'years_saved' => 'Retention period for “:area” saved.',
+    ],
+    'disclosure' => [
+        'notification_title' => 'Private entries in a data subject access report',
+        'notification' => 'A report under Art. 15 GDPR includes private entries of yours (number: :count; personal address book, private notes) because they contain data about the data subject. For data protection reasons you are not told who requested it.',
     ],
 ];

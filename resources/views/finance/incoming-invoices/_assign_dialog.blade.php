@@ -144,6 +144,9 @@
         @elseif ($similarNames !== '')
             <p class="text-xs text-warning md:col-span-2">{{ __('Ähnliche Stammsätze: :names — bei Treffer oben „Bestehende Partei“ wählen.', ['names' => $similarNames]) }}</p>
         @endif
+        @if (\App\Services\Invoicing\Mail\IncomingInvoiceMailTrust::holds($incoming))
+            <p class="text-xs text-error md:col-span-2">{{ __('mail_trust.invoice.new_party_untrusted') }}</p>
+        @endif
         <x-input-field name="new_name" :label="__('Name')" :value="old('new_name', $prefill['name'])" span="2" />
         <x-input-field name="new_vat_id" :label="__('USt-IdNr.')" :value="old('new_vat_id', $prefill['vat_id'])" />
         <x-input-field name="new_email" type="email" :label="__('E-Mail')" :value="old('new_email', $prefill['email'])" />

@@ -192,10 +192,10 @@ class IncomingPdfHardeningTest extends TestCase {
             /** @param  \ArrayObject<int, int>  $levels */
             public function __construct(private readonly \ArrayObject $levels) {}
 
-            public function extract(string $path, string $extension = 'pdf', ?string $mime = null, ?\App\Models\Platform\Organization $organization = null, bool $structured = true): array {
+            public function extract(string $path, string $extension = 'pdf', ?string $mime = null, ?\App\Models\Platform\Organization $organization = null, bool $structured = true, bool $withText = false): array {
                 $this->levels->append(DB::transactionLevel());
 
-                return parent::extract($path, $extension, $mime, $organization, $structured);
+                return parent::extract($path, $extension, $mime, $organization, $structured, $withText);
             }
         });
         $container = $this->receive(self::pdf([self::invoiceHtml('MP-1'), self::invoiceHtml('MP-2'), self::invoiceHtml('MP-3')]), 'sammel.pdf');

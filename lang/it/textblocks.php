@@ -97,6 +97,12 @@ return [
         'contact' => 'Maria Esempio',
         'subject' => 'Accesso al cantiere mancante',
         'project' => 'Progetto di esempio',
+        // Phase 206: Unterlagen/Parken
+        'order' => 'Bilancio annuale 2026',
+        'document_1' => 'Estratti conto di dicembre',
+        'document_2' => 'Giustificativi di cassa',
+        // Phase 206: Website-Anfragen
+        'form' => 'Modulo del sito «Contatto»',
     ],
     'placeholder' => [
         'salutation' => 'Formula di apertura per il referente',
@@ -128,5 +134,10 @@ return [
         'open_amount' => 'Importo aperto',
         'claim_total' => 'Importo totale richiesto',
         'pay_until' => 'Pagabile entro',
+        // Phase 206: Unterlagen/Parken
+        'order_title' => 'Ordine (titolo)',
+        'document_list' => 'Elenco dei documenti mancanti',
+        // Phase 206: Website-Anfragen
+        'form_name' => 'Modulo',
     ],
 ];

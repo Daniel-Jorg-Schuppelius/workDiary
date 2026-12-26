@@ -1,7 +1,7 @@
 ---
 title: "Servicios de IA"
 topic: ai.services
-version: 6
+version: 7
 keywords:
     - enmascaramiento
     - contrato de encargo
@@ -17,6 +17,8 @@ keywords:
     - reformular textos
     - glosario
     - activar IA
+    - instrucciones
+    - resumen
 audience: []
 modules:
     - module.ai
@@ -117,3 +119,59 @@ nuevas empiezan con el interruptor activado. En las organizaciones que ya
 existían antes de esta versión permanece desactivado hasta que un
 administrador lo active; hasta entonces, las aprobaciones pendientes aparecen
 como tareas en la cola de trabajo.
+
+**Desvío según el contenido:** En **Protección de datos** usted fija un nivel
+para cada tipo de hallazgo (nombre de cliente, IBAN, NIF-IVA, número fiscal,
+identificación fiscal, dirección de correo electrónico, teléfono, documento de
+un cliente). Si una solicitud contiene uno de esos valores, sube a ese nivel:
+workDiary solo utiliza entonces conexiones con una aprobación de protección de
+datos vigente y, con «alto», solo locales. No se cambia a otra conexión más allá
+de este límite: si falta una conexión adecuada, la solicitud se interrumpe con
+un aviso. El registro de auditoría indica proveedor, nivel y tipos de hallazgo,
+nunca los valores. El enmascaramiento no cambia. El valor predeterminado es
+«medio» para todos los tipos de hallazgo. En las organizaciones que ya existían
+antes de esta versión y tienen desactivada la obligación de aprobación, el
+desvío empieza en neutro hasta que un administrador fije niveles en
+**Protección de datos**.
+
+**Borrador de respuesta con estado del expediente:** Al responder a un
+correo en el cliente de correo, a una nota de comunicación, a un ticket o a una
+consulta del portal de clientes, «Proponer borrador» sugiere un texto. La IA
+recibe el mensaje y el estado del expediente: estado y vencimiento del encargo,
+documentos que aún faltan, plazos del cliente, las últimas notas y los bloques
+de texto de la organización para correos; en cada caso solo lo que usted puede
+ver, y nunca notas confidenciales o privadas. Los nombres de clientes se
+enmascaran; workDiary añade el saludo con el nombre de la persona de contacto
+solo después. Se usa la capacidad «Comunicación: borrador de respuesta con
+estado del expediente» a través del desvío según el contenido; si no hay una
+conexión adecuada, aparece un aviso en lugar de un borrador. El borrador lleva
+la marca «Borrador de IA» hasta que usted lo modifique y solo se envía cuando
+usted mismo hace clic en enviar.
+
+**Instrucciones:** En **Servicios de IA → Instrucciones** usted crea
+instrucciones propias para borradores de respuesta, resúmenes y traducciones,
+por ejemplo «Breve, plazos primero». Una instrucción sustituye el tono y la
+extensión de la instrucción integrada; las reglas fijas sobre contenido,
+marcadores, saludo y protección de datos siguen aplicándose siempre. Cada
+cambio se crea como borrador. Solo se usa una versión aprobada, y solo puede
+aprobarla otra persona con el permiso «Aprobar instrucciones de IA», nunca
+quien escribió o modificó la versión. Los borradores pendientes aparecen en la
+bandeja de trabajo de esas personas. Para cada función, una instrucción
+aprobada es la predeterminada; si hay varias, usted elige junto al botón cuál
+se aplica. Sin instrucción aprobada se aplica la integrada. El resultado y el
+registro de auditoría indican qué versión lo determinó. Los servicios de
+traducción como DeepL no admiten instrucciones; allí la versión no se aplica
+ni se indica.
+
+**Resumen de un documento:** En la página de un documento, «Crear resumen»
+resume la versión actual. El resumen se guarda con el documento y lo ve todo
+aquel que puede ver el documento. Si se añade una versión nueva o cambia la
+instrucción, el resumen se mantiene con un aviso hasta que alguien lo vuelve a
+crear. Los documentos confidenciales y los expedientes de personal nunca se
+envían a la IA. Los documentos de un cliente pasan por el desvío según el
+contenido (tipo de hallazgo «Documento de un cliente»).
+
+**Resumen de «Novedades desde su última visita»:** En clientes y encargos,
+«Resumen» en el recuadro «Novedades desde su última visita» resume lo nuevo
+desde el punto de referencia elegido, solo con lo que usted mismo puede ver.
+No se guarda nada salvo la entrada en el registro de auditoría.

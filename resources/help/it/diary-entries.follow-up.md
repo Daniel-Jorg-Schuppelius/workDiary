@@ -1,8 +1,9 @@
 ---
 title: "Creare il periodo successivo"
 topic: diary-entries.follow-up
-version: 2
+version: 3
 keywords:
+    - Routine
     - periodo successivo
     - anno successivo
     - ordine periodico
@@ -48,3 +49,27 @@ vuota.
 Per cliente, tipo di voce, gruppo di prodotti e periodo esiste al massimo un
 ordine. Se esiste già, viene indicato quello esistente invece di crearne un
 secondo. Gli ordini annullati non contano.
+
+## Routine: ordini per cliente e periodo
+
+In **Routine** (menu Registrazione) Lei crea ordini ricorrenti senza progetto.
+Una routine vale per un cliente fisso o per una **selezione di clienti**:
+
+- un filtro salvato dell’elenco clienti (copiato al salvataggio),
+- una caratteristica di un insieme di regole delle scadenze, ad esempio
+  «Proroga permanente: sì»,
+- un servizio del piano dei servizi.
+
+Con una selezione di clienti si crea esattamente un ordine per cliente e
+periodo, anche se l’esecuzione parte più volte; un ordine eliminato non torna.
+Una routine con selezione non recupera date passate. È competente il
+**responsabile del cliente** dalle scadenze del cliente, altrimenti la persona
+della routine; se mancano entrambi, l’ordine finisce nella pila «Da
+assegnare». Un modello di procedura avvia il suo svolgimento sull’ordine alla
+creazione.
+
+**Chi è interessato?** mostra prima della prima esecuzione quali clienti
+ricevono un ordine alla prossima data e chi ne diventa responsabile. Le date
+previste compaiono anche nel calendario. I profili di settore forniscono
+routine come proposte inattive; diventano attive solo quando Lei le modifica e
+le attiva.

@@ -1,7 +1,7 @@
 ---
 title: "Facturas recibidas"
 topic: finance.incoming-invoices
-version: 18
+version: 19
 keywords:
     - varios tipos impositivos
     - factura de proveedor
@@ -496,3 +496,66 @@ Si la herramienta de lectura `zbarimg` no estaba disponible al recibir la
 entrada, la tarjeta muestra «GiroCode no legible» con el botón «Leer de
 nuevo»; tras la instalación, el despliegue recupera la lectura de las entradas
 abiertas (`php artisan incoming-invoices:read-girocodes`).
+
+## Datos obligatorios de la factura
+
+Para las facturas que llegan como PDF o imagen, la página de detalle muestra
+la tarjeta **Datos obligatorios de la factura (§ 14 UStG)**: una lista de
+comprobación de los datos exigidos por el § 14, apartado 4, de la UStG —
+nombre y dirección del emisor y del destinatario, número fiscal o NIF-IVA del
+emisor, fecha de emisión, número de factura, cantidad y naturaleza de la
+prestación, momento de la prestación, contraprestación por tipo impositivo, y
+tipo y cuota del impuesto o la indicación de una exención. Cada dato figura
+como «encontrado», «no encontrado» o «dudoso» junto con el valor leído. Es
+dudoso, por ejemplo, un NIF-IVA con un dígito de control erróneo, una
+dirección del destinatario que difiere de sus datos de vendedor para facturas
+electrónicas o un valor completado por la IA. La lista no comprueba la
+indicación sobre la obligación de conservación (solo en prestaciones a
+particulares).
+
+- **Factura simplificada:** Hasta 250 € brutos, el § 33 UStDV solo exige
+  nombre y dirección del emisor, fecha de emisión, cantidad y naturaleza de
+  la prestación, y contraprestación e impuesto en una sola suma con el tipo
+  impositivo o la indicación de exención. En inversión del sujeto pasivo,
+  entregas intracomunitarias e importes en moneda extranjera se aplica la
+  lista completa.
+- **Autofactura:** Si el documento lleva el título «Gutschrift», la
+  prestación la realizó usted; la lista comprueba los papeles en
+  consecuencia y exige la palabra «Gutschrift».
+- **Transición a la factura electrónica (§ 27, apartado 38, UStG):** En
+  facturas nacionales de más de 250 € con prestación en 2027, la lista indica
+  que una factura en papel o PDF solo es admisible si el emisor facturó como
+  máximo 800 000 € el año anterior o si la factura llega por EDI. Para
+  prestaciones a partir de 2028 avisa. Sin fecha de prestación cuenta la fecha
+  de la factura.
+- La lista es una indicación y no bloquea nada: la aprobación, el traspaso y
+  el pago siguen su curso. Si la deducción del IVA soportado procede lo
+  deciden usted o su asesoría fiscal.
+
+La lista se crea al recibir la factura a partir del texto que el
+reconocimiento lee de todos modos. Si falta el texto, inicie la comprobación
+con **Comprobar datos obligatorios**; se ejecuta en segundo plano con los
+límites del reconocimiento de texto del DMS (número de páginas, tamaño del
+archivo). Si el documento recibe una nueva versión, la comprobación se repite
+la próxima vez que se abre. Las facturas electrónicas (XRechnung, ZUGFeRD) no
+tienen esta lista; sus datos los comprueba la validación.
+
+## Autenticidad del correo de origen
+
+Si una factura llegó por correo — por el buzón de facturas o con «Pasar a
+factura recibida» en la bandeja de asignación —, adopta el veredicto de
+autenticidad del correo. La lista marca los veredictos amarillos y rojos, y
+la página de detalle muestra la tarjeta **Autenticidad del correo de origen**
+con los motivos. Las partes de un PDF agrupado dividido heredan el veredicto.
+
+- **Rojo** bloquea el pago: la propuesta de pago no incluye la factura, una
+  remesa que la contenga no se puede aprobar y WorkDiary vuelve a comprobar
+  antes de la ejecución. Con el permiso «Aprobar una remesa de pagos» levanta
+  el bloqueo mediante **Liberar para el pago**, idealmente tras llamar al
+  remitente a un número que ya conozca. El motivo es obligatorio; persona,
+  momento y motivo quedan en el registro de la comprobación de autenticidad y
+  en el registro de cambios. La liberación solo vale para este veredicto: si
+  cambia, la factura vuelve a quedar bloqueada.
+- **Amarillo** es solo una indicación; el pago no se bloquea.
+- Las facturas subidas y las recibidas antes de esta actualización no tienen
+  veredicto.

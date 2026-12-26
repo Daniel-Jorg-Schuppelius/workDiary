@@ -61,6 +61,15 @@ final class TextPlaceholders {
         'purchase_order' => ['supplier_name', ...self::DOCUMENT, 'currency'],
         'construction_obstruction_notice' => ['customer_name', ...self::DOCUMENT, 'document_subject', 'project_name', 'legal_reference'],
         'construction_concern_notice' => ['customer_name', ...self::DOCUMENT, 'document_subject', 'project_name', 'legal_reference'],
+        // Mailvorlagen (MVP-2090): Angaben zum Kunden des ersten Empfängers und zum eigenen Unternehmen.
+        'email' => [...self::CUSTOMER, 'company_name'],
+        // Phase 206: Unterlagen/Parken — Auftrag und Liste der fehlenden Positionen (MVP-2050/2051).
+        'document_request' => [...self::CUSTOMER, 'company_name', 'order_title', 'document_list'],
+        'document_reminder' => [...self::CUSTOMER, 'company_name', 'order_title', 'document_list'],
+        // Phase 206: Website-Anfragen (MVP-2074) — die Bestätigung geht automatisch hinaus und nennt nichts vom
+        // Absender (kein Spam-Relais); die Absage schreibt eine Person mit Vorschau und darf ihn anreden.
+        'web_inquiry_confirmation' => ['company_name', 'form_name'],
+        'web_inquiry_decline' => ['salutation', 'contact_name', 'company_name', 'form_name'],
     ];
 
     /**
@@ -232,32 +241,68 @@ final class TextPlaceholders {
             'open_amount' => DocumentNumber::decimal(1190.0, 2),
             'claim_total' => DocumentNumber::decimal(1195.0, 2),
             'pay_until' => self::date($today->addDays(14)),
+            // Phase 206: Unterlagen/Parken
+            'order_title' => (string) __('textblocks.sample.order'),
+            'document_list' => '• ' . __('textblocks.sample.document_1') . "\n• " . __('textblocks.sample.document_2'),
+            // Phase 206: Website-Anfragen
+            'form_name' => (string) __('textblocks.sample.form'),
         ];
 
         return array_intersect_key($values, array_flip(self::CATALOG[$document->value]));
     }
 
-    /** Briefanrede mit Titel und Nachname; ohne bekannte Anrede neutral. */
-    public static function salutation(?Customer $customer): string {
-        $last = trim((string) $customer?->contact_last_name);
-        if ($customer === null || $last === '') {
+    /**
+     * Briefanrede mit Titel und Nachname; ohne bekannte Anrede neutral.
+     * Mit `$person` (Eintrag aus {@see \App\Services\Stammdaten\ContactPersons::recipientFor()},
+     * Feature 217) gilt die Anrede dieses Ansprechpartners statt des Hauptkontakts.
+     *
+     * @param  array<string, mixed>|null  $person
+     */
+    public static function salutation(?Customer $customer, ?array $person = null): string {
+        if ($person !== null) {
+            $salutation = ContactSalutation::tryFrom((string) ($person['salutation'] ?? ''));
+            $title = (string) ($person['title'] ?? '');
+            $last = trim((string) ($person['last_name'] ?? ''));
+            $fullName = (string) ($person['name'] ?? '');
+        } else {
+            $salutation = $customer?->contact_salutation;
+            $title = (string) $customer?->contact_title;
+            $last = trim((string) $customer?->contact_last_name);
+            $fullName = (string) $customer?->contact_name;
+        }
+        if (($customer === null && $person === null) || $last === '') {
             return (string) __('textblocks.salutation.none');
         }
-        $name = trim(trim((string) $customer->contact_title) . ' ' . $last);
+        $name = trim(trim($title) . ' ' . $last);
 
-        return match ($customer->contact_salutation) {
-            ContactSalutation::Mr, ContactSalutation::Ms => (string) __('textblocks.salutation.' . $customer->contact_salutation->value, ['name' => $name]),
-            default => (string) __('textblocks.salutation.named', ['name' => trim((string) $customer->contact_name)]),
+        return match ($salutation) {
+            ContactSalutation::Mr, ContactSalutation::Ms => (string) __('textblocks.salutation.' . $salutation->value, ['name' => $name]),
+            default => (string) __('textblocks.salutation.named', ['name' => trim($fullName)]),
         };
     }
 
-    /** @return array<string, string> Angaben zum Kunden, gleich auf jeder Belegart */
-    public static function customer(?Customer $customer): array {
+    /**
+     * Werte einer Mailvorlage (MVP-2090): ohne erkannten Kunden neutral.
+     *
+     * @return array<string, string>
+     */
+    public static function email(?Customer $customer, ?Organization $organization): array {
+        return [...self::customer($customer), 'company_name' => IssuerIdentity::for($organization)['name']];
+    }
+
+    /**
+     * Angaben zum Kunden, gleich auf jeder Belegart; mit `$person` Anrede und
+     * Name des gewählten Ansprechpartners (Feature 217).
+     *
+     * @param  array<string, mixed>|null  $person
+     * @return array<string, string>
+     */
+    public static function customer(?Customer $customer, ?array $person = null): array {
         return [
-            'salutation' => self::salutation($customer),
+            'salutation' => self::salutation($customer, $person),
             'customer_name' => (string) $customer?->name,
             'customer_number' => (string) $customer?->number,
-            'contact_name' => (string) $customer?->contact_name,
+            'contact_name' => $person !== null ? (string) ($person['name'] ?? '') : (string) $customer?->contact_name,
         ];
     }
 

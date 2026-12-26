@@ -16,6 +16,8 @@
     $folderSelect = ! $imap || $folders !== [];
     $folderValue = (string) old('folder', $connection->folder ?: 'INBOX');
     $processedValue = (string) old('processed_folder', $connection->processed_folder);
+    $sentValue = (string) old('sent_folder', $connection->sent_folder);
+    $person = \App\Models\Mail\EmailConnection::FILING_FOLDER_PERSON;
     $folderChoices = static fn (string $current): array => $current === '' || in_array($current, $folders, true) ? $folders : [$current, ...$folders];
 @endphp
 <x-modal
@@ -54,6 +56,11 @@
             <x-input-field name="username" :label="__('mail.field.username')" :value="old('username', $connection->username)" autocomplete="off" required maxlength="190" />
             <x-input-field name="password" type="password" :label="__('mail.field.password')" autocomplete="new-password" maxlength="255"
                            :required="! $isEdit" :hint="$isEdit ? __('mail.field.password_keep') : null" />
+            @if ($privateNetworkOptIn)
+                <x-checkbox-field name="is_private_network_allowed" :label="__('mail.field.private_network')" span="2"
+                                  :checked="(bool) old('is_private_network_allowed', $connection->is_private_network_allowed)"
+                                  :hint="__('mail.field.private_network_hint')" />
+            @endif
         @else
             <x-input-field name="mailbox_address" type="email" :label="__('mail.field.mailbox_address')" :value="old('mailbox_address', $connection->mailbox_address)"
                            maxlength="190" :hint="__('mail.field.mailbox_address_hint')" span="2"
@@ -74,11 +81,25 @@
                     <option value="{{ $path }}" @selected($path === $processedValue)>{{ $path }}</option>
                 @endforeach
             </x-select-field>
+            {{-- Phase 209: B — Gesendet-Ordner (MVP-2109). --}}
+            <x-select-field name="sent_folder" :label="__('mail.field.sent_folder')" data-mail-folder-list :hint="__('mail.field.sent_folder_hint')">
+                <option value="">{{ __('mail.field.sent_folder_none') }}</option>
+                @foreach ($folderChoices($sentValue) as $path)
+                    <option value="{{ $path }}" @selected($path === $sentValue)>{{ $path }}</option>
+                @endforeach
+            </x-select-field>
         @else
             <x-input-field name="folder" :label="__('mail.field.folder')" :value="$folderValue" required maxlength="190" />
             <x-input-field name="processed_folder" :label="__('mail.field.processed_folder')" :value="$processedValue"
                            :placeholder="__('mail.field.processed_folder_placeholder')" maxlength="190" />
+            <x-input-field name="sent_folder" :label="__('mail.field.sent_folder')" :value="$sentValue"
+                           :placeholder="__('mail.field.sent_folder_placeholder')" maxlength="190" :hint="__('mail.field.sent_folder_hint')" />
         @endif
+        {{-- Phase 209: B — Ordner je Bearbeiter (MVP-2110); leer = aus. --}}
+        <x-input-field name="filing_folder_pattern" :label="__('mail.field.filing_folder_pattern')"
+                       :value="old('filing_folder_pattern', $connection->filing_folder_pattern)" maxlength="190"
+                       :placeholder="__('mail.field.filing_folder_pattern_placeholder', ['placeholder' => $person])"
+                       :hint="__('mail.field.filing_folder_pattern_hint', ['placeholder' => $person])" />
         <x-input-field name="fetch_since" type="date" :label="__('mail.field.fetch_since')" :value="old('fetch_since', $connection->fetch_since?->toDateString())"
                        :max="\App\Support\Tz::today()->toDateString()" :hint="__('mail.field.fetch_since_hint')" span="2" />
         <p class="text-xs text-muted md:col-span-2" data-mail-folder-status>
@@ -99,5 +120,15 @@
         <x-checkbox-field name="einvoice_intake" :label="__('mail.field.einvoice_intake')" :checked="(bool) old('einvoice_intake', $connection->einvoice_intake)"
                           :hint="__('mail.field.einvoice_intake_hint')" />
         <x-checkbox-field name="callreport_intake" :label="__('mail.field.callreport_intake')" :checked="(bool) old('callreport_intake', $connection->callreport_intake)" />
+    </x-form-group>
+
+    {{-- Phase 206: Echtheitsprüfung (Feature 214) — ohne Angabe gilt keine Mail als bestätigt. --}}
+    <x-form-group :legend="__('mail_trust.group')" icon="verified_user" tone="primary">
+        <x-input-field name="authserv_ids" :label="__('mail_trust.field.authserv_ids')" :value="old('authserv_ids', $connection->authserv_ids)"
+                       maxlength="500" placeholder="mx.example.test" :hint="__('mail_trust.field.authserv_ids_hint')" />
+        @if ($transport !== null)
+            <x-checkbox-field name="is_topmost_auth_trusted" :label="__('mail_trust.field.topmost')" :checked="(bool) old('is_topmost_auth_trusted', $connection->is_topmost_auth_trusted)"
+                              :hint="__('mail_trust.field.topmost_hint')" />
+        @endif
     </x-form-group>
 </x-modal>

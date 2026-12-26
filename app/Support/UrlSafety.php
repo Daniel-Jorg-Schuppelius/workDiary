@@ -23,6 +23,20 @@ use CommonToolkit\Helper\Data\{IPHelper, WebLinkHelper};
  * (gegen DNS-Rebinding).
  */
 final class UrlSafety {
+    /** @var (\Closure(string): list<string>)|null */
+    private static ?\Closure $resolver = null;
+
+    /**
+     * Ersetzt die DNS-Auflösung, `null` stellt sie wieder her. Für Tests: das
+     * Netz des Läufers soll das Urteil nicht ändern (GitHub-Läufer lösen
+     * `api.github.com` mal öffentlich, mal in einen gesperrten Bereich auf).
+     *
+     * @param  (\Closure(string): list<string>)|null  $resolver
+     */
+    public static function resolveHostsUsing(?\Closure $resolver): void {
+        self::$resolver = $resolver;
+    }
+
     /**
      * Schnelle Konfigurationszeit-Prüfung OHNE DNS-Auflösung (nicht blockierend):
      * gültiges http(s)-Ziel, dessen Host kein offensichtlich internes Ziel ist
@@ -116,6 +130,10 @@ final class UrlSafety {
         // FILTER_VALIDATE_IP NICHT als Adresse anerkennt, libcurl aber schon.
         $literal = trim($host, '[]');
         if (filter_var($literal, FILTER_VALIDATE_IP) === false && self::isNumericHostForm($literal)) {
+            return false;
+        }
+        // IPv6 mit Zonen-ID (`[fe80::1%25eth0]`) löst nicht auf, curl verbindet aber.
+        if (str_starts_with($host, '[') && filter_var($literal, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6) === false) {
             return false;
         }
 
@@ -318,8 +336,9 @@ final class UrlSafety {
             return null;
         }
 
-        $host = trim((string) ($parts['host'] ?? ''), '[]');
-        if ($host === '') {
+        $rawHost = (string) ($parts['host'] ?? '');
+        $host = trim($rawHost, '[]');
+        if ($host === '' || (str_starts_with($rawHost, '[') && filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6) === false)) {
             return null;
         }
         if (filter_var($host, FILTER_VALIDATE_IP) !== false) {
@@ -399,6 +418,9 @@ final class UrlSafety {
         $host = trim($host, '[]'); // IPv6-Literale wie [::1]
         if (filter_var($host, FILTER_VALIDATE_IP) !== false) {
             return [$host];
+        }
+        if (self::$resolver !== null) {
+            return array_values(array_unique((self::$resolver)($host)));
         }
 
         $ips = [];

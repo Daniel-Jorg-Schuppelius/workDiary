@@ -18,6 +18,7 @@ use App\Plugins\PluginManager;
 use CommonToolkit\Helper\Data\WebLinkHelper;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Lang;
 
 /**
  * Herkunft übernommener Datensätze (Feature 181) aus der Fremdreferenz: Name
@@ -45,7 +46,7 @@ final class RecordOrigins {
 
                 return [
                     'plugin' => $reference->plugin_id,
-                    'label' => $plugin?->name() ?? $reference->plugin_id,
+                    'label' => $plugin?->name() ?? $this->coreLabel($reference->plugin_id),
                     'url' => WebLinkHelper::isHttpUrl($url) ? $url : null,
                     'syncedAt' => $reference->synced_at,
                 ];
@@ -73,9 +74,16 @@ final class RecordOrigins {
             ->orderBy('id')
             ->get(['referenceable_id', 'plugin_id']);
         foreach ($references as $reference) {
-            $labels[$reference->referenceable_id] ??= $this->plugins->find($reference->plugin_id)?->name() ?? $reference->plugin_id;
+            $labels[$reference->referenceable_id] ??= $this->plugins->find($reference->plugin_id)?->name() ?? $this->coreLabel($reference->plugin_id);
         }
 
         return $labels;
+    }
+
+    /** Herkunft aus einer Kernfunktion (Postfach-Umstieg), die kein Plugin ist. */
+    private function coreLabel(string $source): string {
+        $key = 'integration.origin.core.' . $source;
+
+        return Lang::has($key) ? (string) __($key) : $source;
     }
 }

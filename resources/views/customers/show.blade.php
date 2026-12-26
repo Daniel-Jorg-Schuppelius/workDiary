@@ -53,6 +53,10 @@
         @endif
     </x-entity-header>
 
+    {{-- Phase 206: Kundenhinweise (Feature 213) --}}
+    <x-party-notices :subject="$customer" />
+    <x-party-briefing :party="$customer" />
+
     {{-- Plugin-Aktionen (View-Slot, z. B. Outlook-Kontakt-Push, Feature 102 D) --}}
     @php
         $pluginActions = app(\App\Plugins\PluginManager::class)->renderSlot('customer-show.actions', $customer);

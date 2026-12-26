@@ -45,6 +45,8 @@ return [
         'personnel_files' => 'Fascicoli del personale (dipendenti cessati)',
         'customer_master' => 'Anagrafica clienti (senza operazioni)',
         'customer_intakes' => 'Richieste dei clienti (respinte o ritirate)',
+        // Phase 209: A (MVP-2101)
+        'portal_change_requests' => 'Modifiche segnalate dal portale clienti (chiuse)',
         'time_records' => 'Dati grezzi dell’orario di lavoro (presenze)',
         'location_points' => 'Dati grezzi di posizione (punti GPS)',
         'documents_general' => 'Documenti (senza rilevanza fiscale o commerciale)',
@@ -102,5 +104,9 @@ return [
         'years_default' => 'Vuoto = valore predefinito della giurisdizione (:years anni)',
         'years_own' => 'periodo proprio dell\'organizzazione',
         'years_saved' => 'Periodo di conservazione per «:area» salvato.',
+    ],
+    'disclosure' => [
+        'notification_title' => 'Voci private in un riscontro di accesso ai dati',
+        'notification' => 'Un riscontro ai sensi dell’art. 15 GDPR contiene voci private sue (numero: :count; rubrica personale, note private), perché contengono dati dell’interessato. Per motivi di protezione dei dati non le viene comunicato chi l’ha richiesto.',
     ],
 ];

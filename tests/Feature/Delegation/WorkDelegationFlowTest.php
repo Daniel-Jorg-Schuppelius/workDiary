@@ -85,7 +85,7 @@ final class WorkDelegationFlowTest extends TestCase {
             'valid_until' => '2026-11-27',
             'kind' => WorkDelegationKind::Vacation->value,
             'absence' => 'vacations:' . $vacation->sqid,
-        ])->assertRedirect(route('delegations.index'));
+        ])->assertRedirect(route('delegations.sheet.show', WorkDelegation::query()->sole()));
 
         $delegation = WorkDelegation::query()->sole();
         $this->assertSame((int) $deputy->id, $delegation->deputy_user_id);
@@ -116,7 +116,7 @@ final class WorkDelegationFlowTest extends TestCase {
         $lead = $this->lead();
         app(PermissionRegistrar::class)->setPermissionsTeamId($this->organization->id);
         $this->assertTrue($lead->can('user.delegation.manage'));
-        $this->actingAs($lead)->post(route('delegations.store'), $payload)->assertRedirect(route('delegations.index'));
+        $this->actingAs($lead)->post(route('delegations.store'), $payload)->assertRedirect(route('delegations.sheet.show', WorkDelegation::query()->sole()));
         $this->assertSame(1, WorkDelegation::query()->count());
     }
 

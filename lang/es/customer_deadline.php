@@ -15,6 +15,9 @@ return [
     'rule_set' => [
         'tax_advisory' => 'Asesoría fiscal',
         'home_care' => 'Cuidados a domicilio',
+        // Phase 206: Offenlegung und Bescheide (Feature 197, MVP-2069/2070).
+        'tax_notice' => 'Liquidaciones tributarias',
+        'custom' => 'Plazos propios',
     ],
     'kind' => [
         'vat_advance' => 'Declaración anticipada del IVA',
@@ -26,6 +29,12 @@ return [
         'contribution_statement' => 'Justificante de cotizaciones a la seguridad social',
         'contribution_due' => 'Vencimiento de las cotizaciones a la seguridad social',
         'counselling_visit' => 'Visita de asesoramiento § 37.3 SGB XI',
+        // Phase 206: Offenlegung und Bescheide (Feature 197, MVP-2069/2070).
+        'annual_accounts_disclosure' => 'Publicación de las cuentas anuales',
+        'annual_accounts_deposit' => 'Depósito de las cuentas anuales',
+        'objection' => 'Plazo de recurso',
+        'objection_of' => 'Plazo de recurso :tax',
+        'custom' => 'Plazo propio',
     ],
     'trait' => [
         'vat_interval' => 'Declaración anticipada del IVA',
@@ -42,6 +51,12 @@ return [
         'benefit' => 'Prestación percibida',
         'quarterly_requested' => 'Asesoramiento trimestral solicitado',
         'care_grade' => 'Grado de dependencia',
+        // Phase 206: Offenlegung und Bescheide (Feature 197, MVP-2069/2070).
+        'disclosure' => 'Obligada a publicar',
+        'size_class' => 'Categoría de tamaño (§ 267 HGB)',
+        // Phase 209: Offenlegung kapitalmarktorientierter Gesellschaften (MVP-2112).
+        'capital_market_oriented' => 'Orientada al mercado de capitales (§ 264d HGB)',
+        'balance_sheet_date' => 'Fecha de cierre (DD.MM)',
     ],
     'trait_help' => [
         'vat_extension' => 'Prorroga solo la declaración anticipada del IVA un mes, no las retenciones salariales ni la declaración recapitulativa.',
@@ -52,6 +67,12 @@ return [
         'contribution_states' => 'Sede de las cajas de salud de los empleados; se aplica la fecha más temprana de todos los estados.',
         'benefit' => 'La visita de asesoramiento solo es obligatoria con prestación económica por cuidados y grado 2 a 5.',
         'quarterly_requested' => 'Solo grados 4 y 5: visita de asesoramiento cada trimestre en lugar de cada semestre.',
+        // Phase 206: Offenlegung und Bescheide (Feature 197, MVP-2069/2070).
+        'disclosure' => 'Sociedad de capital o sociedad mercantil de personas sin persona física como socio de responsabilidad ilimitada (§ 264a HGB, p. ej. GmbH & Co. KG). Vacío: workDiary reconoce una sociedad de capital por la sección B del registro mercantil o por la forma jurídica en el nombre, pero solo con el servicio de cuentas anuales.',
+        'size_class' => 'Las microempresas depositan en lugar de publicar (§ 326 apdo. 2 HGB); el plazo es el mismo.',
+        // Phase 209: Offenlegung kapitalmarktorientierter Gesellschaften (MVP-2112).
+        'capital_market_oriented' => 'Valores de la sociedad están admitidos o solicitados en un mercado organizado (§ 264d HGB). Se considera siempre grande (§ 267 apdo. 3 frase 2 HGB) y publica en los cuatro meses siguientes a la fecha de cierre (§ 325 apdo. 4 HGB). Si emite exclusivamente títulos de deuda con una denominación mínima de 100 000 euros, el plazo de cuatro meses no se aplica (§ 327a HGB): no marcar y elegir la clase de tamaño «grande». workDiary nunca lo deduce.',
+        'balance_sheet_date' => 'Vacío: 31.12. El plazo termina un año después de la fecha de cierre, cuatro meses si está orientada al mercado de capitales, también en fin de semana o festivo (§ 325 apdo. 1a y 4 HGB).',
     ],
     'option' => [
         'interval' => [
@@ -72,6 +93,18 @@ return [
             'combination' => 'Prestación combinada',
             'in_kind' => 'Prestación en especie',
         ],
+        // Phase 206: Offenlegung und Bescheide (Feature 197, MVP-2069/2070).
+        'disclosure' => [
+            'capital' => 'Sociedad de capital',
+            'partnership_264a' => 'Sociedad mercantil de personas según § 264a HGB',
+            'none' => 'no obligada a publicar',
+        ],
+        'size_class' => [
+            'micro' => 'microempresa',
+            'small' => 'pequeña',
+            'medium' => 'mediana',
+            'large' => 'grande',
+        ],
     ],
     'care_grade' => 'Grado de dependencia :grade',
     'care_grade_missing' => 'no registrado',
@@ -82,6 +115,10 @@ return [
         'until_before_from' => 'El final es anterior al inicio.',
         'entry_type_locked' => 'El tipo de entrada ya no se puede cambiar: de este servicio dependen órdenes, datos del plan de servicios o plazos tramitados.',
         'service_in_use' => 'El servicio no se puede eliminar: de él dependen órdenes, datos del plan de servicios o plazos tramitados. Finalice el servicio en su lugar.',
+        // Phase 206: Offenlegung und Bescheide (Feature 197, MVP-2069/2070).
+        'day_month' => 'Indique el día y el mes como DD.MM, p. ej. 31.12.',
+        'period' => 'Indique el período como año (2025), semestre (2025-H1), trimestre (2025-Q1) o mes (2025-03).',
+        'tax_unknown' => 'Este tipo de impuesto no está creado como grupo de productos.',
     ],
     'flash' => [
         'complete' => 'Plazo marcado como cumplido.',
@@ -95,6 +132,13 @@ return [
         'service_updated' => 'Servicio modificado; los plazos abiertos se han recalculado.',
         'service_deleted' => 'Servicio eliminado; los plazos abiertos se han recalculado.',
         'settings_saved' => 'Configuración de los plazos de clientes guardada.',
+        // Phase 206: Offenlegung und Bescheide (Feature 197, MVP-2069/2070).
+        'notice_recorded' => 'Liquidación registrada. :explanation',
+        // Phase 209: Bescheid bearbeiten und löschen (MVP-2111).
+        'notice_updated' => 'Liquidación modificada. :explanation',
+        'notice_updated_kept' => 'Liquidación modificada. :explanation El plazo se mantiene el :date (:status).',
+        'notice_deleted' => 'Liquidación eliminada; el plazo de recurso no procede.',
+        'custom_created' => 'Plazo propio creado.',
     ],
     'column' => [
         'customer_number' => 'Número de cliente',
@@ -255,5 +299,74 @@ return [
     ],
     'demo' => [
         'completed_note' => 'Presentado a través del portal del cliente (demo).',
+    ],
+    // Phase 206: Offenlegung und Bescheide (Feature 197, MVP-2069/2070).
+    'derived' => [
+        'disclosure' => 'Publicación',
+        'capital_register' => 'Sociedad de capital (registro mercantil, sección B)',
+        'capital_name' => 'Sociedad de capital (forma jurídica en el nombre)',
+    ],
+    'notice' => [
+        'title' => 'Registrar liquidación',
+        'submit' => 'Registrar liquidación',
+        'suggest' => 'Registrar liquidación',
+        'group_notice' => 'Liquidación',
+        'group_follow_up' => 'Tramitación',
+        'customer_search' => 'Buscar clientes …',
+        'tax' => 'Tipo de impuesto',
+        'no_tax_hint' => 'Los tipos de impuesto son los grupos de productos de la organización; todavía no hay ninguno.',
+        'period' => 'Período',
+        'period_hint' => 'Año (2025), semestre (2025-H1), trimestre (2025-Q1) o mes (2025-03).',
+        'issued_on' => 'Fecha de la liquidación',
+        'posted_on' => 'Entrega a correos o puesta a disposición',
+        'posted_on_hint' => 'Vacío: fecha de la liquidación.',
+        'notified_on' => 'Notificación',
+        'note' => 'Nota',
+        'document' => 'Documento',
+        'from_filing' => 'Del archivo de correo:',
+        'calculation_hint' => 'workDiary calcula la notificación (cuarto día tras la entrega a correos; hasta el 31.12.2024, tercer día) y el fin del plazo de recurso un mes después. Los sábados, domingos y festivos en la sede de la oficina tributaria trasladan ambos al siguiente día hábil.',
+        'review_order' => 'Crear encargo de revisión para el cliente',
+        'review_order_hint' => 'Encargo «Revisar liquidación» para la persona responsable, con vencimiento al inicio del preaviso.',
+        'review_title' => 'Revisar liquidación: :tax :period',
+        'review_content' => 'Notificación el :notified, plazo de recurso hasta el :due.',
+        'review_blocked' => 'El encargo de revisión no puede crearse así: :reason Registre la liquidación sin encargo de revisión.',
+        'explain' => [
+            'posted' => 'Entrega :date',
+            'notified' => 'notificación :date (:rule)',
+            'due' => 'fin :date',
+            'shifted' => ':date en lugar de :base por :reasons',
+            'weekend' => 'fin de semana',
+            'rule_3' => 'regla de tres días',
+            'rule_4' => 'regla de cuatro días',
+        ],
+        // Phase 209: Bescheid bearbeiten und löschen (MVP-2111).
+        'edit' => [
+            'title' => 'Editar liquidación',
+            'submit' => 'Guardar liquidación',
+            'action' => 'Editar liquidación',
+            'hint' => 'Si cambia la entrega a correos, workDiary recalcula la notificación con la región de festivos usada al registrarla. El plazo de recurso se ajusta mientras esté abierto y no prorrogado; un encargo de revisión abierto se ajusta mientras conserve los datos generados.',
+        ],
+        'delete' => [
+            'action' => 'Eliminar liquidación',
+            'title' => 'Eliminar liquidación',
+            'submit' => 'Eliminar liquidación',
+            'consequences' => 'Consecuencias',
+            'waives' => 'El plazo de recurso no procede; el motivo queda en el historial del plazo.',
+            'audit' => 'La liquidación se elimina; el registro de auditoría se conserva.',
+            'review_order' => 'El encargo de revisión abierto se mantiene:',
+            'reason' => 'Motivo',
+            'reason_hint' => 'Por ejemplo: registrada dos veces o para el cliente equivocado.',
+            'closed' => 'El plazo de recurso ya no está abierto. La liquidación se conserva como justificante.',
+        ],
+    ],
+    'custom' => [
+        'title' => 'Plazo propio',
+        'submit' => 'Crear plazo',
+        'group' => 'Plazo',
+        'field_title' => 'Título',
+        'lead_days' => 'Preaviso (días)',
+        'lead_days_hint' => 'Vacío: valor predeterminado de la organización.',
+        'lead_days_value' => ':count días antes',
+        'note' => 'Nota',
     ],
 ];

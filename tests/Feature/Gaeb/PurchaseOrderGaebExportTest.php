@@ -195,6 +195,23 @@ final class PurchaseOrderGaebExportTest extends TestCase {
             ->assertSessionHas('error', __('procurement.confirmation.error.gaeb_phase', ['phase' => 'X96']));
     }
 
+    /** „4,56 je 100 Stück“ ist ein Einzelpreis von 0,0456 — im Angebot wie in der Bestätigung. */
+    public function test_price_basis_is_broken_down_to_the_single_unit(): void {
+        $order = $this->orderWithLine();
+        $order->lines->first()?->update(['supplier_sku' => 'SR-100']);
+        $items = [new GaebOrderItem('SR-100', 'Schraube', '12', 'Stk', Money::of('4.56', CurrencyCode::Euro), supplierArticleNo: 'SR-100', priceBasis: '100')];
+
+        $offer = new GaebOrder(deliveryDate: '2026-10-08', items: $items, inquiryNo: (string) $order->number, offerNo: 'ANG-6');
+        $this->actingAs($this->admin)->post(route('purchase-orders.confirmation.import', $order), ['confirmation_xml' => $this->reply(GaebPhase::PriceOffer, $offer)])
+            ->assertSessionHas('success');
+        $this->assertSame('0.0456', $order->lines()->sole()->unit_price?->getAmount());
+
+        $confirmation = new GaebOrder(orderNo: (string) $order->number, deliveryDate: '2026-10-08', items: $items, orderConfirmationNo: 'AB-78');
+        $this->actingAs($this->admin)->post(route('purchase-orders.confirmation.import', $order), ['confirmation_xml' => $this->reply(GaebPhase::OrderConfirmation, $confirmation)])
+            ->assertSessionHas('success');
+        $this->assertSame('0.0456', (string) $order->lines()->sole()->confirmed_unit_price);
+    }
+
     /** Der Entwurf bietet die Preisanfrage (X93) und den Upload des Angebots (X94) an (MVP-1300). */
     public function test_draft_offers_price_inquiry_and_offer_upload(): void {
         $order = $this->orderWithLine();

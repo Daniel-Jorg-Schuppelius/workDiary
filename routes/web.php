@@ -1195,6 +1195,49 @@ Route::middleware('auth')->group(function () {
         Route::patch('diary/{diary}/review-requirement', [\App\Http\Controllers\Diary\DiaryReviewController::class, 'requirement'])->name('diary.review-requirement');
         // Mehrfachauswahl „Zuständigkeit ändern“ der Auftragsliste (Feature 202, MVP-1648) — vor der Ressource.
         Route::post('diary/zustaendigkeit', [\App\Http\Controllers\Diary\DiaryAssignmentController::class, 'bulk'])->name('diary.bulk-assign');
+        // Phase 206: Routinen/Stapel (Features 210, 212) — Routinen ohne Projekt und Stapel „Zu vergeben“, vor der Ressource.
+        Route::get('diary/routinen', [\App\Http\Controllers\Diary\OrderRoutineController::class, 'index'])->name('diary.routines.index');
+        Route::get('diary/routinen/neu', [\App\Http\Controllers\Diary\OrderRoutineController::class, 'create'])->name('diary.routines.create');
+        Route::post('diary/routinen', [\App\Http\Controllers\Diary\OrderRoutineController::class, 'store'])->name('diary.routines.store');
+        Route::get('diary/routinen/{routine}/bearbeiten', [\App\Http\Controllers\Diary\OrderRoutineController::class, 'edit'])->name('diary.routines.edit');
+        Route::put('diary/routinen/{routine}', [\App\Http\Controllers\Diary\OrderRoutineController::class, 'update'])->name('diary.routines.update');
+        Route::delete('diary/routinen/{routine}', [\App\Http\Controllers\Diary\OrderRoutineController::class, 'destroy'])->name('diary.routines.destroy');
+        Route::get('diary/routinen/{routine}/vorschau', [\App\Http\Controllers\Diary\OrderRoutineController::class, 'preview'])->name('diary.routines.preview');
+        Route::post('diary/routinen/{routine}/erzeugen', [\App\Http\Controllers\Diary\OrderRoutineController::class, 'run'])->name('diary.routines.run');
+        Route::get('diary/stapel', [\App\Http\Controllers\Diary\OrderStackController::class, 'index'])->name('diary.stack.index');
+        Route::post('diary/stapel/nehmen', [\App\Http\Controllers\Diary\OrderStackController::class, 'take'])->name('diary.stack.take');
+        Route::get('diary/stapel/einstellungen', [\App\Http\Controllers\Diary\OrderStackSettingsController::class, 'edit'])->name('diary.stack.settings.edit');
+        Route::put('diary/stapel/einstellungen', [\App\Http\Controllers\Diary\OrderStackSettingsController::class, 'update'])->name('diary.stack.settings.update');
+        Route::get('diary/{diary}/zurueck-in-den-stapel', [\App\Http\Controllers\Diary\OrderStackController::class, 'giveBackDialog'])->name('diary.stack.give-back.create');
+        Route::post('diary/{diary}/zurueck-in-den-stapel', [\App\Http\Controllers\Diary\OrderStackController::class, 'giveBack'])->name('diary.stack.give-back');
+        // Phase 206: Unterlagen/Parken (Features 210, 211) — Liste „Wartet auf Kunde“, Datenblatt, Anforderungsliste und Parken; feste Pfade vor der Ressource.
+        Route::get('diary/wartet-auf-kunde', [\App\Http\Controllers\Diary\OrderWaitingController::class, 'index'])->name('diary.waiting');
+        Route::get('diary/wartet-auf-kunde/erinnern', [\App\Http\Controllers\Diary\OrderWaitingController::class, 'remindDialog'])->name('diary.waiting.remind-dialog');
+        Route::post('diary/wartet-auf-kunde/erinnern', [\App\Http\Controllers\Diary\OrderWaitingController::class, 'remind'])->name('diary.waiting.remind');
+        Route::get('diary/wartet-auf-kunde/einstellungen', [\App\Http\Controllers\Diary\OrderWaitingController::class, 'settingsDialog'])->name('diary.waiting.settings.edit');
+        Route::put('diary/wartet-auf-kunde/einstellungen', [\App\Http\Controllers\Diary\OrderWaitingController::class, 'updateSettings'])->name('diary.waiting.settings.update');
+        Route::get('diary/unterlagen-datenblatt', [\App\Http\Controllers\Diary\DocumentExpectationController::class, 'index'])->name('diary.document-checklists.index');
+        Route::post('diary/unterlagen-datenblatt', [\App\Http\Controllers\Diary\DocumentExpectationController::class, 'store'])->name('diary.document-checklists.store');
+        Route::put('diary/unterlagen-datenblatt/{expectation}', [\App\Http\Controllers\Diary\DocumentExpectationController::class, 'update'])->name('diary.document-checklists.update');
+        Route::delete('diary/unterlagen-datenblatt/{expectation}', [\App\Http\Controllers\Diary\DocumentExpectationController::class, 'destroy'])->name('diary.document-checklists.destroy');
+        Route::post('diary/{diary}/parken', [\App\Http\Controllers\Diary\OrderParkingController::class, 'store'])->name('diary.park');
+        Route::delete('diary/{diary}/parken', [\App\Http\Controllers\Diary\OrderParkingController::class, 'destroy'])->name('diary.park.resume');
+        Route::post('diary/{diary}/warten-beenden', [\App\Http\Controllers\Diary\OrderDocumentController::class, 'endWaiting'])->name('diary.waiting.end');
+        Route::post('diary/{diary}/unterlagen', [\App\Http\Controllers\Diary\OrderDocumentController::class, 'store'])->name('diary.documents.store');
+        Route::post('diary/{diary}/unterlagen/datenblatt', [\App\Http\Controllers\Diary\OrderDocumentController::class, 'seed'])->name('diary.documents.seed');
+        Route::post('diary/{diary}/unterlagen/vorjahr', [\App\Http\Controllers\Diary\OrderDocumentController::class, 'copy'])->name('diary.documents.copy');
+        Route::get('diary/{diary}/unterlagen/anfordern', [\App\Http\Controllers\Diary\OrderDocumentController::class, 'requestDialog'])->name('diary.documents.request-dialog');
+        Route::post('diary/{diary}/unterlagen/anfordern', [\App\Http\Controllers\Diary\OrderDocumentController::class, 'request'])->name('diary.documents.request');
+        Route::put('diary/{diary}/unterlagen/{position}', [\App\Http\Controllers\Diary\OrderDocumentController::class, 'update'])->name('diary.documents.update');
+        Route::delete('diary/{diary}/unterlagen/{position}', [\App\Http\Controllers\Diary\OrderDocumentController::class, 'destroy'])->name('diary.documents.destroy');
+        Route::post('diary/{diary}/unterlagen/{position}/eingang', [\App\Http\Controllers\Diary\OrderDocumentController::class, 'receive'])->name('diary.documents.receive');
+        Route::post('diary/{diary}/unterlagen/{position}/entfaellt', [\App\Http\Controllers\Diary\OrderDocumentController::class, 'waive'])->name('diary.documents.waive');
+        Route::post('diary/{diary}/unterlagen/{position}/offen', [\App\Http\Controllers\Diary\OrderDocumentController::class, 'reopen'])->name('diary.documents.reopen');
+        // Phase 206: Feature 218 (MVP-2073) — Dokument zur Kundenfreigabe vorlegen, zurückziehen, Mailantwort als Freigabe erfassen.
+        Route::get('diary/{diary}/freigabe', [\App\Http\Controllers\Diary\OrderApprovalController::class, 'create'])->name('diary.approvals.create');
+        Route::post('diary/{diary}/freigabe', [\App\Http\Controllers\Diary\OrderApprovalController::class, 'store'])->name('diary.approvals.store');
+        Route::post('diary/{diary}/freigabe/{approval}/zurueckziehen', [\App\Http\Controllers\Diary\OrderApprovalController::class, 'withdraw'])->name('diary.approvals.withdraw');
+        Route::post('diary/{diary}/freigabe/{approval}/mailantwort', [\App\Http\Controllers\Diary\OrderApprovalController::class, 'recordMailApproval'])->name('diary.approvals.record-mail');
         // Leistungsplan je Kunde und Periode (Feature 199, MVP-1638–1640): Sichten, Zelle, Perioden anlegen, Import, Kundenabgleich.
         Route::get('leistungsplan', [\App\Http\Controllers\ServicePlan\ServicePlanController::class, 'index'])->name('service-plan.index');
         Route::get('leistungsplan/perioden', [\App\Http\Controllers\ServicePlan\ServicePlanController::class, 'periods'])->name('service-plan.periods.index');
@@ -1324,6 +1367,20 @@ Route::middleware('auth')->group(function () {
         Route::get('extern-kontakte/{externalContact}/bearbeiten', [\App\Http\Controllers\Contacts\ExternalContactController::class, 'edit'])->name('external-contacts.edit');
         Route::put('extern-kontakte/{externalContact}', [\App\Http\Controllers\Contacts\ExternalContactController::class, 'update'])->name('external-contacts.update');
         Route::delete('extern-kontakte/{externalContact}', [\App\Http\Controllers\Contacts\ExternalContactController::class, 'destroy'])->name('external-contacts.destroy');
+        // Adressbuch: Kernroute (Kontakte), ohne Mailclient-Modul nutzbar; persönlich und gemeinsam (MVP-2086).
+        Route::get('adressbuch', [\App\Http\Controllers\Contacts\AddressBookController::class, 'index'])->name('address-book.index');
+        Route::get('adressbuch/neu', [\App\Http\Controllers\Contacts\AddressBookController::class, 'create'])->name('address-book.create');
+        Route::post('adressbuch', [\App\Http\Controllers\Contacts\AddressBookController::class, 'store'])->name('address-book.store');
+        Route::get('adressbuch/export', [\App\Http\Controllers\Contacts\AddressBookTransferController::class, 'export'])->middleware('throttle:20,1')->name('address-book.export');
+        Route::get('adressbuch/import', [\App\Http\Controllers\Contacts\AddressBookTransferController::class, 'importCreate'])->name('address-book.import.create');
+        Route::post('adressbuch/import/vorschau', [\App\Http\Controllers\Contacts\AddressBookTransferController::class, 'importPreview'])->middleware('throttle:20,1')->name('address-book.import.preview');
+        Route::post('adressbuch/import', [\App\Http\Controllers\Contacts\AddressBookTransferController::class, 'importStore'])->middleware('throttle:20,1')->name('address-book.import.store');
+        Route::get('adressbuch/{contact}', [\App\Http\Controllers\Contacts\AddressBookController::class, 'show'])->name('address-book.show');
+        Route::get('adressbuch/{contact}/bearbeiten', [\App\Http\Controllers\Contacts\AddressBookController::class, 'edit'])->name('address-book.edit');
+        Route::put('adressbuch/{contact}', [\App\Http\Controllers\Contacts\AddressBookController::class, 'update'])->name('address-book.update');
+        Route::delete('adressbuch/{contact}', [\App\Http\Controllers\Contacts\AddressBookController::class, 'destroy'])->name('address-book.destroy');
+        Route::get('adressbuch/{contact}/freigeben', [\App\Http\Controllers\Contacts\AddressBookController::class, 'shareDialog'])->name('address-book.share');
+        Route::post('adressbuch/{contact}/freigeben', [\App\Http\Controllers\Contacts\AddressBookController::class, 'share'])->name('address-book.share.store');
         Route::put('comments/{comment}', [CommentController::class, 'update'])->name('comments.update');
         Route::delete('comments/{comment}', [CommentController::class, 'destroy'])->name('comments.destroy');
 
@@ -1354,6 +1411,20 @@ Route::middleware('auth')->group(function () {
         Route::get('week', WeekController::class)->name('week.index');
         Route::get('calendar', [\App\Http\Controllers\Calendar\CalendarController::class, 'index'])->name('calendar.index');
         Route::get('calendar/events', [\App\Http\Controllers\Calendar\CalendarController::class, 'events'])->name('calendar.events');
+        // Termine im eigenen und freigegebenen Kalender, Freigaben (MVP-2084); Kernrouten ohne Vertriebsmodul.
+        Route::get('calendar/appointments/create', [\App\Http\Controllers\Calendar\CalendarAppointmentController::class, 'create'])->name('calendar.appointments.create');
+        Route::post('calendar/appointments', [\App\Http\Controllers\Calendar\CalendarAppointmentController::class, 'store'])->name('calendar.appointments.store');
+        Route::get('calendar/appointments/{event}', [\App\Http\Controllers\Calendar\CalendarAppointmentController::class, 'show'])->name('calendar.appointments.show');
+        Route::get('calendar/appointments/{event}/edit', [\App\Http\Controllers\Calendar\CalendarAppointmentController::class, 'edit'])->name('calendar.appointments.edit');
+        Route::put('calendar/appointments/{event}', [\App\Http\Controllers\Calendar\CalendarAppointmentController::class, 'update'])->name('calendar.appointments.update');
+        Route::post('calendar/appointments/{event}/cancel', [\App\Http\Controllers\Calendar\CalendarAppointmentController::class, 'cancel'])->name('calendar.appointments.cancel');
+        Route::delete('calendar/appointments/{event}', [\App\Http\Controllers\Calendar\CalendarAppointmentController::class, 'destroy'])->name('calendar.appointments.destroy');
+        Route::get('calendar/shares', [\App\Http\Controllers\Calendar\CalendarShareController::class, 'index'])->name('calendar.shares.index');
+        Route::get('calendar/shares/create', [\App\Http\Controllers\Calendar\CalendarShareController::class, 'create'])->name('calendar.shares.create');
+        Route::post('calendar/shares', [\App\Http\Controllers\Calendar\CalendarShareController::class, 'store'])->name('calendar.shares.store');
+        Route::get('calendar/shares/{share}/edit', [\App\Http\Controllers\Calendar\CalendarShareController::class, 'edit'])->name('calendar.shares.edit');
+        Route::put('calendar/shares/{share}', [\App\Http\Controllers\Calendar\CalendarShareController::class, 'update'])->name('calendar.shares.update');
+        Route::delete('calendar/shares/{share}', [\App\Http\Controllers\Calendar\CalendarShareController::class, 'destroy'])->name('calendar.shares.destroy');
 
         // Agiles Projektmanagement (Feature 064) — eigenes Präfix agile.*
         // (module.agile_projects; projects.* ist auf module.vertrieb gemappt).
@@ -1558,6 +1629,19 @@ Route::middleware('auth')->group(function () {
         Route::post('leads/{lead}/aufnahme/{intake}/aktualisieren', [\App\Http\Controllers\Sales\LeadIntakeController::class, 'refresh'])->name('leads.intakes.refresh');
         Route::get('leads/{lead}/aufnahme/{intake}/pdf', [\App\Http\Controllers\Sales\LeadIntakeController::class, 'pdf'])->name('leads.intakes.pdf');
         Route::post('leads/{lead}/aufnahme/{intake}/ablegen', [\App\Http\Controllers\Sales\LeadIntakeController::class, 'archive'])->name('leads.intakes.archive');
+        // Phase 206: Website-Anfragen (Feature 219, MVP-2074/2075) — Anfrageformulare (leads.webform.manage),
+        // Annehmen/Absagen am Lead und befristeter Link zum Aufnahmebogen (customer.update).
+        Route::get('aufnahmen/website-formulare', [\App\Http\Controllers\Sales\WebInquiryFormController::class, 'index'])->name('leads.web-forms.index');
+        Route::get('aufnahmen/website-formulare/neu', [\App\Http\Controllers\Sales\WebInquiryFormController::class, 'create'])->name('leads.web-forms.create');
+        Route::post('aufnahmen/website-formulare', [\App\Http\Controllers\Sales\WebInquiryFormController::class, 'store'])->name('leads.web-forms.store');
+        Route::get('aufnahmen/website-formulare/{webInquiryForm}/bearbeiten', [\App\Http\Controllers\Sales\WebInquiryFormController::class, 'edit'])->name('leads.web-forms.edit');
+        Route::put('aufnahmen/website-formulare/{webInquiryForm}', [\App\Http\Controllers\Sales\WebInquiryFormController::class, 'update'])->name('leads.web-forms.update');
+        Route::delete('aufnahmen/website-formulare/{webInquiryForm}', [\App\Http\Controllers\Sales\WebInquiryFormController::class, 'destroy'])->name('leads.web-forms.destroy');
+        Route::post('leads/{lead}/website-anfrage/annehmen', [\App\Http\Controllers\Sales\LeadWebInquiryController::class, 'accept'])->name('leads.web-inquiry.accept');
+        Route::get('leads/{lead}/website-anfrage/absagen', [\App\Http\Controllers\Sales\LeadWebInquiryController::class, 'declineForm'])->name('leads.web-inquiry.decline-form');
+        Route::post('leads/{lead}/website-anfrage/absagen', [\App\Http\Controllers\Sales\LeadWebInquiryController::class, 'decline'])->name('leads.web-inquiry.decline');
+        Route::post('leads/{lead}/aufnahme/{intake}/link', [\App\Http\Controllers\Sales\LeadIntakeLinkController::class, 'store'])->name('leads.intakes.links.store');
+        Route::post('leads/{lead}/aufnahme/{intake}/link/{link}/widerrufen', [\App\Http\Controllers\Sales\LeadIntakeLinkController::class, 'revoke'])->name('leads.intakes.links.revoke');
 
         // Provisionen (Feature 146, MVP-729): Regeln, Provisionszeilen je Beleg
         // und Abrechnungsläufe. Rechte über commission.* (Policies auf
@@ -1658,6 +1742,17 @@ Route::middleware('auth')->group(function () {
         Route::get('kundenfristen', [\App\Http\Controllers\Customer\CustomerDeadlineController::class, 'index'])->name('customer-deadlines.index');
         Route::get('kundenfristen/einstellungen', [\App\Http\Controllers\Customer\CustomerDeadlineSettingsController::class, 'edit'])->name('customer-deadlines.settings.edit');
         Route::post('kundenfristen/einstellungen', [\App\Http\Controllers\Customer\CustomerDeadlineSettingsController::class, 'update'])->name('customer-deadlines.settings.update');
+        // Phase 206: Kundenfristen (Feature 197, MVP-2070) — Bescheid erfassen und eigene Frist; vor der Parameter-Route.
+        Route::get('kundenfristen/bescheid', [\App\Http\Controllers\Customer\CustomerManualDeadlineController::class, 'createNotice'])->name('customer-deadlines.notices.create');
+        Route::post('kundenfristen/bescheid', [\App\Http\Controllers\Customer\CustomerManualDeadlineController::class, 'storeNotice'])->name('customer-deadlines.notices.store');
+        Route::get('kundenfristen/eigene-frist', [\App\Http\Controllers\Customer\CustomerManualDeadlineController::class, 'createCustom'])->name('customer-deadlines.custom.create');
+        Route::post('kundenfristen/eigene-frist', [\App\Http\Controllers\Customer\CustomerManualDeadlineController::class, 'storeCustom'])->name('customer-deadlines.custom.store');
+        // Phase 209: C — Bescheid bearbeiten und löschen (Feature 197, MVP-2111); vor der Parameter-Route.
+        Route::get('kundenfristen/bescheid/{customerTaxNotice}', [\App\Http\Controllers\Customer\CustomerManualDeadlineController::class, 'editNotice'])->name('customer-deadlines.notices.edit');
+        Route::put('kundenfristen/bescheid/{customerTaxNotice}', [\App\Http\Controllers\Customer\CustomerManualDeadlineController::class, 'updateNotice'])->name('customer-deadlines.notices.update');
+        Route::get('kundenfristen/bescheid/{customerTaxNotice}/loeschen', [\App\Http\Controllers\Customer\CustomerManualDeadlineController::class, 'deleteNotice'])->name('customer-deadlines.notices.delete');
+        Route::delete('kundenfristen/bescheid/{customerTaxNotice}', [\App\Http\Controllers\Customer\CustomerManualDeadlineController::class, 'destroyNotice'])->name('customer-deadlines.notices.destroy');
+        // Phase 209: C — Ende
         Route::get('kundenfristen/{customerDeadline}', [\App\Http\Controllers\Customer\CustomerDeadlineController::class, 'edit'])->name('customer-deadlines.edit');
         Route::post('kundenfristen/{customerDeadline}', [\App\Http\Controllers\Customer\CustomerDeadlineController::class, 'update'])->name('customer-deadlines.update');
         Route::get('customers/{customer}/billing/statements/{statement}', [\App\Http\Controllers\Customers\BillingStatementController::class, 'show'])->name('customers.billing.statements.show');
@@ -2145,6 +2240,21 @@ Route::middleware('auth')->group(function () {
         // Rechnungsnachfrage und Notiz am Auftrag aus der Inbox (Feature 166, MVP-1201).
         Route::post('admin/mail/inbox/book-inquiry', [\App\Http\Controllers\Admin\MailAdminController::class, 'bookInquiry'])->name('admin.mail.inbox.book-inquiry');
         Route::post('admin/mail/inbox/book-order', [\App\Http\Controllers\Admin\MailAdminController::class, 'bookOrder'])->name('admin.mail.inbox.book-order');
+        // Phase 206: Echtheitsprüfung (Feature 214, MVP-2059/2060) — gesperrten Anhang freigeben, Bankverbindung als geprüft vermerken.
+        Route::post('admin/mail/inbox/release-attachment', [\App\Http\Controllers\Mail\MailTrustController::class, 'releaseAttachment'])->middleware('throttle:30,1')->name('admin.mail.inbox.release-attachment');
+        Route::post('admin/mail/inbox/verify-bank-details', [\App\Http\Controllers\Mail\MailTrustController::class, 'verifyBankDetails'])->middleware('throttle:30,1')->name('admin.mail.inbox.verify-bank-details');
+        // Phase 206: Echtheitsprüfung (Feature 214, MVP-2082) — weitere eigene Domains der Organisation.
+        Route::get('admin/mail/eigene-domains', [\App\Http\Controllers\Mail\MailTrustController::class, 'domainsDialog'])->name('admin.mail.own-domains.edit');
+        Route::put('admin/mail/eigene-domains', [\App\Http\Controllers\Mail\MailTrustController::class, 'updateDomains'])->name('admin.mail.own-domains.update');
+        // Phase 206: Mail-Ablage (Feature 215, MVP-2061/2063) — Stufe und Schwelle der automatischen Ablage,
+        // „Anhänge verteilen“ an einer Mail im Eingang.
+        Route::get('admin/mail/automatische-ablage', [\App\Http\Controllers\Communication\MailFilingController::class, 'settingsDialog'])->name('admin.mail.auto-filing.edit');
+        Route::put('admin/mail/automatische-ablage', [\App\Http\Controllers\Communication\MailFilingController::class, 'updateSettings'])->name('admin.mail.auto-filing.update');
+        // Phase 206: KI im Mailweg (Feature 216, MVP-2065) — Schalter der Ton-Ampel.
+        Route::get('admin/mail/ton-ampel', [\App\Http\Controllers\Mail\MailToneSettingsController::class, 'edit'])->name('admin.mail.tone.edit');
+        Route::put('admin/mail/ton-ampel', [\App\Http\Controllers\Mail\MailToneSettingsController::class, 'update'])->name('admin.mail.tone.update');
+        Route::get('admin/mail/inbox/{item}/anhaenge-verteilen', [\App\Http\Controllers\Communication\MailAttachmentDistributionController::class, 'itemDialog'])->name('admin.mail.inbox.distribute.dialog');
+        Route::post('admin/mail/inbox/{item}/anhaenge-verteilen', [\App\Http\Controllers\Communication\MailAttachmentDistributionController::class, 'itemDistribute'])->name('admin.mail.inbox.distribute');
 
         // ── Telefonie / CTI (Admin, Feature 056) ────────────────────────────────
         Route::get('admin/cti', [\App\Http\Controllers\Admin\CtiAdminController::class, 'index'])->name('admin.cti.index');
@@ -2317,6 +2427,12 @@ Route::middleware('auth')->group(function () {
             Route::get('/', [\App\Http\Controllers\Communication\CustomerCircularController::class, 'index'])->name('index');
             Route::get('neu', [\App\Http\Controllers\Communication\CustomerCircularController::class, 'form'])->name('create');
             Route::post('/', [\App\Http\Controllers\Communication\CustomerCircularController::class, 'store'])->name('store');
+            // Phase 206: benannte Verteiler (Feature 119, MVP-2068) — feste Segmente vor {circular}.
+            Route::get('verteiler/neu', [\App\Http\Controllers\Communication\CircularListController::class, 'create'])->name('lists.create');
+            Route::post('verteiler', [\App\Http\Controllers\Communication\CircularListController::class, 'store'])->name('lists.store');
+            Route::get('verteiler/{circularList}/bearbeiten', [\App\Http\Controllers\Communication\CircularListController::class, 'edit'])->name('lists.edit');
+            Route::patch('verteiler/{circularList}', [\App\Http\Controllers\Communication\CircularListController::class, 'update'])->name('lists.update');
+            Route::delete('verteiler/{circularList}', [\App\Http\Controllers\Communication\CircularListController::class, 'destroy'])->name('lists.destroy');
             Route::get('{circular}', [\App\Http\Controllers\Communication\CustomerCircularController::class, 'show'])->name('show');
             Route::post('{circular}/freigeben', [\App\Http\Controllers\Communication\CustomerCircularController::class, 'approve'])->name('approve');
             Route::post('{circular}/versenden', [\App\Http\Controllers\Communication\CustomerCircularController::class, 'send'])->name('send');
@@ -2640,6 +2756,17 @@ Route::middleware('auth')->group(function () {
             Route::post('gedaechtnis', [\App\Http\Controllers\Admin\Ai\AiMemoryController::class, 'store'])->name('memory.store');
             Route::post('gedaechtnis/{entry}/umschalten', [\App\Http\Controllers\Admin\Ai\AiMemoryController::class, 'toggle'])->name('memory.toggle');
             Route::delete('gedaechtnis/{entry}', [\App\Http\Controllers\Admin\Ai\AiMemoryController::class, 'destroy'])->name('memory.destroy');
+            // Phase 206: Anweisungsbibliothek (Feature 025, MVP-2076) — statisch VOR {connection}.
+            Route::get('anweisungen', [\App\Http\Controllers\Admin\Ai\AiInstructionController::class, 'index'])->name('instructions');
+            Route::get('anweisungen/neu', [\App\Http\Controllers\Admin\Ai\AiInstructionController::class, 'create'])->name('instructions.create');
+            Route::post('anweisungen', [\App\Http\Controllers\Admin\Ai\AiInstructionController::class, 'store'])->name('instructions.store');
+            Route::post('anweisungen/fassungen/{aiInstructionVersion}/freigeben', [\App\Http\Controllers\Admin\Ai\AiInstructionController::class, 'approve'])->name('instructions.approve');
+            Route::post('anweisungen/fassungen/{aiInstructionVersion}/verwerfen', [\App\Http\Controllers\Admin\Ai\AiInstructionController::class, 'discard'])->name('instructions.discard');
+            Route::get('anweisungen/{aiInstruction}/bearbeiten', [\App\Http\Controllers\Admin\Ai\AiInstructionController::class, 'edit'])->name('instructions.edit');
+            Route::get('anweisungen/{aiInstruction}/fassungen', [\App\Http\Controllers\Admin\Ai\AiInstructionController::class, 'versions'])->name('instructions.versions');
+            Route::put('anweisungen/{aiInstruction}', [\App\Http\Controllers\Admin\Ai\AiInstructionController::class, 'update'])->name('instructions.update');
+            Route::post('anweisungen/{aiInstruction}/zurueckziehen', [\App\Http\Controllers\Admin\Ai\AiInstructionController::class, 'withdraw'])->name('instructions.withdraw');
+            Route::post('anweisungen/{aiInstruction}/standard', [\App\Http\Controllers\Admin\Ai\AiInstructionController::class, 'makeDefault'])->name('instructions.default');
             Route::get('capability/{capability}', [\App\Http\Controllers\Admin\Ai\AiCapabilityController::class, 'edit'])->name('capability.edit');
             Route::post('capability/{capability}', [\App\Http\Controllers\Admin\Ai\AiCapabilityController::class, 'update'])->name('capability.update');
             Route::get('vorschau/{capability}', [\App\Http\Controllers\Admin\Ai\AiCapabilityController::class, 'preview'])->name('capability.preview');
@@ -2668,6 +2795,18 @@ Route::middleware('auth')->group(function () {
             Route::patch('{group}', [\App\Http\Controllers\Admin\Search\SearchSynonymController::class, 'update'])->name('update');
             Route::post('{group}/umschalten', [\App\Http\Controllers\Admin\Search\SearchSynonymController::class, 'toggle'])->name('toggle');
             Route::delete('{group}', [\App\Http\Controllers\Admin\Search\SearchSynonymController::class, 'destroy'])->name('destroy');
+        });
+
+        // ── Phase 206: Ansprechpartner je Bereich und Geburtstage (Feature 217, customer.contactAreas.manage) ──
+        Route::prefix('admin/ansprechpartner-bereiche')->name('admin.contact-areas.')->group(function (): void {
+            Route::get('/', [\App\Http\Controllers\Contacts\ContactAreaController::class, 'index'])->name('index');
+            // Statische Segmente VOR dem {contactArea}-Wildcard.
+            Route::get('neu', [\App\Http\Controllers\Contacts\ContactAreaController::class, 'create'])->name('create');
+            Route::post('/', [\App\Http\Controllers\Contacts\ContactAreaController::class, 'store'])->name('store');
+            Route::post('geburtstage', [\App\Http\Controllers\Contacts\ContactAreaController::class, 'birthdays'])->name('birthdays');
+            Route::get('{contactArea}/bearbeiten', [\App\Http\Controllers\Contacts\ContactAreaController::class, 'edit'])->name('edit');
+            Route::patch('{contactArea}', [\App\Http\Controllers\Contacts\ContactAreaController::class, 'update'])->name('update');
+            Route::post('{contactArea}/umschalten', [\App\Http\Controllers\Contacts\ContactAreaController::class, 'toggle'])->name('toggle');
         });
 
         // ── Textbausteine für Belege und Mails (Feature 186, Abrechnungsrecht wie die Mail-Vorlagen) ──
@@ -2741,6 +2880,19 @@ Route::middleware('auth')->group(function () {
             Route::post('suche/antwort', [\App\Http\Controllers\Ai\AiAssistanceController::class, 'searchAnswer'])->name('search-answer');
             Route::post('dokumente/{document}/analysieren', [\App\Http\Controllers\Ai\AiAssistanceController::class, 'document'])->name('document');
             Route::post('importe/{import}/spaltenzuordnung', [\App\Http\Controllers\Ai\AiAssistanceController::class, 'importMapping'])->name('import-mapping');
+            // Phase 206: Antwortentwurf mit Vorgangsstand (Feature 216, MVP-2064) — JSON, ein Budget für alle vier Wege.
+            Route::middleware('throttle:20,1,reply-draft')->name('reply-draft.')->group(function (): void {
+                Route::post('kommunikation/{note}/antwortentwurf', [\App\Http\Controllers\Ai\AiReplyDraftController::class, 'note'])->name('note');
+                Route::post('tickets/{ticket}/antwortentwurf', [\App\Http\Controllers\Ai\AiReplyDraftController::class, 'ticket'])->name('ticket');
+                Route::post('rueckfragen/{customerQuery}/antwortentwurf', [\App\Http\Controllers\Ai\AiReplyDraftController::class, 'query'])->name('query');
+                Route::post('mails/{message}/antwortentwurf', [\App\Http\Controllers\Ai\AiReplyDraftController::class, 'mail'])->name('mail');
+            });
+            // Phase 206: Kurzfassungen (Feature 025, MVP-2076) — Dokument gespeichert, „Neu seit“ als JSON; ein Budget.
+            Route::middleware('throttle:20,1,ai-summary')->name('summary.')->group(function (): void {
+                Route::post('dokumente/{document}/kurzfassung', [\App\Http\Controllers\Ai\AiSummaryController::class, 'document'])->name('document');
+                Route::post('kunden/{customer}/neu-seit/kurzfassung', [\App\Http\Controllers\Ai\AiSummaryController::class, 'customer'])->name('since-visit.customer');
+                Route::post('auftraege/{diary}/neu-seit/kurzfassung', [\App\Http\Controllers\Ai\AiSummaryController::class, 'order'])->name('since-visit.order');
+            });
             Route::post('{suggestion}/uebernehmen', [\App\Http\Controllers\Ai\AiAssistanceController::class, 'accept'])->name('accept');
             Route::post('{suggestion}/anwenden', [\App\Http\Controllers\Ai\AiAssistanceController::class, 'apply'])->name('apply');
             Route::post('{suggestion}/verwerfen', [\App\Http\Controllers\Ai\AiAssistanceController::class, 'reject'])->name('reject');
@@ -3656,6 +3808,12 @@ Route::middleware('auth')->group(function () {
             Route::post('{incoming}/mail-nachladen', [\App\Http\Controllers\Finance\IncomingInvoiceController::class, 'refreshMail'])->name('mail.refresh');
             // GiroCode nachlesen, wenn beim Eingang das Lesewerkzeug fehlte (MVP-1807).
             Route::post('{incoming}/girocode-lesen', [\App\Http\Controllers\Finance\IncomingInvoiceController::class, 'rereadGiroCode'])->name('girocode.reread');
+            // Phase 206: Pflichtangaben prüfen (Feature 208, MVP-2079) und Echtheitsurteil freigeben (Feature 214, MVP-2096).
+            Route::post('{incoming}/pflichtangaben-pruefen', [\App\Http\Controllers\Finance\IncomingInvoiceRequirementsController::class, 'check'])->middleware('throttle:10,1')->name('requirements.check');
+            Route::post('{incoming}/echtheit-freigeben', [\App\Http\Controllers\Finance\IncomingInvoiceMailTrustController::class, 'release'])->middleware('throttle:30,1')->name('mail-trust.release');
+            // Phase 209: A — Bankverbindung der Rechnung telefonisch geprüft (Feature 214, MVP-2099), ohne Mail-Fall.
+            Route::post('{incoming}/bankverbindung-geprueft', [\App\Http\Controllers\Finance\IncomingInvoiceMailTrustController::class, 'verifyIban'])->middleware('throttle:30,1')->name('mail-trust.verify-iban');
+            // Phase 209: A — Ende
             Route::post('{incoming}/entscheiden', [\App\Http\Controllers\Finance\IncomingInvoiceController::class, 'decide'])->name('decide');
             Route::post('{incoming}/uebergeben', [\App\Http\Controllers\Finance\IncomingInvoiceController::class, 'transfer'])->name('transfer');
             Route::post('{incoming}/kein-doppel', [\App\Http\Controllers\Finance\IncomingInvoiceController::class, 'clearDuplicate'])->name('duplicate.clear');
@@ -4804,6 +4962,14 @@ Route::middleware('auth')->group(function () {
             ->name('learning.checkin.store');
 
         // ── Kommunikationsnotizen (MVP-012) ────────────────────────────────
+        // Phase 206: Mail-Ablage (Feature 215, MVP-2061/2063) — Protokoll „Automatisch abgelegt“ mit Zurücknehmen
+        // und „Anhänge verteilen“ an der Notiz; feste Pfade vor {note}.
+        Route::get('communication-notes/automatisch-abgelegt', [\App\Http\Controllers\Communication\MailFilingController::class, 'index'])->name('mail-filings.index');
+        Route::get('communication-notes/automatisch-abgelegt/{filing}/zuruecknehmen', [\App\Http\Controllers\Communication\MailFilingController::class, 'undoDialog'])->name('mail-filings.undo.dialog');
+        Route::post('communication-notes/automatisch-abgelegt/{filing}/zuruecknehmen', [\App\Http\Controllers\Communication\MailFilingController::class, 'undo'])->name('mail-filings.undo');
+        Route::post('communication-notes/automatisch-abgelegt/{filing}/gesehen', [\App\Http\Controllers\Communication\MailFilingController::class, 'acknowledge'])->name('mail-filings.acknowledge');
+        Route::get('communication-notes/{note}/anhaenge-verteilen', [\App\Http\Controllers\Communication\MailAttachmentDistributionController::class, 'noteDialog'])->name('communication-notes.distribute.dialog');
+        Route::post('communication-notes/{note}/anhaenge-verteilen', [\App\Http\Controllers\Communication\MailAttachmentDistributionController::class, 'noteDistribute'])->name('communication-notes.distribute');
         // Feature 154: zentrale Liste, Schnellerfassung ohne Bezug, Lesedialog.
         Route::get('communication-notes', [CommunicationNoteController::class, 'index'])->name('communication-notes.index');
         Route::get('communication-notes/create', [CommunicationNoteController::class, 'create'])->name('communication-notes.create');
@@ -4849,6 +5015,20 @@ Route::middleware('auth')->group(function () {
         Route::post('knowledge/{article}/links', [\App\Http\Controllers\Knowledge\KnowledgeArticleController::class, 'storeLink'])->name('knowledge.links.store');
         Route::delete('knowledge/{article}/links/{link}', [\App\Http\Controllers\Knowledge\KnowledgeArticleController::class, 'destroyLink'])->name('knowledge.links.destroy');
         Route::delete('knowledge/{article}', [\App\Http\Controllers\Knowledge\KnowledgeArticleController::class, 'destroy'])->name('knowledge.destroy');
+
+        // Phase 206: Wissen (Feature 191) — Pflichtlektüre mit Frist (MVP-2077) und Wissens-Radar (MVP-2078).
+        Route::get('wissen/lektuere/ueberfaellig', [\App\Http\Controllers\Knowledge\KnowledgeReadingController::class, 'overdue'])->name('knowledge.readings.overdue');
+        Route::get('wissen/fachquellen', [\App\Http\Controllers\Knowledge\KnowledgeSourceController::class, 'index'])->name('knowledge.sources.index');
+        Route::get('wissen/fachquellen/neu', [\App\Http\Controllers\Knowledge\KnowledgeSourceController::class, 'create'])->name('knowledge.sources.create');
+        Route::post('wissen/fachquellen', [\App\Http\Controllers\Knowledge\KnowledgeSourceController::class, 'store'])->name('knowledge.sources.store');
+        Route::get('wissen/fachquellen/{source}/bearbeiten', [\App\Http\Controllers\Knowledge\KnowledgeSourceController::class, 'edit'])->name('knowledge.sources.edit');
+        Route::put('wissen/fachquellen/{source}', [\App\Http\Controllers\Knowledge\KnowledgeSourceController::class, 'update'])->name('knowledge.sources.update');
+        Route::delete('wissen/fachquellen/{source}', [\App\Http\Controllers\Knowledge\KnowledgeSourceController::class, 'destroy'])->name('knowledge.sources.destroy');
+        Route::post('wissen/fachquellen/{source}/abrufen', [\App\Http\Controllers\Knowledge\KnowledgeSourceController::class, 'fetch'])->middleware('throttle:6,1')->name('knowledge.sources.fetch');
+        Route::post('wissen/radar/treffer/{hit}', [\App\Http\Controllers\Knowledge\KnowledgeRadarController::class, 'decide'])->name('knowledge.radar.hits.decide');
+        Route::post('wissen/seiten/{page}/radar/vorschlag', [\App\Http\Controllers\Knowledge\KnowledgeRadarController::class, 'propose'])->middleware('throttle:10,1')->name('knowledge.pages.radar.propose');
+        Route::post('wissen/radar/vorschlaege/{proposal}/uebernehmen', [\App\Http\Controllers\Knowledge\KnowledgeRadarController::class, 'accept'])->name('knowledge.radar.proposals.accept');
+        Route::post('wissen/radar/vorschlaege/{proposal}/verwerfen', [\App\Http\Controllers\Knowledge\KnowledgeRadarController::class, 'discard'])->name('knowledge.radar.proposals.discard');
 
         // ── Interne Wissensdatenbank (Feature 191, MVP-1664–1668) ─ Gate knowledge.* → module.knowledge
         Route::get('wissen/seiten', [\App\Http\Controllers\Knowledge\KnowledgePageController::class, 'index'])->name('knowledge.pages.index');
@@ -4972,6 +5152,147 @@ Route::middleware('auth')->group(function () {
         Route::delete('ideas/{map}/nodes/{node}', [\App\Http\Controllers\Ideas\IdeaNodeController::class, 'destroy'])->name('ideas.nodes.destroy');
         Route::post('ideas/{mapSqid}/restore', [\App\Http\Controllers\Ideas\IdeaMapController::class, 'restore'])->name('ideas.restore'); // manuelles Sqid-Decoding (SoftDeleted bindet nicht implizit)
         Route::delete('ideas/{map}', [\App\Http\Controllers\Ideas\IdeaMapController::class, 'destroy'])->name('ideas.destroy');
+
+        // ── Mailclient (Feature 209) ─ Gate mailclient.* → module.mailclient; Inhalt nur über Mitgliedschaften
+        // Mailclient: Kern
+        Route::get('mail', [\App\Http\Controllers\MailClient\MailboxController::class, 'index'])->name('mailclient.index');
+        // Mailclient: Konten
+        Route::get('mail/accounts', [\App\Http\Controllers\MailClient\MailAccountController::class, 'index'])->name('mailclient.accounts.index');
+        Route::get('mail/accounts/create', [\App\Http\Controllers\MailClient\MailAccountController::class, 'create'])->name('mailclient.accounts.create');
+        Route::post('mail/accounts', [\App\Http\Controllers\MailClient\MailAccountController::class, 'store'])->name('mailclient.accounts.store');
+        Route::get('mail/accounts/{account}/edit', [\App\Http\Controllers\MailClient\MailAccountController::class, 'edit'])->name('mailclient.accounts.edit');
+        Route::put('mail/accounts/{account}', [\App\Http\Controllers\MailClient\MailAccountController::class, 'update'])->name('mailclient.accounts.update');
+        Route::post('mail/accounts/{account}/test', [\App\Http\Controllers\MailClient\MailAccountController::class, 'test'])->middleware('throttle:6,1')->name('mailclient.accounts.test');
+        Route::post('mail/accounts/{account}/pause', [\App\Http\Controllers\MailClient\MailAccountController::class, 'pause'])->name('mailclient.accounts.pause');
+        Route::post('mail/accounts/{account}/resume', [\App\Http\Controllers\MailClient\MailAccountController::class, 'resume'])->name('mailclient.accounts.resume');
+        Route::post('mail/accounts/{account}/disconnect', [\App\Http\Controllers\MailClient\MailAccountController::class, 'disconnect'])->name('mailclient.accounts.disconnect');
+        // Mailclient: Postfach
+        Route::get('mail/messages/{message}', [\App\Http\Controllers\MailClient\MailMessageController::class, 'show'])->name('mailclient.messages.show');
+        Route::post('mail/accounts/{account}/sync', [\App\Http\Controllers\MailClient\MailboxController::class, 'sync'])->middleware('throttle:6,1')->name('mailclient.sync');
+        // Mailclient: Umstieg
+        // Läufe nur der eigenen Person (fremde 404, auch für Admins); Mails gehen zum Anbieter, Export nur aus lesbaren Postfächern (MVP-2091).
+        Route::get('mail/migration', [\App\Http\Controllers\MailClient\MailMigrationController::class, 'index'])->name('mailclient.migration.index');
+        Route::get('mail/migration/import/{kind}', [\App\Http\Controllers\MailClient\MailMigrationController::class, 'create'])->whereIn('kind', \App\Enums\MailClient\MailMigrationKind::values())->name('mailclient.migration.create');
+        Route::post('mail/migration/import/{kind}', [\App\Http\Controllers\MailClient\MailMigrationController::class, 'store'])->whereIn('kind', \App\Enums\MailClient\MailMigrationKind::values())->middleware('throttle:10,1')->name('mailclient.migration.store');
+        Route::get('mail/migration/export', [\App\Http\Controllers\MailClient\MailMigrationController::class, 'exportCreate'])->name('mailclient.migration.export.create');
+        Route::post('mail/migration/export', [\App\Http\Controllers\MailClient\MailMigrationController::class, 'exportStore'])->middleware('throttle:10,1')->name('mailclient.migration.export.store');
+        Route::get('mail/migration/{run}', [\App\Http\Controllers\MailClient\MailMigrationController::class, 'show'])->name('mailclient.migration.show');
+        Route::post('mail/migration/{run}/select', [\App\Http\Controllers\MailClient\MailMigrationController::class, 'select'])->name('mailclient.migration.select');
+        Route::post('mail/migration/{run}/start', [\App\Http\Controllers\MailClient\MailMigrationController::class, 'start'])->middleware('throttle:20,1')->name('mailclient.migration.start');
+        Route::post('mail/migration/{run}/pause', [\App\Http\Controllers\MailClient\MailMigrationController::class, 'pause'])->name('mailclient.migration.pause');
+        Route::post('mail/migration/{run}/resume', [\App\Http\Controllers\MailClient\MailMigrationController::class, 'resume'])->middleware('throttle:20,1')->name('mailclient.migration.resume');
+        Route::post('mail/migration/{run}/retry', [\App\Http\Controllers\MailClient\MailMigrationController::class, 'retry'])->middleware('throttle:20,1')->name('mailclient.migration.retry');
+        Route::delete('mail/migration/{run}', [\App\Http\Controllers\MailClient\MailMigrationController::class, 'destroy'])->name('mailclient.migration.destroy');
+        Route::get('mail/migration/{run}/download', [\App\Http\Controllers\MailClient\MailMigrationController::class, 'download'])->middleware('throttle:10,1')->name('mailclient.migration.download');
+        // Mailclient: Regeln
+        // Regeln und Schnellaktionen je Person laufen nur in workDiary; Abwesenheit und Outlook-Farben beim Anbieter; Vertretung mit Frist (MVP-2089).
+        Route::get('mail/accounts/{account}/rules', [\App\Http\Controllers\MailClient\MailRuleController::class, 'index'])->name('mailclient.accounts.rules.index');
+        Route::get('mail/accounts/{account}/rules/create', [\App\Http\Controllers\MailClient\MailRuleController::class, 'create'])->name('mailclient.accounts.rules.create');
+        Route::post('mail/accounts/{account}/rules', [\App\Http\Controllers\MailClient\MailRuleController::class, 'store'])->name('mailclient.accounts.rules.store');
+        Route::get('mail/rules/{mailRule}/edit', [\App\Http\Controllers\MailClient\MailRuleController::class, 'edit'])->name('mailclient.rules.edit');
+        Route::put('mail/rules/{mailRule}', [\App\Http\Controllers\MailClient\MailRuleController::class, 'update'])->name('mailclient.rules.update');
+        Route::post('mail/rules/{mailRule}/toggle', [\App\Http\Controllers\MailClient\MailRuleController::class, 'toggle'])->name('mailclient.rules.toggle');
+        Route::delete('mail/rules/{mailRule}', [\App\Http\Controllers\MailClient\MailRuleController::class, 'destroy'])->name('mailclient.rules.destroy');
+        Route::get('mail/rules/{mailRule}/preview', [\App\Http\Controllers\MailClient\MailRuleController::class, 'preview'])->middleware('throttle:30,1')->name('mailclient.rules.preview');
+        Route::post('mail/messages/{message}/quick-actions/{mailRule}', [\App\Http\Controllers\MailClient\MailRuleController::class, 'run'])->middleware('throttle:30,1')->name('mailclient.messages.quick-actions.run');
+        Route::get('mail/accounts/{account}/autoreply', [\App\Http\Controllers\MailClient\MailAutoReplyController::class, 'show'])->name('mailclient.accounts.autoreply.show');
+        Route::get('mail/accounts/{account}/autoreply/edit', [\App\Http\Controllers\MailClient\MailAutoReplyController::class, 'edit'])->name('mailclient.accounts.autoreply.edit');
+        Route::put('mail/accounts/{account}/autoreply', [\App\Http\Controllers\MailClient\MailAutoReplyController::class, 'update'])->middleware('throttle:20,1')->name('mailclient.accounts.autoreply.update');
+        Route::post('mail/accounts/{account}/categories/outlook-colors', [\App\Http\Controllers\MailClient\MailAutoReplyController::class, 'adoptColors'])->middleware('throttle:10,1')->name('mailclient.accounts.categories.outlook-colors');
+        Route::get('mail/delegations', [\App\Http\Controllers\MailClient\MailDelegationController::class, 'index'])->name('mailclient.delegations.index');
+        Route::get('mail/delegations/create', [\App\Http\Controllers\MailClient\MailDelegationController::class, 'create'])->name('mailclient.delegations.create');
+        Route::post('mail/delegations', [\App\Http\Controllers\MailClient\MailDelegationController::class, 'store'])->name('mailclient.delegations.store');
+        Route::delete('mail/delegations/mail/{member}', [\App\Http\Controllers\MailClient\MailDelegationController::class, 'endMail'])->name('mailclient.delegations.mail.destroy');
+        Route::delete('mail/delegations/calendar/{share}', [\App\Http\Controllers\MailClient\MailDelegationController::class, 'endCalendar'])->name('mailclient.delegations.calendar.destroy');
+        // Mailclient: Einladungen
+        // Antwort und Absage einer Einladung (MVP-2085); jeder Aufruf kann den Anbieter rufen, die Antwort sendet einmal je Dialog-Schlüssel.
+        Route::get('mail/messages/{message}/invitation/{response}', [\App\Http\Controllers\MailClient\MailInvitationController::class, 'create'])->whereIn('response', ['accepted', 'tentative', 'declined'])->name('mailclient.messages.invitation.create');
+        Route::post('mail/messages/{message}/invitation/{response}', [\App\Http\Controllers\MailClient\MailInvitationController::class, 'store'])->whereIn('response', ['accepted', 'tentative', 'declined'])->middleware('throttle:30,1')->name('mailclient.messages.invitation.store');
+        Route::post('mail/messages/{message}/invitation-cancel', [\App\Http\Controllers\MailClient\MailInvitationController::class, 'cancel'])->middleware('throttle:30,1')->name('mailclient.messages.invitation.cancel');
+        // Mailclient: Empfänger
+        // Vorschläge je Person ohne gemeinsamen Cache, Absender als Kontakt speichern (MVP-2086).
+        Route::get('mail/recipients', [\App\Http\Controllers\MailClient\MailRecipientController::class, 'search'])->middleware('throttle:120,1')->name('mailclient.recipients.search');
+        Route::get('mail/messages/{message}/contact', [\App\Http\Controllers\MailClient\MailRecipientController::class, 'contact'])->name('mailclient.messages.contact');
+        // Mailclient: Nachverfolgung
+        // Aufgabe oder private Wiedervorlage aus einer Mail; Betreff und Text nur auf ausdrückliche Wahl (MVP-2087).
+        Route::get('mail/messages/{message}/followup/{kind}', [\App\Http\Controllers\MailClient\MailFollowUpController::class, 'create'])->whereIn('kind', ['task', 'note'])->name('mailclient.messages.followup.create');
+        Route::post('mail/messages/{message}/followup/{kind}', [\App\Http\Controllers\MailClient\MailFollowUpController::class, 'store'])->whereIn('kind', ['task', 'note'])->middleware('throttle:30,1')->name('mailclient.messages.followup.store');
+        // Mailclient: Ordnung
+        // Kategorien, Favoriten (Lesezeichen) und Suchordner (gespeicherte Filter) je Person, MVP-2088.
+        Route::get('mail/accounts/{account}/categories', [\App\Http\Controllers\MailClient\MailCategoryController::class, 'index'])->name('mailclient.accounts.categories.index');
+        Route::get('mail/accounts/{account}/categories/create', [\App\Http\Controllers\MailClient\MailCategoryController::class, 'create'])->name('mailclient.accounts.categories.create');
+        Route::post('mail/accounts/{account}/categories', [\App\Http\Controllers\MailClient\MailCategoryController::class, 'store'])->name('mailclient.accounts.categories.store');
+        Route::get('mail/categories/{category}/edit', [\App\Http\Controllers\MailClient\MailCategoryController::class, 'edit'])->name('mailclient.categories.edit');
+        Route::put('mail/categories/{category}', [\App\Http\Controllers\MailClient\MailCategoryController::class, 'update'])->name('mailclient.categories.update');
+        Route::delete('mail/categories/{category}', [\App\Http\Controllers\MailClient\MailCategoryController::class, 'destroy'])->name('mailclient.categories.destroy');
+        Route::get('mail/messages/{message}/categories', [\App\Http\Controllers\MailClient\MailMessageCategoryController::class, 'edit'])->name('mailclient.messages.categories.edit');
+        // Anbieterkategorien ruft der Anbieter beim Speichern.
+        Route::post('mail/messages/{message}/categories', [\App\Http\Controllers\MailClient\MailMessageCategoryController::class, 'update'])->middleware('throttle:60,1')->name('mailclient.messages.categories.update');
+        Route::post('mail/favorites', [\App\Http\Controllers\MailClient\MailFavoriteController::class, 'toggle'])->name('mailclient.favorites.toggle');
+        // Mailclient: Versand
+        // Senden beauftragt nur; übergeben wird im Hintergrund, höchstens einmal je Dialog-Schlüssel.
+        Route::get('mail/outbox', [\App\Http\Controllers\MailClient\MailDispatchController::class, 'index'])->name('mailclient.outbox.index');
+        Route::post('mail/drafts/{draft}/send', [\App\Http\Controllers\MailClient\MailDispatchController::class, 'store'])->middleware('throttle:30,1')->name('mailclient.drafts.send');
+        Route::post('mail/outbox/{dispatch}/confirm', [\App\Http\Controllers\MailClient\MailDispatchController::class, 'confirm'])->name('mailclient.outbox.confirm');
+        Route::post('mail/outbox/{dispatch}/resend', [\App\Http\Controllers\MailClient\MailDispatchController::class, 'resend'])->middleware('throttle:30,1')->name('mailclient.outbox.resend');
+        Route::post('mail/outbox/{dispatch}/dismiss', [\App\Http\Controllers\MailClient\MailDispatchController::class, 'dismiss'])->name('mailclient.outbox.dismiss');
+        Route::post('mail/outbox/{dispatch}/copy', [\App\Http\Controllers\MailClient\MailDispatchController::class, 'copy'])->middleware('throttle:30,1')->name('mailclient.outbox.copy');
+        // Rückgängig und geplanter Versand: abbrechen nur vor der Übergabe (MVP-2090).
+        Route::post('mail/outbox/{dispatch}/cancel', [\App\Http\Controllers\MailClient\MailDispatchController::class, 'cancel'])->middleware('throttle:30,1')->name('mailclient.outbox.cancel');
+        // Mailclient: Fachakte
+        // Übernahme lädt Text und gewählte Anhänge beim Anbieter.
+        Route::get('mail/messages/{message}/filing', [\App\Http\Controllers\MailClient\MailFilingController::class, 'create'])->name('mailclient.messages.filing.create');
+        Route::post('mail/messages/{message}/filing', [\App\Http\Controllers\MailClient\MailFilingController::class, 'store'])->middleware('throttle:20,1')->name('mailclient.messages.filing.store');
+        // Mailclient: Betrieb
+        // Diagnose ohne Inhalt; Löschen nur getrennter Konten (MVP-2045).
+        Route::get('mail/diagnostics', [\App\Http\Controllers\MailClient\MailAccountDiagnosticsController::class, 'index'])->name('mailclient.diagnostics.index');
+        Route::get('mail/accounts/{account}/diagnostics', [\App\Http\Controllers\MailClient\MailAccountDiagnosticsController::class, 'show'])->name('mailclient.accounts.diagnostics');
+        Route::delete('mail/accounts/{account}', [\App\Http\Controllers\MailClient\MailAccountController::class, 'destroy'])->name('mailclient.accounts.destroy');
+        // Mailclient: Arbeitsplatz
+        Route::get('mail/messages/{message}/workspace', [\App\Http\Controllers\MailClient\MailWorkspaceController::class, 'show'])->name('mailclient.workspace.show');
+        // Mailclient: Verfassen
+        // Der Dialog speichert alle paar Sekunden selbst; die Grenze lässt das zu und bremst nur Schleifen.
+        Route::get('mail/drafts', [\App\Http\Controllers\MailClient\MailDraftController::class, 'index'])->name('mailclient.drafts.index');
+        Route::get('mail/drafts/create', [\App\Http\Controllers\MailClient\MailDraftController::class, 'create'])->name('mailclient.drafts.create');
+        Route::post('mail/drafts', [\App\Http\Controllers\MailClient\MailDraftController::class, 'store'])->middleware('throttle:60,1')->name('mailclient.drafts.store');
+        Route::get('mail/drafts/{draft}/edit', [\App\Http\Controllers\MailClient\MailDraftController::class, 'edit'])->name('mailclient.drafts.edit');
+        Route::put('mail/drafts/{draft}', [\App\Http\Controllers\MailClient\MailDraftController::class, 'update'])->middleware('throttle:120,1')->name('mailclient.drafts.update');
+        Route::delete('mail/drafts/{draft}', [\App\Http\Controllers\MailClient\MailDraftController::class, 'destroy'])->name('mailclient.drafts.destroy');
+        Route::get('mail/drafts/{draft}/attachments/{attachment}', [\App\Http\Controllers\MailClient\MailDraftAttachmentController::class, 'download'])->name('mailclient.drafts.attachments.download');
+        Route::delete('mail/drafts/{draft}/attachments/{attachment}', [\App\Http\Controllers\MailClient\MailDraftAttachmentController::class, 'destroy'])->name('mailclient.drafts.attachments.destroy');
+        Route::get('mail/messages/{message}/compose/{mode}', [\App\Http\Controllers\MailClient\MailDraftController::class, 'respond'])->whereIn('mode', ['reply', 'reply_all', 'forward'])->name('mailclient.drafts.respond');
+        Route::post('mail/messages/{message}/compose/{mode}', [\App\Http\Controllers\MailClient\MailDraftController::class, 'storeResponse'])->whereIn('mode', ['reply', 'reply_all', 'forward'])->middleware('throttle:60,1')->name('mailclient.drafts.respond.store');
+        // Vorlagen (MVP-2090): persönliche und gemeinsame im Katalog der Textbausteine; Kennung als Sqid, weil die Bindung persönliche ausblendet.
+        Route::post('mail/drafts/{draft}/template', [\App\Http\Controllers\MailClient\MailDraftController::class, 'applyTemplate'])->middleware('throttle:60,1')->name('mailclient.drafts.template');
+        Route::get('mail/templates', [\App\Http\Controllers\MailClient\MailTemplateController::class, 'index'])->name('mailclient.templates.index');
+        Route::get('mail/templates/create', [\App\Http\Controllers\MailClient\MailTemplateController::class, 'create'])->name('mailclient.templates.create');
+        Route::post('mail/templates', [\App\Http\Controllers\MailClient\MailTemplateController::class, 'store'])->middleware('throttle:30,1')->name('mailclient.templates.store');
+        Route::get('mail/templates/{template}/edit', [\App\Http\Controllers\MailClient\MailTemplateController::class, 'edit'])->name('mailclient.templates.edit');
+        Route::put('mail/templates/{template}', [\App\Http\Controllers\MailClient\MailTemplateController::class, 'update'])->middleware('throttle:30,1')->name('mailclient.templates.update');
+        Route::delete('mail/templates/{template}', [\App\Http\Controllers\MailClient\MailTemplateController::class, 'destroy'])->name('mailclient.templates.destroy');
+        Route::get('mail/templates/{template}/attachments/{attachment}', [\App\Http\Controllers\MailClient\MailTemplateController::class, 'download'])->name('mailclient.templates.attachments.download');
+        Route::delete('mail/templates/{template}/attachments/{attachment}', [\App\Http\Controllers\MailClient\MailTemplateController::class, 'destroyAttachment'])->name('mailclient.templates.attachments.destroy');
+        // Mailclient: Aktionen
+        // Jede Aktion ruft den Anbieter, eine Auswahl bis zu MailMessageActions::MAX_BULK-mal.
+        Route::post('mail/messages/{message}/action', [\App\Http\Controllers\MailClient\MailMessageActionController::class, 'update'])->middleware('throttle:60,1')->name('mailclient.messages.action');
+        Route::get('mail/messages/{message}/move', [\App\Http\Controllers\MailClient\MailMessageActionController::class, 'moveDialog'])->name('mailclient.messages.move');
+        Route::get('mail/folders/{folder}/move', [\App\Http\Controllers\MailClient\MailMessageActionController::class, 'bulkMoveDialog'])->name('mailclient.actions.move');
+        Route::post('mail/folders/{folder}/actions', [\App\Http\Controllers\MailClient\MailMessageActionController::class, 'bulk'])->middleware('throttle:20,1')->name('mailclient.actions.bulk');
+        // Mailclient: Lesen
+        // Darstellung und Anhänge nur signiert und bei jedem Abruf mit Mitgliedschaft; jeder Abruf kann den Anbieter rufen.
+        Route::get('mail/messages/{message}/html', [\App\Http\Controllers\MailClient\MailMessageBodyController::class, 'show'])->middleware('throttle:60,1')->name('mailclient.messages.html');
+        Route::get('mail/attachments/{attachment}', [\App\Http\Controllers\MailClient\MailAttachmentDownloadController::class, 'show'])->middleware('throttle:60,1')->name('mailclient.attachments.download');
+        // Mailclient: Team
+        Route::get('mail/accounts/{account}/members', [\App\Http\Controllers\MailClient\MailAccountMemberController::class, 'index'])->name('mailclient.accounts.members.index');
+        Route::get('mail/accounts/{account}/members/create', [\App\Http\Controllers\MailClient\MailAccountMemberController::class, 'create'])->name('mailclient.accounts.members.create');
+        Route::post('mail/accounts/{account}/members', [\App\Http\Controllers\MailClient\MailAccountMemberController::class, 'store'])->name('mailclient.accounts.members.store');
+        Route::get('mail/accounts/{account}/members/{member}/edit', [\App\Http\Controllers\MailClient\MailAccountMemberController::class, 'edit'])->name('mailclient.accounts.members.edit');
+        Route::put('mail/accounts/{account}/members/{member}', [\App\Http\Controllers\MailClient\MailAccountMemberController::class, 'update'])->name('mailclient.accounts.members.update');
+        Route::delete('mail/accounts/{account}/members/{member}', [\App\Http\Controllers\MailClient\MailAccountMemberController::class, 'destroy'])->name('mailclient.accounts.members.destroy');
+        Route::get('mail/messages/{message}/handling/assign', [\App\Http\Controllers\MailClient\MailMessageHandlingController::class, 'edit'])->name('mailclient.messages.handling.edit');
+        Route::post('mail/messages/{message}/handling/assign', [\App\Http\Controllers\MailClient\MailMessageHandlingController::class, 'assign'])->name('mailclient.messages.handling.assign');
+        Route::post('mail/messages/{message}/handling/status', [\App\Http\Controllers\MailClient\MailMessageHandlingController::class, 'status'])->name('mailclient.messages.handling.status');
+        Route::get('mail/handlings/{handling}', [\App\Http\Controllers\MailClient\MailMessageHandlingController::class, 'show'])->name('mailclient.handlings.show');
 
         // ── Vorlagen- & Formularsystem (Feature 032) ───────────────────────
         Route::get('form-templates', [\App\Http\Controllers\Form\FormTemplateController::class, 'index'])->name('form-templates.index');
@@ -5194,6 +5515,26 @@ Route::middleware('auth')->group(function () {
             Route::post('{intake}/upload-link/sync', 'syncUploadLink')->name('upload-link.sync');
             Route::delete('{intake}/upload-link', 'revokeUploadLink')->name('upload-link.revoke');
         });
+        // Phase 206: Kundenhinweise (Feature 213, MVP-2054/2055) — Partei über `party_type` (Alias) und `party` (Sqid);
+        // Dialoge laden per data-entry-modal-trigger, der Tagesdialog öffnet sich über den Autoopen-Marker der Partei.
+        Route::controller(\App\Http\Controllers\Customer\PartyNoticeController::class)->prefix('party-notices')->name('party-notices.')->group(function (): void {
+            Route::get('create', 'create')->name('create');
+            Route::post('/', 'store')->name('store');
+            Route::get('briefing', 'briefing')->name('briefing');
+            Route::get('expired', 'expired')->name('expired');
+            Route::post('acknowledge', 'acknowledge')->name('acknowledge');
+            Route::get('{partyNotice}/edit', 'edit')->name('edit');
+            Route::put('{partyNotice}', 'update')->name('update');
+            Route::delete('{partyNotice}', 'destroy')->name('destroy');
+        });
+        // Phase 206: Änderungsmeldungen aus dem Portal (Feature 218, MVP-2071) — Prüfseite mit Dialogen,
+        // entscheiden nur mit `portal.changes.decide`; die Bankverbindung braucht eine zweite Person.
+        Route::controller(\App\Http\Controllers\Customer\PortalChangeRequestController::class)->prefix('customer-change-requests')->name('customer-change-requests.')->group(function (): void {
+            Route::get('/', 'index')->name('index');
+            Route::get('{changeRequest}', 'show')->name('show');
+            Route::post('{changeRequest}/decide', 'decide')->middleware('throttle:30,1')->name('decide');
+            Route::post('{changeRequest}/verify-phone', 'verifyPhone')->middleware('throttle:30,1')->name('verify-phone');
+        });
 
         // ── Verpflegungsmehraufwand (Per-Diem) ─────────────────────────────
         Route::get('per-diem-trips', [PerDiemTripController::class, 'index'])->name('per-diem-trips.index');
@@ -5413,6 +5754,23 @@ Route::middleware('auth')->group(function () {
         Route::get('vertretungen/uebergabe', [\App\Http\Controllers\Delegation\WorkHandoverController::class, 'choose'])->name('delegations.handover.choose');
         Route::get('vertretungen/uebergabe/{member}', [\App\Http\Controllers\Delegation\WorkHandoverController::class, 'dialog'])->name('delegations.handover.dialog');
         Route::post('vertretungen/uebergabe/{member}', [\App\Http\Controllers\Delegation\WorkHandoverController::class, 'store'])->name('delegations.handover.store');
+        // Phase 206: Fragen und Übergabe — Übergabezettel einer Vertretung (Seite, PDF, Notiz je Vorgang)
+        // und „Während Sie weg waren“ für die zurückkehrende Person (Feature 202, MVP-2056).
+        Route::get('vertretungen/{workDelegation}/uebergabezettel', [\App\Http\Controllers\Delegation\HandoverSheetController::class, 'show'])->name('delegations.sheet.show');
+        Route::get('vertretungen/{workDelegation}/uebergabezettel.pdf', [\App\Http\Controllers\Delegation\HandoverSheetController::class, 'pdf'])->name('delegations.sheet.pdf');
+        Route::get('vertretungen/{workDelegation}/uebergabezettel/notiz', [\App\Http\Controllers\Delegation\HandoverSheetController::class, 'noteDialog'])->name('delegations.sheet.note.edit');
+        Route::put('vertretungen/{workDelegation}/uebergabezettel/notiz', [\App\Http\Controllers\Delegation\HandoverSheetController::class, 'saveNote'])->name('delegations.sheet.note.update');
+        Route::get('vertretungen/{workDelegation}/rueckkehr', [\App\Http\Controllers\Delegation\ReturnSummaryController::class, 'show'])->name('delegations.return.show');
+        Route::post('vertretungen/{workDelegation}/rueckkehr/ausblenden', [\App\Http\Controllers\Delegation\ReturnSummaryController::class, 'dismiss'])->name('delegations.return.dismiss');
+        // Phase 206: Fragen und Übergabe — Frage an eine Person am Vorgang (Feature 179, MVP-2057).
+        Route::get('fragen/neu', [\App\Http\Controllers\WorkQueue\WorkQuestionController::class, 'create'])->name('work-questions.create');
+        Route::post('fragen', [\App\Http\Controllers\WorkQueue\WorkQuestionController::class, 'store'])->middleware('throttle:30,1')->name('work-questions.store');
+        Route::get('fragen/{workQuestion}', [\App\Http\Controllers\WorkQueue\WorkQuestionController::class, 'show'])->name('work-questions.show');
+        Route::post('fragen/{workQuestion}/antwort', [\App\Http\Controllers\WorkQueue\WorkQuestionController::class, 'answer'])->name('work-questions.answer');
+        Route::get('fragen/{workQuestion}/weitergeben', [\App\Http\Controllers\WorkQueue\WorkQuestionController::class, 'forwardDialog'])->name('work-questions.forward.create');
+        Route::post('fragen/{workQuestion}/weitergeben', [\App\Http\Controllers\WorkQueue\WorkQuestionController::class, 'forward'])->name('work-questions.forward.store');
+        Route::post('fragen/{workQuestion}/spaeter', [\App\Http\Controllers\WorkQueue\WorkQuestionController::class, 'snooze'])->name('work-questions.snooze');
+        Route::post('fragen/{workQuestion}/zurueckziehen', [\App\Http\Controllers\WorkQueue\WorkQuestionController::class, 'withdraw'])->name('work-questions.withdraw');
         // Wünsche an die App (Feature 206, MVP-1658/1659): Plattform, ohne eigenes Lizenzmodul.
         // Die Tagesgrenze (30 je Person) prüft der Dienst; die Drossel fängt nur Serienanfragen ab.
         Route::get('wuensche', [\App\Http\Controllers\Wishes\AppWishController::class, 'index'])->name('wishes.index');
@@ -5988,6 +6346,9 @@ Route::middleware('auth')->group(function () {
             ->names('admin.entry-types')
             ->parameters(['entry-types' => 'entryType'])
             ->except('show');
+        // Phase 206: Feature 218 (MVP-2072/2073) — Eintragsart im Kundenportal: Sichtbarkeit, Stufen, Status nach Freigabe.
+        Route::get('admin/entry-types/{entryType}/portal', [\App\Http\Controllers\Admin\EntryTypePortalController::class, 'edit'])->name('admin.entry-types.portal.edit');
+        Route::put('admin/entry-types/{entryType}/portal', [\App\Http\Controllers\Admin\EntryTypePortalController::class, 'update'])->name('admin.entry-types.portal.update');
 
         // Feature 002: Zielwerte & Benchmarks pflegen (GF/Admin).
         Route::resource('admin/report-targets', \App\Http\Controllers\Admin\ReportTargetController::class)
@@ -6240,8 +6601,8 @@ Route::middleware('auth')->group(function () {
             Route::delete('messages/{message}', [\App\Http\Controllers\Chat\MessageController::class, 'destroy'])->name('messages.destroy');
             Route::get('messages/{message}', [\App\Http\Controllers\Chat\MessageController::class, 'show'])->name('messages.show');
             Route::get('messages/{message}/replies', [\App\Http\Controllers\Chat\MessageController::class, 'replies'])->name('messages.replies');
-            // Schreib-Aktionen gedrosselt (Spam-/DoS-Schutz durch authentifizierte Nutzer).
-            Route::middleware('throttle:240,1')->group(function (): void {
+            // Schreib-Aktionen gedrosselt (Spam-/DoS-Schutz durch authentifizierte Nutzer), ein Budget für alle.
+            Route::middleware('throttle:240,1,chat-write')->group(function (): void {
                 Route::post('messages/{message}/pin', [\App\Http\Controllers\Chat\MessageController::class, 'pin'])->name('messages.pin');
                 Route::post('messages/{message}/react', [\App\Http\Controllers\Chat\ReactionController::class, 'toggle'])->name('messages.react');
                 Route::post('messages/{message}/forward', [\App\Http\Controllers\Chat\MessageController::class, 'forward'])->name('messages.forward');

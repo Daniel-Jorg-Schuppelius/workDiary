@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace App\Plugins\OrgaMax\Services;
 
+use APIToolkit\Entities\ID;
 use App\Enums\Finance\{TransferChannel, TransferTarget};
 use App\Models\Finance\BillingTransfer;
 use App\Models\Integration\ExternalReference;
@@ -41,7 +42,9 @@ use RuntimeException;
  * Aufträge nach dem Quellmarker `workdiary:<payload_hash>` gefahren. Ein
  * Timeout nach dem Schreiben löst KEINE blinde Wiederholung aus — der
  * Transfer scheitert als „Ergebnis unklar" und der nächste Lauf adoptiert
- * den gefundenen Auftrag statt doppelt anzulegen.
+ * den gefundenen Auftrag statt doppelt anzulegen. Der Marker steht in `notes`;
+ * das Anlegeschema nennt das Feld nicht, ob orgaMAX es speichert, ist nicht
+ * live geprüft.
  *
  * Steuerfall (MVP-1712): Die API führt keine Steuerart; außer dem Standardfall
  * und § 19 geht nichts hinüber ({@see OrgaMaxTaxCase}).
@@ -93,7 +96,7 @@ class OrgaMaxTarget implements FacturationTarget, MapsTaxCases {
 
         // (2) Reconciliation: hat ein früherer, unklarer Lauf den Auftrag
         // bereits erzeugt? Marker-Scan statt blinder Wiederholung (MVP-309).
-        $adopted = $this->findByMarker($client, $marker);
+        $adopted = $this->findByMarker($transfer, $client, $marker, $transfer->journal()->where('event', 'failed')->exists());
         if ($adopted !== null) {
             return new TargetResult(externalReference: $this->storeReference($transfer, $adopted, $marker, adopted: true));
         }
@@ -128,7 +131,11 @@ class OrgaMaxTarget implements FacturationTarget, MapsTaxCases {
 
         $externalId = (string) ($created?->getId() ?? '');
         if ($externalId === '') {
-            throw new RuntimeException('orgaMAX order create returned no id.');
+            // Angenommen, aber ohne lesbare ID: nachlesen — ein zweites Anlegen ergäbe einen zweiten Auftrag.
+            $adopted = $this->findByMarker($transfer, $client, $marker, true)
+                ?? throw new RuntimeException((string) __('orgamax::orgamax.error.outcome_unclear'));
+
+            return new TargetResult(externalReference: $this->storeReference($transfer, $adopted, $marker, adopted: true));
         }
 
         return new TargetResult(externalReference: $this->storeReference($transfer, ['id' => $externalId], $marker, adopted: false));
@@ -139,11 +146,18 @@ class OrgaMaxTarget implements FacturationTarget, MapsTaxCases {
     /**
      * Jüngste Aufträge nach dem Quellmarker durchsuchen (begrenztes Fenster).
      * Gesucht wird im serialisierten Auftrag: welches Feld den Marker trägt,
-     * hängt davon ab, was die Liste zurückliefert (Notiz, Positionstext).
+     * hängt davon ab, was die Liste zurückliefert (Notiz, Positionstext). Laut
+     * OpenAPI (`OrderListData`) nennt sie keine Notiz; kann schon ein Auftrag
+     * hinausgegangen sein (`$inspect`), zählt deshalb der Einzelabruf jedes
+     * Auftrags dieses Kunden, der noch zu keiner Übergabe gehört.
      *
      * @return array<string, mixed>|null
      */
-    private function findByMarker(Client $client, string $marker): ?array {
+    private function findByMarker(BillingTransfer $transfer, Client $client, string $marker, bool $inspect): ?array {
+        $customerId = $inspect ? (int) $this->resolveCustomerReference($transfer)->external_id : null;
+        $known = $inspect
+            ? ExternalReference::query()->forPlugin($transfer->organization_id, OrgaMaxPlugin::ID, self::EXT_TYPE_ORDER)->pluck('external_id')->flip()->all()
+            : [];
         $pageSize = max(1, (int) config('plugins.orgamax.page_size', 100));
         $limit = max($pageSize, (int) config('plugins.orgamax.reconcile_scan_limit', 200));
         $orders = new OrdersEndpoint($client);
@@ -152,11 +166,17 @@ class OrgaMaxTarget implements FacturationTarget, MapsTaxCases {
             $rows = $orders->search(['offset' => $offset, 'limit' => $pageSize])?->getValues() ?? [];
             foreach ($rows as $row) {
                 $externalId = $row->getId() !== null ? (string) $row->getId() : '';
-                if ($externalId === '' || ! str_contains(JsonHelper::encode($row->toArray()), $marker)) {
+                if ($externalId === '') {
                     continue;
                 }
-
-                return ['id' => $externalId, 'number' => (string) ($row->getNumber() ?? '')];
+                $carries = str_contains(JsonHelper::encode($row->toArray()), $marker);
+                if (! $carries && $customerId !== null && $row->getCustomerId() === $customerId && ! isset($known[$externalId])) {
+                    $order = $orders->get(new ID($externalId));
+                    $carries = $order !== null && str_contains(JsonHelper::encode($order->toArray()), $marker);
+                }
+                if ($carries) {
+                    return ['id' => $externalId, 'number' => (string) ($row->getNumber() ?? '')];
+                }
             }
             if (count($rows) < $pageSize) {
                 break;

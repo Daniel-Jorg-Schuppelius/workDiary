@@ -160,7 +160,7 @@ final class EbicsTest extends TestCase {
         $run = $runs->release($runs->createFromProposals($this->account, $this->admin, [$invoice->id]), $this->admin);
 
         // Der Ablauf braucht mehr Aufrufe, als die Drossel der EBICS-Routen je Minute zulässt.
-        $this->withoutMiddleware(\Illuminate\Routing\Middleware\ThrottleRequests::class);
+        $this->withoutMiddleware(\App\Http\Middleware\ThrottleRequestsPerRoute::class);
 
         // Sicherheitsaudit 2026-10-04, pub-5: ohne frische Anmeldung geht es erst über die Passwortbestätigung.
         $this->actingAs($this->admin)->from(route('finance.payment-runs.show', $run))->post(route('finance.payment-runs.ebics', $run))->assertRedirect(route('password.confirm'));

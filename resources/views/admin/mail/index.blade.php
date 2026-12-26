@@ -36,6 +36,13 @@
         <x-icon-btn icon="inbox" size="sm" :href="route('admin.integration.inbox', ['plugin' => 'email'])" show-label>
             {{ $openCount > 0 ? __('mail.to_inbox_count', ['count' => $openCount]) : __('mail.to_inbox') }}
         </x-icon-btn>
+        {{-- Phase 206: Automatische Ablage (Feature 215, MVP-2061). --}}
+        <x-icon-btn icon="auto_mode" size="sm" data-entry-modal-trigger :href="route('admin.mail.auto-filing.edit')" show-label>{{ __('mail_filing.settings.title') }}</x-icon-btn>
+        <x-icon-btn icon="list_alt" size="sm" :href="route('mail-filings.index')" show-label>{{ __('mail_filing.action.list') }}</x-icon-btn>
+        {{-- Phase 206: KI im Mailweg (Feature 216, MVP-2065). --}}
+        <x-icon-btn icon="sentiment_neutral" size="sm" data-entry-modal-trigger :href="route('admin.mail.tone.edit')" show-label>{{ __('mail_tone.settings.action') }}</x-icon-btn>
+        {{-- Phase 206: Echtheitsprüfung (Feature 214, MVP-2082). --}}
+        <x-icon-btn icon="domain" size="sm" data-entry-modal-trigger :href="route('admin.mail.own-domains.edit')" show-label>{{ __('mail_trust.own_domains.action') }}</x-icon-btn>
     </x-slot:actions>
 
     <x-table scroll="flex" :pinRows="true">
@@ -70,6 +77,12 @@
                     <span class="font-mono text-sm">{{ $connection->folder }}</span>
                     @if ($connection->processed_folder)
                         <span class="text-xs text-muted">→ {{ $connection->processed_folder }}</span>
+                    @endif
+                    @if ($connection->sent_folder)
+                        <div class="text-xs text-muted">{{ __('mail.col.sent_folder', ['folder' => $connection->sent_folder]) }}</div>
+                    @endif
+                    @if ($connection->filing_folder_pattern)
+                        <div class="text-xs text-muted">{{ __('mail.col.filing_folder', ['folder' => $connection->filing_folder_pattern]) }}</div>
                     @endif
                     <div class="text-xs text-muted">{{ __('mail.col.fetch_since', ['date' => $connection->fetch_since?->fdate() ?? '—']) }}</div>
                 </td>

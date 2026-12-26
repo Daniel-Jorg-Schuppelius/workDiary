@@ -131,7 +131,7 @@ class WorkDelegationController extends Controller {
 
         $absence = $this->absenceFromReference((string) ($data['absence'] ?? ''));
 
-        $this->delegations->create(
+        $delegation = $this->delegations->create(
             $represented,
             $deputy,
             CarbonImmutable::parse((string) $data['valid_from']),
@@ -142,7 +142,8 @@ class WorkDelegationController extends Controller {
             $actor,
         );
 
-        return redirect()->toList('delegations.index')->with('success', __('delegation.flash.created', ['name' => $deputy->name]));
+        // Phase 206: Fragen und Übergabe — mit der Vertretung entsteht der Übergabezettel (MVP-2056).
+        return redirect()->route('delegations.sheet.show', $delegation)->with('success', __('delegation.flash.created', ['name' => $deputy->name]));
     }
 
     public function end(WorkDelegation $workDelegation): RedirectResponse {

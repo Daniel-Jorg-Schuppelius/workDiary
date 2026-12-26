@@ -15,6 +15,9 @@ return [
     'rule_set' => [
         'tax_advisory' => 'Consulenza fiscale',
         'home_care' => 'Assistenza domiciliare',
+        // Phase 206: Offenlegung und Bescheide (Feature 197, MVP-2069/2070).
+        'tax_notice' => 'Avvisi fiscali',
+        'custom' => 'Scadenze personalizzate',
     ],
     'kind' => [
         'vat_advance' => 'Dichiarazione IVA periodica',
@@ -26,6 +29,12 @@ return [
         'contribution_statement' => 'Prospetto dei contributi previdenziali',
         'contribution_due' => 'Scadenza dei contributi previdenziali',
         'counselling_visit' => 'Visita di consulenza § 37 c. 3 SGB XI',
+        // Phase 206: Offenlegung und Bescheide (Feature 197, MVP-2069/2070).
+        'annual_accounts_disclosure' => 'Pubblicazione del bilancio d’esercizio',
+        'annual_accounts_deposit' => 'Deposito del bilancio d’esercizio',
+        'objection' => 'Termine di ricorso',
+        'objection_of' => 'Termine di ricorso :tax',
+        'custom' => 'Scadenza personalizzata',
     ],
     'trait' => [
         'vat_interval' => 'Dichiarazione IVA periodica',
@@ -42,6 +51,12 @@ return [
         'benefit' => 'Prestazione percepita',
         'quarterly_requested' => 'Consulenza trimestrale richiesta',
         'care_grade' => 'Grado di assistenza',
+        // Phase 206: Offenlegung und Bescheide (Feature 197, MVP-2069/2070).
+        'disclosure' => 'Soggetta a pubblicazione',
+        'size_class' => 'Classe dimensionale (§ 267 HGB)',
+        // Phase 209: Offenlegung kapitalmarktorientierter Gesellschaften (MVP-2112).
+        'capital_market_oriented' => 'Orientata al mercato dei capitali (§ 264d HGB)',
+        'balance_sheet_date' => 'Data di chiusura (GG.MM)',
     ],
     'trait_help' => [
         'vat_extension' => 'Proroga di un mese solo la dichiarazione IVA periodica, non le ritenute sui salari né l’elenco riepilogativo.',
@@ -52,6 +67,12 @@ return [
         'contribution_states' => 'Sede delle casse malattia dei dipendenti; vale la data più vicina fra tutti i Land.',
         'benefit' => 'La visita di consulenza è obbligatoria solo con l’assegno di cura e un grado da 2 a 5.',
         'quarterly_requested' => 'Solo gradi 4 e 5: visita di consulenza ogni trimestre invece che ogni semestre.',
+        // Phase 206: Offenlegung und Bescheide (Feature 197, MVP-2069/2070).
+        'disclosure' => 'Società di capitali o società di persone commerciale senza persona fisica come socio illimitatamente responsabile (§ 264a HGB, ad es. GmbH & Co. KG). Vuoto: workDiary riconosce una società di capitali dalla sezione B del registro delle imprese o dalla forma giuridica nel nome, ma solo con la prestazione bilancio d’esercizio.',
+        'size_class' => 'Le microimprese depositano invece di pubblicare (§ 326 co. 2 HGB); il termine è lo stesso.',
+        // Phase 209: Offenlegung kapitalmarktorientierter Gesellschaften (MVP-2112).
+        'capital_market_oriented' => 'Titoli della società sono ammessi o richiesti su un mercato organizzato (§ 264d HGB). È sempre considerata grande (§ 267 co. 3 frase 2 HGB) e pubblica entro quattro mesi dalla data di chiusura (§ 325 co. 4 HGB). Se emette esclusivamente titoli di debito con taglio minimo di 100 000 euro, il termine di quattro mesi non si applica (§ 327a HGB): non selezionare e scegliere la classe dimensionale «grande». workDiary non lo deduce mai.',
+        'balance_sheet_date' => 'Vuoto: 31.12. Il termine scade un anno dopo la data di chiusura, quattro mesi se orientata al mercato dei capitali, anche di fine settimana o in un giorno festivo (§ 325 co. 1a e 4 HGB).',
     ],
     'option' => [
         'interval' => [
@@ -72,6 +93,18 @@ return [
             'combination' => 'Prestazione combinata',
             'in_kind' => 'Prestazione in natura',
         ],
+        // Phase 206: Offenlegung und Bescheide (Feature 197, MVP-2069/2070).
+        'disclosure' => [
+            'capital' => 'Società di capitali',
+            'partnership_264a' => 'Società di persone commerciale ai sensi del § 264a HGB',
+            'none' => 'non soggetta a pubblicazione',
+        ],
+        'size_class' => [
+            'micro' => 'micro',
+            'small' => 'piccola',
+            'medium' => 'media',
+            'large' => 'grande',
+        ],
     ],
     'care_grade' => 'Grado di assistenza :grade',
     'care_grade_missing' => 'non registrato',
@@ -82,6 +115,10 @@ return [
         'until_before_from' => 'La fine precede l’inizio.',
         'entry_type_locked' => 'Il tipo di voce non può più essere modificato: da questo servizio dipendono ordini, indicazioni del piano dei servizi o scadenze elaborate.',
         'service_in_use' => 'Il servizio non può essere eliminato: da esso dipendono ordini, indicazioni del piano dei servizi o scadenze elaborate. Termini invece il servizio.',
+        // Phase 206: Offenlegung und Bescheide (Feature 197, MVP-2069/2070).
+        'day_month' => 'Indichi giorno e mese nel formato GG.MM, ad es. 31.12.',
+        'period' => 'Indichi il periodo come anno (2025), semestre (2025-H1), trimestre (2025-Q1) o mese (2025-03).',
+        'tax_unknown' => 'Questo tipo di imposta non è creato come gruppo di prodotti.',
     ],
     'flash' => [
         'complete' => 'Scadenza segnata come completata.',
@@ -95,6 +132,13 @@ return [
         'service_updated' => 'Servizio modificato; le scadenze aperte sono state ricalcolate.',
         'service_deleted' => 'Servizio eliminato; le scadenze aperte sono state ricalcolate.',
         'settings_saved' => 'Impostazioni delle scadenze dei clienti salvate.',
+        // Phase 206: Offenlegung und Bescheide (Feature 197, MVP-2069/2070).
+        'notice_recorded' => 'Avviso fiscale registrato. :explanation',
+        // Phase 209: Bescheid bearbeiten und löschen (MVP-2111).
+        'notice_updated' => 'Avviso fiscale modificato. :explanation',
+        'notice_updated_kept' => 'Avviso fiscale modificato. :explanation La scadenza resta al :date (:status).',
+        'notice_deleted' => 'Avviso fiscale eliminato; il termine di ricorso non è più dovuto.',
+        'custom_created' => 'Scadenza personalizzata creata.',
     ],
     'column' => [
         'customer_number' => 'Numero cliente',
@@ -255,5 +299,74 @@ return [
     ],
     'demo' => [
         'completed_note' => 'Inviato tramite il portale clienti (demo).',
+    ],
+    // Phase 206: Offenlegung und Bescheide (Feature 197, MVP-2069/2070).
+    'derived' => [
+        'disclosure' => 'Pubblicazione',
+        'capital_register' => 'Società di capitali (registro delle imprese, sezione B)',
+        'capital_name' => 'Società di capitali (forma giuridica nel nome)',
+    ],
+    'notice' => [
+        'title' => 'Registrare avviso fiscale',
+        'submit' => 'Registrare avviso',
+        'suggest' => 'Registrare avviso fiscale',
+        'group_notice' => 'Avviso fiscale',
+        'group_follow_up' => 'Lavorazione',
+        'customer_search' => 'Cercare clienti …',
+        'tax' => 'Tipo di imposta',
+        'no_tax_hint' => 'I tipi di imposta sono i gruppi di prodotti dell’organizzazione; non ne è ancora stato creato nessuno.',
+        'period' => 'Periodo',
+        'period_hint' => 'Anno (2025), semestre (2025-H1), trimestre (2025-Q1) o mese (2025-03).',
+        'issued_on' => 'Data dell’avviso',
+        'posted_on' => 'Consegna alla posta o messa a disposizione',
+        'posted_on_hint' => 'Vuoto: data dell’avviso.',
+        'notified_on' => 'Notifica',
+        'note' => 'Nota',
+        'document' => 'Documento',
+        'from_filing' => 'Dall’archiviazione e-mail:',
+        'calculation_hint' => 'workDiary calcola la notifica (quarto giorno dopo la consegna alla posta, fino al 31.12.2024 terzo giorno) e la fine del termine di ricorso un mese dopo. Sabato, domenica e festivi presso la sede dell’ufficio delle imposte spostano entrambi al giorno lavorativo successivo.',
+        'review_order' => 'Creare incarico di verifica per il cliente',
+        'review_order_hint' => 'Incarico «Verificare avviso fiscale» per la persona responsabile, in scadenza all’inizio del preavviso.',
+        'review_title' => 'Verificare avviso fiscale: :tax :period',
+        'review_content' => 'Notifica il :notified, termine di ricorso fino al :due.',
+        'review_blocked' => 'L’incarico di verifica non può essere creato così: :reason Registri l’avviso senza incarico di verifica.',
+        'explain' => [
+            'posted' => 'Consegna :date',
+            'notified' => 'notifica :date (:rule)',
+            'due' => 'fine :date',
+            'shifted' => ':date invece del :base a causa di :reasons',
+            'weekend' => 'fine settimana',
+            'rule_3' => 'regola dei tre giorni',
+            'rule_4' => 'regola dei quattro giorni',
+        ],
+        // Phase 209: Bescheid bearbeiten und löschen (MVP-2111).
+        'edit' => [
+            'title' => 'Modificare l’avviso fiscale',
+            'submit' => 'Salvare l’avviso fiscale',
+            'action' => 'Modificare l’avviso fiscale',
+            'hint' => 'Se cambia la consegna alla posta, workDiary ricalcola la notifica con la regione dei festivi usata alla registrazione. Il termine di ricorso segue finché è aperto e non prorogato; un incarico di verifica aperto segue finché riporta ancora i dati generati.',
+        ],
+        'delete' => [
+            'action' => 'Eliminare l’avviso fiscale',
+            'title' => 'Eliminare l’avviso fiscale',
+            'submit' => 'Eliminare l’avviso fiscale',
+            'consequences' => 'Conseguenze',
+            'waives' => 'Il termine di ricorso non è più dovuto; il motivo resta nella cronologia della scadenza.',
+            'audit' => 'L’avviso fiscale viene eliminato, la traccia di controllo resta.',
+            'review_order' => 'L’incarico di verifica aperto resta:',
+            'reason' => 'Motivo',
+            'reason_hint' => 'Ad esempio: registrato due volte o per il cliente sbagliato.',
+            'closed' => 'Il termine di ricorso non è più aperto. L’avviso fiscale resta come prova.',
+        ],
+    ],
+    'custom' => [
+        'title' => 'Scadenza personalizzata',
+        'submit' => 'Creare scadenza',
+        'group' => 'Scadenza',
+        'field_title' => 'Titolo',
+        'lead_days' => 'Preavviso (giorni)',
+        'lead_days_hint' => 'Vuoto: valore predefinito dell’organizzazione.',
+        'lead_days_value' => ':count giorni prima',
+        'note' => 'Nota',
     ],
 ];

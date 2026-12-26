@@ -163,6 +163,24 @@ class GenericSubscriptionReaderTest extends TestCase {
         $this->assertStringContainsString('"2/29/2025"', $import->issues[0], 'auch US-gelesen kein Datum');
     }
 
+    public function test_timestamps_with_zone_keep_their_calendar_day(): void {
+        $path = $this->csv([
+            'Z-1;Beispiel GmbH;Backup;1;2026-03-01T00:30:00+02:00;2027-02-28T23:30:00Z;monatlich;;10,00;;;',
+            'Z-2;Beispiel GmbH;Backup;1;2026-03-01T08:00;;monatlich;;10,00;;;',
+        ]);
+        try {
+            $import = (new GenericSubscriptionReader)->read($path, SubscriptionProvider::Manual);
+        } finally {
+            @unlink($path);
+        }
+
+        $this->assertSame([], $import->issues);
+        [$zoned, $short] = $import->entitlements;
+        $this->assertSame('2026-03-01T00:00:00+00:00', $zoned->startsOn->toIso8601String());
+        $this->assertSame('2027-02-28T00:00:00+00:00', $zoned->endsOn?->toIso8601String());
+        $this->assertSame('2026-03-01', $short->startsOn->toDateString(), 'Zeitstempel ohne Sekunden');
+    }
+
     public function test_quantity_with_unit_zero_or_fraction_skips_the_row(): void {
         $path = $this->csv([
             'A;A GmbH;Prod;4 Stück;01.02.2026;;;;;;;',

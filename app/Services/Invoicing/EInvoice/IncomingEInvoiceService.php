@@ -12,12 +12,13 @@ declare(strict_types=1);
 
 namespace App\Services\Invoicing\EInvoice;
 
-use CommonToolkit\Helper\Data\{CryptoHelper, StringHelper, XmlHelper};
+use CommonToolkit\Helper\Data\{CryptoHelper, EmailHelper, StringHelper, XmlHelper};
 use CommonToolkit\Helper\Data\NumberHelper;
 use CommonToolkit\Helper\FileSystem\{File, Folder};
 use CommonToolkit\Helper\FileSystem\FileTypes\TifFile;
 use ERechnungToolkit\Entities\Document as EInvoiceDocument;
 use ERechnungToolkit\Enums\ERechnungProfile;
+use ERechnungToolkit\Exceptions\UnsupportedCodeException;
 use ERechnungToolkit\Parsers\{ERechnungParser, ZugferdPdfParser};
 use ERechnungToolkit\Validators\{CiiSchemaValidator, UblSchemaValidator};
 use ERRORToolkit\Exceptions\FileSystem\FileNotWrittenException;
@@ -41,19 +42,34 @@ class IncomingEInvoiceService {
      * (lesbare) E-Rechnung ist — Aufrufer behandeln das als „normale Datei".
      */
     public function parse(string $contents, ?string $mime = null, ?string $path = null): ?EInvoiceDocument {
+        return $this->read($contents, $mime, $path)['document'];
+    }
+
+    /**
+     * Wie {@see parse()}, dazu die Hinweise des Lesers: Codes und Mengen, die
+     * er nicht zuordnen konnte, oder der Grund, warum eine E-Rechnung gar nicht
+     * lesbar ist (Belegwährung). Hinweise zu Anhängen gehören zu
+     * {@see IncomingSupportingDocuments} und fehlen hier.
+     *
+     * @return array{document: ?EInvoiceDocument, notices: list<string>}
+     */
+    private function read(string $contents, ?string $mime, ?string $path): array {
         $kind = self::contentKind($contents, $mime);
-        if ($kind === 'pdf') {
-            return $this->parsePdf($contents, $path);
-        }
-        if ($kind !== 'xml') {
-            return null;
+        if ($kind === null) {
+            return ['document' => null, 'notices' => []];
         }
 
+        $parser = $kind === 'pdf' ? new ZugferdPdfParser : new ERechnungParser;
         try {
-            return (new ERechnungParser)->parse($contents);
+            $document = $parser instanceof ZugferdPdfParser ? $this->parsePdf($parser, $contents, $path) : $parser->parse($contents);
+            $notices = $parser->getNotices();
+        } catch (UnsupportedCodeException $e) {
+            return ['document' => null, 'notices' => [$e->getMessage()]];
         } catch (Throwable) {
-            return null;
+            return ['document' => null, 'notices' => []];
         }
+
+        return ['document' => $document, 'notices' => array_values(array_filter($notices, static fn (string $notice): bool => ! str_starts_with($notice, 'Anhang ')))];
     }
 
     /**
@@ -232,7 +248,7 @@ class IncomingEInvoiceService {
             'buyer_address' => self::addressOf($buyer),
             'type_code' => $document->getInvoiceType()->value,
             'tax_breakdown' => array_map(static fn (\ERechnungToolkit\Entities\TaxSubtotal $subtotal): array => [
-                'category' => $subtotal->getCategory()->value,
+                'category' => $subtotal->getCategoryCode(),
                 'percent' => $subtotal->getPercent(),
                 'net' => $subtotal->getTaxableAmount()->getAmount(),
                 'tax' => $subtotal->getTaxAmount()->getAmount(),
@@ -300,7 +316,9 @@ class IncomingEInvoiceService {
      * quittiert nicht. Nur das Rechnungspostfach legt Klärfälle an
      * ({@see storeMessage()}), weil die Mail sonst in der allgemeinen Inbox landet.
      *
-     * @return array{status: 'created'|'discarded'|'duplicate'|'infected'|'unreadable', incoming: ?\App\Models\Invoicing\IncomingEInvoice, document: ?\App\Models\Document\Document}
+     * `inherited_trust` meldet eine Datei, die schon mit einer geprüften Mail kam (MVP-2100).
+     *
+     * @return array{status: 'created'|'discarded'|'duplicate'|'infected'|'unreadable', incoming: ?\App\Models\Invoicing\IncomingEInvoice, document: ?\App\Models\Document\Document, inherited_trust: ?\App\Models\Mail\MailFileVerdict}
      */
     public function storeIncoming(
         \App\Models\Platform\User $actor,
@@ -315,7 +333,7 @@ class IncomingEInvoiceService {
         $sha256 = CryptoHelper::hash($contents);
         $duplicate = $this->duplicateOf((int) $actor->organization_id, $sha256);
         if ($duplicate !== null) {
-            return ['status' => 'duplicate', 'incoming' => $duplicate, 'document' => null];
+            return ['status' => 'duplicate', 'incoming' => $duplicate, 'document' => null, 'inherited_trust' => null];
         }
         // Von Hand hochgeladen: eine früher als „keine Rechnung“ gelöschte Datei ist damit wieder zugelassen (MVP-1808).
         if ($source === 'upload') {
@@ -327,13 +345,13 @@ class IncomingEInvoiceService {
         // nach Hash/Dublette, vor dem Parsen. Alle Kanäle laufen hier durch,
         // deshalb sitzt die Prüfung im Dienst und nicht in einem Controller.
         if ($this->isInfected($contents, $mime, $path, $file)) {
-            return ['status' => 'infected', 'incoming' => null, 'document' => null];
+            return ['status' => 'infected', 'incoming' => null, 'document' => null, 'inherited_trust' => null];
         }
 
         $name = $originalName ?? $file?->getClientOriginalName();
         $summary = $this->analyze($actor, $contents, $mime, $path, $name);
         if (self::isUnrecognized($summary)) {
-            return ['status' => 'unreadable', 'incoming' => null, 'document' => null];
+            return ['status' => 'unreadable', 'incoming' => null, 'document' => null, 'inherited_trust' => null];
         }
 
         $stored = $this->persist($actor, $sha256, $contents, $mime, $source, $file, $name, $summary, $origin);
@@ -436,6 +454,7 @@ class IncomingEInvoiceService {
             }
         }
 
+        $incomingByHash = [];
         foreach ($leading as $lead) {
             $item = $lead['item'];
             $incoming = $this->persist($actor, $item['sha256'], $item['attachment']->content, $item['attachment']->mime, $source, null, $item['attachment']->filename, $item['summary'], $origin)['incoming'];
@@ -446,13 +465,24 @@ class IncomingEInvoiceService {
             }
             $result[self::isUnrecognized($item['summary']) ? 'unrecognized' : 'stored']++;
             $result['incomings'][] = $incoming;
+            $incomingByHash[$item['sha256']] ??= (int) $incoming->id;
             foreach ([...$lead['companions'], ...$companions] as $companion) {
+                $incomingByHash[CryptoHelper::hash($companion->content)] ??= (int) $incoming->id;
                 try {
                     app(\App\Services\Attachments\FileAttacher::class)->storeContent($incoming, $companion->content, $companion->filename, $companion->mime, (int) $actor->id);
                 } catch (\Illuminate\Validation\ValidationException) {
                     // Speicherkontingent erschöpft: der Eingang selbst bleibt, nur die Begleitdatei fehlt.
                     \Illuminate\Support\Facades\Log::warning('Begleitdatei über dem Speicherkontingent nicht abgelegt', ['incoming_id' => $incoming->id, 'file' => $companion->filename]);
                 }
+            }
+        }
+
+        // Phase 209: A — Urteil je Datei (MVP-2100), Leit- und Begleitdateien mit ihrem Eingang: ein späterer Upload ohne Mail erbt es.
+        if ($origin->trust !== null) {
+            $verdicts = app(\App\Services\Mail\Trust\MailFileVerdicts::class);
+            foreach ($attachments as $attachment) {
+                $hash = CryptoHelper::hash($attachment->content);
+                $verdicts->record($organizationId, $hash, $origin->trust, $origin->trustCheckedAt ?? now(), $incomingByHash[$hash] ?? null);
             }
         }
 
@@ -606,6 +636,8 @@ class IncomingEInvoiceService {
             'to' => $to,
             'sha256' => $container->sha256,
             'received_at' => $container->received_at,
+            // Die Teile stammen aus derselben Mail: Urteil und Freigabe gelten weiter (MVP-2096).
+            'trust' => $container->only(\App\Services\Invoicing\Mail\IncomingInvoiceMailTrust::COLUMNS),
         ]);
 
         return ['status' => $stored['incoming']->exists ? 'created' : 'discarded', 'incoming' => $stored['incoming']->exists ? $stored['incoming'] : null];
@@ -633,9 +665,10 @@ class IncomingEInvoiceService {
      * @return array<string, mixed>
      */
     private function analyzeFor(?\App\Models\Platform\Organization $organization, string $contents, ?string $mime, ?string $path, ?string $name): array {
-        $parsed = $this->parse($contents, $mime, $path);
+        ['document' => $parsed, 'notices' => $readerNotices] = $this->read($contents, $mime, $path);
         if ($parsed !== null) {
             $summary = $this->summary($parsed);
+            $summary['reader_notices'] = $readerNotices;
             // Eingangs-Validierung (MVP-166): getrennt vom Original abgelegt.
             $xml = $this->extractXml($contents, $mime, $path);
             $summary['validation'] = $xml !== null ? $this->validateXml($xml, $parsed->getProfile()) : null;
@@ -644,19 +677,23 @@ class IncomingEInvoiceService {
             return $summary;
         }
 
-        ['summary' => $summary, 'extraction' => $extraction] = $this->unstructuredSummary($organization, $contents, $mime, $path, $name);
+        ['summary' => $summary, 'extraction' => $extraction, 'requirements' => $requirements] = $this->unstructuredSummary($organization, $contents, $mime, $path, $name);
         if ($summary !== null) {
             $summary['validation'] = null;
+            $summary['reader_notices'] = $readerNotices;
             $summary['recognition'] = \App\Enums\Invoicing\IncomingInvoiceRecognition::Extracted->value;
+            $summary[\App\Services\Invoicing\Requirements\IncomingInvoiceRequirements::SUMMARY_KEY] = $requirements;
 
             return $summary;
         }
 
         return [
             ...$this->unrecognizedSummary(),
+            'reader_notices' => $readerNotices,
             'extraction' => $extraction,
             'kind_hint' => $extraction['kind_hint'] ?? null,
             'reminder_for' => array_values((array) ($extraction['reminder_for'] ?? [])),
+            \App\Services\Invoicing\Requirements\IncomingInvoiceRequirements::SUMMARY_KEY => $requirements,
         ];
     }
 
@@ -665,8 +702,8 @@ class IncomingEInvoiceService {
      * Klärfall mit dem Original und leeren Werten.
      *
      * @param  array<string, mixed>|null  $summary
-     * @param  array{document: \App\Models\Document\Document, from: int, to: int, sha256: string, received_at: \Illuminate\Support\Carbon}|null  $partOf  Teil einer Sammel-PDF (MVP-1662)
-     * @return array{incoming: \App\Models\Invoicing\IncomingEInvoice, document: \App\Models\Document\Document}
+     * @param  array{document: \App\Models\Document\Document, from: int, to: int, sha256: string, received_at: \Illuminate\Support\Carbon, trust: array<string, mixed>}|null  $partOf  Teil einer Sammel-PDF (MVP-1662)
+     * @return array{incoming: \App\Models\Invoicing\IncomingEInvoice, document: \App\Models\Document\Document, inherited_trust: ?\App\Models\Mail\MailFileVerdict}
      */
     private function persist(
         \App\Models\Platform\User $actor,
@@ -682,6 +719,9 @@ class IncomingEInvoiceService {
     ): array {
         $organizationId = (int) $actor->organization_id;
         $summary ??= $this->unrecognizedSummary();
+        // Pflichtangaben (MVP-2079) kommen mit der Erkennung und stehen in eigener Spalte, nicht im Summary.
+        $requirements = is_array($summary[\App\Services\Invoicing\Requirements\IncomingInvoiceRequirements::SUMMARY_KEY] ?? null) ? $summary[\App\Services\Invoicing\Requirements\IncomingInvoiceRequirements::SUMMARY_KEY] : null;
+        unset($summary[\App\Services\Invoicing\Requirements\IncomingInvoiceRequirements::SUMMARY_KEY]);
         $recognition = \App\Enums\Invoicing\IncomingInvoiceRecognition::from((string) $summary['recognition']);
 
         ['summary' => $summary, 'classification' => $classification] = $this->enrich($actor->organization, $organizationId, $summary);
@@ -726,7 +766,7 @@ class IncomingEInvoiceService {
             $documents->addVersionFromContents($document, $actor, $contents, $originalName ?? ('e-rechnung-' . $sha256 . ($mime !== null && str_contains($mime, 'pdf') ? '.pdf' : '.xml')), $mime);
         }
 
-        $incoming = \App\Models\Invoicing\IncomingEInvoice::query()->create([
+        $incoming = \App\Models\Invoicing\IncomingEInvoice::query()->make([
             'organization_id' => $organizationId,
             'document_id' => $document->id,
             'sha256' => $sha256,
@@ -749,6 +789,14 @@ class IncomingEInvoiceService {
                 'source_sha256' => $partOf['sha256'],
             ]),
         ]);
+        // Echtheitsurteil der Herkunfts-Mail (MVP-2096) schon beim Anlegen: kein Zahlungsvorschlag sieht den Eingang ohne.
+        // Ohne geprüfte Mail erbt der Eingang das Urteil der Datei (MVP-2100), nie deren Freigabe.
+        $inherited = $partOf === null && $origin?->trust === null ? app(\App\Services\Mail\Trust\MailFileVerdicts::class)->for($organizationId, $sha256) : null;
+        $trust = $origin->trust ?? ($inherited !== null ? new \App\Services\Mail\Dto\MailTrustVerdict($inherited->level, array_values(array_filter((array) $inherited->reasons, 'is_string'))) : null);
+        $incoming->forceFill([
+            ...($partOf['trust'] ?? \App\Services\Invoicing\Mail\IncomingInvoiceMailTrust::attributes($trust, $origin?->trust !== null ? $origin->trustCheckedAt : $inherited?->checked_at)),
+            'requirements_check' => $requirements !== null ? [...$requirements, 'document_version_id' => $document->current_version_id] : null,
+        ])->save();
         // Sammel-PDF und GiroCode (MVP-1662/1663): Stand für die Seitenarbeit im Job vormerken.
         $pages = self::previewMime($contents) !== null;
         if ($split !== null || $pages) {
@@ -782,8 +830,11 @@ class IncomingEInvoiceService {
         if ($incoming->exists && $pages) {
             \App\Jobs\Invoicing\AnalyzeIncomingInvoicePagesJob::dispatch((int) $incoming->id, (int) $incoming->organization_id)->afterCommit();
         }
+        if ($inherited !== null && $incoming->exists) {
+            app(\App\Services\Invoicing\Mail\IncomingInvoiceMailTrust::class)->recordInherited($incoming, $inherited, $actor);
+        }
 
-        return ['incoming' => $incoming, 'document' => $document];
+        return ['incoming' => $incoming, 'document' => $document, 'inherited_trust' => $incoming->exists ? $inherited : null];
     }
 
     /**
@@ -1047,10 +1098,15 @@ class IncomingEInvoiceService {
 
         $organization = $incoming->organization;
         $summary = $this->analyzeFor($organization, $original['contents'], $original['mime'], $original['path'], $original['name']);
+        // Die Pflichtangaben (MVP-2079) lesen denselben Text mit.
+        $requirements = is_array($summary[\App\Services\Invoicing\Requirements\IncomingInvoiceRequirements::SUMMARY_KEY] ?? null)
+            ? ['requirements_check' => [...$summary[\App\Services\Invoicing\Requirements\IncomingInvoiceRequirements::SUMMARY_KEY], 'document_version_id' => $document->current_version_id]]
+            : [];
+        unset($summary[\App\Services\Invoicing\Requirements\IncomingInvoiceRequirements::SUMMARY_KEY]);
         if (self::isUnrecognized($summary)) {
             // Weiterhin Klärfall: nur Diagnose und Hinweise nachführen — sie zeigen den aktuellen Werkzeugstand.
             ['summary' => $enriched] = $this->enrich($organization, (int) $incoming->organization_id, $summary);
-            $incoming->forceFill(['summary' => [...(array) $incoming->summary, ...$enriched]])->save();
+            $incoming->forceFill(['summary' => [...(array) $incoming->summary, ...$enriched], ...$requirements])->save();
 
             return false;
         }
@@ -1064,6 +1120,7 @@ class IncomingEInvoiceService {
             'recognition' => $recognition,
             'summary' => $summary,
             ...\App\Models\Invoicing\IncomingEInvoice::columnsFromSummary($summary),
+            ...$requirements,
         ])->save();
         $incoming->audit('incoming_einvoice.reanalyzed', [
             'number' => $summary['number'],
@@ -1333,8 +1390,8 @@ class IncomingEInvoiceService {
             ],
         ), static fn (string $email): bool => str_contains($email, '@'))));
         $domains = array_values(array_unique(array_filter(
-            array_map(static fn (string $email): string => substr($email, strrpos($email, '@') + 1), $emails),
-            static fn (string $domain): bool => $domain !== '' && ! in_array($domain, IncomingInvoiceParties::SHARED_MAIL_DOMAINS, true),
+            array_map(static fn (string $email): string => EmailHelper::isFreeEmailProvider($email) ? '' : substr($email, strrpos($email, '@') + 1), $emails),
+            static fn (string $domain): bool => $domain !== '',
         )));
 
         return [
@@ -1421,6 +1478,15 @@ class IncomingEInvoiceService {
         // Marktplatzrechnung ohne Rechnungsnummer: die Auftrags- bzw. Bestellnummer vertritt sie (MVP-1251, E9).
         if ((($summary['extraction']['hints']['number'] ?? null) === 'order_reference') && ($summary['number'] ?? null) !== null) {
             $notices[] = (string) __('Keine Rechnungsnummer im Beleg — die Auftrags- bzw. Bestellnummer :number vertritt sie, bitte am Original prüfen.', ['number' => (string) $summary['number']]);
+        }
+
+        foreach ((array) ($summary['reader_notices'] ?? []) as $hint) {
+            $notices[] = (string) __('invoicing.incoming_reader.notice', ['hint' => (string) $hint]);
+        }
+
+        // Teil einer Sammel-PDF: was das Herauslösen der Seiten nicht übernehmen konnte.
+        foreach ((array) ($summary[\App\Services\Invoicing\Split\IncomingInvoiceSplitter::PART_NOTES] ?? []) as $note) {
+            $notices[] = (string) __('incoming_pdf.split.note.' . $note);
         }
 
         $sellerVat = self::normalizedVat($summary['seller_vat'] ?? null);
@@ -1615,7 +1681,9 @@ class IncomingEInvoiceService {
      * woran es scheiterte. Der Aussteller wird über die USt-IdNr. im Text
      * gesucht; die eigene zählt nicht.
      *
-     * @return array{summary: array<string, mixed>|null, extraction: array<string, mixed>}
+     * Die Pflichtangaben (MVP-2079) prüft sie aus demselben Text gleich mit.
+     *
+     * @return array{summary: array<string, mixed>|null, extraction: array<string, mixed>, requirements: array<string, mixed>|null}
      */
     private function unstructuredSummary(?\App\Models\Platform\Organization $organization, string $contents, ?string $mime, ?string $path, ?string $originalName): array {
         $extension = match (true) {
@@ -1626,18 +1694,21 @@ class IncomingEInvoiceService {
             default => null,
         };
         if ($extension === null) {
-            return ['summary' => null, 'extraction' => self::recognitionDiagnostics('format_not_supported', [], $mime ?? $originalName)];
+            return ['summary' => null, 'extraction' => self::recognitionDiagnostics('format_not_supported', [], $mime ?? $originalName), 'requirements' => null];
         }
         if ($organization === null) {
-            return ['summary' => null, 'extraction' => self::recognitionDiagnostics('not_attempted', [], $extension)];
+            return ['summary' => null, 'extraction' => self::recognitionDiagnostics('not_attempted', [], $extension), 'requirements' => null];
         }
         // Der E-Rechnungs-Zweig lief schon in analyzeFor(): hier nur noch Text, Tabellen, OCR, KI.
-        $extract = static fn (string $file): array => app(\App\Services\Invoicing\InvoicePdfImportService::class)->extract($file, $extension, $mime, $organization, structured: false);
+        $extract = static fn (string $file): array => app(\App\Services\Invoicing\InvoicePdfImportService::class)->extract($file, $extension, $mime, $organization, structured: false, withText: true);
         try {
             $result = $path !== null && File::isFile($path) ? $extract($path) : File::withTemp($contents, $extract, 'incoming-invoice-', $extension);
         } catch (FileNotWrittenException) {
-            return ['summary' => null, 'extraction' => self::recognitionDiagnostics('not_attempted', [], $extension)];
+            return ['summary' => null, 'extraction' => self::recognitionDiagnostics('not_attempted', [], $extension), 'requirements' => null];
         }
+        $text = is_string($result['text'] ?? null) ? $result['text'] : '';
+        unset($result['text']);
+        $requirements = app(\App\Services\Invoicing\Requirements\IncomingInvoiceRequirements::class)->fromText($organization, $text, \App\Services\Invoicing\Requirements\IncomingInvoiceRequirements::fieldsOf($result), \App\Services\Invoicing\Requirements\IncomingInvoiceRequirements::SOURCE_INTAKE);
         if (($result['number'] ?? null) === null || ($result['gross'] ?? null) === null) {
             $reason = match (true) {
                 (int) ($result['text_length'] ?? 0) === 0 => 'no_text',
@@ -1646,7 +1717,7 @@ class IncomingEInvoiceService {
                 default => 'no_gross',
             };
 
-            return ['summary' => null, 'extraction' => self::recognitionDiagnostics($reason, $result, $extension)];
+            return ['summary' => null, 'extraction' => self::recognitionDiagnostics($reason, $result, $extension), 'requirements' => $requirements];
         }
 
         $ownVat = \CommonToolkit\Helper\Data\VatNumberHelper::normalize(app(XRechnungGenerator::class)->sellerDataFor($organization)['vat_id']);
@@ -1663,7 +1734,7 @@ class IncomingEInvoiceService {
                 ->where('organization_id', $organization->id)->whereKey($templateSupplierId)->first();
         }
 
-        return ['extraction' => [], 'summary' => [
+        return ['extraction' => [], 'requirements' => $requirements, 'summary' => [
             'number' => $result['number'],
             'issue_date' => $result['issued_on'] ?? null,
             'due_date' => $result['due_on'] ?? null,
@@ -1760,17 +1831,12 @@ class IncomingEInvoiceService {
         };
     }
 
-    private function parsePdf(string $contents, ?string $path): ?EInvoiceDocument {
-        $parser = new ZugferdPdfParser;
-        try {
-            // Mit bekanntem Pfad direkt, sonst puffert das Toolkit die Bytes selbst.
-            if ($path !== null && File::isFile($path)) {
-                return $parser->isAvailable() && $parser->isZugferdPdf($path) ? $parser->parseFile($path) : null;
-            }
-
-            return $parser->parseString($contents);
-        } catch (Throwable) {
-            return null;
+    private function parsePdf(ZugferdPdfParser $parser, string $contents, ?string $path): ?EInvoiceDocument {
+        // Mit bekanntem Pfad direkt, sonst puffert das Toolkit die Bytes selbst.
+        if ($path !== null && File::isFile($path)) {
+            return $parser->isAvailable() && $parser->isZugferdPdf($path) ? $parser->parseFile($path) : null;
         }
+
+        return $parser->parseString($contents);
     }
 }

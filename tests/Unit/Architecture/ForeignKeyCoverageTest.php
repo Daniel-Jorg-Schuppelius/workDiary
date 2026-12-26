@@ -250,6 +250,21 @@ class ForeignKeyCoverageTest extends TestCase {
         // MVP-1647: Anlass der Vertretung polymorph (`absence_type`/`absence_id`:
         // Urlaub oder Krankmeldung); Storno beendet die Vertretung über den Hook am Anlass.
         'work_delegations.absence_id',
+        // Feature 209 (MVP-2034): Kennungen aus dem Mailverkehr — Message-ID und
+        // Content-ID nach RFC 5322/2392, Nachrichten-ID des Anbieters; keine lokalen Zeilen.
+        'mail_attachments.content_id',
+        'mail_dispatches.internet_message_id',
+        'mail_dispatches.provider_message_id',
+        'mail_messages.internet_message_id',
+        // MVP-2089: Lesemarke der Regel (höchste ausgewertete `mail_messages.id`, Start 0);
+        // die Nachricht darf danach aus dem Zwischenspeicher fallen, die Marke bleibt.
+        'mail_rules.checked_message_id',
+        // Phase 206 (MVP-2054): Hinweis polymorph an Kunde oder Lieferant (`party_type`/`party_id`);
+        // die harte Löschung der Partei räumt Hinweise und Bestätigungen über `HasPartyNotices` ab.
+        'party_notices.party_id',
+        // Phase 206 (MVP-2060): Kennung des HMAC-Schlüssels, mit dem der Fingerabdruck gebildet wurde
+        // (aus blind_index_key bzw. app.key abgeleitet) — kein Datensatz, nach Rotation zählt der alte nicht mehr.
+        'sender_bank_fingerprints.key_id',
     ];
 
     public function test_id_columns_carry_a_foreign_key_or_a_documented_exception(): void {

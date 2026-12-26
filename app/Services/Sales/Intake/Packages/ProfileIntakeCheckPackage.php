@@ -15,7 +15,7 @@ namespace App\Services\Sales\Intake\Packages;
 use App\Enums\Sales\IntakeSensitivity;
 use App\Models\Platform\Organization;
 use App\Services\Fields\{FieldSchema, FieldValues};
-use App\Services\Sales\Intake\Contracts\IntakeCheckPackage;
+use App\Services\Sales\Intake\Contracts\{IntakeCheckPackage, OffersExternalIntake};
 use App\Services\Sales\Intake\Dto\IntakeRetentionRule;
 use App\Services\Sales\Intake\IntakeKeys;
 use CommonToolkit\Helper\Data\StringHelper;
@@ -30,9 +30,9 @@ use Illuminate\Validation\ValidationException;
  * `lead_intake.package_definitions`. {@see normalize()} prüft die Profildaten
  * streng; ungültige Pakete werden nicht übernommen.
  *
- * @phpstan-type Definition array{key: string, label: string, requires_decision: bool, fields: list<array<string, mixed>>, documents: array<string, string>, retention: array{years: int, basis: string}|null, refresh_months: int|null, sensitive: array<string, string>, transfer: array{deadline_traits?: array<string, array<string, string>>, classifications?: array<string, string>, customer?: array<string, string>}}
+ * @phpstan-type Definition array{key: string, label: string, requires_decision: bool, fields: list<array<string, mixed>>, documents: array<string, string>, retention: array{years: int, basis: string}|null, refresh_months: int|null, sensitive: array<string, string>, transfer: array{deadline_traits?: array<string, array<string, string>>, classifications?: array<string, string>, customer?: array<string, string>}, external?: list<string>}
  */
-final class ProfileIntakeCheckPackage implements IntakeCheckPackage {
+final class ProfileIntakeCheckPackage implements IntakeCheckPackage, OffersExternalIntake {
     /** Kundenspalten, die ein Paket als Vorschlag setzen darf (nur wenn am Kunden leer). */
     public const array CUSTOMER_COLUMNS = ['vat_id', 'payment_terms_days'];
 
@@ -107,6 +107,10 @@ final class ProfileIntakeCheckPackage implements IntakeCheckPackage {
         if ($transfer === null) {
             return null;
         }
+        $external = self::externalFrom($row, $key, $fieldKeys);
+        if ($external === null) {
+            return null;
+        }
         $refresh = $row['refresh_months'] ?? null;
         $retention = IntakeRetentionRule::fromArray($row['retention'] ?? null);
 
@@ -120,6 +124,7 @@ final class ProfileIntakeCheckPackage implements IntakeCheckPackage {
             'refresh_months' => is_numeric($refresh) && (int) $refresh > 0 ? min(self::REFRESH_MAX_MONTHS, (int) $refresh) : null,
             'sensitive' => $sensitive,
             'transfer' => $transfer,
+            'external' => $external,
         ];
     }
 
@@ -165,6 +170,45 @@ final class ProfileIntakeCheckPackage implements IntakeCheckPackage {
 
     public function transfer(): array {
         return $this->definition['transfer'];
+    }
+
+    public function externalFields(): array {
+        return $this->definition['external'] ?? [];
+    }
+
+    /**
+     * Felder und Unterlagen für den Link an den Interessenten (Feature 219,
+     * MVP-2075). Fehlt die Angabe (vor Feature 219 gespeicherte Pakete), gilt
+     * die des Katalogs für denselben Schlüssel.
+     *
+     * @param  array<array-key, mixed>  $row
+     * @param  array<string, true>  $fieldKeys
+     * @return list<string>|null
+     */
+    private static function externalFrom(array $row, string $key, array $fieldKeys): ?array {
+        if (array_key_exists('external', $row)) {
+            $raw = $row['external'];
+        } else {
+            /** @var array<string, array<string, mixed>> $catalog */
+            $catalog = require database_path('data/intake_packages.php');
+            $raw = $catalog[$key]['external'] ?? [];
+        }
+        if (! is_array($raw)) {
+            return null;
+        }
+        $out = [];
+        foreach ($raw as $fieldKey) {
+            if (! is_string($fieldKey)) {
+                return null;
+            }
+            if (isset($fieldKeys[$fieldKey]) && ! in_array($fieldKey, $out, true)) {
+                $out[] = $fieldKey;
+            } elseif (array_key_exists('external', $row)) {
+                return null;
+            }
+        }
+
+        return $out;
     }
 
     /**

@@ -17,11 +17,12 @@ use App\Events\Communication\CommunicationNoteReplied;
 use App\Exceptions\CommunicationNoteNotReplyableException;
 use App\Mail\CommunicationNoteReplyMail;
 use App\Models\Communication\CommunicationNote;
+use App\Models\Diary\DiaryEntry;
 use App\Models\Integration\ExternalReference;
 use App\Models\Mail\EmailConnection;
 use App\Models\Platform\User;
 use App\Services\Communication\CommunicationNoteService;
-use App\Services\Mail\{MailIntakeService, MailSignature};
+use App\Services\Mail\{MailIntakeService, MailSignature, OrderMailTag};
 use App\Support\CarbonFmt;
 use CommonToolkit\Helper\Data\{EmailHelper, WebLinkHelper};
 use CommonToolkit\Helper\Data\StringHelper;
@@ -82,6 +83,10 @@ final class CommunicationNoteReplyService {
             throw new CommunicationNoteNotReplyableException($note);
         }
 
+        // Antwort aus einem Auftrag trägt seine Kennung, damit die nächste Mail zurückfindet (MVP-2062).
+        if ($notable instanceof DiaryEntry) {
+            $subject = OrderMailTag::append($subject, $notable);
+        }
         $messageId = Str::uuid()->toString() . '@' . (WebLinkHelper::getHost((string) config('app.url')) ?? 'workdiary.local');
         $replyTo = $this->replyToFor($note, $origin);
 

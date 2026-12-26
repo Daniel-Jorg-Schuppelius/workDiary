@@ -116,7 +116,9 @@ return [
         'calendly' => ['backfill' => 'Sincronización de citas de Calendly'],
         'ai' => ['maintenance' => 'Mantenimiento de IA (salud de proveedores, limpieza de sugerencias)'],
         'archive' => ['run' => 'Ejecución de archivado'],
-        'knowledge_pages' => ['empty_trash' => 'Vaciar la papelera de páginas de conocimiento tras el plazo'],
+        'knowledge_pages' => ['empty_trash' => 'Vaciar la papelera de páginas de conocimiento tras el plazo', 'remind_readings' => 'Recordar la lectura obligatoria pendiente (una vez por versión)'],
+        // Phase 206: Wissens-Radar
+        'knowledge_sources' => ['fetch' => 'Consultar las fuentes especializadas del radar de conocimiento'],
         'learning' => [
             'close_stale_sessions' => 'Cerrar sesiones de aprendizaje abandonadas',
             'lti_rotate_keys' => 'Rotar las claves de firma LTI',
@@ -196,6 +198,8 @@ return [
         ],
         'location' => ['purge_points' => 'Depurar puntos de ubicación sin procesar', 'close_stale_visits' => 'Cerrar visitas de ubicación huérfanas'],
         'mail' => ['poll' => 'Consultar correo entrante'],
+        'mailclient' => ['sync' => 'Sincronizar buzones del cliente de correo', 'prune_draft_uploads' => 'Cliente de correo: eliminar adjuntos huérfanos de borradores', 'prune_cache' => 'Cliente de correo: recortar la caché a los límites de conservación', 'sent_copies' => 'Cliente de correo: aclarar envíos inciertos y archivar las copias enviadas', 'send_scheduled' => 'Cliente de correo: entregar los correos programados a la hora de envío', 'prune_migrations' => 'Cliente de correo: eliminar migraciones caducadas y sus archivos sin procesar', 'end_delegations' => 'Cliente de correo: finalizar las delegaciones de buzón y calendario vencidas'],
+        'work_queue' => ['send_digests' => 'Enviar el resumen diario de la cola de trabajo a la hora elegida'],
         'msgraph' => [
             'calendar-import' => 'Importación bidireccional del calendario',
             'publish' => 'Conciliación de publicación del calendario de Microsoft 365',

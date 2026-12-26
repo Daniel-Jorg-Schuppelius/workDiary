@@ -1,0 +1,400 @@
+<?php
+/*
+ * Created on   : Fri Dec 18 2026
+ * Author       : Daniel Jörg Schuppelius
+ * Author Uri   : https://schuppelius.org
+ * Filename     : mailclient_rules.php
+ * License      : AGPL-3.0-or-later
+ * License Uri  : https://www.gnu.org/licenses/agpl-3.0.html
+ */
+
+return [
+    'enum' => [
+        'kind' => [
+            'rule' => 'Regla',
+            'quick_action' => 'Acción rápida',
+        ],
+        'field' => [
+            'from' => 'Remitente',
+            'recipients' => 'Destinatarios (Para, Cc)',
+            'subject' => 'Asunto',
+            'has_attachments' => 'Tiene adjuntos',
+        ],
+        'operator' => [
+            'contains' => 'contiene',
+            'not_contains' => 'no contiene',
+            'equals' => 'es igual a',
+            'starts_with' => 'empieza por',
+            'ends_with' => 'termina en',
+            'is_true' => 'sí',
+            'is_false' => 'no',
+        ],
+        'action' => [
+            'file' => 'Archivar en el expediente',
+            'task' => 'Crear tarea',
+            'forward' => 'Reenviar',
+            'category' => 'Asignar categoría',
+            'assign' => 'Asignar',
+            'done' => 'Marcar como resuelto',
+            'read' => 'Marcar como leído',
+            'flag' => 'Marcar',
+            'archive' => 'Archivar',
+            'move' => 'Mover',
+        ],
+        'outcome' => [
+            'applied' => 'Ejecutada',
+            'partial' => 'Ejecutada en parte',
+            'failed' => 'Fallida',
+        ],
+        'autoreply_mode' => [
+            'off' => 'Desactivada',
+            'scheduled' => 'En un periodo',
+            'always' => 'Sin fin',
+        ],
+        'autoreply_audience' => [
+            'none' => 'Solo internos',
+            'contacts_only' => 'Internos y contactos conocidos',
+            'all' => 'Internos y todos los remitentes',
+        ],
+        'settings_state' => [
+            'available' => 'Disponible',
+            'consent_required' => 'Se requiere consentimiento',
+            'unsupported' => 'No disponible',
+        ],
+    ],
+
+    'nav' => [
+        'rules' => 'Reglas y acciones rápidas',
+        'autoreply' => 'Ausencia',
+        'delegations' => 'Delegaciones',
+    ],
+
+    'field' => [
+        'name' => 'Nombre',
+        'kind' => 'Tipo',
+        'priority' => 'Orden',
+        'is_active' => 'Activada',
+        'is_final' => 'Ninguna otra regla después',
+        'match' => 'Combinar condiciones',
+        'conditions' => 'Condiciones',
+        'condition_field' => 'Campo',
+        'condition_operator' => 'Comparación',
+        'condition_value' => 'Valor',
+        'actions' => 'Efectos',
+        'file_customer_id' => 'Cliente',
+        'file_project_id' => 'Proyecto',
+        'task_project_id' => 'Proyecto de la tarea',
+        'task_due_days' => 'Vence en días',
+        'task_title' => 'Título de la tarea',
+        'task_take_subject' => 'Usar el asunto como título',
+        'forward_to' => 'Reenviar a',
+        'category_id' => 'Categoría',
+        'assign_user_id' => 'Asignar a',
+        'move_folder_id' => 'Carpeta de destino',
+    ],
+
+    'rules' => [
+        'title' => 'Reglas y acciones rápidas',
+        'back' => 'Al buzón',
+        'hint' => 'Las reglas actúan sobre los mensajes nuevos de la bandeja de entrada en cuanto el buzón se sincroniza. Las acciones rápidas las inicia usted mismo en un mensaje. Ambas se ejecutan en workDiary con sus permisos, no en el proveedor.',
+        'workdiary_title' => 'En workDiary',
+        'owner' => 'de :name',
+        'never_run' => 'aún no ejecutada',
+        'run_summary' => ':runs ejecuciones, :failures de ellas con error',
+        'column' => [
+            'name' => 'Nombre',
+            'actions_run' => 'Efectos',
+            'state' => 'Estado',
+            'runs' => 'Ejecuciones',
+            'actions' => 'Acciones',
+        ],
+        'state' => [
+            'active' => 'Activada',
+            'inactive' => 'Desactivada',
+        ],
+        'badge' => [
+            'workdiary' => 'se ejecuta en workDiary',
+            'workdiary_hint' => 'workDiary aplica esta regla tras la sincronización; no está guardada en el proveedor.',
+            'provider' => 'se ejecuta en el proveedor',
+            'final' => 'Fin de la cadena',
+            'final_hint' => 'Tras esta regla, workDiary no comprueba ninguna otra regla para el mensaje.',
+        ],
+        'action' => [
+            'add_rule' => 'Crear regla',
+            'add_quick' => 'Crear acción rápida',
+            'preview' => 'Prueba en seco de :name',
+            'edit' => 'Editar :name',
+            'activate' => 'Activar :name',
+            'deactivate' => 'Desactivar :name',
+            'delete' => 'Eliminar :name',
+            'delete_short' => 'Eliminar',
+        ],
+        'confirm' => [
+            'delete' => '¿Eliminar la regla «:name»? Los efectos ya aplicados se mantienen.',
+        ],
+        'empty' => [
+            'title' => 'Aún no hay reglas',
+            'text' => 'Cree una regla o una acción rápida.',
+        ],
+    ],
+
+    'server' => [
+        'title' => 'En el proveedor',
+        'readonly_hint' => 'El proveedor aplica estas reglas por sí mismo. workDiary solo las muestra; modifíquelas en el proveedor.',
+        'empty' => 'No hay reglas guardadas en el proveedor.',
+        'unnamed' => 'Regla sin nombre',
+        'error' => 'No se pudieron leer las reglas del proveedor: :error',
+        'consent_hint' => 'Para ver las reglas y la ausencia en el proveedor, workDiary necesita un consentimiento adicional para la configuración del buzón.',
+        'unsupported' => [
+            'provider' => 'Este proveedor no pone sus reglas a disposición de workDiary. Las reglas de workDiary se ejecutan igualmente.',
+            'shared' => 'En los buzones compartidos workDiary no lee las reglas del proveedor. Las reglas de workDiary se ejecutan igualmente.',
+        ],
+        'state' => [
+            'active' => 'Activada',
+            'inactive' => 'Desactivada',
+            'error' => 'Con errores',
+        ],
+        'action' => [
+            'consent' => 'Dar el consentimiento',
+        ],
+    ],
+
+    'dialog' => [
+        'create_rule' => 'Crear regla',
+        'edit_rule' => 'Editar regla',
+        'create_quick_action' => 'Crear acción rápida',
+        'edit_quick_action' => 'Editar acción rápida',
+        'submit' => 'Guardar',
+        'hint' => [
+            'rule' => 'La regla solo actúa sobre los mensajes que llegan a la bandeja de entrada después de guardar. Cada mensaje la atraviesa como máximo una vez.',
+            'quick_action' => 'La acción rápida aparece en el menú de un mensaje de este buzón. Se ejecuta como máximo una vez por mensaje.',
+        ],
+        'group' => [
+            'general' => 'General',
+            'conditions' => 'Condiciones',
+            'actions' => 'Efectos',
+        ],
+        'priority_hint' => 'Los números menores se ejecutan primero.',
+        'final_hint' => 'Después, workDiary no comprueba ninguna otra regla para el mensaje. Una regla que mueve el mensaje termina siempre la cadena.',
+        'conditions_hint' => 'Las filas vacías se ignoran. Las mayúsculas y minúsculas no importan.',
+        'condition_row' => 'Condición :number',
+        'match' => [
+            'all' => 'Deben cumplirse todas las condiciones',
+            'any' => 'Basta con una condición',
+        ],
+        'actions_hint' => 'Solo se ofrecen los efectos que usted mismo puede ejecutar en este buzón.',
+        'file_hint' => 'Un proyecto elegido prevalece sobre el cliente. Un mensaje nunca se archiva dos veces.',
+        'take_subject_hint' => 'Sin esta opción, el asunto no figura en la tarea.',
+        'forward_hint' => 'Nunca a la dirección de este buzón. El reenvío usa su permiso de envío; sin él, este efecto no se puede elegir.',
+    ],
+
+    'preview' => [
+        'title' => 'Prueba en seco: :name',
+        'hint' => 'Se comprobaron los :count mensajes más recientes de la bandeja de entrada. La prueba en seco no cambia nada.',
+        'found' => 'La regla se aplicaría a :count mensajes.',
+        'empty' => 'La regla no se aplicaría a ninguno de los mensajes comprobados.',
+    ],
+
+    'error' => [
+        'forbidden' => 'No tiene permiso para modificar esta regla.',
+        'not_owner' => 'Solo la persona a la que pertenece la regla puede modificarla.',
+        'name' => 'Indique un nombre.',
+        'limit' => 'Ha alcanzado el número máximo de reglas para este buzón.',
+        'condition' => 'Una condición está incompleta o no corresponde al campo.',
+        'condition_value' => 'Falta el valor de esta condición.',
+        'condition_limit' => 'Una regla tiene como máximo diez condiciones.',
+        'conditions_missing' => 'Una regla necesita al menos una condición.',
+        'actions_missing' => 'Elija al menos un efecto.',
+        'action' => 'Este efecto no es conocido.',
+        'action_right' => 'Le falta el permiso para el efecto «:action» en este buzón.',
+        'forward_right' => 'Para reenviar le falta el permiso de envío en este buzón.',
+        'forward_address' => 'Indique una dirección de reenvío válida.',
+        'forward_loop' => 'No es posible reenviar a la dirección de este buzón.',
+        'file_target' => 'Elija un cliente o proyecto que pueda ver.',
+        'task_project' => 'Elija un proyecto en el que pueda crear tareas.',
+        'task_title' => 'Indique un título o use el asunto.',
+        'category' => 'Elija una categoría de este buzón.',
+        'assignee' => 'Elija una persona con acceso a este buzón.',
+        'move_folder' => 'Elija una carpeta de destino de este buzón.',
+        'move_inbox' => 'La bandeja de entrada no puede ser el destino de una regla.',
+        'move_conflict' => 'Mover y archivar se excluyen mutuamente.',
+    ],
+
+    'run_error' => [
+        'forbidden' => 'falta el permiso',
+        'refused' => 'rechazado',
+        'busy' => 'en proceso, inténtelo más tarde',
+        'error' => 'error inesperado',
+        'target_missing' => 'el destino ya no existe',
+        'forward_loop' => 'reenvío al propio buzón',
+        'confirmation_required' => 'el envío requiere confirmación',
+        'shared_only' => 'solo en buzones compartidos',
+    ],
+
+    'flash' => [
+        'created' => [
+            'rule' => 'Regla «:name» creada.',
+            'quick_action' => 'Acción rápida «:name» creada.',
+        ],
+        'updated' => '«:name» guardada.',
+        'activated' => '«:name» activada.',
+        'deactivated' => '«:name» desactivada.',
+        'deleted' => '«:name» eliminada.',
+        'quick' => [
+            'applied' => 'Acción rápida «:name» ejecutada.',
+            'partial' => 'Acción rápida «:name» ejecutada solo en parte. :error',
+            'failed' => 'La acción rápida «:name» ha fallado. :error',
+            'already' => 'La acción rápida «:name» ya se ejecutó para este mensaje.',
+        ],
+    ],
+
+    'autoreply' => [
+        'title' => 'Ausencia',
+        'card' => 'Respuesta automática en el proveedor',
+        'now' => [
+            'active' => 'Responde ahora',
+            'inactive' => 'No responde ahora',
+        ],
+        'period' => 'del :from al :until',
+        'no_period' => 'sin fin',
+        'always_hint' => 'La respuesta está activada sin fin. En workDiary solo puede definirla con un periodo.',
+        'source_hint' => 'Se muestra el estado en el proveedor en el momento de cargar la página.',
+        'consent_hint' => 'Para leer y definir la respuesta automática en el proveedor, workDiary necesita un consentimiento adicional para la configuración del buzón.',
+        'consent_manager' => 'Solo quien administra el buzón puede dar el consentimiento.',
+        'competing' => 'La automatización de vacaciones está activada para este buzón. Define la respuesta a partir de la solicitud de vacaciones y puede sobrescribir una respuesta definida aquí, y viceversa.',
+        'unsupported' => [
+            'provider' => 'Este proveedor no pone la respuesta automática a disposición de workDiary. Defínala directamente en el proveedor; workDiary no muestra una respuesta supuestamente activa.',
+            'shared' => 'En los buzones compartidos workDiary no define respuestas automáticas. Defínala directamente en el proveedor.',
+        ],
+        'field' => [
+            'mode' => 'Ausencia',
+            'period' => 'Periodo',
+            'starts_at' => 'Inicio',
+            'ends_at' => 'Fin',
+            'audience' => 'Responder a',
+            'internal_text' => 'Texto para remitentes internos',
+            'external_text' => 'Texto para remitentes externos',
+            'overwrite' => 'Sobrescribir de todos modos',
+        ],
+        'action' => [
+            'edit' => 'Cambiar la ausencia',
+        ],
+        'dialog' => [
+            'title' => 'Cambiar la ausencia',
+            'submit' => 'Guardar en el proveedor',
+            'hint' => 'La respuesta se define en el proveedor y solo vale en el periodo elegido.',
+            'always_hint' => 'En el proveedor la respuesta está activada actualmente sin fin. Al guardar se aplica el periodo elegido.',
+            'period_hint' => 'Hora local de su organización; como máximo un año.',
+            'external_hint' => 'Solo se usa si la respuesta también va a remitentes externos.',
+            'overwrite_hint' => 'Entretanto la respuesta se ha cambiado en otro lugar. Marque esta opción para sustituir el estado en el proveedor.',
+            'group' => [
+                'period' => 'Periodo',
+                'texts' => 'Textos de respuesta',
+            ],
+        ],
+        'error' => [
+            'forbidden' => 'No tiene permiso para cambiar la respuesta automática de este buzón.',
+            'available' => 'No se pudo definir la respuesta automática.',
+            'consent_required' => 'Falta el consentimiento para la configuración del buzón para la respuesta automática.',
+            'unsupported' => 'Este proveedor no pone la respuesta automática a disposición de workDiary.',
+            'period_required' => 'Indique el inicio y el fin.',
+            'period_order' => 'El fin debe ser posterior al inicio.',
+            'period_past' => 'El fin está en el pasado.',
+            'period_long' => 'El periodo puede abarcar como máximo un año.',
+            'text_long' => 'El texto de respuesta es demasiado largo.',
+            'conflict' => 'Entretanto la respuesta automática se ha cambiado en el proveedor. Compruebe el estado y confirme la sobrescritura.',
+            'provider' => 'El proveedor no aceptó la solicitud: :error',
+        ],
+        'flash' => [
+            'off' => 'Respuesta automática desactivada en el proveedor.',
+            'saved' => 'Respuesta automática definida en el proveedor.',
+        ],
+    ],
+
+    'colors' => [
+        'hint' => [
+            'available' => 'Outlook tiene colores propios para las categorías.',
+            'consent_required' => 'Para adoptar los colores de Outlook, workDiary necesita un consentimiento adicional para la configuración del buzón.',
+        ],
+        'action' => [
+            'adopt' => 'Adoptar los colores de Outlook',
+            'consent' => 'Dar el consentimiento',
+        ],
+        'flash' => [
+            'adopted' => ':count colores adoptados de Outlook.',
+        ],
+    ],
+
+    'delegation' => [
+        'title' => 'Delegaciones',
+        'subtitle' => 'Buzón y calendario, con plazo',
+        'hint' => 'Una suplencia en el área de personal no da acceso al buzón ni al calendario. Lo que vale figura expresamente aquí y termina al vencer el plazo.',
+        'granted_title' => 'Concedidas por usted',
+        'received_title' => 'Concedidas a usted',
+        'expired' => 'vencida',
+        'kind' => [
+            'mail' => 'Buzón',
+            'calendar' => 'Calendario',
+        ],
+        'column' => [
+            'kind' => 'Tipo',
+            'deputy' => 'Suplente',
+            'from' => 'Concedida por',
+            'scope' => 'Alcance',
+            'until' => 'Válida hasta',
+            'actions' => 'Acciones',
+        ],
+        'action' => [
+            'add_mail' => 'Delegación de buzón',
+            'add_calendar' => 'Delegación de calendario',
+            'end' => 'Terminar la delegación a :name',
+            'end_short' => 'Terminar',
+            'return' => 'Devolver la delegación',
+        ],
+        'confirm' => [
+            'end' => '¿Terminar ahora la delegación a :name? El acceso termina de inmediato.',
+            'return' => '¿Devolver ahora la delegación? Su acceso termina de inmediato.',
+        ],
+        'empty' => [
+            'granted' => 'No hay delegaciones concedidas',
+            'granted_text' => 'Cree una delegación con plazo para un buzón o para su calendario.',
+            'received' => 'No hay delegaciones para usted',
+            'received_text' => 'Actualmente no se le ha concedido ninguna delegación con plazo.',
+        ],
+        'field' => [
+            'type' => 'Tipo',
+            'user' => 'Suplente',
+            'account' => 'Buzón',
+            'rights' => 'Permisos',
+            'level' => 'Alcance',
+            'valid_until' => 'Válida hasta (incluido)',
+        ],
+        'dialog' => [
+            'title_mail' => 'Crear delegación de buzón',
+            'title_calendar' => 'Crear delegación de calendario',
+            'submit' => 'Conceder la delegación',
+            'group' => 'Delegación',
+            'hint_mail' => 'La delegación vale para un buzón compartido que usted administra. Nunca incluye la administración.',
+            'hint_calendar' => 'La delegación vale para su propio calendario.',
+            'rights_hint' => 'La lectura siempre está incluida.',
+            'until_hint' => 'El acceso termina al final de ese día en la hora local de su organización.',
+        ],
+        'error' => [
+            'personal_account' => 'Los buzones personales solo tienen a su titular. Use un buzón compartido.',
+            'forbidden' => 'No tiene permiso para conceder una delegación para este buzón.',
+            'self' => 'No puede ser su propio suplente.',
+            'user' => 'Elija una persona activa de su organización.',
+            'account' => 'Elija un buzón compartido que usted administre.',
+            'module_right' => ':name no tiene permiso para usar el cliente de correo.',
+            'until_past' => 'El plazo está en el pasado.',
+            'until_long' => 'Una delegación dura como máximo un año.',
+            'read_required' => 'Una delegación necesita al menos el permiso de lectura.',
+            'already_member' => ':name ya tiene acceso permanente a este buzón.',
+            'already_shared' => 'Su calendario ya está compartido de forma permanente con :name.',
+        ],
+        'flash' => [
+            'granted' => 'Delegación concedida a :name.',
+            'ended' => 'Delegación terminada.',
+        ],
+    ],
+];

@@ -297,7 +297,7 @@ jobs:
                   }
               },
               "require": {
-                  "daniel-jorg-schuppelius/php-financial-formats": "^1.4"
+                  "daniel-jorg-schuppelius/php-financial-formats": "^2.6"
               }
           }
           JSON
@@ -547,6 +547,9 @@ jobs:
             WD_VERSION=${{ github.sha }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+          # Von Hand gestartet: Basisstufe ohne Cache, damit ein bewegter
+          # Installer-Tag (0.14.x) wirklich gebaut wird.
+          no-cache-filters: ${{ github.event_name == 'workflow_dispatch' && 'base' || '' }}
 
       - name: Build web image (no push)
         uses: docker/build-push-action@v7
@@ -562,6 +565,19 @@ jobs:
         run: |
           docker run --rm workdiary:ci php artisan --version
           docker run --rm workdiary:ci php artisan about --only=environment
+
+      - name: PHP-Erweiterungen im Abbild (php -m)
+        run: |
+          modules="$(docker run --rm workdiary:ci php -m)"
+          missing=""
+          for ext in pdo_mysql pdo_pgsql intl gd zip bcmath "Zend OPcache" pcntl exif redis ftp; do
+            printf '%s\n' "$modules" | grep -qxF "$ext" || missing="$missing [$ext]"
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::Fehlende PHP-Erweiterungen:$missing"
+            exit 1
+          fi
+          docker run --rm workdiary:ci php --ri redis | head -5
 
       # Optionaler Release-Push nach GHCR — bewusst deaktiviert (keine Secrets
       # angelegt, keine veröffentlichten Images; docs/on-premise-docker.md §1).

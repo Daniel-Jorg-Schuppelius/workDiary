@@ -52,6 +52,10 @@ final class AiManifest extends Manifest {
             'ai_provider_connections',
             'ai_text_suggestions',
             'ai_usage_periods',
+            // Phase 206: Anweisungsbibliothek und Kurzfassungen (MVP-2076).
+            'ai_instructions',
+            'ai_instruction_versions',
+            'document_summaries',
         ];
     }
 
@@ -82,6 +86,8 @@ final class AiManifest extends Manifest {
             // Datenschutzfreigaben der Verbindungen (MVP-1672): offen, ablaufend, abgelaufen.
             \App\Services\WorkQueue\Contracts\WorkItemSource::class => [
                 \App\Services\Ai\WorkQueue\AiConnectionApprovalWorkItemSource::class,
+                // Phase 206: Entwürfe der Anweisungsbibliothek warten auf Freigabe (MVP-2076).
+                \App\Services\Ai\WorkQueue\AiInstructionApprovalWorkItemSource::class,
             ],
         ];
     }
@@ -110,6 +116,8 @@ final class AiManifest extends Manifest {
             \App\Services\Ai\Contracts\PortalQuerySuggester::class => \App\Services\Ai\Suggestions\PortalQuerySuggestionService::class,
             \App\Services\Ai\Contracts\AiMemory::class => \App\Services\Ai\AiMemoryService::class,
             \App\Services\Media\Contracts\DictationStructurer::class => \App\Services\Ai\Suggestions\DictationStructureService::class,
+            // Phase 206: KI-Entwurf des Wissens-Radars (Feature 191, MVP-2078).
+            \App\Services\Knowledge\Radar\Contracts\RadarProposalDrafter::class => \App\Services\Ai\Suggestions\KnowledgeRadarDraftService::class,
         ];
     }
 }

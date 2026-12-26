@@ -255,6 +255,8 @@ return [
         'button' => 'Exporter GAEB',
         'title' => 'Export GAEB',
         'phase' => 'Phase',
+        'as_xml' => 'En DA XML',
+        'refused' => 'Le bordereau des prix ne tient pas dans le format de l’appel d’offres : ses numéros de position sont trop longs ou comportent trop de niveaux. Veuillez l’exporter en DA XML.',
     ],
     'trade' => [
         'missing_own_address' => 'Votre propre adresse manque dans les données de facturation électronique ; sans elle, le fichier n’identifie pas l’acheteur.',

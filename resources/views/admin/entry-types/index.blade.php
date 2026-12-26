@@ -67,6 +67,8 @@
                             @if ($type->requires_tour) <x-status-badge size="xs" tone="info">{{ __('Tour') }}</x-status-badge> @endif
                             @if ($type->allow_priority) <x-status-badge size="xs" tone="ghost">{{ __('Priorität') }}</x-status-badge> @endif
                             @if ($type->allow_tour && ! $type->requires_tour) <x-status-badge size="xs" tone="ghost">{{ __('Tour opt.') }}</x-status-badge> @endif
+                            {{-- Phase 206: Feature 218 --}}
+                            @if ($type->is_portal_visible) <x-status-badge size="xs" tone="success">{{ __('portal_flow.entry_type.badge') }}</x-status-badge> @endif
                         </div>
                     </td>
                     <td class="text-center">{{ $type->diary_entries_count ?? 0 }}</td>
@@ -83,6 +85,13 @@
                                         data-entry-modal-trigger
                                         :href="route('admin.entry-types.edit', $type)"
                                         :label="__('Bearbeiten')" />
+                            {{-- Phase 206: Feature 218 — Stufen im Kundenportal, nur eigene Eintragsarten. --}}
+                            @if ($type->organization_id !== null)
+                                <x-icon-btn icon="timeline"
+                                            data-entry-modal-trigger
+                                            :href="route('admin.entry-types.portal.edit', $type)"
+                                            :label="__('portal_flow.entry_type.title')" />
+                            @endif
                             <x-action-form :action="route('admin.entry-types.destroy', $type)" method="DELETE"
                                   :confirm="__('Eintragstyp wirklich löschen?')"
                                   :confirm-label="__('Löschen')">

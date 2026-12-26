@@ -12,18 +12,17 @@ declare(strict_types=1);
 
 namespace App\Services\UI;
 
+use App\Services\Platform\Feeds\FeedFetcher;
 use App\Support\{Setting, UrlSafety};
 use Carbon\CarbonImmutable;
+use CommonToolkit\Entities\Feed\Feed;
 use CommonToolkit\Helper\Data\CryptoHelper;
-use CommonToolkit\Helper\Data\{StringHelper, XmlHelper};
-use Illuminate\Http\Client\Response;
+use CommonToolkit\Parsers\FeedParser;
 use Illuminate\Support\Facades\Cache;
 use RuntimeException;
-use SimpleXMLElement;
-use Throwable;
 
 /**
- * Holt einen optionalen RSS-2.0-/Atom-Feed für die eingeklappte Hilfe-Rail.
+ * Holt einen optionalen RSS- oder Atom-Feed für die eingeklappte Hilfe-Rail.
  *
  * Seitenaufrufe lesen ausschließlich den letzten erfolgreichen Cache-Stand.
  * Der externe Abruf läuft über den Scheduler/CLI, damit ein langsamer oder
@@ -36,7 +35,7 @@ final class SidebarNewsFeedService {
 
     private const int MAX_BODY_BYTES = 524_288;
 
-    public function __construct(private readonly \App\Plugins\Support\PluginHttpFactory $http) {}
+    public function __construct(private readonly FeedFetcher $fetcher) {}
 
     /** @return list<array{title: string, url: string, source: string, published_at: string|null}> */
     public function items(): array {
@@ -96,7 +95,8 @@ final class SidebarNewsFeedService {
 
     /**
      * Aktualisiert den Cache atomar erst nach einem vollständig erfolgreichen
-     * Abruf. Bei Fehlern bleibt der letzte gültige Stand erhalten.
+     * Abruf. Bei Fehlern bleibt der letzte gültige Stand erhalten. Adress-,
+     * Weiterleitungs- und Größenschranken liegen im {@see FeedFetcher}.
      */
     public function refresh(): int {
         if (! $this->isEnabled()) {
@@ -104,31 +104,18 @@ final class SidebarNewsFeedService {
         }
 
         $url = $this->configuredUrl();
-        if (! UrlSafety::isPubliclyRoutableHttpUrl($url)) {
-            throw new RuntimeException('Die Neuigkeiten-Feed-URL ist nicht öffentlich erreichbar.');
-        }
-
-        $client = $this->http->coreClient('news-feed', $url);
-        $client->setFollowRedirects(false);
-        $client->setConnectTimeout(3.0);
-        $client->setTimeout(8.0);
-        $client->setUserAgent('WorkDiary-NewsFeed/1.0');
-        $client->setDefaultHeaders(['Accept' => 'application/atom+xml, application/rss+xml, application/xml, text/xml;q=0.9']);
-        $response = $client->getResponse($url);
-
-        $this->assertUsableResponse($response);
-        $parsed = $this->parse($response->body());
-        if ($parsed['items'] === []) {
+        $items = $this->parse($this->fetcher->fetch($url, 'news-feed', 'WorkDiary-NewsFeed/1.0', self::MAX_BODY_BYTES));
+        if ($items === []) {
             throw new RuntimeException('Der Neuigkeiten-Feed enthält keine verwendbaren Beiträge.');
         }
 
         Cache::forever(self::CACHE_KEY, [
             'url_hash' => CryptoHelper::hash($url),
             'refreshed_at' => CarbonImmutable::now()->toIso8601String(),
-            'items' => array_slice($parsed['items'], 0, $this->maxItems()),
+            'items' => array_slice($items, 0, $this->maxItems()),
         ]);
 
-        return min(count($parsed['items']), $this->maxItems());
+        return min(count($items), $this->maxItems());
     }
 
     private function configuredUrl(): string {
@@ -139,118 +126,30 @@ final class SidebarNewsFeedService {
         return max(1, min(10, (int) config('ui.news_feed.max_items', 5)));
     }
 
-    private function assertUsableResponse(Response $response): void {
-        if (! $response->successful()) {
-            throw new RuntimeException('Neuigkeiten-Feed konnte nicht geladen werden (HTTP ' . $response->status() . ').');
-        }
-
-        $declaredLength = (int) $response->header('Content-Length');
-        if ($declaredLength > self::MAX_BODY_BYTES || strlen($response->body()) > self::MAX_BODY_BYTES) {
-            throw new RuntimeException('Der Neuigkeiten-Feed überschreitet die erlaubte Größe.');
-        }
-    }
-
     /**
-     * @return array{source: string, items: list<array{title: string, url: string, source: string, published_at: string|null}>}
+     * Beiträge mit Titel und unbedenklichem Link; Markup, Entities und Datum
+     * normalisiert der Toolkit-Parser.
+     *
+     * @return list<array{title: string, url: string, source: string, published_at: string|null}>
      */
     private function parse(string $body): array {
-        $xml = XmlHelper::safeLoadString($body, LIBXML_NOCDATA | LIBXML_COMPACT);
-        if (! $xml instanceof SimpleXMLElement) {
-            throw new RuntimeException('Der Neuigkeiten-Feed ist kein gültiges XML-Dokument.');
-        }
-
-        return match (strtolower($xml->getName())) {
-            'rss' => $this->parseRss($xml),
-            'feed' => $this->parseAtom($xml),
-            default => throw new RuntimeException('Der Neuigkeiten-Feed ist weder RSS 2.0 noch Atom.'),
-        };
-    }
-
-    /**
-     * @return array{source: string, items: list<array{title: string, url: string, source: string, published_at: string|null}>}
-     */
-    private function parseRss(SimpleXMLElement $rss): array {
-        $channel = $rss->channel;
-        $source = $this->plainText((string) ($channel->title ?? '')) ?: 'RSS';
+        $feed = FeedParser::fromString($body, self::MAX_BODY_BYTES);
+        $source = mb_substr($feed->getTitle() !== '' ? $feed->getTitle() : ($feed->getFormat() === Feed::FORMAT_ATOM ? 'Atom' : 'RSS'), 0, 100);
         $items = [];
-
-        foreach ($channel->item ?? [] as $item) {
-            $normalized = $this->normalizeItem(
-                (string) ($item->title ?? ''),
-                (string) ($item->link ?? ''),
-                $source,
-                (string) ($item->pubDate ?? ''),
-            );
-            if ($normalized !== null) {
-                $items[] = $normalized;
+        foreach ($feed->getItems() as $item) {
+            $title = mb_substr($item->getTitle(), 0, 240);
+            $url = $item->getLink();
+            if ($title === '' || $url === null || ! UrlSafety::isAcceptableExternalHttpUrl($url)) {
+                continue;
             }
+            $items[] = [
+                'title' => $title,
+                'url' => $url,
+                'source' => $source,
+                'published_at' => $item->getDate()?->format(DATE_ATOM),
+            ];
         }
 
-        return ['source' => $source, 'items' => $items];
-    }
-
-    /**
-     * @return array{source: string, items: list<array{title: string, url: string, source: string, published_at: string|null}>}
-     */
-    private function parseAtom(SimpleXMLElement $atom): array {
-        $defaultNamespace = $atom->getNamespaces(true)[''] ?? null;
-        $feed = $defaultNamespace !== null ? $atom->children($defaultNamespace) : $atom;
-        $source = $this->plainText((string) ($feed->title ?? '')) ?: 'Atom';
-        $items = [];
-
-        foreach ($feed->entry ?? [] as $entry) {
-            $fields = $defaultNamespace !== null ? $entry->children($defaultNamespace) : $entry;
-            $url = '';
-            foreach ($fields->link ?? [] as $link) {
-                $attributes = $link->attributes();
-                $rel = strtolower((string) ($attributes['rel'] ?? 'alternate'));
-                $href = trim((string) ($attributes['href'] ?? ''));
-                if ($href !== '' && in_array($rel, ['', 'alternate'], true)) {
-                    $url = $href;
-                    break;
-                }
-            }
-
-            $normalized = $this->normalizeItem(
-                (string) ($fields->title ?? ''),
-                $url,
-                $source,
-                (string) ($fields->published ?? $fields->updated ?? ''),
-            );
-            if ($normalized !== null) {
-                $items[] = $normalized;
-            }
-        }
-
-        return ['source' => $source, 'items' => $items];
-    }
-
-    /** @return array{title: string, url: string, source: string, published_at: string|null}|null */
-    private function normalizeItem(string $title, string $url, string $source, string $publishedAt): ?array {
-        $title = mb_substr($this->plainText($title), 0, 240);
-        $url = trim($url);
-        if ($title === '' || ! UrlSafety::isAcceptableExternalHttpUrl($url)) {
-            return null;
-        }
-
-        $published = null;
-        if (trim($publishedAt) !== '') {
-            try {
-                $published = CarbonImmutable::parse($publishedAt)->toIso8601String();
-            } catch (Throwable) {
-                // Ein kaputtes optionales Datum darf den Beitrag nicht verwerfen.
-            }
-        }
-
-        return [
-            'title' => $title,
-            'url' => $url,
-            'source' => mb_substr($source, 0, 100),
-            'published_at' => $published,
-        ];
-    }
-
-    private function plainText(string $value): string {
-        return StringHelper::stripHtml(StringHelper::htmlEntitiesToText($value));
+        return $items;
     }
 }

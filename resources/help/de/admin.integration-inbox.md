@@ -1,7 +1,7 @@
 ---
 title: "Zuordnungs-Inbox"
 topic: admin.integration-inbox
-version: 7
+version: 8
 keywords:
     - Integrations-Inbox
     - Importkonflikte
@@ -15,6 +15,7 @@ keywords:
     - Klärungsfälle
     - Mapping
     - Rechnungsnachfrage
+    - Echtheitsprüfung
 audience: []
 related:
     - admin.integrations
@@ -97,3 +98,5 @@ Die Seite steht Personen offen, die die Abrechnung verwalten dürfen.
 **Wieder offen:** Ein übernommener Fall „Datenführerschaft“ öffnet sich erneut, wenn die Integration einen neuen Stand desselben Vorgangs schreiben will; ein verworfener bleibt verworfen. Lässt die Führung den Schreibweg wieder zu, schließt der nächste Abgleich offene Fälle selbst als übernommen. Klärfälle „fremd geführt“ aus der Zeit davor werden beim nächsten Abgleich zu Fällen „Datenführerschaft“.
 
 **Gescheiterte Übertragung:** WorkDiary konnte einen Vorgang nicht an das angebundene System senden. Einen Fremdstand gibt es hier nicht. **Erneut senden** versucht es noch einmal, **Verwerfen** schließt den Fall. Steht fest, dass nichts angekommen ist (etwa weil die Adresse schon vor dem Senden abgewiesen wurde), sendet der Knopf sofort; sonst bitten wir Sie zuerst um eine Prüfung im anderen System. Der Typ-Filter „Gescheiterte Übertragung“ zeigt nur diese Fälle; unter „Feld-Konflikt“ stehen sie nicht mehr.
+
+**Echtheit:** Jede Mail aus dem E-Mail-Eingang trägt eine Einstufung – „Echt“, „Prüfen“ oder „Vorsicht“ – mit den Gründen, etwa eine nicht bestätigte Herkunft, eine Absenderdomain, die einer bekannten zum Verwechseln ähnelt, eine abweichende Antwortadresse, ein Link, dessen Text eine andere Adresse nennt als sein Ziel, oder eine Bankverbindung, die der Absender bisher nicht genannt hat. Mails mit „Vorsicht“ übernimmt WorkDiary nicht von selbst (kein Ticket, keine Eingangsrechnung); sie warten hier auf Ihre Entscheidung. Ausgenommen ist eine Warnung, die nur die Bankverbindung betrifft: Eine (etwa weitergeleitete) Rechnung nimmt dann ihren Weg, und die Zahlsperre hält sie im Zahllauf zurück, solange ihre IBAN nicht passt. Ausführbare oder getarnte Anhänge (etwa „rechnung.pdf.exe“ oder ein Name mit unsichtbaren Zeichen) sind gesperrt, auch als Datei in einem ZIP-Archiv: Sie lassen sich weder herunterladen noch übernehmen, bis jemand mit dem Recht „Gesperrte Mail-Anhänge freigeben“ sie freigibt; die Freigabe wird protokolliert, die Warnung bleibt stehen. Eine neue Bankverbindung prüfen Sie über eine Ihnen bekannte Telefonnummer des Absenders, nie über die Angaben in der Mail, und vermerken dann **Telefonisch geprüft**. Ohne Vermerk gilt eine erstmals genannte Bankverbindung nach 30 Tagen als bekannt, eine geänderte nie. Eine Eingangsrechnung, deren IBAN den bisherigen Angaben des Absenders oder einer anderen Adresse desselben Lieferanten widerspricht, nimmt der Zahllauf erst auf, wenn die IBAN an der Rechnung bestätigt ist. Von der IBAN zeigt WorkDiary nur die letzten vier Stellen. Als eigene Domains zählen die Ihrer Eingangspostfächer, Ihrer gemeinsamen Mailkonten und der Kontaktadresse für E-Rechnungen. Schreibt Ihre Organisation auch unter einer zweiten Endung (etwa „firma.com“ neben „firma.de“), tragen Sie diese auf der Seite „E-Mail-Eingang“ unter **Eigene Domains** ein (nur Organisations-Admins); sonst gelten Mails von dort als Nachahmung. Freemail-Anbieter und Domains Ihrer Kunden oder Lieferanten lehnt die Liste ab. Auch für eingetragene Domains warnt die Prüfung weiter, wenn eine Mail von einem fremden Server kommt oder eine Bankverbindung nennt.

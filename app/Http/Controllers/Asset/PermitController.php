@@ -210,7 +210,9 @@ class PermitController extends Controller {
      * @return \Illuminate\Support\Collection<int, Event>
      */
     private function eventOptions(): \Illuminate\Support\Collection {
+        // Private Termine nie als Auswahl: der Titel stünde sonst in jeder Genehmigung (MVP-2084).
         return Event::query()
+            ->notPrivate()
             ->orderByDesc('started_at')
             ->limit(200)
             ->get(['id', 'title', 'started_at']);

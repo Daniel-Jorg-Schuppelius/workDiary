@@ -359,6 +359,7 @@
                 <li>{{ __('msgraph::msgraph.entra.redirect_tasks') }}: <code class="select-all break-all">{{ route('admin.msgraph.tasks.oauth.callback') }}</code></li>
                 <li>{{ __('msgraph::msgraph.entra.redirect_onenote') }}: <code class="select-all break-all">{{ route('admin.msgraph.onenote.oauth.callback') }}</code></li>
                 <li>{{ __('msgraph::msgraph.entra.redirect_intake') }}: <code class="select-all break-all">{{ route('admin.cloud-intake.microsoft.oauth.callback') }}</code></li>
+                <li>{{ __('msgraph::msgraph.entra.redirect_mailclient') }}: <code class="select-all break-all">{{ route('mailclient.msgraph.oauth.callback') }}</code></li>
                 <li>{{ __('msgraph::msgraph.entra.redirect_adminconsent') }}: <code class="select-all break-all">{{ route('admin.msgraph.adminconsent.callback') }}</code></li>
                 <li>{{ __('msgraph::msgraph.entra.redirect_backup') }}: <code class="select-all break-all">{{ route('admin.backup-targets.microsoft.oauth.callback') }}</code></li>
                 {{-- SharePoint nutzt ohne eigene SHAREPOINT_*-App dieselbe App-Registrierung. --}}

@@ -90,12 +90,16 @@ return [
     'blocked' => [
         'missing_iban' => 'IBAN manquant',
         'zero_amount' => 'Montant nul',
-        'iban_differs' => 'IBAN différent des données de base',
+        'iban_differs' => 'IBAN différent des données de base ou des indications antérieures de l’expéditeur',
         'girocode_differs' => 'IBAN du GiroCode non vérifié — confirmation requise',
         'bundle_unresolved' => 'PDF groupé pas encore scindé',
         'disputed' => 'Poste ouvert litigieux',
         'already_paid' => 'Déjà payée',
         'foreign_currency' => 'Devise — virement à effectuer à la main',
+        // Phase 206: Echtheitsprüfung (Feature 214, MVP-2096)
+        'mail_trust_red' => 'Authenticité de l’e-mail d’origine rouge — libération sur la pièce requise',
+        'iban_changed' => 'IBAN modifié depuis la constitution de l’ordre — reprendre la position',
+        'amount_changed' => 'Montant restant dû en baisse depuis la constitution de l’ordre — reprendre la position',
     ],
 
     'error' => [
@@ -106,6 +110,7 @@ return [
         'four_eyes' => 'Principe des quatre yeux : la personne qui a préparé l’ordre de paiement ne peut pas le valider elle-même.',
         'girocode_unconfirmed' => 'La facture :number porte un GiroCode avec un IBAN différent. Confirmez l’écart sur la position de l’ordre ou retirez la position.',
         'position_held' => 'La facture :number est bloquée pour le paiement (:reason). Confirmez un IBAN différent sur la position de l’ordre ; clarifiez les autres motifs sur la pièce ou retirez la position.',
+        'position_held_released' => 'La facture :number est bloquée pour le paiement (:reason). Clarifiez le motif sur la pièce ; un ordre libéré peut aussi être annulé puis constitué à nouveau.',
         'confirmation_stale' => 'La situation a changé depuis le chargement de la page — veuillez vérifier et confirmer à nouveau.',
         'exported_final' => 'Un ordre de paiement exporté ne s’annule plus.',
         'invalid_amount' => 'Le montant payé doit être supérieur à 0 et ne pas dépasser le montant facturé.',

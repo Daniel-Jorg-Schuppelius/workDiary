@@ -27,7 +27,8 @@ use Illuminate\Database\Eloquent\Model;
  * (Toolkit-`withRefreshToken`-Konvention).
  *
  * Erwartet die Standardspalten `access_token`, `refresh_token`,
- * `token_expires_at` (datetime-Cast) am übergebenen Modell; die Scope-Spalte
+ * `token_expires_at` (datetime-Cast) am übergebenen Modell; abweichende
+ * Namen (Mailclient-Konten: `oauth_*`) nennt der Aufrufer. Die Scope-Spalte
  * ist konfigurierbar: `scopes` als String (Default) oder z. B.
  * `granted_scopes` als Array (`$scopeAsArray = true`, space-separiert
  * gemappt).
@@ -37,19 +38,22 @@ class ConnectionTokenStore implements OAuth2TokenStoreInterface {
         private readonly Model $connection,
         private readonly string $scopeColumn = 'scopes',
         private readonly bool $scopeAsArray = false,
+        private readonly string $accessTokenColumn = 'access_token',
+        private readonly string $refreshTokenColumn = 'refresh_token',
+        private readonly string $expiresAtColumn = 'token_expires_at',
     ) {}
 
     public function load(): ?OAuth2Token {
-        $accessToken = trim($this->stringAttribute('access_token') ?? '');
+        $accessToken = trim($this->stringAttribute($this->accessTokenColumn) ?? '');
         if ($accessToken === '') {
             return null;
         }
 
-        $expiresAt = $this->connection->getAttribute('token_expires_at');
+        $expiresAt = $this->connection->getAttribute($this->expiresAtColumn);
 
         return new OAuth2Token(
             accessToken: $accessToken,
-            refreshToken: $this->stringAttribute('refresh_token'),
+            refreshToken: $this->stringAttribute($this->refreshTokenColumn),
             expiresAt: $expiresAt instanceof DateTimeInterface
                 ? DateTimeImmutable::createFromInterface($expiresAt)
                 : null,
@@ -59,18 +63,18 @@ class ConnectionTokenStore implements OAuth2TokenStoreInterface {
 
     public function save(OAuth2Token $token): void {
         $this->connection->forceFill([
-            'access_token' => $token->getAccessToken(),
-            'refresh_token' => $token->getRefreshToken() ?? $this->stringAttribute('refresh_token'),
-            'token_expires_at' => $token->getExpiresAt(),
+            $this->accessTokenColumn => $token->getAccessToken(),
+            $this->refreshTokenColumn => $token->getRefreshToken() ?? $this->stringAttribute($this->refreshTokenColumn),
+            $this->expiresAtColumn => $token->getExpiresAt(),
             $this->scopeColumn => $this->saveScope($token->getScope()),
         ])->save();
     }
 
     public function clear(): void {
         $this->connection->forceFill([
-            'access_token' => null,
-            'refresh_token' => null,
-            'token_expires_at' => null,
+            $this->accessTokenColumn => null,
+            $this->refreshTokenColumn => null,
+            $this->expiresAtColumn => null,
         ])->save();
     }
 

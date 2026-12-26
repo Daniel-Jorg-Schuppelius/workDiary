@@ -262,7 +262,7 @@ ohne Zugriff. Einbindung läuft über `wikimedia/composer-merge-plugin`:
                 "canonical": false
             }
         },
-        "require": { "daniel-jorg-schuppelius/php-financial-formats": "^1.4" }
+        "require": { "daniel-jorg-schuppelius/php-financial-formats": "^2.6" }
     }
     ```
 
@@ -271,7 +271,7 @@ ohne Zugriff. Einbindung läuft über `wikimedia/composer-merge-plugin`:
   lokal); die Lock-Änderung mit dem privaten Paket **nicht committen**.
 - **Code-Guard Pflicht:** Jede Nutzung des Pakets MUSS optional bleiben — die App
   muss ohne das Paket fehlerfrei laufen. Verbindlicher Guard:
-  `App\Services\Finance\FinancialFormatsSupport`.
+  `App\Services\Billing\FinancialFormatsSupport`.
 - Vor jeder Nutzung `FinancialFormatsSupport::isAvailable()` prüfen und bei
   Nichtverfügbarkeit graceful abbrechen (Flash/`error`, Feature ausblenden,
   Route 404/Redirect) — **keine** harte Abhängigkeit, kein ungeguardetes `new`/`use`
@@ -284,7 +284,7 @@ ohne Zugriff. Einbindung läuft über `wikimedia/composer-merge-plugin`:
   aussagekräftige `RuntimeException`.
 
 ```php
-use App\Services\Finance\FinancialFormatsSupport;
+use App\Services\Billing\FinancialFormatsSupport;
 
 if (! FinancialFormatsSupport::isAvailable()) {
     return back()->with('error', __('DATEV-Export ist in dieser Installation nicht verfügbar.'));
@@ -300,8 +300,11 @@ ein. Alle anderen Installationen laufen ohne das Modul; die betroffenen Features
 Freischaltbarkeit (`finance.datev.error.unavailable`, `bank.import.error.unavailable`).
 
 **Deploy:** `deploy.sh` ist zahler-bewusst — liegt eine `composer.local.json` vor,
-wird das Modul zusätzlich aufgelöst (`composer update … --with-all-dependencies`);
+wird das Modul zusätzlich aufgelöst (`composer update daniel-jorg-schuppelius/php-financial-formats`);
 sonst läuft ein reproduzierbarer `composer install` aus der (paketfreien) Lock.
+Bewusst ohne `--with-all-dependencies`: alle übrigen Pakete bleiben auf dem
+getesteten Stand der Lock. Braucht das Modul einen neueren Toolkit-Stand, wird
+zuerst die Lock der App angehoben.
 
 **Absicherung (dreistufig):**
 

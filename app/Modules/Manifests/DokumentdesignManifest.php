@@ -71,4 +71,12 @@ final class DokumentdesignManifest extends Manifest {
             'groups' => [],
         ];
     }
+
+    /** @return array<class-string, class-string> */
+    public function bindings(): array {
+        return [
+            // Phase 206: Fragen und Übergabe — Übergabezettel der Vertretung als PDF (MVP-2056).
+            \App\Services\Delegation\Contracts\HandoverSheetPdfRenderer::class => \App\Services\DocumentDesign\Handover\HandoverSheetPdf::class,
+        ];
+    }
 }

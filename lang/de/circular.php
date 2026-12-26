@@ -99,4 +99,38 @@ return [
     'reason' => [
         'no_email' => 'keine E-Mail-Adresse hinterlegt',
     ],
+
+    // Phase 206: benannte Verteiler, Bereich und formatierter Text (Feature 119, MVP-2068).
+    'list' => [
+        'heading' => 'Verteiler',
+        'field' => 'Verteiler',
+        'none' => 'ohne Verteiler (Filter unten)',
+        'hint' => 'Ein Verteiler bringt Filter, ergänzte und ausgenommene Kunden und den Bereich mit; das Rundschreiben übernimmt ihn beim Speichern.',
+        'name' => 'Name',
+        'included' => 'Zusätzlich aufnehmen',
+        'included_hint' => 'Kunden, die unabhängig vom Filter dazugehören. Ohne Filter bilden sie allein den Kreis.',
+        'excluded' => 'Ausnehmen',
+        'excluded_hint' => 'Diese Kunden erhalten Rundschreiben über diesen Verteiler nie.',
+        'count' => ':count Empfänger',
+        'new' => 'Neuer Verteiler',
+        'edit' => 'Verteiler bearbeiten',
+        'delete' => 'Verteiler löschen',
+        'delete_confirm' => 'Verteiler löschen? Bereits angelegte Rundschreiben behalten ihren Empfängerkreis.',
+        'saved' => 'Verteiler gespeichert.',
+        'deleted' => 'Verteiler gelöscht.',
+        'empty' => 'Noch kein Verteiler angelegt.',
+        'from' => 'Verteiler: :name',
+    ],
+    'area' => [
+        'field' => 'Empfänger je Kunde',
+        'main' => 'Hauptkontakt',
+        'hint' => 'Mit Bereich erhält der zuständige Ansprechpartner die Mail, ohne zuständige Person der Hauptkontakt.',
+        'shown' => 'Bereich: :area',
+    ],
+    'body_html_hint' => 'Fett, Kursiv, Listen und Links. Platzhalter: :firma, :kunde, :ansprechpartner',
+    'insert' => [
+        'company' => 'Firma',
+        'customer' => 'Kunde',
+        'contact' => 'Ansprechpartner',
+    ],
 ];

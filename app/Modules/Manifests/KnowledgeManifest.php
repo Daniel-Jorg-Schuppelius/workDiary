@@ -67,6 +67,11 @@ final class KnowledgeManifest extends Manifest {
             'knowledge_sections',
             'knowledge_space_readers',
             'knowledge_spaces',
+            // Phase 206: Wissen (Feature 191) — Erinnerungen an Pflichtlektüre (MVP-2077), Wissens-Radar (MVP-2078).
+            'knowledge_page_reminders',
+            'knowledge_source_hits',
+            'knowledge_source_proposals',
+            'knowledge_sources',
         ];
     }
 
@@ -109,6 +114,13 @@ final class KnowledgeManifest extends Manifest {
             \App\Services\WorkQueue\Contracts\WorkItemSource::class => [
                 \App\Services\Knowledge\Pages\WorkQueue\KnowledgeReadingWorkItemSource::class,
                 \App\Services\Knowledge\Pages\WorkQueue\KnowledgeReviewWorkItemSource::class,
+                // Phase 206: überfällige Pflichtlektüre (MVP-2077), Wissens-Radar (MVP-2078).
+                \App\Services\Knowledge\Pages\WorkQueue\KnowledgeReadingOverdueWorkItemSource::class,
+                \App\Services\Knowledge\Pages\WorkQueue\KnowledgeRadarWorkItemSource::class,
+            ],
+            // Phase 206: Fachquellen aus Branchenprofilen, abgeschaltet (MVP-2078).
+            \App\Services\Classification\Contracts\ProfileInstallStep::class => [
+                \App\Services\Knowledge\Radar\KnowledgeSourceInstallStep::class,
             ],
             \App\Services\Cockpit\Contracts\CockpitPanel::class => [
                 \App\Services\Knowledge\Pages\Cockpit\KnowledgePageCockpitPanel::class,
@@ -134,6 +146,14 @@ final class KnowledgeManifest extends Manifest {
         return [
             \App\Services\Search\Contracts\CollectionScope::class => \App\Services\Collections\Search\CollectionSearchScope::class,
             \App\Services\ServiceTicket\Contracts\KnownErrorPublisher::class => \App\Services\Knowledge\Helpdesk\KnownErrorArticlePublisher::class,
+        ];
+    }
+
+    /** @return array<class-string, class-string> */
+    public function contracts(): array {
+        return [
+            // Phase 206: KI-Entwurf des Wissens-Radars, Umsetzung im KI-Modul (MVP-2078).
+            \App\Services\Knowledge\Radar\Contracts\RadarProposalDrafter::class => \App\Services\Knowledge\Radar\Contracts\NullRadarProposalDrafter::class,
         ];
     }
 }

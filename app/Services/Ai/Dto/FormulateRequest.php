@@ -13,7 +13,7 @@ declare(strict_types=1);
 namespace App\Services\Ai\Dto;
 
 use App\Enums\Ai\AiVerb;
-use App\Services\Ai\Contracts\AiRequestInterface;
+use App\Services\Ai\Contracts\{AiRequestInterface, InstructedRequest};
 use App\Services\Ai\Dto\Concerns\HashesPayload;
 
 /**
@@ -23,7 +23,7 @@ use App\Services\Ai\Dto\Concerns\HashesPayload;
  * des Prompt-Vertrags jedes Adapters. Stil, Glossar und Beispielpaare
  * kommen aus dem KI-Gedächtnis (MVP-401).
  */
-final class FormulateRequest implements AiRequestInterface {
+final class FormulateRequest implements AiRequestInterface, InstructedRequest {
     use HashesPayload;
 
     /**
@@ -39,6 +39,7 @@ final class FormulateRequest implements AiRequestInterface {
         public readonly array $glossary = [],
         public readonly array $examples = [],
         public readonly array $contextHints = [],
+        public readonly ?AiInstructionText $instruction = null,
     ) {}
 
     public function verb(): AiVerb {
@@ -54,14 +55,18 @@ final class FormulateRequest implements AiRequestInterface {
             'glossary' => array_map(static fn (GlossaryEntry $e): array => $e->toArray(), $this->glossary),
             'examples' => array_map(static fn (ExamplePair $e): array => $e->toArray(), $this->examples),
             'hints' => $this->contextHints,
-        ]);
+        ] + ($this->instruction !== null ? ['instruction' => $this->instruction->toArray()] : []));
+    }
+
+    public function instruction(): ?AiInstructionText {
+        return $this->instruction;
     }
 
     public function estimatedUnits(): int {
         return $this->estimateTokens($this->text, implode(' ', $this->styleRules));
     }
 
-    /** Text, Kontext und Beispielpaare (gelernt aus Nutzertexten); Stil und Glossar sind Terminologie. */
+    /** Text, Kontext, Beispielpaare (gelernt aus Nutzertexten) und Anweisung der Organisation; Stil und Glossar sind Terminologie. */
     public function mapTexts(\Closure $map): static {
         return new self(
             $map($this->text),
@@ -70,6 +75,7 @@ final class FormulateRequest implements AiRequestInterface {
             $this->glossary,
             array_map(static fn (ExamplePair $e): ExamplePair => new ExamplePair($map($e->source), $map($e->target)), $this->examples),
             array_map($map, $this->contextHints),
+            $this->instruction?->withText($map($this->instruction->text)),
         );
     }
 }

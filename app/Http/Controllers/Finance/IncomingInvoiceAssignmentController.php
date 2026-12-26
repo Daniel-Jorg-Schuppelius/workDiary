@@ -60,7 +60,7 @@ class IncomingInvoiceAssignmentController extends Controller {
         $this->authorizeBilling();
         $summary = (array) $incoming->summary;
         $isPurchase = $incoming->direction !== DocumentDirection::Outgoing;
-        $prefill = $this->parties->fieldsOf($incoming);
+        $prefill = $this->parties->fieldsOf($incoming, forNewParty: true);
         $organization = $incoming->organization;
         // An Rechnung anhängen (MVP-1809): angemahnte Rechnungen vorn, danach die jüngsten Eingänge; bei erkanntem Bezug ist der Weg vorbelegt.
         $reminded = $incoming->reminderTargets()->reject(static fn (IncomingEInvoice $target): bool => $target->isClosed())->values();

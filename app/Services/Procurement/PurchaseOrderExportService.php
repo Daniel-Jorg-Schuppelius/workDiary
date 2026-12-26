@@ -22,6 +22,7 @@ use ERechnungToolkit\Builders\OrderBuilder;
 use ERechnungToolkit\Entities\{AllowanceCharge, Order, OrderLine};
 use ERechnungToolkit\Enums\GaebPhase;
 use ERechnungToolkit\Enums\{OrderProfile, OrderXProfile, UnitCode};
+use ERechnungToolkit\Helper\LineAmountCalculator;
 use RuntimeException;
 
 /**
@@ -208,13 +209,13 @@ class PurchaseOrderExportService {
         $gtin = trim((string) $variant?->gtin) ?: trim((string) $article->gtin) ?: null;
 
         $quantity = ($line->ordered_qty?->getValue()->toFloat() ?? 0.0);
-        $unitPrice = $line->unit_price?->withScale(2) ?? Money::zero($currency);
+        $unitPrice = LineAmountCalculator::unitPrice($line->unit_price?->getAmount() ?? 0, $currency);
 
         return new OrderLine(
             id: $id,
             quantity: $quantity,
             unitCode: $this->unitCode((string) $line->unit),
-            netAmount: DocumentTotalsCalculator::lineNet($quantity, $unitPrice),
+            netAmount: DocumentTotalsCalculator::lineNet($quantity, $line->unit_price, currency: $currency)->withScale($currency->getDefaultFractionDigits()),
             itemName: $name,
             unitPrice: $unitPrice,
             itemDescription: $description,

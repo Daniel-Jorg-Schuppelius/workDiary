@@ -184,7 +184,7 @@ final class InvoiceInquiryIntakeTest extends TestCase {
         $message = $this->message('<frage-6@x>', 'kunde@acme.test', 'Frage zu RE-2026-0203')->withAttachments([
             new MailAttachment('kontoauszug.pdf', 'application/pdf', "%PDF-1.4\n1 0 obj\n<<>>\nendobj\n"),
             new MailAttachment('logo.png', 'image/png', base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='), true),
-            new MailAttachment('makro.exe', 'application/x-msdownload', 'MZ'),
+            new MailAttachment('ansage.mp3', 'audio/mpeg', 'ID3 audio'),
         ]);
 
         $this->intake($message);
@@ -212,7 +212,7 @@ final class InvoiceInquiryIntakeTest extends TestCase {
 
         $threaded = $this->issuedInvoice('RE-2026-0111');
         $this->dispatch($threaded, '<versand-11@workdiary.test>', 'kunde@acme.test');
-        $this->assertSame(InvoiceInquiryMailIntakeHandler::RESULT, $this->intake($this->message('<frage-11@x>', 'fremd@example.org', 'Re: Rechnung', inReplyTo: 'versand-11@workdiary.test')));
+        $this->assertSame(InvoiceInquiryMailIntakeHandler::RESULT, $this->intake($this->message('<frage-11@x>', 'fremd@nachbarfirma.test', 'Re: Rechnung', inReplyTo: 'versand-11@workdiary.test')));
         $this->assertSame($threaded->id, InvoiceInquiry::query()->where('message_id', '<frage-11@x>')->value('invoice_id'));
     }
 

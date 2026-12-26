@@ -31,6 +31,7 @@
                       Komponente die Verbindungswahl, wenn die Organisation
                       „Nutzer dürfen wählen" erlaubt (MVP-1590)
       regenerateAction → Route, die den Vorschlag neu erzeugt (POST)
+      instruction   → angewandte Anweisungsfassung („Zweck · Fassung n“, MVP-2076); null = eingebaute
 --}}
 @props([
     'original' => null,
@@ -45,6 +46,7 @@
     'hint' => null,
     'capability' => null,
     'regenerateAction' => null,
+    'instruction' => null,
 ])
 
 @php
@@ -68,6 +70,9 @@
         @endif
         @if ($cached)
             <span class="badge badge-ghost badge-xs">{{ __('ai.suggestion.cached') }}</span>
+        @endif
+        @if ($instruction !== null)
+            <span class="badge badge-info badge-outline badge-xs whitespace-nowrap" data-ai-suggestion-instruction>{{ __('ai_instructions.used', ['label' => $instruction]) }}</span>
         @endif
     </header>
 

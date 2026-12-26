@@ -243,6 +243,7 @@ class B2bCatalogAdminController extends Controller {
                 'customer_id' => $access->customer_id,
                 'articles' => $result['articles'],
                 'skipped' => count($result['skipped']),
+                'rounded' => count($result['rounded']),
             ],
             'ip' => $request->ip(),
             'user_agent' => substr((string) $request->userAgent(), 0, 255),

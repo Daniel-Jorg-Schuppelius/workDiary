@@ -64,7 +64,7 @@ class SidebarNewsFeedTest extends TestCase {
                 'title' => 'Version 2.4 & bereit',
                 'url' => 'https://workdiary.example.test/releases/2-4',
                 'source' => 'WorkDiary Aktuell',
-                'published_at' => '2026-07-31T08:00:00+02:00',
+                'published_at' => '2026-07-31T06:00:00+00:00',
             ],
         ], $service->items());
     }

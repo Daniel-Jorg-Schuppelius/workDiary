@@ -52,6 +52,8 @@ return [
         'client_mismatch' => 'The batch belongs to a different consultant or client than the connected one.',
         'file_missing' => 'The batch file is missing from storage.',
         'transfer_failed' => 'DATEV did not accept the batch; details are shown in the list.',
+        'job_missing' => 'DATEV has no record of this import job. Please check in DATEV whether the batch was imported.',
+        'result_unreadable' => 'DATEV did not return a readable result. Please check in DATEV whether the batch was imported.',
     ],
     'flash' => [
         'not_configured' => 'DATEV Online is not set up: client ID and client secret are missing.',
@@ -65,6 +67,7 @@ return [
         'uploaded' => ':transferred documents transferred, :failed failed.',
         'batch_transferred' => 'Batch :no handed over to DATEV; DATEV is processing the import.',
         'jobs_refreshed' => ':count imports completed.',
+        'jobs_refresh_failed' => 'The DATEV status request failed (:class). Results already read are shown in the list.',
     ],
     'page' => [
         'subtitle' => 'Transfer booking batches and document images directly to DATEV Unternehmen online.',

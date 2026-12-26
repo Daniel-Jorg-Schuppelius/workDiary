@@ -189,6 +189,11 @@ class KnowledgePage extends Model {
         return $this->hasMany(KnowledgePageRead::class);
     }
 
+    /** @return HasMany<KnowledgeSourceHit, $this> */
+    public function radarHits(): HasMany {
+        return $this->hasMany(KnowledgeSourceHit::class);
+    }
+
     /** @return BelongsTo<User, $this> */
     public function owner(): BelongsTo {
         return $this->belongsTo(User::class, 'owner_user_id');

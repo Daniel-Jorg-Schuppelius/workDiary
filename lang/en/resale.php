@@ -1125,6 +1125,7 @@ return [
             'no_rows' => 'No data lines found',
             'error' => [
                 'unknown_column' => 'Unknown column “:column”.',
+                'invalid_line' => 'Line cannot be read: a field containing quotation marks must itself be quoted, with the inner marks doubled.',
                 'duplicate_column' => 'Column “:column” appears twice.',
                 'position_missing' => 'The column “position” is missing.',
                 'invalid_position' => 'Not a valid position number.',
@@ -1341,6 +1342,7 @@ return [
         'failed' => 'last run failed',
         'finalize' => 'finalises and sends the invoice',
         'draft_only' => 'creates drafts',
+        'retroactive' => 'bills in arrears (the elapsed interval)',
         'execution' => [
             'paid' => 'Invoice :number of :date is paid',
             'open' => 'Invoice :number of :date is open — check dispatch in the accounting program',

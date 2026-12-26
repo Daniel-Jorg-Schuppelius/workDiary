@@ -1,7 +1,7 @@
 ---
 title: "Gestionar integraciones"
 topic: admin.integrations
-version: 6
+version: 7
 keywords:
     - interfaces
     - conectores
@@ -144,6 +144,29 @@ Microsoft 365.
   imagen de un correo se convierte en una entrada de las facturas recibidas.
   «Pasar a factura recibida» en la bandeja de asignación incorpora facturas de
   otros buzones.
+- **Comprobación de autenticidad:** En «Identificador del propio servicio de
+  verificación (authserv-id)» indique el nombre con el que su servidor de
+  entrada empieza su línea «Authentication-Results». Solo cuenta esa línea;
+  las líneas de verificación que envía el propio remitente se ignoran. Sin
+  este dato, ningún correo se considera confirmado y ningún dato bancario
+  pasa a ser conocido con el tiempo. Para Microsoft 365, cuya línea de
+  verificación no lleva identificador, active «Aceptar la línea de
+  verificación superior sin identificador». Este interruptor solo existe ahí:
+  con IMAP, la línea de un remitente quedaría arriba si su servidor no escribe
+  una propia.
+- **Semáforo de tono:** El botón «Semáforo de tono» activa la valoración de
+  los correos nuevos (desactivada por defecto). Cada correo recibe verde,
+  amarillo o rojo con una frase de motivo, solo para ese correo y nunca para
+  el cliente. La valoración usa la capacidad de IA «Entrada de correo:
+  semáforo de tono» a través del enrutamiento de IA, con una llamada por
+  correo. Sin conexión adecuada, ante un fallo o con el presupuesto de tiempo
+  agotado deciden palabras clave como «rescisión» o «abogado»; sin
+  coincidencia el correo queda sin semáforo. El rojo se comunica al instante
+  con la notificación «Correo recibido con semáforo de tono en rojo» a los
+  roles de la regla de notificación (por defecto administración y contabilidad, que pueden abrir la bandeja),
+  sin remitente ni asunto. Los correos en amarillo aparecen en el resumen
+  diario de quienes ven la bandeja de asignación. El texto del correo no se guarda para ello; las respuestas
+  automáticas y los correos con autenticidad en rojo no reciben semáforo.
 
 ## Qué integraciones existen
 

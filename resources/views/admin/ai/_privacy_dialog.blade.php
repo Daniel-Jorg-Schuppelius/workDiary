@@ -32,4 +32,18 @@
                           :checked="(bool) old('mask_local', $maskLocal)"
                           :hint="__('ai.privacy.field.mask_local_help')" />
     </x-form-group>
+
+    {{-- Weiche nach Inhalt (MVP-2058): Stufe je Fundart. --}}
+    <x-form-group :legend="__('ai.privacy.legend_routing')" icon="alt_route" tone="primary" cols="2" :description="__('ai.privacy.description_routing')">
+        @foreach (\App\Enums\Ai\AiContentFinding::cases() as $finding)
+            @php($routingValue = (string) old('content_routing.' . $finding->value, $contentRouting[$finding->value]?->value ?? ''))
+            <x-select-field name="content_routing[{{ $finding->value }}]" id="ai-routing-{{ $finding->value }}" :error="'content_routing.' . $finding->value"
+                            :label="$finding->label()">
+                <option value="" @selected($routingValue === '')>{{ __('ai.privacy.routing.none') }}</option>
+                @foreach (\App\Enums\Ai\AiSensitivity::cases() as $level)
+                    <option value="{{ $level->value }}" @selected($routingValue === $level->value)>{{ __('ai.privacy.routing.level.' . $level->value) }}</option>
+                @endforeach
+            </x-select-field>
+        @endforeach
+    </x-form-group>
 </x-modal>

@@ -121,6 +121,16 @@ use Tests\TestCase;
  * Neu aufgenommen 2026-12-14 (Feature 186, `MVP-2007`): einziges Delta sind
  * `/admin/textbausteine` und `/admin/invoice-mail-templates` auf der
  * Einstellungsseite der Admin-Personas (Abrechnungsrecht).
+ * Neu aufgenommen 2026-12-17 (Feature 209, `MVP-2034`): einziges Delta ist
+ * `/mail` („E-Mail“) in der Sidebar von `enterprise_admin` und
+ * `enterprise_user` — Modul `module.mailclient`, Recht `mailclient.use`.
+ * Angepasst 2026-12-19 (Phase 206, Feature 210, `MVP-2048`): einziges Delta
+ * ist `/diary/routinen` („Routinen“) im Tagesgeschäft von `enterprise_admin`
+ * und `free_admin` — Recht `order.routines.manage`. Der Stapel „Zu vergeben“
+ * (Feature 212) erscheint nur mit Schalter der Organisation, im Snapshot nicht.
+ * Angepasst 2026-12-21 (Phase 206, Feature 191, `MVP-2078`): einziges Delta ist
+ * `/wissen/fachquellen` („Fachquellen“) auf der Einstellungsseite von
+ * `enterprise_admin` — Recht `knowledge.sources.manage`.
  */
 class NavigationGoldenTest extends TestCase {
     use RefreshDatabase;

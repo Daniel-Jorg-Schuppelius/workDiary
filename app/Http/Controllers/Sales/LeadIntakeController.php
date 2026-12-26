@@ -18,7 +18,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Customer\Customer;
 use App\Models\Sales\{Lead, LeadIntake};
 use App\Services\Attachments\FileAttacher;
-use App\Services\Sales\Intake\{IntakeKeys, IntakePackages, LeadIntakePdfRenderer, LeadIntakeService, LeadIntakeVisibility};
+use App\Services\Sales\Intake\{ExternalIntakeForm, IntakeKeys, IntakePackages, LeadIntakeLinkService, LeadIntakePdfRenderer, LeadIntakeService, LeadIntakeVisibility};
 use App\Support\{ErrorText, SortableQuery};
 use App\Support\Tz;
 use Carbon\CarbonImmutable;
@@ -92,7 +92,7 @@ final class LeadIntakeController extends Controller {
         return redirect()->route('leads.intakes.show', [$lead, $intake])->with('success', __('lead_intake.flash.opened'));
     }
 
-    public function show(Lead $lead, LeadIntake $intake): View {
+    public function show(Lead $lead, LeadIntake $intake, LeadIntakeLinkService $links, ExternalIntakeForm $external): View {
         $this->assertBelongs($lead, $intake);
         Gate::authorize('view', $intake);
         $user = $this->authUser();
@@ -136,6 +136,9 @@ final class LeadIntakeController extends Controller {
                 'reload_url' => route('leads.intakes.show', [$lead, $intake]),
             ] : null,
             'acceptanceErrors' => $intake->acceptsFieldAutosave() ? $this->visibleErrors($intake, $this->intakes->acceptanceErrors($intake)) : [],
+            // Phase 206: Link zum Aufnahmebogen (Feature 219, MVP-2075)
+            'intakeLinks' => $links->linksOf($intake),
+            'canLink' => Gate::allows('update', $intake) && $intake->acceptsFieldAutosave() && $external->keys($intake) !== [],
         ]);
     }
 

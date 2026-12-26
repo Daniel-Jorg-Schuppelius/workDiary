@@ -12,11 +12,11 @@ namespace App\Models\Diary;
 
 use App\Casts\PeriodKeyCast;
 use App\Enums\Classification\ClassificationDomain;
-use App\Enums\Diary\{DispatchStatus, LocationMode, Mode, Priority, Status};
+use App\Enums\Diary\{DispatchStatus, LocationMode, Mode, OrderReadiness, Priority, Status};
 use App\Models\Asset\Asset;
 use App\Models\Classification\{Classification, EntryType};
 use App\Models\Communication\Comment;
-use App\Models\Concerns\{Auditable, BelongsToOrganization, HasAttachments, HasClassifications, HasCommunicationNotes, HasCustomFields, HasJournal, HasSqid, HasTags, Searchable};
+use App\Models\Concerns\{Auditable, BelongsToOrganization, HasAttachments, HasClassifications, HasCommunicationNotes, HasCustomFields, HasJournal, HasSqid, HasSubjectVisits, HasTags, Searchable};
 use App\Models\Contracts\{CustomFieldSubject, PeriodicOccurrence};
 use App\Models\Customer\Customer;
 use App\Models\Hr\Qualification;
@@ -95,6 +95,11 @@ use Illuminate\Support\Carbon;
  * @property int|null $reviewer_user_id benannte prüfende Person
  * @property \Carbon\CarbonImmutable|null $review_submitted_at jüngste Vorlage zur Prüfung
  * @property int|null $review_submitter_user_id wer zuletzt vorgelegt hat
+ * @property Carbon|null $parked_until Wiedervorlage (Feature 210); leer bei geparkt bis zum Eingang
+ * @property \App\Enums\Diary\ParkReason|null $park_reason gesetzt = geparkt
+ * @property string|null $park_note
+ * @property \Carbon\CarbonImmutable|null $waiting_since wartet seit (Feature 211)
+ * @property OrderReadiness|null $readiness Startklar-Ampel (Feature 210)
  */
 class DiaryEntry extends Model implements CustomFieldSubject, PeriodicOccurrence {
     use Auditable;
@@ -112,6 +117,8 @@ class DiaryEntry extends Model implements CustomFieldSubject, PeriodicOccurrence
     /** @use HasFactory<DiaryEntryFactory> */
     use HasFactory;
     use HasSqid;
+    // Phase 209: Besuche für „Neu seit letztem Öffnen“ (MVP-2104).
+    use HasSubjectVisits;
     use HasTags;
     use Searchable;
 
@@ -140,6 +147,11 @@ class DiaryEntry extends Model implements CustomFieldSubject, PeriodicOccurrence
         'pause_reason',
         'pause_note',
         'resumed_at',
+        'parked_until',
+        'park_reason',
+        'park_note',
+        'waiting_since',
+        'readiness',
         'wait_seconds_total',
         'completed_at',
         'completed_by_user_id',
@@ -219,6 +231,11 @@ class DiaryEntry extends Model implements CustomFieldSubject, PeriodicOccurrence
         'period_key' => PeriodKeyCast::class,
         'requires_review' => 'boolean',
         'review_submitted_at' => 'immutable_datetime',
+        'parked_until' => 'date',
+        'waiting_since' => 'immutable_datetime',
+        'readiness' => OrderReadiness::class,
+        // Phase 206: Unterlagen/Parken (MVP-2046)
+        'park_reason' => \App\Enums\Diary\ParkReason::class,
     ];
 
     /** @return BelongsTo<User, $this> */
@@ -362,6 +379,60 @@ class DiaryEntry extends Model implements CustomFieldSubject, PeriodicOccurrence
         return $relation;
     }
 
+    // Phase 206: Unterlagen/Parken (Features 210/211, MVP-2046–2051)
+
+    /** @return HasMany<OrderDocumentRequest, $this> */
+    public function documentRequests(): HasMany {
+        return $this->hasMany(OrderDocumentRequest::class)->orderBy('sort_order')->orderBy('id');
+    }
+
+    /** Geparkt, ob die Wiedervorlage schon fällig ist oder nicht. */
+    public function isParked(): bool {
+        return $this->park_reason !== null;
+    }
+
+    /** Geparkt und noch nicht zurück: bis zum Eingang oder bis nach dem Ortstag $today. */
+    public function isParkedAway(?\Carbon\CarbonInterface $today = null): bool {
+        return $this->park_reason !== null
+            && ($this->parked_until === null || $this->parked_until->toDateString() > ($today ?? Tz::today())->toDateString());
+    }
+
+    /**
+     * Ohne geparkte Aufträge, deren Wiedervorlage noch nicht erreicht ist
+     * (Feature 210). Abgeschlossene bleiben sichtbar, wie sie sind.
+     *
+     * @param Builder<DiaryEntry> $query
+     */
+    public function scopeWithoutParkedAway(Builder $query, ?\Carbon\CarbonInterface $today = null): void {
+        $after = DateRange::dayAfter($today ?? Tz::today());
+        $query->where(static function (Builder $visible) use ($after): void {
+            $model = $visible->getModel();
+            $visible->whereNull($model->qualifyColumn('park_reason'))
+                ->orWhere(static fn (Builder $due) => $due->whereNotNull($model->qualifyColumn('parked_until'))->where($model->qualifyColumn('parked_until'), '<', $after))
+                ->orWhereNotIn($model->qualifyColumn('status'), self::openStatusValues());
+        });
+    }
+
+    /**
+     * Offene geparkte Aufträge, deren Wiedervorlage erreicht ist.
+     *
+     * @param Builder<DiaryEntry> $query
+     */
+    public function scopeParkDue(Builder $query, ?\Carbon\CarbonInterface $today = null): void {
+        $query->whereNotNull($this->qualifyColumn('park_reason'))
+            ->whereNotNull($this->qualifyColumn('parked_until'))
+            ->where($this->qualifyColumn('parked_until'), '<', DateRange::dayAfter($today ?? Tz::today()))
+            ->whereIn($this->qualifyColumn('status'), self::openStatusValues());
+    }
+
+    /** @return list<int> Status-Werte von {@see scopeOpen()} */
+    public static function openStatusValues(): array {
+        return array_map(static fn (Status $status): int => $status->value, [
+            Status::Planned, Status::Accepted, Status::InProgress, Status::WaitingCustomer,
+            Status::WaitingMaterial, Status::InReview, Status::ReviewQueried, Status::ReviewApproved,
+        ]);
+    }
+
     public function statusLabel(): string {
         return $this->status->label();
     }
@@ -477,7 +548,8 @@ class DiaryEntry extends Model implements CustomFieldSubject, PeriodicOccurrence
     public function carryForwardSeries(): ?string {
         if ($this->period_key === null && $this->recurrence_rule_id !== null) {
             // Wiederkehrender Auftrag ohne Periode (MVP-1646): Reihe = Wiederholungsregel.
-            return $this->recurrenceRule?->carryForwardSeries();
+            // Phase 206: Routinen — Routinen mit Kundenauswahl führen die Reihe je Kunde, ohne Kunden keine.
+            return $this->recurrenceRule?->carryForwardSeries($this->customer_id !== null ? (int) $this->customer_id : null);
         }
         if ($this->period_key === null || $this->customer_id === null || $this->entry_type_id === null) {
             return null;

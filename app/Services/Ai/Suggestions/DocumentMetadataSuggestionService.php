@@ -12,7 +12,7 @@ declare(strict_types=1);
 
 namespace App\Services\Ai\Suggestions;
 
-use App\Enums\Ai\AiTextSuggestionStatus;
+use App\Enums\Ai\{AiContentFinding, AiTextSuggestionStatus};
 use App\Enums\Document\{DocumentTextFailure, DocumentType};
 use App\Exceptions\DocumentTextUnavailableException;
 use App\Models\Ai\AiTextSuggestion;
@@ -70,6 +70,9 @@ class DocumentMetadataSuggestionService {
      * ausreichender Konfidenz zurückkommt (dann entsteht kein Vorschlag).
      */
     public function analyze(Document $document, ?User $user, ?int $connectionId = null): ?AiTextSuggestion {
+        if ($document->isExcludedFromAi()) {
+            throw new AiException((string) __('ai.error.document_confidential'));
+        }
         $organization = $this->organizationOf($document);
         $text = $this->documentText($document);
 
@@ -79,7 +82,9 @@ class DocumentMetadataSuggestionService {
             language: app()->getLocale(),
         );
 
-        $result = $this->invocation->invoke($organization, self::CAPABILITY, $request, $connectionId);
+        // Dokument eines Kunden: die Weiche nach Inhalt hebt nach Einstellung an (MVP-2058).
+        $declared = $document->customerId() !== null ? [AiContentFinding::CustomerDocument] : [];
+        $result = $this->invocation->invoke($organization, self::CAPABILITY, $request, $connectionId, $declared);
         $payload = $result->result;
         if (! $payload instanceof AiExtractionResult) {
             throw new AiException((string) __('ai.error.unexpected_extraction_type'));

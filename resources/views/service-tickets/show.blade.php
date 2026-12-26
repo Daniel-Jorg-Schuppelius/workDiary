@@ -43,6 +43,9 @@
         </x-page-toolbar>
     </x-slot:toolbar>
 
+    {{-- Phase 206: Kundenhinweise (Feature 213) --}}
+    <x-party-notices :subject="$ticket" />
+
     @include('customer-intakes._origin', ['subject' => $ticket])
 
     @if ($externallyLed)
@@ -222,6 +225,7 @@
                 @csrf
                 <label class="fieldset-label" for="reply-body">{{ __('Antwort (kundensichtbar)') }}</label>
                 <textarea id="reply-body" name="body" rows="3" required minlength="2" class="textarea textarea-bordered w-full"></textarea>
+                <x-ai-reply-draft class="mt-1" :url="route('ai.assist.reply-draft.ticket', $ticket)" target="#reply-body" />
                 <div class="mt-1 flex flex-wrap items-center gap-2">
                     <input aria-label="{{ __('Empfänger (optional, versendet per Mail)') }}" name="to[]" type="email" placeholder="{{ __('Empfänger (optional, versendet per Mail)') }}" class="input input-sm input-bordered flex-1">
                     <input name="files[]" type="file" multiple class="file-input file-input-sm file-input-bordered"

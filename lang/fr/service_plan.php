@@ -46,6 +46,11 @@ return [
         'unassigned' => 'Sans responsable',
         'state' => 'État',
         'all_states' => 'Tout état',
+        // Phase 206: Startklar (MVP-2047)
+        'readiness' => 'Prêt à démarrer',
+        'all_readiness' => 'Tout état',
+        'readiness_ready' => 'Prêt à démarrer',
+        'readiness_not_ready' => 'Documents manquants',
         'group' => 'Groupe de clients',
         'all_groups' => 'Tous les groupes de clients',
         'rule_set' => 'Caractéristiques du jeu de règles',

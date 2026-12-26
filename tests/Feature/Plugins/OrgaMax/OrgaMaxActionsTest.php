@@ -286,6 +286,41 @@ class OrgaMaxActionsTest extends TestCase {
         $fake->assertSentCount(1);
     }
 
+    /** Angenommen, aber ohne Rechnungs-ID: nachlesen statt wiederholen, auch wenn die Liste die Rechnung noch nicht führt. */
+    public function test_accepted_conversion_without_invoice_id_is_never_sent_twice(): void {
+        $invoiceId = null;
+        $fake = FakePluginHttp::fake([
+            'https://api.orgamax.de/openapi/order/77/invoice*' => FakePluginHttp::response('Ok'),
+            'https://api.orgamax.de/openapi/order*search=*' => function () use (&$invoiceId) {
+                return self::listResponse([['id' => 77, 'number' => 'AB-2026-77', 'state' => 'accept', 'invoiceId' => $invoiceId]]);
+            },
+            'https://api.orgamax.de/openapi/order/77' => [self::itemResponse(['id' => 77, 'number' => 'AB-2026-77', 'state' => 'accept']), FakePluginHttp::response(['message' => 'forbidden'], 403), self::itemResponse(['id' => 77, 'number' => 'AB-2026-77', 'state' => 'accept'])],
+        ]);
+        $dispatcher = app(OrgaMaxOutboxDispatcher::class);
+        $entry = $this->makeEntry('invoice.convert', ['order_id' => '77'], 'orgamax:convert:1:77');
+
+        $this->assertDispatchFails($dispatcher, $entry, 'nicht erneut umgewandelt');
+        // Ein abgelehntes Nachlesen darf nicht als „nicht ausgeführt“ gelten.
+        $this->assertDispatchFails($dispatcher, $entry, 'nicht nachlesen');
+        $this->assertNotNull($dispatcher->standingMarker($entry));
+
+        $invoiceId = '509';
+        $this->assertTrue($dispatcher->dispatch($entry));
+
+        $marker = ExternalReference::query()->where('external_type', 'orgamax_converted_invoice')->sole();
+        $this->assertSame('509', $marker->payload['invoice_id'] ?? null);
+        $this->assertArrayNotHasKey('state', $marker->payload);
+        $this->assertArrayNotHasKey('executed', $marker->payload);
+        $this->assertSame(1, $this->sentTo($fake, 'POST', '/order/77/invoice'));
+    }
+
+    /** Das SDK nimmt nur `JJJJ-MM-TT`; eine andere Schreibweise weist schon das Formular ab. */
+    public function test_payment_date_must_be_a_calendar_day(): void {
+        $this->post(route('admin.orgamax.invoices.payment', ['externalId' => 'inv-1']), ['amount' => '10.00', 'date' => '01.07.2026'])
+            ->assertSessionHasErrors('date');
+        $this->assertSame(0, IntegrationOutboxEntry::query()->where('operation', 'payment.push')->count());
+    }
+
     private function assertDispatchFails(OrgaMaxOutboxDispatcher $dispatcher, IntegrationOutboxEntry $entry, string $needle): void {
         try {
             $dispatcher->dispatch($entry);
@@ -404,6 +439,26 @@ class OrgaMaxActionsTest extends TestCase {
         $entry3 = $this->makeEntry('payment.push', ['invoice_id' => 'inv-1', 'amount' => '5.00', 'date' => '2026-07-02'], 'p3');
         $this->expectException(InvalidArgumentException::class);
         $dispatcher->dispatch($entry3);
+    }
+
+    /** Laut OpenAPI verlangt `payment` den vollen Betrag; ein Teilbetrag damit wird abgewiesen. */
+    public function test_payment_below_the_open_amount_is_reported_as_partial(): void {
+        $fake = FakePluginHttp::fake([
+            'https://api.orgamax.de/openapi/invoice/inv-1/payment*' => FakePluginHttp::response([]),
+            'https://api.orgamax.de/openapi/invoice/inv-1*' => self::itemResponse(['id' => 'inv-1', 'state' => 'locked', 'outstandingAmount' => 119.0]),
+        ]);
+        $dispatcher = app(OrgaMaxOutboxDispatcher::class);
+
+        $this->assertTrue($dispatcher->dispatch($this->makeEntry('payment.push', ['invoice_id' => 'inv-1', 'amount' => '50.00', 'date' => '2026-07-01'], 'part')));
+        $this->assertTrue($dispatcher->dispatch($this->makeEntry('payment.push', ['invoice_id' => 'inv-1', 'amount' => '119.00', 'date' => '2026-07-02'], 'full')));
+
+        foreach (['50' => 'partial', '119' => 'payment'] as $amount => $type) {
+            $fake->assertSent(function (RequestInterface $r) use ($amount, $type): bool {
+                $body = (array) json_decode((string) $r->getBody(), true);
+
+                return $r->getMethod() === 'POST' && (float) ($body['amount'] ?? 0) === (float) $amount && ($body['type'] ?? null) === $type;
+            });
+        }
     }
 
     public function test_expense_push_is_blocked_until_receipt_pilot_confirmed(): void {

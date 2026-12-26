@@ -12,7 +12,7 @@ declare(strict_types=1);
 
 namespace App\Services\Ai\Exceptions;
 
-use App\Services\Ai\Dto\AiCapability;
+use App\Services\Ai\Dto\{AiCapability, AiContentRoute};
 
 /**
  * KI ist für diesen Aufruf nicht verfügbar (Feature 025, MVP-399).
@@ -27,6 +27,8 @@ class AiUnavailableException extends AiException {
     public const string REASON_NO_CONNECTION = 'no_connection';
     public const string REASON_CONNECTION_NOT_ALLOWED = 'connection_not_allowed';
     public const string REASON_ALL_FAILED = 'all_failed';
+    /** Weiche nach Inhalt (MVP-2058): keine Verbindung darf diese Anfrage nehmen. */
+    public const string REASON_CONTENT_BLOCKED = 'content_blocked';
 
     private function __construct(
         public readonly string $reason,
@@ -64,6 +66,18 @@ class AiUnavailableException extends AiException {
         }
 
         return new self(self::REASON_NO_CONNECTION, $message);
+    }
+
+    /** Die Funde der Anfrage verlangen eine Stufe oder Freigabe, die keine zugelassene Verbindung hat (MVP-2058). */
+    public static function contentBlocked(string $capability, AiContentRoute $route): self {
+        return new self(
+            self::REASON_CONTENT_BLOCKED,
+            (string) __('ai.error.content_blocked', [
+                'findings' => $route->findingLabels(),
+                'level' => $route->sensitivity->label(),
+                'capability' => AiCapability::labelFor($capability),
+            ])
+        );
     }
 
     public static function connectionNotAllowed(int $connectionId): self {

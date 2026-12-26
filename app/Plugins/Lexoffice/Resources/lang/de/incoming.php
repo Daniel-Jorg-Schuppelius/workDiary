@@ -18,6 +18,7 @@ return [
     'no_party' => 'Der Eingang ist noch keiner Partei zugeordnet.',
     'contact_missing' => 'Der Kontakt :party ließ sich in Lexware weder finden noch anlegen.',
     'contact_role' => 'Lexware lehnt den Kontakt :party wegen seiner Rolle ab. Bitte in Lexware die Rolle Lieferant bzw. Kunde ergänzen und danach die Übergabe erneut anstoßen.',
+    'files_rejected' => 'Lexware nimmt nur PDF, JPG, PNG und XML bis 5 MB an. Bitte dort von Hand hinzufügen: :files',
     'header_only' => [
         'no_category' => 'Ohne Beträge übergeben: Für die Partei und in den Einstellungen ist keine Buchungskategorie hinterlegt.',
         'currency' => 'Ohne Beträge übergeben: Lexware nimmt Belege nur in Euro an.',

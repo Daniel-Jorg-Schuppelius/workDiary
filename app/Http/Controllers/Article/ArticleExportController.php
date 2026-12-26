@@ -79,6 +79,7 @@ class ArticleExportController extends Controller {
                 'price_indicator' => $priceIndicator->value,
                 'articles' => $result['articles'],
                 'skipped' => count($result['skipped']),
+                'rounded' => count($result['rounded']),
             ],
             'ip' => $request->ip(),
             'user_agent' => substr((string) $request->userAgent(), 0, 255),

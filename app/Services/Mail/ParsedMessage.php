@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace App\Services\Mail;
 
 use App\Models\Mail\EmailConnection;
+use App\Services\Mail\Dto\MailTrustVerdict;
 use Illuminate\Support\{Carbon, Str};
 
 /**
@@ -28,6 +29,10 @@ final class ParsedMessage {
      *                                der Intake persistiert sie temporär und die
      *                                Auflösung übernimmt sie an die Notiz/ins DMS
      * @param  list<string>  $references  Message-IDs der References-Kette (Threading, 065)
+     * @param  list<string>  $replyTo  Adressen aus Reply-To, normalisiert (Feature 214)
+     * @param  list<array{fingerprint: string, last4: string, state: string}>  $trustIbans
+     * @param  list<string>  $to  Empfänger, normalisiert (Gesendet-Ordner, MVP-2109)
+     * @param  list<string>  $cc
      */
     public function __construct(
         public readonly string $messageId,
@@ -48,6 +53,17 @@ final class ParsedMessage {
         public readonly ?string $externalId = null,
         // Abrufstand nach dieser Nachricht (MVP-1139); null = noch kein Sicherungspunkt.
         public readonly ?MailboxCursor $cursorAfter = null,
+        // Echtheitsprüfung (Feature 214, MVP-2059): Kopfzeilen oben zuerst, Reply-To, HTML für die Linkprüfung.
+        public readonly array $replyTo = [],
+        public readonly MailHeaders $headers = new MailHeaders,
+        public readonly ?string $htmlBody = null,
+        // Urteil, einmal vor den Handlern gebildet ({@see MailIntakeService}), mit
+        // den Bankverbindungen als Fingerabdruck (MVP-2060).
+        public readonly ?MailTrustVerdict $trust = null,
+        public readonly array $trustIbans = [],
+        // Phase 209: Gesendet-Ordner (MVP-2109) — die ausgehende Notiz nennt die Empfänger.
+        public readonly array $to = [],
+        public readonly array $cc = [],
     ) {}
 
     /**
@@ -86,6 +102,11 @@ final class ParsedMessage {
         return $this->copy(['attachments' => $attachments]);
     }
 
+    /** @param list<array{fingerprint: string, last4: string, state: string}> $ibans */
+    public function withTrust(?MailTrustVerdict $trust, array $ibans = []): self {
+        return $this->copy(['trust' => $trust, 'trustIbans' => $ibans]);
+    }
+
     /** @param array<string, mixed> $changes */
     private function copy(array $changes): self {
         $pick = fn (string $key): mixed => array_key_exists($key, $changes) ? $changes[$key] : $this->{$key};
@@ -105,6 +126,13 @@ final class ParsedMessage {
             isAutoSubmitted: $this->isAutoSubmitted,
             externalId: $this->externalId,
             cursorAfter: $pick('cursorAfter'),
+            replyTo: $this->replyTo,
+            headers: $this->headers,
+            htmlBody: $this->htmlBody,
+            trust: $pick('trust'),
+            trustIbans: $pick('trustIbans'),
+            to: $this->to,
+            cc: $this->cc,
         );
     }
 
@@ -114,7 +142,7 @@ final class ParsedMessage {
      * @return array<string, mixed>
      */
     public function snapshot(EmailConnection $connection): array {
-        return [
+        $snapshot = [
             'message_id' => $this->messageId,
             'from' => ['email' => $this->fromEmail, 'name' => $this->fromName],
             'subject' => $this->subject,
@@ -123,5 +151,10 @@ final class ParsedMessage {
             'attachment_count' => $this->attachments !== [] ? count($this->attachments) : $this->attachmentCount,
             'mailbox' => $connection->name . ' / ' . $connection->folder,
         ];
+        if ($this->replyTo !== []) {
+            $snapshot['reply_to'] = $this->replyTo;
+        }
+
+        return $snapshot;
     }
 }

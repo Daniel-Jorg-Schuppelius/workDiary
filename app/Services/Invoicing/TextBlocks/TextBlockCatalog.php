@@ -16,12 +16,16 @@ use App\Enums\Invoicing\{TextBlockDocument, TextBlockSlot};
 use App\Models\Invoicing\TextBlock;
 use Illuminate\Support\Collection;
 
-/** Aktive Textbausteine einer Organisation je Belegart und Position (Feature 186, MVP-2007). */
+/**
+ * Aktive Textbausteine einer Organisation je Belegart und Position (Feature 186, MVP-2007).
+ * Persönliche Mailvorlagen (MVP-2090) gehören nie dazu.
+ */
 final class TextBlockCatalog {
     /** @return Collection<int, TextBlock> nach Reihenfolge und Name */
     public function for(int $organizationId, TextBlockDocument $document, TextBlockSlot ...$slots): Collection {
         return TextBlock::query()->withoutGlobalScopes()
             ->where('organization_id', $organizationId)
+            ->whereNull('owner_user_id')
             ->where('is_active', true)
             ->when($slots !== [], fn ($query) => $query->whereIn('slot', array_map(static fn (TextBlockSlot $slot): string => $slot->value, $slots)))
             ->orderBy('sort_order')->orderBy('name')->orderBy('id')
@@ -34,6 +38,7 @@ final class TextBlockCatalog {
     public function byKey(int $organizationId, string $key): ?TextBlock {
         return TextBlock::query()->withoutGlobalScopes()
             ->where('organization_id', $organizationId)
+            ->whereNull('owner_user_id')
             ->where('key', $key)
             ->first();
     }

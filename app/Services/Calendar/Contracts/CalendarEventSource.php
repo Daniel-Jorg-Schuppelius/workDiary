@@ -22,9 +22,10 @@ use Carbon\CarbonInterface;
  */
 interface CalendarEventSource {
     /**
-     * Termine im Zeitraum in der Form von {@see \App\Services\Calendar\CalendarEventService::events()}.
+     * Termine im Zeitraum in der Form von {@see \App\Services\Calendar\CalendarEventService::events()};
+     * `feed: false` hält einen Termin aus dem Abo-Feed heraus.
      *
-     * @return list<array{id: string, title: string, start: string, end: string|null, tone: string, url: string|null}>
+     * @return list<array{id: string, title: string, start: string, end: string|null, tone: string, url: string|null, feed?: bool}>
      */
     public function events(CarbonInterface $start, CarbonInterface $end, User $user, bool $teamScope, ?int $filterUserId): array;
 }

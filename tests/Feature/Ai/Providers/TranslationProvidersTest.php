@@ -209,6 +209,21 @@ class TranslationProvidersTest extends TestCase {
         $this->assertSame('The maintenance agreement was extended.', $result->text);
     }
 
+    /** Texte und Schlüssel gehen nicht unverschlüsselt aus dem eigenen Netz; der Verbindungstest nennt den Grund. */
+    public function test_libretranslate_on_a_foreign_host_requires_tls(): void {
+        $connection = AiProviderConnection::factory()->translation()->create([
+            'organization_id' => $this->organization->id,
+            'provider' => AiProviderType::LibreTranslate,
+            'base_url' => 'http://translate.example.org',
+            'api_key' => null,
+        ]);
+        FakePluginHttp::fake(['*' => []]);
+
+        $this->expectException(AiProviderCallException::class);
+        $this->expectExceptionMessage('https');
+        $this->provider($connection)->preflight();
+    }
+
     // ── Azure Translator ─────────────────────────────────────────────
 
     public function test_azure_translator_uses_dynamic_dictionary_markup(): void {

@@ -190,7 +190,7 @@ final class HelpdeskTimelineTest extends TestCase {
             receivedAt: Carbon::now(),
             attachments: [
                 new MailAttachment('fehlerbild.pdf', 'application/pdf', '%PDF-1.4 kaputt'),
-                new MailAttachment('malware.exe', 'application/x-msdownload', 'MZ binaries'),
+                new MailAttachment('ansage.mp3', 'audio/mpeg', 'ID3 audio'),
             ],
             inReplyTo: '<frage-9@workdiary>',
         );
@@ -198,7 +198,7 @@ final class HelpdeskTimelineTest extends TestCase {
         $this->assertSame('ticket_message', app(MailIntakeService::class)->intake($this->organization, $connection, $inbound));
 
         $message = ServiceTicketMessage::query()->where('message_id', '<antwort-9@kunde>')->firstOrFail();
-        // Whitelist greift: PDF übernommen, ausführbare Datei verworfen.
+        // Whitelist greift: PDF übernommen, Audiodatei verworfen (ausführbare Dateien hält schon die Echtheitsprüfung an).
         $this->assertSame(1, $message->attachments()->count());
         $attachment = $message->attachments()->firstOrFail();
         $this->assertSame('fehlerbild.pdf', $attachment->original_name);

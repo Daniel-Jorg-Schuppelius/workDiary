@@ -1,8 +1,9 @@
 ---
 title: "Créer une commande"
 topic: diary-entries.create
-version: 6
+version: 7
 keywords:
+    - À attribuer
     - nouvelle commande
     - nouvelle intervention
     - saisir une intervention
@@ -62,6 +63,19 @@ statut tracent le cycle de vie de la commande.
 
 ![Liste de travail du journal des commandes avec compteurs de statut et entrées](media/auftraege/arbeitsliste.png)
 *La liste de travail : compteurs de statut en haut, puis les commandes avec statut et actions.*
+
+## Pile « À attribuer »
+
+Si la pile est activée dans l’organisation, les commandes ouvertes sans
+responsable figurent sous **À attribuer** — sans les commandes en attente ni
+celles en vérification. L’ordre : échéance, puis état de préparation, puis
+depuis quand la commande peut démarrer. **Prendre la suivante** vous rend
+responsable de la première commande que vous pouvez prendre ; deux personnes
+ne reçoivent jamais la même. Si une équipe est associée à un type de saisie,
+seuls ses membres prennent ces commandes. Avec **Remettre dans la pile**, vous
+rendez une commande en indiquant un motif ; la prise et la remise figurent dans
+l’historique. La personne qui modifie l’organisation active la pile
+(**Paramétrer la pile**) ; désactivée, la répartition reste inchangée.
 
 ## Exemple pratique
 

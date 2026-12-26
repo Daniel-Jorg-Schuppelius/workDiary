@@ -10,6 +10,16 @@
 
 // AI assistance (feature 025, MVP-400/401).
 return [
+    // Phase 206: Antwortentwurf mit Vorgangsstand (MVP-2064)
+    'reply_draft' => [
+        'action' => 'Suggest draft',
+        'title' => 'The AI drafts a reply from the message and the status of the case. Nothing is sent until you click.',
+        'badge' => 'AI draft',
+        'badge_hint' => 'Suggested by the AI. The note disappears as soon as you change the text.',
+        'busy' => 'Creating draft …',
+        'replace_confirm' => 'Replace the existing text with the draft?',
+        'failed' => 'The draft could not be created.',
+    ],
     'covering' => [
         'suggest_mail' => 'Suggest covering text (AI)',
         'suggest_dunning' => 'Suggest dunning text (AI)',
@@ -98,6 +108,10 @@ return [
     ],
     // Readable label per registered use case (config/ai.php).
     'capability_label' => [
+        // Phase 206: Ton-Ampel (MVP-2065)
+        'mail' => [
+            'tone_check' => 'Mail intake: tone light',
+        ],
         'learning' => [
             'course_outline' => 'Learning platform: draft course outline',
             'question_draft' => 'Learning platform: draft test questions',
@@ -130,6 +144,8 @@ return [
         ],
         'communication' => [
             'note_structure' => 'Communication: structure note',
+            // Phase 206: KI im Mailweg (MVP-2064)
+            'reply_draft' => 'Communication: reply draft with case status',
         ],
         'dictation' => [
             'structure' => 'Dictation: split into form fields',
@@ -148,9 +164,19 @@ return [
         ],
         'dms' => [
             'classify_extract' => 'DMS: detect document type and deadlines',
+            // Phase 206: Kurzfassungen (MVP-2076)
+            'document_summary' => 'DMS: summary of a document',
+        ],
+        // Phase 206: Kurzfassungen (MVP-2076)
+        'timeline' => [
+            'since_visit_summary' => 'New since last visit: summary',
         ],
         'import' => [
             'column_mapping' => 'Import: suggest column mapping',
+        ],
+        // Phase 206: Wissens-Radar (Feature 191)
+        'knowledge' => [
+            'radar_proposal' => 'Knowledge pages: change proposal from specialist sources',
         ],
     ],
     'connect' => [
@@ -289,6 +315,9 @@ return [
         'connection_unusable' => 'The connection ":connection" is currently unusable: :error (capability ":capability"). Once fixed, test the connection once.',
         'connection_not_allowed' => 'The requested provider connection #:id is not allowed for this capability.',
         'all_failed' => 'All permitted provider connections for ":capability" failed.',
+        // Phase 206: KI-Weiche nach Inhalt (MVP-2058) und Antwortentwurf (MVP-2064)
+        'content_blocked' => 'The request contains :findings and is therefore raised to level “:level”. No connection with a privacy approval is permitted for it (capability “:capability”); it is not sent to any provider.',
+        'reply_draft_no_message' => 'There is no message the AI could reply to.',
         'budget_exceeded' => 'The monthly AI budget (:family: :limit units) of this organization is exhausted.',
         'provider_not_implemented' => 'No adapter is implemented yet for the AI provider ":provider" (coming in MVP-407–410).',
         'unknown_capability' => 'AI capability ":capability" is not registered (config/ai.php).',
@@ -322,6 +351,7 @@ return [
         'portal_query_no_text' => 'This enquiry contains no text.',
         'communication_note_no_text' => 'This note has no transcript the AI could structure.',
         'communication_note_confidential' => 'Notes marked confidential are never handed to the AI.',
+        'document_confidential' => 'Confidential documents and personnel files are not passed to the AI.',
         'case_timeline_empty' => 'This order has no history events yet.',
         'case_narrative_empty' => 'The narrative must not be empty.',
         'plan_actual_no_data' => 'There are no figures for this project in the selected period.',
@@ -331,6 +361,9 @@ return [
         'document_text_unsupported' => 'No text can be extracted from this file format (PDF, images and text files are supported).',
         'document_text_failed' => 'Extracting text from the file failed.',
         'document_text_empty' => 'The file contains no recognisable text.',
+        // Phase 206: Full text for mail attachments (MVP-2081) — shared limits of text extraction.
+        'document_text_too_large' => 'The file is too large for text extraction.',
+        'document_text_too_many_pages' => 'The PDF has too many pages for text recognition (OCR) and no text layer.',
         'import_header_missing' => 'The header row of this import run cannot be read.',
         'suggestion_not_acceptable' => 'This suggestion is a reading aid and cannot be applied.',
     ],
@@ -413,6 +446,17 @@ return [
         'description_approval' => 'If approval is mandatory, no AI capability runs over a connection without a valid data protection approval (DPA, processing in the EU, no use for training).',
         'legend_masking' => 'Masking',
         'description_masking' => 'Before every cloud connection, workDiary replaces IBANs, VAT IDs, tax numbers, tax IDs, email addresses and phone numbers with placeholders such as [IBAN-1] and puts them back into drafts and translations. Customer names are always masked.',
+        // Phase 206: KI-Weiche nach Inhalt (MVP-2058)
+        'legend_routing' => 'Routing by content',
+        'description_routing' => 'If masking finds one of these values or a customer document is sent to the AI, the request is raised to the selected level. workDiary then only uses connections with a privacy approval, and only local ones for “high”. If no suitable connection exists, the request stops with a notice.',
+        'routing' => [
+            'none' => 'No raise',
+            'level' => [
+                'low' => 'Low (approved connections only)',
+                'medium' => 'Medium (approved connections only)',
+                'high' => 'High (local approved connections only)',
+            ],
+        ],
         'field' => [
             'require_approval' => 'Use approved connections only',
             'require_approval_help' => 'Connections without a valid approval stay idle until someone with the data protection approval right reviews them.',

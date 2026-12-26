@@ -1,7 +1,7 @@
 ---
 title: "Servizi IA"
 topic: ai.services
-version: 6
+version: 7
 keywords:
     - mascheramento
     - accordo sul trattamento
@@ -18,6 +18,8 @@ keywords:
     - riformulare testi
     - glossario
     - attivare IA
+    - istruzioni
+    - riassunto
 audience: []
 modules:
     - module.ai
@@ -117,3 +119,57 @@ nuove organizzazioni partono con l’interruttore attivo. Nelle organizzazioni
 già esistenti prima di questa versione resta disattivato finché un
 amministratore non lo attiva – fino ad allora le approvazioni in sospeso
 compaiono come attività nella coda di lavoro.
+
+**Instradamento in base al contenuto:** In **Protezione dei dati** Lei stabilisce un
+livello per ogni tipo di riscontro (nome del cliente, IBAN, partita IVA, numero
+fiscale, codice fiscale, indirizzo e-mail, telefono, documento di un cliente).
+Se una richiesta contiene uno di questi valori, sale a quel livello: workDiary
+utilizza allora solo connessioni con un’approvazione privacy valida e, con
+«alto», solo quelle locali. Non si passa oltre questo limite: se manca una
+connessione adatta, la richiesta si interrompe con un avviso. Il registro di
+audit indica fornitore, livello e tipi di riscontro, mai i valori. Il
+mascheramento resta invariato. Il livello predefinito è «medio» per tutti i
+tipi di riscontro. Nelle organizzazioni già esistenti prima di questa versione
+e con l’obbligo di approvazione disattivato, l’instradamento parte neutro
+finché un amministratore non stabilisce i livelli in **Protezione dei dati**.
+
+**Bozza di risposta con lo stato della pratica:** Nella risposta a
+un’e-mail nel client di posta, a una nota di comunicazione, a un ticket o a una
+domanda dal portale clienti, «Proponi bozza» suggerisce un testo. L’IA riceve
+il messaggio e lo stato della pratica: stato e scadenza dell’incarico, documenti
+ancora mancanti, scadenze del cliente, le ultime note e i blocchi di testo
+dell’organizzazione per le e-mail – ogni volta solo ciò che Lei può vedere, mai
+note riservate o private. I nomi dei clienti vengono mascherati; workDiary
+inserisce il saluto con il nome della persona di contatto solo dopo. Si usa la
+capacità «Comunicazione: bozza di risposta con lo stato della pratica» tramite
+l’instradamento in base al contenuto; se manca una connessione adatta, compare
+un avviso invece della bozza. La bozza porta il contrassegno «Bozza IA» finché
+Lei non la modifica e viene inviata solo quando Lei stesso fa clic su Invia.
+
+**Istruzioni:** In **Servizi IA → Istruzioni** Lei crea istruzioni proprie
+per bozze di risposta, riassunti e traduzioni, ad esempio «Breve, scadenze
+prima». Un’istruzione sostituisce tono e lunghezza dell’istruzione integrata;
+le regole fisse su contenuto, segnaposto, saluto e protezione dei dati restano
+sempre valide. Ogni modifica nasce come bozza. Si usa solo una versione
+approvata, e può approvarla solo un’altra persona con il permesso «Approvare
+istruzioni IA», mai chi ha scritto o modificato la versione. Le bozze aperte
+compaiono nell’elenco di lavoro di queste persone. Per ogni funzione
+un’istruzione approvata è quella predefinita; se ce ne sono più, Lei sceglie
+accanto al pulsante quale vale. Senza istruzione approvata vale quella
+integrata. Il risultato e il registro di audit indicano quale versione lo ha
+determinato. I servizi di traduzione come DeepL non conoscono istruzioni; lì
+la versione non si applica e non viene indicata.
+
+**Riassunto di un documento:** Nella pagina di un documento, «Creare il
+riassunto» riassume la versione attuale. Il riassunto resta salvato con il
+documento ed è visibile a chiunque possa vedere il documento. Se si aggiunge
+una nuova versione o l’istruzione cambia, il riassunto resta con un avviso
+finché qualcuno non lo ricrea. I documenti riservati e i fascicoli del
+personale non vengono mai trasmessi all’IA. I documenti di un cliente passano
+per l’instradamento in base al contenuto (tipo di rilevamento «Documento di un
+cliente»).
+
+**Riassunto di «Novità dalla Sua ultima visita»:** Su clienti e ordini,
+«Riassunto» nel riquadro «Novità dalla Sua ultima visita» riassume ciò che è
+nuovo dal punto di riferimento scelto, solo con ciò che Lei stesso può vedere.
+Non viene salvato nulla oltre alla voce nel registro di audit.

@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace App\Services\Privacy;
 
 use App\Enums\DocumentDesign\RenderDocumentKind;
+use App\Enums\Notification\NotificationEvent;
 use App\Enums\Privacy\DataSubjectKind;
 use App\Models\Applications\JobApplication;
 use App\Models\Club\ClubMember;
@@ -24,9 +25,12 @@ use App\Models\Supplier\Supplier;
 use App\Modules\ModuleRegistry;
 use App\Services\DocumentDesign\DocumentDesignRenderer;
 use App\Services\Licensing\FeatureFlagResolver;
-use App\Services\Privacy\SubjectData\{AppWishesSection,
+use App\Services\Notification\NotificationDispatcher;
+use App\Services\Privacy\SubjectData\{AddressBookSection,
+    AppWishesSection,
     ApplicationRecordsSection,
     AuditTrailSection,
+    CalendarSection,
     ClubMemberMasterDataSection,
     ClubRecordsSection,
     CommunicationNotesSection,
@@ -34,18 +38,28 @@ use App\Services\Privacy\SubjectData\{AppWishesSection,
     CustomerDeadlineSection,
     CustomerDocumentsSection,
     CustomerMasterDataSection,
+    DisclosesPrivateRecords,
+    DocumentApprovalsSection,
     JobApplicationMasterDataSection,
     KnowledgeRecordsSection,
     LeadIntakeSection,
     LeadMasterDataSection,
     LearningRecordsSection,
     LocationPointsSection,
+    MailCacheSection,
+    MailClientSection,
+    MailFilingSection,
+    MailTrustSection,
+    PartyNoticesSection,
     PersonnelFileSection,
+    PortalChangeRequestsSection,
     PortalUserMasterDataSection,
     SubjectDataSection,
     SupplierDocumentsSection,
     SupplierMasterDataSection,
     UserMasterDataSection,
+    WebInquirySection,
+    WorkQueueSection,
     WorkTimeSummarySection
 };
 use App\Support\Toolkit\CsvFacade;
@@ -86,42 +100,106 @@ class SubjectDataExporter {
                 new KnowledgeRecordsSection,
                 // Eigene Wünsche und Stimmen (Feature 206).
                 new AppWishesSection,
+                // Eigene und betreffende Notizen, auch private (MVP-2087).
+                new CommunicationNotesSection,
+                // Phase 206: bestätigte Hinweise und Besuche; Fragen, Vertretungen, Tageskurzfassung.
+                new PartyNoticesSection,
+                new WorkQueueSection,
+                new AddressBookSection,
+                // Kalender und Mailclient ohne Mailtexte (MVP-2093).
+                new CalendarSection,
+                new MailClientSection,
+                new MailCacheSection,
+                // Phase 206: Echtheitsprüfung (Feature 214) — Freigaben und Prüfvermerke.
+                new MailTrustSection,
+                // Phase 206: Mail-Ablage (Feature 215) — Ablagen an die Person, ihre Schritte und Absender-Regeln.
+                new MailFilingSection,
+                // Phase 206: Änderungsmeldungen (Feature 218) — eigene Bestätigungen und Entscheidungen.
+                new PortalChangeRequestsSection,
+                // Phase 206: Freigaben (Feature 218, MVP-2073) — vorgelegt oder aus Mailantwort erfasst.
+                new DocumentApprovalsSection,
                 new AuditTrailSection,
             ],
             DataSubjectKind::PortalUser => [
                 new PortalUserMasterDataSection,
                 new LearningRecordsSection,
+                new AddressBookSection,
+                new MailCacheSection,
+                // Phase 208: Terminanfragen über das Portal und die eigene Adresse.
+                new CalendarSection,
+                // Phase 206: Änderungsmeldungen (Feature 218) — selbst gesendete Meldungen.
+                new PortalChangeRequestsSection,
+                // Phase 206: Freigaben (Feature 218, MVP-2073) — selbst entschiedene Vorlagen.
+                new DocumentApprovalsSection,
                 new AuditTrailSection,
             ],
             DataSubjectKind::Customer => [
                 new CustomerMasterDataSection,
                 new ContactDetailsSection,
                 new CommunicationNotesSection,
+                // Hinweise an der Partei, auch abgelaufene (Feature 213).
+                new PartyNoticesSection,
                 new CustomerDocumentsSection,
                 // Aufnahmeakten über den Lead (Feature 200): Aufbewahrung und Rechtsgrundlage je Fassung.
                 new LeadIntakeSection,
                 // Fristmerkmale und Leistungsumfang (Feature 197).
                 new CustomerDeadlineSection,
+                // Phase 206: Mail-Ablage (Feature 215) — Ablagen beim Kunden und zugeordnete Absender.
+                new MailFilingSection,
+                new AddressBookSection,
+                new MailCacheSection,
+                // Phase 208: Terminanfragen über die eigene Adresse.
+                new CalendarSection,
+                // Phase 206: Echtheitsprüfung (Feature 214) — in Mails genannte Bankverbindungen.
+                new MailTrustSection,
+                // Phase 206: Änderungsmeldungen (Feature 218) — Meldungen aus dem Portal.
+                new PortalChangeRequestsSection,
+                // Phase 206: Freigaben (Feature 218, MVP-2073) — Vorlagen mit Frage und Entscheidung.
+                new DocumentApprovalsSection,
+                // Phase 206: Website-Anfragen (Feature 219) der Leads, aus denen der Kunde hervorging.
+                new WebInquirySection,
             ],
             DataSubjectKind::Supplier => [
                 new SupplierMasterDataSection,
                 new ContactDetailsSection,
                 new CommunicationNotesSection,
+                // Feature 213
+                new PartyNoticesSection,
                 new SupplierDocumentsSection,
+                new AddressBookSection,
+                new MailCacheSection,
+                // Phase 208
+                new CalendarSection,
+                // Phase 206: Echtheitsprüfung (Feature 214)
+                new MailTrustSection,
             ],
             DataSubjectKind::Lead => [
                 new LeadMasterDataSection,
                 new CommunicationNotesSection,
                 new LeadIntakeSection,
+                // Phase 206: Website-Anfragen (Feature 219)
+                new WebInquirySection,
+                new AddressBookSection,
+                new MailCacheSection,
+                // Phase 208
+                new CalendarSection,
             ],
             DataSubjectKind::JobApplication => [
                 new JobApplicationMasterDataSection,
                 new ApplicationRecordsSection,
+                new AddressBookSection,
+                new MailCacheSection,
+                // Phase 208
+                new CalendarSection,
             ],
             DataSubjectKind::ClubMember => [
                 new ClubMemberMasterDataSection,
                 new ContactDetailsSection,
                 new ClubRecordsSection,
+                new AddressBookSection,
+                new MailCacheSection,
+                // Phase 208
+                new CalendarSection,
             ],
         };
     }
@@ -294,8 +372,53 @@ class SubjectDataExporter {
             'kind' => $kind->value,
             'files' => count($attachments),
         ]);
+        if ($subject !== null) {
+            $this->notifyPrivateRecordOwners($request, $kind, $subject, $actor);
+        }
 
         return $attachments;
+    }
+
+    /**
+     * Private Einträge anderer stehen mit Inhalt nur in der Auskunft (Feature 209);
+     * ihre Eigentümer erfahren es ohne Inhalt und ohne Namen der betroffenen
+     * Person, das Fall-Journal hält nur Anzahlen je Abschnitt fest.
+     */
+    private function notifyPrivateRecordOwners(DataSubjectRequest $request, DataSubjectKind $kind, Model $subject, ?User $actor): void {
+        $owners = [];
+        $sections = [];
+        foreach ($this->sectionsFor($kind) as $section) {
+            if (! $section instanceof DisclosesPrivateRecords) {
+                continue;
+            }
+            foreach ($section->privateRecordOwners($subject) as $userId => $count) {
+                $owners[$userId] = ($owners[$userId] ?? 0) + $count;
+                $sections[$section->key()] = ($sections[$section->key()] ?? 0) + $count;
+            }
+        }
+        if ($owners === []) {
+            return;
+        }
+
+        $this->events->record($request, 'subject_export_private_records', $actor, ['sections' => $sections, 'owners' => count($owners)]);
+
+        $dispatcher = app(NotificationDispatcher::class);
+        $recipients = User::query()->withoutGlobalScopes()
+            ->where('organization_id', (int) $request->organization_id)
+            ->whereKey(array_keys($owners))
+            ->get();
+        foreach ($recipients as $owner) {
+            $params = ['count' => $owners[(int) $owner->id]];
+            // Subjekt ist die Person selbst: die Meldung verweist nicht auf den Fall.
+            $dispatcher->notify(NotificationEvent::PrivacyPrivateRecordsDisclosed, $owner, $owner, [
+                'title' => (string) __('privacy.disclosure.notification_title'),
+                'title_key' => 'privacy.disclosure.notification_title',
+                'message' => (string) __('privacy.disclosure.notification', $params),
+                'message_key' => 'privacy.disclosure.notification',
+                'message_params' => $params,
+                'icon' => 'privacy_tip',
+            ]);
+        }
     }
 
     /**

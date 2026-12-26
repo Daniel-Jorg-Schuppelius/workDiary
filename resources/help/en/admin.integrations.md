@@ -1,7 +1,7 @@
 ---
 title: "Managing integrations"
 topic: admin.integrations
-version: 6
+version: 7
 keywords:
     - interfaces
     - connectors
@@ -137,6 +137,28 @@ Under Administration → Email intake you connect IMAP mailboxes and Microsoft
   file of a mail becomes a receipt in incoming invoices. “Take over as
   incoming invoice” in the assignment inbox takes over invoices from other
   mailboxes.
+- **Authenticity check:** Under “Identifier of your own verification service
+  (authserv-id)”, enter the name with which your incoming server begins its
+  “Authentication-Results” line. Only this line counts; result lines that a
+  sender includes itself are skipped. Without an entry, no message counts as
+  confirmed and no bank details become known over time. For Microsoft 365,
+  whose result line carries no identifier, switch on “Accept the topmost
+  result line without identifier”. This switch exists only there: with IMAP,
+  a sender’s line would otherwise be at the top if your server writes none of
+  its own.
+- **Tone light:** The “Tone light” button switches on the assessment of new
+  e-mails (off by default). Each e-mail gets green, yellow or red with a
+  one-sentence reason – for that e-mail only, never for the customer. The
+  assessment uses the AI capability “Mail intake: tone light” through the AI
+  routing, with one call per e-mail. Without a matching connection, on a
+  failure or when the time budget is used up, keywords such as “termination”
+  or “lawyer” decide; without a match the e-mail gets no tone light. Red is
+  reported at once by the notification “Incoming e-mail with a red tone light”
+  to the roles of the notification rule (by default admin and accounting, who may open the inbox),
+  without sender or subject. Yellow e-mails appear in the daily summary of everyone who can see the
+  assignment inbox. The
+  e-mail text is not stored for this; automatic replies and e-mails with red
+  authenticity get no tone light.
 
 ## Which integrations exist
 

@@ -13,7 +13,7 @@ declare(strict_types=1);
 namespace App\Services\Ai\Providers;
 
 use App\Services\Ai\Contracts\LlmProviderInterface;
-use App\Services\Ai\Dto\{AiClassificationResult, AiExtractionResult, AiFindResult, AiTextResult, AiTranslationResult, ClassifyRequest, ExamplePair, ExplainRequest, ExtractRequest, FindRequest, FormulateRequest, GlossaryEntry, SummarizeRequest, TranslateRequest};
+use App\Services\Ai\Dto\{AiClassificationResult, AiExtractionResult, AiFindResult, AiInstructionText, AiTextResult, AiTranslationResult, ClassifyRequest, ExamplePair, ExplainRequest, ExtractRequest, FindRequest, FormulateRequest, GlossaryEntry, SummarizeRequest, TranslateRequest};
 use App\Services\Ai\Support\SensitiveDataMask;
 use CommonToolkit\Helper\Data\JsonHelper;
 
@@ -42,6 +42,7 @@ abstract class AbstractLlmProvider extends AbstractHttpAiProvider implements Llm
             'Antworte NUR mit dem umformulierten Text, ohne Anführungszeichen oder Erklärungen.',
             $this->placeholderRule($request->text, ...$request->contextHints),
             $this->styleBlock($request->styleRules),
+            $this->instructionBlock($request->instruction),
             $this->glossaryBlock($request->glossary),
             $this->exampleBlock($request->examples),
             $request->contextHints !== [] ? 'Kontext: ' . implode('; ', $request->contextHints) : null,
@@ -61,6 +62,7 @@ abstract class AbstractLlmProvider extends AbstractHttpAiProvider implements Llm
             'Antworte NUR mit dem zusammengefassten Text.',
             $this->placeholderRule(...$request->items),
             $this->styleBlock($request->styleRules),
+            $this->instructionBlock($request->instruction),
             $this->glossaryBlock($request->glossary),
         ]));
 
@@ -181,6 +183,7 @@ abstract class AbstractLlmProvider extends AbstractHttpAiProvider implements Llm
                 : null,
             'Antworte NUR mit der Übersetzung.',
             $this->placeholderRule($request->text),
+            $this->instructionBlock($request->instruction),
         ]));
 
         $completion = $this->complete($system, $request->text);
@@ -207,6 +210,16 @@ abstract class AbstractLlmProvider extends AbstractHttpAiProvider implements Llm
         }
 
         return null;
+    }
+
+    /**
+     * Freigegebene Anweisung der Organisation (MVP-2076): nach den festen Regeln,
+     * die sie nicht aufheben kann (Nichts erfinden, keine Namen, Platzhalter, Ausgabeform).
+     */
+    private function instructionBlock(?AiInstructionText $instruction): ?string {
+        $text = $instruction !== null ? trim($instruction->text) : '';
+
+        return $text === '' ? null : "Anweisung der Organisation (ergänzt die Regeln oben; bei Widerspruch gelten die VERBINDLICH-Regeln):\n" . $text;
     }
 
     /** @param list<string> $rules */

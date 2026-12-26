@@ -12,9 +12,10 @@ declare(strict_types=1);
 
 namespace App\Services\Ai;
 
+use App\Enums\Ai\AiSensitivity;
 use App\Models\Ai\{AiCapabilitySetting, AiProviderConnection};
 use App\Models\Platform\Organization;
-use App\Services\Ai\Dto\AiCapability;
+use App\Services\Ai\Dto\{AiCapability, AiContentRoute};
 use App\Services\Ai\Exceptions\AiUnavailableException;
 use App\Services\Licensing\ModuleStatusResolver;
 
@@ -29,6 +30,11 @@ use App\Services\Licensing\ModuleStatusResolver;
  * die Organisation nur freigegebene Verbindungen zulässt (MVP-1672) →
  * Nutzerwahl (nur wenn erlaubt und Kandidat) → Reihenfolge = Fallback-Kette
  * (Default zuerst, dann konfigurierte Reihenfolge der erlaubten Verbindungen).
+ *
+ * Mit einer Weiche nach Inhalt ({@see AiContentRoute}, MVP-2058) gilt die
+ * Stufe der Anfrage statt der Fähigkeit, und ein eingestellter Fund verlangt
+ * die Datenschutzfreigabe unabhängig von der Pflicht der Organisation.
+ * Bleibt dadurch keine Verbindung, bricht die Anfrage mit eigenem Grund ab.
  */
 class AiRoutingResolver {
     public function __construct(
@@ -49,6 +55,7 @@ class AiRoutingResolver {
         Organization $organization,
         string $capabilityKey,
         ?int $requestedConnectionId = null,
+        ?AiContentRoute $route = null,
     ): array {
         $capability = $this->registry->get($capabilityKey);
 
@@ -66,7 +73,12 @@ class AiRoutingResolver {
             throw AiUnavailableException::capabilityDisabled($capabilityKey);
         }
 
-        $candidates = $this->allowedConnections($organization, $setting, $capability);
+        $candidates = $this->allowedConnections($organization, $setting, $capability, $route);
+
+        if ($candidates === [] && $route !== null && ($route->raised() || $route->requiresApproval())
+            && $this->allowedConnections($organization, $setting, $capability) !== []) {
+            throw AiUnavailableException::contentBlocked($capabilityKey, $route);
+        }
 
         if ($requestedConnectionId !== null) {
             if (! $setting->allow_user_choice) {
@@ -127,9 +139,10 @@ class AiRoutingResolver {
      * geprüft gegen das zuletzt installierte Profil UND alle jemals
      * installierten Profilversionen.
      */
-    public function cloudAllowed(Organization $organization, AiCapability $capability): bool {
+    public function cloudAllowed(Organization $organization, AiCapability|AiSensitivity $capability): bool {
+        $sensitivity = $capability instanceof AiCapability ? $capability->sensitivity : $capability;
         $allowed = (array) config('ai.cloud_allowed_sensitivities', []);
-        if (! in_array($capability->sensitivity->value, $allowed, true)) {
+        if (! in_array($sensitivity->value, $allowed, true)) {
             return false;
         }
 
@@ -182,6 +195,7 @@ class AiRoutingResolver {
         Organization $organization,
         AiCapabilitySetting $setting,
         AiCapability $capability,
+        ?AiContentRoute $route = null,
     ): array {
         $allowedIds = array_map('intval', (array) ($setting->allowed_connection_ids ?? []));
 
@@ -196,8 +210,8 @@ class AiRoutingResolver {
             ->get()
             ->keyBy('id');
 
-        $cloudAllowed = $this->cloudAllowed($organization, $capability);
-        $requiresApproval = $this->privacy->requiresApproval($organization);
+        $cloudAllowed = $this->cloudAllowed($organization, $route->sensitivity ?? $capability->sensitivity);
+        $requiresApproval = ($route?->requiresApproval() ?? false) || $this->privacy->requiresApproval($organization);
 
         // Konfigurierte Reihenfolge der erlaubten IDs beibehalten,
         // Default-Verbindung an den Anfang.

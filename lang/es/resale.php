@@ -1125,6 +1125,7 @@ return [
             'no_rows' => 'No se encontraron líneas de datos',
             'error' => [
                 'unknown_column' => 'Columna desconocida «:column».',
+                'invalid_line' => 'Línea ilegible: un campo con comillas debe ir entre comillas, con las comillas internas duplicadas.',
                 'duplicate_column' => 'La columna «:column» aparece dos veces.',
                 'position_missing' => 'Falta la columna «position».',
                 'invalid_position' => 'Número de posición no válido.',
@@ -1341,6 +1342,7 @@ return [
         'failed' => 'última ejecución fallida',
         'finalize' => 'finaliza y envía la factura',
         'draft_only' => 'crea borradores',
+        'retroactive' => 'factura a período vencido (el intervalo transcurrido)',
         'execution' => [
             'paid' => 'La factura :number del :date está pagada',
             'open' => 'La factura :number del :date está abierta — comprobar el envío en el programa de contabilidad',

@@ -99,6 +99,10 @@ final class DocumentManifest extends Manifest {
             \App\Services\Retention\Contracts\RetentionPolicyProvider::class => [
                 \App\Services\Document\Retention\DocumentRetentionPolicies::class,
             ],
+            // Phase 206: Kundenhinweise (Feature 213, MVP-2055) — neue Dokumente in „Neu seit letztem Öffnen“.
+            \App\Services\Timeline\Contracts\SinceVisitSource::class => [
+                \App\Services\Document\SinceVisit\DocumentSinceVisitSource::class,
+            ],
         ];
     }
 

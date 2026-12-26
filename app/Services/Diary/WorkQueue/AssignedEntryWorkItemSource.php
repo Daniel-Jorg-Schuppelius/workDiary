@@ -12,7 +12,7 @@ declare(strict_types=1);
 
 namespace App\Services\Diary\WorkQueue;
 
-use App\Enums\Diary\Status;
+use App\Enums\Diary\{OrderReadiness, Status};
 use App\Enums\WorkQueue\WorkItemCategory;
 use App\Models\Diary\DiaryEntry;
 use App\Models\Platform\{Organization, User};
@@ -66,7 +66,7 @@ final class AssignedEntryWorkItemSource implements DelegableWork, WorkItemSource
             ->withMax('comments', 'created_at')
             ->orderBy('due_date')
             ->get()
-            ->sortBy(static fn (DiaryEntry $entry): int => self::WORK_ORDER[$entry->status->value] ?? 0)
+            ->sortBy(static fn (DiaryEntry $entry): int => self::rank($entry))
             ->values();
 
         foreach ($entries as $entry) {
@@ -82,10 +82,21 @@ final class AssignedEntryWorkItemSource implements DelegableWork, WorkItemSource
                 detail: $entry->customer?->name,
                 dueAt: $due !== null ? CarbonImmutable::instance($due) : null,
                 personal: true,
-                rank: self::WORK_ORDER[$entry->status->value] ?? 0,
+                rank: self::rank($entry),
                 movedAt: WorkItem::lastMoved($entry->updated_at, $entry->getAttribute('time_entries_max_created_at'), $entry->getAttribute('comments_max_created_at')),
             );
         }
+    }
+
+    /**
+     * Abarbeitungsreihenfolge nach Status, darin Startklare vor teilweise
+     * Vorliegenden und solchen mit fehlender Pflichtunterlage (MVP-2047).
+     * Leere Ampel zählt wie startklar.
+     */
+    private static function rank(DiaryEntry $entry): int {
+        $readiness = $entry->readiness ?? OrderReadiness::Ready;
+
+        return (self::WORK_ORDER[$entry->status->value] ?? 0) * 3 + $readiness->value - OrderReadiness::Ready->value;
     }
 
     public function count(User $user): int {
@@ -98,6 +109,8 @@ final class AssignedEntryWorkItemSource implements DelegableWork, WorkItemSource
             ->where('organization_id', $organizationId)
             ->where('assigned_user_id', $user->id)
             ->notArchived()
-            ->open();
+            ->open()
+            // Phase 206: Unterlagen/Parken (MVP-2046) — geparkte kommen erst mit der Wiedervorlage zurück.
+            ->withoutParkedAway(Tz::today(Organization::query()->find($organizationId)));
     }
 }

@@ -45,6 +45,8 @@ return [
         'personnel_files' => 'Dossiers du personnel (salariés sortis)',
         'customer_master' => 'Fichier clients (sans opérations)',
         'customer_intakes' => 'Demandes clients (refusées ou retirées)',
+        // Phase 209: A (MVP-2101)
+        'portal_change_requests' => 'Modifications signalées depuis le portail client (clôturées)',
         'time_records' => 'Données brutes du temps de travail (présences)',
         'location_points' => 'Données brutes de localisation (points GPS)',
         'documents_general' => 'Documents (sans lien avec le droit fiscal ou commercial)',
@@ -102,5 +104,9 @@ return [
         'years_default' => 'Vide = valeur par défaut de la juridiction (:years ans)',
         'years_own' => 'durée propre à l\'organisation',
         'years_saved' => 'Durée de conservation pour « :area » enregistrée.',
+    ],
+    'disclosure' => [
+        'notification_title' => 'Entrées privées dans une réponse au droit d’accès',
+        'notification' => 'Une réponse au titre de l’art. 15 RGPD contient des entrées privées vous appartenant (nombre : :count ; carnet d’adresses personnel, notes privées), car elles contiennent des données de la personne concernée. Pour des raisons de protection des données, vous ne saurez pas qui l’a demandée.',
     ],
 ];

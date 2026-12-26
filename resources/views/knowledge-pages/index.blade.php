@@ -29,6 +29,9 @@
             @endif
             <x-action-menu icon="more_horiz" :label="__('knowledge_pages.action.more')">
                 <x-icon-btn icon="menu_book" size="sm" show-label :href="route('knowledge.readings.index')">{{ __('knowledge_pages.reading.mine') }}</x-icon-btn>
+                @if ($canEdit || $canManage)
+                    <x-icon-btn icon="event_busy" size="sm" show-label :href="route('knowledge.readings.overdue')">{{ __('knowledge_pages.reading.overdue_title') }}</x-icon-btn>
+                @endif
                 <x-icon-btn icon="spellcheck" size="sm" show-label :href="route('knowledge.glossary.index')">{{ __('knowledge_pages.glossary.title') }}</x-icon-btn>
                 <x-icon-btn icon="emergency" size="sm" show-label :href="route('knowledge.pages.emergency-pdf')">{{ __('knowledge_pages.action.emergency_pdf') }}</x-icon-btn>
                 @if ($canEdit && $spaces->isNotEmpty())

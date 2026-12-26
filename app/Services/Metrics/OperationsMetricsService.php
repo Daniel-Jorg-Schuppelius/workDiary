@@ -10,6 +10,7 @@
 
 namespace App\Services\Metrics;
 
+use App\Enums\Communication\CommunicationVisibility;
 use App\Models\Attachments\Attachment;
 use App\Models\Audit\AuditLog;
 use App\Models\Communication\CommunicationNote;
@@ -308,7 +309,12 @@ class OperationsMetricsService {
 
         $counts = [];
         foreach ($models as $key => $model) {
-            $counts[$key] = $this->safe(fn(): int => (int) $this->withoutDemo($model::query())->count(), 0);
+            $query = $model::query();
+            // Private Notizen (MVP-2087) gehören ihrer Verfasserin, auch als Anzahl.
+            if ($model === CommunicationNote::class) {
+                $query->where('visibility', '!=', CommunicationVisibility::Private->value);
+            }
+            $counts[$key] = $this->safe(fn(): int => (int) $this->withoutDemo($query)->count(), 0);
         }
 
         return $counts;

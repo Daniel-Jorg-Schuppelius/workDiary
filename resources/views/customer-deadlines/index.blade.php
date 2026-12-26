@@ -30,6 +30,15 @@
     <x-slot:actions>
         <x-report-export :formats="['csv', 'xlsx']" :url="fn (string $format) => route('customer-deadlines.index', array_merge($linkParams, ['export' => $format]))" />
         @if ($canManage)
+            {{-- Bescheid und eigene Frist (MVP-2070); ein Kundenfilter belegt den Kunden vor. --}}
+            <x-icon-btn icon="gavel" tone="ghost" size="sm"
+                        data-entry-modal-trigger
+                        :href="route('customer-deadlines.notices.create', array_filter(['customer' => $linkParams['customer'] ?? null, 'dialog' => 1]))"
+                        show-label>{{ __('customer_deadline.notice.title') }}</x-icon-btn>
+            <x-icon-btn icon="edit_calendar" tone="ghost" size="sm"
+                        data-entry-modal-trigger
+                        :href="route('customer-deadlines.custom.create', array_filter(['customer' => $linkParams['customer'] ?? null, 'dialog' => 1]))"
+                        show-label>{{ __('customer_deadline.custom.title') }}</x-icon-btn>
             <x-icon-btn icon="tune" tone="ghost" size="sm"
                         data-entry-modal-trigger
                         :href="route('customer-deadlines.settings.edit') . '?dialog=1'"

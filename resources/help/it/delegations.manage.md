@@ -1,7 +1,7 @@
 ---
 title: "Sostituzione durante un’assenza"
 topic: delegations.manage
-version: 2
+version: 3
 keywords:
     - Sostituzione
     - Sostituto
@@ -108,3 +108,13 @@ I singoli ordini si passano nell’**elenco ordini**: spunti gli ordini,
 scelga la nuova persona nella barra e faccia clic su **Cambia responsabile**.
 Vengono saltati gli ordini che non può modificare e quelli per cui alla
 nuova persona manca una qualifica obbligatoria.
+
+## Scheda di passaggio di consegne
+
+Dopo aver creato una sostituzione si apre la **scheda di passaggio di consegne**; il sostituto la raggiunge dalla notifica, tutte le persone coinvolte dall’icona nell’elenco delle sostituzioni. Mostra lo stato attuale della persona sostituita: ordini aperti con stato e nota di lavoro, ordini in attesa del cliente, scadenze clienti nel periodo (senza data di fine, i prossimi 14 giorni), richieste di richiamata aperte e domande aperte. **Come PDF** scarica lo stesso contenuto.
+
+Finché la sostituzione è in corso, la persona sostituita, chi ha creato la sostituzione e la direzione possono aggiungere una **nota di consegna** a ogni pratica. Ognuno vede sulla scheda solo ciò che può aprire personalmente; le altre voci vengono solo contate. La sostituzione non concede diritti aggiuntivi.
+
+## Mentre era via
+
+Al termine della Sua sostituzione, l’intestazione mostra una sola volta l’avviso **Mentre era via**. La pagina elenca ciò che è successo ai Suoi ordini dall’inizio della sostituzione, raggruppato per ordine: modifiche, e-mail e note, documenti, domande e risposte. Le Sue azioni sono nascoste e Lei vede solo ciò che può vedere. Dopo l’apertura o con **Nascondi** l’avviso scompare.

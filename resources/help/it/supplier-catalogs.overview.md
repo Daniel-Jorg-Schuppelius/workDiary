@@ -1,7 +1,7 @@
 ---
 title: "Cataloghi fornitori"
 topic: supplier-catalogs.overview
-version: 4
+version: 5
 keywords:
     - DATANORM
     - BMEcat
@@ -47,7 +47,18 @@ importazione). Per i file prezzi specifici del cliente, il record di
 controllo K viene verificato con il numero cliente salvato sulla fonte.
 Il set di caratteri è di norma CP850. In senso inverso, l'elenco
 articoli esporta la propria anagrafica come catalogo DATANORM o file
-prezzi DATPREIS (anche per accesso al catalogo B2B con prezzi cliente).
+prezzi DATPREIS (anche per accesso al catalogo B2B con prezzi cliente). La
+versione 4 prevede solo due decimali; il file DATAINFO.TXT allegato indica
+i prezzi arrotondati.
+
+**BMEcat nel dettaglio:** Come prezzo di acquisto vale il vostro prezzo
+cliente (`net_customer`), altrimenti il prezzo di listino netto
+(`net_list`). I prezzi di listino lordi e i prezzi consigliati non
+vengono ripresi; se il file contiene solo questi, l'articolo resta senza
+prezzo di acquisto. I prezzi per 100 o 1.000 vengono convertiti
+nell'unità d'ordine. I file di modifica e di prezzo cambiano solo gli
+articoli che nominano; quelli segnalati come eliminati risultano poi
+fuori produzione.
 
 **Import:** ogni esecuzione riepiloga quanti articoli di catalogo sono
 stati creati, aggiornati, modificati nel prezzo o contrassegnati come

@@ -18,10 +18,15 @@ return [
     'calendar.index' => 'Termine, Bereitschaften, Notdienste und Aufträge im Kalender planen',
     'kanban.index' => 'Aufträge nach Bearbeitungsstatus sehen und weiterschieben',
     'service-plan.index' => 'Wiederkehrende Leistungen je Kunde und Periode mit Stand verfolgen',
+    // Phase 206: Routinen/Stapel
+    'diary.routines.index' => 'Wiederkehrende Aufträge ohne Projekt je Kunde und Periode anlegen lassen',
+    'diary.stack.index' => 'Offene Aufträge ohne Zuständige übernehmen, den nächsten mit einem Klick',
     'customer-deadlines.index' => 'Gesetzliche und wiederkehrende Fristen aller Kunden überwachen',
     'agile.reports.overview' => 'Sprints, Velocity und Blockierungen aller agilen Boards überblicken',
     'attendance.index' => 'Kommen und Gehen stempeln und Anwesenheiten prüfen',
     'communication-notes.index' => 'Telefonate, Gespräche und Entscheidungen als Notiz festhalten',
+    'mailclient.index' => 'Eigene und freigegebene Postfächer lesen und beantworten',
+    'address-book.index' => 'Persönliche Kontakte und das gemeinsame Adressbuch',
     'approvals.index' => 'Wartende Anträge, Changes und Investitionen freigeben oder ablehnen',
     'documents.index' => 'Versionierte Dateien mit Gültigkeit und Bezug ablegen und finden',
     'form-submissions.index' => 'Checklisten und Erfassungsbögen aus Vorlagen ausfüllen und einsehen',
@@ -63,6 +68,8 @@ return [
     'customers.index' => 'Kunden anlegen, pflegen und ihre Vorgänge einsehen',
     'leads.index' => 'Interessenten erfassen und bis zum Kunden entwickeln',
     'leads.intakes.index' => 'Aufnahmeakten neuer Kunden je Stufe prüfen und entscheiden',
+    // Phase 206: Website-Anfragen (Feature 219)
+    'leads.web-forms.index' => 'Anfrageformulare für die Website, deren Einsendungen als Lead ankommen',
     'surveys.index' => 'Kundenzufriedenheit per NPS und Fragebogen abfragen und auswerten',
     'circulars.index' => 'Mitteilungen an einen gefilterten Kundenkreis verfassen und senden',
     'suppliers.index' => 'Lieferanten anlegen, pflegen und ihre Vorgänge einsehen',
@@ -273,6 +280,8 @@ return [
     'chat.index' => 'Intern in Kanälen und Direktnachrichten abstimmen',
     'customer-queries.index' => 'Rückfragen von Kunden zu vorgelegten Vorgängen beantworten',
     'customer-intakes.index' => 'Anfragen und Aufträge aus dem Kundenportal sichten und zuweisen',
+    // Phase 206: Änderungsmeldungen (Feature 218)
+    'customer-change-requests.index' => 'Gemeldete Anschriften, Bankverbindungen und Kontaktdaten prüfen und übernehmen',
     'legacy.users.index' => 'Mitarbeiterliste aus dem Altsystem einsehen und pflegen',
     'legacy.support.customers.index' => 'Zugänge der Kunden zum Support-Portal des Altsystems verwalten',
     'holidays.index' => 'Gesetzliche Feiertage und eigene Ruhetage je Jahr pflegen',
@@ -320,6 +329,8 @@ return [
     'finance.bank-accounts.index' => 'Eigene Bankkonten für die Zuordnung eingehender Auszüge pflegen',
     'finance.tax-rules.index' => 'Katalog der Steuersätze für die Fakturierung pflegen',
     'admin.text-blocks.index' => 'Einleitung, Bedingungen, Schluss und Mailtexte für Belege pflegen',
+    // Phase 206: Ansprechpartner je Bereich (Feature 217).
+    'admin.contact-areas.index' => 'Bereiche der Ansprechpartner wie Buchhaltung, dazu der Schalter für Geburtstage',
     'admin.invoice-mail-templates.index' => 'Betreff und Text der Mails, mit denen Belege hinausgehen',
     'admin.text-corrections.index' => 'Wiederkehrende Schreibfehler automatisch korrigieren lassen',
     'form-templates.index' => 'Checklisten und Erfassungsformulare aus Feldern zusammenstellen',
@@ -360,6 +371,8 @@ return [
     'admin.plugins.index' => 'Plugins und Anbindungen an externe Systeme aktivieren und einstellen',
     'admin.plugin-errors.index' => 'Fehler der Plugins aus Start, Betrieb und Verbindungsprüfung sichten',
     'admin.legacy-migration.index' => 'Daten aus dem Altsystem übernehmen, Stand je Datenbereich sehen',
+    // Phase 206: Wissens-Radar (Feature 191)
+    'knowledge.sources.index' => 'Feeds, die neue Fachbeiträge zu den Schlagwörtern der Wissensseiten melden',
     'org.members.index' => 'Mitarbeiter anlegen, Rollen vergeben und Stammdaten pflegen',
     'teams.index' => 'Teams mit Mitgliedern und Teamleitung bilden',
     'payroll.index' => 'Lohnrelevante Stammdaten, Mindestlohn und betroffene Mitarbeiter',

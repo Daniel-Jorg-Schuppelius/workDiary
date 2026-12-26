@@ -230,7 +230,7 @@ class DatevBookingTest extends TestCase {
         $batch = $this->service()->finalize($batch, $this->config(), $this->admin);
 
         $csv = (string) Storage::disk(DatevBookingService::DISK)->get((string) $batch->file_path);
-        $fields = explode(';', explode("\n", $csv)[2]);
+        $fields = str_getcsv(explode("\n", $csv)[2], ';', '"', '');
 
         $this->assertSame('2,38', $fields[12], 'Skonto (Feld 13)');
         $this->assertSame('', $fields[19], 'Beleglink (Feld 20) bleibt leer — kein DATEV-Beleg-GUID');
@@ -250,12 +250,40 @@ class DatevBookingTest extends TestCase {
         $batch = $this->service()->createDraft($this->organization, $this->period(), $sources, $this->config(), $this->admin);
         $batch = $this->service()->finalize($batch, $this->config(), $this->admin);
 
-        $fields = explode(';', explode("\n", (string) Storage::disk(DatevBookingService::DISK)->get((string) $batch->file_path))[2]);
+        $fields = str_getcsv(explode("\n", (string) Storage::disk(DatevBookingService::DISK)->get((string) $batch->file_path))[2], ';', '"', '');
 
         $this->assertSame('', $fields[12]);
         $this->assertSame('', $fields[36]);
         $this->assertSame('', $fields[92]);
         $this->assertSame('', $fields[93]);
+    }
+
+    /** Freitext aus Kundenname und Belegnummer verschiebt keine Spalte und wird nicht zur Zahl. */
+    public function test_free_text_keeps_the_columns_in_place(): void {
+        if (! FinancialFormatsSupport::isAvailable()) {
+            $this->markTestSkipped('php-financial-formats nicht verfügbar.');
+        }
+
+        $line = static fn (string $csv): array => array_map(strval(...), str_getcsv(explode("\n", $csv)[2], ';', '"', ''));
+        $generate = function (string $number, string $text): string {
+            return (new DatevBookingAdapter)->generateBookings(new DateTimeImmutable('2026-05-01'), new DateTimeImmutable('2026-05-31'), true, 'Test', $this->config(), [[
+                'amount' => '119.00', 'soll_haben' => 'S', 'account' => '10001', 'contra_account' => '8400', 'tax_key' => null,
+                'date' => new DateTimeImmutable('2026-05-15'), 'document_ref' => $number, 'text' => $text,
+                'cost_center1' => '0100',
+            ]]);
+        };
+
+        $csv = $generate('25E0001', "Rechnung Gasthaus \"Zur Post\"; Müller\nGmbH");
+        $fields = $line($csv);
+        $plain = $line($generate('RE-1', 'Rechnung'));
+
+        $this->assertCount(count($plain), $fields);
+        $this->assertSame('25E0001', $fields[10], 'Belegfeld 1');
+        $this->assertSame("Rechnung Gasthaus 'Zur Post'; Müller GmbH", mb_convert_encoding($fields[13], 'UTF-8', $this->config()->encoding), 'Buchungstext');
+        $this->assertSame('0100', $fields[36], 'KOST1');
+        $this->assertSame('1', $fields[113], 'Festschreibung');
+        $this->assertCount(3, explode("\n", trim($csv)));
+        $this->assertTrue((new DatevBookingAdapter)->validateRoundtrip($csv, $this->config(), 1)['ok']);
     }
 
     public function test_finalized_batch_is_immutable(): void {

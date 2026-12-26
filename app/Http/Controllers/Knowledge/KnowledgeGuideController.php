@@ -14,9 +14,10 @@ namespace App\Http\Controllers\Knowledge;
 
 use App\Http\Controllers\Controller;
 use App\Models\Knowledge\{KnowledgeGuideStep, KnowledgePage};
-use App\Services\Knowledge\Pages\Guide\{GuideImageRedactor, KnowledgeGuideService};
+use App\Services\Knowledge\Pages\Guide\KnowledgeGuideService;
 use App\Services\Knowledge\Pages\KnowledgePageContent;
 use CommonToolkit\Helper\Data\JsonHelper;
+use CommonToolkit\Helper\Media\ImageRedactHelper;
 use Illuminate\Http\{RedirectResponse, Request, UploadedFile};
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
@@ -45,7 +46,7 @@ class KnowledgeGuideController extends Controller {
         Gate::authorize('update', $page);
         abort_unless($page->isGuide(), 404);
         $data = $request->validate([
-            'image' => ['nullable', 'file', 'mimetypes:' . implode(',', GuideImageRedactor::SUPPORTED), 'max:' . self::MAX_IMAGE_KB],
+            'image' => ['nullable', 'file', 'mimetypes:' . implode(',', ImageRedactHelper::SUPPORTED_MIME_TYPES), 'max:' . self::MAX_IMAGE_KB],
             'body' => ['nullable', 'string', 'max:5000'],
         ]);
         $image = $request->file('image');
@@ -76,7 +77,7 @@ class KnowledgeGuideController extends Controller {
             'body' => ['nullable', 'string', 'max:5000'],
             'markers' => ['nullable', 'string', 'max:20000'],
             'redactions' => ['nullable', 'string', 'max:20000'],
-            'image' => ['nullable', 'file', 'mimetypes:' . implode(',', GuideImageRedactor::SUPPORTED), 'max:' . self::MAX_IMAGE_KB],
+            'image' => ['nullable', 'file', 'mimetypes:' . implode(',', ImageRedactHelper::SUPPORTED_MIME_TYPES), 'max:' . self::MAX_IMAGE_KB],
         ]);
         $image = $request->file('image');
         $redactions = $this->decodeList((string) ($data['redactions'] ?? ''));

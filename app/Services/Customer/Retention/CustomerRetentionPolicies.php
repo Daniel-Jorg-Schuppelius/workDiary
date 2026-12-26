@@ -84,6 +84,27 @@ final class CustomerRetentionPolicies implements RetentionPolicyProvider {
                     ->whereIn('status', [\App\Enums\Customer\IntakeStatus::Rejected->value, \App\Enums\Customer\IntakeStatus::Withdrawn->value])
                     ->where('closed_at', '<', $cutoff),
             ),
+            // Phase 209: A — abgeschlossene Änderungsmeldungen aus dem Portal (Feature 218, MVP-2101), ab Abschluss.
+            // Die Genehmigungen hängen per Morph ohne Fremdschlüssel daran und gehen mit.
+            new RetentionPolicy(
+                area: 'portal_change_requests',
+                modelClass: \App\Models\Customer\PortalChangeRequest::class,
+                overdueQuery: fn($organization, $cutoff) => \App\Models\Customer\PortalChangeRequest::query()
+                    ->withoutGlobalScopes()
+                    ->where('organization_id', $organization->id)
+                    ->whereNotIn('status', \App\Enums\Customer\PortalChangeRequestStatus::openValues())
+                    ->whereNotNull('closed_at')
+                    ->where('closed_at', '<', $cutoff),
+                purge: function (\App\Models\Customer\PortalChangeRequest $subject): void {
+                    \Illuminate\Support\Facades\DB::transaction(function () use ($subject): void {
+                        \App\Models\Approval\Approval::query()->withoutGlobalScopes()
+                            ->where('approvable_type', \App\Support\MorphMap::alias(\App\Models\Customer\PortalChangeRequest::class))
+                            ->where('approvable_id', $subject->id)
+                            ->delete();
+                        $subject->delete();
+                    });
+                },
+            ),
         ];
     }
 }

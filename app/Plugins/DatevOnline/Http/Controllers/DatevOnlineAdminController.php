@@ -145,7 +145,14 @@ class DatevOnlineAdminController extends ConnectionOAuthController {
     }
 
     public function refreshJobs(DatevExtfTransferService $extf): RedirectResponse {
-        $done = $extf->refresh($this->activeConnection());
+        $connection = $this->activeConnection();
+        try {
+            $done = $extf->refresh($connection);
+        } catch (Throwable $e) {
+            report($e);
+
+            return back()->with('error', __('datev-online::datev.flash.jobs_refresh_failed', ['class' => class_basename($e)]));
+        }
 
         return back()->with('success', __('datev-online::datev.flash.jobs_refreshed', ['count' => $done]));
     }

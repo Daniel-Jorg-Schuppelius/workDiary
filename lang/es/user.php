@@ -55,4 +55,11 @@ return [
         'pro_einsatz' => 'Por intervención',
         'einmalig' => 'Único',
     ],
+    // Phase 206: Darstellungsdichte (Feature 081, MVP-2080).
+    'density' => [
+        'label' => 'Densidad de visualización',
+        'hint' => 'Compacta muestra tablas, tarjetas y espacios más ajustados: más filas de un vistazo. Solo se aplica a usted.',
+        'normal' => 'Normal',
+        'compact' => 'Compacta',
+    ],
 ];

@@ -229,6 +229,25 @@ final class LexofficeIncomingInvoiceTransferTest extends TestCase {
         $this->assertCount(1, $creates);
     }
 
+    /** Zu groß bleibt zu groß: Der Beleg gilt als übergeben, der Hinweis nennt die Datei. */
+    public function test_a_file_lexware_does_not_accept_is_named_and_not_retried(): void {
+        $this->connect(transfer: false);
+        $this->linkedSupplier();
+        $incoming = $this->receive('ER-12');
+        $version = $incoming->document?->currentVersion;
+        $this->assertNotNull($version);
+        Storage::disk($version->disk)->put($version->path, str_repeat(' ', 5 * 1024 * 1024 + 1));
+        $this->connect();
+        $this->fakeLexware();
+
+        app(IncomingInvoiceTransferService::class)->transfer($incoming->refresh(), $this->admin);
+
+        $journal = IncomingEInvoiceTransfer::query()->sole();
+        $this->assertSame(IncomingInvoiceTransferStatus::Transferred, $journal->status);
+        $this->assertSame(__('lexoffice::incoming.files_rejected', ['files' => $version->original_name]), $journal->error);
+        $this->assertSame([], $this->uploads);
+    }
+
     public function test_without_a_number_a_matching_voucher_is_only_a_candidate(): void {
         $this->connect(transfer: false);
         $this->linkedSupplier();

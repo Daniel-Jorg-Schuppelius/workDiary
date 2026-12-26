@@ -13,8 +13,10 @@ namespace App\Services\Event;
 use App\Enums\Event\{EventStatus, ParticipantRole, ParticipantStatus};
 use App\Models\Calendar\Event;
 use App\Models\Facility\Room;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Schreibender API-Pfad rund um Event. Bündelt Transaktion + Raumbuchung
@@ -55,7 +57,8 @@ class EventService {
             $this->syncParticipants($event, $participants);
 
             if (! empty($event->recurrence_rule)) {
-                $this->recurrence->materialize($event);
+                // Frisch gelesen: Spalten mit Vorgabe der Datenbank fehlen sonst im Modell und gingen leer an die Instanzen.
+                $this->recurrence->materialize($event->refresh());
             }
 
             $this->reminders->scheduleFor($event);
@@ -68,10 +71,20 @@ class EventService {
      * @param array<string, mixed> $data
      * @param array<int, array<string, mixed>>|null $rooms        null = Räume nicht antasten
      * @param array<int, array<string, mixed>>|null $participants null = Teilnehmer nicht antasten
+     * @param string|null $version Stand, den das Formular gezeigt hat ({@see Event::version()}); weicht er ab, hat jemand anderes inzwischen geändert
+     *
+     * @throws ValidationException bei einer Änderung durch jemand anderen
      */
-    public function update(Event $event, array $data, ?array $rooms = null, ?array $participants = null): Event {
-        return DB::transaction(function () use ($event, $data, $rooms, $participants): Event {
+    public function update(Event $event, array $data, ?array $rooms = null, ?array $participants = null, ?string $version = null): Event {
+        return DB::transaction(function () use ($event, $data, $rooms, $participants, $version): Event {
+            $current = Event::query()->whereKey($event->getKey())->lockForUpdate()->firstOrFail();
+            if ($version !== null && ! hash_equals($current->version(), $version)) {
+                throw ValidationException::withMessages(['version' => __('calendar_sharing.conflict')]);
+            }
+            $event->setRawAttributes($current->getAttributes())->syncOriginal();
+            $before = $event->getRawOriginal();
             $event->update($data);
+            $this->recurrence->followMaster($event, $before);
 
             if ($rooms !== null) {
                 $event->rooms()->detach();
@@ -103,13 +116,51 @@ class EventService {
     }
 
     public function cancel(Event $event, ?string $reason = null): Event {
-        $event->update([
-            'status' => EventStatus::Cancelled,
-            'cancelled_at' => now(),
-            'cancel_reason' => $reason,
-        ]);
+        return DB::transaction(function () use ($event, $reason): Event {
+            $event->update([
+                'status' => EventStatus::Cancelled,
+                'cancelled_at' => now(),
+                'cancel_reason' => $reason,
+            ]);
+            $this->recurrence->cancelFutureOccurrences($event, $reason);
 
-        return $event;
+            return $event;
+        });
+    }
+
+    /** Instanz löschen hinterlässt eine Ausnahme am Master; Master löschen nimmt die künftigen Instanzen mit. */
+    public function delete(Event $event): void {
+        DB::transaction(function () use ($event): void {
+            if ($event->series_id !== null) {
+                $this->recurrence->excludeOccurrence($event);
+            } else {
+                $this->recurrence->deleteFutureOccurrences($event);
+            }
+            $event->delete();
+        });
+    }
+
+    /**
+     * Eingaben sind Wandzeit in der Zeitzone des Termins, gespeichert wird UTC (MVP-823).
+     * Ganztägig deckt die Ortstage von 00:00 bis 23:59:59 ab — so trifft der
+     * Termin jeden Tagesfilter ({@see Event::scopeOnDays()}) und bleibt über
+     * einen Zeitwechsel ganztägig.
+     *
+     * @param array<string, mixed> $data mit `started_at`, `ended_at`, optional `is_all_day`
+     * @return array<string, mixed>
+     */
+    public function withUtcTimes(array $data, string $timezone): array {
+        $start = CarbonImmutable::parse((string) $data['started_at'], $timezone);
+        $end = CarbonImmutable::parse((string) $data['ended_at'], $timezone);
+        if (! empty($data['is_all_day'])) {
+            $start = $start->startOfDay();
+            $end = $end->endOfDay();
+        }
+        $data['timezone'] = $timezone;
+        $data['started_at'] = $start->utc()->format('Y-m-d H:i:s');
+        $data['ended_at'] = $end->utc()->format('Y-m-d H:i:s');
+
+        return $data;
     }
 
     /**

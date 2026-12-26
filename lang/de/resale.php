@@ -1125,6 +1125,7 @@ return [
             'no_rows' => 'Keine Datenzeilen gefunden',
             'error' => [
                 'unknown_column' => 'Unbekannte Spalte „:column“.',
+                'invalid_line' => 'Zeile nicht lesbar: Ein Feld mit Anführungszeichen muss selbst in Anführungszeichen stehen, die inneren verdoppelt.',
                 'duplicate_column' => 'Spalte „:column“ kommt doppelt vor.',
                 'position_missing' => 'Die Spalte „position“ fehlt.',
                 'invalid_position' => 'Keine gültige Positionsnummer.',
@@ -1341,6 +1342,7 @@ return [
         'failed' => 'letzte Ausführung fehlgeschlagen',
         'finalize' => 'stellt die Rechnung fertig und versendet sie',
         'draft_only' => 'erzeugt Entwürfe',
+        'retroactive' => 'rechnet rückwirkend ab (das abgelaufene Intervall)',
         'execution' => [
             'paid' => 'Rechnung :number vom :date ist bezahlt',
             'open' => 'Rechnung :number vom :date ist offen — Versand im Buchhaltungsprogramm prüfen',

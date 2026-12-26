@@ -50,6 +50,8 @@ class LearningCmi5Service {
             }
 
             $structure = CourseStructure::fromXml($xml);
+            // Vor dem Speichern: Ein Verweis aus dem Paket hinaus lehnt den ganzen Kurs ab.
+            $urls = array_map(fn (AssignableUnit $au): string => $this->resolveUrl($au->url, $au->hasAbsoluteUrl(), $extracted), $structure->assignableUnits());
         } catch (PackageException|Cmi5Exception $e) {
             if ($absolute !== null) {
                 try {
@@ -74,7 +76,7 @@ class LearningCmi5Service {
         $obsolete = LearningCmi5Package::query()->where('learning_unit_id', $unit->id)->pluck('storage_path')->all();
         $locale = app()->getLocale();
 
-        $package = DB::transaction(function () use ($unit, $structure, $xml, $extracted, $relative, $actor, $locale): LearningCmi5Package {
+        $package = DB::transaction(function () use ($unit, $structure, $urls, $xml, $extracted, $relative, $actor, $locale): LearningCmi5Package {
             // Ein Ersatzkurs löst den alten samt Registrierungen ab: Die AUs bekommen
             // neue Aktivitäts-IDs, alte Sitzungen könnten nichts mehr zuordnen.
             LearningCmi5Package::query()->where('learning_unit_id', $unit->id)->delete();
@@ -101,7 +103,7 @@ class LearningCmi5Service {
                     'publisher_id' => $au->id,
                     'activity_id' => $this->activityId(),
                     'title' => mb_substr(LanguageMap::pick($au->title, $locale, 'de', 'en'), 0, 255),
-                    'url' => $this->resolveUrl($au->url, $au->hasAbsoluteUrl(), $extracted),
+                    'url' => $urls[$position],
                     'move_on' => $au->moveOn->value,
                     'mastery_score' => $au->masteryScore,
                     'launch_method' => $au->launchMethod->value,

@@ -1,7 +1,7 @@
 ---
 title: "Guardar y ver correos"
 topic: attachments.mail
-version: 2
+version: 3
 keywords:
     - guardar correo
     - correo en un registro
@@ -69,3 +69,8 @@ texto entran en la búsqueda (área **Adjuntos**): encontrará el correo por una
 palabra del asunto o del texto. Si un correo se guarda como documento en el
 módulo de documentos, su texto también forma parte de la búsqueda de
 documentos.
+
+También el contenido de sus adjuntos se puede buscar (PDF con reconocimiento
+de texto, imágenes, archivos de texto y de Word), salvo los adjuntos
+bloqueados y con los mismos límites que en el módulo de documentos. Lo mismo
+vale para los archivos de notas de correo de la entrada de correo o del buzón.

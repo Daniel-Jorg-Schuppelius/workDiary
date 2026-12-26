@@ -1,7 +1,7 @@
 ---
 title: "Profil & Konto"
 topic: account.profile
-version: 5
+version: 6
 keywords:
     - Benutzerkonto
     - Einstellungen
@@ -15,6 +15,8 @@ keywords:
     - Startseite festlegen
     - Kalender-Abo
     - ICS-Feed
+    - Darstellungsdichte
+    - kompakte Ansicht
 audience: []
 related:
     - account.two-factor
@@ -48,6 +50,14 @@ Zeiten als Grundlage für Zeitkonten und Auswertungen. Das Kalender-Abo
 stellt Ihre Termine als ICS-Feed bereit, den Sie in einem externen
 Kalender abonnieren können. Den Zugangslink können Sie jederzeit neu
 erzeugen oder widerrufen, etwa bei Geräteverlust.
+
+## Darstellungsdichte
+
+Unter **Persönliche Präferenzen** wählen Sie die **Darstellungsdichte**:
+**Normal** (Vorgabe) oder **Kompakt**. Kompakt rückt Tabellenzeilen, Karten
+und Abstände enger zusammen — so passen mehr Zeilen auf den Bildschirm, ohne
+dass sich Schriftgröße oder Inhalte ändern. Die Wahl gilt nur für Sie und auf
+jedem Gerät, an dem Sie sich anmelden.
 
 ## E-Mail-Signatur
 

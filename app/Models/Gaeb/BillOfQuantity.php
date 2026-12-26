@@ -34,6 +34,7 @@ use Illuminate\Database\Eloquent\Relations\{BelongsTo, HasMany};
  * @property string $name
  * @property string|null $external_id
  * @property string|null $gaeb_version
+ * @property string|null $ordinal_mask Aufteilung der Ordnungszahl in der Herkunftsdatei (`1122PPPPI`); null = DA XML oder unbekannt
  * @property array<int, array{no: int, label: ?string, category: ?string}>|null $up_components
  * @property array<string, string|null>|null $totals
  * @property list<string>|null $preamble Vorbemerkungen, ein Text je Block (MVP-1303)
@@ -52,6 +53,7 @@ class BillOfQuantity extends Model implements HasDocumentLines {
 
     protected $fillable = [
         'source_format',
+        'ordinal_mask',
         'organization_id',
         'project_id',
         'diary_entry_id',

@@ -14,14 +14,15 @@ namespace App\Services\Integration\Contracts;
 
 use App\Models\Integration\IntegrationOutboxEntry;
 use App\Models\Inventory\InventoryOutboxEntry;
+use App\Models\MailClient\MailDispatch;
 use Carbon\CarbonInterface;
 
 /**
  * Eine Outbox, deren hängende Einträge `integration:report-stalled-outbox` meldet (MVP-1929). Jedes Modul mit eigener
- * Outbox nennt sie in seinem Manifest.
+ * Outbox nennt sie in seinem Manifest; der Versandauftrag des Mailclients ist eine (MVP-2041).
  */
 interface StalledOutbox {
-    /** @return iterable<IntegrationOutboxEntry|InventoryOutboxEntry> offene Einträge, die seit dem Zeitpunkt niemand angefasst hat */
+    /** @return iterable<IntegrationOutboxEntry|InventoryOutboxEntry|MailDispatch> offene Einträge, die seit dem Zeitpunkt niemand angefasst hat */
     public function stalled(CarbonInterface $untouchedSince): iterable;
 
     /**
@@ -30,5 +31,5 @@ interface StalledOutbox {
      * @param bool $neverSent sicher nicht gesendet; sonst ist der Ausgang unklar
      * @return bool false, wenn der Eintrag inzwischen weiterlief
      */
-    public function report(IntegrationOutboxEntry|InventoryOutboxEntry $entry, CarbonInterface $untouchedSince, string $reason, bool $neverSent): bool;
+    public function report(IntegrationOutboxEntry|InventoryOutboxEntry|MailDispatch $entry, CarbonInterface $untouchedSince, string $reason, bool $neverSent): bool;
 }

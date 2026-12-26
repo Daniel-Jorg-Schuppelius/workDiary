@@ -1,8 +1,9 @@
 ---
 title: "Clients & fournisseurs"
 topic: contacts.manage
-version: 21
+version: 22
 keywords:
+    - Avis client
     - consommateur
     - particulier
     - Adresse de livraison
@@ -319,3 +320,21 @@ et de documents.
 Chez le fournisseur s’ajoutent les **Catalogues** (nom, nombre d’articles, dernière importation ; avec le droit de lecture du stock) et la **Performance** : la scorecard des douze derniers mois avec score global, respect des délais, taux de réclamation, évolution des prix, qualité ISMS, comportement en recours et délai de traitement — chaque ligne ouvre la scorecard sur la même période. Les contrats de leasing et de financement avec le fournisseur comme bailleur figurent dans la fiche avec le droit aux dossiers de leasing. Chez le client apparaissent en plus les **Rendez-vous** réservés et demandés (Calendly, prise de rendez-vous) pour toute personne autorisée à ouvrir la page « Demandes de rendez-vous ».
 
 **La comptabilité pilote :** si, selon la gouvernance des données, la comptabilité pilote les données de base des clients et fournisseurs, le formulaire affiche un avertissement. Tout reste modifiable, mais la prochaine synchronisation écrase les modifications locales — effectuez les modifications durables dans le logiciel comptable.
+
+## Avis et « Nouveau depuis votre dernière visite »
+
+Les **avis** consignent ce que chacun doit savoir au contact d’un client ou d’un fournisseur, par exemple « Uniquement par écrit » ou « Aucun travail avant le règlement de la facture ouverte ». Il existe trois niveaux : **Stop**, **Attention** et **Info**. Un avis s’affiche en haut de la fiche et sur les opérations du client (commande, devis, facture, ticket, projet). Si une date d’expiration est fixée, l’avis n’apparaît plus nulle part à partir du lendemain ; les avis expirés se trouvent dans la fiche sous « Expirés », où vous pouvez les prolonger ou les supprimer. Les avis n’apparaissent jamais dans le portail client.
+
+Les personnes disposant du droit « Gérer les avis sur les clients et les fournisseurs » peuvent créer, modifier et supprimer des avis ; quiconque peut voir le client ou le fournisseur peut les lire. WorkDiary enregistre le texte chiffré.
+
+À la première ouverture de la fiche dans la journée, une boîte de dialogue affiche les avis et, pour un client, ce qui est nouveau depuis votre dernière visite. S’il n’y a ni avis ni nouveauté, aucune boîte de dialogue n’apparaît. Vous confirmez un avis **Stop** avec « Compris » ; d’ici là, la boîte de dialogue s’ouvre à chaque visite. La confirmation vaut pour la journée et pour la version de l’avis : si quelqu’un modifie le niveau, le texte ou l’expiration, elle est à nouveau requise. Qui a confirmé et quand figure dans la boîte de dialogue de modification de l’avis. Un avis ne bloque rien ; les blocages relèvent de l’opération (blocage des relances, blocage de livraison).
+
+**Nouveau depuis votre dernière visite** affiche, sur le cockpit client et dans la commande, les commandes nouvelles et terminées, les e-mails attribués, les notes de communication, les nouveaux documents, les réponses et dépôts du portail client ainsi que les modifications de l’historique, regroupés par domaine ; les domaines longs sont repliés. Le point de référence est votre dernière visite avant aujourd’hui ; sans visite, la clôture de la dernière commande (dans la commande : du même type) ; sinon 90 jours. Vous pouvez choisir à la place 7, 30 ou 90 jours. Seul ce que vous avez le droit de voir apparaît ; vos propres entrées sont masquées.
+
+## Interlocuteurs par domaine et anniversaires
+
+Vous pouvez attribuer à chaque interlocuteur un ou plusieurs **domaines**, par exemple comptabilité, paie ou factures. Les personnes disposant du droit « Gérer les domaines des interlocuteurs et l’option des anniversaires » gèrent le catalogue sur la page des paramètres, sous **Interlocuteurs par domaine** ; le profil sectoriel du conseil fiscal apporte des propositions. Un domaine est désactivé, jamais supprimé.
+
+La demande et la relance de documents, l’envoi des factures, les relances de paiement et les circulaires vont à l’interlocuteur du domaine correspondant ; si personne n’y a d’adresse e-mail valide, au contact principal. Le cockpit indique par domaine qui est joint.
+
+Les **anniversaires** sont désactivés tant que l’organisation ne les active pas sur la même page. Une date de naissance peut alors être saisie pour les interlocuteurs et pour les clients personnes physiques. La tuile « Anniversaires de la semaine » et le calendrier affichent le jour sans l’année, et uniquement aux personnes autorisées à voir le client ou le fournisseur. Les anniversaires n’apparaissent pas dans les abonnements de calendrier. Une personne née le 29 février apparaît le 28 février les autres années. La désactivation supprime toutes les dates de naissance enregistrées de l’organisation.

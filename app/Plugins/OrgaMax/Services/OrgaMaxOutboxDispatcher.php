@@ -38,6 +38,7 @@ use Throwable;
  *   Bestätigung enqueued; idempotent über die Invoice-Referenz des Auftrags.
  *   Der Merker entsteht vor dem Aufruf; nach unklarem Ausgang fragt die
  *   Wiederholung bei orgaMAX nach, statt erneut zu senden (ebenso `payment.push`).
+ *   Eine angenommene Umwandlung ohne lesbare Rechnung geht nie ein zweites Mal hinaus.
  * - `invoice.send`     POST /invoice/{id}/send — Empfängervorschau bestätigt.
  * - `payment.push`     POST /invoice/{id}/payment — nur bei konfiguriertem
  *   WorkDiary-geführtem Zahlungseingang, mit Dublettenprüfung.
@@ -204,7 +205,7 @@ class OrgaMaxOutboxDispatcher implements IntegrationOutboxDispatcher {
         ]);
 
         try {
-            $invoice = $orders->createInvoice(new ID($orderId))->getData()?->getInvoice();
+            $answer = $orders->createInvoice(new ID($orderId))->getData();
         } catch (Throwable $e) {
             if (OutboxFailureCases::notExecuted($e)) {
                 $marker->delete();
@@ -215,46 +216,44 @@ class OrgaMaxOutboxDispatcher implements IntegrationOutboxDispatcher {
             throw new RuntimeException('Ausgang der Umwandlung von Auftrag ' . $orderId . ' unklar: Die Wiederholung fragt zuerst bei orgaMAX nach.', 0, $e);
         }
 
+        $invoiceId = OrgaMaxOrderConversion::invoiceIdFrom($answer);
+        if ($invoiceId === '') {
+            // Angenommen, aber ohne lesbare Rechnung: Der Merker hält das fest, damit auch eine leere Liste nichts mehr auslöst.
+            $marker->update(['payload' => ['executed' => true] + (array) $marker->payload]);
+            $invoiceId = (string) $this->convertedInvoiceId($orders, $marker, $orderId);
+        }
         $this->confirm($marker, [
-            'invoice_id' => $invoice?->getId() !== null ? (string) $invoice->getId() : '',
-            'invoice_number' => (string) ($invoice?->getNumber() ?? ''),
+            'invoice_id' => $invoiceId,
+            'invoice_number' => (string) ($answer?->getInvoice()?->getNumber() ?? ''),
         ]);
 
         return true;
     }
 
     /**
-     * Rechnung eines Auftrags, dessen Umwandlung ohne Antwort blieb. Die
-     * Rechnung nennt orgaMAX laut OpenAPI nur in der Auftragsliste
-     * (`invoiceId`); der Einzelabruf wird trotzdem zuerst gelesen, weil er
-     * die Nummer für die Suche liefert.
+     * Rechnung eines Auftrags, dessen Umwandlung ohne Antwort oder ohne lesbare
+     * Rechnung blieb.
      *
      * @return string|null null: nicht umgewandelt, die Umwandlung darf erneut hinaus
      *
-     * @throws RuntimeException solange die Antwort noch kommen kann oder der Auftrag in der Liste fehlt
+     * @throws RuntimeException solange die Antwort noch kommen kann, der Auftrag in der Liste fehlt oder orgaMAX
+     *                          die angenommene Umwandlung noch ohne Rechnung führt
      */
     private function convertedInvoiceId(OrdersEndpoint $orders, ExternalReference $marker, string $orderId): ?string {
-        $this->awaitOutcome($marker, 'Umwandlung von Auftrag ' . $orderId);
+        if (($marker->payload['executed'] ?? false) !== true) {
+            $this->awaitOutcome($marker, 'Umwandlung von Auftrag ' . $orderId);
 
-        $order = $orders->get(new ID($orderId));
-        $invoiceId = trim((string) $order?->getInvoiceId());
-        if ($invoiceId !== '') {
-            return $invoiceId;
+            return OrgaMaxOrderConversion::invoiceIdOf($orders, $orderId);
         }
 
-        $number = trim((string) $order?->getNumber());
-        $rows = $number !== ''
-            ? $orders->search(['search' => $number, 'limit' => max(1, (int) config('plugins.orgamax.page_size', 100))])?->getValues() ?? []
-            : [];
-        foreach ($rows as $row) {
-            if ((string) $row->getId() === $orderId) {
-                $invoiceId = trim((string) $row->getInvoiceId());
-
-                return $invoiceId !== '' ? $invoiceId : null;
-            }
+        try {
+            $invoiceId = OrgaMaxOrderConversion::invoiceIdOf($orders, $orderId);
+        } catch (ApiException $e) {
+            // Abgelehnt ist hier nur das Nachlesen: ungehüllt gälte der Vorgang als nicht ausgeführt.
+            throw new RuntimeException('Auftrag ' . $orderId . ' ist umgewandelt, die Rechnung ließ sich aber nicht nachlesen.', 0, $e);
         }
 
-        throw new RuntimeException('Umwandlung von Auftrag ' . $orderId . ' unklar: orgaMAX nennt den Auftrag nicht. Bitte dort prüfen.');
+        return $invoiceId ?? throw new RuntimeException('Auftrag ' . $orderId . ' ist umgewandelt, orgaMAX nennt die Rechnung aber noch nicht. Es wird nicht erneut umgewandelt; bitte dort prüfen.');
     }
 
     /** @param array<string, mixed> $payload */
@@ -319,15 +318,18 @@ class OrgaMaxOutboxDispatcher implements IntegrationOutboxDispatcher {
 
         // orgaMAX listet die Zahlungen einer Rechnung nicht: Der offene Betrag vor dem Aufruf ist der Vergleichswert.
         $outstanding = $invoices->get(new ID($invoiceId))?->getOutstandingAmount();
+        $open = $outstanding !== null ? Decimal::ofFloat($outstanding, 2) : null;
+        // `payment` nimmt orgaMAX nur über den vollen Betrag an, darunter verlangt es `partial`.
+        $type = PaymentType::tryFrom((string) ($payload['type'] ?? ''))
+            ?? ($open !== null && $amount->compareTo($open) < 0 ? PaymentType::PARTIAL : PaymentType::PAYMENT);
         $marker = $this->claim($marker, $entry, self::EXT_TYPE_PAYMENT, $key, ['source' => 'workdiary'] + $payload + [
-            'outstanding_before' => $outstanding !== null ? Decimal::ofFloat($outstanding, 2)->getValue() : null,
+            'outstanding_before' => $open?->getValue(),
         ]);
 
         try {
             $invoices->addPayment(new ID($invoiceId), new InvoicePayment([
                 'amount' => $amount->toFloat(),
-                // Teilzahlungen kennzeichnet der Aufrufer über `type` (Enum der API).
-                'type' => (PaymentType::tryFrom((string) ($payload['type'] ?? '')) ?? PaymentType::PAYMENT)->value,
+                'type' => $type->value,
                 'date' => (string) ($payload['date'] ?? ''),
             ]));
         } catch (Throwable $e) {
@@ -402,7 +404,7 @@ class OrgaMaxOutboxDispatcher implements IntegrationOutboxDispatcher {
     /** @param array<string, mixed> $result */
     private function confirm(ExternalReference $marker, array $result): void {
         $payload = $result + (array) $marker->payload;
-        unset($payload['state']);
+        unset($payload['state'], $payload['executed']);
         $marker->update(['payload' => $payload, 'synced_at' => now()]);
     }
 

@@ -71,8 +71,15 @@
                                 @if ($proposal['blocked'] === 'girocode_differs' && $invoice->document !== null)
                                     <a class="link text-xs" href="{{ route('finance.incoming-invoices.show', $invoice->document) }}">{{ __('incoming_pdf.girocode.title') }}</a>
                                 @endif
+                                {{-- Phase 206: Echtheit (Feature 214, MVP-2096) — freigegeben wird am Beleg, mit Grund. --}}
+                                @if ($proposal['blocked'] === 'mail_trust_red' && $invoice->document !== null)
+                                    <a class="link text-xs" href="{{ route('finance.incoming-invoices.show', $invoice->document) }}">{{ __('mail_trust.invoice.open') }}</a>
+                                @endif
                             @elseif ($proposal['uses_discount'])
                                 <x-status-badge tone="success" outline>{{ __('sepa.discount_used', ['percent' => \CommonToolkit\Helper\Data\NumberHelper::toGermanFormat((float) $proposal['discount_percent'], 2)]) }}</x-status-badge>
+                            @endif
+                            @if ($proposal['blocked'] !== 'mail_trust_red')
+                                @include('finance.incoming-invoices._mail_trust_badge', ['incoming' => $invoice])
                             @endif
                             @if ($proposal['paid'] > 0)
                                 <x-status-badge tone="info" outline>{{ __('sepa.partial_payment.paid', ['amount' => \CommonToolkit\Helper\Data\NumberHelper::toGermanFormat($proposal['paid'], 2, withThousandsSeparator: true)]) }}</x-status-badge>

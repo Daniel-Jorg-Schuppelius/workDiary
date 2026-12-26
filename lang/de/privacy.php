@@ -46,6 +46,8 @@ return [
         'personnel_files' => 'Personalakten (ausgeschiedene Mitarbeiter)',
         'customer_master' => 'Kundenstamm (ohne Geschäftsvorfälle)',
         'customer_intakes' => 'Kundeneingänge (abgelehnt oder zurückgenommen)',
+        // Phase 209: A (MVP-2101)
+        'portal_change_requests' => 'Änderungsmeldungen aus dem Kundenportal (abgeschlossen)',
         'time_records' => 'Arbeitszeit-Rohdaten (Anwesenheiten)',
         'location_points' => 'Standort-Rohdaten (GPS-Punkte)',
         'documents_general' => 'Dokumente (ohne Steuer-/Handelsrecht-Bezug)',
@@ -104,5 +106,9 @@ return [
         'years_default' => 'Leer = Vorgabe des Rechtsraums (:years Jahre)',
         'years_own' => 'eigene Frist der Organisation',
         'years_saved' => 'Frist für „:area“ gespeichert.',
+    ],
+    'disclosure' => [
+        'notification_title' => 'Private Einträge in einer Datenschutzauskunft',
+        'notification' => 'Eine Auskunft nach Art. 15 DSGVO enthält private Einträge von Ihnen (Anzahl: :count; persönliches Adressbuch, private Notizen), weil sie Daten der betroffenen Person enthalten. Wer die Auskunft angefordert hat, erfahren Sie aus Datenschutzgründen nicht.',
     ],
 ];

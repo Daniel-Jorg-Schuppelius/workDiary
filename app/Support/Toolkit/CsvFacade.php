@@ -82,15 +82,21 @@ final class CsvFacade {
     }
 
     /**
-     * Parst einen CSV-String zu positionellen Zeilen inklusive Kopfzeile.
-     * Pendant zu {@see streamRows()} für bereits im Speicher liegende Inhalte.
+     * Parst einen CSV-String zu positionellen Zeilen inklusive Kopfzeile, mit
+     * dekodierten Werten nach RFC 4180 („Haus ""Nord""“ → „Haus "Nord"“, MVP-2113).
+     * Pendant zu {@see streamAssoc()} für bereits im Speicher liegende Inhalte.
      *
      * @return list<list<string>>
      */
     public static function parseRows(string $csv, string $delimiter = ',', string $enclosure = FieldInterface::DEFAULT_ENCLOSURE): array {
         $rows = [];
         foreach (CSVDocumentParser::fromString($csv, $delimiter, $enclosure, false)->getRows() as $line) {
-            $rows[] = array_values(array_map(static fn($field): string => (string) $field->getValue(), $line->getFields()));
+            $rows[] = array_values(array_map(
+                static fn(FieldInterface $field): string => $field->isQuoted() && $field->getRaw() !== null
+                    ? StringHelper::decodeField($field->getRaw(), $enclosure)
+                    : $field->getValue(),
+                $line->getFields(),
+            ));
         }
 
         return $rows;

@@ -91,6 +91,11 @@ return [
             'pages' => 'Seiten :from–:to',
             'protected' => 'Das Original lässt sich nicht löschen, solange Teile bestehen.',
         ],
+        'note' => [
+            'annotations_lost' => 'Beim Aufteilen gingen Formularfelder, Stempel oder Kommentare verloren — bitte mit dem Original der Sammel-PDF vergleichen.',
+            'damaged_source' => 'Die Sammel-PDF ist beschädigt, auf diesen Seiten kann Inhalt fehlen — bitte mit dem Original vergleichen.',
+            'source_rewritten' => 'Die Sammel-PDF ließ sich nur nach einem Neuschreiben aufteilen, Formularfelder oder Anhänge können fehlen — bitte mit dem Original vergleichen.',
+        ],
         'part_of' => 'Teil einer Sammel-PDF, Seiten :from–:to.',
         'open_original' => 'Original öffnen',
     ],

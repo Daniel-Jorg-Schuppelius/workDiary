@@ -36,5 +36,18 @@
         @endforeach
     </x-form-group>
 
+    {{-- Phase 206: Feature 218 (MVP-2072) — Fristarten, die Kunden im Portal unter „Was steht an“ sehen; Vorgabe keine. --}}
+    @if (! empty($portalKindOptions))
+        <x-form-group :legend="__('portal_flow.deadlines.legend')" icon="event_upcoming" tone="primary" cols="2">
+            <p class="text-xs text-muted sm:col-span-2">{{ __('portal_flow.deadlines.hint') }}</p>
+            @foreach ($portalKindOptions as $setLabel => $kinds)
+                <p class="text-xs font-semibold sm:col-span-2">{{ $setLabel }}</p>
+                @foreach ($kinds as $key => $label)
+                    <x-checkbox-field name="portal_kinds[]" id="cds-portal-{{ \Illuminate\Support\Str::slug($key) }}" :value="$key" :label="$label" :checked="in_array($key, old('portal_kinds', $portalKinds), true)" :with-hidden="false" />
+                @endforeach
+            @endforeach
+        </x-form-group>
+    @endif
+
     <x-validation-errors />
 </x-modal>

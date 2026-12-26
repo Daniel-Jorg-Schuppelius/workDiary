@@ -1,7 +1,7 @@
 ---
 title: "Notas de comunicación"
 topic: communication.notes
-version: 4
+version: 5
 keywords:
     - nota telefónica
     - registro de llamadas
@@ -33,6 +33,16 @@ organización y las notas **confidenciales** solo las ven el autor y el
 administrador. La fecha no puede estar más que unos minutos en el
 futuro, el autor puede editar durante 24 horas (después solo el
 administrador) y el **borrado** está reservado a administradores.
+
+## Notas privadas
+
+Una nota privada solo la ve usted, ni siquiera la administración. No
+aparece en listas, búsquedas ni informes de otras personas, y su
+seguimiento solo le avisa a usted. El registro de cambios no contiene
+texto. Si una nota es privada se fija al crearla; después no se puede
+cambiar en ningún sentido. Si una persona solicita acceso según el art.
+15 RGPD y una nota privada le concierne, la nota figura en la respuesta;
+usted recibe una notificación sin contenido.
 
 ## Correos como notas
 

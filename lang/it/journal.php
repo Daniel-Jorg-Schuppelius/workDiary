@@ -72,6 +72,7 @@ return [
         'portal_submitted' => 'Inviato tramite il portale',
         'shredded' => 'Distrutto',
         'subject_export_generated' => 'Esportazione dell\'interessato generata',
+        'subject_export_private_records' => 'Voci private di terzi incluse nel riscontro',
         'contained' => 'Contenuto',
         'identity_check_started' => 'Prova d\'identità richiesta',
         'info_requested' => 'Richiesta di chiarimenti inviata',
@@ -188,6 +189,27 @@ return [
             'reviewerChanged' => 'Persona che verifica cambiata',
             'followUpCreated' => 'Creato come periodo successivo',
             'importedFromPlan' => 'Importato nel piano dei servizi da un elenco',
+            // Phase 206: Kundenfristen (Feature 197)
+            'createdFromTaxNotice' => 'Creato da un avviso fiscale registrato',
+            // Phase 206: Routinen/Stapel
+            'taken' => 'Preso dalla pila «Da assegnare»',
+            'returnedToStack' => 'Rimesso nella pila «Da assegnare»',
+            // Phase 206: Unterlagen/Parken
+            'parked' => 'Ordine sospeso',
+            'resumed' => 'Sospensione terminata',
+            'parkDue' => 'Ripresa in scadenza: documento ricevuto',
+            'parkRestored' => 'Ripresa ripristinata come prima della ricezione',
+            'documentReceived' => 'Documento ricevuto',
+            'documentWaived' => 'Documento non necessario',
+            'documentsRequested' => 'Documenti richiesti',
+            'documentsReminded' => 'Promemoria documenti inviato',
+            // Phase 206: Feature 218
+            'approvalPresented' => 'Documento sottoposto per approvazione',
+            'customerApproved' => 'Documento approvato dal cliente',
+            'approvalQuestioned' => 'Domanda del cliente sull’approvazione',
+            'approvalWithdrawn' => 'Sottoposizione per approvazione ritirata',
+            'approvalChecksumFailed' => 'Approvazione respinta: checksum non corrispondente',
+            'approvalNotAdvanced' => 'Stato non avanzato dopo l’approvazione',
         ],
         'dispatch' => [
             'gap_fill_applied' => 'Proposta di tempo libero applicata',
@@ -369,5 +391,47 @@ return [
         'deadline_advance_requested' => 'Dichiarazione richiesta in anticipo',
         'deadline_waived' => 'Scadenza non dovuta',
         'deadline_reopened' => 'Scadenza riaperta',
+        // Phase 209: Bescheid bearbeiten und löschen (MVP-2111).
+        'notice_updated' => 'Avviso fiscale modificato',
+        'notice_deleted' => 'Avviso fiscale eliminato, scadenza non dovuta',
+    ],
+    // Phase 206: Fragen und Übergabe
+    'work-queue' => [
+        'question' => [
+            'asked' => 'Domanda posta',
+            'answered' => 'Domanda con risposta',
+            'forwarded' => 'Domanda inoltrata',
+            // Phase 209: Weitergabe beim Austritt und bei der Übergabe (MVP-2106).
+            'forwarded_offboarding' => 'Inoltrata al successore all’uscita',
+            'forwarded_handover' => 'Inoltrata al passaggio delle responsabilità',
+            'snoozed' => 'Rinviata',
+            'withdrawn' => 'Domanda ritirata',
+        ],
+    ],
+    // Phase 206: Echtheitsprüfung (Feature 214)
+    'mail' => [
+        'attachment' => ['released' => 'Allegato bloccato sbloccato'],
+        'iban' => ['verified' => 'Coordinate bancarie verificate per telefono'],
+        // Phase 206: Echtheitsurteil an der Eingangsrechnung (Feature 214, MVP-2096)
+        'invoice' => [
+            'released' => 'Esito di autenticità rosso sbloccato per il pagamento',
+            // Phase 209: A (MVP-2098, MVP-2100)
+            'first_released' => 'Primo sblocco di un esito di autenticità rosso',
+            'verdict_inherited' => 'Esito di autenticità ripreso dal file',
+        ],
+    ],
+    // Phase 206: Mail-Ablage (Feature 215)
+    'communication' => [
+        'mail_filing' => [
+            'simulated' => 'Rilevato in simulazione',
+            'filed' => 'Archiviato automaticamente',
+            'acknowledged' => 'Segnato come visto',
+            'undone' => 'Annullato',
+            'rule_saved' => 'Regola mittente salvata',
+            // Phase 209: Ordner je Bearbeiter (MVP-2110)
+            'moved' => 'Spostato sul server nella cartella della persona responsabile',
+            'move_failed' => 'Spostamento sul server non riuscito',
+            'moved_back' => 'Riportato indietro sul server',
+        ],
     ],
 ];

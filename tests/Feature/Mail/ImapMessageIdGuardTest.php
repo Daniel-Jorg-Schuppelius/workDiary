@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Mail;
 
 use App\Models\Mail\EmailConnection;
+use App\Services\Mail\Dto\MailboxLocation;
 use App\Services\Mail\ImapMailboxGateway;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
@@ -44,6 +45,12 @@ final class ImapMessageIdGuardTest extends TestCase {
             'Steuerzeichen DEL' => ["<abc\x7fdef@example.test>"],
             'über 255 Zeichen' => ['<' . str_repeat('a', 250) . '@example.test>'],
         ];
+    }
+
+    /** Phase 209 (MVP-2110): Verschieben sucht über dieselbe ID. */
+    #[DataProvider('unsafeMessageIds')]
+    public function test_an_unsafe_message_id_is_not_relocated_without_connecting(string $messageId): void {
+        $this->assertNull((new ImapMailboxGateway)->relocate($this->unreachableConnection(), new MailboxLocation('INBOX', $messageId), 'Ablage'));
     }
 
     /** Gegenprobe: eine gültige ID kommt bis zum Verbindungsaufbau, der hier scheitert. */

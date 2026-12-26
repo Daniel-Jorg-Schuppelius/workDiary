@@ -1,7 +1,7 @@
 ---
 title: "Work queue"
 topic: work-queue.overview
-version: 6
+version: 7
 keywords:
     - Work queue
     - Open items
@@ -64,3 +64,7 @@ most urgent items.
 **Covering for someone:** If you are currently covering for someone, their assigned orders, project tasks and service tickets also appear in your queue, marked "Covering for …" – only from areas you may open yourself, and without duplicates. They disappear again when the deputyship ends. See "Deputyship during absence".
 
 **Idle time:** The “Idle time” column shows how many days an item has not moved – meaning the last status change, note or time booking on the item (for orders also comments and booked time, for tasks and service tickets booked time). From a threshold on, the queue marks the item as **dormant**; whoever may edit the organization sets the threshold under **Settings** (default 14 days). The “Dormant only” filter and sorting by idle time bring stalled items to the top. Bundled inboxes have no idle time. It is measured per item, never per person: the management view shows the number of dormant items in your own queue and the lead time per order type, but no evaluation of individual people.
+
+**Questions for me:** On an order, use **Ask a question** to ask a colleague an internal question. It appears in that person's work queue under “Questions for me” and as a notification – with your name, without customer data. They answer with one click (**Yes**, **No**), with a note (**Answer with a note**), by **Pass on** to another person, or with **Later**; the question then rests until the next day. Whoever asked receives the answer as a notification. Only the people involved see a question, and only if they may open the order themselves. If the person asked is being covered, the deputy answers. Each question's page shows its history.
+
+**Daily summary by email:** In your profile under **Notifications**, switch on a daily email and choose the time. It lists the number of open items per source of your work queue and the headings of the most urgent ones – only what you may see yourself, and no figures about other people. The time applies in your time zone. You receive at most one email per day; without open items it is skipped.

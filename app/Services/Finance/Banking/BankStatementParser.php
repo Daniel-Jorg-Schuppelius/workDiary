@@ -15,13 +15,14 @@ namespace App\Services\Finance\Banking;
 use App\Enums\Finance\{BankStatementFormat, TransactionDirection};
 use App\Services\Billing\FinancialFormatsSupport;
 use App\Services\Finance\BankImportException;
+use CommonToolkit\Enums\CurrencyCode;
 use CommonToolkit\FinancialFormats\Entities\ISO20022\Camt\Type52\Transaction as Camt052Transaction;
 use CommonToolkit\FinancialFormats\Entities\ISO20022\Camt\Type53\{Document as Camt053Document, Transaction as Camt053Transaction};
 use CommonToolkit\FinancialFormats\Entities\ISO20022\Camt\Type54\Transaction as Camt054Transaction;
 use CommonToolkit\FinancialFormats\Entities\ISO20022\Pain\Type1\Document as Pain001Document;
 use CommonToolkit\FinancialFormats\Entities\ISO20022\Pain\Type8\Document as Pain008Document;
 use CommonToolkit\FinancialFormats\Entities\OFX\{Statement as OfxStatement, Transaction as OfxTransaction};
-use CommonToolkit\FinancialFormats\Entities\QIF\Transaction as QifTransaction;
+use CommonToolkit\FinancialFormats\Entities\QIF\{Document as QifDocument, Transaction as QifTransaction};
 use CommonToolkit\FinancialFormats\Entities\QXF\Transaction as QxfTransaction;
 use CommonToolkit\FinancialFormats\Entities\Swift\Mt9xx\Purpose as Mt940Purpose;
 use CommonToolkit\FinancialFormats\Entities\Swift\Mt9xx\Type940\{Document as Mt940Document, Transaction as Mt940Transaction};
@@ -52,7 +53,10 @@ use Throwable;
  * (SGML+XML), QIF, QXF sowie PAIN.001/008 (Zahlungsaufträge als angekündigte
  * Umsätze). Alle Formate münden in dasselbe interne Schema; Dedup-/
  * Idempotenzregeln (Datei-Hash, Umsatz-Fingerprint) bleiben identisch.
- * QIF/QXF tragen keine Währung — Default EUR (dokumentierte Vereinfachung).
+ * QIF nennt keine Währung, QXF nur manchmal — dann EUR (dokumentierte Vereinfachung).
+ *
+ * Läuft mit php-financial-formats 1.28 und ab 2.6: Installationen mit dem
+ * Zusatzmodul wählen den Stand in ihrer `composer.local.json` selbst.
  *
  * Toolkit-Folgepaket 2 (v1.6.2): Sammelbuchungen — trägt eine CAMT-Buchung
  * mehrere TxDtls ({@see \CommonToolkit\FinancialFormats\Entities\ISO20022\Camt\TransactionDetail}),
@@ -423,47 +427,63 @@ final class BankStatementParser {
     }
 
     /**
-     * QIF: ein Auszug je Datei, keine Salden/Währung im Format (Fallback EUR).
+     * QIF: ein Auszug je Konto der Datei, keine Salden. Das Format nennt keine
+     * Währung; der Leser verlangt sie seit php-financial-formats 2.0 vom
+     * Aufrufer. Konten trennt er ab 2.6, davor bleibt es ein Auszug je Datei.
      *
      * @return list<NormalizedStatement>
      */
     private function parseQif(string $content): array {
-        $document = QifDocumentParser::parse($content);
-        $transactions = [];
-        $line = 0;
+        $document = QifDocumentParser::parse($content, null, CurrencyCode::from(self::FALLBACK_CURRENCY));
+        /** @var list<QifDocument> $accounts */
+        $accounts = $document instanceof QifDocument && method_exists($document, 'getAccountDocuments') ? $document->getAccountDocuments() : [$document];
+        $statements = [];
 
-        foreach ($document->getTransactions() as $tx) {
-            /** @var QifTransaction $tx */
-            $transactions[] = $this->quickenTransaction(
-                $line++,
-                $this->dateString($tx->getDate()),
-                round($tx->getAbsoluteAmount()->toFloat(), 2),
-                TransactionDirection::fromCreditDebit($tx->getCreditDebit()),
-                $tx->getPayee(),
-                $tx->getMemo(),
-                $tx->getCheckNumber(),
-                null,
+        foreach ($accounts as $account) {
+            $transactions = [];
+            $line = 0;
+
+            foreach ($account->getTransactions() as $tx) {
+                /** @var QifTransaction $tx */
+                $transactions[] = $this->quickenTransaction(
+                    $line++,
+                    $this->dateString($tx->getDate()),
+                    round($tx->getAbsoluteAmount()->toFloat(), 2),
+                    TransactionDirection::fromCreditDebit($tx->getCreditDebit()),
+                    $tx->getPayee(),
+                    $tx->getMemo(),
+                    $tx->getCheckNumber(),
+                    null,
+                );
+            }
+
+            // Ein Depotkonto führt nur Wertpapierbuchungen — kein Bankauszug.
+            if ($transactions === [] && count($accounts) > 1) {
+                continue;
+            }
+
+            $statements[] = new NormalizedStatement(
+                format: BankStatementFormat::Qif,
+                accountIban: null,
+                openingBalance: null,
+                closingBalance: null,
+                periodFrom: null,
+                periodTo: null,
+                transactions: $transactions,
             );
         }
 
-        return $this->requireStatements([new NormalizedStatement(
-            format: BankStatementFormat::Qif,
-            accountIban: null,
-            openingBalance: null,
-            closingBalance: null,
-            periodFrom: null,
-            periodTo: null,
-            transactions: $transactions,
-        )]);
+        return $this->requireStatements($statements);
     }
 
     /**
-     * QXF (XML-Schwester von QIF): alle Konten der Datei in einem Auszug.
+     * QXF (XML-Schwester von QIF): alle Konten der Datei in einem Auszug. Nennt
+     * ein Konto keine Währung (CURRENCY), gilt {@see self::FALLBACK_CURRENCY}.
      *
      * @return list<NormalizedStatement>
      */
     private function parseQxf(string $content): array {
-        $document = QxfDocumentParser::parse($content);
+        $document = QxfDocumentParser::parse($content, CurrencyCode::from(self::FALLBACK_CURRENCY));
         $transactions = [];
         $line = 0;
 
@@ -478,6 +498,7 @@ final class BankStatementParser {
                 $tx->getMemo(),
                 $tx->getCheckNumber(),
                 $tx->getReferenceNumber(),
+                $tx->getAmount()->getCurrency()->value,
             );
         }
 
@@ -611,6 +632,7 @@ final class BankStatementParser {
         ?string $memo,
         ?string $checkNumber,
         ?string $referenceNumber,
+        string $currency = self::FALLBACK_CURRENCY,
     ): NormalizedTransaction {
         $purpose = trim((string) $memo);
         $refs = ReferenceExtractor::extract($purpose, $payee, $checkNumber, $referenceNumber);
@@ -621,7 +643,7 @@ final class BankStatementParser {
             valutaDate: null,
             amount: $amount,
             direction: $direction,
-            currency: self::FALLBACK_CURRENCY,
+            currency: $currency,
             endToEndId: $this->nullableRef($referenceNumber),
             mandateRef: null,
             counterpartyName: $payee,

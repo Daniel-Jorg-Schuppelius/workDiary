@@ -17,6 +17,7 @@ use App\Plugins\Msgraph\Enums\MsgraphConnectionStatus;
 use App\Plugins\Msgraph\Models\MsgraphMailConnection;
 use App\Plugins\Msgraph\MsgraphPlugin;
 use App\Plugins\Msgraph\Services\MsgraphMailboxGateway;
+use App\Services\Mail\Dto\MailboxLocation;
 use App\Services\Mail\{MailboxCursor, MailboxGateway, ParsedMessage, TransportSelectingMailboxGateway};
 use Generator;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -334,6 +335,71 @@ final class GraphMailboxGatewayTest extends TestCase {
 
         $this->expectException(MailboxFolderMissingException::class);
         (new MsgraphMailboxGateway())->markProcessed($mailbox, $this->parsed('graph-id-1'));
+    }
+
+    public function test_sent_folder_is_read_with_its_own_cursor_and_recipients(): void {
+        Carbon::setTestNow('2026-12-23 10:00:00');
+        $this->graphMailConnection();
+        $mailbox = $this->mailbox(['sent_folder' => 'sentitems']);
+        $fake = FakePluginHttp::fake([
+            self::GRAPH . '/me/mailFolders/sentitems/messages/delta*' => FakePluginHttp::response([
+                'value' => [['id' => 'sent-1']],
+                '@odata.deltaLink' => self::GRAPH . '/me/mailFolders/sentitems/messages/delta?deltatoken=s1',
+            ]),
+            self::GRAPH . '/me/messages/sent-1*' => FakePluginHttp::response([
+                'toRecipients' => [['emailAddress' => ['address' => 'Post@Muster-Werkstatt.example.test']]],
+                'ccRecipients' => [['emailAddress' => ['address' => 'buchhaltung@muster-werkstatt.example.test']]],
+            ] + $this->graphMessage('sent-1')),
+        ]);
+
+        $cursor = MailboxCursor::sentOf($mailbox);
+        $this->assertNotNull($cursor);
+        [$messages, $after] = $this->drain((new MsgraphMailboxGateway())->fetch($mailbox, $cursor, 25));
+
+        $this->assertCount(1, $messages);
+        $this->assertSame(['post@muster-werkstatt.example.test'], $messages[0]->to);
+        $this->assertSame(['buchhaltung@muster-werkstatt.example.test'], $messages[0]->cc);
+        $this->assertSame('sentitems', $after->folder);
+        $this->assertSame('sentitems', $after->folderId);
+        $fake->assertSent(fn ($request): bool => str_contains(urldecode((string) $request->getUri()), 'receivedDateTime ge 2026-12-23T00:00:00Z'));
+    }
+
+    public function test_relocate_creates_the_person_folder_and_keeps_the_new_id(): void {
+        $this->graphMailConnection();
+        $mailbox = $this->mailbox();
+        $fake = FakePluginHttp::fake([
+            self::GRAPH . '/me/mailFolders/f-ablage/childFolders?*' => FakePluginHttp::response(['value' => []]),
+            self::GRAPH . '/me/mailFolders/f-ablage/childFolders' => FakePluginHttp::response(['id' => 'f-erika'], 201),
+            self::GRAPH . '/me/mailFolders?*' => FakePluginHttp::response(['value' => [['id' => 'f-inbox', 'displayName' => 'Posteingang']]]),
+            self::GRAPH . '/me/mailFolders' => FakePluginHttp::response(['id' => 'f-ablage'], 201),
+            self::GRAPH . '/me/messages/graph-id-1/move' => FakePluginHttp::response(['id' => 'graph-id-1-neu'], 201),
+            self::GRAPH . '/me/messages/graph-id-1-neu' => FakePluginHttp::response(['id' => 'graph-id-1-neu']),
+        ]);
+
+        $location = (new MsgraphMailboxGateway())->relocate($mailbox, new MailboxLocation('INBOX', '<graph-id-1@firma.example>', externalId: 'graph-id-1'), 'Ablage/Erika Beispiel');
+
+        $this->assertNotNull($location);
+        $this->assertSame('graph-id-1-neu', $location->externalId);
+        $this->assertSame('Ablage/Erika Beispiel', $location->folder);
+        $fake->assertSent(fn ($request): bool => $request->getMethod() === 'POST' && str_ends_with((string) $request->getUri(), '/me/mailFolders') && str_contains((string) $request->getBody(), 'Ablage'));
+        $fake->assertSent(fn ($request): bool => str_ends_with((string) $request->getUri(), '/f-ablage/childFolders') && str_contains((string) $request->getBody(), 'Erika Beispiel'));
+        $fake->assertSent(fn ($request): bool => str_contains((string) $request->getUri(), '/messages/graph-id-1/move') && str_contains((string) $request->getBody(), 'f-erika'));
+        $fake->assertSent(fn ($request): bool => $request->getMethod() === 'PATCH' && str_ends_with((string) $request->getUri(), '/messages/graph-id-1-neu'));
+    }
+
+    public function test_relocate_finds_a_mail_whose_id_changed_meanwhile(): void {
+        $this->graphMailConnection();
+        $mailbox = $this->mailbox();
+        FakePluginHttp::fake([
+            self::GRAPH . '/me/messages/alt/move' => FakePluginHttp::response(['error' => ['code' => 'ErrorItemNotFound']], 404),
+            self::GRAPH . '/me/messages/aktuell/move' => FakePluginHttp::response(['id' => 'zurueck'], 201),
+            self::GRAPH . '/me/messages?*' => FakePluginHttp::response(['value' => [$this->graphMessage('aktuell')]]),
+            self::GRAPH . '/me/messages/zurueck' => FakePluginHttp::response(['id' => 'zurueck']),
+        ]);
+
+        $location = (new MsgraphMailboxGateway())->relocate($mailbox, new MailboxLocation('Ablage/Erika Beispiel', '<aktuell@firma.example>', externalId: 'alt'), 'inbox');
+
+        $this->assertSame('zurueck', $location?->externalId);
     }
 
     public function test_transport_selector_routes_msgraph_mailboxes_to_graph_gateway(): void {

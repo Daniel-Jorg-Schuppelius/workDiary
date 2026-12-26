@@ -75,6 +75,20 @@
     <input type="checkbox" id="{{ $idPrefix }}-mine" name="mine" value="1" @checked(!empty($filters['mine'])) class="toggle toggle-primary toggle-sm">
     <span class="text-sm text-base-content/75">{{ __('Nur meine') }}</span>
 </label>
+{{-- Phase 206: Unterlagen/Parken (MVP-2046/2047) — Startklar-Ampel und geparkte Aufträge. --}}
+<x-filter-field :label="__('order_flow.filter.readiness')" for="{{ $idPrefix }}-readiness" class="min-w-36">
+    <select id="{{ $idPrefix }}-readiness" name="readiness" class="select select-bordered select-sm w-full">
+        <option value="">{{ __('order_flow.filter.readiness_any') }}</option>
+        @foreach (\App\Enums\Diary\OrderReadiness::cases() as $readinessCase)
+            <option value="{{ $readinessCase->value }}" @selected((string) ($filters['readiness'] ?? '') === (string) $readinessCase->value)>{{ $readinessCase->label() }}</option>
+        @endforeach
+        <option value="none" @selected(($filters['readiness'] ?? '') === 'none')>{{ __('order_flow.filter.readiness_none') }}</option>
+    </select>
+</x-filter-field>
+<label class="flex shrink-0 items-center gap-2 cursor-pointer">
+    <input type="checkbox" id="{{ $idPrefix }}-parked" name="parked" value="1" @checked(!empty($filters['parked'])) class="toggle toggle-primary toggle-sm">
+    <span class="text-sm text-base-content/75">{{ __('order_flow.filter.parked') }}</span>
+</label>
 {{-- Drilldown-Filter (Projekt/Kunde/Person/Ausblendung) ohne eigenes Feld als Hidden erhalten. --}}
 @if (! empty($filters['project']))<input type="hidden" name="project" value="{{ $filters['project'] }}">@endif
 @if (! empty($filters['customer']))<input type="hidden" name="customer" value="{{ $filters['customer'] }}">@endif

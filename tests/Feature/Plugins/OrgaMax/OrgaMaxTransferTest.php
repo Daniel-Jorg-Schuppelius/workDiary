@@ -198,6 +198,57 @@ class OrgaMaxTransferTest extends TestCase {
         $fake->assertNotSent(fn(RequestInterface $r) => $r->getMethod() === 'POST');
     }
 
+    /** Laut OpenAPI nennt die Auftragsliste keine Notiz: Nach einem Fehlversuch zählt der Einzelabruf der Aufträge dieses Kunden. */
+    public function test_retry_after_an_unclear_outcome_finds_the_order_by_its_detail(): void {
+        $transfer = $this->confirmedTransfer();
+        $marker = OrgaMaxTarget::MARKER_PREFIX . $transfer->payload_hash;
+        $rows = [];
+        $fake = FakePluginHttp::fake([
+            'https://api.orgamax.de/openapi/order?*' => function () use (&$rows) {
+                return self::listResponse($rows);
+            },
+            'https://api.orgamax.de/openapi/order/77' => fn () => self::itemResponse(['id' => 77, 'number' => 'AB-2030-77', 'customerId' => 4711, 'notes' => 'Zeitabrechnung [' . $marker . ']']),
+            'https://api.orgamax.de/openapi/order/78' => fn () => self::itemResponse(['id' => 78, 'number' => 'AB-2030-78', 'customerId' => 4711]),
+            'https://api.orgamax.de/openapi/order/' => fn () => FakePluginHttp::response(['message' => 'boom'], 500),
+        ]);
+
+        $this->post(route('finance.transfers.execute', $transfer))->assertRedirect();
+        $this->assertSame(TransferStatus::Failed, $transfer->refresh()->status);
+
+        // Fremder Kunde, Auftrag ohne Marker, gesuchter Auftrag.
+        $rows = [['id' => 79, 'number' => 'AB-2030-79', 'customerId' => 99], ['id' => 78, 'number' => 'AB-2030-78', 'customerId' => 4711], ['id' => 77, 'number' => 'AB-2030-77', 'customerId' => 4711]];
+        $this->service->confirm($transfer, $this->accountant);
+        $this->post(route('finance.transfers.execute', $transfer))->assertRedirect();
+
+        $this->assertSame(TransferStatus::Transferred, $transfer->refresh()->status);
+        $this->assertSame('77', ExternalReference::query()->where('external_type', OrgaMaxTarget::EXT_TYPE_ORDER)->sole()->external_id);
+        $this->assertCount(1, array_filter($fake->recorded(), static fn (array $call): bool => $call['request']->getMethod() === 'POST'));
+        $fake->assertNotSent(fn (RequestInterface $r): bool => str_ends_with($r->getUri()->getPath(), '/order/79'));
+    }
+
+    /** Angenommen, aber ohne lesbare ID: Der Auftrag wird sofort nachgelesen. */
+    public function test_order_without_id_in_the_answer_is_read_back(): void {
+        $transfer = $this->confirmedTransfer();
+        $marker = OrgaMaxTarget::MARKER_PREFIX . $transfer->payload_hash;
+        $created = false;
+        FakePluginHttp::fake([
+            'https://api.orgamax.de/openapi/order?*' => function () use (&$created) {
+                return self::listResponse($created ? [['id' => 77, 'number' => 'AB-2030-77', 'customerId' => 4711]] : []);
+            },
+            'https://api.orgamax.de/openapi/order/77' => fn () => self::itemResponse(['id' => 77, 'customerId' => 4711, 'notes' => $marker]),
+            'https://api.orgamax.de/openapi/order/' => function () use (&$created) {
+                $created = true;
+
+                return FakePluginHttp::response('Ok', 201);
+            },
+        ]);
+
+        $this->post(route('finance.transfers.execute', $transfer))->assertRedirect();
+
+        $this->assertSame(TransferStatus::Transferred, $transfer->refresh()->status);
+        $this->assertSame('77', ExternalReference::query()->where('external_type', OrgaMaxTarget::EXT_TYPE_ORDER)->sole()->external_id);
+    }
+
     public function test_second_execute_returns_existing_reference_without_new_order(): void {
         $transfer = $this->confirmedTransfer();
 

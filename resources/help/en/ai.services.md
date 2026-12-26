@@ -1,7 +1,7 @@
 ---
 title: "AI services"
 topic: ai.services
-version: 6
+version: 7
 keywords:
     - masking
     - DPA
@@ -17,6 +17,8 @@ keywords:
     - glossary
     - enable AI
     - AI provider
+    - instructions
+    - summary
 audience: []
 modules:
     - module.ai
@@ -109,3 +111,55 @@ the error message state the reason. New organizations start with the switch
 on. In organizations that existed before this version it stays off until an
 admin switches it on – until then the open approvals appear as tasks in the
 work queue.
+
+**Routing by content:** Under **Data protection** you set a level for each kind
+of finding (customer name, IBAN, VAT ID, tax number, tax ID, email address,
+phone number, customer document). If a request contains such a value, it is
+raised to that level: workDiary then only uses connections with a valid data
+protection approval, and only local ones for “high”. There is no fallback across
+this boundary – if no suitable connection exists, the request stops with a
+notice. The audit log names provider, level and kinds of finding, never the
+values themselves. Masking is not affected. The default is “medium” for every
+kind of finding. In organizations that existed before this version and have the
+approval requirement switched off, routing starts out neutral until an admin
+sets levels under **Data protection**.
+
+**Reply draft with case status:** When replying to an e-mail in the mail
+client, to a communication note, a ticket or a query from the customer portal,
+“Suggest draft” proposes a text. The AI receives the message and the status of
+the case: status and due date of the order, documents still missing, the
+customer’s deadlines, the latest notes and the organisation’s text blocks for
+e-mails – in each case only what you may see yourself, and never confidential
+or private notes. Customer names are masked; workDiary inserts the salutation
+with the contact person’s name only afterwards. The capability “Communication:
+reply draft with case status” is used through the routing by content; if no
+suitable connection exists, a notice appears instead of a draft. The draft
+carries the mark “AI draft” until you change it and is only sent when you
+click send yourself.
+
+**Instructions:** Under **AI services → Instructions** you create your own
+instructions for reply drafts, summaries and translations, such as “Short,
+deadlines first”. An instruction replaces the tone and length of the built-in
+instruction; the fixed rules on content, placeholders, salutation and data
+protection always continue to apply. Every change starts as a draft. Only an
+approved version is used, and only another person with the permission
+“Approve AI instructions” may approve it – never the person who wrote or
+changed the version. Open drafts appear in these people’s work queue. For each
+capability one approved instruction is the default; if there are several, you
+choose at the button which one applies. Without an approved instruction the
+built-in one applies. The result and the audit log show which version shaped
+it. Translation services such as DeepL know no instructions; the version does
+not apply there and is not shown.
+
+**Document summary:** On a document’s page, “Create summary” summarises the
+current version. The summary is stored with the document and visible to
+everyone who may see the document. If a new version is added or the
+instruction changes, the summary stays with a notice until someone
+regenerates it. Confidential documents and personnel files are never passed to
+the AI. Customer documents go through content routing (finding “Customer
+document”).
+
+**Summary of “New since your last visit”:** On customers and orders,
+“Summary” in the “New since your last visit” box summarises what is new since
+the chosen reference point – only from what you may see yourself. Nothing is
+stored except the entry in the audit log.

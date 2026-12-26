@@ -1,7 +1,7 @@
 ---
 title: "Sustitución durante una ausencia"
 topic: delegations.manage
-version: 2
+version: 3
 keywords:
     - Sustitución
     - Suplente
@@ -107,3 +107,13 @@ Los pedidos individuales se traspasan en la **lista de pedidos**: marque los
 pedidos, elija la nueva persona en la barra y pulse **Cambiar responsable**. Se
 omiten los pedidos que usted no puede editar y aquellos para los que a la nueva
 persona le falta una cualificación obligatoria.
+
+## Hoja de traspaso
+
+Al crear una sustitución se abre la **hoja de traspaso**; la persona sustituta llega a ella desde la notificación, y todas las personas implicadas desde el icono de la lista de sustituciones. Muestra el estado actual de la persona sustituida: pedidos abiertos con estado y nota de trabajo, pedidos que esperan al cliente, plazos de clientes en el periodo (sin fecha de fin, los próximos 14 días), solicitudes de devolución de llamada abiertas y preguntas abiertas. **Como PDF** descarga el mismo contenido.
+
+Mientras dure la sustitución, la persona sustituida, quien creó la sustitución y la dirección pueden añadir una **nota de traspaso** a cada asunto. Cada persona ve en la hoja solo lo que puede abrir por sí misma; las demás entradas solo se cuentan. La sustitución no otorga derechos adicionales.
+
+## Mientras estaba fuera
+
+Cuando su sustitución termina, la cabecera muestra una vez el aviso **Mientras estaba fuera**. La página enumera lo ocurrido en sus pedidos desde el inicio de la sustitución, agrupado por pedido: cambios, correos y notas, documentos, preguntas y respuestas. Sus propios pasos están ocultos y solo ve lo que usted puede ver. Tras abrirla o pulsar **Ocultar**, el aviso desaparece.

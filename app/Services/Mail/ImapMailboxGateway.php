@@ -13,12 +13,16 @@ declare(strict_types=1);
 namespace App\Services\Mail;
 
 use App\Exceptions\MailboxFolderMissingException;
+use App\Models\Communication\MailFiling;
 use App\Models\Mail\EmailConnection;
+use App\Services\Mail\Contracts\RelocatesMailboxMessages;
+use App\Services\Mail\Dto\MailboxLocation;
+use App\Services\Mail\Security\{MailHostGuard, MailServer};
 use CommonToolkit\Helper\Data\{EmailHelper, StringHelper};
 use Generator;
 use Illuminate\Support\Carbon;
 use Throwable;
-use Webklex\PHPIMAP\{Client, ClientManager, Folder, IMAP, Message};
+use Webklex\PHPIMAP\{Address, Client, ClientManager, Folder, IMAP, Message};
 use Webklex\PHPIMAP\Exceptions\{MessageHeaderFetchingException, MessageNotFoundException};
 
 /**
@@ -27,21 +31,31 @@ use Webklex\PHPIMAP\Exceptions\{MessageHeaderFetchingException, MessageNotFoundE
  * (MVP-1139): UIDVALIDITY plus höchste verarbeitete UID, im ersten Durchgang
  * ab `SINCE` des Startpunkts; der Lesestatus spielt keine Rolle. Verarbeitete
  * Nachrichten werden als gelesen gekennzeichnet bzw. verschoben (nie gelöscht).
+ * Vor jedem Verbindungsaufbau prüft der {@see MailHostGuard} den Server.
+ * Seit Phase 209 liest er auch den Gesendet-Ordner (Stand mit eigenem Ordner)
+ * und verschiebt abgelegte Mails in den Ordner der zuständigen Person.
  */
-class ImapMailboxGateway implements MailboxGateway {
+class ImapMailboxGateway implements MailboxGateway, RelocatesMailboxMessages {
     /** @var array<int, Client> verbundene Clients je Postfach während eines Abrufs */
     private array $clients = [];
 
     /** @var array<int, list<Folder>> Ordnerliste je Client, einmal je Abruf geladen */
     private array $folderLists = [];
 
+    private readonly MailHostGuard $hostGuard;
+
+    /** Ohne Argument aus dem Container: ein Standardwert im Parameter verdeckte dort eine Test-Bindung des Resolvers. */
+    public function __construct(?MailHostGuard $hostGuard = null) {
+        $this->hostGuard = $hostGuard ?? app(MailHostGuard::class);
+    }
+
     public function fetch(EmailConnection $connection, MailboxCursor $cursor, int $limit): Generator {
         $client = $this->connect($connection);
         $this->clients[(int) $connection->id] = $client;
 
         try {
-            $folder = $this->resolveFolder($client, (string) $connection->folder)
-                ?? throw new MailboxFolderMissingException((string) $connection->folder);
+            $path = $cursor->folder ?? (string) $connection->folder;
+            $folder = $this->resolveFolder($client, $path) ?? throw new MailboxFolderMissingException($path);
 
             $uidValidity = (int) ($folder->examine()['uidvalidity'] ?? 0);
             if ($cursor->uidValidity !== null && $cursor->uidValidity !== $uidValidity) {
@@ -104,29 +118,20 @@ class ImapMailboxGateway implements MailboxGateway {
     }
 
     public function find(EmailConnection $connection, string $messageId): ?ParsedMessage {
-        $bare = trim($messageId, "<> \t");
-        // Die ID stammt aus dem Kopf einer fremden Mail und geht in die IMAP-Suche:
-        // nur ein einzelnes Atom zulassen, sonst ließe sich die Suche umschreiben.
-        if ($bare === '' || strlen($bare) > 255 || preg_match('/[\s"\\\\(){}<>\x00-\x1f\x7f]/', $bare) === 1) {
+        $bare = self::searchableId($messageId);
+        if ($bare === null) {
             return null;
         }
         $client = $this->connect($connection);
 
         try {
-            $paths = array_values(array_unique(array_filter([(string) $connection->folder, trim((string) $connection->processed_folder)])));
+            // Phase 209 (MVP-2110): auch im Ordner der Person, in den die Ablage sie verschoben hat.
+            $paths = array_values(array_unique(array_filter([(string) $connection->folder, trim((string) $connection->processed_folder), ...$this->filingFolders($connection, $bare)])));
             foreach ($paths as $path) {
                 $folder = $this->resolveFolder($client, $path);
-                if ($folder === null) {
-                    continue;
-                }
-                // HEADER-Suche trifft die ID mit und ohne Klammern.
-                $message = $folder->query()->leaveUnread()->whereMessageId($bare)->limit(1)->get()->first();
-                if ($message instanceof Message) {
-                    $parsed = $this->parse($message);
-                    // HEADER sucht nach Teilstrings: nur die Mail mit genau dieser ID gilt.
-                    if (strcasecmp(trim($parsed->messageId, "<> \t"), $bare) === 0) {
-                        return $parsed;
-                    }
+                $message = $folder === null ? null : $this->messageById($folder, $bare);
+                if ($message !== null) {
+                    return $this->parse($message);
                 }
             }
 
@@ -134,6 +139,47 @@ class ImapMailboxGateway implements MailboxGateway {
         } finally {
             unset($this->folderLists[spl_object_id($client)]);
             $this->disconnect($client);
+        }
+    }
+
+    /**
+     * Phase 209 (MVP-2110): Nachricht aus `$from` in den Ordner `$folder`
+     * (mit `/`, fehlende Ordner werden angelegt), als gelesen markiert. Im
+     * laufenden Abruf über dieselbe Verbindung.
+     */
+    public function relocate(EmailConnection $connection, MailboxLocation $from, string $folder): ?MailboxLocation {
+        $bare = self::searchableId($from->messageId);
+        $wanted = trim($folder, " /\t");
+        if ($bare === null || $wanted === '') {
+            return null;
+        }
+        $client = $this->clients[(int) $connection->id] ?? null;
+        $own = $client === null;
+
+        try {
+            $client ??= $this->connect($connection);
+            $source = $this->resolveFolder($client, $from->folder);
+            $live = $source === null ? null : $this->locate($source, $from->uid, $bare);
+            if ($source === null || $live === null) {
+                return null;
+            }
+            $target = $this->resolveFolder($client, $wanted);
+            if ($target === null) {
+                $wanted = self::withoutDelimiter($wanted, $source->delimiter);
+                $target = $this->resolveFolder($client, $wanted) ?? $this->createFolder($client, $wanted, $source->delimiter);
+            }
+            if ($target->path === $source->path) {
+                return new MailboxLocation(self::displayPath($target), $from->messageId, (int) $live->getUid());
+            }
+            $live->setFlag('Seen');
+            $moved = $live->move($target->path, false, true);
+
+            return $moved instanceof Message ? new MailboxLocation(self::displayPath($target), $from->messageId, (int) $moved->getUid()) : null;
+        } finally {
+            if ($own && $client !== null) {
+                unset($this->folderLists[spl_object_id($client)]);
+                $this->disconnect($client);
+            }
         }
     }
 
@@ -153,6 +199,89 @@ class ImapMailboxGateway implements MailboxGateway {
         } finally {
             $this->disconnect($client);
         }
+    }
+
+    /**
+     * Die ID stammt aus dem Kopf einer fremden Mail und geht in die IMAP-Suche:
+     * nur ein einzelnes Atom zulassen, sonst ließe sich die Suche umschreiben.
+     */
+    private static function searchableId(string $messageId): ?string {
+        $bare = trim($messageId, "<> \t");
+
+        return $bare === '' || strlen($bare) > 255 || preg_match('/[\s"\\\\(){}<>\x00-\x1f\x7f]/', $bare) === 1 ? null : $bare;
+    }
+
+    private function messageById(Folder $folder, string $bare): ?Message {
+        // HEADER-Suche trifft die ID mit und ohne Klammern.
+        $message = $folder->query()->leaveUnread()->whereMessageId($bare)->limit(1)->get()->first();
+
+        // HEADER sucht nach Teilstrings: nur die Mail mit genau dieser ID gilt.
+        return $message instanceof Message && strcasecmp(trim((string) $message->getMessageId(), "<> \t"), $bare) === 0 ? $message : null;
+    }
+
+    /** Über die UID, wenn sie noch dieselbe Mail trägt, sonst über die Message-ID. */
+    private function locate(Folder $folder, ?int $uid, string $bare): ?Message {
+        if ($uid !== null && $uid > 0) {
+            try {
+                $message = $folder->query()->leaveUnread()->getMessageByUid($uid);
+                if (strcasecmp(trim((string) $message->getMessageId(), "<> \t"), $bare) === 0) {
+                    return $message;
+                }
+            } catch (MessageHeaderFetchingException|MessageNotFoundException) {
+                // verschoben oder gelöscht → Suche
+            }
+        }
+
+        return $this->messageById($folder, $bare);
+    }
+
+    /** Ein Punkt im Namen („Dr. Beispiel“) legte auf Servern mit `.` als Trenner eine Ebene an. */
+    private static function withoutDelimiter(string $path, string $delimiter): string {
+        $segments = explode('/', $path);
+        if ($delimiter !== '' && $delimiter !== '/') {
+            $segments = array_map(static fn (string $segment): string => StringHelper::normalizeWhitespace(str_replace($delimiter, ' ', $segment), true), $segments);
+        }
+
+        return implode('/', array_filter(array_map('trim', $segments), static fn (string $segment): bool => $segment !== ''));
+    }
+
+    /** Ordner mit `/` anlegen, fehlende obere Ebenen zuerst; ohne EXPUNGE, das löschte vorgemerkte Mails anderer Programme. */
+    private function createFolder(Client $client, string $path, string $delimiter): Folder {
+        $delimiter = $delimiter !== '' ? $delimiter : '/';
+        $segments = array_values(array_filter(array_map('trim', explode('/', $path)), static fn (string $segment): bool => $segment !== ''));
+        $created = null;
+        for ($depth = 1; $depth <= count($segments); $depth++) {
+            $partial = implode('/', array_slice($segments, 0, $depth));
+            $existing = $this->resolveFolder($client, $partial);
+            if ($existing === null) {
+                $client->createFolder(implode($delimiter, array_slice($segments, 0, $depth)), false);
+                unset($this->folderLists[spl_object_id($client)]);
+                $existing = $this->resolveFolder($client, $partial);
+            }
+            $created = $existing ?? throw new MailboxFolderMissingException($partial);
+        }
+
+        return $created ?? throw new MailboxFolderMissingException($path);
+    }
+
+    /**
+     * Ordner, in die eine automatische Ablage (MVP-2110) diese Mail verschoben hat.
+     *
+     * @return list<string>
+     */
+    private function filingFolders(EmailConnection $connection, string $bare): array {
+        if (! $connection->exists) {
+            return [];
+        }
+
+        return array_values(MailFiling::query()->withoutGlobalScopes()
+            ->where('organization_id', $connection->organization_id)
+            ->where('email_connection_id', $connection->id)
+            ->whereNotNull('remote_folder')
+            ->whereHas('inboxItem', static fn ($query) => $query->withoutGlobalScopes()->whereIn('external_id', [$bare, '<' . $bare . '>']))
+            ->pluck('remote_folder')
+            ->map(static fn (mixed $folder): string => (string) $folder)
+            ->all());
     }
 
     /**
@@ -225,13 +354,26 @@ class ImapMailboxGateway implements MailboxGateway {
     }
 
     private function connect(EmailConnection $connection): Client {
+        $address = $this->hostGuard->assertConnectable(new MailServer(
+            (string) $connection->host,
+            (int) $connection->port,
+            (string) $connection->encryption,
+            $connection->allowsPrivateNetwork(),
+        ));
+
         // Kopfzeilen über den eigenen Decoder: Der webklex-Standard löst kodierte
         // Betreffzeilen und Namen ohne ext-imap nicht auf.
         $client = (new ClientManager(['decoding' => ImapHeaderDecoder::DECODING]))->make([
-            'host' => $connection->host,
-            'port' => $connection->port,
-            'encryption' => $connection->encryption === 'none' ? false : $connection->encryption,
+            'host' => $address->socketHost(),
+            'port' => $address->port,
+            // webklex verbindet bei `tls` sofort verschlüsselt; STARTTLS heißt dort `starttls`.
+            'encryption' => match ((string) $connection->encryption) {
+                MailServer::SSL => 'ssl',
+                MailServer::TLS => 'starttls',
+                default => false,
+            },
             'validate_cert' => true,
+            'ssl_options' => $address->sslOptions(),
             'username' => $connection->username,
             'password' => $connection->password,
             'protocol' => 'imap',
@@ -276,6 +418,23 @@ class ImapMailboxGateway implements MailboxGateway {
             // Header fehlen → keine Auto-Reply-Markierung.
         }
 
+        // Echtheitsprüfung (Feature 214): roher Kopf in Reihenfolge, Reply-To und HTML für die Linkprüfung.
+        $trustHeaders = new MailHeaders;
+        $replyTo = [];
+        try {
+            $trustHeaders = MailHeaders::fromRaw((string) $message->getHeader()?->raw);
+            foreach ($message->getReplyTo()->all() as $address) {
+                $mail = EmailHelper::normalize($address instanceof Address ? $address->mail : (string) $address);
+                if ($mail !== '') {
+                    $replyTo[] = $mail;
+                }
+            }
+        } catch (Throwable) {
+            // Ohne lesbaren Kopf bleibt die Prüfung ohne Bewertung des Servers (gelb).
+        }
+        $html = $message->hasHTMLBody() ? $message->getHTMLBody() : '';
+        [$to, $cc] = [$this->addresses($message, 'to'), $this->addresses($message, 'cc')];
+
         return new ParsedMessage(
             messageId: $messageId,
             uid: $uid,
@@ -289,7 +448,29 @@ class ImapMailboxGateway implements MailboxGateway {
             inReplyTo: $inReplyTo !== '' ? $inReplyTo : null,
             references: $references,
             isAutoSubmitted: $autoSubmitted,
+            replyTo: array_values(array_unique($replyTo)),
+            headers: $trustHeaders,
+            htmlBody: $html !== '' ? $html : null,
+            to: $to,
+            cc: $cc,
         );
+    }
+
+    /** @return list<string> normalisierte Adressen aus To bzw. Cc */
+    private function addresses(Message $message, string $field): array {
+        $out = [];
+        try {
+            foreach ($message->get($field)->all() as $address) {
+                $mail = EmailHelper::normalize($address instanceof Address ? $address->mail : (string) $address);
+                if ($mail !== '') {
+                    $out[] = $mail;
+                }
+            }
+        } catch (Throwable) {
+            // Ohne lesbaren Kopf keine Empfänger.
+        }
+
+        return array_values(array_unique($out));
     }
 
     /**

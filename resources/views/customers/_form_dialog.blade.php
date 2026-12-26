@@ -64,6 +64,11 @@
             old('comment', $customer?->comment),
             $selectedTagIds,
         ];
+        // Geburtsdatum des Kunden als Person nur mit Schalter (Feature 217).
+        $withBirthDate = app(\App\Services\Contacts\ContactAreas::class)->birthdaysEnabled(\App\Support\OrganizationContext::current());
+        if ($withBirthDate) {
+            $miscValues[] = old('birth_date', $customer?->birth_date?->format('Y-m-d'));
+        }
         $shippingValues = [];
         foreach ($customer?->shippingAddressFields() ?? array_fill_keys(\App\Services\Stammdaten\ContactDetailsWriter::SHIPPING_FIELDS, null) as $field => $value) {
             $shippingValues[$field] = old($field, $value);
@@ -216,7 +221,7 @@
     </x-form-group-collapsible>
 
     <x-form-group-collapsible :legend="__('Portal & Sonstiges')" icon="tune" tone="ghost" cols="2"
-                              :fields="['matchcode', 'vat_id', 'register_number', 'is_reverse_charge_recipient', 'is_consumer', 'customer_group_id', 'timezone', 'homepage', 'address', 'exclude_from_reports', 'no_bulk_mail', 'survey_opt_out', 'comment', 'tag_ids']"
+                              :fields="['matchcode', 'vat_id', 'register_number', 'is_reverse_charge_recipient', 'is_consumer', 'birth_date', 'customer_group_id', 'timezone', 'homepage', 'address', 'exclude_from_reports', 'no_bulk_mail', 'survey_opt_out', 'comment', 'tag_ids']"
                               :values="$miscValues">
         <x-input-field name="matchcode" :label="__('Kürzel (Matchcode)')" maxlength="16" :value="old('matchcode', $customer?->matchcode)"
                        :hint="__('Für den Alias-Abgleich der Fernwartungs-Inbox, z. B. GSL.')" />
@@ -232,6 +237,12 @@
         <x-checkbox-field name="is_consumer" :label="__('invoicing.consumer.label')"
                           :hint="__('invoicing.consumer.hint')"
                           :checked="old('is_consumer', $customer?->is_consumer ?? false)" />
+        @if ($withBirthDate)
+            {{-- Feature 217: Kunde als Person; Zweck steht im Hinweis. --}}
+            <x-input-field name="birth_date" type="date" :label="__('contact_areas.field.birth_date')"
+                           :max="\App\Support\Tz::today()->toDateString()"
+                           :value="old('birth_date', $customer?->birth_date?->format('Y-m-d'))" :hint="__('contact_areas.help.birth_date')" />
+        @endif
         @if (($customerGroups ?? collect())->isNotEmpty())
             {{-- Kundengruppe (MVP-949) --}}
             <x-select-field name="customer_group_id" :label="__('Kundengruppe')">

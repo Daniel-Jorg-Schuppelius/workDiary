@@ -1,0 +1,400 @@
+<?php
+/*
+ * Created on   : Fri Dec 18 2026
+ * Author       : Daniel Jörg Schuppelius
+ * Author Uri   : https://schuppelius.org
+ * Filename     : mailclient_rules.php
+ * License      : AGPL-3.0-or-later
+ * License Uri  : https://www.gnu.org/licenses/agpl-3.0.html
+ */
+
+return [
+    'enum' => [
+        'kind' => [
+            'rule' => 'Regola',
+            'quick_action' => 'Azione rapida',
+        ],
+        'field' => [
+            'from' => 'Mittente',
+            'recipients' => 'Destinatari (A, Cc)',
+            'subject' => 'Oggetto',
+            'has_attachments' => 'Con allegati',
+        ],
+        'operator' => [
+            'contains' => 'contiene',
+            'not_contains' => 'non contiene',
+            'equals' => 'è uguale a',
+            'starts_with' => 'inizia con',
+            'ends_with' => 'termina con',
+            'is_true' => 'sì',
+            'is_false' => 'no',
+        ],
+        'action' => [
+            'file' => 'Archiviare nel fascicolo',
+            'task' => 'Creare un’attività',
+            'forward' => 'Inoltrare',
+            'category' => 'Impostare la categoria',
+            'assign' => 'Assegnare',
+            'done' => 'Segnare come evaso',
+            'read' => 'Segnare come letto',
+            'flag' => 'Contrassegnare',
+            'archive' => 'Archiviare',
+            'move' => 'Spostare',
+        ],
+        'outcome' => [
+            'applied' => 'Eseguita',
+            'partial' => 'Eseguita in parte',
+            'failed' => 'Non riuscita',
+        ],
+        'autoreply_mode' => [
+            'off' => 'Disattivata',
+            'scheduled' => 'In un periodo',
+            'always' => 'Senza fine',
+        ],
+        'autoreply_audience' => [
+            'none' => 'Solo interni',
+            'contacts_only' => 'Interni e contatti noti',
+            'all' => 'Interni e tutti i mittenti',
+        ],
+        'settings_state' => [
+            'available' => 'Disponibile',
+            'consent_required' => 'Consenso necessario',
+            'unsupported' => 'Non disponibile',
+        ],
+    ],
+
+    'nav' => [
+        'rules' => 'Regole e azioni rapide',
+        'autoreply' => 'Assenza',
+        'delegations' => 'Deleghe',
+    ],
+
+    'field' => [
+        'name' => 'Nome',
+        'kind' => 'Tipo',
+        'priority' => 'Ordine',
+        'is_active' => 'Attivata',
+        'is_final' => 'Nessun’altra regola dopo',
+        'match' => 'Combinare le condizioni',
+        'conditions' => 'Condizioni',
+        'condition_field' => 'Campo',
+        'condition_operator' => 'Confronto',
+        'condition_value' => 'Valore',
+        'actions' => 'Effetti',
+        'file_customer_id' => 'Cliente',
+        'file_project_id' => 'Progetto',
+        'task_project_id' => 'Progetto dell’attività',
+        'task_due_days' => 'Scadenza in giorni',
+        'task_title' => 'Titolo dell’attività',
+        'task_take_subject' => 'Usare l’oggetto come titolo',
+        'forward_to' => 'Inoltrare a',
+        'category_id' => 'Categoria',
+        'assign_user_id' => 'Assegnare a',
+        'move_folder_id' => 'Cartella di destinazione',
+    ],
+
+    'rules' => [
+        'title' => 'Regole e azioni rapide',
+        'back' => 'Alla casella di posta',
+        'hint' => 'Le regole agiscono sui nuovi messaggi in arrivo non appena la casella è sincronizzata. Le azioni rapide le avvia Lei stesso su un messaggio. Entrambe funzionano in workDiary con i Suoi diritti, non presso il provider.',
+        'workdiary_title' => 'In workDiary',
+        'owner' => 'di :name',
+        'never_run' => 'non ancora eseguita',
+        'run_summary' => ':runs esecuzioni, di cui :failures con errore',
+        'column' => [
+            'name' => 'Nome',
+            'actions_run' => 'Effetti',
+            'state' => 'Stato',
+            'runs' => 'Esecuzioni',
+            'actions' => 'Azioni',
+        ],
+        'state' => [
+            'active' => 'Attivata',
+            'inactive' => 'Disattivata',
+        ],
+        'badge' => [
+            'workdiary' => 'funziona in workDiary',
+            'workdiary_hint' => 'workDiary applica questa regola dopo la sincronizzazione; non è registrata presso il provider.',
+            'provider' => 'funziona presso il provider',
+            'final' => 'Fine della catena',
+            'final_hint' => 'Dopo questa regola workDiary non verifica nessun’altra regola per il messaggio.',
+        ],
+        'action' => [
+            'add_rule' => 'Creare una regola',
+            'add_quick' => 'Creare un’azione rapida',
+            'preview' => 'Prova a vuoto per :name',
+            'edit' => 'Modificare :name',
+            'activate' => 'Attivare :name',
+            'deactivate' => 'Disattivare :name',
+            'delete' => 'Eliminare :name',
+            'delete_short' => 'Eliminare',
+        ],
+        'confirm' => [
+            'delete' => 'Eliminare la regola «:name»? Gli effetti già applicati restano.',
+        ],
+        'empty' => [
+            'title' => 'Ancora nessuna regola',
+            'text' => 'Crei una regola o un’azione rapida.',
+        ],
+    ],
+
+    'server' => [
+        'title' => 'Presso il provider',
+        'readonly_hint' => 'Il provider applica queste regole da sé. workDiary si limita a mostrarle; le modifichi presso il provider.',
+        'empty' => 'Presso il provider non sono registrate regole.',
+        'unnamed' => 'Regola senza nome',
+        'error' => 'Non è stato possibile leggere le regole del provider: :error',
+        'consent_hint' => 'Per vedere regole e assenza presso il provider, workDiary necessita di un consenso aggiuntivo per le impostazioni della casella.',
+        'unsupported' => [
+            'provider' => 'Questo provider non mette le sue regole a disposizione di workDiary. Le regole di workDiary funzionano comunque.',
+            'shared' => 'Per le caselle condivise workDiary non legge le regole del provider. Le regole di workDiary funzionano comunque.',
+        ],
+        'state' => [
+            'active' => 'Attivata',
+            'inactive' => 'Disattivata',
+            'error' => 'Con errori',
+        ],
+        'action' => [
+            'consent' => 'Dare il consenso',
+        ],
+    ],
+
+    'dialog' => [
+        'create_rule' => 'Creare una regola',
+        'edit_rule' => 'Modificare la regola',
+        'create_quick_action' => 'Creare un’azione rapida',
+        'edit_quick_action' => 'Modificare l’azione rapida',
+        'submit' => 'Salvare',
+        'hint' => [
+            'rule' => 'La regola agisce solo sui messaggi arrivati nella posta in arrivo dopo il salvataggio. Ogni messaggio la attraversa al massimo una volta.',
+            'quick_action' => 'L’azione rapida compare nel menu di un messaggio di questa casella. Viene eseguita al massimo una volta per messaggio.',
+        ],
+        'group' => [
+            'general' => 'Generale',
+            'conditions' => 'Condizioni',
+            'actions' => 'Effetti',
+        ],
+        'priority_hint' => 'I numeri più piccoli vengono eseguiti per primi.',
+        'final_hint' => 'Dopo, workDiary non verifica nessun’altra regola per il messaggio. Una regola che sposta il messaggio termina sempre la catena.',
+        'conditions_hint' => 'Le righe vuote vengono ignorate. Maiuscole e minuscole non contano.',
+        'condition_row' => 'Condizione :number',
+        'match' => [
+            'all' => 'Tutte le condizioni devono essere soddisfatte',
+            'any' => 'Basta una condizione',
+        ],
+        'actions_hint' => 'Sono proposti solo gli effetti che Lei può eseguire personalmente in questa casella.',
+        'file_hint' => 'Un progetto scelto prevale sul cliente. Un messaggio non viene mai archiviato due volte.',
+        'take_subject_hint' => 'Senza questa scelta l’oggetto non compare nell’attività.',
+        'forward_hint' => 'Mai verso l’indirizzo di questa casella. L’inoltro usa il Suo diritto di invio; senza di esso l’effetto non è selezionabile.',
+    ],
+
+    'preview' => [
+        'title' => 'Prova a vuoto: :name',
+        'hint' => 'Sono stati verificati gli ultimi :count messaggi della posta in arrivo. La prova a vuoto non modifica nulla.',
+        'found' => 'La regola si applicherebbe a :count messaggi.',
+        'empty' => 'La regola non si applicherebbe a nessuno dei messaggi verificati.',
+    ],
+
+    'error' => [
+        'forbidden' => 'Lei non è autorizzato a modificare questa regola.',
+        'not_owner' => 'Solo la persona a cui appartiene la regola può modificarla.',
+        'name' => 'Indichi un nome.',
+        'limit' => 'Ha raggiunto il numero massimo di regole per questa casella.',
+        'condition' => 'Una condizione è incompleta o non corrisponde al campo.',
+        'condition_value' => 'Manca il valore di questa condizione.',
+        'condition_limit' => 'Una regola ha al massimo dieci condizioni.',
+        'conditions_missing' => 'Una regola richiede almeno una condizione.',
+        'actions_missing' => 'Scelga almeno un effetto.',
+        'action' => 'Questo effetto non è noto.',
+        'action_right' => 'Le manca il diritto per l’effetto «:action» in questa casella.',
+        'forward_right' => 'Per inoltrare Le manca il diritto di invio in questa casella.',
+        'forward_address' => 'Indichi un indirizzo di inoltro valido.',
+        'forward_loop' => 'L’inoltro all’indirizzo di questa casella non è possibile.',
+        'file_target' => 'Scelga un cliente o un progetto che può vedere.',
+        'task_project' => 'Scelga un progetto in cui può creare attività.',
+        'task_title' => 'Indichi un titolo o usi l’oggetto.',
+        'category' => 'Scelga una categoria di questa casella.',
+        'assignee' => 'Scelga una persona con accesso a questa casella.',
+        'move_folder' => 'Scelga una cartella di destinazione di questa casella.',
+        'move_inbox' => 'La posta in arrivo non può essere la destinazione di una regola.',
+        'move_conflict' => 'Spostare e archiviare si escludono a vicenda.',
+    ],
+
+    'run_error' => [
+        'forbidden' => 'diritto mancante',
+        'refused' => 'respinto',
+        'busy' => 'in elaborazione, riprovi più tardi',
+        'error' => 'errore imprevisto',
+        'target_missing' => 'la destinazione non esiste più',
+        'forward_loop' => 'inoltro alla propria casella',
+        'confirmation_required' => 'l’invio richiede una conferma',
+        'shared_only' => 'solo nelle caselle condivise',
+    ],
+
+    'flash' => [
+        'created' => [
+            'rule' => 'Regola «:name» creata.',
+            'quick_action' => 'Azione rapida «:name» creata.',
+        ],
+        'updated' => '«:name» salvata.',
+        'activated' => '«:name» attivata.',
+        'deactivated' => '«:name» disattivata.',
+        'deleted' => '«:name» eliminata.',
+        'quick' => [
+            'applied' => 'Azione rapida «:name» eseguita.',
+            'partial' => 'Azione rapida «:name» eseguita solo in parte. :error',
+            'failed' => 'Azione rapida «:name» non riuscita. :error',
+            'already' => 'L’azione rapida «:name» è già stata eseguita per questo messaggio.',
+        ],
+    ],
+
+    'autoreply' => [
+        'title' => 'Assenza',
+        'card' => 'Risposta automatica presso il provider',
+        'now' => [
+            'active' => 'Risponde ora',
+            'inactive' => 'Non risponde ora',
+        ],
+        'period' => 'dal :from al :until',
+        'no_period' => 'senza fine',
+        'always_hint' => 'La risposta è attivata senza fine. In workDiary può impostarla solo con un periodo.',
+        'source_hint' => 'È mostrato lo stato presso il provider al momento del caricamento della pagina.',
+        'consent_hint' => 'Per leggere e impostare la risposta automatica presso il provider, workDiary necessita di un consenso aggiuntivo per le impostazioni della casella.',
+        'consent_manager' => 'Solo chi gestisce la casella può dare il consenso.',
+        'competing' => 'Per questa casella è attivo l’automatismo ferie. Imposta la risposta dalla richiesta di ferie e può sovrascrivere una risposta impostata qui – e viceversa.',
+        'unsupported' => [
+            'provider' => 'Questo provider non mette la risposta automatica a disposizione di workDiary. La imposti direttamente presso il provider; workDiary non mostra una risposta presuntamente attiva.',
+            'shared' => 'Per le caselle condivise workDiary non imposta risposte automatiche. La imposti direttamente presso il provider.',
+        ],
+        'field' => [
+            'mode' => 'Assenza',
+            'period' => 'Periodo',
+            'starts_at' => 'Inizio',
+            'ends_at' => 'Fine',
+            'audience' => 'Rispondere a',
+            'internal_text' => 'Testo per mittenti interni',
+            'external_text' => 'Testo per mittenti esterni',
+            'overwrite' => 'Sovrascrivere comunque',
+        ],
+        'action' => [
+            'edit' => 'Modificare l’assenza',
+        ],
+        'dialog' => [
+            'title' => 'Modificare l’assenza',
+            'submit' => 'Salvare presso il provider',
+            'hint' => 'La risposta viene impostata presso il provider e vale solo nel periodo scelto.',
+            'always_hint' => 'Presso il provider la risposta è attualmente attivata senza fine. Al salvataggio vale il periodo scelto.',
+            'period_hint' => 'Ora locale della Sua organizzazione; al massimo un anno.',
+            'external_hint' => 'Usato solo se la risposta va anche ai mittenti esterni.',
+            'overwrite_hint' => 'Nel frattempo la risposta è stata modificata altrove. Selezioni questa opzione per sostituire lo stato presso il provider.',
+            'group' => [
+                'period' => 'Periodo',
+                'texts' => 'Testi di risposta',
+            ],
+        ],
+        'error' => [
+            'forbidden' => 'Lei non è autorizzato a modificare la risposta automatica di questa casella.',
+            'available' => 'Non è stato possibile impostare la risposta automatica.',
+            'consent_required' => 'Per la risposta automatica manca il consenso per le impostazioni della casella.',
+            'unsupported' => 'Questo provider non mette la risposta automatica a disposizione di workDiary.',
+            'period_required' => 'Indichi inizio e fine.',
+            'period_order' => 'La fine deve essere successiva all’inizio.',
+            'period_past' => 'La fine è nel passato.',
+            'period_long' => 'Il periodo può durare al massimo un anno.',
+            'text_long' => 'Il testo di risposta è troppo lungo.',
+            'conflict' => 'Nel frattempo la risposta automatica è stata modificata presso il provider. Verifichi lo stato e confermi la sovrascrittura.',
+            'provider' => 'Il provider non ha accettato la richiesta: :error',
+        ],
+        'flash' => [
+            'off' => 'Risposta automatica disattivata presso il provider.',
+            'saved' => 'Risposta automatica impostata presso il provider.',
+        ],
+    ],
+
+    'colors' => [
+        'hint' => [
+            'available' => 'Outlook gestisce colori propri per le categorie.',
+            'consent_required' => 'Per adottare i colori di Outlook, workDiary necessita di un consenso aggiuntivo per le impostazioni della casella.',
+        ],
+        'action' => [
+            'adopt' => 'Adottare i colori di Outlook',
+            'consent' => 'Dare il consenso',
+        ],
+        'flash' => [
+            'adopted' => ':count colori adottati da Outlook.',
+        ],
+    ],
+
+    'delegation' => [
+        'title' => 'Deleghe',
+        'subtitle' => 'Casella e calendario, a tempo determinato',
+        'hint' => 'Una sostituzione nell’area del personale non dà accesso a casella o calendario. Ciò che vale è indicato espressamente qui e termina alla scadenza.',
+        'granted_title' => 'Concesse da Lei',
+        'received_title' => 'Concesse a Lei',
+        'expired' => 'scaduta',
+        'kind' => [
+            'mail' => 'Casella di posta',
+            'calendar' => 'Calendario',
+        ],
+        'column' => [
+            'kind' => 'Tipo',
+            'deputy' => 'Delegato',
+            'from' => 'Concessa da',
+            'scope' => 'Ambito',
+            'until' => 'Valida fino al',
+            'actions' => 'Azioni',
+        ],
+        'action' => [
+            'add_mail' => 'Delega della casella',
+            'add_calendar' => 'Delega del calendario',
+            'end' => 'Terminare la delega a :name',
+            'end_short' => 'Terminare',
+            'return' => 'Restituire la delega',
+        ],
+        'confirm' => [
+            'end' => 'Terminare ora la delega a :name? L’accesso termina subito.',
+            'return' => 'Restituire ora la delega? Il Suo accesso termina subito.',
+        ],
+        'empty' => [
+            'granted' => 'Nessuna delega concessa',
+            'granted_text' => 'Crei una delega a tempo determinato per una casella o per il Suo calendario.',
+            'received' => 'Nessuna delega per Lei',
+            'received_text' => 'Al momento non Le è stata concessa alcuna delega a tempo determinato.',
+        ],
+        'field' => [
+            'type' => 'Tipo',
+            'user' => 'Delegato',
+            'account' => 'Casella di posta',
+            'rights' => 'Diritti',
+            'level' => 'Ambito',
+            'valid_until' => 'Valida fino al (incluso)',
+        ],
+        'dialog' => [
+            'title_mail' => 'Creare una delega della casella',
+            'title_calendar' => 'Creare una delega del calendario',
+            'submit' => 'Concedere la delega',
+            'group' => 'Delega',
+            'hint_mail' => 'La delega vale per una casella condivisa che Lei gestisce. Non comprende mai la gestione.',
+            'hint_calendar' => 'La delega vale per il Suo calendario.',
+            'rights_hint' => 'La lettura è sempre inclusa.',
+            'until_hint' => 'L’accesso termina alla fine di questo giorno nell’ora locale della Sua organizzazione.',
+        ],
+        'error' => [
+            'personal_account' => 'Le caselle personali hanno solo il loro titolare. Usi una casella condivisa.',
+            'forbidden' => 'Lei non è autorizzato a concedere una delega per questa casella.',
+            'self' => 'Non può delegare sé stesso.',
+            'user' => 'Scelga una persona attiva della Sua organizzazione.',
+            'account' => 'Scelga una casella condivisa che Lei gestisce.',
+            'module_right' => ':name non è autorizzato a usare il client di posta.',
+            'until_past' => 'La scadenza è nel passato.',
+            'until_long' => 'Una delega dura al massimo un anno.',
+            'read_required' => 'Una delega richiede almeno il diritto di lettura.',
+            'already_member' => ':name ha già un accesso permanente a questa casella.',
+            'already_shared' => 'Il Suo calendario è già condiviso in modo permanente con :name.',
+        ],
+        'flash' => [
+            'granted' => 'Delega concessa a :name.',
+            'ended' => 'Delega terminata.',
+        ],
+    ],
+];

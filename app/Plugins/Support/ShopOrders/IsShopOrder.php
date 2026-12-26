@@ -54,7 +54,9 @@ trait IsShopOrder {
     /**
      * Bestellnummer, Shop-ID oder Käufer — Liste und globale Suche (Feature 181).
      *
-     * @param  Builder<\Illuminate\Database\Eloquent\Model>  $query
+     * @template TModel of \Illuminate\Database\Eloquent\Model
+     *
+     * @param  Builder<TModel>  $query
      */
     public static function whereMatching(Builder $query, string $term): void {
         $query->where(fn (Builder $q) => $q->whereLikeEscaped('order_number', $term)

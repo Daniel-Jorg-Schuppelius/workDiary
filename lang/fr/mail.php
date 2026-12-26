@@ -75,7 +75,17 @@ return [
         'processed_folder' => 'Dossier cible (traité)',
         'processed_folder_placeholder' => 'facultatif, p. ex. Traité',
         'processed_folder_none' => 'ne pas déplacer',
+        // Phase 209: B — Gesendet-Ordner (MVP-2109) und Ordner je Bearbeiter (MVP-2110).
+        'sent_folder' => 'Dossier des envoyés',
+        'sent_folder_none' => 'ne pas classer',
+        'sent_folder_placeholder' => 'facultatif, p. ex. Sent',
+        'sent_folder_hint' => 'Les e-mails envoyés dont l’objet contient un identifiant de mission sont classés comme note sortante sur la mission, à partir du jour du réglage.',
+        'filing_folder_pattern' => 'Dossier par responsable',
+        'filing_folder_pattern_placeholder' => 'facultatif, p. ex. Classement/:placeholder',
+        'filing_folder_pattern_hint' => 'La relève déplace sur le serveur les e-mails classés automatiquement dans ce dossier ; :placeholder représente le nom de la personne responsable. Laissez vide pour ne rien déplacer.',
         'active' => 'Actif',
+        'private_network' => 'Autoriser un serveur du réseau interne',
+        'private_network_hint' => 'Uniquement pour un serveur de messagerie de votre propre réseau ou de cette machine, p. ex. 192.168.… ou localhost. Un serveur sans chiffrement n’est autorisé qu’avec cette option.',
     ],
 
     'action' => [
@@ -91,6 +101,8 @@ return [
     'col' => [
         'purpose' => 'Utilisation',
         'fetch_since' => 'à partir du :date',
+        'sent_folder' => 'Envoyés : :folder',
+        'filing_folder' => 'par responsable : :folder',
         'host' => 'Compte',
         'status' => 'Statut',
         'last_polled' => 'Dernier relevé',
@@ -163,9 +175,20 @@ return [
         'transport_switched_off' => 'Le plugin du mode de récupération « :transport » est désactivé. Activez-le ; la prochaine récupération rattrape les messages.',
         'folder_missing' => 'Le dossier « :folder » est introuvable dans la boîte aux lettres.',
     ],
+    'host_guard' => [
+        'invalid_host' => '« :host » n’est pas un nom de serveur valide.',
+        'internal' => 'Le serveur « :host » se trouve dans un réseau interne.',
+        'unresolved' => 'Le serveur « :host » n’a pas pu être résolu.',
+        'plaintext' => 'Sans chiffrement, seul un serveur de votre propre réseau est autorisé ; sur Internet, le mot de passe circulerait en clair.',
+        'opt_in_hint' => 'Pour un serveur de votre propre réseau, activez « :option ».',
+        'port' => 'Le port doit être compris entre 1 et 65535.',
+        'encryption' => 'Chiffrement inconnu ; sont autorisés SSL, STARTTLS et aucun.',
+    ],
     'reference' => [
         'customer_number' => 'Numéro de client dans le texte : :number',
         'invoice_number' => 'Numéro de facture dans le texte : :number',
         'project_number' => 'Numéro de projet dans le texte : :number',
+        // Phase 206: Mail-Ablage (Feature 215, MVP-2062)
+        'order_tag' => 'Référence de la commande : :title',
     ],
 ];

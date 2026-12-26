@@ -1,7 +1,7 @@
 ---
 title: "Note di comunicazione"
 topic: communication.notes
-version: 4
+version: 5
 keywords:
     - nota telefonica
     - registro chiamate
@@ -33,6 +33,16 @@ visibilità predefinita è **"Interna"**; la pubblicazione come
 accesso viene registrato nell'audit). La data non può trovarsi che pochi
 minuti nel futuro; l'autore può modificare entro 24 ore, dopo solo
 l'amministratore, e l'**eliminazione** è riservata agli amministratori.
+
+## Note private
+
+Una nota privata la vede solo Lei, nemmeno l'amministrazione. Non
+compare in elenchi, ricerche o analisi di altri, e il suo promemoria
+avvisa solo Lei. Nel registro delle modifiche non c'è testo. Se una nota
+è privata lo stabilisce alla creazione; in seguito non si può cambiare
+in nessuna direzione. Se una persona chiede l'accesso ai sensi dell'art.
+15 GDPR e una nota privata la riguarda, la nota compare nel riscontro;
+Lei riceve una notifica senza contenuto.
 
 ## E-mail come note
 

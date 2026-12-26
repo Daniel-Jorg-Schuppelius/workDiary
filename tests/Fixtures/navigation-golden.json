@@ -27,6 +27,7 @@
             "archive"
         ],
         "sidebar": [
+            "/adressbuch",
             "/agile/berichte",
             "/angebote/neu",
             "/arbeitsschutz/gefaehrdungsbeurteilungen",
@@ -52,6 +53,7 @@
             "/communication-notes/create",
             "/customers/create",
             "/diary/create",
+            "/diary/routinen",
             "/dispatch-board",
             "/domain-reseller",
             "/domains",
@@ -96,6 +98,7 @@
             "/lernen/nachweismappe",
             "/location/devices",
             "/location/review",
+            "/mail",
             "/me/navigation/customize",
             "/nachhaltigkeit",
             "/per-diem-trips",
@@ -201,6 +204,7 @@
             "/admin/access",
             "/admin/aenderungsverlauf",
             "/admin/anmelderichtlinie",
+            "/admin/ansprechpartner-bereiche",
             "/admin/automations",
             "/admin/branch-profiles",
             "/admin/branding",
@@ -258,6 +262,7 @@
             "/admin/zeitkonten",
             "/aktivitaet",
             "/audit",
+            "/aufnahmen/website-formulare",
             "/event-categories",
             "/finanzen/bankkonten",
             "/finanzen/steuerregeln",
@@ -273,7 +278,8 @@
             "/qualifications",
             "/shift-types",
             "/tags",
-            "/teams"
+            "/teams",
+            "/wissen/fachquellen"
         ],
         "reports": [
             "/auswertungen/ansichten",
@@ -856,6 +862,7 @@
             "archive"
         ],
         "sidebar": [
+            "/adressbuch",
             "/angebote/neu",
             "/arbeitsvorrat",
             "/archive",
@@ -887,6 +894,7 @@
             "/kanban",
             "/location/devices",
             "/location/review",
+            "/mail",
             "/me/navigation/customize",
             "/per-diem-trips",
             "/projects/create",
@@ -1204,6 +1212,7 @@
             "archive"
         ],
         "sidebar": [
+            "/adressbuch",
             "/arbeitsschutz/gefaehrdungsbeurteilungen",
             "/arbeitsschutz/unterweisungen",
             "/arbeitsschutz/vorsorge",
@@ -1214,6 +1223,7 @@
             "/communication-notes",
             "/communication-notes/create",
             "/diary/create",
+            "/diary/routinen",
             "/duties",
             "/genehmigungen",
             "/kundenfristen",
@@ -1264,6 +1274,7 @@
             "/admin/access",
             "/admin/aenderungsverlauf",
             "/admin/anmelderichtlinie",
+            "/admin/ansprechpartner-bereiche",
             "/admin/automations",
             "/admin/branch-profiles",
             "/admin/branding",
@@ -1424,6 +1435,7 @@
             "/admin/access",
             "/admin/aenderungsverlauf",
             "/admin/anmelderichtlinie",
+            "/admin/ansprechpartner-bereiche",
             "/admin/automations",
             "/admin/branch-profiles",
             "/admin/branding",
@@ -1475,6 +1487,7 @@
             "/admin/zeitkonten",
             "/aktivitaet",
             "/audit",
+            "/aufnahmen/website-formulare",
             "/event-categories",
             "/holidays",
             "/lexware/tarif",
@@ -1875,6 +1888,7 @@
             "/admin/access",
             "/admin/aenderungsverlauf",
             "/admin/anmelderichtlinie",
+            "/admin/ansprechpartner-bereiche",
             "/admin/automations",
             "/admin/branch-profiles",
             "/admin/branding",
@@ -1926,6 +1940,7 @@
             "/admin/zeitkonten",
             "/aktivitaet",
             "/audit",
+            "/aufnahmen/website-formulare",
             "/event-categories",
             "/holidays",
             "/lexware/tarif",

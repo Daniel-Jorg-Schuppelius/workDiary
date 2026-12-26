@@ -13,7 +13,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Diary;
 
 use App\Dashboard\Widgets\OrderReviewWidget;
-use App\Enums\Diary\Status;
+use App\Enums\Diary\{OrderReadiness, Status};
 use App\Models\Approval\Approval;
 use App\Models\CarryForward\CarryForwardNote;
 use App\Models\Classification\EntryType;
@@ -188,6 +188,29 @@ final class OrderReviewQueueTest extends TestCase {
             static fn ($item): bool => $item->source === 'assigned_entry',
         ));
         $this->assertSame(['ReviewQueried', 'ReviewApproved', 'InProgress', 'Accepted'], array_map(static fn ($item): string => $item->title, $queue));
+    }
+
+    /** Startklar (MVP-2047): innerhalb eines Status vor fehlenden Unterlagen, auch bei späterer Fälligkeit; der Status geht vor. */
+    public function test_ready_orders_come_first_within_their_status(): void {
+        $make = fn (string $title, Status $status, string $due, ?OrderReadiness $readiness): DiaryEntry => DiaryEntry::factory()->for($this->worker)->create([
+            'organization_id' => $this->worker->organization_id,
+            'assigned_user_id' => $this->worker->id,
+            'status' => $status,
+            'due_date' => $due,
+            'title' => $title,
+            'readiness' => $readiness,
+        ]);
+        $make('fehlt', Status::InProgress, '2099-01-01', OrderReadiness::Missing);
+        $make('teilweise', Status::InProgress, '2099-02-01', OrderReadiness::Partial);
+        $make('ohne Ampel', Status::InProgress, '2099-04-01', null);
+        $make('startklar', Status::InProgress, '2099-03-01', OrderReadiness::Ready);
+        $make('angenommen', Status::Accepted, '2099-01-01', OrderReadiness::Ready);
+
+        $queue = array_values(array_filter(
+            app(WorkQueue::class)->itemsFor($this->worker, $this->organization),
+            static fn ($item): bool => $item->source === 'assigned_entry',
+        ));
+        $this->assertSame(['startklar', 'ohne Ampel', 'teilweise', 'fehlt', 'angenommen'], array_map(static fn ($item): string => $item->title, $queue));
     }
 
     /** Vertretung (Feature 202): die Aufträge der vertretenen Person stehen in derselben Abarbeitungsreihenfolge, gekennzeichnet. */

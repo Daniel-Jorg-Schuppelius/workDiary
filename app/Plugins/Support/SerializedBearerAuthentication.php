@@ -24,14 +24,16 @@ use Illuminate\Support\Facades\Cache;
  * Sperre wird die Verbindung neu geladen: ein anderer Lauf kann schon erneuert
  * oder die Verbindung getrennt haben. Das Trennen nimmt dieselbe Sperre
  * ({@see self::lock()}), damit kein verspäteter Refresh Tokens zurückschreibt.
+ * Ein eigener `$tokenStore` muss dasselbe Modell lesen und schreiben, sonst
+ * sieht der Lauf nach dem Neuladen den Stand des anderen nicht.
  */
 final class SerializedBearerAuthentication extends OAuth2BearerAuthentication {
     private const int LOCK_SECONDS = 60;
 
     private const int WAIT_SECONDS = 30;
 
-    public function __construct(private readonly Model $connection, OAuth2AuthorizationCodeGrant $grant) {
-        parent::__construct(new ConnectionTokenStore($connection), $grant);
+    public function __construct(private readonly Model $connection, OAuth2AuthorizationCodeGrant $grant, ?ConnectionTokenStore $tokenStore = null) {
+        parent::__construct($tokenStore ?? new ConnectionTokenStore($connection), $grant);
     }
 
     public static function lock(Model $connection): \Illuminate\Contracts\Cache\Lock {

@@ -255,6 +255,8 @@ return [
         'button' => 'Exportar GAEB',
         'title' => 'Exportación GAEB',
         'phase' => 'Fase',
+        'as_xml' => 'Como DA XML',
+        'refused' => 'El presupuesto no cabe en el formato de la licitación: sus números de partida son demasiado largos o tienen demasiados niveles. Expórtelo como DA XML.',
     ],
     'trade' => [
         'missing_own_address' => 'Falta la dirección propia en los datos maestros de facturación electrónica; sin ella el archivo no identifica al comprador.',

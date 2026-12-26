@@ -270,6 +270,38 @@ final class ArticleDatanormExportTest extends TestCase {
         $this->assertSame('3.25', $catalog->getPriceChanges()[1]->getPrice()?->getAmount());
     }
 
+    /**
+     * Preise unter einem Cent: Version 5 nennt sie je 10 oder 100, Version 4 kann
+     * das in der Preisdatei nicht und rundet — dann steht der Artikel im Beiblatt.
+     */
+    public function test_prices_with_more_than_two_decimals_keep_their_value_or_are_reported(): void {
+        $article = Article::query()->where('number', 'WD-1002')->firstOrFail();
+        $article->update(['default_sale_price' => '0.0042']);
+        $article->priceTiers()->create(['organization_id' => $this->organization->id, 'min_qty' => '1000.00', 'unit_price' => '0.0038']);
+
+        $files = $this->download(['version' => 5, 'prices' => 'list']);
+        $exported = (new DatanormParser)->parse($files['datanorm'])->getArticles()[1];
+        $this->assertSame('0.42', $exported->getPrice()?->getAmount());
+        $this->assertSame(100, $exported->getPriceUnitAmount());
+        $this->assertSame('0.38', $exported->getScalePrices()[0]->getAmount()?->getAmount());
+        $this->assertSame(100, $exported->getScalePrices()[0]->getPriceUnitAmount());
+        $this->assertStringNotContainsString('gerundet', $files['datainfo']);
+
+        $change = (new DatanormParser)->parse($this->download(['type' => 'prices', 'version' => 5, 'prices' => 'list'])['datpreis'])->getPriceChanges()[1];
+        $this->assertSame(['0.42', 100], [$change->getPrice()?->getAmount(), $change->getPriceUnitAmount()]);
+
+        $article->update(['default_sale_price' => '0.1234']);
+        foreach ([['datanorm', []], ['datpreis', ['type' => 'prices']]] as [$file, $query]) {
+            $v4 = $this->download($query + ['version' => 4, 'prices' => 'list']);
+            $catalog = (new DatanormParser)->parse($v4[$file]);
+            $row = $file === 'datanorm' ? $catalog->getArticles()[1] : $catalog->getPriceChanges()[1];
+            $this->assertSame('0.12', $row->getPrice()?->getAmount());
+            $this->assertStringContainsString('zwei Nachkommastellen gerundet (1 Artikel): WD-1002', $v4['datainfo']);
+        }
+        $this->assertSame(1, (new DatanormParser)->parse($this->download(['version' => 4, 'prices' => 'list'])['datanorm'])->getArticles()[1]->getPriceUnitAmount());
+        $this->assertSame(1, \App\Models\Audit\AuditLog::query()->where('event', 'datanorm.exported')->latest('id')->firstOrFail()->changes['rounded'] ?? null);
+    }
+
     public function test_v4_export_and_net_prices(): void {
         $files = $this->download(['version' => 4, 'prices' => 'net']);
 

@@ -28,6 +28,7 @@
             icon="contact_support" />
     @else
         <div class="space-y-3">
+            @php $replyDraftUsable = app(\App\Services\Ai\Contracts\SuggestionView::class)->capabilityUsable(\App\Services\Ai\Suggestions\ReplyDraftService::CAPABILITY); @endphp
             @foreach ($queries as $query)
                 <x-card>
                     <div class="flex flex-wrap items-start justify-between gap-2">
@@ -100,6 +101,7 @@
                                     <label class="label py-0"><span class="label-text text-xs">{{ __('customer-query.answer') }}</span></label>
                                     {{-- old() nur für das Formular der betroffenen Rückfrage (Übersetzungs-Vorschau, Feature 084 Phase-36-Rest). --}}
                                     <textarea name="answer" class="textarea textarea-sm textarea-bordered" rows="2" required minlength="2" maxlength="5000">{{ old('query_sqid') === $query->sqid ? old('answer') : '' }}</textarea>
+                                    <x-ai-reply-draft class="mt-1" :url="route('ai.assist.reply-draft.query', $query)" :usable="$replyDraftUsable" target="textarea[name=answer]" />
                                 </div>
                                 <input type="hidden" name="query_sqid" value="{{ $query->sqid }}">
                                 @if ($translateUsable ?? false)

@@ -15,12 +15,18 @@ namespace App\Http\Controllers\Communication;
 use App\Enums\Communication\CustomerCircularRecipientStatus;
 use App\Http\Controllers\Concerns\ResolvesCurrentOrganization;
 use App\Http\Controllers\Controller;
-use App\Models\Communication\CustomerCircular;
+use App\Models\Communication\{CircularList, CustomerCircular};
 use App\Models\Customer\Customer;
+use App\Rules\CleanableRichText;
 use App\Services\Communication\CustomerCircularService;
-use App\Support\ErrorText;
+use App\Services\Contacts\ContactAreas;
+use App\Services\Stammdaten\ContactPersons;
+use App\Support\{ErrorText, Sqid};
+use CommonToolkit\Helper\Data\HTML\{HTMLSanitizer, HTMLSanitizerPolicy};
+use CommonToolkit\Helper\Data\StringHelper;
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\{Rule, ValidationException};
 use Illuminate\View\View;
 use RuntimeException;
 
@@ -35,12 +41,16 @@ class CustomerCircularController extends Controller {
 
     public function __construct(private readonly CustomerCircularService $circulars) {}
 
-    public function index(): View {
+    public function index(ContactAreas $areas): View {
         Gate::authorize('viewAny', Customer::class);
 
         return view('circulars.index', [
             // Vorlagen (MVP-1285) stehen getrennt; versendet wird nur, was keine Vorlage ist.
             'templates' => CustomerCircular::query()->where('is_template', true)->orderBy('subject')->get(['id', 'subject']),
+            // Benannte Verteiler (MVP-2068) mit der heutigen Empfängerzahl.
+            'lists' => CircularList::query()->orderBy('name')->get()
+                ->map(fn (CircularList $list): array => ['list' => $list, 'count' => $this->circulars->audienceQuery($list->audienceFilters())->count()]),
+            'areaLabels' => $areas->labels($this->currentOrganization()->id),
             'circulars' => CustomerCircular::query()
                 ->where('is_template', false)
                 ->withCount([
@@ -53,13 +63,15 @@ class CustomerCircularController extends Controller {
         ]);
     }
 
-    public function form(Request $request, ?CustomerCircular $circular = null): View {
+    public function form(Request $request, ContactAreas $areas, ?CustomerCircular $circular = null): View {
         Gate::authorize('create', Customer::class);
         $templateId = \App\Support\Sqid::decode(CustomerCircular::class, $request->string('template')->toString());
 
         return view('circulars._form_dialog', [
             'circular' => $circular,
             'template' => $templateId !== null ? CustomerCircular::query()->where('is_template', true)->find($templateId) : null,
+            'lists' => CircularList::query()->orderBy('name')->get(['id', 'name']),
+            'areas' => $areas->active($this->currentOrganization()->id),
         ]);
     }
 
@@ -67,13 +79,18 @@ class CustomerCircularController extends Controller {
         Gate::authorize('create', Customer::class);
         $data = $this->validated($request);
 
+        $list = $this->listFrom($data);
+
         $circular = CustomerCircular::query()->create([
             'organization_id' => $this->currentOrganization()->id,
             'subject' => $data['subject'],
             'body' => $data['body'],
+            'body_html' => $data['body_html'],
             'is_mandatory' => (bool) ($data['is_mandatory'] ?? false),
             'portal_notice' => (bool) ($data['portal_notice'] ?? false),
-            'filters' => $this->filtersFrom($data),
+            // Der Verteiler wird übernommen, nicht verwiesen: eine spätere Änderung ändert keinen Entwurf.
+            'filters' => $list?->audienceFilters() ?? $this->filtersFrom($data),
+            'circular_list_id' => $list?->id,
             'created_by' => $request->user()?->id,
         ]);
         // Anhänge der Vorlage gehen mit, ein neuer Anhang kommt dazu (MVP-1285).
@@ -98,15 +115,21 @@ class CustomerCircularController extends Controller {
     }
 
     /** Vorschau: Empfängerkreis mit Zahl — vor dem Versand, nicht danach. */
-    public function show(CustomerCircular $circular): View {
+    public function show(CustomerCircular $circular, ContactAreas $areas): View {
         Gate::authorize('viewAny', Customer::class);
 
+        $area = CustomerCircularService::area($circular);
+        $audience = $circular->isDraft()
+            ? $this->circulars->audience((array) ($circular->filters ?? []), (bool) $circular->is_mandatory)
+            : collect();
+
         return view('circulars.show', [
-            'circular' => $circular->load(['recipients.customer', 'approvedBy']),
+            'circular' => $circular->load(['recipients.customer', 'approvedBy', 'circularList']),
             'approvalRequired' => $this->circulars->approvalRequired(),
-            'audience' => $circular->isDraft()
-                ? $this->circulars->audience((array) ($circular->filters ?? []), (bool) $circular->is_mandatory)
-                : collect(),
+            'audience' => $audience,
+            // Empfänger je Kunde, wie der Versand ihn wählt (Feature 217).
+            'recipients' => $audience->mapWithKeys(static fn (Customer $customer): array => [$customer->id => ContactPersons::recipientFor($customer, $area)]),
+            'areaLabel' => $area !== null ? ($areas->labels($circular->organization_id)[$area] ?? $area) : null,
         ]);
     }
 
@@ -149,22 +172,59 @@ class CustomerCircularController extends Controller {
             'city' => $data['city'] ?? null,
             'zip_prefix' => $data['zip_prefix'] ?? null,
             'with_active_projects' => ! empty($data['with_active_projects']),
+            'area' => $data['area'] ?? null,
         ], static fn ($value): bool => $value !== null && $value !== '' && $value !== false);
     }
 
-    /** @return array<string, mixed> */
+    /** @param array<string, mixed> $data */
+    private function listFrom(array $data): ?CircularList {
+        $id = Sqid::decode(CircularList::class, (string) ($data['circular_list'] ?? ''));
+
+        return $id !== null ? CircularList::query()->find($id) : null;
+    }
+
+    /**
+     * Text als formatiertes HTML (Editor) oder als reiner Text (bisherige
+     * Eingabe). Das HTML wird bereinigt gespeichert, der Textteil daraus
+     * abgeleitet.
+     *
+     * @return array<string, mixed>
+     */
     private function validated(Request $request): array {
-        return $request->validate([
+        $organizationId = $this->currentOrganization()->id;
+        $data = $request->validate([
             'subject' => ['required', 'string', 'max:191'],
-            'body' => ['required', 'string', 'max:20000'],
+            'body_html' => ['nullable', 'string', 'max:100000', new CleanableRichText],
+            'body' => ['nullable', 'required_without:body_html', 'string', 'max:20000'],
             'is_mandatory' => ['nullable', 'boolean'],
             'portal_notice' => ['nullable', 'boolean'],
             'search' => ['nullable', 'string', 'max:191'],
             'city' => ['nullable', 'string', 'max:191'],
             'zip_prefix' => ['nullable', 'string', 'max:10'],
             'with_active_projects' => ['nullable', 'boolean'],
+            'circular_list' => ['nullable', 'string', 'max:64', function (string $attribute, mixed $value, \Closure $fail): void {
+                $id = Sqid::decode(CircularList::class, (string) $value);
+                if ($id === null || ! CircularList::query()->whereKey($id)->exists()) {
+                    $fail(__('validation.exists', ['attribute' => __('circular.list.field')]));
+                }
+            }],
+            'area' => ['nullable', 'string', 'max:64', Rule::in(app(ContactAreas::class)->active($organizationId)->pluck('key')->all())],
             'template' => ['nullable', 'string', 'max:64'],
             'attachment' => array_merge(['nullable'], \App\Services\Attachments\FileAttacher::rule()),
         ]);
+
+        $html = null;
+        if (filled($data['body_html'] ?? null)) {
+            $html = StringHelper::trimToNull((new HTMLSanitizer(HTMLSanitizerPolicy::richText()))->clean((string) $data['body_html']));
+        }
+        $text = $html !== null ? StringHelper::htmlToText($html, linkTargets: true, blankLineBetweenParagraphs: true) : trim((string) ($data['body'] ?? ''));
+        if ($text === '') {
+            throw ValidationException::withMessages(['body_html' => __('validation.required', ['attribute' => __('circular.field.body')])]);
+        }
+        if (mb_strlen($text) > 20000) {
+            throw ValidationException::withMessages(['body_html' => __('validation.max.string', ['attribute' => __('circular.field.body'), 'max' => 20000])]);
+        }
+
+        return ['body' => $text, 'body_html' => $html] + $data;
     }
 }

@@ -201,9 +201,15 @@ return [
     ],
     'ai' => [
         'invoked' => 'IA invocada',
+        // Phase 206: KI-Weiche nach Inhalt (MVP-2058)
+        'routing_blocked' => 'Solicitud de IA detenida por el desvío según el contenido',
         'suggestion_decided' => 'Sugerencia de IA decidida',
         'connection_approved' => 'Conexión de IA aprobada en protección de datos',
         'connection_approval_revoked' => 'Aprobación de protección de datos de la conexión de IA revocada',
+        // Phase 206: Anweisungsbibliothek (MVP-2076)
+        'instruction_approved' => 'Instrucción de IA aprobada',
+        'instruction_superseded' => 'Instrucción de IA sustituida por una nueva versión',
+        'instruction_withdrawn' => 'Instrucción de IA retirada',
     ],
     'archived' => 'Archivado',
     'asset' => [
@@ -537,6 +543,9 @@ return [
         'einvoice_xml_exported' => 'XML de factura electrónica exportado',
         'released_to_customer' => 'Documento liberado para el cliente',
         'revoked_from_customer' => 'Liberación al cliente retirada',
+        // Phase 206: Feature 218
+        'presented_for_approval' => 'Versión presentada al cliente para aprobación',
+        'customer_approved' => 'Versión aprobada por el cliente',
         'version' => [
             'added' => 'Versión del documento añadida',
         ],
@@ -631,6 +640,11 @@ return [
         'mail_origin_refreshed' => 'Correo de origen recargado',
         'mail_text_cleared' => 'Texto del correo de origen borrado tras el plazo',
         'girocode_confirmed' => 'IBAN distinto del GiroCode confirmado',
+        // Phase 206: Echtheitsprüfung (Feature 214, MVP-2096)
+        'mail_trust_released' => 'Veredicto de autenticidad rojo liberado para el pago',
+        // Phase 209: A (MVP-2098, MVP-2100)
+        'mail_trust_first_released' => 'Veredicto de autenticidad rojo liberado por primera vez (pendiente de una segunda persona)',
+        'mail_trust_inherited' => 'Veredicto de autenticidad adoptado mediante el hash del archivo',
         'candidate_linked' => 'Entrega vinculada a un comprobante existente',
         'candidate_dismissed' => 'Entrega creada pese a una coincidencia',
         'direction_corrected' => 'Dirección del documento corregida',
@@ -834,6 +848,11 @@ return [
         'exported' => 'Exportada como PDF',
         'step_redacted' => 'Imagen de un paso ennegrecida',
         'owner_transferred' => 'Responsabilidad transferida',
+        // Phase 206: Pflichtlektüre mit Frist, Wissens-Radar
+        'due_changed' => 'Plazo de la lectura obligatoria modificado',
+        'radar_proposed' => 'Propuesta de cambio del radar de conocimiento creada',
+        'radar_accepted' => 'Propuesta de cambio del radar de conocimiento aceptada',
+        'radar_discarded' => 'Propuesta de cambio del radar de conocimiento descartada',
     ],
     'lead_intake' => [
         'stage_changed' => 'Fase de la admisión cambiada',
@@ -847,12 +866,19 @@ return [
         'pdf_downloaded' => 'PDF del expediente de admisión descargado',
         'pdf_archived' => 'PDF del expediente de admisión archivado como documento',
         'relationship_ended' => 'Fin de la relación comercial registrado',
+        // Phase 206: Website-Anfragen
+        'link_created' => 'Enlace al formulario de admisión creado',
+        'link_revoked' => 'Enlace al formulario de admisión revocado',
+        'link_completed' => 'El interesado completó el formulario de admisión',
     ],
     'lead' => [
         'quote_created' => 'Presupuesto creado a partir del lead',
         'created' => 'Lead creado',
         'status_changed' => 'Estado del lead cambiado',
         'converted' => 'Lead convertido',
+        // Phase 206: Website-Anfragen
+        'web_inquiry_accepted' => 'Consulta web aceptada',
+        'web_inquiry_declined' => 'Consulta web rechazada',
     ],
     'license' => [
         'installed' => 'Licencia instalada',
@@ -993,6 +1019,10 @@ return [
             'email_change_requested' => 'Cambio de correo solicitado en el portal',
             'email_changed' => 'Dirección de correo cambiada en el portal',
             'email_change_blocked' => 'Cambio de correo en el portal no ejecutado',
+        ],
+        // Phase 206: Feature 218 (MVP-2097)
+        'changes' => [
+            'bank_notice_sent' => 'Aviso del cambio bancario enviado a la dirección anterior',
         ],
         'query' => [
             'attachments_added' => 'Adjuntos subidos a la consulta del portal',

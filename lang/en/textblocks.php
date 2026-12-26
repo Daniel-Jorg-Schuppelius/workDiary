@@ -97,6 +97,12 @@ return [
         'contact' => 'Jane Example',
         'subject' => 'Site access missing',
         'project' => 'Sample project',
+        // Phase 206: Unterlagen/Parken
+        'order' => 'Annual accounts 2026',
+        'document_1' => 'Bank statements for December',
+        'document_2' => 'Cash receipts',
+        // Phase 206: Website-Anfragen
+        'form' => 'Website form “Contact”',
     ],
     'placeholder' => [
         'salutation' => 'Salutation of the contact person',
@@ -128,5 +134,10 @@ return [
         'open_amount' => 'Open amount',
         'claim_total' => 'Total claim',
         'pay_until' => 'Payable by',
+        // Phase 206: Unterlagen/Parken
+        'order_title' => 'Order (title)',
+        'document_list' => 'List of missing documents',
+        // Phase 206: Website-Anfragen
+        'form_name' => 'Form',
     ],
 ];

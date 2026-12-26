@@ -42,6 +42,23 @@ class OrganizationEventSource {
 
         $items = [];
         foreach ($events as $event) {
+            // Private Termine verlassen workDiary nie (MVP-2084); als abgesagt gemeldet entfernt der Publisher eine frühere Kopie.
+            if ($event->isPrivate()) {
+                $items[] = new RemoteCalendarEvent(
+                    uid: $event->icsUid(),
+                    title: '',
+                    description: null,
+                    location: '',
+                    start: $event->started_at->copy()->setTimezone($tz)->toDateTimeImmutable(),
+                    end: $event->ended_at->copy()->setTimezone($tz)->toDateTimeImmutable(),
+                    timezone: $tz->getName(),
+                    referenceableType: $event->getMorphClass(),
+                    referenceableId: (int) $event->getKey(),
+                    cancelled: true,
+                );
+
+                continue;
+            }
             $location = $event->rooms
                 ->map(fn($r) => trim($r->building . ' ' . $r->name))
                 ->filter()

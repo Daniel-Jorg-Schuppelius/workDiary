@@ -12,7 +12,6 @@ declare(strict_types=1);
 
 namespace App\Plugins\Lexoffice\Services;
 
-use APIToolkit\Entities\ID;
 use APIToolkit\Exceptions\NotAcceptableException;
 use App\Enums\Billing\{DocumentDirection, DocumentKind};
 use App\Models\Customer\Customer;
@@ -31,7 +30,6 @@ use CommonToolkit\Helper\Data\NumberHelper;
 use Illuminate\Support\Facades\Storage;
 use Lexoffice\API\Client;
 use Lexoffice\API\Endpoints\{VoucherListEndpoint, VouchersEndpoint};
-use Lexoffice\Entities\Files\File as LexofficeFile;
 use Lexoffice\Entities\Vouchers\Voucher;
 use RuntimeException;
 
@@ -129,7 +127,10 @@ final class LexofficeIncomingInvoiceTarget implements IncomingInvoiceTransferTar
             $this->mirror($incoming, $externalId, $type, $contact, $amounts);
         }
 
-        $this->attachFiles($vouchers, $incoming, (string) $journal->external_id);
+        $rejected = $this->attachFiles($vouchers, $incoming, (string) $journal->external_id);
+        if ($rejected !== []) {
+            $note = trim($note . ' ' . __('lexoffice::incoming.files_rejected', ['files' => implode(', ', $rejected)]));
+        }
 
         return IncomingInvoiceTransferResult::transferred((string) $journal->external_id, $incoming->invoice_number, $note);
     }
@@ -381,24 +382,26 @@ final class LexofficeIncomingInvoiceTarget implements IncomingInvoiceTransferTar
         return is_string($category) && $category !== '' ? $category : null;
     }
 
-    /** Original (bei XRechnung die XML) und ein mitgeschickter Sichtbeleg als PDF. */
-    private function attachFiles(VouchersEndpoint $vouchers, IncomingEInvoice $incoming, string $externalId): void {
+    /**
+     * Original (bei XRechnung die XML) und ein mitgeschickter Sichtbeleg als PDF.
+     *
+     * @return list<string> Namen der Dateien, die Lexware nicht annimmt
+     */
+    private function attachFiles(VouchersEndpoint $vouchers, IncomingEInvoice $incoming, string $externalId): array {
         $version = $incoming->document?->currentVersion;
         if ($version === null || ! Storage::disk($version->disk)->exists($version->path)) {
             throw new RuntimeException('Belegdatei fehlt.');
         }
-        $files = [[Storage::disk($version->disk)->path($version->path), (string) ($version->original_name ?: basename($version->path))]];
+        $files = [['path' => Storage::disk($version->disk)->path($version->path), 'name' => (string) ($version->original_name ?: basename($version->path))]];
         $isXml = str_contains(strtolower((string) $version->mime), 'xml');
         if ($isXml) {
             $visual = $incoming->attachments()->get()->first(static fn ($attachment): bool => str_contains(strtolower((string) $attachment->mime), 'pdf'));
             if ($visual !== null && Storage::disk($visual->disk)->exists($visual->path)) {
-                $files[] = [Storage::disk($visual->disk)->path($visual->path), (string) $visual->original_name];
+                $files[] = ['path' => Storage::disk($visual->disk)->path($visual->path), 'name' => (string) $visual->original_name];
             }
         }
-        foreach ($files as [$path, $name]) {
-            // Lexware erkennt Dubletten an der Prüfsumme: eine Wiederholung legt nichts doppelt an.
-            $vouchers->addFile(new ID($externalId), new LexofficeFile(['filePath' => $path, 'fileName' => $name]));
-        }
+
+        return LexofficeVoucherUpload::attach($vouchers, $externalId, $files);
     }
 
     /**

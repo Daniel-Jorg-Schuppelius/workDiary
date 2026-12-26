@@ -15,6 +15,12 @@ return [
         'high' => 'High',
         'urgent' => 'Urgent',
     ],
+    // Phase 206: Startklar-Ampel (MVP-2047)
+    'readiness' => [
+        'Ready' => 'Ready to start',
+        'Partial' => 'Partly received',
+        'Missing' => 'Key document missing',
+    ],
     'location_mode' => [
         'onsite' => 'On site',
         'remote' => 'Remote',

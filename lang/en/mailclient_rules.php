@@ -1,0 +1,400 @@
+<?php
+/*
+ * Created on   : Fri Dec 18 2026
+ * Author       : Daniel Jörg Schuppelius
+ * Author Uri   : https://schuppelius.org
+ * Filename     : mailclient_rules.php
+ * License      : AGPL-3.0-or-later
+ * License Uri  : https://www.gnu.org/licenses/agpl-3.0.html
+ */
+
+return [
+    'enum' => [
+        'kind' => [
+            'rule' => 'Rule',
+            'quick_action' => 'Quick action',
+        ],
+        'field' => [
+            'from' => 'Sender',
+            'recipients' => 'Recipients (To, Cc)',
+            'subject' => 'Subject',
+            'has_attachments' => 'Has attachments',
+        ],
+        'operator' => [
+            'contains' => 'contains',
+            'not_contains' => 'does not contain',
+            'equals' => 'equals',
+            'starts_with' => 'starts with',
+            'ends_with' => 'ends with',
+            'is_true' => 'yes',
+            'is_false' => 'no',
+        ],
+        'action' => [
+            'file' => 'File to the record',
+            'task' => 'Create task',
+            'forward' => 'Forward',
+            'category' => 'Set category',
+            'assign' => 'Assign',
+            'done' => 'Mark as done',
+            'read' => 'Mark as read',
+            'flag' => 'Flag',
+            'archive' => 'Archive',
+            'move' => 'Move',
+        ],
+        'outcome' => [
+            'applied' => 'Applied',
+            'partial' => 'Partly applied',
+            'failed' => 'Failed',
+        ],
+        'autoreply_mode' => [
+            'off' => 'Off',
+            'scheduled' => 'Within a period',
+            'always' => 'Without end',
+        ],
+        'autoreply_audience' => [
+            'none' => 'Internal only',
+            'contacts_only' => 'Internal and known contacts',
+            'all' => 'Internal and all senders',
+        ],
+        'settings_state' => [
+            'available' => 'Available',
+            'consent_required' => 'Consent required',
+            'unsupported' => 'Not available',
+        ],
+    ],
+
+    'nav' => [
+        'rules' => 'Rules and quick actions',
+        'autoreply' => 'Out of office',
+        'delegations' => 'Delegations',
+    ],
+
+    'field' => [
+        'name' => 'Name',
+        'kind' => 'Type',
+        'priority' => 'Order',
+        'is_active' => 'Enabled',
+        'is_final' => 'No further rule afterwards',
+        'match' => 'Combine conditions',
+        'conditions' => 'Conditions',
+        'condition_field' => 'Field',
+        'condition_operator' => 'Comparison',
+        'condition_value' => 'Value',
+        'actions' => 'Effects',
+        'file_customer_id' => 'Customer',
+        'file_project_id' => 'Project',
+        'task_project_id' => 'Project of the task',
+        'task_due_days' => 'Due in days',
+        'task_title' => 'Task title',
+        'task_take_subject' => 'Use subject as title',
+        'forward_to' => 'Forward to',
+        'category_id' => 'Category',
+        'assign_user_id' => 'Assign to',
+        'move_folder_id' => 'Target folder',
+    ],
+
+    'rules' => [
+        'title' => 'Rules and quick actions',
+        'back' => 'Back to mailbox',
+        'hint' => 'Rules act on new messages in the inbox once the mailbox has been synchronised. You trigger quick actions on a message yourself. Both run in workDiary with your permissions, not at the provider.',
+        'workdiary_title' => 'In workDiary',
+        'owner' => 'by :name',
+        'never_run' => 'not run yet',
+        'run_summary' => ':runs runs, :failures of them with errors',
+        'column' => [
+            'name' => 'Name',
+            'actions_run' => 'Effects',
+            'state' => 'Status',
+            'runs' => 'Runs',
+            'actions' => 'Actions',
+        ],
+        'state' => [
+            'active' => 'Enabled',
+            'inactive' => 'Disabled',
+        ],
+        'badge' => [
+            'workdiary' => 'runs in workDiary',
+            'workdiary_hint' => 'workDiary applies this rule after synchronisation; it is not stored at the provider.',
+            'provider' => 'runs at the provider',
+            'final' => 'End of chain',
+            'final_hint' => 'After this rule, workDiary checks no further rule for the message.',
+        ],
+        'action' => [
+            'add_rule' => 'Add rule',
+            'add_quick' => 'Add quick action',
+            'preview' => 'Dry run for :name',
+            'edit' => 'Edit :name',
+            'activate' => 'Enable :name',
+            'deactivate' => 'Disable :name',
+            'delete' => 'Delete :name',
+            'delete_short' => 'Delete',
+        ],
+        'confirm' => [
+            'delete' => 'Delete rule “:name”? Effects already applied remain.',
+        ],
+        'empty' => [
+            'title' => 'No rules yet',
+            'text' => 'Add a rule or a quick action.',
+        ],
+    ],
+
+    'server' => [
+        'title' => 'At the provider',
+        'readonly_hint' => 'The provider applies these rules itself. workDiary only shows them; please change them at the provider.',
+        'empty' => 'No rules are stored at the provider.',
+        'unnamed' => 'Unnamed rule',
+        'error' => 'The rules at the provider could not be read: :error',
+        'consent_hint' => 'To see rules and out-of-office settings at the provider, workDiary needs additional consent for the mailbox settings.',
+        'unsupported' => [
+            'provider' => 'This provider does not make its rules available to workDiary. Rules from workDiary still run.',
+            'shared' => 'workDiary does not read provider rules for shared mailboxes. Rules from workDiary still run.',
+        ],
+        'state' => [
+            'active' => 'Enabled',
+            'inactive' => 'Disabled',
+            'error' => 'Faulty',
+        ],
+        'action' => [
+            'consent' => 'Grant consent',
+        ],
+    ],
+
+    'dialog' => [
+        'create_rule' => 'Add rule',
+        'edit_rule' => 'Edit rule',
+        'create_quick_action' => 'Add quick action',
+        'edit_quick_action' => 'Edit quick action',
+        'submit' => 'Save',
+        'hint' => [
+            'rule' => 'The rule only acts on messages that arrive in the inbox after saving. Each message passes through it at most once.',
+            'quick_action' => 'The quick action appears in the menu of a message in this mailbox. It runs at most once per message.',
+        ],
+        'group' => [
+            'general' => 'General',
+            'conditions' => 'Conditions',
+            'actions' => 'Effects',
+        ],
+        'priority_hint' => 'Lower numbers run first.',
+        'final_hint' => 'Afterwards workDiary checks no further rule for the message. A rule that moves the message always ends the chain.',
+        'conditions_hint' => 'Empty rows are ignored. Upper and lower case do not matter.',
+        'condition_row' => 'Condition :number',
+        'match' => [
+            'all' => 'All conditions must apply',
+            'any' => 'One condition is enough',
+        ],
+        'actions_hint' => 'Only effects you may carry out yourself in this mailbox are offered.',
+        'file_hint' => 'A selected project takes precedence over the customer. A message is never filed twice.',
+        'take_subject_hint' => 'Without this choice, the subject is not copied into the task.',
+        'forward_hint' => 'Never to this mailbox’s own address. Forwarding uses your send permission; without it, this effect cannot be selected.',
+    ],
+
+    'preview' => [
+        'title' => 'Dry run: :name',
+        'hint' => 'The latest :count messages in the inbox were checked. The dry run changes nothing.',
+        'found' => 'The rule would apply to :count messages.',
+        'empty' => 'The rule would apply to none of the checked messages.',
+    ],
+
+    'error' => [
+        'forbidden' => 'You may not change this rule.',
+        'not_owner' => 'Only the person who owns the rule can change it.',
+        'name' => 'Please enter a name.',
+        'limit' => 'You have reached the maximum number of rules for this mailbox.',
+        'condition' => 'A condition is incomplete or does not match its field.',
+        'condition_value' => 'This condition is missing a value.',
+        'condition_limit' => 'A rule has at most ten conditions.',
+        'conditions_missing' => 'A rule needs at least one condition.',
+        'actions_missing' => 'Please select at least one effect.',
+        'action' => 'This effect is unknown.',
+        'action_right' => 'You lack the permission in this mailbox for the effect “:action”.',
+        'forward_right' => 'You lack the send permission in this mailbox to forward.',
+        'forward_address' => 'Please enter a valid forwarding address.',
+        'forward_loop' => 'Forwarding to this mailbox’s own address is not possible.',
+        'file_target' => 'Please select a customer or project you may see.',
+        'task_project' => 'Please select a project in which you may create tasks.',
+        'task_title' => 'Please enter a title or use the subject.',
+        'category' => 'Please select a category of this mailbox.',
+        'assignee' => 'Please select a person with access to this mailbox.',
+        'move_folder' => 'Please select a target folder of this mailbox.',
+        'move_inbox' => 'The inbox cannot be the target of a rule.',
+        'move_conflict' => 'Moving and archiving are mutually exclusive.',
+    ],
+
+    'run_error' => [
+        'forbidden' => 'permission missing',
+        'refused' => 'refused',
+        'busy' => 'currently being processed, try again later',
+        'error' => 'unexpected error',
+        'target_missing' => 'target no longer exists',
+        'forward_loop' => 'forwarding to the own mailbox',
+        'confirmation_required' => 'sending requires confirmation',
+        'shared_only' => 'only in shared mailboxes',
+    ],
+
+    'flash' => [
+        'created' => [
+            'rule' => 'Rule “:name” added.',
+            'quick_action' => 'Quick action “:name” added.',
+        ],
+        'updated' => '“:name” saved.',
+        'activated' => '“:name” enabled.',
+        'deactivated' => '“:name” disabled.',
+        'deleted' => '“:name” deleted.',
+        'quick' => [
+            'applied' => 'Quick action “:name” applied.',
+            'partial' => 'Quick action “:name” only partly applied. :error',
+            'failed' => 'Quick action “:name” failed. :error',
+            'already' => 'Quick action “:name” has already been applied to this message.',
+        ],
+    ],
+
+    'autoreply' => [
+        'title' => 'Out of office',
+        'card' => 'Automatic reply at the provider',
+        'now' => [
+            'active' => 'Currently replying',
+            'inactive' => 'Currently not replying',
+        ],
+        'period' => ':from to :until',
+        'no_period' => 'without end',
+        'always_hint' => 'The reply is enabled without end. In workDiary you can only set it with a period.',
+        'source_hint' => 'Shown is the status at the provider when the page was loaded.',
+        'consent_hint' => 'To read and set the automatic reply at the provider, workDiary needs additional consent for the mailbox settings.',
+        'consent_manager' => 'Only someone who manages the mailbox can grant consent.',
+        'competing' => 'The holiday automation is enabled for this mailbox. It sets the reply from the leave request and may overwrite a reply set here – and vice versa.',
+        'unsupported' => [
+            'provider' => 'This provider does not make the automatic reply available to workDiary. Please set it directly at the provider; workDiary does not show a supposedly active reply.',
+            'shared' => 'workDiary does not set automatic replies for shared mailboxes. Please set it directly at the provider.',
+        ],
+        'field' => [
+            'mode' => 'Out of office',
+            'period' => 'Period',
+            'starts_at' => 'Start',
+            'ends_at' => 'End',
+            'audience' => 'Reply to',
+            'internal_text' => 'Text for internal senders',
+            'external_text' => 'Text for external senders',
+            'overwrite' => 'Overwrite anyway',
+        ],
+        'action' => [
+            'edit' => 'Change out of office',
+        ],
+        'dialog' => [
+            'title' => 'Change out of office',
+            'submit' => 'Save at the provider',
+            'hint' => 'The reply is set at the provider and only applies within the chosen period.',
+            'always_hint' => 'At the provider the reply is currently enabled without end. When saving, the chosen period applies.',
+            'period_hint' => 'Local time of your organisation; at most one year.',
+            'external_hint' => 'Only used if the reply also goes to external senders.',
+            'overwrite_hint' => 'The reply has meanwhile been changed elsewhere. Select this to replace the status at the provider.',
+            'group' => [
+                'period' => 'Period',
+                'texts' => 'Reply texts',
+            ],
+        ],
+        'error' => [
+            'forbidden' => 'You may not change the automatic reply of this mailbox.',
+            'available' => 'The automatic reply could not be set.',
+            'consent_required' => 'Consent for the mailbox settings is missing for the automatic reply.',
+            'unsupported' => 'This provider does not make the automatic reply available to workDiary.',
+            'period_required' => 'Please enter start and end.',
+            'period_order' => 'The end must be after the start.',
+            'period_past' => 'The end lies in the past.',
+            'period_long' => 'The period may cover at most one year.',
+            'text_long' => 'The reply text is too long.',
+            'conflict' => 'The automatic reply has meanwhile been changed at the provider. Please check the status and confirm overwriting.',
+            'provider' => 'The provider did not accept the request: :error',
+        ],
+        'flash' => [
+            'off' => 'Automatic reply switched off at the provider.',
+            'saved' => 'Automatic reply set at the provider.',
+        ],
+    ],
+
+    'colors' => [
+        'hint' => [
+            'available' => 'Outlook keeps its own colours for categories.',
+            'consent_required' => 'To adopt the Outlook colours, workDiary needs additional consent for the mailbox settings.',
+        ],
+        'action' => [
+            'adopt' => 'Adopt Outlook colours',
+            'consent' => 'Grant consent',
+        ],
+        'flash' => [
+            'adopted' => ':count colours adopted from Outlook.',
+        ],
+    ],
+
+    'delegation' => [
+        'title' => 'Delegations',
+        'subtitle' => 'Mailbox and calendar, time-limited',
+        'hint' => 'A deputy arrangement in the HR area does not grant access to mailbox or calendar. What applies is stated explicitly here and ends when the period expires.',
+        'granted_title' => 'Granted by you',
+        'received_title' => 'Granted to you',
+        'expired' => 'expired',
+        'kind' => [
+            'mail' => 'Mailbox',
+            'calendar' => 'Calendar',
+        ],
+        'column' => [
+            'kind' => 'Type',
+            'deputy' => 'Deputy',
+            'from' => 'Granted by',
+            'scope' => 'Scope',
+            'until' => 'Valid until',
+            'actions' => 'Actions',
+        ],
+        'action' => [
+            'add_mail' => 'Mailbox delegation',
+            'add_calendar' => 'Calendar delegation',
+            'end' => 'End delegation to :name',
+            'end_short' => 'End',
+            'return' => 'Hand back delegation',
+        ],
+        'confirm' => [
+            'end' => 'End the delegation to :name now? Access ends immediately.',
+            'return' => 'Hand back the delegation now? Your access ends immediately.',
+        ],
+        'empty' => [
+            'granted' => 'No delegations granted',
+            'granted_text' => 'Add a time-limited delegation for a mailbox or your calendar.',
+            'received' => 'No delegations for you',
+            'received_text' => 'No time-limited delegation is currently granted to you.',
+        ],
+        'field' => [
+            'type' => 'Type',
+            'user' => 'Deputy',
+            'account' => 'Mailbox',
+            'rights' => 'Permissions',
+            'level' => 'Scope',
+            'valid_until' => 'Valid up to and including',
+        ],
+        'dialog' => [
+            'title_mail' => 'Add mailbox delegation',
+            'title_calendar' => 'Add calendar delegation',
+            'submit' => 'Grant delegation',
+            'group' => 'Delegation',
+            'hint_mail' => 'The delegation applies to a shared mailbox you manage. It never includes managing.',
+            'hint_calendar' => 'The delegation applies to your own calendar.',
+            'rights_hint' => 'Reading is always included.',
+            'until_hint' => 'Access ends at the end of this day in your organisation’s local time.',
+        ],
+        'error' => [
+            'personal_account' => 'Personal mailboxes only have their owner. Please use a shared mailbox.',
+            'forbidden' => 'You may not grant a delegation for this mailbox.',
+            'self' => 'You cannot be your own deputy.',
+            'user' => 'Please select an active person of your organisation.',
+            'account' => 'Please select a shared mailbox you manage.',
+            'module_right' => ':name may not use the mail client.',
+            'until_past' => 'The period lies in the past.',
+            'until_long' => 'A delegation lasts at most one year.',
+            'read_required' => 'A delegation needs at least the permission to read.',
+            'already_member' => ':name already has permanent access to this mailbox.',
+            'already_shared' => 'Your calendar is already shared permanently with :name.',
+        ],
+        'flash' => [
+            'granted' => 'Delegation granted to :name.',
+            'ended' => 'Delegation ended.',
+        ],
+    ],
+];

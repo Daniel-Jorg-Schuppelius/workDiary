@@ -12,14 +12,14 @@ declare(strict_types=1);
 
 namespace App\Services\Privacy\SubjectData;
 
-use App\Models\Customer\{Customer, CustomerDeadlineProfile, CustomerService};
+use App\Models\Customer\{Customer, CustomerDeadline, CustomerDeadlineProfile, CustomerService, CustomerTaxNotice};
 use App\Services\Fields\FieldExtensionRegistry;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Lang;
 
 /**
  * Kundenfristen (Feature 197): Fristmerkmale je Fassung, Leistungsumfang und
- * das Ende der Geschäftsbeziehung. Die Merkmale können Angaben wie den
+ * das Ende der Geschäftsbeziehung, erfasste Bescheide und eigene Fristen. Die Merkmale können Angaben wie den
  * Leistungsbezug der ambulanten Pflege tragen.
  */
 class CustomerDeadlineSection extends AbstractSubjectSection {
@@ -79,6 +79,42 @@ class CustomerDeadlineSection extends AbstractSubjectSection {
         }
         if ($services !== []) {
             $lists[(string) __('customer_deadline.service.title')] = $services;
+        }
+
+        // Erfasste Bescheide und eigene Fristen (MVP-2070): Notiz und Titel sind Freitext über den Kunden.
+        $notices = [];
+        $query = CustomerTaxNotice::query()->withoutGlobalScopes()
+            ->where('organization_id', $subject->organization_id)->where('customer_id', $subject->id)
+            ->orderBy('issued_on')->orderBy('id');
+        foreach ($query->get() as $notice) {
+            $notices[] = [
+                (string) __('customer_deadline.notice.tax') => $notice->product_group_code,
+                (string) __('customer_deadline.notice.period') => $notice->period_key->label(),
+                (string) __('customer_deadline.notice.issued_on') => $this->date($notice->issued_on),
+                (string) __('customer_deadline.notice.posted_on') => $this->date($notice->posted_on),
+                (string) __('customer_deadline.notice.notified_on') => $this->date($notice->notified_on),
+                (string) __('customer_deadline.dsar.note') => $notice->note,
+            ];
+        }
+        if ($notices !== []) {
+            $lists[(string) __('customer_deadline.rule_set.' . CustomerDeadline::RULE_SET_TAX_NOTICE)] = $notices;
+        }
+
+        $custom = [];
+        $query = CustomerDeadline::query()->withoutGlobalScopes()
+            ->where('organization_id', $subject->organization_id)->where('customer_id', $subject->id)
+            ->where('rule_set', CustomerDeadline::RULE_SET_CUSTOM)
+            ->orderBy('due_on')->orderBy('id');
+        foreach ($query->get() as $deadline) {
+            $custom[] = [
+                (string) __('customer_deadline.custom.field_title') => $deadline->title,
+                (string) __('customer_deadline.column.due_on') => $this->date($deadline->due_on),
+                (string) __('customer_deadline.column.status') => $deadline->status->label(),
+                (string) __('customer_deadline.dsar.note') => $deadline->note,
+            ];
+        }
+        if ($custom !== []) {
+            $lists[(string) __('customer_deadline.rule_set.' . CustomerDeadline::RULE_SET_CUSTOM)] = $custom;
         }
 
         $fields = $subject->relationship_ended_on !== null

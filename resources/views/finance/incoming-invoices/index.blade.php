@@ -216,6 +216,8 @@
                     @if ($incoming->isPossibleDuplicate())
                         <x-status-badge tone="warning">{{ __('Möglicher Doppel-Eingang') }}</x-status-badge>
                     @endif
+                    {{-- Phase 206: Echtheitsurteil der Herkunfts-Mail (Feature 214, MVP-2096). --}}
+                    @include('finance.incoming-invoices._mail_trust_badge', ['incoming' => $incoming])
                     @if ($incoming->relationLoaded('transfers'))
                         @foreach ($incoming->transfers as $journal)
                             <x-status-badge :tone="$journal->status->tone()" :title="$journal->error">{{ $journal->status->label() }}</x-status-badge>

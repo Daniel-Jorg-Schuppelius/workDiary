@@ -116,7 +116,9 @@ return [
         'calendly' => ['backfill' => 'Calendly appointment backfill'],
         'ai' => ['maintenance' => 'AI maintenance run (provider health, suggestion cleanup)'],
         'archive' => ['run' => 'Archiving run'],
-        'knowledge_pages' => ['empty_trash' => 'Empty the knowledge page trash after the retention period'],
+        'knowledge_pages' => ['empty_trash' => 'Empty the knowledge page trash after the retention period', 'remind_readings' => 'Remind of due required reading (once per version)'],
+        // Phase 206: Wissens-Radar
+        'knowledge_sources' => ['fetch' => 'Fetch the trade sources of the knowledge radar'],
         'learning' => [
             'close_stale_sessions' => 'Close stale learning sessions',
             'lti_rotate_keys' => 'Rotate LTI signing keys',
@@ -196,6 +198,8 @@ return [
         ],
         'location' => ['purge_points' => 'Purge raw location points', 'close_stale_visits' => 'Close stale location visits'],
         'mail' => ['poll' => 'Poll mail intake'],
+        'mailclient' => ['sync' => 'Sync mail client mailboxes', 'prune_draft_uploads' => 'Mail client: delete orphaned draft attachments', 'prune_cache' => 'Mail client: trim the cache to the retention limits', 'sent_copies' => 'Mail client: resolve unclear sends and file sent copies', 'send_scheduled' => 'Mail client: hand over scheduled mails at their send time', 'prune_migrations' => 'Mail client: delete expired migration runs and raw files', 'end_delegations' => 'Mail client: end expired mailbox and calendar delegations'],
+        'work_queue' => ['send_digests' => 'Send the daily work queue summary at the chosen time'],
         'msgraph' => [
             'calendar-import' => 'Two-way calendar import',
             'publish' => 'Microsoft 365 calendar publish reconciliation',
