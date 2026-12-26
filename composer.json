@@ -51,7 +51,7 @@
     },
     "require-dev": {
         "brianium/paratest": "^7.20",
-        "cyclonedx/cyclonedx-php-composer": "^6.2",
+        "cyclonedx/cyclonedx-php-composer": "^7.0",
         "fakerphp/faker": "^1.23",
         "larastan/larastan": "^3.9",
         "laravel/pail": "^1.2.5",
