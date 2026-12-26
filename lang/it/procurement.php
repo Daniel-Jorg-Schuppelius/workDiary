@@ -289,6 +289,7 @@ return [
         'error' => [
             'not_linked' => 'L\'articolo di catalogo non è collegato ad alcun articolo interno.',
             'no_suggestion' => 'Nessun suggerimento di prezzo per questo articolo (nessuna regola di margine applicabile).',
+            'currency_mismatch' => 'Nessun suggerimento di prezzo: il prezzo del catalogo è in :item, l’articolo è gestito in :article.',
         ],
         'flash' => [
             'created' => 'Regola di margine creata.',
@@ -332,6 +333,7 @@ return [
             'variant_mismatch' => 'La variante non appartiene all\'articolo selezionato.',
             'no_articles' => 'Il file DATANORM non contiene record di articoli (tipo A).',
             'customer_mismatch' => 'Il file DATANORM è destinato al numero cliente :file, ma la fonte attende :expected.',
+            'german_marks' => 'Il file DATANORM riporta i prezzi in marchi tedeschi. Richiedere al fornitore un file in euro: i prezzi non vengono convertiti.',
             'discontinue_guard' => 'Interrotto: l\'importazione dismetterebbe :missing di :total articoli esistenti. Se è davvero un catalogo completo, selezionare esplicitamente la modalità «catalogo completo».',
             'invalid_xml' => 'Il file non è un XML valido.',
             'sftp_unavailable' => 'SFTP non è disponibile (richiesto il pacchetto flysystem-sftp-v3).',
@@ -506,6 +508,11 @@ return [
         'note' => 'Nota',
     ],
 
+    'export' => [
+        'error' => [
+            'ugl' => 'Questo ordine non può essere esportato come UGL: una quantità o un prezzo è negativo o troppo grande per il formato. Scegliere un altro formato.',
+        ],
+    ],
     'flash' => [
         'unknown_unit' => 'Questa unità non è definita per l’articolo.',
         'created' => 'Ordine creato.',

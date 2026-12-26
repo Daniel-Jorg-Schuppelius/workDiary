@@ -146,6 +146,10 @@
                         </span>
                     </div>
 
+                    @if ($g['incomplete'] ?? false)
+                        <p class="mb-3 text-sm text-warning">{{ __('integration.calendar.series_incomplete') }}</p>
+                    @endif
+
                     {{-- Vorschau der Einträge hinter der Gruppe: was genau wird hier gebucht? --}}
                     @if (! empty($g['entries']))
                         @php $tz = \App\Support\Tz::current(); @endphp

@@ -45,7 +45,8 @@ tramite il gruppo di sconto; i file di modifiche non toccano
 l'esistente (modalità di elaborazione selezionabile nella finestra di
 importazione). Per i file prezzi specifici del cliente, il record di
 controllo K viene verificato con il numero cliente salvato sulla fonte.
-Il set di caratteri è di norma CP850. In senso inverso, l'elenco
+Il set di caratteri è di norma CP850. I file con prezzi in
+marchi tedeschi vengono rifiutati. In senso inverso, l'elenco
 articoli esporta la propria anagrafica come catalogo DATANORM o file
 prezzi DATPREIS (anche per accesso al catalogo B2B con prezzi cliente). La
 versione 4 prevede solo due decimali; il file DATAINFO.TXT allegato indica
@@ -80,6 +81,8 @@ di catalogo. L'acquisizione nell'articolo non avviene mai
 automaticamente: in modalità diretta l'operatore la esegue
 espressamente, in modalità a quattro occhi nasce invece una richiesta
 di approvazione che una seconda persona deve approvare o rifiutare.
+Se catalogo e articolo sono in valute diverse, non c'è alcun
+suggerimento.
 
 **Accesso al negozio (OCI o IDS-Connect):** le fonti con accesso al
 negozio memorizzato consentono il passaggio diretto al webshop del

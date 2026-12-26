@@ -41,7 +41,8 @@ indicator 1) are turned into net purchase prices via the discount group;
 change files leave the stock untouched (processing mode selectable in
 the import dialog). For customer-specific price files the K control
 record is checked against the customer number stored on the source. The
-character set is usually CP850. In the other direction the article list
+character set is usually CP850. Files with prices in German marks are
+refused. In the other direction the article list
 exports your own master data as a DATANORM catalogue or DATPREIS price
 file (also per B2B catalogue access with customer prices). Version 4 holds
 only two decimal places; the enclosed DATAINFO.TXT lists the prices that
@@ -71,6 +72,8 @@ sales price suggestions directly on the catalogue item. Adoption into
 the article never happens automatically: in direct mode the editor
 applies it explicitly, in four-eyes mode an approval request is created
 instead that a second person must approve or reject.
+If catalogue and article are kept in different currencies, there is no
+suggestion.
 
 **Shop hand-off (OCI or IDS-Connect):** Sources with configured shop
 access allow jumping directly into the supplier's web shop. You choose

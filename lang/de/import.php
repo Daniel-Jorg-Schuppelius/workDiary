@@ -166,6 +166,7 @@ return [
             'transparent' => 'Als „frei"/abwesend markierter Termin „:event" übersprungen.',
             'recurring' => 'Serientermin „:event“: nur die Basisinstanz wurde importiert.',
             'recurringOutside' => 'Serientermin „:event“: kein Vorkommen im gewählten Zeitraum.',
+            'recurringUnresolved' => 'Serientermin „:event“: Die Wiederholungsregel lässt sich nicht auflösen. Übernommen werden nur die Termine, die in der Datei selbst stehen.',
             'unsupportedEntity' => 'iCal-Import wird für diese Import-Art nicht unterstützt.',
         ],
     ],

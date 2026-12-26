@@ -15,6 +15,7 @@ namespace App\Services\Procurement;
 use App\Enums\Procurement\CatalogItemStatus;
 use App\Models\Supplier\{SupplierCatalogDiscountGroup, SupplierCatalogItem, SupplierCatalogProductGroup, SupplierCatalogSource};
 use App\Support\Tz;
+use CommonToolkit\Enums\CurrencyCode;
 use CommonToolkit\ValueObjects\Money;
 use ERechnungToolkit\Entities\Datanorm\{DatanormArticle, DatanormCatalog, DatanormDiscount, DatanormScalePrice};
 use ERechnungToolkit\Enums\{DatanormDiscountKind, DatanormPriceIndicator, DatanormProcessingFlag};
@@ -66,7 +67,7 @@ class DatanormImportService {
      *                             null = automatisch erkennen.
      * @return array{rows: int, created: int, updated: int, unchanged: int, price_changed: int, discontinued: int}
      *
-     * @throws RuntimeException Bei leerer Datei oder Kundennummern-Konflikt.
+     * @throws RuntimeException Bei leerer Datei, Kundennummern-Konflikt oder Preisen in D-Mark.
      */
     public function import(SupplierCatalogSource $source, string $content, ?string $mode = null): array {
         // DATANORM-Dateien sind Codepage 850; eine abweichende Quell-Einstellung
@@ -75,6 +76,11 @@ class DatanormImportService {
         $catalog = $this->parser->parse($content, $encoding);
 
         $this->verifyCustomer($source, $catalog);
+        // Nicht umrechnen: Ob die Preise alt sind oder nur der Währungsschlüssel, sagt die Datei
+        // nicht. Im zweiten Fall halbierte die Umrechnung jeden Preis.
+        if ($catalog->getCurrency() === CurrencyCode::GermanMark && ($catalog->getArticles() !== [] || $catalog->getPriceChanges() !== [])) {
+            throw new RuntimeException((string) __('procurement.catalog.error.german_marks'));
+        }
         $this->storeDiscountGroups($source, $catalog);
         $this->storeProductGroups($source, $catalog);
 

@@ -138,4 +138,22 @@ class IcalImportSourceTest extends TestCase {
         $this->assertNotNull($rows[0]->warning);
         $this->assertSame('serie-2', $rows[1]->data['external_id']);
     }
+
+    public function test_series_with_unresolvable_rule_names_the_gap_and_keeps_the_stated_dates(): void {
+        // Zweimal am Tag löst das Toolkit nicht auf: Es bleibt der Starttermin.
+        $path = $this->writeIcs(
+            "BEGIN:VEVENT\r\nUID:serie-3\r\nDTSTART:20260706T070000Z\r\nDTEND:20260706T080000Z\r\nRRULE:FREQ=DAILY;BYHOUR=7,15;COUNT=6\r\n" .
+            "SUMMARY:Rundgang\r\nORGANIZER:mailto:worker@example.com\r\nEND:VEVENT\r\n"
+        );
+        $collect = fn (string $from, string $until): array => $this->collect(new IcalImportSource($path, new AttendanceIcalMapper(), 'Europe/Berlin', [], [new \DateTimeImmutable($from), new \DateTimeImmutable($until)]));
+
+        $rows = $collect('2026-07-01', '2026-08-01');
+        $this->assertCount(2, $rows);
+        $this->assertSame(__('import.error.ical.recurringUnresolved', ['event' => 'Rundgang']), $rows[0]->warning?->message);
+        $this->assertSame('2026-07-06', $rows[1]->data['date']);
+
+        $rows = $collect('2026-08-01', '2026-09-01');
+        $this->assertCount(1, $rows);
+        $this->assertSame(__('import.error.ical.recurringUnresolved', ['event' => 'Rundgang']), $rows[0]->warning?->message);
+    }
 }

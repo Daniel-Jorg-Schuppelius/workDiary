@@ -161,6 +161,7 @@ return [
             'transparent' => 'Evento «:event» marcado como libre/ausente omitido.',
             'recurring' => 'Evento recurrente «:event»: solo se importó la instancia base.',
             'recurringOutside' => 'Evento recurrente «:event»: ninguna ocurrencia en el periodo elegido.',
+            'recurringUnresolved' => 'Evento recurrente «:event»: la regla de repetición no se puede resolver. Solo se importan las fechas que indica el propio archivo.',
             'unsupportedEntity' => 'La importación iCal no es compatible con este tipo de importación.',
         ],
     ],

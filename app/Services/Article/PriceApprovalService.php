@@ -47,7 +47,7 @@ class PriceApprovalService {
 
         $suggestion = $this->pricing->suggestForItem($item);
         if ($suggestion === null) {
-            throw new RuntimeException((string) __('procurement.margin.error.no_suggestion'));
+            throw new RuntimeException($this->pricing->currencyMismatch($item) ?? (string) __('procurement.margin.error.no_suggestion'));
         }
 
         return DB::transaction(function () use ($item, $requester, $suggestion): PriceChangeRequest {

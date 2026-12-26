@@ -179,6 +179,19 @@ final class PurchaseOrderControllerTest extends TestCase {
         $this->assertStringStartsWith('KOP', $response->getContent());
     }
 
+    public function test_ugl_export_reports_a_value_the_format_cannot_hold(): void {
+        $orders = app(PurchaseOrderService::class);
+        $po = $orders->createDraft($this->organization, $this->supplier, $this->warehouse);
+        $orders->addLine($po, $this->article, '99999999', ['unit_price' => '99999999']);
+        $orders->submit($po);
+        $show = route('purchase-orders.show', $po);
+
+        $this->actingAs($this->admin)->from($show)
+            ->get(route('purchase-orders.order-xml', ['purchaseOrder' => $po, 'format' => 'ugl']))
+            ->assertRedirect($show)
+            ->assertSessionHas('error', __('procurement.export.error.ugl'));
+    }
+
     public function test_download_order_xml_requires_permission(): void {
         $stranger = User::factory()->user()->create(['organization_id' => $this->organization->id]);
         $po = app(PurchaseOrderService::class)->createDraft($this->organization, $this->supplier, $this->warehouse);

@@ -32,6 +32,7 @@ use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Support\Facades\{Auth, Gate};
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
+use InvalidArgumentException;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
@@ -189,7 +190,12 @@ class PurchaseOrderController extends Controller {
             ]);
         } elseif ($format === 'ugl') {
             // UGL ist ASCII-Festsatz (ISO-8859-1), kein XML.
-            $content = $export->toUgl($purchaseOrder);
+            try {
+                $content = $export->toUgl($purchaseOrder);
+            } catch (InvalidArgumentException) {
+                // Festsatz: negative oder zu große Werte haben kein Feld, abgeschnitten wird nicht.
+                return back()->with('error', __('procurement.export.error.ugl'));
+            }
             $filename = 'UGL_' . preg_replace('/[^A-Za-z0-9._-]/', '_', (string) $purchaseOrder->number) . '.ugl';
 
             return response($content, 200, [

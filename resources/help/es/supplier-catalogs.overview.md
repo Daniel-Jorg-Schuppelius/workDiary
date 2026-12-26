@@ -46,6 +46,7 @@ de cambios no tocan las existencias (modo de procesamiento seleccionable
 en el diálogo de importación). En archivos de precios específicos del
 cliente, el registro de control K se comprueba contra el número de
 cliente guardado en la fuente. El juego de caracteres suele ser CP850.
+Los archivos con precios en marcos alemanes se rechazan.
 En sentido inverso, la lista de artículos exporta el propio maestro como
 catálogo DATANORM o archivo de precios DATPREIS (también por acceso de
 catálogo B2B con precios del cliente). La versión 4 solo admite dos
@@ -79,6 +80,8 @@ el artículo de catálogo. La aceptación en el artículo nunca es
 automática: en el modo directo la realiza el tramitador de forma
 expresa; en el modo de cuatro ojos se genera en su lugar una solicitud
 de aprobación que una segunda persona debe aprobar o rechazar.
+Si el catálogo y el artículo están en monedas distintas, no hay
+sugerencia.
 
 **Salto a la tienda (OCI o IDS-Connect):** Las fuentes con acceso de
 tienda registrado permiten el salto directo a la tienda web del

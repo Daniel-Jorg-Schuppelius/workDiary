@@ -410,6 +410,9 @@ return [
         'accept_refused' => 'Not applied: :program manages these details (:fields). The remote values cannot be applied here.',
         'accept_kept' => 'The other fields have been applied. Not applied (:fields): :program manages these details.',
     ],
+    'calendar' => [
+        'series_incomplete' => 'The recurrence rule of this series cannot be resolved. Only the dates stated by the calendar itself are proposed — please create any others by hand.',
+    ],
     'ownership' => [
         'not_a_conflict' => 'This case is not a data ownership conflict.',
         'led_notice' => 'Customer and supplier master data is maintained by :program. The next synchronisation overwrites changes made here — make lasting changes there.',

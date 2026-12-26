@@ -42,9 +42,9 @@ class SensitiveDataMaskTest extends TestCase {
 
     private const string VAT_AT = 'ATU76815699';
 
-    private const string TAX_ID = '51656094265';
+    private const string TAX_ID = '86095742719';
 
-    private const string TAX_ID_SECOND = '67647648482';
+    private const string TAX_ID_SECOND = '47036892816';
 
     public function test_iban_with_and_without_spaces_gets_one_stable_placeholder(): void {
         $mask = new SensitiveDataMask();
@@ -98,13 +98,13 @@ class SensitiveDataMaskTest extends TestCase {
     public function test_tax_id_with_check_digit_is_masked_grouped_and_plain(): void {
         $mask = new SensitiveDataMask();
 
-        $masked = $mask->mask('Steuer-ID 51 656 094 265, Ehepartner ' . self::TAX_ID_SECOND . ', nochmal ' . self::TAX_ID . '.');
+        $masked = $mask->mask('Steuer-ID 86 095 742 719, Ehepartner ' . self::TAX_ID_SECOND . ', nochmal ' . self::TAX_ID . '.');
 
         $this->assertSame('Steuer-ID [TAXID-1], Ehepartner [TAXID-2], nochmal [TAXID-1].', $masked);
     }
 
     public function test_eleven_digits_with_wrong_check_digit_stay(): void {
-        $text = 'Bestellnummer 51656094266 und 12345678901.';
+        $text = 'Bestellnummer 86095742718 und 12345678901.';
 
         $this->assertSame($text, (new SensitiveDataMask())->mask($text));
     }

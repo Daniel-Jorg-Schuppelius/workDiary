@@ -166,6 +166,7 @@ return [
             'transparent' => 'Event ":event" marked free/out-of-office skipped.',
             'recurring' => 'Recurring event ":event": only the base instance was imported.',
             'recurringOutside' => 'Recurring event ":event": no occurrence in the selected period.',
+            'recurringUnresolved' => 'Recurring event ":event": the recurrence rule cannot be resolved. Only the dates stated in the file itself are imported.',
             'unsupportedEntity' => 'iCal import is not supported for this import type.',
         ],
     ],
