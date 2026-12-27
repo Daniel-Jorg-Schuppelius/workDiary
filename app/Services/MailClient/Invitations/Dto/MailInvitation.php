@@ -60,6 +60,8 @@ final readonly class MailInvitation {
      * @param list<CarbonImmutable> $exceptionDates EXDATE in UTC
      * @param list<InvitationAttendee> $attendees
      * @param list<self> $overrides geänderte Instanzen einer Serie
+     * @param list<CarbonImmutable> $additionalDates Zusatztermine (RDATE), die der Kalender nicht führt
+     * @param bool $unreadableRule Regel vorhanden, aber für den Kalender nicht auflösbar
      */
     public function __construct(
         public string $method,
@@ -82,6 +84,8 @@ final readonly class MailInvitation {
         public ?string $onlineUrl,
         public ?string $onlineProvider,
         public array $overrides = [],
+        public array $additionalDates = [],
+        public bool $unreadableRule = false,
     ) {}
 
     /** null = kein lesbarer Kalender oder keine Besprechung mit UID. */
@@ -123,6 +127,11 @@ final readonly class MailInvitation {
 
     public function isSeries(): bool {
         return $this->rrule !== null && $this->recurrenceId === null;
+    }
+
+    /** Der Kalender übernimmt nicht alle Termine dieser Einladung; die Person muss es vor der Antwort sehen. */
+    public function isIncomplete(): bool {
+        return $this->method === self::METHOD_REQUEST && ($this->unreadableRule || $this->additionalDates !== []);
     }
 
     public function attendee(string $address): ?InvitationAttendee {
@@ -185,6 +194,8 @@ final readonly class MailInvitation {
         }
         [$onlineUrl, $onlineProvider] = self::onlineMeeting($event);
         $location = $event->getLocation();
+        $rule = self::rule($event);
+        $exceptionDates = array_map(static fn (DateTimeImmutable $d): CarbonImmutable => CarbonImmutable::instance($d)->utc(), $event->getExceptionDates($tz));
 
         return new self(
             strtoupper($method),
@@ -198,8 +209,8 @@ final readonly class MailInvitation {
             $end,
             $allDay,
             $zone,
-            self::rule($event),
-            array_map(static fn (DateTimeImmutable $d): CarbonImmutable => CarbonImmutable::instance($d)->utc(), $event->getExceptionDates($tz)),
+            $rule,
+            $exceptionDates,
             strtoupper($event->getText('STATUS') ?? '') === 'CANCELLED',
             mb_strtolower(trim($event->getOrganizer() ?? '')),
             $organizerName !== '' ? $organizerName : null,
@@ -207,7 +218,47 @@ final readonly class MailInvitation {
             $onlineUrl,
             $onlineProvider,
             $overrides,
+            $recurrenceId === null ? self::additionalDates($event, $tz, $start, $exceptionDates, $overrides, $rule !== null) : [],
+            $recurrenceId === null && $rule === null && trim((string) $event->getProperty('RRULE')?->getValue()) !== '',
         );
+    }
+
+    /**
+     * Zusatztermine ohne die ausgenommenen und abgesagten. Ein verschobener steht
+     * in einer Serie schon als geänderte Instanz im Kalender, sonst zählt sein neuer Beginn.
+     *
+     * @param list<CarbonImmutable> $exceptionDates
+     * @param list<self> $overrides
+     * @return list<CarbonImmutable>
+     */
+    private static function additionalDates(CalendarEvent $event, DateTimeZone $tz, ?CarbonImmutable $start, array $exceptionDates, array $overrides, bool $series): array {
+        $slot = static fn (CarbonImmutable $date): string => $date->utc()->format('Y-m-d H:i:s');
+        $skip = array_map($slot, $exceptionDates);
+        if ($start !== null) {
+            $skip[] = $slot($start);
+        }
+        $moved = [];
+        foreach ($overrides as $override) {
+            if ($override->recurrenceId === null) {
+                continue;
+            }
+            if ($series || $override->cancelled || $override->start === null) {
+                $skip[] = $slot($override->recurrenceId);
+            } else {
+                $moved[$slot($override->recurrenceId)] = $override->start;
+            }
+        }
+        $dates = [];
+        foreach ($event->getRecurrenceDates($tz) as $additional) {
+            $date = CarbonImmutable::instance($additional['start'])->setTimezone($tz);
+            $key = $slot($date);
+            if (! in_array($key, $skip, true)) {
+                $dates[$key] = $moved[$key] ?? $date;
+            }
+        }
+        ksort($dates);
+
+        return array_values($dates);
     }
 
     /** Nur eine Regel, die auch die Serienrechnung des Kalenders versteht. */

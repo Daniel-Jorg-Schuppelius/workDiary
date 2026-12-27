@@ -201,7 +201,9 @@ calendario, le serie con le loro eccezioni, con promemoria come per i
 Suoi appuntamenti. Una versione più recente dell’organizzatore la
 recepisce rispondendo di nuovo; le versioni più vecchie non cambiano
 nulla. „Applica annullamento“ segna l’appuntamento o una singola
-occorrenza di una serie come annullato.
+occorrenza di una serie come annullato. Se il calendario non può
+riprendere tutte le date di un invito, la scheda le indica; le inserisca
+in tal caso manualmente.
 
 Solo le e-mail dell’organizzatore al cui invito ha risposto modificano
 l’appuntamento. Se una modifica arriva da un altro mittente, compare un

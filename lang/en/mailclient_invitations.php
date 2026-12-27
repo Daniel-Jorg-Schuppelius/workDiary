@@ -51,6 +51,8 @@ return [
         'all_day' => 'all day',
         'series' => 'Series',
         'instance' => 'Single occurrence of the series on :date',
+        'unreadable_rule' => 'The calendar cannot represent the recurrence of this invitation and only adds the first appointment.',
+        'additional_dates' => 'The invitation also names these dates. The calendar does not add them, please enter them yourself:',
         'organizer' => 'Organizer',
         'sender_mismatch' => 'Sender :sender is not the stated organizer. This information is unverified.',
         'location' => 'Location',

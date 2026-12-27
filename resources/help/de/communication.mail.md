@@ -203,6 +203,8 @@ Kalender, Serien mit ihren Ausnahmen, mit Erinnerungen wie bei eigenen
 Terminen. Eine neuere Fassung des Organisators übernehmen Sie mit einer
 erneuten Antwort; ältere Fassungen ändern nichts. „Absage übernehmen“
 markiert den Termin oder einen einzelnen Serientermin als abgesagt.
+Kann der Kalender nicht alle Termine einer Einladung übernehmen, nennt
+die Karte sie; tragen Sie sie dann selbst ein.
 
 Den Termin ändern nur Mails des Organisators, dessen Einladung Sie
 beantwortet haben. Kommt eine Änderung von einem anderen Absender,

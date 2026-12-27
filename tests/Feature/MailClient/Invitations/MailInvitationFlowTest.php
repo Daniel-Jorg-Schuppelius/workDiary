@@ -19,7 +19,9 @@ use App\Models\Calendar\Event;
 use App\Models\Facility\Room;
 use App\Models\MailClient\{MailAccount, MailFolder, MailInvitationLink, MailMessage, MailMessageInvitation};
 use App\Models\Platform\User;
+use App\Services\Event\RecurrenceService;
 use App\Services\Integration\DataOwnershipResolver;
+use App\Support\{CarbonFmt, Tz};
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\{Carbon, Str};
@@ -265,6 +267,58 @@ final class MailInvitationFlowTest extends TestCase {
         $this->assertSame('2027-01-20 15:00:00', $occurrence->started_at->utc()->format('Y-m-d H:i:s'));
         $this->assertSame('2027-01-05 09:00:00', $master->refresh()->started_at->utc()->format('Y-m-d H:i:s'));
         $this->assertSame('Abstimmung Projekt', $master->title);
+    }
+
+    /**
+     * Jenseits des Fensters von 90 Tagen ist die Instanz noch nicht angelegt. Früher entstand sie ohne Bezug
+     * zur Serie: Jeder neue Stand legte sie noch einmal an, und nach einer Absage blieb sie stehen.
+     */
+    public function test_moved_instance_beyond_the_materialized_window_stays_part_of_the_series(): void {
+        $series = static fn (int $sequence, string $end): string => self::ics(
+            'REQUEST',
+            self::vevent(['sequence' => $sequence, 'rrule' => 'FREQ=WEEKLY;COUNT=30']),
+            self::vevent(['sequence' => $sequence, 'recurrence_id' => '20270406T090000Z', 'start' => '20270407T150000Z', 'end' => $end, 'summary' => 'Abstimmung (Mittwoch)']),
+        );
+        $moved = fn (): Event => $this->events()->where('title', 'Abstimmung (Mittwoch)')->sole();
+
+        $this->respond($this->mail($series(0, '20270407T160000Z')), 'accepted')->assertSessionHas('success');
+        $master = $this->onlyEvent();
+        $this->assertSame((int) $master->id, (int) $moved()->series_id);
+        $this->assertSame('2027-04-06 09:00:00', $moved()->original_started_at?->utc()->format('Y-m-d H:i:s'));
+        $this->assertSame(EventVisibility::Private, $moved()->visibility);
+        $this->assertSame(ParticipantStatus::Accepted->value, $this->participation($moved())['status']);
+
+        $next = $this->mail($series(1, '20270407T170000Z'));
+        $this->respond($next, 'accepted')->assertSessionHas('success');
+        $this->assertSame('2027-04-07 17:00:00', $moved()->ended_at->utc()->format('Y-m-d H:i:s'));
+
+        // Rückt das Fenster vor, bleibt der verschobene Termin allein; das Original entsteht nicht daneben.
+        Carbon::setTestNow('2027-03-01 09:00:00');
+        app(RecurrenceService::class)->materialize($master->refresh());
+        $this->assertSame(1, $this->events()->whereBetween('started_at', ['2027-04-05 00:00:00', '2027-04-11 23:59:59'])->count());
+
+        $this->respond($next, 'declined')->assertSessionHas('success');
+        $this->assertSame(0, $this->events()->where('started_at', '>=', Carbon::now())->count());
+    }
+
+    public function test_dates_the_calendar_does_not_add_are_named_before_answering(): void {
+        $message = $this->mail(self::ics('REQUEST', self::vevent(['rrule' => 'FREQ=WEEKLY;COUNT=2', 'extra' => ['RDATE:20270203T090000Z,20270210T090000Z', 'EXDATE:20270210T090000Z']])));
+        $date = CarbonFmt::fdatetime(Carbon::parse('2027-02-03 09:00:00', 'UTC'), Tz::ofUser($this->anna));
+
+        $this->actingAs($this->anna)->get(route('mailclient.messages.show', $message))->assertOk()
+            ->assertSee('data-mail-invitation-additional-dates="1"', false)
+            ->assertSee($date)
+            ->assertDontSee(__('mailclient_invitations.panel.unreadable_rule'));
+        $dialog = fn (MailMessage $mail, string $response): TestResponse => $this->actingAs($this->anna)
+            ->get(route('mailclient.messages.invitation.create', ['message' => $mail, 'response' => $response]))->assertOk();
+        $dialog($message, 'accepted')->assertSee('data-mail-invitation-additional-dates="1"', false)->assertSee($date);
+        $dialog($message, 'declined')->assertDontSee('data-mail-invitation-incomplete', false);
+
+        $dialog($this->mail(self::ics('REQUEST', self::vevent(['uid' => 'regel@example.test', 'rrule' => 'FREQ=NIE']))), 'accepted')
+            ->assertSee(__('mailclient_invitations.panel.unreadable_rule'))
+            ->assertDontSee('data-mail-invitation-additional-dates', false);
+        $dialog($this->mail(self::ics('REQUEST', self::vevent(['uid' => 'ohne@example.test', 'rrule' => 'FREQ=WEEKLY;COUNT=2']))), 'accepted')
+            ->assertDontSee('data-mail-invitation-incomplete', false);
     }
 
     public function test_forged_organizer_changes_nothing(): void {

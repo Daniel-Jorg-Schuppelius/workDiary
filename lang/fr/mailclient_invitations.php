@@ -51,6 +51,8 @@ return [
         'all_day' => 'toute la journée',
         'series' => 'Série',
         'instance' => 'Occurrence unique de la série du :date',
+        'unreadable_rule' => 'Le calendrier ne peut pas représenter la récurrence de cette invitation et ne reprend que le premier rendez-vous.',
+        'additional_dates' => 'L’invitation mentionne aussi ces dates. Le calendrier ne les reprend pas, veuillez les saisir manuellement :',
         'organizer' => 'Organisateur',
         'sender_mismatch' => 'L\'expéditeur :sender n\'est pas l\'organisateur indiqué. Cette information n\'est pas vérifiée.',
         'location' => 'Lieu',

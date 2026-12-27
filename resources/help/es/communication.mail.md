@@ -203,7 +203,9 @@ privada en su calendario, las series con sus excepciones, con
 recordatorios como en sus propias citas. Una versión más reciente del
 organizador la adopta respondiendo de nuevo; las versiones anteriores no
 cambian nada. «Aplicar cancelación» marca la cita o una sola repetición
-de una serie como cancelada.
+de una serie como cancelada. Si el calendario no puede incorporar todas
+las fechas de una invitación, la tarjeta las indica; introdúzcalas
+entonces manualmente.
 
 Solo los correos del organizador cuya invitación usted respondió
 modifican la cita. Si un cambio llega de otro remitente, aparece una

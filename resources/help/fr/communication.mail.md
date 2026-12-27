@@ -213,7 +213,9 @@ privé dans votre calendrier, les séries avec leurs exceptions, avec des
 rappels comme pour vos propres rendez-vous. Vous reprenez une version
 plus récente de l’organisateur en répondant de nouveau ; les versions
 plus anciennes ne changent rien. « Appliquer l'annulation » marque le
-rendez-vous ou une seule occurrence d’une série comme annulé.
+rendez-vous ou une seule occurrence d’une série comme annulé. Si le
+calendrier ne peut pas reprendre toutes les dates d’une invitation, la
+carte les indique ; saisissez-les alors manuellement.
 
 Seuls les e-mails de l’organisateur dont vous avez accepté l’invitation
 modifient le rendez-vous. Si une modification vient d’un autre

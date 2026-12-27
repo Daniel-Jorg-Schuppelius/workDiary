@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "7341503b2c64bc6e9df0ab3c025414cf",
+    "content-hash": "b396bacc0952b6d8eb31722f84330056",
     "packages": [
         {
             "name": "aws/aws-crt-php",
@@ -989,16 +989,16 @@
         },
         {
             "name": "daniel-jorg-schuppelius/php-pdf-toolkit",
-            "version": "v0.45.0",
+            "version": "v0.46.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/Daniel-Jorg-Schuppelius/php-pdf-toolkit.git",
-                "reference": "84a180d459257c2f272f51bdfcde24076e1a0a5c"
+                "reference": "26663d2eb1966c9372c9c643624c01881e4cad31"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Daniel-Jorg-Schuppelius/php-pdf-toolkit/zipball/84a180d459257c2f272f51bdfcde24076e1a0a5c",
-                "reference": "84a180d459257c2f272f51bdfcde24076e1a0a5c",
+                "url": "https://api.github.com/repos/Daniel-Jorg-Schuppelius/php-pdf-toolkit/zipball/26663d2eb1966c9372c9c643624c01881e4cad31",
+                "reference": "26663d2eb1966c9372c9c643624c01881e4cad31",
                 "shasum": ""
             },
             "require": {
@@ -1053,7 +1053,7 @@
                 "issues": "https://github.com/Daniel-Jorg-Schuppelius/php-pdf-toolkit/issues",
                 "source": "https://github.com/Daniel-Jorg-Schuppelius/php-pdf-toolkit"
             },
-            "time": "2026-12-26T20:49:39+00:00"
+            "time": "2026-12-27T14:02:03+00:00"
         },
         {
             "name": "darkaonline/l5-swagger",
@@ -17209,5 +17209,5 @@
         "php": "^8.5"
     },
     "platform-dev": {},
-    "plugin-api-version": "2.6.0"
+    "plugin-api-version": "2.9.0"
 }
