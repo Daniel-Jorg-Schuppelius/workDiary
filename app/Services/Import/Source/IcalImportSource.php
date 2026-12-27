@@ -35,8 +35,8 @@ use Throwable;
  *   (Hinweiszeile) — sie sind keine belastbaren Kommen/Gehen-Intervalle.
  * - **`TRANSP:TRANSPARENT`** (frei/OOF) wird für Stempelungen übersprungen
  *   ({@see IcalEventMapper::skipsTransparent()}).
- * - **Serien (`RRULE`)** werden im MVP nur mit ihrer Basisinstanz gelesen;
- *   die Expansion ist „Später" (Hinweiszeile im Preflight).
+ * - **Serien (`RRULE`, `RDATE`)** werden im gewählten Zeitraum aufgelöst; ohne
+ *   Zeitraum kommt nur die Basisinstanz (Hinweiszeile im Preflight).
  * - **Kategorie-Allowlist** (optional je Lauf): nur Events mit passender
  *   `CATEGORIES`-Angabe werden übernommen — damit ein voller Kalender nicht
  *   pauschal als Anwesenheit gilt.
@@ -99,7 +99,7 @@ final class IcalImportSource implements ImportSource {
         foreach ($document->getSeries() as $group) {
             $master = null;
             foreach ($group as $event) {
-                if ($event->has('RRULE') && ! $event->has('RECURRENCE-ID')) {
+                if (IcalSeries::isMaster($event)) {
                     $master = $event;
                 }
             }
@@ -112,7 +112,7 @@ final class IcalImportSource implements ImportSource {
                 continue;
             }
 
-            $occurrences = $this->occurrences($group);
+            $occurrences = $this->occurrences($group, $master);
             if (IcalSeries::isUnresolved($group)) {
                 $series = $this->extract($master);
                 yield [$series, $this->skip('import.error.ical.recurringUnresolved', $series)];
@@ -160,11 +160,13 @@ final class IcalImportSource implements ImportSource {
      * Vorkommen einer Serie im Zeitraum; EXDATE und abweichende Einzeltermine
      * (RECURRENCE-ID) löst das Toolkit auf. Jedes Vorkommen bekommt eine
      * eigene UID `uid#JJJJMMTTTHHMMSS`, damit ein erneuter Import idempotent bleibt.
+     * Der erste Termin einer Serie ohne Regel behält die einfache UID: Bis App 1.18.6
+     * kam er als Einzeltermin herein und würde sonst ein zweites Mal angelegt.
      *
      * @param  list<Event>  $group
      * @return list<IcalEvent>
      */
-    private function occurrences(array $group): array {
+    private function occurrences(array $group, Event $master): array {
         [$from, $until] = $this->recurrenceWindow ?? throw new \LogicException('no recurrence window');
         $tz = new DateTimeZone($this->timezone);
         try {
@@ -173,11 +175,15 @@ final class IcalImportSource implements ImportSource {
             return [];
         }
 
+        $plainStart = $master->has('RRULE') ? null : $master->getStart($tz);
         $out = [];
         foreach ($instances as $instance) {
+            $suffix = $plainStart !== null && $instance->getRecurrenceStart() == $plainStart
+                ? ''
+                : '#' . $instance->getStart()->setTimezone(new DateTimeZone('UTC'))->format('Ymd\THis');
             $base = $this->extract($instance->getEvent(), $instance->getStart(), $instance->getEnd());
             $out[] = new IcalEvent(
-                uid: $instance->getEvent()->getUid() . '#' . $instance->getStart()->setTimezone(new DateTimeZone('UTC'))->format('Ymd\THis'),
+                uid: $instance->getEvent()->getUid() . $suffix,
                 date: $base->date,
                 startTime: $base->startTime,
                 endTime: $base->endTime,
@@ -255,7 +261,7 @@ final class IcalImportSource implements ImportSource {
             categories: $event->getCategories(),
             allDay: $allDay,
             transparent: $event->isTransparent(),
-            recurring: $event->has('RRULE'),
+            recurring: IcalSeries::isMaster($event),
             sequence: max(0, (int) ($event->getText('SEQUENCE') ?? 0)),
             // Nur LAST-MODIFIED: der Ersatz DTSTAMP ändert sich bei vielen Diensten mit jedem Abruf.
             lastModified: $event->has('LAST-MODIFIED') ? $event->getLastModified() : null,

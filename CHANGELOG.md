@@ -8,6 +8,23 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/)
 
 ## [Unreleased]
 
+### Geändert
+
+- Pakete: php-common-toolkit 2.33.0 und das optionale php-financial-formats
+  2.10.0; der Deploy holt das Finanzpaket selbst.
+- Zahlungsdateien (pain): Nennt eine Datei die Anzahl der Zahlungen nicht als
+  Zahl, wird sie abgewiesen. Bisher wurde sie falsch gelesen („1.000“ als 1).
+- Umstieg auf den Mailclient: Hat eine Serie in der Kalenderdatei Zusatztermine
+  außerhalb ihrer Regel, weist die Vorschau darauf hin, dass sie nicht
+  übernommen werden.
+
+### Behoben
+
+- Kalenderimporte (Datei, CalDAV, Google): Zusatztermine einer Serie außerhalb
+  ihrer Regel fehlten ohne Hinweis. Sie kommen jetzt mit, auch bei Serien, die
+  nur aus einzeln genannten Terminen bestehen. Bei CalDAV und Google gilt das,
+  sobald der Kalender die Serie wieder als geändert meldet.
+
 ## [1.18.6] - 2026-12-27
 
 ### Geändert

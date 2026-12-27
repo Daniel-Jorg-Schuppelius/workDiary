@@ -170,6 +170,26 @@ final class MailMigrationRecordsTest extends TestCase {
         $this->assertStringContainsString('Besprechungsraum 2', (string) $single->description);
     }
 
+    public function test_additional_dates_of_a_series_are_named_as_missing(): void {
+        $anna = $this->orgUser();
+        $event = static fn (string $uid, string ...$lines): array => ['BEGIN:VEVENT', 'UID:' . $uid, 'SUMMARY:' . $uid, 'DTSTART:20261221T090000Z', 'DTEND:20261221T100000Z', ...$lines, 'END:VEVENT'];
+        $ics = implode("\r\n", [
+            'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Beispiel//Kalender//DE',
+            ...$event('mit-zusatz@example.test', 'RRULE:FREQ=WEEKLY;COUNT=2', 'RDATE:20261223T090000Z'),
+            // Beginn, ausgenommener und verschobener Termin: Hier geht nichts verloren.
+            ...$event('ohne-verlust@example.test', 'RDATE:20261221T090000Z,20261222T090000Z,20261224T090000Z', 'EXDATE:20261222T090000Z'),
+            'BEGIN:VEVENT', 'UID:ohne-verlust@example.test', 'RECURRENCE-ID:20261224T090000Z', 'SUMMARY:Verschoben', 'DTSTART:20261224T110000Z', 'DTEND:20261224T120000Z', 'END:VEVENT',
+            'END:VCALENDAR',
+        ]) . "\r\n";
+
+        $run = $this->prepare($anna, MailMigrationKind::Calendar, UploadedFile::fake()->createWithContent('serien.ics', $ics), ['is_private' => '1']);
+
+        $notices = MailMigrationItem::query()->withoutGlobalScopes()->where('mail_migration_run_id', $run->id)->orderBy('position')->get()
+            ->map(static fn (MailMigrationItem $item): array => $item->payload['notices'] ?? [])->all();
+        $this->assertSame([['additional_dates'], [], ['moved_occurrence']], $notices);
+        $this->actingAs($anna)->get(route('mailclient.migration.show', $run))->assertOk()->assertSeeText(__('mailclient_migration.notice.additional_dates'));
+    }
+
     public function test_outlook_tasks_become_private_follow_ups(): void {
         $anna = $this->orgUser();
         $csv = "\"Betreff\";\"Beginnt am\";\"Fällig am\";\"Erledigt am\";\"Status\";\"Notizen\"\r\n"

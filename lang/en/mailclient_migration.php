@@ -149,6 +149,7 @@ return [
         'date_missing' => 'No date — the time of import applies.',
         'date_from_envelope' => 'No date in the message — the date of the mbox separator line applies.',
         'moved_occurrence' => 'Moved occurrence of a series, imported on its own.',
+        'additional_dates' => 'The series has additional dates outside its rule; they are not imported. Add them yourself if you need them.',
         'task_cancelled' => 'Cancelled task — imported without a follow-up.',
         'task_series' => 'Recurring task — only the stated due date is imported.',
     ],

@@ -149,6 +149,7 @@ return [
         'date_missing' => 'Senza data — vale il momento del trasferimento.',
         'date_from_envelope' => 'Senza data nel messaggio — vale la data della riga di separazione del file mbox.',
         'moved_occurrence' => 'Occorrenza spostata di una serie, trasferita separatamente.',
+        'additional_dates' => 'La serie contiene date aggiuntive al di fuori della sua regola; non vengono trasferite. Se necessario, le aggiunga manualmente.',
         'task_cancelled' => 'Attività annullata — trasferita senza promemoria.',
         'task_series' => 'Attività ricorrente — viene trasferita solo la scadenza indicata.',
     ],

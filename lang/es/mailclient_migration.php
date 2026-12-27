@@ -149,6 +149,7 @@ return [
         'date_missing' => 'Sin fecha — se aplica el momento del traslado.',
         'date_from_envelope' => 'Sin fecha en el mensaje — se aplica la fecha de la línea separadora del archivo mbox.',
         'moved_occurrence' => 'Repetición movida de una serie, trasladada por separado.',
+        'additional_dates' => 'La serie tiene fechas adicionales fuera de su regla; no se trasladan. Añádalas usted mismo si las necesita.',
         'task_cancelled' => 'Tarea cancelada: se traslada sin recordatorio.',
         'task_series' => 'Tarea periódica: solo se traslada el vencimiento indicado.',
     ],

@@ -149,6 +149,7 @@ return [
         'date_missing' => 'Ohne Datum — es gilt der Zeitpunkt der Übernahme.',
         'date_from_envelope' => 'Ohne Datum in der Mail — es gilt das Datum der Trennzeile der mbox-Datei.',
         'moved_occurrence' => 'Verschobener Einzeltermin einer Serie, wird eigenständig übernommen.',
+        'additional_dates' => 'Die Serie hat Zusatztermine außerhalb ihrer Regel; sie werden nicht übernommen. Tragen Sie sie bei Bedarf selbst ein.',
         'task_cancelled' => 'Abgesagte Aufgabe — wird ohne Wiedervorlage übernommen.',
         'task_series' => 'Wiederkehrende Aufgabe — übernommen wird nur die genannte Fälligkeit.',
     ],

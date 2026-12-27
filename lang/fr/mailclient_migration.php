@@ -149,6 +149,7 @@ return [
         'date_missing' => 'Sans date — l’heure de la reprise s’applique.',
         'date_from_envelope' => 'Sans date dans le message — la date de la ligne de séparation du fichier mbox s’applique.',
         'moved_occurrence' => 'Occurrence déplacée d’une série, reprise séparément.',
+        'additional_dates' => 'La série comporte des dates supplémentaires hors de sa règle ; elles ne sont pas reprises. Ajoutez-les vous-même si nécessaire.',
         'task_cancelled' => 'Tâche annulée — reprise sans rappel.',
         'task_series' => 'Tâche récurrente — seule l’échéance indiquée est reprise.',
     ],

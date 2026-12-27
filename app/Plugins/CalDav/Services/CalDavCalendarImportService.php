@@ -112,13 +112,16 @@ class CalDavCalendarImportService {
         $reference = $references->get($objectName);
 
         if (! $reference instanceof ExternalReference && $parsed['series'] !== null) {
-            $counters['proposals'] += $this->series->stageSeries(
-                $connection->organization_id,
-                CalDavPlugin::ID,
-                $parsed['series']['uid'],
-                (string) $connection->name,
+            // Kam das Objekt früher als Einzeltermin: Ist er gebucht oder abgelehnt, bleibt es
+            // dabei; ein noch offener Vorschlag geht in der Serie auf.
+            $single = 'calendar-proposal:' . $objectName;
+            $decided = $this->series->decidedStart($connection->organization_id, CalDavPlugin::ID, $single);
+            $occurrences = array_values(array_filter(
                 $this->occurrences($parsed['series']['group'], $windowStart, $windowEnd, $objectName),
-            );
+                static fn (array $occurrence): bool => $decided === null || ($occurrence['snapshot']['start'] ?? null) !== $decided,
+            ));
+            $counters['proposals'] += $this->series->stageSeries($connection->organization_id, CalDavPlugin::ID, $parsed['series']['uid'], (string) $connection->name, $occurrences);
+            $this->series->dismiss($connection->organization_id, CalDavPlugin::ID, $single);
 
             return;
         }
@@ -195,7 +198,7 @@ class CalDavCalendarImportService {
     }
 
     /**
-     * iCalendar lesen (Toolkit-Parser). Eine Serie (Master mit RRULE samt
+     * iCalendar lesen (Toolkit-Parser). Eine Serie (Master mit RRULE oder RDATE samt
      * abweichenden Einzelterminen derselben UID) kommt als Gruppe zurück.
      *
      * @return array{snapshot: array<string, mixed>, attributes: array<string, mixed>, last_modified: Carbon|null, series: array{uid: string, group: list<CalendarEvent>}|null}|null
@@ -223,7 +226,7 @@ class CalDavCalendarImportService {
         $mapped = $this->map($event);
         $modified = $event->getLastModified();
         $series = null;
-        if ($event->has('RRULE') && $event->getUid() !== '') {
+        if (IcalSeries::isMaster($event) && $event->getUid() !== '') {
             foreach ($calendar->getSeries() as $group) {
                 if ($group[0]->getUid() === $event->getUid()) {
                     $series = ['uid' => $event->getUid(), 'group' => $group];
