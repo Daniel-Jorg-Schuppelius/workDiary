@@ -277,11 +277,12 @@ jobs:
         run: |
           if [ -n "$FINANCIAL_FORMATS_TOKEN" ]; then echo "present=true" >> "$GITHUB_OUTPUT"; else echo "present=false" >> "$GITHUB_OUTPUT"; echo "::warning::FINANCIAL_FORMATS_TOKEN fehlt — Finance-Suite mit php-financial-formats wird übersprungen."; fi
 
-      - name: Checkout repository
+      - name: Checkout repository (incl. installscript submodule)
         if: steps.token.outputs.present == 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          submodules: true
 
       - name: Set up PHP
         if: steps.token.outputs.present == 'true'
@@ -316,6 +317,11 @@ jobs:
           source scripts/lib/financial-formats.sh
           install_financial_formats --no-interaction --no-progress --prefer-dist
           test -d vendor/daniel-jorg-schuppelius/php-financial-formats
+
+      - name: Install system dependencies (App + Toolkits)
+        # Ohne zbarimg u. a. überspringt die Suite Tests, und der Job lässt keinen Skip durch.
+        if: steps.token.outputs.present == 'true'
+        run: bash installscript/install-dependencies.sh --all
 
       - name: Prepare test environment
         if: steps.token.outputs.present == 'true'
