@@ -174,6 +174,10 @@
                 @endif
             </x-detail-grid>
 
+            @if ($invState->allowsResponse() && $invPanel['block'] === null && $inv->isIncomplete())
+                @include('mailclient.invitations._incomplete', ['invitation' => $inv])
+            @endif
+
             @if ($invState->allowsResponse() && $invPanel['block'] !== null)
                 <p class="text-xs text-muted" data-mail-invitation-block="{{ $invPanel['block'] }}">{{ __('mailclient_invitations.panel.block.' . $invPanel['block']) }}</p>
             @endif

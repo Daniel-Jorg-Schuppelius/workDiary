@@ -195,7 +195,8 @@ appointment in your calendar, series with their exceptions, and with
 reminders as for your own appointments. You take over a newer version
 from the organiser by replying again; older versions change nothing.
 “Apply cancellation” marks the appointment or a single occurrence of a
-series as cancelled.
+series as cancelled. If the calendar cannot add all dates of an
+invitation, the card names them; please enter them yourself.
 
 Only messages from the organiser whose invitation you answered can
 change the appointment. If a change comes from another sender, a

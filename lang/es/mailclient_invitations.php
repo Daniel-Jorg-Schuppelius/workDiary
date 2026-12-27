@@ -51,6 +51,8 @@ return [
         'all_day' => 'todo el día',
         'series' => 'Serie',
         'instance' => 'Cita individual de la serie del :date',
+        'unreadable_rule' => 'El calendario no puede representar la repetición de esta invitación y solo incorpora la primera cita.',
+        'additional_dates' => 'La invitación indica además estas fechas. El calendario no las incorpora; introdúzcalas manualmente:',
         'organizer' => 'Organizador',
         'sender_mismatch' => 'El remitente :sender no es el organizador indicado. El dato no está verificado.',
         'location' => 'Lugar',

@@ -42,6 +42,10 @@
         @endif
     </p>
 
+    @if (in_array($effect, ['create', 'update'], true) && $invitation->isIncomplete())
+        @include('mailclient.invitations._incomplete', ['invitation' => $invitation])
+    @endif
+
     @if ($own->isNotEmpty())
         <div role="note" class="alert alert-warning alert-soft" data-mail-invitation-own-conflicts="{{ $own->count() }}">
             <x-icon name="event_busy" />

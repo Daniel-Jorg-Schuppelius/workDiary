@@ -51,6 +51,8 @@ return [
         'all_day' => 'ganztägig',
         'series' => 'Serie',
         'instance' => 'Einzelner Termin der Serie vom :date',
+        'unreadable_rule' => 'Der Kalender kann die Wiederholung dieser Einladung nicht abbilden und übernimmt nur den ersten Termin.',
+        'additional_dates' => 'Diese Termine nennt die Einladung zusätzlich. Der Kalender übernimmt sie nicht, bitte tragen Sie sie selbst ein:',
         'organizer' => 'Organisator',
         'sender_mismatch' => 'Absender :sender ist nicht der angegebene Organisator. Die Angabe ist ungeprüft.',
         'location' => 'Ort',

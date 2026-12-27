@@ -51,6 +51,8 @@ return [
         'all_day' => 'tutto il giorno',
         'series' => 'Serie',
         'instance' => 'Singolo appuntamento della serie del :date',
+        'unreadable_rule' => 'Il calendario non può rappresentare la ricorrenza di questo invito e riprende solo il primo appuntamento.',
+        'additional_dates' => 'L’invito indica anche queste date. Il calendario non le riprende, La preghiamo di inserirle manualmente:',
         'organizer' => 'Organizzatore',
         'sender_mismatch' => 'Il mittente :sender non è l\'organizzatore indicato. L\'indicazione non è verificata.',
         'location' => 'Luogo',

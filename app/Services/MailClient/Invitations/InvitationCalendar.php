@@ -86,9 +86,10 @@ final class InvitationCalendar {
 
     /**
      * Geänderte oder einzeln beantwortete Instanz einer angenommenen Serie.
-     * Eine noch nicht angelegte Instanz fällt aus der Serie und wird ein
-     * eigener Termin; die erste Instanz ist der Serienkopf selbst und bleibt
-     * (null), sonst verschöbe sie die ganze Serie.
+     * Eine noch nicht angelegte Instanz entsteht sofort als Teil der Serie:
+     * So findet der nächste Stand sie wieder, und eine Absage der Serie nimmt
+     * sie mit. Die erste Instanz ist der Serienkopf selbst und bleibt (null),
+     * sonst verschöbe sie die ganze Serie.
      */
     public function instance(Event $master, User $user, MailInvitation $invitation, MailInvitationResponse $response, ParticipantRole $role): ?Event {
         $slot = $invitation->recurrenceId;
@@ -107,13 +108,14 @@ final class InvitationCalendar {
         if ($this->isHead($master, $slot)) {
             return null;
         }
-        $this->recurrence->excludeSlot($master, $slot);
 
         return $this->events->create([
             ...$this->attributes($invitation, $response),
-            'event_type' => EventType::Meeting->value,
-            'visibility' => EventVisibility::Private->value,
+            'event_type' => $master->event_type->value,
+            'visibility' => $master->visibility->value,
             'responsible_user_id' => (int) $user->id,
+            'series_id' => (int) $master->id,
+            'original_started_at' => $slot->utc()->format('Y-m-d H:i:s'),
         ], [], [$this->participant($user, $role, $response)]);
     }
 

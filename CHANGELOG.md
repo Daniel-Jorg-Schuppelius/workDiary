@@ -8,6 +8,20 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/)
 
 ## [Unreleased]
 
+### Geändert
+
+- Paket: php-pdf-toolkit 0.46.0.
+- Mailclient, Einladungen: Nennt eine Serie Zusatztermine außerhalb ihrer Regel
+  oder lässt sich ihre Regel nicht auflösen, steht das vor der Antwort in der
+  Nachricht und im Dialog. Bisher fehlten diese Termine im Kalender ohne Hinweis.
+
+### Behoben
+
+- Mailclient, Einladungen: Eine Änderung an einem einzelnen Termin einer Serie,
+  der mehr als 90 Tage voraus liegt, stand als eigener Termin neben der Serie.
+  Nach einem neuen Stand der Serie war er doppelt, nach ihrer Absage blieb er im
+  Kalender stehen.
+
 ## [1.18.7] - 2026-12-27
 
 ### Geändert
