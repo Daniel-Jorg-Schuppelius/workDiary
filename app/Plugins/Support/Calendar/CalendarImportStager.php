@@ -232,6 +232,23 @@ final class CalendarImportStager implements OwnershipConflictReplay {
             ->update(['status' => IntegrationInboxStatus::Dismissed, 'resolved_at' => now()]);
     }
 
+    /**
+     * Beginn eines Vorschlags, über den schon jemand entschieden hat. Was {@see dismiss()}
+     * von selbst verwirft, trägt keinen Bearbeiter und zählt nicht.
+     */
+    public function decidedStart(int $organizationId, string $pluginId, string $key): ?string {
+        $item = IntegrationInboxItem::query()
+            ->where('organization_id', $organizationId)
+            ->where('plugin_id', $pluginId)
+            ->where('dedupe_key', $key)
+            ->where('status', '!=', IntegrationInboxStatus::Open)
+            ->where(fn ($query) => $query->where('status', '!=', IntegrationInboxStatus::Dismissed)->orWhereNotNull('resolved_by'))
+            ->first();
+        $start = $item?->remote_snapshot['start'] ?? null;
+
+        return is_string($start) ? $start : null;
+    }
+
     /** @return list<string> */
     public function ownershipKinds(): array {
         return [self::OWNERSHIP_CASE, self::OWNERSHIP_SERIES, self::OWNERSHIP_OCCURRENCE];

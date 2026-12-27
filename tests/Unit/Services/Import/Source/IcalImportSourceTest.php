@@ -156,4 +156,24 @@ class IcalImportSourceTest extends TestCase {
         $this->assertCount(1, $rows);
         $this->assertSame(__('import.error.ical.recurringUnresolved', ['event' => 'Rundgang']), $rows[0]->warning?->message);
     }
+
+    public function test_series_of_additional_dates_keeps_the_identity_of_its_first_date(): void {
+        $path = $this->writeIcs(
+            "BEGIN:VEVENT\r\nUID:liste-1\r\nDTSTART;TZID=Europe/Berlin:20260706T080000\r\nDTEND;TZID=Europe/Berlin:20260706T120000\r\n" .
+            "RDATE;TZID=Europe/Berlin:20260709T080000,20260715T130000\r\nSUMMARY:Aushilfe\r\nORGANIZER:mailto:worker@example.com\r\nEND:VEVENT\r\n"
+        );
+        $window = [new \DateTimeImmutable('2026-07-01 00:00', new \DateTimeZone('Europe/Berlin')), new \DateTimeImmutable('2026-08-01 00:00', new \DateTimeZone('Europe/Berlin'))];
+
+        // Der erste Termin kam früher als Einzeltermin mit einfacher UID herein.
+        $this->assertSame(
+            [['2026-07-06', '08:00', '12:00', 'liste-1'], ['2026-07-09', '08:00', '12:00', 'liste-1#20260709T060000'], ['2026-07-15', '13:00', '17:00', 'liste-1#20260715T110000']],
+            array_map(static fn (SourceRow $r): array => [$r->data['date'], $r->data['start_time'], $r->data['end_time'], $r->data['external_id']], $this->collect(new IcalImportSource($path, new AttendanceIcalMapper(), 'Europe/Berlin', [], $window))),
+        );
+
+        // Ohne Zeitraum nur der erste Termin, mit Hinweis.
+        $rows = $this->collect(new IcalImportSource($path, new AttendanceIcalMapper(), 'Europe/Berlin'));
+        $this->assertCount(2, $rows);
+        $this->assertSame(__('import.error.ical.recurring', ['event' => 'Aushilfe']), $rows[0]->warning?->message);
+        $this->assertSame('liste-1', $rows[1]->data['external_id']);
+    }
 }

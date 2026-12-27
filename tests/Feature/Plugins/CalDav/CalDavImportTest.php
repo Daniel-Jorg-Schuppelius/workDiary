@@ -16,8 +16,9 @@ use App\Models\Integration\{ExternalReference, IntegrationInboxItem};
 use App\Plugins\CalDav\CalDavPlugin;
 use App\Plugins\CalDav\Contracts\{CalDavGateway, CalDavGatewayFactory};
 use App\Plugins\CalDav\Models\CalDavConnection;
-use App\Plugins\CalDav\Services\{CalDavCalendarImportService, CalDavEventChange, CalDavSyncPage};
+use App\Plugins\CalDav\Services\{CalDavCalendarImportService, CalDavEventChange, CalDavSeriesGroupBooker, CalDavSyncPage};
 use App\Plugins\Support\Calendar\RemoteCalendarPublishService;
+use App\Services\Integration\InboxActionService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Tests\Concerns\WithOrganization;
@@ -216,7 +217,7 @@ final class CalDavImportTest extends TestCase {
         $this->assertArrayNotHasKey('recurrence_rule', (array) $items[0]->mapped_snapshot);
         $this->assertSame('serie', $items[0]->remote_snapshot['series_uid'] ?? null);
 
-        $booker = app(\App\Plugins\CalDav\Services\CalDavSeriesGroupBooker::class);
+        $booker = app(CalDavSeriesGroupBooker::class);
         $groups = $booker->groups($this->organization);
         $this->assertCount(1, $groups);
         $this->assertSame(3, $groups[0]['count']);
@@ -244,11 +245,72 @@ final class CalDavImportTest extends TestCase {
         $result = app(CalDavCalendarImportService::class)->run($this->connection());
 
         $this->assertSame(3, $result['proposals']);
-        $groups = app(\App\Plugins\CalDav\Services\CalDavSeriesGroupBooker::class)->groups($this->organization)->pluck('incomplete', 'group_key')->all();
+        $groups = app(CalDavSeriesGroupBooker::class)->groups($this->organization)->pluck('incomplete', 'group_key')->all();
         $this->assertSame(['rundgang' => true, 'serie' => false], $groups);
         $admin = \App\Models\Platform\User::factory()->admin()->create(['organization_id' => $this->organization->id]);
         $html = (string) $this->actingAs($admin)->get(route('admin.integration.inbox'))->assertOk()->getContent();
         $this->assertSame(1, substr_count($html, e(__('integration.calendar.series_incomplete'))));
+        Carbon::setTestNow();
+    }
+
+    public function test_additional_dates_are_proposed_with_and_without_a_rule(): void {
+        Carbon::setTestNow('2026-08-19 08:00:00');
+        $connection = $this->connection();
+        $series = fn (string $uid, string ...$lines): string => implode("\r\n", [
+            'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Test//EN',
+            'BEGIN:VEVENT', 'UID:' . $uid, 'SUMMARY:' . $uid, 'DTSTART:20260820T090000Z', 'DTEND:20260820T100000Z', ...$lines, 'END:VEVENT', 'END:VCALENDAR',
+        ]) . "\r\n";
+        // Vor der Auflösung kam eine Serie ohne Regel als ein Einzelvorschlag herein.
+        $this->bindGateway(new CalDavSyncPage([$this->change('liste.ics', $series('liste'))], [], 't1'));
+        app(CalDavCalendarImportService::class)->run($connection);
+        $this->assertSame(['calendar-proposal:liste.ics'], IntegrationInboxItem::query()->pluck('dedupe_key')->all());
+
+        $this->bindGateway(new CalDavSyncPage([
+            $this->change('liste.ics', $series('liste', 'RDATE:20260822T090000Z,20260825T120000Z'), '"etag-2"'),
+            $this->change('regel.ics', $series('regel', 'RRULE:FREQ=WEEKLY;COUNT=2', 'RDATE:20260824T150000Z')),
+        ], [], 't2'));
+        $result = app(CalDavCalendarImportService::class)->run($connection->fresh());
+
+        $this->assertSame(6, $result['proposals']);
+        $open = IntegrationInboxItem::query()->where('status', IntegrationInboxStatus::Open)->orderBy('dedupe_key')->pluck('dedupe_key')->all();
+        $key = static fn (string $uid, string $start): string => 'calendar-proposal:' . $uid . ':' . strtotime($start . ' UTC');
+        $this->assertSame([
+            $key('liste', '2026-08-20 09:00'), $key('liste', '2026-08-22 09:00'), $key('liste', '2026-08-25 12:00'),
+            $key('regel', '2026-08-20 09:00'), $key('regel', '2026-08-24 15:00'), $key('regel', '2026-08-27 09:00'),
+        ], $open);
+        $this->assertSame(IntegrationInboxStatus::Dismissed, IntegrationInboxItem::query()->where('dedupe_key', 'calendar-proposal:liste.ics')->value('status'));
+        $this->assertSame(['liste' => false, 'regel' => false], app(CalDavSeriesGroupBooker::class)->groups($this->organization)->pluck('incomplete', 'group_key')->sortKeys()->all());
+        Carbon::setTestNow();
+    }
+
+    public function test_date_decided_as_a_single_event_is_not_proposed_again_with_its_series(): void {
+        Carbon::setTestNow('2026-08-19 08:00:00');
+        $connection = $this->connection();
+        $this->actingAs($this->orgAdmin());
+        $objects = ['gebucht', 'abgelehnt', 'offen'];
+        $page = fn (string $token, string $rdate = ''): CalDavSyncPage => new CalDavSyncPage(array_map(
+            fn (string $uid): CalDavEventChange => $this->change($uid . '.ics', str_replace('LOCATION:', $rdate . 'LOCATION:', $this->ics($uid, $uid)), '"' . $token . '"'),
+            $objects,
+        ), [], $token);
+        $this->bindGateway($page('t1'));
+        app(CalDavCalendarImportService::class)->run($connection);
+        $single = static fn (string $uid): IntegrationInboxItem => IntegrationInboxItem::query()->where('dedupe_key', 'calendar-proposal:' . $uid . '.ics')->firstOrFail();
+        app(InboxActionService::class)->createFromItem($single('gebucht'));
+        app(InboxActionService::class)->dismiss($single('abgelehnt'));
+
+        $first = strtotime('2026-08-20 09:00 UTC');
+        $added = strtotime('2026-08-22 09:00 UTC');
+        // Der zweite Durchgang sieht den inzwischen von selbst verworfenen Einzelvorschlag.
+        foreach (['t2', 't3'] as $token) {
+            $this->bindGateway($page($token, "RDATE:20260822T090000Z\r\n"));
+            app(CalDavCalendarImportService::class)->run($connection->fresh());
+
+            $this->assertEqualsCanonicalizing(
+                ["calendar-proposal:gebucht:{$added}", "calendar-proposal:abgelehnt:{$added}", "calendar-proposal:offen:{$first}", "calendar-proposal:offen:{$added}"],
+                IntegrationInboxItem::query()->where('status', IntegrationInboxStatus::Open)->pluck('dedupe_key')->all(),
+            );
+        }
+        $this->assertSame(1, Event::query()->count());
         Carbon::setTestNow();
     }
 

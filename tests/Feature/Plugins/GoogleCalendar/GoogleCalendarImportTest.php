@@ -214,6 +214,24 @@ final class GoogleCalendarImportTest extends TestCase {
         Carbon::setTestNow();
     }
 
+    public function test_additional_dates_of_a_series_are_proposed(): void {
+        Carbon::setTestNow('2026-08-19 08:00:00');
+        $connection = $this->connection();
+        FakePluginHttp::fake([self::EVENTS => FakePluginHttp::response([
+            'items' => [
+                $this->remoteEvent(['id' => 'evt-regel', 'recurrence' => ['RRULE:FREQ=WEEKLY;COUNT=2', 'RDATE;TZID=Europe/Berlin:20260824T170000']]),
+                $this->remoteEvent(['id' => 'evt-liste', 'recurrence' => ['RDATE;TZID=Europe/Berlin:20260822T090000']]),
+            ],
+            'nextSyncToken' => 'e',
+        ])]);
+
+        $this->assertSame(5, app(GoogleCalendarImportService::class)->run($connection->fresh())['proposals']);
+
+        $this->assertDatabaseHas('integration_inbox_items', ['dedupe_key' => 'calendar-proposal:evt-regel:' . strtotime('2026-08-24 15:00:00 UTC')]);
+        $this->assertDatabaseHas('integration_inbox_items', ['dedupe_key' => 'calendar-proposal:evt-liste:' . strtotime('2026-08-22 07:00:00 UTC')]);
+        Carbon::setTestNow();
+    }
+
     public function test_series_with_unresolvable_rule_is_marked_as_incomplete(): void {
         Carbon::setTestNow('2026-08-19 08:00:00');
         $connection = $this->connection();

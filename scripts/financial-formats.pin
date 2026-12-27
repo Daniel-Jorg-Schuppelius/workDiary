@@ -3,5 +3,5 @@
 # deshalb genau diese Version und brechen ab, wenn das Tag auf einen anderen
 # Commit zeigt. Anheben: beide Zeilen ändern, Finance-Suite mit dem Paket laufen
 # lassen, einchecken. Commit eines Tags: git rev-parse 'v2.8.0^{commit}'
-version=2.9.0
-reference=35a37c881c3d32664a6b4575bad3502d5e0ae2f5
+version=2.10.0
+reference=d14129960a94c2fc149434b860aaaa32ab5f1433

@@ -38,7 +38,8 @@ use Throwable;
 /**
  * Termine aus einer ICS-Datei in den eigenen Kalender. Eine Serie bleibt eine
  * Serie (RRULE, EXDATE); geänderte Einzeltermine (RECURRENCE-ID) werden eigene
- * Termine und fallen in der Serie aus. Dubletten erkennt der Import an der UID:
+ * Termine und fallen in der Serie aus; Zusatztermine (RDATE) kennt der eigene
+ * Kalender nicht, die Vorschau weist darauf hin. Dubletten erkennt der Import an der UID:
  * eigene Termine aus dem workDiary-Feed (`event-<id>@workdiary`) und früher
  * übernommene über ihre Herkunft. Ort steht mangels Spalte im Text. VTODOs
  * derselben Datei übernimmt {@see MailMigrationTasks}.
@@ -193,12 +194,29 @@ final class MailMigrationCalendar implements MailMigrationHandler {
             'timezone' => $timezone,
             'rule' => $rule,
             'exceptions' => $exceptions,
-            'notices' => $rid !== null ? ['moved_occurrence'] : [],
+            'notices' => match (true) {
+                $rid !== null => ['moved_occurrence'],
+                self::hasAdditionalDates($event, $start, $zone, $moved[$uid] ?? []) => ['additional_dates'],
+                default => [],
+            },
         ];
 
         $existing = $this->duplicateOf($owner, (int) $run->organization_id, $uid, $identity);
 
         return $existing !== null ? MailMigrationEntry::duplicate($preview + ['duplicate_of' => 'calendar'], $identity) : new MailMigrationEntry($preview, $identity);
+    }
+
+    /**
+     * Zusatztermine, die beim Umstieg verloren gehen: weder der Beginn selbst noch
+     * ausgenommen, noch als geänderter Einzeltermin ohnehin in der Datei.
+     *
+     * @param  list<string>  $moved
+     */
+    private static function hasAdditionalDates(IcsEvent $event, DateTimeImmutable $start, DateTimeZone $zone, array $moved): bool {
+        $utc = static fn (DateTimeImmutable $date): string => CarbonImmutable::instance($date)->utc()->format('Y-m-d H:i:s');
+        $known = [$utc($start), ...array_map($utc, $event->getExceptionDates($zone)), ...$moved];
+
+        return array_diff(array_map(static fn (array $date): string => $utc($date['start']), $event->getRecurrenceDates($zone)), $known) !== [];
     }
 
     /** Eigener Termin aus dem workDiary-Feed oder früher übernommen. */
