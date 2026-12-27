@@ -8,6 +8,8 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/)
 
 ## [Unreleased]
 
+## [1.18.7] - 2026-12-27
+
 ### Geändert
 
 - Pakete: php-common-toolkit 2.33.0 und das optionale php-financial-formats
