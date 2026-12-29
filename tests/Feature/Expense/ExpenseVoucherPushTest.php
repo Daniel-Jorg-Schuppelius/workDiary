@@ -165,15 +165,17 @@ final class ExpenseVoucherPushTest extends TestCase {
                 'organization_id' => $this->organization->id, 'user_id' => $this->admin->id, 'disk' => 'local',
                 'path' => 'attachments/' . $name, 'original_name' => $name, 'mime' => 'application/octet-stream', 'size' => strlen($content),
             ]);
+            // Anhänge kommen neueste zuerst; ohne Abstand entschiede der Sekundenwechsel über die Reihenfolge.
+            $this->travel(1)->minutes();
         }
 
         $this->actingAs($this->admin)->post(route('expenses.push-voucher', $expense))
             ->assertSessionHas('success')
-            ->assertSessionHas('warning', __('expenses.receipt.files_rejected', ['files' => 'foto.gif, scan.pdf']));
+            ->assertSessionHas('warning', __('expenses.receipt.files_rejected', ['files' => 'scan.pdf, foto.gif']));
 
         $uploads = array_filter($http->recorded(), static fn (array $call): bool => str_ends_with($call['request']->getUri()->getPath(), '/files'));
         $this->assertCount(1, $uploads);
-        $this->actingAs($this->admin)->get(route('expenses.receipt', $expense))->assertOk()->assertSee('foto.gif, scan.pdf')->assertDontSee(__('expenses.receipt.files_retry'));
+        $this->actingAs($this->admin)->get(route('expenses.receipt', $expense))->assertOk()->assertSee('scan.pdf, foto.gif')->assertDontSee(__('expenses.receipt.files_retry'));
     }
 
     /** Nur eine Absage belegt, dass kein Beleg entstanden ist; nach einem Serverfehler ist es offen. */
