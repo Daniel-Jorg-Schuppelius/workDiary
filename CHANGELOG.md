@@ -8,6 +8,8 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/)
 
 ## [Unreleased]
 
+## [1.18.8] - 2026-12-29
+
 ### Geändert
 
 - Pakete: php-api-toolkit 2.15.0, php-common-toolkit 2.33.1,
