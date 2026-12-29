@@ -11,6 +11,7 @@
 namespace App\Plugins\SendHelp\Services;
 
 use App\Enums\Integration\IntegrationInboxStatus;
+use App\Models\Customer\Customer;
 use App\Models\Integration\{ExternalReference, IntegrationInboxItem};
 use App\Models\Platform\Organization;
 use App\Models\Time\TimeEntry;
@@ -125,6 +126,17 @@ class SendHelpImportService extends MatchingTimeImportService {
         }
 
         return $total;
+    }
+
+    /** Der Kunde, dem eine Kundennummer aus SendHelp schon zugeordnet ist — durch eine gebuchte Zeit oder den Kundenabgleich. */
+    public function linkedCustomer(Organization $organization, int $remoteId): ?Customer {
+        $target = $this->resolveByReference($organization, self::EXT_TYPE_CLIENT_ID, (string) $remoteId);
+
+        return $target instanceof Customer ? $target : null;
+    }
+
+    public function linkCustomer(Organization $organization, int $remoteId, Customer $customer): void {
+        $this->rememberReference($organization, self::EXT_TYPE_CLIENT_ID, (string) $remoteId, $customer);
     }
 
     /**

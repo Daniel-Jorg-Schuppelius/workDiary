@@ -17,7 +17,7 @@ use App\Models\Platform\{PluginSetting, User};
 use App\Models\Project\Project;
 use App\Models\Time\TimeEntry;
 use App\Plugins\SendHelp\{SendHelpConfig, SendHelpPlugin};
-use App\Plugins\SendHelp\Services\SendHelpImportService;
+use App\Plugins\SendHelp\Services\{SendHelpCustomerPushService, SendHelpImportService};
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Psr\Http\Message\RequestInterface;
 use Tests\Concerns\WithOrganization;
@@ -262,6 +262,113 @@ class SendHelpImportTest extends TestCase {
         $this->artisan('sendhelp:import')->assertSuccessful();
         $fake->assertNothingSent();
         $this->assertSame(0, ExternalReference::query()->where('plugin_id', SendHelpPlugin::ID)->count());
+    }
+
+    private const string CUSTOMERS = self::BASE . '/api/v1/anbindung/kunden';
+
+    /**
+     * @param  array<string, mixed>  $extra
+     * @return array<string, mixed>
+     */
+    private function remoteCustomer(int $id, string $name, array $extra = []): array {
+        return array_merge(['id' => $id, 'name' => $name, 'fremdId' => null, 'ansprechpartner' => null, 'telefon' => null, 'mail' => null, 'anschrift' => null, 'projekt' => null], $extra);
+    }
+
+    private function pushCustomers(): array {
+        return (new SendHelpCustomerPushService(new SendHelpImportService))->push($this->organization);
+    }
+
+    public function test_customer_data_is_pushed_to_linked_customers_only(): void {
+        $this->enable();
+        $muster = Customer::factory()->create([
+            'organization_id' => $this->organization->id, 'name' => 'Muster GmbH', 'contact_name' => 'Frau Neu', 'phone' => '0331 1234',
+            'email' => 'info@muster.test', 'address_street' => 'Weg 1', 'address_zip' => '14467', 'address_city' => 'Potsdam',
+        ]);
+        // Zwei gleichnamige hier: dem Namen allein ist nicht zu trauen.
+        Customer::factory()->count(2)->create(['organization_id' => $this->organization->id, 'name' => 'Doppelt KG']);
+        $fake = FakePluginHttp::fake([
+            self::CUSTOMERS . '/7' => FakePluginHttp::response(['id' => 7]),
+            self::CUSTOMERS => FakePluginHttp::response([
+                $this->remoteCustomer(7, 'muster gmbh', ['ansprechpartner' => 'Frau Alt', 'projekt' => 'P-0042']),
+                $this->remoteCustomer(8, 'Doppelt KG'),
+                $this->remoteCustomer(9, 'Nur in SendHelp'),
+            ]),
+        ]);
+
+        $result = $this->pushCustomers();
+
+        $this->assertSame(['pushed' => 1, 'unchanged' => 0, 'unlinked' => 2, 'failed' => 0], $result);
+        $fake->assertSent(fn (RequestInterface $r): bool => $r->getMethod() === 'PUT' && str_ends_with($r->getUri()->getPath(), '/kunden/7')
+            && json_decode((string) $r->getBody(), true) === [
+                'name' => 'Muster GmbH', 'fremdId' => (string) $muster->id, 'ansprechpartner' => 'Frau Neu', 'telefon' => '0331 1234',
+                'mail' => 'info@muster.test', 'anschrift' => "Weg 1\n14467 Potsdam", 'projekt' => 'P-0042',
+            ]);
+        $fake->assertSentCount(2);
+        // Die Zuordnung ist dieselbe, über die auch die Zeiten ihren Kunden finden.
+        $this->assertDatabaseHas('external_references', [
+            'plugin_id' => SendHelpPlugin::ID, 'external_type' => SendHelpImportService::EXT_TYPE_CLIENT_ID, 'external_id' => '7', 'referenceable_id' => $muster->id,
+        ]);
+    }
+
+    public function test_unchanged_customer_is_not_sent_again_and_a_renamed_one_stays_linked(): void {
+        $this->enable();
+        $muster = Customer::factory()->create(['organization_id' => $this->organization->id, 'name' => 'Muster GmbH', 'email' => 'info@muster.test']);
+        $fake = FakePluginHttp::fake([
+            self::CUSTOMERS . '/7' => FakePluginHttp::response(['id' => 7]),
+            self::CUSTOMERS => FakePluginHttp::response([$this->remoteCustomer(7, 'Muster GmbH')]),
+        ]);
+        $this->assertSame(1, $this->pushCustomers()['pushed']);
+        /** @var array<string, mixed> $sent */
+        $sent = json_decode((string) $fake->recorded()[1]['request']->getBody(), true);
+
+        // SendHelp führt jetzt genau das: Der nächste Lauf hat nichts zu sagen.
+        $fake = FakePluginHttp::fake([
+            self::CUSTOMERS . '/7' => FakePluginHttp::response(['id' => 7]),
+            self::CUSTOMERS => FakePluginHttp::response([['id' => 7] + $sent]),
+        ]);
+        $this->assertSame(['pushed' => 0, 'unchanged' => 1, 'unlinked' => 0, 'failed' => 0], $this->pushCustomers());
+        $fake->assertNotSent(fn (RequestInterface $r): bool => $r->getMethod() === 'PUT');
+
+        // Umbenannt: Der Name passt nicht mehr, die Zuordnung trägt.
+        $muster->update(['name' => 'Muster & Söhne GmbH']);
+        $this->assertSame(1, $this->pushCustomers()['pushed']);
+        $fake->assertSent(fn (RequestInterface $r): bool => $r->getMethod() === 'PUT' && json_decode((string) $r->getBody(), true)['name'] === 'Muster & Söhne GmbH');
+    }
+
+    public function test_a_rejected_customer_does_not_stop_the_others(): void {
+        $this->enable();
+        Customer::factory()->create(['organization_id' => $this->organization->id, 'name' => 'Erster', 'phone' => '1']);
+        Customer::factory()->create(['organization_id' => $this->organization->id, 'name' => 'Zweiter', 'phone' => '2']);
+        FakePluginHttp::fake([
+            self::CUSTOMERS . '/1' => FakePluginHttp::response(['fehler' => 'Den Kunden „Erster“ gibt es schon.'], 409),
+            self::CUSTOMERS . '/2' => FakePluginHttp::response(['id' => 2]),
+            self::CUSTOMERS => FakePluginHttp::response([$this->remoteCustomer(1, 'Erster'), $this->remoteCustomer(2, 'Zweiter')]),
+        ]);
+
+        $result = $this->pushCustomers();
+
+        $this->assertSame([1, 1], [$result['pushed'], $result['failed']]);
+        $this->assertStringStartsWith('Erster: ', $result['error']);
+    }
+
+    public function test_command_pushes_customers_first_unless_switched_off(): void {
+        $this->enable(['push_customers' => false]);
+        Customer::factory()->create(['organization_id' => $this->organization->id, 'name' => 'Muster GmbH']);
+        $fake = FakePluginHttp::fake([self::TIMES . '*' => $this->page(0, [])]);
+
+        $this->artisan('sendhelp:import')->assertSuccessful();
+        $fake->assertNotSent(fn (RequestInterface $r): bool => str_contains((string) $r->getUri(), '/kunden'));
+
+        PluginSetting::query()->where('plugin_id', SendHelpPlugin::ID)->sole()->update(['settings' => ['base_url' => self::BASE, 'api_key' => 'geheim']]);
+        $fake = FakePluginHttp::fake([
+            self::CUSTOMERS . '/7' => FakePluginHttp::response(['id' => 7]),
+            self::CUSTOMERS => FakePluginHttp::response([$this->remoteCustomer(7, 'Muster GmbH')]),
+            self::TIMES . '*' => $this->page(0, []),
+        ]);
+
+        $this->artisan('sendhelp:import')->assertSuccessful();
+        $paths = array_map(fn (array $r): string => $r['request']->getMethod() . ' ' . $r['request']->getUri()->getPath(), $fake->recorded());
+        $this->assertSame(['GET /api/v1/anbindung/kunden', 'PUT /api/v1/anbindung/kunden/7', 'GET /api/v1/anbindung/zeiten'], $paths);
     }
 
     public function test_command_runs_the_import_for_the_organization(): void {

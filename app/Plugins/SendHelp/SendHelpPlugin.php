@@ -22,7 +22,8 @@ use App\Plugins\Support\{ApiHealthProbe, PluginOrgContext};
  *
  * SendHelpWeb baut nie selbst eine Verbindung auf — das Plugin fragt dessen
  * Schnittstelle `/api/v1/anbindung` mit einem eigenen, dort sperrbaren
- * Schlüssel ab. Jede Antwort trägt einen Stand; der nächste Abruf liefert nur,
+ * Schlüssel ab und überträgt die Stammdaten verknüpfter Kunden dorthin, denn
+ * die führt workDiary. Jede Antwort trägt einen Stand; der nächste Abruf liefert nur,
  * was sich seither geändert hat, gelöschte Zeiten eingeschlossen. Die Zeiten
  * laufen durch die gemeinsame Import-Strecke der Zeit-Plugins: Treffer werden
  * Zeiteinträge, alles andere steht im Integrations-Eingang.
@@ -73,6 +74,7 @@ class SendHelpPlugin extends AbstractPlugin implements TimeImporter {
             ['key' => 'base_url', 'label' => __('Adresse von SendHelp'), 'type' => 'text', 'help' => __('Adresse der Webübersicht, z. B. https://hilfe.example.org (ohne /api).')],
             ['key' => 'allow_private_network', 'label' => __('Private Adressen erlauben'), 'type' => 'boolean', 'default' => false, 'help' => __('Nur wenn SendHelp im eigenen Netz läuft: erlaubt eine Adresse mit privater oder interner IP. Wird protokolliert und wirkt nur, wenn der Betreiber diese Freigabe zulässt.')],
             ['key' => 'api_key', 'label' => __('Schlüssel der Anbindung'), 'type' => 'password', 'help' => __('In SendHelp unter Verwaltung, „Anbindungen“ anlegen. Er wird dort nur einmal angezeigt.')],
+            ['key' => 'push_customers', 'label' => __('Kundendaten nach SendHelp übertragen'), 'type' => 'boolean', 'default' => true, 'help' => __('Name, Ansprechpartner, Telefon, E-Mail und Anschrift verknüpfter Kunden kommen von hier. Änderungen in SendHelp werden beim nächsten Lauf überschrieben; die Notiz dort bleibt.')],
             ['key' => 'default_billable', 'label' => __('Abrechenbar übernehmen'), 'type' => 'boolean', 'default' => true, 'help' => __('Wenn aus, werden importierte Zeiten nie als abrechenbar markiert.')],
             ['key' => 'default_start', 'label' => __('Beginn für Zeiten ohne Uhrzeit'), 'type' => 'text', 'default' => '08:00', 'help' => __('SendHelp kennt bei manchen Zeiten nur die Dauer. Sie beginnen hier zu dieser Uhrzeit (HH:MM).')],
             ['key' => 'default_user_id', 'label' => __('Zeiten buchen für Benutzer'), 'type' => 'user', 'help' => __('Optional. Leer = Organisations-Owner bzw. erster Benutzer. Greift nur im Einbenutzer-Modus oder bei ausdrücklicher Auswahl beim Buchen.')],

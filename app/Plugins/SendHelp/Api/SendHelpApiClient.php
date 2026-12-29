@@ -84,6 +84,29 @@ class SendHelpApiClient {
         }
     }
 
+    /**
+     * Alle Kunden, wie SendHelp sie gerade führt.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function getCustomers(): array {
+        $response = $this->api()->getResponse($this->url('/kunden'));
+        $this->assertOk($response, self::PATH . '/kunden');
+
+        /** @var list<array<string, mixed>> */
+        return array_values(array_filter((array) $response->json(), 'is_array'));
+    }
+
+    /**
+     * Setzt die Stammdaten eines Kunden. SendHelp ersetzt sie vollständig: Was
+     * fehlt, wird dort geleert; nur dessen eigene Notiz bleibt.
+     *
+     * @param  array{name: string, fremdId: string, ansprechpartner: ?string, telefon: ?string, mail: ?string, anschrift: ?string, projekt: ?string}  $data
+     */
+    public function updateCustomer(int $id, array $data): void {
+        $this->assertOk($this->api()->putJson($this->url('/kunden/' . $id), $data), self::PATH . '/kunden/' . $id);
+    }
+
     private function url(string $path): string {
         return rtrim((string) $this->baseUrl, '/') . self::PATH . $path;
     }

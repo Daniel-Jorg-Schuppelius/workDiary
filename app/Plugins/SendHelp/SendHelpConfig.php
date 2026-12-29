@@ -24,7 +24,7 @@ class SendHelpConfig {
     private const string STATE_KEY = 'sync_state';
 
     /**
-     * @return array{enabled: bool, base_url: ?string, allow_private_network: bool, api_key: ?string, default_billable: bool, default_start: string, default_user_id: ?int, single_user_mode: bool}
+     * @return array{enabled: bool, base_url: ?string, allow_private_network: bool, api_key: ?string, default_billable: bool, default_start: string, default_user_id: ?int, single_user_mode: bool, push_customers: bool}
      */
     public static function resolve(?int $organizationId = null): array {
         $r = PluginSettingsResolver::for(SendHelpPlugin::ID, $organizationId);
@@ -40,6 +40,7 @@ class SendHelpConfig {
             'default_start' => preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $start) === 1 ? $start : self::DEFAULT_START,
             'default_user_id' => $r->intOrNull('default_user_id'),
             'single_user_mode' => $r->bool('single_user_mode', false),
+            'push_customers' => $r->bool('push_customers', true),
         ];
     }
 

@@ -15,6 +15,8 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/)
   was sich seit dem letzten Stand geändert hat, übernimmt Korrekturen und
   Löschungen und meldet zurück, was angekommen ist. Was sich keinem Projekt
   oder Benutzer zuordnen lässt, steht im Integrations-Eingang.
+  Name, Ansprechpartner, Telefon, E-Mail und Anschrift verknüpfter Kunden
+  überträgt derselbe Lauf nach SendHelp, denn die Stammdaten führt workDiary.
 
 ### Geändert
 

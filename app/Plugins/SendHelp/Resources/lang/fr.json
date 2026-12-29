@@ -5,6 +5,8 @@
     "Beginn für Zeiten ohne Uhrzeit": "Début des temps sans heure",
     "Holt die in SendHelp erfassten Supportzeiten ab und bucht sie als Zeiteinträge.": "Récupère les temps de support saisis dans SendHelp et les enregistre comme entrées de temps.",
     "In SendHelp unter Verwaltung, „Anbindungen“ anlegen. Er wird dort nur einmal angezeigt.": "À créer dans SendHelp sous Administration, « Connexions ». Elle n’y est affichée qu’une seule fois.",
+    "Kundendaten nach SendHelp übertragen": "Transférer les données clients vers SendHelp",
+    "Name, Ansprechpartner, Telefon, E-Mail und Anschrift verknüpfter Kunden kommen von hier. Änderungen in SendHelp werden beim nächsten Lauf überschrieben; die Notiz dort bleibt.": "Le nom, l’interlocuteur, le téléphone, l’e-mail et l’adresse des clients liés proviennent d’ici. Les modifications faites dans SendHelp sont écrasées à la prochaine exécution ; la note y est conservée.",
     "Nur wenn SendHelp im eigenen Netz läuft: erlaubt eine Adresse mit privater oder interner IP. Wird protokolliert und wirkt nur, wenn der Betreiber diese Freigabe zulässt.": "Uniquement si SendHelp fonctionne dans votre propre réseau : autorise une adresse avec une IP privée ou interne. Cela est journalisé et n’a d’effet que si l’exploitant l’autorise.",
     "Schlüssel der Anbindung": "Clé de la connexion",
     "SendHelp ist nicht eingerichtet (Adresse und Schlüssel in den Plugin-Einstellungen hinterlegen).": "SendHelp n’est pas configuré (saisir l’adresse et la clé dans les paramètres du plugin).",

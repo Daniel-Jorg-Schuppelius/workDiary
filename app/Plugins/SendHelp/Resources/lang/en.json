@@ -5,6 +5,8 @@
     "Beginn für Zeiten ohne Uhrzeit": "Start for times without a time of day",
     "Holt die in SendHelp erfassten Supportzeiten ab und bucht sie als Zeiteinträge.": "Fetches the support times recorded in SendHelp and books them as time entries.",
     "In SendHelp unter Verwaltung, „Anbindungen“ anlegen. Er wird dort nur einmal angezeigt.": "Create it in SendHelp under Administration, “Connections”. It is shown there only once.",
+    "Kundendaten nach SendHelp übertragen": "Transfer customer data to SendHelp",
+    "Name, Ansprechpartner, Telefon, E-Mail und Anschrift verknüpfter Kunden kommen von hier. Änderungen in SendHelp werden beim nächsten Lauf überschrieben; die Notiz dort bleibt.": "Name, contact person, phone, email and address of linked customers come from here. Changes made in SendHelp are overwritten on the next run; the note there is kept.",
     "Nur wenn SendHelp im eigenen Netz läuft: erlaubt eine Adresse mit privater oder interner IP. Wird protokolliert und wirkt nur, wenn der Betreiber diese Freigabe zulässt.": "Only if SendHelp runs in your own network: allows an address with a private or internal IP. This is logged and only takes effect if the operator permits it.",
     "Schlüssel der Anbindung": "Connection key",
     "SendHelp ist nicht eingerichtet (Adresse und Schlüssel in den Plugin-Einstellungen hinterlegen).": "SendHelp is not set up (enter the address and key in the plugin settings).",

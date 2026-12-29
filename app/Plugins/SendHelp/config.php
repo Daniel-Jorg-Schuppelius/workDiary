@@ -27,4 +27,6 @@ return [
     'default_user_id' => env('SENDHELP_DEFAULT_USER_ID'),
     // Einbenutzer-Modus: Einträge ohne zuordenbaren Betreuer auf den Standard-Benutzer buchen.
     'single_user_mode' => (bool) env('SENDHELP_SINGLE_USER_MODE', false),
+    // Stammdaten verknüpfter Kunden nach SendHelp übertragen (workDiary führt sie).
+    'push_customers' => (bool) env('SENDHELP_PUSH_CUSTOMERS', true),
 ];
