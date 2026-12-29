@@ -33,6 +33,10 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/)
 - Mailclient, Einladungen: Nennt eine Serie Zusatztermine außerhalb ihrer Regel
   oder lässt sich ihre Regel nicht auflösen, steht das vor der Antwort in der
   Nachricht und im Dialog. Bisher fehlten diese Termine im Kalender ohne Hinweis.
+- Sprachgruppen werden nur noch aus Dateien geladen, die genau so heißen. Auf
+  Windows und macOS lieferte `__('Chat')` sonst die Gruppe `chat.php` statt des
+  Wortes, und jede Seite mit dem Chat-Symbol im Kopf scheiterte; dasselbe galt
+  für rund 30 weitere Texte wie „Mail“, „Import“ oder „Dashboard“.
 
 ### Sicherheit
 

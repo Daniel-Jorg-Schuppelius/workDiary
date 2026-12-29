@@ -79,6 +79,12 @@ use Illuminate\Validation\Rules\Password;
 
 class AppServiceProvider extends ServiceProvider {
     public function register(): void {
+        // Sprachgruppen nur aus Dateien, die genau so heißen — sonst wird aus __('Chat') auf Windows und macOS die Gruppe chat.php.
+        $this->app->extend('translation.loader', static fn (\Illuminate\Translation\FileLoader $loader, $app): \App\Support\Translation\ExactCaseFileLoader => new \App\Support\Translation\ExactCaseFileLoader(
+            $app['files'],
+            [dirname((string) (new \ReflectionClass(\Illuminate\Translation\FileLoader::class))->getFileName()) . '/lang', $app['path.lang']],
+        ));
+
         // Jede neue Datenbankverbindung läuft über die eigenen Connectors: MariaDB
         // ab 11.6.2 schaltet innodb_snapshot_isolation ein, die App braucht das
         // Warten auf die Sperre (Befund 2026-10-19, siehe MariaDbSnapshotIsolation).
