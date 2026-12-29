@@ -146,7 +146,8 @@ class SendHelpCalendarImportTest extends TestCase {
         $this->serve([['kennung' => 'aaaa', 'stand' => 3, 'geloescht' => true]]);
         $this->assertSame(1, $this->fetch()['deleted']);
         $this->assertSame(0, $this->fetch()['deleted']);
-        $this->assertTrue($this->open()->contains(fn (IntegrationInboxItem $i): bool => $i->dedupe_key === 'calendar-deleted:aaaa'));
+        // Der Konflikt über den alten Stand hat sich mit der Absage erledigt, es bleibt der Hinweis.
+        $this->assertSame(['calendar-deleted:aaaa'], $this->open()->pluck('dedupe_key')->all());
         $this->assertNotNull($event->fresh());
     }
 

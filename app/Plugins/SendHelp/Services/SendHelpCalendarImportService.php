@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace App\Plugins\SendHelp\Services;
 
+use App\Enums\Integration\IntegrationInboxStatus;
 use App\Models\Integration\{ExternalReference, IntegrationInboxItem};
 use App\Models\Platform\Organization;
 use App\Plugins\SendHelp\Api\SendHelpClientFactory;
@@ -91,6 +92,7 @@ class SendHelpCalendarImportService {
 
             if ((bool) ($row['geloescht'] ?? false)) {
                 $this->stager->dismissRemote((int) $organization->id, SendHelpPlugin::ID, $id);
+                $this->dismissConflicts($organization, $id);
                 // Nur ein hier angenommener Termin ist ein Handlungsfall.
                 if ($reference instanceof ExternalReference && $this->stager->stageCase((int) $organization->id, SendHelpPlugin::ID, $this->subtitle(), CalendarImportStager::DELETED_PREFIX . $id, IntegrationInboxItem::CASE_UNMATCHED, ['remote_id' => $id], (string) __('In SendHelp abgesagt'), $reference)) {
                     $counters['deleted']++;
@@ -125,6 +127,16 @@ class SendHelpCalendarImportService {
         }
 
         return $counters;
+    }
+
+    /** Ein offener Konflikt über einen Stand, den es in SendHelp nicht mehr gibt, hat sich erledigt: Es bleibt der Hinweis auf die Absage. */
+    private function dismissConflicts(Organization $organization, string $id): void {
+        IntegrationInboxItem::query()
+            ->where('organization_id', $organization->id)
+            ->where('plugin_id', SendHelpPlugin::ID)
+            ->where('status', IntegrationInboxStatus::Open)
+            ->whereLikeEscaped('dedupe_key', 'calendar-conflict:' . $id . ':', 'prefix')
+            ->update(['status' => IntegrationInboxStatus::Dismissed, 'resolved_at' => now()]);
     }
 
     private function subtitle(): string {
