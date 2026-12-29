@@ -28,7 +28,7 @@
         "@alpinejs/csp": "^3.17.6",
         "@erseco/mind-elixir-export-svg": "^0.3.0",
         "@fontsource/ibm-plex-sans": "^5.3.1",
-        "@fontsource/space-grotesk": "^5.3.1",
+        "@fontsource/space-grotesk": "^6.0.0",
         "@fullcalendar/core": "^6.1.22",
         "@fullcalendar/daygrid": "^6.1.22",
         "@fullcalendar/list": "^6.1.22",
