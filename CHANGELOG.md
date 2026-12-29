@@ -8,6 +8,8 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/)
 
 ## [Unreleased]
 
+## [1.19.0] - 2026-12-29
+
 ### Hinzugefügt
 
 - Plugin SendHelp: holt die im Supportdienst SendHelpWeb erfassten Zeiten über
@@ -33,6 +35,14 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/)
   Windows und macOS lieferte `__('Chat')` sonst die Gruppe `chat.php` statt des
   Wortes, und jede Seite mit dem Chat-Symbol im Kopf scheiterte; dasselbe galt
   für rund 30 weitere Texte wie „Mail“, „Import“ oder „Dashboard“.
+- Pakete: chart.js 4.6.4, chartjs-plugin-zoom 3.0.2, laravel-echo 2.6.5,
+  signature_pad 5.1.10, vite 8.4.6, web-auth/webauthn-lib 5.4.2 sowie die
+  Schriften IBM Plex Sans und Space Grotesk 6.0.0.
+
+### Behoben
+
+- Diagramme mit vielen Werten: Auf Touchscreens lässt sich die Seite jetzt auch
+  scrollen, wenn der Finger auf dem Diagramm liegt. Bisher blieb sie stehen.
 
 ## [1.18.8] - 2026-12-29
 
