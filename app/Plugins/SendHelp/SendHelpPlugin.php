@@ -89,12 +89,20 @@ class SendHelpPlugin extends AbstractPlugin implements CalendarPublisher, TimeIm
         return ApiHealthProbe::probe($this->name(), fn () => $client->probe());
     }
 
+    public function adminPanel(): ?array {
+        return [
+            'route' => 'admin.sendhelp.index',
+            'label' => __('SendHelp-Abgleich'),
+            'icon' => 'support_agent',
+        ];
+    }
+
     public function settingsSchema(): array {
         return [
             ['key' => 'base_url', 'label' => __('Adresse von SendHelp'), 'type' => 'text', 'help' => __('Adresse der Webübersicht, z. B. https://hilfe.example.org (ohne /api).')],
             ['key' => 'allow_private_network', 'label' => __('Private Adressen erlauben'), 'type' => 'boolean', 'default' => false, 'help' => __('Nur wenn SendHelp im eigenen Netz läuft: erlaubt eine Adresse mit privater oder interner IP. Wird protokolliert und wirkt nur, wenn der Betreiber diese Freigabe zulässt.')],
             ['key' => 'api_key', 'label' => __('Schlüssel der Anbindung'), 'type' => 'password', 'help' => __('In SendHelp unter Verwaltung, „Anbindungen“ anlegen. Er wird dort nur einmal angezeigt.')],
-            ['key' => 'push_customers', 'label' => __('Kundendaten nach SendHelp übertragen'), 'type' => 'boolean', 'default' => true, 'help' => __('Name, Ansprechpartner, Telefon, E-Mail und Anschrift verknüpfter Kunden kommen von hier. Änderungen in SendHelp werden beim nächsten Lauf überschrieben; die Notiz dort bleibt.')],
+            ['key' => 'push_customers', 'label' => __('Kundendaten nach SendHelp übertragen'), 'type' => 'boolean', 'default' => true, 'help' => __('Name, Ansprechpartner, Telefon, E-Mail und Anschrift verknüpfter Kunden kommen von hier. Änderungen in SendHelp werden beim nächsten Lauf überschrieben; die Notiz dort bleibt. Was hier leer ist, löscht dort nichts.')],
             ['key' => 'publish_calendar', 'label' => __('Termine nach SendHelp übertragen'), 'type' => 'boolean', 'default' => true, 'help' => __('Termine, deren Verantwortlicher in SendHelp Betreuer ist (gleiche E-Mail-Adresse), stehen dort in der Wochenansicht und warnen vor Überschneidungen. Ändern lassen sie sich nur hier. Private Termine bleiben hier.')],
             ['key' => 'import_calendar', 'label' => __('Termine aus SendHelp vorschlagen'), 'type' => 'boolean', 'default' => true, 'help' => __('Termine aus SendHelp erscheinen im Integrations-Eingang als Vorschlag. Erst nach dem Annehmen stehen sie im Kalender. Ändern lassen sie sich weiter nur in SendHelp; weicht der Stand dort später ab, meldet der Eingang das.')],
             ['key' => 'calendar_import_days', 'label' => __('Termine vorschlagen bis (Tage voraus)'), 'type' => 'text', 'default' => '30', 'help' => __('Wiederkehrende Termine stehen in SendHelp gut ein Jahr im Voraus. Hier werden sie erst so viele Tage vorher zum Vorschlag.')],

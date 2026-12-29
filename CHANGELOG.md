@@ -23,6 +23,8 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/)
   ändert oder streicht SendHelp einen angenommenen Termin, meldet der Eingang das.
   Offene Meldungen werden Aufgaben im Projekt des Kunden — nur mit Eingang,
   Dringlichkeit und Verweis, der Text bleibt in SendHelp.
+  Die Verwaltungsseite „SendHelp-Abgleich“ zeigt, was abgeglichen wird, und
+  stößt den Lauf sofort an.
 
 ### Geändert
 

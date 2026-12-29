@@ -324,6 +324,8 @@ class SchedulerRegistrationTest extends TestCase {
         'customer-billing:push-retainers' => ['35 5 1 * *', true, true],
         // Neu mit dem Vollscan 2026-10-21 (lk-13): Kundenkonten nächtlich, das Portal rechnet nicht mehr.
         'customer-billing:recalculate-statements' => ['40 2 * * *', true, true],
+        // Plugin SendHelp: Abgleich mit dem Supportdienst.
+        'sendhelp:import' => ['8,23,38,53 * * * *', true, true],
     ];
 
     /** @return array<string, array{expression: string, onOneServer: bool, withoutOverlapping: bool}> */

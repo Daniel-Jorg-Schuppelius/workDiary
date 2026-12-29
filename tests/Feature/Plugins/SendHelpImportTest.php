@@ -465,6 +465,61 @@ class SendHelpImportTest extends TestCase {
         $fake->assertNothingSent();
     }
 
+    public function test_sync_on_demand_runs_the_enabled_parts_and_keeps_the_result_for_the_page(): void {
+        $this->enable(['import_reports' => false]);
+        $project = $this->project();
+        $fake = FakePluginHttp::fake([
+            self::CUSTOMERS => FakePluginHttp::response([$this->remoteCustomer(7, 'Muster GmbH')]),
+            self::CUSTOMERS . '/7' => FakePluginHttp::response(['id' => 7]),
+            self::TIMES . '/uebernommen' => FakePluginHttp::response(['uebernommen' => 1]),
+            self::TIMES . '*' => $this->page(1, [$this->row('aaaa', 1)]),
+            self::BASE . '/api/v1/anbindung/termine*' => FakePluginHttp::response(['stand' => 0, 'weitere' => false, 'termine' => []]),
+        ]);
+
+        $response = $this->actingAs($this->orgAdmin())->from(route('admin.sendhelp.index'))->post(route('admin.sendhelp.sync'));
+
+        $response->assertRedirect(route('admin.sendhelp.index'))->assertSessionHasNoErrors()->assertSessionHas('status');
+        $result = session('sendhelp_result');
+        $this->assertSame(['customers', 'times', 'published', 'appointments'], array_keys($result));
+        $this->assertSame([1, 1], [$result['customers']['pushed'], $result['times']['created']]);
+        $this->assertSame(1, TimeEntry::query()->where('project_id', $project->id)->count());
+        // Der abgeschaltete Teil wird nicht gefragt.
+        $fake->assertNotSent(fn (RequestInterface $r): bool => str_contains((string) $r->getUri(), '/meldungen'));
+    }
+
+    public function test_sync_on_demand_reports_an_error_and_is_for_admins_only(): void {
+        $this->enable();
+        FakePluginHttp::fake([self::BASE . '/*' => FakePluginHttp::response(['fehler' => 'Der Schlüssel ist ungültig oder gesperrt.'], 401)]);
+
+        $this->actingAs($this->orgAdmin())->from(route('admin.sendhelp.index'))->post(route('admin.sendhelp.sync'))
+            ->assertRedirect(route('admin.sendhelp.index'))
+            ->assertSessionHasErrors('api');
+
+        $user = User::factory()->create(['organization_id' => $this->organization->id]);
+        $this->actingAs($user)->post(route('admin.sendhelp.sync'))->assertForbidden();
+        $this->actingAs($user)->get(route('admin.sendhelp.index'))->assertForbidden();
+    }
+
+    public function test_admin_page_shows_the_parts_and_the_last_run(): void {
+        $this->enable(['import_reports' => false]);
+        $customer = Customer::factory()->create(['organization_id' => $this->organization->id, 'name' => 'Muster GmbH']);
+        (new SendHelpImportService)->linkCustomer($this->organization, 7, $customer);
+        $admin = $this->orgAdmin();
+
+        $this->actingAs($admin)->get(route('admin.sendhelp.index'))
+            ->assertOk()
+            ->assertSee('Jetzt abgleichen')
+            ->assertSee('Meldungen als Aufgaben')
+            ->assertSee('Verknüpfte Kunden: 1')
+            ->assertDontSee('Letzter Lauf:');
+
+        $this->actingAs($admin)->withSession(['sendhelp_result' => ['times' => ['created' => 1, 'skipped' => 0], 'customers' => ['pushed' => 2, 'unlinked' => 0]]])
+            ->get(route('admin.sendhelp.index'))
+            ->assertOk()
+            ->assertSee('1 angelegt')
+            ->assertSee('2 übertragen');
+    }
+
     public function test_command_runs_the_import_for_the_organization(): void {
         $this->enable();
         $project = $this->project();

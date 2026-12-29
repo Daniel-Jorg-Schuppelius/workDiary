@@ -27,6 +27,8 @@ use RuntimeException;
  * Zugeordnet ist ein Kunde über eine gebuchte Zeit, über die Kennung, die ein
  * früherer Lauf in SendHelp hinterlegt hat, oder — einmalig — über denselben
  * Namen, wenn er hier genau einmal vorkommt.
+ *
+ * Ein Feld, das hier leer ist, löscht dort nichts: SendHelp behält seinen Wert.
  */
 class SendHelpCustomerPushService {
     /** Felder, die SendHelp von hier bekommt. `projekt` bleibt, wie es dort steht. */
@@ -136,10 +138,11 @@ class SendHelpCustomerPushService {
         return [
             'name' => trim((string) $customer->name),
             'fremdId' => (string) $customer->getKey(),
-            'ansprechpartner' => self::text($customer->contact_name),
-            'telefon' => self::text($customer->phone) ?? self::text($customer->mobile),
-            'mail' => self::text($customer->email),
-            'anschrift' => self::text(implode("\n", $customer->postalAddressLines())),
+            // Hier leer heißt „hier nicht gepflegt“: Dann geht der Wert von dort unverändert zurück.
+            'ansprechpartner' => self::text($customer->contact_name) ?? self::text($row['ansprechpartner'] ?? null),
+            'telefon' => self::text($customer->phone) ?? self::text($customer->mobile) ?? self::text($row['telefon'] ?? null),
+            'mail' => self::text($customer->email) ?? self::text($row['mail'] ?? null),
+            'anschrift' => self::text(implode("\n", $customer->postalAddressLines())) ?? self::text($row['anschrift'] ?? null),
             // Das Projekt pflegt man in SendHelp selbst; ohne es mitzuschicken, würde es dort geleert.
             'projekt' => self::text($row['projekt'] ?? null),
         ];

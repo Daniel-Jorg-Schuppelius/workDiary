@@ -15,8 +15,8 @@ namespace App\Plugins\SendHelp\Console;
 use App\Console\Concerns\IteratesOrganizations;
 use App\Models\Platform\Organization;
 use App\Plugins\SendHelp\Api\SendHelpClientFactory;
-use App\Plugins\SendHelp\{SendHelpConfig, SendHelpPlugin};
-use App\Plugins\SendHelp\Services\{SendHelpCalendarImportService, SendHelpCalendarPublishService, SendHelpCustomerPushService, SendHelpImportService, SendHelpReportImportService};
+use App\Plugins\SendHelp\SendHelpPlugin;
+use App\Plugins\SendHelp\Services\SendHelpSyncService;
 use App\Plugins\Support\Console\ChecksPluginSwitch;
 use Illuminate\Console\Command;
 
@@ -35,10 +35,19 @@ class SendHelpImportCommand extends Command {
 
     protected $signature = 'sendhelp:import ' . self::ORGANIZATION_OPTION;
 
+    /** Überschriften der Teile in der Ausgabe. */
+    private const array PARTS = [
+        SendHelpSyncService::CUSTOMERS => 'Kunden',
+        SendHelpSyncService::TIMES => 'Zeiten',
+        SendHelpSyncService::REPORTS => 'Meldungen',
+        SendHelpSyncService::PUBLISHED => 'Termine',
+        SendHelpSyncService::APPOINTMENTS => 'Termine aus SendHelp',
+    ];
+
     protected $description = 'Gleicht Kundendaten mit SendHelp ab und bucht die dort erfassten Zeiten als Zeiteinträge (gematchtes Projekt) bzw. in die Zuordnungs-Inbox.';
 
-    public function handle(SendHelpImportService $service, SendHelpCustomerPushService $customers, SendHelpCalendarPublishService $calendar, SendHelpCalendarImportService $appointments, SendHelpReportImportService $reports): int {
-        $this->forEachOrganization(function (Organization $org) use ($service, $customers, $calendar, $appointments, $reports): void {
+    public function handle(SendHelpSyncService $sync): int {
+        $this->forEachOrganization(function (Organization $org) use ($sync): void {
             if (! $this->pluginEnabledFor(SendHelpPlugin::ID, (int) $org->id)) {
                 return;
             }
@@ -46,44 +55,13 @@ class SendHelpImportCommand extends Command {
                 return;
             }
 
-            $config = SendHelpConfig::resolve((int) $org->id);
             $this->info("SendHelp-Abgleich für Organisation #{$org->id} ({$org->name})...");
-            if ($config['push_customers']) {
-                $pushed = $customers->push($org);
-                $this->line(sprintf('  Kunden — pushed: %d, unchanged: %d, unlinked: %d, failed: %d', $pushed['pushed'], $pushed['unchanged'], $pushed['unlinked'], $pushed['failed']));
-                if (isset($pushed['error'])) {
-                    $this->error('  Fehler: ' . $pushed['error']);
-                }
-            }
-
-            $result = $service->importFromApi($org, $config);
-            $this->line(sprintf(
-                '  Zeiten — created: %d, skipped: %d, unmatched: %d, unresolved_users: %d, updated: %d, conflicts: %d, removed: %d',
-                $result['created'], $result['skipped'], $result['unmatched'], $result['unresolved_users'],
-                $result['updated'], $result['conflicts'], $result['removed'],
-            ));
-            if (isset($result['error'])) {
-                $this->error('  Fehler: ' . $result['error']);
-            }
-
-            if ($config['import_reports']) {
-                $r = $reports->run($org);
-                $this->line(sprintf('  Meldungen — created: %d, closed: %d, reopened: %d', $r['created'], $r['closed'], $r['reopened']));
-                if (isset($r['error'])) {
-                    $this->error('  Fehler: ' . $r['error']);
-                }
-            }
-
-            if ($config['publish_calendar']) {
-                $r = $calendar->publish($org);
-                $this->line(sprintf('  Termine — published: %d, deleted: %d, unchanged: %d, failed: %d', $r['published'], $r['deleted'], $r['unchanged'], $r['failed']));
-            }
-
-            if ($config['import_calendar']) {
-                $r = $appointments->run($org);
-                $this->line(sprintf('  Termine aus SendHelp — proposals: %d, conflicts: %d, deleted: %d', $r['proposals'], $r['conflicts'], $r['deleted']));
-                if (isset($r['error'])) {
-                    $this->error('  Fehler: ' . $r['error']);
+            foreach ($sync->run($org) as $part => $counters) {
+                $error = $counters['error'] ?? null;
+                unset($counters['error']);
+                $this->line('  ' . self::PARTS[$part] . ' — ' . implode(', ', array_map(static fn (string $key, int|string $count): string => $key . ': ' . $count, array_keys($counters), $counters)));
+                if ($error !== null) {
+                    $this->error('  Fehler: ' . $error);
                 }
             }
         });

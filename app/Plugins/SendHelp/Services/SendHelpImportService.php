@@ -16,11 +16,12 @@ use App\Models\Integration\{ExternalReference, IntegrationInboxItem};
 use App\Models\Platform\Organization;
 use App\Models\Project\Project;
 use App\Models\Time\TimeEntry;
-use App\Plugins\SendHelp\Api\SendHelpClientFactory;
+use App\Plugins\SendHelp\Api\{SendHelpApiClient, SendHelpClientFactory};
 use App\Plugins\SendHelp\{SendHelpConfig, SendHelpPlugin};
 use App\Plugins\Support\{ImportedTimeEntry, MatchingTimeImportService};
 use App\Support\{ErrorText, Tz};
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Str;
 use RuntimeException;
 
 /**
@@ -37,6 +38,9 @@ use RuntimeException;
 class SendHelpImportService extends MatchingTimeImportService {
     /** Schutz vor einer Gegenstelle, die immer „weitere“ meldet. */
     private const int MAX_PAGES = 200;
+
+    /** So lange meldet jeder Lauf nach, was im Eingang gebucht wurde — auch wenn SendHelp zwischendurch nicht erreichbar war. */
+    private const int BOOKED_REPORT_DAYS = 2;
 
     protected function pluginId(): string {
         return SendHelpPlugin::ID;
@@ -106,13 +110,7 @@ class SendHelpImportService extends MatchingTimeImportService {
 
             // Gemeldet wird nur, was hier wirklich als Zeiteintrag steht — nicht, was noch im Eingang wartet.
             $taken = array_values(array_filter($ids, fn (string $id, string $entryKey): bool => $this->alreadyImported($organization, $entryKey), ARRAY_FILTER_USE_BOTH));
-            if ($taken !== []) {
-                try {
-                    $client->markTaken($taken);
-                } catch (RuntimeException) {
-                    // Nur eine Anzeige in SendHelp: fehlt sie, ist hier trotzdem alles gebucht.
-                }
-            }
+            $this->reportTaken($client, $taken);
 
             // Ohne Fortschritt trotz „weitere“ gäbe es dieselbe Seite noch einmal.
             $advanced = $batch['stand'] > $cursor;
@@ -126,7 +124,50 @@ class SendHelpImportService extends MatchingTimeImportService {
             }
         }
 
+        $this->reportTaken($client, $this->bookedFromInbox($organization));
+
         return $total;
+    }
+
+    /**
+     * @param  list<string>  $ids
+     */
+    private function reportTaken(SendHelpApiClient $client, array $ids): void {
+        if ($ids === []) {
+            return;
+        }
+        try {
+            $client->markTaken($ids);
+        } catch (RuntimeException) {
+            // Nur eine Anzeige in SendHelp: fehlt sie, ist hier trotzdem alles gebucht.
+        }
+    }
+
+    /**
+     * Zeiten, die jemand im Eingang zugeordnet hat. Der Abruf nennt sie nicht
+     * noch einmal, denn in SendHelp hat sich an ihnen nichts geändert. Mehrfach
+     * melden schadet nicht: Dort zählt der erste Zeitpunkt.
+     *
+     * @return list<string>
+     */
+    private function bookedFromInbox(Organization $organization): array {
+        $keys = IntegrationInboxItem::query()->withoutGlobalScopes()
+            ->where('organization_id', $organization->id)
+            ->where('plugin_id', $this->pluginId())
+            ->whereIn('status', [IntegrationInboxStatus::ResolvedCreated, IntegrationInboxStatus::ResolvedLinked])
+            ->where('resolved_at', '>=', now()->subDays(self::BOOKED_REPORT_DAYS))
+            ->whereLike('dedupe_key', self::EXT_TYPE_ENTRY . ':%')
+            ->pluck('external_id')
+            ->all();
+
+        $ids = [];
+        foreach ($keys as $key) {
+            if (is_string($key) && $this->alreadyImported($organization, $key)) {
+                $ids[] = Str::after($key, ImportedTimeEntry::apiKey(''));
+            }
+        }
+
+        return $ids;
     }
 
     /** Der Kunde, dem eine Kundennummer aus SendHelp schon zugeordnet ist — durch eine gebuchte Zeit oder den Kundenabgleich. */

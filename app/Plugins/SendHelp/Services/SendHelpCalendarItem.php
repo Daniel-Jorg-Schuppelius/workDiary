@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace App\Plugins\SendHelp\Services;
 
 use App\Plugins\Support\Calendar\{RemoteCalendarEvent, RemoteCalendarItem};
+use CommonToolkit\Enums\HashAlgorithm;
 use CommonToolkit\Helper\Data\{CryptoHelper, JsonHelper};
 
 /**
@@ -63,7 +64,7 @@ final class SendHelpCalendarItem implements RemoteCalendarItem {
     public function remoteId(): string {
         $uid = $this->uid();
 
-        return strlen($uid) <= self::ID_LENGTH ? $uid : sha1($uid);
+        return strlen($uid) <= self::ID_LENGTH ? $uid : CryptoHelper::hash($uid, HashAlgorithm::SHA1);
     }
 
     /**
