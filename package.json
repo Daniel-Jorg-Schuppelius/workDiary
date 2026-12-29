@@ -22,7 +22,7 @@
         "laravel-vite-plugin": "^3.2.2",
         "tailwindcss": "^4.0.0",
         "typescript": "^7.1.2",
-        "vite": "^8.4.5"
+        "vite": "^8.4.6"
     },
     "dependencies": {
         "@alpinejs/csp": "^3.17.6",
@@ -47,15 +47,15 @@
         "@tiptap/extensions": "^3.35.3",
         "@tiptap/pm": "^3.35.3",
         "alpinejs": "^3.17.6",
-        "chart.js": "^4.6.3",
+        "chart.js": "^4.6.4",
         "chartjs-plugin-zoom": "^3.0.2",
         "flatpickr": "^4.6.13",
-        "laravel-echo": "^2.6.4",
+        "laravel-echo": "^2.6.5",
         "leaflet": "^1.9.4",
         "leaflet-defaulticon-compatibility": "^0.1.2",
         "material-symbols": "^0.51.0",
         "mind-elixir": "^6.0.4",
         "pusher-js": "^8.6.0",
-        "signature_pad": "^5.1.9"
+        "signature_pad": "^5.1.10"
     }
 }
