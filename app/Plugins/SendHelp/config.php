@@ -1,0 +1,30 @@
+<?php
+/*
+ * Created on   : Tue Dec 29 2026
+ * Author       : Daniel Jörg Schuppelius
+ * Author Uri   : https://schuppelius.org
+ * Filename     : config.php
+ * License      : AGPL-3.0-or-later
+ * License Uri  : https://www.gnu.org/licenses/agpl-3.0.html
+ */
+
+/*
+ | SendHelp: Abruf der im Supportdienst SendHelpWeb erfassten Zeiten über dessen
+ | Schnittstelle /api/v1/anbindung. Eingehängt vom SendHelpServiceProvider unter
+ | `plugins.sendhelp`. ENV nur als Fallback (Tests/Konsole).
+ */
+return [
+    'enabled' => env('SENDHELP_ENABLED', false),
+    // Adresse der Webübersicht (z. B. https://hilfe.example.org) — ohne /api.
+    'base_url' => env('SENDHELP_BASE_URL'),
+    // Schlüssel der Anbindung (SendHelp: Verwaltung → Anbindungen).
+    'api_key' => env('SENDHELP_API_KEY'),
+    // Wenn false, werden importierte Zeiten nie als abrechenbar markiert.
+    'default_billable' => (bool) env('SENDHELP_DEFAULT_BILLABLE', true),
+    // Beginn für Zeiten, bei denen SendHelp nur die Dauer kennt.
+    'default_start' => env('SENDHELP_DEFAULT_START', '08:00'),
+    // Benutzer, dem importierte Zeiten zugeordnet werden (sonst Org-Owner / erster Benutzer).
+    'default_user_id' => env('SENDHELP_DEFAULT_USER_ID'),
+    // Einbenutzer-Modus: Einträge ohne zuordenbaren Betreuer auf den Standard-Benutzer buchen.
+    'single_user_mode' => (bool) env('SENDHELP_SINGLE_USER_MODE', false),
+];

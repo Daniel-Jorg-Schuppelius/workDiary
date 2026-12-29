@@ -1,0 +1,13 @@
+{
+    "Adresse der Webübersicht, z. B. https://hilfe.example.org (ohne /api).": "Indirizzo della panoramica web, ad es. https://hilfe.example.org (senza /api).",
+    "Adresse und Schlüssel von SendHelp fehlen noch.": "Mancano ancora l’indirizzo e la chiave di SendHelp.",
+    "Adresse von SendHelp": "Indirizzo di SendHelp",
+    "Beginn für Zeiten ohne Uhrzeit": "Inizio per i tempi senza orario",
+    "Holt die in SendHelp erfassten Supportzeiten ab und bucht sie als Zeiteinträge.": "Recupera i tempi di assistenza registrati in SendHelp e li registra come voci di tempo.",
+    "In SendHelp unter Verwaltung, „Anbindungen“ anlegen. Er wird dort nur einmal angezeigt.": "Da creare in SendHelp sotto Amministrazione, «Collegamenti». Lì viene mostrata una sola volta.",
+    "Nur wenn SendHelp im eigenen Netz läuft: erlaubt eine Adresse mit privater oder interner IP. Wird protokolliert und wirkt nur, wenn der Betreiber diese Freigabe zulässt.": "Solo se SendHelp funziona nella propria rete: consente un indirizzo con IP privato o interno. Viene registrato e ha effetto solo se il gestore lo consente.",
+    "Schlüssel der Anbindung": "Chiave del collegamento",
+    "SendHelp ist nicht eingerichtet (Adresse und Schlüssel in den Plugin-Einstellungen hinterlegen).": "SendHelp non è configurato (inserire indirizzo e chiave nelle impostazioni del plugin).",
+    "SendHelp kennt bei manchen Zeiten nur die Dauer. Sie beginnen hier zu dieser Uhrzeit (HH:MM).": "Per alcuni tempi SendHelp conosce solo la durata. Qui iniziano a quest’ora (HH:MM).",
+    "SendHelp-Zeit": "Tempo SendHelp"
+}

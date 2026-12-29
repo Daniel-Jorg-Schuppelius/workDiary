@@ -1,0 +1,13 @@
+{
+    "Adresse der Webübersicht, z. B. https://hilfe.example.org (ohne /api).": "Address of the web overview, e.g. https://hilfe.example.org (without /api).",
+    "Adresse und Schlüssel von SendHelp fehlen noch.": "The SendHelp address and key are still missing.",
+    "Adresse von SendHelp": "SendHelp address",
+    "Beginn für Zeiten ohne Uhrzeit": "Start for times without a time of day",
+    "Holt die in SendHelp erfassten Supportzeiten ab und bucht sie als Zeiteinträge.": "Fetches the support times recorded in SendHelp and books them as time entries.",
+    "In SendHelp unter Verwaltung, „Anbindungen“ anlegen. Er wird dort nur einmal angezeigt.": "Create it in SendHelp under Administration, “Connections”. It is shown there only once.",
+    "Nur wenn SendHelp im eigenen Netz läuft: erlaubt eine Adresse mit privater oder interner IP. Wird protokolliert und wirkt nur, wenn der Betreiber diese Freigabe zulässt.": "Only if SendHelp runs in your own network: allows an address with a private or internal IP. This is logged and only takes effect if the operator permits it.",
+    "Schlüssel der Anbindung": "Connection key",
+    "SendHelp ist nicht eingerichtet (Adresse und Schlüssel in den Plugin-Einstellungen hinterlegen).": "SendHelp is not set up (enter the address and key in the plugin settings).",
+    "SendHelp kennt bei manchen Zeiten nur die Dauer. Sie beginnen hier zu dieser Uhrzeit (HH:MM).": "For some times SendHelp only knows the duration. Here they start at this time of day (HH:MM).",
+    "SendHelp-Zeit": "SendHelp time"
+}

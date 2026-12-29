@@ -195,7 +195,7 @@ finalidad, para que no tenga que adivinar dónde encaja cada cosa:
   CardDAV y Calendly para citas reservadas.
 - **Proyectos y tiempos:** Todoist, Jira, Asana, OpenProject, GitHub, GitLab,
   Gitea/Forgejo, Redmine, Vikunja, Kanboard, Plane, Taiga, Leantime, Toggl,
-  Clockify, Kimai, Zammad, FreeScout, GLPI.
+  Clockify, Kimai, SendHelp, Zammad, FreeScout, GLPI.
 - **Comercio y ERP:** JTL-Wawi, Billbee, Etsy, WooCommerce, Shopware, PrestaShop.
 
 Una integración que falte en esta lista no existe: ante la duda, pregunta en

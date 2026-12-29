@@ -1,0 +1,13 @@
+{
+    "Adresse der Webübersicht, z. B. https://hilfe.example.org (ohne /api).": "Dirección de la vista web, p. ej. https://hilfe.example.org (sin /api).",
+    "Adresse und Schlüssel von SendHelp fehlen noch.": "Aún faltan la dirección y la clave de SendHelp.",
+    "Adresse von SendHelp": "Dirección de SendHelp",
+    "Beginn für Zeiten ohne Uhrzeit": "Inicio para los tiempos sin hora",
+    "Holt die in SendHelp erfassten Supportzeiten ab und bucht sie als Zeiteinträge.": "Recoge los tiempos de soporte registrados en SendHelp y los registra como entradas de tiempo.",
+    "In SendHelp unter Verwaltung, „Anbindungen“ anlegen. Er wird dort nur einmal angezeigt.": "Créela en SendHelp en Administración, «Conexiones». Allí solo se muestra una vez.",
+    "Nur wenn SendHelp im eigenen Netz läuft: erlaubt eine Adresse mit privater oder interner IP. Wird protokolliert und wirkt nur, wenn der Betreiber diese Freigabe zulässt.": "Solo si SendHelp funciona en su propia red: permite una dirección con IP privada o interna. Se registra y solo surte efecto si el operador lo permite.",
+    "Schlüssel der Anbindung": "Clave de la conexión",
+    "SendHelp ist nicht eingerichtet (Adresse und Schlüssel in den Plugin-Einstellungen hinterlegen).": "SendHelp no está configurado (introduzca la dirección y la clave en los ajustes del plugin).",
+    "SendHelp kennt bei manchen Zeiten nur die Dauer. Sie beginnen hier zu dieser Uhrzeit (HH:MM).": "Para algunos tiempos SendHelp solo conoce la duración. Aquí empiezan a esta hora (HH:MM).",
+    "SendHelp-Zeit": "Tiempo de SendHelp"
+}

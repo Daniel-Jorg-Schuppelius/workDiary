@@ -200,7 +200,7 @@ usage, pour que vous n'ayez pas à deviner où va quoi :
   CardDAV et Calendly pour les rendez-vous réservés.
 - **Projets et temps :** Todoist, Jira, Asana, OpenProject, GitHub, GitLab,
   Gitea/Forgejo, Redmine, Vikunja, Kanboard, Plane, Taiga, Leantime, Toggl,
-  Clockify, Kimai, Zammad, FreeScout, GLPI.
+  Clockify, Kimai, SendHelp, Zammad, FreeScout, GLPI.
 - **Commerce et gestion :** JTL-Wawi, Billbee, Etsy, WooCommerce, Shopware, PrestaShop.
 
 Une intégration absente de cette liste n'existe pas — en cas de doute, demandez

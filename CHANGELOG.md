@@ -8,6 +8,14 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/)
 
 ## [Unreleased]
 
+### Hinzugefügt
+
+- Plugin SendHelp: holt die im Supportdienst SendHelpWeb erfassten Zeiten über
+  dessen Schnittstelle ab und bucht sie als Zeiteinträge. Der Abruf fragt nur,
+  was sich seit dem letzten Stand geändert hat, übernimmt Korrekturen und
+  Löschungen und meldet zurück, was angekommen ist. Was sich keinem Projekt
+  oder Benutzer zuordnen lässt, steht im Integrations-Eingang.
+
 ### Geändert
 
 - Pakete: php-api-toolkit 2.15.0, php-common-toolkit 2.33.1,

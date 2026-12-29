@@ -192,7 +192,7 @@ Anbindungen nach Zweck, damit Sie nicht raten müssen, wo etwas hingehört:
   CardDAV sowie Calendly für gebuchte Termine.
 - **Projekte und Zeiten:** Todoist, Jira, Asana, OpenProject, GitHub, GitLab,
   Gitea/Forgejo, Redmine, Vikunja, Kanboard, Plane, Taiga, Leantime, Toggl,
-  Clockify, Kimai, Zammad, FreeScout, GLPI.
+  Clockify, Kimai, SendHelp, Zammad, FreeScout, GLPI.
 - **Handel und Warenwirtschaft:** JTL-Wawi, Billbee, Etsy, WooCommerce, Shopware, PrestaShop.
 
 Eine Anbindung, die hier fehlt, gibt es nicht — fragen Sie im Zweifel nach, statt
