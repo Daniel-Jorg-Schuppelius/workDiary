@@ -4,6 +4,7 @@
     "Adresse von SendHelp": "Adresse de SendHelp",
     "Beginn für Zeiten ohne Uhrzeit": "Début des temps sans heure",
     "Holt die in SendHelp erfassten Supportzeiten ab und bucht sie als Zeiteinträge.": "Récupère les temps de support saisis dans SendHelp et les enregistre comme entrées de temps.",
+    "In SendHelp abgesagt": "Annulé dans SendHelp",
     "In SendHelp unter Verwaltung, „Anbindungen“ anlegen. Er wird dort nur einmal angezeigt.": "À créer dans SendHelp sous Administration, « Connexions ». Elle n’y est affichée qu’une seule fois.",
     "Kundendaten nach SendHelp übertragen": "Transférer les données clients vers SendHelp",
     "Name, Ansprechpartner, Telefon, E-Mail und Anschrift verknüpfter Kunden kommen von hier. Änderungen in SendHelp werden beim nächsten Lauf überschrieben; die Notiz dort bleibt.": "Le nom, l’interlocuteur, le téléphone, l’e-mail et l’adresse des clients liés proviennent d’ici. Les modifications faites dans SendHelp sont écrasées à la prochaine exécution ; la note y est conservée.",
@@ -11,7 +12,12 @@
     "Schlüssel der Anbindung": "Clé de la connexion",
     "SendHelp ist nicht eingerichtet (Adresse und Schlüssel in den Plugin-Einstellungen hinterlegen).": "SendHelp n’est pas configuré (saisir l’adresse et la clé dans les paramètres du plugin).",
     "SendHelp kennt bei manchen Zeiten nur die Dauer. Sie beginnen hier zu dieser Uhrzeit (HH:MM).": "Pour certains temps, SendHelp ne connaît que la durée. Ils commencent ici à cette heure (HH:MM).",
+    "SendHelp-Termin": "Rendez-vous SendHelp",
     "SendHelp-Zeit": "Temps SendHelp",
+    "Termine aus SendHelp erscheinen im Integrations-Eingang als Vorschlag. Erst nach dem Annehmen stehen sie im Kalender. Ändern lassen sie sich weiter nur in SendHelp; weicht der Stand dort später ab, meldet der Eingang das.": "Les rendez-vous de SendHelp apparaissent comme propositions dans la boîte de réception des intégrations. Ils ne figurent au calendrier qu’après acceptation. Ils ne se modifient toujours que dans SendHelp ; si l’état y diffère plus tard, la boîte de réception le signale.",
+    "Termine aus SendHelp vorschlagen": "Proposer les rendez-vous de SendHelp",
     "Termine nach SendHelp übertragen": "Transférer les rendez-vous vers SendHelp",
-    "Termine, deren Verantwortlicher in SendHelp Betreuer ist (gleiche E-Mail-Adresse), stehen dort in der Wochenansicht und warnen vor Überschneidungen. Ändern lassen sie sich nur hier. Private Termine bleiben hier.": "Les rendez-vous dont le responsable est un intervenant dans SendHelp (même adresse e-mail) y figurent dans la vue hebdomadaire et signalent les chevauchements. Ils ne se modifient qu’ici. Les rendez-vous privés restent ici."
+    "Termine vorschlagen bis (Tage voraus)": "Proposer les rendez-vous jusqu’à (jours à l’avance)",
+    "Termine, deren Verantwortlicher in SendHelp Betreuer ist (gleiche E-Mail-Adresse), stehen dort in der Wochenansicht und warnen vor Überschneidungen. Ändern lassen sie sich nur hier. Private Termine bleiben hier.": "Les rendez-vous dont le responsable est un intervenant dans SendHelp (même adresse e-mail) y figurent dans la vue hebdomadaire et signalent les chevauchements. Ils ne se modifient qu’ici. Les rendez-vous privés restent ici.",
+    "Wiederkehrende Termine stehen in SendHelp gut ein Jahr im Voraus. Hier werden sie erst so viele Tage vorher zum Vorschlag.": "Les rendez-vous récurrents existent dans SendHelp plus d’un an à l’avance. Ici, ils ne deviennent des propositions que ce nombre de jours avant."
 }

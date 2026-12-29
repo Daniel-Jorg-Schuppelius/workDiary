@@ -24,7 +24,7 @@ class SendHelpConfig {
     private const string STATE_KEY = 'sync_state';
 
     /**
-     * @return array{enabled: bool, base_url: ?string, allow_private_network: bool, api_key: ?string, default_billable: bool, default_start: string, default_user_id: ?int, single_user_mode: bool, push_customers: bool, publish_calendar: bool}
+     * @return array{enabled: bool, base_url: ?string, allow_private_network: bool, api_key: ?string, default_billable: bool, default_start: string, default_user_id: ?int, single_user_mode: bool, push_customers: bool, publish_calendar: bool, import_calendar: bool, calendar_import_days: int}
      */
     public static function resolve(?int $organizationId = null): array {
         $r = PluginSettingsResolver::for(SendHelpPlugin::ID, $organizationId);
@@ -42,6 +42,8 @@ class SendHelpConfig {
             'single_user_mode' => $r->bool('single_user_mode', false),
             'push_customers' => $r->bool('push_customers', true),
             'publish_calendar' => $r->bool('publish_calendar', true),
+            'import_calendar' => $r->bool('import_calendar', true),
+            'calendar_import_days' => max(1, min(400, $r->int('calendar_import_days', 30))),
         ];
     }
 

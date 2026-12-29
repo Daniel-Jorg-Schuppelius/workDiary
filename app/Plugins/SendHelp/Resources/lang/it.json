@@ -4,6 +4,7 @@
     "Adresse von SendHelp": "Indirizzo di SendHelp",
     "Beginn für Zeiten ohne Uhrzeit": "Inizio per i tempi senza orario",
     "Holt die in SendHelp erfassten Supportzeiten ab und bucht sie als Zeiteinträge.": "Recupera i tempi di assistenza registrati in SendHelp e li registra come voci di tempo.",
+    "In SendHelp abgesagt": "Annullato in SendHelp",
     "In SendHelp unter Verwaltung, „Anbindungen“ anlegen. Er wird dort nur einmal angezeigt.": "Da creare in SendHelp sotto Amministrazione, «Collegamenti». Lì viene mostrata una sola volta.",
     "Kundendaten nach SendHelp übertragen": "Trasferisci i dati dei clienti a SendHelp",
     "Name, Ansprechpartner, Telefon, E-Mail und Anschrift verknüpfter Kunden kommen von hier. Änderungen in SendHelp werden beim nächsten Lauf überschrieben; die Notiz dort bleibt.": "Nome, referente, telefono, e-mail e indirizzo dei clienti collegati provengono da qui. Le modifiche fatte in SendHelp vengono sovrascritte alla prossima esecuzione; la nota lì resta.",
@@ -11,7 +12,12 @@
     "Schlüssel der Anbindung": "Chiave del collegamento",
     "SendHelp ist nicht eingerichtet (Adresse und Schlüssel in den Plugin-Einstellungen hinterlegen).": "SendHelp non è configurato (inserire indirizzo e chiave nelle impostazioni del plugin).",
     "SendHelp kennt bei manchen Zeiten nur die Dauer. Sie beginnen hier zu dieser Uhrzeit (HH:MM).": "Per alcuni tempi SendHelp conosce solo la durata. Qui iniziano a quest’ora (HH:MM).",
+    "SendHelp-Termin": "Appuntamento SendHelp",
     "SendHelp-Zeit": "Tempo SendHelp",
+    "Termine aus SendHelp erscheinen im Integrations-Eingang als Vorschlag. Erst nach dem Annehmen stehen sie im Kalender. Ändern lassen sie sich weiter nur in SendHelp; weicht der Stand dort später ab, meldet der Eingang das.": "Gli appuntamenti da SendHelp compaiono come proposte nella posta in arrivo delle integrazioni. Sono nel calendario solo dopo l’accettazione. Si modificano sempre solo in SendHelp; se lì lo stato cambia in seguito, la posta in arrivo lo segnala.",
+    "Termine aus SendHelp vorschlagen": "Proponi gli appuntamenti da SendHelp",
     "Termine nach SendHelp übertragen": "Trasferisci gli appuntamenti a SendHelp",
-    "Termine, deren Verantwortlicher in SendHelp Betreuer ist (gleiche E-Mail-Adresse), stehen dort in der Wochenansicht und warnen vor Überschneidungen. Ändern lassen sie sich nur hier. Private Termine bleiben hier.": "Gli appuntamenti il cui responsabile è un assistente in SendHelp (stesso indirizzo e-mail) compaiono lì nella vista settimanale e avvisano delle sovrapposizioni. Si modificano solo qui. Gli appuntamenti privati restano qui."
+    "Termine vorschlagen bis (Tage voraus)": "Proponi appuntamenti fino a (giorni in anticipo)",
+    "Termine, deren Verantwortlicher in SendHelp Betreuer ist (gleiche E-Mail-Adresse), stehen dort in der Wochenansicht und warnen vor Überschneidungen. Ändern lassen sie sich nur hier. Private Termine bleiben hier.": "Gli appuntamenti il cui responsabile è un assistente in SendHelp (stesso indirizzo e-mail) compaiono lì nella vista settimanale e avvisano delle sovrapposizioni. Si modificano solo qui. Gli appuntamenti privati restano qui.",
+    "Wiederkehrende Termine stehen in SendHelp gut ein Jahr im Voraus. Hier werden sie erst so viele Tage vorher zum Vorschlag.": "Gli appuntamenti ricorrenti esistono in SendHelp con oltre un anno di anticipo. Qui diventano proposte solo questo numero di giorni prima."
 }

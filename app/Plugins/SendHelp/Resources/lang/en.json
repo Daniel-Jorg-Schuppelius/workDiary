@@ -4,6 +4,7 @@
     "Adresse von SendHelp": "SendHelp address",
     "Beginn für Zeiten ohne Uhrzeit": "Start for times without a time of day",
     "Holt die in SendHelp erfassten Supportzeiten ab und bucht sie als Zeiteinträge.": "Fetches the support times recorded in SendHelp and books them as time entries.",
+    "In SendHelp abgesagt": "Cancelled in SendHelp",
     "In SendHelp unter Verwaltung, „Anbindungen“ anlegen. Er wird dort nur einmal angezeigt.": "Create it in SendHelp under Administration, “Connections”. It is shown there only once.",
     "Kundendaten nach SendHelp übertragen": "Transfer customer data to SendHelp",
     "Name, Ansprechpartner, Telefon, E-Mail und Anschrift verknüpfter Kunden kommen von hier. Änderungen in SendHelp werden beim nächsten Lauf überschrieben; die Notiz dort bleibt.": "Name, contact person, phone, email and address of linked customers come from here. Changes made in SendHelp are overwritten on the next run; the note there is kept.",
@@ -11,7 +12,12 @@
     "Schlüssel der Anbindung": "Connection key",
     "SendHelp ist nicht eingerichtet (Adresse und Schlüssel in den Plugin-Einstellungen hinterlegen).": "SendHelp is not set up (enter the address and key in the plugin settings).",
     "SendHelp kennt bei manchen Zeiten nur die Dauer. Sie beginnen hier zu dieser Uhrzeit (HH:MM).": "For some times SendHelp only knows the duration. Here they start at this time of day (HH:MM).",
+    "SendHelp-Termin": "SendHelp appointment",
     "SendHelp-Zeit": "SendHelp time",
+    "Termine aus SendHelp erscheinen im Integrations-Eingang als Vorschlag. Erst nach dem Annehmen stehen sie im Kalender. Ändern lassen sie sich weiter nur in SendHelp; weicht der Stand dort später ab, meldet der Eingang das.": "Appointments from SendHelp appear in the integration inbox as suggestions. Only after accepting do they show in the calendar. They can still only be changed in SendHelp; if the state there differs later, the inbox reports it.",
+    "Termine aus SendHelp vorschlagen": "Suggest appointments from SendHelp",
     "Termine nach SendHelp übertragen": "Transfer appointments to SendHelp",
-    "Termine, deren Verantwortlicher in SendHelp Betreuer ist (gleiche E-Mail-Adresse), stehen dort in der Wochenansicht und warnen vor Überschneidungen. Ändern lassen sie sich nur hier. Private Termine bleiben hier.": "Appointments whose responsible person is a supporter in SendHelp (same email address) appear there in the week view and warn about overlaps. They can only be changed here. Private appointments stay here."
+    "Termine vorschlagen bis (Tage voraus)": "Suggest appointments up to (days ahead)",
+    "Termine, deren Verantwortlicher in SendHelp Betreuer ist (gleiche E-Mail-Adresse), stehen dort in der Wochenansicht und warnen vor Überschneidungen. Ändern lassen sie sich nur hier. Private Termine bleiben hier.": "Appointments whose responsible person is a supporter in SendHelp (same email address) appear there in the week view and warn about overlaps. They can only be changed here. Private appointments stay here.",
+    "Wiederkehrende Termine stehen in SendHelp gut ein Jahr im Voraus. Hier werden sie erst so viele Tage vorher zum Vorschlag.": "Recurring appointments exist in SendHelp a good year in advance. Here they only become suggestions this many days ahead."
 }

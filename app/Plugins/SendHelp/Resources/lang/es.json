@@ -4,6 +4,7 @@
     "Adresse von SendHelp": "Dirección de SendHelp",
     "Beginn für Zeiten ohne Uhrzeit": "Inicio para los tiempos sin hora",
     "Holt die in SendHelp erfassten Supportzeiten ab und bucht sie als Zeiteinträge.": "Recoge los tiempos de soporte registrados en SendHelp y los registra como entradas de tiempo.",
+    "In SendHelp abgesagt": "Cancelada en SendHelp",
     "In SendHelp unter Verwaltung, „Anbindungen“ anlegen. Er wird dort nur einmal angezeigt.": "Créela en SendHelp en Administración, «Conexiones». Allí solo se muestra una vez.",
     "Kundendaten nach SendHelp übertragen": "Transferir los datos de clientes a SendHelp",
     "Name, Ansprechpartner, Telefon, E-Mail und Anschrift verknüpfter Kunden kommen von hier. Änderungen in SendHelp werden beim nächsten Lauf überschrieben; die Notiz dort bleibt.": "El nombre, la persona de contacto, el teléfono, el correo y la dirección de los clientes vinculados proceden de aquí. Los cambios hechos en SendHelp se sobrescriben en la siguiente ejecución; la nota de allí se conserva.",
@@ -11,7 +12,12 @@
     "Schlüssel der Anbindung": "Clave de la conexión",
     "SendHelp ist nicht eingerichtet (Adresse und Schlüssel in den Plugin-Einstellungen hinterlegen).": "SendHelp no está configurado (introduzca la dirección y la clave en los ajustes del plugin).",
     "SendHelp kennt bei manchen Zeiten nur die Dauer. Sie beginnen hier zu dieser Uhrzeit (HH:MM).": "Para algunos tiempos SendHelp solo conoce la duración. Aquí empiezan a esta hora (HH:MM).",
+    "SendHelp-Termin": "Cita de SendHelp",
     "SendHelp-Zeit": "Tiempo de SendHelp",
+    "Termine aus SendHelp erscheinen im Integrations-Eingang als Vorschlag. Erst nach dem Annehmen stehen sie im Kalender. Ändern lassen sie sich weiter nur in SendHelp; weicht der Stand dort später ab, meldet der Eingang das.": "Las citas de SendHelp aparecen como propuestas en la bandeja de integraciones. Solo tras aceptarlas figuran en el calendario. Siguen pudiendo cambiarse solo en SendHelp; si el estado allí difiere más tarde, la bandeja lo indica.",
+    "Termine aus SendHelp vorschlagen": "Proponer las citas de SendHelp",
     "Termine nach SendHelp übertragen": "Transferir las citas a SendHelp",
-    "Termine, deren Verantwortlicher in SendHelp Betreuer ist (gleiche E-Mail-Adresse), stehen dort in der Wochenansicht und warnen vor Überschneidungen. Ändern lassen sie sich nur hier. Private Termine bleiben hier.": "Las citas cuyo responsable es un asistente en SendHelp (misma dirección de correo) aparecen allí en la vista semanal y avisan de solapamientos. Solo se pueden cambiar aquí. Las citas privadas se quedan aquí."
+    "Termine vorschlagen bis (Tage voraus)": "Proponer citas hasta (días de antelación)",
+    "Termine, deren Verantwortlicher in SendHelp Betreuer ist (gleiche E-Mail-Adresse), stehen dort in der Wochenansicht und warnen vor Überschneidungen. Ändern lassen sie sich nur hier. Private Termine bleiben hier.": "Las citas cuyo responsable es un asistente en SendHelp (misma dirección de correo) aparecen allí en la vista semanal y avisan de solapamientos. Solo se pueden cambiar aquí. Las citas privadas se quedan aquí.",
+    "Wiederkehrende Termine stehen in SendHelp gut ein Jahr im Voraus. Hier werden sie erst so viele Tage vorher zum Vorschlag.": "Las citas periódicas existen en SendHelp con más de un año de antelación. Aquí solo se convierten en propuestas con estos días de antelación."
 }

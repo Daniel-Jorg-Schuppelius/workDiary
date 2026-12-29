@@ -129,6 +129,27 @@ class SendHelpApiClient {
     }
 
     /**
+     * Termine aus SendHelp, die sich seit einem Stand geändert haben. Jeder
+     * Termin einer Reihe kommt einzeln, abgesagte mit `geloescht: true`.
+     *
+     * @return array{stand: int, weitere: bool, termine: list<array<string, mixed>>}
+     */
+    public function getAppointments(int $since): array {
+        $response = $this->api()->getResponse($this->url('/termine'), ['seit' => $since]);
+        $this->assertOk($response, self::PATH . '/termine');
+
+        $body = (array) $response->json();
+        /** @var list<array<string, mixed>> $rows */
+        $rows = array_values(array_filter((array) ($body['termine'] ?? []), 'is_array'));
+
+        return [
+            'stand' => is_numeric($body['stand'] ?? null) ? (int) $body['stand'] : $since,
+            'weitere' => (bool) ($body['weitere'] ?? false),
+            'termine' => $rows,
+        ];
+    }
+
+    /**
      * Legt einen Termin dieses Programms in SendHelp an oder ersetzt ihn.
      *
      * @param  array{betreuerId: ?int, kundeId: ?int, beginn: string, minuten: int, titel: string, adresse: ?string}  $data

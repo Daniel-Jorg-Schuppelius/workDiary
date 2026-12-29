@@ -16,7 +16,7 @@ use App\Console\Concerns\IteratesOrganizations;
 use App\Models\Platform\Organization;
 use App\Plugins\SendHelp\Api\SendHelpClientFactory;
 use App\Plugins\SendHelp\{SendHelpConfig, SendHelpPlugin};
-use App\Plugins\SendHelp\Services\{SendHelpCalendarPublishService, SendHelpCustomerPushService, SendHelpImportService};
+use App\Plugins\SendHelp\Services\{SendHelpCalendarImportService, SendHelpCalendarPublishService, SendHelpCustomerPushService, SendHelpImportService};
 use App\Plugins\Support\Console\ChecksPluginSwitch;
 use Illuminate\Console\Command;
 
@@ -25,7 +25,8 @@ use Illuminate\Console\Command;
  * Stammdaten verknüpfter Kunden nach SendHelp und holt, was sich dort seit dem
  * letzten Lauf an Zeiten geändert hat. Die Kunden zuerst, damit eine Zeit
  * schon auf den frisch verknüpften Kunden trifft. Zum Schluss gehen die Termine
- * der Betreuer nach SendHelp. Ohne Zugang wird die
+ * der Betreuer nach SendHelp, und die von dort kommen als Vorschlag in den
+ * Integrations-Eingang. Ohne Zugang wird die
  * Organisation still übersprungen.
  */
 class SendHelpImportCommand extends Command {
@@ -36,8 +37,8 @@ class SendHelpImportCommand extends Command {
 
     protected $description = 'Gleicht Kundendaten mit SendHelp ab und bucht die dort erfassten Zeiten als Zeiteinträge (gematchtes Projekt) bzw. in die Zuordnungs-Inbox.';
 
-    public function handle(SendHelpImportService $service, SendHelpCustomerPushService $customers, SendHelpCalendarPublishService $calendar): int {
-        $this->forEachOrganization(function (Organization $org) use ($service, $customers, $calendar): void {
+    public function handle(SendHelpImportService $service, SendHelpCustomerPushService $customers, SendHelpCalendarPublishService $calendar, SendHelpCalendarImportService $appointments): int {
+        $this->forEachOrganization(function (Organization $org) use ($service, $customers, $calendar, $appointments): void {
             if (! $this->pluginEnabledFor(SendHelpPlugin::ID, (int) $org->id)) {
                 return;
             }
@@ -68,6 +69,14 @@ class SendHelpImportCommand extends Command {
             if ($config['publish_calendar']) {
                 $r = $calendar->publish($org);
                 $this->line(sprintf('  Termine — published: %d, deleted: %d, unchanged: %d, failed: %d', $r['published'], $r['deleted'], $r['unchanged'], $r['failed']));
+            }
+
+            if ($config['import_calendar']) {
+                $r = $appointments->run($org);
+                $this->line(sprintf('  Termine aus SendHelp — proposals: %d, conflicts: %d, deleted: %d', $r['proposals'], $r['conflicts'], $r['deleted']));
+                if (isset($r['error'])) {
+                    $this->error('  Fehler: ' . $r['error']);
+                }
             }
         });
 

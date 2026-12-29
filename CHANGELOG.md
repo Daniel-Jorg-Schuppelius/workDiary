@@ -19,6 +19,8 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/)
   überträgt derselbe Lauf nach SendHelp, denn die Stammdaten führt workDiary.
   Termine, deren Verantwortlicher dort Betreuer ist, stehen in SendHelp zum
   Ansehen und warnen vor Überschneidungen; private Termine bleiben hier.
+  Termine aus SendHelp kommen als Vorschlag in den Integrations-Eingang;
+  ändert oder streicht SendHelp einen angenommenen Termin, meldet der Eingang das.
 
 ### Geändert
 

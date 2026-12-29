@@ -31,4 +31,8 @@ return [
     'push_customers' => (bool) env('SENDHELP_PUSH_CUSTOMERS', true),
     // Termine der Betreuer als Fremdtermine nach SendHelp übertragen.
     'publish_calendar' => (bool) env('SENDHELP_PUBLISH_CALENDAR', true),
+    // Termine aus SendHelp als Vorschläge in den Integrations-Eingang legen.
+    'import_calendar' => (bool) env('SENDHELP_IMPORT_CALENDAR', true),
+    // Wie viele Tage im Voraus ein Termin aus SendHelp zum Vorschlag wird.
+    'calendar_import_days' => (int) env('SENDHELP_CALENDAR_IMPORT_DAYS', 30),
 ];

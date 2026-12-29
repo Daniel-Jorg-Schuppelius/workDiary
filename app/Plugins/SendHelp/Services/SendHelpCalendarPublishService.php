@@ -30,7 +30,8 @@ use Throwable;
  *
  * Übertragen wird nur, was einen Betreuer von SendHelp betrifft: Termine,
  * deren Verantwortlicher dort mit derselben E-Mail-Adresse geführt wird.
- * Alles andere, und private Termine ohnehin, bleibt hier. Der Abgleich selbst
+ * Alles andere, und private Termine ohnehin, bleibt hier — ebenso Termine,
+ * die aus SendHelp angenommen wurden. Der Abgleich selbst
  * ist der gemeinsame {@see RemoteCalendarPublishService}.
  */
 class SendHelpCalendarPublishService {
@@ -100,9 +101,14 @@ class SendHelpCalendarPublishService {
             ->get()
             ->keyBy('id');
         $customers = $this->customerIds($organization);
+        $imported = $this->importedEventIds($organization, $eventType);
 
         $items = [];
         foreach ($events as $event) {
+            // Aus SendHelp angenommen: Dort steht der Termin schon, als eigener. Ihn zurückzuschicken, zeigte ihn doppelt.
+            if ($event->referenceableType() === $eventType && isset($imported[$event->referenceableId()])) {
+                continue;
+            }
             $model = $event->referenceableType() === $eventType ? $models->get($event->referenceableId()) : null;
             $mail = mb_strtolower(trim((string) $model?->responsibleUser?->email));
             $items[] = new SendHelpCalendarItem(
@@ -135,6 +141,28 @@ class SendHelpCalendarPublishService {
         }
 
         return $map;
+    }
+
+    /**
+     * Termine, die über den Integrations-Eingang aus SendHelp kamen. Ihre
+     * Verknüpfung trägt den Stand von dort, die veröffentlichter Termine den
+     * Fingerabdruck des Publish.
+     *
+     * @return array<int, true>
+     */
+    private function importedEventIds(Organization $organization, string $eventType): array {
+        $ids = [];
+        $references = ExternalReference::query()
+            ->forPlugin($organization, SendHelpPlugin::ID, RemoteCalendarPublishService::EXTERNAL_TYPE)
+            ->where('referenceable_type', $eventType)
+            ->get(['referenceable_id', 'payload']);
+        foreach ($references as $reference) {
+            if (! isset(((array) $reference->payload)['hash'])) {
+                $ids[(int) $reference->referenceable_id] = true;
+            }
+        }
+
+        return $ids;
     }
 
     private function url(Event $event): ?string {

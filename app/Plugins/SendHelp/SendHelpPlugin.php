@@ -24,7 +24,8 @@ use App\Plugins\Support\Calendar\RemoteCalendarEvent;
  * SendHelpWeb baut nie selbst eine Verbindung auf — das Plugin fragt dessen
  * Schnittstelle `/api/v1/anbindung` mit einem eigenen, dort sperrbaren
  * Schlüssel ab und überträgt die Stammdaten verknüpfter Kunden dorthin, denn
- * die führt workDiary. Termine der Betreuer stehen in SendHelp zum Ansehen.
+ * die führt workDiary. Termine der Betreuer stehen in SendHelp zum Ansehen,
+ * Termine von dort kommen als Vorschlag in den Integrations-Eingang.
  * Jede Antwort trägt einen Stand; der nächste Abruf liefert nur,
  * was sich seither geändert hat, gelöschte Zeiten eingeschlossen. Die Zeiten
  * laufen durch die gemeinsame Import-Strecke der Zeit-Plugins: Treffer werden
@@ -88,6 +89,8 @@ class SendHelpPlugin extends AbstractPlugin implements CalendarPublisher, TimeIm
             ['key' => 'api_key', 'label' => __('Schlüssel der Anbindung'), 'type' => 'password', 'help' => __('In SendHelp unter Verwaltung, „Anbindungen“ anlegen. Er wird dort nur einmal angezeigt.')],
             ['key' => 'push_customers', 'label' => __('Kundendaten nach SendHelp übertragen'), 'type' => 'boolean', 'default' => true, 'help' => __('Name, Ansprechpartner, Telefon, E-Mail und Anschrift verknüpfter Kunden kommen von hier. Änderungen in SendHelp werden beim nächsten Lauf überschrieben; die Notiz dort bleibt.')],
             ['key' => 'publish_calendar', 'label' => __('Termine nach SendHelp übertragen'), 'type' => 'boolean', 'default' => true, 'help' => __('Termine, deren Verantwortlicher in SendHelp Betreuer ist (gleiche E-Mail-Adresse), stehen dort in der Wochenansicht und warnen vor Überschneidungen. Ändern lassen sie sich nur hier. Private Termine bleiben hier.')],
+            ['key' => 'import_calendar', 'label' => __('Termine aus SendHelp vorschlagen'), 'type' => 'boolean', 'default' => true, 'help' => __('Termine aus SendHelp erscheinen im Integrations-Eingang als Vorschlag. Erst nach dem Annehmen stehen sie im Kalender. Ändern lassen sie sich weiter nur in SendHelp; weicht der Stand dort später ab, meldet der Eingang das.')],
+            ['key' => 'calendar_import_days', 'label' => __('Termine vorschlagen bis (Tage voraus)'), 'type' => 'text', 'default' => '30', 'help' => __('Wiederkehrende Termine stehen in SendHelp gut ein Jahr im Voraus. Hier werden sie erst so viele Tage vorher zum Vorschlag.')],
             ['key' => 'default_billable', 'label' => __('Abrechenbar übernehmen'), 'type' => 'boolean', 'default' => true, 'help' => __('Wenn aus, werden importierte Zeiten nie als abrechenbar markiert.')],
             ['key' => 'default_start', 'label' => __('Beginn für Zeiten ohne Uhrzeit'), 'type' => 'text', 'default' => '08:00', 'help' => __('SendHelp kennt bei manchen Zeiten nur die Dauer. Sie beginnen hier zu dieser Uhrzeit (HH:MM).')],
             ['key' => 'default_user_id', 'label' => __('Zeiten buchen für Benutzer'), 'type' => 'user', 'help' => __('Optional. Leer = Organisations-Owner bzw. erster Benutzer. Greift nur im Einbenutzer-Modus oder bei ausdrücklicher Auswahl beim Buchen.')],
