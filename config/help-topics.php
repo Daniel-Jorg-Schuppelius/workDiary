@@ -297,6 +297,7 @@ return [
         'admin.jtl.*' => 'admin.jtl-wawi',
         'admin.billbee.*' => 'admin.billbee',
         'admin.kimai.*' => 'admin.kimai',
+        'admin.sendhelp.*' => 'admin.integrations',
         'admin.mail.*' => 'admin.integrations',
         'admin.todoist.*' => 'admin.todoist',
         // Aufgabenimporte Jira und Asana (Phase 157).

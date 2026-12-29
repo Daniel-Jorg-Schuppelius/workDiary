@@ -8,6 +8,25 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/)
 
 ## [Unreleased]
 
+### Hinzugefügt
+
+- Plugin SendHelp: holt die im Supportdienst SendHelpWeb erfassten Zeiten über
+  dessen Schnittstelle ab und bucht sie als Zeiteinträge. Der Abruf fragt nur,
+  was sich seit dem letzten Stand geändert hat, übernimmt Korrekturen und
+  Löschungen und meldet zurück, was angekommen ist. Was sich keinem Projekt
+  oder Benutzer zuordnen lässt, steht im Integrations-Eingang.
+  Name, Ansprechpartner, Telefon, E-Mail und Anschrift verknüpfter Kunden
+  überträgt derselbe Lauf nach SendHelp, denn die Stammdaten führt workDiary —
+  die weiteren Ansprechpartner eingeschlossen.
+  Termine, deren Verantwortlicher dort Betreuer ist, stehen in SendHelp zum
+  Ansehen und warnen vor Überschneidungen; private Termine bleiben hier.
+  Termine aus SendHelp kommen als Vorschlag in den Integrations-Eingang;
+  ändert oder streicht SendHelp einen angenommenen Termin, meldet der Eingang das.
+  Offene Meldungen werden Aufgaben im Projekt des Kunden — nur mit Eingang,
+  Dringlichkeit und Verweis, der Text bleibt in SendHelp.
+  Die Verwaltungsseite „SendHelp-Abgleich“ zeigt, was abgeglichen wird, und
+  stößt den Lauf sofort an.
+
 ### Geändert
 
 - Sprachgruppen werden nur noch aus Dateien geladen, die genau so heißen. Auf

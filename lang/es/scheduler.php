@@ -259,6 +259,7 @@ return [
         'gitea' => ['sync' => 'Sincronización de Gitea/Forgejo', 'full_sync' => 'Sincronización completa de Gitea/Forgejo'],
         'clockify' => ['push' => 'Exportar tiempos a Clockify', 'import' => 'Importación de Clockify'],
         'kimai' => ['import' => 'Importación de Kimai'],
+        'sendhelp' => ['import' => 'Recoger tiempos de SendHelp'],
         'toggl' => ['push' => 'Exportar tiempos a Toggl', 'import' => 'Importación de Toggl'],
         'updates' => ['check' => 'Comprobación de actualizaciones'],
     ],

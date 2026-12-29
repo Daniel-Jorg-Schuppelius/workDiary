@@ -83,6 +83,7 @@ final class HelpdeskManifest extends Manifest {
             'zammad',
             'freescout',
             'glpi',
+            'sendhelp',
         ];
     }
 

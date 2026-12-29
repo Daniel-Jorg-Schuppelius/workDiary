@@ -948,6 +948,15 @@ return [
             'criticality' => 'integration',
             'expected_runtime_minutes' => 15,
         ],
+        // SendHelp liefert nur, was sich seit dem letzten Abruf geändert hat — der Lauf ist kurz.
+        'sendhelp.import' => [
+            'command' => 'sendhelp:import',
+            'plugin' => 'sendhelp',
+            'cadence' => ['type' => 'everyFifteenMinutes'],
+            'allowed' => ['everyFifteenMinutes', 'everyThirtyMinutes', 'hourly', 'dailyAt'],
+            'criticality' => 'integration',
+            'expected_runtime_minutes' => 5,
+        ],
         'clockify.push' => [
             'command' => 'clockify:push',
             'plugin' => 'clockify',
