@@ -16,7 +16,8 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/)
   Löschungen und meldet zurück, was angekommen ist. Was sich keinem Projekt
   oder Benutzer zuordnen lässt, steht im Integrations-Eingang.
   Name, Ansprechpartner, Telefon, E-Mail und Anschrift verknüpfter Kunden
-  überträgt derselbe Lauf nach SendHelp, denn die Stammdaten führt workDiary.
+  überträgt derselbe Lauf nach SendHelp, denn die Stammdaten führt workDiary —
+  die weiteren Ansprechpartner eingeschlossen.
   Termine, deren Verantwortlicher dort Betreuer ist, stehen in SendHelp zum
   Ansehen und warnen vor Überschneidungen; private Termine bleiben hier.
   Termine aus SendHelp kommen als Vorschlag in den Integrations-Eingang;

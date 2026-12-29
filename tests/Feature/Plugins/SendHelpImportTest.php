@@ -337,6 +337,55 @@ class SendHelpImportTest extends TestCase {
         $fake->assertSent(fn (RequestInterface $r): bool => $r->getMethod() === 'PUT' && json_decode((string) $r->getBody(), true)['name'] === 'Muster & Söhne GmbH');
     }
 
+    public function test_further_contact_persons_are_pushed_once_sendhelp_knows_them(): void {
+        $this->enable();
+        $customer = Customer::factory()->create([
+            'organization_id' => $this->organization->id, 'name' => 'Muster GmbH', 'contact_name' => 'Frau Erste',
+            'contact_persons' => [
+                ['name' => 'Frau Erste', 'email' => 'erste@muster.test', 'primary' => true],
+                ['first_name' => 'Bernd', 'last_name' => 'Zweiter', 'email' => 'bernd@muster.test', 'phone' => '0331 2'],
+                ['name' => 'Anna Dritte', 'phone' => '0331 3'],
+            ],
+        ]);
+
+        // Eine ältere Fassung von SendHelp nennt keine Ansprechpartner: Dann gehen auch keine hinüber.
+        $fake = FakePluginHttp::fake([
+            self::CUSTOMERS . '/7' => FakePluginHttp::response(['id' => 7]),
+            self::CUSTOMERS => FakePluginHttp::response([$this->remoteCustomer(7, 'Muster GmbH')]),
+        ]);
+        $this->pushCustomers();
+        $this->assertArrayNotHasKey('personen', json_decode((string) $fake->recorded()[1]['request']->getBody(), true));
+
+        $fake = FakePluginHttp::fake([
+            self::CUSTOMERS . '/7' => FakePluginHttp::response(['id' => 7]),
+            self::CUSTOMERS => FakePluginHttp::response([$this->remoteCustomer(7, 'Muster GmbH', ['personen' => [['name' => 'Herr Alt', 'aufgabe' => 'Einkauf', 'telefon' => null, 'mail' => null]]])]),
+        ]);
+        $this->assertSame(1, $this->pushCustomers()['pushed']);
+        /** @var array<string, mixed> $sent */
+        $sent = json_decode((string) $fake->recorded()[1]['request']->getBody(), true);
+        // Ohne die erste Ansprechpartnerin, die schon in den Stammdaten steht; nach Namen geordnet.
+        $this->assertSame([
+            ['name' => 'Anna Dritte', 'telefon' => '0331 3', 'mail' => null],
+            ['name' => 'Bernd Zweiter', 'telefon' => '0331 2', 'mail' => 'bernd@muster.test'],
+        ], $sent['personen']);
+
+        // SendHelp führt sie jetzt, mit eigener Aufgabe und in eigener Reihenfolge: nichts zu tun.
+        $remote = ['id' => 7] + $sent;
+        $remote['personen'] = [
+            ['name' => 'Bernd Zweiter', 'aufgabe' => 'Technik', 'telefon' => '0331 2', 'mail' => 'bernd@muster.test'],
+            ['name' => 'Anna Dritte', 'aufgabe' => null, 'telefon' => '0331 3', 'mail' => null],
+        ];
+        $fake = FakePluginHttp::fake([self::CUSTOMERS . '/7' => FakePluginHttp::response(['id' => 7]), self::CUSTOMERS => FakePluginHttp::response([$remote])]);
+        $this->assertSame(['pushed' => 0, 'unchanged' => 1, 'unlinked' => 0, 'failed' => 0], $this->pushCustomers());
+
+        $customer->update(['contact_persons' => [['name' => 'Frau Erste', 'primary' => true], ['name' => 'Anna Dritte', 'phone' => '0331 3']]]);
+        $this->assertSame(1, $this->pushCustomers()['pushed']);
+
+        // Hier keine weiteren mehr: Wie bei leeren Feldern bleibt in SendHelp stehen, was dort steht.
+        $customer->update(['contact_persons' => [['name' => 'Frau Erste', 'primary' => true]]]);
+        $this->assertSame(['pushed' => 0, 'unchanged' => 1, 'unlinked' => 0, 'failed' => 0], $this->pushCustomers());
+    }
+
     public function test_a_rejected_customer_does_not_stop_the_others(): void {
         $this->enable();
         Customer::factory()->create(['organization_id' => $this->organization->id, 'name' => 'Erster', 'phone' => '1']);

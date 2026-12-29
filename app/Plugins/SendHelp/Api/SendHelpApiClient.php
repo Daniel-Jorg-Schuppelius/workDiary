@@ -101,7 +101,7 @@ class SendHelpApiClient {
      * Setzt die Stammdaten eines Kunden. SendHelp ersetzt sie vollständig: Was
      * fehlt, wird dort geleert; nur dessen eigene Notiz bleibt.
      *
-     * @param  array{name: string, fremdId: string, ansprechpartner: ?string, telefon: ?string, mail: ?string, anschrift: ?string, projekt: ?string}  $data
+     * @param  array{name: string, fremdId: string, ansprechpartner: ?string, telefon: ?string, mail: ?string, anschrift: ?string, projekt: ?string, personen?: list<array{name: string, telefon: ?string, mail: ?string}>}  $data
      */
     public function updateCustomer(int $id, array $data): void {
         $this->assertOk($this->api()->putJson($this->url('/kunden/' . $id), $data), self::PATH . '/kunden/' . $id);
