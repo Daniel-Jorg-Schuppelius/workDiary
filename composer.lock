@@ -13678,7 +13678,7 @@
         },
         {
             "name": "web-auth/webauthn-lib",
-            "version": "5.4.1",
+            "version": "5.4.2",
             "source": {
                 "type": "git",
                 "url": "https://github.com/web-auth/webauthn-lib.git",
@@ -13747,7 +13747,7 @@
                 "webauthn"
             ],
             "support": {
-                "source": "https://github.com/web-auth/webauthn-lib/tree/5.4.1"
+                "source": "https://github.com/web-auth/webauthn-lib/tree/5.4.2"
             },
             "funding": [
                 {
