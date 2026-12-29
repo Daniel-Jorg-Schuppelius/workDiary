@@ -11,5 +11,7 @@
     "Schlüssel der Anbindung": "Connection key",
     "SendHelp ist nicht eingerichtet (Adresse und Schlüssel in den Plugin-Einstellungen hinterlegen).": "SendHelp is not set up (enter the address and key in the plugin settings).",
     "SendHelp kennt bei manchen Zeiten nur die Dauer. Sie beginnen hier zu dieser Uhrzeit (HH:MM).": "For some times SendHelp only knows the duration. Here they start at this time of day (HH:MM).",
-    "SendHelp-Zeit": "SendHelp time"
+    "SendHelp-Zeit": "SendHelp time",
+    "Termine nach SendHelp übertragen": "Transfer appointments to SendHelp",
+    "Termine, deren Verantwortlicher in SendHelp Betreuer ist (gleiche E-Mail-Adresse), stehen dort in der Wochenansicht und warnen vor Überschneidungen. Ändern lassen sie sich nur hier. Private Termine bleiben hier.": "Appointments whose responsible person is a supporter in SendHelp (same email address) appear there in the week view and warn about overlaps. They can only be changed here. Private appointments stay here."
 }

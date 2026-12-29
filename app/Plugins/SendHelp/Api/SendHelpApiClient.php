@@ -107,6 +107,46 @@ class SendHelpApiClient {
         $this->assertOk($this->api()->putJson($this->url('/kunden/' . $id), $data), self::PATH . '/kunden/' . $id);
     }
 
+    /**
+     * Die Betreuer von SendHelp, nach ihrer E-Mail-Adresse — dieselbe, unter der
+     * die Zeiten hier ihren Benutzer finden.
+     *
+     * @return array<string, int> E-Mail-Adresse in Kleinbuchstaben → Nummer in SendHelp
+     */
+    public function getSupporters(): array {
+        $response = $this->api()->getResponse($this->url('/betreuer'));
+        $this->assertOk($response, self::PATH . '/betreuer');
+
+        $supporters = [];
+        foreach ((array) $response->json() as $row) {
+            $mail = is_array($row) && is_string($row['mail'] ?? null) ? mb_strtolower(trim($row['mail'])) : '';
+            if ($mail !== '' && is_numeric($row['id'] ?? null)) {
+                $supporters[$mail] = (int) $row['id'];
+            }
+        }
+
+        return $supporters;
+    }
+
+    /**
+     * Legt einen Termin dieses Programms in SendHelp an oder ersetzt ihn.
+     *
+     * @param  array{betreuerId: ?int, kundeId: ?int, beginn: string, minuten: int, titel: string, adresse: ?string}  $data
+     */
+    public function putForeignAppointment(string $id, array $data): void {
+        $path = '/fremdtermine/' . rawurlencode($id);
+        $this->assertOk($this->api()->putJson($this->url($path), $data), self::PATH . $path);
+    }
+
+    /** Nimmt ihn wieder weg. Schon weg (404) ist auch recht. */
+    public function deleteForeignAppointment(string $id): void {
+        $path = '/fremdtermine/' . rawurlencode($id);
+        $response = $this->api()->deleteResponse($this->url($path));
+        if ($response->status() !== 404) {
+            $this->assertOk($response, self::PATH . $path);
+        }
+    }
+
     private function url(string $path): string {
         return rtrim((string) $this->baseUrl, '/') . self::PATH . $path;
     }

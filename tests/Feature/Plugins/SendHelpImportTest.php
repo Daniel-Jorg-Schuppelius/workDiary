@@ -10,14 +10,16 @@
 
 namespace Tests\Feature\Plugins;
 
+use App\Enums\Event\EventVisibility;
 use App\Enums\Integration\IntegrationInboxStatus;
+use App\Models\Calendar\Event;
 use App\Models\Customer\Customer;
 use App\Models\Integration\{ExternalReference, IntegrationInboxItem};
 use App\Models\Platform\{PluginSetting, User};
 use App\Models\Project\Project;
 use App\Models\Time\TimeEntry;
 use App\Plugins\SendHelp\{SendHelpConfig, SendHelpPlugin};
-use App\Plugins\SendHelp\Services\{SendHelpCustomerPushService, SendHelpImportService};
+use App\Plugins\SendHelp\Services\{SendHelpCalendarPublishService, SendHelpCustomerPushService, SendHelpImportService};
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Psr\Http\Message\RequestInterface;
 use Tests\Concerns\WithOrganization;
@@ -368,7 +370,99 @@ class SendHelpImportTest extends TestCase {
 
         $this->artisan('sendhelp:import')->assertSuccessful();
         $paths = array_map(fn (array $r): string => $r['request']->getMethod() . ' ' . $r['request']->getUri()->getPath(), $fake->recorded());
+        // Ohne Termine im Fenster fragt der Kalender nicht einmal nach den Betreuern.
         $this->assertSame(['GET /api/v1/anbindung/kunden', 'PUT /api/v1/anbindung/kunden/7', 'GET /api/v1/anbindung/zeiten'], $paths);
+    }
+
+    private const string APPOINTMENTS = self::BASE . '/api/v1/anbindung/fremdtermine';
+
+    /**
+     * @param  array<string, mixed>  $extra
+     */
+    private function event(array $extra = []): Event {
+        return Event::factory()->create(array_merge([
+            'organization_id' => $this->organization->id, 'title' => 'Umzug Büro', 'responsible_user_id' => $this->owner->id,
+            'started_at' => now()->addDays(2)->setTime(9, 0), 'ended_at' => now()->addDays(2)->setTime(11, 30),
+        ], $extra));
+    }
+
+    /** @return array<string, mixed> */
+    private function calendarStubs(): array {
+        return [
+            self::BASE . '/api/v1/anbindung/betreuer' => FakePluginHttp::response([['id' => 3, 'name' => 'Daniel', 'mail' => 'Daniel@Firma.test'], ['id' => 4, 'name' => 'Ohne', 'mail' => null]]),
+            self::APPOINTMENTS . '/*' => FakePluginHttp::response(['fremdId' => 'x']),
+        ];
+    }
+
+    private function publishCalendar(): array {
+        return app(SendHelpCalendarPublishService::class)->publish($this->organization);
+    }
+
+    public function test_appointments_of_supporters_are_published_with_customer_and_link(): void {
+        $this->enable();
+        $customer = Customer::factory()->create(['organization_id' => $this->organization->id, 'name' => 'Muster GmbH']);
+        (new SendHelpImportService)->linkCustomer($this->organization, 7, $customer);
+        $mine = $this->event(['customer_id' => $customer->id]);
+        // Jemand, den SendHelp nicht kennt, und ein privater Termin: beides bleibt hier.
+        $this->event(['title' => 'Schulung', 'responsible_user_id' => User::factory()->create(['organization_id' => $this->organization->id])->id]);
+        $this->event(['title' => 'Zahnarzt', 'visibility' => EventVisibility::Private]);
+        $fake = FakePluginHttp::fake($this->calendarStubs());
+
+        $result = $this->publishCalendar();
+
+        $this->assertSame(['published' => 1, 'deleted' => 0, 'unchanged' => 0, 'failed' => 0], $result);
+        $puts = array_values(array_filter($fake->recorded(), fn (array $r): bool => $r['request']->getMethod() === 'PUT'));
+        $this->assertCount(1, $puts);
+        $this->assertSame('/api/v1/anbindung/fremdtermine/' . rawurlencode($mine->icsUid()), $puts[0]['request']->getUri()->getPath());
+        $body = json_decode((string) $puts[0]['request']->getBody(), true);
+        $this->assertSame([3, 7, 150, 'Umzug Büro'], [$body['betreuerId'], $body['kundeId'], $body['minuten'], $body['titel']]);
+        $this->assertSame($mine->started_at->utc()->format('Y-m-d\TH:i:s\Z'), $body['beginn']);
+        $this->assertStringStartsWith('http', (string) $body['adresse']);
+        $this->assertStringNotContainsString('Zahnarzt', json_encode(array_map(fn (array $r): string => (string) $r['request']->getBody(), $fake->recorded())));
+    }
+
+    public function test_unchanged_appointment_is_skipped_changed_is_updated_and_cancelled_is_removed(): void {
+        $this->enable();
+        $event = $this->event();
+        $fake = FakePluginHttp::fake($this->calendarStubs());
+
+        $this->publishCalendar();
+        $this->assertSame(['published' => 0, 'deleted' => 0, 'unchanged' => 1, 'failed' => 0], $this->publishCalendar());
+
+        $event->update(['title' => 'Umzug Büro, zweiter Teil']);
+        $this->assertSame(1, $this->publishCalendar()['published']);
+
+        // Der Verantwortliche wechselt zu jemandem, den SendHelp nicht kennt: Dort verschwindet der Termin.
+        $event->update(['responsible_user_id' => User::factory()->create(['organization_id' => $this->organization->id])->id]);
+        $this->assertSame(1, $this->publishCalendar()['deleted']);
+        $fake->assertSent(fn (RequestInterface $r): bool => $r->getMethod() === 'DELETE' && str_ends_with($r->getUri()->getPath(), rawurlencode($event->icsUid())));
+        $this->assertSame(0, ExternalReference::query()->where('plugin_id', SendHelpPlugin::ID)->where('external_type', 'calendar_event')->count());
+    }
+
+    public function test_deleted_appointment_is_removed_and_a_failure_is_retried(): void {
+        $this->enable();
+        $event = $this->event();
+        FakePluginHttp::fake($this->calendarStubs());
+        $this->publishCalendar();
+
+        $event->delete();
+        FakePluginHttp::fake([self::APPOINTMENTS . '/*' => FakePluginHttp::response(['fehler' => 'kaputt'], 500)] + $this->calendarStubs());
+        $this->event(['title' => 'Damit die Betreuer gefragt werden']);
+        $failed = $this->publishCalendar();
+        $this->assertGreaterThan(0, $failed['failed']);
+        $this->assertSame(0, $failed['deleted']);
+
+        FakePluginHttp::fake($this->calendarStubs());
+        $this->assertSame(1, $this->publishCalendar()['deleted']);
+    }
+
+    public function test_calendar_stays_here_when_switched_off(): void {
+        $this->enable(['publish_calendar' => false]);
+        $this->event();
+        $fake = FakePluginHttp::fake($this->calendarStubs());
+
+        $this->assertSame(['published' => 0, 'deleted' => 0, 'unchanged' => 0, 'failed' => 0], $this->publishCalendar());
+        $fake->assertNothingSent();
     }
 
     public function test_command_runs_the_import_for_the_organization(): void {

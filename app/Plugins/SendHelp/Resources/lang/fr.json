@@ -11,5 +11,7 @@
     "Schlüssel der Anbindung": "Clé de la connexion",
     "SendHelp ist nicht eingerichtet (Adresse und Schlüssel in den Plugin-Einstellungen hinterlegen).": "SendHelp n’est pas configuré (saisir l’adresse et la clé dans les paramètres du plugin).",
     "SendHelp kennt bei manchen Zeiten nur die Dauer. Sie beginnen hier zu dieser Uhrzeit (HH:MM).": "Pour certains temps, SendHelp ne connaît que la durée. Ils commencent ici à cette heure (HH:MM).",
-    "SendHelp-Zeit": "Temps SendHelp"
+    "SendHelp-Zeit": "Temps SendHelp",
+    "Termine nach SendHelp übertragen": "Transférer les rendez-vous vers SendHelp",
+    "Termine, deren Verantwortlicher in SendHelp Betreuer ist (gleiche E-Mail-Adresse), stehen dort in der Wochenansicht und warnen vor Überschneidungen. Ändern lassen sie sich nur hier. Private Termine bleiben hier.": "Les rendez-vous dont le responsable est un intervenant dans SendHelp (même adresse e-mail) y figurent dans la vue hebdomadaire et signalent les chevauchements. Ils ne se modifient qu’ici. Les rendez-vous privés restent ici."
 }

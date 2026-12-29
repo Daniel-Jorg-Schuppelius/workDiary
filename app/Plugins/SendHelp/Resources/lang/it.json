@@ -11,5 +11,7 @@
     "Schlüssel der Anbindung": "Chiave del collegamento",
     "SendHelp ist nicht eingerichtet (Adresse und Schlüssel in den Plugin-Einstellungen hinterlegen).": "SendHelp non è configurato (inserire indirizzo e chiave nelle impostazioni del plugin).",
     "SendHelp kennt bei manchen Zeiten nur die Dauer. Sie beginnen hier zu dieser Uhrzeit (HH:MM).": "Per alcuni tempi SendHelp conosce solo la durata. Qui iniziano a quest’ora (HH:MM).",
-    "SendHelp-Zeit": "Tempo SendHelp"
+    "SendHelp-Zeit": "Tempo SendHelp",
+    "Termine nach SendHelp übertragen": "Trasferisci gli appuntamenti a SendHelp",
+    "Termine, deren Verantwortlicher in SendHelp Betreuer ist (gleiche E-Mail-Adresse), stehen dort in der Wochenansicht und warnen vor Überschneidungen. Ändern lassen sie sich nur hier. Private Termine bleiben hier.": "Gli appuntamenti il cui responsabile è un assistente in SendHelp (stesso indirizzo e-mail) compaiono lì nella vista settimanale e avvisano delle sovrapposizioni. Si modificano solo qui. Gli appuntamenti privati restano qui."
 }

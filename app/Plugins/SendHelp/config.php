@@ -29,4 +29,6 @@ return [
     'single_user_mode' => (bool) env('SENDHELP_SINGLE_USER_MODE', false),
     // Stammdaten verknüpfter Kunden nach SendHelp übertragen (workDiary führt sie).
     'push_customers' => (bool) env('SENDHELP_PUSH_CUSTOMERS', true),
+    // Termine der Betreuer als Fremdtermine nach SendHelp übertragen.
+    'publish_calendar' => (bool) env('SENDHELP_PUBLISH_CALENDAR', true),
 ];
