@@ -10,9 +10,10 @@
 
 namespace App\Plugins\SendHelp;
 
+use App\Enums\Integration\DataDomain;
 use App\Models\Platform\Organization;
 use App\Plugins\{AbstractPlugin, PluginHealth};
-use App\Plugins\Contracts\{CalendarPublisher, PluginCapability, TimeImporter};
+use App\Plugins\Contracts\{CalendarPublisher, PluginCapability, TimeImporter, WritesDataDomains};
 use App\Plugins\SendHelp\Api\SendHelpClientFactory;
 use App\Plugins\SendHelp\Services\{SendHelpCalendarPublishService, SendHelpImportService};
 use App\Plugins\Support\{ApiHealthProbe, PluginOrgContext};
@@ -25,7 +26,8 @@ use App\Plugins\Support\Calendar\RemoteCalendarEvent;
  * Schnittstelle `/api/v1/anbindung` mit einem eigenen, dort sperrbaren
  * Schlüssel ab und überträgt die Stammdaten verknüpfter Kunden dorthin, denn
  * die führt workDiary. Termine der Betreuer stehen in SendHelp zum Ansehen,
- * Termine von dort kommen als Vorschlag in den Integrations-Eingang.
+ * Termine von dort kommen als Vorschlag in den Integrations-Eingang, offene
+ * Meldungen als Aufgaben — nur der Verweis, nie ihr Text.
  * Jede Antwort trägt einen Stand; der nächste Abruf liefert nur,
  * was sich seither geändert hat, gelöschte Zeiten eingeschlossen. Die Zeiten
  * laufen durch die gemeinsame Import-Strecke der Zeit-Plugins: Treffer werden
@@ -33,7 +35,7 @@ use App\Plugins\Support\Calendar\RemoteCalendarEvent;
  *
  * Plugin-Id ist "sendhelp". Pro Organisation konfigurierbar über plugin_settings.
  */
-class SendHelpPlugin extends AbstractPlugin implements CalendarPublisher, TimeImporter {
+class SendHelpPlugin extends AbstractPlugin implements CalendarPublisher, TimeImporter, WritesDataDomains {
     public const string ID = 'sendhelp';
 
     /** Vom {@see \App\Providers\PluginServiceProvider} zur Provider-Registrierung ausgewertet. */
@@ -72,6 +74,11 @@ class SendHelpPlugin extends AbstractPlugin implements CalendarPublisher, TimeIm
         return app(SendHelpImportService::class)->importFromApi($organization, SendHelpConfig::resolve($organization->id));
     }
 
+    /** Bereiche der Datenführerschaft, in die das Plugin schreibt: Aufgaben aus Meldungen. Termine prüft der gemeinsame Rückimport. */
+    public function dataDomains(): array {
+        return [DataDomain::Tasks, DataDomain::Calendar];
+    }
+
     public function healthCheck(): PluginHealth {
         $client = app(SendHelpClientFactory::class)->for(PluginOrgContext::currentId());
 
@@ -91,6 +98,7 @@ class SendHelpPlugin extends AbstractPlugin implements CalendarPublisher, TimeIm
             ['key' => 'publish_calendar', 'label' => __('Termine nach SendHelp übertragen'), 'type' => 'boolean', 'default' => true, 'help' => __('Termine, deren Verantwortlicher in SendHelp Betreuer ist (gleiche E-Mail-Adresse), stehen dort in der Wochenansicht und warnen vor Überschneidungen. Ändern lassen sie sich nur hier. Private Termine bleiben hier.')],
             ['key' => 'import_calendar', 'label' => __('Termine aus SendHelp vorschlagen'), 'type' => 'boolean', 'default' => true, 'help' => __('Termine aus SendHelp erscheinen im Integrations-Eingang als Vorschlag. Erst nach dem Annehmen stehen sie im Kalender. Ändern lassen sie sich weiter nur in SendHelp; weicht der Stand dort später ab, meldet der Eingang das.')],
             ['key' => 'calendar_import_days', 'label' => __('Termine vorschlagen bis (Tage voraus)'), 'type' => 'text', 'default' => '30', 'help' => __('Wiederkehrende Termine stehen in SendHelp gut ein Jahr im Voraus. Hier werden sie erst so viele Tage vorher zum Vorschlag.')],
+            ['key' => 'import_reports', 'label' => __('Meldungen als Aufgaben anlegen'), 'type' => 'boolean', 'default' => true, 'help' => __('Je offene Meldung aus SendHelp entsteht eine Aufgabe im Projekt des Kunden, mit Eingang, Dringlichkeit und Verweis. Der Text der Meldung bleibt in SendHelp. Wird sie dort erledigt, ist es auch die Aufgabe.')],
             ['key' => 'default_billable', 'label' => __('Abrechenbar übernehmen'), 'type' => 'boolean', 'default' => true, 'help' => __('Wenn aus, werden importierte Zeiten nie als abrechenbar markiert.')],
             ['key' => 'default_start', 'label' => __('Beginn für Zeiten ohne Uhrzeit'), 'type' => 'text', 'default' => '08:00', 'help' => __('SendHelp kennt bei manchen Zeiten nur die Dauer. Sie beginnen hier zu dieser Uhrzeit (HH:MM).')],
             ['key' => 'default_user_id', 'label' => __('Zeiten buchen für Benutzer'), 'type' => 'user', 'help' => __('Optional. Leer = Organisations-Owner bzw. erster Benutzer. Greift nur im Einbenutzer-Modus oder bei ausdrücklicher Auswahl beim Buchen.')],

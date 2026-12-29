@@ -129,6 +129,28 @@ class SendHelpApiClient {
     }
 
     /**
+     * Verweise auf Meldungen, die sich seit einem Stand geändert haben: Kunde,
+     * Eingang, Dringlichkeit, Stand und Adresse. Den Text einer Meldung gibt
+     * SendHelp über diese Schnittstelle nicht heraus.
+     *
+     * @return array{stand: int, weitere: bool, meldungen: list<array<string, mixed>>}
+     */
+    public function getReports(int $since): array {
+        $response = $this->api()->getResponse($this->url('/meldungen'), ['seit' => $since]);
+        $this->assertOk($response, self::PATH . '/meldungen');
+
+        $body = (array) $response->json();
+        /** @var list<array<string, mixed>> $rows */
+        $rows = array_values(array_filter((array) ($body['meldungen'] ?? []), 'is_array'));
+
+        return [
+            'stand' => is_numeric($body['stand'] ?? null) ? (int) $body['stand'] : $since,
+            'weitere' => (bool) ($body['weitere'] ?? false),
+            'meldungen' => $rows,
+        ];
+    }
+
+    /**
      * Termine aus SendHelp, die sich seit einem Stand geändert haben. Jeder
      * Termin einer Reihe kommt einzeln, abgesagte mit `geloescht: true`.
      *

@@ -1,4 +1,5 @@
 {
+    ":customer: Meldung vom :date (:urgency)": ":customer: aviso del :date (:urgency)",
     "Adresse der Webübersicht, z. B. https://hilfe.example.org (ohne /api).": "Dirección de la vista web, p. ej. https://hilfe.example.org (sin /api).",
     "Adresse und Schlüssel von SendHelp fehlen noch.": "Aún faltan la dirección y la clave de SendHelp.",
     "Adresse von SendHelp": "Dirección de SendHelp",
@@ -6,7 +7,10 @@
     "Holt die in SendHelp erfassten Supportzeiten ab und bucht sie als Zeiteinträge.": "Recoge los tiempos de soporte registrados en SendHelp y los registra como entradas de tiempo.",
     "In SendHelp abgesagt": "Cancelada en SendHelp",
     "In SendHelp unter Verwaltung, „Anbindungen“ anlegen. Er wird dort nur einmal angezeigt.": "Créela en SendHelp en Administración, «Conexiones». Allí solo se muestra una vez.",
+    "In SendHelp öffnen: :url": "Abrir en SendHelp: :url",
+    "Je offene Meldung aus SendHelp entsteht eine Aufgabe im Projekt des Kunden, mit Eingang, Dringlichkeit und Verweis. Der Text der Meldung bleibt in SendHelp. Wird sie dort erledigt, ist es auch die Aufgabe.": "Cada aviso abierto de SendHelp se convierte en una tarea en el proyecto del cliente, con entrada, urgencia y enlace. El texto del aviso se queda en SendHelp. Cuando allí se resuelve, también la tarea.",
     "Kundendaten nach SendHelp übertragen": "Transferir los datos de clientes a SendHelp",
+    "Meldungen als Aufgaben anlegen": "Crear tareas a partir de los avisos",
     "Name, Ansprechpartner, Telefon, E-Mail und Anschrift verknüpfter Kunden kommen von hier. Änderungen in SendHelp werden beim nächsten Lauf überschrieben; die Notiz dort bleibt.": "El nombre, la persona de contacto, el teléfono, el correo y la dirección de los clientes vinculados proceden de aquí. Los cambios hechos en SendHelp se sobrescriben en la siguiente ejecución; la nota de allí se conserva.",
     "Nur wenn SendHelp im eigenen Netz läuft: erlaubt eine Adresse mit privater oder interner IP. Wird protokolliert und wirkt nur, wenn der Betreiber diese Freigabe zulässt.": "Solo si SendHelp funciona en su propia red: permite una dirección con IP privada o interna. Se registra y solo surte efecto si el operador lo permite.",
     "Schlüssel der Anbindung": "Clave de la conexión",
@@ -19,5 +23,7 @@
     "Termine nach SendHelp übertragen": "Transferir las citas a SendHelp",
     "Termine vorschlagen bis (Tage voraus)": "Proponer citas hasta (días de antelación)",
     "Termine, deren Verantwortlicher in SendHelp Betreuer ist (gleiche E-Mail-Adresse), stehen dort in der Wochenansicht und warnen vor Überschneidungen. Ändern lassen sie sich nur hier. Private Termine bleiben hier.": "Las citas cuyo responsable es un asistente en SendHelp (misma dirección de correo) aparecen allí en la vista semanal y avisan de solapamientos. Solo se pueden cambiar aquí. Las citas privadas se quedan aquí.",
-    "Wiederkehrende Termine stehen in SendHelp gut ein Jahr im Voraus. Hier werden sie erst so viele Tage vorher zum Vorschlag.": "Las citas periódicas existen en SendHelp con más de un año de antelación. Aquí solo se convierten en propuestas con estos días de antelación."
+    "Wiederkehrende Termine stehen in SendHelp gut ein Jahr im Voraus. Hier werden sie erst so viele Tage vorher zum Vorschlag.": "Las citas periódicas existen en SendHelp con más de un año de antelación. Aquí solo se convierten en propuestas con estos días de antelación.",
+    "kann nicht arbeiten": "no puede trabajar",
+    "stört": "molesta"
 }

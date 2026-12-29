@@ -371,7 +371,7 @@ class SendHelpImportTest extends TestCase {
         $this->artisan('sendhelp:import')->assertSuccessful();
         $paths = array_map(fn (array $r): string => $r['request']->getMethod() . ' ' . $r['request']->getUri()->getPath(), $fake->recorded());
         // Ohne Termine im Fenster fragt der Kalender nicht einmal nach den Betreuern.
-        $this->assertSame(['GET /api/v1/anbindung/kunden', 'PUT /api/v1/anbindung/kunden/7', 'GET /api/v1/anbindung/zeiten', 'GET /api/v1/anbindung/termine'], $paths);
+        $this->assertSame(['GET /api/v1/anbindung/kunden', 'PUT /api/v1/anbindung/kunden/7', 'GET /api/v1/anbindung/zeiten', 'GET /api/v1/anbindung/meldungen', 'GET /api/v1/anbindung/termine'], $paths);
     }
 
     private const string APPOINTMENTS = self::BASE . '/api/v1/anbindung/fremdtermine';

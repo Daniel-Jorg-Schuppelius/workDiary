@@ -23,8 +23,12 @@ class SendHelpConfig {
     /** Schlüssel des Abrufstands in den Einstellungen der Organisation. Die Einstellungsseite lässt ihn unberührt. */
     private const string STATE_KEY = 'sync_state';
 
+    public const string CURSOR_TIMES = 'times';
+
+    public const string CURSOR_REPORTS = 'reports';
+
     /**
-     * @return array{enabled: bool, base_url: ?string, allow_private_network: bool, api_key: ?string, default_billable: bool, default_start: string, default_user_id: ?int, single_user_mode: bool, push_customers: bool, publish_calendar: bool, import_calendar: bool, calendar_import_days: int}
+     * @return array{enabled: bool, base_url: ?string, allow_private_network: bool, api_key: ?string, default_billable: bool, default_start: string, default_user_id: ?int, single_user_mode: bool, push_customers: bool, publish_calendar: bool, import_calendar: bool, calendar_import_days: int, import_reports: bool}
      */
     public static function resolve(?int $organizationId = null): array {
         $r = PluginSettingsResolver::for(SendHelpPlugin::ID, $organizationId);
@@ -44,6 +48,7 @@ class SendHelpConfig {
             'publish_calendar' => $r->bool('publish_calendar', true),
             'import_calendar' => $r->bool('import_calendar', true),
             'calendar_import_days' => max(1, min(400, $r->int('calendar_import_days', 30))),
+            'import_reports' => $r->bool('import_reports', true),
         ];
     }
 
@@ -54,20 +59,36 @@ class SendHelpConfig {
      * der Abruf von vorn.
      */
     public static function timesCursor(int $organizationId): int {
-        $state = self::row($organizationId)?->settings[self::STATE_KEY] ?? null;
-        if (! is_array($state) || ($state['base_url'] ?? null) !== self::resolve($organizationId)['base_url']) {
-            return 0;
-        }
-
-        return max(0, (int) ($state['times'] ?? 0));
+        return self::cursor($organizationId, self::CURSOR_TIMES);
     }
 
     public static function rememberTimesCursor(int $organizationId, int $cursor): void {
+        self::rememberCursor($organizationId, self::CURSOR_TIMES, $cursor);
+    }
+
+    /** Zeiten und Meldungen zählt SendHelp getrennt, also auch hier je ein Stand. */
+    public static function cursor(int $organizationId, string $kind): int {
+        return max(0, (int) (self::state($organizationId)[$kind] ?? 0));
+    }
+
+    public static function rememberCursor(int $organizationId, string $kind, int $cursor): void {
         $config = self::resolve($organizationId);
         // Ohne eigene Zeile (Einzelplatz über ENV) eine anlegen, die den Schalter so lässt, wie er ist.
         $row = self::row($organizationId) ?? new PluginSetting(['organization_id' => $organizationId, 'plugin_id' => SendHelpPlugin::ID, 'enabled' => $config['enabled']]);
-        $row->settings = array_merge($row->settings ?? [], [self::STATE_KEY => ['base_url' => $config['base_url'], 'times' => $cursor]]);
+        $state = [$kind => $cursor, 'base_url' => $config['base_url']] + self::state($organizationId);
+        $row->settings = array_merge($row->settings ?? [], [self::STATE_KEY => $state]);
         $row->save();
+    }
+
+    /**
+     * Die Stände dieser Organisation — leer, wenn sie an einer anderen Adresse entstanden.
+     *
+     * @return array<string, mixed>
+     */
+    private static function state(int $organizationId): array {
+        $state = self::row($organizationId)?->settings[self::STATE_KEY] ?? null;
+
+        return is_array($state) && ($state['base_url'] ?? null) === self::resolve($organizationId)['base_url'] ? $state : [];
     }
 
     private static function row(int $organizationId): ?PluginSetting {

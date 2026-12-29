@@ -14,6 +14,7 @@ use App\Enums\Integration\IntegrationInboxStatus;
 use App\Models\Customer\Customer;
 use App\Models\Integration\{ExternalReference, IntegrationInboxItem};
 use App\Models\Platform\Organization;
+use App\Models\Project\Project;
 use App\Models\Time\TimeEntry;
 use App\Plugins\SendHelp\Api\SendHelpClientFactory;
 use App\Plugins\SendHelp\{SendHelpConfig, SendHelpPlugin};
@@ -133,6 +134,13 @@ class SendHelpImportService extends MatchingTimeImportService {
         $target = $this->resolveByReference($organization, self::EXT_TYPE_CLIENT_ID, (string) $remoteId);
 
         return $target instanceof Customer ? $target : null;
+    }
+
+    /** Das Projekt, in das die Zeiten dieses Kunden aus SendHelp laufen — SendHelp führt je Kunde eines. */
+    public function linkedProject(Organization $organization, int $remoteId): ?Project {
+        $target = $this->resolveByReference($organization, self::EXT_TYPE_PROJECT_ID, (string) $remoteId);
+
+        return $target instanceof Project ? $target : null;
     }
 
     public function linkCustomer(Organization $organization, int $remoteId, Customer $customer): void {

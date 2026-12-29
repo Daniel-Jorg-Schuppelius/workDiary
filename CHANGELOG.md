@@ -21,6 +21,8 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/)
   Ansehen und warnen vor Überschneidungen; private Termine bleiben hier.
   Termine aus SendHelp kommen als Vorschlag in den Integrations-Eingang;
   ändert oder streicht SendHelp einen angenommenen Termin, meldet der Eingang das.
+  Offene Meldungen werden Aufgaben im Projekt des Kunden — nur mit Eingang,
+  Dringlichkeit und Verweis, der Text bleibt in SendHelp.
 
 ### Geändert
 

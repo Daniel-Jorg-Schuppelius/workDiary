@@ -35,4 +35,6 @@ return [
     'import_calendar' => (bool) env('SENDHELP_IMPORT_CALENDAR', true),
     // Wie viele Tage im Voraus ein Termin aus SendHelp zum Vorschlag wird.
     'calendar_import_days' => (int) env('SENDHELP_CALENDAR_IMPORT_DAYS', 30),
+    // Offene Meldungen aus SendHelp als Aufgaben anlegen (nur der Verweis, nie der Text).
+    'import_reports' => (bool) env('SENDHELP_IMPORT_REPORTS', true),
 ];

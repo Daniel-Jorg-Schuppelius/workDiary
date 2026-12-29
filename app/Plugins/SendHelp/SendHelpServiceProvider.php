@@ -10,9 +10,11 @@
 
 namespace App\Plugins\SendHelp;
 
+use App\Modules\ModuleRegistry;
 use App\Plugins\SendHelp\Console\SendHelpImportCommand;
-use App\Plugins\SendHelp\Services\{SendHelpGroupBooker, SendHelpImportService};
+use App\Plugins\SendHelp\Services\{SendHelpGroupBooker, SendHelpImportService, SendHelpReportImportService};
 use App\Plugins\Support\PluginServiceProviderBase;
+use App\Services\Integration\Contracts\OwnershipConflictReplay;
 use App\Services\Integration\InboxGroupBookerRegistry;
 
 /**
@@ -31,6 +33,9 @@ class SendHelpServiceProvider extends PluginServiceProviderBase {
 
     protected function bootPlugin(): void {
         $this->app->make(InboxGroupBookerRegistry::class)->register(SendHelpPlugin::ID, SendHelpGroupBooker::class);
+
+        // „Übernehmen“ eines Führerschaftskonflikts spielt den Schreibweg der Meldungen erneut ab.
+        $this->app->make(ModuleRegistry::class)->contribute(OwnershipConflictReplay::class, SendHelpReportImportService::class);
 
         $this->commands([SendHelpImportCommand::class]);
     }

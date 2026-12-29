@@ -16,7 +16,7 @@ use App\Console\Concerns\IteratesOrganizations;
 use App\Models\Platform\Organization;
 use App\Plugins\SendHelp\Api\SendHelpClientFactory;
 use App\Plugins\SendHelp\{SendHelpConfig, SendHelpPlugin};
-use App\Plugins\SendHelp\Services\{SendHelpCalendarImportService, SendHelpCalendarPublishService, SendHelpCustomerPushService, SendHelpImportService};
+use App\Plugins\SendHelp\Services\{SendHelpCalendarImportService, SendHelpCalendarPublishService, SendHelpCustomerPushService, SendHelpImportService, SendHelpReportImportService};
 use App\Plugins\Support\Console\ChecksPluginSwitch;
 use Illuminate\Console\Command;
 
@@ -37,8 +37,8 @@ class SendHelpImportCommand extends Command {
 
     protected $description = 'Gleicht Kundendaten mit SendHelp ab und bucht die dort erfassten Zeiten als Zeiteinträge (gematchtes Projekt) bzw. in die Zuordnungs-Inbox.';
 
-    public function handle(SendHelpImportService $service, SendHelpCustomerPushService $customers, SendHelpCalendarPublishService $calendar, SendHelpCalendarImportService $appointments): int {
-        $this->forEachOrganization(function (Organization $org) use ($service, $customers, $calendar, $appointments): void {
+    public function handle(SendHelpImportService $service, SendHelpCustomerPushService $customers, SendHelpCalendarPublishService $calendar, SendHelpCalendarImportService $appointments, SendHelpReportImportService $reports): int {
+        $this->forEachOrganization(function (Organization $org) use ($service, $customers, $calendar, $appointments, $reports): void {
             if (! $this->pluginEnabledFor(SendHelpPlugin::ID, (int) $org->id)) {
                 return;
             }
@@ -64,6 +64,14 @@ class SendHelpImportCommand extends Command {
             ));
             if (isset($result['error'])) {
                 $this->error('  Fehler: ' . $result['error']);
+            }
+
+            if ($config['import_reports']) {
+                $r = $reports->run($org);
+                $this->line(sprintf('  Meldungen — created: %d, closed: %d, reopened: %d', $r['created'], $r['closed'], $r['reopened']));
+                if (isset($r['error'])) {
+                    $this->error('  Fehler: ' . $r['error']);
+                }
             }
 
             if ($config['publish_calendar']) {
