@@ -1671,4 +1671,54 @@ class TogglImportTest extends TestCase {
             ->assertRedirect(route('admin.toggl.import-api'))
             ->assertSessionHasErrors('csv');
     }
+
+    private function namedEntry(?string $clientName, string $projectName, ?int $clientId = null): ImportedTimeEntry {
+        return new ImportedTimeEntry(
+            entryKey: 'match:' . $projectName,
+            clientName: $clientName,
+            projectName: $projectName,
+            activity: null,
+            description: null,
+            startedAt: CarbonImmutable::parse('2026-05-26 09:00:00'),
+            endedAt: CarbonImmutable::parse('2026-05-26 10:00:00'),
+            clientId: $clientId,
+        );
+    }
+
+    public function test_unknown_client_never_falls_on_same_named_project_of_another_customer(): void {
+        $this->customerWithProject('Altkunde', 'Wartung');
+
+        $this->assertNull($this->service()->matchProject($this->organization, $this->namedEntry('Neukunde GmbH', 'Wartung')));
+        $this->assertNull($this->service()->matchProject($this->organization, $this->namedEntry(null, 'Wartung', 4711)));
+    }
+
+    public function test_unknown_client_goes_to_inbox_and_remembers_no_reference(): void {
+        $config = $this->enableToggl();
+        $project = $this->customerWithProject('Altkunde', 'Wartung');
+
+        $organization = $this->organization;
+        $entries = [$this->namedEntry('Neukunde GmbH', 'Wartung', 4711)];
+        $result = (fn (): array => $this->ingest($organization, $entries, $config))->call($this->service());
+
+        $this->assertSame(0, $result['created']);
+        $this->assertSame(1, $result['unmatched']);
+        $this->assertSame(0, TimeEntry::query()->where('project_id', $project->id)->count());
+        $this->assertDatabaseMissing('external_references', ['plugin_id' => TogglPlugin::ID, 'referenceable_id' => $project->customer_id, 'external_type' => 'client_id']);
+    }
+
+    public function test_project_name_without_client_matches_only_when_unique(): void {
+        $only = $this->customerWithProject('Acme', 'Einzelstück');
+        $this->customerWithProject('Altkunde', 'Wartung');
+        $this->customerWithProject('Zweitkunde', 'Wartung');
+
+        $this->assertSame($only->id, $this->service()->matchProject($this->organization, $this->namedEntry(null, 'Einzelstück'))?->id);
+        $this->assertNull($this->service()->matchProject($this->organization, $this->namedEntry(null, 'Wartung')));
+    }
+
+    public function test_known_client_still_matches_its_own_project_by_name(): void {
+        $this->customerWithProject('Altkunde', 'Wartung');
+        $own = $this->customerWithProject('Neukunde GmbH', 'Wartung');
+
+        $this->assertSame($own->customer_id, $this->service()->matchProject($this->organization, $this->namedEntry('Neukunde GmbH', 'Wartung'))?->customer_id);
+    }
 }

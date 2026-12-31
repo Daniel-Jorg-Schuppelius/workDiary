@@ -79,7 +79,11 @@ trait MatchesTimeImportTargets {
 
         $client = $this->matchClientForEntry($organization, $entry);
 
-        if ($projectName !== '') {
+        // Nennt die Quelle einen Kunden, den es hier nicht gibt, entscheidet der
+        // Projektname allein nichts: er fiele auf das Projekt eines anderen Kunden.
+        $clientUnknown = $client === null && ($entry->clientId !== null || trim((string) $entry->clientName) !== '');
+
+        if ($projectName !== '' && ! $clientUnknown) {
             $query = Project::query()
                 ->withoutGlobalScopes()
                 ->where('organization_id', $organization->id)
@@ -93,9 +97,10 @@ trait MatchesTimeImportTargets {
                 $query->where('customer_id', $client->id);
             }
 
-            $exact = $query->first();
-            if ($exact instanceof Project) {
-                return $exact;
+            // Ohne Kundenangabe zählt der Name nur, wenn er eindeutig ist.
+            $matches = $query->orderBy('id')->limit(2)->get();
+            if ($matches->count() === 1 || ($client !== null && $matches->isNotEmpty())) {
+                return $matches->first();
             }
         }
 

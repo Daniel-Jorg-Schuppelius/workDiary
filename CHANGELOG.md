@@ -8,6 +8,15 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/)
 
 ## [Unreleased]
 
+### Behoben
+
+- Zeitimport (Toggl, Kimai, Clockify, OpenProject, SendHelp): Nannte die
+  Quelle einen Kunden, den es in WorkDiary nicht gibt, buchte der Import die
+  Zeit auf ein gleichnamiges Projekt eines anderen Kunden und merkte sich
+  diese Zuordnung. Solche Einträge stehen jetzt im Integrations-Eingang zur
+  Zuordnung. Ohne Kundenangabe zählt der Projektname nur noch, wenn es genau
+  ein Projekt dieses Namens gibt.
+
 ## [1.19.0] - 2026-12-29
 
 ### Hinzugefügt
