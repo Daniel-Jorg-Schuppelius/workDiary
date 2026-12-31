@@ -54,17 +54,18 @@ final class TargetTopUps {
     /**
      * Offene oder bestätigte Befunde der Kundenprojekte mit Abrechnung nach
      * Soll im Zeitraum, noch nicht berechnet und von keiner bestätigten oder
-     * übergebenen Übergabe gehalten ({@see whereTransferHolds()}).
+     * übergebenen Übergabe gehalten ({@see whereTransferHolds()}). Ohne Kunde
+     * die Befunde aller Kunden (Übergabe-Vorrat).
      *
      * @param  array{from?: string|CarbonInterface|null, to?: string|CarbonInterface|null}  $period
      * @return Builder<ProjectTimeShortfall>
      */
-    public function openQuery(Customer $customer, array $period, ?Project $project = null, ?ForeignCustomer $foreignCustomer = null): Builder {
+    public function openQuery(?Customer $customer, array $period, ?Project $project = null, ?ForeignCustomer $foreignCustomer = null): Builder {
         $query = ProjectTimeShortfall::query()
             ->unresolved()
             ->whereNull('billed_minutes')
             ->where('shortfall_minutes', '>', 0)
-            ->whereHas('project', fn($q) => $q->where('customer_id', $customer->id)->where('bills_target_time', true)
+            ->whereHas('project', fn($q) => ($customer !== null ? $q->where('customer_id', $customer->id) : $q->whereNotNull('customer_id'))->where('bills_target_time', true)
                 ->when($foreignCustomer !== null, fn($q) => $q->where('foreign_customer_id', $foreignCustomer?->id)));
         if ($project !== null) {
             $query->where('project_id', $project->id);

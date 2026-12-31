@@ -3437,6 +3437,9 @@ Route::middleware('auth')->group(function () {
             Route::get('/', [\App\Http\Controllers\Finance\FinanceTransferController::class, 'index'])->name('index');
             Route::get('neu', [\App\Http\Controllers\Finance\FinanceTransferController::class, 'create'])->name('create');
             Route::post('/', [\App\Http\Controllers\Finance\FinanceTransferController::class, 'store'])->name('store');
+            Route::post('sammelanlage', [\App\Http\Controllers\Finance\FinanceTransferController::class, 'bulkStore'])->name('bulk-store');
+            Route::post('aus-zeiten', [\App\Http\Controllers\Finance\FinanceTransferController::class, 'storeFromEntries'])->name('from-entries');
+            Route::post('sammelbestaetigung', [\App\Http\Controllers\Finance\FinanceTransferController::class, 'bulkConfirm'])->name('bulk-confirm');
             Route::get('{transfer}', [\App\Http\Controllers\Finance\FinanceTransferController::class, 'show'])->name('show');
             Route::post('{transfer}/bestaetigen', [\App\Http\Controllers\Finance\FinanceTransferController::class, 'confirm'])->name('confirm');
             Route::post('{transfer}/uebertragen', [\App\Http\Controllers\Finance\FinanceTransferController::class, 'execute'])->name('execute');

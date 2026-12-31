@@ -189,6 +189,7 @@ return [
         'correction_only_transferred' => 'A correction is only possible for a transfer that has already been handed over.',
         'merge_needs_two' => 'Select at least two positions to merge.',
         'sources_missing' => 'The sources of this transfer receipt are no longer fully available.',
+        'ledger_managed' => 'This customer is billed through a customer account or a flat rate; their times are settled by the monthly closing of the customer file and do not go into the billing transfer.',
     ],
 
     'datev' => [
@@ -374,6 +375,56 @@ return [
         'foreign_amount' => ':amount at rate :rate',
     ],
 
+    // Übergabe-Vorrat und Sammelanlage (MVP-2123–2125)
+    'pool' => [
+        'tab' => [
+            'transfers' => 'Transfers',
+            'pool' => 'To transfer',
+        ],
+        'selected' => ':n entries selected',
+        'select_all' => 'Select all selectable rows',
+        'select_row' => 'Select :customer (:channel)',
+        'select_entry' => 'Select time of :date for :customer',
+        'column' => [
+            'count' => 'Open items',
+            'oldest' => 'Oldest service date',
+        ],
+        'badge' => [
+            'draft_exists' => 'Draft exists',
+            'blocked' => 'Target blocked',
+            'ready' => 'ready',
+        ],
+        'action' => [
+            'create_drafts' => 'Create drafts',
+            'open_draft' => 'Open draft',
+            'open_times' => 'Open times of the customer',
+            'to_pool' => 'Go to transfer backlog',
+            'transfer_customer' => 'Prepare transfer for :customer',
+            'confirm_drafts' => 'Confirm drafts',
+            'transfer_selected' => 'Transfer selection',
+        ],
+        'outside_range' => ':count open item lies outside the selected period.|:count open items lie outside the selected period.',
+        'outside_range_show_all' => 'Show all open items',
+        'resale_hint' => 'Subscription periods from reselling are handled by the invoice draft of that module.',
+        'empty_title' => 'Nothing to transfer',
+        'empty_message' => 'There are no open times and no open material in the selected period.',
+        'empty_filtered' => 'There is nothing to transfer for the selected filters.',
+        'skip' => [
+            'draft_exists' => 'A draft already exists.',
+        ],
+        'flash' => [
+            'created' => ':count draft created. Please review, confirm and transfer it.|:count drafts created. Please review, confirm and transfer each one.',
+            'none_created' => 'No draft was created.',
+            'skipped' => 'Skipped: :list',
+            'none_transferable' => 'None of the selected times can be transferred.',
+            'confirmed' => ':count transfer confirmed.|:count transfers confirmed.',
+            'none_confirmed' => 'No transfer was confirmed.',
+        ],
+        'dialog' => [
+            'with_open' => 'With open items',
+            'without_open' => 'Without open items',
+        ],
+    ],
     // Open times (MVP-460): accounting worklist of unbilled time entries.
     'open_times' => [
         'menu' => 'Open times',
@@ -432,6 +483,8 @@ return [
         'badge' => [
             'non_billable' => 'non-billable',
             'late' => 'late entry',
+            'in_transfer' => 'in transfer',
+            'in_draft' => 'in draft',
         ],
         'ledger_managed' => ':count open entry runs through a customer account or retainer and is settled on the customer file — deliberately hidden here.|:count open entries run through a customer account or retainer and are settled on the customer file — deliberately hidden here.',
         'mismatch' => [

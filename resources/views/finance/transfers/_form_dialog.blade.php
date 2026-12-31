@@ -29,9 +29,21 @@
             <label for="customer_id" class="fieldset-label">{{ __('finance.field.customer') }} *</label>
             <select id="customer_id" name="customer_id" required class="select select-bordered w-full">
                 <option value="">{{ __('-- bitte wählen --') }}</option>
-                @foreach ($customers as $c)
-                    <option value="{{ $c->sqid }}" data-default="{{ $targetByCustomer[$c->id]->value }}"
-                            @selected(old('customer_id', $selectedCustomer?->sqid) === $c->sqid)>{{ $c->name }}</option>
+                {{-- Kunden mit offenen Positionen zuerst, mit Anzahl je Kanal (MVP-2124); die übrigen bleiben wählbar. --}}
+                @foreach ([true, false] as $withOpen)
+                    @php $group = $customers->filter(fn ($c): bool => isset($openCounts[$c->id]) === $withOpen); @endphp
+                    @continue($group->isEmpty())
+                    <optgroup label="{{ $withOpen ? __('finance.pool.dialog.with_open') : __('finance.pool.dialog.without_open') }}">
+                        @foreach ($group as $c)
+                            @php
+                                $openLabel = collect($openCounts[$c->id] ?? [])
+                                    ->map(fn (int $count, string $channel): string => \App\Enums\Finance\TransferChannel::from($channel)->label() . ' ' . $count)
+                                    ->implode(' · ');
+                            @endphp
+                            <option value="{{ $c->sqid }}" data-default="{{ $targetByCustomer[$c->id]->value }}"
+                                    @selected(old('customer_id', $selectedCustomer?->sqid) === $c->sqid)>{{ $c->name }}{{ $openLabel !== '' ? ' — ' . $openLabel : '' }}</option>
+                        @endforeach
+                    </optgroup>
                 @endforeach
             </select>
             @if ($selectedMode !== null)
@@ -43,7 +55,7 @@
 
         <x-select-field name="channel" :label="__('finance.field.channel')" required :hint="__('finance.hint.channels_separate')">
             @foreach ($allowedChannels as $channel)
-                <option value="{{ $channel->value }}" @selected(old('channel') === $channel->value)>{{ $channel->label() }}</option>
+                <option value="{{ $channel->value }}" @selected(old('channel', $prefill['channel']) === $channel->value)>{{ $channel->label() }}</option>
             @endforeach
         </x-select-field>
 
@@ -65,7 +77,7 @@
             <x-date-range :label="__('finance.field.period')"
                           form-control
                           from-name="from" to-name="to"
-                          :from="old('from')" :to="old('to')" />
+                          :from="old('from', $prefill['from'])" :to="old('to', $prefill['to'])" />
             <p class="mt-1 text-xs text-muted">{{ __('finance.hint.period_sources') }}</p>
         </div>
     </x-form-group>

@@ -189,6 +189,7 @@ return [
         'correction_only_transferred' => 'Una correzione è possibile solo per un trasferimento già consegnato.',
         'merge_needs_two' => 'Selezionare almeno due posizioni da unire.',
         'sources_missing' => 'Le fonti di questa ricevuta di trasferimento non sono più completamente disponibili.',
+        'ledger_managed' => 'Questo cliente è regolato tramite un conto cliente o un forfait; i suoi tempi li regola la chiusura mensile della scheda cliente e non entrano nel trasferimento di fatturazione.',
     ],
 
     'datev' => [
@@ -374,6 +375,56 @@ return [
         'foreign_amount' => ':amount al cambio :rate',
     ],
 
+    // Übergabe-Vorrat und Sammelanlage (MVP-2123–2125)
+    'pool' => [
+        'tab' => [
+            'transfers' => 'Trasferimenti',
+            'pool' => 'Da trasferire',
+        ],
+        'selected' => ':n voci selezionate',
+        'select_all' => 'Seleziona tutte le righe selezionabili',
+        'select_row' => 'Seleziona :customer (:channel)',
+        'select_entry' => 'Seleziona il tempo del :date per :customer',
+        'column' => [
+            'count' => 'Posizioni aperte',
+            'oldest' => 'Prestazione più vecchia',
+        ],
+        'badge' => [
+            'draft_exists' => 'Bozza esistente',
+            'blocked' => 'Destinazione bloccata',
+            'ready' => 'pronto',
+        ],
+        'action' => [
+            'create_drafts' => 'Creare le bozze',
+            'open_draft' => 'Aprire la bozza',
+            'open_times' => 'Tempi aperti del cliente',
+            'to_pool' => 'Ai trasferimenti in sospeso',
+            'transfer_customer' => 'Preparare il trasferimento per :customer',
+            'confirm_drafts' => 'Confermare le bozze',
+            'transfer_selected' => 'Trasferire la selezione',
+        ],
+        'outside_range' => ':count posizione aperta è fuori dal periodo selezionato.|:count posizioni aperte sono fuori dal periodo selezionato.',
+        'outside_range_show_all' => 'Mostra tutte le posizioni aperte',
+        'resale_hint' => 'I periodi di abbonamento della rivendita passano dalla bozza di fattura di quel modulo.',
+        'empty_title' => 'Niente da trasferire',
+        'empty_message' => 'Nel periodo selezionato non ci sono tempi né materiale aperti.',
+        'empty_filtered' => 'Niente da trasferire per i filtri selezionati.',
+        'skip' => [
+            'draft_exists' => 'Esiste già una bozza.',
+        ],
+        'flash' => [
+            'created' => ':count bozza creata. La verifichi, la confermi e la trasferisca.|:count bozze create. Verifichi, confermi e trasferisca ciascuna.',
+            'none_created' => 'Non è stata creata alcuna bozza.',
+            'skipped' => 'Saltati: :list',
+            'none_transferable' => 'Nessuno dei tempi selezionati può essere trasferito.',
+            'confirmed' => ':count trasferimento confermato.|:count trasferimenti confermati.',
+            'none_confirmed' => 'Non è stato confermato alcun trasferimento.',
+        ],
+        'dialog' => [
+            'with_open' => 'Con posizioni aperte',
+            'without_open' => 'Senza posizioni aperte',
+        ],
+    ],
     // Tempi aperti (MVP-460): lista di lavoro contabile dei tempi non fatturati.
     'open_times' => [
         'menu' => 'Tempi aperti',
@@ -432,6 +483,8 @@ return [
         'badge' => [
             'non_billable' => 'non fatturabile',
             'late' => 'registrazione tardiva',
+            'in_transfer' => 'in trasferimento',
+            'in_draft' => 'in bozza',
         ],
         'ledger_managed' => ':count registrazione aperta passa da un conto cliente o da un forfait e viene liquidata nella scheda cliente — qui volutamente nascosta.|:count registrazioni aperte passano da un conto cliente o da un forfait e vengono liquidate nella scheda cliente — qui volutamente nascoste.',
         'mismatch' => [

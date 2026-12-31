@@ -11,13 +11,16 @@
 namespace App\Http\Controllers\Finance;
 
 use App\Enums\Diary\Status;
+use App\Enums\Finance\TransferChannel;
 use App\Http\Controllers\Concerns\ResolvesGlobalDateRange;
 use App\Http\Controllers\Controller;
 use App\Models\Customer\Customer;
 use App\Models\Diary\DiaryEntry;
+use App\Models\Finance\BillingTransfer;
 use App\Models\Platform\User;
 use App\Models\Project\Project;
 use App\Models\Time\TimeEntry;
+use App\Services\Finance\TransferPool;
 use App\Services\Invoicing\LateTimeEntryDetector;
 use App\Support\{CsvExport, Formats, Sqid};
 use App\Support\Tz;
@@ -78,6 +81,11 @@ class OpenTimesController extends Controller {
 
         $totals = $this->totals(clone $query);
 
+        // Weg zur Faktura-Übergabe (MVP-2125): Kunde und Zeitraum der Liste gehen in den Anlage-Dialog.
+        $canTransfer = Gate::allows('create', [BillingTransfer::class, TransferChannel::Time]);
+        $range = $this->effectiveRange($filters);
+        $transferQuery = array_filter(['channel' => TransferChannel::Time->value, 'from' => $range['from'], 'to' => $range['to']]);
+
         // Offene-Posten-Schutz: Treffer außerhalb des Zeitraums werden gezählt
         // gemeldet statt lautlos ausgeblendet (Link schaltet auf „Alle").
         $outsideRangeCount = $filters['all']
@@ -100,6 +108,11 @@ class OpenTimesController extends Controller {
             'ledgerManagedCount' => $this->ledgerManagedCount(),
             'invoicedMismatches' => $this->invoicedDiaryMismatches(),
             'canMarkBilled' => $this->canMarkBilled($request),
+            'canTransfer' => $canTransfer,
+            'transferQuery' => $transferQuery,
+            'canViewTransfers' => Gate::allows('viewAny', BillingTransfer::class),
+            // Zeiten, die schon in einem Entwurf oder einer bestätigten Übergabe stehen (MVP-2126).
+            'heldByTransfer' => app(TransferPool::class)->transfersHolding(array_values(array_map(static fn (TimeEntry $entry): int => (int) $entry->id, $entries->items()))),
             'customers' => Customer::query()->orderBy('name')->get(['id', 'name']),
             'projects' => Project::query()->orderBy('name')->get(['id', 'name', 'customer_id', 'foreign_customer_id']),
             'users' => User::query()
@@ -362,18 +375,19 @@ class OpenTimesController extends Controller {
      * Zwischensummen je Kunde/Projekt (volle Treffermenge, nicht nur die Seite).
      *
      * @param  Builder<TimeEntry>  $query
-     * @return list<array{customer_name:string|null, project_name:string|null, entry_count:int, minutes_sum:int, rate_sum:float}>
+     * @return list<array{customer_id:int|null, customer_name:string|null, project_name:string|null, entry_count:int, minutes_sum:int, rate_sum:float}>
      */
     private function groupTotals(Builder $query): array {
         $rows = [];
         foreach ($query
             ->reorder()
-            ->select(DB::raw('customers.name as customer_name, projects.name as project_name, COUNT(*) as entry_count, COALESCE(SUM(time_entries.minutes), 0) as minutes_sum, COALESCE(SUM(time_entries.rate), 0) as rate_sum'))
-            ->groupBy('customers.name', 'projects.name')
+            ->select(DB::raw('customers.id as customer_id, customers.name as customer_name, projects.name as project_name, COUNT(*) as entry_count, COALESCE(SUM(time_entries.minutes), 0) as minutes_sum, COALESCE(SUM(time_entries.rate), 0) as rate_sum'))
+            ->groupBy('customers.id', 'customers.name', 'projects.name')
             ->orderBy('customers.name')
             ->orderBy('projects.name')
             ->get() as $row) {
             $rows[] = [
+                'customer_id' => $row->getAttribute('customer_id') !== null ? (int) $row->getAttribute('customer_id') : null,
                 'customer_name' => is_string($row->getAttribute('customer_name')) ? $row->getAttribute('customer_name') : null,
                 'project_name' => is_string($row->getAttribute('project_name')) ? $row->getAttribute('project_name') : null,
                 'entry_count' => (int) $row->getAttribute('entry_count'),

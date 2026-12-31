@@ -3594,7 +3594,7 @@ CREATE TABLE `bank_statements` (
   `is_provisional` tinyint(1) NOT NULL DEFAULT 0,
   `superseded_at` timestamp NULL DEFAULT NULL,
   `file_path` varchar(255) NOT NULL,
-  `file_hash` varchar(64) NOT NULL,
+  `file_hash` varchar(80) NOT NULL,
   `statement_iban_hash` varchar(64) DEFAULT NULL,
   `opening_balance` decimal(14,2) DEFAULT NULL,
   `closing_balance` decimal(14,2) DEFAULT NULL,
@@ -31660,3 +31660,4 @@ INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1222,'2027_05_25_3
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1223,'2027_05_25_400000_widen_launch_href_of_learning_scorm_packages',33);
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1224,'2027_05_26_100000_add_ordinal_mask_to_bill_of_quantities',34);
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1225,'2027_05_26_200000_recalculate_phone_search_keys',35);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1226,'2027_05_26_300000_widen_file_hash_of_bank_statements',36);

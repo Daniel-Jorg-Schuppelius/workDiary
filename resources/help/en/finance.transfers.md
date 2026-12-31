@@ -1,7 +1,7 @@
 ---
 title: "Invoicing transfer"
 topic: finance.transfers
-version: 8
+version: 9
 keywords:
     - Lexoffice transfer
     - send times to Lexoffice
@@ -81,6 +81,26 @@ service names the unit "flat" or "Pauschale", each order becomes one line with
 quantity 1 at the service price; the order's times remain the sources of the line.
 All other units, such as hour, day or pcs, bill by duration. Rounding increments
 and agreed hours do not apply to flat rates.
+
+## To transfer: backlog and batch creation
+
+The **To transfer** tab lists per customer and channel what has not
+been transferred yet: number of open items, quantity, amount, oldest
+service date and the target from the customer's billing route.
+Customers without open items are not listed. The list follows the
+period in the page header; if open items lie outside it, a notice
+states the number and shows everything on request.
+
+Select rows and choose **Create drafts**: one draft is created per
+customer and channel. Review, confirm and transfer each transfer
+individually afterwards. Rows with **Draft exists** or **Target
+blocked** cannot be selected. Customers with a customer account or a
+flat rate are missing from the backlog; their times are settled in the
+customer file. Subscription periods from reselling are handled by the
+invoice draft of that module.
+
+In the **Prepare transfer** dialog, customers with open items come
+first, with the number per channel.
 
 ## Tax case
 

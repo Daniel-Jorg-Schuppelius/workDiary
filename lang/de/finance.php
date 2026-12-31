@@ -192,6 +192,7 @@ return [
         'correction_only_transferred' => 'Eine Korrektur ist nur zu einer bereits übergebenen Übergabe möglich.',
         'merge_needs_two' => 'Zum Zusammenfassen mindestens zwei Positionen auswählen.',
         'sources_missing' => 'Quellen des Übergabenachweises sind nicht mehr vollständig vorhanden.',
+        'ledger_managed' => 'Dieser Kunde wird über ein Kundenkonto oder eine Pauschale abgerechnet. Seine Zeiten rechnet der Monatsabschluss der Kundenakte ab; sie gehen nicht in die Faktura-Übergabe.',
     ],
 
     // DATEV-Buchungsstapel (Feature 045, Priorität 2 / Phase 3).
@@ -394,6 +395,56 @@ return [
         'foreign_amount' => ':amount zum Kurs :rate',
     ],
 
+    // Übergabe-Vorrat und Sammelanlage (MVP-2123–2125)
+    'pool' => [
+        'tab' => [
+            'transfers' => 'Übergaben',
+            'pool' => 'Zu übergeben',
+        ],
+        'selected' => ':n Einträge ausgewählt',
+        'select_all' => 'Alle wählbaren Zeilen auswählen',
+        'select_row' => ':customer (:channel) auswählen',
+        'select_entry' => 'Zeit vom :date für :customer auswählen',
+        'column' => [
+            'count' => 'Offene Positionen',
+            'oldest' => 'Älteste Leistung',
+        ],
+        'badge' => [
+            'draft_exists' => 'Entwurf vorhanden',
+            'blocked' => 'Ziel gesperrt',
+            'ready' => 'bereit',
+        ],
+        'action' => [
+            'create_drafts' => 'Entwürfe anlegen',
+            'open_draft' => 'Entwurf öffnen',
+            'open_times' => 'Offene Zeiten des Kunden',
+            'to_pool' => 'Zum Übergabe-Vorrat',
+            'transfer_customer' => 'Übergabe für :customer vorbereiten',
+            'confirm_drafts' => 'Entwürfe bestätigen',
+            'transfer_selected' => 'Auswahl übergeben',
+        ],
+        'outside_range' => ':count offene Position liegt außerhalb des gewählten Zeitraums.|:count offene Positionen liegen außerhalb des gewählten Zeitraums.',
+        'outside_range_show_all' => 'Alle offenen Positionen anzeigen',
+        'resale_hint' => 'Abo-Perioden aus dem Reselling laufen über den Rechnungsentwurf des Moduls.',
+        'empty_title' => 'Nichts zu übergeben',
+        'empty_message' => 'Im gewählten Zeitraum gibt es keine offenen Zeiten und kein offenes Material.',
+        'empty_filtered' => 'Für die gewählten Filter gibt es nichts zu übergeben.',
+        'skip' => [
+            'draft_exists' => 'Es besteht schon ein Entwurf.',
+        ],
+        'flash' => [
+            'created' => ':count Entwurf angelegt. Bitte prüfen, bestätigen und übertragen.|:count Entwürfe angelegt. Bitte je Übergabe prüfen, bestätigen und übertragen.',
+            'none_created' => 'Es wurde kein Entwurf angelegt.',
+            'skipped' => 'Übersprungen: :list',
+            'none_transferable' => 'Keine der gewählten Zeiten lässt sich übergeben.',
+            'confirmed' => ':count Übergabe bestätigt.|:count Übergaben bestätigt.',
+            'none_confirmed' => 'Es wurde keine Übergabe bestätigt.',
+        ],
+        'dialog' => [
+            'with_open' => 'Mit offenen Positionen',
+            'without_open' => 'Ohne offene Positionen',
+        ],
+    ],
     // Offene Zeiten (MVP-460): Buchhaltungs-Arbeitsliste unabgerechneter Zeiten.
     'open_times' => [
         'menu' => 'Offene Zeiten',
@@ -454,6 +505,8 @@ return [
         'badge' => [
             'non_billable' => 'nicht abrechenbar',
             'late' => 'Nachzügler',
+            'in_transfer' => 'in Übergabe',
+            'in_draft' => 'im Entwurf',
         ],
         'ledger_managed' => ':count offener Eintrag läuft über ein Kundenkonto bzw. eine Pauschale und wird auf der Kundenakte abgerechnet — hier bewusst ausgeblendet.|:count offene Einträge laufen über ein Kundenkonto bzw. eine Pauschale und werden auf der Kundenakte abgerechnet — hier bewusst ausgeblendet.',
         'mismatch' => [

@@ -189,6 +189,7 @@ return [
         'correction_only_transferred' => 'Une correction n’est possible que pour un transfert déjà remis.',
         'merge_needs_two' => 'Sélectionnez au moins deux positions à fusionner.',
         'sources_missing' => 'Les sources de ce justificatif de transfert ne sont plus toutes disponibles.',
+        'ledger_managed' => 'Ce client est réglé par un compte client ou un forfait ; ses temps sont réglés par la clôture mensuelle de la fiche client et n’entrent pas dans le transfert de facturation.',
     ],
     'datev' => [
         'title' => 'Lot d\'écritures DATEV',
@@ -251,6 +252,56 @@ return [
         'foreign_amount' => ':amount au taux de :rate',
     ],
 
+    // Übergabe-Vorrat und Sammelanlage (MVP-2123–2125)
+    'pool' => [
+        'tab' => [
+            'transfers' => 'Transferts',
+            'pool' => 'À transférer',
+        ],
+        'selected' => ':n entrées sélectionnées',
+        'select_all' => 'Sélectionner toutes les lignes sélectionnables',
+        'select_row' => 'Sélectionner :customer (:channel)',
+        'select_entry' => 'Sélectionner le temps du :date pour :customer',
+        'column' => [
+            'count' => 'Positions ouvertes',
+            'oldest' => 'Prestation la plus ancienne',
+        ],
+        'badge' => [
+            'draft_exists' => 'Brouillon existant',
+            'blocked' => 'Cible bloquée',
+            'ready' => 'prêt',
+        ],
+        'action' => [
+            'create_drafts' => 'Créer les brouillons',
+            'open_draft' => 'Ouvrir le brouillon',
+            'open_times' => 'Temps ouverts du client',
+            'to_pool' => 'Vers les transferts en attente',
+            'transfer_customer' => 'Préparer le transfert pour :customer',
+            'confirm_drafts' => 'Confirmer les brouillons',
+            'transfer_selected' => 'Transférer la sélection',
+        ],
+        'outside_range' => ':count position ouverte se trouve hors de la période choisie.|:count positions ouvertes se trouvent hors de la période choisie.',
+        'outside_range_show_all' => 'Afficher toutes les positions ouvertes',
+        'resale_hint' => 'Les périodes d’abonnement de la revente passent par le brouillon de facture de ce module.',
+        'empty_title' => 'Rien à transférer',
+        'empty_message' => 'Aucun temps ni matériel ouvert dans la période choisie.',
+        'empty_filtered' => 'Rien à transférer pour les filtres choisis.',
+        'skip' => [
+            'draft_exists' => 'Un brouillon existe déjà.',
+        ],
+        'flash' => [
+            'created' => ':count brouillon créé. Veuillez le vérifier, le confirmer et le transférer.|:count brouillons créés. Veuillez vérifier, confirmer et transférer chacun.',
+            'none_created' => 'Aucun brouillon n’a été créé.',
+            'skipped' => 'Ignorés : :list',
+            'none_transferable' => 'Aucun des temps sélectionnés ne peut être transféré.',
+            'confirmed' => ':count transfert confirmé.|:count transferts confirmés.',
+            'none_confirmed' => 'Aucun transfert n’a été confirmé.',
+        ],
+        'dialog' => [
+            'with_open' => 'Avec positions ouvertes',
+            'without_open' => 'Sans position ouverte',
+        ],
+    ],
     // Temps ouverts (MVP-460) : liste de travail comptable des temps non facturés.
     'open_times' => [
         'menu' => 'Temps ouverts',
@@ -309,6 +360,8 @@ return [
         'badge' => [
             'non_billable' => 'non facturable',
             'late' => 'saisie tardive',
+            'in_transfer' => 'en transfert',
+            'in_draft' => 'en brouillon',
         ],
         'ledger_managed' => ':count saisie ouverte passe par un compte client ou un forfait et est réglée sur la fiche client — volontairement masquée ici.|:count saisies ouvertes passent par un compte client ou un forfait et sont réglées sur la fiche client — volontairement masquées ici.',
         'mismatch' => [

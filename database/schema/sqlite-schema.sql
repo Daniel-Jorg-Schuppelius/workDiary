@@ -2725,39 +2725,6 @@ CREATE INDEX "day_corr_requests_status_idx" on "day_correction_requests"(
   "organization_id",
   "status"
 );
-CREATE TABLE IF NOT EXISTS "bank_statements"(
-  "id" integer primary key autoincrement not null,
-  "organization_id" integer not null,
-  "bank_account_id" integer,
-  "source_format" varchar not null,
-  "file_path" varchar not null,
-  "file_hash" varchar not null,
-  "statement_iban_hash" varchar,
-  "opening_balance" numeric,
-  "closing_balance" numeric,
-  "period_from" date,
-  "period_to" date,
-  "tx_count" integer not null default '0',
-  "balance_check" varchar not null default 'unknown',
-  "imported_by_user_id" integer,
-  "created_at" datetime,
-  "updated_at" datetime,
-  "deleted_at" datetime,
-  "is_provisional" tinyint(1) not null default '0',
-  "superseded_at" datetime,
-  "chain_check" varchar,
-  foreign key("organization_id") references "organizations"("id") on delete cascade,
-  foreign key("bank_account_id") references "bank_accounts"("id") on delete set null,
-  foreign key("imported_by_user_id") references "users"("id") on delete set null
-);
-CREATE UNIQUE INDEX "bank_stmt_org_file_uq" on "bank_statements"(
-  "organization_id",
-  "file_hash"
-);
-CREATE INDEX "bank_stmt_org_acct_idx" on "bank_statements"(
-  "organization_id",
-  "bank_account_id"
-);
 CREATE TABLE IF NOT EXISTS "bank_transactions"(
   "id" integer primary key autoincrement not null,
   "organization_id" integer not null,
@@ -27958,6 +27925,39 @@ CREATE INDEX "lrn_scorm_org_idx" on "learning_scorm_packages"(
 CREATE UNIQUE INDEX "lrn_scorm_unit_uq" on "learning_scorm_packages"(
   "learning_unit_id"
 );
+CREATE TABLE IF NOT EXISTS "bank_statements"(
+  "id" integer primary key autoincrement not null,
+  "organization_id" integer not null,
+  "bank_account_id" integer,
+  "source_format" varchar not null,
+  "file_path" varchar not null,
+  "file_hash" varchar not null,
+  "statement_iban_hash" varchar,
+  "opening_balance" numeric,
+  "closing_balance" numeric,
+  "period_from" date,
+  "period_to" date,
+  "tx_count" integer not null default('0'),
+  "balance_check" varchar not null default('unknown'),
+  "imported_by_user_id" integer,
+  "created_at" datetime,
+  "updated_at" datetime,
+  "deleted_at" datetime,
+  "is_provisional" tinyint(1) not null default('0'),
+  "superseded_at" datetime,
+  "chain_check" varchar,
+  foreign key("imported_by_user_id") references "users"("id") on delete set null on update no action,
+  foreign key("bank_account_id") references "bank_accounts"("id") on delete set null on update no action,
+  foreign key("organization_id") references "organizations"("id") on delete cascade on update no action
+);
+CREATE INDEX "bank_stmt_org_acct_idx" on "bank_statements"(
+  "organization_id",
+  "bank_account_id"
+);
+CREATE UNIQUE INDEX "bank_stmt_org_file_uq" on "bank_statements"(
+  "organization_id",
+  "file_hash"
+);
 
 INSERT INTO migrations VALUES(1,'0001_01_01_000000_create_users_table',1);
 INSERT INTO migrations VALUES(2,'0001_01_01_000001_create_cache_table',1);
@@ -29176,3 +29176,4 @@ INSERT INTO migrations VALUES(1218,'2027_05_25_300100_null_tax_notice_on_custome
 INSERT INTO migrations VALUES(1219,'2027_05_25_400000_widen_launch_href_of_learning_scorm_packages',34);
 INSERT INTO migrations VALUES(1220,'2027_05_26_100000_add_ordinal_mask_to_bill_of_quantities',35);
 INSERT INTO migrations VALUES(1221,'2027_05_26_200000_recalculate_phone_search_keys',36);
+INSERT INTO migrations VALUES(1222,'2027_05_26_300000_widen_file_hash_of_bank_statements',37);

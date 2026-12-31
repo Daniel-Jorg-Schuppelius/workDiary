@@ -1,7 +1,7 @@
 ---
 title: "Trasferimento fatturazione"
 topic: finance.transfers
-version: 8
+version: 9
 keywords:
     - trasferimento a Lexoffice
     - trasferimento DATEV
@@ -85,6 +85,27 @@ ordine genera una riga con quantità 1 al prezzo della prestazione; i tempi
 dell'ordine restano le fonti della riga. Tutte le altre unità, ad esempio ora,
 giorno o pz., contano in base alla durata. L'arrotondamento e le ore concordate
 non valgono per i forfait.
+
+## Da trasferire: sospesi e creazione multipla
+
+La scheda **Da trasferire** elenca per cliente e canale ciò che non è
+ancora stato trasferito: numero di posizioni aperte, quantità, importo,
+prestazione più vecchia e la destinazione secondo la modalità di
+fatturazione del cliente. I clienti senza posizioni aperte non
+compaiono. L'elenco segue il periodo dell'intestazione; se ci sono
+posizioni aperte al di fuori, un avviso ne indica il numero e su
+richiesta mostra tutto.
+
+Selezioni le righe e scelga **Creare le bozze**: viene creata una bozza
+per cliente e canale. Poi verifichi, confermi e trasferisca ogni
+trasferimento singolarmente. Le righe con **Bozza esistente** o
+**Destinazione bloccata** non si possono selezionare. I clienti con
+conto cliente o forfait non compaiono; i loro tempi si regolano nella
+scheda cliente. I periodi di abbonamento della rivendita passano dalla
+bozza di fattura di quel modulo.
+
+Nella finestra **Preparare il trasferimento** i clienti con posizioni
+aperte vengono per primi, con il numero per canale.
 
 ## Caso fiscale
 

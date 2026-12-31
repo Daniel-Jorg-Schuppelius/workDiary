@@ -1,7 +1,7 @@
 ---
 title: "Faktura-Übergabe"
 topic: finance.transfers
-version: 8
+version: 9
 keywords:
     - Lexoffice-Übergabe
     - Zeiten an Lexoffice
@@ -84,6 +84,26 @@ Standardleistung der Organisation die Einheit „Pauschale“, entsteht je Auftr
 eine Position mit Menge 1 zum Preis der Leistung; die Zeiten des Auftrags bleiben
 die Quellen der Position. Alle anderen Einheiten, etwa Stunde, Tag oder Stk,
 rechnen nach Dauer. Taktung und vereinbarte Stunden gelten nicht für Pauschalen.
+
+## Zu übergeben: Vorrat und Sammelanlage
+
+Der Reiter **Zu übergeben** listet je Kunde und Kanal, was noch nicht
+übergeben ist: Anzahl der offenen Positionen, Menge, Betrag, älteste
+Leistung und das Ziel aus dem Fakturierungsweg des Kunden. Kunden ohne
+offene Positionen stehen dort nicht. Die Liste folgt dem Zeitraum im
+Seitenkopf; liegt Offenes außerhalb, nennt ein Hinweis die Zahl und
+zeigt auf Wunsch alles.
+
+Markieren Sie Zeilen und wählen Sie **Entwürfe anlegen**: Je Kunde und
+Kanal entsteht ein Entwurf. Prüfen, bestätigen und übertragen Sie jede
+Übergabe danach einzeln. Zeilen mit **Entwurf vorhanden** oder
+**Ziel gesperrt** lassen sich nicht markieren. Kunden mit Kundenkonto
+oder Pauschale fehlen im Vorrat, ihre Zeiten rechnet die Kundenakte ab.
+Abo-Perioden aus dem Reselling laufen über den Rechnungsentwurf dieses
+Moduls.
+
+Im Dialog **Übergabe vorbereiten** stehen Kunden mit offenen Positionen
+oben, mit der Anzahl je Kanal.
 
 ## Steuerfall
 

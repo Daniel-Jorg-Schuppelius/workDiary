@@ -1,7 +1,7 @@
 ---
 title: "Temps ouverts"
 topic: finance.open-times
-version: 3
+version: 4
 keywords:
     - temps non facturés
     - heures non facturées
@@ -66,6 +66,14 @@ Fonctionnalités :
    si souhaité, y compris les saisies non facturables. L'action est
    réservée à l'administration et à la comptabilité et ne peut pas
    être annulée d'un clic.
+7. **Préparer le transfert** : ouvre la boîte de dialogue du transfert
+   de facturation avec le client filtré et la période de la liste. La
+   même action existe par client dans les totaux. **Vers les transferts
+   en attente** mène à la création groupée pour plusieurs clients.
+8. Les marques **en brouillon** et **en transfert** indiquent qu'une
+   saisie figure déjà dans un transfert et y mènent. Les transferts
+   confirmés retiennent leurs temps ; ils ne peuvent pas être
+   transférés une seconde fois.
 
 Un clic sur une tuile d’alerte filtre la liste sur ces entrées et passe sur « Tout » ; la barre de filtres propose la même valeur.
 

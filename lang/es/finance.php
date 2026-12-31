@@ -189,6 +189,7 @@ return [
         'correction_only_transferred' => 'Una corrección solo es posible en un traspaso ya entregado.',
         'merge_needs_two' => 'Seleccione al menos dos posiciones para unir.',
         'sources_missing' => 'Las fuentes de este justificante de traspaso ya no están completamente disponibles.',
+        'ledger_managed' => 'Este cliente se liquida mediante una cuenta de cliente o una tarifa plana; sus tiempos los liquida el cierre mensual de la ficha del cliente y no entran en el traspaso de facturación.',
     ],
     'datev' => [
         'title' => 'Lote de asientos DATEV',
@@ -373,6 +374,56 @@ return [
         'foreign_amount' => ':amount al tipo :rate',
     ],
 
+    // Übergabe-Vorrat und Sammelanlage (MVP-2123–2125)
+    'pool' => [
+        'tab' => [
+            'transfers' => 'Traspasos',
+            'pool' => 'Por traspasar',
+        ],
+        'selected' => ':n entradas seleccionadas',
+        'select_all' => 'Seleccionar todas las filas seleccionables',
+        'select_row' => 'Seleccionar :customer (:channel)',
+        'select_entry' => 'Seleccionar el tiempo del :date de :customer',
+        'column' => [
+            'count' => 'Posiciones abiertas',
+            'oldest' => 'Prestación más antigua',
+        ],
+        'badge' => [
+            'draft_exists' => 'Borrador existente',
+            'blocked' => 'Destino bloqueado',
+            'ready' => 'listo',
+        ],
+        'action' => [
+            'create_drafts' => 'Crear borradores',
+            'open_draft' => 'Abrir borrador',
+            'open_times' => 'Tiempos abiertos del cliente',
+            'to_pool' => 'Ir a los traspasos pendientes',
+            'transfer_customer' => 'Preparar el traspaso para :customer',
+            'confirm_drafts' => 'Confirmar borradores',
+            'transfer_selected' => 'Traspasar la selección',
+        ],
+        'outside_range' => ':count posición abierta queda fuera del periodo seleccionado.|:count posiciones abiertas quedan fuera del periodo seleccionado.',
+        'outside_range_show_all' => 'Mostrar todas las posiciones abiertas',
+        'resale_hint' => 'Los periodos de suscripción de la reventa se gestionan con el borrador de factura de ese módulo.',
+        'empty_title' => 'Nada que traspasar',
+        'empty_message' => 'En el periodo seleccionado no hay tiempos ni material abiertos.',
+        'empty_filtered' => 'No hay nada que traspasar con los filtros seleccionados.',
+        'skip' => [
+            'draft_exists' => 'Ya existe un borrador.',
+        ],
+        'flash' => [
+            'created' => ':count borrador creado. Revíselo, confírmelo y traspáselo.|:count borradores creados. Revise, confirme y traspase cada uno.',
+            'none_created' => 'No se ha creado ningún borrador.',
+            'skipped' => 'Omitidos: :list',
+            'none_transferable' => 'Ninguno de los tiempos seleccionados se puede traspasar.',
+            'confirmed' => ':count traspaso confirmado.|:count traspasos confirmados.',
+            'none_confirmed' => 'No se ha confirmado ningún traspaso.',
+        ],
+        'dialog' => [
+            'with_open' => 'Con posiciones abiertas',
+            'without_open' => 'Sin posiciones abiertas',
+        ],
+    ],
     // Tiempos abiertos (MVP-460): lista de trabajo contable de tiempos sin facturar.
     'open_times' => [
         'menu' => 'Tiempos abiertos',
@@ -431,6 +482,8 @@ return [
         'badge' => [
             'non_billable' => 'no facturable',
             'late' => 'registro tardío',
+            'in_transfer' => 'en traspaso',
+            'in_draft' => 'en borrador',
         ],
         'ledger_managed' => ':count registro abierto pasa por una cuenta de cliente o una cuota fija y se liquida en la ficha del cliente — aquí oculto a propósito.|:count registros abiertos pasan por una cuenta de cliente o una cuota fija y se liquidan en la ficha del cliente — aquí ocultos a propósito.',
         'mismatch' => [

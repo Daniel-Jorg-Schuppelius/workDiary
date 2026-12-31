@@ -8,8 +8,32 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/)
 
 ## [Unreleased]
 
+### Hinzugefügt
+
+- Faktura-Übergabe: Der Reiter „Zu übergeben“ listet je Kunde und Kanal, was
+  an Zeiten und Material noch offen ist, mit Anzahl, Menge, Betrag, ältester
+  Leistung und Ziel. Markierte Zeilen werden mit „Entwürfe anlegen“ in einem
+  Schritt zu Entwürfen; bestätigt und übertragen wird weiter je Übergabe.
+  Kunden mit offenem Entwurf oder gesperrtem Ziel überspringt die
+  Sammelanlage und nennt den Grund (MVP-2123).
+- Offene Zeiten: „Übergabe vorbereiten“ öffnet den Dialog der
+  Faktura-Übergabe mit Kunde und Zeitraum der Liste, auch je Kunde in den
+  Summen; „Zum Übergabe-Vorrat“ führt zur Sammelanlage. Die Übergabe verlinkt
+  zurück auf die offenen Zeiten ihres Kunden (MVP-2125).
+- Offene Zeiten kennzeichnet Einträge, die schon in einem Entwurf oder einer
+  bestätigten Übergabe stehen, und führt dorthin (MVP-2126).
+
+### Geändert
+
+- Der Dialog „Übergabe vorbereiten“ nennt Kunden mit offenen Positionen zuerst
+  und zeigt die Anzahl je Kanal; Kanal und Zeitraum kommen aus der
+  Herkunftsliste (MVP-2124).
+
 ### Behoben
 
+- Bankimport: Eine QIF-Datei mit mehreren Konten ließ sich auf MariaDB nicht
+  einlesen, weil die Kennung je Auszug länger war als die Spalte. Die Spalte
+  ist verbreitert (Migration, beim Update ausführen).
 - Zeitimport (Toggl, Kimai, Clockify, OpenProject, SendHelp): Nannte die
   Quelle einen Kunden, den es in WorkDiary nicht gibt, buchte der Import die
   Zeit auf ein gleichnamiges Projekt eines anderen Kunden und merkte sich

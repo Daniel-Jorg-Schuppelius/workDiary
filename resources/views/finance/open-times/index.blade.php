@@ -20,6 +20,18 @@
 @section('content')
     <x-index-page overflow="clip" :subtitle="__('finance.open_times.subtitle')">
         <x-slot:actions>
+            @if ($canTransfer)
+                {{-- Kunde und Zeitraum der Liste gehen in den Anlage-Dialog (MVP-2125). --}}
+                <x-icon-btn icon="outbox" tone="primary" size="sm"
+                            data-entry-modal-trigger
+                            :href="route('finance.transfers.create', array_merge($transferQuery, array_filter(['customer' => $filters['customer']])))"
+                            show-label>{{ __('finance.action.create_draft') }}</x-icon-btn>
+            @endif
+            @if ($canViewTransfers)
+                <x-icon-btn icon="pending_actions" tone="outline" size="sm"
+                            :href="route('finance.transfers.index', array_filter(['view' => 'pool', 'customer' => $filters['customer'], 'all' => $filters['all'] ? 1 : null]))"
+                            show-label>{{ __('finance.pool.action.to_pool') }}</x-icon-btn>
+            @endif
             @if ($canMarkBilled)
                 <x-icon-btn icon="price_check" tone="outline" size="sm"
                             data-entry-modal-trigger
@@ -147,8 +159,10 @@
                                 <th class="text-right">{{ __('finance.open_times.column.count') }}</th>
                                 <th class="text-right">{{ __('finance.open_times.column.duration') }}</th>
                                 <th class="text-right">{{ __('finance.open_times.column.amount') }}</th>
+                                <th></th>
                             </tr>
                         </x-slot:head>
+                            @php $transferOffered = []; @endphp
                             @foreach ($groups as $group)
                                 <tr class="hover">
                                     <td class="font-medium">{{ $group['customer_name'] ?? '—' }}</td>
@@ -156,6 +170,15 @@
                                     <td class="text-right tabular-nums">{{ $group['entry_count'] }}</td>
                                     <td class="text-right"><x-duration :minutes="$group['minutes_sum']" /></td>
                                     <td class="text-right tabular-nums">{{ \CommonToolkit\Helper\Data\NumberHelper::toGermanFormat($group['rate_sum'], 2, withThousandsSeparator: true) }}</td>
+                                    <td class="text-right">
+                                        {{-- Die Übergabe gilt je Kunde: einmal an seiner ersten Projektzeile. --}}
+                                        @if ($canTransfer && $filters['billable'] !== 'no' && $group['customer_id'] !== null && ! isset($transferOffered[$group['customer_id']]))
+                                            @php $transferOffered[$group['customer_id']] = true; @endphp
+                                            <x-icon-btn icon="outbox" tone="outline" size="xs" data-entry-modal-trigger
+                                                        :href="route('finance.transfers.create', array_merge($transferQuery, ['customer' => \App\Support\Sqid::encode(\App\Models\Customer\Customer::class, $group['customer_id'])]))"
+                                                        :label="__('finance.pool.action.transfer_customer', ['customer' => $group['customer_name']])" />
+                                        @endif
+                                    </td>
                                 </tr>
                             @endforeach
                     </x-table>
@@ -163,9 +186,25 @@
             </x-card>
         @endif
 
+        {{-- Markierte Zeiten übergeben (MVP-2129): je Kunde der Auswahl ein Entwurf nur mit diesen Zeiten. --}}
+        <form method="POST" action="{{ route('finance.transfers.from-entries') }}" data-bulk-form class="min-h-0 flex-1 flex flex-col gap-3">
+        @csrf
+        @if ($canTransfer)
+            <x-bulk-toolbar :label="__('finance.pool.selected')" icon="outbox">
+                <x-slot:actions>
+                    <x-button type="submit" tone="primary" size="sm" icon="outbox">{{ __('finance.pool.action.transfer_selected') }}</x-button>
+                </x-slot:actions>
+            </x-bulk-toolbar>
+            @error('ids')<p class="text-error text-xs">{{ $message }}</p>@enderror
+        @endif
         <x-table scroll="flex" id="open-times-list">
             <x-slot:head>
                 <tr>
+                    <th class="w-8">
+                        @if ($canTransfer)
+                            <input type="checkbox" class="checkbox checkbox-sm" data-bulk-select-all aria-label="{{ __('finance.pool.select_all') }}">
+                        @endif
+                    </th>
                     <th>{{ __('finance.open_times.column.date') }}</th>
                     <th>{{ __('finance.open_times.column.customer') }}</th>
                     <th>{{ __('finance.open_times.column.project') }}</th>
@@ -179,6 +218,14 @@
             </x-slot:head>
             @forelse ($entries as $entry)
                 <tr class="hover">
+                    <td>
+                        {{-- Wählbar ist, was eine Übergabe annimmt: abrechenbar, mit Kunde, nicht von einer bestätigten Übergabe gehalten. --}}
+                        @if ($canTransfer && $entry->billable && $entry->project?->customer_id !== null
+                            && ($heldByTransfer[$entry->id] ?? null)?->status !== \App\Enums\Finance\TransferStatus::Confirmed)
+                            <input type="checkbox" class="checkbox checkbox-sm" data-bulk-checkbox name="ids[]" value="{{ $entry->sqid }}"
+                                   aria-label="{{ __('finance.pool.select_entry', ['date' => $entry->date?->format(\App\Support\Formats::date()) ?? '', 'customer' => $entry->project->customer->name ?? '']) }}">
+                        @endif
+                    </td>
                     <td class="whitespace-nowrap">{{ $entry->date?->format(\App\Support\Formats::date()) ?? '—' }}</td>
                     <td class="font-medium">
                         @if ($entry->project?->customer !== null)
@@ -209,6 +256,14 @@
                         @if ($isLate)
                             <x-status-badge tone="warning">{{ __('finance.open_times.badge.late') }}</x-status-badge>
                         @endif
+                        @if (($held = $heldByTransfer[$entry->id] ?? null) !== null)
+                            @php $heldLabel = $held->status === \App\Enums\Finance\TransferStatus::Confirmed ? __('finance.open_times.badge.in_transfer') : __('finance.open_times.badge.in_draft'); @endphp
+                            @if ($canViewTransfers)
+                                <a href="{{ route('finance.transfers.show', $held) }}"><x-status-badge tone="info">{{ $heldLabel }}</x-status-badge></a>
+                            @else
+                                <x-status-badge tone="info">{{ $heldLabel }}</x-status-badge>
+                            @endif
+                        @endif
                     </td>
                     <td class="text-right"><x-duration :minutes="$entry->minutes" /></td>
                     <td class="text-right tabular-nums">{{ \CommonToolkit\Helper\Data\NumberHelper::toGermanFormat($entry->rate?->toFloat() ?? 0.0, 2, withThousandsSeparator: true) }}</td>
@@ -223,11 +278,12 @@
                     </td>
                 </tr>
             @empty
-                <x-table.empty :colspan="9"
+                <x-table.empty :colspan="10"
                                :title="__('finance.open_times.empty_title')"
                                :message="$hasActiveFilters ? __('finance.open_times.empty_filtered') : __('finance.open_times.empty_message')" />
             @endforelse
         </x-table>
+        </form>
 
         <x-pagination :paginator="$entries" standing />
     </x-index-page>

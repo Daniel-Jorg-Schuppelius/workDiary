@@ -1,7 +1,7 @@
 ---
 title: "Open times"
 topic: finance.open-times
-version: 3
+version: 4
 keywords:
     - unbilled time
     - unbilled hours
@@ -62,6 +62,13 @@ Features:
    system — optionally for a single customer and, if desired,
    including non-billable entries. The action is available to
    administration and accounting and cannot be undone with a click.
+7. **Prepare transfer**: opens the dialog of the billing transfer with
+   the filtered customer and the period of the list. The same action is
+   available per customer in the totals. **Go to transfer backlog**
+   leads to batch creation for several customers.
+8. The badges **in draft** and **in transfer** show that an entry is
+   already part of a transfer and lead there. Confirmed transfers hold
+   their times; they cannot be transferred a second time.
 
 Clicking a warning tile filters the list to those entries and switches to "All"; the filter bar offers the same value.
 

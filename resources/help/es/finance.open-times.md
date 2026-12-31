@@ -1,7 +1,7 @@
 ---
 title: "Tiempos abiertos"
 topic: finance.open-times
-version: 3
+version: 4
 keywords:
     - tiempo no facturado
     - horas no facturadas
@@ -65,6 +65,14 @@ Funciones:
    desea, incluyendo los registros no facturables. La acción está
    reservada a administración y contabilidad y no se puede deshacer
    con un clic.
+7. **Preparar el traspaso**: abre el diálogo del traspaso de
+   facturación con el cliente filtrado y el periodo de la lista. La
+   misma acción está disponible por cliente en los totales. **Ir a los
+   traspasos pendientes** lleva a la creación conjunta para varios
+   clientes.
+8. Las marcas **en borrador** y **en traspaso** indican que un registro
+   ya figura en un traspaso y llevan a él. Los traspasos confirmados
+   retienen sus tiempos; no se pueden traspasar por segunda vez.
 
 Un clic en una ficha de aviso filtra la lista a esas entradas y cambia a «Todo»; la barra de filtros ofrece el mismo valor.
 

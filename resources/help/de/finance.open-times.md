@@ -1,7 +1,7 @@
 ---
 title: "Offene Zeiten"
 topic: finance.open-times
-version: 3
+version: 4
 keywords:
     - nicht abgerechnete Zeiten
     - unfakturierte Stunden
@@ -65,6 +65,14 @@ Funktionen:
    auf Wunsch inklusive nicht abrechenbarer Einträge. Die Aktion steht
    Administration und Buchhaltung zur Verfügung und lässt sich nicht
    per Klick rückgängig machen.
+7. **Übergabe vorbereiten**: öffnet den Dialog der Faktura-Übergabe mit
+   dem gefilterten Kunden und dem Zeitraum der Liste. Dieselbe Aktion
+   steht je Kunde in den Summen. **Zum Übergabe-Vorrat** führt zur
+   Sammelanlage für mehrere Kunden.
+8. Die Kennzeichen **im Entwurf** und **in Übergabe** zeigen, dass ein
+   Eintrag schon in einer Übergabe steht, und führen dorthin. Bestätigte
+   Übergaben halten ihre Zeiten; sie lassen sich nicht ein zweites Mal
+   übergeben.
 
 Ein Klick auf eine Warn-Kachel filtert die Liste auf diese Einträge und schaltet dabei auf „Alle“; die Filterleiste bietet denselben Wert an.
 

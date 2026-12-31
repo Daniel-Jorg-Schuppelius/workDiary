@@ -1,7 +1,7 @@
 ---
 title: "Transfert de facturation"
 topic: finance.transfers
-version: 8
+version: 9
 keywords:
     - transfert vers Lexoffice
     - transfert DATEV
@@ -85,6 +85,27 @@ donne une ligne de quantité 1 au prix de la prestation ; les temps de la comman
 restent les sources de la ligne. Toutes les autres unités, par exemple heure, jour
 ou pièce, comptent selon la durée. L'arrondi et les heures convenues ne
 s'appliquent pas aux forfaits.
+
+## À transférer : en attente et création groupée
+
+L'onglet **À transférer** indique par client et par canal ce qui n'a
+pas encore été transféré : nombre de positions ouvertes, quantité,
+montant, prestation la plus ancienne et la cible issue du mode de
+facturation du client. Les clients sans position ouverte n'y figurent
+pas. La liste suit la période de l'en-tête ; si des positions ouvertes
+se trouvent en dehors, un avis en indique le nombre et affiche tout sur
+demande.
+
+Cochez des lignes et choisissez **Créer les brouillons** : un brouillon
+est créé par client et par canal. Vérifiez, confirmez et transférez
+ensuite chaque transfert séparément. Les lignes **Brouillon existant**
+ou **Cible bloquée** ne peuvent pas être cochées. Les clients avec
+compte client ou forfait n'y figurent pas ; leurs temps sont réglés
+dans la fiche client. Les périodes d'abonnement de la revente passent
+par le brouillon de facture de ce module.
+
+Dans la boîte de dialogue **Préparer le transfert**, les clients avec
+positions ouvertes viennent en premier, avec le nombre par canal.
 
 ## Cas fiscal
 

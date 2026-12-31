@@ -24,7 +24,6 @@ use App\Services\Finance\Contracts\TransferSource;
 use App\Services\Invoicing\TargetTopUps;
 use App\Services\Invoicing\TextBlocks\DocumentTexts;
 use App\Support\MorphMap;
-use App\Support\Query\DateRange;
 use Carbon\CarbonInterface;
 use CommonToolkit\Helper\Data\{CryptoHelper, JsonHelper};
 use Illuminate\Support\{Carbon, Collection};
@@ -55,6 +54,8 @@ use Illuminate\Support\Facades\DB;
 class BillingTransferService {
     use ResolvesActorId;
 
+    public function __construct(private readonly TransferPool $pool) {}
+
     /**
      * Erzeugt einen Draft-Übergabenachweis und sammelt die übergabefähigen
      * Quellen des Kunden im Zeitraum (Muster aus InvoiceGenerator).
@@ -63,7 +64,7 @@ class BillingTransferService {
      * @param  list<int>|null  $sourceIds  Optionale Auswahl: nur diese Quell-IDs
      *                                     (Schnittmenge mit den übergabefähigen Quellen).
      *
-     * @throws BillingTransferException wenn keine übergabefähigen Quellen vorliegen.
+     * @throws BillingTransferException keine übergabefähigen Quellen, oder Zeitkanal für einen saldo-geführten Kunden
      */
     public function createDraft(
         Customer $customer,
@@ -73,6 +74,11 @@ class BillingTransferService {
         ?array $sourceIds = null,
         ?User $actor = null,
     ): BillingTransfer {
+        // Wie die lokale Rechnung (InvoiceGenerator): Zeiten eines Kundenkontos oder einer Pauschale werden nie fakturiert.
+        if ($channel === TransferChannel::Time && $customer->billingAgreement?->keepsLedger() === true) {
+            throw new BillingTransferException('ledgerManaged', (string) __('finance.error.ledger_managed'), ['customer_id' => $customer->id]);
+        }
+
         $sources = match ($channel) {
             TransferChannel::Time => $this->collectTimeSources($customer, $period, $sourceIds),
             TransferChannel::Material => $this->collectMaterialSources($customer, $period, $sourceIds),
@@ -458,33 +464,19 @@ class BillingTransferService {
     // ── intern ─────────────────────────────────────────────────────────
 
     /**
-     * Übergabefähige Zeiteinträge: abrechenbar, noch nicht exportiert, dem
-     * Kunden zugeordnet (über das Projekt), im Zeitraum und nicht bereits in
-     * einem anderen Transfer (confirmed|transferred) reserviert.
+     * Übergabefähige Zeiteinträge ({@see TransferPool::timeEntries()}) und Soll-Auffüllungen.
      *
      * @param  array{from?: string|CarbonInterface|null, to?: string|CarbonInterface|null}  $period
      * @param  list<int>|null  $sourceIds
      * @return Collection<int, array{type: string, id: int, date: string|null, quantity: float, amount: float, unit: null, unit_price: null, tax_rate: null, cost_position: null}>
      */
     private function collectTimeSources(Customer $customer, array $period, ?array $sourceIds): Collection {
-        $query = TimeEntry::query()
-            ->where('billable', true)
-            ->where('exported', false)
-            ->whereHas('project', fn($q) => $q->where('customer_id', $customer->id));
-
-        if (! empty($period['from'])) {
-            $query->where('date', '>=', Carbon::parse($period['from'])->toDateString());
-        }
-        if (! empty($period['to'])) {
-            $query->where('date', '<', DateRange::dayAfter(Carbon::parse($period['to'])));
-        }
+        $query = $this->pool->timeEntries($customer, $period);
         if ($sourceIds !== null) {
-            $query->whereIn('id', $sourceIds);
+            $query->whereIn('time_entries.id', $sourceIds);
         }
 
-        $this->excludeReserved($query, TimeEntry::class);
-
-        $entries = $query->orderBy('date')->get()->map(fn(TimeEntry $entry): array => [
+        $entries = $query->orderBy('time_entries.date')->get()->map(fn(TimeEntry $entry): array => [
             'type' => MorphMap::alias(TimeEntry::class),
             'id' => (int) $entry->id,
             'date' => $entry->date?->toDateString(),
@@ -497,7 +489,8 @@ class BillingTransferService {
             'cost_position' => null,
         ])->values();
 
-        return $entries->concat($this->collectTargetTopUpSources($customer, $period))->values();
+        // Eine ausdrückliche Auswahl (einzelne Zeiten aus „Offene Zeiten“) bekommt keine Auffüllungen dazu.
+        return $sourceIds !== null ? $entries : $entries->concat($this->collectTargetTopUpSources($customer, $period))->values();
     }
 
     /**
@@ -523,32 +516,17 @@ class BillingTransferService {
     }
 
     /**
-     * Übergabefähige Materialverwendungen: noch nicht abgerechnet, dem Kunden
-     * zugeordnet (über Timesheet → Projekt), im Zeitraum (work_date) und nicht
-     * bereits in einem anderen Transfer (confirmed|transferred) reserviert.
+     * Übergabefähige Materialverwendungen ({@see TransferPool::materialUsages()}).
      *
      * @param  array{from?: string|CarbonInterface|null, to?: string|CarbonInterface|null}  $period
      * @param  list<int>|null  $sourceIds
      * @return Collection<int, array{type: string, id: int, date: string|null, quantity: float, amount: float, unit: string|null, unit_price: float|null, tax_rate: float|null, cost_position: string|null}>
      */
     private function collectMaterialSources(Customer $customer, array $period, ?array $sourceIds): Collection {
-        $query = MaterialUsage::query()
-            ->where('billed', false)
-            ->whereHas('timesheet', function ($q) use ($customer, $period): void {
-                $q->whereHas('project', fn($p) => $p->where('customer_id', $customer->id));
-                if (! empty($period['from'])) {
-                    $q->where('work_date', '>=', Carbon::parse($period['from'])->toDateString());
-                }
-                if (! empty($period['to'])) {
-                    $q->where('work_date', '<', DateRange::dayAfter(Carbon::parse($period['to'])));
-                }
-            });
-
+        $query = $this->pool->materialUsages($customer, $period);
         if ($sourceIds !== null) {
-            $query->whereIn('id', $sourceIds);
+            $query->whereIn('material_usages.id', $sourceIds);
         }
-
-        $this->excludeReserved($query, MaterialUsage::class);
 
         return $query->with(['timesheet:id,work_date', 'material:id,sku'])->get()->map(fn(MaterialUsage $usage): array => [
             'type' => MorphMap::alias(MaterialUsage::class),
@@ -563,25 +541,6 @@ class BillingTransferService {
             'tax_rate' => $usage->tax_rate !== null ? round((float) $usage->tax_rate->getNumericValue(), 2) : null,
             'cost_position' => ($sku = trim((string) data_get($usage->material, 'sku', ''))) !== '' ? $sku : null,
         ])->values();
-    }
-
-    /**
-     * Schließt Quellen aus, die bereits in einem anderen Transfer mit Status
-     * confirmed|transferred reserviert/verbraucht sind (Schutz gegen
-     * Doppelverbrauch — zusätzlich zu exported/billed).
-     *
-     * @param  \Illuminate\Database\Eloquent\Builder<TimeEntry>|\Illuminate\Database\Eloquent\Builder<MaterialUsage>  $query
-     * @param  class-string  $sourceType
-     */
-    private function excludeReserved($query, string $sourceType): void {
-        $query->whereNotExists(function ($sub) use ($sourceType, $query): void {
-            $sub->from('billing_transfer_items')
-                ->join('billing_transfers', 'billing_transfers.id', '=', 'billing_transfer_items.billing_transfer_id')
-                ->whereColumn('billing_transfer_items.source_id', $query->getModel()->getTable() . '.id')
-                ->where('billing_transfer_items.source_type', MorphMap::alias($sourceType))
-                ->whereIn('billing_transfers.status', [TransferStatus::Confirmed->value, TransferStatus::Transferred->value])
-                ->whereNull('billing_transfers.deleted_at');
-        });
     }
 
     /**

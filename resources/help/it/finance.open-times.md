@@ -1,7 +1,7 @@
 ---
 title: "Tempi aperti"
 topic: finance.open-times
-version: 3
+version: 4
 keywords:
     - tempi non fatturati
     - ore non fatturate
@@ -65,6 +65,15 @@ Funzionalità:
    incluse le registrazioni non fatturabili. L'azione è riservata ad
    amministrazione e contabilità e non può essere annullata con un
    clic.
+7. **Preparare il trasferimento**: apre la finestra del trasferimento
+   di fatturazione con il cliente filtrato e il periodo dell'elenco. La
+   stessa azione è disponibile per cliente nei totali. **Ai
+   trasferimenti in sospeso** porta alla creazione multipla per più
+   clienti.
+8. I contrassegni **in bozza** e **in trasferimento** indicano che una
+   registrazione è già in un trasferimento e portano lì. I trasferimenti
+   confermati trattengono i loro tempi; non si possono trasferire una
+   seconda volta.
 
 Un clic su una tessera di avviso filtra l’elenco su quelle voci e passa a «Tutto»; la barra dei filtri offre lo stesso valore.
 

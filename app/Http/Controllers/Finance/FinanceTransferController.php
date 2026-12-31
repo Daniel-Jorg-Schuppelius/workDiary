@@ -20,8 +20,10 @@ use App\Models\Platform\User;
 use App\Models\Time\TimeEntry;
 use App\Services\Ai\Contracts\{ItemTextSuggester, SuggestionView};
 use App\Services\Billing\BillingModeResolver;
-use App\Services\Finance\{BillingPositionBuilder, BillingTransferException, BillingTransferService};
+use App\Services\Finance\{BillingPositionBuilder, BillingTransferException, BillingTransferService, TransferPool};
+use App\Services\Finance\Contracts\TransferSource;
 use App\Services\Finance\Targets\{FacturationTarget, FacturationTargetRegistry, FileTarget, TransferTaxCases};
+use App\Services\Licensing\ModuleExtensions;
 use App\Support\{ErrorText, Sqid};
 use App\Support\Query\DateRange;
 use Illuminate\Http\{RedirectResponse, Request};
@@ -45,6 +47,7 @@ class FinanceTransferController extends Controller {
     public function __construct(
         private readonly BillingTransferService $service,
         private readonly BillingModeResolver $modeResolver,
+        private readonly TransferPool $pool,
     ) {}
 
     public function index(Request $request): View {
@@ -54,6 +57,7 @@ class FinanceTransferController extends Controller {
             'customer' => (string) $request->query('customer', ''),
             'channel' => (string) $request->query('channel', 'all'),
             'status' => (string) $request->query('status', 'all'),
+            'target' => (string) $request->query('target', 'all'),
         ];
 
         $customerId = Sqid::decode(Customer::class, $filters['customer']);
@@ -82,14 +86,179 @@ class FinanceTransferController extends Controller {
             || TransferChannel::tryFrom($filters['channel']) !== null
             || TransferStatus::tryFrom($filters['status']) !== null;
 
+        $showPool = $request->query('view') === 'pool';
+        $pool = $this->poolRows($request, $customerId, TransferChannel::tryFrom($filters['channel']), TransferTarget::tryFrom($filters['target']));
+
         return view('finance.transfers.index', [
-            'transfers' => $query->paginate(25)->withQueryString(),
+            'transfers' => $showPool ? null : $query->paginate(25)->withQueryString(),
             'filters' => $filters,
-            'hasActiveFilters' => $hasActiveFilters,
+            'hasActiveFilters' => $showPool
+                ? $customerId !== null || TransferChannel::tryFrom($filters['channel']) !== null || TransferTarget::tryFrom($filters['target']) !== null || $pool['all']
+                : $hasActiveFilters,
             'customers' => Customer::query()->orderBy('name')->get(['id', 'name']),
-            'canCreate' => Gate::allows('create', [BillingTransfer::class, TransferChannel::Time])
-                || Gate::allows('create', [BillingTransfer::class, TransferChannel::Material]),
+            'canCreate' => $this->allowedChannels() !== [],
+            'showPool' => $showPool,
+            'pool' => $pool,
+            'resaleDraftable' => $showPool && $this->resaleDraftable(),
         ]);
+    }
+
+    /**
+     * Sammelanlage aus dem Übergabe-Vorrat (MVP-2123): je gewähltem Kunden und
+     * Kanal ein Entwurf mit dem Ziel seines Fakturierungswegs. Bestätigt und
+     * übertragen wird je Übergabe — erst dort stehen Positionen und Texte fest.
+     */
+    public function bulkStore(Request $request): RedirectResponse {
+        $data = $request->validate([
+            'ids' => ['required', 'array', 'min:1'],
+            'ids.*' => ['string', 'max:80'],
+            'from' => ['nullable', 'date'],
+            'to' => ['nullable', 'date', 'after_or_equal:from'],
+        ]);
+        $period = ['from' => $data['from'] ?? null, 'to' => $data['to'] ?? null];
+        $guard = app(\App\Services\AccountingMigration\CutoverGuard::class);
+
+        $created = 0;
+        /** @var list<string> $skipped */
+        $skipped = [];
+        foreach (array_unique($data['ids']) as $key) {
+            [$sqid, $channelValue] = array_pad(explode(':', $key, 2), 2, '');
+            $channel = TransferChannel::tryFrom($channelValue);
+            $customerId = Sqid::decode(Customer::class, $sqid);
+            if ($channel === null || ! in_array($channel, TransferPool::CHANNELS, true) || $customerId === null) {
+                continue;
+            }
+            Gate::authorize('create', [BillingTransfer::class, $channel]);
+
+            $customer = Customer::query()->with('organization:id,settings')->find($customerId);
+            if (! $customer instanceof Customer) {
+                continue;
+            }
+            $target = self::defaultTargetFor($this->modeResolver->effectiveFor($customer));
+            $label = $customer->name . ' (' . $channel->label() . ')';
+            if (! $guard->allowsTarget($customer, $target)) {
+                $skipped[] = $label . ': ' . (string) $guard->blockReason($customer, $target);
+
+                continue;
+            }
+            // Ein offener Entwurf hält die Quellen nicht; ein zweiter daneben führte dieselben Zeiten doppelt.
+            if (BillingTransfer::query()->where('customer_id', $customer->id)->where('channel', $channel)->where('status', TransferStatus::Draft)->exists()) {
+                $skipped[] = $label . ': ' . (string) __('finance.pool.skip.draft_exists');
+
+                continue;
+            }
+
+            try {
+                $this->service->createDraft($customer, $channel, $target, $period, null, $this->authUser());
+                $created++;
+            } catch (BillingTransferException $e) {
+                $skipped[] = $label . ': ' . $e->getMessage();
+            }
+        }
+
+        $redirect = $created > 0
+            ? redirect()->route('finance.transfers.index', ['status' => TransferStatus::Draft->value])
+                ->with('success', trans_choice('finance.pool.flash.created', $created, ['count' => $created]))
+            : redirect()->route('finance.transfers.index', ['view' => 'pool'])
+                ->with('error', (string) __('finance.pool.flash.none_created'));
+
+        return $skipped !== []
+            ? $redirect->with('warning', (string) __('finance.pool.flash.skipped', ['list' => implode(' · ', $skipped)]))
+            : $redirect;
+    }
+
+    /**
+     * Entwürfe aus markierten Zeiten der Liste „Offene Zeiten“ (MVP-2129): je
+     * Kunde der Auswahl ein Entwurf nur mit diesen Zeiten, ohne Zeitraum. Was
+     * nicht übergabefähig ist (nicht abrechenbar, ohne Kunde, reserviert,
+     * Kundenkonto), fällt über {@see TransferPool::timeEntries()} heraus.
+     */
+    public function storeFromEntries(Request $request): RedirectResponse {
+        Gate::authorize('create', [BillingTransfer::class, TransferChannel::Time]);
+        $data = $request->validate([
+            'ids' => ['required', 'array', 'min:1', 'max:500'],
+            'ids.*' => ['string', 'max:40'],
+        ]);
+        $ids = Sqid::decodeMany(TimeEntry::class, $data['ids']);
+
+        /** @var array<int, list<int>> $byCustomer */
+        $byCustomer = [];
+        foreach ($ids === [] ? [] : $this->pool->timeEntries(null)->whereIn('time_entries.id', $ids)->with('project:id,customer_id')->get() as $entry) {
+            $entryCustomerId = $entry->project?->customer_id;
+            if ($entryCustomerId !== null) {
+                $byCustomer[(int) $entryCustomerId][] = (int) $entry->id;
+            }
+        }
+        $guard = app(\App\Services\AccountingMigration\CutoverGuard::class);
+
+        /** @var list<BillingTransfer> $created */
+        $created = [];
+        /** @var list<string> $skipped */
+        $skipped = [];
+        foreach (Customer::query()->with('organization:id,settings')->whereIn('id', array_keys($byCustomer))->orderBy('name')->get() as $customer) {
+            $target = self::defaultTargetFor($this->modeResolver->effectiveFor($customer));
+            if (! $guard->allowsTarget($customer, $target)) {
+                $skipped[] = $customer->name . ': ' . (string) $guard->blockReason($customer, $target);
+
+                continue;
+            }
+            try {
+                $created[] = $this->service->createDraft($customer, TransferChannel::Time, $target, [], $byCustomer[(int) $customer->id], $this->authUser());
+            } catch (BillingTransferException $e) {
+                $skipped[] = $customer->name . ': ' . $e->getMessage();
+            }
+        }
+
+        if ($created === []) {
+            return back()->withErrors(['ids' => $skipped !== [] ? implode(' · ', $skipped) : (string) __('finance.pool.flash.none_transferable')]);
+        }
+        $redirect = (count($created) === 1
+            ? redirect()->route('finance.transfers.show', $created[0])
+            : redirect()->route('finance.transfers.index', ['status' => TransferStatus::Draft->value]))
+            ->with('success', trans_choice('finance.pool.flash.created', count($created), ['count' => count($created)]));
+
+        return $skipped !== []
+            ? $redirect->with('warning', (string) __('finance.pool.flash.skipped', ['list' => implode(' · ', $skipped)]))
+            : $redirect;
+    }
+
+    /**
+     * Mehrere Entwürfe bestätigen (MVP-2130). Jede Übergabe geht den Weg des
+     * Einzelschritts; ihre Hinweise nennt die Meldung je Kunde. Übertragen
+     * bleibt je Übergabe.
+     */
+    public function bulkConfirm(Request $request): RedirectResponse {
+        $data = $request->validate([
+            'ids' => ['required', 'array', 'min:1', 'max:200'],
+            'ids.*' => ['string', 'max:40'],
+        ]);
+        $ids = Sqid::decodeMany(BillingTransfer::class, $data['ids']);
+
+        $confirmed = 0;
+        /** @var list<string> $notes */
+        $notes = [];
+        foreach (BillingTransfer::query()->with('customer:id,name')->whereIn('id', $ids)->where('status', TransferStatus::Draft)->orderBy('id')->get() as $transfer) {
+            Gate::authorize('confirm', $transfer);
+            $label = ($transfer->customer->name ?? '—') . ' (' . $transfer->channel->label() . ')';
+            try {
+                $this->service->confirm($transfer, $this->authUser());
+                $confirmed++;
+            } catch (BillingTransferException $e) {
+                $notes[] = $label . ': ' . $e->getMessage();
+
+                continue;
+            }
+            foreach ($this->confirmWarnings($transfer) as $warning) {
+                $notes[] = $label . ': ' . $warning;
+            }
+        }
+
+        $redirect = redirect()->route('finance.transfers.index', ['status' => $confirmed > 0 ? TransferStatus::Confirmed->value : TransferStatus::Draft->value]);
+        $redirect = $confirmed > 0
+            ? $redirect->with('success', trans_choice('finance.pool.flash.confirmed', $confirmed, ['count' => $confirmed]))
+            : $redirect->with('error', (string) __('finance.pool.flash.none_confirmed'));
+
+        return $notes !== [] ? $redirect->with('warning', implode(' · ', $notes)) : $redirect;
     }
 
     /**
@@ -118,7 +287,17 @@ class FinanceTransferController extends Controller {
             (int) $customer->id => self::defaultTargetFor($this->modeResolver->effectiveFor($customer)),
         ]);
 
+        // Vorbelegung aus „Offene Zeiten“ und dem Vorrat (MVP-2125): Kanal und Zeitraum der Herkunftsliste.
+        $prefillChannel = TransferChannel::tryFrom((string) $request->query('channel', ''));
+        $openCounts = $this->pool->counts(array_values(array_filter(TransferPool::CHANNELS, fn (TransferChannel $c): bool => in_array($c, $allowedChannels, true))));
+
         return view('finance.transfers._form_dialog', [
+            'openCounts' => $openCounts,
+            'prefill' => [
+                'channel' => $prefillChannel !== null && in_array($prefillChannel, $allowedChannels, true) ? $prefillChannel->value : null,
+                'from' => self::dayFromQuery($request, 'from'),
+                'to' => self::dayFromQuery($request, 'to'),
+            ],
             'customers' => $customers,
             'selectedCustomer' => $selected,
             'selectedMode' => $mode,
@@ -208,6 +387,11 @@ class FinanceTransferController extends Controller {
 
         return view('finance.transfers.show', [
             'transfer' => $transfer,
+            // Rückweg zu den offenen Zeiten des Kunden (MVP-2125), für alle, die die Liste sehen dürfen.
+            'openTimesUrl' => $transfer->channel === TransferChannel::Time
+                && ($this->authUser()->isAdmin() || Gate::allows('timeEntry.viewAny'))
+                    ? route('finance.open-times.index', ['customer' => Sqid::encode(Customer::class, (int) $transfer->customer_id), 'all' => 1])
+                    : null,
             'positions' => $positions,
             'externalInvoices' => $externalInvoices,
             'taxCases' => $taxCases,
@@ -256,22 +440,7 @@ class FinanceTransferController extends Controller {
             return back()->withErrors(['status' => $e->getMessage()]);
         }
 
-        // Preflight (MVP-485): eine Nullrechnung soll auffallen, bevor sie beim
-        // Zielsystem landet — gemeldet, nicht blockiert. Ein Steuerfall, den das
-        // Ziel nicht abbildet (MVP-1712), sperrt erst das Übertragen.
-        $warnings = [];
-        $unpriced = $transfer->positions()->where('unit_price', '<=', 0)->count();
-        if ($unpriced > 0) {
-            $warnings[] = (string) __('finance.position.unpriced_hint', ['count' => $unpriced]);
-        }
-        $flatRepeats = app(BillingPositionBuilder::class)->repeatedFlatRateOrders($transfer);
-        if ($flatRepeats !== []) {
-            $warnings[] = trans_choice('invoicing.flat_repeat.transfer', count($flatRepeats), ['count' => count($flatRepeats), 'orders' => implode(', ', $flatRepeats)]);
-        }
-        $taxBlocker = app(TransferTaxCases::class)->blocker($transfer->refresh(), self::adapterFor($transfer));
-        if ($taxBlocker !== null) {
-            $warnings[] = (string) __('finance.tax_case.confirm_warning', ['reason' => $taxBlocker]);
-        }
+        $warnings = $this->confirmWarnings($transfer);
         if ($warnings !== []) {
             return back()
                 ->with('success', __('finance.flash.confirmed'))
@@ -453,6 +622,123 @@ class FinanceTransferController extends Controller {
         } catch (\RuntimeException) {
             return null;
         }
+    }
+
+    /**
+     * Übergabe-Vorrat für Reiter und Zähler: offene Positionen je Kunde und
+     * Kanal im Zeitraum der Kopfzeile, mit `all` ohne Zeitraum. Was außerhalb
+     * liegt, wird gezählt gemeldet — wie in „Offene Zeiten“.
+     *
+     * @return array{rows: list<array{key: string, customer: Customer, channel: TransferChannel, count: int, quantity: float, amount: float, oldest: \Carbon\CarbonImmutable|null, target: TransferTarget, blocked: string|null, draft: BillingTransfer|null, selectable: bool}>, outside: int, all: bool, period: array{from: string|null, to: string|null}, targets: list<TransferTarget>}
+     */
+    private function poolRows(Request $request, ?int $customerId, ?TransferChannel $channel, ?TransferTarget $targetFilter): array {
+        $all = $request->boolean('all');
+        [$from, $to] = $this->globalDateRangeBounds();
+        $period = $all ? ['from' => null, 'to' => null] : ['from' => $from->toDateString(), 'to' => $to->toDateString()];
+        $channels = array_values(array_filter(TransferPool::CHANNELS, fn (TransferChannel $c): bool => $channel === null || $c === $channel));
+
+        $everything = $this->pool->rows($channels);
+        $shown = $all ? $everything : $this->pool->rows($channels, $period);
+
+        $customers = Customer::query()->with('organization:id,settings')
+            ->whereIn('id', array_values(array_unique(array_column($everything, 'customer_id'))))
+            ->get()->keyBy('id');
+        /** @var array<int, TransferTarget> $targets Ziel aus dem Fakturierungsweg je Kunde */
+        $targets = [];
+        foreach ($customers as $customer) {
+            $targets[(int) $customer->id] = self::defaultTargetFor($this->modeResolver->effectiveFor($customer));
+        }
+        $matches = static fn (array $row): bool => isset($targets[$row['customer_id']])
+            && ($customerId === null || $row['customer_id'] === $customerId)
+            && ($targetFilter === null || $targets[$row['customer_id']] === $targetFilter);
+        $shown = array_values(array_filter($shown, $matches));
+        $outside = $all ? 0 : max(0, array_sum(array_column(array_filter($everything, $matches), 'count')) - array_sum(array_column($shown, 'count')));
+
+        $drafts = BillingTransfer::query()
+            ->where('status', TransferStatus::Draft)
+            ->whereIn('customer_id', array_values(array_unique(array_column($shown, 'customer_id'))))
+            ->orderBy('id')
+            ->get()
+            ->keyBy(fn (BillingTransfer $transfer): string => $transfer->customer_id . ':' . $transfer->channel->value);
+        $guard = app(\App\Services\AccountingMigration\CutoverGuard::class);
+        $creatable = $this->allowedChannels();
+
+        $rows = [];
+        foreach ($shown as $row) {
+            /** @var Customer $customer */
+            $customer = $customers->get($row['customer_id']);
+            $target = $targets[$row['customer_id']];
+            $blocked = $guard->allowsTarget($customer, $target) ? null : (string) $guard->blockReason($customer, $target);
+            $draft = $drafts->get($customer->id . ':' . $row['channel']->value);
+            $rows[] = [
+                'key' => $customer->sqid . ':' . $row['channel']->value,
+                'customer' => $customer,
+                'channel' => $row['channel'],
+                'count' => $row['count'],
+                'quantity' => $row['quantity'],
+                'amount' => $row['amount'],
+                'oldest' => $row['oldest'],
+                'target' => $target,
+                'blocked' => $blocked,
+                'draft' => $draft,
+                'selectable' => $blocked === null && $draft === null && in_array($row['channel'], $creatable, true),
+            ];
+        }
+        usort($rows, static fn (array $a, array $b): int => [mb_strtolower((string) $a['customer']->name), $a['channel']->value] <=> [mb_strtolower((string) $b['customer']->name), $b['channel']->value]);
+
+        return [
+            'rows' => $rows,
+            'outside' => $outside,
+            'all' => $all,
+            'period' => $period,
+            // Nur Ziele, die im Vorrat vorkommen — der Filter bietet nichts an, was leer bliebe.
+            'targets' => array_values(array_filter(TransferTarget::cases(), static fn (TransferTarget $t): bool => in_array($t, $targets, true))),
+        ];
+    }
+
+    /**
+     * Hinweise nach dem Bestätigen (MVP-485, MVP-1712, MVP-1850): gemeldet, nicht
+     * gesperrt — eine Nullrechnung, eine wiederholte Pauschale und ein Steuerfall,
+     * den das Ziel nicht abbildet.
+     *
+     * @return list<string>
+     */
+    private function confirmWarnings(BillingTransfer $transfer): array {
+        $warnings = [];
+        $unpriced = $transfer->positions()->where('unit_price', '<=', 0)->count();
+        if ($unpriced > 0) {
+            $warnings[] = (string) __('finance.position.unpriced_hint', ['count' => $unpriced]);
+        }
+        $flatRepeats = app(BillingPositionBuilder::class)->repeatedFlatRateOrders($transfer);
+        if ($flatRepeats !== []) {
+            $warnings[] = trans_choice('invoicing.flat_repeat.transfer', count($flatRepeats), ['count' => count($flatRepeats), 'orders' => implode(', ', $flatRepeats)]);
+        }
+        $taxBlocker = app(TransferTaxCases::class)->blocker($transfer->refresh(), self::adapterFor($transfer));
+        if ($taxBlocker !== null) {
+            $warnings[] = (string) __('finance.tax_case.confirm_warning', ['reason' => $taxBlocker]);
+        }
+
+        return $warnings;
+    }
+
+    /** Reselling führt seine Perioden über den eigenen Rechnungsentwurf; der Vorrat verweist dorthin. */
+    private function resaleDraftable(): bool {
+        if (! Gate::allows('create', [BillingTransfer::class, TransferChannel::Resale])) {
+            return false;
+        }
+        foreach (app(ModuleExtensions::class)->activeFor(TransferSource::class, $this->currentOrganizationOrNull()) as $class) {
+            if (app($class)->channel() === TransferChannel::Resale) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static function dayFromQuery(Request $request, string $key): ?string {
+        $value = (string) $request->query($key, '');
+
+        return preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) === 1 ? $value : null;
     }
 
     /** @return list<TransferChannel> */

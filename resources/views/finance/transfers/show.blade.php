@@ -122,6 +122,9 @@
             </div>
 
             <div class="flex flex-wrap items-center gap-2">
+                @if ($openTimesUrl !== null)
+                    <x-icon-btn icon="pending_actions" tone="outline" size="sm" :href="$openTimesUrl" show-label>{{ __('finance.pool.action.open_times') }}</x-icon-btn>
+                @endif
                 @if ($transfer->status === \App\Enums\Finance\TransferStatus::Draft)
                     @can('confirm', $transfer)
                         <form method="POST" action="{{ route('finance.transfers.confirm', $transfer) }}">
