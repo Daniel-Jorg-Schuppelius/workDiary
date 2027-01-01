@@ -3601,6 +3601,7 @@ CREATE TABLE `bank_statements` (
   `period_from` date DEFAULT NULL,
   `period_to` date DEFAULT NULL,
   `tx_count` int(10) unsigned NOT NULL DEFAULT 0,
+  `known_tx_count` int(10) unsigned NOT NULL DEFAULT 0,
   `balance_check` varchar(16) NOT NULL DEFAULT 'unknown',
   `chain_check` varchar(12) DEFAULT NULL,
   `imported_by_user_id` bigint(20) unsigned DEFAULT NULL,
@@ -3630,8 +3631,8 @@ CREATE TABLE `bank_transactions` (
   `amount` decimal(14,2) NOT NULL,
   `direction` varchar(8) NOT NULL,
   `currency` varchar(3) NOT NULL DEFAULT 'EUR',
-  `end_to_end_id` varchar(64) DEFAULT NULL,
-  `mandate_ref` varchar(64) DEFAULT NULL,
+  `end_to_end_id` varchar(255) DEFAULT NULL,
+  `mandate_ref` varchar(255) DEFAULT NULL,
   `creditor_identifier` varchar(35) DEFAULT NULL,
   `counterparty_name` text DEFAULT NULL,
   `counterparty_iban` text DEFAULT NULL,
@@ -3640,7 +3641,7 @@ CREATE TABLE `bank_transactions` (
   `purpose_keyword_hash` varchar(64) DEFAULT NULL,
   `extracted_refs` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`extracted_refs`)),
   `is_reversal` tinyint(1) NOT NULL DEFAULT 0,
-  `return_reason` varchar(64) DEFAULT NULL,
+  `return_reason` varchar(255) DEFAULT NULL,
   `transaction_details` mediumtext DEFAULT NULL,
   `fingerprint` varchar(64) NOT NULL,
   `match_status` varchar(16) NOT NULL DEFAULT 'unmatched',
@@ -9734,12 +9735,13 @@ CREATE TABLE `datev_booking_sources` (
   `exchange_rate` decimal(18,6) DEFAULT NULL,
   `tax_key` varchar(4) DEFAULT NULL,
   `document_ref` varchar(36) DEFAULT NULL,
+  `document_on` date DEFAULT NULL,
   `is_reversal` tinyint(1) NOT NULL DEFAULT 0,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
   PRIMARY KEY (`id`),
-  UNIQUE KEY `dbs_batch_source_uq` (`datev_booking_batch_id`,`source_type`,`source_id`),
   KEY `dbs_source_idx` (`source_type`,`source_id`),
+  KEY `dbs_batch_source_idx` (`datev_booking_batch_id`,`source_type`,`source_id`),
   CONSTRAINT `datev_booking_sources_datev_booking_batch_id_foreign` FOREIGN KEY (`datev_booking_batch_id`) REFERENCES `datev_booking_batches` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
@@ -31661,3 +31663,8 @@ INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1223,'2027_05_25_4
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1224,'2027_05_26_100000_add_ordinal_mask_to_bill_of_quantities',34);
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1225,'2027_05_26_200000_recalculate_phone_search_keys',35);
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1226,'2027_05_26_300000_widen_file_hash_of_bank_statements',36);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1227,'2027_05_27_100000_widen_reference_columns_of_bank_transactions',37);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1228,'2027_05_27_110000_add_document_on_to_datev_booking_sources',37);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1229,'2027_05_27_150100_add_reduced_rate_revenue_rule_for_cash_entries',37);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1230,'2027_05_27_150200_allow_several_rows_per_source_in_datev_batches',37);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1231,'2027_05_27_150300_add_known_tx_count_to_bank_statements',37);

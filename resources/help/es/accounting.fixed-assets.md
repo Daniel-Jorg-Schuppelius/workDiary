@@ -1,7 +1,7 @@
 ---
 title: "Registro de inmovilizado y amortización"
 topic: accounting.fixed-assets
-version: 1
+version: 2
 keywords:
     - amortización lineal
     - amortización degresiva
@@ -88,3 +88,10 @@ En una factura recibida y en un gasto aprobado, «Registrar como activo fijo»
 crea el activo directamente. Denominación, fecha e importe neto vienen
 rellenados y el activo remite al justificante. De un justificante surge como
 máximo un activo.
+
+## Baja y amortización del año de la baja
+
+Una baja no puede registrarse para un año cuya amortización ya está preparada
+o contabilizada. Anule primero esa amortización; después el plan calcula la
+amortización hasta el mes de la baja. En el resultado por caja, el valor
+contable residual en la baja cuenta como gasto de explotación.

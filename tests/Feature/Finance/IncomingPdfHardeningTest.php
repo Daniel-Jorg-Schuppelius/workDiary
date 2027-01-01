@@ -12,7 +12,7 @@ namespace Tests\Feature\Finance;
 
 use App\Enums\Invoicing\{IncomingEInvoiceStatus, IncomingInvoiceRecognition};
 use App\Jobs\Invoicing\{AnalyzeIncomingInvoicePagesJob, SplitIncomingInvoiceJob};
-use App\Models\Finance\{BankAccount, IncomingInvoiceRetention};
+use App\Models\Finance\{BankAccount, IncomingInvoiceRetention, PaymentRun};
 use App\Models\Invoicing\IncomingEInvoice;
 use App\Models\Platform\User;
 use App\Models\Supplier\Supplier;
@@ -147,6 +147,24 @@ class IncomingPdfHardeningTest extends TestCase {
 
     private function account(): BankAccount {
         return BankAccount::factory()->create(['organization_id' => $this->organization->id, 'iban' => 'DE75512108001245126199', 'is_active' => true]);
+    }
+
+    /**
+     * Ein Lauf ohne Position entsteht nicht: Das Zusammenstellen bricht ab und hinterlässt keinen Lauf.
+     *
+     * @param  list<int>  $incomingIds
+     * @param  list<int>  $retentionIds
+     */
+    private function runIsRefused(array $incomingIds, array $retentionIds = [], ?BankAccount $account = null): bool {
+        $before = PaymentRun::query()->count();
+
+        try {
+            app(PaymentRunService::class)->createFromProposals($account ?? $this->account(), $this->admin, $incomingIds, null, null, $retentionIds);
+        } catch (\RuntimeException) {
+            return PaymentRun::query()->count() === $before;
+        }
+
+        return false;
     }
 
     /** @return \Illuminate\Testing\TestResponse<\Symfony\Component\HttpFoundation\Response> */
@@ -290,7 +308,7 @@ class IncomingPdfHardeningTest extends TestCase {
 
         $incoming->forceFill(['status' => IncomingEInvoiceStatus::PaymentReleased])->save();
         $this->assertSame('girocode_differs', app(PaymentProposalService::class)->proposalFor($incoming)['blocked']);
-        $this->assertSame(0, app(PaymentRunService::class)->createFromProposals($this->account(), $this->admin, [$incoming->id])->items()->count());
+        $this->assertTrue($this->runIsRefused([$incoming->id]));
 
         $this->confirm($incoming)->assertSessionHas('status');
         $incoming->refresh();
@@ -377,8 +395,7 @@ class IncomingPdfHardeningTest extends TestCase {
         ]);
         $account = $this->account();
 
-        $run = app(PaymentRunService::class)->createFromProposals($account, $this->admin, [], null, null, [$retention->id]);
-        $this->assertSame(0, $run->items()->count(), 'Zusammenstellen nimmt den Einbehalt nicht auf.');
+        $this->assertTrue($this->runIsRefused([], [$retention->id], $account), 'Zusammenstellen nimmt den Einbehalt nicht auf.');
 
         // Ein Lauf, der vor der Lesung entstand, gibt die Freigabe nicht frei.
         $incoming->forceFill(['girocode' => ['status' => GiroCodeReader::NONE]])->save();

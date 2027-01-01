@@ -2725,50 +2725,6 @@ CREATE INDEX "day_corr_requests_status_idx" on "day_correction_requests"(
   "organization_id",
   "status"
 );
-CREATE TABLE IF NOT EXISTS "bank_transactions"(
-  "id" integer primary key autoincrement not null,
-  "organization_id" integer not null,
-  "bank_statement_id" integer not null,
-  "line_index" integer not null,
-  "booking_date" date not null,
-  "valuta_date" date,
-  "amount" numeric not null,
-  "direction" varchar not null,
-  "currency" varchar not null default 'EUR',
-  "end_to_end_id" varchar,
-  "mandate_ref" varchar,
-  "counterparty_name" text,
-  "counterparty_iban" text,
-  "counterparty_iban_hash" varchar,
-  "purpose" text,
-  "extracted_refs" text,
-  "is_reversal" tinyint(1) not null default '0',
-  "fingerprint" varchar not null,
-  "match_status" varchar not null default 'unmatched',
-  "created_at" datetime,
-  "updated_at" datetime,
-  "return_reason" varchar,
-  "transaction_details" text,
-  "creditor_identifier" varchar,
-  "purpose_keyword_hash" varchar,
-  foreign key("organization_id") references "organizations"("id") on delete cascade,
-  foreign key("bank_statement_id") references "bank_statements"("id") on delete cascade
-);
-CREATE UNIQUE INDEX "bank_tx_org_fp_uq" on "bank_transactions"(
-  "organization_id",
-  "fingerprint"
-);
-CREATE INDEX "bank_tx_stmt_line_idx" on "bank_transactions"(
-  "bank_statement_id",
-  "line_index"
-);
-CREATE INDEX "bank_tx_org_status_idx" on "bank_transactions"(
-  "organization_id",
-  "match_status"
-);
-CREATE INDEX "bank_tx_cp_iban_idx" on "bank_transactions"(
-  "counterparty_iban_hash"
-);
 CREATE TABLE IF NOT EXISTS "payment_allocations"(
   "id" integer primary key autoincrement not null,
   "organization_id" integer not null,
@@ -2863,14 +2819,10 @@ CREATE TABLE IF NOT EXISTS "datev_booking_sources"(
   "document_amount" numeric,
   "document_currency" varchar,
   "exchange_rate" numeric,
+  "document_on" date,
   foreign key("datev_booking_batch_id") references "datev_booking_batches"("id") on delete cascade
 );
 CREATE INDEX "dbs_source_idx" on "datev_booking_sources"(
-  "source_type",
-  "source_id"
-);
-CREATE UNIQUE INDEX "dbs_batch_source_uq" on "datev_booking_sources"(
-  "datev_booking_batch_id",
   "source_type",
   "source_id"
 );
@@ -25711,18 +25663,6 @@ CREATE INDEX "li_retention_idx" on "lead_intakes"(
   "organization_id",
   "retention_until"
 );
-CREATE INDEX "bank_tx_org_creditor_idx" on "bank_transactions"(
-  "organization_id",
-  "creditor_identifier"
-);
-CREATE INDEX "bank_tx_org_mandate_idx" on "bank_transactions"(
-  "organization_id",
-  "mandate_ref"
-);
-CREATE INDEX "bank_tx_org_keywords_idx" on "bank_transactions"(
-  "organization_id",
-  "purpose_keyword_hash"
-);
 CREATE TABLE IF NOT EXISTS "knowledge_spaces"(
   "id" integer primary key autoincrement not null,
   "organization_id" integer not null,
@@ -27946,6 +27886,7 @@ CREATE TABLE IF NOT EXISTS "bank_statements"(
   "is_provisional" tinyint(1) not null default('0'),
   "superseded_at" datetime,
   "chain_check" varchar,
+  "known_tx_count" integer not null default '0',
   foreign key("imported_by_user_id") references "users"("id") on delete set null on update no action,
   foreign key("bank_account_id") references "bank_accounts"("id") on delete set null on update no action,
   foreign key("organization_id") references "organizations"("id") on delete cascade on update no action
@@ -27957,6 +27898,67 @@ CREATE INDEX "bank_stmt_org_acct_idx" on "bank_statements"(
 CREATE UNIQUE INDEX "bank_stmt_org_file_uq" on "bank_statements"(
   "organization_id",
   "file_hash"
+);
+CREATE TABLE IF NOT EXISTS "bank_transactions"(
+  "id" integer primary key autoincrement not null,
+  "organization_id" integer not null,
+  "bank_statement_id" integer not null,
+  "line_index" integer not null,
+  "booking_date" date not null,
+  "valuta_date" date,
+  "amount" numeric not null,
+  "direction" varchar not null,
+  "currency" varchar not null default('EUR'),
+  "end_to_end_id" varchar,
+  "mandate_ref" varchar,
+  "counterparty_name" text,
+  "counterparty_iban" text,
+  "counterparty_iban_hash" varchar,
+  "purpose" text,
+  "extracted_refs" text,
+  "is_reversal" tinyint(1) not null default('0'),
+  "fingerprint" varchar not null,
+  "match_status" varchar not null default('unmatched'),
+  "created_at" datetime,
+  "updated_at" datetime,
+  "return_reason" varchar,
+  "transaction_details" text,
+  "creditor_identifier" varchar,
+  "purpose_keyword_hash" varchar,
+  foreign key("bank_statement_id") references "bank_statements"("id") on delete cascade on update no action,
+  foreign key("organization_id") references "organizations"("id") on delete cascade on update no action
+);
+CREATE INDEX "bank_tx_cp_iban_idx" on "bank_transactions"(
+  "counterparty_iban_hash"
+);
+CREATE INDEX "bank_tx_org_creditor_idx" on "bank_transactions"(
+  "organization_id",
+  "creditor_identifier"
+);
+CREATE UNIQUE INDEX "bank_tx_org_fp_uq" on "bank_transactions"(
+  "organization_id",
+  "fingerprint"
+);
+CREATE INDEX "bank_tx_org_keywords_idx" on "bank_transactions"(
+  "organization_id",
+  "purpose_keyword_hash"
+);
+CREATE INDEX "bank_tx_org_mandate_idx" on "bank_transactions"(
+  "organization_id",
+  "mandate_ref"
+);
+CREATE INDEX "bank_tx_org_status_idx" on "bank_transactions"(
+  "organization_id",
+  "match_status"
+);
+CREATE INDEX "bank_tx_stmt_line_idx" on "bank_transactions"(
+  "bank_statement_id",
+  "line_index"
+);
+CREATE INDEX "dbs_batch_source_idx" on "datev_booking_sources"(
+  "datev_booking_batch_id",
+  "source_type",
+  "source_id"
 );
 
 INSERT INTO migrations VALUES(1,'0001_01_01_000000_create_users_table',1);
@@ -29177,3 +29179,8 @@ INSERT INTO migrations VALUES(1219,'2027_05_25_400000_widen_launch_href_of_learn
 INSERT INTO migrations VALUES(1220,'2027_05_26_100000_add_ordinal_mask_to_bill_of_quantities',35);
 INSERT INTO migrations VALUES(1221,'2027_05_26_200000_recalculate_phone_search_keys',36);
 INSERT INTO migrations VALUES(1222,'2027_05_26_300000_widen_file_hash_of_bank_statements',37);
+INSERT INTO migrations VALUES(1223,'2027_05_27_100000_widen_reference_columns_of_bank_transactions',38);
+INSERT INTO migrations VALUES(1224,'2027_05_27_110000_add_document_on_to_datev_booking_sources',38);
+INSERT INTO migrations VALUES(1225,'2027_05_27_150100_add_reduced_rate_revenue_rule_for_cash_entries',38);
+INSERT INTO migrations VALUES(1226,'2027_05_27_150200_allow_several_rows_per_source_in_datev_batches',38);
+INSERT INTO migrations VALUES(1227,'2027_05_27_150300_add_known_tx_count_to_bank_statements',38);

@@ -1,7 +1,7 @@
 ---
 title: "Invoices & documents"
 topic: invoices.manage
-version: 26
+version: 27
 keywords:
     - place of supply
     - catalogue service
@@ -497,3 +497,28 @@ the wording with today's values; use **Edit texts** to change it for this invoic
 the invoice is issued, WorkDiary fills in placeholders such as invoice number, service
 period and due date and freezes the text. It appears in the PDF and as a note in the
 e-invoice.
+
+## Cancellation document, down payment and payment with local accounting
+
+- **Cancellation document in one step:** Cancelling an issued invoice issues
+  the cancellation document immediately, with number and date. No draft is
+  left behind that could be changed or deleted. If issuing fails, the invoice
+  stays unchanged.
+- **Down payment after the final invoice:** A down payment invoice that is
+  deducted in a final invoice can be neither cancelled nor corrected. Cancel
+  the final invoice first.
+- **Mark as paid:** If local accounting carries the invoice (invoice date on
+  or after the posting start), **Mark as paid** is not available. Record
+  the payment in the payment reconciliation or in the cash book, so that the
+  open item in the general ledger is settled. You continue to mark older
+  invoices by hand.
+- **Refunding a credit note:** Pay out the balance of a corrective invoice for
+  a paid invoice by bank transfer and allocate the debit to the credit note in
+  the payment reconciliation.
+- **Retention:** A percentage retention follows the invoice total until the
+  invoice is issued. If the retentions exceed the invoice total, the invoice
+  cannot be issued. If a retention is released or falls due and the recorded
+  payments do not cover the full amount, the invoice no longer counts as paid.
+- **E-invoice:** A corrective invoice is output as a credit note (type 381)
+  with positive amounts and, like the cancellation document, names the
+  original invoice.

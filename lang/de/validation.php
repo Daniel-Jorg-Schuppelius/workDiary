@@ -1158,6 +1158,7 @@ return [
         'counted_event_kinds.*' => 'Terminart',
         'counted_group_ids' => 'Trainingsgruppen',
         'counted_group_ids.*' => 'Trainingsgruppe',
+        'counter_source' => 'Beleg der Gegenseite',
         'counterparty' => 'Gegenpartei',
         'counting_basis' => 'Zählzeitraum',
         'countries' => 'Betroffene Länder',

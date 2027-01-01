@@ -38,6 +38,9 @@ final class InvoiceIssueException extends RuntimeException {
     /** Die Positionen ergeben nach ihrem Leistungsort verschiedene Steuerfälle; die Rechnung ist zu teilen (MVP-1688). */
     public const string REASON_PLACE_OF_SUPPLY_MIXED = 'place_of_supply_mixed';
 
+    /** Die offenen Einbehalte übersteigen den Rechnungsbetrag. */
+    public const string REASON_RETENTION_EXCEEDS = 'retention_exceeds';
+
     public function __construct(public readonly string $reason, string $message, ?\Throwable $previous = null) {
         parent::__construct($message, 0, $previous);
     }

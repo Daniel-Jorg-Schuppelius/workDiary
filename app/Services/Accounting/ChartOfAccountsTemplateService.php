@@ -13,7 +13,7 @@ declare(strict_types=1);
 namespace App\Services\Accounting;
 
 use App\Enums\Finance\{AccountType, EuerCategory, PostingAccountRole, PostingSourceKind, TaxCodeDirection};
-use App\Models\Accounting\{AccountingAccount, AccountingPostingRule, AccountingTaxCode};
+use App\Models\Accounting\{AccountingAccount, AccountingPostingRule, AccountingProfile, AccountingTaxCode};
 use App\Models\Platform\Organization;
 use App\Support\Tz;
 use Carbon\CarbonImmutable;
@@ -69,6 +69,18 @@ class ChartOfAccountsTemplateService {
         return $templates;
     }
 
+    /**
+     * Stichtag der Vorlage: der Jahresanfang, bei früherem Buchhaltungsstart dieser —
+     * sonst fände kein Beleg des ersten Jahres eine Regel.
+     */
+    private function defaultValidFrom(Organization $organization): CarbonImmutable {
+        $yearStart = CarbonImmutable::parse(Tz::today($organization))->startOfYear();
+        $startsOn = AccountingProfile::query()->where('organization_id', $organization->id)->first()?->starts_on;
+        $start = $startsOn === null ? null : CarbonImmutable::parse($startsOn)->startOfDay();
+
+        return $start !== null && $start->lessThan($yearStart) ? $start : $yearStart;
+    }
+
     /** @return array<string, mixed> */
     public function get(string $code): array {
         $templates = $this->available();
@@ -88,7 +100,7 @@ class ChartOfAccountsTemplateService {
      */
     public function apply(Organization $organization, string $code, ?CarbonImmutable $validFrom = null): array {
         $template = $this->get($code);
-        $validFrom ??= Tz::today($organization)->startOfYear();
+        $validFrom ??= $this->defaultValidFrom($organization);
 
         return DB::transaction(function () use ($organization, $template, $validFrom): array {
             $accounts = $this->applyAccounts($organization, $template['accounts'] ?? []);

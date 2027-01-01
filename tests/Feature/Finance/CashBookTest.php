@@ -324,4 +324,16 @@ class CashBookTest extends TestCase {
         $this->assertContains('cash_daily_closings', $sections);
         $this->assertContains('incoming_einvoices', $sections);
     }
+
+    public function test_backdated_payout_must_not_turn_a_later_day_negative(): void {
+        $this->record(['booked_on' => '2030-06-03', 'direction' => CashEntry::DIRECTION_OUT, 'amount' => '100.00', 'purpose' => 'Bankeinzahlung']);
+
+        try {
+            $this->record(['booked_on' => '2030-06-01', 'direction' => CashEntry::DIRECTION_OUT, 'amount' => '50.00', 'purpose' => 'Porto nachgetragen']);
+        } catch (InvalidArgumentException) {
+            // Abweisen ist richtig.
+        }
+
+        $this->assertGreaterThanOrEqual(0.0, app(CashBookService::class)->balanceAsOf($this->register, Carbon::parse('2030-06-03')));
+    }
 }

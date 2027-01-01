@@ -85,13 +85,30 @@ class ReconciliationService implements PaymentStatusProvider {
         $actorId = $this->resolveActorId($actor);
 
         return DB::transaction(function () use ($transaction, $allocations, $actorId): BankTransaction {
+            // Unter der Sperre neu lesen: ein zweiter Aufruf wartet und sieht dann den Stand des ersten.
+            $transaction->newQueryWithoutScopes()->whereKey($transaction->getKey())->lockForUpdate()->firstOrFail();
+            $transaction->refresh();
+            if (! $transaction->match_status->isOpen()) {
+                throw new BankImportException('alreadyMatched', (string) __('bank.reconcile.error.already_matched'), ['transaction_id' => $transaction->id]);
+            }
+            $this->assertWithinAmount($transaction, $allocations);
+
             $payloadTargets = [];
 
             foreach ($allocations as $alloc) {
                 $target = $this->resolveTarget($transaction->organization_id, $alloc['type'], $alloc['id']);
+                $this->assertDirection($transaction, $target);
                 $amount = round((float) $alloc['amount'], 2);
                 $document = $this->documentAmount($transaction, $target, $amount, $alloc['document_amount'] ?? null);
-                $kind = $alloc['kind'] ?? $this->deriveKind($target, $document['document_amount'] ?? $amount, $transaction);
+                if ($target instanceof Invoice && self::isPayout($target)) {
+                    $this->assertPayable($target, $document['document_amount'] ?? $amount);
+                    // Die Auszahlung steht wie ein Rückfluss: mit negativem Betrag an der Gutschrift.
+                    $amount = -$amount;
+                    $document = $document === [] ? [] : ['document_amount' => -$document['document_amount']] + $document;
+                    $kind = AllocationKind::Payment;
+                } else {
+                    $kind = $alloc['kind'] ?? $this->deriveKind($target, $document['document_amount'] ?? $amount, $transaction);
+                }
 
                 /** @var PaymentAllocation $allocation */
                 $allocation = PaymentAllocation::query()->create([
@@ -124,8 +141,11 @@ class ReconciliationService implements PaymentStatusProvider {
                 ]);
             }
 
-            $transaction->match_status = MatchStatus::Matched;
-            $transaction->save();
+            // Ein Rest ohne Beleg bleibt sichtbar: Der Umsatz steht weiter offen.
+            if ($this->unallocated($transaction)->isZero()) {
+                $transaction->match_status = MatchStatus::Matched;
+                $transaction->save();
+            }
 
             $this->recordEvent($transaction, 'confirmed', $actorId, ['allocations' => $payloadTargets]);
 
@@ -140,6 +160,13 @@ class ReconciliationService implements PaymentStatusProvider {
      */
     public function unmatch(PaymentAllocation $allocation, ?User $actor = null): PaymentAllocation {
         $actorId = $this->resolveActorId($actor);
+
+        // Der Rückläufer hat diese Zahlung schon zurückgenommen; ohne sie zählte seine Kompensation doppelt.
+        if ($this->isCompensated($allocation)) {
+            throw new BankImportException('compensated', (string) __('bank.return.error.unmatch_compensated'), [
+                'allocation_id' => $allocation->id,
+            ]);
+        }
 
         return DB::transaction(function () use ($allocation, $actorId): PaymentAllocation {
             $target = $allocation->allocatable;
@@ -159,10 +186,9 @@ class ReconciliationService implements PaymentStatusProvider {
                 $handler->revert($allocation);
             }
 
-            // Verbleiben keine aktiven Zuordnungen, ist der Umsatz wieder offen.
+            // Trägt keine Zuordnung mehr den ganzen Umsatz, ist er wieder offen.
             if ($transaction !== null) {
-                $remaining = $transaction->allocations()->count();
-                $transaction->match_status = $remaining > 0 ? MatchStatus::Matched : MatchStatus::Unmatched;
+                $transaction->match_status = $this->unallocated($transaction)->isZero() ? MatchStatus::Matched : MatchStatus::Unmatched;
                 $transaction->save();
 
                 $this->recordEvent($transaction, 'unmatched', $actorId, [
@@ -222,15 +248,7 @@ class ReconciliationService implements PaymentStatusProvider {
         // Idempotenz: dieselbe Original-Zuordnung darf nur einmal kompensiert
         // werden (Marker exakt bzw. mit Leerzeichen-Grenze — kein Präfix-Treffer
         // von RET#1 auf RET#10).
-        $marker = 'RET#' . $original->id;
-        $alreadyCompensated = PaymentAllocation::query()
-            ->where('organization_id', $returnTransaction->organization_id)
-            ->where('kind', AllocationKind::Chargeback)
-            ->where('allocatable_type', $original->allocatable_type)
-            ->where('allocatable_id', $original->allocatable_id)
-            ->where(fn($q) => $q->where('note', $marker)->orWhere('note', 'like', $marker . ' %'))
-            ->exists();
-        if ($alreadyCompensated) {
+        if ($this->isCompensated($original)) {
             throw new BankImportException('invalidReturn', (string) __('bank.return.error.already_compensated'), [
                 'allocation_id' => $original->id,
             ]);
@@ -287,7 +305,8 @@ class ReconciliationService implements PaymentStatusProvider {
                 $this->handlerFor($target)?->chargeback($original, $returnTransaction, $compensation, $reason);
             }
 
-            $returnTransaction->match_status = MatchStatus::Matched;
+            // Bucht die Bank ihr Entgelt in derselben Summe zurück, bleibt es als Rest offen.
+            $returnTransaction->match_status = $this->unallocated($returnTransaction)->isZero() ? MatchStatus::Matched : MatchStatus::Unmatched;
             $returnTransaction->save();
 
             $this->recordEvent($returnTransaction, 'return_processed', $actorId, [
@@ -342,6 +361,85 @@ class ReconciliationService implements PaymentStatusProvider {
      *
      * @throws BankImportException
      */
+    /**
+     * Geld lässt sich nur einmal verteilen: Die Anteile am Umsatz (Skonto ist
+     * kein Geld) dürfen seinen Betrag nicht übersteigen.
+     *
+     * @param  list<array<string, mixed>>  $allocations
+     */
+    private function assertWithinAmount(BankTransaction $transaction, array $allocations): void {
+        $sum = Decimal::zero(2);
+        foreach ($allocations as $row) {
+            if (($row['kind'] ?? null) !== AllocationKind::Skonto) {
+                $sum = $sum->plus(Decimal::of((string) round((float) $row['amount'], 2), 2));
+            }
+        }
+        // Frühere Zuordnungen desselben Umsatzes haben ihren Teil schon verbraucht.
+        $amount = $this->unallocated($transaction);
+        if ($sum->greaterThan($amount)) {
+            throw new BankImportException('overAllocated', (string) __('bank.reconcile.error.over_allocated', [
+                'sum' => $sum->format(),
+                'amount' => $amount->format(),
+            ]), ['transaction_id' => $transaction->id]);
+        }
+    }
+
+    /**
+     * Teil des Umsatzes, den keine Zuordnung trägt. Skonto ist kein Geld des Umsatzes.
+     *
+     * @param  iterable<PaymentAllocation>|null  $allocations  schon geladene Zuordnungen (Listen)
+     */
+    public function unallocated(BankTransaction $transaction, ?iterable $allocations = null): Decimal {
+        $rest = Decimal::of((string) $transaction->amount, 2)->abs();
+        foreach ($allocations ?? $transaction->allocations()->get() as $allocation) {
+            if ($allocation->kind !== AllocationKind::Skonto) {
+                $rest = $rest->minus(Decimal::of((string) $allocation->amount, 2)->abs());
+            }
+        }
+
+        return $rest->isNegative() ? Decimal::zero(2) : $rest;
+    }
+
+    /** Der Rest des Umsatzes ist ohne Beleg gebucht: Der Umsatz ist erledigt. */
+    public function closeRest(BankTransaction $transaction, ?User $actor = null): BankTransaction {
+        return $this->setStatus($transaction, MatchStatus::Matched, 'rest_posted', $actor);
+    }
+
+    /**
+     * Ein Geldeingang gleicht Forderungen aus, eine Belastung Verbindlichkeiten —
+     * dieselbe Teilung wie bei den Vorschlägen ({@see MatchingService::suggestFor()}).
+     */
+    private function assertDirection(BankTransaction $transaction, Model $target): void {
+        if (self::expectsCredit($target) !== $transaction->isCredit()) {
+            throw new BankImportException('wrongDirection', (string) __(match (true) {
+                self::isPayout($target) => 'bank.reconcile.error.credit_on_credit_note',
+                $transaction->isCredit() => 'bank.reconcile.error.credit_on_payable',
+                default => 'bank.reconcile.error.debit_on_receivable',
+            }), ['transaction_id' => $transaction->id]);
+        }
+    }
+
+    /** Erwartet das Ziel einen Geldeingang (Forderung) statt einer Belastung (Verbindlichkeit, Auszahlung)? */
+    public static function expectsCredit(Model $target): bool {
+        return ! $target instanceof Expense && ! $target instanceof IncomingEInvoice && ! self::isPayout($target);
+    }
+
+    /** Eine Korrekturrechnung nimmt kein Geld an; ihr Guthaben geht an den Kunden zurück. */
+    private static function isPayout(Model $target): bool {
+        return $target instanceof Invoice && $target->isCreditNote();
+    }
+
+    /** @param  float  $amount  in Belegwährung */
+    private function assertPayable(Invoice $credit, float $amount): void {
+        $rest = in_array($credit->status, Invoice::ISSUED_STATUSES, true) ? ($this->matching->payoutRests([$credit])[$credit->id] ?? 0.0) : 0.0;
+        if ($amount > $rest + 0.005) {
+            throw new BankImportException('payoutExceeds', (string) __('bank.reconcile.error.payout_exceeds', [
+                'number' => (string) $credit->number,
+                'rest' => Decimal::of((string) $rest, 2)->format(),
+            ]), ['target_id' => $credit->id]);
+        }
+    }
+
     private function assertBooked(BankTransaction $transaction): void {
         if ($transaction->isProvisional()) {
             throw new BankImportException('provisional', (string) __('bank.reconcile.error.provisional'), [
@@ -497,8 +595,8 @@ class ReconciliationService implements PaymentStatusProvider {
         // darf die Rechnung nicht als „teilbezahlt" hängen bleiben
         // (Mahnwesen-relevant).
         // Nur zurücknehmen, wenn nach Wegfall dieser Zuordnung die Deckung fehlt (die Zuordnung ist bereits soft-deleted).
-        // MVP-416: beleggenaue Kondition (ohne Zahldatum: Kondition zählt) statt Pauschale.
-        if (! $this->settlement->sync($invoice, null, $this->matching->minAcceptableFor($invoice))->lowered()) {
+        // MVP-416: beleggenaue Kondition statt Pauschale; die Frist misst sich an der letzten Zahlung, die noch trägt.
+        if (! $this->settlement->sync($invoice, null, $this->matching->minAcceptableFor($invoice, $this->lastPaymentDay($invoice)))->lowered()) {
             return; // weiterhin gedeckt oder nie bezahlt — Status bleibt bestehen.
         }
 
@@ -507,6 +605,41 @@ class ReconciliationService implements PaymentStatusProvider {
         $this->dropDiscounts($invoice);
 
         InvoicePaymentReverted::dispatch($invoice);
+    }
+
+    /** Buchungstag der letzten Bankzahlung auf die Rechnung, die kein Rückläufer zurückgenommen hat. */
+    private function lastPaymentDay(Invoice $invoice): ?\Carbon\CarbonInterface {
+        $allocations = PaymentAllocation::query()
+            ->where('organization_id', $invoice->organization_id)
+            ->where('allocatable_type', $invoice->getMorphClass())
+            ->where('allocatable_id', $invoice->id)
+            ->where('kind', '!=', AllocationKind::Skonto->value)
+            ->with('transaction')
+            ->get();
+        $returned = $allocations
+            ->map(static fn (PaymentAllocation $allocation): ?int => preg_match('/^RET#(\d+)\b/', (string) $allocation->note, $match) === 1 ? (int) $match[1] : null)
+            ->filter()
+            ->all();
+
+        return $allocations
+            ->filter(static fn (PaymentAllocation $allocation): bool => (float) $allocation->amount > 0 && ! in_array((int) $allocation->id, $returned, true))
+            ->map(static fn (PaymentAllocation $allocation): ?\Carbon\CarbonInterface => $allocation->transaction?->booking_date)
+            ->filter()
+            ->sort()
+            ->last();
+    }
+
+    /** Hat ein Rückläufer diese Zuordnung schon zurückgenommen? Marker exakt oder mit Leerzeichen-Grenze (RET#1 trifft nicht RET#10). */
+    private function isCompensated(PaymentAllocation $allocation): bool {
+        $marker = 'RET#' . $allocation->id;
+
+        return PaymentAllocation::query()
+            ->where('organization_id', $allocation->organization_id)
+            ->where('kind', AllocationKind::Chargeback)
+            ->where('allocatable_type', $allocation->allocatable_type)
+            ->where('allocatable_id', $allocation->allocatable_id)
+            ->where(static fn ($query) => $query->where('note', $marker)->orWhere('note', 'like', $marker . ' %'))
+            ->exists();
     }
 
     /**

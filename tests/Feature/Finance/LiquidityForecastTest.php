@@ -10,17 +10,18 @@
 
 namespace Tests\Feature\Finance;
 
-use App\Enums\Finance\{AccountType, MandateKind, MandateStatus, PaymentRunStatus, PostingAccountRole, PostingSourceKind, ProfitDetermination, SettlementKind};
+use App\Enums\Finance\{AccountType, MandateKind, MandateStatus, PaymentRunKind, PaymentRunStatus, PostingAccountRole, PostingSourceKind, ProfitDetermination, SettlementKind, TransactionDirection};
 use App\Enums\Invoicing\{IncomingEInvoiceStatus, InvoiceStatus};
 use App\Models\Accounting\{AccountingAccount, AccountingPostingRule};
 use App\Models\Customer\Customer;
 use App\Models\Document\Document;
-use App\Models\Finance\{BankAccount, PaymentRun, SepaMandate};
+use App\Models\Finance\{BankAccount, BankStatement, BankTransaction, PaymentRun, PaymentRunItem, SepaMandate};
 use App\Models\Invoicing\{IncomingEInvoice, Invoice};
 use App\Models\Platform\{Organization, User};
 use App\Services\Accounting\{AccountingProfileService, ChartOfAccountsService, FiscalYearService, JournalService};
 use App\Services\Accounting\Posting\{PostingInboxService, PostingSourceRegistry};
 use App\Services\Accounting\Reports\LiquidityForecastBuilder;
+use App\Services\Finance\ReconciliationService;
 use App\Support\MorphMap;
 use Carbon\CarbonImmutable;
 use CommonToolkit\Enums\CurrencyCode;
@@ -392,5 +393,85 @@ class LiquidityForecastTest extends TestCase {
         $this->actingAs($this->admin)->from(route('finance.payment-runs.index'))->post(route('finance.payment-runs.direct-debit.store'), [
             'bank_account' => $account->sqid, 'mandate' => $mandate->sqid, 'amount' => '10.00', 'reference' => 'X', 'invoice' => $foreignInvoice->sqid,
         ])->assertRedirect(route('finance.payment-runs.index'))->assertSessionHas('error');
+    }
+    /** Ein ausgeführter Einzug zählt, bis seine Zahlung auf dem Konto zugeordnet ist — danach steht das Geld im Anfangsbestand. */
+    public function test_an_executed_run_is_not_expected_again_once_its_payment_has_arrived(): void {
+        $customer = Customer::factory()->create(['organization_id' => $this->org->id]);
+        $invoice = $this->postInvoice($customer, '2026-03-01', '2026-03-20');
+        $account = BankAccount::factory()->create(['organization_id' => $this->org->id, 'iban' => 'DE02120300000000202051', 'bic' => 'BYLADEM1001', 'account_holder' => 'Muster GmbH']);
+        $mandate = SepaMandate::query()->create([
+            'organization_id' => $this->org->id, 'customer_id' => $customer->id, 'reference' => 'MND-ARRIVED', 'kind' => MandateKind::Recurring->value,
+            'status' => MandateStatus::Active->value, 'signed_on' => '2025-01-01', 'iban' => 'DE89370400440532013000', 'bic' => 'COBADEFFXXX', 'account_holder' => 'Kunde AG',
+        ]);
+        $this->actingAs($this->admin)->from(route('finance.payment-runs.index'))->post(route('finance.payment-runs.direct-debit.store'), [
+            'bank_account' => $account->sqid, 'mandate' => $mandate->sqid, 'amount' => '119.00', 'reference' => $invoice->number,
+            'execution_date' => '2026-03-18', 'invoice' => $invoice->sqid,
+        ])->assertRedirectContains('/finanzen/zahllaeufe/');
+        PaymentRun::query()->update(['status' => PaymentRunStatus::Exported->value, 'exported_at' => $this->today]);
+
+        $before = $this->build();
+        $this->assertSame('119.00', $before['buckets'][2]['sources']['payment_runs']['in']);
+        $this->assertSame('1119.00', $before['totals']['closing']);
+
+        // Die Bank hat eingezogen; der Umsatz ist der Rechnung zugeordnet und gebucht.
+        $this->travelTo(CarbonImmutable::create(2026, 3, 19, 9, 0, 0, 'UTC'));
+        $credit = BankTransaction::factory()->create([
+            'organization_id' => $this->org->id, 'amount' => '119.00', 'direction' => TransactionDirection::Credit, 'booking_date' => '2026-03-18',
+            'bank_statement_id' => BankStatement::factory()->create(['organization_id' => $this->org->id])->id,
+        ]);
+        app(ReconciliationService::class)->confirm($credit, [['type' => Invoice::class, 'id' => $invoice->id, 'amount' => 119.00]]);
+        $this->payInvoice($invoice, '2026-03-18', '119.00');
+
+        $after = app(LiquidityForecastBuilder::class)->build($this->org, CarbonImmutable::create(2026, 3, 19));
+        $this->assertSame('1119.00', $after['opening_balance']);
+        $this->assertSame('0.00', $after['totals']['inflow'], 'Der angekommene Einzug wird nicht noch einmal erwartet.');
+        $this->assertSame('1119.00', $after['totals']['closing']);
+    }
+
+    /** Nach der Teilzahlung aus dem Lauf steht nur noch der Rest der Verbindlichkeit in der Vorschau. */
+    public function test_the_rest_of_a_partly_paid_payable_is_expected_after_the_run_arrived(): void {
+        $incoming = $this->postIncomingInvoice('2026-03-01', '2026-03-25', '1000.00');
+        $account = BankAccount::factory()->create(['organization_id' => $this->org->id]);
+        $run = PaymentRun::query()->create([
+            'organization_id' => $this->org->id, 'bank_account_id' => $account->id, 'kind' => PaymentRunKind::CreditTransfer->value,
+            'status' => PaymentRunStatus::Exported->value, 'execution_date' => '2026-03-06', 'exported_at' => $this->today,
+            'currency' => 'EUR', 'total' => '600.00', 'created_by' => $this->admin->id,
+        ]);
+        PaymentRunItem::query()->create([
+            'organization_id' => $this->org->id, 'payment_run_id' => $run->id, 'incoming_einvoice_id' => $incoming->id,
+            'party_name' => 'Lieferant GmbH', 'iban' => 'DE89370400440532013000', 'amount' => '600.00', 'gross_amount' => '1000.00',
+            'reference' => (string) $incoming->invoice_number, 'end_to_end_id' => 'ER-' . $incoming->id,
+        ]);
+        $incoming->forceFill(['paid_in_run_id' => $run->id])->save();
+
+        $before = $this->build();
+        $this->assertSame('600.00', $before['buckets'][0]['sources']['payment_runs']['out']);
+
+        // Die Überweisung ist abgegangen, zugeordnet und gebucht.
+        $this->travelTo(CarbonImmutable::create(2026, 3, 9, 9, 0, 0, 'UTC'));
+        $debit = BankTransaction::factory()->create([
+            'organization_id' => $this->org->id, 'amount' => '600.00', 'direction' => TransactionDirection::Debit, 'booking_date' => '2026-03-06',
+            'bank_statement_id' => BankStatement::factory()->create(['organization_id' => $this->org->id])->id,
+        ]);
+        app(ReconciliationService::class)->confirm($debit, [['type' => IncomingEInvoice::class, 'id' => $incoming->id, 'amount' => 600.00]]);
+        app(JournalService::class)->postDirect($this->org, [
+            'booked_on' => CarbonImmutable::parse('2026-03-06'),
+            'memo' => 'Zahlung ' . $incoming->invoice_number,
+            'source_key' => 'forecast-test:' . uniqid('', true),
+            'snapshot' => [
+                'settles_source_type' => MorphMap::alias(IncomingEInvoice::class),
+                'settles_source_id' => $incoming->id,
+                'settlement_kind' => SettlementKind::Payment->value,
+            ],
+            'lines' => [
+                ['accounting_account_id' => $this->accounts['payable']->id, 'debit' => '600.00', 'credit' => '0.00'],
+                ['accounting_account_id' => $this->accounts['bank']->id, 'debit' => '0.00', 'credit' => '600.00'],
+            ],
+        ], $this->admin);
+
+        $after = app(LiquidityForecastBuilder::class)->build($this->org, CarbonImmutable::create(2026, 3, 9));
+        $this->assertSame('400.00', $after['opening_balance']);
+        $this->assertSame('400.00', $after['totals']['outflow'], 'Erwartet wird nur der Rest, nicht noch einmal die ausgeführte Überweisung.');
+        $this->assertSame('0.00', $after['totals']['closing']);
     }
 }

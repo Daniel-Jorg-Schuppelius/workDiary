@@ -11,12 +11,14 @@
 namespace Tests\Feature\Billing;
 
 use App\Enums\TimeEntry\TimeEntryKind;
-use App\Models\Billing\{CustomerBillingAgreement, CustomerBillingRate};
+use App\Models\Audit\AuditLog;
+use App\Models\Billing\{CustomerBillingAgreement, CustomerBillingRate, CustomerBillingStatement};
 use App\Models\Customer\Customer;
 use App\Models\Platform\User;
 use App\Models\Project\Project;
 use App\Models\Time\TimeEntry;
 use App\Services\Billing\CustomerAccountStatementService;
+use App\Support\MorphMap;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
 use Tests\Concerns\WithOrganization;
@@ -87,7 +89,7 @@ class StatementServiceTest extends TestCase {
         ], $attributes));
     }
 
-    private function statement(int $year, int $month): \App\Models\Billing\CustomerBillingStatement {
+    private function statement(int $year, int $month): CustomerBillingStatement {
         return $this->agreement->statements()->where('year', $year)->where('month', $month)->firstOrFail();
     }
 
@@ -112,6 +114,24 @@ class StatementServiceTest extends TestCase {
         $apr = $this->statement(2026, 4);
         $this->assertSame('140.00', $apr->carry_in?->getAmount());
         $this->assertSame('140.00', $apr->balance?->getAmount());
+    }
+
+    public function test_recalculating_without_a_change_writes_no_audit_row(): void {
+        $this->makeEntry('2026-02-10');
+        $this->service->recalculateOpen($this->agreement);
+        $audits = static fn (): int => AuditLog::query()->where('auditable_type', MorphMap::stableKey(CustomerBillingStatement::class))->where('event', 'updated')->count();
+        $before = $audits();
+        $stamp = $this->statement(2026, 2)->computed_at;
+        $this->assertNotNull($stamp);
+
+        $this->travel(1)->hours();
+        $this->service->recalculateOpen($this->agreement);
+
+        $this->assertTrue($this->statement(2026, 2)->computed_at?->greaterThan($stamp), 'Die Neuberechnung stempelt den Monat.');
+        $this->assertSame($before, $audits(), 'Ohne geänderten Wert entsteht keine Audit-Zeile.');
+
+        $this->makeEntry('2026-02-11');
+        $this->assertGreaterThan($before, $audits(), 'Ein geänderter Wert bleibt im Audit.');
     }
 
     /** lk-13: Zeiten rechnen das Konto selbst nach; das Kundenportal liest nur. */

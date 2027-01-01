@@ -1,7 +1,7 @@
 ---
 title: "Rechnungen & Belege"
 topic: invoices.manage
-version: 26
+version: 27
 keywords:
     - Leistungsort
     - Katalogleistung
@@ -520,3 +520,29 @@ Wortlaut mit den heutigen Werten; unter **Texte bearbeiten** ändern Sie ihn fü
 Rechnung. Beim Ausstellen füllt WorkDiary Platzhalter wie Rechnungsnummer,
 Leistungszeitraum und Fälligkeit und friert den Text ein. Er steht im PDF und als
 Bemerkung in der E-Rechnung.
+
+## Stornobeleg, Abschlag und Zahlung bei lokaler Buchhaltung
+
+- **Stornobeleg in einem Schritt:** Der Storno einer ausgestellten Rechnung
+  stellt den Stornobeleg sofort aus, mit Nummer und Datum. Es bleibt kein
+  Entwurf zurück, der sich ändern oder löschen ließe. Scheitert das
+  Ausstellen, bleibt die Rechnung unverändert.
+- **Abschlag nach der Schlussrechnung:** Eine Abschlagsrechnung, die in einer
+  Schlussrechnung abgesetzt ist, lässt sich weder stornieren noch korrigieren.
+  Stornieren Sie zuerst die Schlussrechnung.
+- **Bezahlt markieren:** Führt die lokale Buchhaltung die Rechnung
+  (Rechnungsdatum ab dem Buchungsbeginn), steht **Bezahlt markieren** nicht
+  zur Verfügung. Die Zahlung erfassen Sie im Zahlungsabgleich oder im Kassenbuch, damit der
+  offene Posten im Hauptbuch ausgeglichen wird. Ältere Rechnungen markieren
+  Sie weiter von Hand.
+- **Gutschrift erstatten:** Das Guthaben einer Korrekturrechnung zu einer
+  bezahlten Rechnung zahlen Sie per Überweisung aus und ordnen die Belastung
+  im Zahlungsabgleich der Gutschrift zu.
+- **Sicherheitseinbehalt:** Ein prozentualer Einbehalt folgt der
+  Rechnungssumme, bis die Rechnung ausgestellt ist. Übersteigen die Einbehalte
+  die Rechnungssumme, lässt sich die Rechnung nicht ausstellen. Wird ein
+  Einbehalt freigegeben oder fällig und tragen die erfassten Zahlungen den
+  vollen Betrag nicht, gilt die Rechnung nicht mehr als bezahlt.
+- **E-Rechnung:** Eine Korrekturrechnung wird als Gutschrift (Typ 381) mit
+  positiven Beträgen ausgegeben und nennt wie der Stornobeleg die
+  Ursprungsrechnung.

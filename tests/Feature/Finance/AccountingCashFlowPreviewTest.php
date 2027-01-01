@@ -12,9 +12,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Finance;
 
-use App\Enums\Finance\{AllocationKind, PostingSourceKind, ProfitDetermination, SettlementKind, TaxationMethod, VatFilingInterval};
+use App\Enums\Finance\{AllocationKind, DepreciationMethod, PostingSourceKind, ProfitDetermination, SettlementKind, TaxationMethod, VatFilingInterval};
 use App\Enums\Invoicing\InvoiceStatus;
-use App\Models\Accounting\{AccountingAccount, AccountingEntry, AccountingOpenItem, AccountingTaxCode};
+use App\Models\Accounting\{AccountingAccount, AccountingEntry, AccountingOpenItem, AccountingTaxCode, FixedAssetClass};
 use App\Models\Customer\Customer;
 use App\Models\Finance\{BankStatement, BankTransaction, PaymentAllocation};
 use App\Models\Invoicing\Invoice;
@@ -108,9 +108,10 @@ final class AccountingCashFlowPreviewTest extends TestCase {
         return app(JournalService::class)->post(app(PostingInboxService::class)->prepare($this->org, $proposal, $this->admin), $this->admin);
     }
 
-    private function unposted(string $type = Invoice::TYPE_INVOICE, string $net = '1000.00', string $tax = '190.00', string $total = '1190.00'): Invoice {
+    private function unposted(string $type = Invoice::TYPE_INVOICE, string $net = '1000.00', string $tax = '190.00', string $total = '1190.00', ?Invoice $corrects = null): Invoice {
         return Invoice::query()->create([
             'organization_id' => $this->org->id, 'customer_id' => $this->customer->id, 'type' => $type, 'number' => uniqid('RE-', true),
+            'parent_invoice_id' => $corrects?->id,
             'status' => InvoiceStatus::Issued, 'issued_on' => '2026-01-15', 'due_on' => '2026-02-14', 'currency' => 'EUR',
             'subtotal' => $net, 'tax_amount' => $tax, 'total' => $total, 'tax_breakdown' => [['rate' => '19.00', 'net' => $net, 'tax' => $tax]],
         ])->refresh();
@@ -124,15 +125,32 @@ final class AccountingCashFlowPreviewTest extends TestCase {
     }
 
     private function pay(Invoice $invoice, string $amount, AllocationKind $kind = AllocationKind::Payment, string $on = '2026-03-01'): AccountingEntry {
+        return $this->book(PostingSourceKind::Payment, $this->allocation($invoice, $amount, $kind, $on));
+    }
+
+    /** Altbestand: Die Zahlung ist festgeschrieben, ihr Beleg nicht. Der Buchungseingang weist diese Reihenfolge heute ab. */
+    private function payBeforeDocument(Invoice $invoice, string $amount): AccountingEntry {
+        $proposal = app(PostingSourceRegistry::class)->for(PostingSourceKind::Payment)->proposalFor($this->org, $this->allocation($invoice, $amount));
+        $this->assertSame([(string) __('accounting.inbox.blocker.receivable_not_posted', ['number' => (string) $invoice->number])], $proposal->blockers);
+        $journal = app(JournalService::class);
+
+        return $journal->post($journal->markReady($journal->draft($this->org, [
+            'booked_on' => $proposal->bookedOn, 'document_on' => $proposal->documentOn, 'memo' => $proposal->memo,
+            'source_type' => $proposal->source->getMorphClass(), 'source_id' => (int) $proposal->source->getKey(), 'source_key' => $proposal->sourceKey,
+            'snapshot' => $proposal->toSnapshot(), 'lines' => $proposal->lineData(),
+        ], $this->admin)), $this->admin);
+    }
+
+    private function allocation(Invoice $invoice, string $amount, AllocationKind $kind = AllocationKind::Payment, string $on = '2026-03-01'): PaymentAllocation {
         $transaction = BankTransaction::factory()->create([
             'organization_id' => $this->org->id, 'bank_statement_id' => BankStatement::factory()->create(['organization_id' => $this->org->id])->id,
             'booking_date' => $on, 'amount' => $amount,
         ]);
 
-        return $this->book(PostingSourceKind::Payment, PaymentAllocation::query()->create([
+        return PaymentAllocation::query()->create([
             'organization_id' => $this->org->id, 'bank_transaction_id' => $transaction->id, 'allocatable_type' => $invoice->getMorphClass(), 'allocatable_id' => $invoice->id,
             'amount' => $amount, 'kind' => $kind, 'confirmed_by_user_id' => $this->admin->id, 'confirmed_at' => now(),
-        ]));
+        ]);
     }
 
     private function item(?Invoice $invoice = null): AccountingOpenItem {
@@ -206,7 +224,7 @@ final class AccountingCashFlowPreviewTest extends TestCase {
             }, '1071.00', '171.00', '0.00'],
             'Gutschrift auf offene Rechnung' => [static function (self $t): void {
                 $invoice = $t->invoice();
-                $t->book(PostingSourceKind::SalesInvoice, $t->unposted(Invoice::TYPE_CREDIT_NOTE, '-100.00', '-19.00', '-119.00'));
+                $t->book(PostingSourceKind::SalesInvoice, $t->unposted(Invoice::TYPE_CREDIT_NOTE, '-100.00', '-19.00', '-119.00', $invoice));
                 $t->pay($invoice, '1071.00');
             }, '1071.00', '171.00', '0.00'],
             'Gutschrift ausgezahlt' => [static fn (self $t) => $t->refund('-119.00'), '1071.00', '171.00', '0.00'],
@@ -214,7 +232,7 @@ final class AccountingCashFlowPreviewTest extends TestCase {
             'Auszahlung der Gutschrift storniert' => [static fn (self $t) => $t->cancel($t->refund('-119.00')), '1190.00', '190.00', '0.00'],
             'Zahlung vor der Rechnung gebucht' => [static function (self $t): void {
                 $invoice = $t->unposted();
-                $t->pay($invoice, '1190.00');
+                $t->payBeforeDocument($invoice, '1190.00');
                 $t->book(PostingSourceKind::SalesInvoice, $invoice);
             }, '1190.00', '190.00', '1190.00'],
             'Belegbuchung storniert' => [static fn (self $t) => $t->cancel($t->book(PostingSourceKind::SalesInvoice, $t->unposted())), '0.00', '0.00', '0.00'],
@@ -271,8 +289,9 @@ final class AccountingCashFlowPreviewTest extends TestCase {
 
     /** Bezahlte Rechnung, danach eine Gutschrift über 119,00 EUR mit Auszahlung. */
     private function refund(string $amount): AccountingEntry {
-        $this->pay($this->invoice(), '1190.00');
-        $credit = $this->unposted(Invoice::TYPE_CREDIT_NOTE, '-100.00', '-19.00', '-119.00');
+        $invoice = $this->invoice();
+        $this->pay($invoice, '1190.00');
+        $credit = $this->unposted(Invoice::TYPE_CREDIT_NOTE, '-100.00', '-19.00', '-119.00', $invoice);
         $this->book(PostingSourceKind::SalesInvoice, $credit);
 
         return $this->pay($credit, $amount);
@@ -332,7 +351,7 @@ final class AccountingCashFlowPreviewTest extends TestCase {
 
     /** Ohne gebuchten Beleg ist der Erlösanteil unbekannt: Die Vorschau rät nicht, sie meldet. */
     public function test_payments_without_a_posted_document_are_reported(): void {
-        $this->pay($this->unposted(), '1190.00');
+        $this->payBeforeDocument($this->unposted(), '1190.00');
 
         $this->assertSame(['0.00', '0.00'], [$this->euer()['income'], $this->vat()['output']]);
         foreach ([$this->euer()['unclear'], $this->vat()['unclear']] as $unclear) {
@@ -376,7 +395,7 @@ final class AccountingCashFlowPreviewTest extends TestCase {
 
     /** Beide Seiten und ihr Export nennen, was fehlt. */
     public function test_pages_and_exports_name_the_unclear_payments(): void {
-        $this->pay($this->unposted(), '1190.00');
+        $this->payBeforeDocument($this->unposted(), '1190.00');
         $expected = (string) __('accounting.reports.unclear.title');
 
         foreach (['reports.accounting.euer' => ['from' => '2026-01-01', 'to' => '2026-12-31'], 'reports.accounting.vat' => ['from' => '2026-01-01', 'to' => '2026-03-31']] as $route => $query) {
@@ -419,5 +438,38 @@ final class AccountingCashFlowPreviewTest extends TestCase {
 
         $this->assertEquals(['1710' => 'income', '1711' => 'private_use', '1718' => 'income'], (clone $accounts)->whereIn('number', ['1710', '1711', '1718'])->pluck('euer_category', 'number')->all());
         $this->assertNull((clone $accounts)->where('number', self::PAYABLE)->value('euer_category'));
+    }
+
+    public function test_non_cash_asset_write_offs_reach_the_euer(): void {
+        $this->manual('2026-02-01', '2310 S 2000.00', '0410 H 2000.00');
+        $this->assertSame('2000.00', $this->euer()['expense'], 'Restbuchwert beim Anlagenabgang ist Betriebsausgabe.');
+
+        FixedAssetClass::query()->create([
+            'organization_id' => $this->org->id, 'name' => 'GWG', 'useful_life_months' => 12, 'depreciation_method' => DepreciationMethod::Immediate,
+            'asset_account_id' => $this->account('0480'), 'depreciation_account_id' => $this->account('4855'), 'is_active' => true,
+        ]);
+        $this->manual('2026-06-30', '4855 S 500.00', '0480 H 500.00');
+        $this->assertSame('2500.00', $this->euer()['expense'], 'Sofortabschreibung eines GWG ist Betriebsausgabe.');
+
+        $this->manual('2026-07-01', '4900 S 100.00', '1576 H 100.00');
+        $this->assertSame('2500.00', $this->euer()['expense'], 'Eine Umbuchung ohne Anlagenkonto bleibt außen vor.');
+    }
+
+    public function test_partial_payments_add_up_to_the_booked_tax(): void {
+        $invoice = $this->invoice();
+        foreach (['396.67', '396.67', '396.66'] as $amount) {
+            $this->pay($invoice, $amount);
+        }
+
+        $this->assertSame('190.00', $this->vat()['output']);
+        $this->assertSame('1000.00', $this->fields()['81'][0]);
+    }
+
+    public function test_future_deadlines_are_not_overdue(): void {
+        app(\App\Services\Accounting\Filing\FilingObligationService::class)->syncYear($this->org, 2026);
+
+        $quality = app(DataQualityBuilder::class)->build($this->org, $this->startsOn, $this->startsOn->endOfYear());
+
+        $this->assertSame(0, $quality['overdue_filings']);
     }
 }

@@ -14,7 +14,7 @@ namespace App\Services\Billing\Sepa;
 
 use App\Enums\Invoicing\IncomingEInvoiceStatus;
 use App\Models\Accounting\AccountingOpenItem;
-use App\Models\Finance\PaymentRunItem;
+use App\Models\Finance\{IncomingInvoiceRetention, PaymentRunItem};
 use App\Models\Invoicing\IncomingEInvoice;
 use App\Models\Platform\Organization;
 use App\Models\Supplier\Supplier;
@@ -44,34 +44,47 @@ class PaymentProposalService {
         private readonly GiroCodeCheck $giroCodes,
         private readonly IncomingInvoiceCoverage $coverage,
         private readonly SenderBankFingerprints $senderBank,
+        private readonly PendingRunPayments $pending,
     ) {}
 
     /**
      * Offene, zur Zahlung freigegebene Eingangsrechnungen mit Vorschlagswerten.
      * Was der Bankabgleich schon als bezahlt kennt, wird nicht noch einmal
-     * vorgeschlagen (MVP-2016).
+     * vorgeschlagen (MVP-2016). Zahlbar ist, worauf der Bankabgleich eine
+     * Zahlung zuordnet — Gutschrift und Mahnung sind keine Verbindlichkeit. Der
+     * Rest einer Teilzahlung kommt wieder, sobald die Zahlung des Laufs
+     * angekommen ist.
      *
      * @return Collection<int, array{invoice: IncomingEInvoice, supplier: Supplier|null, iban: string|null, bic: string|null, amount: float, gross: float, retained: float, paid: float, discount_percent: float|null, execute_on: CarbonImmutable, uses_discount: bool, blocked: string|null}>
      */
     public function proposals(?CarbonImmutable $today = null): Collection {
         $today = $today ?? Tz::today();
+        $invoices = $this->coverage->assignable()
+            ->map(static fn (array $row): IncomingEInvoice => $row['invoice'])
+            ->filter(static fn (IncomingEInvoice $invoice): bool => $invoice->status === IncomingEInvoiceStatus::PaymentReleased)
+            ->values();
+        $holding = $this->pending->holdingAmong($invoices);
 
-        return IncomingEInvoice::query()
-            ->purchases()
-            ->where('status', IncomingEInvoiceStatus::PaymentReleased)
-            ->whereNull('paid_in_run_id')
-            ->orderBy('due_date')
-            ->get()
-            ->map(fn (IncomingEInvoice $invoice): array => $this->proposalFor($invoice, $today))
+        return $invoices
+            ->reject(static fn (IncomingEInvoice $invoice): bool => isset($holding[(int) $invoice->id]))
+            ->map(fn (IncomingEInvoice $invoice): array => $this->proposal($invoice, $today, true))
             ->reject(static fn (array $proposal): bool => $proposal['blocked'] === 'already_paid')
             ->values();
     }
 
     /**
+     * @param  CarbonImmutable|null  $today  Zahltag; im Lauf dessen Ausführungstag — nur dann gilt das Skonto
      * @return array{invoice: IncomingEInvoice, supplier: Supplier|null, iban: string|null, bic: string|null, amount: float, gross: float, retained: float, paid: float, discount_percent: float|null, execute_on: CarbonImmutable, uses_discount: bool, blocked: string|null}
      */
     public function proposalFor(IncomingEInvoice $invoice, ?CarbonImmutable $today = null): array {
-        $today = $today ?? Tz::today();
+        return $this->proposal($invoice, $today ?? Tz::today(), false);
+    }
+
+    /**
+     * @param  bool  $payable  die Rechnung kommt schon aus den zahlbaren des Bankabgleichs
+     * @return array{invoice: IncomingEInvoice, supplier: Supplier|null, iban: string|null, bic: string|null, amount: float, gross: float, retained: float, paid: float, discount_percent: float|null, execute_on: CarbonImmutable, uses_discount: bool, blocked: string|null}
+     */
+    private function proposal(IncomingEInvoice $invoice, CarbonImmutable $today, bool $payable): array {
         $supplier = $this->supplierFor($invoice);
         [$iban, $bic] = $this->bankDetails($invoice, $supplier);
 
@@ -111,7 +124,7 @@ class PaymentProposalService {
             'discount_percent' => $usesDiscount ? (float) $invoice->discount_percent : null,
             'execute_on' => $executeOn->lessThan($today) ? $today : $executeOn,
             'uses_discount' => $usesDiscount,
-            'blocked' => $this->blockingReason($invoice, $supplier, $iban, $amount, $paid),
+            'blocked' => $this->blockingReason($invoice, $supplier, $iban, $amount, $paid, $payable),
         ];
     }
 
@@ -122,9 +135,13 @@ class PaymentProposalService {
      * Rechnungsbetrugs-Vektor (Vollscan 2026-08-23, E3): Blocker, bis ein
      * Berechtigter die Abweichung auditiert bestätigt hat.
      */
-    private function blockingReason(IncomingEInvoice $invoice, ?Supplier $supplier, ?string $iban, float $amount, float $paid): ?string {
+    private function blockingReason(IncomingEInvoice $invoice, ?Supplier $supplier, ?string $iban, float $amount, float $paid, bool $payable): ?string {
         if ($paid > 0.0 && $amount <= 0) {
             return 'already_paid';
+        }
+        // Dieselbe Abgrenzung wie im Bankabgleich: Eine Gutschrift oder Mahnung ginge sonst als Überweisung hinaus.
+        if (! $payable && $amount > 0 && ! $this->coverage->isAssignable($invoice)) {
+            return 'not_payable';
         }
         // Die SEPA-Überweisung lautet immer auf Euro; der Fremdbetrag ginge sonst 1:1 hinaus.
         if ($invoice->currency !== null && $invoice->currency !== CurrencyCode::Euro) {
@@ -241,7 +258,8 @@ class PaymentProposalService {
 
     /**
      * Was die Zahlung einer Position im Lauf jetzt anhält (MVP-2118): alle Gründe des Vorschlags, dazu eine
-     * seit dem Zusammenstellen geänderte IBAN und ein gesunkener offener Betrag (Zahlung, Einbehalt).
+     * seit dem Zusammenstellen geänderte IBAN, ein gesunkener offener Betrag (Zahlung, Einbehalt) und ein
+     * Skonto, dessen Frist am Ausführungstag abgelaufen ist.
      */
     public function itemHold(PaymentRunItem $item): ?string {
         $retention = $item->retention;
@@ -249,18 +267,20 @@ class PaymentProposalService {
         if ($invoice === null) {
             return null;
         }
-        $supplier = $this->supplierFor($invoice);
         if ($retention !== null) {
-            [$iban] = $this->bankDetails($invoice, $supplier);
-            // Ausgezahlt wird der Einbehalt selbst: Zahlungen auf die Rechnung zählen hier nicht.
-            $reason = $this->blockingReason($invoice, $supplier, $iban, (float) $retention->amount, 0.0);
+            [$iban] = $this->bankDetails($invoice, $this->supplierFor($invoice));
+            $reason = $this->retentionHold($retention);
         } else {
-            $proposal = $this->proposalFor($invoice);
+            $proposal = $this->proposalFor($invoice, $item->run?->executionDay());
             $iban = $proposal['iban'];
             $reason = $proposal['blocked'];
             // Positionen lauten immer auf Euro; Fremdwährung hält blockingReason() vorher an.
             if ($reason === null && Money::of((string) $item->amount, CurrencyCode::Euro)->greaterThan(Money::ofFloat($proposal['amount'], CurrencyCode::Euro))) {
                 $reason = 'amount_changed';
+            }
+            // Kein stilles Umrechnen: Den Betrag passt ein Mensch an, oder die Position geht heraus.
+            if ($reason === null && $item->discount_percent !== null && ! $proposal['uses_discount']) {
+                $reason = 'discount_expired';
             }
         }
         if ($reason === null && BankHelper::normalizeIBAN((string) $item->iban) !== BankHelper::normalizeIBAN((string) $iban)) {
@@ -268,6 +288,19 @@ class PaymentProposalService {
         }
 
         return $reason;
+    }
+
+    /** Was die Auszahlung eines Einbehalts anhält — beim Zusammenstellen wie im Lauf. */
+    public function retentionHold(IncomingInvoiceRetention $retention): ?string {
+        $invoice = $retention->incomingEInvoice;
+        if ($invoice === null) {
+            return null;
+        }
+        $supplier = $this->supplierFor($invoice);
+        [$iban] = $this->bankDetails($invoice, $supplier);
+
+        // Ausgezahlt wird der Einbehalt selbst: Zahlungen auf die Rechnung zählen hier nicht.
+        return $this->blockingReason($invoice, $supplier, $iban, (float) $retention->amount, 0.0, true);
     }
 
     /**
@@ -292,11 +325,6 @@ class PaymentProposalService {
         $name = trim((string) ($invoice->seller_name ?? ''));
 
         return $name !== '' ? $name : trim((string) ($supplier->name ?? ''));
-    }
-
-    /** Name und gültige IBAN — ohne sie lehnt die Bank die ganze Datei ab. */
-    public function isPayable(IncomingEInvoice $invoice, ?Supplier $supplier, ?string $iban): bool {
-        return $iban !== null && self::isValidIban($iban) && SepaText::hasName($this->payeeName($invoice, $supplier));
     }
 
     private static function isValidIban(string $iban): bool {

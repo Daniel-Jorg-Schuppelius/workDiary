@@ -28,6 +28,7 @@ use App\Services\UI\DateRangeContext;
 use App\Support\{Setting, Sqid, Tz};
 use Carbon\CarbonImmutable;
 use CommonToolkit\Enums\CurrencyCode;
+use CommonToolkit\Helper\Data\NumberHelper;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
@@ -105,6 +106,14 @@ class AccountingReportController extends Controller {
                     (string) $row['credit'],
                     (string) $row['balance'],
                 ], $data['rows']),
+                NumberHelper::comparePrecise($data['carried_result'], '0.00', 2) === 0 ? [] : [[
+                    '',
+                    (string) __('accounting.reports.carried_result'),
+                    $data['carried_result'],
+                    '',
+                    '',
+                    $data['carried_result'],
+                ]],
             ));
         }
 

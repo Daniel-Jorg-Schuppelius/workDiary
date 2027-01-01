@@ -1,7 +1,7 @@
 ---
 title: "Anlagenregister und Abschreibung"
 topic: accounting.fixed-assets
-version: 1
+version: 2
 keywords:
     - AfA
     - Anlagevermögen
@@ -94,3 +94,11 @@ In einer Eingangsrechnung und in einer genehmigten Auslage erfassen Sie mit
 „Als Anlage erfassen“ direkt eine Anlage. Bezeichnung, Datum und Nettobetrag
 sind vorbelegt, die Anlage verweist auf den Beleg. Aus einem Beleg entsteht
 höchstens eine Anlage.
+
+## Abgang und Abschreibung des Abgangsjahres
+
+Ein Abgang lässt sich nicht für ein Jahr eintragen, dessen Abschreibung schon
+vorbereitet oder gebucht ist. Stornieren Sie zuerst diese Abschreibung; danach
+rechnet der Plan die Abschreibung bis zum Abgangsmonat. In der
+Einnahmenüberschussrechnung zählt der Restbuchwert beim Abgang als
+Betriebsausgabe.

@@ -187,6 +187,7 @@ return [
             'both_sides' => 'A line carries either debit or credit, never both.',
             'unbalanced' => 'Debit (:debit) and credit (:credit) do not match.',
             'reverse_not_posted' => 'Only a posted entry can be reversed.',
+            'reverse_settled_item' => 'Open item :reference of this posting has :settled settled (payment, discount, cancellation or write-off). Undo these settlements first and post them again after the new posting.',
             'reversal_pending' => 'A reversal of this entry is already awaiting approval.',
             'discard_not_allowed' => 'Only a draft can be discarded; posted entries remain unchanged.',
             'edit_not_allowed' => 'This draft comes from a business transaction (cash discount, write-off, clearing, transfer, opening balances, special prepayment, reversal). Its lines cannot be changed — only the cost centre; otherwise discard it and start the transaction again.',
@@ -217,6 +218,9 @@ return [
             'billing_local' => 'workDiary issues the outgoing invoices itself.',
             'master_data_external' => 'Master data is led by accounting; customers and suppliers are not overwritten from here.',
             'master_data_local' => 'workDiary leads the master data.',
+            'rules_missing' => 'There are no posting rules yet. Apply a chart of accounts template first or create the rules.',
+            'rules_late' => 'Posting rules or tax codes only apply from :date. Documents before that date find no rule and stay in the posting inbox.',
+            'rules_ok' => 'Posting rules and tax codes apply from the start of bookkeeping.',
             'key' => [
                 'profile' => 'Profile',
                 'starts_on' => 'Effective date',
@@ -227,6 +231,7 @@ return [
                 'base_currency' => 'Currency',
                 'billing_mode' => 'Invoicing',
                 'master_data' => 'Master data',
+                'posting_rules' => 'Posting rules',
             ],
         ],
         'reversal_memo' => 'Reversal of entry #:no',
@@ -332,6 +337,11 @@ return [
             'handed_over' => 'The document is already part of an exported booking batch.',
             'no_tax_breakdown' => 'The document has no tax breakdown.',
             'no_amount' => 'The document has no amount.',
+            'no_booking_document' => 'The document type “:kind” is not a posting document.',
+            'coupled_transfer' => 'The document has been posted through an internal transfer.',
+            'values_booked' => 'The incoming invoice is already in accounting (draft or posting) or released for payment. You can change the values after discarding the draft or reversing the posting.',
+            'bank_ledger_unknown' => 'Ledger account :account of bank account “:bank” is not in the chart of accounts. Create the account or correct the entry on the bank account.',
+            'clearing_unposted' => 'The transaction sits on a clearing account whose entry is not yet posted. Post the clearing entry first.',
             'no_lines' => 'The proposal has no entry lines.',
             'sovereignty' => 'For this period the organization does not keep a local ledger.',
             'changed_since_posting' => 'The source changed after posting (e.g. a refund) — reverse the entry and post it again.',
@@ -341,6 +351,7 @@ return [
             'prepayment_exceeds_invoice' => 'The credited prepayment exceeds the invoice — refund the excess first.',
             'cancelled_invoice_unposted' => 'Post the cancelled invoice :number first — the cancellation document settles its open item.',
             'cancelled_invoice_settled' => 'The open item of invoice :number only carries :open — undo the other settlement first (reverse its posting).',
+            'corrected_invoice_unposted' => 'Post invoice :number first — the credit note reduces its open item.',
             'year_closed' => 'Fiscal year :year is closed.',
             'period_closed' => 'The period covering :date is closed.',
             'no_exchange_rate' => 'The monthly rate :month for :currency (conversion into :base) is missing — add it under exchange rates.',
@@ -348,6 +359,7 @@ return [
             'self_assessed_small_business' => 'Small businesses (§ 19 UStG) owe the output tax for “:case” but cannot deduct input tax — please post this invoice manually.',
             'missing_self_assessed_code' => 'No tax code for “:case” at :rate % — create a code “Output and input tax” with this tax case, tax account and input tax account in the chart of accounts.',
             'missing_input_tax_code' => 'No input tax code at :rate % — create an “Input tax” code with this rate and tax account in the chart of accounts.',
+            'missing_output_tax_code' => 'No output VAT code for :rate % — create a tax code “Output VAT” with this rate and a tax account under Chart of accounts.',
             'expense_rate_without_input_tax' => 'Expense with :rate % tax: there is no input tax code at this rate. Foreign VAT is not deductible input tax — record the expense gross without a tax rate; invoices with reverse charge belong in incoming invoices.',
             'document_amount_missing' => 'The document is in :currency, but the allocation has no amount in :currency — undo the allocation in the payment reconciliation and confirm it again with the document amount.',
             'foreign_document_not_posted' => 'The document is in :currency and has not been posted yet — post the document first, then its amount in :base is fixed.',
@@ -355,6 +367,8 @@ return [
             'return_without_payment' => 'There is no posted payment for this return — post the original payment first.',
             'exceeds_open_item' => 'The allocation exceeds the open item, which only carries :open — check the allocation or undo the other settlement first.',
             'document_not_posted' => 'Post the incoming invoice :number first — the payment settles its open item.',
+            'receivable_not_posted' => 'Post invoice :number first — the payment settles its open item.',
+            'expense_not_posted' => 'Post the expense “:number” first — the reimbursement settles its open item.',
             'written_off' => 'The item :number has been written off. First reverse the write-off in the journal with posting date :date, the day of the payment — with it the tax revives (§ 17 (2) no. 1 sentence 2 UStG).',
         ],
         'memo' => [
@@ -479,6 +493,7 @@ return [
             'disposed_frozen' => 'A disposed fixed asset can no longer be changed.',
             'values_frozen' => 'Value-determining fields are locked once a depreciation entry is posted.',
             'disposed_before_acquired' => 'The disposal cannot precede the acquisition.',
+            'depreciation_posted' => 'Depreciation for :year is already prepared or posted. Reverse it first; the schedule then calculates depreciation up to the month of disposal.',
             'residual_exceeds_cost' => 'The residual value must be lower than the cost.',
             'useful_life_required' => 'The useful life must be at least one month.',
             'source_used' => 'Fixed asset :no has already been recorded from this document.',
@@ -630,6 +645,7 @@ return [
         'title' => 'Post to a general ledger account without document',
         'hint' => 'For transactions without a document: bank fee, interest, private withdrawal or offsetting. The transaction is posted bank to account or account to bank and set aside in reconciliation.',
         'memo' => 'Bank transaction: :note',
+        'rest_of' => 'remainder of :amount',
         'field' => [
             'account' => 'General ledger account',
             'tax_code' => 'Tax code',
@@ -641,6 +657,7 @@ return [
         ],
         'action' => [
             'post' => 'Post to ledger account',
+            'post_rest' => 'Post remainder to ledger account',
             'post_submit' => 'Post',
         ],
         'flash' => [
@@ -648,7 +665,7 @@ return [
         ],
         'error' => [
             'money_account' => 'Bank, cash and clearing accounts cannot be selected here — use the internal transfer or the clearing entry.',
-            'already_assigned' => 'The transaction is already assigned to a document.',
+            'already_assigned' => 'The transaction is already fully allocated.',
         ],
     ],
     // Kontierungsvorschläge für Bankumsätze ohne Beleg (Feature 207, MVP-1660).
@@ -852,6 +869,7 @@ return [
             'already_closed' => 'This item is already closed.',
             'template_incomplete' => 'A posting template needs at least two lines with account and amount.',
             'template_unbalanced' => 'The lines of the posting template do not balance: debit and credit must be equal.',
+            'not_due' => 'The template is not due: it is paused or ended, or its next date lies in the future.',
         ],
         'blocker' => [
             'no_lines' => 'The template has no entry lines.',
@@ -907,6 +925,8 @@ return [
         'euer_preview_hint' => 'Preview based on receipts and payments (§ 11 EStG), grouped by the lines of the German cash-basis form — not the form itself.',
         'euer_manual_hint' => 'to be entered manually',
         'pnl_hint' => 'Result by account groups — not an audited profit and loss statement.',
+        'carried_result' => 'Result carried forward from earlier years',
+        'carried_result_hint' => 'Result of earlier fiscal years that has not yet been transferred to an equity account. Income and expense accounts start every fiscal year at zero.',
         'column' => [
             'euer_category' => 'Cash-basis line',
             'gross' => 'Amount',
@@ -1282,6 +1302,8 @@ return [
             'invalid_amount' => 'Line :line: debit or credit is not a readable amount.',
             'unknown_account' => 'Account :account (line :line) does not exist.',
             'both_sides' => 'Line :line carries debit and credit.',
+            'already_imported' => 'The opening entry :no already exists. Reverse it in the journal before importing new opening balances.',
+            'draft_waiting' => 'A draft of the opening entry is waiting in the posting inbox to be posted. Discard it there before importing new opening balances.',
             'unbalanced' => 'Debit (:debit) and credit (:credit) do not match.',
         ],
     ],
@@ -1425,6 +1447,7 @@ return [
         ],
         'error' => [
             'not_a_clearing_account' => 'The selected account is not a clearing account.',
+            'partly_assigned' => 'The transaction is already partly allocated to a document. Post the remainder via “Post to ledger account” or allocate it to another document.',
             'note_required' => 'A reason is required.',
         ],
         'blocker' => [
@@ -1436,21 +1459,29 @@ return [
     ],
     'transfer' => [
         'title' => 'Internal transfer',
+        'source' => ['cash' => 'Cash entry', 'bank' => 'Bank transaction'],
         'action' => [
             'record' => 'Internal transfer',
             'record_submit' => 'Post transfer',
+            'couple' => 'Post as internal transfer',
         ],
         'field' => [
             'from_account' => 'From account',
             'to_account' => 'To account',
+            'counter_source' => 'Document of the other side',
+            'counter_source_none' => 'No document of the other side',
         ],
         'hint' => [
             'note' => 'What was the money moved for (e.g. cash withdrawal for the till)?',
+            'source' => 'Linked: :document. The document will not be posted again on its own.',
+            'counter_source' => 'Same amount in the opposite direction, at most ten days apart. The selected document is linked as well.',
         ],
         'error' => [
             'same_account' => 'Source and target account must differ.',
             'not_a_money_account' => 'Account :account is not a bank, cash or transit account.',
             'amount_positive' => 'The amount must be greater than zero.',
+            'source_mismatch' => 'The document does not match the transfer: amount and direction must agree.',
+            'source_booked' => 'The document has already been posted, prepared or allocated.',
         ],
         'flash' => [
             'recorded' => 'Transfer posted.',

@@ -13,7 +13,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Finance;
 
 use App\Enums\Billing\DocumentDirection;
-use App\Enums\Finance\{AccountingEntryStatus, PostingSourceKind};
+use App\Enums\Finance\PostingSourceKind;
 use App\Enums\Invoicing\{IncomingEInvoiceStatus, IncomingInvoiceMatchKind, IncomingInvoiceRecognition, IncomingInvoiceTaxCase};
 use App\Http\Controllers\Concerns\{AuthorizesOrganizationManagement, ResolvesCurrentOrganization};
 use App\Http\Controllers\Controller;
@@ -22,6 +22,7 @@ use App\Models\Customer\Customer;
 use App\Models\Invoicing\IncomingEInvoice;
 use App\Models\Supplier\Supplier;
 use App\Rules\Iban;
+use App\Services\Accounting\JournalService;
 use App\Services\Accounting\Posting\PostingSourceRegistry;
 use App\Services\Finance\Accounting\ContactPushService;
 use App\Services\Invoicing\EInvoice\{IncomingEInvoiceService, IncomingInvoiceKindHints, IncomingInvoiceMatcher, IncomingInvoiceParties, IncomingInvoiceQueue, IncomingInvoiceRules, IncomingInvoiceTaxBreakdown, IncomingInvoiceTaxCaseResolver, IncomingInvoiceTransferService};
@@ -251,6 +252,10 @@ class IncomingInvoiceAssignmentController extends Controller {
         if ($incoming->isSplitBundle()) {
             return back()->with('error', __('incoming_pdf.split.blocked.split'));
         }
+        // Gebucht oder zur Zahlung freigegeben: Buchung, Zahlung und Beleg blieben sonst nicht mehr deckungsgleich.
+        if ($incoming->status === IncomingEInvoiceStatus::PaymentReleased || $this->ledgerEntry($incoming) !== null) {
+            return back()->with('error', __('accounting.inbox.blocker.values_booked'));
+        }
         // Steuersätze je Zeile (Satz, Netto, Steuer); leere Zeilen des Dialogs fallen vor der Prüfung weg.
         $taxRows = IncomingInvoiceTaxBreakdown::filled((array) $request->input('tax_breakdown', []));
         $request->merge(['tax_breakdown' => $taxRows]);
@@ -362,13 +367,14 @@ class IncomingInvoiceAssignmentController extends Controller {
         return back()->with('success', __('invoicing.incoming_tax_case.flash.saved'));
     }
 
-    /** Buchung der Eingangsrechnung im lokalen Hauptbuch (Entwurf, bereit oder gebucht). */
+    /** Geltende Buchung der Eingangsrechnung im lokalen Hauptbuch (Entwurf, bereit oder gebucht), auch nach Storno und Neubuchung. */
     private function ledgerEntry(IncomingEInvoice $incoming): ?AccountingEntry {
-        return AccountingEntry::query()
-            ->where('organization_id', $incoming->organization_id)
-            ->where('source_key', app(PostingSourceRegistry::class)->for(PostingSourceKind::IncomingInvoice)->sourceKey($incoming))
-            ->whereIn('status', [AccountingEntryStatus::Draft->value, AccountingEntryStatus::Ready->value, AccountingEntryStatus::Posted->value])
-            ->first();
+        $organization = $incoming->organization;
+
+        return $organization === null ? null : app(JournalService::class)->activeEntryForSource(
+            $organization,
+            app(PostingSourceRegistry::class)->for(PostingSourceKind::IncomingInvoice)->sourceKey($incoming),
+        );
     }
 
     /**

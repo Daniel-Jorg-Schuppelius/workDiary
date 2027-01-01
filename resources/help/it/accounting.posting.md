@@ -1,7 +1,7 @@
 ---
 title: "Registrare e posta contabile"
 topic: accounting.posting
-version: 15
+version: 16
 keywords:
     - registrazione contabile
     - registrare documenti
@@ -398,3 +398,44 @@ IA. L'importazione riprende l'identificativo del creditore dai file CAMT e
 MT940, se la banca lo fornisce. La causale resta cifrata; per il confronto
 workDiary memorizza solo un'impronta con chiave delle parole chiave.
 **Permesso:** **Registrare definitivamente**.
+
+## Ordine, storno e documenti collegati
+
+- **Prima il documento, poi il pagamento:** Un pagamento può essere registrato
+  solo quando la registrazione del suo documento è definitiva. Fino ad allora
+  resta nella posta contabile con l’indicazione del documento da registrare
+  per primo. Vale per i pagamenti della riconciliazione dei pagamenti, per il
+  pagamento in contanti di una fattura e per il rimborso di una spesa. Una
+  fattura di rettifica attende allo stesso modo la registrazione della sua
+  fattura originaria, perché riduce quella partita aperta e non ne ha una
+  propria.
+- **Storno con pareggi:** Se a una partita aperta della registrazione sono
+  collegati pareggi (pagamento, sconto, storno o stralcio), lo storno viene
+  respinto; il messaggio indica partita e importo. Annulli prima i pareggi e
+  li registri di nuovo dopo la nuova registrazione.
+- **Nuova registrazione dopo lo storno:** Dopo lo storno il documento torna
+  non registrato nella posta contabile. Una volta registrato di nuovo, la
+  posta non lo propone una seconda volta.
+- **Tipi di documento:** Si registrano solo documenti contabili. Solleciti,
+  documenti di trasporto e offerte della ricezione fatture non compaiono per
+  la registrazione; la nota di credito di un fornitore viene registrata in
+  senso opposto a una fattura.
+- **Collegare un giroconto interno:** Se apre il giroconto da un documento di
+  cassa nella posta contabile o da un movimento bancario nell’estratto
+  (**Registra come giroconto interno**), quel documento è collegato e non
+  viene registrato un’altra volta singolarmente. In **Documento della
+  contropartita** sceglie il secondo documento: stesso importo in direzione
+  opposta, a non più di dieci giorni di distanza. Se importo o direzione non
+  corrispondono al giroconto, viene respinto.
+- **Conto contabile per conto bancario:** Inserisca sul conto bancario, nel
+  campo **Conto contabile (n. conto DATEV)**, il conto del piano dei conti, ad
+  esempio 1200. La contabilità vi registra i movimenti di questo conto
+  bancario; senza indicazione vale il conto della regola di registrazione
+  «Banca». Se il conto non è nel piano dei conti, la posta contabile lo
+  segnala sul movimento.
+- **Pagamento in eccesso:** Un pagamento superiore all’importo aperto pareggia
+  la partita fino al resto; l’eccedenza rimane come saldo sul conto del
+  cliente o del fornitore.
+- **Registrazione ricorrente a mano:** Un modello viene eseguito a mano solo
+  se è attivo e in scadenza, cioè non in pausa, non terminato e non per una
+  data futura.

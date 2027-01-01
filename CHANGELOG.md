@@ -22,15 +22,135 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/)
   zurück auf die offenen Zeiten ihres Kunden (MVP-2125).
 - Offene Zeiten kennzeichnet Einträge, die schon in einem Entwurf oder einer
   bestätigten Übergabe stehen, und führt dorthin (MVP-2126).
+- Der Übergabe-Vorrat lässt sich nach Übergabeziel filtern, etwa auf Kunden,
+  die Lexoffice führt (MVP-2127).
+- Offene Zeiten: „Auswahl übergeben“ legt aus markierten Zeiten je Kunde einen
+  Entwurf nur mit diesen Zeiten an (MVP-2129).
+- Faktura-Übergabe: „Entwürfe bestätigen“ bestätigt mehrere markierte Entwürfe
+  in einem Schritt und nennt Hinweise je Kunde; übertragen wird weiter je
+  Übergabe (MVP-2130).
+- Lokale Buchhaltung: Ein Bankkonto kann sein eigenes Sachkonto führen; die
+  Zahlungen mehrerer Bankkonten landen damit nicht mehr auf einem Konto. Ohne
+  Angabe gilt die Buchungsregel „Bank“ (MVP-2137).
+- Interne Umbuchung: Der Dialog koppelt den Kassenbeleg oder Bankumsatz, zu dem
+  die Umbuchung gehört. Betrag, Gegenrichtung und Abstand (höchstens zehn Tage)
+  werden geprüft; ein gekoppelter Beleg wird nicht noch einmal zur Buchung
+  angeboten (MVP-2134).
+- Bankabgleich: Eine Belastung lässt sich einer Gutschrift (Korrekturrechnung)
+  zuordnen und zahlt deren Guthaben aus, höchstens den noch nicht ausgezahlten
+  Betrag. Vorschlag und Belegsuche bieten die Gutschrift an (MVP-2149).
+- Bankimport: Der Auszug nennt, wie viele Umsätze schon aus einem anderen
+  Auszug bekannt waren und übersprungen wurden (MVP-2136).
+- Summen- und Saldenliste: Das Ergebnis der Vorjahre steht als eigene Zeile
+  „Ergebnisvortrag“, solange keine Abschlussbuchung es umgebucht hat
+  (MVP-2139).
 
 ### Geändert
 
 - Der Dialog „Übergabe vorbereiten“ nennt Kunden mit offenen Positionen zuerst
   und zeigt die Anzahl je Kanal; Kanal und Zeitraum kommen aus der
   Herkunftsliste (MVP-2124).
+- Zeiten von Kunden mit Kundenkonto oder Pauschale lassen sich nicht mehr an
+  die Faktura übergeben, wie schon bei der lokalen Rechnung; der
+  Monatsabschluss der Kundenakte rechnet sie ab. Material solcher Kunden bleibt
+  übergabefähig (MVP-2128).
+- Rechnung stornieren: Der Stornobeleg wird im selben Schritt ausgestellt.
+  Vorher entstand ein Entwurf, der sich ändern und löschen ließ, während die
+  Rechnung schon storniert war. Lehnt das nummernvergebende Programm den Beleg
+  ab, bleibt die Rechnung unverändert. Ein Abschlag, den eine Schlussrechnung
+  absetzt, lässt sich erst nach deren Storno stornieren (MVP-2143).
+- Lokale Buchhaltung: „Bezahlt markieren“ ist gesperrt für Rechnungen, die das
+  Hauptbuch führt; der Posten bliebe sonst offen. Die Zahlung kommt über
+  Bankabgleich, Kasse oder Online-Zahlung. Der Buchungseingang bucht eine
+  Zahlung erst, wenn ihr Beleg gebucht ist (MVP-2135).
+- Bankabgleich: Ein Umsatz, der nur zum Teil zugeordnet ist, bleibt offen. Den
+  Rest buchen Sie mit „Rest auf Sachkonto buchen“; eine Klärungsbuchung gibt es
+  nur für den ganzen Umsatz. Die Summe der Zuordnungen darf den noch nicht
+  zugeordneten Betrag nicht übersteigen (MVP-2135).
+- Bankimport: Umsätze, die ein verbindlicher Auszug desselben Kontos schon
+  trägt, werden übersprungen. Eine Datei nur aus bekannten Umsätzen wird
+  abgewiesen. Der Anschlussauszug ist ausgenommen (MVP-2136).
+- Zahlläufe: Ein Lauf bindet seine Rechnung, bis die Zahlung im Bankabgleich
+  zugeordnet ist; danach ist ein Rest wieder zahlbar. Skonto zählt nach dem
+  Ausführungstag, ein bis dahin abgelaufenes Skonto hält die Position an.
+  Lastschriften gehen höchstens über den offenen Betrag, nur in Euro und nicht
+  neben einem laufenden Einzug; ein Einmalmandat trägt einen Einzug (MVP-2142).
+- Eingangsrechnungen: Werte einer freigegebenen Rechnung sind gesperrt. Ein
+  Beleg mit Doppel, Summenwiderspruch oder Klärfall wird im Hauptbuch nicht
+  gebucht (MVP-2147). Gebucht werden nur Buchungsbelege, eine Gutschrift
+  gegenläufig (MVP-2132).
+- Spesen: Der Belegbetrag führt. Das Brutto bleibt beim Wechsel des
+  Steuersatzes stehen, die Steuer ist Brutto minus Netto. Weiterberechnet wird
+  zum Netto (Kleinunternehmer: Brutto), in Fremdwährung zum Monatskurs oder gar
+  nicht (MVP-2145).
+- Summen- und Saldenliste: Erfolgskonten beginnen jedes Geschäftsjahr bei null
+  (MVP-2139).
+- DATEV-Faktura-Stapel: Jede Zeile trägt das Datum ihres Belegs. Das
+  Wirtschaftsjahr kommt aus der Buchhaltung, ein Stapel über dessen Grenze wird
+  abgewiesen. Teilbezahlte Rechnungen gehören in den Stapel, Rechnungen mit
+  mehreren Steuersätzen ergeben eine Zeile je Satz (MVP-2141).
+- Kontenrahmen-Vorlage: Regeln gelten ab dem Beginn der Buchhaltung. Die
+  Vorprüfung meldet Regeln, die fehlen oder zu spät beginnen (MVP-2138).
+- Sicherheitseinbehalt: Wird ein Einbehalt fällig, fällt eine „bezahlte“
+  Rechnung zurück, wenn die erfassten Zahlungen den vollen Betrag nicht
+  tragen. Ein Prozent-Einbehalt folgt der Rechnungssumme bis zur Ausstellung
+  (MVP-2144).
 
 ### Behoben
 
+Aus dem Durchtest der lokalen Buchhaltung (Phase 211). Beim Update die
+Migrationen ausführen.
+
+- Buchungseingang: Nach Storno und Neubuchung buchte jeder weitere Stapellauf
+  denselben Beleg erneut. Das Storno einer Rechnungsbuchung mit gebuchter
+  Zahlung ließ die Zahlung am alten Posten hängen; es wird jetzt abgewiesen,
+  bis die Zahlung zurückgenommen ist. Ein langer Verwendungszweck oder
+  Belegbezug machte eine Zahlung oder Auslage unbuchbar (MVP-2131).
+- Offene Posten: Eine Gutschrift an den Kunden glich die älteste offene
+  Rechnung des Kunden aus statt ihrer eigenen. Eine Teil-Erstattung senkte den
+  offenen Betrag, statt ihn zu erhöhen. Eine Überzahlung ließ sich nicht
+  festschreiben. Eingangsrechnungen ohne Steueraufschlüsselung buchten 7 %
+  Vorsteuer auf das Konto für 19 %; ihr Posten nannte keinen Lieferanten
+  (MVP-2132).
+- Kasse: Bareinnahmen und Barausgaben mit Steuersatz buchten brutto, ohne
+  Steuer. Die Barzahlung einer gebuchten Rechnung buchte den Erlös ein zweites
+  Mal. Das Storno einer Bareinnahme buchte Aufwand. Eine rückdatierte Ausgabe
+  konnte einen späteren Tag negativ machen (MVP-2133).
+- Bankabgleich: Eine Belastung ließ sich als Zahlungseingang einer
+  Kundenrechnung zuordnen, ein Geldeingang als Zahlung einer
+  Lieferantenrechnung. Derselbe Umsatz ließ sich zweimal zuordnen. Nach dem
+  Lösen einer Zuordnung oder einem Rückläufer blieb eine Rechnung mit Skonto
+  „bezahlt“. Eine Klärungsbuchung mit späterer Zuordnung buchte die Bank
+  doppelt (MVP-2135).
+- Bankabgleich: Teil-, Abschlags- und Schlussrechnungen fehlten in Vorschlag
+  und Belegsuche (MVP-2149).
+- Bankimport: Eine Referenz über 64 Zeichen brach den Import ab. Überlappende
+  oder neu erzeugte Auszüge legten Umsätze doppelt an (MVP-2136).
+- Zahlläufe: Der Vorschlag überwies Gutschriften und Mahnungen von
+  Lieferanten. Das Datum des letzten Einzugs am Mandat wurde nie geschrieben,
+  sodass jede Datei als Ersteinzug hinausging (MVP-2142).
+- Berichte: Die USt-Vorschau zählte Startsalden der Steuerkonten als Steuer
+  der ersten Periode. Die EÜR-Vorschau ließ Restbuchwert und
+  Sofortabschreibung aus. Bei Ist-Versteuerung blieb nach mehreren
+  Teilzahlungen ein Cent stehen. „Überschrittene Meldefristen“ maß gegen das
+  Ende des Zeitraums statt gegen heute. Die Sondervorauszahlung wurde bei
+  Vorsteuerüberhang negativ. Der Belegstrom zählte Storno und
+  Korrekturrechnung als Umsatz (MVP-2139).
+- Liquiditätsvorschau: Ein ausgeführter Zahllauf zählte dauerhaft weiter,
+  auch nach gebuchter Zahlung (MVP-2140).
+- DATEV-Faktura-Stapel: Stornobelege standen als positive Ausgangsrechnung im
+  Stapel, Spesen auf der falschen Seite (MVP-2141).
+- E-Rechnung: Die Korrekturrechnung geht als 381 mit positiven Beträgen und
+  Verweis auf die Ursprungsrechnung hinaus, auch der Stornobeleg nennt sie. Dem
+  Storno einer Rechnung mit Belegrabatt fehlte der Rabatt. Die Vorprüfung
+  vergleicht die Summen der E-Rechnung mit dem Beleg (MVP-2146).
+- Anlagen: Ein Abgang ließ sich vor eine gebuchte Abschreibung zurückdatieren
+  (MVP-2147).
+- Einrichtung: Wer im Januar die Buchhaltung für das Vorjahr einrichtete,
+  konnte nichts buchen. Ein zweiter Startsalden-Import wurde still verworfen.
+  Eine pausierte wiederkehrende Buchung lief von Hand trotzdem (MVP-2138).
+- Audit: Die Abrechnungsübersicht eines Kundenkontos schrieb bei jeder
+  Neuberechnung eine Audit-Zeile, auch ohne geänderten Wert (MVP-2148).
 - Bankimport: Eine QIF-Datei mit mehreren Konten ließ sich auf MariaDB nicht
   einlesen, weil die Kennung je Auszug länger war als die Spalte. Die Spalte
   ist verbreitert (Migration, beim Update ausführen).

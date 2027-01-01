@@ -207,15 +207,25 @@ class AccountingReportTest extends TestCase {
     /** Export und Liste stammen aus derselben Quelle. */
     public function test_csv_export_matches_the_report_rows(): void {
         $response = $this->actingAs($this->admin)
-            ->get(route('reports.accounting.trial-balance', ['export' => 'csv']))
+            ->get(route('reports.accounting.trial-balance', ['from' => '2026-01-01', 'to' => '2026-12-31', 'export' => 'csv']))
             ->assertOk();
 
         $csv = (string) $response->getContent();
-        // Der Export trägt seinen Report-Code und dieselben Konten wie die
-        // Liste — der Zeitraum kommt in beiden Fällen aus dem globalen Header.
+        // Der Export trägt seinen Report-Code und dieselben Konten wie die Liste.
         $this->assertStringContainsString('#report:accounting.trial_balance', $csv);
         $this->assertStringContainsString('1200', $csv);
         $this->assertStringContainsString('8400', $csv);
+    }
+
+    /** Erfolgskonten beginnen jedes Geschäftsjahr bei null; das Vorjahresergebnis steht als eine Zeile. */
+    public function test_profit_and_loss_accounts_start_the_next_year_at_zero(): void {
+        $csv = (string) $this->actingAs($this->admin)
+            ->get(route('reports.accounting.trial-balance', ['from' => '2027-01-01', 'to' => '2027-12-31', 'export' => 'csv']))
+            ->assertOk()->getContent();
+
+        $this->assertStringContainsString('1200', $csv);
+        $this->assertStringNotContainsString('8400', $csv);
+        $this->assertStringContainsString((string) __('accounting.reports.carried_result'), $csv);
     }
 
     /**

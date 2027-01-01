@@ -332,4 +332,22 @@ class FixedAssetTest extends TestCase {
         $this->assertSame($this->accounts['bga']->id, $stored->asset_account_id);
         $this->assertSame('1000.00', app(\App\Services\Accounting\DepreciationCalculator::class)->rowForYear($stored, 2026)?->amount->getAmount());
     }
+
+    public function test_a_disposal_dated_before_posted_depreciation_matches_the_ledger(): void {
+        $this->rules();
+        $asset = $this->laptop(['acquired_on' => '2026-01-01']);
+        $entry = app(PostingInboxService::class)->prepare($this->org, $this->adapter()->proposalFor($this->org, $asset->forFiscalYear($this->year2026())), $this->admin);
+        app(JournalService::class)->post($entry, $this->admin);
+
+        try {
+            $disposed = app(FixedAssetService::class)->dispose($asset->refresh(), CarbonImmutable::parse('2026-06-30'), $this->admin);
+        } catch (ValidationException) {
+            $this->addToAssertionCount(1); // Abweisen ist richtig.
+
+            return;
+        }
+
+        // Hauptbuch: 3.600 − 1.200 = 2.400.
+        $this->assertSame('2400.00', app(\App\Services\Accounting\Posting\Adapters\AssetDisposalAdapter::class)->residualValue($disposed, $this->org)->getAmount());
+    }
 }

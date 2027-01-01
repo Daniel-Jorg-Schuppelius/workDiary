@@ -1158,6 +1158,7 @@ return [
         'counted_event_kinds.*' => 'Tipo di appuntamento',
         'counted_group_ids' => 'Gruppi di allenamento',
         'counted_group_ids.*' => 'Gruppo di allenamento',
+        'counter_source' => 'Documento della contropartita',
         'counterparty' => 'Controparte',
         'counting_basis' => 'Periodo di conteggio',
         'countries' => 'paesi interessati',

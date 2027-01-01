@@ -33,8 +33,11 @@
 >
     <p class="text-sm text-base-content/70">
         {{ $transaction->booking_date->fdate() }} ·
-        {{ $transaction->isCredit() ? '+' : '−' }}{{ \CommonToolkit\Helper\Data\NumberHelper::toGermanFormat((float) $transaction->amount, 2, withThousandsSeparator: true) }}
+        {{ $transaction->isCredit() ? '+' : '−' }}{{ $rest->format() }}
         {{ $transaction->currency->value }}
+        @if ($rest->toFloat() < abs((float) $transaction->amount))
+            ({{ __('accounting.bank_direct.rest_of', ['amount' => \CommonToolkit\Helper\Data\NumberHelper::toGermanFormat(abs((float) $transaction->amount), 2, withThousandsSeparator: true)]) }})
+        @endif
         @if ($transaction->purpose)
             · {{ \Illuminate\Support\Str::limit($transaction->purpose, 90) }}
         @endif

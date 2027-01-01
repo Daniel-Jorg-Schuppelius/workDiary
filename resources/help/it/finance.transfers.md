@@ -1,7 +1,7 @@
 ---
 title: "Trasferimento fatturazione"
 topic: finance.transfers
-version: 9
+version: 10
 keywords:
     - trasferimento a Lexoffice
     - trasferimento DATEV
@@ -99,10 +99,16 @@ richiesta mostra tutto.
 Selezioni le righe e scelga **Creare le bozze**: viene creata una bozza
 per cliente e canale. Poi verifichi, confermi e trasferisca ogni
 trasferimento singolarmente. Le righe con **Bozza esistente** o
-**Destinazione bloccata** non si possono selezionare. I clienti con
-conto cliente o forfait non compaiono; i loro tempi si regolano nella
-scheda cliente. I periodi di abbonamento della rivendita passano dalla
+**Destinazione bloccata** non si possono selezionare. Il filtro
+**Destinazione del trasferimento** limita l'elenco a una destinazione, per esempio ai
+clienti fatturati in Lexoffice. I tempi dei clienti con conto cliente o
+forfait non compaiono e non si possono trasferire; si regolano nella
+scheda cliente. Il materiale di questi clienti resta trasferibile. I periodi di abbonamento della rivendita passano dalla
 bozza di fattura di quel modulo.
+
+Nell'elenco dei trasferimenti, **Confermare le bozze** conferma più
+bozze selezionate in un passaggio; gli avvisi, per esempio su posizioni
+senza prezzo, sono indicati per cliente. Il trasferimento resta singolo.
 
 Nella finestra **Preparare il trasferimento** i clienti con posizioni
 aperte vengono per primi, con il numero per canale.

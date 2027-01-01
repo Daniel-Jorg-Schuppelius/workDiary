@@ -1,7 +1,7 @@
 ---
 title: "Open times"
 topic: finance.open-times
-version: 4
+version: 5
 keywords:
     - unbilled time
     - unbilled hours
@@ -69,6 +69,9 @@ Features:
 8. The badges **in draft** and **in transfer** show that an entry is
    already part of a transfer and lead there. Confirmed transfers hold
    their times; they cannot be transferred a second time.
+9. **Transfer selection**: select individual times. One draft with only
+   these times is created per customer of the selection. Selectable are
+   billable times with a customer that no confirmed transfer holds.
 
 Clicking a warning tile filters the list to those entries and switches to "All"; the filter bar offers the same value.
 

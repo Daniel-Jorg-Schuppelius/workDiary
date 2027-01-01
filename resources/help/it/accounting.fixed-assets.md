@@ -1,7 +1,7 @@
 ---
 title: "Registro dei cespiti e ammortamento"
 topic: accounting.fixed-assets
-version: 1
+version: 2
 keywords:
     - ammortamento lineare
     - ammortamento decrescente
@@ -89,3 +89,11 @@ mantengono i loro valori se in seguito modifica una categoria.
 In una fattura passiva e in una spesa approvata, «Registra come cespite» crea
 direttamente il cespite. Denominazione, data e importo netto sono precompilati
 e il cespite rimanda al documento. Da un documento nasce al massimo un cespite.
+
+## Dismissione e ammortamento dell’anno di dismissione
+
+Una dismissione non può essere inserita per un anno il cui ammortamento è già
+stato preparato o registrato. Storni prima quell’ammortamento; poi il piano
+calcola l’ammortamento fino al mese di dismissione. Nell’anteprima
+entrate-uscite il valore contabile residuo alla dismissione conta come costo
+d’esercizio.

@@ -1,7 +1,7 @@
 ---
 title: "Comptabilité locale"
 topic: accounting.overview
-version: 6
+version: 7
 keywords:
     - grand livre
     - tenue de comptabilité
@@ -159,3 +159,22 @@ import et toute modification des comptes et codes de taxe avec **Configurer la
 comptabilité**.
 
 **Taux et code de taxe :** pour une facture de vente avec taxe, le code doit correspondre au taux de la pièce. Si le code de la règle de produit ne convient pas, la boîte de saisie prend celui de la règle de taxe. Si aucun ne convient, la facture reste en attente avec le motif ; choisissez alors un code adapté à ce taux dans les règles d’écriture. Les factures sans taxe (autoliquidation, exportation, franchise) ne sont pas concernées.
+
+## Modèle, soldes initiaux et balance générale
+
+- **Modèle à partir du début des écritures :** Les règles d’écriture et
+  les codes de taxe du modèle valent à partir du début des écritures de
+  l’organisation, même s’il se situe dans l’année précédente. Le préflight de
+  la configuration signale les règles manquantes et celles qui ne valent qu’après le début des écritures : les pièces antérieures ne
+  trouveraient aucune règle et resteraient dans la boîte de saisie.
+- **Soldes initiaux une seule fois :** Si l’écriture d’ouverture existe déjà,
+  un second import est refusé avec le motif. Extournez l’écriture d’ouverture
+  dans le journal ou rejetez son brouillon avant d’importer de nouveaux soldes
+  initiaux.
+- **Balance générale :** Les comptes de résultat commencent à zéro à chaque
+  exercice. Le résultat des années antérieures figure sur une ligne distincte
+  **Report du résultat des exercices antérieurs** tant qu’il n’a pas été viré
+  sur un compte de capitaux propres.
+- **TVA :** L’aperçu de la déclaration ne compte pas les écritures
+  d’ouverture ; le solde initial d’un compte de taxe n’est pas une taxe de la
+  première période.

@@ -18,8 +18,8 @@ use App\Models\Finance\{BankTransaction, PaymentAllocation};
 use App\Models\Invoicing\{IncomingEInvoice, Invoice};
 use App\Models\Platform\Organization;
 use App\Models\Travel\Expense;
-use App\Services\Accounting\{DiscountTaxSplit, FiscalYearService, ForeignSettlement, ForeignSettlementCalculator, OpenItemService};
-use App\Services\Accounting\Posting\{PostingProposal, PostingProposalLine};
+use App\Services\Accounting\{DiscountTaxSplit, ForeignSettlement, ForeignSettlementCalculator, JournalService, OpenItemService};
+use App\Services\Accounting\Posting\{PostingInboxService, PostingProposal, PostingProposalLine};
 use App\Services\Finance\Datev\DatevBookingConfig;
 use App\Support\{Formats, MorphMap, Tz};
 use Carbon\CarbonImmutable;
@@ -63,6 +63,27 @@ class PaymentAdapter extends AbstractPostingAdapter {
             ->get();
 
         return $allocations;
+    }
+
+    /**
+     * Liegt der Umsatz schon auf einem Klärungskonto, kommt das Geld der Zuordnung
+     * von dort — von der Bank gebucht stünde es zweimal auf dem Bankkonto.
+     *
+     * @return array{account: ?AccountingAccount, blocker: ?string}|null
+     */
+    private function parkedOn(Organization $organization, BankTransaction $transaction): ?array {
+        $entry = app(JournalService::class)->activeEntryForSource($organization, app(PostingInboxService::class)->clearingKey($transaction));
+        if ($entry === null) {
+            return null;
+        }
+        if (! $entry->status->isPosted()) {
+            return ['account' => null, 'blocker' => (string) __('accounting.inbox.blocker.clearing_unposted')];
+        }
+        $entry->loadMissing('lines.account');
+        $account = $entry->lines->map(static fn ($line): ?AccountingAccount => $line->account)
+            ->first(static fn (?AccountingAccount $account): bool => $account?->is_clearing === true);
+
+        return $account instanceof AccountingAccount ? ['account' => $account, 'blocker' => null] : null;
     }
 
     public function proposalFor(Organization $organization, Model $source): PostingProposal {
@@ -114,8 +135,18 @@ class PaymentAdapter extends AbstractPostingAdapter {
 
         // Ohne gebuchten Beleg bliebe dessen Posten offen und das Skonto ohne Steuerbezug.
         $payable = $target instanceof IncomingEInvoice ? app(ForeignSettlementCalculator::class)->openItem($organization, $target) : null;
-        if ($target instanceof IncomingEInvoice && $payable === null && $this->isBookable($organization, $target)) {
+        if ($target instanceof IncomingEInvoice && $payable === null && $this->isBookable($organization, $target, $target->issue_date)) {
             $blockers[] = (string) __('accounting.inbox.blocker.document_not_posted', ['number' => (string) $target->invoice_number]);
+        }
+        // Dasselbe auf der Ausgangsseite und bei Auslagen: Der später gebuchte Beleg fände seine Zahlung nicht mehr.
+        // Gefragt ist die Buchung, nicht der Posten — eine Korrekturrechnung führt keinen eigenen.
+        if (($target instanceof Invoice || $target instanceof Expense)
+            && $this->isBookable($organization, $target, $target instanceof Invoice ? $target->issued_on : $target->date)
+            && app(JournalService::class)->activeEntryForSource(
+                $organization,
+                ($target instanceof Invoice ? PostingSourceKind::SalesInvoice : PostingSourceKind::Expense)->keyPrefix() . ':' . $target->getKey(),
+            )?->status->isPosted() !== true) {
+            $blockers[] = (string) __($target instanceof Invoice ? 'accounting.inbox.blocker.receivable_not_posted' : 'accounting.inbox.blocker.expense_not_posted', ['number' => $this->targetLabel($target)]);
         }
 
         // Kursdifferenz nur gegen Geld in Buchwährung; ein Fremdwährungsumsatz ist oben schon gesperrt.
@@ -193,6 +224,15 @@ class PaymentAdapter extends AbstractPostingAdapter {
                 $purpose,
                 taxCode: $this->taxCodeOn($moneyRule, $bookedOn, $blockers),
             )];
+            // Das Bankkonto führt sein eigenes Sachkonto; die Regel „Bank“ gilt für Konten ohne Angabe.
+            if (! $isDiscount && $transaction instanceof BankTransaction) {
+                $ledger = $this->parkedOn($organization, $transaction) ?? $this->rules->bankLedger($organization, $transaction, $bookedOn);
+                if ($ledger['account'] instanceof AccountingAccount) {
+                    $moneyLines = array_map(static fn (?PostingProposalLine $line): ?PostingProposalLine => $line?->withAccount($ledger['account']), $moneyLines);
+                } else {
+                    $blockers[] = (string) $ledger['blocker'];
+                }
+            }
             $exchangeLine = $exchange !== null ? $this->exchangeLine($organization, $exchange, $isRefund, $bookedOn, $blockers, $ruleVersions) : null;
 
             foreach ([...$moneyLines, $counterLine, $exchangeLine] as $line) {
@@ -269,13 +309,6 @@ class PaymentAdapter extends AbstractPostingAdapter {
         }
 
         return $this->accountLine($role, $account, $debit, $credit, $memo);
-    }
-
-    /** Wird die Eingangsrechnung noch hier gebucht? Übergebene Belege und solche vor dem Buchhaltungsstart nicht. */
-    private function isBookable(Organization $organization, IncomingEInvoice $invoice): bool {
-        return $invoice->issue_date !== null
-            && ! $this->alreadyHandedOver($invoice)
-            && app(FiscalYearService::class)->periodFor($organization, CarbonImmutable::parse($invoice->issue_date)->startOfDay()) !== null;
     }
 
     /**

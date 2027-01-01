@@ -1,7 +1,7 @@
 ---
 title: "Registre des immobilisations et amortissement"
 topic: accounting.fixed-assets
-version: 1
+version: 2
 keywords:
     - amortissement linéaire
     - amortissement dégressif
@@ -96,3 +96,11 @@ Sur une facture fournisseur et sur une dépense approuvée, « Enregistrer comme
 immobilisation » crée directement une immobilisation. Désignation, date et
 montant hors taxes sont préremplis, et l’immobilisation renvoie au
 justificatif. Un justificatif donne au plus une immobilisation.
+
+## Sortie et amortissement de l’année de sortie
+
+Une sortie ne peut pas être saisie pour une année dont l’amortissement est
+déjà préparé ou comptabilisé. Extournez d’abord cet amortissement ; le plan
+calcule ensuite l’amortissement jusqu’au mois de la sortie. Dans l’aperçu
+recettes-dépenses, la valeur comptable résiduelle à la sortie compte comme
+charge d’exploitation.

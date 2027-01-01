@@ -1,7 +1,7 @@
 ---
 title: "Lotto di scritture DATEV"
 topic: finance.datev-bookings
-version: 9
+version: 10
 keywords:
     - export DATEV
     - commercialista
@@ -110,7 +110,7 @@ CSV va allo studio con la sua impronta.
 
 ## Effetti e prossimi passi
 
-Contano le fatture emesse e pagate con data documento nel periodo; le
+Contano le fatture emesse, parzialmente pagate e pagate con data documento nel periodo; le
 note di credito diventano scritture inverse. Dopo la consegna: curare
 l'abbinamento dei pagamenti ed esportare il periodo successivo solo
 dopo la sua chiusura.
@@ -177,3 +177,25 @@ un errore è corretto in un caso particolare, una persona con **Sbloccare il
 controllo fiscale prima dell'esportazione DATEV** lo sblocca con motivazione;
 lo sblocco resta nel registro del lotto e vale anche se lo stesso documento si
 trova in una nuova bozza. Il controllo non modifica il lotto.
+
+## Data del documento, esercizio e aliquote nel lotto
+
+- **Data del documento:** Ogni record riporta la data del suo documento (data
+  della fattura, data della spesa, giorno di pagamento della differenza di
+  cambio), non il primo giorno del periodo del lotto.
+- **Esercizio:** L’intestazione del file indica l’esercizio della
+  configurazione della contabilità, anche se diverso dall’anno solare. Un
+  lotto non va oltre la fine di un esercizio; crei un lotto distinto per ogni
+  esercizio.
+- **Più aliquote:** Una fattura con più aliquote compare nel lotto con una
+  riga per aliquota.
+- **Le fatture parzialmente pagate** rientrano nel lotto come quelle emesse e
+  pagate.
+- **Storno:** Un documento di storno compare sul lato opposto rispetto alla
+  sua fattura. Se la fattura stornata è già stata ripresa con uno storno
+  generale, il controllo segnala il record affinché non venga stornata due
+  volte.
+- **Spese:** Una spesa viene registrata sul conto di costo della sua categoria
+  con la chiave dell’IVA a credito corrispondente all’aliquota; la
+  contropartita sono i debiti verso i dipendenti. Senza assegnazione della
+  categoria vale il conto di costo standard del piano dei conti.

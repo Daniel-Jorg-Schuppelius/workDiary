@@ -16,7 +16,7 @@ use App\Enums\Finance\AccountingEntryStatus;
 use App\Models\Accounting\{AccountingAccount, AccountingEntry, AccountingEntryLine, AccountingOpenItem, AccountingTaxCode};
 use App\Models\Platform\Organization;
 use App\Services\Billing\FinancialFormatsSupport;
-use App\Services\Finance\Datev\{DatevBookingAdapter, DatevBookingConfig, DatevBookingFieldResolver};
+use App\Services\Finance\Datev\{DatevBookingAdapter, DatevBookingConfig, DatevBookingFieldResolver, DatevFiscalYear};
 use App\Support\Toolkit\CsvFacade;
 use Carbon\CarbonImmutable;
 use CommonToolkit\Enums\CurrencyCode;
@@ -207,6 +207,7 @@ class LedgerDatevExportService {
             sprintf('WorkDiary Journal %s', $from->format('Y-m')),
             $config,
             $rows,
+            DatevFiscalYear::covering($organization, $from),
         );
 
         return [

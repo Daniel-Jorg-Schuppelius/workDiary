@@ -95,7 +95,11 @@ class ClaimFinancialController extends Controller {
         }
 
         if ($result->result_invoice_id !== null) {
-            $notice = __('Folgebeleg :number als Entwurf erzeugt.', ['number' => $result->resultInvoice?->number]);
+            // Der Stornobeleg kommt ausgestellt zurück, die Korrekturrechnung als Entwurf.
+            $document = $result->resultInvoice;
+            $notice = $document?->status === \App\Enums\Invoicing\InvoiceStatus::Draft
+                ? __('Folgebeleg :number als Entwurf erzeugt.', ['number' => $document->number])
+                : __('invoicing.cancellation.issued', ['number' => $document?->number]);
         } elseif ($result->kind->producesInvoice()) {
             // Beleghoheit extern (Lexoffice/DATEV): dort anlegen, Nummer nachtragen.
             $notice = __('Ausgeführt — Korrekturbeleg im führenden Fakturasystem anlegen und Belegnummer nachtragen.');

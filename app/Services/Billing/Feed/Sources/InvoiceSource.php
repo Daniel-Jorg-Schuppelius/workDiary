@@ -46,18 +46,27 @@ class InvoiceSource implements DocumentFeedSource {
             Invoice::TYPE_PARTIAL => DocumentKind::DownPayment->value,
         ], DocumentKind::Invoice->value);
 
-        $state = FeedProjection::caseMap('invoices.status', [
-            InvoiceStatus::Draft->value => 'draft',
-            InvoiceStatus::Paid->value => 'paid',
-            InvoiceStatus::Cancelled->value => 'cancelled',
-        ], 'open');
+        // Ein ausgestellter Stornobeleg ist nie offen: Er hebt seine Rechnung auf.
+        $state = "CASE
+            WHEN invoices.status = '" . InvoiceStatus::Draft->value . "' THEN 'draft'
+            WHEN invoices.type = '" . Invoice::TYPE_CANCELLATION . "' THEN 'cancelled'
+            WHEN invoices.status = '" . InvoiceStatus::Paid->value . "' THEN 'paid'
+            WHEN invoices.status = '" . InvoiceStatus::Cancelled->value . "' THEN 'cancelled'
+            ELSE 'open' END";
 
+        $reversed = "EXISTS (SELECT 1 FROM invoices AS reversal WHERE reversal.parent_invoice_id = invoices.id
+            AND reversal.type = '" . Invoice::TYPE_CANCELLATION . "' AND reversal.status <> '" . InvoiceStatus::Draft->value . "')";
+
+        // Korrekturrechnung und Stornobeleg sind gespiegelt gespeichert (negativer
+        // Betrag) und zählen deshalb mit +1. Die per Stornobeleg stornierte
+        // Rechnung bleibt Umsatz ihres Belegtags, der Stornobeleg nimmt ihn an
+        // seinem zurück; ohne Stornobeleg storniert zählt sie nicht.
         // Retainer-Pauschalen sind bewusst nicht erlöswirksam (Feature 098):
         // die Buchhaltung finalisiert sie, die lokale Zeile ist nur Nachweis.
         $sign = "CASE
-            WHEN invoices.status IN ('" . InvoiceStatus::Draft->value . "', '" . InvoiceStatus::Cancelled->value . "') THEN 0
+            WHEN invoices.status = '" . InvoiceStatus::Draft->value . "' THEN 0
             WHEN invoices.type = '" . Invoice::TYPE_RETAINER . "' THEN 0
-            WHEN invoices.type IN ('" . Invoice::TYPE_CREDIT_NOTE . "', '" . Invoice::TYPE_CANCELLATION . "') THEN -1
+            WHEN invoices.status = '" . InvoiceStatus::Cancelled->value . "' AND NOT $reversed THEN 0
             ELSE 1 END";
 
         // Über das Modell statt DB::table(): `invoices` ist

@@ -672,11 +672,16 @@ class InvoiceGenerator {
      * Steuerkontext des Originals; das Original wird als storniert
      * markiert. Nur für ausgestellte, unbezahlte Rechnungen — teilbezahlt
      * nur durch Vorauszahlungen, die der Storno freigibt (MVP-1544).
+     * Ein Schritt: Der Stornobeleg kommt ausgestellt zurück; lehnt die
+     * Ausstellung ab, bleibt auch das Original, wie es war.
      *
-     * @throws \Illuminate\Validation\ValidationException teilbezahlt durch eine andere Zahlung
+     * @param  string|null  $reasonKind  strukturierter Anlass (Reklamation); nach der Ausstellung nicht mehr änderbar
+     * @throws \Illuminate\Validation\ValidationException teilbezahlt durch eine andere Zahlung oder als Abschlag in einer Schlussrechnung abgesetzt
      * @throws \LogicException wenn die Rechnung nicht ausgestellt ist
+     *
+     * @throws InvoiceIssueException wenn der Stornobeleg sich nicht ausstellen lässt (etwa weil das nummernvergebende Programm ihn ablehnt)
      */
-    public function cancellationFor(Invoice $original, ?string $reason = null, ?int $userId = null): Invoice {
+    public function cancellationFor(Invoice $original, ?string $reason = null, ?int $userId = null, ?string $reasonKind = null): Invoice {
         if (($blocked = $original->cancellationBlockedReason()) !== null) {
             throw \Illuminate\Validation\ValidationException::withMessages(['invoice' => $blocked]);
         }
@@ -684,7 +689,7 @@ class InvoiceGenerator {
             throw new \LogicException('Only issued invoices can be reversed (status: ' . $original->status->value . ')');
         }
 
-        return DB::transaction(function () use ($original, $reason, $userId): Invoice {
+        return DB::transaction(function () use ($original, $reason, $userId, $reasonKind): Invoice {
             $original->loadMissing('items');
 
             $cancellation = Invoice::create([
@@ -694,6 +699,7 @@ class InvoiceGenerator {
                 'number' => $this->numberSequence->next((int) $original->organization_id, \App\Enums\Numbering\NumberScope::Cancellation),
                 'status' => InvoiceStatus::Draft,
                 'type' => Invoice::TYPE_CANCELLATION,
+                'reason_kind' => $reasonKind,
                 'category' => $original->category,
                 'parent_invoice_id' => $original->id,
                 'currency' => $original->currency,
@@ -739,6 +745,10 @@ class InvoiceGenerator {
             $cancellation->load('items');
             $cancellation->recalculate();
             $cancellation->save();
+
+            // Vor dem Storno des Originals: Lehnt das nummernvergebende Programm ab, ist noch nichts freigegeben.
+            // Ohne assertIssuable(): Freigabe und E-Rechnungs-Prüfung galten dem Original; ein Storno-Entwurf neben der stornierten Rechnung wäre löschbar.
+            $cancellation = app(InvoiceIssueService::class)->issue($cancellation);
 
             // Gibt alle Quellen frei, auch die Auslieferungen (Feature 160, MVP-1521).
             $original->cancel($reason ?? (string) __('Storniert durch Stornorechnung :nr', ['nr' => $cancellation->number]), $userId ?? (int) Auth::id());

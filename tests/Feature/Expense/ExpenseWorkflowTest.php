@@ -303,4 +303,97 @@ class ExpenseWorkflowTest extends TestCase {
 
         $this->assertSame(ExpenseStatus::Pending, $expense->fresh()?->status);
     }
+
+    public function test_editing_the_gross_amount_of_an_expense_is_kept(): void {
+        $this->actingAs($this->user);
+        $base = ['organization_id' => $this->organization->id, 'user_id' => $this->user->id, 'expense_category_id' => $this->category->id,
+            'date' => Tz::today()->toDateString(), 'description' => 'Bahnfahrt', 'payment_method' => \App\Enums\Expense\PaymentMethod::PrivatePaid->value, 'tax_rate' => '19.00'];
+        $expense = app(ExpenseService::class)->create($base + ['amount_gross' => '50.00']);
+        $this->assertSame('42.02', $expense->amount_net?->getAmount());
+
+        // Formular wie vorbelegt: Netto steht drin, geändert wird nur das Brutto.
+        $this->put(route('expenses.update', $expense), ['date' => $expense->date->toDateString(), 'expense_category_id' => $this->category->sqid,
+            'description' => 'Bahnfahrt', 'payment_method' => 'private_paid', 'currency' => 'EUR', 'amount_gross' => '60.00', 'tax_rate' => '19.00', 'amount_net' => '42.02']);
+
+        $this->assertSame('60.00', $expense->refresh()->amount_gross?->getAmount());
+    }
+
+    public function test_an_expense_entered_as_gross_keeps_its_receipt_amount(): void {
+        $this->actingAs($this->user);
+        $receipt = app(ExpenseService::class)->create(['organization_id' => $this->organization->id, 'user_id' => $this->user->id, 'expense_category_id' => $this->category->id,
+            'date' => Tz::today()->toDateString(), 'description' => 'Porto', 'payment_method' => \App\Enums\Expense\PaymentMethod::PrivatePaid->value, 'tax_rate' => '19.00', 'amount_gross' => '10.05']);
+
+        $this->assertSame('10.05', $receipt->amount_gross?->getAmount());
+    }
+
+    public function test_changing_only_the_tax_rate_keeps_the_receipt_amount(): void {
+        $expense = $this->receipt('119.00');
+
+        $this->saveForm($expense, ['tax_rate' => '7.00']);
+
+        $expense->refresh();
+        $this->assertSame('119.00', $expense->amount_gross?->getAmount());
+        $this->assertSame('111.21', $expense->amount_net?->getAmount());
+        $this->assertSame('7.79', $expense->tax_amount?->getAmount());
+    }
+
+    public function test_changing_only_the_net_amount_moves_the_gross_amount(): void {
+        $expense = $this->receipt('119.00');
+
+        $this->saveForm($expense, ['amount_net' => '200.00']);
+
+        $expense->refresh();
+        $this->assertSame('238.00', $expense->amount_gross?->getAmount());
+        $this->assertSame('38.00', $expense->tax_amount?->getAmount());
+    }
+
+    public function test_a_net_amount_that_contradicts_the_new_receipt_amount_is_recalculated(): void {
+        $expense = $this->receipt('119.00');
+
+        $this->saveForm($expense, ['amount_gross' => '60.00', 'amount_net' => '10.00']);
+
+        $expense->refresh();
+        $this->assertSame('60.00', $expense->amount_gross?->getAmount());
+        $this->assertSame('50.42', $expense->amount_net?->getAmount());
+        $this->assertSame('9.58', $expense->tax_amount?->getAmount());
+    }
+
+    public function test_an_emptied_net_field_is_calculated_from_the_receipt_amount(): void {
+        $expense = $this->receipt('119.00');
+
+        $this->saveForm($expense, ['amount_net' => '']);
+
+        $expense->refresh();
+        $this->assertSame('119.00', $expense->amount_gross?->getAmount());
+        $this->assertSame('100.00', $expense->amount_net?->getAmount());
+    }
+
+    public function test_net_and_tax_always_add_up_to_the_receipt_amount(): void {
+        foreach (['19.00', '7.00'] as $rate) {
+            foreach (['0.99', '10.05', '33.33', '100.01', '1234.56'] as $gross) {
+                $expense = $this->receipt($gross, $rate);
+
+                $this->assertSame($gross, $expense->amount_gross?->getAmount(), "Brutto {$gross} bei {$rate} %");
+                $this->assertTrue($expense->amount_net->plus($expense->tax_amount)->equals($expense->amount_gross), "Netto + Steuer bei {$gross} und {$rate} %");
+            }
+        }
+    }
+
+    private function receipt(string $gross, string $rate = '19.00'): Expense {
+        $this->actingAs($this->user);
+
+        return app(ExpenseService::class)->create(['organization_id' => $this->organization->id, 'user_id' => $this->user->id, 'expense_category_id' => $this->category->id,
+            'date' => Tz::today()->toDateString(), 'description' => 'Bahnfahrt', 'payment_method' => \App\Enums\Expense\PaymentMethod::PrivatePaid->value, 'tax_rate' => $rate, 'amount_gross' => $gross]);
+    }
+
+    /**
+     * Sendet das Formular so, wie es vorbelegt ist: Brutto, Netto und Satz stehen immer drin.
+     *
+     * @param  array<string, string>  $changed
+     */
+    private function saveForm(Expense $expense, array $changed): void {
+        $this->put(route('expenses.update', $expense), $changed + ['date' => $expense->date->toDateString(), 'expense_category_id' => $this->category->sqid,
+            'description' => 'Bahnfahrt', 'payment_method' => 'private_paid', 'currency' => 'EUR', 'amount_gross' => $expense->amount_gross->getAmount(),
+            'amount_net' => $expense->amount_net->getAmount(), 'tax_rate' => '19.00'])->assertSessionHasNoErrors();
+    }
 }

@@ -1,7 +1,7 @@
 ---
 title: "DATEV posting batch"
 topic: finance.datev-bookings
-version: 9
+version: 10
 keywords:
     - DATEV export
     - tax advisor
@@ -112,7 +112,7 @@ checksum.
 
 ## Effects and next steps
 
-Issued and paid invoices with a document date in the period are
+Issued, partially paid and paid invoices with a document date in the period are
 considered; credit notes become reversed postings. After the
 handover: maintain payment reconciliation and export the next period
 only after it has been closed.
@@ -177,3 +177,24 @@ correct in a particular case, a person with **Release the tax check before the
 DATEV export** releases it with a reason; the release is recorded in the
 batch log and also applies when the same document is in a new draft. The check
 does not change the batch.
+
+## Document date, financial year and tax rates in the batch
+
+- **Document date:** Each record carries the date of its document (invoice
+  date, expense date, payment day of the exchange difference), not the first
+  day of the batch period.
+- **Financial year:** The file header names the financial year from the accounting
+  setup, even if it differs from the calendar year. A batch does not extend
+  beyond the end of a financial year; create a separate batch per financial year.
+- **Several tax rates:** An invoice with several tax rates appears in the
+  batch with one line per rate.
+- **Partially paid invoices** belong in the batch like issued and paid
+  invoices.
+- **Cancellation:** A cancellation document is posted on the opposite side of
+  its invoice. If the cancelled invoice has already been taken back by a
+  general reversal, the check reports the record so that it is not cancelled
+  twice.
+- **Expenses:** An expense is posted to the expense account of its category
+  with the input tax key for the tax rate; the counter account is the
+  liabilities to employees. Without an assignment for the category, the
+  default expense account of the chart of accounts applies.

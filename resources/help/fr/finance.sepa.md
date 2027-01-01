@@ -1,7 +1,7 @@
 ---
 title: "Paiements sortants SEPA"
 topic: finance.sepa
-version: 4
+version: 5
 keywords:
     - virement groupé
     - lot de paiements
@@ -90,3 +90,30 @@ comme créance ouverte.
 ## Expiration après 36 mois
 
 Selon le règlement SEPA, un mandat devient caduc si aucun prélèvement n'a été présenté pendant 36 mois. Le délai court à partir du dernier prélèvement ; si un mandat n'a jamais été utilisé, il court à partir de la date de signature. Le traitement des paiements n'utilise déjà plus un tel mandat ; le contrôle quotidien des échéances le passe en outre à **Expiré** et le consigne dans le journal. Pour d'autres prélèvements, obtenez un nouveau mandat.
+
+## Lien avec l’ordre, escompte et prélèvement
+
+- **Pièces à payer :** La proposition de paiement ne contient que des pièces
+  à payer. Les avoirs du fournisseur, les relances et les autres types de
+  pièces sans montant à payer n’y figurent pas.
+- **Positions écartées :** Si l’ordre ne reprend pas une facture choisie, le
+  message la nomme avec le motif : non validée pour le paiement, pas une pièce
+  à payer ou déjà dans un ordre dont le paiement est encore attendu.
+- **Liée jusqu’à l’affectation :** Une facture d’un ordre exporté reste liée
+  jusqu’à ce que son paiement soit affecté dans le rapprochement des
+  paiements. D’ici là, la proposition de paiement ne la présente plus.
+  Ensuite, le reste d’un paiement partiel redevient payable. La prévision de
+  trésorerie compte elle aussi l’ordre jusqu’à cette affectation.
+- **Escompte au jour d’exécution :** C’est le jour d’exécution de l’ordre qui
+  décide si l’escompte s’applique, non le jour de sa composition. Si le délai
+  d’escompte est dépassé au jour d’exécution, la position est retenue :
+  ajustez le montant ou retirez la position.
+- **Prélèvement pour une facture :** Le prélèvement porte au plus sur le
+  montant ouvert, uniquement en euros et pas à côté d’un prélèvement en cours
+  de la même facture. Si la facture figure déjà dans un ordre de prélèvement,
+  le message indique son statut et son jour d’exécution.
+- **Mandat :** Avec le fichier, le prélèvement compte sur le mandat : le
+  prochain prélèvement est récurrent, et les 36 mois courent à partir de ce
+  jour. Un mandat ponctuel porte exactement un prélèvement. Si un mandat est
+  révoqué, expiré ou épuisé, aucun fichier n’est créé tant que vous n’avez pas
+  retiré la position ou annulé l’ordre.

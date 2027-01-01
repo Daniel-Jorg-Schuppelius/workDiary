@@ -12,12 +12,13 @@ declare(strict_types=1);
 
 namespace App\Services\Retention\DeadlineScans;
 
-use App\Enums\Invoicing\RetentionStatus;
+use App\Enums\Invoicing\{InvoiceStatus, RetentionStatus};
 use App\Enums\Notification\NotificationEvent;
-use App\Models\Invoicing\InvoiceRetention;
+use App\Models\Invoicing\{Invoice, InvoiceRetention};
 use App\Services\Notification\DeadlineScans\{AbstractDeadlineScan, DeadlineScanOptions};
 use App\Services\Notification\NotificationDispatcher;
 use App\Support\Tz;
+use Carbon\CarbonInterface;
 
 /**
  * Freigabe fälliger Sicherheitseinbehalte (Feature 113, MVP-602).
@@ -33,6 +34,7 @@ class RetentionReleaseScan extends AbstractDeadlineScan {
 
     public function run(NotificationDispatcher $dispatcher, DeadlineScanOptions $options): int {
         $today = Tz::today();
+        $this->reopenPaidInvoices($today);
         $expiringDays = $options->expiringDays;
         $open = static fn () => InvoiceRetention::query()
             ->where('status', RetentionStatus::Open->value)
@@ -52,6 +54,19 @@ class RetentionReleaseScan extends AbstractDeadlineScan {
                 'payload' => fn (InvoiceRetention $retention): array => $this->retentionPayload($retention, 'retention_release_overdue'),
             ],
         ]);
+    }
+
+    /** Ab dem Termin ist der Einbehalt fällig, auch ohne Freigabe: Eine dadurch nicht mehr gedeckte Rechnung verliert „bezahlt“. */
+    private function reopenPaidInvoices(CarbonInterface $today): void {
+        $invoices = Invoice::query()
+            ->where('status', InvoiceStatus::Paid->value)
+            ->whereIn('id', InvoiceRetention::overdueAt($today)->select('invoice_id'));
+
+        foreach ($invoices->lazyById(200) as $invoice) {
+            if ($this->moduleActiveFor($invoice->organization_id)) {
+                $invoice->syncSettlementForDueRetentions();
+            }
+        }
     }
 
     /** @return array{title: string, message: string, url: string|null, due_at: \Illuminate\Support\Carbon|null} */

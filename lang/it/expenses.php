@@ -16,6 +16,7 @@ return [
         'receipt_required_approve' => 'La categoria «:category» richiede una ricevuta, ma la nota spese non ne ha. Faccia aggiungere la ricevuta oppure rifiuti la nota spese.',
         'not_submittable' => 'Si possono inviare solo bozze e spese respinte. Questa spesa ha lo stato «:status».',
         'invalid_transition' => 'L’azione :action non è possibile nello stato :status.',
+        'exchange_rate_missing' => 'La nota spese «:expense» è in :currency, la fattura in :target. Per :month non è registrato alcun tasso di cambio, perciò non è stata aggiunta alcuna spesa. Inserisca il tasso mensile nella contabilità in «Regole di registrazione» → «Tassi di cambio» e aggiunga poi di nuovo le spese.',
     ],
     'per_diem' => [
         'overnight' => 'Pernottamento fuori sede?',

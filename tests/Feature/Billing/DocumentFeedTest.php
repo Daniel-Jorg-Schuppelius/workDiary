@@ -124,6 +124,31 @@ final class DocumentFeedTest extends TestCase {
         }
     }
 
+    /** Lokale Stornobelege und Korrekturrechnungen sind negativ gespeichert; ein zweites Minus zählte sie als Umsatz. */
+    public function test_local_cancellations_and_credit_notes_take_the_revenue_back(): void {
+        $invoice = fn (string $number, string $type, InvoiceStatus $status, string $on, string $total, ?Invoice $parent = null): Invoice => Invoice::create([
+            'organization_id' => $this->organization->id, 'customer_id' => $this->customer->id, 'number' => $number,
+            'type' => $type, 'status' => $status, 'category' => Invoice::CATEGORY_SERVICE, 'parent_invoice_id' => $parent?->id,
+            'issued_on' => $on, 'due_on' => $on, 'currency' => 'EUR', 'tax_rate' => '19.00', 'subtotal' => '0.00', 'tax_amount' => '0.00', 'total' => $total,
+        ]);
+
+        $cancelled = $invoice('RE-9101', Invoice::TYPE_INVOICE, InvoiceStatus::Cancelled, '2026-03-10', '1190.00');
+        $invoice('ST-9101', Invoice::TYPE_CANCELLATION, InvoiceStatus::Issued, '2026-05-02', '-1190.00', $cancelled);
+        $paid = $invoice('RE-9102', Invoice::TYPE_INVOICE, InvoiceStatus::Paid, '2026-03-11', '595.00');
+        $invoice('G-9102', Invoice::TYPE_CREDIT_NOTE, InvoiceStatus::Paid, '2026-05-03', '-595.00', $paid);
+        $invoice('RE-9103', Invoice::TYPE_INVOICE, InvoiceStatus::Cancelled, '2026-03-12', '238.00');
+
+        $feed = new DocumentFeedQuery($this->filters());
+        $totals = $feed->totals();
+
+        $this->assertEqualsWithDelta(0.0, $totals[0]['revenue'], 0.001, 'Rechnung und Stornobeleg, Rechnung und Korrekturrechnung heben sich auf.');
+        $this->assertEqualsWithDelta(0.0, $totals[0]['open'], 0.001, 'Ein Stornobeleg ist kein offener Posten.');
+        $this->assertSame(0, $totals[0]['openCount']);
+
+        $rows = $feed->paginate(50, 'date', 'desc')->getCollection()->keyBy('number');
+        $this->assertSame([1, 1, 0], [(int) $rows['RE-9101']->sign, (int) $rows['ST-9101']->sign, (int) $rows['RE-9103']->sign]);
+    }
+
     public function test_classification_maps_direction_and_sign(): void {
         $sales = VoucherTypes::classify('salesinvoice');
         $this->assertSame(DocumentDirection::Outgoing, $sales->direction);

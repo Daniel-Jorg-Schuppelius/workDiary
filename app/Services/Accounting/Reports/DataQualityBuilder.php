@@ -18,7 +18,7 @@ use App\Models\Invoicing\IncomingEInvoice;
 use App\Models\Platform\Organization;
 use App\Services\Accounting\OpenItemService;
 use App\Services\Invoicing\EInvoice\IncomingInvoiceTaxCaseResolver;
-use App\Support\{Formats, MorphMap};
+use App\Support\{Formats, MorphMap, Tz};
 use App\Support\Query\DateRange;
 use Carbon\CarbonImmutable;
 use CommonToolkit\ValueObjects\Money;
@@ -64,10 +64,11 @@ class DataQualityBuilder extends AbstractAccountingReportBuilder {
         $openClearing = $this->unresolvedClearingAccounts($organization, $to);
 
         // Überschrittene Meldefristen (MVP-686) — sie kosten Verspätungszuschlag.
+        // Überschritten ist eine Frist gegen heute, nicht gegen das Ende des gewählten Zeitraums.
         $overdueFilings = AccountingFilingObligation::query()
             ->where('organization_id', $organization->id)
             ->open()
-            ->where('due_on', '<', DateRange::day($to))
+            ->where('due_on', '<', DateRange::day(Tz::today($organization)))
             ->count();
 
         // Altbestand vor MVP-1555, unabhängig vom Zeitraum: Der Posten ist zu, das Journal weiß nichts davon.

@@ -1,7 +1,7 @@
 ---
 title: "Pagamenti in uscita SEPA"
 topic: finance.sepa
-version: 4
+version: 5
 keywords:
     - bonifico cumulativo
     - distinta di pagamento
@@ -87,3 +87,32 @@ come credito aperto.
 ## Scadenza dopo 36 mesi
 
 Secondo il regolamento SEPA un mandato decade se per 36 mesi non è stato presentato alcun addebito. Il termine decorre dall'ultimo addebito; se un mandato non è mai stato utilizzato, decorre dalla data di firma. Il ciclo di pagamento non utilizza già più tale mandato; il controllo giornaliero delle scadenze lo imposta inoltre su **Scaduto** e lo annota nel registro. Per ulteriori addebiti raccolga un nuovo mandato.
+
+## Vincolo alla distinta, sconto e incasso
+
+- **Documenti pagabili:** La proposta di pagamento contiene solo documenti da
+  pagare. Mancano le note di credito del fornitore, i solleciti e gli altri
+  tipi di documento senza importo da pagare.
+- **Posizioni escluse:** Se la distinta non accoglie una fattura selezionata,
+  il messaggio la indica con il motivo: non approvata per il pagamento, non è
+  un documento pagabile oppure è già in una distinta il cui pagamento è ancora
+  atteso.
+- **Vincolata fino all’assegnazione:** Una fattura di una distinta esportata
+  resta vincolata finché il suo pagamento non è assegnato nella
+  riconciliazione dei pagamenti. Fino ad allora la proposta di pagamento non
+  la offre di nuovo. Dopo, il resto di un pagamento parziale torna pagabile.
+  Anche la previsione di liquidità conta la distinta fino a questa
+  assegnazione.
+- **Sconto nel giorno di esecuzione:** Se lo sconto vale lo decide il giorno
+  di esecuzione della distinta, non il giorno in cui è stata composta. Se il
+  termine dello sconto è scaduto nel giorno di esecuzione, la posizione è
+  sospesa: adegui l’importo oppure rimuova la posizione.
+- **Addebito diretto per una fattura:** Si incassa al massimo l’importo
+  aperto, solo in euro e non accanto a un incasso in corso della stessa
+  fattura. Se la fattura è già in una distinta di addebiti, il messaggio ne
+  indica stato e giorno di esecuzione.
+- **Mandato:** Con il file l’incasso vale sul mandato: l’incasso successivo è
+  ricorrente e i 36 mesi decorrono da quel giorno. Un mandato una tantum regge
+  esattamente un incasso. Se un mandato è revocato, scaduto o esaurito, non
+  viene creato alcun file finché non rimuove la posizione o non annulla la
+  distinta.

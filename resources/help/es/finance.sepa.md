@@ -1,7 +1,7 @@
 ---
 title: "Pagos salientes SEPA"
 topic: finance.sepa
-version: 4
+version: 5
 keywords:
     - transferencia masiva
     - remesa de pagos
@@ -86,3 +86,30 @@ el importe una sola vez: en la remesa y no además como cuenta por cobrar.
 ## Caducidad a los 36 meses
 
 Según el reglamento SEPA, un mandato caduca si no se ha presentado ningún cobro durante 36 meses. El plazo empieza con el último cobro; si un mandato nunca se ha utilizado, empieza con la fecha de firma. La remesa de pagos ya no utiliza ese mandato; la revisión diaria de plazos lo pasa además a **Caducado** y lo anota en el registro. Para nuevos cobros, obtenga un nuevo mandato.
+
+## Vinculación a la remesa, descuento por pronto pago y cobro
+
+- **Justificantes pagables:** La propuesta de pago solo contiene justificantes
+  que deben pagarse. Faltan los abonos del proveedor, los recordatorios de
+  pago y otros tipos de justificante sin importe a pagar.
+- **Posiciones omitidas:** Si la remesa no admite una factura seleccionada, el
+  mensaje la nombra con el motivo: no aprobada para el pago, no es un
+  justificante pagable o ya está en una remesa cuyo pago sigue pendiente.
+- **Vinculada hasta la asignación:** Una factura de una remesa exportada sigue
+  vinculada hasta que su pago esté asignado en la conciliación de pagos.
+  Hasta entonces la propuesta de pago no vuelve a ofrecerla. Después, el
+  resto de un pago parcial vuelve a ser pagable. La previsión de liquidez
+  también cuenta la remesa hasta esa asignación.
+- **Descuento en el día de ejecución:** Si el descuento por pronto pago se
+  aplica lo decide el día de ejecución de la remesa, no el día en que se
+  compuso. Si el plazo del descuento ha vencido el día de ejecución, la
+  posición queda retenida: ajuste el importe o elimine la posición.
+- **Adeudo directo de una factura:** Se cobra como máximo el importe abierto,
+  solo en euros y no junto a un cobro en curso de la misma factura. Si la
+  factura ya está en una remesa de adeudos, el mensaje indica su estado y su
+  día de ejecución.
+- **Mandato:** Con el fichero, el cobro cuenta en el mandato: el siguiente
+  cobro es un adeudo recurrente y los 36 meses corren desde ese día. Un
+  mandato puntual admite exactamente un cobro. Si un mandato está revocado,
+  caducado o agotado, no se genera ningún fichero hasta que elimine la
+  posición o anule la remesa.

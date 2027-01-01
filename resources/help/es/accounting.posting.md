@@ -1,7 +1,7 @@
 ---
 title: "Contabilizar y bandeja"
 topic: accounting.posting
-version: 15
+version: 16
 keywords:
     - asiento contable
     - contabilizar documentos
@@ -395,3 +395,45 @@ importación toma el identificador del acreedor de los ficheros CAMT y MT940 si
 el banco lo envía. El concepto sigue cifrado; para la comparación workDiary
 solo guarda una huella con clave de las palabras clave. **Permiso:**
 **Contabilizar asientos**.
+
+## Orden, anulación y justificantes vinculados
+
+- **Primero el justificante, después el pago:** Un pago solo puede
+  contabilizarse cuando el asiento de su justificante está contabilizado en
+  firme. Hasta entonces permanece en la bandeja contable con el aviso de qué
+  justificante debe contabilizarse antes. Esto vale para los pagos de la
+  conciliación de pagos, para el cobro en efectivo de una factura y para el
+  reembolso de un gasto. Una factura rectificativa espera igualmente al
+  asiento de su factura original, porque reduce esa partida abierta y no
+  tiene una propia.
+- **Anulación con compensaciones:** Si una partida abierta del asiento tiene
+  compensaciones (pago, descuento por pronto pago, anulación o baja), la
+  anulación se rechaza; el mensaje indica la partida y el importe. Deshaga
+  primero las compensaciones y vuelva a contabilizarlas después del nuevo
+  asiento.
+- **Nuevo asiento tras la anulación:** Tras la anulación, el justificante
+  vuelve a estar sin contabilizar en la bandeja contable. Una vez
+  contabilizado de nuevo, la bandeja no lo ofrece otra vez.
+- **Tipos de justificante:** Solo se contabilizan justificantes contables.
+  Los recordatorios de pago, albaranes y presupuestos de la entrada de
+  facturas no aparecen para contabilizar; el abono de un proveedor se
+  contabiliza en sentido contrario al de una factura.
+- **Vincular un traspaso interno:** Si abre el traspaso desde un justificante
+  de caja en la bandeja contable o desde un movimiento bancario en el extracto
+  (**Contabilizar como traspaso interno**), ese justificante queda vinculado y
+  no se contabiliza otra vez por separado. En **Documento de la otra parte**
+  elige el segundo justificante: el mismo importe en sentido contrario, con
+  diez días de diferencia como máximo. Si el importe o el sentido no
+  coinciden con el traspaso, se rechaza.
+- **Cuenta contable por cuenta bancaria:** Indique en la cuenta bancaria, en
+  el campo **Cuenta contable (n.º de cuenta DATEV)**, la cuenta del plan
+  contable, por ejemplo 1200. La contabilidad contabiliza en ella los
+  movimientos de esa cuenta bancaria; sin indicación se aplica la cuenta de
+  la regla de contabilización «Banco». Si la cuenta no figura en el plan
+  contable, la bandeja contable lo indica en el movimiento.
+- **Pago en exceso:** Un pago superior al importe abierto salda la partida
+  hasta el resto; el excedente queda como saldo en la cuenta del cliente o
+  del proveedor.
+- **Asiento periódico a mano:** Una plantilla solo se ejecuta a mano si está
+  activa y vencida, es decir, ni en pausa, ni finalizada, ni para una fecha
+  futura.

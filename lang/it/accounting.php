@@ -187,6 +187,7 @@ return [
             'both_sides' => 'Una riga porta o Dare o Avere, mai entrambi.',
             'unbalanced' => 'Dare (:debit) e Avere (:credit) non coincidono.',
             'reverse_not_posted' => 'Solo una registrazione definitiva può essere stornata.',
+            'reverse_settled_item' => 'Sulla partita aperta :reference di questa registrazione risultano pareggiati :settled (pagamento, sconto, storno o stralcio). Annulli prima questi pareggi e li registri di nuovo dopo la nuova registrazione.',
             'reversal_pending' => 'Per questa registrazione uno storno attende già l’approvazione.',
             'discard_not_allowed' => 'Si può scartare solo una bozza; le registrazioni definitive restano invariate.',
             'edit_not_allowed' => 'Questa bozza deriva da un’operazione (sconto, storno crediti, conto transitorio, giroconto, saldi di apertura, acconto speciale, storno). Le sue righe non si possono modificare — solo il centro di costo; altrimenti la scarti e riavvii l’operazione.',
@@ -217,6 +218,9 @@ return [
             'billing_local' => 'workDiary emette autonomamente le fatture di vendita.',
             'master_data_external' => 'I dati anagrafici sono diretti dalla contabilità; clienti e fornitori non vengono sovrascritti da qui.',
             'master_data_local' => 'workDiary dirige i dati anagrafici.',
+            'rules_missing' => 'Non ci sono ancora regole di registrazione. Applichi prima un modello di piano dei conti o crei le regole.',
+            'rules_late' => 'Le regole di registrazione o i codici IVA valgono solo dal :date. I documenti precedenti non trovano alcuna regola e restano nella casella di registrazione.',
+            'rules_ok' => 'Le regole di registrazione e i codici IVA valgono dall\'inizio della contabilità.',
             'key' => [
                 'profile' => 'Profilo',
                 'starts_on' => 'Data di riferimento',
@@ -227,6 +231,7 @@ return [
                 'base_currency' => 'Valuta',
                 'billing_mode' => 'Fatturazione',
                 'master_data' => 'Anagrafiche',
+                'posting_rules' => 'Regole di registrazione',
             ],
         ],
         'reversal_memo' => 'Storno della registrazione n. :no',
@@ -332,6 +337,11 @@ return [
             'handed_over' => 'Il documento fa già parte di un lotto esportato.',
             'no_tax_breakdown' => 'Il documento non ha la ripartizione dell\'IVA.',
             'no_amount' => 'Il documento non ha importo.',
+            'no_booking_document' => 'Il tipo di documento «:kind» non è un documento contabile.',
+            'coupled_transfer' => 'Il documento è registrato tramite un giroconto interno.',
+            'values_booked' => 'La fattura ricevuta è già in contabilità (bozza o registrazione) o autorizzata al pagamento. Può modificare i valori dopo aver eliminato la bozza o stornato la registrazione.',
+            'bank_ledger_unknown' => 'Il conto contabile :account del conto bancario «:bank» non è nel piano dei conti. Crei il conto o corregga l’indicazione sul conto bancario.',
+            'clearing_unposted' => 'Il movimento si trova su un conto transitorio la cui registrazione non è ancora definitiva. Renda prima definitiva la registrazione del conto transitorio.',
             'no_lines' => 'La proposta non ha righe di registrazione.',
             'sovereignty' => 'In questo periodo l\'organizzazione non tiene un libro mastro locale.',
             'changed_since_posting' => 'L’origine è cambiata dopo la registrazione (ad es. un rimborso): stornare la registrazione e registrarla di nuovo.',
@@ -341,6 +351,7 @@ return [
             'prepayment_exceeds_invoice' => 'Il pagamento anticipato imputato supera la fattura: rimborsi prima l\'eccedenza.',
             'cancelled_invoice_unposted' => 'Registri prima la fattura stornata :number: il documento di storno pareggia la sua partita aperta.',
             'cancelled_invoice_settled' => 'La partita aperta della fattura :number porta ancora solo :open: annulli prima l\'altro pareggio (stornandone la registrazione).',
+            'corrected_invoice_unposted' => 'Registri prima la fattura :number: la nota di credito riduce la sua partita aperta.',
             'year_closed' => 'L\'esercizio :year è chiuso.',
             'period_closed' => 'Il periodo del :date è chiuso.',
             'no_exchange_rate' => 'Manca il cambio mensile :month per :currency (conversione in :base): lo aggiunga in Tassi di cambio.',
@@ -348,6 +359,7 @@ return [
             'self_assessed_small_business' => 'I piccoli imprenditori (§ 19 UStG) devono l’IVA per «:case» ma non detraggono IVA a credito — registri questa fattura a mano.',
             'missing_self_assessed_code' => 'Nessun codice IVA per «:case» al :rate % — crei nel piano dei conti un codice «IVA a debito e a credito» con questo caso fiscale, conto IVA e conto IVA a credito.',
             'missing_input_tax_code' => 'Nessun codice IVA a credito al :rate % — crei nel piano dei conti un codice «IVA a credito» con questa aliquota e un conto IVA.',
+            'missing_output_tax_code' => 'Nessun codice IVA a debito per il :rate % — crei nel piano dei conti un codice «IVA a debito» con questa aliquota e un conto d’imposta.',
             'expense_rate_without_input_tax' => 'Spesa con IVA al :rate %: non esiste un codice IVA a credito per questa aliquota. L\'IVA estera non è IVA detraibile: registri la spesa al lordo senza aliquota; le fatture con inversione contabile vanno nelle fatture in entrata.',
             'document_amount_missing' => 'Il documento è in :currency, ma l’assegnazione non indica alcun importo in :currency — annulli l’assegnazione nella riconciliazione dei pagamenti e la confermi di nuovo con l’importo del documento.',
             'foreign_document_not_posted' => 'Il documento è in :currency e non è ancora registrato — registri prima il documento, così il suo importo in :base è definito.',
@@ -355,6 +367,8 @@ return [
             'return_without_payment' => 'Per questo insoluto non esiste un pagamento registrato — registri prima il pagamento originario.',
             'exceeds_open_item' => 'L’assegnazione supera la partita aperta, che porta solo :open — verifichi l’assegnazione o annulli prima l’altra compensazione.',
             'document_not_posted' => 'Registri prima la fattura ricevuta :number — il pagamento salda la sua partita aperta.',
+            'receivable_not_posted' => 'Registri prima la fattura :number: il pagamento salda la sua partita aperta.',
+            'expense_not_posted' => 'Registri prima la spesa «:number»: il rimborso salda la sua partita aperta.',
             'written_off' => 'La partita :number è stata stralciata. Storni prima lo stralcio nel giornale con data :date, il giorno del pagamento — con esso l’imposta rinasce (§ 17, comma 2, n. 1, frase 2 UStG).',
         ],
         'memo' => [
@@ -479,6 +493,7 @@ return [
             'disposed_frozen' => 'Un cespite dismesso non è più modificabile.',
             'values_frozen' => 'I campi che determinano il valore sono bloccati dopo la prima quota registrata.',
             'disposed_before_acquired' => 'La dismissione non può precedere l\'acquisto.',
+            'depreciation_posted' => 'L\'ammortamento di :year è già preparato o registrato. Lo storni prima; poi il piano calcola l\'ammortamento fino al mese della dismissione.',
             'residual_exceeds_cost' => 'Il valore residuo deve essere inferiore al costo d\'acquisto.',
             'useful_life_required' => 'La vita utile deve essere di almeno un mese.',
             'source_used' => 'Da questo documento è già stato registrato il cespite :no.',
@@ -630,6 +645,7 @@ return [
         'title' => 'Registrare senza documento su un conto',
         'hint' => 'Per movimenti senza documento: spese bancarie, interessi, prelievo privato o compensazione. Il movimento viene registrato banca a conto o conto a banca e messo da parte nella riconciliazione.',
         'memo' => 'Movimento bancario: :note',
+        'rest_of' => 'resto di :amount',
         'field' => [
             'account' => 'Conto',
             'tax_code' => 'Codice imposta',
@@ -641,6 +657,7 @@ return [
         ],
         'action' => [
             'post' => 'Registra su un conto',
+            'post_rest' => 'Registra il resto su un conto',
             'post_submit' => 'Registra',
         ],
         'flash' => [
@@ -648,7 +665,7 @@ return [
         ],
         'error' => [
             'money_account' => 'I conti banca, cassa e transitori non sono selezionabili qui — usi il giroconto interno o la registrazione transitoria.',
-            'already_assigned' => 'Il movimento è già assegnato a un documento.',
+            'already_assigned' => 'Il movimento è già assegnato per intero.',
         ],
     ],
     // Kontierungsvorschläge für Bankumsätze ohne Beleg (Feature 207, MVP-1660).
@@ -852,6 +869,7 @@ return [
             'already_closed' => 'L\'operazione è già chiusa.',
             'template_incomplete' => 'Un modello di registrazione richiede almeno due righe con conto e importo.',
             'template_unbalanced' => 'Le righe del modello di registrazione non quadrano: dare e avere devono essere uguali.',
+            'not_due' => 'Il modello non è scaduto: è in pausa o terminato, oppure la prossima scadenza è futura.',
         ],
         'blocker' => [
             'no_lines' => 'Al modello mancano le righe di registrazione.',
@@ -907,6 +925,8 @@ return [
         'euer_preview_hint' => 'Anteprima secondo incasso e pagamento (§ 11 EStG), suddivisa per le righe del modulo tedesco — non è il modulo.',
         'euer_manual_hint' => 'da registrare manualmente',
         'pnl_hint' => 'Risultato per gruppi di conti — non è un conto economico certificato.',
+        'carried_result' => 'Risultato riportato dagli esercizi precedenti',
+        'carried_result_hint' => 'Risultato degli esercizi precedenti non ancora girato a un conto di patrimonio netto. I conti economici ripartono da zero a ogni esercizio.',
         'column' => [
             'euer_category' => 'Riga entrate-uscite',
             'gross' => 'Importo',
@@ -1282,6 +1302,8 @@ return [
             'invalid_amount' => 'Riga :line: Dare o Avere non è un importo leggibile.',
             'unknown_account' => 'Il conto :account (riga :line) non esiste.',
             'both_sides' => 'La riga :line porta Dare e Avere.',
+            'already_imported' => 'La registrazione di apertura :no esiste già. La storni nel giornale prima di importare nuovi saldi iniziali.',
+            'draft_waiting' => 'Una bozza della registrazione di apertura attende nella casella di registrazione. La elimini lì prima di importare nuovi saldi di apertura.',
             'unbalanced' => 'Dare (:debit) e Avere (:credit) non coincidono.',
         ],
     ],
@@ -1425,6 +1447,7 @@ return [
         ],
         'error' => [
             'not_a_clearing_account' => 'Il conto scelto non è un conto transitorio.',
+            'partly_assigned' => 'Il movimento è già assegnato in parte a un documento. Registri il resto con «Registra su un conto» oppure lo assegni a un altro documento.',
             'note_required' => 'La motivazione è obbligatoria.',
         ],
         'blocker' => [
@@ -1436,21 +1459,29 @@ return [
     ],
     'transfer' => [
         'title' => 'Giroconto interno',
+        'source' => ['cash' => 'Movimento di cassa', 'bank' => 'Movimento bancario'],
         'action' => [
             'record' => 'Giroconto interno',
             'record_submit' => 'Registra il giroconto',
+            'couple' => 'Registra come giroconto interno',
         ],
         'field' => [
             'from_account' => 'Dal conto',
             'to_account' => 'Al conto',
+            'counter_source' => 'Documento della contropartita',
+            'counter_source_none' => 'Nessun documento della contropartita',
         ],
         'hint' => [
             'note' => 'Per cosa è stato spostato il denaro (p. es. prelievo bancario per la cassa)?',
+            'source' => 'Collegato: :document. Il documento non verrà registrato un’altra volta da solo.',
+            'counter_source' => 'Stesso importo in direzione opposta, a non più di dieci giorni di distanza. Anche il documento scelto viene collegato.',
         ],
         'error' => [
             'same_account' => 'Conto di partenza e di destinazione devono essere diversi.',
             'not_a_money_account' => 'Il conto :account non è un conto bancario, di cassa o transitorio.',
             'amount_positive' => 'L’importo deve essere maggiore di zero.',
+            'source_mismatch' => 'Il documento non corrisponde al giroconto: importo e direzione devono coincidere.',
+            'source_booked' => 'Il documento è già registrato, preparato o assegnato.',
         ],
         'flash' => [
             'recorded' => 'Giroconto registrato.',

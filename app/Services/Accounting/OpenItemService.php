@@ -41,6 +41,9 @@ use Illuminate\Validation\ValidationException;
  * könnte.
  */
 class OpenItemService {
+    /** Nachweis-Schlüssel: Der Ausgleich nimmt höchstens den offenen Rest, der Mehrbetrag bleibt Guthaben ohne Posten. */
+    public const string SETTLES_UP_TO_OPEN = 'settles_up_to_open';
+
     /**
      * Verarbeitet eine frisch festgeschriebene Buchung: legt offene Posten an
      * und gleicht bestehende aus.
@@ -90,6 +93,28 @@ class OpenItemService {
 
             if ($amount->isPositive()) {
                 $this->settleFromEntry($organization, $entry, $line, $direction, $amount->getAmount(), reopening: $increasing);
+            }
+        }
+    }
+
+    /**
+     * Eine Belegbuchung, auf deren Posten schon ausgeglichen wurde, lässt sich nicht
+     * stornieren: Die Ausgleiche hingen danach an einem erledigten Posten, und die
+     * Neubuchung des Belegs stünde voll offen — Posten und Konto liefen auseinander.
+     *
+     * @throws ValidationException
+     */
+    public function assertReversible(AccountingEntry $entry): void {
+        foreach (AccountingOpenItem::query()->where('accounting_entry_id', $entry->id)->get() as $item) {
+            $original = $item->original_amount ?? Money::zero($item->currency);
+            $open = $item->open_amount ?? Money::zero($item->currency);
+            if ($open->lessThan($original)) {
+                throw ValidationException::withMessages([
+                    'status' => (string) __('accounting.ledger.error.reverse_settled_item', [
+                        'reference' => (string) ($item->document_reference ?? '#' . $item->id),
+                        'settled' => $original->minus($open)->format(),
+                    ]),
+                ]);
             }
         }
     }
@@ -785,8 +810,9 @@ class OpenItemService {
             $query->whereKey((int) $itemId);
         } elseif (is_string($sourceType) && $sourceId !== null) {
             $query->where('source_type', $sourceType)->where('source_id', (int) $sourceId);
-        } elseif ($line->counterparty_type !== null && $line->counterparty_id !== null) {
-            // Ohne Belegbezug bleibt nur die Gegenpartei — ältester Posten zuerst.
+        } elseif ($entry->source_type === null && $line->counterparty_type !== null && $line->counterparty_id !== null) {
+            // Handbuchung ohne Belegbezug: bleibt nur die Gegenpartei — ältester Posten zuerst.
+            // Ein Beleg (Gutschrift, Kassenbeleg) gleicht nur aus, was er nennt; sonst träfe er eine fremde Rechnung.
             $query->where('counterparty_type', $line->counterparty_type)
                 ->where('counterparty_id', $line->counterparty_id);
         } else {
@@ -795,6 +821,11 @@ class OpenItemService {
 
         $kind = SettlementKind::tryFrom((string) ($snapshot['settlement_kind'] ?? ''))
             ?? ($reopening ? SettlementKind::Reversal : SettlementKind::Payment);
+        // Eine Zeile, die das Konto erhöht, nimmt einen Ausgleich zurück — auch wenn die Buchung
+        // als Zahlung gilt (Erstattung in derselben Buchung wie die Online-Zahlung).
+        if ($reopening && ! $kind->reopens()) {
+            $kind = SettlementKind::Reversal;
+        }
 
         // Ein Rückläufer trifft einen bereits ausgeglichenen Posten — genau der
         // soll ja wieder aufleben. Ein benannter Posten wird nicht gefiltert:
@@ -808,6 +839,13 @@ class OpenItemService {
         }
         if (! $item instanceof AccountingOpenItem) {
             return null;
+        }
+
+        if ($kind === SettlementKind::Overpayment || ($snapshot[self::SETTLES_UP_TO_OPEN] ?? false) === true) {
+            $amount = Money::min(Money::of($amount, $item->currency), $item->open_amount ?? Money::zero($item->currency))->getAmount();
+            if (NumberHelper::isZeroPrecise($amount)) {
+                return null;
+            }
         }
 
         return $this->recordSettlement(

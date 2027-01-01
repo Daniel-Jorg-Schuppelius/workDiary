@@ -12,12 +12,12 @@ declare(strict_types=1);
 
 namespace App\Services\Accounting\Posting\Adapters;
 
-use App\Enums\Finance\PostingAccountRole;
+use App\Enums\Finance\{PostingAccountRole, TaxCodeDirection};
 use App\Models\Accounting\{AccountingAccount, AccountingPostingRule, AccountingProfile, AccountingTaxCode, FixedAsset};
 use App\Models\Accounting\AccountingEntry;
 use App\Models\Finance\DatevBookingSource;
 use App\Models\Platform\Organization;
-use App\Services\Accounting\ExchangeRateService;
+use App\Services\Accounting\{ExchangeRateService, FiscalYearService};
 use App\Services\Accounting\Posting\{PostingInboxWindow, PostingProposalLine, PostingRuleResolver, PostingSourceAdapter};
 use App\Support\CarbonFmt;
 use Carbon\CarbonImmutable;
@@ -97,6 +97,30 @@ abstract class AbstractPostingAdapter implements PostingSourceAdapter {
         }
 
         return $valid;
+    }
+
+    /** Wird der Beleg noch hier gebucht? Übergebene Belege und solche vor dem Buchhaltungsstart nicht. */
+    protected function isBookable(Organization $organization, Model $document, mixed $date): bool {
+        return $date !== null
+            && ! $this->alreadyHandedOver($document)
+            && app(FiscalYearService::class)->periodFor($organization, CarbonImmutable::parse($date)->startOfDay()) !== null;
+    }
+
+    /**
+     * Steuerkennzeichen einer Richtung zum Satz, in der Fassung des Belegtags.
+     *
+     * @param  numeric-string  $rate
+     */
+    protected function codeFor(Organization $organization, TaxCodeDirection $direction, string $rate, CarbonImmutable $on): ?AccountingTaxCode {
+        return AccountingTaxCode::query()
+            ->where('organization_id', $organization->id)
+            ->where('direction', $direction->value)
+            ->where('rate', $rate)
+            ->whereNotNull('tax_account_id')
+            ->validOn($on)
+            ->orderByDesc('valid_from')
+            ->with('taxAccount')
+            ->first();
     }
 
     /**

@@ -1,7 +1,7 @@
 ---
 title: "Trajets, frais & indemnités forfaitaires"
 topic: travel-expenses.manage
-version: 9
+version: 10
 keywords:
     - notes de frais
     - frais de déplacement
@@ -221,3 +221,18 @@ pas le repos.
 **Justificatif et remboursement :** si la catégorie exige un justificatif, la note de frais reste un brouillon tant qu’il n’est pas joint ; téléversez-le via « Justificatif », puis soumettez-la. Le marquage comme remboursée ouvre une boîte pour la référence de remboursement (par exemple le libellé du virement) ; elle figure dans l’export des frais.
 
 **Référence de remboursement et véhicule :** en remboursant une dépense ou un forfait, vous saisissez une référence, par exemple le libellé du virement. Dans le carnet de route, vous indiquez l’immatriculation ou la désignation des véhicules privés ou tiers.
+
+## Montant du justificatif, taxe et refacturation
+
+- **Le montant du justificatif prime :** Le montant brut du justificatif fait
+  foi. workDiary calcule le net à partir du brut et du taux de taxe ; la taxe
+  est le brut moins le net. Si vous changez le taux, le brut reste. Le net ne
+  prime que si vous modifiez le net seul ou si aucun brut n’est saisi.
+- **Refacturation au client :** Une dépense passe sur la facture comme
+  position pour son montant net ; la facture calcule la TVA. Les petites
+  entreprises en franchise refacturent le montant brut.
+- **Devise étrangère :** Si la dépense est libellée dans une autre devise que
+  la facture, workDiary convertit au cours mensuel. Si le cours manque, aucune
+  dépense n’est reprise ; le message indique la devise et le mois. Vous tenez
+  les cours dans la comptabilité, auprès des règles d’écriture, sous « Taux de
+  change ».

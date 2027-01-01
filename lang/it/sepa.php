@@ -16,6 +16,7 @@ return [
     'empty' => 'Nessuna distinta di pagamento creata finora.',
     'no_items' => 'Nessuna posizione nella distinta.',
     'run_created' => 'Distinta di pagamento creata.',
+    'run_omitted' => 'Una posizione selezionata non è stata inserita: :list|:count posizioni selezionate non sono state inserite: :list',
     'direct_debit_created' => 'Addebito diretto creato.',
     'direct_debit_title' => 'Addebito diretto',
     'direct_debit_hint' => 'Incasso da un mandato attivo; la data più vicina deriva dal termine di preavviso.',
@@ -102,6 +103,10 @@ return [
         'mail_trust_red' => 'Autenticità dell’e-mail di origine rossa — sblocco sul documento necessario',
         'iban_changed' => 'IBAN modificato dopo la composizione della distinta — reinserisca la posizione',
         'amount_changed' => 'Importo aperto diminuito dopo la composizione della distinta — reinserisca la posizione',
+        'discount_expired' => 'Termine di sconto scaduto alla data di esecuzione — adegui l’importo o rimuova la posizione',
+        'not_payable' => 'Documento non pagabile (ad esempio nota di credito o sollecito)',
+        'not_released' => 'Non approvata per il pagamento',
+        'in_run' => 'Già presente in una distinta il cui pagamento è ancora atteso',
     ],
 
     'error' => [
@@ -127,6 +132,12 @@ return [
         'file_rejected' => 'La banca respingerebbe questo file: :reason',
         'invalid_creditor_id' => 'L’identificativo del creditore non è valido: la struttura o le cifre di controllo non corrispondono.',
         'purpose_too_long' => 'Nel set di caratteri SEPA la causale ha :length caratteri («ä» diventa «ae»); ne sono ammessi 140.',
+        'nothing_payable' => 'Nessuna delle posizioni selezionate è pagabile: :list',
+        'invoice_in_run' => 'La fattura :number è già presente in una distinta di addebito (:status, esecuzione il :date). Rimuova lì la posizione o annulli la distinta; per una distinta esportata attenda l’incasso o lo storno dell’addebito.',
+        'invoice_foreign_currency' => 'La fattura non è in euro; un addebito SEPA incassa solo euro.',
+        'amount_exceeds_open' => 'L’importo da incassare supera l’importo aperto della fattura (:open).',
+        'mandate_used_up' => 'Il mandato una tantum è già stato utilizzato per un incasso. Un altro incasso richiede un nuovo mandato.',
+        'mandate_not_collectable' => 'Il mandato :reference non copre più questo incasso: revocato, scaduto oppure, se una tantum, già utilizzato. Rimuova la posizione o annulli la distinta.',
     ],
 
     'mandate' => [

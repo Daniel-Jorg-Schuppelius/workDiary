@@ -1,7 +1,7 @@
 ---
 title: "Invoicing transfer"
 topic: finance.transfers
-version: 9
+version: 10
 keywords:
     - Lexoffice transfer
     - send times to Lexoffice
@@ -94,10 +94,16 @@ states the number and shows everything on request.
 Select rows and choose **Create drafts**: one draft is created per
 customer and channel. Review, confirm and transfer each transfer
 individually afterwards. Rows with **Draft exists** or **Target
-blocked** cannot be selected. Customers with a customer account or a
-flat rate are missing from the backlog; their times are settled in the
-customer file. Subscription periods from reselling are handled by the
+blocked** cannot be selected. The **Transfer target** filter narrows
+the backlog to one target, for example customers billed in Lexoffice.
+Times of customers with a customer account or a flat rate are missing
+from the backlog and cannot be transferred; they are settled in the
+customer file. Material of such customers can still be transferred. Subscription periods from reselling are handled by the
 invoice draft of that module.
+
+In the list of transfers, **Confirm drafts** confirms several selected
+drafts in one step; notices, for example on items without a price, are
+stated per customer. Transferring stays per transfer.
 
 In the **Prepare transfer** dialog, customers with open items come
 first, with the number per channel.

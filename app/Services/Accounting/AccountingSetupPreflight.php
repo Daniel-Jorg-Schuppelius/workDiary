@@ -14,7 +14,7 @@ namespace App\Services\Accounting;
 
 use App\Enums\Finance\{AccountingSovereignty, BillingMode, DatevBatchStatus};
 use App\Enums\Migration\AccountingMigrationStatus;
-use App\Models\Accounting\{AccountingFiscalYear, AccountingProfile, AccountingSovereigntyPeriod};
+use App\Models\Accounting\{AccountingFiscalYear, AccountingPostingRule, AccountingProfile, AccountingSovereigntyPeriod, AccountingTaxCode};
 use App\Models\Finance\{BankTransaction, DatevBookingBatch};
 use App\Models\Invoicing\{IncomingEInvoice, Invoice};
 use App\Models\Migration\AccountingMigrationRun;
@@ -63,6 +63,7 @@ class AccountingSetupPreflight {
             $this->checkForeignCurrency($organization, $profile, $startsOn),
             $this->checkBillingMode($organization),
             $this->checkMasterDataAuthority(),
+            $this->checkPostingRules($organization, $startsOn),
         ]));
     }
 
@@ -221,6 +222,27 @@ class AccountingSetupPreflight {
     }
 
     /** Stammdatenhoheit: dritte Achse, ebenfalls nur ein Hinweis. */
+    /** Regeln und Kennzeichen, die erst nach dem Buchungsbeginn gelten, lassen die Belege davor ohne Konto. */
+    private function checkPostingRules(Organization $organization, CarbonImmutable $startsOn): AccountingPreflightCheck {
+        $earliest = array_filter([
+            AccountingPostingRule::query()->where('organization_id', $organization->id)->where('is_active', true)->min('valid_from'),
+            AccountingTaxCode::query()->where('organization_id', $organization->id)->where('is_active', true)->min('valid_from'),
+        ]);
+
+        if ($earliest === []) {
+            return AccountingPreflightCheck::warning('posting_rules', (string) __('accounting.ledger.preflight.rules_missing'));
+        }
+
+        $latest = CarbonImmutable::parse((string) max($earliest))->startOfDay();
+        if ($latest->greaterThan($startsOn)) {
+            return AccountingPreflightCheck::warning('posting_rules', (string) __('accounting.ledger.preflight.rules_late', [
+                'date' => $latest->format(\App\Support\Formats::date()),
+            ]));
+        }
+
+        return AccountingPreflightCheck::passed('posting_rules', (string) __('accounting.ledger.preflight.rules_ok'));
+    }
+
     private function checkMasterDataAuthority(): AccountingPreflightCheck {
         if (Setting::get(\App\Services\Finance\Accounting\ContactPushService::AUTHORITY_KEY, 'workdiary') === 'accounting') {
             return AccountingPreflightCheck::warning('master_data', (string) __('accounting.ledger.preflight.master_data_external'));

@@ -28,8 +28,9 @@ class InvoicePolicy {
         return $user->canManageBilling();
     }
 
+    /** Ein Storno-Entwurf (Altbestand) gehört zu einer schon stornierten Rechnung: nur ausstellen, nicht ändern oder löschen. */
     public function update(User $user, Invoice $invoice): bool {
-        return $user->canManageBilling() && $invoice->status === InvoiceStatus::Draft;
+        return $user->canManageBilling() && $invoice->status === InvoiceStatus::Draft && ! $invoice->isCancellationDraft();
     }
 
     /** Belegtexte (Feature 186): nur am Entwurf ohne eingefrorenen Stand, ein Storno trägt keine. */
@@ -38,7 +39,7 @@ class InvoicePolicy {
     }
 
     public function delete(User $user, Invoice $invoice): bool {
-        return $this->holds($user, Permission::InvoiceDelete) && $invoice->status === InvoiceStatus::Draft;
+        return $this->holds($user, Permission::InvoiceDelete) && $invoice->status === InvoiceStatus::Draft && ! $invoice->isCancellationDraft();
     }
 
     public function issue(User $user, Invoice $invoice): bool {
@@ -46,7 +47,8 @@ class InvoicePolicy {
     }
 
     public function pay(User $user, Invoice $invoice): bool {
-        return $this->holds($user, Permission::InvoicePay) && $invoice->status === InvoiceStatus::Issued;
+        return $this->holds($user, Permission::InvoicePay) && $invoice->status === InvoiceStatus::Issued
+            && ! $invoice->settlesThroughLedger();
     }
 
     /**

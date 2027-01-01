@@ -1,7 +1,7 @@
 ---
 title: "Fixed asset register and depreciation"
 topic: accounting.fixed-assets
-version: 1
+version: 2
 keywords:
     - depreciation
     - fixed assets
@@ -91,3 +91,10 @@ assets keep their values when you change a class later.
 On an incoming invoice and on an approved expense, “Record as fixed asset”
 creates a fixed asset directly. Name, date and net amount are prefilled, and
 the asset refers to the document. One document yields at most one fixed asset.
+
+## Disposal and depreciation of the disposal year
+
+A disposal cannot be entered for a year whose depreciation has already been
+prepared or posted. Reverse that depreciation first; after that the plan
+calculates depreciation up to the month of disposal. In the cash-basis income
+statement the residual book value on disposal counts as a business expense.

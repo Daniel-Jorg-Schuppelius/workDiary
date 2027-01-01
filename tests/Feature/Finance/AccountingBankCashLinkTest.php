@@ -264,7 +264,8 @@ class AccountingBankCashLinkTest extends TestCase {
 
     /** Ein gekoppelter Bankumsatz gilt über die Umbuchung als gebucht. */
     public function test_a_coupled_transaction_counts_as_posted(): void {
-        $transaction = $this->transaction(-500.00);
+        $transaction = $this->transaction(500.00);
+        $transaction->forceFill(['direction' => \App\Enums\Finance\TransactionDirection::Debit])->save();
 
         app(InternalTransferService::class)->record($this->org, [
             'booked_on' => $this->startsOn->addDays(20),
@@ -282,7 +283,8 @@ class AccountingBankCashLinkTest extends TestCase {
 
     /** Ein zweiter Versuch für dieselbe Quelle findet den Vorgang vor. */
     public function test_a_second_attempt_finds_the_existing_transfer(): void {
-        $transaction = $this->transaction(-500.00);
+        $transaction = $this->transaction(500.00);
+        $transaction->forceFill(['direction' => \App\Enums\Finance\TransactionDirection::Debit])->save();
         $service = app(InternalTransferService::class);
 
         $data = [

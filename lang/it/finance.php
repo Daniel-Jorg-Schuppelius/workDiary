@@ -256,7 +256,7 @@ return [
         ],
         'hint' => [
             'period_sources' => 'Vengono considerate le fatture emesse/pagate con data documento nel periodo che non sono ancora incluse in alcun lotto finalizzato.',
-            'include_expenses' => 'Opzionale: includere inoltre le spese approvate come registrazione di costo (MVP — conti semplificati).',
+            'include_expenses' => 'Opzionale: includere inoltre le spese approvate come registrazione di costo (conto di costo con chiave IVA a credito in contropartita ai debiti verso i dipendenti).',
             'include_reversals' => 'Opzionale: trasmettere i documenti stornati e già trasferiti come registrazioni di storno generale.',
             'include_exchange_differences' => 'Se una fattura in valuta estera è stata pagata a un cambio diverso, si aggiunge una riga per pagamento per l’utile o la perdita su cambi. Senza tali pagamenti non viene creata alcuna riga.',
         ],
@@ -284,6 +284,9 @@ return [
             'not_finalized' => 'Si possono trasmettere solo lotti finalizzati.',
             'transmission_transition' => 'Non è possibile passare da «:from» a «:to».',
             'exchange_rate_missing' => 'Il documento :ref è in :currency, ma per :month non è registrato alcun cambio. Aggiunga il cambio mensile in Tassi di cambio.',
+            'fiscal_year_crossed' => 'Il periodo :from – :to supera l’esercizio :start – :end. Trasmetta un lotto distinto per ogni esercizio.',
+            'double_reversal' => 'Documento :ref: la fattura annullata è già stata stornata (documento di storno o storno generale). Rimuova la registrazione dal lotto, altrimenti verrebbe annullata due volte.',
+            'expense_account_missing' => 'Alla spesa :ref manca il conto di costo o il conto di contropartita. Assegni un conto di costo alla categoria di spesa nelle impostazioni DATEV.',
         ],
         'report' => [
             'title' => 'Relazione di accompagnamento lotto DATEV :number',
@@ -327,8 +330,8 @@ return [
         'loss' => [
             'title' => 'Campi derivati e semplificati',
             'hint' => 'Questi campi vengono derivati o rappresentati in modo semplificato per l\'esportazione DATEV e vanno verificati prima del trasferimento.',
-            'booking_date' => 'Data documento = inizio periodo (derivata dal periodo del lotto, non per singolo documento).',
-            'expense_account' => 'Le spese vengono registrate in modo semplificato sul conto ricavi/costi (senza conti costi/IVA a credito differenziati per categoria).',
+            'booking_date' => 'Data documento = data del documento (data fattura, data della spesa, giorno di pagamento della differenza di cambio). Uno storno generale porta la data della registrazione originaria; se questa ricade in un altro esercizio, il giorno dell’annullamento.',
+            'expense_account' => 'Le spese senza assegnazione della loro categoria vengono registrate sul conto di costo predefinito del piano dei conti; la contropartita sono i debiti verso i dipendenti.',
             'missing_tax_key' => 'I documenti senza chiave BU vengono trasferiti senza ripartizione fiscale.',
         ],
         'config' => [
@@ -363,7 +366,7 @@ return [
             'encoding' => 'Set di caratteri',
             'encoding_hint' => 'Lo standard DATEV è ISO-8859-1; UTF-8 solo se espressamente desiderato.',
             'expense_group' => 'Conti di costo/IVA a credito per categoria di spesa',
-            'expense_group_hint' => 'Lasciare vuoto per usare la mappatura semplificata (slot del conto ricavi + chiave BU per aliquota). BU IVA a credito ad es. 9 = 19 %, 8 = 7 %.',
+            'expense_group_hint' => 'Senza assegnazione la spesa viene registrata sul conto di costo predefinito del piano dei conti (SKR03 4900, SKR04 6300) con la chiave IVA a credito della sua aliquota. BU IVA a credito ad es. 9 = 19 %, 8 = 7 %.',
             'expense_category' => 'Categoria di spesa',
             'expense_account' => 'Conto di costo',
             'expense_tax_key' => 'Chiave BU IVA a credito',

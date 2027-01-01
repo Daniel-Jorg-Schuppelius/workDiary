@@ -1,7 +1,7 @@
 ---
 title: "Factures reçues"
 topic: finance.incoming-invoices
-version: 19
+version: 20
 keywords:
     - plusieurs taux de TVA
     - facture fournisseur
@@ -575,3 +575,25 @@ groupé découpé héritent du verdict.
 - **Jaune** n’est qu’une indication ; le paiement n’est pas bloqué.
 - Les factures téléversées et celles reçues avant cette mise à jour n’ont pas
   de verdict.
+
+## Factures fournisseurs dans la comptabilité locale
+
+- **Valeurs après la validation :** Lorsqu’une facture fournisseur est validée
+  pour le paiement ou figure en comptabilité comme brouillon ou écriture, ses
+  valeurs sont verrouillées. Rejetez d’abord le brouillon ou extournez
+  l’écriture.
+- **Contrôle avant le grand livre :** Une entrée que la transmission retient –
+  par exemple un doublon, une contradiction dans les totaux ou un cas à
+  clarifier – ne peut pas non plus être comptabilisée dans la comptabilité
+  locale. La boîte de saisie indique le motif.
+- **Types de pièces :** Les factures et les avoirs sont comptabilisés. Les
+  relances, bons de livraison et devis n’apparaissent pas dans la boîte de
+  saisie.
+- **Avoir du fournisseur :** Il est comptabilisé en sens inverse d’une
+  facture et réduit la charge et la TVA déductible. La proposition de
+  paiement ne le vire pas.
+- **Fournisseur sur le poste :** Le poste ouvert d’une facture fournisseur
+  nomme le fournisseur ; les postes ouverts peuvent être analysés par
+  fournisseur.
+- **Taux de taxe sans ventilation :** Si la facture n’indique que le net et la
+  taxe, la comptabilité en déduit le taux.

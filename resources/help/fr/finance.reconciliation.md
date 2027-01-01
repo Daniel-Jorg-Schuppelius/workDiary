@@ -1,7 +1,7 @@
 ---
 title: "Rapprochement des paiements"
 topic: finance.reconciliation
-version: 6
+version: 7
 keywords:
     - rapprochement bancaire
     - importer un relevé
@@ -137,3 +137,39 @@ reconnaît la facture grâce à elle, même écrite par groupes de quatre.
 **CAMT.052** (relevé intrajournalier), **CAMT.054** (avis d’opération), **MT942** (relevé intermédiaire) ainsi que vos propres ordres de paiement **PAIN.001/PAIN.008** sont importés comme **provisoires**. Leurs opérations figurent dans le relevé à titre d’aperçu, mais ne sont ni rapprochées ni comptabilisées et ne comptent ni dans la trésorerie ni dans les indicateurs. À l’arrivée du relevé définitif (**CAMT.053** ou **MT940**) du même compte, les relevés provisoires jusqu’à sa date de fin sont considérés comme **remplacés** ; seul le relevé définitif est rapproché.
 
 Chaque relevé définitif est en outre contrôlé par rapport à son **relevé précédent** du même compte : le solde d’ouverture doit correspondre au solde de clôture du précédent, et aucun jour ouvré ne doit manquer entre les deux. La liste l’indique sous **Lien avec le relevé précédent** (suit, lacune, ne correspond pas, premier relevé). Une lacune signifie généralement qu’un relevé n’a pas encore été importé ; une fois ajouté, le lien du relevé suivant est de nouveau contrôlé.
+
+## Sens, reste d’un mouvement et avoirs
+
+- **Sens :** Un encaissement solde des factures émises et des comptes client,
+  un débit solde des factures fournisseurs et des notes de frais. workDiary
+  refuse par un message une affectation dans le mauvais sens.
+- **Les factures partielles, d’acompte et finales** figurent dans les
+  propositions et sous **Rechercher une pièce** comme toute autre facture.
+- **Rembourser un avoir :** Si vous remboursez à un client le solde d’un avoir
+  (facture rectificative), affectez le débit à cet avoir. Les propositions et
+  **Rechercher une pièce** présentent les avoirs émis tant qu’un montant reste
+  à rembourser. Le remboursement peut se faire en plusieurs fois, au total
+  jusqu’au montant de l’avoir au plus. Un encaissement ne peut pas être
+  affecté à un avoir.
+- **Reste d’un mouvement :** Les affectations d’un mouvement ne peuvent pas
+  dépasser ensemble son montant. S’il subsiste un reste, le mouvement reste
+  ouvert et affiche le montant non encore affecté. Affectez le reste à une
+  autre pièce ou, avec la comptabilité locale, comptabilisez-le par
+  **Comptabiliser le reste sur un compte général**, par exemple les frais d’un
+  rejet. **Comptabiliser en compte d’attente** n’existe que pour un mouvement
+  sans affectation.
+- **Après une écriture d’attente :** Si vous affectez plus tard à une pièce un
+  mouvement placé sur le compte d’attente, la comptabilité prend l’argent sur
+  le compte d’attente et non une seconde fois sur la banque. Tant que
+  l’écriture d’attente n’est pas validée, le paiement attend dans la boîte de
+  saisie.
+- **Rejets :** Lorsqu’un rejet a repris un paiement, son affectation reste
+  comme justificatif et ne peut pas être annulée tant que la compensation du
+  rejet existe.
+- **Relevés qui se chevauchent :** Si un fichier contient des mouvements qu’un
+  relevé définitif antérieur du même compte connaît déjà, ils ne sont pas
+  créés de nouveau. Le relevé indique leur nombre ; les soldes valent pour
+  tout le fichier. Un fichier qui ne contient que des mouvements connus est
+  refusé. La comparaison se fait par compte selon le jour, le montant, le
+  sens, la devise, la référence, le compte de la contrepartie et le libellé.
+  Deux mouvements identiques dans un même fichier restent deux.

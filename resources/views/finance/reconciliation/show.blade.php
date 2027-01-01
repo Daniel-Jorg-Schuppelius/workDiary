@@ -61,6 +61,12 @@
             </div>
         </x-card>
 
+        @if ($statement->known_tx_count > 0)
+            <div class="alert alert-info text-sm mb-4" role="status">
+                <span>{{ trans_choice('bank.statement.known_hint', $statement->known_tx_count) }}</span>
+            </div>
+        @endif
+
         @if ($statement->is_provisional)
             <div class="alert alert-warning text-sm mb-4" role="status">
                 <span>
@@ -117,19 +123,30 @@
                             @php $posting = $postingStates[$transaction->id] ?? null; @endphp
                             @if ($posting)
                                 <x-posting-state :state="$posting['state']" :blockers="$posting['blockers']" />
-                                @if ($posting['state'] === 'open' && auth()->user()?->can(\App\Enums\User\Permission::AccountingLedgerPost->value))
-                                    {{-- Bewusste Klärungsbuchung (MVP-681): nie automatisch. --}}
-                                    @if ($transaction->allocations->isEmpty())
+                                @if (auth()->user()?->can(\App\Enums\User\Permission::AccountingLedgerPost->value))
+                                    @if ($transaction->allocations->isEmpty() && $posting['state'] === 'open')
                                         {{-- Umsatz ohne Beleg (MVP-1557): Gebühr, Zins, Privat direkt aufs Sachkonto. --}}
                                         <x-icon-btn icon="account_balance" size="xs" tone="ghost"
                                                     data-entry-modal-trigger
                                                     :href="route('finance.accounting.inbox.bank-direct.create', $transaction->sqid)"
                                                     :label="__('accounting.bank_direct.action.post')" />
+                                        {{-- Abhebung, Einzahlung, Übertrag: eine Buchung für beide Seiten. --}}
+                                        <x-icon-btn icon="swap_horiz" size="xs" tone="ghost"
+                                                    data-entry-modal-trigger
+                                                    :href="route('finance.accounting.inbox.transfer.create', ['source' => 'bank:' . $transaction->sqid])"
+                                                    :label="__('accounting.transfer.action.couple')" />
+                                        {{-- Bewusste Klärungsbuchung (MVP-681): nie automatisch, nur für den ganzen Umsatz. --}}
+                                        <x-icon-btn icon="help_center" size="xs" tone="ghost"
+                                                    data-entry-modal-trigger
+                                                    :href="route('finance.accounting.inbox.clearing.create', $transaction->sqid)"
+                                                    :label="__('accounting.clearing.action.post')" />
+                                    @elseif ($transaction->allocations->isNotEmpty() && $transaction->match_status->isOpen())
+                                        {{-- Rest ohne Beleg (Gebühr im Rückläufer, Rundung): der nicht zugeordnete Teil aufs Sachkonto. --}}
+                                        <x-icon-btn icon="account_balance" size="xs" tone="ghost"
+                                                    data-entry-modal-trigger
+                                                    :href="route('finance.accounting.inbox.bank-direct.create', $transaction->sqid)"
+                                                    :label="__('accounting.bank_direct.action.post_rest')" />
                                     @endif
-                                    <x-icon-btn icon="help_center" size="xs" tone="ghost"
-                                                data-entry-modal-trigger
-                                                :href="route('finance.accounting.inbox.clearing.create', $transaction->sqid)"
-                                                :label="__('accounting.clearing.action.post')" />
                                 @endif
                             @endif
                         </div>
@@ -160,6 +177,11 @@
                                     @endif
                                 </div>
                             @endforeach
+                            @if ($transaction->match_status->isOpen())
+                                <div class="text-sm text-warning">
+                                    {{ __('bank.assign.rest', ['amount' => \CommonToolkit\Helper\Data\NumberHelper::toGermanFormat($unallocated[$transaction->id] ?? 0.0, 2, withThousandsSeparator: true)]) }}
+                                </div>
+                            @endif
                         </div>
                     @endif
 
@@ -308,7 +330,7 @@
                                                        :disabled="unpicked({{ $index }})">
                                                 <input type="number" step="0.01" min="0.01"
                                                        name="allocations[{{ $index }}][amount]"
-                                                       value="{{ number_format($isAccount || $isForeign ? (float) $transaction->amount : min((float) $transaction->amount, $suggestion['open_amount']), 2, '.', '') }}"
+                                                       value="{{ number_format($isAccount || $isForeign ? ($unallocated[$transaction->id] ?? (float) $transaction->amount) : min($unallocated[$transaction->id] ?? (float) $transaction->amount, $suggestion['open_amount']), 2, '.', '') }}"
                                                        :disabled="unpicked({{ $index }})"
                                                        class="input input-bordered input-xs w-28"
                                                        aria-label="{{ $isForeign ? __('bank.field.amount_in', ['currency' => $transaction->currency->value]) : __('bank.field.amount') }}">

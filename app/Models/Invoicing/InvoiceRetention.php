@@ -16,9 +16,11 @@ use App\Casts\{MoneyCast, PercentageCast};
 use App\Enums\Invoicing\{RetentionKind, RetentionStatus};
 use App\Models\Concerns\{Auditable, BelongsToOrganization, HasSqid};
 use App\Models\Platform\User;
+use App\Support\Query\DateRange;
 use App\Support\Tz;
+use Carbon\CarbonInterface;
 use CommonToolkit\ValueObjects\Money;
-use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\{Builder, Model};
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
@@ -88,6 +90,17 @@ class InvoiceRetention extends Model {
     /** @return BelongsTo<User, $this> */
     public function createdBy(): BelongsTo {
         return $this->belongsTo(User::class, 'created_by');
+    }
+
+    /**
+     * Offene Einbehalte, deren Freigabetermin vor $today lag: fällig auch ohne Freigabe.
+     *
+     * @return Builder<self>
+     */
+    public static function overdueAt(CarbonInterface $today): Builder {
+        return self::query()
+            ->where('status', RetentionStatus::Open->value)
+            ->where('due_on', '<', DateRange::day($today));
     }
 
     /**

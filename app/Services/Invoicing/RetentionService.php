@@ -64,15 +64,7 @@ class RetentionService {
         // gegen zu hohe Einbehalte bleibt der Bruttobetrag, denn nur der wird
         // tatsächlich überwiesen.
         $gross = round($invoice->total?->toFloat() ?? 0.0, 2);
-        if ($invoice->type === Invoice::TYPE_FINAL) {
-            // Schlussrechnung: Grundlage ist die Gesamtleistung, nicht der Rest nach den Abschlägen.
-            $performance = $invoice->performanceTotals();
-            $base = round(($baseKind === RetentionBase::Net ? $performance['subtotal'] : $performance['total'])->toFloat(), 2);
-        } else {
-            $base = $baseKind === RetentionBase::Net
-                ? round($invoice->subtotal?->toFloat() ?? 0.0, 2)
-                : $gross;
-        }
+        $base = $this->baseOf($invoice, $baseKind);
         if ($base <= 0.0 || $gross <= 0.0) {
             throw new RuntimeException((string) __('invoicing.retention.no_total'));
         }
@@ -123,6 +115,29 @@ class RetentionService {
     }
 
     /**
+     * Prozent-Einbehalte eines Entwurfs folgen seiner Summe; mit der Ausstellung
+     * stehen sie fest. Ohne positive Grundlage bleibt nichts einzubehalten.
+     */
+    public function rebase(Invoice $invoice): void {
+        if (! $this->isMutable($invoice)) {
+            return;
+        }
+
+        $retentions = $invoice->retentions()
+            ->where('status', RetentionStatus::Open->value)
+            ->whereNotNull('percent')
+            ->get();
+        foreach ($retentions as $retention) {
+            $percent = $retention->percent?->getNumericValue();
+            if ($percent === null) {
+                continue;
+            }
+            $base = Money::ofFloat(max(0.0, $this->baseOf($invoice, $retention->base_kind ?? RetentionBase::Net)), $invoice->currency, 2);
+            $retention->forceFill(['base_amount' => $base, 'amount' => $base->percentage($percent)])->save();
+        }
+    }
+
+    /**
      * Einbehalt freigeben — ab jetzt ein ganz normaler offener Posten.
      *
      * Ein durch Bürgschaft abgelöster Einbehalt ist bereits ausgezahlt: Seine
@@ -146,11 +161,16 @@ class RetentionService {
                 'note' => $note ?? $retention->note,
             ])->save();
 
-            $retention->invoice?->audit('invoice.retention_released', [
+            $invoice = $retention->invoice;
+            $invoice?->audit('invoice.retention_released', [
                 'retention_id' => $retention->id,
                 'amount' => (string) $retention->getAttributes()['amount'],
                 'from' => $previous->value,
             ]);
+            // Der freigegebene Betrag ist fällig: Eine bis dahin gedeckte Rechnung ist es nicht mehr.
+            if ($invoice !== null && $previous === RetentionStatus::Open) {
+                app(InvoiceSettlement::class)->syncAfterRetentionDue($invoice, $retention->amount->toFloat());
+            }
 
             return $retention->refresh();
         });
@@ -175,6 +195,17 @@ class RetentionService {
     /** Zahlbetrag des Belegs = Summe minus offener Einbehalt. */
     public function payableAmountOf(Invoice $invoice): float {
         return round(($invoice->total?->toFloat() ?? 0.0) - $this->openAmountOf($invoice), 2);
+    }
+
+    /** Bemessungsgrundlage; in der Schlussrechnung die Gesamtleistung, nicht der Rest nach den Abschlägen. */
+    private function baseOf(Invoice $invoice, RetentionBase $baseKind): float {
+        if ($invoice->type === Invoice::TYPE_FINAL) {
+            $performance = $invoice->performanceTotals();
+
+            return round(($baseKind === RetentionBase::Net ? $performance['subtotal'] : $performance['total'])->toFloat(), 2);
+        }
+
+        return round(($baseKind === RetentionBase::Net ? $invoice->subtotal : $invoice->total)?->toFloat() ?? 0.0, 2);
     }
 
     /** Nur solange der Beleg fachlich änderbar ist (Entwurf/Pro-forma). */

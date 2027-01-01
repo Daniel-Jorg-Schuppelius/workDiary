@@ -121,28 +121,35 @@ class Expense extends Model implements GuardsAttachments {
     }
 
     /**
-     * Berechnet tax_amount und amount_gross aus amount_net und tax_rate.
-     * Falls nur Brutto erfasst wurde (Netto = 0, Brutto > 0), wird
-     * Netto aus Brutto rückgerechnet.
+     * Der Belegbetrag (Brutto) führt: Netto = Brutto ÷ (1 + Satz), Steuer = Brutto − Netto.
+     * Das Netto führt nur, wenn es allein geändert wurde oder beim Anlegen kein Brutto vorliegt.
      */
     public function recalculateAmounts(): void {
-        $currency = $this->currency ?? CurrencyCode::Euro;
-        $zero = Money::zero($currency);
+        $grossChanged = $this->isDirty('amount_gross');
+        $netChanged = $this->isDirty('amount_net');
+        if ($this->exists && ! $grossChanged && ! $netChanged && ! $this->isDirty(['tax_rate', 'tax_amount'])) {
+            return;
+        }
+
+        $zero = Money::zero($this->currency ?? CurrencyCode::Euro);
         $net = $this->amount_net ?? $zero;
         $rate = $this->tax_rate ?? Percentage::of('0');
         $gross = $this->amount_gross ?? $zero;
 
-        // Nur brutto erfasst: Netto herausrechnen (Bruttobetrag ÷ (1 + Satz)).
-        if (!$net->isPositive() && $gross->isPositive()) {
+        // Ein geleertes Netto-Feld heißt „ausrechnen“, nicht „Brutto null“.
+        $netLeads = ! $net->isZero() && ($this->exists ? $netChanged && ! $grossChanged : $gross->isZero());
+        if ($netLeads) {
+            $gross = $net->plus($rate->amountOf($net));
+        } else {
             $net = $rate->isPositive()
                 ? $gross->dividedBy($rate->asFactor()->plus(Decimal::one())->getValue())
                 : $gross;
-            $this->amount_net = $net;
         }
 
-        $tax = $rate->amountOf($net);
-        $this->tax_amount = $tax;
-        $this->amount_gross = $net->plus($tax);
+        $this->amount_net = $net;
+        $this->amount_gross = $gross;
+        // Nie Netto × Satz: Netto + Steuer wichen sonst vom Beleg ab (10,05 bei 19 % ergäbe 10,06).
+        $this->tax_amount = $gross->minus($net);
     }
 
     /**

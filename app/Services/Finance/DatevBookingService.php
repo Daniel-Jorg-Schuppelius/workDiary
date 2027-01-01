@@ -21,7 +21,7 @@ use App\Services\Accounting\Posting\Adapters\SalesInvoiceAdapter;
 use App\Services\Billing\{BillingModeResolver, FinancialFormatsSupport};
 use App\Services\Concerns\{AssertsValidatedTransition, ResolvesActorId};
 use App\Services\Export\ExportRunner;
-use App\Services\Finance\Datev\{DatevBookingAdapter, DatevBookingConfig, DatevBookingFieldResolver, DatevExchangeDifferences};
+use App\Services\Finance\Datev\{DatevBookingAdapter, DatevBookingConfig, DatevBookingFieldResolver, DatevExchangeDifferences, DatevFiscalYear};
 use App\Support\{MorphMap, Tz};
 use App\Support\Query\DateRange;
 use Carbon\{CarbonImmutable, CarbonInterface};
@@ -41,9 +41,17 @@ use Illuminate\Validation\ValidationException;
  * Doppel-Übergabe-Schutz: Quellen in einem aktiven Stapel (Draft ODER exportiert)
  * sind gesperrt (MVP-334: Teilauswahl je Zeitraum); finalize() prüft zusätzlich
  * hart gegen fremde exportierte Stapel. Extern geführte Kunden (BillingMode
- * external) gehören NICHT in den Stapel (Preflight-Warnung). Storno (MVP-334):
- * bereits übergebene stornierte Rechnungen werden als Generalumkehr nachgereicht.
+ * external) gehören NICHT in den Stapel (Preflight-Warnung).
  * Jeder Statuswechsel schreibt ein {@see DatevBookingEvent} (Hash-Kette, audit:verify).
+ *
+ * Storno: Ein Stornobeleg ist ein eigener Beleg mit negativem Betrag und steht
+ * im Haben; seine Ursprungsrechnung bleibt ein regulärer Satz, auch wenn sie
+ * vor der Übergabe storniert wurde. Ursprung und Stornobeleg ergeben so immer
+ * null. Die Generalumkehr (MVP-334) gibt es nur für Stornos ohne Stornobeleg.
+ *
+ * Belegdatum: Jeder Satz trägt das Datum seines Belegs. Ein Stapel bleibt in
+ * einem Wirtschaftsjahr ({@see DatevFiscalYear}), weil das Belegdatum der
+ * Zeile nur Tag und Monat nennt.
  *
  * Fremdwährungsbelege gehen zum Monatskurs ihres Belegdatums in den Stapel
  * (Feature 187, MVP-2019); der Unterschied zur Zahlung folgt als eigene Zeile
@@ -65,6 +73,7 @@ use Illuminate\Validation\ValidationException;
  *   document_ref: string,
  *   text: string,
  *   date: string,
+ *   reversed_on?: string,
  *   is_credit_note: bool,
  *   is_reversal: bool
  * }
@@ -125,8 +134,9 @@ class DatevBookingService {
 
     /**
      * Buchungsreife Rechnungen: Status gestellt (issued) oder bezahlt (paid),
-     * Belegdatum (issued_on) im Zeitraum, nicht storniert, NICHT bereits in
-     * einem aktiven Stapel und NICHT extern geführt.
+     * Belegdatum (issued_on) im Zeitraum, NICHT bereits in einem aktiven Stapel
+     * und NICHT extern geführt. Ohne Stornobeleg stornierte Rechnungen bleiben
+     * draußen.
      *
      * @param  array{from?: string|CarbonInterface|null, to?: string|CarbonInterface|null}  $period
      * @return Collection<int, Invoice>
@@ -134,10 +144,18 @@ class DatevBookingService {
     private function collectInvoices(Organization $organization, array $period): Collection {
         $query = Invoice::query()
             ->where('organization_id', $organization->id)
-            ->whereIn('status', [InvoiceStatus::Issued, InvoiceStatus::Paid])
+            // Per Stornobeleg storniert bleibt die Rechnung zu übergeben: Der Stornobeleg dreht sie zurück (wie im Journal, MVP-1545).
+            // Teilbezahlt zählt mit: Später ganz bezahlt läge die Rechnung außerhalb des Zeitraums und ginge nie hinaus.
+            ->where(fn ($query) => $query->whereIn('status', Invoice::ISSUED_STATUSES)
+                ->orWhere(fn ($query) => $query->where('status', InvoiceStatus::Cancelled)->whereHas('cancellations')))
             // MVP-707: Altrechnungen wurden im Vorsystem gebucht — nie erneut übergeben.
             ->where('number_source', '!=', \App\Services\Invoicing\Import\InvoiceSpec::NUMBER_SOURCE)
             ->whereNotNull('issued_on')
+            // Ging die Ursprungsrechnung schon per Generalumkehr zurück, stornierte ihr Stornobeleg sie ein zweites Mal.
+            ->where(fn ($query) => $query->where('type', '!=', Invoice::TYPE_CANCELLATION)
+                ->orWhereNull('parent_invoice_id')
+                ->orWhereNotIn('parent_invoice_id', $this->reversalRows($organization)->select('datev_booking_sources.source_id')))
+            ->withExists('cancellations')
             ->with('customer');
 
         $this->applyPeriod($query, 'issued_on', $period);
@@ -168,10 +186,10 @@ class DatevBookingService {
     }
 
     /**
-     * Storno-Nachreichungen (MVP-334): stornierte Rechnungen, die bereits in
-     * einem EXPORTIERTEN Stapel übergeben wurden (Original-Satz vorhanden) und
-     * deren Generalumkehr-Satz noch in keinem aktiven Stapel hängt. Zeitraum-
-     * Anker ist das Stornodatum (cancelled_at).
+     * Storno-Nachreichungen (MVP-334): ohne Stornobeleg stornierte Rechnungen,
+     * die bereits in einem EXPORTIERTEN Stapel übergeben wurden (Original-Satz
+     * vorhanden) und deren Generalumkehr-Satz noch in keinem aktiven Stapel
+     * hängt. Zeitraum-Anker ist das Stornodatum (cancelled_at).
      *
      * @param  array{from?: string|CarbonInterface|null, to?: string|CarbonInterface|null}  $period
      * @return Collection<int, Invoice>
@@ -181,6 +199,9 @@ class DatevBookingService {
             ->where('organization_id', $organization->id)
             ->where('status', InvoiceStatus::Cancelled)
             ->whereNotNull('cancelled_at')
+            // Mit Stornobeleg dreht der die Rechnung zurück; die Generalumkehr stornierte sie doppelt.
+            ->whereDoesntHave('cancellations')
+            ->withExists('cancellations')
             ->with('customer');
 
         if (! empty($period['from'])) {
@@ -217,10 +238,11 @@ class DatevBookingService {
     /**
      * Bildet die Buchungssätze aus den Quellen — testbar ohne DB-Persistenz.
      * Je Rechnung ein Debitor-Satz: Soll Debitorenkonto an Haben Erlöskonto +
-     * BU-Schlüssel (Bruttobetrag). Gutschrift umgekehrt (Soll/Haben getauscht).
-     * Stornierte Rechnungen (MVP-334) werden als Generalumkehr-Satz gebildet:
-     * identische Konten/S-H wie das Original, das GU-Kennzeichen kehrt die
-     * Buchung DATEV-seitig um.
+     * BU-Schlüssel (Bruttobetrag). Ein negativer Betrag (Stornobeleg, Gutschrift,
+     * negativer Anteil) dreht die Seite ({@see side()}).
+     * Ohne Stornobeleg stornierte Rechnungen (MVP-334) werden als Generalumkehr-
+     * Satz gebildet: identische Konten/S-H wie das Original, das GU-Kennzeichen
+     * kehrt die Buchung DATEV-seitig um.
      *
      * @param  Collection<int, covariant Invoice|Expense|PaymentAllocation>  $sources
      * @return list<BookingRow>
@@ -279,7 +301,7 @@ class DatevBookingService {
             return $rows;
         }
 
-        $reversal = $source instanceof Invoice && $source->isCancelled();
+        $reversal = $source instanceof Invoice && $this->isGeneralReversal($source);
         if ($reversal) {
             // Die Generalumkehr trägt dieselben Beträge wie der übergebene Satz — auch wenn der noch nicht umgerechnet war.
             $rate = DatevBookingSource::query()
@@ -380,7 +402,8 @@ class DatevBookingService {
             'automatic' => true,
             'document_ref' => (string) $source->document_ref,
             'text' => $this->clip('Storno ' . $this->differenceText($payment), 60),
-            'date' => Tz::day($payment->deleted_at ?? now(), $payment->organization)->toDateString(),
+            'date' => ($source->document_on ?? $payment->transaction->booking_date ?? Tz::day($payment->deleted_at ?? now(), $payment->organization))->toDateString(),
+            'reversed_on' => Tz::day($payment->deleted_at ?? now(), $payment->organization)->toDateString(),
             'is_credit_note' => $source->soll_haben === 'H',
             'is_reversal' => true,
         ];
@@ -415,6 +438,7 @@ class DatevBookingService {
             $rows[] = [
                 ...$base,
                 'revenue_account' => $untaxed ? $zeroRated['account'] : $config->revenueAccountFor($rate),
+                'soll_haben' => $this->side($invoice, $gross),
                 'amount' => round(abs($gross), 2),
                 'tax_rate' => $rate,
                 'tax_key' => $untaxed ? $zeroRated['tax_key'] : $config->taxKeyFor($rate),
@@ -450,11 +474,7 @@ class DatevBookingService {
         $isCredit = $invoice->isCreditNote();
         // Storno-Nachreichung (MVP-334): identischer Satz wie das Original,
         // die Umkehr übernimmt das Generalumkehr-Kennzeichen im Export.
-        $isReversal = $invoice->isCancelled();
-
-        // Standardrechnung: Soll Debitor an Haben Erlös (S).
-        // Gutschrift: Umkehrung ⇒ Haben Debitor an Soll Erlös (H).
-        $sollHaben = $isCredit ? 'H' : 'S';
+        $isReversal = $this->isGeneralReversal($invoice);
         // Ohne ausgewiesene Steuer entscheidet der Steuerfall über Konto und Schlüssel (MVP-1623).
         $zeroRated = ($invoice->tax_amount?->isZero() ?? true) ? $this->zeroRatedRevenue($invoice, $config) : null;
 
@@ -463,7 +483,7 @@ class DatevBookingService {
             'source_id' => (int) $invoice->id,
             'debtor_account' => $config->debtorAccountFor($invoice->customer),
             'revenue_account' => $zeroRated['account'] ?? $config->revenueAccountFor($taxRate),
-            'soll_haben' => $sollHaben,
+            'soll_haben' => $this->side($invoice, $gross),
             'amount' => round(abs($gross), 2),
             'document_amount' => null,
             'document_currency' => null,
@@ -476,16 +496,34 @@ class DatevBookingService {
                 ? $this->clip(trim('Storno ' . $this->invoiceText($invoice)), 60)
                 : $this->invoiceText($invoice),
             'date' => ($invoice->issued_on ?? Tz::day($invoice->created_at ?? now(), $invoice->organization))->toDateString(),
+            ...($isReversal ? ['reversed_on' => Tz::day($invoice->cancelled_at ?? now(), $invoice->organization)->toDateString()] : []),
             'is_credit_note' => $isCredit,
             'is_reversal' => $isReversal,
         ];
     }
 
     /**
-     * Spese als Aufwandsbuchung: Soll Aufwandskonto an Haben Debitorenkonto.
-     * MVP-334: Aufwandskonto + Vorsteuer-BU kommen aus dem Kategorie-Mapping
-     * ({@see DatevBookingConfig::expenseAccountFor()}); ohne Mapping greift die
-     * bisherige Vereinfachung (Erlöskonto-Slot, Steuersatz-BU).
+     * Seite des Debitorenkontos: Standard ist Soll Debitor an Haben Erlös (S).
+     * Ein negativer Betrag (Stornobeleg, Gutschrift, negativer Anteil einer
+     * Schlussrechnung) steht im Haben; eine Gutschrift mit positiv geführtem
+     * Betrag bleibt eine Gutschrift.
+     */
+    private function side(Invoice $invoice, float $gross): string {
+        $positiveCredit = $invoice->isCreditNote() && ($invoice->total?->toFloat() ?? 0.0) > 0;
+
+        return ($positiveCredit ? $gross > 0 : $gross < 0) ? 'H' : 'S';
+    }
+
+    /** Mit Stornobeleg bleibt die stornierte Rechnung ein regulärer Satz; nur ohne ihn geht sie als Generalumkehr zurück. */
+    private function isGeneralReversal(Invoice $invoice): bool {
+        return $invoice->isCancelled() && ! ($invoice->getAttribute('cancellations_exists') ?? $invoice->cancellations()->exists());
+    }
+
+    /**
+     * Spese als Aufwandsbuchung: Aufwandskonto im Soll mit Vorsteuerschlüssel
+     * an die Verbindlichkeit gegenüber dem Mitarbeiter, wie im Journal. Die
+     * Verbindlichkeit steht im Feld „Konto" (Haben), das Aufwandskonto als
+     * Gegenkonto — dort liegt wie bei der Rechnung das besteuerte Konto.
      *
      * @return BookingRow
      */
@@ -496,16 +534,17 @@ class DatevBookingService {
         return [
             'source_type' => MorphMap::alias(Expense::class),
             'source_id' => (int) $expense->id,
-            'debtor_account' => (string) ($config->debtorBase),
+            'debtor_account' => $config->expensePayableAccount(),
             'revenue_account' => $config->expenseAccountFor($expense),
-            'soll_haben' => 'S',
+            'soll_haben' => $gross < 0 ? 'S' : 'H',
             'amount' => round(abs($gross), 2),
             'document_amount' => null,
             'document_currency' => null,
             'exchange_rate' => null,
             'tax_rate' => $taxRate,
             'tax_key' => $config->expenseTaxKeyFor($expense),
-            'automatic' => false,
+            // Ohne Vorsteuer fehlt der Schlüssel mit Absicht.
+            'automatic' => $taxRate <= 0.0,
             'document_ref' => 'E-' . (int) $expense->id,
             'text' => $this->clip(trim((string) ($expense->vendor ?: $expense->description)) ?: 'Auslage', 60),
             'date' => $expense->date->toDateString(),
@@ -551,12 +590,26 @@ class DatevBookingService {
                 ]);
             }
 
+            if ($this->lacksExpenseAccount($row)) {
+                $errors[] = (string) __('finance.datev.error.expense_account_missing', ['ref' => $row['document_ref']]);
+
+                continue;
+            }
+
             if (trim($row['debtor_account']) === '' || $row['debtor_account'] === '0') {
                 $errors[] = (string) __('finance.datev.preflight.missing_debtor', ['ref' => $row['document_ref']]);
             }
 
             if (trim($row['revenue_account']) === '') {
                 $errors[] = (string) __('finance.datev.preflight.missing_revenue', ['ref' => $row['document_ref']]);
+            }
+        }
+
+        if ($rows !== []) {
+            try {
+                $this->settlePeriod($organization, [], $rows);
+            } catch (DatevBookingException $e) {
+                $errors[] = $e->getMessage();
             }
         }
 
@@ -605,21 +658,25 @@ class DatevBookingService {
             if ($this->lacksExchangeRate($row)) {
                 throw new DatevBookingException('exchangeRateMissing', $this->missingRateMessage($row), ['source_type' => $row['source_type'], 'source_id' => $row['source_id']]);
             }
+            if ($this->lacksExpenseAccount($row)) {
+                throw new DatevBookingException('expenseAccountMissing', (string) __('finance.datev.error.expense_account_missing', ['ref' => $row['document_ref']]), ['source_id' => $row['source_id']]);
+            }
             $total += $this->signedRowAmount($row);
         }
         if ($rows === []) {
             throw new DatevBookingException('noSources', (string) __('finance.datev.error.no_sources'), ['organization_id' => $organization->id]);
         }
+        ['from' => $periodFrom, 'to' => $periodTo, 'rows' => $rows] = $this->settlePeriod($organization, $period, $rows);
 
         $actorId = $this->resolveActorId($actor);
 
-        return DB::transaction(function () use ($organization, $period, $rows, $config, $total, $actorId): DatevBookingBatch {
+        return DB::transaction(function () use ($organization, $periodFrom, $periodTo, $rows, $config, $total, $actorId): DatevBookingBatch {
             /** @var DatevBookingBatch $batch */
             $batch = DatevBookingBatch::query()->create([
                 'organization_id' => $organization->id,
                 'batch_no' => $this->nextBatchNo($organization),
-                'period_from' => ! empty($period['from']) ? Carbon::parse($period['from'])->toDateString() : Tz::today($organization)->startOfMonth()->toDateString(),
-                'period_to' => ! empty($period['to']) ? Carbon::parse($period['to'])->toDateString() : Tz::today($organization)->endOfMonth()->toDateString(),
+                'period_from' => $periodFrom,
+                'period_to' => $periodTo,
                 'status' => DatevBatchStatus::Draft,
                 'skr' => $config->skr->value,
                 'advisor_number' => $config->advisorNumber,
@@ -644,6 +701,7 @@ class DatevBookingService {
                     'exchange_rate' => $row['exchange_rate'],
                     'tax_key' => $row['tax_key'],
                     'document_ref' => $this->clip($row['document_ref'], 36),
+                    'document_on' => $row['date'],
                     'is_reversal' => $row['is_reversal'],
                 ]);
             }
@@ -785,6 +843,7 @@ class DatevBookingService {
         // Quellbelege einmal laden: Buchungstext und Kanzlei-Felder
         // (Feature 135: Fälligkeit, Skonto, KOST1) kommen aus dem Beleg.
         $models = $this->sourceModels($batch);
+        $this->assertNoDoubleReversal($batch, $models);
         $fields = new DatevBookingFieldResolver((int) $batch->organization_id);
 
         // array_map statt Collection::map: der Adapter braucht den Skontobetrag als numeric-string.
@@ -798,7 +857,7 @@ class DatevBookingService {
                 'account' => (string) $s->debtor_account,
                 'contra_account' => (string) $s->revenue_account,
                 'tax_key' => $s->tax_key,
-                'date' => new DateTimeImmutable($this->sourceDate($batch, $model)),
+                'date' => new DateTimeImmutable($this->sourceDate($batch, $s, $model)),
                 'document_ref' => (string) $s->document_ref,
                 'text' => $this->sourceText($s, $model),
                 'is_reversal' => (bool) $s->is_reversal,
@@ -936,6 +995,61 @@ class DatevBookingService {
         }
     }
 
+    /**
+     * Eine stornierte Rechnung geht genau einmal zurück: über ihren Stornobeleg
+     * oder, ohne Stornobeleg, über die Generalumkehr. Beides zusammen stornierte
+     * sie doppelt (Entwürfe aus der Zeit vor dieser Regel, parallele Läufe).
+     *
+     * @param  array<string, \Illuminate\Database\Eloquent\Model>  $models
+     *
+     * @throws DatevBookingException
+     */
+    private function assertNoDoubleReversal(DatevBookingBatch $batch, array $models): void {
+        $alias = MorphMap::alias(Invoice::class);
+
+        foreach ($batch->sources as $source) {
+            $invoice = $models[$source->source_type . ':' . $source->source_id] ?? null;
+            if (! $invoice instanceof Invoice) {
+                continue;
+            }
+
+            // Gegenstück der Umkehr sind die Sätze der Stornobelege, Gegenstück des Stornobelegs die Umkehr seiner Ursprungsrechnung.
+            $counterparts = match (true) {
+                (bool) $source->is_reversal => $invoice->cancellations()->pluck('id')->all(),
+                $invoice->type === Invoice::TYPE_CANCELLATION && $invoice->parent_invoice_id !== null => [(int) $invoice->parent_invoice_id],
+                default => [],
+            };
+            if ($counterparts === []) {
+                continue;
+            }
+
+            $exists = DatevBookingSource::query()
+                ->where('source_type', $alias)
+                ->whereIn('source_id', $counterparts)
+                ->where('is_reversal', ! $source->is_reversal)
+                ->whereHas('batch', fn ($q) => $q->where('organization_id', $batch->organization_id))
+                ->exists();
+
+            if ($exists) {
+                throw new DatevBookingException(
+                    'doubleReversal',
+                    (string) __('finance.datev.error.double_reversal', ['ref' => (string) $source->document_ref]),
+                    ['batch_id' => $batch->id, 'source_id' => $source->source_id],
+                );
+            }
+        }
+    }
+
+    /** Generalumkehr-Sätze der Organisation in aktiven Stapeln (Entwurf oder exportiert). */
+    private function reversalRows(Organization $organization): \Illuminate\Database\Query\Builder {
+        return DB::table('datev_booking_sources')
+            ->join('datev_booking_batches', 'datev_booking_batches.id', '=', 'datev_booking_sources.datev_booking_batch_id')
+            ->where('datev_booking_sources.source_type', MorphMap::alias(Invoice::class))
+            ->where('datev_booking_sources.is_reversal', true)
+            ->where('datev_booking_batches.organization_id', $organization->id)
+            ->whereNull('datev_booking_batches.deleted_at');
+    }
+
     /** @param  BookingRow  $row */
     private function lacksExchangeRate(array $row): bool {
         return $row['document_currency'] !== null && $row['exchange_rate'] === null && ! MorphMap::is($row['source_type'], PaymentAllocation::class);
@@ -951,13 +1065,50 @@ class DatevBookingService {
     }
 
     /**
-     * Signierter Zeilenbetrag für Kennzahlen: Gutschrift dreht das Vorzeichen,
-     * Generalumkehr dreht es erneut (Storno einer Gutschrift ⇒ positiv).
+     * Zeitraum des Stapels und Belegdatum der Umkehrzeilen. Eine Umkehr trägt
+     * das Datum der ursprünglichen Buchung; liegt die in einem anderen
+     * Wirtschaftsjahr als der Stapel, den Tag der Rücknahme. Zeitraum und
+     * Belegdaten bleiben in einem Wirtschaftsjahr.
      *
-     * @param  array{amount: float, is_credit_note: bool, is_reversal: bool}  $row
+     * @param  array{from?: string|CarbonInterface|null, to?: string|CarbonInterface|null}  $period
+     * @param  non-empty-list<BookingRow>  $rows
+     * @return array{from: string, to: string, rows: list<BookingRow>}
+     *
+     * @throws DatevBookingException
+     */
+    private function settlePeriod(Organization $organization, array $period, array $rows): array {
+        $from = ! empty($period['from']) ? Carbon::parse($period['from'])->toDateString() : null;
+        $to = ! empty($period['to']) ? Carbon::parse($period['to'])->toDateString() : null;
+
+        $regular = array_column(array_filter($rows, static fn (array $row): bool => ! isset($row['reversed_on'])), 'date');
+        $anchor = $from ?? ($regular !== [] ? min($regular) : min(array_map(static fn (array $row): string => $row['reversed_on'] ?? $row['date'], $rows)));
+        $fiscalYear = DatevFiscalYear::covering($organization, new DateTimeImmutable($anchor));
+
+        $rows = array_map(static fn (array $row): array => isset($row['reversed_on']) && ! $fiscalYear->contains(new DateTimeImmutable($row['date']))
+            ? [...$row, 'date' => $row['reversed_on']]
+            : $row, $rows);
+
+        $dates = array_column($rows, 'date');
+        $earliest = min([...$dates, $from ?? $dates[0]]);
+        $latest = max([...$dates, $to ?? $dates[0]]);
+        $fiscalYear->assertCovers(new DateTimeImmutable($earliest), new DateTimeImmutable($latest));
+
+        return ['from' => $from ?? min($earliest, $to ?? $earliest), 'to' => $to ?? max($latest, $from ?? $latest), 'rows' => $rows];
+    }
+
+    /** @param  BookingRow  $row */
+    private function lacksExpenseAccount(array $row): bool {
+        return MorphMap::is($row['source_type'], Expense::class) && (trim($row['debtor_account']) === '' || trim($row['revenue_account']) === '');
+    }
+
+    /**
+     * Signierter Zeilenbetrag für Kennzahlen, dieselbe Regel wie beim Zuschnitt
+     * ({@see removeSources()}): Haben mindert, die Generalumkehr dreht erneut.
+     *
+     * @param  array{amount: float, soll_haben: string, is_reversal: bool}  $row
      */
     private function signedRowAmount(array $row): float {
-        $sign = $row['is_credit_note'] ? -1 : 1;
+        $sign = $row['soll_haben'] === 'H' ? -1 : 1;
         $sign *= $row['is_reversal'] ? -1 : 1;
 
         return $sign * $row['amount'];
@@ -979,7 +1130,7 @@ class DatevBookingService {
 
         return Invoice::query()
             ->where('organization_id', $organization->id)
-            ->whereIn('status', [InvoiceStatus::Issued, InvoiceStatus::Paid])
+            ->whereIn('status', Invoice::ISSUED_STATUSES)
             ->whereHas('customer', fn($q) => $q->where('billing_mode', '!=', 'workdiary')->whereNotNull('billing_mode'))
             ->count();
     }
@@ -1028,13 +1179,19 @@ class DatevBookingService {
         return $this->nextNo(DatevBookingBatch::class, 'batch_no', 'organization_id', $organization->id);
     }
 
-    private function sourceDate(DatevBookingBatch $batch, ?\Illuminate\Database\Eloquent\Model $model): string {
-        // Die Kursdifferenz entsteht mit der Zahlung.
-        if ($model instanceof PaymentAllocation && ! $model->trashed() && $model->transaction !== null) {
-            return $model->transaction->booking_date->toDateString();
+    private function sourceDate(DatevBookingBatch $batch, DatevBookingSource $source, ?\Illuminate\Database\Eloquent\Model $model): string {
+        if ($source->document_on !== null) {
+            return $source->document_on->toDateString();
         }
 
-        return $batch->period_from->toDateString();
+        // Entwürfe aus der Zeit vor der Spalte document_on: Datum aus dem Beleg.
+        return match (true) {
+            (bool) $source->is_reversal => $batch->period_from->toDateString(),
+            $model instanceof PaymentAllocation && $model->transaction !== null => $model->transaction->booking_date->toDateString(),
+            $model instanceof Invoice && $model->issued_on !== null => $model->issued_on->toDateString(),
+            $model instanceof Expense => $model->date->toDateString(),
+            default => $batch->period_from->toDateString(),
+        };
     }
 
     /**
@@ -1079,7 +1236,11 @@ class DatevBookingService {
     private function invoiceText(Invoice $invoice): string {
         // Name wie auf dem Beleg, damit ein späterer Export denselben Buchungstext trägt (MVP-1624).
         $customer = $invoice->recipient()['name'];
-        $label = $invoice->isCreditNote() ? 'Gutschrift' : 'Rechnung';
+        $label = match ($invoice->type) {
+            Invoice::TYPE_CREDIT_NOTE => 'Gutschrift',
+            Invoice::TYPE_CANCELLATION => 'Stornobeleg',
+            default => 'Rechnung',
+        };
 
         return $this->clip(trim($label . ' ' . $customer), 60);
     }

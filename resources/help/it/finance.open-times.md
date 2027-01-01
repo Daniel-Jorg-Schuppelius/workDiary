@@ -1,7 +1,7 @@
 ---
 title: "Tempi aperti"
 topic: finance.open-times
-version: 4
+version: 5
 keywords:
     - tempi non fatturati
     - ore non fatturate
@@ -74,6 +74,10 @@ Funzionalità:
    registrazione è già in un trasferimento e portano lì. I trasferimenti
    confermati trattengono i loro tempi; non si possono trasferire una
    seconda volta.
+9. **Trasferire la selezione**: selezioni singoli tempi. Per ogni
+   cliente della selezione viene creata una bozza solo con quei tempi.
+   Sono selezionabili i tempi fatturabili con cliente che nessun
+   trasferimento confermato trattiene.
 
 Un clic su una tessera di avviso filtra l’elenco su quelle voci e passa a «Tutto»; la barra dei filtri offre lo stesso valore.
 

@@ -1,7 +1,7 @@
 ---
 title: "Viajes, gastos y dietas"
 topic: travel-expenses.manage
-version: 9
+version: 10
 keywords:
     - nota de gastos
     - gastos de viaje
@@ -215,3 +215,19 @@ descanso en 30 horas. Una travesía en ferry o tren no interrumpe el descanso.
 **Recibo y reembolso:** si la categoría exige un recibo, el gasto sigue siendo un borrador hasta que se adjunte; súbalo mediante «Archivo del recibo» y luego envíelo. Al marcarlo como reembolsado, un diálogo pide la referencia del reembolso (por ejemplo, el concepto de la transferencia); aparece en la exportación de gastos.
 
 **Referencia de reembolso y vehículo:** al reembolsar un gasto o una dieta introduce una referencia, por ejemplo el concepto de la transferencia. En el libro de viajes registra la matrícula o la denominación de vehículos privados o de terceros.
+
+## Importe del justificante, impuesto y refacturación
+
+- **El importe del justificante manda:** Es determinante el importe bruto del
+  justificante. workDiary calcula el neto a partir del bruto y del tipo
+  impositivo; el impuesto es el bruto menos el neto. Si cambia el tipo
+  impositivo, el bruto se mantiene. El neto solo manda si usted cambia
+  únicamente el neto o si no hay bruto registrado.
+- **Refacturación al cliente:** Un gasto pasa a la factura como partida por
+  su importe neto; el IVA lo calcula la factura. Las pequeñas empresas
+  refacturan el importe bruto.
+- **Moneda extranjera:** Si el gasto está en una moneda distinta de la de la
+  factura, workDiary convierte al tipo mensual. Si falta el tipo, no se
+  incorpora ningún gasto; el mensaje indica la moneda y el mes. Los tipos los
+  mantiene en la contabilidad, junto a las reglas de contabilización, en
+  «Tipos de cambio».

@@ -1,7 +1,7 @@
 ---
 title: "Buchen und Inbox"
 topic: accounting.posting
-version: 15
+version: 16
 keywords:
     - Buchung erfassen
     - Belege buchen
@@ -398,3 +398,40 @@ keine KI. Die Gläubiger-ID übernimmt der Import aus CAMT- und MT940-Dateien,
 sofern die Bank sie mitliefert. Der Verwendungszweck bleibt verschlüsselt; für
 den Vergleich speichert workDiary nur einen geschlüsselten Abdruck der
 Stichwörter. **Berechtigung:** **Buchungen festschreiben**.
+
+## Reihenfolge, Storno und gekoppelte Belege
+
+- **Erst der Beleg, dann die Zahlung:** Eine Zahlung lässt sich erst buchen,
+  wenn die Buchung ihres Belegs festgeschrieben ist. Bis dahin steht sie in
+  der Buchungs-Inbox mit dem Hinweis, welcher Beleg zuerst zu buchen ist. Das
+  gilt für Zahlungen aus dem Zahlungsabgleich, für die Barzahlung einer
+  Rechnung und für die Erstattung einer Auslage. Eine Korrekturrechnung wartet
+  ebenso auf die Buchung ihrer Ursprungsrechnung, denn sie mindert deren
+  offenen Posten und führt keinen eigenen.
+- **Storno mit Ausgleichen:** Hängen an einem offenen Posten der Buchung
+  Ausgleiche (Zahlung, Skonto, Storno oder Ausbuchung), wird das Storno
+  abgewiesen; die Meldung nennt Posten und Betrag. Nehmen Sie die Ausgleiche
+  zuerst zurück und buchen Sie sie nach der Neubuchung wieder.
+- **Neubuchung nach Storno:** Nach dem Storno steht der Beleg wieder ungebucht
+  in der Buchungs-Inbox. Ist er neu gebucht, bietet die Inbox ihn nicht noch
+  einmal an.
+- **Belegarten:** Gebucht werden nur Buchungsbelege. Mahnungen, Lieferscheine
+  und Angebote im Rechnungseingang erscheinen nicht zum Buchen; die Gutschrift
+  eines Lieferanten bucht gegenläufig zur Rechnung.
+- **Interne Umbuchung koppeln:** Öffnen Sie die Umbuchung an einem Kassenbeleg
+  in der Buchungs-Inbox oder an einem Bankumsatz im Auszug (**Als interne
+  Umbuchung buchen**), ist dieser Beleg gekoppelt und wird nicht noch einmal
+  einzeln gebucht. Unter **Beleg der Gegenseite** wählen Sie den zweiten Beleg:
+  gleicher Betrag in Gegenrichtung, höchstens zehn Tage Abstand. Passen Betrag
+  oder Richtung nicht zur Umbuchung, wird sie abgewiesen.
+- **Sachkonto je Bankkonto:** Tragen Sie am Bankkonto im Feld **Sachkonto
+  (DATEV-Kontonummer)** das Sachkonto des Kontenplans ein, etwa 1200. Die
+  Umsätze dieses Bankkontos bucht die Buchhaltung darauf; ohne Angabe gilt das
+  Konto der Buchungsregel „Bank“. Steht das Konto nicht im Kontenplan, meldet
+  die Buchungs-Inbox das am Umsatz.
+- **Überzahlung:** Eine Zahlung über dem offenen Betrag gleicht den Posten bis
+  zum Rest aus; der Überschuss bleibt als Saldo am Konto des Kunden oder
+  Lieferanten.
+- **Wiederkehrende Buchung von Hand:** Eine Vorlage läuft von Hand nur, wenn
+  sie aktiv und fällig ist, also nicht pausiert, nicht beendet und nicht für
+  einen künftigen Termin.

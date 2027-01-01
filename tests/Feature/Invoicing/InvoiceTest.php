@@ -613,22 +613,20 @@ class InvoiceTest extends TestCase {
             'external_id' => 'lex-inv-9',
         ]);
 
-        $this->actingAs($this->admin)->post(route('invoices.cancel', $original))->assertRedirect();
-        $cancellation = Invoice::query()->where('parent_invoice_id', $original->id)->firstOrFail();
-        $this->assertTrue(NumberSequenceService::isDraft($cancellation->number));
-        $this->assertSame(__('numbering.flash.transfer_pending', ['document' => $cancellation->documentLabel(), 'program' => 'Lexoffice']), session('status'));
-
-        $expected = (new \App\Plugins\Lexoffice\Services\LexofficeInvoiceMapper)->toCreditNotePayload($cancellation, null, \App\Plugins\Lexoffice\LexofficeConfig::resolve($this->organization->id)['defaults']);
         $fake = \Tests\Support\FakePluginHttp::fake([
             'https://api.lexware.io/v1/credit-notes?precedingSalesVoucherId=lex-inv-9&finalize=true' => \Tests\Support\FakePluginHttp::response(['id' => 'lex-cn-1'], 201),
             'https://api.lexware.io/v1/credit-notes/lex-cn-1' => \Tests\Support\FakePluginHttp::response(['id' => 'lex-cn-1', 'voucherNumber' => 'RK-2030-001'], 200),
         ]);
 
-        $this->postAsAdmin('invoices.issue', [], $cancellation)->assertRedirect(route('invoices.show', $cancellation));
+        // Ein Schritt: Der Storno überträgt den Gegenbeleg und stellt ihn mit der Nummer des Programms aus.
+        $this->actingAs($this->admin)->post(route('invoices.cancel', $original))->assertRedirect();
 
-        $cancellation->refresh();
+        $cancellation = Invoice::query()->where('parent_invoice_id', $original->id)->firstOrFail();
         $this->assertSame(InvoiceStatus::Issued, $cancellation->status);
         $this->assertSame('RK-2030-001', $cancellation->number);
+        $this->assertSame(__('invoicing.cancellation.issued', ['number' => 'RK-2030-001']), session('status'));
+        $this->assertSame(InvoiceStatus::Cancelled, $original->refresh()->status);
+        $expected = (new \App\Plugins\Lexoffice\Services\LexofficeInvoiceMapper)->toCreditNotePayload($cancellation, null, \App\Plugins\Lexoffice\LexofficeConfig::resolve($this->organization->id)['defaults']);
         $fake->assertSent(function (\Psr\Http\Message\RequestInterface $request): bool {
             $body = json_decode((string) $request->getBody(), true);
 

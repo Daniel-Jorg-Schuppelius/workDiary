@@ -401,7 +401,8 @@ class AccountingDirectBookingFourEyesTest extends TestCase {
 
     public function test_with_four_eyes_a_transfer_waits_for_a_second_person(): void {
         $this->enableFourEyes();
-        $transaction = $this->transaction('-500.00');
+        $transaction = $this->transaction('500.00');
+        $transaction->forceFill(['direction' => \App\Enums\Finance\TransactionDirection::Debit])->save();
         $service = app(InternalTransferService::class);
 
         $transfer = $service->record($this->org, $this->transferData($transaction), $this->admin);
@@ -457,12 +458,18 @@ class AccountingDirectBookingFourEyesTest extends TestCase {
         $path = $this->openingCsv();
 
         $draft = app(OpeningBalanceImportService::class)->import($this->org, $path, $this->admin);
-        $again = app(OpeningBalanceImportService::class)->import($this->org, $path, $this->admin);
+        // Ein zweiter Import käme neben dem wartenden Entwurf nie an: Er wird abgewiesen, nicht still verworfen.
+        $refused = false;
+        try {
+            app(OpeningBalanceImportService::class)->import($this->org, $path, $this->admin);
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            $refused = in_array((string) __('accounting.opening.error.draft_waiting'), $e->errors()['file'] ?? [], true);
+        }
         unlink($path);
 
+        $this->assertTrue($refused);
         $this->assertSame(AccountingEntryStatus::Ready, $draft->status);
         $this->assertNull($draft->journal_no);
-        $this->assertSame($draft->id, $again->id);
         $this->assertSame(1, AccountingEntry::query()->where('source_key', 'opening_balance')->count());
 
         $this->assertFourEyesRefusal(fn () => app(JournalService::class)->post($draft, $this->admin));
@@ -785,7 +792,8 @@ class AccountingDirectBookingFourEyesTest extends TestCase {
 
     public function test_discarding_a_transfer_draft_removes_the_transfer(): void {
         $this->enableFourEyes();
-        $transaction = $this->transaction('-500.00');
+        $transaction = $this->transaction('500.00');
+        $transaction->forceFill(['direction' => \App\Enums\Finance\TransactionDirection::Debit])->save();
         $transfer = app(InternalTransferService::class)->record($this->org, $this->transferData($transaction), $this->admin);
 
         app(JournalService::class)->discard(AccountingEntry::query()->findOrFail($transfer->accounting_entry_id), $this->second);

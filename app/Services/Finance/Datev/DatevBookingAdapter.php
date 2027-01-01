@@ -14,10 +14,14 @@ namespace App\Services\Finance\Datev;
 
 use App\Models\Finance\DatevBookingBatch;
 use App\Services\Billing\FinancialFormatsSupport;
+use App\Services\Finance\DatevBookingException;
+use App\Support\Tz;
 use CommonToolkit\Entities\CSV\DataLine;
 use CommonToolkit\FinancialFormats\Builders\DATEV\V700\BookingDocumentBuilder;
 use CommonToolkit\FinancialFormats\Entities\DATEV\Header\BookingBatchHeaderLine;
-use CommonToolkit\FinancialFormats\Enums\DATEV\HeaderFields\V700\BookingBatchHeaderField as F;
+use CommonToolkit\FinancialFormats\Entities\DATEV\Header\V700\MetaHeaderDefinition;
+use CommonToolkit\FinancialFormats\Entities\DATEV\MetaHeaderLine;
+use CommonToolkit\FinancialFormats\Enums\DATEV\HeaderFields\V700\{BookingBatchHeaderField as F, MetaHeaderField};
 use CommonToolkit\FinancialFormats\Generators\DATEV\DatevDocumentGenerator;
 use CommonToolkit\FinancialFormats\Parsers\DatevDocumentParser;
 use CommonToolkit\Helper\Data\NumberHelper;
@@ -37,6 +41,10 @@ use Throwable;
  * Steueraufteilung. Belegfeld 1 = Rechnungsnummer, Buchungstext = Kunde/Leistung
  * (gekürzt), Belegdatum = Belegdatum der Quelle. Das Festschreibekennzeichen
  * (GoBD) wird je Buchung gemäß Batch-Stand gesetzt.
+ *
+ * Kopf: Der Zeitraum deckt jedes Belegdatum, WJ-Beginn und Sachkontenlänge
+ * kommen aus Buchhaltung und DATEV-Einstellungen. Ein Stapel über die Grenze
+ * des Wirtschaftsjahres wird abgewiesen ({@see DatevFiscalYear}).
  *
  * Optionale Kanzlei-Felder (Feature 135, MVP-700): KOST1/KOST2, Zugeordnete
  * Fälligkeit, Skonto + Skontotyp und Beleglink — leer bleibt leer, damit
@@ -65,13 +73,16 @@ final class DatevBookingAdapter {
      * @param  list<BookingLine>  $rows
      */
     public function generate(DatevBookingBatch $batch, DatevBookingConfig $config, array $rows): string {
+        $from = new DateTimeImmutable($batch->period_from->toDateString());
+
         return $this->generateBookings(
-            new DateTimeImmutable($batch->period_from->toDateString()),
+            $from,
             new DateTimeImmutable($batch->period_to->toDateString()),
             (bool) $batch->finalized_locked,
             $this->description($batch),
             $config,
             $rows,
+            DatevFiscalYear::covering($batch->organization, $this->earliest($from, $rows)),
         );
     }
 
@@ -81,16 +92,34 @@ final class DatevBookingAdapter {
      * einen importierbaren EXTF-V700-Stapel statt einer Haus-CSV.
      *
      * @param  list<BookingLine>  $rows
+     * @param  DatevFiscalYear|null  $fiscalYear  ohne Angabe das Kalenderjahr des Beginns
+     *
+     * @throws DatevBookingException Zeitraum oder Belegdatum außerhalb des Wirtschaftsjahres
      */
-    public function generateBookings(DateTimeImmutable $from, DateTimeImmutable $to, bool $locked, string $description, DatevBookingConfig $config, array $rows): string {
+    public function generateBookings(DateTimeImmutable $from, DateTimeImmutable $to, bool $locked, string $description, DatevBookingConfig $config, array $rows, ?DatevFiscalYear $fiscalYear = null): string {
         FinancialFormatsSupport::ensureAvailable();
+
+        // „Datum von/bis“ des Kopfes muss jedes Belegdatum decken.
+        $from = $this->earliest($from, $rows);
+        foreach ($rows as $row) {
+            $to = $row['date'] > $to ? $row['date'] : $to;
+        }
+        $fiscalYear ??= DatevFiscalYear::covering(null, $from);
+        $fiscalYear->assertCovers($from, $to);
 
         $fieldHeader = BookingBatchHeaderLine::createV700();
 
+        // Das Toolkit kennt für den WJ-Beginn keinen Setter und setzt sonst den 01.01. des Von-Jahres.
+        $metaHeader = new MetaHeaderLine(new MetaHeaderDefinition);
+        $metaHeader->set(MetaHeaderField::ErzeugtAm, Tz::now()->format('YmdHis') . '000');
+        $metaHeader->set(MetaHeaderField::WJBeginn, $fiscalYear->startsOn->format('Ymd'));
+
         $builder = new BookingDocumentBuilder();
+        $builder->setMetaHeader($metaHeader);
         $builder->setFieldHeader($fieldHeader);
         $builder->setClient($config->advisorNumber, $config->clientNumber);
         $builder->setDateRange($from, $to);
+        $builder->setAccountLength($config->accountLength);
         $builder->setDescription($this->clip($description, 30));
 
         foreach ($rows as $row) {
@@ -223,6 +252,15 @@ final class DatevBookingAdapter {
             : NumberHelper::toGermanFormat(abs($amount), 2);
 
         return preg_match('/^[1-9]\d{0,7},\d{2}$/', $formatted) === 1 ? $formatted : null;
+    }
+
+    /** @param  list<BookingLine>  $rows */
+    private function earliest(DateTimeImmutable $from, array $rows): DateTimeImmutable {
+        foreach ($rows as $row) {
+            $from = $row['date'] < $from ? $row['date'] : $from;
+        }
+
+        return $from;
     }
 
     /**

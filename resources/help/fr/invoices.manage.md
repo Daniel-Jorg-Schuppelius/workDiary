@@ -1,7 +1,7 @@
 ---
 title: "Factures & pièces"
 topic: invoices.manage
-version: 26
+version: 27
 keywords:
     - lieu de la prestation
     - prestation du catalogue
@@ -534,3 +534,29 @@ facture affiche le texte avec les valeurs du jour ; **Modifier les textes** perm
 le changer pour cette facture. À l'émission, WorkDiary remplit les variables comme le
 numéro de facture, la période de prestation et l'échéance, puis fige le texte. Il
 figure dans le PDF et comme remarque dans la facture électronique.
+
+## Pièce d’annulation, acompte et paiement avec la comptabilité locale
+
+- **Pièce d’annulation en une étape :** L’annulation d’une facture émise émet
+  aussitôt la pièce d’annulation, avec numéro et date. Il ne reste aucun
+  brouillon que l’on pourrait modifier ou supprimer. Si l’émission échoue, la
+  facture reste inchangée.
+- **Acompte après la facture finale :** Une facture d’acompte déduite dans une
+  facture finale ne peut être ni annulée ni rectifiée. Annulez d’abord la
+  facture finale.
+- **Marquer comme payé :** Si la comptabilité locale tient la facture (date de
+  facture à partir du début des écritures), **Marquer comme payé** n’est
+  pas disponible. Saisissez le paiement dans le rapprochement des paiements ou
+  dans le livre de caisse, afin que le poste ouvert soit soldé dans le grand
+  livre. Vous continuez à marquer à la main les factures plus anciennes.
+- **Rembourser un avoir :** Vous remboursez par virement le solde d’une
+  facture rectificative relative à une facture payée et affectez le débit à
+  l’avoir dans le rapprochement des paiements.
+- **Retenue de garantie :** Une retenue en pourcentage suit le total de la
+  facture jusqu’à son émission. Si les retenues dépassent le total de la
+  facture, la facture ne peut pas être émise. Si une retenue est libérée ou
+  arrive à échéance et que les paiements saisis ne couvrent pas le montant
+  total, la facture n’est plus considérée comme payée.
+- **Facture électronique :** Une facture rectificative est émise comme avoir
+  (type 381) avec des montants positifs et nomme, comme la pièce d’annulation,
+  la facture d’origine.

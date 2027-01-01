@@ -1,7 +1,7 @@
 ---
 title: "Kassenbuch"
 topic: finance.cashbook
-version: 1
+version: 2
 keywords:
     - Barkasse
     - Handkasse
@@ -35,3 +35,24 @@ Das **Kassenbuch** dokumentiert Bareinnahmen und -ausgaben GoBD-konform
 - **Barzahlung**: eine Einnahme kann eine Rechnung referenzieren — volle
   Deckung setzt die Rechnung auf „bezahlt".
 - Das Kassenbuch ist Teil des **GoBD-Z3-Exports** (kassenbuch.csv).
+
+## Kassenbuch und lokale Buchhaltung
+
+Führt die Organisation die lokale Buchhaltung, erscheinen Kassenbelege in der
+Buchungs-Inbox. Dafür gilt:
+
+- **Netto und Steuer getrennt:** Eine Bareinnahme oder Barausgabe mit
+  Steuersatz bucht den Nettobetrag auf das Erlös- oder Aufwandskonto und die
+  Steuer auf das Steuerkonto.
+- **Barzahlung einer Rechnung:** Nennt die Einnahme eine Rechnung, gleicht sie
+  deren Forderung aus und bucht keinen zweiten Erlös. Ist die Rechnung noch
+  nicht gebucht, wartet der Kassenbeleg in der Buchungs-Inbox mit dem Hinweis,
+  zuerst die Rechnung zu buchen.
+- **Storno:** Die Gegenbuchung eines Kassenbelegs bucht dieselben Konten wie
+  ihr Ursprungsbeleg mit umgekehrtem Vorzeichen; der Storno einer Einnahme
+  nimmt also den Erlös zurück.
+- **Rückdatierte Ausgabe:** Eine Ausgabe mit früherem Datum wird abgewiesen,
+  wenn der Kassenbestand dadurch an einem späteren Tag negativ würde.
+- **Einlage und Entnahme:** Bargeld von der Bank oder zur Bank buchen Sie als
+  interne Umbuchung am Kassenbeleg; der Beleg ist dann mit dem Bankumsatz
+  gekoppelt und wird nicht einzeln gebucht.

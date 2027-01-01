@@ -61,7 +61,7 @@ class VatPreviewBuilder extends AbstractAccountingReportBuilder {
             ->orderBy('number')
             ->get();
 
-        $sums = $this->sumsByAccount($organization, $from, $to);
+        $sums = $this->sumsByAccount($organization, $from, $to, movementsOnly: true);
 
         // Ist-Versteuerung (§ 20 UStG): Die Umsatzsteuer entsteht erst mit der
         // Vereinnahmung — also zählen die Zahlungen, nicht die Belegbuchung.

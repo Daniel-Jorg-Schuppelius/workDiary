@@ -107,7 +107,7 @@
                         </td>
                         <td class="text-right">
                             <div class="flex justify-end gap-1">
-                                @if ($canPrepare && $template->status->runs())
+                                @if ($canPrepare && $template->isDueOn(\App\Support\Tz::today()))
                                     <x-action-form :action="route('finance.accounting.recurring.run', $template)" method="POST">
                                         <x-icon-btn icon="play_arrow" size="xs" tone="ghost" type="submit"
                                                     :label="__('accounting.recurring.action.run')" />

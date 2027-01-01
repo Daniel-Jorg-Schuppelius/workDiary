@@ -79,7 +79,7 @@ class ClaimFinancialService {
 
     /**
      * Ausführung (MVP-252): erzeugt je nach Art den Faktura-Folgebeleg
-     * (Gutschrift/Storno als Entwurf, reason_kind strukturiert gesetzt)
+     * (Gutschrift als Entwurf, Storno ausgestellt; reason_kind strukturiert gesetzt)
      * oder schließt ohne Beleg ab (Rückerstattung, Ersatzrechnung als
      * Verweis). Berechnet wird im Faktura-Modul, nie hier.
      */
@@ -111,8 +111,9 @@ class ClaimFinancialService {
                 }
                 $cancels = $outcome->kind === ClaimFinancialKind::Cancellation;
                 try {
+                    // D1: strukturierter Grund am Beleg statt neuem Belegtyp. Der Stornobeleg kommt ausgestellt zurück und nimmt ihn mit.
                     $result = $cancels
-                        ? $this->invoices->cancellationFor($invoice, $outcome->justification, $actor->id)
+                        ? $this->invoices->cancellationFor($invoice, $outcome->justification, $actor->id, $outcome->kind->value)
                         : $this->invoices->creditNoteFor($invoice, $actor->id);
                 } catch (\LogicException) {
                     // Storno nur für ausgestellte offene, Gutschrift nur für bezahlte Rechnungen ohne Korrektur.
@@ -120,8 +121,9 @@ class ClaimFinancialService {
                         ? 'claims.financial.error.not_cancellable'
                         : 'claims.financial.error.not_creditable', ['number' => $invoice->number]));
                 }
-                // D1: strukturierter Grund am Beleg statt neuem Belegtyp.
-                $result->forceFill(['reason_kind' => $outcome->kind->value])->save();
+                if (! $cancels) {
+                    $result->forceFill(['reason_kind' => $outcome->kind->value])->save();
+                }
             }
 
             $outcome->forceFill([

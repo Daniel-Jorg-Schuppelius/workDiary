@@ -26,7 +26,8 @@ class BankAccountFactory extends Factory {
             'iban' => $this->faker->iban('DE'),
             'bic' => 'COBADEFFXXX',
             'account_holder' => $this->faker->company(),
-            'datev_account_no' => (string) $this->faker->numberBetween(1200, 1299),
+            // Ein Sachkonto, das der Kontenplan nicht kennt, sperrt die Zahlungsbuchung.
+            'datev_account_no' => null,
             'is_active' => true,
         ];
     }

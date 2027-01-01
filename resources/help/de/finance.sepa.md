@@ -1,7 +1,7 @@
 ---
 title: "SEPA-Zahlungsausgang"
 topic: finance.sepa
-version: 4
+version: 5
 keywords:
     - Sammelüberweisung
     - Zahllauf
@@ -89,3 +89,30 @@ den Betrag nur einmal — im Zahllauf statt zusätzlich als offene Forderung.
 ## Verfall nach 36 Monaten
 
 Nach dem SEPA-Regelwerk erlischt ein Mandat, wenn 36 Monate lang kein Einzug eingereicht wurde. Die Frist beginnt mit dem letzten Einzug; wurde ein Mandat nie genutzt, beginnt sie mit dem Unterschriftsdatum. Der Zahlungslauf nimmt ein solches Mandat schon nicht mehr; der tägliche Fristenlauf setzt es zusätzlich auf **Abgelaufen** und vermerkt das im Protokoll. Für weitere Einzüge holen Sie ein neues Mandat ein.
+
+## Bindung an den Lauf, Skonto und Einzug
+
+- **Zahlbare Belege:** Der Zahlungsvorschlag enthält nur Belege, die zu zahlen
+  sind. Gutschriften des Lieferanten, Mahnungen und andere Belegarten ohne
+  Zahlbetrag fehlen.
+- **Ausgelassene Positionen:** Nimmt der Lauf eine gewählte Rechnung nicht
+  auf, nennt die Meldung sie mit Grund: nicht zur Zahlung freigegeben, kein
+  zahlbarer Beleg oder schon in einem Lauf, dessen Zahlung aussteht.
+- **Gebunden bis zur Zuordnung:** Eine Rechnung in einem exportierten Lauf
+  bleibt gebunden, bis ihre Zahlung im Zahlungsabgleich zugeordnet ist. So
+  lange bietet der Zahlungsvorschlag sie nicht erneut an. Danach ist der Rest
+  einer Teilzahlung wieder zahlbar. Auch die Liquiditätsvorschau zählt den
+  Lauf bis zu dieser Zuordnung.
+- **Skonto am Ausführungstag:** Ob das Skonto gilt, entscheidet der
+  Ausführungstag des Laufs, nicht der Tag der Zusammenstellung. Ist die
+  Skontofrist am Ausführungstag abgelaufen, ist die Position angehalten:
+  Passen Sie den Betrag an oder entfernen Sie die Position.
+- **Lastschrift zu einer Rechnung:** Eingezogen wird höchstens der offene
+  Betrag, nur in Euro und nicht neben einem laufenden Einzug derselben
+  Rechnung. Steht die Rechnung schon in einem Lastschriftlauf, nennt die
+  Meldung dessen Status und Ausführungstag.
+- **Mandat:** Mit der Datei gilt der Einzug am Mandat: Der nächste Einzug ist
+  eine Folgelastschrift, und die 36 Monate laufen ab diesem Tag. Ein
+  Einmalmandat trägt genau einen Einzug. Ist ein Mandat widerrufen, verfallen
+  oder verbraucht, entsteht keine Datei, bis Sie die Position entfernen oder
+  den Lauf stornieren.

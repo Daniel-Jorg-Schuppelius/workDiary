@@ -1,7 +1,7 @@
 ---
 title: "Fatture ricevute"
 topic: finance.incoming-invoices
-version: 19
+version: 20
 keywords:
     - più aliquote
     - fattura fornitore
@@ -560,3 +560,22 @@ giudizio.
 - **Giallo** è solo un’indicazione; il pagamento non è bloccato.
 - Le fatture caricate e quelle ricevute prima di questo aggiornamento non
   hanno un giudizio.
+
+## Fatture passive nella contabilità locale
+
+- **Valori dopo l’approvazione:** Quando una fattura passiva è approvata per
+  il pagamento o si trova in contabilità come bozza o registrazione, i suoi
+  valori sono bloccati. Scarti prima la bozza o storni la registrazione.
+- **Controllo prima del libro mastro:** Un documento in entrata che il
+  trasferimento trattiene – ad esempio un duplicato, una contraddizione nei
+  totali o un caso da chiarire – non può essere registrato nemmeno nella
+  contabilità locale. La posta contabile ne indica il motivo.
+- **Tipi di documento:** Si registrano fatture e note di credito. Solleciti,
+  documenti di trasporto e offerte non compaiono nella posta contabile.
+- **Nota di credito del fornitore:** Viene registrata in senso opposto a una
+  fattura e riduce costo e IVA a credito. La proposta di pagamento non la
+  bonifica.
+- **Fornitore sulla partita:** La partita aperta di una fattura passiva indica
+  il fornitore; le partite aperte si possono analizzare per fornitore.
+- **Aliquota senza dettaglio:** Se la fattura indica solo netto e imposta, la
+  contabilità ne ricava l’aliquota.

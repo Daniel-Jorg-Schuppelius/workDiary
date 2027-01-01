@@ -16,6 +16,7 @@ return [
         'receipt_required_approve' => 'La catégorie « :category » exige un justificatif, mais la note de frais n’en a pas. Faites ajouter le justificatif ou refusez la note de frais.',
         'not_submittable' => 'Seuls les brouillons et les frais refusés peuvent être soumis. Cette note de frais a le statut « :status ».',
         'invalid_transition' => 'L’action :action n’est pas possible dans l’état :status.',
+        'exchange_rate_missing' => 'La note de frais « :expense » est en :currency, la facture en :target. Aucun cours de change n’est enregistré pour :month ; aucune note de frais n’a donc été ajoutée. Saisissez le cours mensuel dans la comptabilité sous « Règles comptables » → « Taux de change », puis ajoutez de nouveau les notes de frais.',
     ],
     'per_diem' => [
         'overnight' => 'Nuitée à l’extérieur ?',

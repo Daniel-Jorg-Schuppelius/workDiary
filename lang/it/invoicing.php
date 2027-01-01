@@ -285,6 +285,7 @@ return [
         'final_only' => 'Le fatture di acconto e parziali non prevedono ritenuta di garanzia: viene calcolata sulla prestazione complessiva nella fattura finale.',
         'final_base_hint' => 'Fattura finale: la percentuale si riferisce alla prestazione complessiva prima della detrazione degli acconti; viene detratta dall\'importo da pagare.',
         'exceeds_after_settlement' => 'Le ritenute registrate superano l\'importo da pagare dopo l\'imputazione degli acconti. Adegui le ritenute.',
+        'exceeds_on_issue' => 'Le ritenute superano il totale della fattura. Adegui le ritenute prima di emettere la fattura.',
         'dialog_title' => 'Registra una ritenuta',
         'submit' => 'Registra',
         'dialog_hint' => 'La ritenuta compare sul documento e viene dedotta dalla partita aperta. Dopo l’emissione non è più modificabile.',
@@ -404,6 +405,8 @@ return [
     // Storno einer teilbezahlten Rechnung (MVP-1544).
     'cancellation' => [
         'partially_paid' => 'La fattura è parzialmente pagata. Può stornarla solo finché la coprono soltanto pagamenti anticipati online; con lo storno tornano alla loro operazione. Annulli prima gli altri pagamenti (riconciliazione dei pagamenti, cassa o pareggio della partita aperta); quando la fattura è pagata per intero, la corregga con una fattura rettificativa.',
+        'settled_by_final' => 'Questa fattura di acconto è detratta nella fattura finale :number. Storni prima la fattura finale :number; dopo potrà stornare o rettificare l\'acconto.',
+        'issued' => 'Documento di storno :number emesso.',
     ],
     // Rechnungsnachfragen aus E-Mails (Feature 166, MVP-1202).
     'inquiries' => [

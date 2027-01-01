@@ -218,4 +218,43 @@ final class DownPaymentSettlementTest extends TestCase {
 
         $this->assertSame(Invoice::TYPE_PROFORMA, $proforma->fresh()->type);
     }
+
+    public function test_a_down_payment_offset_in_a_final_invoice_cannot_be_cancelled(): void {
+        $dp = $this->issuedDownPayment('300.00');
+        $final = $this->generator()->finalFromDraft($this->draftInvoice());
+        $final->update(['status' => InvoiceStatus::Issued, 'issued_on' => now()]);
+
+        $this->assertSame($final->id, $dp->refresh()->settledByInvoice()?->id);
+        $this->assertFalse($dp->canBeCancelled(), 'Ein in der Schlussrechnung abgesetzter Abschlag ist nicht stornierbar.');
+    }
+
+    /** Weder Storno noch Korrekturrechnung, mit der Nummer der Schlussrechnung im Grund; ihr Storno gibt den Abschlag wieder frei. */
+    public function test_the_blocked_down_payment_names_the_final_invoice_and_is_free_again_after_its_cancellation(): void {
+        $dp = $this->issuedDownPayment('300.00');
+        $final = $this->generator()->finalFromDraft($this->draftInvoice());
+        $final->update(['status' => InvoiceStatus::Issued, 'issued_on' => now()]);
+        $reason = __('invoicing.cancellation.settled_by_final', ['number' => $final->number]);
+
+        $this->assertSame($reason, $dp->refresh()->cancellationBlockedReason());
+        $this->actingAs($this->user)->post(route('invoices.cancel', $dp))->assertForbidden();
+        try {
+            $this->generator()->cancellationFor($dp, 'Doppelt berechnet', $this->user->id);
+            $this->fail('Der abgesetzte Abschlag wurde storniert.');
+        } catch (ValidationException $e) {
+            $this->assertSame($reason, $e->errors()['invoice'][0] ?? null);
+        }
+        $this->assertSame(InvoiceStatus::Issued, $dp->refresh()->status);
+
+        $dp->forceFill(['status' => InvoiceStatus::Paid, 'paid_on' => now()])->saveQuietly();
+        $this->assertFalse($dp->refresh()->needsCreditNoteToCancel(), 'Auch die Korrekturrechnung höbe einen abgesetzten Abschlag auf.');
+        $this->assertSame($reason, $dp->cancellationBlockedReason());
+        $this->actingAs($this->user)->post(route('invoices.credit-note', $dp))->assertForbidden();
+        $dp->forceFill(['status' => InvoiceStatus::Issued, 'paid_on' => null])->saveQuietly();
+
+        $this->generator()->cancellationFor($final->refresh(), 'Falsche Schlussrechnung', $this->user->id);
+
+        $this->assertNull($dp->refresh()->settledByInvoice());
+        $this->assertNull($dp->cancellationBlockedReason());
+        $this->assertTrue($dp->canBeCancelled());
+    }
 }

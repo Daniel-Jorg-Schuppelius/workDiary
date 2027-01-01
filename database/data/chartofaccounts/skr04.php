@@ -168,6 +168,7 @@ return [
 
         ['source_kind' => 'cash_entry', 'role' => 'cash', 'account' => '1600'],
         ['source_kind' => 'cash_entry', 'role' => 'revenue', 'account' => '4400'],
+        ['source_kind' => 'cash_entry', 'role' => 'revenue', 'account' => '4300', 'match' => ['tax_rate' => '7.00']],
         ['source_kind' => 'cash_entry', 'role' => 'expense', 'account' => '6300'],
 
         ['source_kind' => 'payment', 'role' => 'bank', 'account' => '1800'],

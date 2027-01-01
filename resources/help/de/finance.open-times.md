@@ -1,7 +1,7 @@
 ---
 title: "Offene Zeiten"
 topic: finance.open-times
-version: 4
+version: 5
 keywords:
     - nicht abgerechnete Zeiten
     - unfakturierte Stunden
@@ -73,6 +73,9 @@ Funktionen:
    Eintrag schon in einer Übergabe steht, und führen dorthin. Bestätigte
    Übergaben halten ihre Zeiten; sie lassen sich nicht ein zweites Mal
    übergeben.
+9. **Auswahl übergeben**: Markieren Sie einzelne Zeiten. Je Kunde der
+   Auswahl entsteht ein Entwurf nur mit diesen Zeiten. Wählbar sind
+   abrechenbare Zeiten mit Kunde, die keine bestätigte Übergabe hält.
 
 Ein Klick auf eine Warn-Kachel filtert die Liste auf diese Einträge und schaltet dabei auf „Alle“; die Filterleiste bietet denselben Wert an.
 

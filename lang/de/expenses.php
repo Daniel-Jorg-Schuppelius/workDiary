@@ -16,6 +16,7 @@ return [
         'receipt_required_approve' => 'Die Kategorie „:category“ verlangt einen Beleg, an der Auslage hängt keiner. Lassen Sie den Beleg nachreichen oder lehnen Sie die Auslage ab.',
         'not_submittable' => 'Einreichen lassen sich nur Entwürfe und abgelehnte Spesen. Diese Spese hat den Status „:status“.',
         'invalid_transition' => 'Die Aktion :action ist im Status :status nicht möglich.',
+        'exchange_rate_missing' => 'Die Spese „:expense“ lautet auf :currency, die Rechnung auf :target. Für :month ist kein Umrechnungskurs hinterlegt, deshalb wurde keine Spese übernommen. Pflegen Sie den Monatskurs in der Buchhaltung unter „Buchungsregeln“ → „Umrechnungskurse“ und fügen Sie die Spesen dann erneut hinzu.',
     ],
     'per_diem' => [
         'overnight' => 'Auswärts übernachtet?',

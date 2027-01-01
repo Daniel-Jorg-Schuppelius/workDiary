@@ -255,7 +255,7 @@ return [
         ],
         'hint' => [
             'period_sources' => 'Se tienen en cuenta las facturas emitidas/pagadas con fecha de comprobante dentro del periodo que aún no pertenezcan a ningún lote finalizado.',
-            'include_expenses' => 'Opcional: incorporar además los gastos aprobados como asiento de gasto (MVP — cuentas simplificadas).',
+            'include_expenses' => 'Opcional: incorporar además los gastos aprobados como asiento de gasto (cuenta de gasto con clave de IVA soportado contra deudas con empleados).',
             'include_reversals' => 'Opcional: transmitir documentos anulados y ya transferidos como asientos de contrapartida general.',
             'include_exchange_differences' => 'Si una factura en moneda extranjera se pagó a otro tipo, se añade una línea por pago para la ganancia o pérdida de cambio. Sin esos pagos no se crea ninguna línea.',
         ],
@@ -283,6 +283,9 @@ return [
             'not_finalized' => 'Solo se pueden transmitir lotes finalizados.',
             'transmission_transition' => 'No se puede pasar de «:from» a «:to».',
             'exchange_rate_missing' => 'El justificante :ref está en :currency, pero no hay tipo registrado para :month. Añada el tipo mensual en Tipos de cambio.',
+            'fiscal_year_crossed' => 'El periodo :from – :to sobrepasa el ejercicio :start – :end. Transfiera un lote propio por cada ejercicio.',
+            'double_reversal' => 'Documento :ref: la factura anulada ya se ha revertido (documento de anulación o reversión general). Retire el asiento del lote; de lo contrario se anularía dos veces.',
+            'expense_account_missing' => 'Al gasto :ref le falta la cuenta de gasto o la contrapartida. Asigne una cuenta de gasto a la categoría de gastos en la configuración de DATEV.',
         ],
         'report' => [
             'title' => 'Informe adjunto del lote DATEV :number',
@@ -326,8 +329,8 @@ return [
         'loss' => [
             'title' => 'Campos derivados y simplificados',
             'hint' => 'Estos campos se derivan o se representan de forma simplificada para la exportación DATEV y deben revisarse antes de la transferencia.',
-            'booking_date' => 'Fecha de comprobante = inicio del periodo (derivada del periodo del lote, no por comprobante).',
-            'expense_account' => 'Los gastos se contabilizan de forma simplificada en la cuenta de ingresos/gastos (sin cuentas de gasto/IVA soportado diferenciadas por categoría).',
+            'booking_date' => 'Fecha de comprobante = fecha del documento (fecha de factura, fecha del gasto, día de pago de la diferencia de cambio). Una reversión general lleva la fecha del asiento original; si esta cae en otro ejercicio, el día de la anulación.',
+            'expense_account' => 'Los gastos sin asignación de su categoría se contabilizan en la cuenta de gasto estándar del plan de cuentas; la contrapartida son las deudas con empleados.',
             'missing_tax_key' => 'Los comprobantes sin clave BU se transfieren sin desglose fiscal.',
         ],
         'config' => [
@@ -362,7 +365,7 @@ return [
             'encoding' => 'Juego de caracteres',
             'encoding_hint' => 'Lo habitual en DATEV es ISO-8859-1; UTF-8 solo si se desea expresamente.',
             'expense_group' => 'Cuentas de gasto/IVA soportado por categoría de gasto',
-            'expense_group_hint' => 'Dejar vacío para usar la asignación simplificada (slot de la cuenta de ingresos + clave BU por tipo impositivo). BU de IVA soportado p. ej. 9 = 19 %, 8 = 7 %.',
+            'expense_group_hint' => 'Sin asignación, el gasto se contabiliza en la cuenta de gasto estándar del plan de cuentas (SKR03 4900, SKR04 6300) con la clave de IVA soportado de su tipo impositivo. BU de IVA soportado p. ej. 9 = 19 %, 8 = 7 %.',
             'expense_category' => 'Categoría de gasto',
             'expense_account' => 'Cuenta de gasto',
             'expense_tax_key' => 'Clave BU de IVA soportado',

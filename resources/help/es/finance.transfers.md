@@ -1,7 +1,7 @@
 ---
 title: "Transferencia a facturación"
 topic: finance.transfers
-version: 9
+version: 10
 keywords:
     - traspaso a Lexoffice
     - traspaso a DATEV
@@ -96,10 +96,17 @@ sigue el periodo del encabezado; si hay posiciones abiertas fuera de
 Marque filas y elija **Crear borradores**: se crea un borrador por
 cliente y canal. Después revise, confirme y traspase cada traspaso por
 separado. Las filas con **Borrador existente** o **Destino bloqueado**
-no se pueden marcar. Los clientes con cuenta de cliente o tarifa plana
-no figuran aquí; sus tiempos se liquidan en la ficha del cliente. Los
+no se pueden marcar. El filtro **Destino del traspaso** limita la lista a un destino,
+por ejemplo a los clientes que factura Lexoffice. Los tiempos de
+clientes con cuenta de cliente o tarifa plana no figuran aquí y no se
+pueden traspasar; se liquidan en la ficha del cliente. El material de
+esos clientes sí se puede traspasar. Los
 periodos de suscripción de la reventa se gestionan con el borrador de
 factura de ese módulo.
+
+En la lista de traspasos, **Confirmar borradores** confirma varios
+borradores marcados en un paso; los avisos, por ejemplo sobre posiciones
+sin precio, se indican por cliente. El traspaso sigue siendo individual.
 
 En el diálogo **Preparar el traspaso**, los clientes con posiciones
 abiertas aparecen primero, con el número por canal.

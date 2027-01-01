@@ -107,46 +107,56 @@ class SepaFileBuilder {
         }
 
         $creditorName = trim((string) ($account?->account_holder ?: $account?->label));
-        $first = $run->items->first();
-        $sequence = $first?->mandate?->isFirstCollection()
-            ? \CommonToolkit\FinancialFormats\Enums\ISO20022\Pain\SequenceType::FIRST
-            : ($first?->mandate?->kind === MandateKind::OneOff
-                ? \CommonToolkit\FinancialFormats\Enums\ISO20022\Pain\SequenceType::ONE_OFF
-                : \CommonToolkit\FinancialFormats\Enums\ISO20022\Pain\SequenceType::RECURRING);
 
-        $builder = new \CommonToolkit\FinancialFormats\Builders\ISO20022\Pain\Pain008DocumentBuilder;
-        $builder = $builder
-            ->setMessageId($messageId)
-            ->setInitiatingParty(new \CommonToolkit\FinancialFormats\Entities\ISO20022\Pain\PartyIdentification(name: $creditorName))
-            ->beginSepaCorInstruction(
-                $messageId . '-PMT',
-                new \CommonToolkit\FinancialFormats\Entities\ISO20022\Pain\PartyIdentification(name: $creditorName),
-                new \CommonToolkit\FinancialFormats\Entities\ISO20022\Pain\AccountIdentification(iban: $creditorIban),
-                $creditorId,
-                $sequence,
-                $this->agent($account?->bic),
-            )
-            ->setRequestedCollectionDate($this->executionDate($run));
-
+        // Die Sequenz gehört zum Mandat, nicht zur Datei: Erst-, Folge- und Einmaleinzug bekommen je einen Sammler.
+        $groups = [];
+        $collected = [];
         foreach ($run->items as $item) {
             $mandate = $item->mandate;
             if ($mandate === null) {
                 throw new RuntimeException((string) __('sepa.error.item_without_mandate'));
             }
-
-            $builder = $builder->addTransaction(\CommonToolkit\FinancialFormats\Entities\ISO20022\Pain\Type8\DirectDebitTransaction::sepa(
-                endToEndId: SepaText::identifier($item->end_to_end_id),
-                amount: $this->money($item),
-                mandateId: (string) $mandate->reference,
-                mandateDate: new \DateTimeImmutable((string) CarbonImmutable::parse($mandate->signed_on)->toDateString()),
-                debtorName: (string) $item->party_name,
-                debtorIban: (string) $item->iban,
-                debtorBic: $this->bic($item->bic),
-                remittanceInfo: (string) $item->reference,
-            ));
+            $sequence = match (true) {
+                $mandate->kind === MandateKind::OneOff => \CommonToolkit\FinancialFormats\Enums\ISO20022\Pain\SequenceType::ONE_OFF,
+                $mandate->isFirstCollection() && ! isset($collected[(int) $mandate->id]) => \CommonToolkit\FinancialFormats\Enums\ISO20022\Pain\SequenceType::FIRST,
+                default => \CommonToolkit\FinancialFormats\Enums\ISO20022\Pain\SequenceType::RECURRING,
+            };
+            $collected[(int) $mandate->id] = true;
+            $groups[$sequence->value][] = [$item, $mandate];
         }
 
-        $document = $builder->endPaymentInstruction()->build();
+        $builder = (new \CommonToolkit\FinancialFormats\Builders\ISO20022\Pain\Pain008DocumentBuilder)
+            ->setMessageId($messageId)
+            ->setInitiatingParty(new \CommonToolkit\FinancialFormats\Entities\ISO20022\Pain\PartyIdentification(name: $creditorName));
+
+        foreach ($groups as $code => $collections) {
+            $builder = $builder
+                ->beginSepaCorInstruction(
+                    $messageId . '-' . (count($groups) === 1 ? 'PMT' : $code),
+                    new \CommonToolkit\FinancialFormats\Entities\ISO20022\Pain\PartyIdentification(name: $creditorName),
+                    new \CommonToolkit\FinancialFormats\Entities\ISO20022\Pain\AccountIdentification(iban: $creditorIban),
+                    $creditorId,
+                    \CommonToolkit\FinancialFormats\Enums\ISO20022\Pain\SequenceType::from($code),
+                    $this->agent($account?->bic),
+                )
+                ->setRequestedCollectionDate($this->executionDate($run));
+
+            foreach ($collections as [$item, $mandate]) {
+                $builder = $builder->addTransaction(\CommonToolkit\FinancialFormats\Entities\ISO20022\Pain\Type8\DirectDebitTransaction::sepa(
+                    endToEndId: SepaText::identifier($item->end_to_end_id),
+                    amount: $this->money($item),
+                    mandateId: (string) $mandate->reference,
+                    mandateDate: new \DateTimeImmutable((string) CarbonImmutable::parse($mandate->signed_on)->toDateString()),
+                    debtorName: (string) $item->party_name,
+                    debtorIban: (string) $item->iban,
+                    debtorBic: $this->bic($item->bic),
+                    remittanceInfo: (string) $item->reference,
+                ));
+            }
+            $builder = $builder->endPaymentInstruction();
+        }
+
+        $document = $builder->build();
 
         return (new \CommonToolkit\FinancialFormats\Generators\ISO20022\Pain\Pain008Generator(self::DIRECT_DEBIT_NAMESPACE))->generate($document);
     }

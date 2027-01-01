@@ -1,7 +1,7 @@
 ---
 title: "Payment reconciliation"
 topic: finance.reconciliation
-version: 6
+version: 7
 keywords:
     - bank reconciliation
     - import bank statement
@@ -121,3 +121,36 @@ even when written in groups of four.
 **CAMT.052** (intraday report), **CAMT.054** (debit/credit notification), **MT942** (interim transaction report) and your own payment orders **PAIN.001/PAIN.008** are imported as **provisional**. Their transactions are shown in the statement as a preview but are neither reconciled nor posted and do not count towards liquidity or key figures. When the binding account statement (**CAMT.053** or **MT940**) for the same account arrives, the provisional statements up to its end date count as **superseded**; only the binding statement is reconciled.
 
 Each binding statement is also checked against its **previous statement** for the same account: the opening balance must equal the predecessor’s closing balance, and no business days may be missing in between. The list shows this as **Link to previous statement** (follows, gap, does not match, first statement). A gap usually means a statement has not been imported yet; once it is added, the link of the following statement is checked again.
+
+## Direction, remainder of a transaction and credit notes
+
+- **Direction:** Incoming money settles outgoing invoices and customer
+  accounts, a debit settles incoming invoices and expenses. workDiary rejects
+  an allocation in the wrong direction with a message.
+- **Partial, down payment and final invoices** appear in the suggestions and
+  under **Find document** like any other invoice.
+- **Paying out a credit note:** If you refund the balance of a credit note
+  (corrective invoice) to a customer, allocate the debit to that credit note.
+  The suggestions and **Find document** offer issued credit notes as long as
+  an amount remains to be paid out. You may pay out in parts, in total up to
+  the amount of the credit note. Incoming money cannot be allocated to a
+  credit note.
+- **Remainder of a transaction:** The allocations of a transaction must not
+  exceed its amount in total. If a remainder is left, the transaction stays
+  open and shows the amount not yet allocated. Allocate the remainder to
+  another document, or with local accounting post it via **Post remainder to
+  ledger account**, for example the fee in a direct debit return. **Post to
+  clearing account** is only available for a transaction without allocations.
+- **After a clearing entry:** If you later allocate a transaction that sits on
+  the clearing account to a document, accounting takes the money from the
+  clearing account and not from the bank a second time. As long as the
+  clearing entry is not posted, the payment waits in the posting inbox.
+- **Returns:** Once a return has taken a payment back, its allocation stays as
+  evidence and cannot be undone while the compensation of the return exists.
+- **Overlapping statements:** If a file contains transactions that an earlier
+  final statement of the same account already knows, they are not created
+  again. The statement shows how many; the balances apply to the whole file.
+  A file that consists only of known transactions is rejected. The comparison
+  runs per account on day, amount, direction, currency, reference, counterparty
+  account and remittance information. Two identical transactions in one file
+  remain two.

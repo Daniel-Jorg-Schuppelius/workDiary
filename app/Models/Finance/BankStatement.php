@@ -40,6 +40,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $period_from
  * @property Carbon|null $period_to
  * @property int $tx_count
+ * @property int $known_tx_count Umsätze der Datei, die schon ein anderer Auszug des Kontos trug
  * @property BalanceCheck $balance_check
  * @property StatementChainCheck|null $chain_check Anschluss an den Vorauszug des Kontos (MVP-1279)
  * @property int|null $imported_by_user_id
@@ -70,6 +71,7 @@ class BankStatement extends Model {
         'period_from',
         'period_to',
         'tx_count',
+        'known_tx_count',
         'balance_check',
         'chain_check',
         'imported_by_user_id',
@@ -87,6 +89,7 @@ class BankStatement extends Model {
         'period_from' => 'date',
         'period_to' => 'date',
         'tx_count' => 'integer',
+        'known_tx_count' => 'integer',
     ];
 
     /** @return BelongsTo<BankAccount, $this> */

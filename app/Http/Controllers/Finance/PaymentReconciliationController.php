@@ -130,9 +130,15 @@ class PaymentReconciliationController extends Controller {
             return back()->with('error', __('bank.import.error.empty'));
         }
 
+        $message = trans_choice('bank.import.flash.imported', array_sum(array_map(static fn(BankStatement $s): int => (int) $s->tx_count, $statements)));
+        $known = array_sum(array_map(static fn(BankStatement $s): int => (int) $s->known_tx_count, $statements));
+        if ($known > 0) {
+            $message .= ' ' . trans_choice('bank.import.flash.known', $known);
+        }
+
         return redirect()
             ->route('finance.reconciliation.show', $first->sqid)
-            ->with('success', trans_choice('bank.import.flash.imported', array_sum(array_map(static fn(BankStatement $s): int => (int) $s->tx_count, $statements))));
+            ->with('success', $message);
     }
 
     public function show(BankStatement $statement): View {
@@ -172,7 +178,15 @@ class PaymentReconciliationController extends Controller {
             }
         }
 
+        $unallocated = [];
+        foreach ($statement->transactions as $transaction) {
+            if ($transaction->allocations->isNotEmpty()) {
+                $unallocated[$transaction->id] = $this->reconciliationService->unallocated($transaction, $transaction->allocations)->toFloat();
+            }
+        }
+
         return view('finance.reconciliation.show', [
+            'unallocated' => $unallocated,
             'statement' => $statement,
             'postingStates' => $statement->is_provisional ? [] : $this->postingStates($statement->transactions),
             // Gegenstück für den Hinweis bei Lücke oder Abweichung der Saldenkette (MVP-1279).
@@ -227,9 +241,13 @@ class PaymentReconciliationController extends Controller {
             ];
         };
 
-        $invoices = Invoice::query()
+        // Ein Geldeingang gleicht Forderungen aus, eine Belastung Verbindlichkeiten (wie die Vorschläge).
+        $receivables = $transaction?->isCredit() !== false;
+        $payables = $transaction?->isCredit() !== true;
+
+        $invoices = ! $receivables ? collect() : Invoice::query()
             ->whereNotIn('status', [InvoiceStatus::Paid, InvoiceStatus::Cancelled])
-            ->where('type', Invoice::TYPE_INVOICE)
+            ->whereIn('type', Invoice::RECEIVABLE_TYPES)
             ->with('customer:id,name')
             ->orderBy('number')
             ->get();
@@ -237,11 +255,26 @@ class PaymentReconciliationController extends Controller {
             $add($invoice, $invoice->number . ' · ' . ($invoice->customer->name ?? ''), $invoice->total);
         }
 
-        foreach ($this->incomingCoverage->assignable() as ['invoice' => $incoming, 'open' => $open]) {
+        // Eine Belastung zahlt auch das Guthaben einer Korrekturrechnung an den Kunden aus.
+        $credits = ! $payables ? collect() : Invoice::query()
+            ->whereIn('status', Invoice::ISSUED_STATUSES)
+            ->where('type', Invoice::TYPE_CREDIT_NOTE)
+            ->with('customer:id,name')
+            ->orderBy('number')
+            ->get();
+        $rests = $credits->isEmpty() ? [] : $this->matchingService->payoutRests($credits);
+        foreach ($credits as $credit) {
+            $rest = $rests[$credit->id] ?? 0.0;
+            if ($rest > 0.0) {
+                $add($credit, __('bank.assign.credit_note') . ' ' . $credit->number . ' · ' . ($credit->customer->name ?? ''), Money::ofFloat($rest, $credit->documentCurrency()), $rest);
+            }
+        }
+
+        foreach ($payables ? $this->incomingCoverage->assignable() : [] as ['invoice' => $incoming, 'open' => $open]) {
             $add($incoming, __('bank.incoming.label') . ' ' . $incoming->invoice_number . ' · ' . ($incoming->counterpartyName() ?? ''), $open, $open->toFloat());
         }
 
-        $expenses = Expense::query()
+        $expenses = ! $payables ? collect() : Expense::query()
             ->where('status', \App\Enums\Expense\ExpenseStatus::Approved->value)
             ->whereNull('reimbursed_at')
             ->get();
@@ -249,13 +282,13 @@ class PaymentReconciliationController extends Controller {
             $add($expense, \App\Support\EntityType::label(Expense::class) . ' #' . $expense->id, $expense->amount_gross);
         }
 
-        foreach (ClubFeeClaim::query()->open()->with('account:id,name')->get() as $claim) {
+        foreach ($receivables ? ClubFeeClaim::query()->open()->with('account:id,name')->get() : [] as $claim) {
             $add($claim, __('club.fees.pdf.kind') . ' ' . $claim->number . ' · ' . ($claim->account->name ?? ''), $claim->openAmount());
         }
 
         // Kundenkonten (Feature 098, Konto-Modus): Gutschriften lassen sich
         // direkt als Konto-Zahlung zuordnen — Label mit erwartetem Abschlag.
-        $agreements = CustomerBillingAgreement::query()
+        $agreements = ! $receivables ? collect() : CustomerBillingAgreement::query()
             ->where('active', true)
             ->where('mode', \App\Enums\Billing\BillingAgreementMode::Account->value)
             ->with('customer:id,name')
@@ -385,7 +418,11 @@ class PaymentReconciliationController extends Controller {
         abort_if($transaction === null, 404);
         Gate::authorize('reconcile', $transaction);
 
-        $this->reconciliationService->unmatch($allocation);
+        try {
+            $this->reconciliationService->unmatch($allocation);
+        } catch (BankImportException $e) {
+            return back()->with('error', $e->getMessage());
+        }
 
         return back()->with('success', __('bank.reconcile.flash.unmatched'));
     }

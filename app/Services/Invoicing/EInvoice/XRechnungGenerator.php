@@ -286,7 +286,24 @@ class XRechnungGenerator {
             $warnings[] = (string) __('invoicing.einvoice.warning.service_date_fallback');
         }
 
-        [$documentErrors, $documentWarnings] = $this->supportingDocumentFindings($invoice, $profile);
+        // Das Toolkit rechnet die Summen der E-Rechnung selbst aus Positionen, Nach- und Zuschlägen. Weichen sie vom Beleg ab,
+        // geht die Datei nicht hinaus.
+        $built = $errors === [] ? $this->tryBuild($invoice, $profile) : null;
+        if ($built !== null) {
+            $zero = Money::zero($invoice->documentCurrency());
+            $net = $invoice->subtotal ?? $zero;
+            $tax = $invoice->tax_amount ?? $zero;
+            // Die 381 nennt ihre Beträge mit umgekehrtem Vorzeichen.
+            if ($invoice->isCreditNote()) {
+                $net = $net->negated();
+                $tax = $tax->negated();
+            }
+            if (! $built->getNetAmount()->equals($net) || ! $built->getTaxAmount()->equals($tax)) {
+                $errors[] = (string) __('invoicing.einvoice.error.totals_mismatch');
+            }
+        }
+
+        [$documentErrors, $documentWarnings] = $this->supportingDocumentFindings($invoice, $profile, $built);
 
         return ['errors' => [...$errors, ...$documentErrors], 'warnings' => [...$warnings, ...$documentWarnings]];
     }
@@ -298,7 +315,7 @@ class XRechnungGenerator {
      *
      * @return array{0: list<string>, 1: list<string>}
      */
-    private function supportingDocumentFindings(Invoice $invoice, ERechnungProfile $profile): array {
+    private function supportingDocumentFindings(Invoice $invoice, ERechnungProfile $profile, ?Document $built = null): array {
         $errors = [];
         $warnings = [];
         $profiles = app(RecipientProfiles::class);
@@ -329,9 +346,8 @@ class XRechnungGenerator {
             return [$errors, $warnings];
         }
 
-        try {
-            $built = $this->buildDocument($invoice, $profile);
-        } catch (\Throwable) {
+        $built ??= $this->tryBuild($invoice, $profile);
+        if ($built === null) {
             return [$errors, $warnings]; // die übrigen Preflight-Befunde erklären den Fehlschlag
         }
 
@@ -361,6 +377,15 @@ class XRechnungGenerator {
         }
 
         return [$errors, $warnings];
+    }
+
+    /** Das Datenmodell der E-Rechnung; null, wenn es sich nicht bauen lässt — den Grund nennen die Preflight-Befunde. */
+    private function tryBuild(Invoice $invoice, ERechnungProfile $profile): ?Document {
+        try {
+            return $this->buildDocument($invoice, $profile);
+        } catch (\Throwable) {
+            return null;
+        }
     }
 
     /**
@@ -438,6 +463,10 @@ class XRechnungGenerator {
         $currency = $invoice->currency ?? CurrencyCode::Euro;
         $category = $this->taxCategory($invoice, $seller);
         $taxRate = $invoice->tax_rate !== null ? (float) $invoice->tax_rate->getNumericValue() : 0.0;
+        // Die 381 kehrt das Vorzeichen selbst um: Die Korrekturrechnung ist negativ gespeichert und nennt Mengen und Beträge
+        // positiv. Der Stornobeleg bleibt eine 380 mit negativen Beträgen.
+        $credited = $invoice->isCreditNote();
+        $stated = static fn (Money $amount): Money => $credited ? $amount->negated() : $amount;
         // BR-O-02: Eine nicht steuerbare Rechnung trägt keine USt-IdNr.; die Steuernummer kennzeichnet den Verkäufer.
         $notSubject = $this->lineCategories($invoice, $category) === [TaxCategory::OUT_OF_SCOPE] && $seller['tax_number'] !== '';
         if ($notSubject) {
@@ -489,9 +518,11 @@ class XRechnungGenerator {
             );
         }
 
-        // 381 = Gutschrift (Korrekturrechnung); BT-25 verweist aufs Original.
-        if ($invoice->isCreditNote()) {
+        // 381 = Gutschrift (Korrekturrechnung). BT-25 verweist aufs Original, auch am Stornobeleg.
+        if ($credited) {
             $builder->withInvoiceType(InvoiceType::CREDIT_NOTE);
+        }
+        if ($credited || $invoice->type === Invoice::TYPE_CANCELLATION) {
             $precedingNumber = trim((string) $invoice->parent?->number);
             if ($precedingNumber !== '') {
                 $builder->withPrecedingInvoiceReference($precedingNumber);
@@ -582,8 +613,8 @@ class XRechnungGenerator {
         $labourCosts = $invoice->disclosedLabourCosts();
         if ($labourCosts !== null && ! $labourCosts['gross']->isZero()) {
             $builder->addNote((string) __('invoicing.labour_costs.einvoice_note', [
-                'gross' => NumberHelper::toGermanFormat($labourCosts['gross']->toFloat(), 2),
-                'tax' => NumberHelper::toGermanFormat($labourCosts['tax']->toFloat(), 2),
+                'gross' => NumberHelper::toGermanFormat($stated($labourCosts['gross'])->toFloat(), 2),
+                'tax' => NumberHelper::toGermanFormat($stated($labourCosts['tax'])->toFloat(), 2),
                 'currency' => $invoice->documentCurrency()->value,
             ]));
         }
@@ -617,13 +648,14 @@ class XRechnungGenerator {
             // MVP-416: Zeilen mit Rabatt als InvoiceLine mit Line-Allowance (BG-27):
             // BT-131 = rabattiertes Zeilennetto, die Allowance erklärt die Differenz
             // zu Menge × Preis (BR-24-konform). Zeilen ohne Rabatt identisch zum
-            // bisherigen addLine-Pfad.
+            // bisherigen addLine-Pfad. Der Einzelpreis bleibt positiv (BR-27).
             $lineNo++;
             $line = new \ERechnungToolkit\Entities\InvoiceLine(
                 id: (string) $lineNo,
-                quantity: (float) $item->quantity,
+                // 0.0 − x statt −x: Eine Menge null bliebe sonst als „-0“ stehen.
+                quantity: $credited ? 0.0 - (float) $item->quantity : (float) $item->quantity,
                 unitCode: $this->unitCode((string) $item->unit),
-                netAmount: $item->amount ?? Money::zero($currency),
+                netAmount: $stated($item->amount ?? Money::zero($currency)),
                 itemName: $name,
                 // BT-146 mit allen Stellen: gerundet passte Menge × Preis nicht zum Zeilennetto.
                 unitPrice: LineAmountCalculator::unitPrice($item->unit_price?->getAmount() ?? 0, $currency),
@@ -637,13 +669,9 @@ class XRechnungGenerator {
             $lineDiscount = DocumentTotalsCalculator::lineNet((string) $item->quantity, $item->unit_price, currency: $currency)
                 ->withScale($currency->getDefaultFractionDigits())
                 ->minus($item->amount ?? Money::zero($currency));
-            if ($lineDiscount->isPositive()) {
-                $line->addAllowanceCharge(\ERechnungToolkit\Entities\AllowanceCharge::discount(
-                    $lineDiscount,
-                    (string) __('Rabatt'),
-                    taxCategory: $itemCategory,
-                    taxPercent: $itemRate,
-                ));
+            $lineAdjustment = $this->discountAdjustment($stated($lineDiscount), $itemCategory, $itemRate);
+            if ($lineAdjustment !== null) {
+                $line->addAllowanceCharge($lineAdjustment);
             }
             $builder->addInvoiceLine($line);
         }
@@ -662,27 +690,36 @@ class XRechnungGenerator {
         // anteilig (derselbe Kalkulator wie Invoice::recalculate/Preflight);
         // addAllowanceCharge() rechnet TaxTotal/MonetaryTotal selbst neu.
         $totals = $invoice->documentTotals();
-        if ($totals['document_discount']->isPositive()) {
+        if (! $totals['document_discount']->isZero()) {
             $categoriesByRate = [];
             foreach ($invoice->pricedItems() as $item) {
                 $rateKey = NumberHelper::toUSFormat($item->tax_rate !== null ? (float) $item->tax_rate->getNumericValue() : $taxRate, 2);
                 $categoriesByRate[$rateKey] ??= $this->itemTaxCategory($item, $category);
             }
             foreach ($totals['by_rate'] as $rateKey => $group) {
-                if (!$group['allowance']->isPositive()) {
-                    continue;
-                }
                 $allowanceCategory = $categoriesByRate[$rateKey] ?? $category;
-                $document->addAllowanceCharge(\ERechnungToolkit\Entities\AllowanceCharge::discount(
-                    $group['allowance'],
-                    (string) __('Rabatt'),
-                    taxCategory: $allowanceCategory,
-                    taxPercent: $allowanceCategory->isTaxable() ? $group['rate'] : 0.0,
-                ));
+                $adjustment = $this->discountAdjustment($stated($group['allowance']), $allowanceCategory, $allowanceCategory->isTaxable() ? $group['rate'] : 0.0);
+                if ($adjustment !== null) {
+                    $document->addAllowanceCharge($adjustment);
+                }
             }
         }
 
         return $document;
+    }
+
+    /**
+     * Rabatt als Nachlass (BG-20, BG-27). EN 16931 nennt Nach- und Zuschläge ohne Vorzeichen: Der gespiegelte Rabatt eines
+     * Stornobelegs ist negativ und geht deshalb als Zuschlag (BG-21, BG-28) hinaus. Null ohne Rabatt.
+     */
+    private function discountAdjustment(Money $discount, TaxCategory $category, float $taxPercent): ?\ERechnungToolkit\Entities\AllowanceCharge {
+        if ($discount->isZero()) {
+            return null;
+        }
+
+        return $discount->isPositive()
+            ? \ERechnungToolkit\Entities\AllowanceCharge::discount($discount, (string) __('Rabatt'), taxCategory: $category, taxPercent: $taxPercent)
+            : \ERechnungToolkit\Entities\AllowanceCharge::surcharge($discount->negated(), (string) __('Rabatt'), taxCategory: $category, taxPercent: $taxPercent);
     }
 
     /**

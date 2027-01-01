@@ -16,6 +16,7 @@ return [
     'empty' => 'Todavía no se ha creado ninguna remesa.',
     'no_items' => 'No hay posiciones en la remesa.',
     'run_created' => 'Remesa creada.',
+    'run_omitted' => 'No se incluyó una posición seleccionada: :list|No se incluyeron :count posiciones seleccionadas: :list',
     'direct_debit_created' => 'Adeudo domiciliado creado.',
     'direct_debit_title' => 'Adeudo domiciliado',
     'direct_debit_hint' => 'Cobro con un mandato activo; la fecha más temprana resulta del plazo previo.',
@@ -102,6 +103,10 @@ return [
         'mail_trust_red' => 'Autenticidad del correo de origen en rojo: se requiere liberación en el documento',
         'iban_changed' => 'IBAN modificado desde que se compuso la remesa: vuelva a incluir la posición',
         'amount_changed' => 'El importe pendiente ha bajado desde que se compuso la remesa: vuelva a incluir la posición',
+        'discount_expired' => 'Plazo de descuento vencido en la fecha de ejecución: ajuste el importe o quite la posición',
+        'not_payable' => 'No es un documento pagadero (por ejemplo, abono o recordatorio de pago)',
+        'not_released' => 'No aprobada para el pago',
+        'in_run' => 'Ya figura en una remesa cuyo pago sigue pendiente',
     ],
 
     'error' => [
@@ -127,6 +132,12 @@ return [
         'file_rejected' => 'El banco rechazaría este archivo: :reason',
         'invalid_creditor_id' => 'El identificador del acreedor no es válido: la estructura o los dígitos de control no coinciden.',
         'purpose_too_long' => 'En el juego de caracteres SEPA, el concepto tiene :length caracteres («ä» pasa a «ae»); se permiten 140.',
+        'nothing_payable' => 'Ninguna de las posiciones seleccionadas es pagadera: :list',
+        'invoice_in_run' => 'La factura :number ya figura en una remesa de adeudos (:status, ejecución el :date). Quite allí la posición o anule la remesa; si la remesa está exportada, espere el cobro o la devolución del adeudo.',
+        'invoice_foreign_currency' => 'La factura no está en euros; un adeudo SEPA solo cobra euros.',
+        'amount_exceeds_open' => 'El importe a cobrar supera el importe pendiente de la factura (:open).',
+        'mandate_used_up' => 'El mandato puntual ya se ha utilizado en un cobro. Otro cobro requiere un mandato nuevo.',
+        'mandate_not_collectable' => 'El mandato :reference ya no ampara este cobro: revocado, caducado o, si es puntual, ya utilizado. Quite la posición o anule la remesa.',
     ],
 
     'mandate' => [

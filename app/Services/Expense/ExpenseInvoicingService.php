@@ -13,9 +13,15 @@ namespace App\Services\Expense;
 use App\Enums\Expense\ExpenseStatus;
 use App\Enums\Invoicing\InvoiceStatus;
 use App\Models\Invoicing\Invoice;
+use App\Models\Platform\Organization;
 use App\Models\Travel\Expense;
+use App\Services\Inventory\Contracts\ExchangeRateSource;
+use CommonToolkit\Enums\{CurrencyCode, RoundingMode};
+use CommonToolkit\Helper\Data\NumberHelper;
+use CommonToolkit\ValueObjects\{Decimal, Money};
 use Illuminate\Database\Eloquent\{Builder, Collection};
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use RuntimeException;
 
 /**
@@ -25,12 +31,15 @@ use RuntimeException;
  *   mit `billable=true`, deren Kunde zur Rechnung passt (direkt über
  *   `customer_id` oder über den Kunden des verknüpften Projekts).
  * - Erzeugt pro Spese eine {@see \App\Models\Invoicing\InvoiceItem} mit gesetztem
- *   `expense_id` (Menge 1, Einzelpreis = Brutto). Position führt fort,
- *   wo die Rechnung aktuell endet.
+ *   `expense_id` (Menge 1, Einzelpreis = Netto der Spese, beim Kleinunternehmer
+ *   Brutto, in der Währung der Rechnung). Position führt fort, wo die Rechnung
+ *   aktuell endet.
  * - Setzt den Spesen-Status auf {@see ExpenseStatus::Invoiced} und ruft am
  *   Ende `Invoice::recalculate()` auf.
  */
 class ExpenseInvoicingService {
+    public function __construct(private readonly ExchangeRateSource $rates) {}
+
     /**
      * Liefert eine Query über Spesen, die einer Rechnung hinzugefügt werden
      * dürfen. Filtert nach passendem Kunden und Status `Approved`.
@@ -58,6 +67,8 @@ class ExpenseInvoicingService {
 
     /**
      * @param  Collection<int, Expense>  $expenses
+     *
+     * @throws ValidationException Spese in anderer Währung ohne Kurs; dann wird keine der Spesen übernommen
      */
     public function addToInvoice(Invoice $invoice, Collection $expenses): Invoice {
         if ($invoice->status !== InvoiceStatus::Draft) {
@@ -66,6 +77,7 @@ class ExpenseInvoicingService {
 
         return DB::transaction(function () use ($invoice, $expenses): Invoice {
             $invoice->loadMissing(['items', 'customer']);
+            $organization = $invoice->organization()->firstOrFail();
             $position = (int) ($invoice->items->max('position') ?? 0);
 
             foreach ($expenses as $expense) {
@@ -91,7 +103,7 @@ class ExpenseInvoicingService {
                     'description' => $description,
                     'quantity' => '1.00',
                     'unit' => (string) __('invoicing.unit_piece'),
-                    'unit_price' => $expense->amount_gross,
+                    'unit_price' => $this->price($expense, $organization, $invoice->documentCurrency()),
                     'position' => ++$position,
                 ]);
 
@@ -105,6 +117,37 @@ class ExpenseInvoicingService {
 
             return $invoice;
         });
+    }
+
+    /**
+     * Die Vorsteuer der Auslage zieht der Betrieb selbst, die Rechnung setzt ihre Steuer auf das Netto. Ein
+     * Kleinunternehmer (§ 19 UStG) zieht keine Vorsteuer und berechnet das Brutto weiter.
+     */
+    private function price(Expense $expense, Organization $organization, CurrencyCode $currency): Money {
+        $smallBusiness = (string) data_get((array) ($organization->settings ?? []), 'einvoice.small_business', '0') === '1';
+        $net = $expense->amount_net;
+        $price = ($smallBusiness || $net === null || $net->isZero() ? $expense->amount_gross : $net) ?? Money::zero($currency);
+        if ($price->getCurrency() === $currency) {
+            return $price;
+        }
+        // Null ist in jeder Währung null — dafür braucht es keinen Kurs.
+        if ($price->isZero()) {
+            return Money::zero($currency);
+        }
+
+        $rate = $this->rates->rate($organization, $price->getCurrency(), $currency, $expense->date);
+        if (! $rate instanceof Decimal || ! $rate->isPositive()) {
+            throw ValidationException::withMessages(['expense_ids' => (string) __('expenses.error.exchange_rate_missing', [
+                'expense' => (string) $expense->description,
+                'currency' => $price->getCurrency()->value,
+                'target' => $currency->value,
+                'month' => $expense->date->format('m/Y'),
+            ])]);
+        }
+
+        $scale = $currency->getDefaultFractionDigits();
+
+        return Money::of(NumberHelper::dividePrecise($price->getAmount(), $rate->getValue(), $scale, RoundingMode::HalfUp), $currency, $scale);
     }
 
     private function matchesCustomer(Expense $expense, int $customerId): bool {

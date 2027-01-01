@@ -51,6 +51,11 @@ final class PostingProposalLine {
         return new self($this->role, $this->account, $debit, $credit, $this->taxCodeId, $taxAmount, $this->memo, $this->counterpartyType, $this->counterpartyId, $this->ruleVersion);
     }
 
+    /** Dieselbe Zeile auf einem anderen Konto — das Sachkonto des Bankkontos statt das der Regel. */
+    public function withAccount(AccountingAccount $account): self {
+        return new self($this->role, $account, $this->debit, $this->credit, $this->taxCodeId, $this->taxAmount, $this->memo, $this->counterpartyType, $this->counterpartyId, $this->ruleVersion);
+    }
+
     /**
      * Dieselbe Zeile mit anderem Steuerbezug. Kennzeichen und Steuerbetrag
      * stehen an der Erlös- bzw. Aufwandszeile; die Steuerzeile trägt keines —

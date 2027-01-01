@@ -45,6 +45,7 @@ return [
         'return_processed' => 'Retour traité',
         'skonto_accepted' => 'Escompte accepté',
         'unmatched' => 'Affectation annulée',
+        'rest_posted' => 'Reste comptabilisé sans pièce',
         'accounting' => [
             'opening_balance_imported' => 'Bilan d\'ouverture importé',
         ],

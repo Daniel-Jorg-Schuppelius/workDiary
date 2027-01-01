@@ -13,7 +13,8 @@ declare(strict_types=1);
 namespace App\Services\Accounting\Posting;
 
 use App\Enums\Finance\{PostingAccountRole, PostingSourceKind};
-use App\Models\Accounting\AccountingPostingRule;
+use App\Models\Accounting\{AccountingAccount, AccountingPostingRule};
+use App\Models\Finance\BankTransaction;
 use App\Models\Platform\Organization;
 use Carbon\CarbonImmutable;
 
@@ -51,6 +52,39 @@ class PostingRuleResolver {
         return $candidates
             ->sortByDesc(fn (AccountingPostingRule $rule): string => sprintf('%05d%05d', $rule->priority, $rule->specificity()))
             ->first();
+    }
+
+    /**
+     * Sachkonto eines Bankumsatzes: das am Bankkonto hinterlegte, sonst das der
+     * Regel „Bank“. Eine hinterlegte Nummer, die der Kontenplan nicht kennt, ist
+     * ein Hindernis — ein stiller Rückfall buchte auf das falsche Konto.
+     *
+     * @return array{account: ?AccountingAccount, blocker: ?string}
+     */
+    public function bankLedger(Organization $organization, ?BankTransaction $transaction, CarbonImmutable $on): array {
+        $bankAccount = $transaction?->statement?->bankAccount;
+        $number = trim((string) $bankAccount?->datev_account_no);
+        if ($number !== '') {
+            $own = app(PostingInboxWindow::class)->remember(
+                implode('|', ['bank-ledger', $organization->id, $number]),
+                static fn (): ?AccountingAccount => AccountingAccount::query()
+                    ->where('organization_id', $organization->id)
+                    ->where('is_active', true)
+                    ->where(static fn ($query) => $query->where('number', $number)->orWhere('datev_account', $number))
+                    ->orderByRaw('CASE WHEN number = ? THEN 0 ELSE 1 END', [$number])
+                    ->first(),
+            );
+
+            return $own instanceof AccountingAccount
+                ? ['account' => $own, 'blocker' => null]
+                : ['account' => null, 'blocker' => (string) __('accounting.inbox.blocker.bank_ledger_unknown', ['account' => $number, 'bank' => (string) $bankAccount?->label])];
+        }
+
+        $account = $this->resolve($organization, PostingSourceKind::Payment, PostingAccountRole::Bank, [], $on)?->account;
+
+        return $account instanceof AccountingAccount
+            ? ['account' => $account, 'blocker' => null]
+            : ['account' => null, 'blocker' => (string) __('accounting.inbox.blocker.missing_rule', ['role' => PostingAccountRole::Bank->label(), 'criteria' => ''])];
     }
 
     /**

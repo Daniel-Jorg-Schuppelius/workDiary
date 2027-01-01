@@ -16,6 +16,7 @@ return [
         'receipt_required_approve' => 'The category ":category" requires a receipt, but the expense has none. Have the receipt added or reject the expense.',
         'not_submittable' => 'Only drafts and rejected expenses can be submitted. This expense has the status “:status”.',
         'invalid_transition' => 'The action :action is not possible in status :status.',
+        'exchange_rate_missing' => 'The expense “:expense” is in :currency, the invoice in :target. No exchange rate is stored for :month, so no expense was added. Maintain the monthly rate in accounting under “Posting rules” → “Exchange rates”, then add the expenses again.',
     ],
     'per_diem' => [
         'overnight' => 'Stayed overnight?',

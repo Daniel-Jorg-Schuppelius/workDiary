@@ -1,7 +1,7 @@
 ---
 title: "Contabilidad local"
 topic: accounting.overview
-version: 6
+version: 7
 keywords:
     - libro mayor
     - contabilidad general
@@ -157,3 +157,23 @@ todos los cambios en cuentas y códigos de IVA con **Configurar la
 contabilidad**.
 
 **Tipo y código de impuesto:** en una factura emitida con impuesto, el código debe coincidir con el tipo del documento. Si el código de la regla de ingresos no coincide, la bandeja de contabilización usa el de la regla de impuesto. Si ninguno coincide, la factura queda pendiente con el motivo; elija entonces en las reglas contables un código adecuado para este tipo. Las facturas sin impuesto (inversión del sujeto pasivo, exportación, pequeña empresa) no se ven afectadas.
+
+## Plantilla, saldos iniciales y balance de sumas y saldos
+
+- **Plantilla desde el inicio de asientos:** Las reglas de
+  contabilización y los códigos de impuestos de la plantilla valen desde el
+  inicio de asientos de la organización, aunque este caiga en el año
+  anterior. El preflight de la configuración señala las reglas que faltan y
+  las que solo valen después del inicio de asientos: los justificantes
+  anteriores no encontrarían regla y se quedarían en la bandeja contable.
+- **Saldos iniciales una sola vez:** Si el asiento de apertura ya existe, una
+  segunda importación se rechaza indicando el motivo. Anule el asiento de
+  apertura en el diario o descarte su borrador antes de importar nuevos
+  saldos iniciales.
+- **Balance de sumas y saldos:** Las cuentas de resultados empiezan en cero
+  cada ejercicio. El resultado de años anteriores figura como línea propia
+  **Resultado arrastrado de ejercicios anteriores** mientras no se haya
+  traspasado a una cuenta de patrimonio neto.
+- **IVA:** La vista previa de la declaración no cuenta los asientos de
+  apertura; el saldo inicial de una cuenta de impuestos no es impuesto del
+  primer periodo.

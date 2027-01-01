@@ -10,15 +10,18 @@
 
 namespace Tests\Feature\Invoicing;
 
+use App\Enums\Finance\AllocationKind;
 use App\Enums\Invoicing\InvoiceStatus;
 use App\Enums\Invoicing\{RetentionKind, RetentionStatus};
 use App\Enums\Notification\{NotificationChannel, NotificationEvent};
 use App\Models\Customer\Customer;
+use App\Models\Finance\{BankTransaction, PaymentAllocation};
 use App\Models\Invoicing\{Invoice, InvoiceRetention};
 use App\Models\Notification\{NotificationDispatchLog, NotificationRule};
 use App\Models\Platform\{Organization, User};
 use App\Services\Finance\MatchingService;
-use App\Services\Invoicing\{InvoicePdfRenderer, RetentionService};
+use App\Services\Invoicing\{InvoicePdfRenderer, InvoiceSettlement, RetentionService};
+use App\Support\MorphMap;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -327,5 +330,68 @@ class InvoiceRetentionTest extends TestCase {
 
         $this->actingAs($worker)->get(route('invoices.retentions.release.form', [$invoice, $retention]))->assertForbidden();
         $this->actingAs($this->admin)->get(route('invoices.retentions.release.form', [$other, $retention]))->assertNotFound();
+    }
+
+    // ── Fälliger Einbehalt und Zahlstatus ───────────────────────────────
+
+    /** Ausgestellte Rechnung über 10.000,00 mit 500,00 Einbehalt, auf die der Kunde den Zahlbetrag überwiesen hat. */
+    private function paidUpToTheRetention(string $dueOn): InvoiceRetention {
+        $invoice = $this->invoice();
+        $retention = app(RetentionService::class)->add($invoice, RetentionKind::Warranty, 5.0, null, $dueOn, $this->admin);
+        $invoice->forceFill(['status' => InvoiceStatus::Issued, 'issued_on' => now()->subDays(30)->toDateString(), 'due_on' => now()->subDays(16)->toDateString()])->save();
+        $transaction = BankTransaction::factory()->create(['organization_id' => $this->org->id, 'amount' => '9500.00']);
+        PaymentAllocation::query()->create([
+            'organization_id' => $this->org->id,
+            'bank_transaction_id' => $transaction->id,
+            'allocatable_type' => MorphMap::alias(Invoice::class),
+            'allocatable_id' => $invoice->id,
+            'amount' => '9500.00',
+            'kind' => AllocationKind::Payment->value,
+        ]);
+        app(InvoiceSettlement::class)->sync($invoice->refresh());
+        $this->assertSame(InvoiceStatus::Paid, $invoice->refresh()->status, 'Der Zahlbetrag deckt die Rechnung, solange der Einbehalt offen ist.');
+
+        return $retention;
+    }
+
+    public function test_releasing_a_retention_reopens_the_paid_invoice(): void {
+        $retention = $this->paidUpToTheRetention(now()->addYears(5)->toDateString());
+
+        app(RetentionService::class)->release($retention, $this->admin);
+
+        $invoice = Invoice::query()->findOrFail($retention->invoice_id);
+        $this->assertSame(InvoiceStatus::PartiallyPaid, $invoice->status);
+        $this->assertNull($invoice->paid_on);
+        $this->assertSame(500.0, app(InvoiceSettlement::class)->shortfall($invoice));
+    }
+
+    /** Ohne Freigabe: Ab dem Termin ist der Einbehalt fällig, der tägliche Lauf zieht den Zahlstatus nach. */
+    public function test_the_scanner_reopens_the_paid_invoice_once_the_release_date_has_passed(): void {
+        \Illuminate\Support\Facades\Notification::fake();
+        $retention = $this->paidUpToTheRetention(now()->addDays(20)->toDateString());
+
+        $this->artisan('notifications:scan-deadlines')->assertExitCode(0);
+        $this->assertSame(InvoiceStatus::Paid, Invoice::query()->findOrFail($retention->invoice_id)->status, 'Vor dem Termin bleibt der Einbehalt abgezogen.');
+
+        $retention->forceFill(['due_on' => now()->subDays(2)->toDateString()])->save();
+        $this->artisan('notifications:scan-deadlines')->assertExitCode(0);
+
+        $invoice = Invoice::query()->findOrFail($retention->invoice_id);
+        $this->assertSame(InvoiceStatus::PartiallyPaid, $invoice->status);
+        $this->assertNull($invoice->paid_on);
+        $this->assertSame(500.0, app(InvoiceSettlement::class)->shortfall($invoice));
+        $this->assertSame(RetentionStatus::Open, $retention->refresh()->status, 'Der Lauf gibt nicht frei, er rechnet nur mit dem fälligen Betrag.');
+    }
+
+    /** Von Hand „bezahlt“ ohne erfasste Zahlung: Der Abgleich kennt die Deckung nicht und lässt den Status stehen. */
+    public function test_a_manually_paid_invoice_keeps_its_status_when_the_retention_falls_due(): void {
+        $invoice = $this->invoice();
+        $retention = app(RetentionService::class)->add($invoice, RetentionKind::Warranty, 5.0, null, now()->addYear()->toDateString(), $this->admin);
+        $invoice->forceFill(['status' => InvoiceStatus::Paid, 'issued_on' => now()->subDays(30)->toDateString(), 'paid_on' => now()->toDateString()])->save();
+
+        app(RetentionService::class)->release($retention, $this->admin);
+
+        $this->assertSame(InvoiceStatus::Paid, $invoice->refresh()->status);
+        $this->assertNotNull($invoice->paid_on);
     }
 }

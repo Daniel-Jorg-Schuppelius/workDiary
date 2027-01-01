@@ -48,6 +48,13 @@ class OpeningBalanceImportService {
     public function dryRun(Organization $organization, string $absolutePath): array {
         $lines = [];
         $errors = [];
+        // Die Eröffnungsbuchung gibt es einmal; ein zweiter Import würde sonst still verworfen.
+        $existing = $this->journal->activeEntryForSource($organization, AccountingEntry::OPENING_BALANCE_KEY);
+        if ($existing instanceof AccountingEntry) {
+            $errors[] = $existing->status->isPosted()
+                ? (string) __('accounting.opening.error.already_imported', ['no' => (string) $existing->journal_no])
+                : (string) __('accounting.opening.error.draft_waiting');
+        }
         // Money normalisiert die CSV-Schreibweise (Komma, Tausenderpunkt) und
         // rundet kaufmännisch — ohne Float-Zwischenschritt (Vollscan 2026-08-23, C1).
         $currency = $this->journal->baseCurrency($organization);

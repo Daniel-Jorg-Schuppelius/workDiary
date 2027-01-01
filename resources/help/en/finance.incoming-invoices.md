@@ -1,7 +1,7 @@
 ---
 title: "Incoming invoices"
 topic: finance.incoming-invoices
-version: 19
+version: 20
 keywords:
     - several tax rates
     - supplier invoice
@@ -517,3 +517,22 @@ Parts of a split combined PDF inherit the verdict.
 - **Yellow** is only a hint; payment is not blocked.
 - Uploaded invoices and invoices received before this update carry no
   verdict.
+
+## Incoming invoices in local accounting
+
+- **Values after release:** Once an incoming invoice is released for payment
+  or sits in accounting as a draft or an entry, its values are locked. Discard
+  the draft or reverse the entry first.
+- **Check before the general ledger:** An incoming document that the handover
+  holds back – for example a duplicate, a contradiction in the totals or a
+  clarification case – cannot be posted in local accounting either. The
+  posting inbox names the reason.
+- **Document kinds:** Invoices and credit notes are posted. Reminders,
+  delivery notes and quotes do not appear in the posting inbox.
+- **Supplier credit note:** It is posted in the opposite direction to an
+  invoice and reduces expense and input tax. The payment proposal does not
+  transfer it.
+- **Supplier at the item:** The open item of an incoming invoice names the
+  supplier; open items can be evaluated per supplier.
+- **Tax rate without breakdown:** If the invoice only states net and tax,
+  accounting derives the tax rate from them.

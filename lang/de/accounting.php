@@ -187,6 +187,7 @@ return [
             'both_sides' => 'Eine Zeile trägt entweder Soll oder Haben, nie beides.',
             'unbalanced' => 'Soll (:debit) und Haben (:credit) stimmen nicht überein.',
             'reverse_not_posted' => 'Nur eine festgeschriebene Buchung kann storniert werden.',
+            'reverse_settled_item' => 'Auf dem offenen Posten :reference dieser Buchung sind :settled ausgeglichen (Zahlung, Skonto, Storno oder Ausbuchung). Nehmen Sie diese Ausgleiche zuerst zurück und buchen Sie sie nach der Neubuchung wieder.',
             'reversal_pending' => 'Für diese Buchung wartet bereits ein Storno auf die Freigabe.',
             'discard_not_allowed' => 'Verwerfen lässt sich nur ein Entwurf; festgeschriebene Buchungen bleiben unverändert.',
             'edit_not_allowed' => 'Dieser Entwurf stammt aus einem Fachvorgang (Skonto, Ausbuchung, Klärung, Umbuchung, Startsalden, Sondervorauszahlung, Storno). Seine Zeilen lassen sich nicht ändern — nur die Kostenstelle; sonst verwerfen und den Vorgang neu anstoßen.',
@@ -217,6 +218,9 @@ return [
             'billing_local' => 'workDiary stellt die Ausgangsrechnungen selbst.',
             'master_data_external' => 'Die Stammdaten führt die Buchhaltung; Kunden und Lieferanten werden nicht von hier überschrieben.',
             'master_data_local' => 'workDiary führt die Stammdaten.',
+            'rules_missing' => 'Es gibt noch keine Buchungsregeln. Wenden Sie zuerst eine Kontenrahmen-Vorlage an oder legen Sie die Regeln an.',
+            'rules_late' => 'Buchungsregeln oder Steuerkennzeichen gelten erst ab :date. Belege davor finden keine Regel und bleiben im Buchungseingang stehen.',
+            'rules_ok' => 'Buchungsregeln und Steuerkennzeichen gelten ab dem Buchungsbeginn.',
             'key' => [
                 'profile' => 'Profil',
                 'starts_on' => 'Stichtag',
@@ -227,6 +231,7 @@ return [
                 'base_currency' => 'Währung',
                 'billing_mode' => 'Faktura',
                 'master_data' => 'Stammdaten',
+                'posting_rules' => 'Buchungsregeln',
             ],
         ],
         'reversal_memo' => 'Storno zu Buchung #:no',
@@ -332,6 +337,11 @@ return [
             'handed_over' => 'Der Beleg ist bereits in einem exportierten Buchungsstapel enthalten.',
             'no_tax_breakdown' => 'Der Beleg hat keine Steueraufschlüsselung.',
             'no_amount' => 'Der Beleg hat keinen Betrag.',
+            'no_booking_document' => 'Die Belegart „:kind“ ist kein Buchungsbeleg.',
+            'coupled_transfer' => 'Der Beleg ist über eine interne Umbuchung gebucht.',
+            'values_booked' => 'Die Eingangsrechnung ist bereits in der Buchhaltung (Entwurf oder Buchung) oder zur Zahlung freigegeben. Die Werte ändern Sie nach dem Verwerfen des Entwurfs bzw. dem Storno der Buchung.',
+            'bank_ledger_unknown' => 'Das Sachkonto :account des Bankkontos „:bank“ steht nicht im Kontenplan. Legen Sie das Konto an oder berichtigen Sie die Angabe am Bankkonto.',
+            'clearing_unposted' => 'Der Umsatz liegt auf einem Klärungskonto, dessen Buchung noch nicht festgeschrieben ist. Schreiben Sie zuerst die Klärungsbuchung fest.',
             'no_lines' => 'Der Vorschlag hat keine Buchungszeilen.',
             'sovereignty' => 'Für diesen Zeitraum führt die Organisation kein lokales Hauptbuch.',
             'changed_since_posting' => 'Die Quelle hat sich nach dem Buchen geändert (z. B. Erstattung) — Buchungssatz stornieren und neu buchen.',
@@ -341,6 +351,7 @@ return [
             'prepayment_exceeds_invoice' => 'Die angerechnete Vorauszahlung übersteigt die Rechnung — den Überschuss zuerst erstatten.',
             'cancelled_invoice_unposted' => 'Zuerst die stornierte Rechnung :number buchen — der Stornobeleg gleicht ihren offenen Posten aus.',
             'cancelled_invoice_settled' => 'Der offene Posten der Rechnung :number trägt nur noch :open — den anderen Ausgleich zuerst zurücknehmen (Buchung stornieren).',
+            'corrected_invoice_unposted' => 'Zuerst die Rechnung :number buchen — die Korrekturrechnung mindert ihren offenen Posten.',
             'year_closed' => 'Das Geschäftsjahr :year ist geschlossen.',
             'period_closed' => 'Die Periode zum :date ist geschlossen.',
             'no_exchange_rate' => 'Für :currency fehlt der Monatskurs :month (Umrechnung in :base) — unter Umrechnungskurse nachtragen.',
@@ -348,6 +359,7 @@ return [
             'self_assessed_small_business' => 'Kleinunternehmer (§ 19 UStG) schulden bei „:case“ die Umsatzsteuer, ziehen aber keine Vorsteuer ab — diese Rechnung bitte von Hand buchen.',
             'missing_self_assessed_code' => 'Kein Steuerkennzeichen für „:case“ zu :rate % — unter Kontenplan ein Kennzeichen „Umsatz- und Vorsteuer“ mit diesem Steuerfall, Steuerkonto und Vorsteuerkonto anlegen.',
             'missing_input_tax_code' => 'Kein Vorsteuerkennzeichen zu :rate % — unter Kontenplan ein Kennzeichen „Vorsteuer“ mit diesem Satz und Steuerkonto anlegen.',
+            'missing_output_tax_code' => 'Kein Umsatzsteuerkennzeichen zu :rate % — unter Kontenplan ein Kennzeichen „Umsatzsteuer“ mit diesem Satz und Steuerkonto anlegen.',
             'expense_rate_without_input_tax' => 'Auslage mit :rate % Steuer: Zu diesem Satz gibt es kein Vorsteuerkennzeichen. Ausländische Umsatzsteuer ist keine Vorsteuer — die Auslage brutto ohne Steuersatz erfassen; Rechnungen mit Steuerschuld des Empfängers gehören in den Rechnungseingang.',
             'document_amount_missing' => 'Der Beleg lautet auf :currency, die Zuordnung nennt aber keinen Betrag in :currency — die Zuordnung im Zahlungsabgleich zurücknehmen und mit dem Belegbetrag neu bestätigen.',
             'foreign_document_not_posted' => 'Der Beleg lautet auf :currency und ist noch nicht gebucht — zuerst den Beleg buchen, dann steht sein Betrag in :base fest.',
@@ -355,6 +367,8 @@ return [
             'return_without_payment' => 'Zu diesem Rückläufer gibt es keine gebuchte Zahlung — zuerst die ursprüngliche Zahlung buchen.',
             'exceeds_open_item' => 'Die Zuordnung übersteigt den offenen Posten, der nur noch :open trägt — Zuordnung prüfen oder den anderen Ausgleich zuerst zurücknehmen.',
             'document_not_posted' => 'Zuerst die Eingangsrechnung :number buchen — die Zahlung gleicht ihren offenen Posten aus.',
+            'receivable_not_posted' => 'Zuerst die Rechnung :number buchen — die Zahlung gleicht ihren offenen Posten aus.',
+            'expense_not_posted' => 'Zuerst die Auslage „:number“ buchen — die Erstattung gleicht ihren offenen Posten aus.',
             'written_off' => 'Der Posten :number ist ausgebucht. Stornieren Sie zuerst die Ausbuchung im Journal mit Buchungsdatum :date, dem Tag der Zahlung — mit ihr lebt die Steuer wieder auf (§ 17 Abs. 2 Nr. 1 Satz 2 UStG).',
         ],
         'memo' => [
@@ -479,6 +493,7 @@ return [
             'disposed_frozen' => 'Eine abgegangene Anlage ist nicht mehr änderbar.',
             'values_frozen' => 'Wertbestimmende Felder sind nach der ersten festgeschriebenen AfA gesperrt.',
             'disposed_before_acquired' => 'Der Abgang kann nicht vor der Anschaffung liegen.',
+            'depreciation_posted' => 'Die Abschreibung für :year ist schon vorbereitet oder gebucht. Stornieren Sie sie zuerst; danach rechnet der Plan die Abschreibung bis zum Abgangsmonat.',
             'residual_exceeds_cost' => 'Der Restwert muss kleiner als die AK/HK sein.',
             'useful_life_required' => 'Die Nutzungsdauer muss mindestens einen Monat betragen.',
             'source_used' => 'Aus diesem Beleg wurde bereits die Anlage :no erfasst.',
@@ -630,6 +645,7 @@ return [
         'title' => 'Ohne Beleg auf Sachkonto buchen',
         'hint' => 'Für Umsätze ohne Beleg: Bankgebühr, Zinsen, Privatentnahme oder Verrechnung. Der Umsatz wird Bank an Sachkonto bzw. Sachkonto an Bank gebucht und im Abgleich beiseitegelegt.',
         'memo' => 'Bankumsatz: :note',
+        'rest_of' => 'Rest von :amount',
         'field' => [
             'account' => 'Sachkonto',
             'tax_code' => 'Steuerkennzeichen',
@@ -641,6 +657,7 @@ return [
         ],
         'action' => [
             'post' => 'Auf Sachkonto buchen',
+            'post_rest' => 'Rest auf Sachkonto buchen',
             'post_submit' => 'Buchen',
         ],
         'flash' => [
@@ -648,7 +665,7 @@ return [
         ],
         'error' => [
             'money_account' => 'Bank-, Kassen- und Klärungskonten sind hier nicht wählbar — dafür gibt es die interne Umbuchung und die Klärungsbuchung.',
-            'already_assigned' => 'Der Umsatz ist bereits einem Beleg zugeordnet.',
+            'already_assigned' => 'Der Umsatz ist bereits vollständig zugeordnet.',
         ],
     ],
     // Kontierungsvorschläge für Bankumsätze ohne Beleg (Feature 207, MVP-1660).
@@ -852,6 +869,7 @@ return [
             'already_closed' => 'Der Vorgang ist bereits abgeschlossen.',
             'template_incomplete' => 'Eine Buchungsvorlage braucht mindestens zwei Buchungszeilen mit Konto und Betrag.',
             'template_unbalanced' => 'Die Zeilen der Buchungsvorlage gehen nicht auf: Soll und Haben müssen gleich sein.',
+            'not_due' => 'Die Vorlage ist nicht fällig: Sie ist pausiert oder beendet, oder ihr nächster Termin liegt in der Zukunft.',
         ],
         'blocker' => [
             'no_lines' => 'Der Vorlage fehlen Buchungszeilen.',
@@ -907,6 +925,8 @@ return [
         'euer_preview_hint' => 'Vorschau nach Zufluss/Abfluss (§ 11 EStG), gegliedert nach den Zeilen der Anlage EÜR — keine Anlage EÜR.',
         'euer_manual_hint' => 'manuell zu erfassen',
         'pnl_hint' => 'Ergebnis nach Kontengruppen — keine testierte Gewinn- und Verlustrechnung.',
+        'carried_result' => 'Ergebnisvortrag aus Vorjahren',
+        'carried_result_hint' => 'Ergebnis früherer Geschäftsjahre, das noch nicht auf ein Eigenkapitalkonto umgebucht ist. Erfolgskonten beginnen jedes Geschäftsjahr bei null.',
         'column' => [
             'euer_category' => 'EÜR-Zeile',
             'gross' => 'Betrag',
@@ -1282,6 +1302,8 @@ return [
             'invalid_amount' => 'Zeile :line: Soll oder Haben ist kein lesbarer Betrag.',
             'unknown_account' => 'Konto :account (Zeile :line) existiert nicht.',
             'both_sides' => 'Zeile :line trägt Soll und Haben.',
+            'already_imported' => 'Die Eröffnungsbuchung :no besteht bereits. Stornieren Sie sie im Journal, bevor Sie neue Startsalden einspielen.',
+            'draft_waiting' => 'Ein Entwurf der Eröffnungsbuchung wartet in der Buchungs-Inbox auf die Festschreibung. Verwerfen Sie ihn dort, bevor Sie neue Startsalden einspielen.',
             'unbalanced' => 'Soll (:debit) und Haben (:credit) stimmen nicht überein.',
         ],
     ],
@@ -1425,6 +1447,7 @@ return [
         ],
         'error' => [
             'not_a_clearing_account' => 'Das gewählte Konto ist kein Klärungskonto.',
+            'partly_assigned' => 'Der Umsatz ist schon teilweise einem Beleg zugeordnet. Den Rest buchen Sie über „Auf Sachkonto buchen“ oder ordnen ihn einem weiteren Beleg zu.',
             'note_required' => 'Eine Begründung ist Pflicht.',
         ],
         'blocker' => [
@@ -1436,21 +1459,29 @@ return [
     ],
     'transfer' => [
         'title' => 'Interne Umbuchung',
+        'source' => ['cash' => 'Kassenbeleg', 'bank' => 'Bankumsatz'],
         'action' => [
             'record' => 'Interne Umbuchung',
             'record_submit' => 'Umbuchung festschreiben',
+            'couple' => 'Als interne Umbuchung buchen',
         ],
         'field' => [
             'from_account' => 'Von Konto',
             'to_account' => 'Auf Konto',
+            'counter_source' => 'Beleg der Gegenseite',
+            'counter_source_none' => 'Kein Beleg der Gegenseite',
         ],
         'hint' => [
             'note' => 'Wofür wurde das Geld bewegt (z. B. Bankabhebung für die Kasse)?',
+            'source' => 'Gekoppelt: :document. Der Beleg wird nicht noch einmal einzeln gebucht.',
+            'counter_source' => 'Gleicher Betrag in Gegenrichtung, höchstens zehn Tage Abstand. Der gewählte Beleg wird mitgekoppelt.',
         ],
         'error' => [
             'same_account' => 'Quell- und Zielkonto müssen sich unterscheiden.',
             'not_a_money_account' => 'Konto :account ist kein Geld-, Kassen- oder Transitkonto.',
             'amount_positive' => 'Der Betrag muss größer als null sein.',
+            'source_mismatch' => 'Der Beleg passt nicht zur Umbuchung: Betrag und Richtung müssen übereinstimmen.',
+            'source_booked' => 'Der Beleg ist bereits gebucht, vorbereitet oder zugeordnet.',
         ],
         'flash' => [
             'recorded' => 'Umbuchung festgeschrieben.',

@@ -12,13 +12,14 @@ namespace Tests\Feature\Finance;
 
 use App\Enums\Finance\{MandateKind, MandateStatus, PaymentRunKind};
 use App\Models\Customer\Customer;
-use App\Models\Finance\{BankAccount, SepaMandate};
+use App\Models\Finance\{BankAccount, PaymentRun, SepaMandate};
+use App\Models\Invoicing\Invoice;
 use App\Models\Platform\{Organization, User};
 use App\Rules\SepaCreditorId;
 use App\Services\Billing\FinancialFormatsSupport;
 use App\Services\Billing\Sepa\PaymentRunService;
 use App\Settings\{SettingScope, SettingsRegistry};
-use App\Support\Setting;
+use App\Support\{Setting, Tz};
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Validator;
@@ -296,5 +297,135 @@ class SepaMandateTest extends TestCase {
         $this->assertSame('DE89370400440532013000', $mandate->iban);
         $this->assertSame('COBADEFFXXX', $mandate->bic);
         $this->assertSame((string) \App\Support\Crypto\BlindIndex::ofIban('DE89370400440532013000'), $mandate->iban_hash);
+    }
+
+    public function test_invoice_cannot_be_collected_twice(): void {
+        $mandate = $this->mandate();
+        $invoice = \App\Models\Invoicing\Invoice::create([
+            'organization_id' => $this->org->id, 'customer_id' => $this->customer->id, 'number' => 'RE-2026-0300',
+            'status' => \App\Enums\Invoicing\InvoiceStatus::Issued, 'type' => \App\Models\Invoicing\Invoice::TYPE_INVOICE,
+            'category' => \App\Models\Invoicing\Invoice::CATEGORY_SERVICE, 'issued_on' => '2026-05-01', 'currency' => 'EUR',
+            'tax_rate' => '19.00', 'subtotal' => '210.08', 'tax_amount' => '39.92', 'total' => '250.00', 'created_by' => $this->admin->id,
+        ]);
+        $this->service()->createDirectDebit($this->account, $this->admin, $mandate, 250.00, 'RE-2026-0300', null, $invoice);
+
+        $this->expectException(RuntimeException::class);
+        $this->service()->createDirectDebit($this->account, $this->admin, $mandate, 250.00, 'RE-2026-0300', null, $invoice);
+    }
+
+    public function test_export_records_the_collection_and_uses_up_a_one_off_mandate(): void {
+        if (! FinancialFormatsSupport::isAvailable()) {
+            $this->markTestSkipped('php-financial-formats nicht installiert.');
+        }
+        Setting::set('finance.sepa_creditor_id', 'DE98ZZZ09999999999', SettingScope::Organization, $this->org);
+        $mandate = $this->mandate(['kind' => MandateKind::OneOff->value]);
+
+        $run = $this->service()->createDirectDebit($this->account, $this->admin, $mandate, 250.00, 'Einmaleinzug');
+        $this->service()->release($run, $this->admin);
+        $this->service()->export($run->refresh(), $this->admin);
+
+        $this->assertNotNull($mandate->fresh()->last_collected_on);
+        $this->expectException(RuntimeException::class);
+        $this->service()->createDirectDebit($this->account, $this->admin, $mandate->fresh(), 250.00, 'Zweiter Einzug');
+    }
+
+    private function issuedInvoice(string $number): Invoice {
+        return Invoice::create([
+            'organization_id' => $this->org->id, 'customer_id' => $this->customer->id, 'number' => $number,
+            'status' => \App\Enums\Invoicing\InvoiceStatus::Issued, 'type' => Invoice::TYPE_INVOICE,
+            'category' => Invoice::CATEGORY_SERVICE, 'issued_on' => '2026-05-01', 'currency' => 'EUR',
+            'tax_rate' => '19.00', 'subtotal' => '210.08', 'tax_amount' => '39.92', 'total' => '250.00', 'created_by' => $this->admin->id,
+        ]);
+    }
+
+    private function exportedDebit(SepaMandate $mandate, string $reference): string {
+        $run = $this->service()->createDirectDebit($this->account, $this->admin, $mandate, 100.00, $reference);
+        $this->service()->release($run, $this->admin);
+
+        return $this->service()->export($run->refresh(), $this->admin);
+    }
+
+    /** Die Meldung nennt den Lauf, der die Rechnung trägt; nach dessen Storno ist sie wieder einziehbar. */
+    public function test_invoice_is_collectable_again_once_the_run_is_cancelled(): void {
+        $mandate = $this->mandate();
+        $invoice = $this->issuedInvoice('RE-2026-0301');
+        $run = $this->service()->createDirectDebit($this->account, $this->admin, $mandate, 250.00, 'RE-2026-0301', null, $invoice);
+
+        try {
+            $this->service()->createDirectDebit($this->account, $this->admin, $mandate, 250.00, 'RE-2026-0301', null, $invoice);
+            $this->fail('Die Rechnung steht schon in einem Lauf.');
+        } catch (RuntimeException $e) {
+            $this->assertStringContainsString('RE-2026-0301', $e->getMessage());
+            $this->assertStringContainsString($run->status->label(), $e->getMessage());
+        }
+
+        $this->service()->cancel($run);
+        $this->assertSame(1, $this->service()->createDirectDebit($this->account, $this->admin, $mandate, 250.00, 'RE-2026-0301', null, $invoice)->items()->count());
+    }
+
+    /** Eingezogen wird höchstens der offene Betrag, und ein Fremdwährungsbeleg nie 1:1 in Euro. */
+    public function test_direct_debit_is_bound_to_the_open_amount_and_to_euro(): void {
+        $mandate = $this->mandate();
+
+        try {
+            $this->service()->createDirectDebit($this->account, $this->admin, $mandate, 250.01, 'RE-2026-0302', null, $this->issuedInvoice('RE-2026-0302'));
+            $this->fail('Mehr als der offene Betrag wurde eingezogen.');
+        } catch (RuntimeException $e) {
+            $this->assertSame(__('sepa.error.amount_exceeds_open', ['open' => '250,00']), $e->getMessage());
+        }
+
+        $foreign = $this->issuedInvoice('RE-2026-0303');
+        $foreign->forceFill(['currency' => 'USD'])->saveQuietly();
+        try {
+            $this->service()->createDirectDebit($this->account, $this->admin, $mandate, 100.00, 'RE-2026-0303', null, $foreign);
+            $this->fail('Ein Dollarbeleg wurde in Euro eingezogen.');
+        } catch (RuntimeException $e) {
+            $this->assertSame(__('sepa.error.invoice_foreign_currency'), $e->getMessage());
+        }
+
+        $this->assertSame(0, PaymentRun::query()->count());
+    }
+
+    /** Die Sequenz gehört zum Mandat: nach dem ersten Einzug Folgelastschrift mit kurzer Frist, das Einmalmandat einmalig. */
+    public function test_sequence_type_follows_the_mandate(): void {
+        if (! FinancialFormatsSupport::isAvailable()) {
+            $this->markTestSkipped('php-financial-formats nicht installiert.');
+        }
+        Setting::set('finance.sepa_creditor_id', 'DE98ZZZ09999999999', SettingScope::Organization, $this->org);
+        $recurring = $this->mandate();
+
+        $this->assertStringContainsString('<SeqTp>FRST</SeqTp>', $this->exportedDebit($recurring, 'Erster Einzug'));
+        $this->assertSame(Tz::today()->addWeekdays(2)->toDateString(), $this->service()->earliestCollection($recurring->refresh())->toDateString());
+        $this->assertStringContainsString('<SeqTp>RCUR</SeqTp>', $this->exportedDebit($recurring, 'Zweiter Einzug'));
+        $this->assertStringContainsString('<SeqTp>OOFF</SeqTp>', $this->exportedDebit($this->mandate(['kind' => MandateKind::OneOff->value]), 'Einmaleinzug'));
+    }
+
+    /** Ein Entwurf ist noch kein Einzug: Sein Storno lässt das Mandat, wie es war. */
+    public function test_cancelling_a_run_leaves_the_mandate_untouched(): void {
+        $mandate = $this->mandate(['kind' => MandateKind::OneOff->value]);
+
+        $this->service()->cancel($this->service()->createDirectDebit($this->account, $this->admin, $mandate, 100.00, 'Einmaleinzug'));
+
+        $this->assertNull($mandate->fresh()?->last_collected_on);
+        $this->assertTrue((bool) $mandate->fresh()?->isUsable());
+    }
+
+    /** Wird ein Einmalmandat ausgeführt, während ein zweiter Lauf es noch trägt, hält dessen Freigabe an. */
+    public function test_a_used_up_mandate_stops_a_run_that_still_carries_it(): void {
+        if (! FinancialFormatsSupport::isAvailable()) {
+            $this->markTestSkipped('php-financial-formats nicht installiert.');
+        }
+        Setting::set('finance.sepa_creditor_id', 'DE98ZZZ09999999999', SettingScope::Organization, $this->org);
+        $mandate = $this->mandate(['kind' => MandateKind::OneOff->value]);
+        $waiting = $this->service()->createDirectDebit($this->account, $this->admin, $mandate, 100.00, 'Wartender Einzug');
+        $this->exportedDebit($mandate, 'Einmaleinzug');
+
+        try {
+            $this->service()->release($waiting, $this->admin);
+            $this->fail('Das verbrauchte Einmalmandat wurde ein zweites Mal freigegeben.');
+        } catch (RuntimeException $e) {
+            $this->assertSame(__('sepa.error.mandate_not_collectable', ['reference' => $mandate->reference]), $e->getMessage());
+        }
+        $this->assertTrue($waiting->refresh()->isDraft());
     }
 }

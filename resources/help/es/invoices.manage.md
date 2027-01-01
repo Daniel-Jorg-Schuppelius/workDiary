@@ -1,7 +1,7 @@
 ---
 title: "Facturas & documentos"
 topic: invoices.manage
-version: 26
+version: 27
 keywords:
     - lugar de la prestación
     - servicio del catálogo
@@ -527,3 +527,29 @@ factura muestra el texto con los valores de hoy; con **Editar textos** lo cambia
 esta factura. Al emitirla, WorkDiary rellena marcadores como el número de factura, el
 período de prestación y el vencimiento, y fija el texto. Aparece en el PDF y como
 observación en la factura electrónica.
+
+## Documento de anulación, anticipo y pago con contabilidad local
+
+- **Documento de anulación en un solo paso:** La anulación de una factura
+  emitida emite de inmediato el documento de anulación, con número y fecha.
+  No queda ningún borrador que pueda modificarse o eliminarse. Si la emisión
+  falla, la factura queda sin cambios.
+- **Anticipo después de la factura final:** Una factura de anticipo descontada
+  en una factura final no puede anularse ni rectificarse. Anule primero la
+  factura final.
+- **Marcar como pagado:** Si la contabilidad local lleva la factura (fecha de
+  factura a partir del inicio de asientos), **Marcar como pagado** no
+  está disponible. Registre el pago en la conciliación de pagos o en el libro
+  de caja, para que la partida abierta quede saldada en el libro mayor. Las
+  facturas anteriores las sigue marcando a mano.
+- **Reembolsar un abono:** El saldo de una factura rectificativa de una
+  factura pagada lo devuelve por transferencia y asigna el cargo al abono en
+  la conciliación de pagos.
+- **Retención de garantía:** Una retención porcentual sigue al total de la
+  factura hasta que esta se emite. Si las retenciones superan el total de la
+  factura, la factura no puede emitirse. Si una retención se libera o vence y
+  los pagos registrados no cubren el importe completo, la factura deja de
+  constar como pagada.
+- **Factura electrónica:** Una factura rectificativa se emite como abono
+  (tipo 381) con importes positivos y, como el documento de anulación, nombra
+  la factura original.

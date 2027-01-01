@@ -285,6 +285,7 @@ return [
         'final_only' => 'Down payment and partial invoices carry no retention — it is calculated on the total performance in the final invoice.',
         'final_base_hint' => 'Final invoice: the percentage refers to the total performance before deducting down payments; it is deducted from the amount payable.',
         'exceeds_after_settlement' => 'The recorded retentions exceed the amount payable after deducting the down payments. Please adjust the retentions.',
+        'exceeds_on_issue' => 'The retentions exceed the invoice total. Please adjust the retentions before issuing the invoice.',
         'dialog_title' => 'Record a retention',
         'submit' => 'Record',
         'dialog_hint' => 'The retention appears on the document and is deducted from the open item. It cannot be changed once the invoice is issued.',
@@ -404,6 +405,8 @@ return [
     // Storno einer teilbezahlten Rechnung (MVP-1544).
     'cancellation' => [
         'partially_paid' => 'This invoice is partially paid. It can only be cancelled while online prepayments alone cover it; on cancellation they return to their booking. First undo the other payments (payment reconciliation, cash book or settlement of the open item); once the invoice is paid in full, correct it with a corrective invoice.',
+        'settled_by_final' => 'This down payment invoice is deducted in final invoice :number. Cancel final invoice :number first; after that the down payment can be cancelled or corrected.',
+        'issued' => 'Cancellation document :number issued.',
     ],
     // Rechnungsnachfragen aus E-Mails (Feature 166, MVP-1202).
     'inquiries' => [

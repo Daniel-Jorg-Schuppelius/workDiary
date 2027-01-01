@@ -42,8 +42,10 @@ class IncomingEInvoiceSource implements DocumentFeedSource {
             IncomingEInvoiceStatus::PaymentReleased->value => 'paid',
         ], 'open');
 
+        // Gutschrift und Storno mindern – außer der Absender nennt den Betrag schon negativ.
         $sign = "CASE WHEN incoming_einvoices.status = '" . IncomingEInvoiceStatus::Rejected->value . "' THEN 0"
-            . " WHEN incoming_einvoices.kind = '" . DocumentKind::CreditNote->value . "' THEN -1 ELSE 1 END";
+            . " WHEN incoming_einvoices.kind IN ('" . DocumentKind::CreditNote->value . "', '" . DocumentKind::Cancellation->value . "')"
+            . ' AND COALESCE(incoming_einvoices.amount_gross, 0) > 0 THEN -1 ELSE 1 END';
         $outgoing = "incoming_einvoices.direction = '" . DocumentDirection::Outgoing->value . "'";
 
         return DB::table('incoming_einvoices')

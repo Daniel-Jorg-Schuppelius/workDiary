@@ -285,6 +285,7 @@ return [
         'final_only' => 'Les factures d\'acompte et partielles ne portent pas de retenue de garantie — elle est calculée sur la prestation totale dans la facture finale.',
         'final_base_hint' => 'Facture finale : le pourcentage porte sur la prestation totale avant déduction des acomptes ; il est déduit du montant à payer.',
         'exceeds_after_settlement' => 'Les retenues saisies dépassent le montant à payer après imputation des acomptes. Veuillez ajuster les retenues.',
+        'exceeds_on_issue' => 'Les retenues dépassent le total de la facture. Veuillez ajuster les retenues avant d\'émettre la facture.',
         'dialog_title' => 'Enregistrer une retenue',
         'submit' => 'Enregistrer',
         'dialog_hint' => 'La retenue figure sur le document et est déduite du poste ouvert. Elle n’est plus modifiable après émission.',
@@ -404,6 +405,8 @@ return [
     // Storno einer teilbezahlten Rechnung (MVP-1544).
     'cancellation' => [
         'partially_paid' => 'Cette facture est partiellement payée. Vous ne pouvez l\'annuler que tant que seuls des prépaiements en ligne la couvrent ; lors de l\'annulation, ils retournent à leur opération. Annulez d\'abord les autres paiements (rapprochement des paiements, caisse ou lettrage du poste ouvert) ; une fois la facture entièrement payée, corrigez-la par une facture corrective.',
+        'settled_by_final' => 'Cette facture d\'acompte est déduite dans la facture finale :number. Annulez d\'abord la facture finale :number ; vous pourrez ensuite annuler ou rectifier l\'acompte.',
+        'issued' => 'Document d\'annulation :number émis.',
     ],
     // Rechnungsnachfragen aus E-Mails (Feature 166, MVP-1202).
     'inquiries' => [

@@ -200,8 +200,13 @@ class IncomingGiroCodeTest extends TestCase {
         $proposals = app(PaymentProposalService::class);
         $this->assertSame('girocode_differs', $proposals->proposalFor($incoming)['blocked']);
         $account = BankAccount::factory()->create(['organization_id' => $this->organization->id, 'iban' => 'DE75512108001245126199', 'is_active' => true]);
-        $run = app(PaymentRunService::class)->createFromProposals($account, $this->admin, [$incoming->id]);
-        $this->assertSame(0, $run->items()->count(), 'Gesperrte Rechnungen kommen nicht in den Lauf.');
+        try {
+            app(PaymentRunService::class)->createFromProposals($account, $this->admin, [$incoming->id]);
+            $refused = false;
+        } catch (\RuntimeException $e) {
+            $refused = str_contains($e->getMessage(), (string) __('sepa.blocked.girocode_differs'));
+        }
+        $this->assertTrue($refused, 'Gesperrte Rechnungen kommen nicht in den Lauf; ein Lauf ohne Position entsteht nicht.');
         $this->actingAs($this->admin)->get(route('finance.payment-runs.proposals'))->assertOk()
             ->assertSee(__('sepa.blocked.girocode_differs'))->assertSee(__('sepa.action.confirm_iban'));
 

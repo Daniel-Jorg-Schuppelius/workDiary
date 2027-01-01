@@ -12,13 +12,14 @@ declare(strict_types=1);
 
 namespace App\Services\Accounting\Posting;
 
-use App\Enums\Finance\{AccountingEntryStatus, DirectBookingKind, PostingAccountRole, PostingSourceKind, TaxCodeDirection};
+use App\Enums\Finance\{AccountingEntryStatus, DirectBookingKind, PostingSourceKind, TaxCodeDirection, TransactionDirection};
 use App\Models\Accounting\{AccountingAccount, AccountingEntry, AccountingTaxCode};
-use App\Models\Finance\BankTransaction;
+use App\Models\Finance\{BankTransaction, CashEntry};
 use App\Models\Platform\{Organization, User};
 use App\Services\Accounting\{AccountingSovereigntyResolver, InternalTransferService, JournalService};
 use App\Services\Finance\ReconciliationService;
 use App\Services\TimeExport\CostCenterResolver;
+use App\Support\Query\DateRange;
 use App\Support\Setting;
 use Carbon\CarbonImmutable;
 use CommonToolkit\Enums\CurrencyCode;
@@ -43,6 +44,8 @@ use Illuminate\Validation\ValidationException;
 class PostingInboxService {
     /** Org-Einstellung: Vorbereiter darf nicht selbst festschreiben. */
     public const string FOUR_EYES_KEY = 'finance.accounting_four_eyes';
+
+    private const int TRANSFER_WINDOW_DAYS = 10;
 
     public function __construct(
         private readonly PostingSourceRegistry $registry,
@@ -77,6 +80,7 @@ class PostingInboxService {
     /** @return Collection<int, array<string, mixed>> */
     private function collectItems(PostingInboxWindow $window, Organization $organization, CarbonImmutable $from, CarbonImmutable $to, ?PostingSourceKind $kind, bool $includePosted): Collection {
         $items = collect();
+        $coupled = $this->transfers->coupledSources($organization);
 
         foreach ($this->registry->all() as $adapter) {
             if ($kind instanceof PostingSourceKind && $adapter->kind() !== $kind) {
@@ -88,9 +92,11 @@ class PostingInboxService {
             $entries = $this->journal->activeEntriesForSources($organization, array_values($sources->map(static fn ($source): string => $adapter->sourceKey($source))->all()));
             foreach ($sources as $source) {
                 $sourceKey = $adapter->sourceKey($source);
-                $entry = $entries[$sourceKey] ?? null;
+                // Ein gekoppelter Beleg ist über die interne Umbuchung gebucht.
+                $transfer = $coupled[$source->getMorphClass() . ':' . $source->getKey()] ?? null;
+                $entry = $transfer->entry ?? $entries[$sourceKey] ?? null;
 
-                $changed = $entry?->status->isPosted() === true && $adapter->changedSincePosting($source, $entry);
+                $changed = $transfer === null && $entry?->status->isPosted() === true && $adapter->changedSincePosting($source, $entry);
                 if ($entry?->status->isPosted() === true && ! $includePosted && ! $changed) {
                     continue;
                 }
@@ -174,6 +180,12 @@ class PostingInboxService {
                 'note' => [(string) __('accounting.clearing.error.note_required')],
             ]);
         }
+        // Die Klärungsbuchung trägt den ganzen Umsatz; neben einer Zuordnung stünde er doppelt auf der Bank.
+        if ($transaction->allocations()->exists()) {
+            throw ValidationException::withMessages([
+                'clearing_account' => [(string) __('accounting.clearing.error.partly_assigned')],
+            ]);
+        }
 
         $sourceKey = $this->clearingKey($transaction);
         $existing = $this->journal->activeEntryForSource($organization, $sourceKey);
@@ -189,11 +201,9 @@ class PostingInboxService {
         $bookedOn = CarbonImmutable::parse($transaction->booking_date)->startOfDay();
         $this->sovereignty->assertLocalPostingAllowed($organization, $bookedOn);
 
-        $bankRule = $this->rules->resolve($organization, PostingSourceKind::Payment, PostingAccountRole::Bank, [], $bookedOn);
-        if ($bankRule === null) {
-            throw ValidationException::withMessages([
-                'clearing_account' => [(string) __('accounting.inbox.blocker.missing_rule', ['role' => PostingAccountRole::Bank->label(), 'criteria' => ''])],
-            ]);
+        $bank = $this->rules->bankLedger($organization, $transaction, $bookedOn);
+        if ($bank['account'] === null) {
+            throw ValidationException::withMessages(['clearing_account' => [(string) $bank['blocker']]]);
         }
 
         $amount = NumberHelper::roundPrecise(NumberHelper::absPrecise(NumberHelper::normalizeDecimalString((string) $transaction->amount)), 2);
@@ -222,7 +232,7 @@ class PostingInboxService {
             ],
             'lines' => [
                 [
-                    'accounting_account_id' => $bankRule->accounting_account_id,
+                    'accounting_account_id' => $bank['account']->id,
                     'debit' => $moneyOnDebit ? $amount : '0.00',
                     'credit' => $moneyOnDebit ? '0.00' : $amount,
                 ],
@@ -266,8 +276,11 @@ class PostingInboxService {
                 'account' => [(string) __('bank.reconcile.error.provisional')],
             ]);
         }
-        // Mit Zuordnung bucht die Zahlung; eine zweite Buchung verdoppelte den Umsatz.
-        if ($transaction->allocations()->exists()) {
+        // Mit Zuordnungen bucht die Zahlung ihren Teil; hierher gehört nur der Rest ohne Beleg.
+        $reconciliation = app(ReconciliationService::class);
+        $rest = $reconciliation->unallocated($transaction);
+        $partlyAssigned = $transaction->allocations()->exists();
+        if ($partlyAssigned && $rest->isZero()) {
             throw ValidationException::withMessages([
                 'account' => [(string) __('accounting.bank_direct.error.already_assigned')],
             ]);
@@ -289,14 +302,12 @@ class PostingInboxService {
         $bookedOn = CarbonImmutable::parse($transaction->booking_date)->startOfDay();
         $this->sovereignty->assertLocalPostingAllowed($organization, $bookedOn);
 
-        $bankRule = $this->rules->resolve($organization, PostingSourceKind::Payment, PostingAccountRole::Bank, [], $bookedOn);
-        if ($bankRule === null) {
-            throw ValidationException::withMessages([
-                'account' => [(string) __('accounting.inbox.blocker.missing_rule', ['role' => PostingAccountRole::Bank->label(), 'criteria' => ''])],
-            ]);
+        $bank = $this->rules->bankLedger($organization, $transaction, $bookedOn);
+        if ($bank['account'] === null) {
+            throw ValidationException::withMessages(['account' => [(string) $bank['blocker']]]);
         }
 
-        $gross = Money::of(NumberHelper::absPrecise(NumberHelper::normalizeDecimalString((string) $transaction->amount)), $this->journal->baseCurrency($organization));
+        $gross = Money::of($rest->getValue(), $this->journal->baseCurrency($organization));
         if ($gross->isZero()) {
             throw ValidationException::withMessages([
                 'account' => [(string) __('accounting.inbox.blocker.no_amount')],
@@ -339,7 +350,7 @@ class PostingInboxService {
             // `set_aside`: Die Buchung legt den Umsatz beiseite — wird sie verworfen, steht er wieder offen.
             'snapshot' => ['bank_direct' => ['account' => $account->number, 'note' => $note, 'set_aside' => $transaction->match_status->isOpen()]],
             'lines' => [
-                ['accounting_account_id' => $bankRule->accounting_account_id] + $side($gross, ! $accountOnDebit),
+                ['accounting_account_id' => $bank['account']->id] + $side($gross, ! $accountOnDebit),
                 [
                     'accounting_account_id' => $account->id,
                     'accounting_tax_code_id' => $taxCode?->id,
@@ -353,7 +364,7 @@ class PostingInboxService {
 
         // Ohne Beleg gibt es nichts zuzuordnen: Der Umsatz verlässt die offene Liste des Abgleichs.
         if ($transaction->match_status->isOpen()) {
-            app(ReconciliationService::class)->ignore($transaction, $actor);
+            $partlyAssigned ? $reconciliation->closeRest($transaction, $actor) : $reconciliation->ignore($transaction, $actor);
         }
 
         return $entry;
@@ -433,7 +444,8 @@ class PostingInboxService {
         foreach ($rows as $id => $transaction) {
             // Klärungsbuchung oder Direktbuchung aufs Sachkonto (MVP-1557).
             $clearing = $entries[$this->clearingKey($transaction)] ?? $entries[$this->directKey($transaction)] ?? null;
-            if ($clearing instanceof AccountingEntry) {
+            // Neben Zuordnungen trägt sie nur den Rest; der Stand ergibt sich dann aus allen Teilen.
+            if ($clearing instanceof AccountingEntry && $transaction->allocations->isEmpty()) {
                 $result[$id] = ['state' => $this->stateOf($clearing, null), 'entry' => $clearing, 'blockers' => []];
 
                 continue;
@@ -461,7 +473,7 @@ class PostingInboxService {
                 continue;
             }
 
-            $result[$id] = $this->aggregateAllocationStates($organization, $adapter, $transaction, $entries);
+            $result[$id] = $this->aggregateAllocationStates($organization, $adapter, $transaction, $entries, $clearing);
         }
 
         return $result;
@@ -476,7 +488,7 @@ class PostingInboxService {
      * @param  array<string, AccountingEntry>  $entries
      * @return array{state: string, entry: ?AccountingEntry, blockers: list<string>}
      */
-    private function aggregateAllocationStates(Organization $organization, PostingSourceAdapter $adapter, BankTransaction $transaction, array $entries): array {
+    private function aggregateAllocationStates(Organization $organization, PostingSourceAdapter $adapter, BankTransaction $transaction, array $entries, ?AccountingEntry $rest = null): array {
         $rank = ['blocked' => 0, 'open' => 1, 'ready' => 2, 'posted' => 3];
         $weakest = null;
         $entry = null;
@@ -495,6 +507,10 @@ class PostingInboxService {
                 $weakest = $state;
                 $entry = $found;
             }
+        }
+        if ($rest instanceof AccountingEntry && ($weakest === null || $rank[$this->stateOf($rest, null)] < $rank[$weakest])) {
+            $weakest = $this->stateOf($rest, null);
+            $entry = $rest;
         }
 
         return [
@@ -563,6 +579,9 @@ class PostingInboxService {
      * @throws ValidationException bei Blockern
      */
     public function prepare(Organization $organization, PostingProposal $proposal, User $actor): AccountingEntry {
+        if ($this->transfers->existingFor($organization, $proposal->source, null) !== null) {
+            throw ValidationException::withMessages(['proposal' => [(string) __('accounting.inbox.blocker.coupled_transfer')]]);
+        }
         if ($proposal->followsOpenItem) {
             // Im Stapel hat eine frühere Teilzahlung den Posten schon gemindert.
             $proposal = $this->registry->for($proposal->kind)->proposalFor($organization, $proposal->source);
@@ -628,6 +647,60 @@ class PostingInboxService {
         }
 
         return ['prepared' => $prepared, 'posted' => $posted, 'failed' => $failed];
+    }
+
+    /**
+     * Warum sich der Beleg nicht an eine interne Umbuchung koppeln lässt: Er ist
+     * schon gebucht, vorbereitet oder einem Beleg zugeordnet.
+     */
+    public function transferBlocker(Organization $organization, CashEntry|BankTransaction $source): ?string {
+        $state = $source instanceof CashEntry
+            ? $this->statusFor($organization, PostingSourceKind::CashEntry, [$source])[(string) $source->getKey()] ?? null
+            : $this->bankTransactionStates($organization, [$source->loadMissing('allocations')])[$source->getKey()] ?? null;
+        $free = $state !== null && $state['entry'] === null
+            && ($source instanceof CashEntry || $source->allocations->isEmpty());
+
+        return $free ? null : (string) __('accounting.transfer.error.source_booked');
+    }
+
+    /**
+     * Belege der Gegenseite einer internen Umbuchung: gleicher Betrag,
+     * Gegenrichtung, höchstens zehn Tage Abstand, weder gebucht noch zugeordnet.
+     *
+     * @return Collection<int, CashEntry|BankTransaction>
+     */
+    public function transferCounterparts(Organization $organization, CashEntry|BankTransaction $source): Collection {
+        $amount = $this->transfers->amountOf($source);
+        $out = $this->transfers->flowsOut($source);
+        $day = CarbonImmutable::parse($source instanceof CashEntry ? $source->booked_on : $source->booking_date)->startOfDay();
+        if ($amount === null || $out === null) {
+            return collect();
+        }
+
+        $cash = CashEntry::query()
+            ->where('organization_id', $organization->id)
+            ->where('direction', $out ? CashEntry::DIRECTION_IN : CashEntry::DIRECTION_OUT)
+            ->where('amount', $amount)
+            ->whereBetween('booked_on', DateRange::days($day->subDays(self::TRANSFER_WINDOW_DAYS), $day->addDays(self::TRANSFER_WINDOW_DAYS)))
+            ->with('register')
+            ->orderBy('booked_on')
+            ->limit(25)
+            ->get();
+        $bank = BankTransaction::query()
+            ->where('organization_id', $organization->id)
+            ->where('direction', ($out ? TransactionDirection::Credit : TransactionDirection::Debit)->value)
+            ->where('amount', $amount)
+            ->whereBetween('booking_date', DateRange::days($day->subDays(self::TRANSFER_WINDOW_DAYS), $day->addDays(self::TRANSFER_WINDOW_DAYS)))
+            ->whereDoesntHave('allocations')
+            ->with('allocations')
+            ->orderBy('booking_date')
+            ->limit(25)
+            ->get();
+
+        return collect([...$cash, ...$bank])
+            ->reject(static fn (Model $candidate): bool => $candidate->is($source))
+            ->filter(fn (CashEntry|BankTransaction $candidate): bool => $this->transferBlocker($organization, $candidate) === null)
+            ->values();
     }
 
     public function fourEyesEnabled(): bool {

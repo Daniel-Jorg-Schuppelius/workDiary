@@ -13,6 +13,7 @@ namespace App\Models\Invoicing;
 use App\Casts\{MoneyCast, PercentageCast};
 use App\Enums\Invoicing\{DunningBlockKind, InvoiceDeliveryFormat, InvoiceStatus, TextBlockDocument};
 use App\Enums\Numbering\NumberScope;
+use App\Models\Accounting\AccountingProfile;
 use App\Models\Classification\Tag;
 use App\Models\Concerns\{Auditable, BelongsToOrganization, DisclosesLabourCosts, HasDocumentTexts, HasSqid};
 use App\Models\Contracts\{DocumentTextHolder, HasDocumentLines, SupportingDocumentCarrier};
@@ -23,6 +24,7 @@ use App\Models\Material\Material;
 use App\Models\Platform\{Organization, User};
 use App\Models\Project\Project;
 use App\Models\Sales\Lead;
+use App\Models\Scopes\OrganizationScope;
 use App\Services\Billing\DocumentTotalsCalculator;
 use App\Services\Billing\Dto\DocumentTotalsContext;
 use App\Settings\SettingsRegistry;
@@ -134,6 +136,14 @@ class Invoice extends Model implements DocumentTextHolder, HasDocumentLines, Sup
 
     /** @var array<int, string> */
     public const array TYPES = [self::TYPE_INVOICE, self::TYPE_CREDIT_NOTE, self::TYPE_CANCELLATION, self::TYPE_DOWN_PAYMENT, self::TYPE_PARTIAL, self::TYPE_FINAL, self::TYPE_PROFORMA, self::TYPE_RETAINER];
+
+    /**
+     * Belege, auf die der Kunde zahlt. Die Pauschale eines Retainer-Kunden
+     * rechnet das führende Programm ab, sie gehört nicht in den Bankabgleich.
+     *
+     * @var list<string>
+     */
+    public const array RECEIVABLE_TYPES = [self::TYPE_INVOICE, self::TYPE_DOWN_PAYMENT, self::TYPE_PARTIAL, self::TYPE_FINAL];
 
     /** Ausgestellt und nicht storniert. */
     public const array ISSUED_STATUSES = [InvoiceStatus::Issued, InvoiceStatus::PartiallyPaid, InvoiceStatus::Paid];
@@ -482,6 +492,14 @@ class Invoice extends Model implements DocumentTextHolder, HasDocumentLines, Sup
         return ! in_array($this->type, [self::TYPE_DOWN_PAYMENT, self::TYPE_PARTIAL], true);
     }
 
+    /** Einbehalte mit überschrittenem Termin sind fällig, auch ohne Freigabe: Der Zahlstatus folgt (täglicher Scan). */
+    public function syncSettlementForDueRetentions(): void {
+        $due = round((float) InvoiceRetention::overdueAt(Tz::today())->where('invoice_id', $this->id)->sum('amount'), 2);
+        if ($due > 0.0) {
+            app(\App\Services\Invoicing\InvoiceSettlement::class)->syncAfterRetentionDue($this, $due);
+        }
+    }
+
     private function totalsContext(): DocumentTotalsContext {
         return new DocumentTotalsContext(
             currency: $this->documentCurrency(),
@@ -604,6 +622,13 @@ class Invoice extends Model implements DocumentTextHolder, HasDocumentLines, Sup
             $invoice->approved_by = null;
             if ($stillApproved) {
                 $invoice->audit('invoice.approval_revoked', ['fields' => $changed]);
+            }
+        });
+
+        // Prozent-Einbehalte folgen der Summe des Entwurfs; mit der Ausstellung stehen sie fest.
+        static::saved(function (self $invoice): void {
+            if ($invoice->status === InvoiceStatus::Draft && $invoice->wasChanged(['subtotal', 'total'])) {
+                app(\App\Services\Invoicing\RetentionService::class)->rebase($invoice);
             }
         });
 
@@ -829,9 +854,14 @@ class Invoice extends Model implements DocumentTextHolder, HasDocumentLines, Sup
      * nur, wenn allein freiwerdende Online-Vorauszahlungen sie decken
      * (MVP-1544). Für bezahlte Rechnungen muss stattdessen eine Gutschrift
      * (Korrekturrechnung) erstellt werden — vgl. {@see needsCreditNoteToCancel()}.
+     * Ein Abschlag, den eine Schlussrechnung absetzt, bleibt stehen, bis diese
+     * storniert ist; der Storno-Entwurf aus Altbestand wird nur ausgestellt.
      */
     public function canBeCancelled(): bool {
         if ($this->isCreditNote() || ! $this->status->canTransitionTo(InvoiceStatus::Cancelled)) {
+            return false;
+        }
+        if ($this->isCancellationDraft() || $this->settledByInvoice() !== null) {
             return false;
         }
 
@@ -839,13 +869,39 @@ class Invoice extends Model implements DocumentTextHolder, HasDocumentLines, Sup
             || app(\App\Services\Invoicing\InvoiceSettlement::class)->coveredOnlyByReleasablePrepayments($this);
     }
 
-    /** Warum eine teilbezahlte Rechnung weder Storno noch Korrekturrechnung zulässt; null, wenn einer der Wege offen ist. */
+    /** Warum weder Storno noch Korrekturrechnung möglich ist (abgesetzter Abschlag, Teilzahlung); null, wenn einer der Wege offen ist. */
     public function cancellationBlockedReason(): ?string {
-        if ($this->status !== InvoiceStatus::PartiallyPaid || $this->isCreditNote() || $this->canBeCancelled()) {
+        if ($this->isCreditNote() || ! in_array($this->status, self::ISSUED_STATUSES, true)) {
+            return null;
+        }
+        if (($final = $this->settledByInvoice()) !== null) {
+            return (string) __('invoicing.cancellation.settled_by_final', ['number' => $final->number]);
+        }
+        if ($this->status !== InvoiceStatus::PartiallyPaid || $this->canBeCancelled()) {
             return null;
         }
 
         return (string) __('invoicing.cancellation.partially_paid');
+    }
+
+    /**
+     * Führt das Hauptbuch die Forderung, gleicht sie nur ein Zahlungsvorgang aus
+     * (Bank, Kasse, Online-Zahlung). „Bezahlt“ per Klick ließe den Posten offen.
+     */
+    public function settlesThroughLedger(): bool {
+        $profile = AccountingProfile::query()->withoutGlobalScope(OrganizationScope::class)
+            ->where('organization_id', $this->organization_id)
+            ->first();
+
+        $startsOn = $profile?->starts_on;
+
+        return $profile !== null && $startsOn !== null && $profile->isLocalActive()
+            && $this->issued_on !== null && $this->issued_on->gte($startsOn);
+    }
+
+    /** Altbestand: Ein Stornobeleg im Entwurf gehört zu einer schon stornierten Rechnung und wird nur noch ausgestellt. */
+    public function isCancellationDraft(): bool {
+        return $this->type === self::TYPE_CANCELLATION && $this->status === InvoiceStatus::Draft;
     }
 
     /** @return HasMany<Invoice, $this> */
@@ -861,7 +917,8 @@ class Invoice extends Model implements DocumentTextHolder, HasDocumentLines, Sup
     public function needsCreditNoteToCancel(): bool {
         return $this->status === InvoiceStatus::Paid
             && ! $this->isCreditNote()
-            && $this->creditNotes()->count() === 0;
+            && $this->creditNotes()->count() === 0
+            && $this->settledByInvoice() === null;
     }
 
     /**

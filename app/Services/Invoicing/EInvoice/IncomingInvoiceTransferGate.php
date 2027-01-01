@@ -22,15 +22,18 @@ use App\Services\Stammdaten\CollectiveContacts;
  * nicht mehr löschen — was hier hängen bleibt, klärt erst ein Mensch.
  */
 class IncomingInvoiceTransferGate {
-    /** @return list<string> Gründe, warum (noch) nicht übergeben wird */
-    public function blockers(IncomingEInvoice $incoming): array {
+    /**
+     * @param  bool  $requireParty  Das Hauptbuch bucht auch ohne zugeordnete Partei; ein Fremdprogramm braucht sie.
+     * @return list<string> Gründe, warum (noch) nicht übergeben wird
+     */
+    public function blockers(IncomingEInvoice $incoming, bool $requireParty = true): array {
         $flags = (array) (((array) $incoming->summary)['flags'] ?? []);
         $party = $incoming->counterparty();
 
         return array_values(array_filter([
             $incoming->status === IncomingEInvoiceStatus::Rejected ? (string) __('Der Eingang ist abgelehnt.') : null,
             $incoming->isSplitBundle() ? (string) __('incoming_pdf.split.blocked.split') : null,
-            $party === null ? (string) __('Noch keiner Partei zugeordnet.') : null,
+            $requireParty && $party === null ? (string) __('Noch keiner Partei zugeordnet.') : null,
             $incoming->recognition === IncomingInvoiceRecognition::None && ! isset(((array) $incoming->summary)['manual'])
                 ? (string) __('Werte fehlen (Klärfall).') : null,
             in_array('not_addressed', $flags, true) ? (string) __('Nicht an uns adressiert.') : null,

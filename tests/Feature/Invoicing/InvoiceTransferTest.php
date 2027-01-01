@@ -203,11 +203,12 @@ final class InvoiceTransferTest extends TestCase {
         $this->actingAs($this->user)->post(route('invoices.issue', $invoice));
         $this->assertSame('RE-EB-1', $invoice->refresh()->number);
 
+        // Ein Schritt: Der Storno überträgt den Gegenbeleg und stellt ihn mit der Nummer des Programms aus.
         $this->actingAs($this->user)->post(route('invoices.cancel', $invoice))->assertRedirect();
         $cancellation = Invoice::query()->where('parent_invoice_id', $invoice->id)->firstOrFail();
-        $this->actingAs($this->user)->post(route('invoices.issue', $cancellation));
 
-        $this->assertSame(['ST-EB-1', InvoiceStatus::Issued], [$cancellation->refresh()->number, $cancellation->status]);
+        $this->assertSame(['ST-EB-1', InvoiceStatus::Issued], [$cancellation->number, $cancellation->status]);
+        $this->assertSame(InvoiceStatus::Cancelled, $invoice->refresh()->status);
         $fake->assertSent(function (RequestInterface $request): bool {
             $body = json_decode((string) $request->getBody(), true);
 
@@ -246,18 +247,19 @@ final class InvoiceTransferTest extends TestCase {
         $fake->assertSent(fn (RequestInterface $request): bool => $request->getMethod() === 'PUT' && str_ends_with((string) $request->getUri(), '/Invoice/9001/sendBy'));
     }
 
+    /** Lehnt das Programm den Stornobeleg ab, bleibt die Rechnung ausgestellt: kein Storno-Entwurf neben einer stornierten Rechnung. */
     public function test_sevdesk_cancellation_needs_a_transferred_invoice(): void {
         $original = $this->draft();
         app(\App\Services\Invoicing\InvoiceIssueService::class)->issue($original);
         $this->program(SevDeskPlugin::ID, [NumberScope::Cancellation]);
-        $this->actingAs($this->user)->post(route('invoices.cancel', $original));
-        $cancellation = Invoice::query()->where('parent_invoice_id', $original->id)->firstOrFail();
         $fake = FakePluginHttp::fake();
 
-        $this->actingAs($this->user)->from(route('invoices.show', $cancellation))->post(route('invoices.issue', $cancellation))
+        $this->actingAs($this->user)->from(route('invoices.show', $original))->post(route('invoices.cancel', $original))
+            ->assertRedirect(route('invoices.show', $original))
             ->assertSessionHas('error');
 
-        $this->assertSame(InvoiceStatus::Draft, $cancellation->refresh()->status);
+        $this->assertSame(InvoiceStatus::Issued, $original->refresh()->status);
+        $this->assertFalse(Invoice::query()->where('parent_invoice_id', $original->id)->exists());
         $fake->assertNothingSent();
     }
 

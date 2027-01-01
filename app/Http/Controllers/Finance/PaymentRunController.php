@@ -109,29 +109,35 @@ class PaymentRunController extends Controller {
         abort_if($actor === null, 403);
 
         $account = BankAccount::query()->findOrFail(Sqid::decodeOrNumeric(BankAccount::class, (string) $data['bank_account']));
-        $ids = array_map(
+        $ids = array_values(array_filter(array_map(
             static fn (string $value): int => (int) Sqid::decodeOrNumeric(IncomingEInvoice::class, $value),
             array_values($data['invoices'] ?? []),
-        );
-        $retentionIds = array_map(
+        )));
+        $retentionIds = array_values(array_filter(array_map(
             static fn (string $value): int => (int) Sqid::decodeOrNumeric(\App\Models\Finance\IncomingInvoiceRetention::class, $value),
             array_values($data['retentions'] ?? []),
-        );
+        )));
 
         try {
             $run = $this->runs->createFromProposals(
                 $account,
                 $actor,
-                array_values(array_filter($ids)),
+                $ids,
                 filled($data['execution_date'] ?? null) ? CarbonImmutable::parse((string) $data['execution_date']) : null,
                 $data['label'] ?? null,
-                array_values(array_filter($retentionIds)),
+                $retentionIds,
             );
         } catch (RuntimeException $e) {
             return back()->with('error', ErrorText::for($e));
         }
 
-        return redirect()->route('finance.payment-runs.show', $run)->with('status', __('sepa.run_created'));
+        $redirect = redirect()->route('finance.payment-runs.show', $run)->with('status', __('sepa.run_created'));
+        $omitted = $this->runs->omitted($run, $ids, $retentionIds);
+
+        return $omitted === [] ? $redirect : $redirect->with('warning', trans_choice('sepa.run_omitted', count($omitted), [
+            'count' => count($omitted),
+            'list' => PaymentRunService::omittedList($omitted),
+        ]));
     }
 
     /**

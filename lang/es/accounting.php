@@ -187,6 +187,7 @@ return [
             'both_sides' => 'Una línea lleva Debe o Haber, nunca ambos.',
             'unbalanced' => 'El Debe (:debit) y el Haber (:credit) no coinciden.',
             'reverse_not_posted' => 'Solo se puede anular un asiento contabilizado.',
+            'reverse_settled_item' => 'En la partida abierta :reference de este asiento hay :settled compensados (pago, descuento, anulación o baja). Anule primero estas compensaciones y vuelva a contabilizarlas tras el nuevo asiento.',
             'reversal_pending' => 'Ya hay una anulación de este asiento pendiente de aprobación.',
             'discard_not_allowed' => 'Solo se puede descartar un borrador; los asientos contabilizados no se modifican.',
             'edit_not_allowed' => 'Este borrador procede de una operación (descuento, baja, aclaración, traspaso, saldos iniciales, pago anticipado especial, anulación). Sus líneas no se pueden modificar — solo el centro de coste; en otro caso, descártelo e inicie de nuevo la operación.',
@@ -217,6 +218,9 @@ return [
             'billing_local' => 'workDiary emite por sí mismo las facturas de venta.',
             'master_data_external' => 'Los datos maestros los dirige la contabilidad; clientes y proveedores no se sobrescriben desde aquí.',
             'master_data_local' => 'workDiary dirige los datos maestros.',
+            'rules_missing' => 'Aún no hay reglas de contabilización. Aplique primero una plantilla de plan de cuentas o cree las reglas.',
+            'rules_late' => 'Las reglas de contabilización o los códigos de impuestos solo rigen a partir del :date. Los documentos anteriores no encuentran regla y permanecen en la bandeja de contabilización.',
+            'rules_ok' => 'Las reglas de contabilización y los códigos de impuestos rigen desde el inicio de la contabilidad.',
             'key' => [
                 'profile' => 'Perfil',
                 'starts_on' => 'Fecha de referencia',
@@ -227,6 +231,7 @@ return [
                 'base_currency' => 'Moneda',
                 'billing_mode' => 'Facturación',
                 'master_data' => 'Datos maestros',
+                'posting_rules' => 'Reglas de contabilización',
             ],
         ],
         'reversal_memo' => 'Anulación del asiento n.º :no',
@@ -332,6 +337,11 @@ return [
             'handed_over' => 'El documento ya forma parte de un lote exportado.',
             'no_tax_breakdown' => 'El documento no tiene desglose de impuestos.',
             'no_amount' => 'El documento no tiene importe.',
+            'no_booking_document' => 'El tipo de documento «:kind» no es un documento contable.',
+            'coupled_transfer' => 'El documento se ha contabilizado mediante un traspaso interno.',
+            'values_booked' => 'La factura recibida ya está en contabilidad (borrador o asiento) o liberada para el pago. Puede cambiar los valores tras descartar el borrador o anular el asiento.',
+            'bank_ledger_unknown' => 'La cuenta contable :account de la cuenta bancaria «:bank» no figura en el plan de cuentas. Cree la cuenta o corrija el dato en la cuenta bancaria.',
+            'clearing_unposted' => 'El movimiento está en una cuenta puente cuyo asiento aún no se ha contabilizado. Contabilice primero el asiento de la cuenta puente.',
             'no_lines' => 'La propuesta no tiene líneas de asiento.',
             'sovereignty' => 'En este periodo la organización no lleva un libro mayor local.',
             'changed_since_posting' => 'El origen cambió después de la contabilización (p. ej., un reembolso): anule el asiento y contabilícelo de nuevo.',
@@ -341,6 +351,7 @@ return [
             'prepayment_exceeds_invoice' => 'El pago anticipado imputado supera la factura: reembolse primero el excedente.',
             'cancelled_invoice_unposted' => 'Contabilice primero la factura anulada :number: el documento de anulación compensa su partida abierta.',
             'cancelled_invoice_settled' => 'La partida abierta de la factura :number solo conserva :open: anule primero la otra compensación (revierta su asiento).',
+            'corrected_invoice_unposted' => 'Contabilice primero la factura :number: la factura rectificativa reduce su partida abierta.',
             'year_closed' => 'El ejercicio :year está cerrado.',
             'period_closed' => 'El periodo del :date está cerrado.',
             'no_exchange_rate' => 'Falta el tipo mensual :month para :currency (conversión a :base): añádalo en Tipos de cambio.',
@@ -348,6 +359,7 @@ return [
             'self_assessed_small_business' => 'Los pequeños empresarios (§ 19 UStG) deben el IVA en «:case» pero no deducen IVA soportado: contabilice esta factura manualmente.',
             'missing_self_assessed_code' => 'No hay código de impuesto para «:case» al :rate %: cree en el plan de cuentas un código «IVA repercutido y soportado» con este caso fiscal, cuenta de impuesto y cuenta de IVA soportado.',
             'missing_input_tax_code' => 'No hay código de IVA soportado al :rate %: cree en el plan de cuentas un código «IVA soportado» con este tipo y una cuenta de impuesto.',
+            'missing_output_tax_code' => 'No hay código de IVA repercutido para el :rate % — cree en el plan de cuentas un código «IVA repercutido» con este tipo y una cuenta de impuestos.',
             'expense_rate_without_input_tax' => 'Gasto con un :rate % de impuesto: no hay código de IVA soportado para este tipo. El IVA extranjero no es IVA soportado deducible: registre el gasto en bruto sin tipo impositivo; las facturas con inversión del sujeto pasivo van a la entrada de facturas.',
             'document_amount_missing' => 'El justificante está en :currency, pero la asignación no indica ningún importe en :currency: anule la asignación en la conciliación de pagos y confírmela de nuevo con el importe del justificante.',
             'foreign_document_not_posted' => 'El justificante está en :currency y aún no está contabilizado: contabilice primero el justificante; así queda fijado su importe en :base.',
@@ -355,6 +367,8 @@ return [
             'return_without_payment' => 'No hay ningún pago contabilizado para esta devolución: contabilice primero el pago original.',
             'exceeds_open_item' => 'La asignación supera la partida abierta, que solo conserva :open: revise la asignación o anule primero la otra compensación.',
             'document_not_posted' => 'Contabilice primero la factura recibida :number: el pago compensa su partida abierta.',
+            'receivable_not_posted' => 'Contabilice primero la factura :number: el pago salda su partida abierta.',
+            'expense_not_posted' => 'Contabilice primero el gasto «:number»: el reembolso salda su partida abierta.',
             'written_off' => 'La partida :number está dada de baja. Anule primero la baja en el diario con fecha :date, el día del pago: con él, el impuesto vuelve a nacer (§ 17, apdo. 2, n.º 1, frase 2 UStG).',
         ],
         'memo' => [
@@ -479,6 +493,7 @@ return [
             'disposed_frozen' => 'Un activo fijo dado de baja ya no se puede modificar.',
             'values_frozen' => 'Los campos que determinan el valor quedan bloqueados tras la primera amortización contabilizada.',
             'disposed_before_acquired' => 'La baja no puede ser anterior a la adquisición.',
+            'depreciation_posted' => 'La amortización de :year ya está preparada o contabilizada. Anúlela primero; después el plan calcula la amortización hasta el mes de la baja.',
             'residual_exceeds_cost' => 'El valor residual debe ser inferior al coste de adquisición.',
             'useful_life_required' => 'La vida útil debe ser de al menos un mes.',
             'source_used' => 'Ya se registró el activo :no a partir de este justificante.',
@@ -630,6 +645,7 @@ return [
         'title' => 'Contabilizar sin justificante en una cuenta contable',
         'hint' => 'Para movimientos sin justificante: comisión bancaria, intereses, retirada privada o compensación. El movimiento se contabiliza banco a cuenta o cuenta a banco y se aparta en la conciliación.',
         'memo' => 'Movimiento bancario: :note',
+        'rest_of' => 'resto de :amount',
         'field' => [
             'account' => 'Cuenta contable',
             'tax_code' => 'Código de impuesto',
@@ -641,6 +657,7 @@ return [
         ],
         'action' => [
             'post' => 'Contabilizar en cuenta contable',
+            'post_rest' => 'Contabilizar el resto en cuenta contable',
             'post_submit' => 'Contabilizar',
         ],
         'flash' => [
@@ -648,7 +665,7 @@ return [
         ],
         'error' => [
             'money_account' => 'Las cuentas de banco, caja y aclaración no se pueden elegir aquí — utilice el traspaso interno o el asiento de aclaración.',
-            'already_assigned' => 'El movimiento ya está asignado a un justificante.',
+            'already_assigned' => 'El movimiento ya está asignado por completo.',
         ],
     ],
     // Kontierungsvorschläge für Bankumsätze ohne Beleg (Feature 207, MVP-1660).
@@ -852,6 +869,7 @@ return [
             'already_closed' => 'La operación ya está cerrada.',
             'template_incomplete' => 'Una plantilla de asiento necesita al menos dos líneas con cuenta e importe.',
             'template_unbalanced' => 'Las líneas de la plantilla de asiento no cuadran: debe y haber tienen que ser iguales.',
+            'not_due' => 'La plantilla no está vencida: está en pausa o finalizada, o su próxima fecha es futura.',
         ],
         'blocker' => [
             'no_lines' => 'La plantilla no tiene líneas de asiento.',
@@ -907,6 +925,8 @@ return [
         'euer_preview_hint' => 'Vista previa según cobro y pago (§ 11 EStG), agrupada por las líneas del formulario alemán — no es el formulario.',
         'euer_manual_hint' => 'a registrar manualmente',
         'pnl_hint' => 'Resultado por grupos de cuentas — no es una cuenta de resultados auditada.',
+        'carried_result' => 'Resultado arrastrado de ejercicios anteriores',
+        'carried_result_hint' => 'Resultado de ejercicios anteriores que aún no se ha traspasado a una cuenta de patrimonio. Las cuentas de resultados empiezan cada ejercicio en cero.',
         'column' => [
             'euer_category' => 'Línea ingresos-gastos',
             'gross' => 'Importe',
@@ -1282,6 +1302,8 @@ return [
             'invalid_amount' => 'Línea :line: el Debe o el Haber no es un importe legible.',
             'unknown_account' => 'La cuenta :account (línea :line) no existe.',
             'both_sides' => 'La línea :line lleva Debe y Haber.',
+            'already_imported' => 'El asiento de apertura :no ya existe. Anúlelo en el diario antes de importar nuevos saldos iniciales.',
+            'draft_waiting' => 'Un borrador del asiento de apertura espera en la bandeja de contabilización. Descártelo allí antes de importar nuevos saldos iniciales.',
             'unbalanced' => 'El Debe (:debit) y el Haber (:credit) no coinciden.',
         ],
     ],
@@ -1425,6 +1447,7 @@ return [
         ],
         'error' => [
             'not_a_clearing_account' => 'La cuenta elegida no es una cuenta puente.',
+            'partly_assigned' => 'El movimiento ya está asignado en parte a un justificante. Contabilice el resto con «Contabilizar en cuenta contable» o asígnelo a otro justificante.',
             'note_required' => 'La motivación es obligatoria.',
         ],
         'blocker' => [
@@ -1436,21 +1459,29 @@ return [
     ],
     'transfer' => [
         'title' => 'Traspaso interno',
+        'source' => ['cash' => 'Apunte de caja', 'bank' => 'Movimiento bancario'],
         'action' => [
             'record' => 'Traspaso interno',
             'record_submit' => 'Contabilizar el traspaso',
+            'couple' => 'Contabilizar como traspaso interno',
         ],
         'field' => [
             'from_account' => 'Desde la cuenta',
             'to_account' => 'A la cuenta',
+            'counter_source' => 'Documento de la otra parte',
+            'counter_source_none' => 'Ningún documento de la otra parte',
         ],
         'hint' => [
             'note' => '¿Para qué se movió el dinero (p. ej. retirada del banco para la caja)?',
+            'source' => 'Vinculado: :document. El documento no se contabilizará otra vez por separado.',
+            'counter_source' => 'Mismo importe en sentido contrario, con diez días de diferencia como máximo. El documento elegido también queda vinculado.',
         ],
         'error' => [
             'same_account' => 'La cuenta de origen y la de destino deben ser distintas.',
             'not_a_money_account' => 'La cuenta :account no es una cuenta bancaria, de caja ni puente.',
             'amount_positive' => 'El importe debe ser mayor que cero.',
+            'source_mismatch' => 'El documento no corresponde al traspaso: el importe y el sentido deben coincidir.',
+            'source_booked' => 'El documento ya está contabilizado, preparado o asignado.',
         ],
         'flash' => [
             'recorded' => 'Traspaso contabilizado.',

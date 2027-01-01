@@ -12,7 +12,7 @@ declare(strict_types=1);
 
 namespace App\Services\Finance;
 
-use App\Enums\Finance\{BalanceCheck, MatchStatus, StatementChainCheck};
+use App\Enums\Finance\{BalanceCheck, MatchStatus, StatementChainCheck, TransactionDirection};
 use App\Models\Finance\{BankAccount, BankStatement, BankTransaction};
 use App\Models\Platform\User;
 use App\Services\Calendar\HolidayService;
@@ -22,6 +22,7 @@ use App\Support\Crypto\{BlindIndex, PurposeKeywordIndex};
 use App\Support\Query\DateRange;
 use Carbon\CarbonImmutable;
 use CommonToolkit\Helper\Data\{CryptoHelper, NumberHelper};
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\{DB, Storage};
 
@@ -98,7 +99,7 @@ class BankImportService {
 
         $created = [];
         foreach ($normalizedStatements as $index => $normalized) {
-            $created[] = $this->persistStatement(
+            $statement = $this->persistStatement(
                 $normalized,
                 $organizationId,
                 $bankAccount,
@@ -107,6 +108,17 @@ class BankImportService {
                 count($normalizedStatements) > 1 ? $fileHash . '-' . $index : $fileHash,
                 $actorId,
             );
+            if ($statement !== null) {
+                $created[] = $statement;
+            }
+        }
+
+        if ($created === [] && $normalizedStatements !== []) {
+            Storage::disk(self::STORAGE_DISK)->delete($filePath);
+
+            throw new BankImportException('duplicateStatement', (string) __('bank.import.error.duplicate_statement'), [
+                'file_hash' => $fileHash,
+            ]);
         }
 
         foreach ($created as $statement) {
@@ -187,10 +199,17 @@ class BankImportService {
         string $filePath,
         string $fileHash,
         ?int $actorId,
-    ): BankStatement {
+    ): ?BankStatement {
         $statementIbanHash = BlindIndex::ofIban($normalized->accountIban);
         $resolvedAccount = $bankAccount ?? $this->resolveAccount($organizationId, $statementIbanHash);
         $provisional = $normalized->format->isProvisional();
+        // Vorläufige Auszüge überlappen den verbindlichen mit Absicht und werden von ihm ersetzt.
+        $fresh = $provisional
+            ? $normalized->transactions
+            : $this->unknownTransactions($normalized, $organizationId, $resolvedAccount?->id, $statementIbanHash);
+        if ($fresh === [] && $normalized->transactions !== []) {
+            return null;
+        }
         // Vorläufige Formate tragen keine Salden; ihr Zeitraum sind die Buchungstage.
         $bookingDates = array_map(static fn (NormalizedTransaction $tx): string => $tx->bookingDate, $normalized->transactions);
         $periodFrom = $normalized->periodFrom ?? ($provisional && $bookingDates !== [] ? min($bookingDates) : null);
@@ -207,6 +226,7 @@ class BankImportService {
             $provisional,
             $periodFrom,
             $periodTo,
+            $fresh,
         ): BankStatement {
             /** @var BankStatement $statement */
             $statement = BankStatement::query()->create([
@@ -228,19 +248,128 @@ class BankImportService {
 
             $imported = 0;
             $sum = 0.0;
-            foreach ($normalized->transactions as $tx) {
+            // Die Salden gelten für die ganze Datei, auch für schon bekannte Umsätze.
+            foreach ($normalized->transactions as $position => $tx) {
                 $sum += $tx->direction->sign() * $tx->amount;
-                if ($this->persistTransaction($statement, $organizationId, $tx)) {
+                if (isset($fresh[$position]) && $this->persistTransaction($statement, $organizationId, $tx)) {
                     $imported++;
                 }
             }
 
             $statement->tx_count = $imported;
+            $statement->known_tx_count = count($normalized->transactions) - count($fresh);
             $statement->balance_check = $this->checkBalanceChain($normalized, $sum);
             $statement->save();
 
             return $statement->refresh();
         });
+    }
+
+    /**
+     * Umsätze, die noch kein verbindlicher Auszug desselben Kontos trägt. Ein
+     * überlappender Zeitraum oder eine neu erzeugte Datei legte sie sonst doppelt
+     * an. Verglichen wird als Menge: zwei gleiche Umsätze am selben Tag bleiben zwei.
+     *
+     * @return array<int, NormalizedTransaction> Schlüssel = Stelle im Auszug
+     */
+    private function unknownTransactions(NormalizedStatement $normalized, int $organizationId, ?int $bankAccountId, ?string $ibanHash): array {
+        $transactions = $normalized->transactions;
+        if ($transactions === [] || ($bankAccountId === null && $ibanHash === null)) {
+            return $transactions;
+        }
+
+        $days = array_map(static fn (NormalizedTransaction $tx): string => $tx->bookingDate, $transactions);
+        $known = [];
+        BankTransaction::query()
+            ->where('organization_id', $organizationId)
+            ->whereBetween('booking_date', DateRange::days(min($days), max($days)))
+            ->whereHas('statement', static function (Builder $statement) use ($bankAccountId, $ibanHash): void {
+                $statement->where('is_provisional', false)->where(static function (Builder $account) use ($bankAccountId, $ibanHash): void {
+                    $account->whereIn('id', []);
+                    if ($bankAccountId !== null) {
+                        $account->orWhere('bank_account_id', $bankAccountId);
+                    }
+                    if ($ibanHash !== null) {
+                        $account->orWhere('statement_iban_hash', $ibanHash);
+                    }
+                });
+            })
+            ->with('statement')
+            ->get()
+            ->each(function (BankTransaction $row) use (&$known, $normalized): void {
+                if ($row->statement === null || $this->adjoins($row->statement, $normalized)) {
+                    return;
+                }
+                $key = self::contentKey(
+                    $row->booking_date->format('Y-m-d'),
+                    (float) $row->amount,
+                    $row->direction,
+                    $row->currency->value,
+                    $row->end_to_end_id,
+                    $row->counterparty_iban_hash,
+                    $row->purpose,
+                );
+                $known[$key] = ($known[$key] ?? 0) + 1;
+            });
+
+        $fresh = [];
+        foreach ($transactions as $position => $tx) {
+            $key = self::contentKey(
+                $tx->bookingDate,
+                $tx->amount,
+                $tx->direction,
+                $tx->currency,
+                self::reference($tx->endToEndId),
+                BlindIndex::ofIban($tx->counterpartyIban),
+                $tx->purpose,
+            );
+            if (($known[$key] ?? 0) > 0) {
+                $known[$key]--;
+
+                continue;
+            }
+            $fresh[$position] = $tx;
+        }
+
+        return $fresh;
+    }
+
+    private static function contentKey(string $day, float $amount, TransactionDirection $direction, string $currency, ?string $endToEndId, ?string $ibanHash, ?string $purpose): string {
+        return implode('|', [
+            $day,
+            NumberHelper::toUSFormat($amount, 2),
+            $direction->value,
+            $currency,
+            (string) $endToEndId,
+            (string) $ibanHash,
+            trim((string) $purpose),
+        ]);
+    }
+
+    /**
+     * Schließt ein Auszug nach Saldo und Zeitraum an den anderen an, liegen seine
+     * Umsätze davor oder danach: gleiche Umsätze sind dann zwei Umsätze (mehrere
+     * Auszüge am selben Tag).
+     */
+    private function adjoins(BankStatement $existing, NormalizedStatement $new): bool {
+        if ($existing->period_from === null || $existing->period_to === null || $new->periodFrom === null || $new->periodTo === null) {
+            return false;
+        }
+        $from = $existing->period_from->format('Y-m-d');
+        $to = $existing->period_to->format('Y-m-d');
+        $newFrom = substr($new->periodFrom, 0, 10);
+        $newTo = substr($new->periodTo, 0, 10);
+        // Gleicher Beginn mit gleichem Anfangssaldo ist derselbe Auszug, kein Anschluss.
+        if ($from === $newFrom && self::sameBalance($existing->opening_balance, $new->openingBalance)) {
+            return false;
+        }
+
+        return ($to <= $newFrom && self::sameBalance($existing->closing_balance, $new->openingBalance))
+            || ($newTo <= $from && self::sameBalance($existing->opening_balance, $new->closingBalance));
+    }
+
+    private static function sameBalance(?string $stored, ?float $fromFile): bool {
+        return $stored !== null && $fromFile !== null && abs((float) $stored - $fromFile) <= self::BALANCE_TOLERANCE;
     }
 
     /** @return bool true, wenn neu angelegt; false bei Fingerprint-Dublette. */
@@ -265,8 +394,8 @@ class BankImportService {
             'amount' => (string) round($tx->amount, 2),
             'direction' => $tx->direction,
             'currency' => $tx->currency,
-            'end_to_end_id' => $tx->endToEndId,
-            'mandate_ref' => $tx->mandateRef,
+            'end_to_end_id' => self::reference($tx->endToEndId),
+            'mandate_ref' => self::reference($tx->mandateRef),
             // Merkmale der Kontierungshilfe (Feature 207, MVP-1660): Gläubiger-ID
             // im Klartext wie die Mandatsreferenz, Zweck-Stichwörter nur als Abdruck.
             'creditor_identifier' => $tx->creditorIdentifier,
@@ -277,7 +406,7 @@ class BankImportService {
             'purpose_keyword_hash' => PurposeKeywordIndex::hash($tx->purpose),
             'extracted_refs' => $tx->extractedRefs,
             'is_reversal' => $tx->isReversal,
-            'return_reason' => $tx->returnReason,
+            'return_reason' => self::reference($tx->returnReason),
             // Sammelbuchung (Toolkit-Folgepaket 2): Detail-Liste NUR bei
             // mehreren TxDtls; sonst NULL (nie leerer encrypted-Payload).
             'transaction_details' => $tx->details !== [] ? $this->detailRows($tx) : null,
@@ -286,6 +415,11 @@ class BankImportService {
         ]);
 
         return true;
+    }
+
+    /** Referenzen kommen ungeprüft aus der Datei; jenseits der Spaltenbreite wiese MariaDB den ganzen Auszug ab. */
+    private static function reference(?string $value): ?string {
+        return $value === null ? null : mb_substr($value, 0, 255);
     }
 
     /**

@@ -1,7 +1,7 @@
 ---
 title: "SEPA outgoing payments"
 topic: finance.sepa
-version: 4
+version: 5
 keywords:
     - bulk transfer
     - payment run
@@ -84,3 +84,30 @@ the amount only once — in the payment run instead of also as an open receivabl
 ## Expiry after 36 months
 
 Under the SEPA rulebook a mandate lapses if no collection has been submitted for 36 months. The period starts with the last collection; if a mandate has never been used, it starts with the signature date. The payment run already skips such a mandate; the daily deadline run also sets it to **Expired** and records this in the log. For further collections, obtain a new mandate.
+
+## Binding to the run, cash discount and collection
+
+- **Payable documents:** The payment proposal only contains documents that are
+  to be paid. Supplier credit notes, reminders and other document kinds
+  without an amount to pay are left out.
+- **Omitted items:** If the run does not take a selected invoice, the message
+  names it with the reason: not released for payment, not a payable document,
+  or already in a run whose payment is still outstanding.
+- **Bound until allocated:** An invoice in an exported run stays bound until
+  its payment has been allocated in the payment reconciliation. Until then the
+  payment proposal does not offer it again. After that the remainder of a
+  partial payment is payable again. The liquidity forecast also counts the
+  run until this allocation.
+- **Cash discount on the execution day:** Whether the cash discount applies is
+  decided by the execution day of the run, not by the day it was put
+  together. If the discount period has expired on the execution day, the item
+  is on hold: adjust the amount or remove the item.
+- **Direct debit for an invoice:** At most the open amount is collected, only
+  in euro and not alongside a running collection of the same invoice. If the
+  invoice is already in a direct debit run, the message names its status and
+  execution day.
+- **Mandate:** With the file, the collection counts at the mandate: the next
+  collection is a recurrent one, and the 36 months run from that day. A
+  one-off mandate carries exactly one collection. If a mandate is revoked,
+  expired or used up, no file is created until you remove the item or cancel
+  the run.

@@ -16,6 +16,8 @@ use App\Enums\Finance\{PaymentRunKind, PaymentRunStatus};
 use App\Models\Concerns\{Auditable, BelongsToOrganization, HasSqid};
 use App\Models\Document\Document;
 use App\Models\Platform\User;
+use App\Support\Tz;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\{BelongsTo, HasMany};
@@ -94,5 +96,13 @@ class PaymentRun extends Model {
 
     public function isExported(): bool {
         return $this->status === PaymentRunStatus::Exported;
+    }
+
+    /** Tag, an dem die Bank ausführt: das Ausführungsdatum, frühestens heute — eine ältere Datei läuft erst jetzt. */
+    public function executionDay(?CarbonImmutable $today = null): CarbonImmutable {
+        $today ??= Tz::today();
+        $requested = $this->execution_date?->toDateString();
+
+        return $requested !== null && $requested > $today->toDateString() ? CarbonImmutable::parse($requested, 'UTC') : $today;
     }
 }

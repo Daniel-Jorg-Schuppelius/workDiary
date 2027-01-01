@@ -12,15 +12,17 @@ declare(strict_types=1);
 
 namespace App\Services\Accounting\Posting\Adapters;
 
+use App\Enums\Billing\DocumentKind;
 use App\Enums\Finance\{PostingAccountRole, PostingSourceKind, TaxCodeDirection};
 use App\Enums\Invoicing\{IncomingEInvoiceStatus, IncomingInvoiceTaxCase};
 use App\Models\Accounting\{AccountingAccount, AccountingPostingRule, AccountingTaxCode};
 use App\Models\Invoicing\IncomingEInvoice;
 use App\Models\Platform\Organization;
-use App\Services\Accounting\Posting\{PostingProposal, PostingProposalLine, PostingRuleResolver};
-use App\Services\Invoicing\EInvoice\IncomingInvoiceTaxCaseResolver;
+use App\Models\Supplier\Supplier;
+use App\Services\Accounting\Posting\{PostingInboxWindow, PostingProposal, PostingProposalLine, PostingRuleResolver};
+use App\Services\Invoicing\EInvoice\{IncomingInvoiceTaxCaseResolver, IncomingInvoiceTransferGate};
 use App\Services\Invoicing\TaxResolver;
-use App\Support\Tz;
+use App\Support\{MorphMap, Tz};
 use Carbon\CarbonImmutable;
 use CommonToolkit\Enums\CurrencyCode;
 use CommonToolkit\Helper\Data\NumberHelper;
@@ -40,8 +42,18 @@ use Illuminate\Support\Collection;
  * Steuerschuld des Empfängers (§ 13b UStG, innergemeinschaftlicher Erwerb,
  * MVP-1621) bucht der Beleg netto: Aufwand an Verbindlichkeit, dazu die selbst
  * berechnete Umsatzsteuer im Haben und dieselbe Vorsteuer im Soll.
+ *
+ * Eine Gutschrift des Lieferanten bucht gegenläufig: Verbindlichkeit im Soll,
+ * Aufwand und Vorsteuer im Haben. Mahnung, Lieferschein, Bestätigung und
+ * Angebot sind keine Buchungsbelege.
  */
 class IncomingInvoiceAdapter extends AbstractPostingAdapter {
+    /** @var list<DocumentKind> */
+    private const array BOOKABLE_KINDS = [
+        DocumentKind::Invoice, DocumentKind::DownPayment, DocumentKind::Expense, DocumentKind::Other,
+        DocumentKind::CreditNote, DocumentKind::Cancellation,
+    ];
+
     public function __construct(
         PostingRuleResolver $rules,
         private readonly IncomingInvoiceTaxCaseResolver $taxCases,
@@ -62,6 +74,7 @@ class IncomingInvoiceAdapter extends AbstractPostingAdapter {
             ->purchases()
             ->where('organization_id', $organization->id)
             ->whereIn('status', [IncomingEInvoiceStatus::Approved, IncomingEInvoiceStatus::PaymentReleased])
+            ->whereIn('kind', array_map(static fn (DocumentKind $kind): string => $kind->value, self::BOOKABLE_KINDS))
             ->whereNotNull('issue_date')
             ->whereDate('issue_date', '>=', $from->toDateString())
             ->whereDate('issue_date', '<=', $to->toDateString())
@@ -82,6 +95,12 @@ class IncomingInvoiceAdapter extends AbstractPostingAdapter {
         if ($this->alreadyHandedOver($source)) {
             $blockers[] = (string) __('accounting.inbox.blocker.handed_over');
         }
+        if (! in_array($source->kind, self::BOOKABLE_KINDS, true)) {
+            $blockers[] = (string) __('accounting.inbox.blocker.no_booking_document', ['kind' => $source->kind->label()]);
+        }
+        // Das Hauptbuch ist ein Buchhaltungsziel wie jedes andere: Ein möglicher Doppel-Eingang, ein
+        // Summenwiderspruch oder ein Klärfall bucht auch hier nicht.
+        $blockers = [...$blockers, ...app(IncomingInvoiceTransferGate::class)->blockers($source, requireParty: false)];
 
         $gross = $source->amount_gross?->getAmount() ?? '0.00';
         $net = $source->amount_net?->getAmount() ?? '0.00';
@@ -103,7 +122,14 @@ class IncomingInvoiceAdapter extends AbstractPostingAdapter {
         $currency = $source->currency instanceof CurrencyCode ? $source->currency : CurrencyCode::Euro;
         $seller = ['seller' => (string) ($source->seller_name ?? '')];
 
-        foreach ($this->rateGroups($source, $gross, $net, $tax) as $group) {
+        $groups = $this->rateGroups($organization, $source, $gross, $net, $tax, $issuedOn);
+        // Eine Gutschrift mit Typcode 381 nennt positive Beträge; gebucht wird sie gegenläufig.
+        if ($source->kind->isCreditLike() && NumberHelper::isPositivePrecise($gross)) {
+            $gross = NumberHelper::negatePrecise($gross);
+            $groups = array_map(static fn (array $group): array => ['rate' => $group['rate'], 'net' => NumberHelper::negatePrecise($group['net']), 'tax' => NumberHelper::negatePrecise($group['tax'])], $groups);
+        }
+
+        foreach ($groups as $group) {
             $context = ['tax_case' => $case->value] + ($group['rate'] !== null ? ['tax_rate' => $group['rate']] : []);
             $expense = $this->rule($organization, PostingAccountRole::Expense, $seller + $context, $issuedOn)
                 ?? $this->rule($organization, PostingAccountRole::Expense, $context, $issuedOn);
@@ -124,7 +150,16 @@ class IncomingInvoiceAdapter extends AbstractPostingAdapter {
         if ($payable === null) {
             $blockers[] = $this->missingRuleBlocker(PostingAccountRole::Payable);
         } else {
-            $line = $this->line(PostingAccountRole::Payable, $payable, '0.00', $gross, $number, taxCode: $this->taxCodeOn($payable, $issuedOn, $blockers));
+            $line = $this->line(
+                PostingAccountRole::Payable,
+                $payable,
+                '0.00',
+                $gross,
+                $number,
+                $source->supplier_id !== null ? MorphMap::alias(Supplier::class) : null,
+                $source->supplier_id,
+                taxCode: $this->taxCodeOn($payable, $issuedOn, $blockers),
+            );
             if ($line instanceof PostingProposalLine) {
                 $lines[] = $line;
                 $ruleVersions[] = $payable->versionTag();
@@ -159,14 +194,14 @@ class IncomingInvoiceAdapter extends AbstractPostingAdapter {
     /**
      * Steuersätze des Belegs (BG-23 bzw. Werte-Dialog). Die Aufschlüsselung
      * trägt die Buchung nur, wenn sie das Brutto ergibt; sonst bleibt es bei
-     * einer Zeile aus den Kopfwerten ohne Satz.
+     * einer Zeile aus den Kopfwerten, mit dem Satz, den Netto und Steuer ergeben.
      *
      * @param  numeric-string  $gross
      * @param  numeric-string  $net
      * @param  numeric-string  $tax
      * @return list<array{rate: ?numeric-string, net: numeric-string, tax: numeric-string}>
      */
-    private function rateGroups(IncomingEInvoice $source, string $gross, string $net, string $tax): array {
+    private function rateGroups(Organization $organization, IncomingEInvoice $source, string $gross, string $net, string $tax, CarbonImmutable $on): array {
         $groups = [];
         foreach ($source->taxBreakdown() as $row) {
             if (! is_numeric($row['net'] ?? null) || ! is_numeric($row['tax'] ?? null) || ! is_numeric($row['percent'] ?? null)
@@ -186,7 +221,37 @@ class IncomingInvoiceAdapter extends AbstractPostingAdapter {
             return array_values($groups);
         }
 
-        return [['rate' => null, 'net' => $net, 'tax' => $tax]];
+        return [['rate' => $this->impliedRate($organization, $net, $tax, $on), 'net' => $net, 'tax' => $tax]];
+    }
+
+    /**
+     * Satz aus Netto und Steuer der Kopfwerte: der Vorsteuersatz der Organisation,
+     * der höchstens einen halben Prozentpunkt abweicht. Null bei gemischten Sätzen.
+     *
+     * @param  numeric-string  $net
+     * @param  numeric-string  $tax
+     * @return numeric-string|null
+     */
+    private function impliedRate(Organization $organization, string $net, string $tax, CarbonImmutable $on): ?string {
+        if (! NumberHelper::isPositivePrecise($net) || ! NumberHelper::isPositivePrecise($tax)) {
+            return null;
+        }
+        /** @var list<numeric-string> $rates */
+        $rates = app(PostingInboxWindow::class)->remember(
+            implode('|', ['input-rates', $organization->id, $on->toDateString()]),
+            static fn (): array => AccountingTaxCode::query()
+                ->where('organization_id', $organization->id)
+                ->where('direction', TaxCodeDirection::Input->value)
+                ->whereNotNull('tax_account_id')
+                ->validOn($on)
+                ->pluck('rate')
+                ->map(static fn (mixed $rate): string => NumberHelper::roundPrecise(NumberHelper::normalizeDecimalString((string) $rate), 2))
+                ->unique()->values()->all(),
+        );
+        $actual = Decimal::of($tax, 2)->times(Decimal::of('100', 0))->dividedBy(Decimal::of($net, 2), 4);
+        $matches = array_values(array_filter($rates, static fn (string $rate): bool => $actual->minus(Decimal::of($rate, 4))->abs()->lessThan(Decimal::of('0.5', 4))));
+
+        return count($matches) === 1 ? $matches[0] : null;
     }
 
     /**
@@ -302,18 +367,5 @@ class IncomingInvoiceAdapter extends AbstractPostingAdapter {
         return $code instanceof AccountingTaxCode
             && $code->direction === $direction
             && NumberHelper::comparePrecise((string) $code->rate, $rate, 2) === 0;
-    }
-
-    /** @param numeric-string $rate */
-    private function codeFor(Organization $organization, TaxCodeDirection $direction, string $rate, CarbonImmutable $on): ?AccountingTaxCode {
-        return AccountingTaxCode::query()
-            ->where('organization_id', $organization->id)
-            ->where('direction', $direction->value)
-            ->where('rate', $rate)
-            ->whereNotNull('tax_account_id')
-            ->validOn($on)
-            ->orderByDesc('valid_from')
-            ->with('taxAccount')
-            ->first();
     }
 }

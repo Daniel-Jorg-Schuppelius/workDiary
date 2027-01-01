@@ -86,7 +86,7 @@ class JournalService {
                 'status' => AccountingEntryStatus::Draft,
                 // varchar(191): zusammengesetzte Texte (z. B. „Skonto zu … — Notiz“) liefen sonst über.
                 'memo' => StringHelper::truncate((string) $data['memo'], 191, '…'),
-                'document_reference' => $data['document_reference'] ?? null,
+                'document_reference' => self::clip($data['document_reference'] ?? null, 64),
                 'currency' => $this->baseCurrency($organization),
                 'source_type' => $data['source_type'] ?? null,
                 'source_id' => $data['source_id'] ?? null,
@@ -155,7 +155,7 @@ class JournalService {
                 'booked_on' => $head['booked_on']->toDateString(),
                 'document_on' => ($head['document_on'] ?? null)?->toDateString(),
                 'memo' => StringHelper::truncate((string) $head['memo'], 191, '…'),
-                'document_reference' => $head['document_reference'] ?? null,
+                'document_reference' => self::clip($head['document_reference'] ?? null, 64),
                 'created_by' => $actor->id,
             ]);
             $entry = $this->updateLines($entry, $lines);
@@ -340,6 +340,7 @@ class JournalService {
             // Konto war um den Betrag doppelt entlastet, und
             // `reversed_by_entry_id` zeigte nur auf eine davon (S-31).
             $this->lockPostedOrFail((int) $entry->id);
+            $this->openItems->assertReversible($entry);
 
             $pending = $this->pendingReversalOf($entry);
             if ($pending instanceof AccountingEntry) {
@@ -471,7 +472,9 @@ class JournalService {
         }
 
         $transaction = BankTransaction::query()->where('organization_id', $entry->organization_id)->find($entry->source_id);
-        if ($transaction instanceof BankTransaction && $transaction->match_status === MatchStatus::Ignored) {
+        // „Zugeordnet“ mit Zuordnungen heißt hier: Die verworfene Buchung trug den Rest.
+        if ($transaction instanceof BankTransaction
+            && ($transaction->match_status === MatchStatus::Ignored || $transaction->match_status === MatchStatus::Matched)) {
             app(ReconciliationService::class)->reopen($transaction, $actor);
         }
     }
@@ -527,28 +530,22 @@ class JournalService {
         ], $actor, DirectBookingKind::OpeningBalance);
     }
 
-    /** Aktive (nicht stornierte) Buchung zu einem Idempotenzschlüssel. */
+    /** Geltende Buchung zu einem Idempotenzschlüssel, siehe {@see activeEntriesForSources()}. */
     public function activeEntryForSource(Organization $organization, ?string $sourceKey): ?AccountingEntry {
         if ($sourceKey === null || $sourceKey === '') {
             return null;
         }
 
-        return AccountingEntry::query()
-            ->where('organization_id', $organization->id)
-            ->where('source_key', $sourceKey)
-            ->whereIn('status', [
-                AccountingEntryStatus::Draft->value,
-                AccountingEntryStatus::Ready->value,
-                AccountingEntryStatus::Posted->value,
-            ])
-            ->first();
+        return $this->activeEntriesForSources($organization, [$sourceKey])[$sourceKey] ?? null;
     }
 
     /**
-     * Aktive Buchungen zu mehreren Schlüsseln in einer Abfrage.
+     * Geltende Buchungen zu mehreren Schlüsseln, je Schlüssel höchstens eine.
      *
      * Für Listen gedacht: Die Bestandsseiten fragen ihren Buchungsstand ab,
-     * ohne je Zeile eine eigene Abfrage abzusetzen.
+     * ohne je Zeile eine eigene Abfrage abzusetzen. Nach einem Storno gilt
+     * die Neubuchung (`#2`, `#3` …) oder die Rücknahme des Stornos — sonst
+     * böte jeder weitere Lauf die Quelle erneut an.
      *
      * @param  list<string>  $sourceKeys
      * @return array<string, AccountingEntry>
@@ -559,17 +556,53 @@ class JournalService {
             return [];
         }
 
-        return AccountingEntry::query()
+        $active = [];
+        $first = AccountingEntry::query()
             ->where('organization_id', $organization->id)
             ->whereIn('source_key', $keys)
-            ->whereIn('status', [
-                AccountingEntryStatus::Draft->value,
-                AccountingEntryStatus::Ready->value,
-                AccountingEntryStatus::Posted->value,
-            ])
-            ->get()
-            ->keyBy(fn (AccountingEntry $entry): string => (string) $entry->source_key)
-            ->all();
+            ->get();
+        foreach ($first as $entry) {
+            $key = (string) $entry->source_key;
+            // Ohne Storno gibt es keine Nachfolger: `#2` entsteht erst, wenn der Schlüssel vergeben ist.
+            $live = $entry->status === AccountingEntryStatus::Reversed ? $this->liveEntryOfFamily($organization, $key, $entry) : $entry;
+            if ($live instanceof AccountingEntry) {
+                $active[$key] = $live;
+            }
+        }
+
+        return $active;
+    }
+
+    private function liveEntryOfFamily(Organization $organization, string $sourceKey, AccountingEntry $first): ?AccountingEntry {
+        $successors = AccountingEntry::query()
+            ->where('organization_id', $organization->id)
+            ->whereLikeEscaped('source_key', $sourceKey . '#', 'prefix')
+            ->orderByDesc('id')
+            ->get();
+
+        foreach ([...$successors->all(), $first] as $entry) {
+            $live = $this->liveEntry($entry);
+            if ($live instanceof AccountingEntry) {
+                return $live;
+            }
+        }
+
+        return null;
+    }
+
+    /** Die Buchung selbst, solange sie gilt; ist ihr Storno zurückgenommen, dessen Rücknahme. */
+    private function liveEntry(AccountingEntry $entry): ?AccountingEntry {
+        $reversals = 0;
+        while ($entry->status === AccountingEntryStatus::Reversed) {
+            $next = AccountingEntry::query()->where('organization_id', $entry->organization_id)->find($entry->reversed_by_entry_id);
+            if (! $next instanceof AccountingEntry) {
+                return null;
+            }
+            $entry = $next;
+            $reversals++;
+        }
+
+        return $reversals % 2 === 0 ? $entry : null;
     }
 
     /**
@@ -659,9 +692,14 @@ class JournalService {
                 'asset_id' => $line['asset_id'] ?? null,
                 'cost_center_id' => $this->ownCostCenterId((int) $entry->organization_id, $line['cost_center_id'] ?? null),
                 'cost_group' => $line['cost_group'] ?? null,
-                'memo' => $line['memo'] ?? null,
+                'memo' => self::clip($line['memo'] ?? null, 191),
             ]);
         }
+    }
+
+    /** Belegbezug und Zeilentext kommen aus Fremdquellen (Verwendungszweck, Lieferantenname) und sprengten sonst die Spalte. */
+    private static function clip(mixed $value, int $length): ?string {
+        return $value === null || $value === '' ? null : StringHelper::truncate((string) $value, $length, '…');
     }
 
     /** Morph-Alias der Gegenpartei; Aufrufer dürfen Alias oder Klassennamen liefern (MVP-860). */

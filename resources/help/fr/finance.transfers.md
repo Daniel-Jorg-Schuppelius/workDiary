@@ -1,7 +1,7 @@
 ---
 title: "Transfert de facturation"
 topic: finance.transfers
-version: 9
+version: 10
 keywords:
     - transfert vers Lexoffice
     - transfert DATEV
@@ -99,10 +99,17 @@ demande.
 Cochez des lignes et choisissez **Créer les brouillons** : un brouillon
 est créé par client et par canal. Vérifiez, confirmez et transférez
 ensuite chaque transfert séparément. Les lignes **Brouillon existant**
-ou **Cible bloquée** ne peuvent pas être cochées. Les clients avec
-compte client ou forfait n'y figurent pas ; leurs temps sont réglés
-dans la fiche client. Les périodes d'abonnement de la revente passent
+ou **Cible bloquée** ne peuvent pas être cochées. Le filtre **Cible de transfert**
+limite la liste à une cible, par exemple aux clients facturés dans
+Lexoffice. Les temps des clients avec compte client ou forfait n'y
+figurent pas et ne peuvent pas être transférés ; ils sont réglés dans
+la fiche client. Le matériel de ces clients reste transférable. Les périodes d'abonnement de la revente passent
 par le brouillon de facture de ce module.
+
+Dans la liste des transferts, **Confirmer les brouillons** confirme
+plusieurs brouillons cochés en une étape ; les avis, par exemple sur des
+positions sans prix, sont indiqués par client. Le transfert reste
+individuel.
 
 Dans la boîte de dialogue **Préparer le transfert**, les clients avec
 positions ouvertes viennent en premier, avec le nombre par canal.

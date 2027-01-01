@@ -1,7 +1,7 @@
 ---
 title: "Lote de asientos DATEV"
 topic: finance.datev-bookings
-version: 9
+version: 10
 keywords:
     - exportación DATEV
     - asesor fiscal
@@ -114,7 +114,7 @@ la asesoría con su huella.
 
 ## Efectos y próximos pasos
 
-Cuentan las facturas emitidas y pagadas con fecha de documento en el
+Cuentan las facturas emitidas, pagadas parcialmente y pagadas con fecha de documento en el
 periodo; los abonos se forman como asiento inverso. Tras la entrega:
 mantener la conciliación de pagos y exportar el periodo siguiente
 solo tras su cierre.
@@ -181,3 +181,24 @@ es correcto en un caso concreto, una persona con **Liberar la revisión fiscal
 antes de la exportación DATEV** lo libera con motivo; la liberación queda en
 el registro del lote y vale también si el mismo justificante está en un nuevo
 borrador. La revisión no modifica el lote.
+
+## Fecha del justificante, ejercicio y tipos impositivos en el lote
+
+- **Fecha del justificante:** Cada registro lleva la fecha de su justificante
+  (fecha de factura, fecha del gasto, día de pago de la diferencia de cambio),
+  no el primer día del periodo del lote.
+- **Ejercicio:** La cabecera del fichero indica el ejercicio de la
+  configuración de la contabilidad, aunque difiera del año natural. Un lote no
+  se extiende más allá del final de un ejercicio; cree un lote propio por
+  ejercicio.
+- **Varios tipos impositivos:** Una factura con varios tipos impositivos
+  figura en el lote con una línea por tipo.
+- **Las facturas pagadas parcialmente** entran en el lote igual que las
+  emitidas y las pagadas.
+- **Anulación:** Un documento de anulación figura en el lado contrario al de
+  su factura. Si la factura anulada ya se ha retirado mediante una reversión
+  general, la revisión señala el registro para que no se anule dos veces.
+- **Gastos:** Un gasto se contabiliza en la cuenta de gastos de su categoría
+  con la clave de IVA soportado correspondiente al tipo; la contrapartida son
+  las deudas con empleados. Sin asignación de la categoría se aplica la cuenta
+  de gastos estándar del plan contable.

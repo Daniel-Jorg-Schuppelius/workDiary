@@ -16,6 +16,7 @@ return [
     'empty' => 'Aucun ordre de paiement créé pour l’instant.',
     'no_items' => 'Aucune position dans cet ordre.',
     'run_created' => 'Ordre de paiement créé.',
+    'run_omitted' => 'Une position sélectionnée n’a pas été reprise : :list|:count positions sélectionnées n’ont pas été reprises : :list',
     'direct_debit_created' => 'Prélèvement créé.',
     'direct_debit_title' => 'Prélèvement',
     'direct_debit_hint' => 'Prélèvement sur un mandat actif ; la date la plus proche découle du délai de préavis.',
@@ -102,6 +103,10 @@ return [
         'mail_trust_red' => 'Authenticité de l’e-mail d’origine rouge — libération sur la pièce requise',
         'iban_changed' => 'IBAN modifié depuis la constitution de l’ordre — reprendre la position',
         'amount_changed' => 'Montant restant dû en baisse depuis la constitution de l’ordre — reprendre la position',
+        'discount_expired' => 'Délai d’escompte dépassé à la date d’exécution — ajuster le montant ou retirer la position',
+        'not_payable' => 'Pièce non payable (par exemple avoir ou relance)',
+        'not_released' => 'Non validée pour le paiement',
+        'in_run' => 'Figure déjà dans un ordre dont le paiement est encore attendu',
     ],
 
     'error' => [
@@ -127,6 +132,12 @@ return [
         'file_rejected' => 'La banque rejetterait ce fichier : :reason',
         'invalid_creditor_id' => 'L’identifiant créancier SEPA n’est pas valide – la structure ou la clé de contrôle ne correspond pas.',
         'purpose_too_long' => 'Dans le jeu de caractères SEPA, le motif du paiement compte :length caractères (« ä » devient « ae ») ; 140 sont autorisés.',
+        'nothing_payable' => 'Aucune des positions sélectionnées n’est payable : :list',
+        'invoice_in_run' => 'La facture :number figure déjà dans un ordre de prélèvement (:status, exécution le :date). Retirez-y la position ou annulez l’ordre ; pour un ordre exporté, attendez l’encaissement ou le rejet du prélèvement.',
+        'invoice_foreign_currency' => 'La facture n’est pas libellée en euros ; un prélèvement SEPA n’encaisse que des euros.',
+        'amount_exceeds_open' => 'Le montant à prélever dépasse le montant restant dû de la facture (:open).',
+        'mandate_used_up' => 'Le mandat ponctuel a déjà servi à un prélèvement. Un autre prélèvement exige un nouveau mandat.',
+        'mandate_not_collectable' => 'Le mandat :reference ne couvre plus ce prélèvement : révoqué, caduc ou, s’il est ponctuel, déjà utilisé. Retirez la position ou annulez l’ordre.',
     ],
 
     'mandate' => [

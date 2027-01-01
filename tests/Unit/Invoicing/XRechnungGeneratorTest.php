@@ -88,11 +88,13 @@ class XRechnungGeneratorTest extends TestCase {
             'created_by' => $this->admin->id,
         ]);
 
+        // Eine Korrekturrechnung ist gespiegelt gespeichert (InvoiceGenerator::creditNoteFor): negative Mengen, die 381 nennt sie positiv.
+        $sign = $type === Invoice::TYPE_CREDIT_NOTE ? '-' : '';
         $invoice->items()->create([
             'organization_id' => $this->organization->id,
             'service_date' => '2026-05-20',
             'description' => 'Beratung',
-            'quantity' => '2.00',
+            'quantity' => $sign . '2.00',
             'unit' => 'Std.',
             'unit_price' => '100.00',
             'position' => 1,
@@ -101,7 +103,7 @@ class XRechnungGeneratorTest extends TestCase {
             'organization_id' => $this->organization->id,
             'service_date' => '2026-05-21',
             'description' => 'Anfahrt',
-            'quantity' => '1.00',
+            'quantity' => $sign . '1.00',
             'unit' => 'Pauschale',
             'unit_price' => '50.00',
             'position' => 2,

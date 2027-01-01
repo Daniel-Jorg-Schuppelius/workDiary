@@ -1,7 +1,7 @@
 ---
 title: "DATEV-Buchungsstapel"
 topic: finance.datev-bookings
-version: 9
+version: 10
 keywords:
     - DATEV-Export
     - Steuerberater
@@ -114,7 +114,7 @@ die CSV samt Prüfsumme an die Kanzlei gegeben.
 
 ## Auswirkungen und nächste Schritte
 
-Berücksichtigt werden gestellte und bezahlte Rechnungen mit Belegdatum
+Berücksichtigt werden gestellte, teilbezahlte und bezahlte Rechnungen mit Belegdatum
 im Zeitraum; Gutschriften werden als umgekehrte Buchung gebildet. Nach
 der Übergabe: Zahlungsabgleich pflegen und den nächsten Zeitraum erst
 nach dessen Abschluss exportieren.
@@ -181,3 +181,24 @@ gibt ihn eine Person mit **Steuerprüfung vor dem DATEV-Export freigeben** mit
 Begründung frei; die Freigabe steht im Protokoll des Stapels und gilt auch,
 wenn derselbe Beleg in einem neuen Entwurf steht. Die Prüfung ändert den
 Stapel nicht.
+
+## Belegdatum, Wirtschaftsjahr und Steuersätze im Stapel
+
+- **Belegdatum:** Jeder Satz trägt das Datum seines Belegs (Rechnungsdatum,
+  Ausgabedatum, Zahltag der Kursdifferenz), nicht den ersten Tag des
+  Stapelzeitraums.
+- **Wirtschaftsjahr:** Der Kopf der Datei nennt das Wirtschaftsjahr aus der
+  Einrichtung der Buchhaltung, auch wenn es vom Kalenderjahr abweicht. Ein
+  Stapel reicht nicht über das Ende eines Wirtschaftsjahres; legen Sie je
+  Wirtschaftsjahr einen eigenen Stapel an.
+- **Mehrere Steuersätze:** Eine Rechnung mit mehreren Steuersätzen steht mit
+  einer Zeile je Satz im Stapel.
+- **Teilbezahlte Rechnungen** gehören wie gestellte und bezahlte Rechnungen
+  in den Stapel.
+- **Storno:** Ein Stornobeleg steht auf der Gegenseite seiner Rechnung. Ist
+  die stornierte Rechnung schon über eine Generalumkehr zurückgenommen, meldet
+  die Prüfung den Satz, damit sie nicht doppelt storniert wird.
+- **Spesen:** Eine Auslage bucht auf das Aufwandskonto ihrer Kategorie mit dem
+  Vorsteuerschlüssel zum Steuersatz, Gegenkonto sind die Verbindlichkeiten
+  gegenüber Mitarbeitern. Ohne Zuordnung der Kategorie gilt das
+  Standard-Aufwandskonto des Kontenrahmens.

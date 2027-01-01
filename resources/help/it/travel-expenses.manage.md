@@ -1,7 +1,7 @@
 ---
 title: "Viaggi, spese e diarie"
 topic: travel-expenses.manage
-version: 9
+version: 10
 keywords:
     - nota spese
     - rimborso spese
@@ -217,3 +217,19 @@ traversata in traghetto o treno non interrompe il riposo.
 **Ricevuta e rimborso:** se la categoria richiede una ricevuta, la nota spese resta una bozza finché non è allegata; la carichi tramite «File del giustificativo» e poi la invii. Contrassegnando la nota come rimborsata, una finestra chiede il riferimento del rimborso (ad esempio la causale del bonifico); compare nell’esportazione delle spese.
 
 **Riferimento di rimborso e veicolo:** rimborsando una spesa o un forfait inserite un riferimento, ad esempio la causale del bonifico. Nel registro di viaggio indicate targa o denominazione dei veicoli privati o di terzi.
+
+## Importo del giustificativo, imposta e riaddebito
+
+- **L’importo del giustificativo prevale:** È determinante l’importo lordo del
+  giustificativo. workDiary calcola il netto da lordo e aliquota; l’imposta è
+  il lordo meno il netto. Se cambia l’aliquota, il lordo resta. Il netto
+  prevale solo se modifica soltanto il netto o se non è stato inserito alcun
+  lordo.
+- **Riaddebito al cliente:** Una spesa passa in fattura come voce con il suo
+  importo netto; l’IVA la calcola la fattura. Le piccole imprese in regime
+  forfettario riaddebitano l’importo lordo.
+- **Valuta estera:** Se la spesa è in una valuta diversa da quella della
+  fattura, workDiary converte al cambio mensile. Se il cambio manca, non viene
+  acquisita alcuna spesa; il messaggio indica valuta e mese. I cambi li
+  gestisce nella contabilità, presso le regole di registrazione, in «Tassi di
+  cambio».

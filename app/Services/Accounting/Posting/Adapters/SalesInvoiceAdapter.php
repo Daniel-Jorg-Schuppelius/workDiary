@@ -18,7 +18,7 @@ use App\Models\Accounting\{AccountingEntry, AccountingOpenItem, AccountingPostin
 use App\Models\Customer\Customer;
 use App\Models\Invoicing\Invoice;
 use App\Models\Platform\Organization;
-use App\Services\Accounting\{FiscalYearService, JournalService};
+use App\Services\Accounting\{FiscalYearService, JournalService, OpenItemService};
 use App\Services\Accounting\Posting\{PostingProposal, PostingProposalLine, PostingRuleResolver, PrepaymentAdvance};
 use App\Services\Invoicing\EInvoice\XRechnungGenerator;
 use App\Services\Invoicing\Import\InvoiceSpec;
@@ -137,14 +137,16 @@ class SalesInvoiceAdapter extends AbstractPostingAdapter {
         $receivable = $this->rule($organization, PostingAccountRole::Receivable, [], $issuedOn);
         $open = NumberHelper::subtractPrecise($total, $prepaid, 2);
 
-        // Der Stornobeleg mindert die Forderung der stornierten Rechnung, nicht irgendeine des Kunden (MVP-1545).
-        $cancelled = $source->type === Invoice::TYPE_CANCELLATION && $source->parent_invoice_id !== null
+        // Stornobeleg und Korrekturrechnung mindern die Forderung ihrer Rechnung, nicht irgendeine des Kunden (MVP-1545).
+        // Die Korrekturrechnung darf über den offenen Rest hinausgehen: Der Mehrbetrag ist Guthaben des Kunden.
+        $isCorrection = $source->type === Invoice::TYPE_CREDIT_NOTE;
+        $cancelled = ($source->type === Invoice::TYPE_CANCELLATION || $isCorrection) && $source->parent_invoice_id !== null
             ? Invoice::query()->where('organization_id', $organization->id)->find($source->parent_invoice_id)
             : null;
         $settles = [];
         $pinned = null;
         if ($cancelled instanceof Invoice && NumberHelper::isNegativePrecise($open)) {
-            $blocker = $this->cancelledInvoiceBlocker($organization, $cancelled, NumberHelper::negatePrecise($open));
+            $blocker = $this->cancelledInvoiceBlocker($organization, $cancelled, NumberHelper::negatePrecise($open), $isCorrection);
             $pinned = $this->postedRate($organization, $cancelled);
             if ($blocker !== null) {
                 $blockers[] = $blocker;
@@ -153,7 +155,7 @@ class SalesInvoiceAdapter extends AbstractPostingAdapter {
                 'settles_source_type' => $cancelled->getMorphClass(),
                 'settles_source_id' => (int) $cancelled->id,
                 'settlement_kind' => SettlementKind::Cancellation->value,
-            ];
+            ] + ($isCorrection ? [OpenItemService::SETTLES_UP_TO_OPEN => true] : []);
         }
 
         if ($receivable === null) {
@@ -431,7 +433,7 @@ class SalesInvoiceAdapter extends AbstractPostingAdapter {
      *
      * @param  numeric-string  $amount
      */
-    private function cancelledInvoiceBlocker(Organization $organization, Invoice $cancelled, string $amount): ?string {
+    private function cancelledInvoiceBlocker(Organization $organization, Invoice $cancelled, string $amount, bool $correction = false): ?string {
         $entry = $this->journal->activeEntryForSource($organization, $this->sourceKey($cancelled));
         if (! $entry instanceof AccountingEntry || ! $entry->status->isPosted()) {
             $bookable = $cancelled->number_source !== InvoiceSpec::NUMBER_SOURCE
@@ -439,7 +441,10 @@ class SalesInvoiceAdapter extends AbstractPostingAdapter {
                 && ! $this->alreadyHandedOver($cancelled)
                 && $this->fiscalYears->periodFor($organization, CarbonImmutable::parse($cancelled->issued_on)->startOfDay()) !== null;
 
-            return $bookable ? (string) __('accounting.inbox.blocker.cancelled_invoice_unposted', ['number' => (string) $cancelled->number]) : null;
+            return $bookable ? (string) __('accounting.inbox.blocker.' . ($correction ? 'corrected_invoice_unposted' : 'cancelled_invoice_unposted'), ['number' => (string) $cancelled->number]) : null;
+        }
+        if ($correction) {
+            return null;
         }
 
         $item = AccountingOpenItem::query()->where('organization_id', $organization->id)->where('accounting_entry_id', $entry->id)->orderBy('id')->first();

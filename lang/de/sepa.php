@@ -16,6 +16,7 @@ return [
     'empty' => 'Noch kein Zahllauf angelegt.',
     'no_items' => 'Keine Positionen im Lauf.',
     'run_created' => 'Zahllauf angelegt.',
+    'run_omitted' => 'Eine gewählte Position wurde nicht aufgenommen: :list|:count gewählte Positionen wurden nicht aufgenommen: :list',
     'direct_debit_created' => 'Lastschrifteinzug angelegt.',
     'direct_debit_title' => 'Lastschrifteinzug',
     'direct_debit_hint' => 'Einzug aus einem aktiven Mandat; das früheste Ausführungsdatum ergibt sich aus der Vorlauffrist.',
@@ -102,6 +103,10 @@ return [
         'mail_trust_red' => 'Echtheit der Herkunfts-Mail rot — Freigabe am Beleg nötig',
         'iban_changed' => 'IBAN seit dem Zusammenstellen geändert — Position neu aufnehmen',
         'amount_changed' => 'Offener Betrag seit dem Zusammenstellen gesunken — Position neu aufnehmen',
+        'discount_expired' => 'Skontofrist am Ausführungstag abgelaufen — Betrag anpassen oder Position entfernen',
+        'not_payable' => 'Kein zahlbarer Beleg (etwa Gutschrift oder Mahnung)',
+        'not_released' => 'Nicht zur Zahlung freigegeben',
+        'in_run' => 'Steht in einem Zahllauf, dessen Zahlung noch aussteht',
     ],
 
     'error' => [
@@ -127,6 +132,12 @@ return [
         'file_rejected' => 'Die Bank würde diese Datei zurückweisen: :reason',
         'invalid_creditor_id' => 'Die Gläubiger-Identifikationsnummer ist ungültig – Aufbau oder Prüfziffer stimmt nicht.',
         'purpose_too_long' => 'Der Verwendungszweck hat im SEPA-Zeichensatz :length Zeichen (aus „ä“ wird „ae“), erlaubt sind 140.',
+        'nothing_payable' => 'Keine der gewählten Positionen ist zahlbar: :list',
+        'invoice_in_run' => 'Die Rechnung :number steht bereits in einem Lastschriftlauf (:status, Ausführung am :date). Entfernen Sie dort die Position oder stornieren Sie den Lauf; bei einem exportierten Lauf warten Sie den Zahlungseingang oder die Rücklastschrift ab.',
+        'invoice_foreign_currency' => 'Die Rechnung lautet nicht auf Euro; eine SEPA-Lastschrift zieht nur Euro ein.',
+        'amount_exceeds_open' => 'Der Einzugsbetrag liegt über dem offenen Betrag der Rechnung (:open).',
+        'mandate_used_up' => 'Das Einmalmandat ist mit einem Einzug verbraucht. Ein weiterer Einzug braucht ein neues Mandat.',
+        'mandate_not_collectable' => 'Das Mandat :reference trägt diesen Einzug nicht mehr: widerrufen, verfallen oder als Einmalmandat schon verbraucht. Entfernen Sie die Position oder stornieren Sie den Lauf.',
     ],
 
     'mandate' => [

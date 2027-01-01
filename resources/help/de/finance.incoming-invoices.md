@@ -1,7 +1,7 @@
 ---
 title: "Rechnungseingang"
 topic: finance.incoming-invoices
-version: 19
+version: 20
 keywords:
     - Mehrere Steuersätze
     - Eingangsrechnung
@@ -536,3 +536,22 @@ Teile einer aufgeteilten Sammel-PDF erben das Urteil.
 - **Gelb** ist nur ein Hinweis; die Zahlung ist nicht gesperrt.
 - Hochgeladene Rechnungen und Rechnungen, die vor diesem Update eingegangen
   sind, tragen kein Urteil.
+
+## Eingangsrechnungen in der lokalen Buchhaltung
+
+- **Werte nach der Freigabe:** Ist eine Eingangsrechnung zur Zahlung
+  freigegeben oder steht sie als Entwurf oder Buchung in der Buchhaltung, sind
+  ihre Werte gesperrt. Verwerfen Sie zuerst den Entwurf oder stornieren Sie
+  die Buchung.
+- **Prüfung vor dem Hauptbuch:** Ein Eingang, den die Übergabe anhält – etwa
+  ein Doppel, ein Widerspruch in den Summen oder ein Klärfall –, lässt sich
+  auch in der lokalen Buchhaltung nicht buchen. Die Buchungs-Inbox nennt den
+  Grund.
+- **Belegarten:** Gebucht werden Rechnungen und Gutschriften. Mahnungen,
+  Lieferscheine und Angebote erscheinen nicht in der Buchungs-Inbox.
+- **Gutschrift des Lieferanten:** Sie bucht gegenläufig zur Rechnung und
+  mindert Aufwand und Vorsteuer. Der Zahlungsvorschlag überweist sie nicht.
+- **Lieferant am Posten:** Der offene Posten einer Eingangsrechnung nennt den
+  Lieferanten; die offenen Posten lassen sich je Lieferant auswerten.
+- **Steuersatz ohne Aufschlüsselung:** Nennt die Rechnung nur Netto und
+  Steuer, leitet die Buchhaltung den Steuersatz daraus ab.

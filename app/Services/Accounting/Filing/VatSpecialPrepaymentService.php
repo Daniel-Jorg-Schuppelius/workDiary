@@ -59,6 +59,9 @@ class VatSpecialPrepaymentService {
             ? $payable->times(12)->dividedBy($months)
             : $payable;
 
+        // Ein Vorsteuerüberhang im Vorjahr ergibt keine negative Sondervorauszahlung (§ 47 Abs. 1 UStDV).
+        $amount = $annualised->isNegative() ? Money::zero($payable->getCurrency()) : $annualised->dividedBy(11);
+
         return [
             'required' => $this->profile->at($organization, CarbonImmutable::parse(sprintf('%04d-%02d-%02d', $year, 2, 10)))->requiresSpecialPrepayment(),
             'year' => $year,
@@ -66,7 +69,7 @@ class VatSpecialPrepaymentService {
             'prior_year_tax' => $payable->getAmount(),
             'months_active' => $months,
             'annualised' => $annualised->getAmount(),
-            'amount' => $annualised->dividedBy(11)->getAmount(),
+            'amount' => $amount->getAmount(),
             'due_on' => CarbonImmutable::parse(sprintf('%04d-%02d-%02d', $year, 2, 10))->toDateString(),
         ];
     }

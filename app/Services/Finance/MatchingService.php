@@ -22,6 +22,7 @@ use App\Models\Travel\Expense;
 use App\Services\Finance\Banking\ReferenceExtractor;
 use App\Services\Invoicing\{DunningService, IncomingInvoiceCoverage};
 use App\Support\Crypto\BlindIndex;
+use App\Support\MorphMap;
 use Carbon\CarbonInterface;
 use CommonToolkit\Enums\CurrencyCode;
 use CommonToolkit\Helper\Data\NumberHelper;
@@ -37,8 +38,11 @@ use Illuminate\Database\Eloquent\Model;
  *
  * Regeln (alle org-scoped über das Modell-Scope):
  *  - Gutschrift (credit) ⇒ offene Rechnungen (Status nicht paid/cancelled).
- *  - Lastschrift (debit)  ⇒ freigegebene, noch nicht erstattete Spesen und
- *    freigegebene, noch offene Eingangsrechnungen (MVP-2016).
+ *  - Lastschrift (debit)  ⇒ freigegebene, noch nicht erstattete Spesen,
+ *    freigegebene, noch offene Eingangsrechnungen (MVP-2016) und
+ *    Korrekturrechnungen mit noch nicht ausgezahltem Guthaben.
+ *  - Teil-, Abschlags- und Schlussrechnung zählen wie die Rechnung
+ *    ({@see Invoice::RECEIVABLE_TYPES}).
  *  - Fremdwährung (currency != Beleg-Währung) ⇒ Betrag gegen den offenen
  *    Belegbetrag zum hinterlegten Kurs (MVP-2015); passt er nicht, bleibt der
  *    Vorschlag „manuell zu klären“ (Score gedeckelt).
@@ -103,7 +107,7 @@ class MatchingService {
     public function suggestFor(BankTransaction $transaction, int $limit = 5, ?array $payables = null): array {
         $suggestions = $transaction->isCredit()
             ? array_merge($this->suggestInvoices($transaction), $this->suggestAccountAgreements($transaction), $this->suggestFeeClaims($transaction))
-            : array_merge($this->suggestExpenses($transaction), $this->suggestIncomingInvoices($transaction, $payables ?? $this->payables()));
+            : array_merge($this->suggestExpenses($transaction), $this->suggestIncomingInvoices($transaction, $payables ?? $this->payables()), $this->suggestCreditNotes($transaction));
 
         usort($suggestions, static fn(array $a, array $b): int => $b['score'] <=> $a['score']);
 
@@ -224,7 +228,7 @@ class MatchingService {
         /** @var \Illuminate\Database\Eloquent\Collection<int, Invoice> $invoices */
         $invoices = Invoice::query()
             ->whereNotIn('status', [InvoiceStatus::Paid, InvoiceStatus::Cancelled])
-            ->where('type', Invoice::TYPE_INVOICE)
+            ->whereIn('type', Invoice::RECEIVABLE_TYPES)
             ->get();
 
         foreach ($invoices as $invoice) {
@@ -264,6 +268,83 @@ class MatchingService {
         }
 
         return $results;
+    }
+
+    /**
+     * Korrekturrechnungen mit Guthaben: Eine Belastung zahlt es an den Kunden aus.
+     *
+     * @return list<Suggestion>
+     */
+    private function suggestCreditNotes(BankTransaction $transaction): array {
+        /** @var \Illuminate\Database\Eloquent\Collection<int, Invoice> $credits */
+        $credits = Invoice::query()
+            ->whereIn('status', Invoice::ISSUED_STATUSES)
+            ->where('type', Invoice::TYPE_CREDIT_NOTE)
+            ->get()
+            ->keyBy('id');
+        if ($credits->isEmpty()) {
+            return [];
+        }
+
+        $amount = (float) $transaction->amount;
+        $refs = $this->normalizedRefs($transaction);
+        $results = [];
+        foreach ($this->payoutRests($credits) as $id => $rest) {
+            $credit = $credits->get($id);
+            if ($rest <= 0.0 || ! $credit instanceof Invoice) {
+                continue;
+            }
+            $score = 0;
+            $reasons = [];
+            if ($this->referenceMatches($credit->number, $refs)) {
+                $score += self::SCORE_REFERENCE;
+                $reasons[] = 'reference';
+            }
+            $foreign = $this->foreignMatch($transaction, $credit, $rest);
+            // Ausgezahlt wird ohne Abzug: kein Skonto auf das Guthaben.
+            [$amountScore, $amountReason] = $foreign !== null ? $this->scoreForeign($foreign) : $this->scoreAmount($amount, $rest, $rest);
+            if ($amountScore > 0) {
+                $score += $amountScore;
+                $reasons[] = $amountReason;
+            }
+            if ($this->customerIbanMatches($credit, $transaction)) {
+                $score += self::SCORE_IBAN;
+                $reasons[] = 'iban';
+            }
+            if ($score <= 0) {
+                continue;
+            }
+
+            $results[] = $this->suggestion($credit, $score, $reasons, $rest, $credit->documentCurrency(), $foreign, AllocationKind::Payment);
+        }
+
+        return $results;
+    }
+
+    /**
+     * Noch nicht ausgezahltes Guthaben je Korrekturrechnung, in Belegwährung.
+     *
+     * @param  iterable<Invoice>  $credits
+     * @return array<int, float> Schlüssel = Rechnungs-ID
+     */
+    public function payoutRests(iterable $credits): array {
+        $totals = [];
+        foreach ($credits as $credit) {
+            $totals[(int) $credit->id] = abs($credit->total?->toFloat() ?? 0.0);
+        }
+        $paidOut = PaymentAllocation::query()
+            ->where('allocatable_type', MorphMap::alias(Invoice::class))
+            ->whereIn('allocatable_id', array_keys($totals))
+            ->groupBy('allocatable_id')
+            ->selectRaw('allocatable_id, SUM(' . PaymentAllocation::COVERAGE_SQL . ') AS covered')
+            ->pluck('covered', 'allocatable_id');
+
+        $rests = [];
+        foreach ($totals as $id => $total) {
+            $rests[$id] = max(0.0, round($total - abs((float) ($paidOut[$id] ?? 0.0)), 2));
+        }
+
+        return $rests;
     }
 
     /**
@@ -406,7 +487,10 @@ class MatchingService {
 
         $paidOn = $transaction->booking_date;
         $discount = 0.0;
-        if ($target instanceof Invoice) {
+        if ($target instanceof Invoice && $target->isCreditNote()) {
+            // Auszahlung: offen ist das noch nicht ausgezahlte Guthaben.
+            $open ??= $this->payoutRests([$target])[$target->id] ?? 0.0;
+        } elseif ($target instanceof Invoice) {
             $payable = $this->retentions->payableAmountOf($target);
             $open = $payable - app(DunningService::class)->paidAmount($target)->toFloat();
             $discount = $target->hasSkonto() ? $payable - $this->minAcceptableFor($target, $paidOn) : 0.0;

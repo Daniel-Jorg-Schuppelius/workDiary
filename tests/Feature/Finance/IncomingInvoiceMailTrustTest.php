@@ -198,8 +198,13 @@ final class IncomingInvoiceMailTrustTest extends TestCase {
         $this->actingAs($this->admin)->get(route('finance.payment-runs.proposals'))->assertOk()
             ->assertSee(__('sepa.blocked.mail_trust_red'))
             ->assertSee(route('finance.incoming-invoices.show', $invoice->document), false);
-        $skipped = $runs->createFromProposals($account, $this->admin, [$invoice->id]);
-        $this->assertSame(0, $skipped->items()->count(), 'Rot kommt nicht in den Lauf.');
+        try {
+            $runs->createFromProposals($account, $this->admin, [$invoice->id]);
+            $refused = false;
+        } catch (\RuntimeException $e) {
+            $refused = str_contains($e->getMessage(), (string) __('sepa.blocked.mail_trust_red'));
+        }
+        $this->assertTrue($refused, 'Rot kommt nicht in den Lauf; ein Lauf ohne Position entsteht nicht.');
 
         // Urteil nach dem Zusammenstellen: die Freigabe des Laufs prüft erneut.
         $clean = $this->payable('MP-4712');

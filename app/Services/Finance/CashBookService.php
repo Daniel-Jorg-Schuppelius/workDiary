@@ -14,6 +14,7 @@ use App\Events\Invoicing\{InvoicePaymentReceived, InvoicePaymentReverted};
 use App\Models\Finance\{CashDailyClosing, CashEntry, CashRegister};
 use App\Models\Invoicing\Invoice;
 use App\Services\Invoicing\InvoiceSettlement;
+use App\Support\Query\DateRange;
 use App\Support\Tz;
 use Carbon\{Carbon, CarbonInterface};
 use Illuminate\Support\Facades\DB;
@@ -64,7 +65,7 @@ class CashBookService implements \App\Services\Passenger\Contracts\CashBookPosti
             // Vollaudit 2026-07 (M36): eine Barkasse kann physisch nie negativ
             // sein — Ausgaben über den Bestand zum Buchungstag sind unzulässig.
             if ($data['direction'] === CashEntry::DIRECTION_OUT
-                && round($this->balanceAsOf($register, $bookedOn) - $amount, 2) < 0.0) {
+                && round($this->lowestBalanceFrom($register, $bookedOn) - $amount, 2) < 0.0) {
                 throw new InvalidArgumentException((string) __('Die Ausgabe übersteigt den Kassenbestand — der Bestand darf nicht negativ werden.'));
             }
 
@@ -197,6 +198,27 @@ class CashBookService implements \App\Services\Passenger\Contracts\CashBookPosti
         $out = (float) (clone $query)->where('direction', CashEntry::DIRECTION_OUT)->sum('amount');
 
         return round(($register->opening_balance?->toFloat() ?? 0.0) + $in - $out, 2);
+    }
+
+    /**
+     * Kleinster Tagesendbestand ab dem Buchungstag: Eine rückdatierte Ausgabe
+     * mindert auch jeden späteren Tag.
+     */
+    private function lowestBalanceFrom(CashRegister $register, CarbonInterface $from): float {
+        $balance = $this->balanceAsOf($register, $from);
+        $lowest = $balance;
+        $later = CashEntry::query()
+            ->where('cash_register_id', $register->id)
+            ->where('booked_on', '>=', DateRange::dayAfter($from))
+            ->orderBy('booked_on')
+            ->get();
+
+        foreach ($later->groupBy(static fn (CashEntry $entry): string => $entry->booked_on->toDateString()) as $day) {
+            $balance += $day->sum(static fn (CashEntry $entry): float => $entry->signedAmount());
+            $lowest = min($lowest, $balance);
+        }
+
+        return round($lowest, 2);
     }
 
     /** Buchungen in abgeschlossene Tage sind unzulässig (GoBD-Festschreibung). */

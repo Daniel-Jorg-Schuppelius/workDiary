@@ -1,7 +1,7 @@
 ---
 title: "Conciliación de pagos"
 topic: finance.reconciliation
-version: 6
+version: 7
 keywords:
     - conciliación bancaria
     - importar extracto bancario
@@ -134,3 +134,38 @@ factura gracias a ella, incluso escrita en grupos de cuatro.
 **CAMT.052** (extracto intradía), **CAMT.054** (aviso de movimiento), **MT942** (informe intermedio) y las órdenes de pago propias **PAIN.001/PAIN.008** se importan como **provisionales**. Sus movimientos aparecen en el extracto como vista previa, pero no se concilian ni se contabilizan y no cuentan en la liquidez ni en los indicadores. Cuando llega el extracto definitivo (**CAMT.053** o **MT940**) de la misma cuenta, los extractos provisionales hasta su fecha final se consideran **sustituidos**; solo se concilia el extracto definitivo.
 
 Cada extracto definitivo se comprueba además con su **extracto anterior** de la misma cuenta: el saldo inicial debe coincidir con el saldo final del anterior y no pueden faltar días hábiles entre ambos. La lista lo muestra como **Enlace con el extracto anterior** (enlaza, hueco, no enlaza, primer extracto). Un hueco suele indicar que falta importar un extracto; al añadirlo, se vuelve a comprobar el enlace del extracto siguiente.
+
+## Sentido, resto de un movimiento y abonos
+
+- **Sentido:** Un ingreso salda facturas emitidas y cuentas de cliente; un
+  cargo salda facturas recibidas y gastos. workDiary rechaza con un mensaje una
+  asignación en el sentido equivocado.
+- **Las facturas parciales, de anticipo y finales** aparecen en las
+  sugerencias y en **Buscar justificante** como cualquier otra factura.
+- **Devolver un abono:** Si reembolsa a un cliente el saldo de un abono
+  (factura rectificativa), asigne el cargo a ese abono. Las sugerencias y
+  **Buscar justificante** ofrecen los abonos emitidos mientras quede un
+  importe por devolver. Puede devolverlo por partes, en total como máximo
+  hasta el importe del abono. Un ingreso no puede asignarse a un abono.
+- **Resto de un movimiento:** Las asignaciones de un movimiento no pueden
+  superar en conjunto su importe. Si queda un resto, el movimiento sigue
+  abierto y muestra el importe aún sin asignar. Asigne el resto a otro
+  justificante o, con contabilidad local, contabilícelo con **Contabilizar el
+  resto en cuenta contable**, por ejemplo la comisión de una devolución.
+  **Contabilizar en cuenta puente** solo existe para un movimiento sin
+  asignaciones.
+- **Después de un asiento en suspenso:** Si más adelante asigna a un
+  justificante un movimiento que está en la cuenta puente, la contabilidad
+  toma el dinero de la cuenta puente y no otra vez del banco. Mientras el
+  asiento en suspenso no esté contabilizado en firme, el pago espera en la
+  bandeja contable.
+- **Devoluciones:** Cuando una devolución ha anulado un pago, su asignación
+  queda como justificante y no puede deshacerse mientras exista la
+  compensación de la devolución.
+- **Extractos solapados:** Si un fichero contiene movimientos que un extracto
+  definitivo anterior de la misma cuenta ya conoce, no se crean de nuevo. El
+  extracto indica cuántos son; los saldos valen para todo el fichero. Un
+  fichero que solo contiene movimientos conocidos se rechaza. Se compara por
+  cuenta según día, importe, sentido, moneda, referencia, cuenta de la
+  contraparte y concepto. Dos movimientos iguales en un mismo fichero siguen
+  siendo dos.

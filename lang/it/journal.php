@@ -45,6 +45,7 @@ return [
         'return_processed' => 'Reso elaborato',
         'skonto_accepted' => 'Sconto cassa accettato',
         'unmatched' => 'Abbinamento annullato',
+        'rest_posted' => 'Resto registrato senza documento',
         'accounting' => [
             'opening_balance_imported' => 'Bilancio di apertura importato',
         ],

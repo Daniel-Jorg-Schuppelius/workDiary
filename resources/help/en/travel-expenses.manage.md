@@ -1,7 +1,7 @@
 ---
 title: "Travel logs, expenses & allowances"
 topic: travel-expenses.manage
-version: 9
+version: 10
 keywords:
     - travel expenses
     - expense report
@@ -213,3 +213,18 @@ crossing does not interrupt the rest.
 **Receipt duty and reimbursement:** If the category requires a receipt, the expense stays a draft until one is attached; upload it via “Receipt file” and then submit. Marking an expense as reimbursed opens a dialog for the reimbursement reference (for example the transfer reference); it appears in the expense export.
 
 **Reimbursement reference and vehicle:** When reimbursing an expense or allowance you enter a reference, for example the payment reference of the transfer. In the logbook you record the licence plate or name of private or third-party vehicles.
+
+## Receipt amount, tax and rebilling
+
+- **The receipt amount leads:** The gross amount of the receipt is decisive.
+  workDiary calculates the net amount from gross and tax rate; the tax is
+  gross minus net. If you change the tax rate, the gross amount stays. The net
+  amount only leads if you change the net amount alone or no gross amount has
+  been entered.
+- **Rebilling to the customer:** An expense goes onto the invoice as a line
+  with its net amount; the invoice calculates the VAT. Small businesses rebill
+  the gross amount.
+- **Foreign currency:** If the expense is in a different currency from the
+  invoice, workDiary converts at the monthly rate. If the rate is missing, no
+  expense is taken over; the message names currency and month. You maintain
+  the rates in accounting, with the posting rules, under “Exchange rates”.

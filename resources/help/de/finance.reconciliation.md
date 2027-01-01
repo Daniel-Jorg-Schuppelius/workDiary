@@ -1,7 +1,7 @@
 ---
 title: "Zahlungsabgleich"
 topic: finance.reconciliation
-version: 6
+version: 7
 keywords:
     - Bankabgleich
     - Kontoabgleich
@@ -127,3 +127,38 @@ Vierergruppen geschrieben.
 **CAMT.052** (Tagesauszug), **CAMT.054** (Umsatzmeldung), **MT942** (Zwischenmeldung) sowie die eigenen Zahlungsaufträge **PAIN.001/PAIN.008** werden als **vorläufig** eingelesen. Ihre Umsätze stehen zur Vorschau im Auszug, werden aber weder abgeglichen noch gebucht und zählen nicht in Liquidität und Kennzahlen. Kommt der verbindliche Kontoauszug (**CAMT.053** oder **MT940**) desselben Kontos, gelten die vorläufigen Auszüge bis zu seinem Ende als **ersetzt**; abgeglichen wird nur der verbindliche Auszug.
 
 Jeder verbindliche Auszug wird zusätzlich gegen seinen **Vorauszug** desselben Kontos geprüft: Der Eröffnungssaldo muss dem Schlusssaldo des Vorgängers entsprechen, und dazwischen dürfen keine Bankarbeitstage fehlen. Die Liste zeigt das als **Anschluss an Vorauszug** (stimmt, Lücke, weicht ab, erster Auszug). Eine Lücke heißt meist, dass ein Auszug noch nicht importiert ist; wird er nachgereicht, wird der Anschluss des Folgeauszugs neu geprüft.
+
+## Richtung, Rest eines Umsatzes und Gutschriften
+
+- **Richtung:** Ein Geldeingang gleicht Ausgangsrechnungen und Kundenkonten
+  aus, eine Belastung Eingangsrechnungen und Auslagen. Eine Zuordnung in der
+  falschen Richtung weist WorkDiary mit einer Meldung ab.
+- **Teil-, Abschlags- und Schlussrechnungen** stehen wie jede Rechnung in den
+  Vorschlägen und unter **Beleg suchen**.
+- **Gutschrift auszahlen:** Erstatten Sie einem Kunden das Guthaben einer
+  Gutschrift (Korrekturrechnung), ordnen Sie die Belastung dieser Gutschrift
+  zu. Vorschläge und **Beleg suchen** bieten ausgestellte Gutschriften an,
+  solange noch ein Betrag auszuzahlen ist. Die Auszahlung darf in Teilen
+  erfolgen, zusammen höchstens bis zum Betrag der Gutschrift. Ein Geldeingang
+  lässt sich keiner Gutschrift zuordnen.
+- **Rest eines Umsatzes:** Die Zuordnungen eines Umsatzes dürfen zusammen
+  seinen Betrag nicht übersteigen. Bleibt ein Rest, bleibt der Umsatz offen
+  und zeigt den noch nicht zugeordneten Betrag. Ordnen Sie den Rest einem
+  weiteren Beleg zu, oder buchen Sie ihn mit lokaler Buchhaltung über **Rest
+  auf Sachkonto buchen**, etwa die Gebühr in einem Rückläufer. **Auf
+  Klärungskonto buchen** gibt es nur für einen Umsatz ohne Zuordnung.
+- **Nach einer Klärungsbuchung:** Ordnen Sie einen Umsatz, der auf dem
+  Klärungskonto liegt, später einem Beleg zu, bucht die Buchhaltung das Geld
+  vom Klärungskonto und nicht noch einmal von der Bank. Solange die
+  Klärungsbuchung nicht festgeschrieben ist, wartet die Zahlung in der
+  Buchungs-Inbox.
+- **Rückläufer:** Hat ein Rückläufer eine Zahlung zurückgenommen, bleibt ihre
+  Zuordnung als Nachweis stehen und lässt sich nicht lösen, solange die
+  Kompensation des Rückläufers besteht.
+- **Überlappende Auszüge:** Enthält eine Datei Umsätze, die ein früherer
+  verbindlicher Auszug desselben Kontos schon kennt, werden sie nicht erneut
+  angelegt. Der Auszug nennt ihre Zahl; die Salden gelten für die ganze Datei.
+  Eine Datei, die nur aus bekannten Umsätzen besteht, wird abgewiesen.
+  Verglichen wird je Konto nach Tag, Betrag, Richtung, Währung, Referenz,
+  Gegenkonto und Verwendungszweck. Zwei gleiche Umsätze in einer Datei bleiben
+  zwei.

@@ -13,6 +13,8 @@ namespace Database\Factories\Travel;
 use App\Enums\Expense\{ExpenseStatus, PaymentMethod};
 use App\Models\Platform\User;
 use App\Models\Travel\{Expense, ExpenseCategory};
+use CommonToolkit\Enums\CurrencyCode;
+use CommonToolkit\ValueObjects\{Money, Percentage};
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Carbon;
 
@@ -23,9 +25,9 @@ class ExpenseFactory extends Factory {
     protected $model = Expense::class;
 
     public function definition(): array {
-        $net = fake()->randomFloat(2, 5, 500);
-        $rate = 19.0;
-        $tax = round($net * $rate / 100, 2);
+        // Steuer und Brutto folgen einem überschriebenen Netto oder Satz: Am Modell führt der Belegbetrag.
+        $tax = static fn (array $attributes): Money => Percentage::of((string) $attributes['tax_rate'])
+            ->amountOf(Money::of((string) $attributes['amount_net'], CurrencyCode::Euro));
 
         return [
             'organization_id' => null,
@@ -40,10 +42,10 @@ class ExpenseFactory extends Factory {
             'description' => fake()->sentence(4),
             'payment_method' => PaymentMethod::PrivatePaid->value,
             'currency' => 'EUR',
-            'amount_net' => (string) $net,
-            'tax_rate' => (string) $rate,
-            'tax_amount' => (string) $tax,
-            'amount_gross' => (string) round($net + $tax, 2),
+            'amount_net' => (string) fake()->randomFloat(2, 5, 500),
+            'tax_rate' => '19',
+            'tax_amount' => static fn (array $attributes): string => $tax($attributes)->getAmount(),
+            'amount_gross' => static fn (array $attributes): string => Money::of((string) $attributes['amount_net'], CurrencyCode::Euro)->plus($tax($attributes))->getAmount(),
             'billable' => false,
             'status' => ExpenseStatus::Draft->value,
         ];

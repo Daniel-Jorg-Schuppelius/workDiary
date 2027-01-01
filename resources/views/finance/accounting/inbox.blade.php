@@ -142,6 +142,13 @@
                     </td>
                     <td class="text-right">
                         <div class="flex justify-end gap-1">
+                            @if (! $entry && $canPost && $item['source'] instanceof \App\Models\Finance\CashEntry)
+                                {{-- Einlage von der Bank, Abschöpfung: eine Buchung für beide Seiten. --}}
+                                <x-icon-btn icon="swap_horiz" size="xs" tone="ghost"
+                                            data-entry-modal-trigger
+                                            :href="route('finance.accounting.inbox.transfer.create', ['source' => 'cash:' . $item['source']->sqid])"
+                                            :label="__('accounting.transfer.action.couple')" />
+                            @endif
                             @if ($entry)
                                 <x-icon-btn icon="visibility" size="xs" tone="ghost"
                                             :href="route('finance.accounting.journal.show', $entry)"

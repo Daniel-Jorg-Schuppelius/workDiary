@@ -1192,6 +1192,7 @@ return [
         'counted_event_kinds.*' => 'Event kind',
         'counted_group_ids' => 'Training groups',
         'counted_group_ids.*' => 'Training group',
+        'counter_source' => 'Document of the other side',
         'counterparty' => 'Counterparty',
         'counting_basis' => 'Counting period',
         'countries' => 'affected countries',

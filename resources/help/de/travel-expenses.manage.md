@@ -1,7 +1,7 @@
 ---
 title: "Fahrten, Spesen & Pauschalen"
 topic: travel-expenses.manage
-version: 9
+version: 10
 keywords:
     - Reisekostenabrechnung
     - Spesenabrechnung
@@ -221,3 +221,17 @@ aber nicht als Ruhezeit; im Mehrfahrerbetrieb genügen 9 Stunden Ruhe binnen
 **Belegpflicht und Erstattung:** Verlangt die Kategorie einen Beleg, bleibt die Auslage ohne Beleg ein Entwurf; laden Sie ihn über „Belegdatei“ hoch und reichen Sie dann ein. Beim Markieren als erstattet fragt ein Dialog nach der Erstattungsreferenz (etwa dem Verwendungszweck der Überweisung); sie erscheint im Spesen-Export.
 
 **Erstattungsreferenz und Fahrzeug:** Beim Erstatten einer Spese oder Pauschale tragen Sie eine Referenz ein, etwa den Verwendungszweck der Überweisung. Im Fahrtenbuch halten Sie zu privaten oder fremden Fahrzeugen Kennzeichen oder Bezeichnung fest.
+
+## Belegbetrag, Steuer und Weiterberechnung
+
+- **Der Belegbetrag führt:** Maßgeblich ist der Bruttobetrag des Belegs. Das
+  Netto rechnet WorkDiary aus Brutto und Steuersatz, die Steuer ist Brutto
+  minus Netto. Ändern Sie den Steuersatz, bleibt das Brutto stehen. Das Netto
+  führt nur, wenn Sie allein das Netto ändern oder kein Brutto erfasst ist.
+- **Weiterberechnung an den Kunden:** Eine Auslage geht mit ihrem Nettobetrag
+  als Position auf die Rechnung; die Umsatzsteuer rechnet die Rechnung.
+  Kleinunternehmer berechnen den Bruttobetrag weiter.
+- **Fremdwährung:** Lautet die Auslage auf eine andere Währung als die
+  Rechnung, rechnet WorkDiary zum Monatskurs um. Fehlt der Kurs, wird keine
+  Auslage übernommen; die Meldung nennt Währung und Monat. Die Kurse pflegen
+  Sie in der Buchhaltung bei den Buchungsregeln unter „Umrechnungskurse“.

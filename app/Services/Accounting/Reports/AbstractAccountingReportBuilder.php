@@ -57,13 +57,36 @@ abstract class AbstractAccountingReportBuilder {
     ];
 
     /**
+     * Eröffnungsbuchungen samt ihrer Stornos und Neufassungen.
+     *
+     * @return list<int>
+     */
+    protected function openingEntryIds(Organization $organization): array {
+        $ids = AccountingEntry::query()
+            ->where('organization_id', $organization->id)
+            ->where(static fn (Builder $query) => $query
+                ->where('source_key', AccountingEntry::OPENING_BALANCE_KEY)
+                ->orWhereLikeEscaped('source_key', AccountingEntry::OPENING_BALANCE_KEY . '#', 'prefix'))
+            ->pluck('id')
+            ->all();
+
+        return $ids === [] ? [] : array_values(array_map(intval(...), [
+            ...$ids,
+            ...AccountingEntry::query()->where('organization_id', $organization->id)->whereIn('reverses_entry_id', $ids)->pluck('id')->all(),
+        ]));
+    }
+
+    /**
      * Soll-/Habensummen je Konto im Zeitraum — die einzige Aggregationsstelle
      * der Berichte. Mit `$costCenterId` zählen nur Zeilen dieser Kostenstelle
      * (Feature 142) — Zeilen ohne Kostenstelle bleiben dann außen vor.
+     * `$movementsOnly` lässt den Startsaldo aus: Er ist Altbestand, keine Bewegung
+     * des Zeitraums (Steuer der ersten Voranmeldung).
      *
      * @return array<int, array{debit: numeric-string, credit: numeric-string}>
      */
-    protected function sumsByAccount(Organization $organization, ?CarbonImmutable $from, CarbonImmutable $to, ?int $accountId = null, ?int $costCenterId = null): array {
+    protected function sumsByAccount(Organization $organization, ?CarbonImmutable $from, CarbonImmutable $to, ?int $accountId = null, ?int $costCenterId = null, bool $movementsOnly = false): array {
+        $opening = $movementsOnly ? $this->openingEntryIds($organization) : [];
         $query = AccountingEntryLine::query()
             ->select('accounting_account_id')
             ->selectRaw('SUM(debit) as debit_sum')
@@ -88,6 +111,10 @@ abstract class AbstractAccountingReportBuilder {
 
         if ($costCenterId !== null) {
             $query->where('accounting_entry_lines.cost_center_id', $costCenterId);
+        }
+
+        if ($opening !== []) {
+            $query->whereNotIn('accounting_entry_lines.accounting_entry_id', $opening);
         }
 
         // SQL-Aggregate kommen je Treiber als String oder float zurück; Decimal
@@ -164,9 +191,16 @@ abstract class AbstractAccountingReportBuilder {
      * @return Collection<int, AccountingOpenItemSettlement>
      */
     protected function settlementsInPeriod(Organization $organization, CarbonImmutable $from, CarbonImmutable $to): Collection {
+        return $this->moneySettlements($organization)
+            ->whereBetween('booked_on', DateRange::days($from, $to))
+            ->with(['openItem.entry.lines.account'])
+            ->get();
+    }
+
+    /** @return Builder<AccountingOpenItemSettlement> */
+    private function moneySettlements(Organization $organization): Builder {
         return AccountingOpenItemSettlement::query()
             ->where('organization_id', $organization->id)
-            ->whereBetween('booked_on', DateRange::days($from, $to))
             ->whereNotIn('kind', SettlementKind::withoutMoney())
             ->whereDoesntHave('reversedSettlement', fn (Builder $query) => $query->whereIn('kind', SettlementKind::withoutMoney()))
             ->whereNot(fn (Builder $query) => $query
@@ -175,9 +209,45 @@ abstract class AbstractAccountingReportBuilder {
                     ->whereHas('reversedSettlement', fn (Builder $reversed) => $reversed->where('kind', SettlementKind::Reversal->value))
                     ->orWhere(fn (Builder $closing) => $closing
                         ->whereNull('reverses_settlement_id')
-                        ->whereHas('entry', fn (Builder $entry) => $entry->whereNotNull('reverses_entry_id')))))
-            ->with(['openItem.entry.lines.account'])
+                        ->whereHas('entry', fn (Builder $entry) => $entry->whereNotNull('reverses_entry_id')))));
+    }
+
+    /**
+     * Was vor jedem Ausgleich schon auf seinen Posten geflossen war. Damit
+     * rechnet {@see flowShare()} den Anteil als Differenz zweier Stände — die
+     * Anteile aller Teilzahlungen ergeben so genau den gebuchten Betrag.
+     *
+     * @param  Collection<int, AccountingOpenItemSettlement>  $settlements
+     * @return array<int, Money>
+     */
+    private function paidBefore(Organization $organization, Collection $settlements, CarbonImmutable $to): array {
+        $items = $settlements->pluck('accounting_open_item_id')->filter()->unique()->values()->all();
+        if ($items === []) {
+            return [];
+        }
+
+        $before = [];
+        $running = [];
+        $history = $this->moneySettlements($organization)
+            ->whereIntegerInRaw('accounting_open_item_id', $items)
+            ->where('booked_on', '<', DateRange::dayAfter($to))
+            ->orderBy('booked_on')
+            ->orderBy('id')
             ->get();
+
+        foreach ($history as $settlement) {
+            $item = (int) $settlement->accounting_open_item_id;
+            $amount = $settlement->amount;
+            if (! $amount instanceof Money) {
+                continue;
+            }
+
+            $running[$item] ??= Money::zero($amount->getCurrency());
+            $before[(int) $settlement->id] = $running[$item];
+            $running[$item] = $settlement->kind === SettlementKind::Reversal ? $running[$item]->minus($amount) : $running[$item]->plus($amount);
+        }
+
+        return $before;
     }
 
     /**
@@ -274,10 +344,11 @@ abstract class AbstractAccountingReportBuilder {
      * lesen dieselbe Auswahl; den Betrag einer Zeile liefert {@see flowShare()}.
      *
      * @param  OpenItemDirection|null  $direction  nur Belege dieser Postenseite; Geldbuchungen immer
-     * @return array{entries: list<array{entry: AccountingEntry, part: ?Money, whole: ?Money, reversal: bool}>, unclear: list<string>}
+     * @return array{entries: list<array{entry: AccountingEntry, part: ?Money, whole: ?Money, reversal: bool, before?: ?Money}>, unclear: list<string>}
      */
     protected function moneyFlow(Organization $organization, CarbonImmutable $from, CarbonImmutable $to, ?OpenItemDirection $direction = null): array {
         $settlements = $this->settlementsInPeriod($organization, $from, $to);
+        $paidBefore = $this->paidBefore($organization, $settlements, $to);
         $cashEntries = $this->cashEffectiveEntries($organization, $from, $to, $settlements);
 
         $entries = $cashEntries->map(static fn (AccountingEntry $entry): array => ['entry' => $entry, 'part' => null, 'whole' => null, 'reversal' => false])->all();
@@ -306,7 +377,13 @@ abstract class AbstractAccountingReportBuilder {
                 continue;
             }
 
-            $entries[] = ['entry' => $entry, 'part' => $settlement->amount ?? Money::zero($item->currency), 'whole' => $original, 'reversal' => $settlement->kind === SettlementKind::Reversal];
+            $entries[] = [
+                'entry' => $entry,
+                'part' => $settlement->amount ?? Money::zero($item->currency),
+                'whole' => $original,
+                'reversal' => $settlement->kind === SettlementKind::Reversal,
+                'before' => $paidBefore[(int) $settlement->id] ?? null,
+            ];
         }
 
         ['documents' => $documents, 'unknown' => $withoutDocument] = $this->paymentsWithoutItem($cashEntries, $settlements, match ($direction) {
@@ -329,10 +406,17 @@ abstract class AbstractAccountingReportBuilder {
      * im Verhältnis des Ausgleichs ({@see moneyFlow()}).
      *
      * @param  numeric-string  $amount
-     * @param  array{part: ?Money, whole: ?Money, reversal: bool}  $flow
+     * @param  array{part: ?Money, whole: ?Money, reversal: bool, before?: ?Money}  $flow
      * @return numeric-string
      */
     protected function flowShare(string $amount, array $flow): string {
+        $before = $flow['before'] ?? null;
+        if ($before instanceof Money && $flow['part'] instanceof Money && $flow['whole'] instanceof Money) {
+            $after = $flow['reversal'] ? $before->minus($flow['part']) : $before->plus($flow['part']);
+
+            return NumberHelper::subtractPrecise($this->proRata($amount, $after, $flow['whole']), $this->proRata($amount, $before, $flow['whole']), 2);
+        }
+
         $share = $flow['part'] instanceof Money && $flow['whole'] instanceof Money ? $this->proRata($amount, $flow['part'], $flow['whole']) : $amount;
 
         return $flow['reversal'] ? NumberHelper::negatePrecise($share) : $share;

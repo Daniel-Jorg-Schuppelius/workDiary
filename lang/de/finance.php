@@ -266,7 +266,7 @@ return [
 
         'hint' => [
             'period_sources' => 'Es werden gestellte/bezahlte Rechnungen mit Belegdatum im Zeitraum berücksichtigt, die noch in keinem finalisierten Stapel hängen.',
-            'include_expenses' => 'Optional: zusätzlich freigegebene Spesen als Aufwandsbuchung übernehmen (MVP — vereinfachte Konten).',
+            'include_expenses' => 'Optional: zusätzlich freigegebene Spesen als Aufwandsbuchung übernehmen (Aufwandskonto mit Vorsteuerschlüssel an Verbindlichkeiten gegenüber Mitarbeitern).',
             'include_reversals' => 'Optional: stornierte, bereits übergebene Belege als Generalumkehr-Buchung nachreichen.',
             'include_exchange_differences' => 'Ist eine Rechnung in Fremdwährung zu einem anderen Kurs bezahlt worden, kommt je Zahlung eine Zeile für den Kursgewinn oder Kursverlust dazu. Ohne solche Zahlungen entsteht keine Zeile.',
         ],
@@ -296,6 +296,9 @@ return [
             'not_finalized' => 'Nur finalisierte Stapel lassen sich übermitteln.',
             'transmission_transition' => 'Von „:from“ geht es nicht zu „:to“.',
             'exchange_rate_missing' => 'Beleg :ref lautet auf :currency, für :month ist kein Kurs hinterlegt. Tragen Sie den Monatskurs unter Umrechnungskurse nach.',
+            'fiscal_year_crossed' => 'Der Zeitraum :from – :to reicht über das Wirtschaftsjahr :start – :end hinaus. Übergeben Sie je Wirtschaftsjahr einen eigenen Stapel.',
+            'double_reversal' => 'Beleg :ref: Die stornierte Rechnung ist bereits zurückgenommen (Stornobeleg oder Generalumkehr). Entfernen Sie den Satz aus dem Stapel, sonst würde sie doppelt storniert.',
+            'expense_account_missing' => 'Für die Auslage :ref fehlt das Aufwandskonto oder das Gegenkonto der Spesen. Ordnen Sie der Spesenkategorie in den DATEV-Einstellungen ein Aufwandskonto zu.',
         ],
 
         'report' => [
@@ -346,8 +349,8 @@ return [
         'loss' => [
             'title' => 'Abgeleitete und vereinfachte Felder',
             'hint' => 'Diese Felder werden beim DATEV-Export abgeleitet oder vereinfacht abgebildet und sind vor der Übergabe zu prüfen.',
-            'booking_date' => 'Belegdatum = Periodenanfang (aus dem Stapelzeitraum abgeleitet, nicht je Beleg).',
-            'expense_account' => 'Spesen werden vereinfacht auf das Erlös-/Aufwandskonto gebucht (keine differenzierten Aufwands-/Vorsteuerkonten je Kategorie).',
+            'booking_date' => 'Belegdatum = Datum des Belegs (Rechnungsdatum, Ausgabedatum, Zahltag der Kursdifferenz). Eine Generalumkehr trägt das Datum der ursprünglichen Buchung; liegt sie in einem anderen Wirtschaftsjahr, den Tag des Stornos.',
+            'expense_account' => 'Spesen ohne Zuordnung ihrer Kategorie gehen auf das Standard-Aufwandskonto des Kontenrahmens; Gegenkonto sind die Verbindlichkeiten gegenüber Mitarbeitern.',
             'missing_tax_key' => 'Belege ohne BU-Schlüssel werden ohne Steueraufteilung übergeben.',
         ],
 
@@ -383,7 +386,7 @@ return [
             'encoding' => 'Zeichensatz',
             'encoding_hint' => 'DATEV-üblich ist ISO-8859-1; UTF-8 nur, wenn ausdrücklich gewünscht.',
             'expense_group' => 'Aufwands-/Vorsteuerkonten je Spesenkategorie',
-            'expense_group_hint' => 'Leer lassen, um die vereinfachte Abbildung (Erlöskonto-Slot + Steuersatz-BU) zu nutzen. Vorsteuer-BU z. B. 9 = 19 %, 8 = 7 %.',
+            'expense_group_hint' => 'Ohne Zuordnung bucht die Spese auf das Standard-Aufwandskonto des Kontenrahmens (SKR03 4900, SKR04 6300) mit dem Vorsteuerschlüssel zum Steuersatz. Vorsteuer-BU z. B. 9 = 19 %, 8 = 7 %.',
             'expense_category' => 'Spesenkategorie',
             'expense_account' => 'Aufwandskonto',
             'expense_tax_key' => 'Vorsteuer-BU-Schlüssel',

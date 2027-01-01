@@ -13,9 +13,10 @@ declare(strict_types=1);
 namespace App\Services\Accounting;
 
 use App\Enums\Finance\{AccountingSovereignty, ProfitDetermination};
-use App\Models\Accounting\{AccountingProfile, AccountingSovereigntyPeriod};
+use App\Models\Accounting\{AccountingEntry, AccountingPostingRule, AccountingProfile, AccountingSovereigntyPeriod, AccountingTaxCode};
 use App\Models\Platform\{Organization, User};
 use App\Services\Accounting\Preflight\AccountingPreflightReport;
+use App\Support\Query\DateRange;
 use Carbon\CarbonImmutable;
 use CommonToolkit\Enums\CurrencyCode;
 use Illuminate\Support\Facades\DB;
@@ -79,9 +80,39 @@ class AccountingProfileService {
             'starts_on' => $data['starts_on']?->toDateString(),
             'note' => $data['note'],
         ]);
-        $profile->save();
+        DB::transaction(function () use ($organization, $profile): void {
+            $profile->save();
+            $this->alignBaseSetToStart($organization, $profile);
+        });
 
         return $profile->refresh();
+    }
+
+    /**
+     * Die Vorlage gilt ab ihrem Anlagejahr. Liegt der Buchungsbeginn davor,
+     * fänden die Belege dazwischen keine Regel — solange nichts gebucht ist,
+     * rückt die Grundausstattung deshalb auf den Buchungsbeginn vor. Später
+     * beginnende Fassungen (Satzwechsel) bleiben, wo sie sind.
+     */
+    private function alignBaseSetToStart(Organization $organization, AccountingProfile $profile): void {
+        if ($profile->starts_on === null || AccountingEntry::query()->where('organization_id', $organization->id)->exists()) {
+            return;
+        }
+
+        $start = CarbonImmutable::parse($profile->starts_on)->startOfDay();
+
+        foreach ([AccountingTaxCode::class, AccountingPostingRule::class] as $model) {
+            $earliest = $model::query()->where('organization_id', $organization->id)->min('valid_from');
+            if ($earliest === null || ! CarbonImmutable::parse((string) $earliest)->startOfDay()->greaterThan($start)) {
+                continue;
+            }
+
+            $model::query()
+                ->where('organization_id', $organization->id)
+                ->whereBetween('valid_from', DateRange::days((string) $earliest, (string) $earliest))
+                ->get()
+                ->each(fn (AccountingTaxCode|AccountingPostingRule $row): bool => $row->update(['valid_from' => $start->toDateString()]));
+        }
     }
 
     /** Aktueller Prüfstand, ohne etwas zu verändern. */

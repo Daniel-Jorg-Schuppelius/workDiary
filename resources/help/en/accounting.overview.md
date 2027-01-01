@@ -1,7 +1,7 @@
 ---
 title: "Local accounting"
 topic: accounting.overview
-version: 6
+version: 7
 keywords:
     - general ledger
     - bookkeeping
@@ -148,3 +148,20 @@ organization keeps, or has kept, local accounting.
 changes to accounts and tax codes with **Set up accounting**.
 
 **Tax rate and tax code:** For an outgoing invoice with tax, the tax code must match the tax rate of the document. If the code of the revenue rule does not match, the posting inbox uses the one of the tax rule. If none matches, the invoice stays open and shows the reason; then choose a matching code for this rate in the posting rules. Invoices without tax (reverse charge, export, small business) are not affected.
+
+## Template, opening balances and trial balance
+
+- **Template from the posting start:** Posting rules and tax codes from the
+  template apply from the organisation's posting start, even if it lies in
+  the previous year. The preflight of the setup reports missing rules and
+  rules that only apply after the posting start: documents before that
+  would find no rule and stay in the posting inbox.
+- **Opening balances only once:** If the opening entry already exists, a
+  second import is rejected with the reason. Reverse the opening entry in the
+  journal or discard its draft before you import new opening balances.
+- **Trial balance:** Income and expense accounts start every financial year at
+  zero. The result of earlier years appears as a separate line **Result
+  carried forward from earlier years** as long as it has not been transferred
+  to an equity account.
+- **VAT:** The preview of the advance return does not count opening entries;
+  the opening balance of a tax account is not tax of the first period.

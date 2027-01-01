@@ -233,4 +233,13 @@ class AccountingVatPeriodTest extends TestCase {
         $header = app(\App\Services\UI\DateRangeContext::class)->current();
         $this->assertSame(['2026-01-01', '2026-03-31'], [$header['from']->toDateString(), $header['to']->toDateString()]);
     }
+
+    public function test_a_refund_year_needs_no_special_prepayment(): void {
+        app(JournalService::class)->postDirect($this->org, ['booked_on' => CarbonImmutable::create(2026, 3, 15), 'memo' => 'Berichtigung', 'source_key' => 'svz-test:negativ', 'lines' => [
+            ['accounting_account_id' => $this->accounts['vat']->id, 'debit' => '1100.00', 'credit' => '0.00'],
+            ['accounting_account_id' => $this->accounts['bank']->id, 'debit' => '0.00', 'credit' => '1100.00'],
+        ]], $this->admin);
+
+        $this->assertSame('0.00', app(VatSpecialPrepaymentService::class)->calculate($this->org, 2027)['amount']);
+    }
 }

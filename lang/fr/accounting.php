@@ -187,6 +187,7 @@ return [
             'both_sides' => 'Une ligne porte soit le débit, soit le crédit, jamais les deux.',
             'unbalanced' => 'Le débit (:debit) et le crédit (:credit) ne correspondent pas.',
             'reverse_not_posted' => 'Seule une écriture comptabilisée peut être extournée.',
+            'reverse_settled_item' => 'Le poste ouvert :reference de cette écriture comporte :settled lettrés (paiement, escompte, annulation ou passage en perte). Annulez d\'abord ces lettrages, puis comptabilisez-les de nouveau après la nouvelle écriture.',
             'reversal_pending' => 'Une extourne de cette écriture attend déjà la validation.',
             'discard_not_allowed' => 'Seul un brouillon peut être rejeté ; les écritures validées restent inchangées.',
             'edit_not_allowed' => 'Ce brouillon provient d’une opération métier (escompte, passage en perte, compte d’attente, virement interne, soldes d’ouverture, acompte spécial, extourne). Ses lignes ne peuvent pas être modifiées — seul le centre de coûts ; sinon, rejetez-le et relancez l’opération.',
@@ -217,6 +218,9 @@ return [
             'billing_local' => 'workDiary établit lui-même les factures de vente.',
             'master_data_external' => 'Les données de base sont dirigées par la comptabilité ; clients et fournisseurs ne sont pas écrasés dʼici.',
             'master_data_local' => 'workDiary dirige les données de base.',
+            'rules_missing' => 'Il n\'existe pas encore de règles de comptabilisation. Appliquez d\'abord un modèle de plan comptable ou créez les règles.',
+            'rules_late' => 'Les règles de comptabilisation ou les codes de taxe ne s\'appliquent qu\'à partir du :date. Les pièces antérieures ne trouvent aucune règle et restent dans la boîte de comptabilisation.',
+            'rules_ok' => 'Les règles de comptabilisation et les codes de taxe s\'appliquent dès le début de la comptabilité.',
             'key' => [
                 'profile' => 'Profil',
                 'starts_on' => 'Date de référence',
@@ -227,6 +231,7 @@ return [
                 'base_currency' => 'Devise',
                 'billing_mode' => 'Facturation',
                 'master_data' => 'Données de base',
+                'posting_rules' => 'Règles de comptabilisation',
             ],
         ],
         'reversal_memo' => 'Extourne de l\'écriture n° :no',
@@ -332,6 +337,11 @@ return [
             'handed_over' => 'La pièce fait déjà partie d\'un lot exporté.',
             'no_tax_breakdown' => 'La pièce ne comporte pas de ventilation de TVA.',
             'no_amount' => 'La pièce ne comporte aucun montant.',
+            'no_booking_document' => 'Le type de document « :kind » n’est pas une pièce comptable.',
+            'coupled_transfer' => 'La pièce est comptabilisée par un virement interne.',
+            'values_booked' => 'La facture reçue est déjà en comptabilité (brouillon ou écriture) ou validée pour paiement. Vous pourrez modifier les valeurs après avoir supprimé le brouillon ou contrepassé l’écriture.',
+            'bank_ledger_unknown' => 'Le compte général :account du compte bancaire « :bank » ne figure pas au plan comptable. Créez le compte ou corrigez l’indication sur le compte bancaire.',
+            'clearing_unposted' => 'Le mouvement se trouve sur un compte d’attente dont l’écriture n’est pas encore validée. Validez d’abord l’écriture du compte d’attente.',
             'no_lines' => 'La proposition n\'a aucune ligne d\'écriture.',
             'sovereignty' => 'Sur cette période, l\'organisation ne tient pas de grand livre local.',
             'changed_since_posting' => 'La source a changé après la comptabilisation (p. ex. un remboursement) — annulez l’écriture et comptabilisez-la à nouveau.',
@@ -341,6 +351,7 @@ return [
             'prepayment_exceeds_invoice' => 'L\'acompte imputé dépasse la facture — remboursez d\'abord l\'excédent.',
             'cancelled_invoice_unposted' => 'Comptabilisez d\'abord la facture annulée :number — le document d\'annulation solde son poste ouvert.',
             'cancelled_invoice_settled' => 'Le poste ouvert de la facture :number ne porte plus que :open — annulez d\'abord l\'autre lettrage (contre-passez son écriture).',
+            'corrected_invoice_unposted' => 'Comptabilisez d\'abord la facture :number — l\'avoir réduit son poste ouvert.',
             'year_closed' => 'L\'exercice :year est clôturé.',
             'period_closed' => 'La période du :date est clôturée.',
             'no_exchange_rate' => 'Le taux mensuel :month pour :currency (conversion en :base) manque — ajoutez-le sous Taux de change.',
@@ -348,6 +359,7 @@ return [
             'self_assessed_small_business' => 'Les petites entreprises (§ 19 UStG) doivent la TVA pour « :case » mais ne déduisent pas de TVA — veuillez comptabiliser cette facture manuellement.',
             'missing_self_assessed_code' => 'Aucun code de taxe pour « :case » à :rate % — créez dans le plan comptable un code « TVA collectée et déductible » avec ce cas fiscal, un compte de taxe et un compte de TVA déductible.',
             'missing_input_tax_code' => 'Aucun code de TVA déductible à :rate % — créez dans le plan comptable un code « TVA déductible » avec ce taux et un compte de taxe.',
+            'missing_output_tax_code' => 'Aucun code de TVA collectée pour :rate % — créez dans le plan comptable un code « TVA collectée » avec ce taux et un compte de taxe.',
             'expense_rate_without_input_tax' => 'Dépense avec :rate % de taxe : aucun code de TVA déductible à ce taux. La TVA étrangère n\'est pas de la TVA déductible — saisissez la dépense en brut sans taux ; les factures en autoliquidation relèvent des factures entrantes.',
             'document_amount_missing' => 'La pièce est en :currency, mais l’affectation n’indique aucun montant en :currency — annulez l’affectation dans le rapprochement des paiements et confirmez-la à nouveau avec le montant de la pièce.',
             'foreign_document_not_posted' => 'La pièce est en :currency et n’est pas encore comptabilisée — comptabilisez d’abord la pièce, son montant en :base est alors fixé.',
@@ -355,6 +367,8 @@ return [
             'return_without_payment' => 'Aucun paiement comptabilisé ne correspond à ce rejet — comptabilisez d’abord le paiement d’origine.',
             'exceeds_open_item' => 'L’affectation dépasse le poste ouvert, qui ne porte plus que :open — vérifiez l’affectation ou annulez d’abord l’autre lettrage.',
             'document_not_posted' => 'Comptabilisez d’abord la facture fournisseur :number — le paiement solde son poste ouvert.',
+            'receivable_not_posted' => 'Comptabilisez d’abord la facture :number : le paiement solde son poste ouvert.',
+            'expense_not_posted' => 'Comptabilisez d’abord la dépense « :number » : le remboursement solde son poste ouvert.',
             'written_off' => 'Le poste :number est passé en perte. Contre-passez d’abord le passage en perte dans le journal à la date :date, jour du paiement — avec lui, la taxe renaît (§ 17, al. 2, n° 1, phrase 2 UStG).',
         ],
         'memo' => [
@@ -479,6 +493,7 @@ return [
             'disposed_frozen' => 'Une immobilisation sortie n\'est plus modifiable.',
             'values_frozen' => 'Les champs déterminant la valeur sont verrouillés dès qu\'une dotation est comptabilisée.',
             'disposed_before_acquired' => 'La sortie ne peut pas précéder l\'acquisition.',
+            'depreciation_posted' => 'L\'amortissement de :year est déjà préparé ou comptabilisé. Annulez-le d\'abord ; le plan calcule ensuite l\'amortissement jusqu\'au mois de la sortie.',
             'residual_exceeds_cost' => 'La valeur résiduelle doit être inférieure au coût d\'acquisition.',
             'useful_life_required' => 'La durée d\'utilisation doit être d\'au moins un mois.',
             'source_used' => 'L’immobilisation :no a déjà été créée à partir de ce justificatif.',
@@ -630,6 +645,7 @@ return [
         'title' => 'Comptabiliser sans pièce sur un compte général',
         'hint' => 'Pour les mouvements sans pièce : frais bancaires, intérêts, prélèvement privé ou compensation. Le mouvement est comptabilisé banque à compte général ou inversement et mis de côté dans le rapprochement.',
         'memo' => 'Mouvement bancaire : :note',
+        'rest_of' => 'reste de :amount',
         'field' => [
             'account' => 'Compte général',
             'tax_code' => 'Code de taxe',
@@ -641,6 +657,7 @@ return [
         ],
         'action' => [
             'post' => 'Comptabiliser sur un compte général',
+            'post_rest' => 'Comptabiliser le reste sur un compte général',
             'post_submit' => 'Comptabiliser',
         ],
         'flash' => [
@@ -648,7 +665,7 @@ return [
         ],
         'error' => [
             'money_account' => 'Les comptes de banque, de caisse et d’attente ne peuvent pas être choisis ici — utilisez le virement interne ou l’écriture d’attente.',
-            'already_assigned' => 'Le mouvement est déjà affecté à une pièce.',
+            'already_assigned' => 'Le mouvement est déjà entièrement affecté.',
         ],
     ],
     // Kontierungsvorschläge für Bankumsätze ohne Beleg (Feature 207, MVP-1660).
@@ -852,6 +869,7 @@ return [
             'already_closed' => 'Cette opération est déjà close.',
             'template_incomplete' => 'Un modèle d’écriture nécessite au moins deux lignes avec compte et montant.',
             'template_unbalanced' => 'Les lignes du modèle d’écriture ne sont pas équilibrées : débit et crédit doivent être égaux.',
+            'not_due' => 'Le modèle n’est pas échu : il est en pause ou terminé, ou sa prochaine échéance est à venir.',
         ],
         'blocker' => [
             'no_lines' => 'Le modèle n\'a aucune ligne d\'écriture.',
@@ -907,6 +925,8 @@ return [
         'euer_preview_hint' => "Aperçu selon l'encaissement et le décaissement (§ 11 EStG), classé selon les lignes du formulaire allemand — ce n'est pas le formulaire.",
         'euer_manual_hint' => 'à saisir manuellement',
         'pnl_hint' => 'Résultat par groupes de comptes — pas un compte de résultat certifié.',
+        'carried_result' => 'Report du résultat des exercices antérieurs',
+        'carried_result_hint' => 'Résultat des exercices antérieurs qui n\'a pas encore été viré sur un compte de capitaux propres. Les comptes de résultat repartent de zéro à chaque exercice.',
         'column' => [
             'euer_category' => 'Ligne recettes-dépenses',
             'gross' => 'Montant',
@@ -1282,6 +1302,8 @@ return [
             'invalid_amount' => 'Ligne :line : le débit ou le crédit n\'est pas un montant lisible.',
             'unknown_account' => 'Le compte :account (ligne :line) n\'existe pas.',
             'both_sides' => 'La ligne :line porte débit et crédit.',
+            'already_imported' => 'L’écriture d’ouverture :no existe déjà. Contrepassez-la dans le journal avant d’importer de nouveaux soldes d’ouverture.',
+            'draft_waiting' => 'Un brouillon de l’écriture d’ouverture attend sa validation dans la boîte de comptabilisation. Supprimez-le là avant d’importer de nouveaux soldes d’ouverture.',
             'unbalanced' => 'Le débit (:debit) et le crédit (:credit) ne correspondent pas.',
         ],
     ],
@@ -1425,6 +1447,7 @@ return [
         ],
         'error' => [
             'not_a_clearing_account' => "Le compte choisi n'est pas un compte d'attente.",
+            'partly_assigned' => 'Le mouvement est déjà affecté en partie à une pièce. Comptabilisez le reste via « Comptabiliser sur un compte général » ou affectez-le à une autre pièce.',
             'note_required' => 'Un motif est obligatoire.',
         ],
         'blocker' => [
@@ -1436,21 +1459,29 @@ return [
     ],
     'transfer' => [
         'title' => 'Virement interne',
+        'source' => ['cash' => 'Pièce de caisse', 'bank' => 'Mouvement bancaire'],
         'action' => [
             'record' => 'Virement interne',
             'record_submit' => 'Comptabiliser le virement',
+            'couple' => 'Comptabiliser comme virement interne',
         ],
         'field' => [
             'from_account' => 'Du compte',
             'to_account' => 'Vers le compte',
+            'counter_source' => 'Pièce de la contrepartie',
+            'counter_source_none' => 'Aucune pièce de la contrepartie',
         ],
         'hint' => [
             'note' => 'À quoi correspond ce mouvement (p. ex. retrait bancaire pour la caisse) ?',
+            'source' => 'Liée : :document. La pièce ne sera pas comptabilisée une seconde fois séparément.',
+            'counter_source' => 'Même montant en sens inverse, à dix jours d’écart au plus. La pièce choisie est liée elle aussi.',
         ],
         'error' => [
             'same_account' => 'Le compte source et le compte cible doivent différer.',
             'not_a_money_account' => "Le compte :account n'est ni un compte bancaire, ni une caisse, ni un compte de transit.",
             'amount_positive' => 'Le montant doit être supérieur à zéro.',
+            'source_mismatch' => 'La pièce ne correspond pas au virement : le montant et le sens doivent concorder.',
+            'source_booked' => 'La pièce est déjà comptabilisée, préparée ou affectée.',
         ],
         'flash' => [
             'recorded' => 'Virement comptabilisé.',

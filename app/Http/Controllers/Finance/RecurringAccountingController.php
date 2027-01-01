@@ -159,6 +159,11 @@ class RecurringAccountingController extends Controller {
         $actor = $request->user();
         abort_if($actor === null, 403);
 
+        // Nachholen heißt: was fällig ist. Pausierte und beendete Vorlagen laufen nicht, künftige Perioden entstehen nicht.
+        if (! $template->isDueOn(Tz::today($template->organization))) {
+            return back()->with('error', __('accounting.recurring.error.not_due'));
+        }
+
         $this->recurring->runOnce($template, $actor);
 
         return back()->with('status', __('accounting.recurring.flash.ran'));

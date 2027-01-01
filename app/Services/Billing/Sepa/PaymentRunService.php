@@ -13,7 +13,7 @@ declare(strict_types=1);
 namespace App\Services\Billing\Sepa;
 
 use App\Enums\Document\DocumentType;
-use App\Enums\Finance\{PaymentRunKind, PaymentRunStatus};
+use App\Enums\Finance\{MandateKind, PaymentRunKind, PaymentRunStatus};
 use App\Enums\Invoicing\IncomingEInvoiceStatus;
 use App\Enums\Invoicing\{InvoiceStatus, RetentionStatus};
 use App\Models\Finance\{BankAccount, PaymentRun, PaymentRunItem, SepaMandate};
@@ -22,10 +22,13 @@ use App\Models\Invoicing\{IncomingEInvoice, Invoice};
 use App\Models\Platform\User;
 use App\Services\Billing\FinancialFormatsSupport;
 use App\Services\Document\DocumentService;
+use App\Services\Invoicing\DunningService;
 use App\Services\Invoicing\Mail\IncomingInvoiceMailTrust;
-use App\Support\{Setting, Tz};
+use App\Support\{Formats, Setting, Tz};
 use Carbon\CarbonImmutable;
-use CommonToolkit\Helper\Data\CryptoHelper;
+use CommonToolkit\Enums\CurrencyCode;
+use CommonToolkit\Helper\Data\{CryptoHelper, NumberHelper};
+use CommonToolkit\ValueObjects\Money;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
@@ -42,10 +45,13 @@ class PaymentRunService {
         private readonly PaymentProposalService $proposals,
         private readonly DocumentService $documents,
         private readonly SepaFileBuilder $files,
+        private readonly PendingRunPayments $pending,
+        private readonly DunningService $dunning,
     ) {}
 
     /**
-     * Zahllauf aus ausgewählten Eingangsrechnungen erzeugen.
+     * Zahllauf aus ausgewählten Eingangsrechnungen erzeugen. Was gesperrt oder nicht zahlbar ist, bleibt draußen
+     * ({@see omitted()}); ohne eine einzige Position entsteht kein Lauf.
      *
      * @param list<int> $incomingIds
      * @param list<int> $retentionIds freigegebene Einbehalte (MVP-953)
@@ -73,18 +79,17 @@ class PaymentRunService {
                 'created_by' => $actor->id,
             ]);
 
-            // Nur zur Zahlung Freigegebenes, und unter Zeilensperre: zwei gleichzeitige Läufe nähmen sonst
-            // dieselbe Rechnung auf (Sicherheitsaudit 2026-10-04, li-2). Der Statusfilter stand nur in der Vorschlagsliste.
-            $invoices = IncomingEInvoice::query()
-                ->purchases()
-                ->whereIn('id', $incomingIds)
-                ->where('status', IncomingEInvoiceStatus::PaymentReleased)
-                ->whereNull('paid_in_run_id')
-                ->lockForUpdate()
-                ->get();
+            // Unter Zeilensperre: zwei gleichzeitige Läufe nähmen sonst dieselbe Rechnung auf
+            // (Sicherheitsaudit 2026-10-04, li-2).
+            $invoices = IncomingEInvoice::query()->whereIn('id', $incomingIds)->lockForUpdate()->get();
+            $holding = $this->pending->holdingAmong($invoices);
+            $payDay = $run->executionDay();
 
             foreach ($invoices as $invoice) {
-                $proposal = $this->proposals->proposalFor($invoice);
+                if ($this->unselectable($invoice, $holding) !== null) {
+                    continue;
+                }
+                $proposal = $this->proposals->proposalFor($invoice, $payDay);
                 if ($proposal['blocked'] !== null) {
                     // Eine Position ohne IBAN würde die ganze Datei unbrauchbar
                     // machen — lieber sie gar nicht erst aufnehmen.
@@ -115,8 +120,62 @@ class PaymentRunService {
 
             $this->addRetentionItems($run, $retentionIds);
 
+            if ($run->items()->count() === 0) {
+                $omitted = $this->omitted($run, $incomingIds, $retentionIds);
+                throw new RuntimeException($omitted === []
+                    ? (string) __('sepa.error.no_positions')
+                    : (string) __('sepa.error.nothing_payable', ['list' => self::omittedList($omitted)]));
+            }
+
             return $this->recalculate($run);
         });
+    }
+
+    /**
+     * Gewählte Rechnungen und Einbehalte, die nicht im Lauf stehen, mit ihrem Grund (`sepa.blocked.*`).
+     *
+     * @param  list<int>  $incomingIds
+     * @param  list<int>  $retentionIds
+     * @return list<array{number: string, reason: string}>
+     */
+    public function omitted(PaymentRun $run, array $incomingIds, array $retentionIds = []): array {
+        $items = $run->items()->get(['incoming_einvoice_id', 'incoming_invoice_retention_id']);
+        $invoices = IncomingEInvoice::query()
+            ->whereIn('id', array_diff($incomingIds, $items->pluck('incoming_einvoice_id')->filter()->map(intval(...))->all()))
+            ->get();
+        $holding = $this->pending->holdingAmong($invoices);
+        $payDay = $run->executionDay();
+
+        $omitted = [];
+        foreach ($invoices as $invoice) {
+            $reason = $this->unselectable($invoice, $holding) ?? $this->proposals->proposalFor($invoice, $payDay)['blocked'];
+            if ($reason !== null) {
+                $omitted[] = ['number' => (string) ($invoice->invoice_number ?? '—'), 'reason' => $reason];
+            }
+        }
+        $retentions = IncomingInvoiceRetention::query()
+            ->whereIn('id', array_diff($retentionIds, $items->pluck('incoming_invoice_retention_id')->filter()->map(intval(...))->all()))
+            ->with('incomingEInvoice')
+            ->get();
+        foreach ($retentions as $retention) {
+            $reason = $this->retentionOmission($retention);
+            if ($reason !== null) {
+                $omitted[] = [
+                    'number' => (string) __('sepa.retention.reference', ['number' => (string) ($retention->incomingEInvoice->invoice_number ?? '—')]),
+                    'reason' => $reason,
+                ];
+            }
+        }
+
+        return $omitted;
+    }
+
+    /** @param list<array{number: string, reason: string}> $omitted */
+    public static function omittedList(array $omitted): string {
+        return implode('; ', array_map(
+            static fn (array $entry): string => $entry['number'] . ' (' . __('sepa.blocked.' . $entry['reason']) . ')',
+            $omitted,
+        ));
     }
 
     /** Lastschrifteinzug aus aktiven Mandaten (pain.008). */
@@ -130,19 +189,16 @@ class PaymentRunService {
         ?Invoice $invoice = null,
     ): PaymentRun {
         if (! $mandate->isUsable()) {
-            throw new RuntimeException((string) __('sepa.error.mandate_unusable'));
+            throw new RuntimeException((string) __($mandate->isUsedUp() ? 'sepa.error.mandate_used_up' : 'sepa.error.mandate_unusable'));
         }
         if ($amount <= 0) {
             throw new RuntimeException((string) __('sepa.error.zero_amount'));
         }
-        if ($invoice !== null && (
-            (int) $invoice->customer_id !== (int) $mandate->customer_id
-            || ! in_array($invoice->status, [InvoiceStatus::Issued, InvoiceStatus::PartiallyPaid], true)
-        )) {
-            throw new RuntimeException((string) __('sepa.error.invoice_not_collectable'));
-        }
 
         return DB::transaction(function () use ($account, $actor, $mandate, $amount, $reference, $executionDate, $invoice): PaymentRun {
+            if ($invoice !== null) {
+                $this->assertCollectable($invoice, $mandate, $amount);
+            }
             $run = PaymentRun::query()->create([
                 'organization_id' => $account->organization_id,
                 'bank_account_id' => $account->id,
@@ -171,6 +227,37 @@ class PaymentRunService {
     }
 
     /**
+     * Einzug mit Rechnungsbezug: nur die offene Euro-Rechnung des Mandatskunden, höchstens ihr offener Betrag, und
+     * nur solange kein anderer Lauf sie trägt — sonst zöge die zweite Datei denselben Betrag noch einmal ein.
+     */
+    private function assertCollectable(Invoice $invoice, SepaMandate $mandate, float $amount): void {
+        // Unter Zeilensperre neu gelesen: zwei gleichzeitige Einzüge sähen sonst beide keinen Lauf.
+        $invoice = Invoice::query()->whereKey($invoice->getKey())->lockForUpdate()->firstOrFail();
+        if ((int) $invoice->customer_id !== (int) $mandate->customer_id
+            || ! in_array($invoice->status, [InvoiceStatus::Issued, InvoiceStatus::PartiallyPaid], true)) {
+            throw new RuntimeException((string) __('sepa.error.invoice_not_collectable'));
+        }
+        // Die Lastschrift lautet immer auf Euro; der Fremdbetrag würde sonst 1:1 eingezogen.
+        if ($invoice->documentCurrency() !== CurrencyCode::Euro) {
+            throw new RuntimeException((string) __('sepa.error.invoice_foreign_currency'));
+        }
+        $holding = $this->pending->runHolding($invoice);
+        if ($holding !== null) {
+            throw new RuntimeException((string) __('sepa.error.invoice_in_run', [
+                'number' => (string) $invoice->number,
+                'status' => $holding->status->label(),
+                'date' => (string) $holding->execution_date?->format(Formats::date()),
+            ]));
+        }
+        $open = $this->dunning->openAmount($invoice);
+        if (Money::ofFloat($amount, CurrencyCode::Euro)->greaterThan($open)) {
+            throw new RuntimeException((string) __('sepa.error.amount_exceeds_open', [
+                'open' => NumberHelper::toGermanFormat($open->toFloat(), 2, withThousandsSeparator: true),
+            ]));
+        }
+    }
+
+    /**
      * Vorlauffrist: Erstlastschrift fünf, Folgelastschrift zwei Bankarbeitstage.
      * Bewusst konservativ — eine zu früh datierte Datei weist die Bank zurück.
      */
@@ -188,7 +275,7 @@ class PaymentRunService {
         }
 
         DB::transaction(function () use ($item): void {
-            $item->incomingEInvoice?->forceFill(['paid_in_run_id' => null])->save();
+            $this->detachInvoice($item);
             $item->retention?->forceFill(['paid_in_run_id' => null])->save();
             $item->delete();
         });
@@ -209,7 +296,7 @@ class PaymentRunService {
         $gross = (float) ($item->gross_amount ?? $item->amount);
         // Obergrenze ist der zahlbare Betrag: ein offener Einbehalt bleibt einbehalten und wird später
         // über seinen eigenen Posten ausgezahlt (Sicherheitsaudit 2026-10-04, li-3).
-        $proposal = $item->incomingEInvoice !== null ? $this->proposals->proposalFor($item->incomingEInvoice) : null;
+        $proposal = $item->incomingEInvoice !== null ? $this->proposals->proposalFor($item->incomingEInvoice, $run->executionDay()) : null;
         $retained = $proposal['retained'] ?? 0.0;
         $max = round($gross - $retained - ($proposal['paid'] ?? 0.0), 2);
         if ($amount <= 0 || $amount > $max) {
@@ -226,6 +313,8 @@ class PaymentRunService {
         $item->forceFill([
             'amount' => round($amount, 2),
             'deduction_reason' => $amount < $gross ? $reason : null,
+            // Der von Hand gesetzte Betrag löst ein Skonto ab, dessen Frist am Ausführungstag abgelaufen ist.
+            'discount_percent' => ($proposal['uses_discount'] ?? true) ? $item->discount_percent : null,
         ])->save();
 
         $this->recalculate($run->refresh());
@@ -244,7 +333,7 @@ class PaymentRunService {
         $holds = [];
         foreach ($run->items()->with(['incomingEInvoice', 'retention.incomingEInvoice'])->get() as $item) {
             $invoice = $item->incomingEInvoice ?? $item->retention?->incomingEInvoice;
-            $hold = $invoice !== null ? $this->proposals->itemHold($item) : null;
+            $hold = $invoice !== null ? $this->proposals->itemHold($item->setRelation('run', $run)) : null;
             if ($invoice !== null && $hold !== null) {
                 $holds[(int) $item->id] = ['invoice' => $invoice, 'hold' => $hold];
             }
@@ -327,6 +416,7 @@ class PaymentRunService {
             && $run->created_by !== null && (int) $run->created_by === (int) $actor->id) {
             throw new RuntimeException((string) __('sepa.error.four_eyes'));
         }
+        $this->assertMandatesCollectable($run);
         // Probelauf: Was die Bank zurückwiese, gehört vor die Freigabe — ein freigegebener Lauf lässt sich nur noch stornieren.
         if (FinancialFormatsSupport::isAvailable()) {
             $this->files->build($run, $this->messageId($run));
@@ -363,6 +453,9 @@ class PaymentRunService {
         if (! $run->isReleased() && ! $run->isExported()) {
             throw new RuntimeException((string) __('sepa.error.not_released'));
         }
+        if (! $run->isExported()) {
+            $this->assertMandatesCollectable($run);
+        }
 
         $messageId = $run->message_id ?? $this->messageId($run);
         $xml = $this->files->build($run, $messageId);
@@ -381,17 +474,65 @@ class PaymentRunService {
             'application/xml',
         );
 
-        $run->forceFill([
-            'status' => PaymentRunStatus::Exported->value,
-            'message_id' => $messageId,
-            'exported_at' => CarbonImmutable::now(),
-            'document_id' => $document->id,
-            'file_sha256' => CryptoHelper::hash($xml),
-        ])->save();
+        $collects = ! $run->isExported();
+        DB::transaction(function () use ($run, $messageId, $document, $xml, $collects): void {
+            if ($collects) {
+                $this->recordCollections($run);
+            }
+            $run->forceFill([
+                'status' => PaymentRunStatus::Exported->value,
+                'message_id' => $messageId,
+                'exported_at' => CarbonImmutable::now(),
+                'document_id' => $document->id,
+                'file_sha256' => CryptoHelper::hash($xml),
+            ])->save();
+        });
 
         $run->audit('paymentRun.exported', ['message_id' => $messageId, 'sha256' => $run->file_sha256]);
 
         return $xml;
+    }
+
+    /**
+     * Ein Einzug braucht bis zur Datei ein tragendes Mandat: Widerruf, Verfall und ein inzwischen verbrauchtes
+     * Einmalmandat fallen hier auf, nicht bei der Bank. Ein Einmalmandat trägt genau eine Position.
+     */
+    private function assertMandatesCollectable(PaymentRun $run): void {
+        if ($run->kind !== PaymentRunKind::DirectDebit) {
+            return;
+        }
+        $seen = [];
+        foreach ($run->items()->with('mandate')->get() as $item) {
+            $mandate = $item->mandate;
+            if ($mandate === null) {
+                continue;
+            }
+            $repeated = isset($seen[(int) $mandate->id]);
+            $seen[(int) $mandate->id] = true;
+            if (! $mandate->isUsable() || ($repeated && $mandate->kind === MandateKind::OneOff)) {
+                throw new RuntimeException((string) __('sepa.error.mandate_not_collectable', ['reference' => (string) $mandate->reference]));
+            }
+        }
+    }
+
+    /**
+     * Mit der Datei gilt der Einzug am Mandat: Der nächste ist eine Folgelastschrift, die 36 Monate laufen ab
+     * hier, und ein Einmalmandat ist verbraucht.
+     */
+    private function recordCollections(PaymentRun $run): void {
+        if ($run->kind !== PaymentRunKind::DirectDebit) {
+            return;
+        }
+        $collectedOn = $run->executionDay()->toDateString();
+        $mandates = SepaMandate::query()
+            ->whereIn('id', $run->items()->whereNotNull('sepa_mandate_id')->pluck('sepa_mandate_id')->unique()->all())
+            ->lockForUpdate()
+            ->get();
+        foreach ($mandates as $mandate) {
+            if ($mandate->last_collected_on === null || $mandate->last_collected_on->toDateString() < $collectedOn) {
+                $mandate->forceFill(['last_collected_on' => $collectedOn])->save();
+            }
+        }
     }
 
     /** Storno vor der Freigabe: gibt alle Rechnungen wieder frei. */
@@ -402,13 +543,30 @@ class PaymentRunService {
 
         DB::transaction(function () use ($run): void {
             foreach ($run->items as $item) {
-                $item->incomingEInvoice?->forceFill(['paid_in_run_id' => null])->save();
+                $this->detachInvoice($item);
                 $item->retention?->forceFill(['paid_in_run_id' => null])->save();
             }
             $run->forceFill(['status' => PaymentRunStatus::Cancelled->value])->save();
         });
 
         return $run->refresh();
+    }
+
+    /**
+     * Die Rechnung verlässt diesen Lauf. Trägt sie ein früherer noch — der ausgeführte mit der Teilzahlung —,
+     * zeigt sie wieder auf ihn: Einbehalte und Sammel-PDF lesen an `paid_in_run_id`, ob sie in einem Lauf steht.
+     */
+    private function detachInvoice(PaymentRunItem $item): void {
+        $invoice = $item->incomingEInvoice;
+        if ($invoice === null) {
+            return;
+        }
+        $earlier = PaymentRunItem::query()
+            ->where('incoming_einvoice_id', $invoice->id)
+            ->where('payment_run_id', '!=', $item->payment_run_id)
+            ->whereHas('run', static fn ($run) => $run->where('status', '!=', PaymentRunStatus::Cancelled->value))
+            ->max('payment_run_id');
+        $invoice->forceFill(['paid_in_run_id' => $earlier !== null ? (int) $earlier : null])->save();
     }
 
     public function recalculate(PaymentRun $run): PaymentRun {
@@ -452,23 +610,16 @@ class PaymentRunService {
             return;
         }
         $retentions = IncomingInvoiceRetention::query()->whereIn('id', $retentionIds)
-            ->where('status', RetentionStatus::Released->value)
-            ->whereNull('paid_in_run_id')
             ->with('incomingEInvoice')
             ->lockForUpdate()
             ->get();
         foreach ($retentions as $retention) {
             $invoice = $retention->incomingEInvoice;
-            if ($invoice === null) {
+            // Einbehalt-Auszahlung wie die Rechnung (Feature 208, N1): GiroCode-Sperre und Sammel-PDF halten an.
+            if ($invoice === null || $this->retentionOmission($retention) !== null) {
                 continue;
             }
             $proposal = $this->proposals->proposalFor($invoice);
-            if (! $this->proposals->isPayable($invoice, $proposal['supplier'], $proposal['iban'])
-                || $this->proposals->ibanDiffersFromMaster($invoice, $proposal['supplier'])
-                // Einbehalt-Auszahlung wie die Rechnung (Feature 208, N1): GiroCode-Sperre und Sammel-PDF halten an.
-                || $this->proposals->paymentHold($invoice, $proposal['supplier']) !== null) {
-                continue;
-            }
             PaymentRunItem::query()->create([
                 'organization_id' => $run->organization_id,
                 'payment_run_id' => $run->id,
@@ -484,6 +635,27 @@ class PaymentRunService {
             ]);
             $retention->forceFill(['paid_in_run_id' => $run->id])->save();
         }
+    }
+
+    /**
+     * Grund, aus dem eine gewählte Rechnung gar nicht erst geprüft wird.
+     *
+     * @param  array<int, PaymentRun>  $holding  Rechnungs-ID → Lauf, der sie noch bindet
+     */
+    private function unselectable(IncomingEInvoice $invoice, array $holding): ?string {
+        return match (true) {
+            $invoice->status !== IncomingEInvoiceStatus::PaymentReleased => 'not_released',
+            isset($holding[(int) $invoice->id]) => 'in_run',
+            default => null,
+        };
+    }
+
+    private function retentionOmission(IncomingInvoiceRetention $retention): ?string {
+        return match (true) {
+            $retention->status !== RetentionStatus::Released => 'not_released',
+            $retention->paid_in_run_id !== null => 'in_run',
+            default => $this->proposals->retentionHold($retention),
+        };
     }
 
     /** Verwendungszweck: Rechnungsnummer zuerst — daran erkennt sie der Empfänger. */

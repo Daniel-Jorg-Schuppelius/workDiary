@@ -285,6 +285,7 @@ return [
         'final_only' => 'Las facturas de anticipo y parciales no llevan retención de garantía: se calcula sobre la prestación total en la factura final.',
         'final_base_hint' => 'Factura final: el porcentaje se refiere a la prestación total antes de descontar los anticipos; se descuenta del importe a pagar.',
         'exceeds_after_settlement' => 'Las retenciones registradas superan el importe a pagar tras imputar los anticipos. Ajuste las retenciones.',
+        'exceeds_on_issue' => 'Las retenciones superan el total de la factura. Ajuste las retenciones antes de emitir la factura.',
         'dialog_title' => 'Registrar una retención',
         'submit' => 'Registrar',
         'dialog_hint' => 'La retención figura en el documento y se descuenta de la partida abierta. Tras la emisión ya no se puede modificar.',
@@ -404,6 +405,8 @@ return [
     // Storno einer teilbezahlten Rechnung (MVP-1544).
     'cancellation' => [
         'partially_paid' => 'La factura está pagada parcialmente. Solo puede anularla mientras la cubran únicamente pagos anticipados en línea; al anularla, estos vuelven a su operación. Anule primero los demás pagos (conciliación de pagos, caja o compensación de la partida abierta); cuando la factura esté pagada por completo, corríjala con una factura rectificativa.',
+        'settled_by_final' => 'Esta factura de anticipo está descontada en la factura final :number. Anule primero la factura final :number; después podrá anular o rectificar el anticipo.',
+        'issued' => 'Documento de anulación :number emitido.',
     ],
     // Rechnungsnachfragen aus E-Mails (Feature 166, MVP-1202).
     'inquiries' => [

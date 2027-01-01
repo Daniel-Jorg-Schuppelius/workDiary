@@ -15,6 +15,7 @@ namespace Tests\Feature\Invoicing;
 use App\Enums\Expense\ExpenseStatus;
 use App\Enums\Finance\BillingMode;
 use App\Enums\Invoicing\InvoiceStatus;
+use App\Models\Accounting\AccountingExchangeRate;
 use App\Models\Customer\Customer;
 use App\Models\Diary\Tour;
 use App\Models\Invoicing\Invoice;
@@ -26,6 +27,7 @@ use App\Models\Travel\Expense;
 use App\Services\Expense\ExpenseInvoicingService;
 use App\Services\Invoicing\{InvoiceGenerator, InvoiceIssueService};
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Validation\ValidationException;
 use Tests\Concerns\WithOrganization;
 use Tests\TestCase;
 
@@ -135,5 +137,79 @@ final class InvoiceCancellationReleaseTest extends TestCase {
         $this->assertStringContainsString('Vereinbarte Einsatzzeit — Berta Muster, 11.03.2030', (string) $items->last()?->description);
         $this->assertSame($items->last()?->id, (int) $shortfall->refresh()->invoice_item_id);
         $this->assertTrue((bool) $this->entry->fresh()?->exported);
+    }
+
+    public function test_a_rebilled_expense_charges_its_net_plus_vat_once(): void {
+        $expense = Expense::factory()->create(['organization_id' => $this->organization->id, 'user_id' => $this->accountant->id,
+            'customer_id' => $this->customer->id, 'billable' => true, 'status' => ExpenseStatus::Approved, 'currency' => 'EUR',
+            'amount_net' => '100.00', 'tax_rate' => '19.00', 'amount_gross' => '119.00']);
+        $invoice = app(InvoiceGenerator::class)->emptyDraft($this->customer);
+
+        app(ExpenseInvoicingService::class)->addToInvoice($invoice, Expense::query()->whereKey($expense->id)->get());
+
+        $invoice->refresh();
+        $this->assertSame(['100.00', '19.00', '119.00'], [$invoice->subtotal?->getAmount(), $invoice->tax_amount?->getAmount(), $invoice->total?->getAmount()]);
+    }
+
+    /** § 19 UStG: ohne Vorsteuerabzug ist das Brutto der Auslage der Aufwand, die Rechnung weist keine Steuer aus. */
+    public function test_a_small_business_rebills_the_gross_amount_of_an_expense(): void {
+        $this->organization->update(['settings' => array_replace_recursive((array) $this->organization->settings, ['einvoice' => ['small_business' => '1']])]);
+        $expense = $this->billableExpense();
+        $invoice = app(InvoiceGenerator::class)->emptyDraft($this->customer);
+
+        app(ExpenseInvoicingService::class)->addToInvoice($invoice, Expense::query()->whereKey($expense->id)->get());
+
+        $invoice->refresh();
+        $this->assertSame(['119.00', '0.00', '119.00'], [$invoice->subtotal?->getAmount(), $invoice->tax_amount?->getAmount(), $invoice->total?->getAmount()]);
+    }
+
+    public function test_an_expense_without_a_net_amount_is_rebilled_with_its_receipt_amount(): void {
+        $expense = $this->billableExpense(['amount_net' => '28.00', 'tax_rate' => '0.00', 'amount_gross' => '28.00']);
+        // Altbestand ohne Netto: Der Belegbetrag ist dann der Aufwand.
+        Expense::query()->whereKey($expense->id)->toBase()->update(['amount_net' => '0.00']);
+        $invoice = app(InvoiceGenerator::class)->emptyDraft($this->customer);
+
+        app(ExpenseInvoicingService::class)->addToInvoice($invoice, Expense::query()->whereKey($expense->id)->get());
+
+        $invoice->refresh();
+        $this->assertSame(['28.00', '5.32', '33.32'], [$invoice->subtotal?->getAmount(), $invoice->tax_amount?->getAmount(), $invoice->total?->getAmount()]);
+    }
+
+    public function test_an_expense_in_another_currency_is_not_rebilled_without_an_exchange_rate(): void {
+        $domestic = $this->billableExpense(['description' => 'Bahnfahrt']);
+        $foreign = $this->billableExpense(['currency' => 'USD']);
+        $invoice = app(InvoiceGenerator::class)->emptyDraft($this->customer);
+
+        try {
+            app(ExpenseInvoicingService::class)->addToInvoice($invoice, Expense::query()->whereKey([$domestic->id, $foreign->id])->orderBy('id')->get());
+            $this->fail('Die Auslage in US-Dollar wurde ohne Kurs in die Euro-Rechnung übernommen.');
+        } catch (ValidationException $e) {
+            $this->assertSame(
+                [(string) __('expenses.error.exchange_rate_missing', ['expense' => 'Hotel Messe', 'currency' => 'USD', 'target' => 'EUR', 'month' => '03/2030'])],
+                $e->errors()['expense_ids'] ?? null,
+            );
+        }
+
+        $this->assertSame(0, $invoice->items()->count(), 'Ohne Kurs wird keine der gewählten Auslagen übernommen.');
+        $this->assertSame([ExpenseStatus::Approved, ExpenseStatus::Approved], [$domestic->refresh()->status, $foreign->refresh()->status]);
+    }
+
+    public function test_an_expense_in_another_currency_is_rebilled_at_the_monthly_rate(): void {
+        // Kurs wie vom BMF: Einheiten der Fremdwährung je Euro.
+        AccountingExchangeRate::query()->create(['organization_id' => $this->organization->id, 'currency' => 'USD', 'period' => '2030-03-01', 'rate' => '1.250000', 'source' => 'Test']);
+        $expense = $this->billableExpense(['currency' => 'USD']);
+        $invoice = app(InvoiceGenerator::class)->emptyDraft($this->customer);
+
+        app(ExpenseInvoicingService::class)->addToInvoice($invoice, Expense::query()->whereKey($expense->id)->get());
+
+        $invoice->refresh();
+        $this->assertSame(['80.00', '15.20', '95.20'], [$invoice->subtotal?->getAmount(), $invoice->tax_amount?->getAmount(), $invoice->total?->getAmount()]);
+    }
+
+    /** @param  array<string, mixed>  $attributes */
+    private function billableExpense(array $attributes = []): Expense {
+        return Expense::factory()->create($attributes + ['organization_id' => $this->organization->id, 'user_id' => $this->accountant->id,
+            'customer_id' => $this->customer->id, 'billable' => true, 'status' => ExpenseStatus::Approved, 'currency' => 'EUR', 'date' => '2030-03-10',
+            'description' => 'Hotel Messe', 'amount_net' => '100.00', 'tax_rate' => '19.00', 'amount_gross' => '119.00']);
     }
 }

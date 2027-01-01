@@ -45,6 +45,7 @@ return [
         'return_processed' => 'Return processed',
         'skonto_accepted' => 'Cash discount accepted',
         'unmatched' => 'Allocation removed',
+        'rest_posted' => 'Remainder posted without document',
         'accounting' => [
             'opening_balance_imported' => 'Opening balance imported',
         ],

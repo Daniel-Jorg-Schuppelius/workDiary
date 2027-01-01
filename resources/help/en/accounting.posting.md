@@ -1,7 +1,7 @@
 ---
 title: "Posting and inbox"
 topic: accounting.posting
-version: 15
+version: 16
 keywords:
     - post entry
     - journal entry
@@ -378,3 +378,40 @@ The import takes the creditor identifier from CAMT and MT940 files if the bank
 supplies it. The payment reference stays encrypted; for the comparison
 workDiary only stores a keyed fingerprint of the keywords. **Permission:**
 **Post entries**.
+
+## Order, reversal and coupled documents
+
+- **Document first, then the payment:** A payment can only be posted once the
+  entry of its document is posted. Until then it stays in the posting inbox
+  with a notice naming the document to post first. This applies to payments
+  from the payment reconciliation, to the cash payment of an invoice and to
+  the reimbursement of an expense. A corrective invoice likewise waits for the
+  entry of its original invoice, because it reduces that open item and has
+  none of its own.
+- **Reversal with settlements:** If settlements (payment, cash discount,
+  cancellation or write-off) are attached to an open item of the entry, the
+  reversal is rejected; the message names the item and the amount. Undo the
+  settlements first and post them again after the new entry.
+- **Posting again after a reversal:** After the reversal the document is
+  unposted in the posting inbox again. Once it is posted again, the inbox
+  does not offer it a second time.
+- **Document kinds:** Only accounting documents are posted. Reminders,
+  delivery notes and quotes in the invoice inbox do not appear for posting; a
+  supplier's credit note is posted in the opposite direction to an invoice.
+- **Coupling an internal transfer:** If you open the transfer at a cash
+  document in the posting inbox or at a bank transaction in the statement
+  (**Post as internal transfer**), that document is coupled and is not posted
+  separately again. Under **Document of the other side** you choose the second
+  document: the same amount in the opposite direction, at most ten days apart.
+  If amount or direction do not match the transfer, it is rejected.
+- **Ledger account per bank account:** Enter the ledger account of the chart
+  of accounts, for example 1200, in the field **Ledger account (DATEV account
+  no.)** of the bank account. Accounting posts the transactions of this bank
+  account to it; without an entry the account of the posting rule “Bank”
+  applies. If the account is not in the chart of accounts, the posting inbox
+  reports this at the transaction.
+- **Overpayment:** A payment above the open amount settles the item up to the
+  remainder; the surplus stays as a balance on the customer's or supplier's
+  account.
+- **Running a recurring entry by hand:** A template only runs by hand when it
+  is active and due, that is not paused, not ended and not for a future date.

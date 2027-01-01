@@ -1001,7 +1001,8 @@ class InvoiceController extends Controller {
      *
      * **Entwurf**: schlichter Statuswechsel — der Beleg hat das Haus nie
      * verlassen. **Ausgestellt**: es entsteht ein Stornobeleg mit eigener
-     * Nummer (Sicherheitsscan 2026-08-23, S-37). Vorher setzte auch dort nur
+     * Nummer, im selben Schritt ausgestellt — lässt er sich nicht ausstellen,
+     * bleibt die Rechnung unverändert (Sicherheitsscan 2026-08-23, S-37). Vorher setzte auch dort nur
      * der Status um; die ausgestellte Rechnung blieb beim Kunden im Umlauf,
      * ohne Gegenbeleg. Nach § 14c UStG und GoBD wird ein ausgestellter Beleg
      * nur durch einen zweiten storniert, nicht durch ein geändertes Etikett.
@@ -1014,10 +1015,14 @@ class InvoiceController extends Controller {
 
         // Ausgestellt oder nur durch freiwerdende Vorauszahlungen teilbezahlt (MVP-1544): Stornobeleg.
         if ($invoice->status !== InvoiceStatus::Draft) {
-            $cancellation = $gen->cancellationFor($invoice, $data['reason'] ?? null, (int) Auth::id());
+            try {
+                $cancellation = $gen->cancellationFor($invoice, $data['reason'] ?? null, (int) Auth::id());
+            } catch (InvoiceIssueException $e) {
+                return back()->with('error', $e->getMessage());
+            }
 
             return redirect()->route('invoices.show', $cancellation)
-                ->with('status', $this->createdNotice($cancellation, __('Stornobeleg :nr erstellt.', ['nr' => $cancellation->number])));
+                ->with('status', __('invoicing.cancellation.issued', ['number' => $cancellation->number]));
         }
 
         $invoice->cancel($data['reason'] ?? null, (int) Auth::id());

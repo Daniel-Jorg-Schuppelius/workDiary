@@ -16,6 +16,7 @@ return [
     'empty' => 'No payment run created yet.',
     'no_items' => 'No positions in this run.',
     'run_created' => 'Payment run created.',
+    'run_omitted' => 'One selected position was not added: :list|:count selected positions were not added: :list',
     'direct_debit_created' => 'Direct debit created.',
     'direct_debit_title' => 'Direct debit',
     'direct_debit_hint' => 'Collection from an active mandate; the earliest execution date follows from the lead time.',
@@ -102,6 +103,10 @@ return [
         'mail_trust_red' => 'Authenticity of the source email red — release on the document required',
         'iban_changed' => 'IBAN changed since the run was compiled — add the item again',
         'amount_changed' => 'Open amount fell since the run was compiled — add the item again',
+        'discount_expired' => 'Discount period over on the execution day — adjust the amount or remove the item',
+        'not_payable' => 'Not a payable document (such as a credit note or a reminder)',
+        'not_released' => 'Not released for payment',
+        'in_run' => 'Already in a payment run whose payment is still outstanding',
     ],
 
     'error' => [
@@ -127,6 +132,12 @@ return [
         'file_rejected' => 'The bank would reject this file: :reason',
         'invalid_creditor_id' => 'The creditor identifier is invalid – the structure or the check digits do not match.',
         'purpose_too_long' => 'In the SEPA character set the payment reference has :length characters (“ä” becomes “ae”); 140 are allowed.',
+        'nothing_payable' => 'None of the selected positions can be paid: :list',
+        'invoice_in_run' => 'Invoice :number is already in a direct debit run (:status, execution on :date). Remove the item there or cancel the run; for an exported run, wait for the incoming payment or the returned debit.',
+        'invoice_foreign_currency' => 'The invoice is not in euros; a SEPA direct debit collects euros only.',
+        'amount_exceeds_open' => 'The collection amount is above the open amount of the invoice (:open).',
+        'mandate_used_up' => 'The one-off mandate is used up by a collection. A further collection needs a new mandate.',
+        'mandate_not_collectable' => 'Mandate :reference no longer covers this collection: revoked, expired or, as a one-off mandate, already used. Remove the item or cancel the run.',
     ],
 
     'mandate' => [

@@ -16,6 +16,7 @@ return [
         'receipt_required_approve' => 'La categoría «:category» exige un recibo, pero el gasto no tiene ninguno. Pida que se añada el recibo o rechace el gasto.',
         'not_submittable' => 'Solo se pueden presentar borradores y gastos rechazados. Este gasto tiene el estado «:status».',
         'invalid_transition' => 'La acción :action no es posible en el estado :status.',
+        'exchange_rate_missing' => 'El gasto «:expense» está en :currency y la factura en :target. No hay ningún tipo de cambio registrado para :month, por lo que no se ha añadido ningún gasto. Mantenga el tipo mensual en la contabilidad, en «Reglas contables» → «Tipos de cambio», y añada después los gastos de nuevo.',
     ],
     'per_diem' => [
         'overnight' => '¿Pernoctó fuera?',

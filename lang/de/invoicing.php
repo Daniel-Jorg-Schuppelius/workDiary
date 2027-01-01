@@ -285,6 +285,7 @@ return [
         'final_only' => 'Abschlags- und Teilrechnungen tragen keinen Sicherheitseinbehalt — er wird in der Schlussrechnung auf die Gesamtleistung berechnet.',
         'final_base_hint' => 'Schlussrechnung: Der Prozentsatz bezieht sich auf die Gesamtleistung vor Abzug der Abschläge; abgezogen wird vom Zahlbetrag.',
         'exceeds_after_settlement' => 'Die erfassten Sicherheitseinbehalte übersteigen den Zahlbetrag nach Anrechnung der Abschläge. Bitte Einbehalte anpassen.',
+        'exceeds_on_issue' => 'Die Sicherheitseinbehalte übersteigen die Rechnungssumme. Bitte passen Sie die Einbehalte an, bevor Sie die Rechnung ausstellen.',
         'dialog_title' => 'Sicherheitseinbehalt hinterlegen',
         'submit' => 'Hinterlegen',
         'dialog_hint' => 'Der Einbehalt erscheint auf dem Beleg und wird aus dem offenen Posten herausgerechnet. Nach dem Ausstellen ist er nicht mehr änderbar.',
@@ -404,6 +405,8 @@ return [
     // Storno einer teilbezahlten Rechnung (MVP-1544).
     'cancellation' => [
         'partially_paid' => 'Die Rechnung ist teilweise bezahlt. Stornieren lässt sie sich nur, solange allein Online-Vorauszahlungen sie decken; diese gehen beim Storno an ihren Vorgang zurück. Heben Sie zuerst die übrigen Zahlungen auf (Zahlungsabgleich, Kasse oder Ausgleich am offenen Posten); ist die Rechnung vollständig bezahlt, korrigieren Sie sie mit einer Korrekturrechnung.',
+        'settled_by_final' => 'Diese Abschlagsrechnung ist in der Schlussrechnung :number abgesetzt. Stornieren Sie erst die Schlussrechnung :number; danach lässt sich der Abschlag stornieren oder korrigieren.',
+        'issued' => 'Stornobeleg :number ausgestellt.',
     ],
     // Rechnungsnachfragen aus E-Mails (Feature 166, MVP-1202).
     'inquiries' => [

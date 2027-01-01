@@ -1,7 +1,7 @@
 ---
 title: "Temps ouverts"
 topic: finance.open-times
-version: 4
+version: 5
 keywords:
     - temps non facturés
     - heures non facturées
@@ -74,6 +74,10 @@ Fonctionnalités :
    saisie figure déjà dans un transfert et y mènent. Les transferts
    confirmés retiennent leurs temps ; ils ne peuvent pas être
    transférés une seconde fois.
+9. **Transférer la sélection** : cochez des temps précis. Un brouillon
+   contenant uniquement ces temps est créé par client de la sélection.
+   Sont sélectionnables les temps facturables avec client qu'aucun
+   transfert confirmé ne retient.
 
 Un clic sur une tuile d’alerte filtre la liste sur ces entrées et passe sur « Tout » ; la barre de filtres propose la même valeur.
 

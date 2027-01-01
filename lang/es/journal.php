@@ -45,6 +45,7 @@ return [
         'return_processed' => 'Devolución procesada',
         'skonto_accepted' => 'Descuento por pronto pago aceptado',
         'unmatched' => 'Asignación anulada',
+        'rest_posted' => 'Resto contabilizado sin justificante',
         'accounting' => [
             'opening_balance_imported' => 'Balance de apertura importado',
         ],

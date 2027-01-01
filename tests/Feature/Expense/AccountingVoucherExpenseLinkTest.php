@@ -58,7 +58,7 @@ final class AccountingVoucherExpenseLinkTest extends TestCase {
     private function expense(string $gross = '39.15', string $date = '2026-08-10'): Expense {
         return Expense::factory()->create([
             'organization_id' => $this->organization->id, 'user_id' => $this->admin->id, 'date' => $date, 'vendor' => 'Hafenbedarf Lüders',
-            'status' => ExpenseStatus::Approved, 'payment_method' => PaymentMethod::PrivatePaid, 'currency' => 'EUR', 'amount_net' => $gross, 'tax_rate' => '0',
+            'status' => ExpenseStatus::Approved, 'payment_method' => PaymentMethod::PrivatePaid, 'currency' => 'EUR', 'amount_net' => $gross, 'tax_rate' => '0', 'amount_gross' => $gross,
         ]);
     }
 

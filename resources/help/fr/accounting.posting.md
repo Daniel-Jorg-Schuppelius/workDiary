@@ -1,7 +1,7 @@
 ---
 title: "Comptabiliser et boîte de saisie"
 topic: accounting.posting
-version: 15
+version: 16
 keywords:
     - passer une écriture
     - écriture comptable
@@ -405,3 +405,45 @@ L'import reprend l'identifiant créancier des fichiers CAMT et MT940 si la
 banque le fournit. Le libellé reste chiffré ; pour la comparaison, workDiary
 ne stocke qu'une empreinte à clé des mots-clés. **Droit :** **Comptabiliser les
 écritures**.
+
+## Ordre, extourne et pièces liées
+
+- **La pièce d’abord, le paiement ensuite :** Un paiement ne peut être
+  comptabilisé que lorsque l’écriture de sa pièce est validée. D’ici là, il
+  reste dans la boîte de saisie avec l’indication de la pièce à comptabiliser
+  en premier. Cela vaut pour les paiements du rapprochement des paiements,
+  pour le paiement en espèces d’une facture et pour le remboursement d’une
+  note de frais. Une facture rectificative attend de même l’écriture de sa
+  facture d’origine, car elle réduit ce poste ouvert et n’en porte pas de
+  propre.
+- **Extourne avec lettrages :** Si des lettrages (paiement, escompte,
+  annulation ou passage en perte) sont attachés à un poste ouvert de
+  l’écriture, l’extourne est refusée ; le message indique le poste et le
+  montant. Annulez d’abord les lettrages et comptabilisez-les de nouveau
+  après la nouvelle écriture.
+- **Nouvelle écriture après l’extourne :** Après l’extourne, la pièce est de
+  nouveau non comptabilisée dans la boîte de saisie. Une fois comptabilisée de
+  nouveau, la boîte ne la propose plus une seconde fois.
+- **Types de pièces :** Seules les pièces comptables sont comptabilisées. Les
+  relances, bons de livraison et devis de la réception des factures
+  n’apparaissent pas pour la comptabilisation ; l’avoir d’un fournisseur est
+  comptabilisé en sens inverse d’une facture.
+- **Lier un virement interne :** Si vous ouvrez le virement depuis une pièce
+  de caisse dans la boîte de saisie ou depuis un mouvement bancaire dans le
+  relevé (**Comptabiliser comme virement interne**), cette pièce est liée et
+  n’est plus comptabilisée séparément. Sous **Pièce de la contrepartie**, vous
+  choisissez la seconde pièce : le même montant en sens inverse, à dix jours
+  d’écart au plus. Si le montant ou le sens ne correspondent pas au virement,
+  il est refusé.
+- **Compte général par compte bancaire :** Saisissez sur le compte bancaire,
+  dans le champ **Compte général (n° de compte DATEV)**, le compte du plan
+  comptable, par exemple 1200. La comptabilité y comptabilise les mouvements
+  de ce compte bancaire ; sans indication, le compte de la règle d’écriture
+  « Banque » s’applique. Si le compte ne figure pas au plan comptable, la
+  boîte de saisie le signale sur le mouvement.
+- **Trop-perçu :** Un paiement supérieur au montant ouvert solde le poste
+  jusqu’au reste ; l’excédent reste en solde sur le compte du client ou du
+  fournisseur.
+- **Écriture récurrente lancée à la main :** Un modèle ne s’exécute à la main
+  que s’il est actif et échu, c’est-à-dire ni en pause, ni terminé, ni prévu
+  pour une date future.

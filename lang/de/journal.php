@@ -45,6 +45,7 @@ return [
         'return_processed' => 'Rückläufer verarbeitet',
         'skonto_accepted' => 'Skonto akzeptiert',
         'unmatched' => 'Zuordnung aufgehoben',
+        'rest_posted' => 'Rest ohne Beleg gebucht',
         'accounting' => [
             'opening_balance_imported' => 'Eröffnungsbilanz importiert',
         ],

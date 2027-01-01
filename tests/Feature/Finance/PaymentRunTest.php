@@ -325,6 +325,30 @@ class PaymentRunTest extends TestCase {
 
         $this->assertSame(1, $run->items()->count());
         $this->assertNull($blocked->fresh()?->paid_in_run_id);
+        $this->assertSame(
+            [['number' => $blocked->invoice_number, 'reason' => 'missing_iban']],
+            $this->service()->omitted($run, [$ok->id, $blocked->id]),
+            'Die ausgelassene Rechnung wird mit ihrem Grund genannt.',
+        );
+    }
+
+    /** Wer Rechnungen wählt, erfährt, welche nicht im Lauf stehen; ohne eine zahlbare Position entsteht keiner. */
+    public function test_omitted_positions_are_reported_and_an_empty_run_is_refused(): void {
+        $ok = $this->invoice();
+        $blocked = $this->invoice(['creditor_iban' => null, 'invoice_number' => 'RE-OHNE-IBAN']);
+        $names = static fn (string $message): bool => str_contains($message, 'RE-OHNE-IBAN') && str_contains($message, (string) __('sepa.blocked.missing_iban'));
+
+        $this->actingAs($this->admin)->post(route('finance.payment-runs.store'), [
+            'bank_account' => $this->account->sqid,
+            'invoices' => [$ok->sqid, $blocked->sqid],
+        ])->assertRedirect()->assertSessionHas('warning', $names);
+        $this->assertSame(1, PaymentRun::query()->count());
+
+        $this->actingAs($this->admin)->from(route('finance.payment-runs.proposals'))->post(route('finance.payment-runs.store'), [
+            'bank_account' => $this->account->sqid,
+            'invoices' => [$blocked->sqid],
+        ])->assertRedirect(route('finance.payment-runs.proposals'))->assertSessionHas('error', $names);
+        $this->assertSame(1, PaymentRun::query()->count(), 'Ohne zahlbare Position entsteht kein Lauf.');
     }
 
     public function test_removing_a_position_makes_the_invoice_payable_again(): void {
@@ -515,5 +539,101 @@ class PaymentRunTest extends TestCase {
         $run = PaymentRun::query()->firstOrFail();
         $this->actingAs($this->admin)->get(route('finance.payment-runs.index'))->assertOk();
         $this->actingAs($this->admin)->get(route('finance.payment-runs.show', $run))->assertOk()->assertSee('Lieferant GmbH');
+    }
+
+    public function test_supplier_credit_note_is_not_paid_out(): void {
+        $credit = $this->invoice(['kind' => \App\Enums\Billing\DocumentKind::CreditNote, 'amount_gross' => '500.00']);
+
+        $this->assertCount(0, app(PaymentProposalService::class)->proposals(), 'Eine Gutschrift steht nicht im Zahlungsvorschlag.');
+
+        try {
+            $run = $this->service()->createFromProposals($this->account, $this->admin, [$credit->id]);
+            $this->assertSame(0, $run->items()->count());
+        } catch (RuntimeException) {
+            // Abweisen ist richtig.
+        }
+    }
+
+    public function test_expired_discount_stops_the_position(): void {
+        $invoice = $this->invoice(['amount_gross' => '1000.00', 'discount_percent' => '2.00', 'discount_days' => 10]);
+        $run = $this->service()->createFromProposals($this->account, $this->admin, [$invoice->id]);
+        $this->assertSame('980.00', (string) $run->items()->firstOrFail()->amount);
+
+        $this->travelTo(CarbonImmutable::today()->addDays(10));
+
+        $this->assertTrue(
+            $this->service()->holds($run->refresh()) !== [] || (string) $run->items()->firstOrFail()->amount === '1000.00',
+            'Nach Fristablauf geht die Position nicht mehr mit Skonto hinaus.',
+        );
+        $this->assertSame(['discount_expired'], array_column($this->service()->holds($run), 'hold'));
+
+        // Angehalten, nicht umgerechnet: Erst der von Hand gesetzte Betrag gibt die Position wieder frei.
+        $item = $this->service()->adjustItem($run->items()->firstOrFail(), 1000.00, null);
+        $this->assertNull($item->discount_percent);
+        $this->assertSame([], $this->service()->holds($run->refresh()));
+    }
+
+    /** Liegt schon das gewählte Ausführungsdatum hinter der Skontofrist, geht die Position ohne Skonto in den Lauf. */
+    public function test_discount_needs_an_execution_date_within_the_period(): void {
+        $invoice = $this->invoice(['amount_gross' => '1000.00', 'discount_percent' => '2.00', 'discount_days' => 10]);
+
+        $run = $this->service()->createFromProposals($this->account, $this->admin, [$invoice->id], CarbonImmutable::today()->addDays(20));
+
+        $item = $run->items()->firstOrFail();
+        $this->assertSame('1000.00', (string) $item->amount);
+        $this->assertNull($item->discount_percent);
+    }
+
+    public function test_rest_after_partial_payment_in_a_run_is_proposed_again(): void {
+        if (! FinancialFormatsSupport::isAvailable()) {
+            $this->markTestSkipped('php-financial-formats nicht installiert.');
+        }
+        $invoice = $this->invoice(['amount_gross' => '1000.00']);
+        $run = $this->service()->createFromProposals($this->account, $this->admin, [$invoice->id]);
+        $this->service()->adjustItem($run->items()->firstOrFail(), 600.00, 'Teilzahlung');
+        $this->service()->release($run->refresh(), $this->admin);
+        $this->service()->export($run->refresh(), $this->admin);
+        $this->assertCount(0, app(PaymentProposalService::class)->proposals(), 'Bis die Zahlung des Laufs zugeordnet ist, bleibt die Rechnung gebunden.');
+
+        // Buchungstag ausdrücklich der Ortstag: Die Factory nimmt den UTC-Tag, der nachts vor dem Tag der Datei liegt.
+        $debit = \App\Models\Finance\BankTransaction::factory()->create([
+            'organization_id' => $this->org->id, 'amount' => '600.00', 'direction' => \App\Enums\Finance\TransactionDirection::Debit,
+            'booking_date' => \App\Support\Tz::today()->toDateString(),
+            'bank_statement_id' => \App\Models\Finance\BankStatement::factory()->create(['organization_id' => $this->org->id])->id,
+        ]);
+        app(\App\Services\Finance\ReconciliationService::class)->confirm($debit, [['type' => IncomingEInvoice::class, 'id' => $invoice->id, 'amount' => 600.00]]);
+
+        $proposals = app(PaymentProposalService::class)->proposals();
+        $this->assertCount(1, $proposals, 'Der Rest von 400,00 steht wieder im Zahlungsvorschlag.');
+        $this->assertSame(400.0, $proposals->sole()['amount']);
+
+        // Der Rest geht in einen zweiten Lauf; verlässt er ihn, zeigt die Rechnung wieder auf den ausgeführten.
+        $second = $this->service()->createFromProposals($this->account, $this->admin, [$invoice->id]);
+        $this->assertSame('400.00', (string) $second->items()->sole()->amount);
+        $this->assertSame($second->id, $invoice->refresh()->paid_in_run_id);
+        $this->service()->cancel($second);
+        $this->assertSame($run->id, $invoice->refresh()->paid_in_run_id);
+    }
+
+    /** Eine Teilzahlung vor dem Lauf ist nicht dessen Ausführung: Der Rest bleibt gebunden, bis die Datei gebucht ist. */
+    public function test_a_payment_before_the_run_does_not_release_the_invoice(): void {
+        if (! FinancialFormatsSupport::isAvailable()) {
+            $this->markTestSkipped('php-financial-formats nicht installiert.');
+        }
+        $invoice = $this->invoice(['amount_gross' => '1000.00']);
+        $earlier = \App\Models\Finance\BankTransaction::factory()->create([
+            'organization_id' => $this->org->id, 'amount' => '700.00', 'direction' => \App\Enums\Finance\TransactionDirection::Debit,
+            'booking_date' => \App\Support\Tz::today()->toDateString(),
+            'bank_statement_id' => \App\Models\Finance\BankStatement::factory()->create(['organization_id' => $this->org->id])->id,
+        ]);
+        app(\App\Services\Finance\ReconciliationService::class)->confirm($earlier, [['type' => IncomingEInvoice::class, 'id' => $invoice->id, 'amount' => 700.00]]);
+
+        $this->travel(1)->minutes();
+        $run = $this->service()->createFromProposals($this->account, $this->admin, [$invoice->id]);
+        $this->service()->adjustItem($run->items()->firstOrFail(), 200.00, 'Teilzahlung');
+        $this->service()->release($run->refresh(), $this->admin);
+        $this->service()->export($run->refresh(), $this->admin);
+
+        $this->assertCount(0, app(PaymentProposalService::class)->proposals(), 'Die 700,00 von vorher decken die Position von 200,00 nicht.');
     }
 }

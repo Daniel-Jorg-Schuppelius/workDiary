@@ -22,12 +22,14 @@ use App\Models\Platform\Organization;
 use App\Modules\ModuleRegistry;
 use App\Services\Accounting\Contracts\LiquidityForecastSource;
 use App\Services\Accounting\Filing\{VatFilingPeriodService, VatReturnService};
+use App\Services\Billing\Sepa\PendingRunPayments;
 use App\Support\MorphMap;
 use App\Support\Query\DateRange;
 use Carbon\{CarbonImmutable, CarbonInterface};
 use CommonToolkit\Helper\Data\NumberHelper;
 use CommonToolkit\ValueObjects\{Decimal, Money};
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use RoundingMode;
 
@@ -67,6 +69,7 @@ class LiquidityForecastBuilder extends AbstractAccountingReportBuilder {
         private readonly LiquidityBuilder $liquidity,
         private readonly VatFilingPeriodService $periods,
         private readonly VatReturnService $returns,
+        private readonly PendingRunPayments $pendingRuns,
     ) {}
 
     /**
@@ -81,12 +84,13 @@ class LiquidityForecastBuilder extends AbstractAccountingReportBuilder {
         $opening = Decimal::of($this->liquidity->build($organization, $asOf)['cash_total'], 2)->getValue();
 
         $delays = $this->delays($organization, $asOf);
+        $inRuns = $this->pendingRunItems($organization, $asOf);
         $items = [
-            ...$this->receivables($organization, $delays),
-            ...$this->payables($organization, $asOf),
+            ...$this->receivables($organization, $delays, $inRuns),
+            ...$this->payables($organization, $asOf, $inRuns),
             ...$this->recurring($organization, $to),
             ...$this->invoiceSchedules($organization, $to, $delays),
-            ...$this->paymentRuns($organization, $asOf),
+            ...$this->paymentRuns($inRuns, $asOf),
             ...$this->financeRates($organization, $to),
             ...$this->filings($organization, $to),
             ...$this->planItems($organization, $from, $to),
@@ -261,16 +265,15 @@ class LiquidityForecastBuilder extends AbstractAccountingReportBuilder {
 
     /**
      * @param  array<string, int>  $delays
+     * @param  Collection<int, PaymentRunItem>  $inRuns
      * @return list<ForecastItem>
      */
-    private function receivables(Organization $organization, array $delays): array {
+    private function receivables(Organization $organization, array $delays, Collection $inRuns): array {
         // Rechnungen in einer freigegebenen Lastschrift zählen dort (MVP-1011) —
         // die Forderung behält nur den nicht eingezogenen Rest.
         /** @var array<int, string> $collected */
-        $collected = PaymentRunItem::query()
-            ->whereIn('payment_run_id', $this->committedRunIds($organization))
+        $collected = $inRuns
             ->whereNotNull('invoice_id')
-            ->get(['invoice_id', 'amount'])
             ->groupBy('invoice_id')
             ->map(static fn ($rows): string => NumberHelper::sumPrecise($rows->pluck('amount')->map(static fn ($amount): string => NumberHelper::normalizeDecimalString((string) $amount))->all(), 2))
             ->all();
@@ -312,16 +315,14 @@ class LiquidityForecastBuilder extends AbstractAccountingReportBuilder {
         return $items;
     }
 
-    /** @return list<ForecastItem> */
-    private function payables(Organization $organization, CarbonImmutable $asOf): array {
+    /**
+     * @param  Collection<int, PaymentRunItem>  $pending
+     * @return list<ForecastItem>
+     */
+    private function payables(Organization $organization, CarbonImmutable $asOf, Collection $pending): array {
         // Eingangsrechnungen in einem freigegebenen Zahllauf zählen dort — der
         // offene Posten würde die Auszahlung sonst verdoppeln.
-        $inRuns = IncomingEInvoice::query()
-            ->where('organization_id', $organization->id)
-            ->whereIn('paid_in_run_id', $this->committedRunIds($organization))
-            ->pluck('id')
-            ->map(intval(...))
-            ->all();
+        $inRuns = $pending->pluck('incoming_einvoice_id')->filter()->map(intval(...))->all();
 
         $items = [];
         $openItems = AccountingOpenItem::query()
@@ -482,18 +483,16 @@ class LiquidityForecastBuilder extends AbstractAccountingReportBuilder {
         return $items;
     }
 
-    /** @return list<ForecastItem> */
-    private function paymentRuns(Organization $organization, CarbonImmutable $asOf): array {
+    /**
+     * @param  Collection<int, PaymentRunItem>  $pending
+     * @return list<ForecastItem>
+     */
+    private function paymentRuns(Collection $pending, CarbonImmutable $asOf): array {
         $items = [];
-        $runs = PaymentRun::query()
-            ->where('organization_id', $organization->id)
-            ->whereIn('status', [PaymentRunStatus::Released->value, PaymentRunStatus::Exported->value])
-            ->orderBy('execution_date')
-            ->get();
-
-        foreach ($runs as $run) {
-            $total = (string) ($run->total ?? '0');
-            if (NumberHelper::comparePrecise($total, '0', 2) <= 0) {
+        foreach ($pending->groupBy('payment_run_id') as $positions) {
+            $run = $positions->first()?->run;
+            $total = NumberHelper::sumPrecise($positions->map(static fn (PaymentRunItem $item): string => NumberHelper::normalizeDecimalString((string) $item->amount))->all(), 2);
+            if ($run === null || NumberHelper::comparePrecise($total, '0', 2) <= 0) {
                 continue;
             }
             $items[] = [
@@ -593,6 +592,38 @@ class LiquidityForecastBuilder extends AbstractAccountingReportBuilder {
         }
 
         return $items;
+    }
+
+    /**
+     * Positionen freigegebener und ausgeführter Läufe, deren Geld noch nicht geflossen ist. Ein ausgeführter Lauf zählt,
+     * bis der Bankabgleich seine Zahlung dem Beleg zugeordnet hat — danach steht sie im Anfangsbestand. Ohne Belegbezug
+     * (Einbehalt, freier Einzug) gilt der Ausführungstag.
+     *
+     * @return Collection<int, PaymentRunItem>
+     */
+    private function pendingRunItems(Organization $organization, CarbonImmutable $asOf): Collection {
+        $items = PaymentRunItem::query()
+            ->whereIn('payment_run_id', $this->committedRunIds($organization))
+            ->with(['run', 'incomingEInvoice', 'invoice'])
+            ->get();
+        $holding = [
+            'incoming_einvoice_id' => $this->pendingRuns->holdingAmong($items->pluck('incomingEInvoice')->filter()->unique('id')->values()),
+            'invoice_id' => $this->pendingRuns->holdingAmong($items->pluck('invoice')->filter()->unique('id')->values()),
+        ];
+
+        return $items->filter(static function (PaymentRunItem $item) use ($holding, $asOf): bool {
+            $run = $item->run;
+            if ($run === null || ! $run->isExported()) {
+                return $run !== null;
+            }
+            foreach ($holding as $column => $runs) {
+                if ($item->{$column} !== null) {
+                    return ($runs[(int) $item->{$column}] ?? null)?->is($run) === true;
+                }
+            }
+
+            return $run->execution_date === null || $run->execution_date->toDateString() >= $asOf->toDateString();
+        })->values();
     }
 
     /** @return list<int> */

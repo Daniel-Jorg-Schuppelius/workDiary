@@ -1,7 +1,7 @@
 ---
 title: "Facturas recibidas"
 topic: finance.incoming-invoices
-version: 19
+version: 20
 keywords:
     - varios tipos impositivos
     - factura de proveedor
@@ -559,3 +559,23 @@ con los motivos. Las partes de un PDF agrupado dividido heredan el veredicto.
 - **Amarillo** es solo una indicación; el pago no se bloquea.
 - Las facturas subidas y las recibidas antes de esta actualización no tienen
   veredicto.
+
+## Facturas recibidas en la contabilidad local
+
+- **Valores tras la aprobación:** Cuando una factura recibida está aprobada
+  para el pago o figura en la contabilidad como borrador o asiento, sus
+  valores quedan bloqueados. Descarte primero el borrador o anule el asiento.
+- **Comprobación antes del libro mayor:** Una entrada que la transferencia
+  retiene – por ejemplo un duplicado, una contradicción en los totales o un
+  caso por aclarar – tampoco puede contabilizarse en la contabilidad local.
+  La bandeja contable indica el motivo.
+- **Tipos de justificante:** Se contabilizan facturas y abonos. Los
+  recordatorios de pago, albaranes y presupuestos no aparecen en la bandeja
+  contable.
+- **Abono del proveedor:** Se contabiliza en sentido contrario al de una
+  factura y reduce el gasto y el IVA soportado. La propuesta de pago no lo
+  transfiere.
+- **Proveedor en la partida:** La partida abierta de una factura recibida
+  nombra al proveedor; las partidas abiertas pueden evaluarse por proveedor.
+- **Tipo impositivo sin desglose:** Si la factura solo indica neto e impuesto,
+  la contabilidad deduce de ellos el tipo impositivo.

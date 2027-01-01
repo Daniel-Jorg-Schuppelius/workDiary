@@ -1,7 +1,7 @@
 ---
 title: "Tiempos abiertos"
 topic: finance.open-times
-version: 4
+version: 5
 keywords:
     - tiempo no facturado
     - horas no facturadas
@@ -73,6 +73,10 @@ Funciones:
 8. Las marcas **en borrador** y **en traspaso** indican que un registro
    ya figura en un traspaso y llevan a él. Los traspasos confirmados
    retienen sus tiempos; no se pueden traspasar por segunda vez.
+9. **Traspasar la selección**: marque tiempos concretos. Por cada
+   cliente de la selección se crea un borrador solo con esos tiempos.
+   Se pueden marcar los tiempos facturables con cliente que no retiene
+   ningún traspaso confirmado.
 
 Un clic en una ficha de aviso filtra la lista a esas entradas y cambia a «Todo»; la barra de filtros ofrece el mismo valor.
 

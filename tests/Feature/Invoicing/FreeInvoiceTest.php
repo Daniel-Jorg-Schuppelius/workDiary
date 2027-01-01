@@ -231,4 +231,54 @@ final class FreeInvoiceTest extends TestCase {
         $this->actingAs($this->admin)->post(route('invoices.store'), ['customer_id' => $this->customer->sqid, 'content' => 'material', 'from' => '2026-09-01', 'to' => '2026-09-30'])->assertSessionHasErrors('customer_id');
         $this->assertSame(1, Invoice::query()->count());
     }
+
+    public function test_a_percentage_retention_follows_the_draft_total(): void {
+        $invoice = $this->draft();
+        $item = ['quantity' => '1', 'unit' => 'pausch.', 'unit_price' => '10000.00'];
+        $this->actingAs($this->admin)->post(route('invoices.items.store', $invoice), $item + ['description' => 'Rohbau']);
+        app(\App\Services\Invoicing\RetentionService::class)->add($invoice->refresh(), \App\Enums\Invoicing\RetentionKind::Warranty, 5.0, null, null);
+
+        $this->actingAs($this->admin)->post(route('invoices.items.store', $invoice), $item + ['description' => 'Ausbau']);
+
+        $this->assertSame('1000.00', $invoice->refresh()->retentions()->sole()->amount->getAmount());
+    }
+
+    /** Altbestand und Wege an der Neuberechnung vorbei: Spätestens die Ausstellung rechnet den Einbehalt auf die Summe, danach steht er fest. */
+    public function test_issuing_brings_a_stale_percentage_retention_up_to_date_and_freezes_it(): void {
+        $invoice = $this->draft();
+        $this->actingAs($this->admin)->post(route('invoices.items.store', $invoice), ['description' => 'Rohbau', 'quantity' => '1', 'unit' => 'pausch.', 'unit_price' => '10000.00']);
+        $retentions = app(\App\Services\Invoicing\RetentionService::class);
+        $retention = $retentions->add($invoice->refresh(), \App\Enums\Invoicing\RetentionKind::Warranty, 5.0, null, null);
+        $retention->forceFill(['base_amount' => 4000.0, 'amount' => 200.0])->save();
+
+        $this->actingAs($this->admin)->post(route('invoices.issue', $invoice))->assertSessionMissing('error');
+
+        $this->assertSame(InvoiceStatus::Issued, $invoice->refresh()->status);
+        $this->assertSame('500.00', $retention->refresh()->amount->getAmount());
+        $this->assertSame('10000.00', $retention->base_amount->getAmount());
+
+        $retention->forceFill(['amount' => 200.0])->save();
+        $retentions->rebase($invoice);
+        $this->assertSame('200.00', $retention->refresh()->amount->getAmount(), 'Am ausgestellten Beleg rechnet niemand mehr nach.');
+    }
+
+    public function test_issuing_is_refused_while_the_retentions_exceed_the_invoice_total(): void {
+        $invoice = $this->draft();
+        $line = ['description' => 'Rohbau', 'quantity' => '1', 'unit' => 'pausch.'];
+        $this->actingAs($this->admin)->post(route('invoices.items.store', $invoice), $line + ['unit_price' => '10000.00']);
+        app(\App\Services\Invoicing\RetentionService::class)->add($invoice->refresh(), \App\Enums\Invoicing\RetentionKind::Warranty, null, 8000.0, null);
+        // Der Festbetrag passte zur Summe beim Anlegen; die gekürzte Position lässt ihn über dem Rechnungsbetrag stehen.
+        $this->actingAs($this->admin)->put(route('invoices.items.update', [$invoice, $invoice->items()->sole()]), $line + ['unit_price' => '5000.00'])->assertRedirect();
+
+        $this->actingAs($this->admin)->post(route('invoices.issue', $invoice))->assertSessionHas('error', __('invoicing.retention.exceeds_on_issue'));
+        $this->assertSame(InvoiceStatus::Draft, $invoice->refresh()->status);
+
+        try {
+            app(InvoiceIssueService::class)->issue($invoice);
+            $this->fail('Einbehalte über der Rechnungssumme dürfen nicht ausgestellt werden.');
+        } catch (InvoiceIssueException $e) {
+            $this->assertSame(InvoiceIssueException::REASON_RETENTION_EXCEEDS, $e->reason);
+        }
+        $this->assertSame(InvoiceStatus::Draft, $invoice->refresh()->status);
+    }
 }

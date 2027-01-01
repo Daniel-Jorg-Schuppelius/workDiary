@@ -12,10 +12,12 @@ declare(strict_types=1);
 
 namespace App\Services\Accounting;
 
-use App\Enums\Finance\DirectBookingKind;
+use App\Enums\Finance\{DirectBookingKind, TransactionDirection};
 use App\Models\Accounting\{AccountingAccount, AccountingTransfer};
+use App\Models\Finance\{BankTransaction, CashEntry};
 use App\Models\Platform\{Organization, User};
 use Carbon\CarbonImmutable;
+use CommonToolkit\Helper\Data\NumberHelper;
 use CommonToolkit\ValueObjects\Money;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
@@ -72,6 +74,8 @@ class InternalTransferService {
         if ($existing instanceof AccountingTransfer) {
             return $existing;
         }
+        $this->assertCoupling($organization, $data['from_source'] ?? null, $data['amount'], true);
+        $this->assertCoupling($organization, $data['to_source'] ?? null, $data['amount'], false);
 
         return DB::transaction(function () use ($organization, $data, $actor, $from, $to): AccountingTransfer {
             $transfer = AccountingTransfer::query()->create([
@@ -105,6 +109,45 @@ class InternalTransferService {
 
             return $transfer->refresh();
         });
+    }
+
+    /** Verlässt das Geld mit diesem Beleg sein Konto? Null bei einem Beleg, der kein Geld bewegt. */
+    public function flowsOut(Model $source): ?bool {
+        return match (true) {
+            $source instanceof CashEntry => $source->direction === CashEntry::DIRECTION_OUT,
+            $source instanceof BankTransaction => $source->direction === TransactionDirection::Debit,
+            default => null,
+        };
+    }
+
+    /** @return numeric-string|null */
+    public function amountOf(Model $source): ?string {
+        return match (true) {
+            $source instanceof CashEntry => $source->amount?->getAmount(),
+            $source instanceof BankTransaction => NumberHelper::normalizeDecimalString((string) $source->amount),
+            default => null,
+        };
+    }
+
+    /**
+     * Ein gekoppelter Beleg trägt denselben Betrag in der Richtung seiner Seite —
+     * sonst verschwände ein anderer Geldfluss hinter der Umbuchung.
+     *
+     * @throws ValidationException
+     */
+    private function assertCoupling(Organization $organization, ?Model $source, string $amount, bool $outgoing): void {
+        if ($source === null) {
+            return;
+        }
+        $sourceAmount = $this->amountOf($source);
+        if ((int) $source->getAttribute('organization_id') !== (int) $organization->id
+            || $sourceAmount === null
+            || $this->flowsOut($source) !== $outgoing
+            || NumberHelper::comparePrecise($sourceAmount, NumberHelper::normalizeDecimalString($amount), 2) !== 0) {
+            throw ValidationException::withMessages([
+                $outgoing ? 'from_source' : 'to_source' => [(string) __('accounting.transfer.error.source_mismatch')],
+            ]);
+        }
     }
 
     /**

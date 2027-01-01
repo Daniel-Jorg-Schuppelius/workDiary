@@ -1,7 +1,7 @@
 ---
 title: "Lot d'écritures DATEV"
 topic: finance.datev-bookings
-version: 9
+version: 10
 keywords:
     - export DATEV
     - expert-comptable
@@ -115,7 +115,7 @@ finalisé et le CSV part au cabinet avec son empreinte.
 
 ## Effets et prochaines étapes
 
-Sont prises en compte les factures émises et payées dont la date de
+Sont prises en compte les factures émises, partiellement payées et payées dont la date de
 pièce est dans la période ; les avoirs deviennent des écritures
 inversées. Après la remise : tenir le lettrage des paiements et
 n'exporter la période suivante qu'après sa clôture.
@@ -183,3 +183,26 @@ personne disposant de **Lever le contrôle fiscal avant l'export DATEV** la
 lève avec un motif ; la levée figure dans le journal du lot et vaut aussi
 lorsque la même pièce figure dans un nouveau brouillon. Le contrôle ne modifie
 pas le lot.
+
+## Date de pièce, exercice et taux de taxe dans le lot
+
+- **Date de pièce :** Chaque enregistrement porte la date de sa pièce (date de
+  facture, date de la dépense, jour de paiement de l’écart de change), non le
+  premier jour de la période du lot.
+- **Exercice :** L’en-tête du fichier indique l’exercice issu de la
+  configuration de la comptabilité, même s’il diffère de l’année civile. Un
+  lot ne dépasse pas la fin d’un exercice ; créez un lot distinct par
+  exercice.
+- **Plusieurs taux de taxe :** Une facture à plusieurs taux figure dans le lot
+  avec une ligne par taux.
+- **Les factures partiellement payées** entrent dans le lot comme les factures
+  émises et payées.
+- **Annulation :** Une pièce d’annulation figure du côté opposé à celui de sa
+  facture. Si la facture annulée a déjà été reprise par une extourne
+  générale, le contrôle signale l’enregistrement afin qu’elle ne soit pas
+  annulée deux fois.
+- **Notes de frais :** Une note de frais est comptabilisée sur le compte de
+  charges de sa catégorie avec la clé de TVA déductible correspondant au
+  taux ; la contrepartie est constituée des dettes envers le personnel. Sans
+  affectation de la catégorie, le compte de charges standard du plan
+  comptable s’applique.

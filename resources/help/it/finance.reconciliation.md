@@ -1,7 +1,7 @@
 ---
 title: "Riconciliazione dei pagamenti"
 topic: finance.reconciliation
-version: 6
+version: 7
 keywords:
     - riconciliazione bancaria
     - importare estratto conto
@@ -134,3 +134,39 @@ grazie a esso, anche se scritto in gruppi di quattro.
 **CAMT.052** (estratto infragiornaliero), **CAMT.054** (avviso di movimento), **MT942** (rendiconto intermedio) e i propri ordini di pagamento **PAIN.001/PAIN.008** vengono importati come **provvisori**. I loro movimenti compaiono nell’estratto come anteprima, ma non vengono riconciliati né contabilizzati e non rientrano nella liquidità né negli indicatori. Quando arriva l’estratto conto definitivo (**CAMT.053** o **MT940**) dello stesso conto, gli estratti provvisori fino alla sua data finale risultano **sostituiti**; si riconcilia solo l’estratto definitivo.
 
 Ogni estratto definitivo viene inoltre confrontato con l’**estratto precedente** dello stesso conto: il saldo iniziale deve corrispondere al saldo finale del precedente e tra i due non devono mancare giorni lavorativi. L’elenco lo mostra come **Collegamento all’estratto precedente** (collegato, lacuna, non collegato, primo estratto). Una lacuna indica di solito che un estratto non è ancora stato importato; una volta aggiunto, il collegamento dell’estratto successivo viene ricontrollato.
+
+## Direzione, resto di un movimento e note di credito
+
+- **Direzione:** Un accredito salda fatture emesse e conti cliente, un
+  addebito salda fatture passive e spese. workDiary respinge con un messaggio
+  un’assegnazione nella direzione sbagliata.
+- **Le fatture parziali, di acconto e finali** compaiono nelle proposte e in
+  **Cerca documento** come ogni altra fattura.
+- **Rimborsare una nota di credito:** Se rimborsa a un cliente il saldo di una
+  nota di credito (fattura di rettifica), assegni l’addebito a quella nota di
+  credito. Le proposte e **Cerca documento** offrono le note di credito emesse
+  finché resta un importo da rimborsare. Il rimborso può avvenire in più
+  parti, in totale al massimo fino all’importo della nota di credito. Un
+  accredito non può essere assegnato a una nota di credito.
+- **Resto di un movimento:** Le assegnazioni di un movimento non possono
+  superare insieme il suo importo. Se resta una parte, il movimento rimane
+  aperto e mostra l’importo non ancora assegnato. Assegni il resto a un altro
+  documento oppure, con la contabilità locale, lo registri con **Registra il
+  resto su un conto**, ad esempio la commissione di uno storno dell’addebito.
+  **Registrare su conto transitorio** esiste solo per un movimento senza
+  assegnazioni.
+- **Dopo una registrazione transitoria:** Se in seguito assegna a un documento
+  un movimento che si trova sul conto transitorio, la contabilità prende il
+  denaro dal conto transitorio e non una seconda volta dalla banca. Finché la
+  registrazione transitoria non è definitiva, il pagamento attende nella posta
+  contabile.
+- **Storni dell’addebito:** Quando uno storno ha ripreso un pagamento, la sua
+  assegnazione resta come prova e non può essere annullata finché esiste la
+  compensazione dello storno.
+- **Estratti sovrapposti:** Se un file contiene movimenti che un precedente
+  estratto definitivo dello stesso conto conosce già, non vengono creati di
+  nuovo. L’estratto ne indica il numero; i saldi valgono per l’intero file. Un
+  file composto solo da movimenti noti viene respinto. Il confronto avviene
+  per conto in base a giorno, importo, direzione, valuta, riferimento, conto
+  della controparte e causale. Due movimenti uguali nello stesso file restano
+  due.

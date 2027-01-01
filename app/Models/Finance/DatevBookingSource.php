@@ -40,6 +40,7 @@ use Illuminate\Support\Carbon;
  * @property string $amount
  * @property string|null $tax_key
  * @property string|null $document_ref
+ * @property Carbon|null $document_on Belegdatum des Satzes; leer bei Entwürfen vor Einführung der Spalte
  * @property bool $is_reversal Generalumkehr-Satz (Storno-Übergabe, MVP-334)
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
@@ -63,6 +64,7 @@ class DatevBookingSource extends Model {
         'exchange_rate',
         'tax_key',
         'document_ref',
+        'document_on',
         'is_reversal',
     ];
 
@@ -72,6 +74,7 @@ class DatevBookingSource extends Model {
         'document_amount' => 'decimal:2',
         'document_currency' => CurrencyCode::class,
         'exchange_rate' => 'decimal:6',
+        'document_on' => 'date',
         'is_reversal' => 'boolean',
         'created_at' => 'datetime',
         'updated_at' => 'datetime',

@@ -80,12 +80,13 @@ class SepaMandate extends Model {
     }
 
     /**
-     * Einziehbar? Ein widerrufenes Mandat nie, ein 36 Monate unbenutztes auch
-     * nicht — die Bank weist den Einzug sonst zurück. Die Frist läuft ab dem
-     * letzten Einzug, bei einem nie genutzten Mandat ab der Unterschrift.
+     * Einziehbar? Ein widerrufenes Mandat nie, ein verbrauchtes Einmalmandat und
+     * ein 36 Monate unbenutztes auch nicht — die Bank weist den Einzug sonst
+     * zurück. Die Frist läuft ab dem letzten Einzug, bei einem nie genutzten
+     * Mandat ab der Unterschrift.
      */
     public function isUsable(?CarbonImmutable $on = null): bool {
-        if ($this->status !== MandateStatus::Active) {
+        if ($this->status !== MandateStatus::Active || $this->isUsedUp()) {
             return false;
         }
         $anchor = $this->dormancyAnchor();
@@ -106,5 +107,10 @@ class SepaMandate extends Model {
     /** Erst- oder Folgelastschrift — bestimmt die Vorlauffrist. */
     public function isFirstCollection(): bool {
         return $this->last_collected_on === null;
+    }
+
+    /** Ein Einmalmandat trägt genau einen Einzug. */
+    public function isUsedUp(): bool {
+        return $this->kind === MandateKind::OneOff && $this->last_collected_on !== null;
     }
 }

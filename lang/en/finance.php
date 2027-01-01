@@ -256,7 +256,7 @@ return [
         ],
         'hint' => [
             'period_sources' => 'Issued/paid invoices with a document date within the period that are not yet part of a finalized batch are taken into account.',
-            'include_expenses' => 'Optional: additionally include approved expenses as an expense booking (MVP — simplified accounts).',
+            'include_expenses' => 'Optional: additionally include approved expenses as an expense booking (expense account with input tax key against payables to employees).',
             'include_reversals' => 'Optional: re-submit cancelled, already transferred documents as general-reversal bookings.',
             'include_exchange_differences' => 'If an invoice in foreign currency was paid at a different rate, one line per payment is added for the exchange gain or loss. Without such payments no line is created.',
         ],
@@ -284,6 +284,9 @@ return [
             'not_finalized' => 'Only finalised batches can be transmitted.',
             'transmission_transition' => 'Cannot change from “:from” to “:to”.',
             'exchange_rate_missing' => 'Document :ref is in :currency, but there is no rate for :month. Add the monthly rate under exchange rates.',
+            'fiscal_year_crossed' => 'The period :from – :to extends beyond the fiscal year :start – :end. Please hand over a separate batch for each fiscal year.',
+            'double_reversal' => 'Document :ref: the cancelled invoice has already been reversed (cancellation document or general reversal). Remove the entry from the batch, otherwise it would be cancelled twice.',
+            'expense_account_missing' => 'Expense :ref has no expense account or no counter account. Assign an expense account to the expense category in the DATEV settings.',
         ],
         'report' => [
             'title' => 'DATEV batch :number cover report',
@@ -327,8 +330,8 @@ return [
         'loss' => [
             'title' => 'Derived and simplified fields',
             'hint' => 'These fields are derived or simplified for the DATEV export and should be reviewed before transfer.',
-            'booking_date' => 'Document date = start of period (derived from the batch period, not per document).',
-            'expense_account' => 'Expenses are booked to the revenue/expense account in a simplified way (no differentiated expense/input-tax accounts per category).',
+            'booking_date' => 'Document date = date of the document (invoice date, expense date, payment date of the exchange difference). A general reversal carries the date of the original booking; if that lies in another fiscal year, the day of cancellation.',
+            'expense_account' => 'Expenses without a mapping for their category are booked to the default expense account of the chart of accounts; the counter account is payables to employees.',
             'missing_tax_key' => 'Documents without a tax key (BU) are transferred without tax split.',
         ],
         'config' => [
@@ -363,7 +366,7 @@ return [
             'encoding' => 'Character set',
             'encoding_hint' => 'ISO-8859-1 is customary for DATEV; UTF-8 only if explicitly desired.',
             'expense_group' => 'Expense/input tax accounts per expense category',
-            'expense_group_hint' => 'Leave empty to use the simplified mapping (revenue account slot + tax-rate BU key). Input tax BU e.g. 9 = 19 %, 8 = 7 %.',
+            'expense_group_hint' => 'Without a mapping, the expense is booked to the default expense account of the chart of accounts (SKR03 4900, SKR04 6300) with the input tax key for its tax rate. Input tax BU e.g. 9 = 19 %, 8 = 7 %.',
             'expense_category' => 'Expense category',
             'expense_account' => 'Expense account',
             'expense_tax_key' => 'Input tax BU key',

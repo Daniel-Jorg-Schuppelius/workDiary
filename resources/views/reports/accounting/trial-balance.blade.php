@@ -53,6 +53,16 @@
             @empty
                 <x-table.empty :colspan="6" icon="table_rows" :title="__('accounting.reports.empty')" compact />
             @endforelse
+            @if ((float) $carried_result !== 0.0)
+                <tr title="{{ __('accounting.reports.carried_result_hint') }}">
+                    <td></td>
+                    <td>{{ __('accounting.reports.carried_result') }}</td>
+                    <td class="text-right font-mono">{{ $money($carried_result) }}</td>
+                    <td></td>
+                    <td></td>
+                    <td class="text-right font-mono">{{ $money($carried_result) }}</td>
+                </tr>
+            @endif
             <tr class="font-semibold">
                 <td colspan="2">{{ __('accounting.ledger.entry.total') }}</td>
                 <td class="text-right font-mono">{{ $money($totals['opening']) }}</td>

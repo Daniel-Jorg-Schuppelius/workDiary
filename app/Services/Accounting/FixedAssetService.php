@@ -20,6 +20,7 @@ use App\Services\Accounting\Posting\PostingInboxService;
 use App\Services\Concerns\{AssertsStatusTransition, AssignsSequentialNo};
 use App\Settings\SettingsRegistry;
 use App\Support\{MorphMap, Setting};
+use App\Support\Query\DateRange;
 use Carbon\CarbonImmutable;
 use CommonToolkit\Enums\RoundingMode;
 use CommonToolkit\ValueObjects\{Decimal, Money, Percentage};
@@ -189,6 +190,7 @@ class FixedAssetService {
                 'disposed_on' => (string) __('accounting.fixed_assets.error.disposed_before_acquired'),
             ]);
         }
+        $this->assertNoDepreciationAfter($asset, $disposedOn);
         $proceedsMoney = $kind === FixedAssetDisposalKind::Sale && $proceeds !== null && $proceeds !== ''
             ? Money::of($proceeds, $asset->currency)
             : null;
@@ -210,6 +212,36 @@ class FixedAssetService {
         ]);
 
         return $asset->refresh();
+    }
+
+    /**
+     * Der Abgang kürzt den Plan auf den Abgangsmonat. Ist die AfA dieses oder
+     * eines späteren Jahres schon gebucht, wiche der Restbuchwert des Plans vom
+     * Hauptbuch ab — nur im letzten Monat des Jahres decken sich beide.
+     */
+    private function assertNoDepreciationAfter(FixedAsset $asset, CarbonImmutable $disposedOn): void {
+        $organization = $asset->organization;
+        if (! $organization instanceof Organization) {
+            return;
+        }
+
+        $years = [];
+        foreach (AccountingFiscalYear::query()->where('organization_id', $organization->id)->where('ends_on', '>=', DateRange::day($disposedOn))->orderBy('starts_on')->get() as $year) {
+            if ($disposedOn->format('Y-m') === $year->ends_on->format('Y-m')) {
+                continue;
+            }
+
+            $years[$this->adapter->keyFor($asset, $year)] = $year;
+        }
+
+        $booked = $years === [] ? [] : $this->journal->activeEntriesForSources($organization, array_keys($years));
+        foreach ($years as $key => $year) {
+            if (($booked[$key] ?? null) instanceof AccountingEntry) {
+                throw ValidationException::withMessages([
+                    'disposed_on' => (string) __('accounting.fixed_assets.error.depreciation_posted', ['year' => $year->label]),
+                ]);
+            }
+        }
     }
 
     /**

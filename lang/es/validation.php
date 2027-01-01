@@ -1158,6 +1158,7 @@ return [
         'counted_event_kinds.*' => 'Tipo de cita',
         'counted_group_ids' => 'Grupos de entrenamiento',
         'counted_group_ids.*' => 'Grupo de entrenamiento',
+        'counter_source' => 'Documento de la otra parte',
         'counterparty' => 'Contraparte',
         'counting_basis' => 'Periodo de cómputo',
         'countries' => 'países afectados',

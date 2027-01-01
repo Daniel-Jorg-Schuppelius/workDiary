@@ -1,7 +1,7 @@
 ---
 title: "Contabilità locale"
 topic: accounting.overview
-version: 6
+version: 7
 keywords:
     - libro mastro
     - contabilità generale
@@ -154,3 +154,23 @@ importazione e ogni modifica a conti e codici IVA con **Configurare la
 contabilità**.
 
 **Aliquota e codice imposta:** per una fattura di vendita con imposta il codice deve corrispondere all’aliquota del documento. Se il codice della regola dei ricavi non corrisponde, la posta contabile usa quello della regola d’imposta. Se nessuno corrisponde, la fattura resta in sospeso con il motivo; scelga allora nelle regole contabili un codice adatto a questa aliquota. Le fatture senza imposta (inversione contabile, esportazione, regime forfettario) non sono interessate.
+
+## Modello, saldi iniziali e bilancio di verifica
+
+- **Modello dall’inizio delle scritture:** Le regole di registrazione e i
+  codici d’imposta del modello valgono dall’inizio delle scritture
+  dell’organizzazione, anche se cade nell’anno precedente. Il preflight della
+  configurazione segnala le regole mancanti e quelle che valgono solo dopo
+  l’inizio delle scritture: i documenti anteriori non troverebbero alcuna
+  regola e resterebbero nella posta contabile.
+- **Saldi iniziali una sola volta:** Se la registrazione di apertura esiste
+  già, una seconda importazione viene respinta con il motivo. Storni la
+  registrazione di apertura nel giornale o ne scarti la bozza prima di
+  importare nuovi saldi iniziali.
+- **Bilancio di verifica:** I conti economici iniziano da zero a ogni
+  esercizio. Il risultato degli anni precedenti compare come riga distinta
+  **Risultato riportato dagli esercizi precedenti** finché non è stato
+  girato su un conto di patrimonio netto.
+- **IVA:** L’anteprima della liquidazione non conta le registrazioni di
+  apertura; il saldo iniziale di un conto d’imposta non è imposta del primo
+  periodo.

@@ -12,9 +12,10 @@ declare(strict_types=1);
 
 namespace App\Services\Accounting\Reports;
 
-use App\Enums\Finance\{AccountType, EuerCategory};
-use App\Models\Accounting\{AccountingAccount, AccountingOpenItem};
+use App\Enums\Finance\{AccountType, EuerCategory, PostingAccountRole};
+use App\Models\Accounting\{AccountingAccount, AccountingEntry, AccountingOpenItem, AccountingPostingRule, FixedAsset, FixedAssetClass};
 use App\Models\Platform\Organization;
+use App\Support\Query\DateRange;
 use Carbon\CarbonImmutable;
 use CommonToolkit\Enums\RoundingMode;
 use CommonToolkit\Helper\Data\NumberHelper;
@@ -38,7 +39,9 @@ class EuerPreviewBuilder extends AbstractAccountingReportBuilder {
      *
      * Abschreibungen kommen nicht aus Zahlungen: § 4 Abs. 3 S. 3 EStG nimmt
      * das Anlagevermögen von § 11 aus. Sie werden aus dem Journal gelesen und
-     * als manuell zu prüfen gekennzeichnet.
+     * als manuell zu prüfen gekennzeichnet. Dasselbe gilt für alles, was sonst
+     * gegen ein Anlagenkonto gebucht wird: Restbuchwert beim Abgang und die
+     * Sofortabschreibung eines aktivierten GWG.
      *
      * @return array{rows: list<array<string, mixed>>, income: string, expense: string, result: string, not_deductible: string, unclear: list<string>}
      */
@@ -77,6 +80,13 @@ class EuerPreviewBuilder extends AbstractAccountingReportBuilder {
             }
 
             $this->collectEuer($buckets, $unclearAccounts, $account, $signed);
+        }
+
+        foreach ($this->assetWriteOffLines($organization, $from, $to) as $line) {
+            $account = $line->account;
+            if ($account !== null) {
+                $this->collectEuer($buckets, $unclearAccounts, $account, $this->directionalAmount($account, $line->signedAmount()->getAmount()));
+            }
         }
 
         $rows = [];
@@ -133,6 +143,60 @@ class EuerPreviewBuilder extends AbstractAccountingReportBuilder {
             'not_deductible' => $notDeductible,
             'unclear' => $unclear,
         ];
+    }
+
+    /**
+     * Erfolgszeilen von Buchungen, die nur Anlagenkonten gegenüberstehen —
+     * ohne Geld und ohne offenen Posten. Konten der Kategorie Abschreibung
+     * fehlen: Sie zählen schon mit ihrem Journalsaldo.
+     *
+     * @return list<\App\Models\Accounting\AccountingEntryLine>
+     */
+    private function assetWriteOffLines(Organization $organization, CarbonImmutable $from, CarbonImmutable $to): array {
+        $assetAccounts = array_flip(array_map(intval(...), [
+            ...FixedAsset::query()->where('organization_id', $organization->id)->whereNotNull('asset_account_id')->distinct()->pluck('asset_account_id')->all(),
+            ...FixedAssetClass::query()->where('organization_id', $organization->id)->whereNotNull('asset_account_id')->distinct()->pluck('asset_account_id')->all(),
+            ...AccountingPostingRule::query()->where('organization_id', $organization->id)->where('role', PostingAccountRole::FixedAsset->value)->distinct()->pluck('accounting_account_id')->all(),
+        ]));
+
+        if ($assetAccounts === []) {
+            return [];
+        }
+
+        $lines = [];
+        $entries = AccountingEntry::query()
+            ->where('organization_id', $organization->id)
+            ->whereIn('status', self::POSTED)
+            ->whereBetween('booked_on', DateRange::days($from, $to))
+            ->whereHas('lines', fn ($query) => $query->whereIntegerInRaw('accounting_account_id', array_keys($assetAccounts)))
+            ->with('lines.account')
+            ->get();
+
+        foreach ($entries as $entry) {
+            $result = [];
+            foreach ($entry->lines as $line) {
+                $account = $line->account;
+                if (! $account instanceof AccountingAccount) {
+                    continue 2;
+                }
+
+                if (in_array($account->type, [AccountType::Income, AccountType::Expense], true)) {
+                    if ($account->euer_category !== EuerCategory::Depreciation) {
+                        $result[] = $line;
+                    }
+
+                    continue;
+                }
+
+                if (! isset($assetAccounts[(int) $account->id])) {
+                    continue 2;
+                }
+            }
+
+            $lines = [...$lines, ...$result];
+        }
+
+        return $lines;
     }
 
     /**

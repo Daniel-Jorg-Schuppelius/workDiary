@@ -82,6 +82,29 @@ final class InvoiceSettlement {
     }
 
     /**
+     * Ein Einbehalt ist fällig geworden (Freigabe oder Termin): Der fällige
+     * Betrag steigt, eine bis dahin gedeckte Rechnung ist es nicht mehr.
+     * Neu bestimmt wird nur, wenn die erfassten Zahlungen den bisher fälligen
+     * Betrag trugen. Ein von Hand oder im Fremdprogramm gesetztes „bezahlt“
+     * ohne erfasste Zahlung fiele sonst mit der ganzen Summe in die Mahnung.
+     *
+     * @param  float  $retained  Summe der fällig gewordenen Einbehalte
+     */
+    public function syncAfterRetentionDue(Invoice $invoice, float $retained): InvoiceSettlementResult {
+        $status = $invoice->status;
+        if ($status !== InvoiceStatus::Paid || ! $this->isSettleable($invoice)) {
+            return new InvoiceSettlementResult($status, $status, $this->isSettleable($invoice));
+        }
+
+        $formerlyDue = round($this->retentions->payableAmountOf($invoice) - $this->acceptedSkonto($invoice) - $retained, 2);
+        if (app(DunningService::class)->paidAmount($invoice)->toFloat() + self::TOLERANCE < $formerlyDue) {
+            return new InvoiceSettlementResult($status, $status, true);
+        }
+
+        return $this->sync($invoice);
+    }
+
+    /**
      * Decken die Rechnung nur Online-Vorauszahlungen, die ihr Storno an den
      * Gegenstand zurückgibt (MVP-1544)? Jede andere Deckung bliebe nach dem
      * Storno ohne Beleg stehen: Bankzuordnung (auch Skonto), Kasse,

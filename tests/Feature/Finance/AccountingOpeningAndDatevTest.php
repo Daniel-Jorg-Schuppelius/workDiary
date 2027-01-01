@@ -14,6 +14,7 @@ use App\Enums\Finance\{AccountType, ProfitDetermination};
 use App\Models\Accounting\{AccountingAccount, AccountingEvent};
 use App\Models\Platform\{Organization, User};
 use App\Services\Accounting\{AccountingProfileService, ChartOfAccountsService, FiscalYearService, JournalService, LedgerDatevExportService, OpeningBalanceImportService};
+use App\Services\Finance\DatevBookingException;
 use App\Support\MorphMap;
 use Carbon\CarbonImmutable;
 use CommonToolkit\Enums\CurrencyCode;
@@ -295,5 +296,79 @@ class AccountingOpeningAndDatevTest extends TestCase {
         $this->actingAs($this->admin)
             ->post(route('finance.accounting.closing.opening-balances'), ['file' => $file, 'dry_run' => '1'])
             ->assertRedirect();
+    }
+
+    public function test_a_second_import_leaves_no_proof_of_unbooked_totals(): void {
+        $this->service()->import($this->org, $this->csv("account;debit;credit\r\n1200;5000,00;0\r\n9000;0;5000,00\r\n"), $this->admin);
+        try {
+            $this->service()->import($this->org, $this->csv("account;debit;credit\r\n1200;6500,00;0\r\n9000;0;6500,00\r\n"), $this->admin);
+        } catch (ValidationException) {
+            // Abweisen ist richtig.
+        }
+
+        $this->assertCount(1, AccountingEvent::query()->where('event', 'accounting.opening_balance_imported')->get());
+    }
+
+    public function test_extf_header_carries_fiscal_year_start_and_account_length(): void {
+        if (! \App\Services\Billing\FinancialFormatsSupport::isAvailable()) {
+            $this->markTestSkipped('php-financial-formats nicht installiert.');
+        }
+
+        $org = Organization::factory()->create(['settings' => ['datev' => ['advisor_number' => 12345, 'client_number' => 67890, 'account_length' => 5]]]);
+        app()->instance('currentOrganization', $org);
+        $admin = User::factory()->admin()->create(['organization_id' => $org->id]);
+        $startsOn = CarbonImmutable::parse('2026-07-01');
+        app(AccountingProfileService::class)->configure($org, [
+            'profit_determination' => ProfitDetermination::DoubleEntry,
+            'base_currency' => CurrencyCode::Euro,
+            'fiscal_year_start_month' => 7,
+            'starts_on' => $startsOn,
+            'note' => null,
+        ]);
+        app(FiscalYearService::class)->create($org, $startsOn);
+        app(AccountingProfileService::class)->activateLocal($org, $admin);
+        $chart = app(ChartOfAccountsService::class);
+        $bank = $chart->create($org, ['number' => '1200', 'name' => 'Bank', 'type' => AccountType::Asset, 'is_bank' => true, 'datev_account' => '1200']);
+        $equity = $chart->create($org, ['number' => '9000', 'name' => 'Saldenvorträge', 'type' => AccountType::Equity]);
+        app(JournalService::class)->postDirect($org, [
+            'booked_on' => $startsOn->addDays(14),
+            'memo' => 'Barverkauf im abweichenden Wirtschaftsjahr',
+            'document_reference' => 'BV-7',
+            'source_key' => 'datev-test:fiscal-year',
+            'lines' => [
+                ['accounting_account_id' => $bank->id, 'debit' => '50.00', 'credit' => '0.00'],
+                ['accounting_account_id' => $equity->id, 'debit' => '0.00', 'credit' => '50.00'],
+            ],
+        ], $admin);
+
+        $extf = app(LedgerDatevExportService::class)->buildExtf($org, $startsOn, CarbonImmutable::parse('2027-06-30'));
+        $header = str_getcsv((string) strtok($extf['content'], "\r\n"), ';', '"', '');
+
+        // WJ-Beginn, Sachkontenlänge, Datum von, Datum bis: Das Belegdatum 1507 gehört zu 2026, nicht zum 01.01.
+        $this->assertSame(['20260701', '5', '20260701', '20270630'], [$header[12], $header[13], $header[14], $header[15]]);
+    }
+
+    public function test_extf_export_across_the_fiscal_year_is_rejected(): void {
+        if (! \App\Services\Billing\FinancialFormatsSupport::isAvailable()) {
+            $this->markTestSkipped('php-financial-formats nicht installiert.');
+        }
+
+        $this->org->update(['settings' => array_replace((array) $this->org->settings, [
+            'datev' => ['advisor_number' => 12345, 'client_number' => 67890],
+        ])]);
+        app(JournalService::class)->postDirect($this->org, [
+            'booked_on' => $this->startsOn->addDays(3),
+            'memo' => 'Barverkauf',
+            'document_reference' => 'BV-3',
+            'source_key' => 'datev-test:across',
+            'lines' => [
+                ['accounting_account_id' => $this->accounts['bank']->id, 'debit' => '10.00', 'credit' => '0.00'],
+                ['accounting_account_id' => $this->accounts['equity']->id, 'debit' => '0.00', 'credit' => '10.00'],
+            ],
+        ], $this->admin);
+
+        $this->expectException(DatevBookingException::class);
+        $this->expectExceptionMessage(__('finance.datev.error.fiscal_year_crossed', ['from' => '01.01.2026', 'to' => '31.01.2027', 'start' => '01.01.2026', 'end' => '31.12.2026']));
+        app(LedgerDatevExportService::class)->buildExtf($this->org, $this->startsOn, CarbonImmutable::parse('2027-01-31'));
     }
 }

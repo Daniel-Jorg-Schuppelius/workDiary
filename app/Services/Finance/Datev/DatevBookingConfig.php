@@ -61,6 +61,10 @@ final class DatevBookingConfig {
         public readonly bool $finalize,
         public readonly string $encoding,
         public readonly array $expenseAccounts,
+        /** Gegenkonto der Spesen (Verbindlichkeit gegenüber Mitarbeitern); leer = Regel des Kontenrahmens. */
+        private readonly string $expensePayableSetting = '',
+        /** Aufwandskonto für Spesen ohne Kategorie-Zuordnung; leer = Regel des Kontenrahmens. */
+        private readonly string $expenseDefaultSetting = '',
     ) {}
 
     public static function forOrganization(?Organization $organization): self {
@@ -108,6 +112,8 @@ final class DatevBookingConfig {
             finalize: self::boolish($datev['finalize'] ?? null, true),
             encoding: $encoding,
             expenseAccounts: self::resolveExpenseAccounts($datev['expense_accounts'] ?? null),
+            expensePayableSetting: trim((string) ($datev['expense_payable_account'] ?? '')),
+            expenseDefaultSetting: trim((string) ($datev['expense_default_account'] ?? '')),
         );
     }
 
@@ -133,15 +139,12 @@ final class DatevBookingConfig {
         if ($category === 'E') {
             return null;
         }
-        if ($this->template === null) {
-            $templates = app(\App\Services\Accounting\ChartOfAccountsTemplateService::class)->available();
-            $this->template = (array) ($templates[$this->skr->value] ?? []);
-        }
+        $template = $this->template();
 
-        $code = collect((array) ($this->template['tax_codes'] ?? []))->first(static fn (array $code): bool => ($code['direction'] ?? '') !== 'both'
+        $code = collect((array) ($template['tax_codes'] ?? []))->first(static fn (array $code): bool => ($code['direction'] ?? '') !== 'both'
             && ($code['tax_category'] ?? null) === $category
             && ($category !== 'AE' || (($code['ustva_base_field'] ?? null) === '60') === $domestic));
-        $rule = $code === null ? null : collect((array) ($this->template['rules'] ?? []))->first(static fn (array $rule): bool => $rule['source_kind'] === 'sales_invoice'
+        $rule = $code === null ? null : collect((array) ($template['rules'] ?? []))->first(static fn (array $rule): bool => $rule['source_kind'] === 'sales_invoice'
             && $rule['role'] === 'revenue'
             && ($rule['match'] ?? null) === ['tax_code' => $code['code']]);
         if ($rule === null) {
@@ -149,7 +152,7 @@ final class DatevBookingConfig {
         }
 
         $account = (string) $rule['account'];
-        $automatic = collect((array) ($this->template['accounts'] ?? []))
+        $automatic = collect((array) ($template['accounts'] ?? []))
             ->contains(static fn (array $definition): bool => (string) $definition['number'] === $account && ($definition['datev_automatic'] ?? null) === $code['code']);
 
         return [
@@ -193,27 +196,64 @@ final class DatevBookingConfig {
     }
 
     /**
-     * Aufwandskonto einer Spese (MVP-334, „differenzierte Aufwands-/
-     * Vorsteuerkonten je Spesenkategorie"): explizites Mapping je Kategorie
-     * hat Vorrang; ohne Mapping greift die bisherige MVP-Vereinfachung
-     * (Erlöskonto-Slot als Aufwandskonto).
+     * Aufwandskonto einer Spese: Zuordnung der Kategorie (MVP-334), sonst das
+     * eingestellte Standard-Aufwandskonto, sonst die Spesenregel des
+     * Kontenrahmens. Nie ein Erlöskonto; leer heißt nicht übergabefähig.
      */
     public function expenseAccountFor(Expense $expense): string {
         $mapping = $this->expenseAccounts[(int) ($expense->expense_category_id ?? 0)] ?? null;
         $account = trim((string) ($mapping['account'] ?? ''));
+        if ($account !== '') {
+            return $account;
+        }
 
-        return $account !== '' ? $account : $this->revenueAccountFor(($expense->tax_rate !== null ? (float) $expense->tax_rate->getNumericValue() : 0.0));
+        return $this->expenseDefaultSetting !== '' ? $this->expenseDefaultSetting : $this->expenseRuleAccount('expense');
     }
 
     /**
-     * Vorsteuer-BU-Schlüssel einer Spese: Kategorie-Mapping (z. B. 9 = 19 %
-     * Vorsteuer, 8 = 7 % Vorsteuer) vor dem allgemeinen Steuersatz-Mapping.
+     * Gegenkonto der Spese: Verbindlichkeit gegenüber dem Mitarbeiter, wie der
+     * Journal-Weg sie bucht (Regel `employee_payable` des Kontenrahmens).
+     */
+    public function expensePayableAccount(): string {
+        return $this->expensePayableSetting !== '' ? $this->expensePayableSetting : $this->expenseRuleAccount('employee_payable');
+    }
+
+    /**
+     * Vorsteuer-BU-Schlüssel einer Spese: Zuordnung der Kategorie, sonst der
+     * Vorsteuerschlüssel des Kontenrahmens zum Steuersatz (19 % ⇒ 9, 7 % ⇒ 8).
+     * Nie ein Umsatzsteuerschlüssel; ohne Steuer bleibt das Feld leer.
      */
     public function expenseTaxKeyFor(Expense $expense): ?string {
         $mapping = $this->expenseAccounts[(int) ($expense->expense_category_id ?? 0)] ?? null;
         $taxKey = trim((string) ($mapping['tax_key'] ?? ''));
+        if ($taxKey !== '') {
+            return $taxKey;
+        }
 
-        return $taxKey !== '' ? $taxKey : $this->taxKeyFor(($expense->tax_rate !== null ? (float) $expense->tax_rate->getNumericValue() : 0.0));
+        $rate = self::rateKey($expense->tax_rate !== null ? (float) $expense->tax_rate->getNumericValue() : 0.0);
+        $code = collect((array) ($this->template()['tax_codes'] ?? []))->first(static fn (array $code): bool => ($code['direction'] ?? '') === 'input'
+            && isset($code['datev_tax_key'], $code['rate'])
+            && self::rateKey((string) $code['rate']) === $rate);
+
+        return $code !== null ? (string) $code['datev_tax_key'] : null;
+    }
+
+    private function expenseRuleAccount(string $role): string {
+        $rule = collect((array) ($this->template()['rules'] ?? []))->first(static fn (array $rule): bool => ($rule['source_kind'] ?? null) === 'expense'
+            && ($rule['role'] ?? null) === $role
+            && ! isset($rule['match']));
+
+        return $rule !== null ? (string) $rule['account'] : '';
+    }
+
+    /** @return array<string, mixed> */
+    private function template(): array {
+        if ($this->template === null) {
+            $templates = app(\App\Services\Accounting\ChartOfAccountsTemplateService::class)->available();
+            $this->template = (array) ($templates[$this->skr->value] ?? []);
+        }
+
+        return $this->template;
     }
 
     /**

@@ -1,7 +1,7 @@
 ---
 title: "Fatture & documenti"
 topic: invoices.manage
-version: 26
+version: 27
 keywords:
     - luogo della prestazione
     - prestazione del catalogo
@@ -535,3 +535,29 @@ della fattura mostra il testo con i valori di oggi; con **Modifica testi** lo ca
 questa fattura. All'emissione WorkDiary compila i segnaposto, come numero di fattura,
 periodo di prestazione e scadenza, e fissa il testo. Compare nel PDF e come nota nella
 fattura elettronica.
+
+## Documento di storno, acconto e pagamento con la contabilità locale
+
+- **Documento di storno in un solo passaggio:** Lo storno di una fattura
+  emessa emette subito il documento di storno, con numero e data. Non resta
+  alcuna bozza che si possa modificare o eliminare. Se l’emissione non
+  riesce, la fattura resta invariata.
+- **Acconto dopo la fattura finale:** Una fattura di acconto detratta in una
+  fattura finale non può essere né stornata né rettificata. Storni prima la
+  fattura finale.
+- **Segna come pagato:** Se la contabilità locale tiene la fattura (data della
+  fattura a partire dall’inizio delle scritture), **Segna come pagato** non è
+  disponibile. Registri il pagamento nella riconciliazione dei pagamenti o nel
+  libro cassa, affinché la partita aperta sia pareggiata nel libro mastro. Le
+  fatture precedenti continua a segnarle a mano.
+- **Rimborsare una nota di credito:** Rimborsi con bonifico il saldo di una
+  fattura di rettifica relativa a una fattura pagata e assegni l’addebito alla
+  nota di credito nella riconciliazione dei pagamenti.
+- **Ritenuta a garanzia:** Una ritenuta in percentuale segue il totale della
+  fattura fino all’emissione. Se le ritenute superano il totale della
+  fattura, la fattura non può essere emessa. Se una ritenuta viene liberata o
+  scade e i pagamenti registrati non coprono l’intero importo, la fattura non
+  risulta più pagata.
+- **Fattura elettronica:** Una fattura di rettifica viene emessa come nota di
+  credito (tipo 381) con importi positivi e indica, come il documento di
+  storno, la fattura originaria.

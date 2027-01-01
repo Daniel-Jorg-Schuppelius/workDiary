@@ -38,9 +38,9 @@ final class InvoiceIssueService {
         private readonly LifecycleWebhookPublisher $lifecycleWebhooks,
     ) {}
 
-    /** Würde dieser Beleg beim Ausstellen den Rechnungsstatus bekommen? */
+    /** Würde dieser Beleg beim Ausstellen den Rechnungsstatus bekommen? Auch die Korrekturrechnung: Versendet ist sie ausgestellt. */
     public function wouldIssue(Invoice $invoice): bool {
-        return $invoice->status === InvoiceStatus::Draft && ! $invoice->isCreditNote() && ! $invoice->isProforma();
+        return $invoice->status === InvoiceStatus::Draft && ! $invoice->isProforma();
     }
 
     /**
@@ -77,6 +77,10 @@ final class InvoiceIssueService {
         if (! $numberFromProgram && $program !== null && NumberSequenceService::isDraft($invoice->number)
             && ! app(DocumentIssuers::class)->canIssue((int) $invoice->organization_id, $invoice->numberScope())) {
             throw new InvoiceIssueException(InvoiceIssueException::REASON_DRAFT_NUMBER, (string) __('numbering.issue.draft_number', ['program' => $program]));
+        }
+        // Der Stornobeleg spiegelt eine ausgestellte, schon stornierte Rechnung: Inhalt, Freigabe und E-Rechnungs-Prüfung halten ihn nicht auf.
+        if ($invoice->type === Invoice::TYPE_CANCELLATION) {
+            return;
         }
         // Feature 160 (MVP-856): ein leerer Entwurf verlässt das Haus auf keinem Weg.
         // Titel und Text allein machen keinen Beleg (MVP-1054).
@@ -126,7 +130,9 @@ final class InvoiceIssueService {
         }
 
         $invoice->loadMissing(['items', 'customer', 'organization']);
-        if ($invoice->customer->is_collective) {
+        // Ein Stornobeleg geht an den Empfänger und mit dem Inhalt der Rechnung, die er aufhebt.
+        $mirrorsIssued = $invoice->type === Invoice::TYPE_CANCELLATION;
+        if (! $mirrorsIssued && $invoice->customer->is_collective) {
             throw new InvoiceIssueException(InvoiceIssueException::REASON_COLLECTIVE_CUSTOMER, (string) __('An den Sammelkunden lässt sich keine Rechnung stellen. Bitte einen Kunden mit Anschrift wählen.'));
         }
         // Hat sich der Steuerfall seit der letzten Bearbeitung geändert, geht der angepasste Entwurf erst nach Prüfung hinaus.
@@ -142,8 +148,15 @@ final class InvoiceIssueService {
                 ? (string) __('invoicing.tax_case.line_rates_on_issue')
                 : (string) __('invoicing.tax_case.changed_on_issue') . ($alignment === TaxCaseAlignment::NoteKept ? ' ' . __('invoicing.tax_case.note_kept') : ''));
         }
-        if ($invoice->pricedItems()->isEmpty()) {
+        if (! $mirrorsIssued && $invoice->pricedItems()->isEmpty()) {
             throw new InvoiceIssueException(InvoiceIssueException::REASON_EMPTY, (string) __('invoicing.free.error.empty'));
+        }
+        // Prozent-Einbehalte folgen bis zur Ausstellung der Summe, danach stehen sie fest.
+        $retentions = app(RetentionService::class);
+        $retentions->rebase($invoice);
+        $retained = $retentions->openAmountOf($invoice);
+        if ($retained > 0.0 && $retained > round($invoice->total?->toFloat() ?? 0.0, 2)) {
+            throw new InvoiceIssueException(InvoiceIssueException::REASON_RETENTION_EXCEEDS, (string) __('invoicing.retention.exceeds_on_issue'));
         }
         $organization = $invoice->organization;
         $today = Carbon::instance(Tz::today($organization));

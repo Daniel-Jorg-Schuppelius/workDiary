@@ -88,6 +88,15 @@ class CustomerBillingStatement extends Model {
         'computed_at' => 'datetime',
     ];
 
+    /**
+     * Jede Neuberechnung stempelt den Monat, auch ohne geänderten Wert — kein Ereignis fürs Audit.
+     *
+     * @return array<int, string>
+     */
+    protected function auditSilent(): array {
+        return ['computed_at'];
+    }
+
     /** @return BelongsTo<CustomerBillingAgreement, $this> */
     public function agreement(): BelongsTo {
         return $this->belongsTo(CustomerBillingAgreement::class, 'customer_billing_agreement_id');

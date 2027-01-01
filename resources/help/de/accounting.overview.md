@@ -1,7 +1,7 @@
 ---
 title: "Lokale Buchhaltung"
 topic: accounting.overview
-version: 6
+version: 7
 keywords:
     - Hauptbuch
     - Finanzbuchhaltung
@@ -156,3 +156,21 @@ Organisation die lokale Buchhaltung führt oder geführt hat.
 alle Änderungen an Konten und Steuerkennzeichen mit **Buchhaltung einrichten**.
 
 **Steuersatz und Kennzeichen:** Bei einer Ausgangsrechnung mit Steuer muss das Kennzeichen zum Steuersatz des Belegs passen. Passt das Kennzeichen der Erlösregel nicht, nimmt die Buchungs-Inbox das der Steuerregel. Passt keines, bleibt die Rechnung mit dem Grund liegen; wählen Sie dann in den Buchungsregeln für diesen Satz ein passendes Kennzeichen. Rechnungen ohne Steuer (Reverse Charge, Ausfuhr, Kleinunternehmer) sind davon nicht betroffen.
+
+## Vorlage, Startsalden und Summen- und Saldenliste
+
+- **Vorlage ab Buchungsbeginn:** Buchungsregeln und Steuerkennzeichen aus der
+  Vorlage gelten ab dem Buchungsbeginn der Organisation, auch wenn er im
+  Vorjahr liegt. Die Vorprüfung der Einrichtung meldet fehlende Regeln und
+  Regeln, die erst nach dem Buchungsbeginn gelten: Belege davor fänden keine
+  Regel und blieben in der Buchungs-Inbox stehen.
+- **Startsalden nur einmal:** Besteht die Eröffnungsbuchung schon, wird ein
+  zweiter Import mit Grund abgewiesen. Stornieren Sie die Eröffnungsbuchung im
+  Journal oder verwerfen Sie ihren Entwurf, bevor Sie neue Startsalden
+  einspielen.
+- **Summen- und Saldenliste:** Erfolgskonten beginnen jedes Geschäftsjahr bei
+  null. Das Ergebnis früherer Jahre steht als eigene Zeile **Ergebnisvortrag
+  aus Vorjahren**, solange es nicht auf ein Eigenkapitalkonto umgebucht ist.
+- **Umsatzsteuer:** Die Vorschau der Voranmeldung zählt Eröffnungsbuchungen
+  nicht mit; der Startsaldo eines Steuerkontos ist keine Steuer der ersten
+  Periode.
