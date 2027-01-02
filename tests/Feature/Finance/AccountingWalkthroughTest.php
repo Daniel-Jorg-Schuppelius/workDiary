@@ -203,6 +203,10 @@ final class AccountingWalkthroughTest extends TestCase {
 
     /** @param list<array{0: string, 1: string, 2: string}> $entries */
     private function importStatement(string $id, string $from, string $to, string $opening, array $entries): void {
+        // Optionalpaket-Guard (AGENTS.md §9.1): ohne das Paket liest der Import keinen Auszug.
+        if (! \App\Services\Billing\FinancialFormatsSupport::isAvailable()) {
+            $this->markTestSkipped('php-financial-formats nicht installiert.');
+        }
         if (! BankAccount::query()->where('organization_id', $this->org->id)->exists()) {
             $this->post(route('finance.bank-accounts.store'), ['label' => 'Geschäftskonto', 'iban' => self::IBAN, 'account_holder' => 'Musterbetrieb', 'is_active' => '1'])
                 ->assertSessionHasNoErrors()->assertSessionMissing('error');

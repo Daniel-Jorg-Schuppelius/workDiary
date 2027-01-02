@@ -172,7 +172,8 @@ final class HelpdeskKnowledgeRecurrenceTest extends TestCase {
         [$article] = $this->makeChain(now()->subWeeks(3), [now()->subWeek()]);
 
         $this->actingAs($this->agent)
-            ->get(route('helpdesk.reports.index'))
+            // Zeitraum in der Adresse: der Standard der Kopfzeile schließt Anfang Januar die Vorwochen aus.
+            ->get(route('helpdesk.reports.index', ['from' => now()->subWeeks(8)->toDateString(), 'to' => now()->toDateString()]))
             ->assertOk()
             ->assertSee(__('Probleme trotz Wissensartikel'))
             ->assertSee($article->title)
