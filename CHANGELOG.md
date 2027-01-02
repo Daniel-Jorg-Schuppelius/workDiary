@@ -96,6 +96,14 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/)
   tragen. Ein Prozent-Einbehalt folgt der Rechnungssumme bis zur Ausstellung
   (MVP-2144).
 
+### Sicherheit
+
+- Anmeldung mit Passkey: spomky-labs/cbor-php 3.5.2 schließt eine Lücke, über
+  die eine präparierte Passkey-Antwort mit tief über ihre Schlüssel
+  verschachtelten Maps das Dekodieren Sekunden dauern ließ und den Speicher
+  erschöpfen konnte (GHSA-g5f9-xc77-6mhq). Vor der Anmeldung war das nur mit
+  der Kennung eines hinterlegten Passkeys erreichbar.
+
 ### Behoben
 
 Aus dem Durchtest der lokalen Buchhaltung (Phase 211). Beim Update die
